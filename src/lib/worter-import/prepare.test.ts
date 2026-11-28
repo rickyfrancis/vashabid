@@ -254,6 +254,16 @@ describe('prepare: a subset for the seed fixture', () => {
 
     expect(prepareBundle({ batches: [1], databasePath, source }).manifest.subset).toBe(true)
   })
+
+  test('any option that narrows Wörter marks the bundle a subset, each on its own', () => {
+    const databasePath = createWorterDatabase([der, sein, mann])
+
+    expect(prepareBundle({ databasePath, extraImportKeys: ['sein|verb'], source }).manifest.subset).toBe(true)
+    expect(
+      prepareBundle({ databasePath, grammarSubset: { cefrLevels: ['A1'], extraTopics: [] }, source }).manifest.subset,
+    ).toBe(true)
+    expect(prepareBundle({ databasePath, source }).manifest.subset).toBe(false)
+  })
 })
 
 describe('prepare: extra words for the seed fixture', () => {

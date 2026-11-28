@@ -171,16 +171,25 @@ function readWords(databasePath: string): WordRow[] {
 }
 
 /**
+ * Whether prepare keeps only part of Wörter: every option but the database
+ * and its source narrows it (batches, extra words, a grammar subset, and any
+ * option added later), so its bundle is a subset whose load archives nothing.
+ */
+export function narrowsWorter(options: PrepareOptions): boolean {
+  const { databasePath, source, ...narrowing } = options
+  void databasePath
+  void source
+  return Object.values(narrowing).some(
+    (option) => option !== undefined && !(Array.isArray(option) && option.length === 0),
+  )
+}
+
+/**
  * prepare: a Wörter database → a prepared bundle. Pure: opens the database
  * read-only, touches no Payload and no network.
  */
-export function prepareBundle({
-  batches,
-  databasePath,
-  extraImportKeys = [],
-  grammarSubset,
-  source,
-}: PrepareOptions): PreparedBundle {
+export function prepareBundle(options: PrepareOptions): PreparedBundle {
+  const { batches, databasePath, extraImportKeys = [], grammarSubset, source } = options
   const forms = readWordForms(databasePath)
   const measures = prepareWordMeasures(databasePath)
   const rows = readWords(databasePath)
@@ -255,7 +264,7 @@ export function prepareBundle({
         'cefr-milestones': 1,
       },
       sourceSha256: source.sha256,
-      subset: batches !== undefined,
+      subset: narrowsWorter(options),
       worterVersion: source.version,
     },
   }
