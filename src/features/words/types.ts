@@ -118,7 +118,6 @@ export interface WordDetailPageViewModel {
   }
   topics: WordBrowseTopicViewModel[]
   usageLabels: WordUsageLabel[]
-  usefulnessScore: number
   wordType: WordType
 }
 

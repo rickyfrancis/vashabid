@@ -13,7 +13,6 @@ const baseWord = {
   lifecycleStatus: 'active',
   slug: 'lernen',
   updatedAt: '2026-01-01T00:00:00.000Z',
-  usefulnessScore: 5,
   wordType: 'verb',
 } satisfies Word
 

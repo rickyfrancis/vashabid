@@ -19,7 +19,6 @@ const word = (overrides: Partial<Word> = {}): Word =>
     slug: 'das-brot',
     source: { attribution: 'must stay server-side' },
     updatedAt: '2026-01-01T00:00:00.000Z',
-    usefulnessScore: 4,
     wordType: 'noun',
     ...overrides,
   }) as Word

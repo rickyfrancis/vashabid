@@ -10,7 +10,6 @@ import { describe, expect, test, vi } from 'vitest'
 
 import {
   canManageWordLifecycle,
-  validateUsefulnessScore,
   Words,
   wordLifecycleStatuses,
   wordTypes,
@@ -310,18 +309,20 @@ describe('words collection schema', () => {
     expect(lifecycle.admin?.description).toContain('Archive instead of deleting')
   })
 
-  test('models noun-only fields, usefulness, and public relationships', async () => {
+  test('has no usefulness score; rank and batch replace it later', () => {
+    expect(() => namedField('usefulnessScore')).toThrow(
+      'Missing field: usefulnessScore',
+    )
+  })
+
+  test('models noun-only fields and public relationships', async () => {
     const gender = namedField('gender')
     const pluralForm = namedField('pluralForm')
-    const usefulness = namedField('usefulnessScore')
     const topicTags = namedField('topicTags')
     const relatedWords = namedField('relatedWords')
 
     if (gender.type !== 'select' || pluralForm.type !== 'text') {
       throw new Error('Unexpected noun field type')
-    }
-    if (usefulness.type !== 'number') {
-      throw new Error('Usefulness must be numeric')
     }
     if (topicTags.type !== 'relationship') {
       throw new Error('Topic tags must be a relationship')
@@ -344,14 +345,6 @@ describe('words collection schema', () => {
         {} as never,
       ),
     ).toBe(false)
-    expect(await validateUsefulnessScore(1, {} as never)).toBe(true)
-    expect(await validateUsefulnessScore(5, {} as never)).toBe(true)
-    expect(await validateUsefulnessScore(0, {} as never)).toBe(
-      'Usefulness score must be an integer from 1 to 5.',
-    )
-    expect(await validateUsefulnessScore(2.5, {} as never)).toBe(
-      'Usefulness score must be an integer from 1 to 5.',
-    )
     expect(topicTags).toMatchObject({
       hasMany: true,
       maxDepth: 1,

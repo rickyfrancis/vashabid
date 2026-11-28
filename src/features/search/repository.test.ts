@@ -31,7 +31,6 @@ const word = (overrides: Partial<Word> = {}): Word => ({
   slug: 'essen',
   topicTags: [7],
   updatedAt: '2026-01-01T00:00:00.000Z',
-  usefulnessScore: 5,
   wordType: 'verb',
   ...overrides,
 })

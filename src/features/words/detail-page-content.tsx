@@ -382,12 +382,6 @@ export function WordDetailPageContent({
                     </dd>
                   </div>
                 ) : null}
-                <div className="flex items-center justify-between gap-4 py-3">
-                  <dt className="text-muted">{t('usefulnessLabel')}</dt>
-                  <dd className="font-semibold text-foreground">
-                    {t('usefulnessValue', { score: word.usefulnessScore })}
-                  </dd>
-                </div>
               </dl>
             </div>
             <div

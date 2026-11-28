@@ -209,8 +209,6 @@
     "wordTypeLabel": "Word type",
     "usageLabel": "Usage",
     "usageLabelsLabel": "Usage labels",
-    "usefulnessLabel": "Usefulness",
-    "usefulnessValue": "{score} out of 5",
     "ipaLabel": "IPA pronunciation",
     "topicsLabel": "Learning topics",
     "audioUnavailableTitle": "Audio not available yet",

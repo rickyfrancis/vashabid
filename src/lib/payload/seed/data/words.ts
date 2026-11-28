@@ -35,7 +35,6 @@ export interface WordSeed {
   slug: string
   topicSlugs: readonly string[]
   usageLabels: readonly WordUsageLabel[]
-  usefulnessScore: number
   wordType: WordType
 }
 
@@ -73,7 +72,6 @@ export const wordSeeds: readonly WordSeed[] = [
     slug: 'der-termin',
     topicSlugs: ['alltag'],
     usageLabels: [],
-    usefulnessScore: 5,
     wordType: 'noun',
   },
   {
@@ -104,7 +102,6 @@ export const wordSeeds: readonly WordSeed[] = [
     slug: 'machen',
     topicSlugs: ['alltag'],
     usageLabels: [],
-    usefulnessScore: 5,
     wordType: 'verb',
   },
   {
@@ -129,7 +126,6 @@ export const wordSeeds: readonly WordSeed[] = [
     slug: 'essen',
     topicSlugs: ['essen-und-trinken'],
     usageLabels: [],
-    usefulnessScore: 5,
     wordType: 'verb',
   },
   {
@@ -154,7 +150,6 @@ export const wordSeeds: readonly WordSeed[] = [
     slug: 'trinken',
     topicSlugs: ['essen-und-trinken'],
     usageLabels: [],
-    usefulnessScore: 5,
     wordType: 'verb',
   },
   {
@@ -185,7 +180,6 @@ export const wordSeeds: readonly WordSeed[] = [
     slug: 'das-brot',
     topicSlugs: ['essen-und-trinken'],
     usageLabels: [],
-    usefulnessScore: 4,
     wordType: 'noun',
   },
   {
@@ -203,7 +197,6 @@ export const wordSeeds: readonly WordSeed[] = [
     slug: 'reisen',
     topicSlugs: ['reisen'],
     usageLabels: [],
-    usefulnessScore: 4,
     wordType: 'verb',
   },
   {
@@ -223,7 +216,6 @@ export const wordSeeds: readonly WordSeed[] = [
     slug: 'der-bahnhof',
     topicSlugs: ['reisen'],
     usageLabels: [],
-    usefulnessScore: 5,
     wordType: 'noun',
   },
   {
@@ -241,7 +233,6 @@ export const wordSeeds: readonly WordSeed[] = [
     slug: 'arbeiten',
     topicSlugs: ['arbeit-und-studium'],
     usageLabels: [],
-    usefulnessScore: 5,
     wordType: 'verb',
   },
   {
@@ -259,7 +250,6 @@ export const wordSeeds: readonly WordSeed[] = [
     slug: 'lernen',
     topicSlugs: ['arbeit-und-studium'],
     usageLabels: [],
-    usefulnessScore: 5,
     wordType: 'verb',
   },
   {
@@ -280,7 +270,6 @@ export const wordSeeds: readonly WordSeed[] = [
     slug: 'der-artikel',
     topicSlugs: ['grammatik'],
     usageLabels: [],
-    usefulnessScore: 4,
     wordType: 'noun',
   },
 ]

@@ -209,8 +209,6 @@
     "wordTypeLabel": "শব্দের ধরন",
     "usageLabel": "ব্যবহারের ধরন",
     "usageLabelsLabel": "ব্যবহারের চিহ্ন",
-    "usefulnessLabel": "ব্যবহারিক গুরুত্ব",
-    "usefulnessValue": "৫-এর মধ্যে {score}",
     "ipaLabel": "IPA উচ্চারণ",
     "topicsLabel": "শেখার বিষয়সমূহ",
     "audioUnavailableTitle": "অডিও এখনও পাওয়া যায়নি",

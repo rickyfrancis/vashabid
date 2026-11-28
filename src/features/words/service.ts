@@ -376,7 +376,6 @@ export class WordService {
       },
       topics,
       usageLabels: [...(word.usageLabels ?? [])],
-      usefulnessScore: word.usefulnessScore,
       wordType: word.wordType,
     }
   }

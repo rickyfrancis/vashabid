@@ -1,8 +1,4 @@
-import type {
-  CollectionConfig,
-  FieldAccess,
-  NumberFieldSingleValidation,
-} from 'payload'
+import type { CollectionConfig, FieldAccess } from 'payload'
 
 import {
   canAccessAdminPanel,
@@ -44,14 +40,6 @@ export const wordLifecycleStatuses = ['active', 'archived'] as const
 export type WordLifecycleStatus = (typeof wordLifecycleStatuses)[number]
 
 export const canManageWordLifecycle: FieldAccess = isAdminField
-
-export const validateUsefulnessScore: NumberFieldSingleValidation = (value) =>
-  typeof value === 'number' &&
-  Number.isInteger(value) &&
-  value >= 1 &&
-  value <= 5
-    ? true
-    : 'Usefulness score must be an integer from 1 to 5.'
 
 const isNoun = (data: Partial<Record<string, unknown>>): boolean =>
   data.wordType === 'noun'
@@ -194,18 +182,6 @@ export const Words: CollectionConfig = {
                 label: wordUsageLabelNames[usageLabel],
                 value: usageLabel,
               })),
-            },
-            {
-              name: 'usefulnessScore',
-              type: 'number',
-              admin: {
-                description:
-                  'Rate practical learning value from 1 (specialized) to 5 (essential).',
-                width: '50%',
-              },
-              label: 'Usefulness score',
-              required: true,
-              validate: validateUsefulnessScore,
             },
           ],
         },

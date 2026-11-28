@@ -333,10 +333,6 @@ export interface Word {
         | 'regional-gdr'
       )[]
     | null;
-  /**
-   * Rate practical learning value from 1 (specialized) to 5 (essential).
-   */
-  usefulnessScore: number;
   english: {
     /**
      * Add at least one concise, non-empty English meaning before publishing.
@@ -963,7 +959,6 @@ export interface WordsSelect<T extends boolean = true> {
   pluralForm?: T;
   ipa?: T;
   usageLabels?: T;
-  usefulnessScore?: T;
   english?:
     | T
     | {

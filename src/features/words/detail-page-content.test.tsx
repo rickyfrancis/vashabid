@@ -73,7 +73,6 @@ const detail: WordDetailPageViewModel = {
     },
   },
   topics: [{ name: 'Alltag', slug: 'alltag' }],
-  usefulnessScore: 5,
   wordType: 'noun',
 }
 
@@ -204,6 +203,13 @@ describe('WordDetailPageContent', () => {
     expect(screen.queryByText('Usage')).not.toBeInTheDocument()
     expect(screen.queryByText('Register')).not.toBeInTheDocument()
     expect(screen.queryByText('Neutral')).not.toBeInTheDocument()
+  })
+
+  test('shows no usefulness score', () => {
+    renderDetail()
+
+    expect(screen.queryByText('Usefulness')).not.toBeInTheDocument()
+    expect(screen.queryByText(/out of 5/u)).not.toBeInTheDocument()
   })
 
   test('omits optional sections without crashing', () => {

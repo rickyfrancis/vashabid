@@ -82,7 +82,6 @@ function canonicalData(
     slug: seed.slug,
     topicTags,
     usageLabels: [...seed.usageLabels],
-    usefulnessScore: seed.usefulnessScore,
     wordType: seed.wordType,
   }
 }
@@ -112,7 +111,6 @@ function matchesCanonicalData(doc: Word, data: WordData): boolean {
     sameOptional(doc.ipa, data.ipa) &&
     JSON.stringify(doc.usageLabels ?? []) ===
       JSON.stringify(data.usageLabels ?? []) &&
-    doc.usefulnessScore === data.usefulnessScore &&
     doc.lifecycleStatus === data.lifecycleStatus &&
     JSON.stringify(docTopics) === JSON.stringify(dataTopics) &&
     JSON.stringify(stringRows(doc.english.meanings, 'meaning')) ===

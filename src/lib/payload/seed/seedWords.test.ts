@@ -181,6 +181,7 @@ describe('word seeding', () => {
     for (const doc of fixture.docs.values()) {
       expect(doc.usageLabels).toEqual([])
       expect(doc).not.toHaveProperty('register')
+      expect(doc).not.toHaveProperty('usefulnessScore')
     }
 
     const essen = fixture.docs.get('essen')
