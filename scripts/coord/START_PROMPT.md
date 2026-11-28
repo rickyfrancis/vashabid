@@ -24,7 +24,7 @@ it on the issue or PR.
 3. Take the Wörter snapshot from Wörter's **final** release:
    - Check that Wörter is finished: `gh issue list -R rickyfrancis/worter --state open` lists no issues, and the
      newest `db-*` release (`gh release list -R rickyfrancis/worter`) was published after the last issue closed
-     (`gh issue list -R rickyfrancis/worter --state closed --limit 1 --json closedAt`). If not, Wörter's coordinator
+     (`gh issue list -R rickyfrancis/worter --state closed --limit 200 --json closedAt --jq 'map(.closedAt) | max'`). If not, Wörter's coordinator
      is still rebuilding or publishing: wait (check every 10 minutes) and start no worker until it is done.
    - Then run `scripts/coord/snapshot_worter.sh`. It replaces any older snapshot in `.claude/coord/worter/`. Record
      the tag in `STATUS.md`. Keep this snapshot for the whole run unless an issue needs a newer one.
