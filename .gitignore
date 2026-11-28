@@ -46,3 +46,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# coordination (scripts/coord, COORDINATION.md)
+/.claude/coord/
+/.claude/worktrees/
+/.claude/settings.local.json
+.coordination/
