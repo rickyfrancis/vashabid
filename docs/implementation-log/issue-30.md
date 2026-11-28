@@ -151,6 +151,33 @@
   first batch and the share of sentences are read-only.
 - `pnpm run ci` and the e2e suite the way GitHub CI runs it: see the report.
 
+## Review round 1
+
+- **Edits during the import were lost.** The relink rewrote each scenario's
+  links from a snapshot taken before the load, so a link an editor added during
+  the run disappeared, even on a scenario without old seed links. Now only
+  scenarios that linked to old seed documents are touched, and each old link
+  is replaced in the scenario's current links, read right before the write
+  (the #18 rule). Links to old seed words, which their deletion already
+  dropped, go back where they were.
+- **Published scenarios with a draft lost their links.** Only the draft was
+  relinked, and deleting the old seed content dropped the published version's
+  links. Now the draft is relinked as a draft and the published version
+  through the database adapter, which leaves the draft unpublished (the Local
+  API's update would publish it). The fake Payload gained the adapter's
+  `updateOne` (writes the stored document, no version row).
+- **Search cards claimed "a starting point".** Search does not load
+  prerequisites; a card's prerequisites are now `null` there and the card says
+  nothing about them.
+- Tests: `seed-replacement.test.ts` (an editor's link added mid-import, in the
+  state Postgres leaves after the old words' cascade; a scenario without old
+  links never written; a versioned scenario with a pending draft), grammar
+  `service.test.ts` and `search-page-content.test.tsx` (no prerequisite claim
+  on search cards).
+- Merged #20 (gender rules, word forms); the migration was regenerated on top
+  of #20's with the same hand edits and verified again on Postgres, this time
+  including the version table's explanation copy.
+
 ## What can be learned
 
 - Payload's Markdown converter needs an editor config but not a running
@@ -167,6 +194,10 @@
   only the browser test on a phone-sized viewport caught the wide tables.
 - `generate:importmap` matters for editor features: without the table
   feature's client component the admin editor would not load.
+- An automated writer that relinks must decide on a fresh copy and write only
+  what it owns (the old links), not a snapshot of the whole field; and with
+  drafts, "published" and "draft" are two documents to fix, which the Local
+  API cannot address separately.
 
 ## Known follow-ups
 

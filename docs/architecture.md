@@ -361,6 +361,11 @@ slug and grammar topics through a fixed one-off mapping from the old German
 slugs to Wörter's topic ids (`perfekt-mit-haben-und-sein` → `perfekt-haben`,
 `perfekt-sein`). A link that finds no match is dropped and listed on the run;
 the old seed grammar topics (their fixed slugs, no import key) are then deleted.
+Only scenarios that linked to old seed documents are written, each decided on a
+fresh copy read right before the write, so a link an editor adds during the run
+stays. A scenario with a pending draft keeps it a draft: the draft is relinked
+as a draft and the published version through the database adapter
+(`payload.db.updateOne`), because a Local API update publishes the latest draft.
 `loadBundle` takes an `afterLoad` step for this, whose warnings the run lists.
 
 **Re-imports** (ADR 0001, `update-rules.ts`). The rules are built once, for any
