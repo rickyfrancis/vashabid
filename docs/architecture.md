@@ -367,6 +367,18 @@ the public API) and the save hook `createEditedFlagHook`.
 - **Before fingerprints**: a document imported without one (by #17's import)
   counts as edited (the save hook, the archive list and the migration agree);
   an import gives it its fingerprint when it still matches Wörter.
+- **Relations between imported collections**: `bundleCollections` is in load
+  order (`gender-rules` before `words`). `createData` and `updateData` get the
+  import key → id maps of the collections already loaded (`ImportReferences`),
+  so a prepared row names its relation by import key (a noun's gender rule by
+  its ending) and the loader writes the id.
+- **Growing the imported fields**: a collection that adds imported fields
+  projects them in `importedValues` only when they hold something
+  (`word-forms.ts`, `unlessEmpty`). A document imported before the fields
+  existed then still hashes to its stored fingerprint, stays unedited, and gets
+  the new values as an ordinary update instead of a conflict.
+- **A run lists only collections with something to report**: nothing in the
+  bundle and nothing stored gives no counts row.
 - **Fresh copy before each write**: the rules are a pure `decide` step; before
   any write the loader re-reads the document's latest version and decides
   again, so an edit or draft saved during a run is never overwritten or
@@ -392,7 +404,7 @@ changes (an update, archiving, restoring, raising a conflict's flag).
 pnpm import:worter                        # prepare + load
 pnpm import:worter:prepare [--out <dir>]  # prepare only
 pnpm import:worter:load <bundle>          # load a prepared bundle
-pnpm import:worter:fixture                # regenerate the seed fixture (batch 1)
+pnpm import:worter:fixture                # regenerate the seed fixture (batch 1 + a few words)
 ```
 
 The full import of the pinned release (15,033 words) loads in about 6.5

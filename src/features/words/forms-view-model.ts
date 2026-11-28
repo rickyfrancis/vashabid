@@ -1,0 +1,183 @@
+import type { GenderRule, Word } from '@payload-types'
+
+import { genderRuleAnchor } from '@/features/gender-rules/anchor'
+import { cleanText } from '@/lib/content'
+import {
+  adjectiveDeclensions,
+  declensionGenders,
+  grammaticalCases,
+  type AdjectiveDeclension,
+  type DeclensionGender,
+  type GrammaticalCase,
+  type NounArticle,
+} from './forms'
+
+/** The gender rule a noun's ending follows, as the word page links it. */
+export interface WordDetailGenderRuleViewModel {
+  /** The rule's id on the gender rules page. */
+  anchor: string
+  article: NounArticle
+  ending: string
+  reliability: null | number
+}
+
+export interface WordDetailNounCaseViewModel {
+  grammaticalCase: GrammaticalCase
+  plural: null | string
+  singular: null | string
+}
+
+export interface WordDetailNounViewModel {
+  allArticles: NounArticle[]
+  article: NounArticle | null
+  /** The four cases in grammar order, each in both numbers; empty without forms. */
+  cases: WordDetailNounCaseViewModel[]
+  gender: NounArticle | null
+  genderException: boolean
+  genderRule: null | WordDetailGenderRuleViewModel
+  genitive: null | string
+  pluralForm: null | string
+  pluralIssue: null | string
+  pluralOnly: boolean
+  pluralPattern: null | string
+  singularOnly: boolean
+}
+
+export interface WordDetailDeclensionViewModel {
+  declension: AdjectiveDeclension
+  rows: {
+    forms: Record<DeclensionGender, null | string>
+    grammaticalCase: GrammaticalCase
+  }[]
+}
+
+export interface WordDetailAdjectiveViewModel {
+  comparative: null | string
+  /** Strong, weak, mixed: only those the word has. */
+  declensions: WordDetailDeclensionViewModel[]
+  superlative: null | string
+}
+
+export interface WordDetailPrepositionViewModel {
+  caseNote: null | string
+  contractionOf: null | string
+  governedCases: GrammaticalCase[]
+}
+
+/** The forms sections of the word page, each null when the word has no such data. */
+export interface WordDetailFormsViewModel {
+  adjective: null | WordDetailAdjectiveViewModel
+  noun: null | WordDetailNounViewModel
+  preposition: null | WordDetailPrepositionViewModel
+}
+
+function relationID(value: unknown): null | number {
+  if (typeof value === 'number') return value
+  if (value && typeof value === 'object' && typeof (value as { id?: unknown }).id === 'number') {
+    return (value as { id: number }).id
+  }
+  return null
+}
+
+/** The id of the gender rule a noun links to, for the page to load it. */
+export function nounGenderRuleID(word: Word): null | number {
+  return word.wordType === 'noun' ? relationID(word.noun?.genderRule) : null
+}
+
+function toGenderRule(rule: GenderRule | undefined): null | WordDetailGenderRuleViewModel {
+  const ending = cleanText(rule?.ending)
+  if (!rule || !ending) return null
+  return {
+    anchor: genderRuleAnchor(ending),
+    article: rule.article,
+    ending,
+    reliability: typeof rule.reliability === 'number' ? rule.reliability : null,
+  }
+}
+
+function toNounDetail(word: Word, genderRules: GenderRule[]): WordDetailNounViewModel {
+  const noun = word.noun ?? {}
+  const cases = grammaticalCases
+    .map((grammaticalCase) => {
+      const formOf = (number: 'plural' | 'singular') =>
+        cleanText(
+          noun.cases?.find((row) => row.grammaticalCase === grammaticalCase && row.number === number)
+            ?.form,
+        )
+      return { grammaticalCase, plural: formOf('plural'), singular: formOf('singular') }
+    })
+    .filter((row) => row.singular !== null || row.plural !== null)
+  const ruleID = nounGenderRuleID(word)
+
+  return {
+    allArticles: [...(noun.allArticles ?? [])],
+    article: noun.article ?? word.gender ?? null,
+    cases,
+    gender: word.gender ?? null,
+    genderException: noun.genderException === true,
+    genderRule: toGenderRule(genderRules.find((rule) => rule.id === ruleID)),
+    genitive: cleanText(noun.genitive),
+    pluralForm: cleanText(word.pluralForm),
+    pluralIssue: cleanText(noun.pluralIssue),
+    pluralOnly: noun.pluralOnly === true,
+    pluralPattern: cleanText(noun.pluralPattern),
+    singularOnly: noun.singularOnly === true,
+  }
+}
+
+function toAdjectiveDetail(word: Word): null | WordDetailAdjectiveViewModel {
+  const adjective = word.adjective
+  const comparative = cleanText(adjective?.comparative)
+  const superlative = cleanText(adjective?.superlative)
+  const rows = adjective?.declension ?? []
+  const declensions = adjectiveDeclensions
+    .map((declension) => ({
+      declension,
+      rows: grammaticalCases
+        .map((grammaticalCase) => {
+          const forms = Object.fromEntries(
+            declensionGenders.map((gender) => [
+              gender,
+              cleanText(
+                rows.find(
+                  (row) =>
+                    row.declension === declension &&
+                    row.grammaticalCase === grammaticalCase &&
+                    row.gender === gender,
+                )?.form,
+              ),
+            ]),
+          ) as Record<DeclensionGender, null | string>
+          return { forms, grammaticalCase }
+        })
+        .filter((row) => Object.values(row.forms).some((form) => form !== null)),
+    }))
+    .filter((table) => table.rows.length > 0)
+
+  if (comparative === null && superlative === null && declensions.length === 0) return null
+  return { comparative, declensions, superlative }
+}
+
+function toPrepositionDetail(word: Word): null | WordDetailPrepositionViewModel {
+  const preposition = word.preposition
+  const caseNote = cleanText(preposition?.caseNote)
+  const contractionOf = cleanText(preposition?.contractionOf)
+  const governedCases = grammaticalCases.filter((grammaticalCase) =>
+    (preposition?.governedCases ?? []).includes(grammaticalCase),
+  )
+  if (caseNote === null && contractionOf === null && governedCases.length === 0) return null
+  return { caseNote, contractionOf, governedCases }
+}
+
+/**
+ * The word page's forms sections (#20): a noun's articles, cases and gender
+ * rule, an adjective's comparison and declension, a preposition's case and a
+ * contraction's parts. A section is null when the word has none of its data.
+ */
+export function toWordForms(word: Word, genderRules: GenderRule[] = []): WordDetailFormsViewModel {
+  return {
+    adjective: toAdjectiveDetail(word),
+    noun: word.wordType === 'noun' ? toNounDetail(word, genderRules) : null,
+    preposition: toPrepositionDetail(word),
+  }
+}

@@ -225,9 +225,6 @@
     "examplesTitle": "German examples",
     "mistakesTitle": "Common mistakes",
     "relatedWordsTitle": "Keep following the thread",
-    "nounDetailsTitle": "Noun notes",
-    "articleLabel": "Definite article",
-    "pluralLabel": "Plural form",
     "pronunciationTitle": "Bangla pronunciation note",
     "relatedGrammarTitle": "Grammar behind this word",
     "relatedScenariosTitle": "Practise this word in context"
@@ -240,6 +237,67 @@
     "cefrEstimatedTitle": "Estimated CEFR level",
     "coverageSpokenLabel": "Coverage of film and TV German",
     "coverageWrittenLabel": "Coverage of the news"
+  },
+  "WordForms": {
+    "nounTitle": "How the noun changes",
+    "articleLabel": "Article",
+    "genderLabel": "Gender",
+    "genders": {
+      "der": "Masculine",
+      "die": "Feminine",
+      "das": "Neuter"
+    },
+    "allArticlesLabel": "All articles",
+    "pluralLabel": "Plural",
+    "genitiveLabel": "Genitive",
+    "pluralPatternLabel": "Plural pattern",
+    "pluralIssueLabel": "Plural issue",
+    "pluralOnly": "Plural only",
+    "singularOnly": "Singular only",
+    "casesCaption": "Cases",
+    "caseHeader": "Case",
+    "singularHeader": "Singular",
+    "pluralHeader": "Plural",
+    "genderRuleTitle": "Gender rule",
+    "genderRule": "Nouns ending in <rule>{ending}</rule> are {article} ({reliability, number, percent} of them).",
+    "genderException": "Exception: nouns ending in <rule>{ending}</rule> are usually {article}, but {headword} is {nounArticle}.",
+    "noGenderRule": "No ending rule predicts the gender of this noun: learn it with its article.",
+    "allGenderRules": "All gender rules",
+    "adjectiveTitle": "Comparison and endings",
+    "comparativeLabel": "Comparative",
+    "superlativeLabel": "Superlative",
+    "declensionCaptions": {
+      "strong": "Strong declension (no article)",
+      "weak": "Weak declension (after der, die, das)",
+      "mixed": "Mixed declension (after ein, kein, mein)"
+    },
+    "declensionGenders": {
+      "masculine": "Masculine",
+      "feminine": "Feminine",
+      "neuter": "Neuter",
+      "plural": "Plural"
+    },
+    "prepositionTitle": "Case",
+    "takesThe": "Takes the",
+    "caseOr": "or",
+    "contractionLabel": "Contraction"
+  },
+  "GenderRules": {
+    "metadataTitle": "Gender rules — German noun endings | Vashabid",
+    "metadataDescription": "Endings that predict a German noun's gender, with how reliably they do and their exceptions.",
+    "eyebrow": "Learn genders by pattern",
+    "title": "Gender rules",
+    "intro": "Many German noun endings predict the gender. Each rule shows how reliably it holds, measured over German nouns, and its exceptions.",
+    "reliabilityLabel": "Reliability",
+    "listWordsLabel": "List words",
+    "listWordsValue": "{count, number} ({exceptions, number} exceptions)",
+    "nounsLabel": "Nouns measured",
+    "examplesLabel": "Examples",
+    "exceptionsLabel": "Exceptions",
+    "listedOnWikipedia": "Listed on Wikipedia",
+    "referenceLink": "Wikipedia: Grammatical gender in German",
+    "emptyTitle": "No gender rules yet.",
+    "emptyDescription": "Gender rules appear here after the next Wörter import."
   },
   "Grammar": {
     "eyebrow": "The pattern workbook",
