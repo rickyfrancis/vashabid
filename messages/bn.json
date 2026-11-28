@@ -279,6 +279,23 @@
     "caseOr": "অথবা",
     "contractionLabel": "সংক্ষিপ্ত রূপ"
   },
+  "GenderRules": {
+    "metadataTitle": "লিঙ্গের নিয়ম — জার্মান বিশেষ্যের শেষাংশ | ভাষাবিদ",
+    "metadataDescription": "যে শেষাংশ দেখে জার্মান বিশেষ্যের লিঙ্গ বোঝা যায়, কতটা নির্ভরযোগ্য ও ব্যতিক্রমসহ।",
+    "eyebrow": "নিয়ম ধরে লিঙ্গ শিখুন",
+    "title": "লিঙ্গের নিয়ম",
+    "intro": "অনেক জার্মান বিশেষ্যের শেষাংশ দেখে লিঙ্গ বোঝা যায়। প্রতিটি নিয়ম কতটা নির্ভরযোগ্য এবং এর ব্যতিক্রম কী, তা এখানে দেখানো হয়েছে।",
+    "reliabilityLabel": "নির্ভরযোগ্যতা",
+    "listWordsLabel": "তালিকার শব্দ",
+    "listWordsValue": "{count, number} ({exceptions, number}টি ব্যতিক্রম)",
+    "nounsLabel": "মাপা বিশেষ্য",
+    "examplesLabel": "উদাহরণ",
+    "exceptionsLabel": "ব্যতিক্রম",
+    "listedOnWikipedia": "উইকিপিডিয়ার তালিকায় আছে",
+    "referenceLink": "উইকিপিডিয়া: Grammatical gender in German",
+    "emptyTitle": "এখনও কোনো লিঙ্গের নিয়ম নেই।",
+    "emptyDescription": "পরের Wörter ইমপোর্টের পরে লিঙ্গের নিয়ম এখানে দেখা যাবে।"
+  },
   "Grammar": {
     "eyebrow": "প্যাটার্ন ওয়ার্কবুক",
     "title": "জার্মানের পেছনের নিয়মগুলো শিখুন।",

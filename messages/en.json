@@ -279,6 +279,23 @@
     "caseOr": "or",
     "contractionLabel": "Contraction"
   },
+  "GenderRules": {
+    "metadataTitle": "Gender rules — German noun endings | Vashabid",
+    "metadataDescription": "Endings that predict a German noun's gender, with how reliably they do and their exceptions.",
+    "eyebrow": "Learn genders by pattern",
+    "title": "Gender rules",
+    "intro": "Many German noun endings predict the gender. Each rule shows how reliably it holds, measured over German nouns, and its exceptions.",
+    "reliabilityLabel": "Reliability",
+    "listWordsLabel": "List words",
+    "listWordsValue": "{count, number} ({exceptions, number} exceptions)",
+    "nounsLabel": "Nouns measured",
+    "examplesLabel": "Examples",
+    "exceptionsLabel": "Exceptions",
+    "listedOnWikipedia": "Listed on Wikipedia",
+    "referenceLink": "Wikipedia: Grammatical gender in German",
+    "emptyTitle": "No gender rules yet.",
+    "emptyDescription": "Gender rules appear here after the next Wörter import."
+  },
   "Grammar": {
     "eyebrow": "The pattern workbook",
     "title": "Learn the patterns behind German.",
