@@ -1,5 +1,6 @@
 import type { WordType, WordUsageLabel } from '@/features/words/constants'
 import type { CefrLevel } from '@/lib/content/cefr'
+import type { PreparedWordForms } from './word-forms'
 
 /**
  * A prepared bundle: what prepare writes and load reads. One list per target
@@ -28,8 +29,8 @@ export interface BundleManifest {
   worterVersion: string
 }
 
-/** A word's identity fields as the Wörter import writes them. */
-export interface PreparedWord {
+/** A word's fields as the Wörter import writes them; its forms (#20) in their own module. */
+export interface PreparedWord extends PreparedWordForms {
   batch: number
   cefrEstimated: boolean
   cefrLevel: CefrLevel

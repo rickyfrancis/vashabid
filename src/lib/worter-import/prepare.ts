@@ -12,6 +12,7 @@ import {
   type PreparedBundle,
   type PreparedWord,
 } from './bundle'
+import { readWordForms } from './word-forms'
 
 export interface WorterSource {
   sha256: string
@@ -156,9 +157,11 @@ export function prepareBundle({
   extraImportKeys = [],
   source,
 }: PrepareOptions): PreparedBundle {
+  const forms = readWordForms(databasePath)
   const allWords: PreparedWord[] = readWords(databasePath).map((row) => {
     const wordType = toWordType(row)
     return {
+      ...forms.get(row.rank),
       batch: row.batch,
       // Wörter's provenance column is left out; only "estimated" survives.
       cefrEstimated: row.cefr_source === 'estimated_from_rank',
