@@ -29,7 +29,8 @@
   Wörter version, source SHA-256, start, finish, duration and counts per
   collection, already in the shape #18 fills (in bundle, created, updated,
   archived, untouched, conflicts).
-- **`pnpm seed` loads the seed fixture.** Batch 1 (ranks 1–100) is checked in at
+- **`pnpm seed` loads the seed fixture.** Batch 1 (ranks 1–100) plus *das Okay*
+  (rank 529, batch 6, no English terms) is checked in at
   `src/lib/worter-import/fixture/` and loaded through the same `loadBundle`. The
   ten hand-written seed words are deleted by their fixed slugs. Seed grammar
   topics and scenarios keep the word links whose slug exists among the fixture
@@ -37,7 +38,9 @@
 - **Word pages show the measured figures.** Browse cards show "Rank 81 · Batch 1",
   the word page lists rank and batch at a glance, and the CEFR badge carries a
   small "est." (title "Estimated CEFR level") where Wörter estimated the level.
-  The browse list is in rank order. The admin list shows rank and batch and
+  Words without English terms (379 in Wörter) are shown too: their cards say
+  "No meaning in your support language yet." and their page shows an empty
+  meaning state. The browse list is in rank order. The admin list shows rank and batch and
   opens in rank order; rank, batch and the import key are read-only.
 - **Commands:** `import:worter`, `import:worter:prepare [--out <dir>]`,
   `import:worter:load <bundle>`, `import:worter:fixture`. Bundles and downloads
@@ -57,10 +60,12 @@
   taken slug gets its part of speech (`sein-article-determiner`, and spelling
   twins such as *der Spass* → `der-spass-noun`).
 - **source** (`source.ts`) resolves `WORTER_DB_PATH` first (its own hash, version
-  `local:<12 hex>`), else the cached download if its hash still matches, else
+  `local:<12 hex>`), else the cached archive if its hash still matches, else
   downloads release → asset through `api.github.com` with
-  `accept: application/octet-stream`, checks the SHA-256 and unpacks through a
-  `.partial` file and a rename, so a failed run leaves no database behind.
+  `accept: application/octet-stream` and checks the SHA-256. The database is
+  unpacked from the verified archive on every run (under a second), never reused
+  from the cache, through a `.partial` file and a rename, so a failed run leaves
+  no database behind.
 - **load** (`load.ts`) reads the stored import keys once (one paginated `find`
   with `select`), then per word either counts it untouched or creates it with
   `draft: false`, `overrideAccess: true` and `context: { worterImport: true }`.
@@ -76,6 +81,11 @@
 - **English terms** go into the existing `english.meanings` rows, most common
   first. Every reader (pages, search, translator, home) already uses them; the
   per-meaning model of spec #15 comes with the meanings issue.
+- **Words without English terms** map to every word view model with English
+  support `null` (`WordSupportViewModel`; grammar and scenario lines keep the
+  strict `LearnerSupportViewModel`). `SupportSnippet` then says there is no
+  meaning yet instead of claiming English is shown; the word page shows an empty
+  meaning state; the page description uses a message without a meaning.
 - **Measured figures are read-only** through `admin.readOnly` and field access
   `create`/`update` that return `false`; the import passes `overrideAccess`.
   Import runs deny create, update and delete to everyone and allow reads to
@@ -112,9 +122,14 @@
   `migrations.test.ts` (issue 17 section).
 - Words view models, repository and components: rank, batch, estimated CEFR, rank
   order.
+- Review round 1: `source.test.ts` (a changed unpacked database and a changed
+  archive in the cache), `prepare.test.ts` (extra fixture words by import key),
+  word service, `SupportSnippet`, detail page and metadata tests for a word
+  without English terms.
 - E2E: every spec that used the old seed words now uses batch 1 (*der Mann*,
   *machen*, *lassen*, *ihr*); new specs for rank order, rank, batch, the
-  estimated mark and closed import runs. `seedWords` and its data are gone.
+  estimated mark, closed import runs, and *das Okay*'s browse card, page,
+  search result and translator card. `seedWords` and its data are gone.
 
 ## Verification
 
@@ -134,6 +149,9 @@
 - A text-level migration test does not catch a broken `down`; running it does.
   Payload's generator can order a `DROP CONSTRAINT` after the `CASCADE` that
   already removed it.
+- A pinned hash protects only the file it was computed over: a cache of the
+  unpacked database escaped the check until it was re-derived on every run
+  (review round 1).
 - Payload's default slugify drops umlauts (`Mädchen` → `mdchen`), so slugs for
   imported words are derived in prepare and stored with `generateSlug: false`.
 - Payload's config sanitising mutates the collection objects it is given (adds
@@ -141,10 +159,8 @@
 
 ## Known follow-ups
 
-- The 379 Wörter words without an English term are imported and published, but
-  the word view models still need an English meaning, so their pages return
-  "not found" and browse skips their cards. The meanings issue gives them German
-  definitions; the view models should then accept a word without English.
+- The 379 Wörter words without an English term show an empty meaning state;
+  the meanings issue gives them German definitions.
 - Fixture words have no topics, Bangla, examples or related words yet, so the
   topic filter and Bangla specs exercise the empty and fallback states.
 - #18: fingerprints, update rules and version rows for updates; "untouched" is
