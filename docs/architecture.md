@@ -318,12 +318,55 @@ ADR 0002, 0003, 0005) behind two interfaces:
   one loader keyed by its **import key** (words: lemma + word type), and the
   loader keeps the map import key → Payload id for later loaders' relations.
   After each collection a count check compares the bundle with what is stored.
-  Every run is recorded in the read-only `import-runs` collection with counts
-  per collection in the shape the update rules of #18 fill (created, updated,
-  archived, untouched, conflicts).
+  Every run is recorded in the read-only `import-runs` collection: counts per
+  collection (in bundle, loaded, created, updated, archived, untouched,
+  conflicts), every import conflict with links to its document and to the
+  conflict, and the archived documents (edited ones marked).
 
 A later content issue adds a collection by adding one key to
-`PreparedCollections`, one reader in prepare and one loader in `load.ts`.
+`PreparedCollections`, one reader in prepare and one `ImportedCollection`
+declaration whose loader is `loadImportedCollection`.
+
+**Re-imports** (ADR 0001, `update-rules.ts`). The rules are built once, for any
+imported collection. A collection takes part by declaring an
+`ImportedCollection` (`imported-collection.ts`; words: `words.ts`): its create
+data, its update data (the imported fields only: never Bangla, explanations or
+the locked slug) and `importedValues`, which reads the imported fields back from
+a stored document as plain values (no row ids, absent as `null`). It adds the
+bookkeeping fields (`createImportBookkeepingFields`: `importFingerprint`,
+`edited`, `openImportConflict`, `archivedByImport`, read-only and hidden from
+the public API) and the save hook `createEditedFlagHook`.
+
+- **Fingerprint**: SHA-256 of the canonical (key-sorted) serialisation of
+  `importedValues`, stored on create and on every update. jsonb does not keep
+  key order, so the serialisation sorts keys; a value read back from Postgres
+  hashes the same as the value written.
+- **Edited document**: the latest version's imported fields no longer hash to
+  the fingerprint, or the latest version is an unpublished draft. The second
+  part matters because a Payload update merges onto the latest version and
+  publishes it: the import must never publish an editor's draft. The import
+  reads with `draft: true`; the save hook keeps the stored `edited` flag current
+  for the admin list filter.
+- **Rules**: new → created and published (one version row). Unedited and
+  changed → updated, with a version row and a fresh fingerprint. Unedited and
+  unchanged → untouched (no write). Edited and changed (incoming fingerprint ≠
+  stored) → an **import conflict**: the document is left as it is, flagged
+  `openImportConflict`, and an `import-conflicts` document keeps the incoming
+  values (ready to apply as they are) and their fingerprint for the conflict
+  actions of #19. Edited and unchanged → untouched. Missing from the bundle →
+  archived (`lifecycleStatus`, `archivedByImport`), edited or not, never
+  deleted; an admin-archived document is left alone. An import-archived
+  document that comes back is restored to active, then the same rules.
+- **Conflicts** are per document. A repeat import with the same incoming values
+  writes nothing; newer incoming values replace those on the open conflict. A
+  conflict that no longer applies (the editor undid the edit, Wörter went back
+  to the values last imported, or dropped the document) is `withdrawn`.
+- **Drafts**: every write on a document with an unpublished draft (the conflict
+  flag, archiving, restoring) goes onto the draft (`draft: true`), so it lands
+  when the draft is published.
+- **Before fingerprints**: a document imported without one (by #17's import)
+  gets its fingerprint when it still matches Wörter; otherwise nobody can tell
+  who changed it, so it counts as edited.
 
 **Source.** `release.ts` pins the Wörter `db-*` release and the SHA-256 of its
 `worter.db.gz`. `resolveWorterDatabase` downloads it once through the GitHub API
@@ -336,7 +379,8 @@ download, no hash check, version `local:<sha-prefix>`.
 `draft: true` query from the versions table, so a word with no version row
 would vanish from the admin. The first import therefore creates each word once,
 published, and never updates it: Payload writes the one version row its drafts
-need and no history.
+need and no history. A re-import writes a version row only for a document it
+changes (an update, archiving, restoring, raising a conflict's flag).
 
 **Commands** (bundles go to the git-ignored `.worter-import/bundle` by default):
 

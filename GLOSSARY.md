@@ -29,6 +29,11 @@ _Avoid_: headword, base form
 The identity a word keeps across Wörter imports: its lemma together with its part of speech.
 _Avoid_: worter id, slug
 
+**Fingerprint**:
+A hash of the values a Wörter import wrote on a document. A document whose imported fields no longer match it is an
+edited document.
+_Avoid_: checksum, hash, signature
+
 **Edited document**:
 Imported content that an editor has changed in Vashabid since the last Wörter import; a later import leaves it as
 it is.
