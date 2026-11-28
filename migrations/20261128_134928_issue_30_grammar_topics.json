@@ -1765,6 +1765,67 @@
           "primaryKey": false,
           "notNull": false
         },
+        "measures_frequency": {
+          "name": "measures_frequency",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "measures_per_million": {
+          "name": "measures_per_million",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "measures_spoken_per_million": {
+          "name": "measures_spoken_per_million",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "measures_written_per_million": {
+          "name": "measures_written_per_million",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "measures_written_rank": {
+          "name": "measures_written_rank",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "measures_register_flag": {
+          "name": "measures_register_flag",
+          "type": "enum_words_measures_register_flag",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "measures_coverage_spoken": {
+          "name": "measures_coverage_spoken",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "measures_coverage_written": {
+          "name": "measures_coverage_written",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "measures_coverage_share_spoken": {
+          "name": "measures_coverage_share_spoken",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "measures_coverage_share_written": {
+          "name": "measures_coverage_share_written",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
         "source_attribution": {
           "name": "source_attribution",
           "type": "varchar",
@@ -3027,6 +3088,67 @@
           "primaryKey": false,
           "notNull": false
         },
+        "version_measures_frequency": {
+          "name": "version_measures_frequency",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_measures_per_million": {
+          "name": "version_measures_per_million",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_measures_spoken_per_million": {
+          "name": "version_measures_spoken_per_million",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_measures_written_per_million": {
+          "name": "version_measures_written_per_million",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_measures_written_rank": {
+          "name": "version_measures_written_rank",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_measures_register_flag": {
+          "name": "version_measures_register_flag",
+          "type": "enum__words_v_version_measures_register_flag",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_measures_coverage_spoken": {
+          "name": "version_measures_coverage_spoken",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_measures_coverage_written": {
+          "name": "version_measures_coverage_written",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_measures_coverage_share_spoken": {
+          "name": "version_measures_coverage_share_spoken",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_measures_coverage_share_written": {
+          "name": "version_measures_coverage_share_written",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
         "version_source_attribution": {
           "name": "version_source_attribution",
           "type": "varchar",
@@ -3650,6 +3772,515 @@
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.batches": {
+      "name": "batches",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "batch": {
+          "name": "batch",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "words": {
+          "name": "words",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "coverage_spoken": {
+          "name": "coverage_spoken",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "gain_spoken": {
+          "name": "gain_spoken",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "coverage_written": {
+          "name": "coverage_written",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "gain_written": {
+          "name": "gain_written",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lifecycle_status": {
+          "name": "lifecycle_status",
+          "type": "enum_batches_lifecycle_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'active'"
+        },
+        "import_key": {
+          "name": "import_key",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "import_fingerprint": {
+          "name": "import_fingerprint",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "edited": {
+          "name": "edited",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "open_import_conflict": {
+          "name": "open_import_conflict",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "archived_by_import": {
+          "name": "archived_by_import",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "batches_batch_idx": {
+          "name": "batches_batch_idx",
+          "columns": [
+            {
+              "expression": "batch",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "batches_lifecycle_status_idx": {
+          "name": "batches_lifecycle_status_idx",
+          "columns": [
+            {
+              "expression": "lifecycle_status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "batches_import_key_idx": {
+          "name": "batches_import_key_idx",
+          "columns": [
+            {
+              "expression": "import_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "batches_edited_idx": {
+          "name": "batches_edited_idx",
+          "columns": [
+            {
+              "expression": "edited",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "batches_open_import_conflict_idx": {
+          "name": "batches_open_import_conflict_idx",
+          "columns": [
+            {
+              "expression": "open_import_conflict",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "batches_updated_at_idx": {
+          "name": "batches_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "batches_created_at_idx": {
+          "name": "batches_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public._batches_v": {
+      "name": "_batches_v",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_batch": {
+          "name": "version_batch",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version_words": {
+          "name": "version_words",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version_coverage_spoken": {
+          "name": "version_coverage_spoken",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version_gain_spoken": {
+          "name": "version_gain_spoken",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version_coverage_written": {
+          "name": "version_coverage_written",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version_gain_written": {
+          "name": "version_gain_written",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version_lifecycle_status": {
+          "name": "version_lifecycle_status",
+          "type": "enum__batches_v_version_lifecycle_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'active'"
+        },
+        "version_import_key": {
+          "name": "version_import_key",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_import_fingerprint": {
+          "name": "version_import_fingerprint",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_edited": {
+          "name": "version_edited",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "version_open_import_conflict": {
+          "name": "version_open_import_conflict",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "version_archived_by_import": {
+          "name": "version_archived_by_import",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "version_updated_at": {
+          "name": "version_updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_created_at": {
+          "name": "version_created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "_batches_v_parent_idx": {
+          "name": "_batches_v_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_batches_v_version_version_batch_idx": {
+          "name": "_batches_v_version_version_batch_idx",
+          "columns": [
+            {
+              "expression": "version_batch",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_batches_v_version_version_lifecycle_status_idx": {
+          "name": "_batches_v_version_version_lifecycle_status_idx",
+          "columns": [
+            {
+              "expression": "version_lifecycle_status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_batches_v_version_version_import_key_idx": {
+          "name": "_batches_v_version_version_import_key_idx",
+          "columns": [
+            {
+              "expression": "version_import_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_batches_v_version_version_edited_idx": {
+          "name": "_batches_v_version_version_edited_idx",
+          "columns": [
+            {
+              "expression": "version_edited",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_batches_v_version_version_open_import_conflict_idx": {
+          "name": "_batches_v_version_version_open_import_conflict_idx",
+          "columns": [
+            {
+              "expression": "version_open_import_conflict",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_batches_v_version_version_updated_at_idx": {
+          "name": "_batches_v_version_version_updated_at_idx",
+          "columns": [
+            {
+              "expression": "version_updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_batches_v_version_version_created_at_idx": {
+          "name": "_batches_v_version_version_created_at_idx",
+          "columns": [
+            {
+              "expression": "version_created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_batches_v_created_at_idx": {
+          "name": "_batches_v_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_batches_v_updated_at_idx": {
+          "name": "_batches_v_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_batches_v_parent_id_batches_id_fk": {
+          "name": "_batches_v_parent_id_batches_id_fk",
+          "tableFrom": "_batches_v",
+          "tableTo": "batches",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -8375,6 +9006,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "batches_id": {
+          "name": "batches_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "grammar_topics_id": {
           "name": "grammar_topics_id",
           "type": "integer",
@@ -8449,6 +9086,21 @@
           "method": "btree",
           "with": {}
         },
+        "import_runs_rels_batches_id_idx": {
+          "name": "import_runs_rels_batches_id_idx",
+          "columns": [
+            {
+              "expression": "batches_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "import_runs_rels_grammar_topics_id_idx": {
           "name": "import_runs_rels_grammar_topics_id_idx",
           "columns": [
@@ -8500,6 +9152,19 @@
           "tableTo": "words",
           "columnsFrom": [
             "words_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "import_runs_rels_batches_fk": {
+          "name": "import_runs_rels_batches_fk",
+          "tableFrom": "import_runs_rels",
+          "tableTo": "batches",
+          "columnsFrom": [
+            "batches_id"
           ],
           "columnsTo": [
             "id"
@@ -8728,6 +9393,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "batches_id": {
+          "name": "batches_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "grammar_topics_id": {
           "name": "grammar_topics_id",
           "type": "integer",
@@ -8796,6 +9467,21 @@
           "method": "btree",
           "with": {}
         },
+        "import_conflicts_rels_batches_id_idx": {
+          "name": "import_conflicts_rels_batches_id_idx",
+          "columns": [
+            {
+              "expression": "batches_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "import_conflicts_rels_grammar_topics_id_idx": {
           "name": "import_conflicts_rels_grammar_topics_id_idx",
           "columns": [
@@ -8832,6 +9518,19 @@
           "tableTo": "words",
           "columnsFrom": [
             "words_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "import_conflicts_rels_batches_fk": {
+          "name": "import_conflicts_rels_batches_fk",
+          "tableFrom": "import_conflicts_rels",
+          "tableTo": "batches",
+          "columnsFrom": [
+            "batches_id"
           ],
           "columnsTo": [
             "id"
@@ -9049,6 +9748,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "batches_id": {
+          "name": "batches_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "grammar_topics_id": {
           "name": "grammar_topics_id",
           "type": "integer",
@@ -9191,6 +9896,21 @@
           "columns": [
             {
               "expression": "words_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "payload_locked_documents_rels_batches_id_idx": {
+          "name": "payload_locked_documents_rels_batches_id_idx",
+          "columns": [
+            {
+              "expression": "batches_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -9349,6 +10069,19 @@
           "tableTo": "words",
           "columnsFrom": [
             "words_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "payload_locked_documents_rels_batches_fk": {
+          "name": "payload_locked_documents_rels_batches_fk",
+          "tableFrom": "payload_locked_documents_rels",
+          "tableTo": "batches",
+          "columnsFrom": [
+            "batches_id"
           ],
           "columnsTo": [
             "id"
@@ -9725,6 +10458,434 @@
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
+    },
+    "public.cefr_milestones_milestones": {
+      "name": "cefr_milestones_milestones",
+      "schema": "",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "varchar",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "cefr_level": {
+          "name": "cefr_level",
+          "type": "enum_cefr_milestones_milestones_cefr_level",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "batch": {
+          "name": "batch",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rated_words": {
+          "name": "rated_words",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "learnt_words": {
+          "name": "learnt_words",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "share": {
+          "name": "share",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "cefr_milestones_milestones_order_idx": {
+          "name": "cefr_milestones_milestones_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "cefr_milestones_milestones_parent_id_idx": {
+          "name": "cefr_milestones_milestones_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "cefr_milestones_milestones_parent_id_fk": {
+          "name": "cefr_milestones_milestones_parent_id_fk",
+          "tableFrom": "cefr_milestones_milestones",
+          "tableTo": "cefr_milestones",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.cefr_milestones": {
+      "name": "cefr_milestones",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "import_fingerprint": {
+          "name": "import_fingerprint",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "edited": {
+          "name": "edited",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "open_import_conflict": {
+          "name": "open_import_conflict",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "cefr_milestones_edited_idx": {
+          "name": "cefr_milestones_edited_idx",
+          "columns": [
+            {
+              "expression": "edited",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "cefr_milestones_open_import_conflict_idx": {
+          "name": "cefr_milestones_open_import_conflict_idx",
+          "columns": [
+            {
+              "expression": "open_import_conflict",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public._cefr_milestones_v_version_milestones": {
+      "name": "_cefr_milestones_v_version_milestones",
+      "schema": "",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "cefr_level": {
+          "name": "cefr_level",
+          "type": "enum__cefr_milestones_v_version_milestones_cefr_level",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "batch": {
+          "name": "batch",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rated_words": {
+          "name": "rated_words",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "learnt_words": {
+          "name": "learnt_words",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "share": {
+          "name": "share",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_uuid": {
+          "name": "_uuid",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "_cefr_milestones_v_version_milestones_order_idx": {
+          "name": "_cefr_milestones_v_version_milestones_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_cefr_milestones_v_version_milestones_parent_id_idx": {
+          "name": "_cefr_milestones_v_version_milestones_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_cefr_milestones_v_version_milestones_parent_id_fk": {
+          "name": "_cefr_milestones_v_version_milestones_parent_id_fk",
+          "tableFrom": "_cefr_milestones_v_version_milestones",
+          "tableTo": "_cefr_milestones_v",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public._cefr_milestones_v": {
+      "name": "_cefr_milestones_v",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "version_import_fingerprint": {
+          "name": "version_import_fingerprint",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_edited": {
+          "name": "version_edited",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "version_open_import_conflict": {
+          "name": "version_open_import_conflict",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "version_updated_at": {
+          "name": "version_updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_created_at": {
+          "name": "version_created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "_cefr_milestones_v_version_version_edited_idx": {
+          "name": "_cefr_milestones_v_version_version_edited_idx",
+          "columns": [
+            {
+              "expression": "version_edited",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_cefr_milestones_v_version_version_open_import_conflict_idx": {
+          "name": "_cefr_milestones_v_version_version_open_import_conflict_idx",
+          "columns": [
+            {
+              "expression": "version_open_import_conflict",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_cefr_milestones_v_created_at_idx": {
+          "name": "_cefr_milestones_v_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_cefr_milestones_v_updated_at_idx": {
+          "name": "_cefr_milestones_v_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
     }
   },
   "enums": {
@@ -9904,6 +11065,15 @@
         "das"
       ]
     },
+    "public.enum_words_measures_register_flag": {
+      "name": "enum_words_measures_register_flag",
+      "schema": "public",
+      "values": [
+        "spoken",
+        "written",
+        "neutral"
+      ]
+    },
     "public.enum_words_lifecycle_status": {
       "name": "enum_words_lifecycle_status",
       "schema": "public",
@@ -9984,6 +11154,15 @@
         "das"
       ]
     },
+    "public.enum__words_v_version_measures_register_flag": {
+      "name": "enum__words_v_version_measures_register_flag",
+      "schema": "public",
+      "values": [
+        "spoken",
+        "written",
+        "neutral"
+      ]
+    },
     "public.enum__words_v_version_lifecycle_status": {
       "name": "enum__words_v_version_lifecycle_status",
       "schema": "public",
@@ -9998,6 +11177,22 @@
       "values": [
         "draft",
         "published"
+      ]
+    },
+    "public.enum_batches_lifecycle_status": {
+      "name": "enum_batches_lifecycle_status",
+      "schema": "public",
+      "values": [
+        "active",
+        "archived"
+      ]
+    },
+    "public.enum__batches_v_version_lifecycle_status": {
+      "name": "enum__batches_v_version_lifecycle_status",
+      "schema": "public",
+      "values": [
+        "active",
+        "archived"
       ]
     },
     "public.enum_grammar_topics_cefr_level": {
@@ -10169,7 +11364,9 @@
       "schema": "public",
       "values": [
         "words",
-        "grammar-topics"
+        "batches",
+        "grammar-topics",
+        "cefr-milestones"
       ]
     },
     "public.enum_import_runs_conflicts_collection": {
@@ -10177,6 +11374,7 @@
       "schema": "public",
       "values": [
         "words",
+        "batches",
         "grammar-topics"
       ]
     },
@@ -10185,6 +11383,7 @@
       "schema": "public",
       "values": [
         "words",
+        "batches",
         "grammar-topics"
       ]
     },
@@ -10211,7 +11410,32 @@
       "schema": "public",
       "values": [
         "words",
+        "batches",
         "grammar-topics"
+      ]
+    },
+    "public.enum_cefr_milestones_milestones_cefr_level": {
+      "name": "enum_cefr_milestones_milestones_cefr_level",
+      "schema": "public",
+      "values": [
+        "A1",
+        "A2",
+        "B1",
+        "B2",
+        "C1",
+        "C2"
+      ]
+    },
+    "public.enum__cefr_milestones_v_version_milestones_cefr_level": {
+      "name": "enum__cefr_milestones_v_version_milestones_cefr_level",
+      "schema": "public",
+      "values": [
+        "A1",
+        "A2",
+        "B1",
+        "B2",
+        "C1",
+        "C2"
       ]
     }
   },
@@ -10225,6 +11449,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "7f366c47-37de-4a6c-a9d1-9834b63845dd",
+  "id": "b4ad7357-2db4-4704-84dc-fdfa762ac56c",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

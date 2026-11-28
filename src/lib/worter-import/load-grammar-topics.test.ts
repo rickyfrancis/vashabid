@@ -6,6 +6,7 @@ import { createFakePayload } from '../payload/seed/test-support/fake-payload'
 import type { PreparedBundle } from './bundle'
 import type { PreparedGrammarTopic } from './grammar-topics'
 import { loadBundle } from './load'
+import { preparedBundle } from './test-support/prepared-bundle'
 
 const nounGender: PreparedGrammarTopic = {
   category: 'Nouns and articles',
@@ -58,14 +59,7 @@ const accusative: PreparedGrammarTopic = {
 }
 
 function bundleOf(topics: PreparedGrammarTopic[]): PreparedBundle {
-  return {
-    collections: { 'grammar-topics': topics, words: [] },
-    manifest: {
-      counts: { 'grammar-topics': topics.length, words: 0 },
-      sourceSha256: 'c'.repeat(64),
-      worterVersion: 'db-test',
-    },
-  }
+  return preparedBundle({ 'grammar-topics': topics })
 }
 
 /** A clock that moves 250 ms per reading. */

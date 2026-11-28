@@ -7,7 +7,8 @@ import * as migration_20260910_210452_phase_16_learner_accounts from './20260910
 import * as migration_20261128_091020_issue_16_word_identity from './20261128_091020_issue_16_word_identity';
 import * as migration_20261128_102245_issue_17_worter_import from './20261128_102245_issue_17_worter_import';
 import * as migration_20261128_113712_issue_18_reimport_rules from './20261128_113712_issue_18_reimport_rules';
-import * as migration_20261128_132800_issue_30_grammar_topics from './20261128_132800_issue_30_grammar_topics';
+import * as migration_20261128_131632_issue_27_batches_and_coverage from './20261128_131632_issue_27_batches_and_coverage';
+import * as migration_20261128_134928_issue_30_grammar_topics from './20261128_134928_issue_30_grammar_topics';
 
 export const migrations = [
   {
@@ -56,8 +57,13 @@ export const migrations = [
     name: '20261128_113712_issue_18_reimport_rules',
   },
   {
-    up: migration_20261128_132800_issue_30_grammar_topics.up,
-    down: migration_20261128_132800_issue_30_grammar_topics.down,
-    name: '20261128_132800_issue_30_grammar_topics'
+    up: migration_20261128_131632_issue_27_batches_and_coverage.up,
+    down: migration_20261128_131632_issue_27_batches_and_coverage.down,
+    name: '20261128_131632_issue_27_batches_and_coverage',
+  },
+  {
+    up: migration_20261128_134928_issue_30_grammar_topics.up,
+    down: migration_20261128_134928_issue_30_grammar_topics.down,
+    name: '20261128_134928_issue_30_grammar_topics'
   },
 ];

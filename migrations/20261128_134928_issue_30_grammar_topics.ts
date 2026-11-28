@@ -5,7 +5,7 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
    CREATE TYPE "public"."enum_grammar_topics_lifecycle_status" AS ENUM('active', 'archived');
   CREATE TYPE "public"."enum__grammar_topics_v_version_lifecycle_status" AS ENUM('active', 'archived');
   CREATE TYPE "public"."enum_import_runs_warnings_kind" AS ENUM('explanation', 'scenario-link');
-  ALTER TYPE "public"."enum_import_runs_counts_collection" ADD VALUE 'grammar-topics';
+  ALTER TYPE "public"."enum_import_runs_counts_collection" ADD VALUE 'grammar-topics' BEFORE 'cefr-milestones';
   ALTER TYPE "public"."enum_import_runs_conflicts_collection" ADD VALUE 'grammar-topics';
   ALTER TYPE "public"."enum_import_runs_archived_collection" ADD VALUE 'grammar-topics';
   ALTER TYPE "public"."enum_import_conflicts_collection" ADD VALUE 'grammar-topics';
@@ -145,7 +145,7 @@ export async function down({ db }: MigrateDownArgs): Promise<void> {
     FROM "_grammar_topics_v_version_english_explanations" e
     WHERE e."_parent_id" = "_grammar_topics_v"."id"
       AND e."_order" = (SELECT min("_order") FROM "_grammar_topics_v_version_english_explanations" WHERE "_parent_id" = "_grammar_topics_v"."id");
-  -- The old enums hold only words: rows about grammar topics go.
+  -- The old enums hold no grammar topics: rows about them go.
   DELETE FROM "import_runs_counts" WHERE "collection" = 'grammar-topics';
   DELETE FROM "import_runs_conflicts" WHERE "collection" = 'grammar-topics';
   DELETE FROM "import_runs_archived" WHERE "collection" = 'grammar-topics';
@@ -172,19 +172,19 @@ export async function down({ db }: MigrateDownArgs): Promise<void> {
   
   ALTER TABLE "import_runs_counts" ALTER COLUMN "collection" SET DATA TYPE text;
   DROP TYPE "public"."enum_import_runs_counts_collection";
-  CREATE TYPE "public"."enum_import_runs_counts_collection" AS ENUM('words');
+  CREATE TYPE "public"."enum_import_runs_counts_collection" AS ENUM('words', 'batches', 'cefr-milestones');
   ALTER TABLE "import_runs_counts" ALTER COLUMN "collection" SET DATA TYPE "public"."enum_import_runs_counts_collection" USING "collection"::"public"."enum_import_runs_counts_collection";
   ALTER TABLE "import_runs_conflicts" ALTER COLUMN "collection" SET DATA TYPE text;
   DROP TYPE "public"."enum_import_runs_conflicts_collection";
-  CREATE TYPE "public"."enum_import_runs_conflicts_collection" AS ENUM('words');
+  CREATE TYPE "public"."enum_import_runs_conflicts_collection" AS ENUM('words', 'batches');
   ALTER TABLE "import_runs_conflicts" ALTER COLUMN "collection" SET DATA TYPE "public"."enum_import_runs_conflicts_collection" USING "collection"::"public"."enum_import_runs_conflicts_collection";
   ALTER TABLE "import_runs_archived" ALTER COLUMN "collection" SET DATA TYPE text;
   DROP TYPE "public"."enum_import_runs_archived_collection";
-  CREATE TYPE "public"."enum_import_runs_archived_collection" AS ENUM('words');
+  CREATE TYPE "public"."enum_import_runs_archived_collection" AS ENUM('words', 'batches');
   ALTER TABLE "import_runs_archived" ALTER COLUMN "collection" SET DATA TYPE "public"."enum_import_runs_archived_collection" USING "collection"::"public"."enum_import_runs_archived_collection";
   ALTER TABLE "import_conflicts" ALTER COLUMN "collection" SET DATA TYPE text;
   DROP TYPE "public"."enum_import_conflicts_collection";
-  CREATE TYPE "public"."enum_import_conflicts_collection" AS ENUM('words');
+  CREATE TYPE "public"."enum_import_conflicts_collection" AS ENUM('words', 'batches');
   ALTER TABLE "import_conflicts" ALTER COLUMN "collection" SET DATA TYPE "public"."enum_import_conflicts_collection" USING "collection"::"public"."enum_import_conflicts_collection";
   DROP INDEX "grammar_topics_order_idx";
   DROP INDEX "grammar_topics_category_idx";

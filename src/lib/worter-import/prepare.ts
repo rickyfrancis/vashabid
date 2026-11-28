@@ -12,6 +12,9 @@ import {
   type PreparedBundle,
   type PreparedWord,
 } from './bundle'
+import { prepareBatches } from './batches'
+import { prepareCefrMilestones } from './cefr-milestones'
+import { noWordMeasures, prepareWordMeasures } from './word-measures'
 import {
   readGrammarTopics,
   selectGrammarSubset,
@@ -174,6 +177,7 @@ export function prepareBundle({
   grammarSubset,
   source,
 }: PrepareOptions): PreparedBundle {
+  const measures = prepareWordMeasures(databasePath)
   const allWords: PreparedWord[] = readWords(databasePath).map((row) => {
     const wordType = toWordType(row)
     return {
@@ -186,6 +190,7 @@ export function prepareBundle({
       headword: row.display.trim(),
       importKey: wordImportKey(row.lemma.trim(), wordType),
       lemma: row.lemma.trim(),
+      measures: measures.get(row.rank) ?? noWordMeasures,
       rank: row.rank,
       slug: headwordSlug(row.display),
       usageLabels: toUsageLabels(row),
@@ -212,10 +217,26 @@ export function prepareBundle({
     ? selectGrammarSubset(allGrammarTopics, grammarSubset)
     : allGrammarTopics
 
+  const collections = {
+    words,
+    batches: prepareBatches(databasePath, { batches }),
+    'grammar-topics': grammarTopics,
+  }
+
+  const globals = {
+    'cefr-milestones': prepareCefrMilestones(databasePath),
+  }
+
   return {
-    collections: { words, 'grammar-topics': grammarTopics },
+    collections,
+    globals,
     manifest: {
-      counts: { words: words.length, 'grammar-topics': grammarTopics.length },
+      counts: {
+        words: words.length,
+        batches: collections.batches.length,
+        'grammar-topics': grammarTopics.length,
+        'cefr-milestones': 1,
+      },
       sourceSha256: source.sha256,
       worterVersion: source.version,
     },

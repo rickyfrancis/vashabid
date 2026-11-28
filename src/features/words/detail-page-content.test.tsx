@@ -24,6 +24,7 @@ const detail: WordDetailPageViewModel = {
   audioAvailable: false,
   cefrEstimated: false,
   cefrLevel: 'A2',
+  coverage: { spoken: 81.2, written: 61.5 },
   grammar: [
     { cefrLevel: 'B1', name: 'Relativsätze', slug: 'relativsaetze' },
   ],

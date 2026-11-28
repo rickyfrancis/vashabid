@@ -6,6 +6,7 @@ import { TopicTagRepository } from '@/features/topics/repository'
 import { cleanRows, cleanText, firstRow } from '@/lib/content'
 import { cefrLevels, type CefrLevel } from '@/lib/payload/fields'
 import { wordTypes, type WordType } from './constants'
+import { wordCoverage } from './coverage'
 import { WordRepository } from './repository'
 import type { HomeWordViewModel } from './types'
 import type { GrammarTopic, Scenario } from '@payload-types'
@@ -361,6 +362,7 @@ export class WordService {
       audioAvailable: false,
       cefrEstimated: word.cefrEstimated === true,
       cefrLevel: word.cefrLevel,
+      coverage: wordCoverage(word),
       examples,
       frequency: wordFrequency(word),
       scenarios: scenarios

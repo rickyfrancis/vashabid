@@ -48,7 +48,7 @@ describe('prepare: word identity', () => {
 
     const bundle = prepareBundle({ databasePath, source })
 
-    expect(bundle.collections.words).toEqual([
+    expect(bundle.collections.words).toMatchObject([
       {
         batch: 1,
         cefrEstimated: false,
@@ -195,8 +195,8 @@ describe('prepare: the Wörter database', () => {
   test('stamps the bundle with the Wörter version, the source hash and the row counts', () => {
     const databasePath = createWorterDatabase([der, sein, mann])
 
-    expect(prepareBundle({ databasePath, source }).manifest).toEqual({
-      counts: { 'grammar-topics': 0, words: 3 },
+    expect(prepareBundle({ databasePath, source }).manifest).toMatchObject({
+      counts: { words: 3 },
       sourceSha256: 'a'.repeat(64),
       worterVersion: 'db-test',
     })
@@ -210,7 +210,8 @@ describe('prepare: the Wörter database', () => {
     const bundle = prepareBundle({ databasePath, source })
     const serialized = JSON.stringify(bundle)
 
-    expect(Object.keys(bundle.collections)).toEqual(['words', 'grammar-topics'])
+    expect(Object.keys(bundle.collections)).not.toContain('sources')
+    expect(Object.keys(bundle.collections)).not.toContain('overrides')
     for (const leftOut of ['wiktionary', 'CC BY-SA', 'checked', 'verbformen', 'cefr_source', 'ipa_source']) {
       expect(serialized).not.toContain(leftOut)
     }

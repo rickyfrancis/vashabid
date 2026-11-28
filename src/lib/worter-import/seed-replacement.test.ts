@@ -6,6 +6,8 @@ import { createFakePayload, type StoredDoc } from '../payload/seed/test-support/
 import type { PreparedBundle, PreparedWord } from './bundle'
 import type { PreparedGrammarTopic } from './grammar-topics'
 import { loadReplacingSeedContent, seedGrammarTopicMapping } from './seed-replacement'
+import { preparedBundle } from './test-support/prepared-bundle'
+import { noWordMeasures } from './word-measures'
 
 const machen: PreparedWord = {
   batch: 1,
@@ -17,6 +19,7 @@ const machen: PreparedWord = {
   importKey: 'machen|verb',
   lemma: 'machen',
   rank: 41,
+  measures: noWordMeasures,
   slug: 'machen',
   usageLabels: [],
   wordType: 'verb',
@@ -42,22 +45,15 @@ function topic(importKey: string, englishTitle: string, prerequisites: string[] 
   }
 }
 
-const bundle: PreparedBundle = {
-  collections: {
-    'grammar-topics': [
+const bundle: PreparedBundle = preparedBundle({
+  'grammar-topics': [
       topic('noun-gender', 'Noun gender'),
       topic('articles', 'Definite and indefinite articles', ['noun-gender']),
       topic('perfekt-haben', 'Perfekt with haben'),
       topic('perfekt-sein', 'Perfekt with sein', ['perfekt-haben']),
-    ],
-    words: [machen],
-  },
-  manifest: {
-    counts: { 'grammar-topics': 4, words: 1 },
-    sourceSha256: 'd'.repeat(64),
-    worterVersion: 'db-test',
-  },
-}
+  ],
+  words: [machen],
+})
 
 /** A database seeded before the Wörter import: old seed words and topics, one scenario. */
 function seededBeforeTheImport() {

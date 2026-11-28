@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { describe, expect, test } from 'vitest'
 
+import { noWordMeasures } from './word-measures'
 import type { PreparedBundle } from './bundle'
 import { readBundle, writeBundle } from './bundle-files'
 
@@ -20,15 +21,33 @@ const bundle: PreparedBundle = {
         headword: 'sein',
         importKey: 'sein|verb',
         lemma: 'sein',
+        measures: noWordMeasures,
         rank: 2,
         slug: 'sein',
         usageLabels: [],
         wordType: 'verb',
       },
     ],
+    batches: [
+      {
+        batch: 1,
+        coverageSpoken: 61.7291,
+        coverageWritten: 43.254,
+        gainSpoken: 61.7291,
+        gainWritten: 43.254,
+        importKey: '1',
+        words: 100,
+      },
+    ],
+  },
+  globals: {
+    'cefr-milestones': {
+      importKey: 'cefr-milestones',
+      milestones: [{ batch: 15, cefrLevel: 'A1', learntWords: 754, ratedWords: 1467, share: 0.514 }],
+    },
   },
   manifest: {
-    counts: { 'grammar-topics': 0, words: 1 },
+    counts: { words: 1, batches: 1, 'grammar-topics': 0, 'cefr-milestones': 1 },
     sourceSha256: 'b'.repeat(64),
     worterVersion: 'db-test',
   },
@@ -44,7 +63,7 @@ describe('prepared bundle files', () => {
 
     writeBundle(directory, bundle)
 
-    expect(readdirSync(directory).sort()).toEqual(['grammar-topics.json', 'manifest.json', 'words.json'])
+    expect(readdirSync(directory).sort()).toEqual(['batches.json', 'cefr-milestones.json', 'grammar-topics.json', 'manifest.json', 'words.json'])
     expect(JSON.parse(readFileSync(path.join(directory, 'manifest.json'), 'utf8'))).toEqual(
       bundle.manifest,
     )
