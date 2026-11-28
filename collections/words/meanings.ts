@@ -1,0 +1,217 @@
+import { randomBytes } from 'node:crypto'
+
+import type { CollectionBeforeChangeHook, Field, Tab } from 'payload'
+
+import {
+  wordUsageLabelNames,
+  wordUsageLabels,
+} from '../../src/features/words/constants'
+
+/**
+ * A word's meanings, their synonyms and antonyms, and the word's top and
+ * word-level synonyms: the meaning fields the Wörter import writes (#22).
+ */
+
+const usageLabelsField = (description: string): Field => ({
+  name: 'usageLabels',
+  type: 'select',
+  admin: { description },
+  hasMany: true,
+  label: 'Usage labels',
+  options: wordUsageLabels.map((usageLabel) => ({
+    label: wordUsageLabelNames[usageLabel],
+    value: usageLabel,
+  })),
+})
+
+const kindField: Field = {
+  name: 'kind',
+  type: 'select',
+  admin: { width: '30%' },
+  defaultValue: 'synonym',
+  label: 'Kind',
+  options: [
+    { label: 'Synonym', value: 'synonym' },
+    { label: 'Antonym', value: 'antonym' },
+  ],
+  required: true,
+}
+
+const termField: Field = {
+  name: 'term',
+  type: 'text',
+  admin: { width: '70%' },
+  label: 'Term',
+  required: true,
+}
+
+const linkedWordField: Field = {
+  name: 'linkedWord',
+  type: 'text',
+  admin: {
+    description:
+      'The import key (lemma|part of speech, e.g. tun|verb) of the list word this term is. The word page links to it while that word is published; otherwise it shows the plain term.',
+  },
+  label: 'List word',
+}
+
+const flaggedField: Field = {
+  name: 'flagged',
+  type: 'checkbox',
+  admin: {
+    description: 'Wörter flags terms whose use is marked (formal, outdated, regional…).',
+  },
+  defaultValue: false,
+  label: 'Flagged',
+}
+
+const synonymFields: Field[] = [
+  { type: 'row', fields: [kindField, termField] },
+  usageLabelsField('Labels that warn how the term is used.'),
+  flaggedField,
+  linkedWordField,
+]
+
+const meaningFields: Field[] = [
+  {
+    name: 'meaningId',
+    type: 'text',
+    admin: {
+      description:
+        'Fixed internal id that examples and synonyms point at. It stays the same when the meaning is reordered or rewritten.',
+      readOnly: true,
+    },
+    index: true,
+    label: 'Meaning id',
+  },
+  {
+    type: 'row',
+    fields: [
+      {
+        name: 'homograph',
+        type: 'number',
+        admin: {
+          description: 'Which of several words spelt alike this meaning belongs to.',
+          width: '30%',
+        },
+        label: 'Homograph',
+      },
+      {
+        name: 'qualifier',
+        type: 'text',
+        admin: {
+          description: 'Narrows the meaning (of a person, das Stift).',
+          width: '70%',
+        },
+        label: 'Qualifier',
+      },
+    ],
+  },
+  {
+    name: 'definitionGerman',
+    type: 'textarea',
+    label: 'German definition',
+  },
+  {
+    name: 'englishTerms',
+    type: 'array',
+    admin: { description: 'English terms for this meaning, most common first.' },
+    fields: [{ name: 'term', type: 'text', required: true }],
+    label: 'English terms',
+  },
+  {
+    name: 'englishGloss',
+    type: 'textarea',
+    admin: { description: 'A short English explanation of the meaning.' },
+    label: 'English gloss',
+  },
+  usageLabelsField('Labels that warn how the word is used in this meaning (vulgar, colloquial…).'),
+  {
+    name: 'synonyms',
+    type: 'array',
+    fields: synonymFields,
+    label: 'Synonyms and antonyms',
+  },
+]
+
+/** The admin tab with the meaning fields, imported by `collections/Words.ts`. */
+export const meaningsTab: Tab = {
+  label: 'Meanings',
+  admin: {
+    description:
+      "The word's meanings in Wörter's order, each with its synonyms and antonyms. Reordering or rewriting a meaning keeps its meaning id.",
+  },
+  fields: [
+    {
+      name: 'meanings',
+      type: 'array',
+      fields: meaningFields,
+      label: 'Meanings',
+    },
+    {
+      name: 'topSynonyms',
+      type: 'array',
+      admin: { description: "The word's top synonyms and antonyms, shown first." },
+      fields: [
+        { type: 'row', fields: [kindField, termField] },
+        usageLabelsField('Labels that warn how the term is used.'),
+        linkedWordField,
+      ],
+      label: 'Top synonyms and antonyms',
+    },
+    {
+      name: 'wordSynonyms',
+      type: 'array',
+      admin: { description: 'Synonyms of the word as a whole, not of one meaning.' },
+      fields: synonymFields,
+      label: 'Word-level synonyms',
+    },
+  ],
+}
+
+type Row = Record<string, unknown>
+
+function newMeaningID(taken: Set<string>): string {
+  for (;;) {
+    const id = randomBytes(8).toString('hex')
+    if (!taken.has(id)) return id
+  }
+}
+
+/**
+ * Keeps every meaning's id fixed: a meaning the save keeps (by its row id)
+ * gets back the id it had, whatever the save sent, so a reorder or a rewrite
+ * never changes it; a meaning without one (added in the admin, or by a word
+ * written in Vashabid) gets a new id. The import's own ids are kept.
+ */
+export const keepMeaningIDs: CollectionBeforeChangeHook = ({ data, originalDoc }) => {
+  if (!Array.isArray(data.meanings)) return data
+  const previous = new Map<string, string>()
+  for (const row of (originalDoc?.meanings ?? []) as Row[]) {
+    if (typeof row.id === 'string' && typeof row.meaningId === 'string' && row.meaningId) {
+      previous.set(row.id, row.meaningId)
+    }
+  }
+  const meanings = (data.meanings as Row[]).map((row) => {
+    const kept = typeof row.id === 'string' ? previous.get(row.id) : undefined
+    return kept ? { ...row, meaningId: kept } : row
+  })
+  const taken = new Set(
+    meanings.map((row) => row.meaningId).filter((id): id is string => typeof id === 'string' && id !== ''),
+  )
+  const seen = new Set<string>()
+  return {
+    ...data,
+    meanings: meanings.map((row) => {
+      const id = typeof row.meaningId === 'string' ? row.meaningId : ''
+      if (id && !seen.has(id)) {
+        seen.add(id)
+        return row
+      }
+      const fresh = newMeaningID(taken)
+      taken.add(fresh)
+      seen.add(fresh)
+      return { ...row, meaningId: fresh }
+    }),
+  }
+}

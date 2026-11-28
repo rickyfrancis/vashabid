@@ -341,6 +341,188 @@ export interface Word {
         | 'regional-gdr'
       )[]
     | null;
+  meanings?:
+    | {
+        /**
+         * Fixed internal id that examples and synonyms point at. It stays the same when the meaning is reordered or rewritten.
+         */
+        meaningId?: string | null;
+        /**
+         * Which of several words spelt alike this meaning belongs to.
+         */
+        homograph?: number | null;
+        /**
+         * Narrows the meaning (of a person, das Stift).
+         */
+        qualifier?: string | null;
+        definitionGerman?: string | null;
+        /**
+         * English terms for this meaning, most common first.
+         */
+        englishTerms?:
+          | {
+              term: string;
+              id?: string | null;
+            }[]
+          | null;
+        /**
+         * A short English explanation of the meaning.
+         */
+        englishGloss?: string | null;
+        /**
+         * Labels that warn how the word is used in this meaning (vulgar, colloquial…).
+         */
+        usageLabels?:
+          | (
+              | 'vulgar'
+              | 'offensive'
+              | 'derogatory'
+              | 'impolite'
+              | 'slang'
+              | 'colloquial'
+              | 'euphemistic'
+              | 'humorous'
+              | 'formal'
+              | 'literary'
+              | 'outdated'
+              | 'archaic'
+              | 'historical'
+              | 'rare'
+              | 'figurative'
+              | 'austrian'
+              | 'swiss'
+              | 'regional'
+              | 'regional-gdr'
+            )[]
+          | null;
+        synonyms?:
+          | {
+              kind: 'synonym' | 'antonym';
+              term: string;
+              /**
+               * Labels that warn how the term is used.
+               */
+              usageLabels?:
+                | (
+                    | 'vulgar'
+                    | 'offensive'
+                    | 'derogatory'
+                    | 'impolite'
+                    | 'slang'
+                    | 'colloquial'
+                    | 'euphemistic'
+                    | 'humorous'
+                    | 'formal'
+                    | 'literary'
+                    | 'outdated'
+                    | 'archaic'
+                    | 'historical'
+                    | 'rare'
+                    | 'figurative'
+                    | 'austrian'
+                    | 'swiss'
+                    | 'regional'
+                    | 'regional-gdr'
+                  )[]
+                | null;
+              /**
+               * Wörter flags terms whose use is marked (formal, outdated, regional…).
+               */
+              flagged?: boolean | null;
+              /**
+               * The import key (lemma|part of speech, e.g. tun|verb) of the list word this term is. The word page links to it while that word is published; otherwise it shows the plain term.
+               */
+              linkedWord?: string | null;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * The word's top synonyms and antonyms, shown first.
+   */
+  topSynonyms?:
+    | {
+        kind: 'synonym' | 'antonym';
+        term: string;
+        /**
+         * Labels that warn how the term is used.
+         */
+        usageLabels?:
+          | (
+              | 'vulgar'
+              | 'offensive'
+              | 'derogatory'
+              | 'impolite'
+              | 'slang'
+              | 'colloquial'
+              | 'euphemistic'
+              | 'humorous'
+              | 'formal'
+              | 'literary'
+              | 'outdated'
+              | 'archaic'
+              | 'historical'
+              | 'rare'
+              | 'figurative'
+              | 'austrian'
+              | 'swiss'
+              | 'regional'
+              | 'regional-gdr'
+            )[]
+          | null;
+        /**
+         * The import key (lemma|part of speech, e.g. tun|verb) of the list word this term is. The word page links to it while that word is published; otherwise it shows the plain term.
+         */
+        linkedWord?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Synonyms of the word as a whole, not of one meaning.
+   */
+  wordSynonyms?:
+    | {
+        kind: 'synonym' | 'antonym';
+        term: string;
+        /**
+         * Labels that warn how the term is used.
+         */
+        usageLabels?:
+          | (
+              | 'vulgar'
+              | 'offensive'
+              | 'derogatory'
+              | 'impolite'
+              | 'slang'
+              | 'colloquial'
+              | 'euphemistic'
+              | 'humorous'
+              | 'formal'
+              | 'literary'
+              | 'outdated'
+              | 'archaic'
+              | 'historical'
+              | 'rare'
+              | 'figurative'
+              | 'austrian'
+              | 'swiss'
+              | 'regional'
+              | 'regional-gdr'
+            )[]
+          | null;
+        /**
+         * Wörter flags terms whose use is marked (formal, outdated, regional…).
+         */
+        flagged?: boolean | null;
+        /**
+         * The import key (lemma|part of speech, e.g. tun|verb) of the list word this term is. The word page links to it while that word is published; otherwise it shows the plain term.
+         */
+        linkedWord?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   english?: {
     /**
      * Add at least one concise, non-empty English meaning before publishing.
@@ -1139,6 +1321,52 @@ export interface WordsSelect<T extends boolean = true> {
   pluralForm?: T;
   ipa?: T;
   usageLabels?: T;
+  meanings?:
+    | T
+    | {
+        meaningId?: T;
+        homograph?: T;
+        qualifier?: T;
+        definitionGerman?: T;
+        englishTerms?:
+          | T
+          | {
+              term?: T;
+              id?: T;
+            };
+        englishGloss?: T;
+        usageLabels?: T;
+        synonyms?:
+          | T
+          | {
+              kind?: T;
+              term?: T;
+              usageLabels?: T;
+              flagged?: T;
+              linkedWord?: T;
+              id?: T;
+            };
+        id?: T;
+      };
+  topSynonyms?:
+    | T
+    | {
+        kind?: T;
+        term?: T;
+        usageLabels?: T;
+        linkedWord?: T;
+        id?: T;
+      };
+  wordSynonyms?:
+    | T
+    | {
+        kind?: T;
+        term?: T;
+        usageLabels?: T;
+        flagged?: T;
+        linkedWord?: T;
+        id?: T;
+      };
   english?:
     | T
     | {

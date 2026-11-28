@@ -27,6 +27,7 @@ import {
 import { importedWords } from '../src/lib/worter-import/words'
 import { enforceEditorDrafts } from './hooks/content'
 import { createEditedFlagHook } from './hooks/imported'
+import { keepMeaningIDs, meaningsTab } from './words/meanings'
 import {
   enforceWordPublication,
   markWordPublicationIntent,
@@ -206,6 +207,7 @@ export const Words: CollectionConfig = {
             },
           ],
         },
+        meaningsTab,
         {
           label: 'English support',
           admin: {
@@ -491,7 +493,7 @@ export const Words: CollectionConfig = {
   ],
   hooks: {
     beforeOperation: [enforceEditorDrafts, markWordPublicationIntent],
-    beforeChange: [createEditedFlagHook(importedWords)],
+    beforeChange: [keepMeaningIDs, createEditedFlagHook(importedWords)],
     beforeValidate: [enforceWordPublication],
   },
   versions: contentVersions,

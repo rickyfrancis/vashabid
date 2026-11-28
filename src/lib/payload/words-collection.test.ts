@@ -141,6 +141,7 @@ describe('words collection schema', () => {
 
     expect(tabs.tabs.map((tab) => tab.label)).toEqual([
       'German identity',
+      'Meanings',
       'English support',
       'Bangla support',
       'Examples',
