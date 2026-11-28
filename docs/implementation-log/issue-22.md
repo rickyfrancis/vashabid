@@ -119,7 +119,28 @@
 
 ## Verification
 
-See the report for the counts and times.
+- **Full import** of the coordination snapshot (`WORTER_DB_PATH`) into a
+  database of its own (push on): 15,033 words created and published in
+  **9 min 58 s** (load; 10 min 5 s wall, 1.06 GB peak memory; #18's identity-only
+  import took 4 min 0 s). Stored: 45,483 meanings, 205,579 synonyms and
+  antonyms, 66,686 top synonyms and antonyms; 15,033 version rows (one per
+  word); 0 edited. Prepare alone takes 0.9 s.
+- **Re-import** of the same snapshot: 15,033 untouched in **21.4 s** (28 s wall,
+  1.84 GB peak: every word is read with its meanings to hash it; #18: 4.6 s);
+  no new version rows; 0 edited. The snapshot's SHA-256 was the same before and
+  after.
+- **Seed fixture** regenerated from the pinned release (byte-identical to the
+  snapshot): 101 words, 743 meanings, 1,996 synonyms. A second `pnpm seed`
+  leaves all 101 untouched (the Postgres round trip of the nested rows hashes
+  the same as the values written).
+- **Migration**: main's migrations as batch 1, this one as batch 2, then down
+  (only the new tables go), up again, and `pnpm seed` with push off.
+- `pnpm run ci` on a freshly created database: lint clean, 89 files / 1,201
+  unit tests passed, build passed, seed passed (101 words); the local e2e step
+  (on `next dev` with parallel workers) had 29 failures, mostly navigation
+  timeouts across specs (auth, onboarding, scenarios, grammar, search…), 100
+  passed. The e2e suite the way GitHub CI runs it (production build,
+  `pnpm start`, one worker, port 3101, fresh database and seed): **129 passed**.
 
 ## What can be learned
 
