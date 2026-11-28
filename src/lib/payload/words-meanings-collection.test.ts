@@ -147,6 +147,19 @@ describe('words collection: meaning ids', () => {
     expect(meaningIDs(saved)).toEqual(['aaaaaaaaaaaaaaa3', 'aaaaaaaaaaaaaaa1', 'aaaaaaaaaaaaaaa2'])
   })
 
+  test("a duplicated meaning moved above its original gets a new id; the original keeps its own", async () => {
+    const [a, b, c] = stored.meanings as Row[]
+    // Payload's "Duplicate" copies the row with its fields, under a new row id.
+    const copy = { ...a, id: 'row-copy' }
+
+    const saved = await save({ ...stored, meanings: [copy, a, b, c] }, stored)
+
+    const [copyID, ...rest] = meaningIDs(saved)
+    expect(rest).toEqual(['aaaaaaaaaaaaaaa1', 'aaaaaaaaaaaaaaa2', 'aaaaaaaaaaaaaaa3'])
+    expect(copyID).toMatch(/^[0-9a-f]{16}$/)
+    expect(rest).not.toContain(copyID)
+  })
+
   test('a meaning an editor adds gets a fixed id of its own', async () => {
     const saved = await save(
       { ...stored, meanings: [...(stored.meanings as Row[]), { definitionGerman: 'neu' }] },

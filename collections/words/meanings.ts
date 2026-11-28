@@ -189,39 +189,35 @@ function newMeaningID(taken: Set<string>): string {
 }
 
 /**
- * Keeps every meaning's id fixed: a meaning the save keeps (by its row id)
+ * Keeps every meaning's id fixed. A meaning the save keeps (by its row id)
  * gets back the id it had, whatever the save sent, so a reorder or a rewrite
- * never changes it; a meaning without one (added in the admin, or by a word
- * written in Vashabid) gets a new id. The import's own ids are kept.
+ * never changes it; those ids are reserved first, so a copy of a meaning
+ * (Payload's "Duplicate" copies the id under a new row id) never takes its
+ * original's id, wherever it sits. Any other row keeps the id it brings (the
+ * import's) unless that id is taken, and otherwise gets a new one (a meaning
+ * added in the admin, or by a word written in Vashabid).
  */
 export const keepMeaningIDs: CollectionBeforeChangeHook = ({ data, originalDoc }) => {
   if (!Array.isArray(data.meanings)) return data
-  const previous = new Map<string, string>()
+  const owned = new Map<string, string>()
   for (const row of (originalDoc?.meanings ?? []) as Row[]) {
     if (typeof row.id === 'string' && typeof row.meaningId === 'string' && row.meaningId) {
-      previous.set(row.id, row.meaningId)
+      owned.set(row.id, row.meaningId)
     }
   }
-  const meanings = (data.meanings as Row[]).map((row) => {
-    const kept = typeof row.id === 'string' ? previous.get(row.id) : undefined
-    return kept ? { ...row, meaningId: kept } : row
-  })
-  const taken = new Set(
-    meanings.map((row) => row.meaningId).filter((id): id is string => typeof id === 'string' && id !== ''),
-  )
-  const seen = new Set<string>()
+  const rows = data.meanings as Row[]
+  const ownedID = (row: Row) => (typeof row.id === 'string' ? owned.get(row.id) : undefined)
+  const taken = new Set(rows.map(ownedID).filter((id): id is string => id !== undefined))
+
   return {
     ...data,
-    meanings: meanings.map((row) => {
-      const id = typeof row.meaningId === 'string' ? row.meaningId : ''
-      if (id && !seen.has(id)) {
-        seen.add(id)
-        return row
-      }
-      const fresh = newMeaningID(taken)
-      taken.add(fresh)
-      seen.add(fresh)
-      return { ...row, meaningId: fresh }
+    meanings: rows.map((row) => {
+      const own = ownedID(row)
+      if (own) return { ...row, meaningId: own }
+      const brought = typeof row.meaningId === 'string' ? row.meaningId : ''
+      const meaningId = brought && !taken.has(brought) ? brought : newMeaningID(taken)
+      taken.add(meaningId)
+      return { ...row, meaningId }
     }),
   }
 }

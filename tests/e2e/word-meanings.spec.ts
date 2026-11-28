@@ -102,6 +102,27 @@ test('reordering meanings in the admin keeps their meaning ids', async ({ page, 
       ['zweite Bedeutung', second.meaningId],
       ['erste Bedeutung', first.meaningId],
     ])
+
+    // A copy of a meaning moved above its original gets an id of its own.
+    await page.locator('#meanings-row-0 .array-actions__button').first().click()
+    await page.getByRole('button', { name: 'Duplicate' }).click()
+    await expect(page.locator('#meanings-row-2')).toBeVisible()
+    await page.locator('#meanings-row-1 .array-actions__button').first().click()
+    await page.getByRole('button', { name: 'Move Up' }).click()
+    await page.getByRole('button', { name: /^(Publish changes|Save)$/ }).click()
+    await expect(page.getByText(/successfully/i).first()).toBeVisible()
+
+    const afterCopy = ((await (await request.get(`/api/words/${word.id}?depth=0&draft=true`)).json()) as {
+      meanings: StoredMeaning[]
+    }).meanings
+    expect(afterCopy.map((meaning) => meaning.definitionGerman)).toEqual([
+      'zweite Bedeutung',
+      'zweite Bedeutung',
+      'erste Bedeutung',
+    ])
+    expect(afterCopy[0].meaningId).toMatch(/^[0-9a-f]{16}$/)
+    expect(afterCopy[0].meaningId).not.toBe(second.meaningId)
+    expect(afterCopy.slice(1).map((meaning) => meaning.meaningId)).toEqual([second.meaningId, first.meaningId])
   } finally {
     await request.delete(`/api/words/${word.id}`)
   }
