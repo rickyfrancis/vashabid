@@ -12,6 +12,7 @@ import { GrammarTopics } from './collections/GrammarTopics'
 import { ImportConflicts } from './collections/ImportConflicts'
 import { ImportRuns } from './collections/ImportRuns'
 import { LearnerProfiles } from './collections/LearnerProfiles'
+import { Vocabulary } from './collections/Vocabulary'
 import { Media } from './collections/Media'
 import { Scenarios } from './collections/Scenarios'
 import { TopicTags } from './collections/TopicTags'
@@ -35,6 +36,7 @@ export default buildConfig({
   collections: [
     Users,
     LearnerProfiles,
+    Vocabulary,
     Media,
     TopicTags,
     Words,
