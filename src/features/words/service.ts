@@ -6,6 +6,11 @@ import { TopicTagRepository } from '@/features/topics/repository'
 import { cleanRows, cleanText, firstRow } from '@/lib/content'
 import { cefrLevels, type CefrLevel } from '@/lib/payload/fields'
 import { wordTypes, type WordType } from './constants'
+import {
+  linkedImportKeys,
+  toMeaningsViewModel,
+  type LinkedWord,
+} from './meanings-view-model'
 import { WordRepository } from './repository'
 import type { HomeWordViewModel } from './types'
 import type { GrammarTopic, Scenario } from '@payload-types'
@@ -196,6 +201,10 @@ export class WordService {
       ScenarioRepository,
       'findPublishedByKeyWordID'
     > = new ScenarioRepository(),
+    private readonly linkedWordRepository: Pick<
+      WordRepository,
+      'findLinkedWords'
+    > = new WordRepository(),
   ) {}
 
   toGrammarLink(topic: GrammarTopic): WordDetailGrammarViewModel | null {
@@ -310,6 +319,7 @@ export class WordService {
     relatedWords: Word[],
     grammarTopics: GrammarTopic[] = [],
     scenarios: Scenario[] = [],
+    linkedWords: LinkedWord[] = [],
   ): WordDetailPageViewModel | null {
     const english = toEnglishDetail(word)
     const lemma = word.lemma.trim()
@@ -357,6 +367,7 @@ export class WordService {
       .filter((related) => related !== null)
 
     return {
+      ...toMeaningsViewModel(word, linkedWords),
       article,
       audioAvailable: false,
       cefrEstimated: word.cefrEstimated === true,
@@ -396,12 +407,16 @@ export class WordService {
     if (!word) return null
 
     const relatedIDs = [...new Set((word.relatedWords ?? []).map(relationshipID))]
-    const [publishedTopics, relatedWords, grammarTopics, scenarios] =
+    const importKeys = linkedImportKeys(word)
+    const [publishedTopics, relatedWords, grammarTopics, scenarios, linkedWords] =
       await Promise.all([
         this.topicRepository.findForBrowse(),
         this.wordRepository.findPublishedByIDs(relatedIDs),
         this.grammarRepository.findPublishedByRelatedWordID(word.id),
         this.scenarioRepository.findPublishedByKeyWordID(word.id),
+        importKeys.length > 0
+          ? this.linkedWordRepository.findLinkedWords(importKeys)
+          : Promise.resolve([]),
       ])
 
     return this.toDetailPage(
@@ -410,6 +425,7 @@ export class WordService {
       relatedWords,
       grammarTopics,
       scenarios,
+      linkedWords,
     )
   }
 

@@ -3,6 +3,7 @@ import type { PaginatedDocs, Where } from 'payload'
 
 import { findPublished } from '@/lib/payload'
 import { WORD_BROWSE_PAGE_SIZE } from './constants'
+import type { LinkedWord } from './meanings-view-model'
 import type { WordBrowseRepositoryFilters } from './types'
 
 export class WordRepository {
@@ -67,6 +68,28 @@ export class WordRepository {
     })
 
     return docs as Word[]
+  }
+
+  /**
+   * The published, active words with these import keys: the list words a
+   * word page's synonyms link to. Reads only what a link needs.
+   */
+  async findLinkedWords(importKeys: string[]): Promise<LinkedWord[]> {
+    if (importKeys.length === 0) return []
+
+    const { docs } = await this.find('words', {
+      depth: 0,
+      pagination: false,
+      select: { importKey: true, slug: true },
+      where: {
+        and: [
+          { importKey: { in: importKeys } },
+          { lifecycleStatus: { equals: 'active' } },
+        ],
+      },
+    })
+
+    return docs as LinkedWord[]
   }
 
   /**

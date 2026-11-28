@@ -2,6 +2,7 @@ import type { Word } from '@payload-types'
 import type { CefrLevel } from '@/lib/payload/fields'
 import type { SituationType } from '@/features/scenarios/constants'
 import type { WordType, WordUsageLabel } from './constants'
+import type { WordDetailMeaningsViewModel } from './meanings-view-model'
 
 export interface LearnerSupportViewModel {
   bangla: string | null
@@ -114,7 +115,7 @@ export interface WordDetailRelatedWordViewModel {
   wordType: WordType
 }
 
-export interface WordDetailPageViewModel {
+export interface WordDetailPageViewModel extends WordDetailMeaningsViewModel {
   article: 'das' | 'der' | 'die' | null
   audioAvailable: false
   cefrEstimated: boolean

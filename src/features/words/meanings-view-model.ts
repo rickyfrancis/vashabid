@@ -1,0 +1,129 @@
+import type { Word } from '@payload-types'
+
+import { cleanText } from '@/lib/content'
+import type { WordUsageLabel } from './constants'
+
+/** A synonym or antonym as the word page shows it. */
+export interface WordDetailSynonymViewModel {
+  flagged: boolean
+  /** The list word's page, or null for a plain term. */
+  slug: null | string
+  term: string
+  usageLabels: WordUsageLabel[]
+}
+
+/** One meaning of a word, in Wörter's order. */
+export interface WordDetailMeaningViewModel {
+  antonyms: WordDetailSynonymViewModel[]
+  definitionGerman: null | string
+  englishGloss: null | string
+  englishTerms: string[]
+  homograph: null | number
+  meaningId: string
+  qualifier: null | string
+  synonyms: WordDetailSynonymViewModel[]
+  usageLabels: WordUsageLabel[]
+}
+
+export interface WordDetailMeaningsViewModel {
+  meanings: WordDetailMeaningViewModel[]
+  /** The word's top synonyms and antonyms. */
+  topSynonyms: {
+    antonyms: WordDetailSynonymViewModel[]
+    synonyms: WordDetailSynonymViewModel[]
+  }
+  /** Synonyms of the word as a whole, not of one meaning. */
+  wordSynonyms: WordDetailSynonymViewModel[]
+}
+
+/** A list word a synonym can link to: what the repository reads. */
+export type LinkedWord = Pick<Word, 'id' | 'importKey' | 'slug'>
+
+interface SynonymRow {
+  flagged?: boolean | null
+  kind?: null | string
+  linkedWord?: null | string
+  term?: null | string
+  usageLabels?: null | readonly string[]
+}
+
+function synonymRows(word: Word): SynonymRow[] {
+  return [
+    ...(word.meanings ?? []).flatMap((meaning) => meaning.synonyms ?? []),
+    ...(word.topSynonyms ?? []),
+    ...(word.wordSynonyms ?? []),
+  ]
+}
+
+/** The import keys of the list words a word's synonyms name, each once. */
+export function linkedImportKeys(word: Word): string[] {
+  const keys = synonymRows(word)
+    .map((row) => cleanText(row.linkedWord))
+    .filter((key): key is string => key !== null)
+  return [...new Set(keys)]
+}
+
+/**
+ * A word's meanings and synonyms for its page. A synonym links to its list
+ * word only while that word is published and active (`linkedWords` holds
+ * only those) and is not the word itself; otherwise it stays a plain term.
+ */
+export function toMeaningsViewModel(
+  word: Word,
+  linkedWords: readonly LinkedWord[],
+): WordDetailMeaningsViewModel {
+  const slugs = new Map(
+    linkedWords
+      .filter((linked) => linked.id !== word.id && linked.importKey)
+      .map((linked) => [linked.importKey as string, linked.slug]),
+  )
+  const toSynonym = (row: SynonymRow): WordDetailSynonymViewModel | null => {
+    const term = cleanText(row.term)
+    if (!term) return null
+    const linkedWord = cleanText(row.linkedWord)
+    return {
+      flagged: row.flagged === true,
+      slug: linkedWord ? (slugs.get(linkedWord) ?? null) : null,
+      term,
+      usageLabels: [...((row.usageLabels ?? []) as WordUsageLabel[])],
+    }
+  }
+  const ofKind = (rows: readonly SynonymRow[] | null | undefined, kind: 'antonym' | 'synonym') =>
+    (rows ?? [])
+      .filter((row) => (row.kind ?? 'synonym') === kind)
+      .map(toSynonym)
+      .filter((synonym) => synonym !== null)
+
+  const meanings = (word.meanings ?? [])
+    .map((meaning): WordDetailMeaningViewModel | null => {
+      const definitionGerman = cleanText(meaning.definitionGerman)
+      const englishGloss = cleanText(meaning.englishGloss)
+      const englishTerms = (meaning.englishTerms ?? [])
+        .map((row) => cleanText(row.term))
+        .filter((term): term is string => term !== null)
+      if (!definitionGerman && !englishGloss && englishTerms.length === 0) return null
+      return {
+        antonyms: ofKind(meaning.synonyms, 'antonym'),
+        definitionGerman,
+        englishGloss,
+        englishTerms,
+        homograph: meaning.homograph ?? null,
+        meaningId: meaning.meaningId ?? '',
+        qualifier: cleanText(meaning.qualifier),
+        synonyms: ofKind(meaning.synonyms, 'synonym'),
+        usageLabels: [...(meaning.usageLabels ?? [])],
+      }
+    })
+    .filter((meaning) => meaning !== null)
+
+  return {
+    meanings,
+    topSynonyms: {
+      antonyms: ofKind(word.topSynonyms, 'antonym'),
+      synonyms: ofKind(word.topSynonyms, 'synonym'),
+    },
+    wordSynonyms: (word.wordSynonyms ?? [])
+      .map(toSynonym)
+      .filter((synonym) => synonym !== null),
+  }
+}

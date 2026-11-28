@@ -3,12 +3,15 @@ import type {
   CollectionSlug,
   Payload,
   RequiredDataFromCollectionSlug,
+  SelectType,
   Sort,
   Where,
 } from 'payload'
 
 interface FindOptions {
   depth?: number
+  /** Only these fields (Payload's `select`); every field when left out. */
+  select?: SelectType
   limit?: number
   page?: number
   pagination?: boolean
