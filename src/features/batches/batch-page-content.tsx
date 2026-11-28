@@ -92,6 +92,14 @@ export function BatchPageContent({ page }: { page: BatchPageViewModel }) {
               {t('wordsTitle')}
             </h2>
           </div>
+          {page.hiddenWords > 0 ? (
+            <p className="mt-4 text-sm text-muted" data-testid="batch-hidden-words">
+              {t('hiddenWords', { count: page.hiddenWords })}{' '}
+              <Link className="font-semibold text-foreground underline underline-offset-4" href="/settings">
+                {t('changeLearningOptions')}
+              </Link>
+            </p>
+          ) : null}
           <ol className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="batch-words">
             {page.words.map((word) => (
               <li data-rank={word.rank} key={word.slug}>

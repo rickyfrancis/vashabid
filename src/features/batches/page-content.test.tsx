@@ -75,6 +75,7 @@ const batchPage: BatchPageViewModel = {
   cefrLevelsReached: [],
   coverage: { spoken: 61.7291, written: 43.254 },
   gain: { spoken: 61.7291, written: 43.254 },
+  hiddenWords: 0,
   next: 2,
   previous: null,
   wordCount: 100,
@@ -103,6 +104,23 @@ const batchPage: BatchPageViewModel = {
 }
 
 describe('BatchPageContent', () => {
+  test('says how many words the learning options hide, and where to change that', () => {
+    renderWithIntl(<BatchPageContent page={{ ...batchPage, hiddenWords: 2 }} />)
+
+    const note = screen.getByTestId('batch-hidden-words')
+    expect(note).toHaveTextContent('2 vulgar or offensive words are hidden by your learning options.')
+    expect(within(note).getByRole('link', { name: 'Change learning options' })).toHaveAttribute(
+      'href',
+      '/settings',
+    )
+  })
+
+  test('with nothing hidden, shows the plain view without a note', () => {
+    renderWithIntl(<BatchPageContent page={batchPage} />)
+
+    expect(screen.queryByTestId('batch-hidden-words')).toBeNull()
+  })
+
   test("lists the batch's words in rank order, each linking to its word page", () => {
     renderWithIntl(<BatchPageContent page={batchPage} />)
 

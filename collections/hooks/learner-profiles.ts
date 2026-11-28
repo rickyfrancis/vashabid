@@ -1,10 +1,56 @@
 import type {
   CollectionBeforeChangeHook,
+  CollectionBeforeOperationHook,
   CollectionBeforeValidateHook,
 } from 'payload'
 import { APIError } from 'payload'
+import { parseCookies } from 'payload/shared'
 
+import {
+  LEARNING_OPTIONS_COOKIE,
+  parseLearningSetupCookie,
+} from '../../src/features/learning-options/options'
 import { getActivePayloadUser } from '../../src/lib/payload/access/values'
+
+/**
+ * Carries a visitor's learning options and current batch over to the learner
+ * profile they create once they have signed up.
+ *
+ * The cookie is the learner's own browser state, read from the request (it is
+ * parsed by the shared schema, so an invalid one carries nothing). Whatever
+ * the new profile states itself wins, field by field. It runs in
+ * `beforeOperation`, before the field pass fills in the defaults, so an unset
+ * option can still be told from one chosen off. An admin creating someone
+ * else's profile does not hand over their own browser's options.
+ */
+export const carryOverVisitorLearningOptions: CollectionBeforeOperationHook = ({
+  args,
+  operation,
+  req,
+}) => {
+  if (operation !== 'create') return args
+
+  const user = getActivePayloadUser(req.user)
+  const data = (args.data ?? {}) as Record<string, unknown>
+
+  if (!user) return args
+  if (data.user !== undefined && data.user !== null && data.user !== user.id) return args
+
+  const setup = parseLearningSetupCookie(
+    req.headers ? parseCookies(req.headers).get(LEARNING_OPTIONS_COOKIE) : undefined,
+  )
+
+  if (!setup) return args
+
+  return {
+    ...args,
+    data: {
+      ...data,
+      learningOptions: data.learningOptions ?? setup.options,
+      startingBatch: data.startingBatch ?? setup.batch,
+    },
+  }
+}
 
 /**
  * Forces a new profile to belong to whoever is making the request.

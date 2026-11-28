@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import { locales } from '@/features/i18n/types'
 import { supportModes } from '@/features/i18n/support-mode'
+import { learningSetupSchema } from '@/features/learning-options/options'
 import {
   DISPLAY_NAME_MAX_LENGTH,
   DISPLAY_NAME_MIN_LENGTH,
@@ -57,7 +58,8 @@ export const loginSchema = z.object({
 export type LoginSubmission = z.infer<typeof loginSchema>
 
 /**
- * Onboarding answers.
+ * Onboarding answers, with the learning options and starting batch in the
+ * shape the visitor cookie and the settings page share.
  *
  * `secondarySupportLanguage` accepts an empty string because an unselected
  * radio group posts one; it is normalised away rather than treated as invalid.
@@ -66,6 +68,7 @@ export const onboardingSchema = z
   .object({
     dailyStudyTarget: z.enum(dailyStudyTargets),
     germanLevel: z.enum(['A1', 'A2', 'B1', 'B2', 'C1', 'C2']),
+    learning: learningSetupSchema,
     learningGoal: z.enum(learningGoals),
     practiceStyle: z.enum(practiceStyles),
     primarySupportLanguage: z.enum(supportLanguages),
