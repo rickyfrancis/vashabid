@@ -254,3 +254,126 @@ describe('batch progress', () => {
     expect(state.progressOf(1)).toBeNull()
   })
 })
+
+const ids = (words: { word: IndexWord }[]) => words.map((entry) => entry.word.id)
+
+function reviewState(wordId: number, introducedAt: string, stabilityDays = 1): WordReviewState {
+  return { introducedAt: new Date(introducedAt), stabilityDays, wordId }
+}
+
+describe("today's new words", () => {
+  test('on the batch path: the current batch in rank order, skipping known and hidden words', async () => {
+    const words = wordsIn(2).map((word) =>
+      word.id === 3 ? { ...word, usageLabels: ['vulgar'] } : word,
+    )
+    const { engine } = setup(words)
+    await engine.addWord(LEARNER_ID, 2, { known: true }, NOW)
+
+    const state = await engine.load(
+      learner({
+        dailyNewWordLimit: 5,
+        options: options({ batchPath: true, hideVulgarAndOffensiveWords: true }),
+      }),
+    )
+    const today = state.todaysNewWords(NOW)
+
+    expect(ids(today)).toEqual([1, 4, 5, 6, 7])
+    expect(today.every((entry) => entry.source === 'batch-path')).toBe(true)
+  })
+
+  test('hand-added words come first, in the order added; the batch path fills the rest', async () => {
+    const { engine } = setup(wordsIn(3))
+    await engine.addWord(LEARNER_ID, 25, { known: false }, new Date('2026-11-27T08:00:00Z'))
+    await engine.addWord(LEARNER_ID, 12, { known: false }, new Date('2026-11-27T09:00:00Z'))
+    await engine.addWord(LEARNER_ID, 13, { known: true }, new Date('2026-11-27T07:00:00Z'))
+
+    const today = (await engine.load(learner({ dailyNewWordLimit: 4 }))).todaysNewWords(NOW)
+
+    expect(today.map((entry) => [entry.word.id, entry.source])).toEqual([
+      [25, 'vocabulary'],
+      [12, 'vocabulary'],
+      [1, 'batch-path'],
+      [2, 'batch-path'],
+    ])
+  })
+
+  test('hand-added words beyond the limit wait for another day', async () => {
+    const { engine } = setup(wordsIn(3))
+    for (const wordId of [21, 22, 23]) {
+      await engine.addWord(LEARNER_ID, wordId, { known: false }, NOW)
+    }
+
+    expect(ids((await engine.load(learner({ dailyNewWordLimit: 2 }))).todaysNewWords(NOW))).toEqual(
+      [21, 22],
+    )
+  })
+
+  test('without the batch path only hand-added words are fed, and hidden ones are left out', async () => {
+    const words = wordsIn(2).map((word) =>
+      word.id === 15 ? { ...word, usageLabels: ['vulgar'] } : word,
+    )
+    const { engine } = setup(words)
+    await engine.addWord(LEARNER_ID, 15, { known: false }, NOW)
+    await engine.addWord(LEARNER_ID, 16, { known: false }, NOW)
+
+    const state = await engine.load(
+      learner({ options: options({ hideVulgarAndOffensiveWords: true }) }),
+    )
+
+    expect(ids(state.todaysNewWords(NOW))).toEqual([16])
+  })
+
+  test('the batch path carries on into the next batch when the current one runs out', async () => {
+    const { engine } = setup(wordsIn(3))
+    await engine.applyStartingBatch(LEARNER_ID, 2, NOW)
+    await engine.addWord(LEARNER_ID, 18, { known: true }, NOW)
+
+    const today = (await engine.load(learner({ dailyNewWordLimit: 12 }))).todaysNewWords(NOW)
+
+    expect(ids(today)).toEqual([11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23])
+  })
+
+  test('words already introduced today (UTC) take their slots; earlier days are not new again', async () => {
+    const { engine } = setup(wordsIn(2), [
+      reviewState(1, '2026-11-27T23:59:59.000Z'),
+      reviewState(2, '2026-11-28T00:00:00.000Z'),
+      reviewState(3, '2026-11-28T09:00:00.000Z'),
+    ])
+    for (const wordId of [1, 2, 3]) {
+      await engine.addWord(LEARNER_ID, wordId, { known: false }, new Date('2026-11-27T12:00:00Z'))
+    }
+    await engine.addWord(LEARNER_ID, 15, { known: false }, new Date('2026-11-27T13:00:00Z'))
+
+    const today = (await engine.load(learner({ dailyNewWordLimit: 4 }))).todaysNewWords(NOW)
+
+    expect(ids(today)).toEqual([2, 3, 15, 4])
+  })
+
+  test('a visitor gets none', async () => {
+    const { engine } = setup()
+
+    const state = await engine.load({
+      currentBatch: 1,
+      kind: 'visitor',
+      options: options({ batchPath: true }),
+    })
+
+    expect(state.todaysNewWords(NOW)).toEqual([])
+  })
+})
+
+describe('the learning stage', () => {
+  test('a word in review is learnt once its stability reaches 21 days', async () => {
+    const { engine } = setup(wordsIn(1), [
+      reviewState(1, '2026-10-01T00:00:00Z', 20.9),
+      reviewState(2, '2026-10-01T00:00:00Z', 21),
+    ])
+    await engine.addWord(LEARNER_ID, 1, { known: false }, NOW)
+    await engine.addWord(LEARNER_ID, 2, { known: false }, NOW)
+
+    const state = await engine.load(learner())
+
+    expect(state.entryOf(1)?.stage).toBe('learning')
+    expect(state.entryOf(2)?.stage).toBe('learnt')
+  })
+})

@@ -7,6 +7,7 @@ import type {
   LearnerContext,
   LearnerId,
   LearningStage,
+  NewWord,
   ReviewStatePort,
   VocabularyEntry,
   VocabularyRepositoryPort,
@@ -47,6 +48,7 @@ export class LearnerState {
 
   /** The words of each batch in rank order, batches in order. */
   private readonly batches: Map<number, IndexWord[]>
+  private readonly words: Map<string, IndexWord>
 
   constructor(
     readonly learner: LearnerContext,
@@ -56,9 +58,12 @@ export class LearnerState {
   ) {
     this.entries = new Map(entries.map((entry) => [key(entry.wordId), entry]))
     this.reviews = new Map(reviews.map((review) => [key(review.wordId), review]))
+    this.words = new Map(words.map((word) => [key(word.id), word]))
     this.batches = new Map()
     for (const word of [...words].sort((a, b) => a.batch - b.batch || a.rank - b.rank)) {
-      this.batches.set(word.batch, [...(this.batches.get(word.batch) ?? []), word])
+      const batch = this.batches.get(word.batch)
+      if (batch) batch.push(word)
+      else this.batches.set(word.batch, [word])
     }
   }
 
@@ -66,12 +71,81 @@ export class LearnerState {
     return this.entries.has(key(wordId))
   }
 
+  private hides(word: IndexWord): boolean {
+    return this.learner.options.hideVulgarAndOffensiveWords && isHiddenWord(word)
+  }
+
   /** The words of a batch that count for this learner: hidden words left out when they hide them. */
   private countedWords(batch: number): IndexWord[] {
     const words = this.batches.get(batch) ?? []
-    return this.learner.options.hideVulgarAndOffensiveWords
-      ? words.filter((word) => !isHiddenWord(word))
-      : words
+    return words.filter((word) => !this.hides(word))
+  }
+
+  /**
+   * The words fed into review today (a UTC day), at most the daily new-word
+   * limit. Words already introduced today keep their slots. Then the words the
+   * learner added themselves, in the order added; then, on the batch path,
+   * the current batch's words in rank order (and the next batch's once it runs
+   * out), skipping words already in the vocabulary. Known words take no slot;
+   * hidden words are left out when the learner hides them. A visitor gets none.
+   *
+   * Hand-added words go first: the learner chose them, while the batch path
+   * never runs dry and takes what is left.
+   */
+  todaysNewWords(now: Date): NewWord[] {
+    if (this.learner.kind === 'visitor') return []
+
+    const limit = this.learner.dailyNewWordLimit
+    const dayStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
+    const dayEnd = dayStart + 24 * 60 * 60 * 1000
+    const sourceOf = (wordId: WordId): NewWord['source'] =>
+      this.entries.get(key(wordId))?.addedHow === 'batch-path' ? 'batch-path' : 'vocabulary'
+
+    const introducedToday = [...this.reviews.values()]
+      .filter((review) => {
+        const at = review.introducedAt.getTime()
+        return at >= dayStart && at < dayEnd
+      })
+      .sort((a, b) => a.introducedAt.getTime() - b.introducedAt.getTime())
+
+    const today: NewWord[] = introducedToday.flatMap((review) => {
+      const word = this.words.get(key(review.wordId))
+      return word ? [{ source: sourceOf(word.id), word }] : []
+    })
+    let slots = limit - introducedToday.length
+    if (slots <= 0) return today.slice(0, limit)
+
+    const waiting = [...this.entries.values()]
+      .filter((entry) => !entry.known && !entry.retired && !this.reviews.has(key(entry.wordId)))
+      .map((entry) => ({ entry, word: this.words.get(key(entry.wordId)) }))
+      .filter((item): item is { entry: VocabularyEntry; word: IndexWord } =>
+        Boolean(item.word && !this.hides(item.word)),
+      )
+      .sort(
+        (a, b) =>
+          a.entry.addedAt.getTime() - b.entry.addedAt.getTime() || a.word.rank - b.word.rank,
+      )
+
+    for (const { word } of waiting) {
+      if (slots === 0) return today
+      today.push({ source: sourceOf(word.id), word })
+      slots -= 1
+    }
+
+    if (!this.learner.options.batchPath) return today
+
+    const current = this.currentBatch()
+    if (current === null) return today
+    for (const [batch, words] of this.batches) {
+      if (batch < current) continue
+      for (const word of words) {
+        if (slots === 0) return today
+        if (this.has(word.id) || this.hides(word)) continue
+        today.push({ source: 'batch-path', word })
+        slots -= 1
+      }
+    }
+    return today
   }
 
   /** A learner's progress through every batch, in batch order; nothing for a visitor. */
