@@ -3,9 +3,13 @@ import type { Payload } from 'payload'
 import type { ImportRun } from '../../../payload-types'
 import {
   bundleCollections,
+  bundleGlobals,
   type BundleCollection,
+  type BundleGlobal,
+  type BundleTarget,
   type PreparedBundle,
   type PreparedCollections,
+  type PreparedGlobals,
 } from './bundle'
 import {
   importWrite,
@@ -17,6 +21,8 @@ import {
 } from './update-rules'
 import { importedWords } from './words'
 import { importedBatches } from './batches'
+import { importedCefrMilestones } from './cefr-milestones'
+import { loadImportedGlobal } from './imported-global'
 
 export { toWordData } from './words'
 
@@ -86,6 +92,15 @@ const loaders: { [TCollection in BundleCollection]: CollectionLoader<TCollection
   batches: (payload, rows, context) => loadImportedCollection(payload, importedBatches, rows, context),
 }
 
+const globalLoaders: {
+  [TGlobal in BundleGlobal]: (
+    payload: Payload,
+    doc: PreparedGlobals[TGlobal],
+  ) => ReturnType<typeof loadImportedGlobal>
+} = {
+  'cefr-milestones': (payload, doc) => loadImportedGlobal(payload, importedCefrMilestones, doc),
+}
+
 /**
  * load: a prepared bundle + Payload → an import run. Writes through Payload's
  * Local API (ADR 0003), so Payload's validation applies.
@@ -99,7 +114,7 @@ export async function loadBundle(
   // Filled collection by collection, in bundle order.
   const importKeyIDs = {} as LoadResult['importKeyIDs']
   const { worterVersion } = bundle.manifest
-  const counts: (CollectionCounts & { collection: BundleCollection; loaded: number })[] = []
+  const counts: (CollectionCounts & { collection: BundleTarget; loaded: number })[] = []
   const conflicts: ConflictEntry[] = []
   const archived: ArchivedEntry[] = []
 
@@ -113,6 +128,11 @@ export async function loadBundle(
     counts.push({ collection, ...result.counts, loaded })
     conflicts.push(...result.conflicts)
     archived.push(...result.archived)
+  }
+
+  for (const global of bundleGlobals) {
+    const result = await globalLoaders[global](payload, bundle.globals[global])
+    counts.push({ collection: global, ...result.counts, loaded: result.loaded })
   }
 
   const finishedAt = now()

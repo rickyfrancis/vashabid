@@ -5,6 +5,7 @@ import { createFakePayload } from '../payload/seed/test-support/fake-payload'
 import { noWordMeasures } from './word-measures'
 import type { PreparedBundle, PreparedWord } from './bundle'
 import { loadBundle } from './load'
+import { preparedBundle } from './test-support/prepared-bundle'
 
 const sein: PreparedWord = {
   batch: 1,
@@ -53,14 +54,7 @@ const euch: PreparedWord = {
 }
 
 function bundleOf(words: PreparedWord[]): PreparedBundle {
-  return {
-    collections: { batches: [], words },
-    manifest: {
-      counts: { batches: 0, words: words.length },
-      sourceSha256: 'c'.repeat(64),
-      worterVersion: 'db-test',
-    },
-  }
+  return preparedBundle({ words })
 }
 
 /** The words row of a run's counts per collection (other collections have their own tests). */

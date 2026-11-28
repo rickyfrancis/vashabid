@@ -105,8 +105,12 @@ export interface Config {
     defaultIDType: number;
   };
   fallbackLocale: null;
-  globals: {};
-  globalsSelect: {};
+  globals: {
+    'cefr-milestones': CefrMilestone;
+  };
+  globalsSelect: {
+    'cefr-milestones': CefrMilestonesSelect<false> | CefrMilestonesSelect<true>;
+  };
   locale: null;
   widgets: {
     collections: CollectionsWidget;
@@ -907,7 +911,7 @@ export interface ImportRun {
   durationMs: number;
   counts?:
     | {
-        collection: 'words' | 'batches';
+        collection: 'words' | 'batches' | 'cefr-milestones';
         /**
          * Rows in the prepared bundle.
          */
@@ -1623,6 +1627,73 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   batch?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * The batch at which each CEFR level is reached: the words up to it hold at least half of the words rated at that level or below. Measured by Wörter, written only by the Wörter import.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cefr-milestones".
+ */
+export interface CefrMilestone {
+  id: number;
+  milestones?:
+    | {
+        cefrLevel: 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+        /**
+         * The first batch at which the level is reached.
+         */
+        batch: number;
+        /**
+         * Words Wörter rates at this level or below.
+         */
+        ratedWords: number;
+        /**
+         * Of those, the words up to the batch.
+         */
+        learntWords: number;
+        /**
+         * Learnt words over rated words (0–1).
+         */
+        share: number;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * A hash of the values the last Wörter import wrote.
+   */
+  importFingerprint?: string | null;
+  /**
+   * Changed in Vashabid since the last Wörter import (or an unpublished draft is waiting). The next import leaves it as it is.
+   */
+  edited?: boolean | null;
+  /**
+   * A newer Wörter import brings other values for this edited document. See Import conflicts.
+   */
+  openImportConflict?: boolean | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cefr-milestones_select".
+ */
+export interface CefrMilestonesSelect<T extends boolean = true> {
+  milestones?:
+    | T
+    | {
+        cefrLevel?: T;
+        batch?: T;
+        ratedWords?: T;
+        learntWords?: T;
+        share?: T;
+        id?: T;
+      };
+  importFingerprint?: T;
+  edited?: T;
+  openImportConflict?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

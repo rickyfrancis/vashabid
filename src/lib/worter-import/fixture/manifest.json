@@ -1,7 +1,8 @@
 {
   "counts": {
     "words": 101,
-    "batches": 1
+    "batches": 1,
+    "cefr-milestones": 1
   },
   "sourceSha256": "58952822961599777dde677c75789a8301811ddfa2e736ad38519329bc4ec1b4",
   "worterVersion": "local:589528229615"

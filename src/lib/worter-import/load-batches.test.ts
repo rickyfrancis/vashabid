@@ -5,6 +5,7 @@ import { createFakePayload } from '../payload/seed/test-support/fake-payload'
 import type { PreparedBatch } from './batches'
 import type { PreparedBundle } from './bundle'
 import { loadBundle } from './load'
+import { preparedBundle } from './test-support/prepared-bundle'
 
 const batch1: PreparedBatch = {
   batch: 1,
@@ -26,15 +27,7 @@ const batch2: PreparedBatch = {
 }
 
 function bundleOf(batches: PreparedBatch[]): PreparedBundle {
-  const bundle = {
-    collections: { batches, words: [] },
-    manifest: {
-      counts: { batches: batches.length, words: 0 },
-      sourceSha256: 'c'.repeat(64),
-      worterVersion: 'db-test',
-    },
-  }
-  return bundle as unknown as PreparedBundle
+  return preparedBundle({ batches })
 }
 
 function batchCounts(fake: ReturnType<typeof createFakePayload>, run = -1) {

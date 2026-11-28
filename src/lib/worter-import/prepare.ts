@@ -13,6 +13,7 @@ import {
   type PreparedWord,
 } from './bundle'
 import { prepareBatches } from './batches'
+import { prepareCefrMilestones } from './cefr-milestones'
 import { noWordMeasures, prepareWordMeasures } from './word-measures'
 
 export interface WorterSource {
@@ -198,12 +199,18 @@ export function prepareBundle({
     batches: prepareBatches(databasePath, { batches }),
   }
 
+  const globals = {
+    'cefr-milestones': prepareCefrMilestones(databasePath),
+  }
+
   return {
     collections,
+    globals,
     manifest: {
       counts: {
         words: words.length,
         batches: collections.batches.length,
+        'cefr-milestones': 1,
       },
       sourceSha256: source.sha256,
       worterVersion: source.version,

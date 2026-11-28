@@ -4,6 +4,7 @@ import { describe, expect, test } from 'vitest'
 import { createFakePayload } from '../payload/seed/test-support/fake-payload'
 import type { PreparedBundle, PreparedWord } from './bundle'
 import { loadBundle } from './load'
+import { preparedBundle } from './test-support/prepared-bundle'
 
 const sein: PreparedWord = {
   batch: 1,
@@ -33,15 +34,7 @@ const sein: PreparedWord = {
 }
 
 function bundleOf(words: PreparedWord[]): PreparedBundle {
-  const bundle = {
-    collections: { batches: [], words },
-    manifest: {
-      counts: { batches: 0, words: words.length },
-      sourceSha256: 'c'.repeat(64),
-      worterVersion: 'db-test',
-    },
-  }
-  return bundle as unknown as PreparedBundle
+  return preparedBundle({ words })
 }
 
 describe("load: a word's measured figures", () => {

@@ -1,0 +1,40 @@
+{
+  "importKey": "cefr-milestones",
+  "milestones": [
+    {
+      "batch": 15,
+      "cefrLevel": "A1",
+      "learntWords": 754,
+      "ratedWords": 1467,
+      "share": 0.514
+    },
+    {
+      "batch": 20,
+      "cefrLevel": "A2",
+      "learntWords": 1234,
+      "ratedWords": 2405,
+      "share": 0.5131
+    },
+    {
+      "batch": 25,
+      "cefrLevel": "B1",
+      "learntWords": 1862,
+      "ratedWords": 3613,
+      "share": 0.5154
+    },
+    {
+      "batch": 30,
+      "cefrLevel": "B2",
+      "learntWords": 2309,
+      "ratedWords": 4527,
+      "share": 0.5101
+    },
+    {
+      "batch": 34,
+      "cefrLevel": "C1",
+      "learntWords": 2669,
+      "ratedWords": 5244,
+      "share": 0.509
+    }
+  ]
+}

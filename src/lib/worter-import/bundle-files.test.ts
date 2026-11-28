@@ -39,8 +39,14 @@ const bundle: PreparedBundle = {
       },
     ],
   },
+  globals: {
+    'cefr-milestones': {
+      importKey: 'cefr-milestones',
+      milestones: [{ batch: 15, cefrLevel: 'A1', learntWords: 754, ratedWords: 1467, share: 0.514 }],
+    },
+  },
   manifest: {
-    counts: { words: 1, batches: 1 },
+    counts: { words: 1, batches: 1, 'cefr-milestones': 1 },
     sourceSha256: 'b'.repeat(64),
     worterVersion: 'db-test',
   },
@@ -56,7 +62,7 @@ describe('prepared bundle files', () => {
 
     writeBundle(directory, bundle)
 
-    expect(readdirSync(directory).sort()).toEqual(['batches.json', 'manifest.json', 'words.json'])
+    expect(readdirSync(directory).sort()).toEqual(['batches.json', 'cefr-milestones.json', 'manifest.json', 'words.json'])
     expect(JSON.parse(readFileSync(path.join(directory, 'manifest.json'), 'utf8'))).toEqual(
       bundle.manifest,
     )

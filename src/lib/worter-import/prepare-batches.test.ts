@@ -95,3 +95,45 @@ describe('prepare: batches', () => {
     expect(bundle.manifest.counts.batches).toBe(1)
   })
 })
+
+describe('prepare: CEFR milestones', () => {
+  // Wörter's cefr_batches as the snapshot has them (two of its five rows).
+  const cefrBatches = [
+    { batch: 20, cefr: 'A2', learnt_words: 1234, rated_words: 2405, share: 0.5131 },
+    { batch: 15, cefr: 'A1', learnt_words: 754, rated_words: 1467, share: 0.514 },
+  ]
+
+  test('one document with the batch at which each CEFR level is reached, in level order', () => {
+    const databasePath = createWorterDatabase([der])
+    addBatchFigures(databasePath, { cefrBatches })
+
+    const bundle = prepareBundle({ databasePath, source })
+
+    expect(bundle.globals['cefr-milestones']).toEqual({
+      importKey: 'cefr-milestones',
+      milestones: [
+        { batch: 15, cefrLevel: 'A1', learntWords: 754, ratedWords: 1467, share: 0.514 },
+        { batch: 20, cefrLevel: 'A2', learntWords: 1234, ratedWords: 2405, share: 0.5131 },
+      ],
+    })
+    expect(bundle.manifest.counts['cefr-milestones']).toBe(1)
+  })
+
+  test('keeps every milestone in the seed fixture, whichever batches it holds', () => {
+    const databasePath = createWorterDatabase([der])
+    addBatchFigures(databasePath, { cefrBatches })
+
+    const bundle = prepareBundle({ batches: [1], databasePath, source })
+
+    expect(bundle.globals['cefr-milestones'].milestones).toHaveLength(2)
+  })
+
+  test('stops on a CEFR level Vashabid does not know', () => {
+    const databasePath = createWorterDatabase([der])
+    addBatchFigures(databasePath, {
+      cefrBatches: [{ batch: 40, cefr: 'C3', learnt_words: 1, rated_words: 2, share: 0.5 }],
+    })
+
+    expect(() => prepareBundle({ databasePath, source })).toThrow(/CEFR level "C3"/)
+  })
+})
