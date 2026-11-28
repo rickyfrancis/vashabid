@@ -1,7 +1,7 @@
 import type { Access, CollectionConfig } from 'payload'
 
 import { canAccessAdminPanel, isAdminOrEditor } from '../src/lib/payload/access'
-import { bundleCollections } from '../src/lib/worter-import/bundle'
+import { bundleCollections, bundleTargets } from '../src/lib/worter-import/bundle'
 
 /** Import runs are written only by the Wörter import (`overrideAccess`). */
 const writtenByWorterImport: Access = () => false
@@ -81,7 +81,8 @@ export const ImportRuns: CollectionConfig = {
         {
           name: 'collection',
           type: 'select',
-          options: [...bundleCollections],
+          // Every target collection and global (a global counts as one document).
+          options: [...bundleTargets],
           required: true,
         },
         count('inBundle', 'In bundle', 'Rows in the prepared bundle.'),
