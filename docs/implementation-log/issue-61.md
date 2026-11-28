@@ -7,8 +7,9 @@
   says `subset: true`, and a subset load archives nothing. A real Wörter
   import still archives. On a database holding the full import, the seed
   leaves all 15,033 words active and untouched and writes no version row.
-- **An import run of any size saves.** A run's import conflicts and archived
-  documents are one JSON value each, so a run listing 15,079 archived
+- **An import run of any size saves.** A run's import conflicts, archived
+  documents and warnings (#30's conversion warnings and seed relinks) are one
+  JSON value each, so a run listing 15,079 archived
   documents saves (before, about 9,000 entries broke Postgres's 65,535
   bind-parameter limit).
 - **A load that fails part-way is recorded.** The run carries a `failed`
@@ -30,8 +31,8 @@
   loaders already pass on to `loadImportedCollection`, so no loader
   registration changed. The run records `subset`. A bundle prepared before
   #61 (no flag) is a full import.
-- **Run lists as JSON** (`collections/ImportRuns.ts`): `conflicts` and
-  `archived` are `json` fields, read-only, with a `typescriptSchema` so the
+- **Run lists as JSON** (`collections/ImportRuns.ts`): `conflicts`,
+  `archived` and `warnings` are `json` fields, read-only, with a `typescriptSchema` so the
   generated types keep the entry shape. Why JSON and not a child collection or
   batched writes: Payload rewrites an array field's rows in one INSERT, so
   batching doesn't help; a child collection would mean one Local API create per
@@ -69,8 +70,8 @@
     current fields. Words: #18's fields; #18's + `measures` (#27); those +
     `noun`, `adjective`, `preposition` (#20, each group only where the word
     has it: a field the stored values don't have is left out of the hash, as
-    #20's projection left it out). Batches, gender rules and the CEFR
-    milestones: their fields as they were first imported.
+    #20's projection left it out). Batches, gender rules, grammar topics and
+    the CEFR milestones: their fields as they were first imported.
   - The import records the fields at the document's next write. A document
     that stays untouched keeps its earlier fingerprint, which stays valid.
 - **The rule for later collections**: nothing to declare. A field added to
@@ -81,12 +82,19 @@
   65,535 parameters with Postgres's own message, so the large-run test fails
   for the real reason. `find` by id no longer scans the store, so the
   20,001-word test runs in about half a second.
-- **Migration** `20261128_…_issue_61_import_run_lists`: adds the
-  fingerprinted fields to words, gender rules, batches, the CEFR milestones
-  and their versions; the run's status, error and subset; the JSON lists.
-  Hand-edited so stored runs keep their lists: `up` copies the array rows and
-  their document links (`import_runs_rels`, path `conflicts.<i>.document`)
-  into the JSON lists before the array tables go; `down` puts them back.
+- **Merging #20 and #30**: #20's words and gender rules and #30's grammar
+  topics follow the fingerprinted fields (their earlier field sets declared).
+  #30's grammar-topics loader built its own options for
+  `loadImportedCollection` and dropped `archiveMissing`, so a seed would have
+  archived every grammar topic the fixture leaves out; it passes it on now
+  (test first). #30's run warnings were an array field; they are JSON now.
+- **Migration** `20261128_152243_issue_61_import_run_lists` (generated on top
+  of #30's): adds the fingerprinted fields to words, gender rules, batches,
+  grammar topics, the CEFR milestones and their versions; the run's status,
+  error and subset; the JSON lists. Hand-edited so stored runs keep their
+  lists: `up` copies the array rows and their document links
+  (`import_runs_rels`, path `conflicts.<i>.document`) into the JSON lists
+  before the array tables go; `down` puts them back.
 
 ## Decisions
 
@@ -111,8 +119,9 @@
 
 - `load.test.ts`: a subset load archives nothing and writes nothing on the
   words it doesn't hold; a load archiving 20,001 words records its run with
-  every entry; a load that throws part-way records a failed run with the
+  every entry; a run with 20,001 warnings records every one; a load that throws part-way records a failed run with the
   error, then fails.
+- `load-grammar-topics.test.ts`: a subset load archives no grammar topic.
 - `seedFixtureWords.test.ts`: the seed over a database holding a full import
   (the fixture's words plus others) archives nothing and changes no word or
   batch.
@@ -149,11 +158,12 @@
   loaded as a full import (manifest `subset: false`): 14,929 words and 150
   batches archived, run recorded with 15,079 archived entries (385 kB of
   JSON) in 16 min 42 s.
-- **Migration** with push off: main's migrations; a stored run with a
-  conflict and two archived entries (word and batch) written as main's
-  Payload writes them; `migrate` → JSON lists with titles, keys, edited flag,
-  conflict id and document links; `migrate:down` → the same array rows and
-  rels paths; `migrate` again.
+- **Migration** with push off: main's migrations (up to #30); a stored run
+  with a conflict, two archived entries (word and batch) and a warning
+  (scenario) written as main's Payload writes them; `migrate` → JSON lists
+  with titles, keys, edited flag, kind, message, conflict id and document
+  links; `migrate:down` → the same array rows and rels paths; `migrate`
+  again.
 
 ## What can be learned
 

@@ -328,8 +328,8 @@ ADR 0002, 0003, 0005) behind two interfaces:
   (a load that throws part-way records a `failed` run with the error, then
   rethrows), counts per collection (in bundle, loaded, created, updated,
   archived, untouched, conflicts), every import conflict with its document and
-  the conflict, and the archived documents (edited ones marked). The two lists
-  are JSON fields: an array field writes all its rows in one INSERT, which
+  the conflict, the archived documents (edited ones marked) and the warnings
+  (what did not come in cleanly). The three lists are JSON fields: an array field writes all its rows in one INSERT, which
   fails past Postgres's 65,535 bind parameters (about 9,000 entries); a JSON
   value saves at any size. Each listed document is filterable in its own
   collection ("Archived by the import", the import conflicts list).
