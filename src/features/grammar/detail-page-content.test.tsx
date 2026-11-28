@@ -83,6 +83,7 @@ const topic = (
       },
     },
   ],
+  exerciseSets: [],
   firstBatch: 4,
   links: [{ title: 'Das Perfekt', url: 'https://example.org/perfekt' }],
   name: 'Perfekt mit haben und sein',
@@ -317,6 +318,43 @@ describe('GrammarDetailPageContent', () => {
     expect(
       screen.getByRole('link', { name: 'Back to grammar index' }),
     ).toHaveAttribute('href', '/grammar')
+  })
+})
+
+describe('GrammarDetailPageContent exercises', () => {
+  test('a topic with exercises offers them in the player', () => {
+    renderDetail(
+      topic({
+        exerciseSets: [
+          {
+            exercises: [
+              {
+                answers: [{ accepted: ['habe'] }],
+                cefrLevel: null,
+                exerciseType: 'fill-in',
+                grading: 'exact',
+                hint: null,
+                id: 7,
+                instructions: 'Fill in haben or sein.',
+                options: [],
+                prompt: 'Ich ___ gegessen.',
+              },
+            ],
+            set: 'vcp_01_01_fib',
+          },
+        ],
+      }),
+    )
+
+    const section = screen.getByRole('region', { name: 'Exercises' })
+    expect(within(section).getByText('Fill in haben or sein.')).toBeInTheDocument()
+    expect(within(section).getByRole('textbox', { name: 'Blank 1' })).toBeInTheDocument()
+  })
+
+  test('a topic without exercises has no player', () => {
+    renderDetail(topic())
+
+    expect(screen.queryByRole('region', { name: 'Exercises' })).not.toBeInTheDocument()
   })
 })
 
