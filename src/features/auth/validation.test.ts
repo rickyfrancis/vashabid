@@ -5,6 +5,7 @@ import {
   PASSWORD_MIN_LENGTH,
   DISPLAY_NAME_MAX_LENGTH,
 } from './constants'
+import { recommendedLearningSetup } from '@/features/learning-options/options'
 import { parseLogin, parseOnboarding, parseSignup } from './validation'
 
 const signup = {
@@ -17,6 +18,7 @@ const signup = {
 const onboarding = {
   dailyStudyTarget: '20',
   germanLevel: 'A2',
+  learning: { batch: 1, options: recommendedLearningSetup.options },
   learningGoal: 'travel',
   practiceStyle: 'mixed',
   primarySupportLanguage: 'bn',

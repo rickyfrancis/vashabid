@@ -5,6 +5,8 @@ import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 
 import { defaultLocale, isLocale } from '@/features/i18n/types'
+import { writeLearningSetupCookie } from '@/features/learning-options/learning-setup.server'
+import { learningSetupFromForm } from '@/features/learning-options/options'
 import { clearAuthCookie, setAuthCookie } from './cookies.server'
 import { HONEYPOT_FIELD } from './constants'
 import { AuthService, OnboardingService } from './service'
@@ -149,6 +151,7 @@ export async function submitOnboarding(
     {
       dailyStudyTarget: text(formData, 'dailyStudyTarget'),
       germanLevel: text(formData, 'germanLevel'),
+      learning: learningSetupFromForm(formData),
       learningGoal: text(formData, 'learningGoal'),
       practiceStyle: text(formData, 'practiceStyle'),
       primarySupportLanguage: text(formData, 'primarySupportLanguage'),
@@ -167,6 +170,11 @@ export async function submitOnboarding(
   }
 
   if (result.kind === 'unauthenticated') return { status: 'unauthenticated' }
+
+  // The profile now holds the options; the cookie keeps them after a sign-out,
+  // as it does for the support mode.
+  const learning = learningSetupFromForm(formData)
+  if (learning) await writeLearningSetupCookie(learning)
 
   // The support mode lives on the account and is read by the root layout, so
   // the cached layout output is stale the moment onboarding changes it.

@@ -1,4 +1,4 @@
-import { LogIn, LogOut, UserRound } from 'lucide-react'
+import { LogIn, LogOut, SlidersHorizontal, UserRound } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 
 import { Link } from '@/features/i18n/navigation'
@@ -35,6 +35,10 @@ export function AccountMenu({
         <Link className={linkClassName} href="/signup">
           {navigation('signup')}
         </Link>
+        <Link className={linkClassName} data-testid="learning-options-link" href="/settings">
+          <SlidersHorizontal aria-hidden="true" size={17} strokeWidth={1.8} />
+          {navigation('learningOptions')}
+        </Link>
       </div>
     )
   }
@@ -45,6 +49,10 @@ export function AccountMenu({
         <UserRound aria-hidden="true" size={17} strokeWidth={1.8} />
         {t('signedInAs', { name: session.user.displayName })}
       </span>
+      <Link className={linkClassName} data-testid="learning-options-link" href="/settings">
+        <SlidersHorizontal aria-hidden="true" size={17} strokeWidth={1.8} />
+        {navigation('learningOptions')}
+      </Link>
       <form action={logout}>
         <input name="locale" type="hidden" value={locale} />
         <button className={linkClassName} data-testid="logout" type="submit">

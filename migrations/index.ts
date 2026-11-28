@@ -13,6 +13,7 @@ import * as migration_20261128_142618_issue_30_grammar_topics from './20261128_1
 import * as migration_20261128_150219_issue_22_meanings from './20261128_150219_issue_22_meanings';
 import * as migration_20261128_154442_issue_21_verb_forms from './20261128_154442_issue_21_verb_forms';
 import * as migration_20261128_162503_issue_61_import_run_lists from './20261128_162503_issue_61_import_run_lists';
+import * as migration_20261128_165902_issue_35_learning_options from './20261128_165902_issue_35_learning_options';
 
 export const migrations = [
   {
@@ -88,6 +89,11 @@ export const migrations = [
   {
     up: migration_20261128_162503_issue_61_import_run_lists.up,
     down: migration_20261128_162503_issue_61_import_run_lists.down,
-    name: '20261128_162503_issue_61_import_run_lists'
+    name: '20261128_162503_issue_61_import_run_lists',
+  },
+  {
+    up: migration_20261128_165902_issue_35_learning_options.up,
+    down: migration_20261128_165902_issue_35_learning_options.down,
+    name: '20261128_165902_issue_35_learning_options'
   },
 ];

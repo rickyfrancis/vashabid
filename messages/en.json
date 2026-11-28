@@ -14,7 +14,8 @@
     "translate": "Translate",
     "login": "Sign in",
     "signup": "Sign up",
-    "account": "Account"
+    "account": "Account",
+    "learningOptions": "Learning options"
   },
   "Shell": {
     "skipToContent": "Skip to content",
@@ -614,6 +615,39 @@
     "metadataTitle": "Batches",
     "metadataBatchTitle": "Batch {batch}",
     "metadataDescription": "German words in frequency order, in batches of 100, with how much of film and TV German and of the news they cover.",
-    "metadataBatchDescription": "The {count} words of batch {batch} in rank order; the words up to it cover {spoken} of film and TV German."
+    "metadataBatchDescription": "The {count} words of batch {batch} in rank order; the words up to it cover {spoken} of film and TV German.",
+    "hiddenWords": "{count, plural, one {# vulgar or offensive word is hidden} other {# vulgar or offensive words are hidden}} by your learning options.",
+    "changeLearningOptions": "Change learning options"
+  },
+  "LearningOptions": {
+    "legend": "Learning options",
+    "description": "Choose how you learn. Every page stays open whatever you choose, and you can change these at any time.",
+    "recommended": "Recommended",
+    "option_batchPath": "Batch path",
+    "option_batchPath_description": "New words in rank order, one batch after another, so the most frequent words come first.",
+    "option_comprehensibleInput": "Comprehensible input",
+    "option_comprehensibleInput_description": "Sentences in which every word but the new one is in your vocabulary come first.",
+    "option_grammarPath": "Grammar path",
+    "option_grammarPath_description": "Grammar topics in learning order, each marked ready once your vocabulary is large enough for it.",
+    "option_coverageTracking": "Coverage tracking",
+    "option_coverageTracking_description": "See how much of film and TV German and of the news your vocabulary covers.",
+    "option_hideVulgarAndOffensiveWords": "Hide vulgar and offensive words",
+    "option_hideVulgarAndOffensiveWords_description": "Leave words labelled vulgar or offensive out of batch lists and examples. Their own pages still open.",
+    "startingBatchLabel": "Starting batch",
+    "startingBatchDescription": "The batch you start from. Batch 1 holds the 100 most frequent words.",
+    "currentBatchLabel": "Current batch",
+    "currentBatchDescription": "The batch you are learning now. Batch 1 holds the 100 most frequent words.",
+    "batchOption": "Batch {batch}",
+    "metadataTitle": "Learning options",
+    "metadataDescription": "Choose how you learn German on Vashabid: the batch path, comprehensible input, the grammar path, coverage tracking and hiding vulgar and offensive words.",
+    "eyebrow": "Settings",
+    "title": "Learning options",
+    "pageDescription": "Switch each learning option on or off and choose your batch. Nothing is locked: every word, batch and grammar page stays open.",
+    "visitorNote": "You are not signed in, so your options are kept in this browser. Sign up and they carry over to your account.",
+    "signup": "Sign up",
+    "save": "Save learning options",
+    "saving": "Saving…",
+    "saved": "Your learning options are saved.",
+    "invalid": "Your learning options could not be saved. Please choose a batch from the list."
   }
 }

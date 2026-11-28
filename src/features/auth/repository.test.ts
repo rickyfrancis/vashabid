@@ -1,3 +1,4 @@
+import { recommendedLearningSetup } from '@/features/learning-options/options'
 import { describe, expect, test, vi } from 'vitest'
 
 import {
@@ -17,8 +18,10 @@ const profile = {
   dailyStudyTarget: '20' as const,
   germanLevel: 'A2' as const,
   learningGoal: 'travel' as const,
+  learningOptions: recommendedLearningSetup.options,
   practiceStyle: 'mixed' as const,
   primarySupportLanguage: 'bn' as const,
+  startingBatch: 1,
 }
 
 const actor = { collection: 'users', id: 7 }

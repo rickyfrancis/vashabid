@@ -6,6 +6,11 @@ import { useFormStatus } from 'react-dom'
 
 import { Button, SegmentedControl, Select } from '@/components/ui'
 import { cefrLevels } from '@/lib/content'
+import { LearningOptionsFields } from '@/features/learning-options/learning-options-fields'
+import {
+  recommendedLearningSetup,
+  type LearningSetup,
+} from '@/features/learning-options/options'
 import { submitOnboarding } from './actions'
 import { FieldError, FormAlert } from './auth-form-parts'
 import {
@@ -39,8 +44,11 @@ function SubmitButton() {
 }
 
 /**
- * Asks the six onboarding questions and writes them across the account and the
- * learner profile.
+ * Asks the six onboarding questions, then the learning options and a starting
+ * batch, and writes them across the account and the learner profile.
+ *
+ * `learning` defaults to the recommended options; the page passes a visitor's
+ * cookie options (carried over) or the profile's stored ones instead.
  *
  * The two language questions are asked the way a learner thinks about them —
  * a first language and an optional second — rather than as the three-valued
@@ -48,8 +56,12 @@ function SubmitButton() {
  * translation on the server, so the wording here never has to explain "both".
  */
 export function OnboardingForm({
+  batches = [1],
   defaults,
+  learning = recommendedLearningSetup,
 }: {
+  batches?: readonly number[]
+  learning?: LearningSetup
   defaults?: {
     germanLevel?: string
     primarySupportLanguage?: SupportLanguage
@@ -193,6 +205,12 @@ export function OnboardingForm({
           ))}
         </Select>
       </div>
+
+      <LearningOptionsFields batches={batches} defaults={learning} />
+
+      {fieldErrors.learning ? (
+        <FieldError id={`${baseId}-learning-error`} messageKey={fieldErrors.learning} />
+      ) : null}
 
       <SubmitButton />
     </form>
