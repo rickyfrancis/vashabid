@@ -51,6 +51,8 @@ export interface BatchPageViewModel {
   cefrLevelsReached: CefrLevel[]
   coverage: CoverageViewModel
   gain: CoverageViewModel
+  /** How many of the batch's words the learner's options hide. */
+  hiddenWords: number
   next: number | null
   previous: number | null
   /** How many words Wörter puts in the batch. */
