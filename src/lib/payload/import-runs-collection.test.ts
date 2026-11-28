@@ -26,6 +26,7 @@ describe('import runs collection', () => {
       'finishedAt',
       'durationMs',
       'counts',
+      'conflicts',
     ])
 
     const counts = ImportRuns.fields.find(
@@ -43,6 +44,26 @@ describe('import runs collection', () => {
       'untouched',
       'conflicts',
     ])
+  })
+
+  test('lists every import conflict with a link to its document and to the conflict', () => {
+    const conflicts = ImportRuns.fields.find(
+      (field) => 'name' in field && field.name === 'conflicts',
+    )
+    if (conflicts?.type !== 'array') throw new Error('conflicts must be an array')
+    expect(fieldNames(conflicts.fields)).toEqual([
+      'title',
+      'collection',
+      'importKey',
+      'document',
+      'conflict',
+    ])
+    expect(conflicts.fields).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'document', relationTo: ['words'], type: 'relationship' }),
+        expect.objectContaining({ name: 'conflict', relationTo: 'import-conflicts', type: 'relationship' }),
+      ]),
+    )
   })
 
   test('is read-only in the admin for everyone: only the import writes it', async () => {

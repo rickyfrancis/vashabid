@@ -1,0 +1,64 @@
+import type { Field, FieldAccess } from 'payload'
+
+/** Written only by the Wörter import (`overrideAccess`) and its save hook. */
+const writtenByWorterImport: FieldAccess = () => false
+
+const readOnlyAccess = { create: writtenByWorterImport, update: writtenByWorterImport }
+
+/**
+ * The fields every imported collection keeps for the re-import rules
+ * (ADR 0001): the fingerprint, the edited flag, the open import conflict and
+ * whether the import archived the document. Read-only in the admin.
+ */
+export function createImportBookkeepingFields(): Field[] {
+  return [
+    {
+      name: 'importFingerprint',
+      type: 'text',
+      access: readOnlyAccess,
+      admin: {
+        description: 'A hash of the values the last Wörter import wrote.',
+        readOnly: true,
+      },
+      label: 'Import fingerprint',
+    },
+    {
+      name: 'edited',
+      type: 'checkbox',
+      access: readOnlyAccess,
+      admin: {
+        description:
+          'Changed in Vashabid since the last Wörter import (or an unpublished draft is waiting). The next import leaves it as it is.',
+        readOnly: true,
+      },
+      defaultValue: false,
+      index: true,
+      label: 'Edited',
+    },
+    {
+      name: 'openImportConflict',
+      type: 'checkbox',
+      access: readOnlyAccess,
+      admin: {
+        description:
+          'A newer Wörter import brings other values for this edited document. See Import conflicts.',
+        readOnly: true,
+      },
+      defaultValue: false,
+      index: true,
+      label: 'Open import conflict',
+    },
+    {
+      name: 'archivedByImport',
+      type: 'checkbox',
+      access: readOnlyAccess,
+      admin: {
+        description:
+          'Archived because the Wörter version no longer has it; restored if a later version brings it back.',
+        readOnly: true,
+      },
+      defaultValue: false,
+      label: 'Archived by the import',
+    },
+  ]
+}

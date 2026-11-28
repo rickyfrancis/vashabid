@@ -93,5 +93,32 @@ export const ImportRuns: CollectionConfig = {
       ],
       label: 'Counts per collection',
     },
+    {
+      name: 'conflicts',
+      type: 'array',
+      admin: {
+        description: 'Every import conflict this run found: edited documents Wörter changed.',
+      },
+      fields: [
+        { name: 'title', type: 'text', label: 'Document', required: true },
+        { name: 'collection', type: 'select', options: [...bundleCollections], required: true },
+        { name: 'importKey', type: 'text', label: 'Import key', required: true },
+        {
+          name: 'document',
+          type: 'relationship',
+          label: 'Edited document',
+          relationTo: [...bundleCollections],
+          required: true,
+        },
+        {
+          name: 'conflict',
+          type: 'relationship',
+          label: 'Import conflict',
+          relationTo: 'import-conflicts',
+          required: true,
+        },
+      ],
+      label: 'Import conflicts',
+    },
   ],
 }

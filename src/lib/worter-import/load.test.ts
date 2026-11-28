@@ -298,3 +298,110 @@ describe('load: words read back from Postgres', () => {
     ])
   })
 })
+
+describe('load: edited documents and import conflicts', () => {
+  const changedMann: PreparedWord = { ...mann, englishTerms: ['man', 'husband', 'guy'], rank: 82 }
+
+  /** First import, then an editor changes Mann's English terms and publishes. */
+  async function importedThenEdited() {
+    const fake = versionedFake()
+    await loadBundle(fake.payload, bundleOf([sein, mann]), { now: steppingClock() })
+    const id = storedWord(fake, 'Mann|noun').id
+    await fake.payload.update({
+      collection: 'words',
+      data: { english: { meanings: [{ meaning: 'man (adult male)' }] } },
+      id,
+    })
+    return { fake, id }
+  }
+
+  test('an edited word Wörter changed is left as it is and reported as an import conflict', async () => {
+    const { fake, id } = await importedThenEdited()
+
+    const { importRun } = await loadBundle(fake.payload, bundleOf([sein, changedMann]), {
+      now: steppingClock(),
+    })
+
+    expect(storedWord(fake, 'Mann|noun')).toMatchObject({
+      english: { meanings: [{ meaning: 'man (adult male)' }] },
+      openImportConflict: true,
+      rank: 81,
+    })
+    const [conflict] = fake.docs('import-conflicts')
+    expect(fake.docs('import-conflicts')).toHaveLength(1)
+    expect(conflict).toMatchObject({
+      collection: 'words',
+      document: { relationTo: 'words', value: id },
+      importKey: 'Mann|noun',
+      incomingValues: {
+        english: { meanings: [{ meaning: 'man' }, { meaning: 'husband' }, { meaning: 'guy' }] },
+        rank: 82,
+      },
+      status: 'open',
+      title: 'der Mann',
+      worterVersion: 'db-test',
+    })
+    expect(conflict.incomingFingerprint).toMatch(/^[0-9a-f]{64}$/)
+    expect(importRun.counts).toEqual([
+      expect.objectContaining({ conflicts: 1, inBundle: 2, untouched: 1, updated: 0 }),
+    ])
+    expect(importRun.conflicts).toEqual([
+      expect.objectContaining({
+        collection: 'words',
+        conflict: conflict.id,
+        document: { relationTo: 'words', value: id },
+        importKey: 'Mann|noun',
+        title: 'der Mann',
+      }),
+    ])
+  })
+
+  test('a repeat import with the same incoming values keeps the one open conflict and writes nothing', async () => {
+    const { fake } = await importedThenEdited()
+    await loadBundle(fake.payload, bundleOf([sein, changedMann]), { now: steppingClock() })
+    fake.spies.update.mockClear()
+    fake.spies.create.mockClear()
+
+    const { importRun } = await loadBundle(fake.payload, bundleOf([sein, changedMann]), {
+      now: steppingClock(),
+    })
+
+    expect(fake.docs('import-conflicts')).toHaveLength(1)
+    expect(fake.spies.update).not.toHaveBeenCalled()
+    expect(fake.spies.create).toHaveBeenCalledTimes(1) // the import run only
+    expect(importRun.counts).toEqual([expect.objectContaining({ conflicts: 1, untouched: 1 })])
+    expect(importRun.conflicts).toHaveLength(1)
+  })
+
+  test('newer incoming values for an open conflict replace the stored ones on the same conflict', async () => {
+    const { fake } = await importedThenEdited()
+    await loadBundle(fake.payload, bundleOf([sein, changedMann]), { now: steppingClock() })
+    const [first] = fake.docs('import-conflicts')
+
+    await loadBundle(fake.payload, bundleOf([sein, { ...changedMann, rank: 90 }]), {
+      now: steppingClock(),
+    })
+
+    const conflicts = fake.docs('import-conflicts')
+    expect(conflicts).toHaveLength(1)
+    expect(conflicts[0]).toMatchObject({ id: first.id, incomingValues: { rank: 90 }, status: 'open' })
+    expect(conflicts[0].incomingFingerprint).not.toBe(first.incomingFingerprint)
+  })
+
+  test('an edited word Wörter did not change is untouched, not a conflict', async () => {
+    const { fake } = await importedThenEdited()
+    fake.spies.update.mockClear()
+
+    const { importRun } = await loadBundle(fake.payload, bundleOf([sein, mann]), {
+      now: steppingClock(),
+    })
+
+    expect(storedWord(fake, 'Mann|noun')).toMatchObject({
+      english: { meanings: [{ meaning: 'man (adult male)' }] },
+    })
+    expect(fake.spies.update).not.toHaveBeenCalled()
+    expect(fake.docs('import-conflicts')).toHaveLength(0)
+    expect(importRun.counts).toEqual([expect.objectContaining({ conflicts: 0, untouched: 2 })])
+    expect(importRun.conflicts).toEqual([])
+  })
+})

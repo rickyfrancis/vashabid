@@ -20,3 +20,4 @@ export {
   type RichTextNode,
   type RichTextValue,
 } from './rich-text'
+export { createImportBookkeepingFields } from './import-bookkeeping'

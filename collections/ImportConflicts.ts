@@ -1,0 +1,105 @@
+import type { Access, CollectionConfig } from 'payload'
+
+import { canAccessAdminPanel, isAdminOrEditor } from '../src/lib/payload/access'
+import { bundleCollections } from '../src/lib/worter-import/bundle'
+
+/**
+ * open: Wörter brings other values for an edited document. taken / kept: the
+ * conflict actions ("take Wörter's version", "keep mine"). withdrawn: a later
+ * import closed it (the document was no longer edited, Wörter no longer
+ * differs, or Wörter dropped the document).
+ */
+export const importConflictStatuses = ['open', 'taken', 'kept', 'withdrawn'] as const
+export type ImportConflictStatus = (typeof importConflictStatuses)[number]
+
+/** Written only by the Wörter import (`overrideAccess`). */
+const writtenByWorterImport: Access = () => false
+
+/**
+ * One import conflict per edited document (ADR 0001: per document, not per
+ * field), for every imported collection. It keeps the incoming values, ready
+ * to apply as they are, and their fingerprint, for the conflict actions.
+ */
+export const ImportConflicts: CollectionConfig = {
+  slug: 'import-conflicts',
+  access: {
+    admin: canAccessAdminPanel,
+    create: writtenByWorterImport,
+    delete: writtenByWorterImport,
+    read: isAdminOrEditor,
+    update: writtenByWorterImport,
+  },
+  admin: {
+    defaultColumns: ['title', 'collection', 'status', 'worterVersion', 'updatedAt'],
+    description:
+      'Edited documents for which a newer Wörter import brings other values. The document is left as the editor has it.',
+    group: 'Wörter import',
+    useAsTitle: 'title',
+  },
+  defaultSort: '-updatedAt',
+  fields: [
+    {
+      name: 'title',
+      type: 'text',
+      admin: { description: 'The document as Wörter names it (a word’s headword).' },
+      label: 'Document',
+      required: true,
+    },
+    {
+      name: 'status',
+      type: 'select',
+      defaultValue: 'open',
+      index: true,
+      label: 'Status',
+      options: importConflictStatuses.map((status) => ({
+        label: status[0].toUpperCase() + status.slice(1),
+        value: status,
+      })),
+      required: true,
+    },
+    {
+      name: 'collection',
+      type: 'select',
+      index: true,
+      label: 'Collection',
+      options: [...bundleCollections],
+      required: true,
+    },
+    {
+      name: 'importKey',
+      type: 'text',
+      index: true,
+      label: 'Import key',
+      required: true,
+    },
+    {
+      name: 'document',
+      type: 'relationship',
+      admin: { description: 'The edited document, left as it is.' },
+      label: 'Edited document',
+      relationTo: [...bundleCollections],
+      required: true,
+    },
+    {
+      name: 'incomingValues',
+      type: 'json',
+      admin: { description: 'The values the Wörter version brings, as the import would write them.' },
+      label: 'Incoming values',
+      required: true,
+    },
+    {
+      name: 'incomingFingerprint',
+      type: 'text',
+      admin: { description: 'The fingerprint of the incoming values.' },
+      label: 'Incoming fingerprint',
+      required: true,
+    },
+    {
+      name: 'worterVersion',
+      type: 'text',
+      admin: { description: 'The Wörter version that brought the incoming values.' },
+      label: 'Wörter version',
+      required: true,
+    },
+  ],
+}

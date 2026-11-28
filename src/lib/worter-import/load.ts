@@ -12,6 +12,7 @@ import {
   loadImportedCollection,
   type CollectionCounts,
   type CollectionLoadResult,
+  type ConflictEntry,
 } from './update-rules'
 import { importedWords } from './words'
 
@@ -36,7 +37,7 @@ export interface LoadOptions {
 type CollectionLoader<TCollection extends BundleCollection> = (
   payload: Payload,
   rows: PreparedCollections[TCollection],
-  importKeyIDs: LoadResult['importKeyIDs'],
+  context: { importKeyIDs: LoadResult['importKeyIDs']; worterVersion: string },
 ) => Promise<CollectionLoadResult>
 
 async function storedImportKeys(
@@ -77,7 +78,7 @@ async function checkStoredCount(
 }
 
 const loaders: { [TCollection in BundleCollection]: CollectionLoader<TCollection> } = {
-  words: (payload, rows) => loadImportedCollection(payload, importedWords, rows),
+  words: (payload, rows, context) => loadImportedCollection(payload, importedWords, rows, context),
 }
 
 /**
@@ -92,13 +93,16 @@ export async function loadBundle(
   const startedAt = now()
   // Filled collection by collection, in bundle order.
   const importKeyIDs = {} as LoadResult['importKeyIDs']
+  const { worterVersion } = bundle.manifest
   const counts: (CollectionCounts & { collection: BundleCollection })[] = []
+  const conflicts: ConflictEntry[] = []
 
   for (const collection of bundleCollections) {
     const rows = bundle.collections[collection]
-    const result = await loaders[collection](payload, rows, importKeyIDs)
+    const result = await loaders[collection](payload, rows, { importKeyIDs, worterVersion })
     importKeyIDs[collection] = result.ids
     counts.push({ collection, ...result.counts })
+    conflicts.push(...result.conflicts)
     await checkStoredCount(payload, collection, rows)
   }
 
@@ -107,12 +111,13 @@ export async function loadBundle(
     ...importWrite,
     collection: 'import-runs',
     data: {
+      conflicts,
       counts,
       durationMs: finishedAt.getTime() - startedAt.getTime(),
       finishedAt: finishedAt.toISOString(),
       sourceSha256: bundle.manifest.sourceSha256,
       startedAt: startedAt.toISOString(),
-      worterVersion: bundle.manifest.worterVersion,
+      worterVersion,
     },
   })
 

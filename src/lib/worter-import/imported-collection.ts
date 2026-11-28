@@ -40,3 +40,18 @@ export function fingerprintOf<TRow extends { importKey: string }>(
 ): string {
   return importFingerprint(rules.importedValues(source))
 }
+
+/**
+ * Whether an imported document is an edited document: its imported fields no
+ * longer hash to the stored fingerprint, or it has an unpublished draft (a
+ * Payload update publishes the latest draft, so the import must leave such a
+ * document alone). A document without a fingerprint was not imported.
+ */
+export function isEdited<TRow extends { importKey: string }>(
+  rules: ImportedCollection<TRow>,
+  doc: Data,
+): boolean {
+  if (typeof doc.importFingerprint !== 'string' || !doc.importFingerprint) return false
+  if (doc._status === 'draft') return true
+  return fingerprintOf(rules, doc) !== doc.importFingerprint
+}
