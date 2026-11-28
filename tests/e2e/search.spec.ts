@@ -24,6 +24,16 @@ test('search supports German articles and the bare lemma', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'der Mann' })).toBeVisible()
 })
 
+test('search finds a word without English terms and shows its empty meaning', async ({
+  page,
+}) => {
+  await page.goto('/en/search?q=das+Okay')
+
+  const result = page.getByTestId('search-word-das-okay')
+  await expect(result).toBeVisible()
+  await expect(result).toContainText('No meaning in your support language yet.')
+})
+
 test('CEFR and word type terms compose useful results', async ({ page }) => {
   await page.goto('/en/search?q=A2+verbs')
   await expect(page.getByRole('link', { exact: true, name: 'lassen' })).toBeVisible()

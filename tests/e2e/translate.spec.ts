@@ -90,6 +90,16 @@ test('folding never invents a word outside the dictionary', async ({
   await expect(page.locator('[data-testid^="translate-token-"]')).toHaveCount(0)
 })
 
+test('a known word without English terms is linked and listed with its empty meaning', async ({
+  page,
+}) => {
+  await page.goto('/en/translate?text=Das+Okay')
+
+  const card = page.getByTestId('translate-word-das-okay')
+  await expect(card).toBeVisible()
+  await expect(card).toContainText('No meaning in your support language yet.')
+})
+
 test('reverse lookup finds German words from English meanings', async ({
   page,
 }) => {

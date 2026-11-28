@@ -24,6 +24,24 @@ test('English word detail renders an imported word with its rank, batch and CEFR
   await expect(page.getByText('Audio not available yet')).toBeVisible()
 })
 
+test('a word without English terms opens with its identity and an empty meaning state', async ({
+  page,
+}) => {
+  const response = await page.goto('/en/words/das-okay')
+
+  expect(response?.ok()).toBe(true)
+  await expect(page).toHaveTitle('das Okay — German word | Vashabid')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('dasOkay')
+  await expect(page.getByText('No English meaning for this word yet.')).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Meanings' })).toHaveCount(0)
+  const facts = page.getByRole('heading', { name: 'At a glance' }).locator('..')
+  await expect(facts.locator('dd').filter({ hasText: /^529$/ })).toBeVisible()
+  await expect(facts.locator('dd').filter({ hasText: /^6$/ })).toBeVisible()
+
+  await page.goto('/bn/words/das-okay')
+  await expect(page.getByText('এই শব্দের এখনও কোনো ইংরেজি অর্থ নেই।')).toBeVisible()
+})
+
 test('an estimated CEFR level is marked discreetly', async ({ page }) => {
   await page.goto('/en/words/ihr')
 
