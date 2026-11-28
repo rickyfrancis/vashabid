@@ -1,5 +1,7 @@
-import type { Payload } from 'payload'
+import type { CollectionConfig, Field, Payload } from 'payload'
 import { vi } from 'vitest'
+
+import { ImportRuns } from '../../../../../collections/ImportRuns'
 
 /**
  * The seed tests' fake Payload, shared: an in-memory store per collection
@@ -14,6 +16,34 @@ import { vi } from 'vitest'
  * `find` with `draft: true` reads the latest versions. An update merges groups
  * field by field, as Payload keeps the stored values a partial update omits.
  */
+/** Postgres's limit on the bind parameters of one statement. */
+export const POSTGRES_BIND_PARAMETER_LIMIT = 65_535
+
+/**
+ * Payload's Postgres adapter writes the rows of an array field in one INSERT
+ * (`insertArrays`): one bind parameter per column per row, the columns being
+ * the row's own fields (relationships go to the rels table) plus `id`,
+ * `_order` and `_parent_id`. Over Postgres's limit the write fails, as it
+ * does on a real database. Modelled for the collections whose array fields
+ * can grow with the data: the import run.
+ */
+function checkArrayInserts(config: CollectionConfig | undefined, data: Record<string, unknown>): void {
+  for (const field of (config?.fields ?? []) as Field[]) {
+    if (field.type !== 'array') continue
+    const rows = data[field.name]
+    if (!Array.isArray(rows)) continue
+    const columns = field.fields.filter((sub) => sub.type !== 'relationship').length + 3
+    const parameters = rows.length * columns
+    if (parameters > POSTGRES_BIND_PARAMETER_LIMIT) {
+      throw new Error(
+        `bind message has ${parameters % (POSTGRES_BIND_PARAMETER_LIMIT + 1)} parameter formats but 0 parameters`,
+      )
+    }
+  }
+}
+
+const modelledCollections: Record<string, CollectionConfig> = { [ImportRuns.slug]: ImportRuns }
+
 export interface StoredDoc {
   [key: string]: unknown
   id: number
@@ -141,7 +171,12 @@ export function createFakePayload(
       pagination?: boolean
       where?: Where
     }) => {
-      const all = [...collectionStore(collection).values()]
+      const byID = (where?.id as Condition | undefined)?.equals
+      const candidates =
+        typeof byID === 'number'
+          ? [collectionStore(collection).get(byID)].filter((doc) => doc !== undefined)
+          : [...collectionStore(collection).values()]
+      const all = candidates
         .map((doc) => (draft ? latest(collection, doc) : doc))
         .filter((doc) => matches(doc, where))
       const size = pagination === false || limit === 0 ? all.length || 1 : limit
@@ -159,6 +194,7 @@ export function createFakePayload(
 
   const create = vi.fn(
     async ({ collection, data }: { collection: string; data: Record<string, unknown> }) => {
+      checkArrayInserts(modelledCollections[collection], data)
       const doc = { ...structuredClone(data), id: nextID++ } as StoredDoc
       collectionStore(collection).set(doc.id, doc)
       writeVersion(collection, doc)
@@ -178,6 +214,7 @@ export function createFakePayload(
       draft?: boolean
       id: number
     }) => {
+      checkArrayInserts(modelledCollections[collection], data)
       const docs = collectionStore(collection)
       const previous = docs.get(id)
       if (!previous) throw new Error(`Missing fake ${collection} document: ${id}`)

@@ -243,4 +243,18 @@ describe('load: re-import of grammar topics', () => {
       expect.objectContaining({ collection: 'grammar-topics', importKey: 'accusative', title: 'The accusative case' }),
     ])
   })
+
+  test('a subset of Wörter (the seed fixture) archives no topic it leaves out', async () => {
+    const fake = versionedFake()
+    await loadBundle(fake.payload, bundleOf([nounGender, articles, accusative]), { now: steppingClock() })
+    fake.spies.update.mockClear()
+    const subset = bundleOf([nounGender, articles])
+    subset.manifest.subset = true
+
+    const { importRun } = await loadBundle(fake.payload, subset, { now: steppingClock() })
+
+    expect(storedTopic(fake, 'accusative')).toMatchObject({ archivedByImport: false, lifecycleStatus: 'active' })
+    expect(fake.spies.update).not.toHaveBeenCalled()
+    expect(importRun.archived).toEqual([])
+  })
 })

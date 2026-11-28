@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { describe, expect, test } from 'vitest'
 
+import { createFakePayload } from '../payload/seed/test-support/fake-payload'
+import { loadBundle } from './load'
 import { prepareBundle } from './prepare'
 import { createWorterDatabase } from './test-support/worter-database'
 import {
@@ -369,5 +371,29 @@ describe('prepare: grammar topics for the seed fixture', () => {
     expect(() =>
       prepareBundle({ databasePath, grammarSubset: { cefrLevels: ['A1'], extraTopics: ['passive'] }, source }),
     ).toThrow(/passive/)
+  })
+
+  test('a grammar-only extract is a subset of Wörter: loaded over a full import, it archives no topic it leaves out', async () => {
+    const databasePath = grammarDatabase([nounGender, articles, { ...accusative, cefr: 'A2' }, b1])
+    const fake = createFakePayload({}, { versioned: ['grammar-topics'] })
+    await loadBundle(fake.payload, prepareBundle({ databasePath, source }))
+
+    const extract = prepareBundle({
+      databasePath,
+      grammarSubset: { cefrLevels: ['A1'], extraTopics: [] },
+      source,
+    })
+    const { importRun } = await loadBundle(fake.payload, extract)
+
+    expect(extract.manifest.subset).toBe(true)
+    expect(importRun.archived).toEqual([])
+    expect(
+      fake.docs('grammar-topics').map((topic) => [topic.importKey, topic.lifecycleStatus]),
+    ).toEqual([
+      ['noun-gender', 'active'],
+      ['articles', 'active'],
+      ['accusative', 'active'],
+      ['relative-clauses', 'active'],
+    ])
   })
 })
