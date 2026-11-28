@@ -54,6 +54,8 @@ async function signInAsAdmin(request: APIRequestContext) {
 type StoredMeaning = { definitionGerman: string; id: string; meaningId: string }
 
 test('reordering meanings in the admin keeps their meaning ids', async ({ page, request }) => {
+  // The admin is slow to compile on `next dev`.
+  test.slow()
   // A word of its own, so imported words stay unedited for the other specs.
   await signInAsAdmin(request)
   // A run cut short leaves its word behind.
