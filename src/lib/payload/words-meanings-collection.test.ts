@@ -125,7 +125,7 @@ describe('words collection: meaning ids', () => {
 
   test('a save cannot change or drop the id of a meaning it keeps', async () => {
     const [a, b, c] = stored.meanings as Row[]
-    const { meaningId: _dropped, ...withoutID } = b
+    const withoutID = Object.fromEntries(Object.entries(b).filter(([key]) => key !== 'meaningId'))
 
     const saved = await save(
       { ...stored, meanings: [{ ...c, meaningId: 'ffffffffffffffff' }, a, withoutID] },

@@ -9,6 +9,12 @@ import {
   type WorterWordRow,
 } from './test-support/worter-database'
 
+function without<T extends object>(value: T, ...keys: (keyof T)[]): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(value).filter(([key]) => !keys.includes(key as keyof T)),
+  ) as Partial<T>
+}
+
 const source = { sha256: 'a'.repeat(64), version: 'db-test' }
 
 const machen: WorterWordRow = {
@@ -92,7 +98,7 @@ describe('prepare: meanings', () => {
     const meanings = meaningsOf([machen], machenSenses, 'machen|verb')
 
     expect(
-      meanings.map(({ meaningId: _meaningId, synonyms: _synonyms, ...meaning }) => meaning),
+      meanings.map((meaning) => without(meaning, 'meaningId', 'synonyms')),
     ).toEqual([
       {
         definitionGerman: 'tun, tätigen, handeln, ausführen, erledigen',

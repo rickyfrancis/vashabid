@@ -54,6 +54,10 @@ const machen: PreparedWord = {
   wordType: 'verb',
 }
 
+function without<T extends object>(value: T, ...keys: string[]): Partial<T> {
+  return Object.fromEntries(Object.entries(value).filter(([key]) => !keys.includes(key))) as Partial<T>
+}
+
 function bundleOf(words: PreparedWord[]): PreparedBundle {
   return {
     collections: { words },
@@ -183,12 +187,12 @@ describe('load: meanings', () => {
   })
 
   test('a word imported before meanings existed is unedited: the import adds its meanings as an update', async () => {
-    const { meanings: _meanings, topSynonyms: _top, wordSynonyms: _word, ...identity } = machen
+    const identity = without(machen, 'meanings', 'topSynonyms', 'wordSynonyms') as PreparedWord
     const before = versionedFake()
     await loadBundle(before.payload, bundleOf([identity]), { now })
     const doc = storedMachen(before)
     // As #17/#18 stored it: no meaning fields, a fingerprint over identity only.
-    const { meanings: _m, topSynonyms: _t, wordSynonyms: _w, ...stored } = doc
+    const stored = without(doc, 'meanings', 'topSynonyms', 'wordSynonyms') as typeof doc
     const fake = versionedFake({
       words: [{ ...stored, importFingerprint: importFingerprintOfIdentity(identity) }],
     })
