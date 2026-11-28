@@ -8,10 +8,12 @@ describe('Wörter import commands', () => {
     expect(parseCommand(['prepare'])).toEqual({ kind: 'prepare', out: '.worter-import/bundle' })
     expect(parseCommand(['prepare', '--out', 'tmp/b'])).toEqual({ kind: 'prepare', out: 'tmp/b' })
     expect(parseCommand(['load', 'tmp/b'])).toEqual({ bundle: 'tmp/b', kind: 'load' })
-    // Batch 1 plus das Okay (rank 529), a word without English terms.
+    // Batch 1 plus das Okay (rank 529), a word without English terms, and
+    // the nouns #20 shows: die Frau, das Mädchen (a gender rule), der Moment
+    // (an exception to one).
     expect(parseCommand(['fixture'])).toEqual({
       batches: [1],
-      extraImportKeys: ['Okay|noun'],
+      extraImportKeys: ['Okay|noun', 'Frau|noun', 'Mädchen|noun', 'Moment|noun'],
       // A1's topics, and the B1 topic a seed scenario practises, each with
       // the topics it builds on.
       grammarSubset: { cefrLevels: ['A1'], extraTopics: ['relative-clauses'] },

@@ -225,9 +225,6 @@
     "examplesTitle": "জার্মান উদাহরণ",
     "mistakesTitle": "সাধারণ ভুল",
     "relatedWordsTitle": "সম্পর্কিত শব্দগুলো দেখুন",
-    "nounDetailsTitle": "বিশেষ্যের তথ্য",
-    "articleLabel": "নির্দিষ্ট আর্টিকেল",
-    "pluralLabel": "বহুবচন",
     "pronunciationTitle": "বাংলা উচ্চারণ সহায়তা",
     "relatedGrammarTitle": "এই শব্দের পেছনের ব্যাকরণ",
     "relatedScenariosTitle": "প্রসঙ্গে এই শব্দটি চর্চা করুন"
@@ -240,6 +237,67 @@
     "cefrEstimatedTitle": "আনুমানিক CEFR স্তর",
     "coverageSpokenLabel": "চলচ্চিত্র ও টিভির জার্মানের কভারেজ",
     "coverageWrittenLabel": "সংবাদের কভারেজ"
+  },
+  "WordForms": {
+    "nounTitle": "বিশেষ্যটি কীভাবে বদলায়",
+    "articleLabel": "আর্টিকেল",
+    "genderLabel": "লিঙ্গ",
+    "genders": {
+      "der": "পুংলিঙ্গ",
+      "die": "স্ত্রীলিঙ্গ",
+      "das": "ক্লীবলিঙ্গ"
+    },
+    "allArticlesLabel": "সব আর্টিকেল",
+    "pluralLabel": "বহুবচন",
+    "genitiveLabel": "সম্বন্ধ পদ (Genitiv)",
+    "pluralPatternLabel": "বহুবচনের ধরন",
+    "pluralIssueLabel": "বহুবচন নিয়ে বিশেষ কথা",
+    "pluralOnly": "শুধু বহুবচন",
+    "singularOnly": "শুধু একবচন",
+    "casesCaption": "কারক",
+    "caseHeader": "কারক",
+    "singularHeader": "একবচন",
+    "pluralHeader": "বহুবচন",
+    "genderRuleTitle": "লিঙ্গের নিয়ম",
+    "genderRule": "<rule>{ending}</rule> দিয়ে শেষ হওয়া বিশেষ্য {article} ({reliability, number, percent} ক্ষেত্রে)।",
+    "genderException": "ব্যতিক্রম: <rule>{ending}</rule> দিয়ে শেষ হওয়া বিশেষ্য সাধারণত {article}, কিন্তু {headword} হলো {nounArticle}।",
+    "noGenderRule": "এই বিশেষ্যের লিঙ্গ কোনো শেষাংশের নিয়মে বোঝা যায় না: আর্টিকেলসহ শিখুন।",
+    "allGenderRules": "সব লিঙ্গের নিয়ম",
+    "adjectiveTitle": "তুলনা ও বিভক্তি",
+    "comparativeLabel": "তুলনামূলক (Komparativ)",
+    "superlativeLabel": "সর্বোচ্চ (Superlativ)",
+    "declensionCaptions": {
+      "strong": "শক্ত বিভক্তি (আর্টিকেল ছাড়া)",
+      "weak": "দুর্বল বিভক্তি (der, die, das-এর পরে)",
+      "mixed": "মিশ্র বিভক্তি (ein, kein, mein-এর পরে)"
+    },
+    "declensionGenders": {
+      "masculine": "পুংলিঙ্গ",
+      "feminine": "স্ত্রীলিঙ্গ",
+      "neuter": "ক্লীবলিঙ্গ",
+      "plural": "বহুবচন"
+    },
+    "prepositionTitle": "কারক",
+    "takesThe": "যে কারক নেয়:",
+    "caseOr": "অথবা",
+    "contractionLabel": "সংক্ষিপ্ত রূপ"
+  },
+  "GenderRules": {
+    "metadataTitle": "লিঙ্গের নিয়ম — জার্মান বিশেষ্যের শেষাংশ | ভাষাবিদ",
+    "metadataDescription": "যে শেষাংশ দেখে জার্মান বিশেষ্যের লিঙ্গ বোঝা যায়, কতটা নির্ভরযোগ্য ও ব্যতিক্রমসহ।",
+    "eyebrow": "নিয়ম ধরে লিঙ্গ শিখুন",
+    "title": "লিঙ্গের নিয়ম",
+    "intro": "অনেক জার্মান বিশেষ্যের শেষাংশ দেখে লিঙ্গ বোঝা যায়। প্রতিটি নিয়ম কতটা নির্ভরযোগ্য এবং এর ব্যতিক্রম কী, তা এখানে দেখানো হয়েছে।",
+    "reliabilityLabel": "নির্ভরযোগ্যতা",
+    "listWordsLabel": "তালিকার শব্দ",
+    "listWordsValue": "{count, number} ({exceptions, number}টি ব্যতিক্রম)",
+    "nounsLabel": "মাপা বিশেষ্য",
+    "examplesLabel": "উদাহরণ",
+    "exceptionsLabel": "ব্যতিক্রম",
+    "listedOnWikipedia": "উইকিপিডিয়ার তালিকায় আছে",
+    "referenceLink": "উইকিপিডিয়া: Grammatical gender in German",
+    "emptyTitle": "এখনও কোনো লিঙ্গের নিয়ম নেই।",
+    "emptyDescription": "পরের Wörter ইমপোর্টের পরে লিঙ্গের নিয়ম এখানে দেখা যাবে।"
   },
   "Grammar": {
     "eyebrow": "প্যাটার্ন ওয়ার্কবুক",

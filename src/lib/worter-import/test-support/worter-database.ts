@@ -29,8 +29,93 @@ const WORDS_TABLE = `CREATE TABLE words (
 const SOURCES_TABLE = `CREATE TABLE sources (id INTEGER PRIMARY KEY, name TEXT, license TEXT, url TEXT)`
 const OVERRIDES_TABLE = `CREATE TABLE overrides (id INTEGER PRIMARY KEY, word_id INTEGER, field TEXT, value TEXT)`
 
+/**
+ * The form tables issue #20 reads, copied from the snapshot's schema
+ * (`sqlite3 "file:$WORTER_SNAPSHOT?mode=ro" '.schema <table>'`).
+ */
+const FORM_TABLES = [
+  `CREATE TABLE gender_rules (
+  suffix TEXT PRIMARY KEY, gender TEXT NOT NULL, article TEXT NOT NULL, reliability REAL NOT NULL,
+  nouns INTEGER NOT NULL, families INTEGER NOT NULL, family_exceptions INTEGER NOT NULL, type_reliability REAL NOT NULL,
+  exceptions_example TEXT, examples TEXT, words INTEGER NOT NULL, word_exceptions INTEGER NOT NULL,
+  wikipedia TEXT NOT NULL, note TEXT
+)`,
+  `CREATE TABLE noun_cases (
+  word_id INTEGER NOT NULL REFERENCES words(id), sort INTEGER NOT NULL,
+  "case" TEXT NOT NULL, number TEXT NOT NULL, form TEXT NOT NULL
+)`,
+  `CREATE TABLE noun_patterns (
+  word_id INTEGER PRIMARY KEY REFERENCES words(id), gender_rule TEXT REFERENCES gender_rules(suffix),
+  gender_exception INTEGER, plural_pattern TEXT, plural_issue TEXT
+)`,
+  `CREATE TABLE adjective_declension (
+  word_id INTEGER NOT NULL REFERENCES words(id), sort INTEGER NOT NULL,
+  declension TEXT NOT NULL, "case" TEXT NOT NULL, gender TEXT NOT NULL, form TEXT NOT NULL
+)`,
+]
+
+export interface WorterGenderRuleRow {
+  article: string
+  examples?: null | string
+  exceptions_example?: null | string
+  families: number
+  family_exceptions: number
+  gender: string
+  note?: null | string
+  nouns: number
+  reliability: number
+  suffix: string
+  type_reliability: number
+  wikipedia: string
+  word_exceptions: number
+  words: number
+}
+
+export interface WorterNounCaseRow {
+  case: string
+  form: string
+  number: string
+  sort: number
+  word_id: number
+}
+
+export interface WorterNounPatternRow {
+  gender_exception?: null | number
+  gender_rule?: null | string
+  plural_issue?: null | string
+  plural_pattern?: null | string
+  word_id: number
+}
+
+export interface WorterAdjectiveDeclensionRow {
+  case: string
+  declension: string
+  form: string
+  gender: string
+  sort: number
+  word_id: number
+}
+
+/** Rows of the form tables, inserted after the words. */
+export interface WorterFormTables {
+  adjective_declension?: readonly WorterAdjectiveDeclensionRow[]
+  gender_rules?: readonly WorterGenderRuleRow[]
+  noun_cases?: readonly WorterNounCaseRow[]
+  noun_patterns?: readonly WorterNounPatternRow[]
+}
+
 export interface WorterWordRow {
   article?: null | string
+  articles_all?: null | string
+  case_note?: null | string
+  comparative?: null | string
+  contraction_of?: null | string
+  genitive?: null | string
+  governs_case?: null | string
+  plural?: null | string
+  plural_only?: null | number
+  singular_only?: null | number
+  superlative?: null | string
   batch: number
   cefr: string
   cefr_source?: null | string
@@ -52,7 +137,10 @@ export interface WorterWordRow {
  * Builds a tiny Wörter database on disk with the given words and returns its
  * path. Every test gets its own directory.
  */
-export function createWorterDatabase(words: readonly WorterWordRow[]): string {
+export function createWorterDatabase(
+  words: readonly WorterWordRow[],
+  tables: WorterFormTables = {},
+): string {
   const directory = mkdtempSync(path.join(tmpdir(), 'worter-test-'))
   const databasePath = path.join(directory, 'worter.db')
   const database = new DatabaseSync(databasePath)
@@ -60,38 +148,33 @@ export function createWorterDatabase(words: readonly WorterWordRow[]): string {
   database.exec(WORDS_TABLE)
   database.exec(SOURCES_TABLE)
   database.exec(OVERRIDES_TABLE)
+  for (const table of FORM_TABLES) database.exec(table)
   database.exec(BATCH_TABLES)
   for (const table of GRAMMAR_TABLES) database.exec(table)
   database.exec(
     `INSERT INTO sources (name, license, url) VALUES ('wiktionary-de', 'CC BY-SA 4.0', 'https://de.wiktionary.org')`,
   )
 
-  const insert = database.prepare(
-    `INSERT INTO words (id, rank, batch, lemma, display, pos, article, gender, usage, english, cefr, cefr_source, ipa, ipa_source, verified, review_note)
-     VALUES (:id, :rank, :batch, :lemma, :display, :pos, :article, :gender, :usage, :english, :cefr, :cefr_source, :ipa, :ipa_source, :verified, :review_note)`,
-  )
-
   for (const word of words) {
-    insert.run({
-      article: word.article ?? null,
-      batch: word.batch,
-      cefr: word.cefr,
-      cefr_source: word.cefr_source ?? 'verbformen',
-      display: word.display,
-      english: word.english ?? null,
-      gender: word.gender ?? null,
+    insertRow(database, 'words', {
+      ...word,
+      cefr_source: word.cefr_source === undefined ? 'verbformen' : word.cefr_source,
       id: word.id ?? word.rank,
-      ipa: word.ipa ?? null,
-      ipa_source: word.ipa_source ?? null,
-      lemma: word.lemma,
-      pos: word.pos,
-      rank: word.rank,
-      review_note: word.review_note ?? null,
-      usage: word.usage ?? null,
-      verified: word.verified ?? null,
     })
+  }
+  for (const [table, rows] of Object.entries(tables)) {
+    for (const row of rows as readonly object[]) insertRow(database, table, row)
   }
 
   database.close()
   return databasePath
+}
+
+function insertRow(database: DatabaseSync, table: string, row: object): void {
+  const entries = Object.entries(row).filter(([, value]) => value !== undefined)
+  const columns = entries.map(([column]) => `"${column}"`).join(', ')
+  const values = entries.map(() => '?').join(', ')
+  database
+    .prepare(`INSERT INTO ${table} (${columns}) VALUES (${values})`)
+    .run(...(entries.map(([, value]) => value) as (null | number | string)[]))
 }

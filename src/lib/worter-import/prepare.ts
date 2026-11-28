@@ -14,6 +14,8 @@ import {
 } from './bundle'
 import { prepareBatches } from './batches'
 import { prepareCefrMilestones } from './cefr-milestones'
+import { readGenderRules } from './gender-rules'
+import { readWordForms } from './word-forms'
 import { noWordMeasures, prepareWordMeasures } from './word-measures'
 import {
   readGrammarTopics,
@@ -177,10 +179,12 @@ export function prepareBundle({
   grammarSubset,
   source,
 }: PrepareOptions): PreparedBundle {
+  const forms = readWordForms(databasePath)
   const measures = prepareWordMeasures(databasePath)
   const allWords: PreparedWord[] = readWords(databasePath).map((row) => {
     const wordType = toWordType(row)
     return {
+      ...forms.get(row.rank),
       batch: row.batch,
       // Wörter's provenance column is left out; only "estimated" survives.
       cefrEstimated: row.cefr_source === 'estimated_from_rank',
@@ -218,6 +222,7 @@ export function prepareBundle({
     : allGrammarTopics
 
   const collections = {
+    'gender-rules': readGenderRules(databasePath),
     words,
     batches: prepareBatches(databasePath, { batches }),
     'grammar-topics': grammarTopics,
@@ -232,6 +237,7 @@ export function prepareBundle({
     globals,
     manifest: {
       counts: {
+        'gender-rules': collections['gender-rules'].length,
         words: words.length,
         batches: collections.batches.length,
         'grammar-topics': grammarTopics.length,

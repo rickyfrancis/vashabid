@@ -172,19 +172,19 @@ export async function down({ db }: MigrateDownArgs): Promise<void> {
   
   ALTER TABLE "import_runs_counts" ALTER COLUMN "collection" SET DATA TYPE text;
   DROP TYPE "public"."enum_import_runs_counts_collection";
-  CREATE TYPE "public"."enum_import_runs_counts_collection" AS ENUM('words', 'batches', 'cefr-milestones');
+  CREATE TYPE "public"."enum_import_runs_counts_collection" AS ENUM('gender-rules', 'words', 'batches', 'cefr-milestones');
   ALTER TABLE "import_runs_counts" ALTER COLUMN "collection" SET DATA TYPE "public"."enum_import_runs_counts_collection" USING "collection"::"public"."enum_import_runs_counts_collection";
   ALTER TABLE "import_runs_conflicts" ALTER COLUMN "collection" SET DATA TYPE text;
   DROP TYPE "public"."enum_import_runs_conflicts_collection";
-  CREATE TYPE "public"."enum_import_runs_conflicts_collection" AS ENUM('words', 'batches');
+  CREATE TYPE "public"."enum_import_runs_conflicts_collection" AS ENUM('gender-rules', 'words', 'batches');
   ALTER TABLE "import_runs_conflicts" ALTER COLUMN "collection" SET DATA TYPE "public"."enum_import_runs_conflicts_collection" USING "collection"::"public"."enum_import_runs_conflicts_collection";
   ALTER TABLE "import_runs_archived" ALTER COLUMN "collection" SET DATA TYPE text;
   DROP TYPE "public"."enum_import_runs_archived_collection";
-  CREATE TYPE "public"."enum_import_runs_archived_collection" AS ENUM('words', 'batches');
+  CREATE TYPE "public"."enum_import_runs_archived_collection" AS ENUM('gender-rules', 'words', 'batches');
   ALTER TABLE "import_runs_archived" ALTER COLUMN "collection" SET DATA TYPE "public"."enum_import_runs_archived_collection" USING "collection"::"public"."enum_import_runs_archived_collection";
   ALTER TABLE "import_conflicts" ALTER COLUMN "collection" SET DATA TYPE text;
   DROP TYPE "public"."enum_import_conflicts_collection";
-  CREATE TYPE "public"."enum_import_conflicts_collection" AS ENUM('words', 'batches');
+  CREATE TYPE "public"."enum_import_conflicts_collection" AS ENUM('gender-rules', 'words', 'batches');
   ALTER TABLE "import_conflicts" ALTER COLUMN "collection" SET DATA TYPE "public"."enum_import_conflicts_collection" USING "collection"::"public"."enum_import_conflicts_collection";
   DROP INDEX "grammar_topics_order_idx";
   DROP INDEX "grammar_topics_category_idx";

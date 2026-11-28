@@ -7,6 +7,7 @@ import {
   loadImportedCollection,
   type CollectionLoadResult,
   type ImportWarning,
+  type LoadCollectionOptions,
 } from './update-rules'
 
 /** An outside link of a grammar topic (Wörter's source name left out). */
@@ -139,11 +140,11 @@ export function importedGrammarTopics(
 export async function loadGrammarTopics(
   payload: Payload,
   rows: readonly PreparedGrammarTopic[],
-  { worterVersion }: { worterVersion: string },
+  { importKeyIDs, worterVersion }: Omit<LoadCollectionOptions, 'ids'>,
 ): Promise<CollectionLoadResult> {
   const ids = new Map<string, number>()
   const rules = importedGrammarTopics(ids)
-  const result = await loadImportedCollection(payload, rules, rows, { ids, worterVersion })
+  const result = await loadImportedCollection(payload, rules, rows, { ids, importKeyIDs, worterVersion })
   const warnings: ImportWarning[] = rows.flatMap((row) =>
     row.conversionWarnings.map((message) => ({
       document: { relationTo: 'grammar-topics' as const, value: result.ids.get(row.importKey) as number },
