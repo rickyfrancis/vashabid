@@ -64,7 +64,8 @@
   holds a field with field access; the two measured figures therefore sit
   directly in the group (found by the admin e2e check, which failed with the
   fields missing).
-- **Migration** `issue_21_verb_forms`, purely additive.
+- **Migration** `issue_21_verb_forms`, purely additive, regenerated on top of
+  #30's after merging `origin/main` (grammar topics).
 
 ## Tests added or updated
 
@@ -91,7 +92,21 @@
 
 ## Verification
 
-VERIFICATION
+- **Full import** of the snapshot into a fresh database: 30 gender rules,
+  15,033 words, 151 batches created in **11 min 1 s** (load; 11 min 16 s wall
+  time; #20: 6 min 51 s, with other workers sharing the machine). Stored, all
+  matching Wörter: 190,254 conjugation cells (and as many version rows), 3,353
+  verbs with a Partizip II, 1,244 separable verbs each with a prefix, 479
+  reflexive verbs, 353 reflexive shares, 1,520 prepositions, 822 meaning
+  patterns, 2,438 measured object cases; none edited.
+- **Re-import** of the same snapshot: every document untouched (30 rules,
+  15,033 words, 151 batches) in **13.3 s** (17.2 s wall time). The snapshot's
+  SHA-256 was the same afterwards.
+- **Seed on Postgres**: 105 words created, then 105 untouched on a repeat.
+- **Migration** on Postgres with push off: main's migrations as batch 1, this
+  one as batch 2, seed (1,185 conjugation cells), down (verb tables gone, 105
+  words kept), up, seed (untouched).
+- `pnpm run ci` and the e2e run as GitHub CI runs it: see the report.
 
 ## What can be learned
 
@@ -112,5 +127,8 @@ VERIFICATION
 - #37 (principal-parts cards): read `verb.verbType` (`strong`, `mixed`) and
   `verb.irregular`; the principal parts are `present3sg`, `praeteritum`,
   `partizip2` and the first of `auxiliaries`.
+- Rolling this migration back drops the verb forms; after migrating up again
+  the import sees those verbs as edited but unchanged and leaves them without
+  forms (as #20's forms).
 - The admin labels conjugation rows "Conjugation 01…57"; a row label showing
   tense, person and form would help editors.
