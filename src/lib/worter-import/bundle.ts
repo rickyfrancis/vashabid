@@ -4,6 +4,7 @@ import type { PreparedWordMeanings } from './meanings'
 import type { PreparedBatch } from './batches'
 import type { PreparedCefrMilestones } from './cefr-milestones'
 import type { PreparedGenderRule } from './gender-rules'
+import type { PreparedVerbForms } from './verb-forms'
 import type { PreparedWordForms } from './word-forms'
 import type { PreparedWordMeasures } from './word-measures'
 import type { PreparedGrammarTopic } from './grammar-topics'
@@ -63,6 +64,8 @@ export interface BundleManifest {
 
 /** A word's fields as the Wörter import writes them; its forms (#20) and meanings (#22) in their own modules. */
 export interface PreparedWord extends PreparedWordForms, PreparedWordMeanings {
+  /** A verb's forms and valency (#21), in their own module. */
+  verb?: PreparedVerbForms
   batch: number
   cefrEstimated: boolean
   cefrLevel: CefrLevel

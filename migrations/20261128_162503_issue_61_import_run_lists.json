@@ -1480,6 +1480,460 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.words_verb_auxiliaries": {
+      "name": "words_verb_auxiliaries",
+      "schema": "",
+      "columns": {
+        "order": {
+          "name": "order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "enum_words_verb_auxiliaries",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "words_verb_auxiliaries_order_idx": {
+          "name": "words_verb_auxiliaries_order_idx",
+          "columns": [
+            {
+              "expression": "order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "words_verb_auxiliaries_parent_idx": {
+          "name": "words_verb_auxiliaries_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "words_verb_auxiliaries_parent_fk": {
+          "name": "words_verb_auxiliaries_parent_fk",
+          "tableFrom": "words_verb_auxiliaries",
+          "tableTo": "words",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.words_verb_conjugation": {
+      "name": "words_verb_conjugation",
+      "schema": "",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "varchar",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "tense": {
+          "name": "tense",
+          "type": "enum_words_verb_conjugation_tense",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "person": {
+          "name": "person",
+          "type": "enum_words_verb_conjugation_person",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "form": {
+          "name": "form",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "words_verb_conjugation_order_idx": {
+          "name": "words_verb_conjugation_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "words_verb_conjugation_parent_id_idx": {
+          "name": "words_verb_conjugation_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "words_verb_conjugation_form_idx": {
+          "name": "words_verb_conjugation_form_idx",
+          "columns": [
+            {
+              "expression": "form",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "words_verb_conjugation_parent_id_fk": {
+          "name": "words_verb_conjugation_parent_id_fk",
+          "tableFrom": "words_verb_conjugation",
+          "tableTo": "words",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.words_verb_object_cases": {
+      "name": "words_verb_object_cases",
+      "schema": "",
+      "columns": {
+        "order": {
+          "name": "order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "enum_words_verb_object_cases",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "words_verb_object_cases_order_idx": {
+          "name": "words_verb_object_cases_order_idx",
+          "columns": [
+            {
+              "expression": "order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "words_verb_object_cases_parent_idx": {
+          "name": "words_verb_object_cases_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "words_verb_object_cases_parent_fk": {
+          "name": "words_verb_object_cases_parent_fk",
+          "tableFrom": "words_verb_object_cases",
+          "tableTo": "words",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.words_verb_meaning_patterns": {
+      "name": "words_verb_meaning_patterns",
+      "schema": "",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "varchar",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "pattern": {
+          "name": "pattern",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "english_meaning": {
+          "name": "english_meaning",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "words_verb_meaning_patterns_order_idx": {
+          "name": "words_verb_meaning_patterns_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "words_verb_meaning_patterns_parent_id_idx": {
+          "name": "words_verb_meaning_patterns_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "words_verb_meaning_patterns_parent_id_fk": {
+          "name": "words_verb_meaning_patterns_parent_id_fk",
+          "tableFrom": "words_verb_meaning_patterns",
+          "tableTo": "words",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.words_verb_prepositions": {
+      "name": "words_verb_prepositions",
+      "schema": "",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "varchar",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "preposition": {
+          "name": "preposition",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "grammatical_case": {
+          "name": "grammatical_case",
+          "type": "enum_words_verb_prepositions_grammatical_case",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "words_verb_prepositions_order_idx": {
+          "name": "words_verb_prepositions_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "words_verb_prepositions_parent_id_idx": {
+          "name": "words_verb_prepositions_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "words_verb_prepositions_parent_id_fk": {
+          "name": "words_verb_prepositions_parent_id_fk",
+          "tableFrom": "words_verb_prepositions",
+          "tableTo": "words",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.words_usage_labels": {
       "name": "words_usage_labels",
       "schema": "",
@@ -2881,6 +3335,100 @@
           "primaryKey": false,
           "notNull": false
         },
+        "verb_present3sg": {
+          "name": "verb_present3sg",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verb_praeteritum": {
+          "name": "verb_praeteritum",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verb_partizip2": {
+          "name": "verb_partizip2",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verb_auxiliary_note": {
+          "name": "verb_auxiliary_note",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verb_verb_type": {
+          "name": "verb_verb_type",
+          "type": "enum_words_verb_verb_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verb_ablaut": {
+          "name": "verb_ablaut",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verb_strong_class": {
+          "name": "verb_strong_class",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verb_irregular": {
+          "name": "verb_irregular",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verb_present_change": {
+          "name": "verb_present_change",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verb_separable": {
+          "name": "verb_separable",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verb_separable_prefix": {
+          "name": "verb_separable_prefix",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verb_transitivity": {
+          "name": "verb_transitivity",
+          "type": "enum_words_verb_transitivity",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verb_reflexive": {
+          "name": "verb_reflexive",
+          "type": "enum_words_verb_reflexive",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verb_reflexive_use": {
+          "name": "verb_reflexive_use",
+          "type": "enum_words_verb_reflexive_use",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verb_reflexive_share": {
+          "name": "verb_reflexive_share",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
         "ipa": {
           "name": "ipa",
           "type": "varchar",
@@ -3934,6 +4482,478 @@
           "tableTo": "_words_v",
           "columnsFrom": [
             "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public._words_v_version_verb_auxiliaries": {
+      "name": "_words_v_version_verb_auxiliaries",
+      "schema": "",
+      "columns": {
+        "order": {
+          "name": "order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "enum__words_v_version_verb_auxiliaries",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "_words_v_version_verb_auxiliaries_order_idx": {
+          "name": "_words_v_version_verb_auxiliaries_order_idx",
+          "columns": [
+            {
+              "expression": "order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_words_v_version_verb_auxiliaries_parent_idx": {
+          "name": "_words_v_version_verb_auxiliaries_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_words_v_version_verb_auxiliaries_parent_fk": {
+          "name": "_words_v_version_verb_auxiliaries_parent_fk",
+          "tableFrom": "_words_v_version_verb_auxiliaries",
+          "tableTo": "_words_v",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public._words_v_version_verb_conjugation": {
+      "name": "_words_v_version_verb_conjugation",
+      "schema": "",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "tense": {
+          "name": "tense",
+          "type": "enum__words_v_version_verb_conjugation_tense",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "person": {
+          "name": "person",
+          "type": "enum__words_v_version_verb_conjugation_person",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "form": {
+          "name": "form",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "_uuid": {
+          "name": "_uuid",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "_words_v_version_verb_conjugation_order_idx": {
+          "name": "_words_v_version_verb_conjugation_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_words_v_version_verb_conjugation_parent_id_idx": {
+          "name": "_words_v_version_verb_conjugation_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_words_v_version_verb_conjugation_form_idx": {
+          "name": "_words_v_version_verb_conjugation_form_idx",
+          "columns": [
+            {
+              "expression": "form",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_words_v_version_verb_conjugation_parent_id_fk": {
+          "name": "_words_v_version_verb_conjugation_parent_id_fk",
+          "tableFrom": "_words_v_version_verb_conjugation",
+          "tableTo": "_words_v",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public._words_v_version_verb_object_cases": {
+      "name": "_words_v_version_verb_object_cases",
+      "schema": "",
+      "columns": {
+        "order": {
+          "name": "order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "enum__words_v_version_verb_object_cases",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "_words_v_version_verb_object_cases_order_idx": {
+          "name": "_words_v_version_verb_object_cases_order_idx",
+          "columns": [
+            {
+              "expression": "order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_words_v_version_verb_object_cases_parent_idx": {
+          "name": "_words_v_version_verb_object_cases_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_words_v_version_verb_object_cases_parent_fk": {
+          "name": "_words_v_version_verb_object_cases_parent_fk",
+          "tableFrom": "_words_v_version_verb_object_cases",
+          "tableTo": "_words_v",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public._words_v_version_verb_meaning_patterns": {
+      "name": "_words_v_version_verb_meaning_patterns",
+      "schema": "",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "pattern": {
+          "name": "pattern",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "english_meaning": {
+          "name": "english_meaning",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "_uuid": {
+          "name": "_uuid",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "_words_v_version_verb_meaning_patterns_order_idx": {
+          "name": "_words_v_version_verb_meaning_patterns_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_words_v_version_verb_meaning_patterns_parent_id_idx": {
+          "name": "_words_v_version_verb_meaning_patterns_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_words_v_version_verb_meaning_patterns_parent_id_fk": {
+          "name": "_words_v_version_verb_meaning_patterns_parent_id_fk",
+          "tableFrom": "_words_v_version_verb_meaning_patterns",
+          "tableTo": "_words_v",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public._words_v_version_verb_prepositions": {
+      "name": "_words_v_version_verb_prepositions",
+      "schema": "",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "preposition": {
+          "name": "preposition",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "grammatical_case": {
+          "name": "grammatical_case",
+          "type": "enum__words_v_version_verb_prepositions_grammatical_case",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "_uuid": {
+          "name": "_uuid",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "_words_v_version_verb_prepositions_order_idx": {
+          "name": "_words_v_version_verb_prepositions_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_words_v_version_verb_prepositions_parent_id_idx": {
+          "name": "_words_v_version_verb_prepositions_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_words_v_version_verb_prepositions_parent_id_fk": {
+          "name": "_words_v_version_verb_prepositions_parent_id_fk",
+          "tableFrom": "_words_v_version_verb_prepositions",
+          "tableTo": "_words_v",
+          "columnsFrom": [
+            "_parent_id"
           ],
           "columnsTo": [
             "id"
@@ -5412,6 +6432,100 @@
         "version_preposition_case_note": {
           "name": "version_preposition_case_note",
           "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_verb_present3sg": {
+          "name": "version_verb_present3sg",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_verb_praeteritum": {
+          "name": "version_verb_praeteritum",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_verb_partizip2": {
+          "name": "version_verb_partizip2",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_verb_auxiliary_note": {
+          "name": "version_verb_auxiliary_note",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_verb_verb_type": {
+          "name": "version_verb_verb_type",
+          "type": "enum__words_v_version_verb_verb_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_verb_ablaut": {
+          "name": "version_verb_ablaut",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_verb_strong_class": {
+          "name": "version_verb_strong_class",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_verb_irregular": {
+          "name": "version_verb_irregular",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_verb_present_change": {
+          "name": "version_verb_present_change",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_verb_separable": {
+          "name": "version_verb_separable",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_verb_separable_prefix": {
+          "name": "version_verb_separable_prefix",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_verb_transitivity": {
+          "name": "version_verb_transitivity",
+          "type": "enum__words_v_version_verb_transitivity",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_verb_reflexive": {
+          "name": "version_verb_reflexive",
+          "type": "enum__words_v_version_verb_reflexive",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_verb_reflexive_use": {
+          "name": "version_verb_reflexive_use",
+          "type": "enum__words_v_version_verb_reflexive_use",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_verb_reflexive_share": {
+          "name": "version_verb_reflexive_share",
+          "type": "numeric",
           "primaryKey": false,
           "notNull": false
         },
@@ -13730,6 +14844,63 @@
         "genitive"
       ]
     },
+    "public.enum_words_verb_auxiliaries": {
+      "name": "enum_words_verb_auxiliaries",
+      "schema": "public",
+      "values": [
+        "haben",
+        "sein"
+      ]
+    },
+    "public.enum_words_verb_conjugation_tense": {
+      "name": "enum_words_verb_conjugation_tense",
+      "schema": "public",
+      "values": [
+        "present",
+        "preterite",
+        "perfect",
+        "pluperfect",
+        "future-1",
+        "future-2",
+        "subjunctive-1",
+        "subjunctive-2",
+        "subjunctive-2-wuerde",
+        "imperative"
+      ]
+    },
+    "public.enum_words_verb_conjugation_person": {
+      "name": "enum_words_verb_conjugation_person",
+      "schema": "public",
+      "values": [
+        "first-singular",
+        "second-singular",
+        "third-singular",
+        "first-plural",
+        "second-plural",
+        "third-plural",
+        "formal"
+      ]
+    },
+    "public.enum_words_verb_object_cases": {
+      "name": "enum_words_verb_object_cases",
+      "schema": "public",
+      "values": [
+        "nominative",
+        "accusative",
+        "dative",
+        "genitive"
+      ]
+    },
+    "public.enum_words_verb_prepositions_grammatical_case": {
+      "name": "enum_words_verb_prepositions_grammatical_case",
+      "schema": "public",
+      "values": [
+        "nominative",
+        "accusative",
+        "dative",
+        "genitive"
+      ]
+    },
     "public.enum_words_usage_labels": {
       "name": "enum_words_usage_labels",
       "schema": "public",
@@ -13894,6 +15065,43 @@
         "das"
       ]
     },
+    "public.enum_words_verb_verb_type": {
+      "name": "enum_words_verb_verb_type",
+      "schema": "public",
+      "values": [
+        "regular",
+        "strong",
+        "mixed"
+      ]
+    },
+    "public.enum_words_verb_transitivity": {
+      "name": "enum_words_verb_transitivity",
+      "schema": "public",
+      "values": [
+        "intransitive",
+        "reflexive",
+        "prepositional",
+        "clause",
+        "unknown"
+      ]
+    },
+    "public.enum_words_verb_reflexive": {
+      "name": "enum_words_verb_reflexive",
+      "schema": "public",
+      "values": [
+        "accusative",
+        "dative"
+      ]
+    },
+    "public.enum_words_verb_reflexive_use": {
+      "name": "enum_words_verb_reflexive_use",
+      "schema": "public",
+      "values": [
+        "only",
+        "often",
+        "also"
+      ]
+    },
     "public.enum_words_measures_register_flag": {
       "name": "enum_words_measures_register_flag",
       "schema": "public",
@@ -13977,6 +15185,63 @@
     },
     "public.enum__words_v_version_preposition_governed_cases": {
       "name": "enum__words_v_version_preposition_governed_cases",
+      "schema": "public",
+      "values": [
+        "nominative",
+        "accusative",
+        "dative",
+        "genitive"
+      ]
+    },
+    "public.enum__words_v_version_verb_auxiliaries": {
+      "name": "enum__words_v_version_verb_auxiliaries",
+      "schema": "public",
+      "values": [
+        "haben",
+        "sein"
+      ]
+    },
+    "public.enum__words_v_version_verb_conjugation_tense": {
+      "name": "enum__words_v_version_verb_conjugation_tense",
+      "schema": "public",
+      "values": [
+        "present",
+        "preterite",
+        "perfect",
+        "pluperfect",
+        "future-1",
+        "future-2",
+        "subjunctive-1",
+        "subjunctive-2",
+        "subjunctive-2-wuerde",
+        "imperative"
+      ]
+    },
+    "public.enum__words_v_version_verb_conjugation_person": {
+      "name": "enum__words_v_version_verb_conjugation_person",
+      "schema": "public",
+      "values": [
+        "first-singular",
+        "second-singular",
+        "third-singular",
+        "first-plural",
+        "second-plural",
+        "third-plural",
+        "formal"
+      ]
+    },
+    "public.enum__words_v_version_verb_object_cases": {
+      "name": "enum__words_v_version_verb_object_cases",
+      "schema": "public",
+      "values": [
+        "nominative",
+        "accusative",
+        "dative",
+        "genitive"
+      ]
+    },
+    "public.enum__words_v_version_verb_prepositions_grammatical_case": {
+      "name": "enum__words_v_version_verb_prepositions_grammatical_case",
       "schema": "public",
       "values": [
         "nominative",
@@ -14147,6 +15412,43 @@
         "der",
         "die",
         "das"
+      ]
+    },
+    "public.enum__words_v_version_verb_verb_type": {
+      "name": "enum__words_v_version_verb_verb_type",
+      "schema": "public",
+      "values": [
+        "regular",
+        "strong",
+        "mixed"
+      ]
+    },
+    "public.enum__words_v_version_verb_transitivity": {
+      "name": "enum__words_v_version_verb_transitivity",
+      "schema": "public",
+      "values": [
+        "intransitive",
+        "reflexive",
+        "prepositional",
+        "clause",
+        "unknown"
+      ]
+    },
+    "public.enum__words_v_version_verb_reflexive": {
+      "name": "enum__words_v_version_verb_reflexive",
+      "schema": "public",
+      "values": [
+        "accusative",
+        "dative"
+      ]
+    },
+    "public.enum__words_v_version_verb_reflexive_use": {
+      "name": "enum__words_v_version_verb_reflexive_use",
+      "schema": "public",
+      "values": [
+        "only",
+        "often",
+        "also"
       ]
     },
     "public.enum__words_v_version_measures_register_flag": {
@@ -14478,6 +15780,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "c67c0157-f393-4cf5-a0ed-99225623f926",
+  "id": "cf32611d-1486-4cc8-b462-dc9241e6027c",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

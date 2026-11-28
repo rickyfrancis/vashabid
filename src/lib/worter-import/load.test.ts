@@ -623,7 +623,7 @@ describe('load: a large import run', () => {
       importKey: 'Wort20000|noun',
       title: 'Wort 20000',
     })
-  })
+  }, 30_000) // 20,001 stored words: seconds under a parallel run, not a speed check
 })
 
 describe('load: a large list of warnings', () => {

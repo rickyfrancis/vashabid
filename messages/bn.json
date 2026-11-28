@@ -298,6 +298,43 @@
     "caseOr": "অথবা",
     "contractionLabel": "সংক্ষিপ্ত রূপ"
   },
+  "VerbForms": {
+    "title": "ক্রিয়াটি কীভাবে কাজ করে",
+    "principalPartsTitle": "মূল রূপগুলো",
+    "infinitiveLabel": "মূল রূপ (ইনফিনিটিভ)",
+    "present3sgLabel": "বর্তমান (er/sie/es)",
+    "praeteritumLabel": "Präteritum",
+    "partizip2Label": "Partizip II",
+    "perfectWith": "Perfekt গঠিত হয়",
+    "or": "অথবা",
+    "verbTypes": {
+      "regular": "নিয়মিত",
+      "strong": "অনিয়মিত (strong)",
+      "mixed": "অনিয়মিত (mixed)"
+    },
+    "ablaut": "স্বরবদল: {ablaut}",
+    "strongClass": "Strong শ্রেণি {strongClass}",
+    "separablePrefix": "বিচ্ছেদযোগ্য উপসর্গ: {prefix}-",
+    "presentChange": "বর্তমানে স্বরবদল",
+    "conjugationTitle": "রূপান্তর (কনজুগেশন)",
+    "valencyTitle": "এটি দিয়ে বাক্য গঠন",
+    "takesObject": "কর্ম নেয় এই কারকে:",
+    "transitivities": {
+      "intransitive": "অকর্মক",
+      "reflexive": "আত্মবাচক",
+      "prepositional": "অব্যয়যুক্ত কর্মসহ",
+      "clause": "বাক্যাংশসহ"
+    },
+    "prepositionsTitle": "অব্যয়",
+    "meaningPatternsTitle": "অর্থের ধরন",
+    "reflexiveTitle": "আত্মবাচক ব্যবহার",
+    "reflexiveUses": {
+      "only": "শুধু আত্মবাচক",
+      "often": "প্রায়ই আত্মবাচক",
+      "also": "আত্মবাচকও হয়"
+    },
+    "reflexiveUseWithShare": "{use, select, only {শুধু আত্মবাচক} often {প্রায়ই আত্মবাচক} other {আত্মবাচকও হয়}}: ব্যবহারের {share, number, percent}"
+  },
   "GenderRules": {
     "metadataTitle": "লিঙ্গের নিয়ম — জার্মান বিশেষ্যের শেষাংশ | ভাষাবিদ",
     "metadataDescription": "যে শেষাংশ দেখে জার্মান বিশেষ্যের লিঙ্গ বোঝা যায়, কতটা নির্ভরযোগ্য ও ব্যতিক্রমসহ।",
