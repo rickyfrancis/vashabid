@@ -1,33 +1,15 @@
 import { withoutMeaningFields } from '@/features/words/meanings-view-model'
 import type { GrammarTopic, Scenario, TopicTag, Word } from '@payload-types'
-import type { PaginatedDocs } from 'payload'
+import type { PaginatedDocs, Where } from 'payload'
 
 import { findPublished } from '@/lib/payload'
 import { richTextToPlainText } from '@/lib/payload/fields'
-import { SEARCH_PAGE_SIZE, type SearchToken } from './types'
+import { SEARCH_PAGE_SIZE, type SearchToken, type WordSearchQuery } from './types'
 
 function normalized(values: string[]): string[] {
   return values
     .filter((value) => value.length > 0)
     .map((value) => value.normalize('NFC').toLocaleLowerCase('de-DE'))
-}
-
-function searchableText(word: Word): string[] {
-  const values = [
-    word.headword,
-    word.lemma,
-    word.slug,
-    ...(word.english?.meanings ?? []).map((row) => row.meaning),
-  ]
-
-  if (word.review?.banglaReviewed === true && word.bangla) {
-    values.push(
-      ...(word.bangla.meanings?.map((row) => row.meaning) ?? []),
-      ...(word.bangla.romanizedHelper ? [word.bangla.romanizedHelper] : []),
-    )
-  }
-
-  return normalized(values)
 }
 
 /**
@@ -79,20 +61,6 @@ function relationshipID(value: number | TopicTag): number {
   return typeof value === 'number' ? value : value.id
 }
 
-export function matchesSearchToken(word: Word, token: SearchToken): boolean {
-  const textMatches = token.variants.some((variant) =>
-    searchableText(word).some((value) => value.includes(variant)),
-  )
-  const cefrMatches = token.cefrLevel === word.cefrLevel
-  const wordTypeMatches = token.wordType === word.wordType
-  const expectedTopics = new Set(token.topicIDs)
-  const topicMatches = (word.topicTags ?? []).some((topic) =>
-    expectedTopics.has(relationshipID(topic)),
-  )
-
-  return textMatches || cefrMatches || wordTypeMatches || topicMatches
-}
-
 export function matchesGrammarSearchToken(
   topic: GrammarTopic,
   token: SearchToken,
@@ -125,47 +93,135 @@ export function matchesScenarioSearchToken(
   return textMatches || cefrMatches || topicMatches
 }
 
-function paginate(words: Word[], page: number): PaginatedDocs<Word> {
-  const totalDocs = words.length
-  const totalPages = Math.ceil(totalDocs / SEARCH_PAGE_SIZE)
-  const start = (page - 1) * SEARCH_PAGE_SIZE
-  const docs = words.slice(start, start + SEARCH_PAGE_SIZE)
+/** The match tiers, best first: search ranks by tier, then by rank. */
+const HEADWORD_TIER = 0
+const FORM_TIER = 1
+const OTHER_TIER = 2
 
-  return {
-    docs,
-    hasNextPage: page < totalPages,
-    hasPrevPage: page > 1 && totalPages > 0,
-    limit: SEARCH_PAGE_SIZE,
-    nextPage: page < totalPages ? page + 1 : null,
-    page,
-    pagingCounter: start + 1,
-    prevPage: page > 1 && totalPages > 0 ? page - 1 : null,
-    totalDocs,
-    totalPages,
-  }
+interface RankedWord {
+  headword: string
+  id: number
+  rank?: null | number
+  slug: string
+  tier: number
 }
+
+const notEmpty = <T>(values: T[]): boolean => values.length > 0
+
+/** Every token matches: its key in the index, a classification or a topic. */
+function tokenWhere(token: SearchToken): Where {
+  const clauses: Where[] = []
+  if (notEmpty(token.keys)) {
+    clauses.push(
+      { 'searchIndex.headwords.key': { in: token.keys } },
+      { 'searchIndex.forms.key': { in: token.keys } },
+      // Part of a headword: Bahn finds der Bahnhof.
+      ...token.keys.map((key) => ({ 'searchIndex.headwords.key': { contains: key } })),
+      ...token.variants.map((variant) => ({ 'english.meanings.meaning': { contains: variant } })),
+      {
+        and: [
+          { 'review.banglaReviewed': { equals: true } },
+          {
+            or: token.variants.flatMap((variant) => [
+              { 'bangla.meanings.meaning': { contains: variant } },
+              { 'bangla.romanizedHelper': { contains: variant } },
+            ]),
+          },
+        ],
+      },
+    )
+  }
+  if (token.cefrLevel) clauses.push({ cefrLevel: { equals: token.cefrLevel } })
+  if (token.wordType) clauses.push({ wordType: { equals: token.wordType } })
+  if (notEmpty(token.topicIDs)) clauses.push({ topicTags: { in: token.topicIDs } })
+  return { or: clauses }
+}
+
+/** What each tier matches, best first; a tier with nothing to look for is left out. */
+function tierWheres(query: WordSearchQuery): [number, Where][] {
+  const tiers: [number, Where][] = []
+  if (notEmpty(query.phraseKeys)) {
+    tiers.push(
+      [HEADWORD_TIER, { 'searchIndex.headwords.key': { in: query.phraseKeys } }],
+      [FORM_TIER, { 'searchIndex.forms.key': { in: query.phraseKeys } }],
+    )
+  }
+  if (notEmpty(query.tokens)) tiers.push([OTHER_TIER, { and: query.tokens.map(tokenWhere) }])
+  return tiers
+}
+
+/** Best tier first; within a tier the most frequent word (lowest rank) first. */
+function compareRanked(left: RankedWord, right: RankedWord): number {
+  return (
+    left.tier - right.tier ||
+    (left.rank ?? Number.MAX_SAFE_INTEGER) - (right.rank ?? Number.MAX_SAFE_INTEGER) ||
+    left.headword.localeCompare(right.headword, 'de') ||
+    left.slug.localeCompare(right.slug)
+  )
+}
+
+/** The fields a search result card reads: no meanings, no search index. */
+const resultFields = { ...withoutMeaningFields, searchIndex: false } as const
 
 export class SearchRepository {
   constructor(private readonly find = findPublished) {}
 
-  async findWordPage(
-    tokens: SearchToken[],
-    page: number,
-  ): Promise<PaginatedDocs<Word>> {
+  /**
+   * The words matching a query, ranked: an exact headword or lemma first,
+   * then an inflected form, then everything else that matches every token;
+   * within a tier the most frequent word first. A form two words share
+   * (sein) lists both.
+   */
+  async findWordPage(query: WordSearchQuery, page: number): Promise<PaginatedDocs<Word>> {
+    const active: Where = { lifecycleStatus: { equals: 'active' } }
+    const tiers = await Promise.all(
+      tierWheres(query).map(async ([tier, where]) => {
+        const { docs } = await this.find('words', {
+          depth: 0,
+          pagination: false,
+          select: { headword: true, rank: true, slug: true },
+          where: { and: [active, where] },
+        })
+        return (docs as Pick<Word, 'headword' | 'id' | 'rank' | 'slug'>[]).map((doc) => ({ ...doc, tier }))
+      }),
+    )
+    const best = new Map<number, RankedWord>()
+    for (const match of tiers.flat()) {
+      const known = best.get(match.id)
+      if (!known || match.tier < known.tier) best.set(match.id, match)
+    }
+    const ranked = [...best.values()].sort(compareRanked)
+
+    const totalDocs = ranked.length
+    const totalPages = Math.ceil(totalDocs / SEARCH_PAGE_SIZE)
+    const start = (page - 1) * SEARCH_PAGE_SIZE
+    const pageIDs = ranked.slice(start, start + SEARCH_PAGE_SIZE).map((match) => match.id)
+    const docs = pageIDs.length === 0 ? [] : await this.wordsByID(pageIDs)
+
+    return {
+      docs,
+      hasNextPage: page < totalPages,
+      hasPrevPage: page > 1 && totalPages > 0,
+      limit: SEARCH_PAGE_SIZE,
+      nextPage: page < totalPages ? page + 1 : null,
+      page,
+      pagingCounter: start + 1,
+      prevPage: page > 1 && totalPages > 0 ? page - 1 : null,
+      totalDocs,
+      totalPages,
+    }
+  }
+
+  /** The result cards' words, in the order of `ids`. */
+  private async wordsByID(ids: number[]): Promise<Word[]> {
     const { docs } = await this.find('words', {
       depth: 0,
-      select: withoutMeaningFields,
       pagination: false,
-      sort: ['headword', 'slug'],
-      where: {
-        lifecycleStatus: { equals: 'active' },
-      },
+      select: resultFields,
+      where: { id: { in: ids } },
     })
-    const matches = (docs as Word[]).filter((word) =>
-      tokens.every((token) => matchesSearchToken(word, token)),
-    )
-
-    return paginate(matches, page)
+    const byID = new Map((docs as Word[]).map((doc) => [doc.id, doc]))
+    return ids.map((id) => byID.get(id)).filter((doc) => doc !== undefined)
   }
 
   async findGrammarMatches(

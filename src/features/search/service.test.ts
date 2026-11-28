@@ -144,10 +144,17 @@ describe('SearchService', () => {
     await fixture.service.getPage({ q: 'A1 travel' })
 
     expect(fixture.searchRepository.findWordPage).toHaveBeenCalledWith(
-      [
-        expect.objectContaining({ cefrLevel: 'A1', topicIDs: [] }),
-        expect.objectContaining({ topicIDs: [4], variants: expect.arrayContaining(['travel']) }),
-      ],
+      {
+        phraseKeys: expect.arrayContaining(['a1 travel']),
+        tokens: [
+          expect.objectContaining({ cefrLevel: 'A1', topicIDs: [] }),
+          expect.objectContaining({
+            keys: expect.arrayContaining(['travel']),
+            topicIDs: [4],
+            variants: expect.arrayContaining(['travel']),
+          }),
+        ],
+      },
       1,
     )
   })
@@ -160,7 +167,7 @@ describe('SearchService', () => {
     await fixture.service.getPage({ q: 'ভ্রমণ' })
 
     expect(fixture.searchRepository.findWordPage).toHaveBeenCalledWith(
-      [expect.objectContaining({ topicIDs: [] })],
+      expect.objectContaining({ tokens: [expect.objectContaining({ topicIDs: [] })] }),
       1,
     )
   })

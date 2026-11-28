@@ -94,7 +94,7 @@ export class SearchService {
       topicIDs: matchingTopicIDs(publishedTopics, token.variants),
     }))
     const result = await this.searchRepository.findWordPage(
-      tokens,
+      { phraseKeys: normalizedQuery.phraseKeys, tokens },
       normalizedParams.page,
     )
     const lastPage = result.totalPages > 0 ? result.totalPages : 1

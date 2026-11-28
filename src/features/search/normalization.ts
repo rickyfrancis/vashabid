@@ -1,6 +1,7 @@
 import { cleanUserText, generateGermanAlternatives } from '@/lib/german'
 import { cefrLevels, type CefrLevel } from '@/lib/payload/fields'
 import { wordTypes, type WordType } from '@/features/words/constants'
+import { searchKeysFor } from './search-keys'
 import type {
   NormalizedSearchParams,
   NormalizedSearchQuery,
@@ -73,6 +74,7 @@ export function normalizeSearchQuery(value: string): NormalizedSearchQuery {
   const tokens = wholeWordType
     ? [
         {
+          keys: searchKeysFor(matchingQuery),
           variants: generateGermanAlternatives(matchingQuery),
           wordType: wholeWordType,
         },
@@ -82,11 +84,12 @@ export function normalizeSearchQuery(value: string): NormalizedSearchQuery {
         .filter(Boolean)
         .map((token) => ({
           cefrLevel: cefrFromToken(token),
+          keys: searchKeysFor(token),
           variants: generateGermanAlternatives(token),
           wordType: wordTypeFromToken(token),
         }))
 
-  return { displayQuery, tokens }
+  return { displayQuery, phraseKeys: searchKeysFor(matchingQuery), tokens }
 }
 
 function singleValue(value: string | string[] | undefined): {
