@@ -15,7 +15,8 @@ interface MeaningOption {
   value: string
 }
 
-type Meanings = { options: MeaningOption[]; status: 'ready' } | { status: 'error' | 'idle' | 'loading' }
+/** What was loaded, for which word; anything else is still loading. */
+type Loaded = { options: MeaningOption[]; status: 'ready'; wordID: number | string } | { status: 'error'; wordID: number | string }
 
 function relationshipID(value: unknown): null | number | string {
   if (value !== null && typeof value === 'object') return relationshipID((value as { id?: unknown }).id)
@@ -43,12 +44,11 @@ function toOptions(meanings: readonly StoredMeaning[]): MeaningOption[] {
 export const MeaningPicker: TextFieldClientComponent = ({ field, path, readOnly }) => {
   const { setValue, value } = useField<null | string>({ path })
   const wordID = useFormFields(([fields]) => relationshipID(fields.word?.value))
-  const [meanings, setMeanings] = useState<Meanings>({ status: 'idle' })
+  const [loaded, setLoaded] = useState<Loaded | null>(null)
 
   useEffect(() => {
     if (wordID === null) return
     const controller = new AbortController()
-    setMeanings({ status: 'loading' })
     fetch(`/api/words/${wordID}?depth=0&draft=true&select[meanings]=true`, {
       credentials: 'include',
       signal: controller.signal,
@@ -56,14 +56,15 @@ export const MeaningPicker: TextFieldClientComponent = ({ field, path, readOnly 
       .then(async (response) => {
         if (!response.ok) throw new Error('The word could not be read')
         const word = (await response.json()) as { meanings?: StoredMeaning[] | null }
-        setMeanings({ options: toOptions(word.meanings ?? []), status: 'ready' })
+        setLoaded({ options: toOptions(word.meanings ?? []), status: 'ready', wordID })
       })
       .catch(() => {
-        if (!controller.signal.aborted) setMeanings({ status: 'error' })
+        if (!controller.signal.aborted) setLoaded({ status: 'error', wordID })
       })
     return () => controller.abort()
   }, [wordID])
 
+  const meanings = loaded !== null && loaded.wordID === wordID ? loaded : { status: 'loading' as const }
   const options = meanings.status === 'ready' ? meanings.options : []
   const current = typeof value === 'string' && value !== '' ? value : ''
   const lost = current !== '' && meanings.status === 'ready' && !options.some((option) => option.value === current)
