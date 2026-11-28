@@ -13,7 +13,8 @@ export const SEED_FIXTURE_BATCHES = [1] as const
  * (rank 529) has no English terms, like 379 Wörter words; die Frau (all four
  * cases in both numbers), das Mädchen (follows the -chen gender rule) and der
  * Moment (an exception to the -ment rule) show noun forms; sich freuen (rank
- * 387) shows a reflexive verb with its prepositions.
+ * 387) shows a reflexive verb with its prepositions; anfangen (rank 295) is
+ * the separable verb search finds by fängt an.
  */
 export const SEED_FIXTURE_EXTRA_WORDS = [
   'Okay|noun',
@@ -21,6 +22,7 @@ export const SEED_FIXTURE_EXTRA_WORDS = [
   'Mädchen|noun',
   'Moment|noun',
   'freuen|verb',
+  'anfangen|verb',
 ] as const
 /**
  * The fixture's grammar topics: every A1 topic, and relative clauses (B1),

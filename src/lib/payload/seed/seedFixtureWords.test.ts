@@ -14,7 +14,7 @@ describe('seeding the words from the seed fixture', () => {
     const summary = await seedFixtureWords(fake.payload)
 
     const words = fake.docs('words')
-    expect(words).toHaveLength(105)
+    expect(words).toHaveLength(106)
     expect(words.filter((word) => word.batch === 1)).toHaveLength(100)
     // A word without English terms, like 379 Wörter words.
     expect(words.find((word) => word.slug === 'das-okay')).toMatchObject({
@@ -56,6 +56,20 @@ describe('seeding the words from the seed fixture', () => {
       batch: 4,
       verb: { reflexive: 'accusative', reflexiveUse: 'often' },
     })
+    // The word search finds (#29): gehen by ging, die Frau by Frauen, gut by
+    // besser, and anfangen (rank 295) by fängt an, through each word's index.
+    const formKeys = (slug: string) =>
+      ((words.find((word) => word.slug === slug)?.searchIndex as { forms: { key: string }[] }).forms ?? []).map(
+        (row) => row.key,
+      )
+    expect(words.find((word) => word.slug === 'anfangen')).toMatchObject({
+      batch: 3,
+      verb: { separablePrefix: 'an' },
+    })
+    expect(formKeys('anfangen')).toEqual(expect.arrayContaining(['fangt an', 'anzufangen']))
+    expect(formKeys('gehen')).toContain('ging')
+    expect(formKeys('die-frau')).toContain('frauen')
+    expect(formKeys('gut')).toContain('besser')
     expect(fake.docs('gender-rules')).toHaveLength(30)
     expect(fake.docs('import-runs')).toEqual([
       expect.objectContaining({
@@ -63,7 +77,7 @@ describe('seeding the words from the seed fixture', () => {
       }),
     ])
     expect(summary).toMatchObject({
-      created: 105,
+      created: 106,
       grammarTopics: { created: 32, untouched: 0 },
       removedSeedWords: [],
       untouched: 0,
@@ -110,9 +124,9 @@ describe('seeding the words from the seed fixture', () => {
       created: 0,
       grammarTopics: { created: 0, untouched: 32 },
       removedSeedWords: [],
-      untouched: 105,
+      untouched: 106,
     })
-    expect(fake.docs('words')).toHaveLength(105)
+    expect(fake.docs('words')).toHaveLength(106)
   })
 
   test('over a database that holds the full import, archives nothing and leaves every word as it is', async () => {
