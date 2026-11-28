@@ -16,7 +16,6 @@ function word(overrides: Partial<Word> = {}): Word {
     headword: 'das Brot',
     lemma: 'Brot',
     lifecycleStatus: 'active',
-    register: 'neutral',
     review: { banglaReviewed: true },
     slug: 'das-brot',
     updatedAt: '2026-01-01T00:00:00.000Z',
@@ -233,6 +232,19 @@ describe('WordService', () => {
     expect(result).not.toHaveProperty('source')
     expect(result).not.toHaveProperty('review')
     expect(result?.relatedWords[0]).not.toHaveProperty('id')
+  })
+
+  test('maps every usage label of the word in order', () => {
+    const labelled = service.toDetailPage(
+      word({ usageLabels: ['colloquial', 'austrian'] }),
+      [],
+      [],
+    )
+    const neutral = service.toDetailPage(word({ usageLabels: null }), [], [])
+
+    expect(labelled?.usageLabels).toEqual(['colloquial', 'austrian'])
+    expect(neutral?.usageLabels).toEqual([])
+    expect(labelled).not.toHaveProperty('register')
   })
 
   test('tolerates absent optional detail fields and gates all Bangla content', () => {

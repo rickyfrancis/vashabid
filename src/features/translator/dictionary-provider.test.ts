@@ -15,7 +15,6 @@ const word = (overrides: Partial<Word> = {}): Word =>
     headword: 'das Brot',
     lemma: 'Brot',
     lifecycleStatus: 'active',
-    register: 'neutral',
     review: { banglaReviewed: false },
     slug: 'das-brot',
     updatedAt: '2026-01-01T00:00:00.000Z',

@@ -21,27 +21,23 @@ import {
   createSlugField,
   createSourceMetadataField,
 } from '../src/lib/payload/fields'
-import { wordTypes } from '../src/features/words/constants'
+import {
+  wordTypes,
+  wordUsageLabelNames,
+  wordUsageLabels,
+} from '../src/features/words/constants'
 import { enforceEditorDrafts } from './hooks/content'
 import {
   enforceWordPublication,
   markWordPublicationIntent,
 } from './hooks/words'
 
-export { wordTypes, type WordType } from '../src/features/words/constants'
-
-export const wordRegisters = [
-  'neutral',
-  'formal',
-  'informal',
-  'slang',
-  'academic',
-  'official',
-  'rude',
-  'poetic',
-  'archaic',
-] as const
-export type WordRegister = (typeof wordRegisters)[number]
+export {
+  wordTypes,
+  wordUsageLabels,
+  type WordType,
+  type WordUsageLabel,
+} from '../src/features/words/constants'
 
 export const wordLifecycleStatuses = ['active', 'archived'] as const
 export type WordLifecycleStatus = (typeof wordLifecycleStatuses)[number]
@@ -185,19 +181,18 @@ export const Words: CollectionConfig = {
               label: 'IPA pronunciation',
             },
             {
-              name: 'register',
+              name: 'usageLabels',
               type: 'select',
               admin: {
                 description:
-                  'Describe the social or stylistic context in which the word is normally used.',
-                width: '50%',
+                  'Choose every label that warns how the word is used (vulgar, colloquial, formal, Austrian…). Leave empty for neutral words.',
               },
-              defaultValue: 'neutral',
-              options: wordRegisters.map((wordRegister) => ({
-                label: wordRegister[0].toUpperCase() + wordRegister.slice(1),
-                value: wordRegister,
+              hasMany: true,
+              label: 'Usage labels',
+              options: wordUsageLabels.map((usageLabel) => ({
+                label: wordUsageLabelNames[usageLabel],
+                value: usageLabel,
               })),
-              required: true,
             },
             {
               name: 'usefulnessScore',

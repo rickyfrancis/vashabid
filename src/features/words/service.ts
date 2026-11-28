@@ -368,7 +368,6 @@ export class WordService {
               pluralForm: cleanText(word.pluralForm),
             }
           : null,
-      register: word.register,
       relatedWords: safeRelated,
       slug: word.slug,
       support: {
@@ -376,6 +375,7 @@ export class WordService {
         english,
       },
       topics,
+      usageLabels: [...(word.usageLabels ?? [])],
       usefulnessScore: word.usefulnessScore,
       wordType: word.wordType,
     }

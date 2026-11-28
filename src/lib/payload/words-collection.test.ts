@@ -13,8 +13,8 @@ import {
   validateUsefulnessScore,
   Words,
   wordLifecycleStatuses,
-  wordRegisters,
   wordTypes,
+  wordUsageLabels,
 } from '../../../collections/Words'
 import { enforceEditorDrafts } from '../../../collections/hooks/content'
 import {
@@ -230,7 +230,46 @@ describe('words collection schema', () => {
     expect(data.slug).toBe('der-termin')
   })
 
-  test('defines the canonical word type, register, and lifecycle options', () => {
+  test('holds several usage labels from Wörter\'s set instead of one register', () => {
+    expect(wordUsageLabels).toEqual([
+      'vulgar',
+      'offensive',
+      'derogatory',
+      'impolite',
+      'slang',
+      'colloquial',
+      'euphemistic',
+      'humorous',
+      'formal',
+      'literary',
+      'outdated',
+      'archaic',
+      'historical',
+      'rare',
+      'figurative',
+      'austrian',
+      'swiss',
+      'regional',
+      'regional-gdr',
+    ])
+
+    const usageLabels = namedField('usageLabels')
+    if (usageLabels.type !== 'select') throw new Error('Usage labels must be a select')
+
+    expect(usageLabels).toMatchObject({ hasMany: true, label: 'Usage labels' })
+    expect('required' in usageLabels && usageLabels.required).toBeFalsy()
+    expect(usageLabels.options).toEqual(
+      expect.arrayContaining([
+        { label: 'Vulgar', value: 'vulgar' },
+        { label: 'Austrian', value: 'austrian' },
+        { label: 'Regional (GDR)', value: 'regional-gdr' },
+      ]),
+    )
+    expect(usageLabels.options).toHaveLength(19)
+    expect(() => namedField('register')).toThrow('Missing field: register')
+  })
+
+  test('defines the canonical word type and lifecycle options', () => {
     expect(wordTypes).toEqual([
       'noun',
       'verb',
@@ -241,32 +280,15 @@ describe('words collection schema', () => {
       'phrase',
       'idiom',
     ])
-    expect(wordRegisters).toEqual([
-      'neutral',
-      'formal',
-      'informal',
-      'slang',
-      'academic',
-      'official',
-      'rude',
-      'poetic',
-      'archaic',
-    ])
     expect(wordLifecycleStatuses).toEqual(['active', 'archived'])
 
     const lemma = namedField('lemma')
     const wordType = namedField('wordType')
-    const register = namedField('register')
     const lifecycle = namedField('lifecycleStatus')
 
     expect(lemma).toMatchObject({ index: true, required: true, type: 'text' })
     expect(wordType).toMatchObject({ required: true, type: 'select' })
     expect(wordType).toMatchObject({ index: true })
-    expect(register).toMatchObject({
-      defaultValue: 'neutral',
-      required: true,
-      type: 'select',
-    })
     expect(lifecycle).toMatchObject({
       defaultValue: 'active',
       index: true,

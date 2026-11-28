@@ -11,7 +11,6 @@ const baseWord = {
   headword: 'lernen',
   lemma: 'lernen',
   lifecycleStatus: 'active',
-  register: 'neutral',
   slug: 'lernen',
   updatedAt: '2026-01-01T00:00:00.000Z',
   usefulnessScore: 5,

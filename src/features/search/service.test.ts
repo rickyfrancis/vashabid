@@ -26,7 +26,6 @@ const word = (overrides: Partial<Word> = {}): Word => ({
   headword: 'reisen',
   lemma: 'reisen',
   lifecycleStatus: 'active',
-  register: 'neutral',
   slug: 'reisen',
   topicTags: [4],
   updatedAt: '2026-01-01T00:00:00.000Z',

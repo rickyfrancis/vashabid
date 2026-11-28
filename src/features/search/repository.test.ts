@@ -27,7 +27,6 @@ const word = (overrides: Partial<Word> = {}): Word => ({
   headword: 'essen',
   lemma: 'essen',
   lifecycleStatus: 'active',
-  register: 'neutral',
   review: { banglaReviewed: true },
   slug: 'essen',
   topicTags: [7],

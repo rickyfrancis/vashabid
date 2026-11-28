@@ -174,6 +174,28 @@ describe('word seeding', () => {
     expect(fixture.docs.get('das-brot')?.lemma).toBe('Brot')
   })
 
+  test('seeds usage labels and repairs stale ones', async () => {
+    const fixture = createPayloadFixture()
+    await seedWords(fixture.payload)
+
+    for (const doc of fixture.docs.values()) {
+      expect(doc.usageLabels).toEqual([])
+      expect(doc).not.toHaveProperty('register')
+    }
+
+    const essen = fixture.docs.get('essen')
+    if (!essen) throw new Error('Missing seeded word')
+    essen.usageLabels = ['colloquial']
+    fixture.spies.update.mockClear()
+
+    expect(await seedWords(fixture.payload)).toEqual({
+      created: 0,
+      unchanged: 9,
+      updated: 1,
+    })
+    expect(fixture.docs.get('essen')?.usageLabels).toEqual([])
+  })
+
   test('provides aligned examples and the intended Bangla review mix', async () => {
     const fixture = createPayloadFixture()
     await seedWords(fixture.payload)

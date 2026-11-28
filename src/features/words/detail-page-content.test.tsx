@@ -39,7 +39,7 @@ const detail: WordDetailPageViewModel = {
   ipa: '/tɛʁˈmiːn/',
   lemma: 'Termin',
   noun: { gender: 'der', pluralForm: 'die Termine' },
-  register: 'neutral',
+  usageLabels: [],
   scenarios: [
     {
       cefrLevel: 'A1',
@@ -180,6 +180,30 @@ describe('WordDetailPageContent', () => {
       within(card).getByRole('link', { name: 'Relativsätze' }),
     ).toHaveAttribute('href', '/grammar/relativsaetze')
     expect(within(card).getByText('B1')).toBeInTheDocument()
+  })
+
+  test('shows every usage label of the word in the glossary wording', () => {
+    renderDetail({ ...detail, usageLabels: ['colloquial', 'regional-gdr'] })
+
+    const labels = screen.getByRole('list', { name: 'Usage labels' })
+    expect(
+      within(labels)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(['Colloquial', 'Regional (GDR)'])
+    expect(screen.getByText('Usage')).toBeInTheDocument()
+    expect(screen.getByText('Colloquial, Regional (GDR)')).toBeInTheDocument()
+  })
+
+  test('shows no usage labels or register for a neutral word', () => {
+    renderDetail()
+
+    expect(
+      screen.queryByRole('list', { name: 'Usage labels' }),
+    ).not.toBeInTheDocument()
+    expect(screen.queryByText('Usage')).not.toBeInTheDocument()
+    expect(screen.queryByText('Register')).not.toBeInTheDocument()
+    expect(screen.queryByText('Neutral')).not.toBeInTheDocument()
   })
 
   test('omits optional sections without crashing', () => {

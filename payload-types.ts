@@ -296,9 +296,31 @@ export interface Word {
    */
   ipa?: string | null;
   /**
-   * Describe the social or stylistic context in which the word is normally used.
+   * Choose every label that warns how the word is used (vulgar, colloquial, formal, Austrian…). Leave empty for neutral words.
    */
-  register: 'neutral' | 'formal' | 'informal' | 'slang' | 'academic' | 'official' | 'rude' | 'poetic' | 'archaic';
+  usageLabels?:
+    | (
+        | 'vulgar'
+        | 'offensive'
+        | 'derogatory'
+        | 'impolite'
+        | 'slang'
+        | 'colloquial'
+        | 'euphemistic'
+        | 'humorous'
+        | 'formal'
+        | 'literary'
+        | 'outdated'
+        | 'archaic'
+        | 'historical'
+        | 'rare'
+        | 'figurative'
+        | 'austrian'
+        | 'swiss'
+        | 'regional'
+        | 'regional-gdr'
+      )[]
+    | null;
   /**
    * Rate practical learning value from 1 (specialized) to 5 (essential).
    */
@@ -928,7 +950,7 @@ export interface WordsSelect<T extends boolean = true> {
   gender?: T;
   pluralForm?: T;
   ipa?: T;
-  register?: T;
+  usageLabels?: T;
   usefulnessScore?: T;
   english?:
     | T

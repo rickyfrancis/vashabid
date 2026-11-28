@@ -60,7 +60,6 @@ const word = (overrides: Partial<Word> = {}): Word =>
     id: 30,
     lemma: 'reisen',
     lifecycleStatus: 'active',
-    register: 'neutral',
     slug: 'reisen',
     updatedAt: '2026-01-01T00:00:00.000Z',
     usefulnessScore: 4,
