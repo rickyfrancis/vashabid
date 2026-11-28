@@ -2,6 +2,7 @@ import type { Word } from '@payload-types'
 import type { CefrLevel } from '@/lib/payload/fields'
 import type { SituationType } from '@/features/scenarios/constants'
 import type { WordType, WordUsageLabel } from './constants'
+import type { WordDetailMeaningsViewModel } from './meanings-view-model'
 import type { WordDetailFormsViewModel } from './forms-view-model'
 import type { CoverageViewModel } from '@/features/batches/types'
 
@@ -116,8 +117,10 @@ export interface WordDetailRelatedWordViewModel {
   wordType: WordType
 }
 
-/** With the forms sections (noun, adjective, preposition) of `forms-view-model`. */
-export interface WordDetailPageViewModel extends WordDetailFormsViewModel {
+/** With the forms sections (noun, adjective, preposition) of `forms-view-model` and the meanings of `meanings-view-model`. */
+export interface WordDetailPageViewModel
+  extends WordDetailFormsViewModel,
+    WordDetailMeaningsViewModel {
   article: 'das' | 'der' | 'die' | null
   audioAvailable: false
   cefrEstimated: boolean

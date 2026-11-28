@@ -12,8 +12,9 @@ test('English word detail renders an imported word with its rank, batch and CEFR
   await expect(page).toHaveTitle('der Mann — German word | Vashabid')
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('derMann')
-  await expect(page.getByText('man', { exact: true })).toBeVisible()
-  await expect(page.getByText('husband', { exact: true })).toBeVisible()
+  const englishTerms = page.getByRole('list', { exact: true, name: 'Meanings' })
+  await expect(englishTerms.getByText('man', { exact: true })).toBeVisible()
+  await expect(englishTerms.getByText('husband', { exact: true })).toBeVisible()
 
   const facts = page.getByRole('heading', { name: 'At a glance' }).locator('..')
   await expect(facts.getByText('Rank')).toBeVisible()
@@ -33,7 +34,7 @@ test('a word without English terms opens with its identity and an empty meaning 
   await expect(page).toHaveTitle('das Okay — German word | Vashabid')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('dasOkay')
   await expect(page.getByText('No English meaning for this word yet.')).toBeVisible()
-  await expect(page.getByRole('list', { name: 'Meanings' })).toHaveCount(0)
+  await expect(page.getByRole('list', { exact: true, name: 'Meanings' })).toHaveCount(0)
   const facts = page.getByRole('heading', { name: 'At a glance' }).locator('..')
   await expect(facts.locator('dd').filter({ hasText: /^529$/ })).toBeVisible()
   await expect(facts.locator('dd').filter({ hasText: /^6$/ })).toBeVisible()
@@ -58,7 +59,7 @@ test('Bangla detail uses localized UI and falls back to English meanings', async
   await expect(page).toHaveTitle('der Mann — জার্মান শব্দ | ভাষাবিদ')
   await expect(page.locator('html')).toHaveAttribute('lang', 'bn')
   await expect(page.getByText('শব্দভাণ্ডারের ডেস্ক থেকে')).toBeVisible()
-  await expect(page.getByText('man', { exact: true })).toBeVisible()
+  await expect(page.getByRole('list', { exact: true, name: 'অর্থসমূহ' }).getByText('man', { exact: true })).toBeVisible()
   await expect(
     page.getByText(
       'এই অংশের বাংলা সহায়তা এখনও পাওয়া যায়নি, তাই ইংরেজি দেখানো হচ্ছে।',

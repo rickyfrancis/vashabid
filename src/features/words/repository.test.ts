@@ -17,6 +17,7 @@ describe('WordRepository', () => {
 
     expect(findPublished).toHaveBeenCalledWith('words', {
       depth: 0,
+      select: { meanings: false, synonyms: false, topSynonyms: false },
       limit: 1,
       sort: '-createdAt',
       where: { lifecycleStatus: { equals: 'active' } },
@@ -28,6 +29,7 @@ describe('WordRepository', () => {
 
     expect(findPublished).toHaveBeenCalledWith('words', {
       depth: 0,
+      select: { meanings: false, synonyms: false, topSynonyms: false },
       limit: 7,
       sort: ['cefrLevel', 'headword'],
       where: {
@@ -47,6 +49,7 @@ describe('WordRepository', () => {
     ).resolves.toEqual([{ id: 1, slug: 'essen' }])
     expect(findPublished).toHaveBeenCalledWith('words', {
       depth: 0,
+      select: { meanings: false, synonyms: false, topSynonyms: false },
       pagination: false,
       sort: ['headword', 'slug'],
       where: { lifecycleStatus: { equals: 'active' } },
@@ -76,6 +79,7 @@ describe('WordRepository', () => {
 
     expect(findPublished).toHaveBeenCalledWith('words', {
       depth: 0,
+      select: { meanings: false, synonyms: false, topSynonyms: false },
       limit: 2,
       where: {
         and: [
@@ -103,6 +107,7 @@ describe('WordRepository', () => {
 
     expect(findPublished).toHaveBeenCalledWith('words', {
       depth: 0,
+      select: { meanings: false, synonyms: false, topSynonyms: false },
       limit: 6,
       page: 2,
       sort: ['rank', 'headword', 'slug'],
@@ -122,6 +127,7 @@ describe('WordRepository', () => {
 
     expect(findPublished).toHaveBeenCalledWith('words', {
       depth: 0,
+      select: { meanings: false, synonyms: false, topSynonyms: false },
       limit: 6,
       page: 1,
       sort: ['rank', 'headword', 'slug'],

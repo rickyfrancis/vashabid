@@ -239,6 +239,22 @@
     "coverageSpokenLabel": "চলচ্চিত্র ও টিভির জার্মানের কভারেজ",
     "coverageWrittenLabel": "সংবাদের কভারেজ"
   },
+  "WordMeanings": {
+    "eyebrow": "Wörter অভিধান থেকে",
+    "title": "অর্থসমূহ",
+    "meaningsLabel": "অভিধানের অর্থসমূহ",
+    "meaningLabel": "অর্থ {number}",
+    "homographLabel": "সমবানান শব্দ {number}",
+    "usageLabelsLabel": "ব্যবহারের চিহ্ন",
+    "synonymsLabel": "সমার্থক শব্দ",
+    "antonymsLabel": "বিপরীত শব্দ",
+    "flaggedTitle": "বিশেষ ব্যবহার",
+    "relatedTitle": "সমার্থক ও বিপরীত শব্দ",
+    "topSynonymsLabel": "প্রধান সমার্থক শব্দ",
+    "topAntonymsLabel": "প্রধান বিপরীত শব্দ",
+    "moreSynonymsLabel": "আরও সমার্থক শব্দ",
+    "moreAntonymsLabel": "আরও বিপরীত শব্দ"
+  },
   "WordForms": {
     "nounTitle": "বিশেষ্যটি কীভাবে বদলায়",
     "articleLabel": "আর্টিকেল",

@@ -49,7 +49,8 @@ issue (`gh issue view {ISSUE}`) and its parent spec (`gh issue view 15`), then y
 1. `git fetch origin && git merge origin/main`; resolve conflicts; regenerate types, import map and your migration.
 2. Recreate your database from scratch, then run `pnpm run ci` (lint, unit tests, build, seed, e2e). It must pass in
    full. Record the counts (tests passed) in the report.
-3. Write `.coordination/report.md`, then stop and wait. It covers, short and scannable:
+3. Write `.coordination/report.md` only once every check has finished, with every count filled in (no placeholders
+   for a run still going: the coordinator starts reviewing the moment the file appears), then stop and wait. It covers, short and scannable:
    1. commits;
    2. what was built, from the user's side;
    3. the issue's acceptance criteria, each with how it is met and which test proves it;
