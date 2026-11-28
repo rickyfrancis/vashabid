@@ -4,6 +4,8 @@ import type { BundleCollection } from './bundle'
 import { WORTER_IMPORT_CONTEXT } from './context'
 import {
   fingerprintOf,
+  holdsFingerprint,
+  importFingerprintOf,
   isEdited,
   isImportedWithoutFingerprint,
   titleOf,
@@ -71,6 +73,11 @@ export interface CollectionLoadResult {
 
 export interface LoadCollectionOptions {
   /**
+   * Archive the stored documents the bundle doesn't have. Off for a subset
+   * of Wörter (the seed fixture); a real Wörter import archives.
+   */
+  archiveMissing?: boolean
+  /**
    * Filled with import key → Payload id as the rows are loaded, so a row can
    * link to a document of the same collection loaded before it.
    */
@@ -93,6 +100,7 @@ interface StoredImportedDoc extends Data {
   lifecycleStatus?: null | string
   id: number
   importFingerprint?: null | string
+  importFingerprintFields?: null | string[]
   importKey: string
   openImportConflict?: boolean | null
 }
@@ -163,7 +171,12 @@ export async function loadImportedCollection<TRow extends { importKey: string }>
   payload: Payload,
   rules: ImportedCollection<TRow>,
   rows: readonly TRow[],
-  { ids = new Map<string, number>(), importKeyIDs, worterVersion }: LoadCollectionOptions,
+  {
+    archiveMissing: archiving = true,
+    ids = new Map<string, number>(),
+    importKeyIDs,
+    worterVersion,
+  }: LoadCollectionOptions,
 ): Promise<CollectionLoadResult> {
   const collection = rules.collection as CollectionSlug
   const counts: CollectionCounts = {
@@ -189,7 +202,7 @@ export async function loadImportedCollection<TRow extends { importKey: string }>
           ...data,
           archivedByImport: false,
           edited: false,
-          importFingerprint: fingerprintOf(rules, data),
+          ...importFingerprintOf(rules, data),
           openImportConflict: false,
         } as never,
         depth: 0,
@@ -202,7 +215,7 @@ export async function loadImportedCollection<TRow extends { importKey: string }>
 
     ids.set(row.importKey, doc.id)
     const incomingData = rules.updateData(row, importKeyIDs)
-    const incoming = { data: incomingData, fingerprint: fingerprintOf(rules, incomingData) }
+    const incoming = { data: incomingData, ...importFingerprintOf(rules, incomingData) }
     const openConflict = open.get(row.importKey)
 
     let current: StoredImportedDoc | undefined = doc
@@ -221,7 +234,7 @@ export async function loadImportedCollection<TRow extends { importKey: string }>
         collection: rules.collection,
         document,
         importKey: row.importKey,
-        incomingFingerprint: incoming.fingerprint,
+        incomingFingerprint: incoming.importFingerprint,
         incomingValues: incoming.data,
         status: 'open',
         title,
@@ -245,7 +258,7 @@ export async function loadImportedCollection<TRow extends { importKey: string }>
     counts[decision.outcome === 'conflict' ? 'conflicts' : decision.outcome] += 1
   }
 
-  const archived = await archiveMissing(payload, rules, stored, ids, open)
+  const archived = archiving ? await archiveMissing(payload, rules, stored, ids, open) : []
   counts.archived = archived.length
 
   return { archived, conflicts, counts, ids }
@@ -253,7 +266,9 @@ export async function loadImportedCollection<TRow extends { importKey: string }>
 
 interface Incoming {
   data: Data
-  fingerprint: string
+  /** The incoming values' fingerprint and the fields it covers. */
+  importFingerprint: string
+  importFingerprintFields: string[]
 }
 
 /** What the rules decide for one stored document that is in the bundle. */
@@ -282,18 +297,25 @@ function decide<TRow extends { importKey: string }>(
   // matches Wörter: then it gets its fingerprint.
   const legacy = isImportedWithoutFingerprint(doc)
   const current = fingerprintOf(rules, doc)
-  const adoptable = legacy && doc._status !== 'draft' && current === incoming.fingerprint
+  const adoptable = legacy && doc._status !== 'draft' && current === incoming.importFingerprint
   const edited = !adoptable && isEdited(rules, doc)
+  // Changed: Wörter's values are not the ones the fingerprint was taken of,
+  // over the fields it covers. A field the import added since, which Wörter
+  // leaves empty, changes nothing.
   const changed = legacy
-    ? current !== incoming.fingerprint
-    : incoming.fingerprint !== doc.importFingerprint
+    ? current !== incoming.importFingerprint
+    : !holdsFingerprint(rules, incoming.data, doc)
+  const fingerprint = {
+    importFingerprint: incoming.importFingerprint,
+    importFingerprintFields: incoming.importFingerprintFields,
+  }
   const restoring = doc.archivedByImport === true
   const write: Data = restoring ? { archivedByImport: false, lifecycleStatus: 'active' } : {}
   if (adoptable) {
     Object.assign(write, {
       archivedByImport: false,
       edited: false,
-      importFingerprint: incoming.fingerprint,
+      ...fingerprint,
       openImportConflict: false,
     })
   }
@@ -303,7 +325,7 @@ function decide<TRow extends { importKey: string }>(
     return { outcome: 'conflict', withdraw: false, write }
   }
   if (!edited && changed) {
-    Object.assign(write, incoming.data, { edited: false, importFingerprint: incoming.fingerprint })
+    Object.assign(write, incoming.data, { edited: false, ...fingerprint })
   }
   const withdraw = openConflict !== undefined
   if (withdraw) write.openImportConflict = false

@@ -541,6 +541,141 @@ describe('load: archiving', () => {
   })
 })
 
+describe('load: a subset of Wörter (the seed fixture)', () => {
+  test('archives nothing and leaves the words it does not hold as they are', async () => {
+    const fake = versionedFake()
+    await loadBundle(fake.payload, bundleOf([sein, mann, euch]), { now: steppingClock() })
+    const before = fake.docs('words').map((word) => structuredClone(word))
+    fake.spies.update.mockClear()
+    const subset = bundleOf([sein])
+    subset.manifest.subset = true
+
+    const { importRun } = await loadBundle(fake.payload, subset, { now: steppingClock() })
+
+    expect(fake.spies.update).not.toHaveBeenCalled()
+    expect(fake.docs('words')).toEqual(before)
+    expect(wordCounts(importRun.counts)).toEqual([
+      expect.objectContaining({ archived: 0, inBundle: 1, untouched: 1 }),
+    ])
+    expect(importRun.archived).toEqual([])
+    expect(importRun.subset).toBe(true)
+  })
+})
+
+describe('load: a full bundle without a collection the database holds', () => {
+  test('is refused before any write, so it cannot archive every stored word; the run records the refusal', async () => {
+    const fake = versionedFake()
+    await loadBundle(fake.payload, bundleOf([sein, mann]), { now: steppingClock() })
+    fake.spies.update.mockClear()
+
+    await expect(loadBundle(fake.payload, bundleOf([]), { now: steppingClock() })).rejects.toThrow(
+      'words: the bundle is not a subset of Wörter but holds no words, and the database holds 2 imported words',
+    )
+
+    expect(fake.spies.update).not.toHaveBeenCalled()
+    expect(fake.docs('words').map((word) => word.lifecycleStatus)).toEqual(['active', 'active'])
+    expect(fake.docs('import-runs').at(-1)).toMatchObject({ status: 'failed' })
+  })
+
+  test('a subset without words loads: it archives nothing', async () => {
+    const fake = versionedFake()
+    await loadBundle(fake.payload, bundleOf([sein, mann]), { now: steppingClock() })
+    const subset = bundleOf([])
+    subset.manifest.subset = true
+
+    const { importRun } = await loadBundle(fake.payload, subset, { now: steppingClock() })
+
+    expect(importRun.status).toBe('succeeded')
+    expect(fake.docs('words').map((word) => word.lifecycleStatus)).toEqual(['active', 'active'])
+  })
+})
+
+describe('load: a large import run', () => {
+  /** 20,001 imported words, as a large earlier Wörter version left them. */
+  function manyImportedWords() {
+    return Array.from({ length: 20_001 }, (_, index) => ({
+      _status: 'published',
+      archivedByImport: false,
+      edited: false,
+      headword: `Wort ${index}`,
+      id: index + 1,
+      importFingerprint: 'f'.repeat(64),
+      importKey: `Wort${index}|noun`,
+      lifecycleStatus: 'active',
+      openImportConflict: false,
+    }))
+  }
+
+  test('a load that archives 20,000+ documents records its run, with every archived document', async () => {
+    const fake = createFakePayload({ words: manyImportedWords() })
+
+    const { importRun } = await loadBundle(fake.payload, bundleOf([sein]), { now: steppingClock() })
+
+    expect(wordCounts(importRun.counts)).toEqual([
+      expect.objectContaining({ archived: 20_001, created: 1, inBundle: 1 }),
+    ])
+    const [stored] = fake.docs('import-runs')
+    expect(stored.archived).toHaveLength(20_001)
+    expect((stored.archived as unknown[])[20_000]).toEqual({
+      collection: 'words',
+      document: { relationTo: 'words', value: 20_001 },
+      edited: true,
+      importKey: 'Wort20000|noun',
+      title: 'Wort 20000',
+    })
+  }, 30_000) // 20,001 stored words: seconds under a parallel run, not a speed check
+})
+
+describe('load: a large list of warnings', () => {
+  test('a run with 20,000+ warnings is recorded with every warning', async () => {
+    const fake = createFakePayload()
+    const warnings = Array.from({ length: 20_001 }, (_, index) => ({
+      document: { relationTo: 'scenarios' as const, value: index + 1 },
+      kind: 'scenario-link' as const,
+      message: `Link ${index} found no match`,
+      title: `Scenario ${index}`,
+    }))
+
+    const { importRun } = await loadBundle(fake.payload, bundleOf([sein]), {
+      afterLoad: async () => warnings,
+      now: steppingClock(),
+    })
+
+    expect(importRun.warnings).toHaveLength(20_001)
+    expect(fake.docs('import-runs')[0].warnings).toEqual(warnings)
+  })
+})
+
+describe('load: a load that fails part-way', () => {
+  test('records a failed import run with the error, then fails', async () => {
+    const fake = createFakePayload()
+    await loadBundle(fake.payload, bundleOf([sein]), { now: steppingClock() })
+    const create = fake.spies.create.getMockImplementation()!
+    fake.spies.create.mockImplementation(async (args) => {
+      if (args.collection === 'words' && args.data.importKey === 'euch|pronoun') {
+        throw new Error('connection terminated unexpectedly')
+      }
+      return create(args)
+    })
+
+    await expect(
+      loadBundle(fake.payload, bundleOf([sein, mann, euch]), { now: steppingClock() }),
+    ).rejects.toThrow('connection terminated unexpectedly')
+
+    // der Mann was written before the error: the run says so.
+    expect(storedWord(fake, 'Mann|noun')).toBeDefined()
+    const runs = fake.docs('import-runs')
+    expect(runs).toHaveLength(2)
+    expect(runs[1]).toMatchObject({
+      error: expect.stringContaining('connection terminated unexpectedly'),
+      finishedAt: '2026-11-28T10:00:00.250Z',
+      startedAt: '2026-11-28T10:00:00.000Z',
+      status: 'failed',
+      worterVersion: 'db-test',
+    })
+  })
+})
+
 describe('load: archived words that come back', () => {
   async function importedThenArchived() {
     const fake = versionedFake()

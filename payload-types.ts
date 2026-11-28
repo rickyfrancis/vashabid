@@ -822,6 +822,7 @@ export interface Word {
    * A hash of the values the last Wörter import wrote.
    */
   importFingerprint?: string | null;
+  importFingerprintFields?: string[];
   /**
    * Changed in Vashabid since the last Wörter import (or an unpublished draft is waiting). The next import leaves it as it is.
    */
@@ -920,6 +921,7 @@ export interface GenderRule {
    * A hash of the values the last Wörter import wrote.
    */
   importFingerprint?: string | null;
+  importFingerprintFields?: string[];
   /**
    * Changed in Vashabid since the last Wörter import (or an unpublished draft is waiting). The next import leaves it as it is.
    */
@@ -980,6 +982,7 @@ export interface Batch {
    * A hash of the values the last Wörter import wrote.
    */
   importFingerprint?: string | null;
+  importFingerprintFields?: string[];
   /**
    * Changed in Vashabid since the last Wörter import (or an unpublished draft is waiting). The next import leaves it as it is.
    */
@@ -1153,6 +1156,7 @@ export interface GrammarTopic {
    * A hash of the values the last Wörter import wrote.
    */
   importFingerprint?: string | null;
+  importFingerprintFields?: string[];
   /**
    * Changed in Vashabid since the last Wörter import (or an unpublished draft is waiting). The next import leaves it as it is.
    */
@@ -1402,6 +1406,18 @@ export interface ImportRun {
    * How long the load took, in milliseconds.
    */
   durationMs: number;
+  /**
+   * Failed: the load stopped part-way. The writes before the error are listed; run the import again.
+   */
+  status: 'succeeded' | 'failed';
+  /**
+   * Why the load stopped.
+   */
+  error?: string | null;
+  /**
+   * A subset of Wörter (the seed fixture): content it leaves out stays as it is, nothing is archived.
+   */
+  subset?: boolean | null;
   counts?:
     | {
         collection: 'gender-rules' | 'words' | 'batches' | 'grammar-topics' | 'cefr-milestones';
@@ -1436,84 +1452,35 @@ export interface ImportRun {
         id?: string | null;
       }[]
     | null;
-  /**
-   * Every import conflict this run found: edited documents Wörter changed.
-   */
-  conflicts?:
-    | {
-        title: string;
-        collection: 'gender-rules' | 'words' | 'batches' | 'grammar-topics';
-        importKey: string;
-        document:
-          | {
-              relationTo: 'gender-rules';
-              value: number | GenderRule;
-            }
-          | {
-              relationTo: 'words';
-              value: number | Word;
-            }
-          | {
-              relationTo: 'batches';
-              value: number | Batch;
-            }
-          | {
-              relationTo: 'grammar-topics';
-              value: number | GrammarTopic;
-            };
-        conflict: number | ImportConflict;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * Documents this run archived because the Wörter version no longer has them. Edited ones are marked.
-   */
-  archived?:
-    | {
-        title: string;
-        collection: 'gender-rules' | 'words' | 'batches' | 'grammar-topics';
-        importKey: string;
-        document:
-          | {
-              relationTo: 'gender-rules';
-              value: number | GenderRule;
-            }
-          | {
-              relationTo: 'words';
-              value: number | Word;
-            }
-          | {
-              relationTo: 'batches';
-              value: number | Batch;
-            }
-          | {
-              relationTo: 'grammar-topics';
-              value: number | GrammarTopic;
-            };
-        edited?: boolean | null;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * What did not come in cleanly: grammar explanations that did not convert from Markdown to rich text (fix them by hand), and seed scenario links that found no match (dropped).
-   */
-  warnings?:
-    | {
-        kind: 'explanation' | 'scenario-link';
-        title: string;
-        document:
-          | {
-              relationTo: 'grammar-topics';
-              value: number | GrammarTopic;
-            }
-          | {
-              relationTo: 'scenarios';
-              value: number | Scenario;
-            };
-        message: string;
-        id?: string | null;
-      }[]
-    | null;
+  conflicts?: {
+    collection: 'gender-rules' | 'words' | 'batches' | 'grammar-topics';
+    document: {
+      relationTo: 'gender-rules' | 'words' | 'batches' | 'grammar-topics';
+      value: number;
+    };
+    importKey: string;
+    title: string;
+    conflict: number;
+  }[];
+  archived?: {
+    collection: 'gender-rules' | 'words' | 'batches' | 'grammar-topics';
+    document: {
+      relationTo: 'gender-rules' | 'words' | 'batches' | 'grammar-topics';
+      value: number;
+    };
+    importKey: string;
+    title: string;
+    edited: boolean;
+  }[];
+  warnings?: {
+    document: {
+      relationTo: 'grammar-topics' | 'scenarios';
+      value: number;
+    };
+    kind: 'explanation' | 'scenario-link';
+    message: string;
+    title: string;
+  }[];
   updatedAt: string;
   createdAt: string;
 }
@@ -2008,6 +1975,7 @@ export interface WordsSelect<T extends boolean = true> {
   batch?: T;
   importKey?: T;
   importFingerprint?: T;
+  importFingerprintFields?: T;
   edited?: T;
   openImportConflict?: T;
   archivedByImport?: T;
@@ -2045,6 +2013,7 @@ export interface GenderRulesSelect<T extends boolean = true> {
   lifecycleStatus?: T;
   importKey?: T;
   importFingerprint?: T;
+  importFingerprintFields?: T;
   edited?: T;
   openImportConflict?: T;
   archivedByImport?: T;
@@ -2066,6 +2035,7 @@ export interface BatchesSelect<T extends boolean = true> {
   lifecycleStatus?: T;
   importKey?: T;
   importFingerprint?: T;
+  importFingerprintFields?: T;
   edited?: T;
   openImportConflict?: T;
   archivedByImport?: T;
@@ -2145,6 +2115,7 @@ export interface GrammarTopicsSelect<T extends boolean = true> {
   sentenceShare?: T;
   importKey?: T;
   importFingerprint?: T;
+  importFingerprintFields?: T;
   edited?: T;
   openImportConflict?: T;
   archivedByImport?: T;
@@ -2253,6 +2224,9 @@ export interface ImportRunsSelect<T extends boolean = true> {
   startedAt?: T;
   finishedAt?: T;
   durationMs?: T;
+  status?: T;
+  error?: T;
+  subset?: T;
   counts?:
     | T
     | {
@@ -2266,35 +2240,9 @@ export interface ImportRunsSelect<T extends boolean = true> {
         conflicts?: T;
         id?: T;
       };
-  conflicts?:
-    | T
-    | {
-        title?: T;
-        collection?: T;
-        importKey?: T;
-        document?: T;
-        conflict?: T;
-        id?: T;
-      };
-  archived?:
-    | T
-    | {
-        title?: T;
-        collection?: T;
-        importKey?: T;
-        document?: T;
-        edited?: T;
-        id?: T;
-      };
-  warnings?:
-    | T
-    | {
-        kind?: T;
-        title?: T;
-        document?: T;
-        message?: T;
-        id?: T;
-      };
+  conflicts?: T;
+  archived?: T;
+  warnings?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -2388,6 +2336,7 @@ export interface CefrMilestone {
    * A hash of the values the last Wörter import wrote.
    */
   importFingerprint?: string | null;
+  importFingerprintFields?: string[];
   /**
    * Changed in Vashabid since the last Wörter import (or an unpublished draft is waiting). The next import leaves it as it is.
    */
@@ -2415,6 +2364,7 @@ export interface CefrMilestonesSelect<T extends boolean = true> {
         id?: T;
       };
   importFingerprint?: T;
+  importFingerprintFields?: T;
   edited?: T;
   openImportConflict?: T;
   updatedAt?: T;

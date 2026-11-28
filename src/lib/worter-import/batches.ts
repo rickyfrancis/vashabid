@@ -81,6 +81,10 @@ export const importedBatches: ImportedCollection<PreparedBatch> = {
     importKey: batch.importKey,
     lifecycleStatus: 'active',
   }),
+  // Stored fingerprints from before #61 cover the batch's fields as of #27.
+  fieldsBeforeRecording: [
+    ['batch', 'coverageSpoken', 'coverageWritten', 'gainSpoken', 'gainWritten', 'words'],
+  ],
   importedValues: (source) => ({
     batch: source.batch ?? null,
     coverageSpoken: source.coverageSpoken ?? null,

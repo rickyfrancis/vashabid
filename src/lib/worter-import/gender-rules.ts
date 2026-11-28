@@ -125,6 +125,24 @@ export const importedGenderRules: ImportedCollection<PreparedGenderRule> = {
     importKey: rule.importKey,
     lifecycleStatus: 'active',
   }),
+  // Stored fingerprints from before #61 cover the rule's fields as of #20.
+  fieldsBeforeRecording: [
+    [
+      'article',
+      'ending',
+      'examples',
+      'exceptionsExample',
+      'families',
+      'familyExceptions',
+      'listedOnWikipedia',
+      'listWordExceptions',
+      'listWords',
+      'note',
+      'nouns',
+      'reliability',
+      'typeReliability',
+    ],
+  ],
   importedValues: (source: Data) => ({
     article: source.article ?? null,
     ending: source.ending ?? null,

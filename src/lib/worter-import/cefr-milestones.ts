@@ -83,6 +83,8 @@ function milestoneValues(row: Record<string, unknown>) {
 /** The CEFR milestones take part in re-imports as one imported document. */
 export const importedCefrMilestones: ImportedGlobal<PreparedCefrMilestones> = {
   data: (doc) => ({ milestones: doc.milestones.map((row) => ({ ...row })) }),
+  // Stored fingerprints from before #61 cover the milestones as of #27.
+  fieldsBeforeRecording: [['milestones']],
   global: 'cefr-milestones',
   importedValues: (source) => ({
     milestones: ((source.milestones as Record<string, unknown>[] | null | undefined) ?? []).map(
