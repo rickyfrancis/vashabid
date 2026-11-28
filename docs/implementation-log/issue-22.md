@@ -142,6 +142,25 @@
   passed. The e2e suite the way GitHub CI runs it (production build,
   `pnpm start`, one worker, port 3101, fresh database and seed): **129 passed**.
 
+## Review round 1 and the merge of #27
+
+- **A duplicated meaning stole its original's id.** Payload's "Duplicate"
+  copies a row with its fields under a new row id; with the copy moved above
+  the original, the first-occurrence-wins loop gave the copy the stored id and
+  the original a new one, so the synonyms followed the copy. `keepMeaningIDs`
+  now reserves every stored id for the row that owns it (by row id) before any
+  other row is given one; a copy gets a fresh id wherever it sits. Collection
+  test and the admin e2e (duplicate, move up, save).
+- **Word-level antonyms were shown as synonyms.** An antonym without a meaning
+  (an editor's, or one whose meaning was deleted) landed among the word-level
+  synonyms. The view model now keeps word-level synonyms and antonyms apart
+  (`wordSynonyms: { antonyms, synonyms }`) and the page has "More antonyms".
+- **Merged origin/main (#27)**: the migration was deleted and regenerated on top
+  of #27's; the seed fixture (now with batches and CEFR milestones), types and
+  import map regenerated. The load tests use #27's `preparedBundle`; the
+  "imported before meanings" test now takes #27's projection (identity and
+  measured figures) as the earlier fingerprint.
+
 ## What can be learned
 
 - Payload cannot store a many-valued select (or, likely, any `hasMany` scalar
