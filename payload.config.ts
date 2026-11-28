@@ -9,6 +9,7 @@ import { Batches } from './collections/Batches'
 import { Feedback } from './collections/Feedback'
 import { GenderRules } from './collections/GenderRules'
 import { GrammarTopics } from './collections/GrammarTopics'
+import { GrammarExercises } from './collections/GrammarExercises'
 import { ImportConflicts } from './collections/ImportConflicts'
 import { ImportRuns } from './collections/ImportRuns'
 import { LearnerProfiles } from './collections/LearnerProfiles'
@@ -41,6 +42,7 @@ export default buildConfig({
     GenderRules,
     Batches,
     GrammarTopics,
+    GrammarExercises,
     Scenarios,
     Feedback,
     ImportRuns,

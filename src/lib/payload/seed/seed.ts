@@ -43,6 +43,9 @@ async function runSeed(): Promise<void> {
     `Grammar topics loaded from the seed fixture: ${wordSummary.grammarTopics.created} created, ${wordSummary.grammarTopics.untouched} untouched.`,
   )
   payload.logger.info(
+    `Grammar exercises loaded from the seed fixture: ${wordSummary.grammarExercises.created} created, ${wordSummary.grammarExercises.untouched} untouched.`,
+  )
+  payload.logger.info(
     `Grammar topic links seeded: ${grammarSummary.updated} updated, ${grammarSummary.unchanged} unchanged.`,
   )
   payload.logger.info(
