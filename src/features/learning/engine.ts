@@ -1,6 +1,8 @@
+import { isHiddenWord } from '@/features/learning-options/hidden-words'
 import type {
   AddedHow,
   ContentIndexPort,
+  IndexWord,
   LearnerContext,
   LearnerId,
   LearningStage,
@@ -42,13 +44,46 @@ export class LearnerState {
   private readonly entries: Map<string, VocabularyEntry>
   private readonly reviews: Map<string, WordReviewState>
 
+  /** The words of each batch in rank order, batches in order. */
+  private readonly batches: Map<number, IndexWord[]>
+
   constructor(
     readonly learner: LearnerContext,
+    words: IndexWord[],
     entries: VocabularyEntry[],
     reviews: WordReviewState[],
   ) {
     this.entries = new Map(entries.map((entry) => [key(entry.wordId), entry]))
     this.reviews = new Map(reviews.map((review) => [key(review.wordId), review]))
+    this.batches = new Map()
+    for (const word of [...words].sort((a, b) => a.batch - b.batch || a.rank - b.rank)) {
+      this.batches.set(word.batch, [...(this.batches.get(word.batch) ?? []), word])
+    }
+  }
+
+  private has(wordId: WordId): boolean {
+    return this.entries.has(key(wordId))
+  }
+
+  /** The words of a batch that count for this learner: hidden words left out when they hide them. */
+  private countedWords(batch: number): IndexWord[] {
+    const words = this.batches.get(batch) ?? []
+    return this.learner.options.hideVulgarAndOffensiveWords
+      ? words.filter((word) => !isHiddenWord(word))
+      : words
+  }
+
+  /**
+   * The first batch whose words are not all in the vocabulary; a visitor's is
+   * the one they set. Null once every batch is in the vocabulary.
+   */
+  currentBatch(): number | null {
+    if (this.learner.kind === 'visitor') return this.learner.currentBatch
+
+    for (const batch of this.batches.keys()) {
+      if (this.countedWords(batch).some((word) => !this.has(word.id))) return batch
+    }
+    return null
   }
 
   /** The word's place in the vocabulary, or null when it is not in it. */
@@ -78,13 +113,14 @@ export class LearningEngine {
   ) {}
 
   async load(learner: LearnerContext): Promise<LearnerState> {
-    if (learner.kind === 'visitor') return new LearnerState(learner, [], [])
+    const words = await this.ports.content.findWords()
+    if (learner.kind === 'visitor') return new LearnerState(learner, words, [], [])
 
     const [entries, reviews] = await Promise.all([
       this.ports.vocabulary.findByLearner(learner.id),
       this.ports.reviews.findByLearner(learner.id),
     ])
-    return new LearnerState(learner, entries, reviews)
+    return new LearnerState(learner, words, entries, reviews)
   }
 
   /**
@@ -113,5 +149,37 @@ export class LearningEngine {
       wordId,
     })
     return 'added'
+  }
+
+  /**
+   * Starting at batch N: every word of batches 1..N−1 becomes a known word
+   * (added how: starting batch), in one bulk write. Words already in the
+   * vocabulary keep their entry, so a later, higher starting batch only adds
+   * the newly covered batches and nothing is ever removed. Hidden words are
+   * added too: the learner knows them whether or not they hide them.
+   * Resolves to how many words were added.
+   */
+  async applyStartingBatch(
+    learnerId: LearnerId,
+    startingBatch: number,
+    now: Date,
+  ): Promise<number> {
+    if (startingBatch <= 1) return 0
+
+    const words = (await this.ports.content.findWords()).filter(
+      (word) => word.batch < startingBatch,
+    )
+    if (words.length === 0) return 0
+
+    return this.ports.vocabulary.addMany(
+      learnerId,
+      words.map((word) => ({
+        addedAt: now,
+        addedHow: 'starting-batch' as const,
+        known: true,
+        retired: false,
+        wordId: word.id,
+      })),
+    )
   }
 }
