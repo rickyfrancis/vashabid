@@ -1,0 +1,64 @@
+import type { Field, PayloadRequest } from 'payload'
+import { describe, expect, test } from 'vitest'
+
+import { ImportRuns } from '../../../collections/ImportRuns'
+import type { UserRole } from './access'
+
+function request(role: null | UserRole): PayloadRequest {
+  return {
+    user: role
+      ? { accountStatus: 'active', collection: 'users', id: 1, role }
+      : null,
+  } as PayloadRequest
+}
+
+function fieldNames(fields: Field[]): string[] {
+  return fields.flatMap((field) => ('name' in field ? [field.name] : []))
+}
+
+describe('import runs collection', () => {
+  test('records the Wörter version, the times and the counts per collection', () => {
+    expect(ImportRuns.slug).toBe('import-runs')
+    expect(fieldNames(ImportRuns.fields)).toEqual([
+      'worterVersion',
+      'sourceSha256',
+      'startedAt',
+      'finishedAt',
+      'durationMs',
+      'counts',
+    ])
+
+    const counts = ImportRuns.fields.find(
+      (field) => 'name' in field && field.name === 'counts',
+    )
+    if (counts?.type !== 'array') throw new Error('counts must be an array')
+    // Ready for the update rules of #18: created, updated, archived,
+    // untouched and conflicts, against the rows in the bundle.
+    expect(fieldNames(counts.fields)).toEqual([
+      'collection',
+      'inBundle',
+      'created',
+      'updated',
+      'archived',
+      'untouched',
+      'conflicts',
+    ])
+  })
+
+  test('is read-only in the admin for everyone: only the import writes it', async () => {
+    for (const role of ['admin', 'editor', 'learner', null] as const) {
+      const args = { req: request(role) }
+      expect(await ImportRuns.access?.create?.(args)).toBe(false)
+      expect(await ImportRuns.access?.update?.(args)).toBe(false)
+      expect(await ImportRuns.access?.delete?.(args)).toBe(false)
+    }
+    expect(await ImportRuns.access?.read?.({ req: request('admin') })).toBe(true)
+    expect(await ImportRuns.access?.read?.({ req: request('editor') })).toBe(true)
+    expect(await ImportRuns.access?.read?.({ req: request('learner') })).toBe(false)
+    expect(await ImportRuns.access?.read?.({ req: request(null) })).toBe(false)
+  })
+
+  test('keeps no versions: a run is a record, not edited content', () => {
+    expect(ImportRuns.versions).toBeUndefined()
+  })
+})

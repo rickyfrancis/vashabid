@@ -1,0 +1,200 @@
+import { DatabaseSync } from 'node:sqlite'
+
+import {
+  wordTypes,
+  wordUsageLabels,
+  type WordType,
+  type WordUsageLabel,
+} from '@/features/words/constants'
+import { cefrLevels, type CefrLevel } from '@/lib/content/cefr'
+import {
+  wordImportKey,
+  type PreparedBundle,
+  type PreparedWord,
+} from './bundle'
+
+export interface WorterSource {
+  sha256: string
+  version: string
+}
+
+export interface PrepareOptions {
+  /** Only these batches (the seed fixture); every word when left out. */
+  batches?: readonly number[]
+  databasePath: string
+  /** Words added to the chosen batches by import key (the seed fixture). */
+  extraImportKeys?: readonly string[]
+  source: WorterSource
+}
+
+interface WordRow {
+  batch: number
+  cefr: null | string
+  cefr_source: null | string
+  display: string
+  english: null | string
+  gender: null | string
+  lemma: string
+  pos: string
+  rank: number
+  usage: null | string
+}
+
+/** Wörter's own names in kebab-case (`article/determiner` → `article-determiner`). */
+function kebab(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
+function toWordType(row: WordRow): WordType {
+  const wordType = kebab(row.pos)
+  if (!(wordTypes as readonly string[]).includes(wordType)) {
+    throw new Error(`Unknown Wörter part of speech "${row.pos}" for ${row.display}`)
+  }
+  return wordType as WordType
+}
+
+function toCefrLevel(row: WordRow): CefrLevel {
+  if (!(cefrLevels as readonly (null | string)[]).includes(row.cefr)) {
+    throw new Error(`Unknown CEFR level "${row.cefr}" for ${row.display}`)
+  }
+  return row.cefr as CefrLevel
+}
+
+const genderArticles: Record<string, 'das' | 'der' | 'die'> = {
+  f: 'die',
+  m: 'der',
+  n: 'das',
+}
+
+function toGender(row: WordRow): PreparedWord['gender'] {
+  return row.gender ? (genderArticles[row.gender] ?? null) : null
+}
+
+function jsonList(value: null | string, what: string, row: WordRow): string[] {
+  if (value === null || value.trim() === '') return []
+  const parsed: unknown = JSON.parse(value)
+  if (!Array.isArray(parsed) || parsed.some((entry) => typeof entry !== 'string')) {
+    throw new Error(`Wörter ${what} of ${row.display} is not a list of strings`)
+  }
+  return parsed as string[]
+}
+
+function toEnglishTerms(row: WordRow): string[] {
+  const terms = jsonList(row.english, 'English', row)
+    .map((term) => term.trim())
+    .filter((term) => term.length > 0)
+  return [...new Set(terms)]
+}
+
+function toUsageLabels(row: WordRow): WordUsageLabel[] {
+  const labels = jsonList(row.usage, 'usage labels', row).map((label) => {
+    const value = kebab(label)
+    if (!(wordUsageLabels as readonly string[]).includes(value)) {
+      throw new Error(`Unknown Wörter usage label "${label}" for ${row.display}`)
+    }
+    return value as WordUsageLabel
+  })
+  return [...new Set(labels)]
+}
+
+/** The existing slug style (`der-termin`), with German letters spelt out. */
+export function headwordSlug(headword: string): string {
+  return kebab(
+    headword
+      .replace(/ä/g, 'ae')
+      .replace(/ö/g, 'oe')
+      .replace(/ü/g, 'ue')
+      .replace(/Ä/g, 'Ae')
+      .replace(/Ö/g, 'Oe')
+      .replace(/Ü/g, 'Ue')
+      .replace(/ß/g, 'ss'),
+  )
+}
+
+/**
+ * Words come in rank order, so the more frequent of two words with one
+ * headword keeps the plain slug and the other gets its part of speech.
+ */
+function assignSlugs(words: PreparedWord[]): void {
+  const taken = new Set<string>()
+  for (const word of words) {
+    const plain = word.slug
+    const slug = taken.has(plain) ? `${plain}-${word.wordType}` : plain
+    if (taken.has(slug)) {
+      throw new Error(`Slug ${slug} of ${word.importKey} is already taken`)
+    }
+    taken.add(slug)
+    word.slug = slug
+  }
+}
+
+function readWords(databasePath: string): WordRow[] {
+  const database = new DatabaseSync(databasePath, { readOnly: true })
+  try {
+    return database
+      .prepare(
+        `SELECT rank, batch, lemma, display, pos, gender, english, cefr, cefr_source, usage
+         FROM words ORDER BY rank`,
+      )
+      .all() as unknown as WordRow[]
+  } finally {
+    database.close()
+  }
+}
+
+/**
+ * prepare: a Wörter database → a prepared bundle. Pure: opens the database
+ * read-only, touches no Payload and no network.
+ */
+export function prepareBundle({
+  batches,
+  databasePath,
+  extraImportKeys = [],
+  source,
+}: PrepareOptions): PreparedBundle {
+  const allWords: PreparedWord[] = readWords(databasePath).map((row) => {
+    const wordType = toWordType(row)
+    return {
+      batch: row.batch,
+      // Wörter's provenance column is left out; only "estimated" survives.
+      cefrEstimated: row.cefr_source === 'estimated_from_rank',
+      cefrLevel: toCefrLevel(row),
+      englishTerms: toEnglishTerms(row),
+      gender: wordType === 'noun' ? toGender(row) : null,
+      headword: row.display.trim(),
+      importKey: wordImportKey(row.lemma.trim(), wordType),
+      lemma: row.lemma.trim(),
+      rank: row.rank,
+      slug: headwordSlug(row.display),
+      usageLabels: toUsageLabels(row),
+      wordType,
+    }
+  })
+
+  // Slugs over every word first, so a subset gets the full import's slugs.
+  assignSlugs(allWords)
+  for (const importKey of extraImportKeys) {
+    if (!allWords.some((word) => word.importKey === importKey)) {
+      throw new Error(`Extra word ${importKey} is not in the Wörter database`)
+    }
+  }
+  const words = batches
+    ? allWords.filter(
+        (word) =>
+          batches.includes(word.batch) || extraImportKeys.includes(word.importKey),
+      )
+    : allWords
+
+  return {
+    collections: { words },
+    manifest: {
+      counts: { words: words.length },
+      sourceSha256: source.sha256,
+      worterVersion: source.version,
+    },
+  }
+}

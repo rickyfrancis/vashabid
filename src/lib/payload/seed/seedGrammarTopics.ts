@@ -4,7 +4,8 @@ import type { GrammarTopic, TopicTag, Word } from '../../../../payload-types'
 import { richTextParagraphs } from '../fields'
 import { grammarTopicSeeds } from './data/grammarTopics'
 import type { GrammarTopicSeed } from './data/grammarTopics'
-import type { SeedSummary } from './types'
+import type { WordLinkingSeedSummary } from './types'
+import { keptWordIDs } from './word-links'
 
 type GrammarTopicData = RequiredDataFromCollectionSlug<'grammar-topics'>
 
@@ -166,7 +167,7 @@ async function resolveBySlug(
   payload: Payload,
   collection: 'topic-tags' | 'words',
   slugs: string[],
-  missingMessage: (slug: string) => string,
+  missingMessage: ((slug: string) => string) | null,
 ): Promise<Map<string, number>> {
   if (slugs.length === 0) return new Map()
 
@@ -195,7 +196,9 @@ async function resolveBySlug(
   }
 
   for (const slug of slugs) {
-    if (!idsBySlug.has(slug)) throw new Error(missingMessage(slug))
+    if (!idsBySlug.has(slug) && missingMessage) {
+      throw new Error(missingMessage(slug))
+    }
   }
 
   return idsBySlug
@@ -229,7 +232,7 @@ async function findStoredGrammarTopic(
 export async function seedGrammarTopics(
   payload: Payload,
   seeds: readonly GrammarTopicSeed[] = grammarTopicSeeds,
-): Promise<SeedSummary> {
+): Promise<WordLinkingSeedSummary> {
   assertUniqueGrammarTopicSeedSlugs(seeds)
   assertValidGrammarTopicSeedRelations(seeds)
 
@@ -243,16 +246,22 @@ export async function seedGrammarTopics(
     payload,
     'words',
     [...new Set(seeds.flatMap((seed) => seed.relatedSlugs))],
-    (slug) => `Missing related word seed for grammar topic: ${slug}`,
+    // Links to words outside the fixture are dropped below, not fatal.
+    null,
   )
 
-  const summary: SeedSummary = { created: 0, unchanged: 0, updated: 0 }
+  const summary: WordLinkingSeedSummary = {
+    created: 0,
+    droppedWordLinks: [],
+    unchanged: 0,
+    updated: 0,
+  }
 
   for (const seed of seeds) {
     const data = canonicalData(
       seed,
       seed.topicSlugs.map((slug) => topicIDs.get(slug) as number),
-      seed.relatedSlugs.map((slug) => wordIDs.get(slug) as number),
+      keptWordIDs(seed.slug, seed.relatedSlugs, wordIDs, summary),
     )
     const existing = await findStoredGrammarTopic(payload, seed)
 

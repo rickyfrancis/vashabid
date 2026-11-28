@@ -1,9 +1,16 @@
 import { getPayloadClient } from '../getPayload'
+import { seedFixtureWords } from './seedFixtureWords'
 import { seedGrammarTopics } from './seedGrammarTopics'
 import { seedScenarios } from './seedScenarios'
 import { seedTopicTags } from './seedTopicTags'
 import { seedUsers } from './seedUsers'
-import { seedWords } from './seedWords'
+import type { WordLinkingSeedSummary } from './types'
+
+function droppedLinks(kind: string, summary: WordLinkingSeedSummary): string[] {
+  return summary.droppedWordLinks.map(
+    (link) => `${kind} ${link.seed}: dropped the link to ${link.word} (not among the fixture words)`,
+  )
+}
 
 async function runSeed(): Promise<void> {
   const payload = await getPayloadClient()
@@ -11,7 +18,9 @@ async function runSeed(): Promise<void> {
   // reachable over HTTP can create one.
   const userSummary = await seedUsers(payload)
   const topicSummary = await seedTopicTags(payload)
-  const wordSummary = await seedWords(payload)
+  // Words come from the seed fixture (batch 1 of Wörter), through the Wörter
+  // import's load; grammar topics and scenarios then link to them by slug.
+  const wordSummary = await seedFixtureWords(payload)
   const grammarSummary = await seedGrammarTopics(payload)
   const scenarioSummary = await seedScenarios(payload)
 
@@ -21,8 +30,13 @@ async function runSeed(): Promise<void> {
   payload.logger.info(
     `Topic tags seeded: ${topicSummary.created} created, ${topicSummary.updated} updated, ${topicSummary.unchanged} unchanged.`,
   )
+  if (wordSummary.removedSeedWords.length > 0) {
+    payload.logger.info(
+      `Old seed words replaced by the seed fixture: ${wordSummary.removedSeedWords.join(', ')}.`,
+    )
+  }
   payload.logger.info(
-    `Words seeded: ${wordSummary.created} created, ${wordSummary.updated} updated, ${wordSummary.unchanged} unchanged.`,
+    `Words loaded from the seed fixture: ${wordSummary.created} created, ${wordSummary.untouched} untouched.`,
   )
   payload.logger.info(
     `Grammar topics seeded: ${grammarSummary.created} created, ${grammarSummary.updated} updated, ${grammarSummary.unchanged} unchanged.`,
@@ -30,6 +44,12 @@ async function runSeed(): Promise<void> {
   payload.logger.info(
     `Scenarios seeded: ${scenarioSummary.created} created, ${scenarioSummary.updated} updated, ${scenarioSummary.unchanged} unchanged.`,
   )
+  for (const line of [
+    ...droppedLinks('Grammar topic', grammarSummary),
+    ...droppedLinks('Scenario', scenarioSummary),
+  ]) {
+    payload.logger.warn(line)
+  }
 }
 
 try {

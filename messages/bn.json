@@ -198,11 +198,13 @@
   "LearnerSupport": {
     "englishLabel": "ইংরেজি",
     "banglaLabel": "বাংলা",
-    "fallbackNotice": "বাংলা এখনও পর্যালোচনাধীন, তাই আপাতত ইংরেজি দেখানো হচ্ছে।"
+    "fallbackNotice": "বাংলা এখনও পর্যালোচনাধীন, তাই আপাতত ইংরেজি দেখানো হচ্ছে।",
+    "noMeaning": "আপনার সহায়ক ভাষায় এখনও কোনো অর্থ নেই।"
   },
   "WordDetail": {
     "metadataTitle": "{word} — জার্মান শব্দ | ভাষাবিদ",
     "metadataDescription": "ভাষাবিদে {word} শব্দের {meaning} অর্থ, পরিষ্কার উদাহরণ ও শেখার সহায়তা দেখুন।",
+    "metadataDescriptionWithoutMeaning": "ভাষাবিদে জার্মান শব্দ {word} শিখুন: এর শব্দের ধরন, CEFR স্তর এবং এটি কতটা ব্যবহৃত হয়।",
     "backToWords": "শব্দের সূচিতে ফিরুন",
     "eyebrow": "শব্দভাণ্ডারের ডেস্ক থেকে",
     "quickFactsTitle": "এক নজরে",
@@ -216,6 +218,7 @@
     "supportEyebrow": "প্রসঙ্গে অর্থ",
     "meaningTitle": "অর্থ ও ব্যবহার",
     "meaningsLabel": "অর্থসমূহ",
+    "noMeanings": "এই শব্দের এখনও কোনো ইংরেজি অর্থ নেই।",
     "fallbackNotice": "এই অংশের বাংলা সহায়তা এখনও পাওয়া যায়নি, তাই ইংরেজি দেখানো হচ্ছে।",
     "practiceEyebrow": "বাক্যে ব্যবহার দেখুন",
     "examplesTitle": "জার্মান উদাহরণ",
@@ -227,6 +230,13 @@
     "pronunciationTitle": "বাংলা উচ্চারণ সহায়তা",
     "relatedGrammarTitle": "এই শব্দের পেছনের ব্যাকরণ",
     "relatedScenariosTitle": "প্রসঙ্গে এই শব্দটি চর্চা করুন"
+  },
+  "WordFigures": {
+    "rankLabel": "র‍্যাঙ্ক",
+    "batchLabel": "ব্যাচ",
+    "rankAndBatch": "র‍্যাঙ্ক {rank} · ব্যাচ {batch}",
+    "cefrEstimatedShort": "আনুমানিক",
+    "cefrEstimatedTitle": "আনুমানিক CEFR স্তর"
   },
   "Grammar": {
     "eyebrow": "প্যাটার্ন ওয়ার্কবুক",

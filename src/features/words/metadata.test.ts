@@ -56,4 +56,23 @@ describe('word detail metadata', () => {
       ).description,
     ).toBe('metadataDescription:appointment')
   })
+
+  test('describes a word without any meaning without inventing one', () => {
+    const translate = vi.fn((key, values) => `${key}:${values.word}:${values.meaning ?? '-'}`)
+    const okay = {
+      ...word,
+      article: 'das' as const,
+      headword: 'Okay',
+      support: {
+        bangla: null,
+        english: { commonMistakes: [], explanation: null, meanings: [] },
+      },
+    }
+
+    for (const locale of ['en', 'bn'] as const) {
+      expect(createWordDetailMetadata(okay, locale, translate).description).toBe(
+        'metadataDescriptionWithoutMeaning:das Okay:-',
+      )
+    }
+  })
 })

@@ -52,7 +52,9 @@ const populatedBrowse: WordBrowsePageViewModel = {
   words: [
     {
       article: 'das',
+      cefrEstimated: false,
       cefrLevel: 'A1',
+      frequency: { batch: 19, rank: 1839 },
       headword: 'Brot',
       slug: 'das-brot',
       support: { bangla: 'রুটি', english: 'bread' },
@@ -128,6 +130,42 @@ describe('WordBrowsePageContent', () => {
     expect(
       within(screen.getByTestId('browse-word-das-brot')).getByText('Alltag'),
     ).toBeInTheDocument()
+  })
+
+  test("shows each card's rank, batch and CEFR level, marking an estimated level discreetly", () => {
+    renderBrowse({
+      ...populatedBrowse,
+      words: [
+        populatedBrowse.words[0],
+        {
+          ...populatedBrowse.words[0],
+          article: null,
+          cefrEstimated: true,
+          frequency: { batch: 2, rank: 101 },
+          headword: 'euch',
+          slug: 'euch',
+          wordType: 'pronoun',
+        },
+        {
+          ...populatedBrowse.words[0],
+          frequency: null,
+          headword: 'Termin',
+          slug: 'der-termin',
+        },
+      ],
+    })
+
+    const brot = screen.getByTestId('browse-word-das-brot')
+    expect(within(brot).getByText('Rank 1839 · Batch 19')).toBeInTheDocument()
+    expect(within(brot).getByText('A1')).toBeInTheDocument()
+    expect(within(brot).queryByTitle('Estimated CEFR level')).not.toBeInTheDocument()
+
+    const euch = screen.getByTestId('browse-word-euch')
+    expect(within(euch).getByText('Rank 101 · Batch 2')).toBeInTheDocument()
+    expect(within(euch).getByTitle('Estimated CEFR level')).toBeInTheDocument()
+
+    const termin = screen.getByTestId('browse-word-der-termin')
+    expect(within(termin).queryByText(/Rank/)).not.toBeInTheDocument()
   })
 
   test('preserves active filters in previous and next page URLs', () => {

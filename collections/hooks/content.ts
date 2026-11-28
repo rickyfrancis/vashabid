@@ -7,6 +7,7 @@ import type {
 import { Forbidden, ValidationError } from 'payload'
 
 import { getActivePayloadUser } from '../../src/lib/payload/access/values'
+import { isWorterImport } from '../../src/lib/worter-import/context'
 
 export const enforceEditorDrafts: CollectionBeforeOperationHook = ({
   args,
@@ -110,6 +111,8 @@ export function createPublicationValidationHook<TInput>({
 }): CollectionBeforeValidateHook {
   return ({ data, originalDoc, req }) => {
     if (req.context[contextKey] !== true) return data
+    // Imported Wörter content counts as reviewed (ADR 0005).
+    if (isWorterImport(req.context)) return data
 
     const errors = validate(merge(data as TInput, originalDoc as TInput))
 

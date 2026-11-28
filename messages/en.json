@@ -198,11 +198,13 @@
   "LearnerSupport": {
     "englishLabel": "English",
     "banglaLabel": "বাংলা",
-    "fallbackNotice": "Bangla is still under review, so English is shown for now."
+    "fallbackNotice": "Bangla is still under review, so English is shown for now.",
+    "noMeaning": "No meaning in your support language yet."
   },
   "WordDetail": {
     "metadataTitle": "{word} — German word | Vashabid",
     "metadataDescription": "Learn {word}, meaning {meaning}, with clear examples and learner support on Vashabid.",
+    "metadataDescriptionWithoutMeaning": "Learn the German word {word} on Vashabid: its word type, CEFR level and how often it is used.",
     "backToWords": "Back to word index",
     "eyebrow": "From the vocabulary desk",
     "quickFactsTitle": "At a glance",
@@ -216,6 +218,7 @@
     "supportEyebrow": "Meaning in context",
     "meaningTitle": "Meaning and use",
     "meaningsLabel": "Meanings",
+    "noMeanings": "No English meaning for this word yet.",
     "fallbackNotice": "Bangla guidance is not available for this section, so English is shown instead.",
     "practiceEyebrow": "See it in motion",
     "examplesTitle": "German examples",
@@ -227,6 +230,13 @@
     "pronunciationTitle": "Bangla pronunciation note",
     "relatedGrammarTitle": "Grammar behind this word",
     "relatedScenariosTitle": "Practise this word in context"
+  },
+  "WordFigures": {
+    "rankLabel": "Rank",
+    "batchLabel": "Batch",
+    "rankAndBatch": "Rank {rank} · Batch {batch}",
+    "cefrEstimatedShort": "est.",
+    "cefrEstimatedTitle": "Estimated CEFR level"
   },
   "Grammar": {
     "eyebrow": "The pattern workbook",

@@ -100,8 +100,72 @@ describe('WordService', () => {
     })
   })
 
-  test('rejects a malformed document without an English meaning', () => {
-    expect(service.toHomeCard(word({ english: { meanings: [] } }))).toBeNull()
+  describe('an imported word without English terms (379 in Wörter, e.g. das Okay)', () => {
+    const okay = () =>
+      word({
+        batch: 6,
+        cefrLevel: 'A1',
+        english: { meanings: [] },
+        gender: 'das',
+        headword: 'das Okay',
+        lemma: 'Okay',
+        rank: 529,
+        review: { banglaReviewed: false },
+        slug: 'das-okay',
+      })
+
+    test('still gets a home card, a browse card and a related-word card, with no English support', () => {
+      expect(service.toHomeCard(okay())).toEqual({
+        cefrLevel: 'A1',
+        headword: 'das Okay',
+        slug: 'das-okay',
+        support: { bangla: null, english: null },
+        wordType: 'noun',
+      })
+      expect(service.toBrowseCard(okay(), [])).toEqual({
+        article: 'das',
+        cefrEstimated: false,
+        cefrLevel: 'A1',
+        frequency: { batch: 6, rank: 529 },
+        headword: 'Okay',
+        slug: 'das-okay',
+        support: { bangla: null, english: null },
+        topics: [],
+        wordType: 'noun',
+      })
+      expect(service.toRelatedWord(okay())).toMatchObject({
+        headword: 'Okay',
+        slug: 'das-okay',
+        support: { bangla: null, english: null },
+      })
+    })
+
+    test('still gets its detail page, with its identity and an empty list of meanings', () => {
+      expect(service.toDetailPage(okay(), [], [])).toMatchObject({
+        article: 'das',
+        cefrLevel: 'A1',
+        frequency: { batch: 6, rank: 529 },
+        headword: 'Okay',
+        lemma: 'Okay',
+        support: {
+          bangla: null,
+          english: { commonMistakes: [], explanation: null, meanings: [] },
+        },
+        wordType: 'noun',
+      })
+    })
+
+    test('treats a document without the English group the same way', () => {
+      expect(service.toBrowseCard(okay(), [])?.support.english).toBeNull()
+      expect(
+        service.toDetailPage({ ...okay(), english: undefined }, [], [])?.support.english.meanings,
+      ).toEqual([])
+    })
+  })
+
+  test('rejects a malformed document without a headword', () => {
+    expect(service.toHomeCard(word({ headword: '  ' }))).toBeNull()
+    expect(service.toBrowseCard(word({ headword: '  ' }), [])).toBeNull()
   })
 
   test('maps a safe browse card with an article rendered exactly once', () => {
@@ -117,7 +181,9 @@ describe('WordService', () => {
 
     expect(result).toEqual({
       article: 'das',
+      cefrEstimated: false,
       cefrLevel: 'A1',
+      frequency: null,
       headword: 'Brot',
       slug: 'das-brot',
       support: { bangla: 'রুটি', english: 'bread' },
@@ -127,6 +193,40 @@ describe('WordService', () => {
     expect(result).not.toHaveProperty('source')
     expect(result).not.toHaveProperty('review')
     expect(result?.topics[0]).not.toHaveProperty('id')
+  })
+
+  test('shows an imported word with its rank, batch and CEFR level, estimated or not', () => {
+    const card = service.toBrowseCard(
+      word({ batch: 2, cefrEstimated: true, cefrLevel: 'A1', rank: 101 }),
+      [],
+    )
+    const detail = service.toDetailPage(
+      word({ batch: 1, cefrEstimated: false, cefrLevel: 'A1', rank: 81 }),
+      [],
+      [],
+    )
+
+    expect(card).toMatchObject({
+      cefrEstimated: true,
+      cefrLevel: 'A1',
+      frequency: { batch: 2, rank: 101 },
+    })
+    expect(detail).toMatchObject({
+      cefrEstimated: false,
+      cefrLevel: 'A1',
+      frequency: { batch: 1, rank: 81 },
+    })
+  })
+
+  test('shows no rank or batch for a word written in Vashabid', () => {
+    expect(service.toBrowseCard(word(), [])).toMatchObject({
+      cefrEstimated: false,
+      frequency: null,
+    })
+    expect(service.toDetailPage(word(), [], [])).toMatchObject({
+      cefrEstimated: false,
+      frequency: null,
+    })
   })
 
   test('tolerates missing noun gender and optional relationships', () => {
@@ -287,10 +387,9 @@ describe('WordService', () => {
     expect(result?.examples[0].support.bangla).toBeNull()
   })
 
-  test('rejects malformed details without a usable English meaning', () => {
-    expect(
-      service.toDetailPage(word({ english: { meanings: [] } }), [], []),
-    ).toBeNull()
+  test('rejects malformed details without a headword or lemma', () => {
+    expect(service.toDetailPage(word({ headword: ' ' }), [], [])).toBeNull()
+    expect(service.toDetailPage(word({ lemma: ' ' }), [], [])).toBeNull()
   })
 })
 

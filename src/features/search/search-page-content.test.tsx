@@ -34,7 +34,9 @@ const populatedSearch: SearchPageViewModel = {
   words: [
     {
       article: 'das',
+      cefrEstimated: false,
       cefrLevel: 'A1',
+      frequency: { batch: 19, rank: 1839 },
       headword: 'Brot',
       slug: 'das-brot',
       support: { bangla: 'রুটি', english: 'bread' },

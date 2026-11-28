@@ -91,15 +91,15 @@ test('localized home pages render published Payload words and topics', async ({
   ).toBeEnabled()
 })
 
-test('support switching updates snippets and never reveals pending Bangla', async ({
+test('support switching updates snippets and falls back to English without Bangla', async ({
   page,
 }) => {
   await page.goto('/en')
 
-  const approvedCard = page.getByTestId('word-card-machen').first()
-  const pendingCard = page.getByTestId('word-card-das-brot').first()
-  await expect(approvedCard).toContainText('to do; to make')
-  await expect(pendingCard).toContainText('bread')
+  // The seed fixture's words carry English terms only (no Bangla yet).
+  const card = page.getByTestId('word-card-aber').first()
+  await expect(card).toContainText('but')
+  await expect(card.getByRole('note')).toHaveCount(0)
 
   await page
     .getByRole('group', { name: 'Learning support' })
@@ -109,16 +109,11 @@ test('support switching updates snippets and never reveals pending Bangla', asyn
   await expect(
     page.getByRole('radio', { name: 'English + বাংলা', exact: true }),
   ).toBeChecked()
-  const updatedApprovedCard = page
-    .getByTestId('word-card-machen')
-    .filter({ hasText: 'করা / তৈরি করা' })
-  const updatedPendingCard = page
-    .getByTestId('word-card-das-brot')
+  const updatedCard = page
+    .getByTestId('word-card-aber')
     .filter({ has: page.getByRole('note') })
-  await expect(updatedApprovedCard).toBeVisible()
-  await expect(updatedPendingCard).toContainText('bread')
-  await expect(updatedPendingCard).not.toContainText('রুটি / পাউরুটি')
-  await expect(updatedPendingCard.getByRole('note')).toHaveText(
+  await expect(updatedCard).toContainText('but')
+  await expect(updatedCard.getByRole('note')).toHaveText(
     'Bangla is still under review, so English is shown for now.',
   )
 })

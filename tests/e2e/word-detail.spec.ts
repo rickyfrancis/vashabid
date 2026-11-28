@@ -1,49 +1,73 @@
 import { expect, test } from '@playwright/test'
 
-test('English word detail renders the complete published learning page', async ({
+// The words are the seed fixture: batch 1 of Wörter. They carry identity
+// fields only for now (no Bangla, examples or related words yet).
+
+test('English word detail renders an imported word with its rank, batch and CEFR level', async ({
   page,
 }) => {
-  const response = await page.goto('/en/words/der-termin')
+  const response = await page.goto('/en/words/der-mann')
 
   expect(response?.ok()).toBe(true)
-  await expect(page).toHaveTitle('der Termin — German word | Vashabid')
+  await expect(page).toHaveTitle('der Mann — German word | Vashabid')
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('derTermin')
-  await expect(page.getByText('appointment', { exact: true })).toBeVisible()
-  await expect(
-    page.getByText('Ich habe morgen einen Termin.', { exact: true }),
-  ).toBeVisible()
-  await expect(page.getByText('die Termine', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('derMann')
+  await expect(page.getByText('man', { exact: true })).toBeVisible()
+  await expect(page.getByText('husband', { exact: true })).toBeVisible()
+
+  const facts = page.getByRole('heading', { name: 'At a glance' }).locator('..')
+  await expect(facts.getByText('Rank')).toBeVisible()
+  await expect(facts.locator('dd').filter({ hasText: /^81$/ })).toBeVisible()
+  await expect(facts.getByText('Batch')).toBeVisible()
+  await expect(page.getByTestId('word-detail-der-mann').getByText('A1').first()).toBeVisible()
+  await expect(page.getByTitle('Estimated CEFR level')).toHaveCount(0)
+  await expect(page.getByText('Audio not available yet')).toBeVisible()
+})
+
+test('a word without English terms opens with its identity and an empty meaning state', async ({
+  page,
+}) => {
+  const response = await page.goto('/en/words/das-okay')
+
+  expect(response?.ok()).toBe(true)
+  await expect(page).toHaveTitle('das Okay — German word | Vashabid')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('dasOkay')
+  await expect(page.getByText('No English meaning for this word yet.')).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Meanings' })).toHaveCount(0)
+  const facts = page.getByRole('heading', { name: 'At a glance' }).locator('..')
+  await expect(facts.locator('dd').filter({ hasText: /^529$/ })).toBeVisible()
+  await expect(facts.locator('dd').filter({ hasText: /^6$/ })).toBeVisible()
+
+  await page.goto('/bn/words/das-okay')
+  await expect(page.getByText('এই শব্দের এখনও কোনো ইংরেজি অর্থ নেই।')).toBeVisible()
+})
+
+test('an estimated CEFR level is marked discreetly', async ({ page }) => {
+  await page.goto('/en/words/ihr')
+
+  await expect(page.getByTitle('Estimated CEFR level')).toBeVisible()
+  await expect(page.getByTitle('Estimated CEFR level')).toHaveText('est.')
+})
+
+test('Bangla detail uses localized UI and falls back to English meanings', async ({
+  page,
+}) => {
+  const response = await page.goto('/bn/words/der-mann')
+
+  expect(response?.ok()).toBe(true)
+  await expect(page).toHaveTitle('der Mann — জার্মান শব্দ | ভাষাবিদ')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'bn')
+  await expect(page.getByText('শব্দভাণ্ডারের ডেস্ক থেকে')).toBeVisible()
+  await expect(page.getByText('man', { exact: true })).toBeVisible()
   await expect(
     page.getByText(
-      'Use einen Termin for the accusative form; do not keep the article as der.',
-      { exact: true },
-    ),
+      'এই অংশের বাংলা সহায়তা এখনও পাওয়া যায়নি, তাই ইংরেজি দেখানো হচ্ছে।',
+    ).first(),
   ).toBeVisible()
-  await expect(page.getByText('Audio not available yet')).toBeVisible()
-  await expect(page.getByRole('link', { name: 'arbeiten' })).toHaveAttribute(
-    'href',
-    '/en/words/arbeiten',
-  )
+  await expect(page.getByText('র‍্যাঙ্ক', { exact: true })).toBeVisible()
 })
 
-test('Bangla detail uses localized UI and approved learner content', async ({
-  page,
-}) => {
-  const response = await page.goto('/bn/words/der-termin')
-
-  expect(response?.ok()).toBe(true)
-  await expect(page).toHaveTitle('der Termin — জার্মান শব্দ | ভাষাবিদ')
-  await expect(page.locator('html')).toHaveAttribute('lang', 'bn')
-  await expect(page.getByText('অ্যাপয়েন্টমেন্ট / নির্ধারিত সময়')).toBeVisible()
-  await expect(
-    page.getByText('আগামীকাল আমার একটি অ্যাপয়েন্টমেন্ট আছে।'),
-  ).toBeVisible()
-  await expect(page.getByText('শেষ অংশে দীর্ঘ “ই” ধ্বনি দিন: টেয়ার-মীন।')).toBeVisible()
-  await expect(page.getByText('শব্দভাণ্ডারের ডেস্ক থেকে')).toBeVisible()
-})
-
-test('combined support mode shows English and approved Bangla together', async ({
+test('combined support mode shows English and notes the missing Bangla', async ({
   page,
 }) => {
   await page.goto('/en/words/machen')
@@ -53,44 +77,14 @@ test('combined support mode shows English and approved Bangla together', async (
     .click()
 
   const detail = page.getByTestId('word-detail-machen')
+  await expect(detail.getByText('make', { exact: true }).first()).toBeVisible()
   await expect(
-    detail.getByText('to do; to make', { exact: true }).first(),
+    detail
+      .getByText(
+        'Bangla guidance is not available for this section, so English is shown instead.',
+      )
+      .first(),
   ).toBeVisible()
-  await expect(
-    detail.getByText('করা / তৈরি করা', { exact: true }).first(),
-  ).toBeVisible()
-  await expect(detail.getByText('What are you doing today?').first()).toBeVisible()
-  await expect(detail.getByText('তুমি আজ কী করছ?').first()).toBeVisible()
-})
-
-test('pending and missing Bangla fall back without leaking hidden content', async ({
-  page,
-}) => {
-  await page.goto('/bn/words/das-brot')
-  await expect(page.getByText('bread', { exact: true })).toBeVisible()
-  await expect(page.getByText('রুটি / পাউরুটি')).toHaveCount(0)
-  await expect(page.getByText('পাউরুটিটি টাটকা।')).toHaveCount(0)
-  await expect(
-    page.getByText(
-      'এই অংশের বাংলা সহায়তা এখনও পাওয়া যায়নি, তাই ইংরেজি দেখানো হচ্ছে।',
-    ).first(),
-  ).toBeVisible()
-
-  await page.goto('/bn/words/reisen')
-  await expect(page.getByText('to travel', { exact: true })).toBeVisible()
-  await expect(
-    page.getByText(
-      'এই অংশের বাংলা সহায়তা এখনও পাওয়া যায়নি, তাই ইংরেজি দেখানো হচ্ছে।',
-    ).first(),
-  ).toBeVisible()
-})
-
-test('related words navigate within the active locale', async ({ page }) => {
-  await page.goto('/en/words/essen')
-  await page.getByRole('link', { name: 'trinken', exact: true }).click()
-
-  await expect(page).toHaveURL('/en/words/trinken')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('trinken')
 })
 
 test('unknown words render the localized not-found state', async ({ page }) => {
@@ -105,9 +99,9 @@ test('detail layout remains usable on mobile and in dark mode', async ({
 }) => {
   await page.setViewportSize({ height: 844, width: 390 })
   await page.emulateMedia({ colorScheme: 'dark' })
-  await page.goto('/bn/words/der-termin')
+  await page.goto('/bn/words/der-mann')
 
-  await expect(page.getByTestId('word-detail-der-termin')).toBeVisible()
+  await expect(page.getByTestId('word-detail-der-mann')).toBeVisible()
   await expect(page.getByRole('main')).toHaveCount(1)
 
   const layout = await page.evaluate(() => {

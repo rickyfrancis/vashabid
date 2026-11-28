@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test'
 
+// The words are the seed fixture: batch 1 of Wörter (ranks 1–100) plus das Okay
+// (rank 529, no English terms), six per page.
+
 test('English and Bangla routes render the published word catalogue', async ({
   page,
 }) => {
@@ -12,7 +15,7 @@ test('English and Bangla routes render the published word catalogue', async ({
   ).toBeVisible()
   await expect(page.getByTestId('word-browse-grid')).toBeVisible()
   await expect(page.locator('[data-testid^="browse-word-"]')).toHaveCount(6)
-  await expect(page.getByText('10 published words')).toBeVisible()
+  await expect(page.getByText('101 published words')).toBeVisible()
 
   await page.goto('/bn/words')
   await expect(page.locator('html')).toHaveAttribute('lang', 'bn')
@@ -25,6 +28,27 @@ test('English and Bangla routes render the published word catalogue', async ({
   await expect(page.locator('[data-testid^="browse-word-"]')).toHaveCount(6)
 })
 
+test('imported words come in rank order with their rank, batch and CEFR level', async ({
+  page,
+}) => {
+  await page.goto('/en/words')
+
+  const cards = page.locator('[data-testid^="browse-word-"]')
+  await expect(cards.first()).toHaveAttribute('data-testid', 'browse-word-der-die-das')
+  await expect(cards.first()).toContainText('Rank 1 · Batch 1')
+  await expect(cards.first()).toContainText('A1')
+  await expect(page.getByTestId('browse-word-sein')).toContainText('Rank 2 · Batch 1')
+
+  // ihr (rank 19) has a CEFR level Wörter estimated from its rank.
+  await page.goto('/en/words?page=4')
+  const ihr = page.getByTestId('browse-word-ihr')
+  await expect(ihr).toContainText('Rank 19 · Batch 1')
+  await expect(ihr.getByTitle('Estimated CEFR level')).toBeVisible()
+  await expect(
+    page.getByTestId('browse-word-ja').getByTitle('Estimated CEFR level'),
+  ).toHaveCount(0)
+})
+
 test('pagination preserves filter state and traverses all seeded words', async ({
   page,
 }) => {
@@ -32,30 +56,58 @@ test('pagination preserves filter state and traverses all seeded words', async (
   await page.getByRole('link', { name: 'Next' }).click()
 
   await expect(page).toHaveURL(/\/en\/words\?page=2$/)
-  await expect(page.locator('[data-testid^="browse-word-"]')).toHaveCount(4)
-  await expect(page.getByText('Page 2 of 2')).toBeVisible()
+  await expect(page.locator('[data-testid^="browse-word-"]')).toHaveCount(6)
+  await expect(page.getByText('Page 2 of 17')).toBeVisible()
   await expect(page.getByRole('link', { name: 'Previous' })).toHaveAttribute(
     'href',
     '/en/words',
   )
+
+  await page.goto('/en/words?page=17')
+  await expect(page.locator('[data-testid^="browse-word-"]')).toHaveCount(5)
+  await expect(page.getByTestId('browse-word-wer')).toContainText('Rank 100 · Batch 1')
+})
+
+test('a word without English terms is listed with its identity and an empty meaning', async ({
+  page,
+}) => {
+  await page.goto('/en/words?page=17')
+
+  const okay = page.getByTestId('browse-word-das-okay')
+  await expect(okay).toContainText('Okay')
+  await expect(okay).toContainText('Rank 529 · Batch 6')
+  await expect(okay).toContainText('A1')
+  await expect(okay).toContainText('No meaning in your support language yet.')
+  await expect(okay.getByRole('note')).toHaveCount(0)
+
+  await okay.getByRole('link', { name: 'das Okay' }).click()
+  await expect(page).toHaveURL('/en/words/das-okay')
 })
 
 test('CEFR, word type, and topic filters combine through the URL', async ({
   page,
 }) => {
   await page.goto('/en/words')
-  await page.getByLabel('CEFR level').selectOption('A1')
-  await page.getByLabel('Word type').selectOption('noun')
-  await page.getByLabel('Learning topic', { exact: true }).selectOption('reisen')
+  await page.getByLabel('CEFR level').selectOption('A2')
+  await page.getByLabel('Word type').selectOption('verb')
   await page.getByRole('button', { name: 'Apply filters' }).click()
 
-  await expect(page).toHaveURL(
-    /\/en\/words\?level=A1&type=noun&topic=reisen$/,
-  )
+  await expect(page).toHaveURL(/\/en\/words\?level=A2&type=verb$/)
   await expect(page.locator('[data-testid^="browse-word-"]')).toHaveCount(1)
-  await expect(page.getByRole('link', { name: 'der Bahnhof' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'lassen' })).toBeVisible()
 
-  await page.getByRole('link', { name: 'Clear filters' }).click()
+  // No fixture word has a learning topic yet (Wörter's topics come later).
+  await page.getByLabel('Learning topic', { exact: true }).selectOption('reisen')
+  await page.getByRole('button', { name: 'Apply filters' }).click()
+  await expect(page).toHaveURL(
+    /\/en\/words\?level=A2&type=verb&topic=reisen$/,
+  )
+  await expect(page.getByText('No words match this index')).toBeVisible()
+
+  await page
+    .getByRole('complementary')
+    .getByRole('link', { name: 'Clear filters' })
+    .click()
   await expect(page).toHaveURL(/\/en\/words$/)
   await expect(page.locator('[data-testid^="browse-word-"]')).toHaveCount(6)
 })
@@ -69,28 +121,25 @@ test('invalid and out-of-range query state redirects to canonical URLs', async (
   await expect(page).toHaveURL(/\/en\/words$/)
 
   await page.goto('/en/words?page=99')
-  await expect(page).toHaveURL(/\/en\/words\?page=2$/)
-  await expect(page.getByText('Page 2 of 2')).toBeVisible()
+  await expect(page).toHaveURL(/\/en\/words\?page=17$/)
+  await expect(page.getByText('Page 17 of 17')).toBeVisible()
 })
 
-test('support switching updates cards without exposing pending Bangla', async ({
+test('support switching falls back to English where no Bangla is published', async ({
   page,
 }) => {
-  await page.goto('/en/words?topic=essen-und-trinken')
+  await page.goto('/en/words')
 
-  const approvedCard = page.getByTestId('browse-word-essen').first()
-  const pendingCard = page.getByTestId('browse-word-das-brot').first()
-  await expect(approvedCard).toContainText('to eat')
-  await expect(pendingCard).toContainText('bread')
+  const card = page.getByTestId('browse-word-sein')
+  await expect(card).toContainText('be')
 
   await page
     .getByRole('group', { name: 'Learning support' })
     .getByText('English + বাংলা', { exact: true })
     .click()
 
-  await expect(approvedCard).toContainText('খাওয়া')
-  await expect(pendingCard).not.toContainText('রুটি / পাউরুটি')
-  await expect(pendingCard.getByRole('note')).toHaveText(
+  await expect(card).toContainText('be')
+  await expect(card.getByRole('note')).toHaveText(
     'Bangla is still under review, so English is shown for now.',
   )
 })

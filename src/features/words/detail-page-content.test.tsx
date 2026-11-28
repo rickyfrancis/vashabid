@@ -22,6 +22,7 @@ vi.mock('@/features/i18n/navigation', () => ({
 const detail: WordDetailPageViewModel = {
   article: 'der',
   audioAvailable: false,
+  cefrEstimated: false,
   cefrLevel: 'A2',
   grammar: [
     { cefrLevel: 'B1', name: 'Relativsätze', slug: 'relativsaetze' },
@@ -35,6 +36,7 @@ const detail: WordDetailPageViewModel = {
       },
     },
   ],
+  frequency: { batch: 14, rank: 1323 },
   headword: 'Termin',
   ipa: '/tɛʁˈmiːn/',
   lemma: 'Termin',
@@ -127,6 +129,41 @@ describe('WordDetailPageContent', () => {
     )
     expect(screen.getByText('Audio not available yet')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /audio/i })).not.toBeInTheDocument()
+  })
+
+  test('shows the rank, batch and CEFR level at a glance, marking an estimated level discreetly', () => {
+    const { unmount } = renderDetail()
+
+    const facts = screen.getByRole('heading', { name: 'At a glance' }).parentElement as HTMLElement
+    expect(within(facts).getByText('Rank').nextSibling).toHaveTextContent('1323')
+    expect(within(facts).getByText('Batch').nextSibling).toHaveTextContent('14')
+    expect(screen.queryByTitle('Estimated CEFR level')).not.toBeInTheDocument()
+    unmount()
+
+    renderDetail({ ...detail, cefrEstimated: true })
+    expect(screen.getByTitle('Estimated CEFR level')).toBeInTheDocument()
+  })
+
+  test('shows no rank or batch for a word written in Vashabid', () => {
+    renderDetail({ ...detail, frequency: null })
+
+    expect(screen.queryByText('Rank')).not.toBeInTheDocument()
+    expect(screen.queryByText('Batch')).not.toBeInTheDocument()
+  })
+
+  test('shows a word without English terms with its identity and an empty meaning state', () => {
+    renderDetail({
+      ...detail,
+      examples: [],
+      support: {
+        bangla: null,
+        english: { commonMistakes: [], explanation: null, meanings: [] },
+      },
+    })
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('derTermin')
+    expect(screen.getByText('No English meaning for this word yet.')).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Meanings' })).not.toBeInTheDocument()
   })
 
   test('switches to side-by-side support and Bangla-specific guidance', () => {

@@ -94,6 +94,7 @@ describe('grammar topic seeding', () => {
     const fixture = createPayloadFixture()
 
     expect(await seedGrammarTopics(fixture.payload)).toEqual({
+      droppedWordLinks: [],
       created: grammarTopicSeeds.length,
       unchanged: 0,
       updated: 0,
@@ -138,6 +139,7 @@ describe('grammar topic seeding', () => {
     fixture.spies.update.mockClear()
 
     expect(await seedGrammarTopics(fixture.payload)).toEqual({
+      droppedWordLinks: [],
       created: 0,
       unchanged: grammarTopicSeeds.length,
       updated: 0,
@@ -158,6 +160,7 @@ describe('grammar topic seeding', () => {
     }
 
     expect(await seedGrammarTopics(fixture.payload)).toEqual({
+      droppedWordLinks: [],
       created: 0,
       unchanged: grammarTopicSeeds.length,
       updated: 0,
@@ -174,6 +177,7 @@ describe('grammar topic seeding', () => {
     drifted._status = 'draft'
 
     expect(await seedGrammarTopics(fixture.payload)).toEqual({
+      droppedWordLinks: [],
       created: 0,
       unchanged: grammarTopicSeeds.length - 1,
       updated: 1,
@@ -237,14 +241,27 @@ describe('grammar topic seeding', () => {
     )
   })
 
-  test('fails loudly when a referenced tag or word is missing', async () => {
+  test('fails loudly when a referenced tag is missing', async () => {
     await expect(
       seedGrammarTopics(createPayloadFixture({ tags: [] }).payload),
     ).rejects.toThrow('Missing topic tag seed for grammar topic: grammatik')
+  })
 
-    await expect(
-      seedGrammarTopics(createPayloadFixture({ words: [] }).payload),
-    ).rejects.toThrow('Missing related word seed for grammar topic:')
+  test('keeps the word links whose word exists among the fixture words and reports the dropped ones', async () => {
+    const fixture = createPayloadFixture({ words: referenceDocs(['machen'], 200) })
+    const seed = grammarTopicSeeds.find((topic) =>
+      topic.relatedSlugs.includes('machen'),
+    ) as GrammarTopicSeed
+
+    const summary = await seedGrammarTopics(fixture.payload, [seed])
+
+    expect(fixture.docs.get(seed.slug)?.relatedWords).toEqual([200])
+    expect(summary.droppedWordLinks).toEqual(
+      seed.relatedSlugs
+        .filter((slug) => slug !== 'machen')
+        .map((word) => ({ seed: seed.slug, word })),
+    )
+    expect(summary.droppedWordLinks.length).toBeGreaterThan(0)
   })
 
   test('rejects duplicate stored slugs instead of guessing', async () => {

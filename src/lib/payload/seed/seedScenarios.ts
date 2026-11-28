@@ -9,7 +9,8 @@ import type {
 import { richTextParagraphs } from '../fields'
 import { scenarioSeeds } from './data/scenarios'
 import type { ScenarioSeed } from './data/scenarios'
-import type { SeedSummary } from './types'
+import type { WordLinkingSeedSummary } from './types'
+import { keptWordIDs } from './word-links'
 
 type ScenarioData = RequiredDataFromCollectionSlug<'scenarios'>
 type ReferenceCollection = 'grammar-topics' | 'topic-tags' | 'words'
@@ -187,7 +188,7 @@ async function resolveBySlug(
   payload: Payload,
   collection: ReferenceCollection,
   slugs: string[],
-  missingMessage: (slug: string) => string,
+  missingMessage: ((slug: string) => string) | null,
 ): Promise<Map<string, number>> {
   if (slugs.length === 0) return new Map()
 
@@ -216,7 +217,9 @@ async function resolveBySlug(
   }
 
   for (const slug of slugs) {
-    if (!idsBySlug.has(slug)) throw new Error(missingMessage(slug))
+    if (!idsBySlug.has(slug) && missingMessage) {
+      throw new Error(missingMessage(slug))
+    }
   }
 
   return idsBySlug
@@ -250,7 +253,7 @@ async function findStoredScenario(
 export async function seedScenarios(
   payload: Payload,
   seeds: readonly ScenarioSeed[] = scenarioSeeds,
-): Promise<SeedSummary> {
+): Promise<WordLinkingSeedSummary> {
   assertUniqueScenarioSeedSlugs(seeds)
   assertValidScenarioSeedRelations(seeds)
 
@@ -264,7 +267,8 @@ export async function seedScenarios(
     payload,
     'words',
     [...new Set(seeds.flatMap((seed) => seed.wordSlugs))],
-    (slug) => `Missing key vocabulary seed for scenario: ${slug}`,
+    // Links to words outside the fixture are dropped below, not fatal.
+    null,
   )
   const grammarIDs = await resolveBySlug(
     payload,
@@ -273,13 +277,18 @@ export async function seedScenarios(
     (slug) => `Missing grammar topic seed for scenario: ${slug}`,
   )
 
-  const summary: SeedSummary = { created: 0, unchanged: 0, updated: 0 }
+  const summary: WordLinkingSeedSummary = {
+    created: 0,
+    droppedWordLinks: [],
+    unchanged: 0,
+    updated: 0,
+  }
 
   for (const seed of seeds) {
     const data = canonicalData(
       seed,
       seed.topicSlugs.map((slug) => topicIDs.get(slug) as number),
-      seed.wordSlugs.map((slug) => wordIDs.get(slug) as number),
+      keptWordIDs(seed.slug, seed.wordSlugs, wordIDs, summary),
       seed.grammarSlugs.map((slug) => grammarIDs.get(slug) as number),
     )
     const existing = await findStoredScenario(payload, seed)

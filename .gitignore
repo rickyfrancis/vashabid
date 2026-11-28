@@ -52,3 +52,6 @@ next-env.d.ts
 /.claude/worktrees/
 /.claude/settings.local.json
 .coordination/
+
+# Wörter import: prepared bundles and downloads
+/.worter-import/

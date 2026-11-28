@@ -428,3 +428,44 @@ describe('issue 16 word identity migration', () => {
     expect(wordIdentityDown).toContain("RAISE EXCEPTION")
   })
 })
+
+describe('issue 17 Wörter import migration', () => {
+  // Found by suffix: the timestamp changes whenever the migration is
+  // regenerated on top of a newer main.
+  const file = readdirSync(path.resolve(process.cwd(), 'migrations')).find(
+    (name) => name.endsWith('_issue_17_worter_import.ts'),
+  )
+  const worterImportMigration = readFileSync(
+    path.resolve(process.cwd(), 'migrations', file ?? 'missing'),
+    'utf8',
+  )
+  const [up, down] = worterImportMigration.split('export async function down')
+
+  test('adds rank, batch, the import key and the estimated CEFR flag to words, keeping stored words', () => {
+    for (const column of ['rank', 'batch', 'import_key', 'cefr_estimated']) {
+      expect(up).toContain(`ALTER TABLE "words" ADD COLUMN "${column}"`)
+      expect(up).toContain(`ALTER TABLE "_words_v" ADD COLUMN "version_${column}"`)
+    }
+    expect(up).toContain('CREATE UNIQUE INDEX "words_import_key_idx"')
+    expect(up).not.toMatch(/DROP TABLE "words"|DELETE FROM "words"/)
+  })
+
+  test('creates the import runs with their counts per collection', () => {
+    expect(up).toContain('CREATE TABLE "import_runs"')
+    expect(up).toContain('CREATE TABLE "import_runs_counts"')
+    for (const count of ['in_bundle', 'created', 'updated', 'archived', 'untouched', 'conflicts']) {
+      expect(up).toContain(`"${count}" numeric DEFAULT 0 NOT NULL`)
+    }
+  })
+
+  test('rolls back: the locked-documents link goes before the tables it points at', () => {
+    const dropConstraint = down.indexOf(
+      'DROP CONSTRAINT "payload_locked_documents_rels_import_runs_fk"',
+    )
+    const dropTable = down.indexOf('DROP TABLE "import_runs" CASCADE')
+
+    expect(dropConstraint).toBeGreaterThan(-1)
+    expect(dropConstraint).toBeLessThan(dropTable)
+    expect(down).toContain('ALTER TABLE "words" DROP COLUMN "import_key"')
+  })
+})

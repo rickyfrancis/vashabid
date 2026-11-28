@@ -22,12 +22,19 @@ import type {
   WordDetailScenarioViewModel,
   WordDetailPageViewModel,
   WordDetailRelatedWordViewModel,
+  WordFrequencyViewModel,
 } from './types'
 
 function firstMeaning(
   rows: null | undefined | { meaning: string }[],
 ): string | null {
   return firstRow(rows, 'meaning')
+}
+
+export function wordFrequency(word: Word): WordFrequencyViewModel | null {
+  return typeof word.rank === 'number' && typeof word.batch === 'number'
+    ? { batch: word.batch, rank: word.rank }
+    : null
 }
 
 function relationshipID(value: number | Word): number {
@@ -50,13 +57,13 @@ export function splitGermanHeadword(word: Word): {
   return { article, headword }
 }
 
-function toEnglishDetail(word: Word): WordDetailLanguageViewModel | null {
-  const meanings = cleanRows(word.english.meanings, 'meaning')
-  if (meanings.length === 0) return null
+/** An imported word may have no English terms; it then has no meanings yet. */
+function toEnglishDetail(word: Word): WordDetailLanguageViewModel {
+  const meanings = cleanRows(word.english?.meanings, 'meaning')
 
   return {
-    commonMistakes: cleanRows(word.english.commonMistakes, 'mistake'),
-    explanation: cleanText(word.english.explanation),
+    commonMistakes: cleanRows(word.english?.commonMistakes, 'mistake'),
+    explanation: cleanText(word.english?.explanation),
     meanings,
   }
 }
@@ -215,9 +222,9 @@ export class WordService {
   }
 
   toHomeCard(word: Word): HomeWordViewModel | null {
-    const english = firstMeaning(word.english.meanings)
+    const english = firstMeaning(word.english?.meanings)
 
-    if (!english) return null
+    if (!word.headword.trim()) return null
 
     const approvedBangla =
       word.review?.banglaReviewed === true
@@ -240,10 +247,10 @@ export class WordService {
     word: Word,
     publishedTopics: TopicTag[],
   ): WordBrowseCardViewModel | null {
-    const english = firstMeaning(word.english.meanings)
+    const english = firstMeaning(word.english?.meanings)
     const storedHeadword = word.headword.trim()
 
-    if (!english || !storedHeadword) return null
+    if (!storedHeadword) return null
 
     const { article, headword } = splitGermanHeadword(word)
     const relatedTopicIds = new Set(
@@ -258,7 +265,9 @@ export class WordService {
 
     return {
       article,
+      cefrEstimated: word.cefrEstimated === true,
       cefrLevel: word.cefrLevel,
+      frequency: wordFrequency(word),
       headword,
       slug: word.slug,
       support: {
@@ -274,10 +283,10 @@ export class WordService {
   }
 
   toRelatedWord(word: Word): WordDetailRelatedWordViewModel | null {
-    const english = firstMeaning(word.english.meanings)
+    const english = firstMeaning(word.english?.meanings)
     const { article, headword } = splitGermanHeadword(word)
 
-    if (!english || !headword) return null
+    if (!headword) return null
 
     return {
       article,
@@ -306,7 +315,7 @@ export class WordService {
     const lemma = word.lemma.trim()
     const { article, headword } = splitGermanHeadword(word)
 
-    if (!english || !lemma || !headword) return null
+    if (!lemma || !headword) return null
 
     const relatedTopicIDs = new Set(
       (word.topicTags ?? []).map((topic) =>
@@ -350,8 +359,10 @@ export class WordService {
     return {
       article,
       audioAvailable: false,
+      cefrEstimated: word.cefrEstimated === true,
       cefrLevel: word.cefrLevel,
       examples,
+      frequency: wordFrequency(word),
       scenarios: scenarios
         .map((scenario) => this.toScenarioLink(scenario))
         .filter((scenario) => scenario !== null),

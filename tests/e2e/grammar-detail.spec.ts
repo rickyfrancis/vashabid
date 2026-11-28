@@ -62,10 +62,10 @@ test('related words and the index link navigate correctly', async ({ page }) => 
   await page.goto('/en/grammar/perfekt-mit-haben-und-sein')
 
   await page
-    .getByTestId('grammar-related-word-reisen')
-    .getByRole('link', { name: 'reisen' })
+    .getByTestId('grammar-related-word-machen')
+    .getByRole('link', { name: 'machen' })
     .click()
-  await expect(page).toHaveURL('/en/words/reisen')
+  await expect(page).toHaveURL('/en/words/machen')
 
   await page.goto('/en/grammar/perfekt-mit-haben-und-sein')
   await page.getByRole('link', { name: 'Back to grammar index' }).click()
@@ -75,16 +75,16 @@ test('related words and the index link navigate correctly', async ({ page }) => 
 test('a word links back to the grammar patterns that use it', async ({
   page,
 }) => {
-  await page.goto('/en/words/das-brot')
+  await page.goto('/en/words/machen')
 
   await expect(
     page.getByRole('heading', { name: 'Grammar behind this word' }),
   ).toBeVisible()
   await page
-    .getByTestId('word-grammar-bestimmter-artikel')
+    .getByTestId('word-grammar-perfekt-mit-haben-und-sein')
     .getByRole('link')
     .click()
-  await expect(page).toHaveURL('/en/grammar/bestimmter-artikel')
+  await expect(page).toHaveURL('/en/grammar/perfekt-mit-haben-und-sein')
 })
 
 test('unknown topics render the localized not-found state', async ({ page }) => {

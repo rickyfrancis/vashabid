@@ -1,0 +1,97 @@
+import type { Access, CollectionConfig } from 'payload'
+
+import { canAccessAdminPanel, isAdminOrEditor } from '../src/lib/payload/access'
+import { bundleCollections } from '../src/lib/worter-import/bundle'
+
+/** Import runs are written only by the Wörter import (`overrideAccess`). */
+const writtenByWorterImport: Access = () => false
+
+const count = (name: string, label: string, description: string) =>
+  ({
+    name,
+    type: 'number',
+    admin: { description },
+    defaultValue: 0,
+    label,
+    min: 0,
+    required: true,
+  }) as const
+
+export const ImportRuns: CollectionConfig = {
+  slug: 'import-runs',
+  access: {
+    admin: canAccessAdminPanel,
+    create: writtenByWorterImport,
+    delete: writtenByWorterImport,
+    read: isAdminOrEditor,
+    update: writtenByWorterImport,
+  },
+  admin: {
+    defaultColumns: ['worterVersion', 'startedAt', 'durationMs', 'counts'],
+    description:
+      'One row per execution of a Wörter import: the Wörter version it brought in and what it did. Written only by the import.',
+    group: 'Wörter import',
+    useAsTitle: 'worterVersion',
+  },
+  defaultSort: '-startedAt',
+  fields: [
+    {
+      name: 'worterVersion',
+      type: 'text',
+      admin: {
+        description:
+          'The Wörter release tag, or local:<hash prefix> for a local Wörter database.',
+      },
+      index: true,
+      label: 'Wörter version',
+      required: true,
+    },
+    {
+      name: 'sourceSha256',
+      type: 'text',
+      label: 'Source SHA-256',
+      required: true,
+    },
+    {
+      name: 'startedAt',
+      type: 'date',
+      admin: { date: { pickerAppearance: 'dayAndTime' } },
+      label: 'Started',
+      required: true,
+    },
+    {
+      name: 'finishedAt',
+      type: 'date',
+      admin: { date: { pickerAppearance: 'dayAndTime' } },
+      label: 'Finished',
+      required: true,
+    },
+    {
+      name: 'durationMs',
+      type: 'number',
+      admin: { description: 'How long the load took, in milliseconds.' },
+      label: 'Duration (ms)',
+      min: 0,
+      required: true,
+    },
+    {
+      name: 'counts',
+      type: 'array',
+      fields: [
+        {
+          name: 'collection',
+          type: 'select',
+          options: [...bundleCollections],
+          required: true,
+        },
+        count('inBundle', 'In bundle', 'Rows in the prepared bundle.'),
+        count('created', 'Created', 'New documents, created and published.'),
+        count('updated', 'Updated', 'Unedited documents Wörter changed.'),
+        count('archived', 'Archived', 'Documents the Wörter version no longer has.'),
+        count('untouched', 'Untouched', 'Documents already as Wörter has them.'),
+        count('conflicts', 'Import conflicts', 'Edited documents Wörter changed; left as they are.'),
+      ],
+      label: 'Counts per collection',
+    },
+  ],
+}
