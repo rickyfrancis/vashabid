@@ -84,22 +84,18 @@ export function promptTokens(prompt: string): PromptToken[] {
 }
 
 /**
- * The words a mark-words exercise wants marked, as word numbers: each answer
- * at its first occurrence after the one before (the answers come in the
- * prompt's order), so a word that occurs again unmarked (an example sentence)
- * stays unmarked. `null` when the answers are not in the prompt in that order.
+ * Whether a mark-words exercise's words to mark occur in its prompt in the
+ * order listed (Wörter lists them in the prompt's order, without places).
  */
-export function markedWordIndexes(prompt: string, answers: readonly ExerciseAnswer[]): null | number[] {
-  const words = promptTokens(prompt).filter((token) => token.kind === 'word')
-  const indexes: number[] = []
+export function wordsToMarkInOrder(prompt: string, answers: readonly ExerciseAnswer[]): boolean {
+  const words = promptTokens(prompt).flatMap((token) => (token.kind === 'word' ? [token.text] : []))
   let from = 0
   for (const { answer } of answers) {
-    const found = words.findIndex((word, position) => position >= from && word.text === answer)
-    if (found === -1) return null
-    indexes.push(words[found].index)
+    const found = words.indexOf(answer, from)
+    if (found === -1) return false
     from = found + 1
   }
-  return indexes
+  return true
 }
 
 /**
@@ -136,7 +132,7 @@ export function exerciseProblems(exercise: ExerciseContent): string[] {
       break
     }
     case 'mark-words':
-      if (answers.length > 0 && markedWordIndexes(prompt, answers) === null) {
+      if (answers.length > 0 && !wordsToMarkInOrder(prompt, answers)) {
         problems.push('The words to mark must appear in the prompt, in the prompt’s order.')
       }
       break
