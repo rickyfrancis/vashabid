@@ -275,22 +275,81 @@ The public UI is bilingual from the first public UI phase.
 Seed data lives in `src/lib/payload/seed/`:
 
 - **Data files:** `src/lib/payload/seed/data/` — TypeScript arrays of seed documents.
-- **Seeders:** One file per collection (`seedWords.ts`, `seedTags.ts`, etc.).
+- **Seeders:** One file per collection (`seedTopicTags.ts`, `seedGrammarTopics.ts`, etc.; words come from `seedFixtureWords.ts`).
 - **Orchestrator:** `src/lib/payload/seed/seed.ts` — Runs collection seeders through Payload's Local API.
 - **Execution:** Run `pnpm seed`; the command loads optional `.env` and `.env.local` files on host development while respecting injected dev-container variables.
 - **Safety:** Seeders upsert canonical records by stable keys such as `slug`, compare before writing, preserve unrelated records, and must be safe to rerun.
 - **Relationships:** Seed parent records before children and resolve stored relationship IDs from the first pass.
-- **Minimum seed:** 10 published German A1/A2 words with English meanings and
-  examples, 5 topic tags. Five starter words include Bangla support; four are
-  approved and one remains pending to exercise public visibility rules.
+- **Words:** the **seed fixture** — batch 1 of the pinned Wörter release (ranks
+  1–100), checked in at `src/lib/worter-import/fixture/` as a prepared bundle and
+  loaded by `seedFixtureWords` through the Wörter import's own `load`, so CI
+  never needs the Wörter database. Regenerate it with `pnpm import:worter:fixture`.
+  The ten hand-written seed words of phases 6–16 are gone; loading deletes them
+  by their fixed slugs (only while they carry no import key).
+- **Topic tags:** 5 topic tags.
 
-Phase 5 supplies the five topic tags. Phase 6 extends the same orchestrator with
-the minimum word data rather than resetting existing collections. Phase 12 adds
+Phase 5 supplies the five topic tags. Phase 6 extended the same orchestrator with
+hand-written words; issue #17 replaced them with the seed fixture. Phase 12 adds
 eight grammar topics, seeded after words because they reference both topic tags
 and words by slug. Exactly one grammar topic keeps Bangla unapproved so public
 fallback and search gating stay exercised. Phase 13 adds eight scenarios last,
 because they reference topic tags, words, and grammar topics by slug; one
-scenario likewise keeps Bangla unapproved.
+scenario likewise keeps Bangla unapproved. Since issue #17 a seed grammar topic
+or scenario keeps only the word links whose slug exists among the fixture words
+and the seed prints each dropped link (the full relink is #30).
+
+## Wörter import
+
+`src/lib/worter-import/` brings Wörter's content into Vashabid (spec #15,
+ADR 0002, 0003, 0005) behind two interfaces:
+
+- **prepare** (`prepareBundle`): a Wörter database → a **prepared bundle**. It
+  opens the database with Node's built-in `node:sqlite` in read-only mode and
+  touches neither Payload nor the network. A bundle is a directory with
+  `manifest.json` (Wörter version, source SHA-256, rows per collection) and one
+  `<collection>.json` per target collection (`bundle-files.ts`). Slugs are
+  derived here from the headword (`der-mann`, German letters spelt out); of two
+  words with one headword the more frequent keeps the plain slug and the other
+  gets its word type appended (`sein-article-determiner`).
+- **load** (`loadBundle`): bundle + Payload → an **import run**. It writes
+  through the Local API with `overrideAccess: true` and
+  `context: { worterImport: true }`; the publication check skips that flag,
+  because imported content counts as reviewed (ADR 0005). Each collection has
+  one loader keyed by its **import key** (words: lemma + word type), and the
+  loader keeps the map import key → Payload id for later loaders' relations.
+  After each collection a count check compares the bundle with what is stored.
+  Every run is recorded in the read-only `import-runs` collection with counts
+  per collection in the shape the update rules of #18 fill (created, updated,
+  archived, untouched, conflicts).
+
+A later content issue adds a collection by adding one key to
+`PreparedCollections`, one reader in prepare and one loader in `load.ts`.
+
+**Source.** `release.ts` pins the Wörter `db-*` release and the SHA-256 of its
+`worter.db.gz`. `resolveWorterDatabase` downloads it once through the GitHub API
+(Wörter is private: `GITHUB_TOKEN`, else the `gh auth token` of a signed-in
+GitHub CLI) into `.worter-import/downloads/`, checks the hash and stops on a
+mismatch. `WORTER_DB_PATH` points at a local Wörter database instead: no
+download, no hash check, version `local:<sha-prefix>`.
+
+**Versions.** Words have drafts, and Payload reads the admin list and every
+`draft: true` query from the versions table, so a word with no version row
+would vanish from the admin. The first import therefore creates each word once,
+published, and never updates it: Payload writes the one version row its drafts
+need and no history.
+
+**Commands** (bundles go to the git-ignored `.worter-import/bundle` by default):
+
+```bash
+pnpm import:worter                        # prepare + load
+pnpm import:worter:prepare [--out <dir>]  # prepare only
+pnpm import:worter:load <bundle>          # load a prepared bundle
+pnpm import:worter:fixture                # regenerate the seed fixture (batch 1)
+```
+
+The full import of the pinned release (15,033 words) loads in about 6.5
+minutes on a development machine; a repeat load changes nothing and takes a few
+seconds.
 
 Rich text is stored as `jsonb`, which does not preserve key order. Seed
 comparisons must therefore serialize rich-text values with sorted keys;
