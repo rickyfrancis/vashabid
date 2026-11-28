@@ -53,7 +53,8 @@ const word = (overrides: Partial<Word> = {}): Word =>
   ({
     cefrLevel: 'A1',
     id: 30,
-    lemma: 'das Brot',
+    headword: 'das Brot',
+    lemma: 'Brot',
     slug: 'das-brot',
     wordType: 'noun',
     ...overrides,
@@ -100,7 +101,7 @@ function createService({
     toRelatedWord: vi.fn((value: Word) => ({
       article: null,
       cefrLevel: value.cefrLevel,
-      headword: value.lemma,
+      headword: value.headword,
       slug: value.slug,
       support: { bangla: null, english: 'bread' },
       wordType: value.wordType,
@@ -336,7 +337,7 @@ describe('ScenarioService.toDetailPage', () => {
         relatedGrammarTopics: [41, 40, 41, 999],
       }),
       [topicTag()],
-      [word(), word({ id: 31, lemma: 'essen', slug: 'essen', wordType: 'verb' })],
+      [word(), word({ headword: 'essen', id: 31, lemma: 'essen', slug: 'essen', wordType: 'verb' })],
       [
         grammarTopic(),
         grammarTopic({ id: 41, name: 'Der Akkusativ', slug: 'der-akkusativ' }),
