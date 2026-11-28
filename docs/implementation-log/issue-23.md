@@ -147,7 +147,11 @@
   one version row each, the Bangla explanation logged; down (the three back
   on their words), up again, and `pnpm seed` with push off (1,310 imported
   examples next to the 3).
-- CHECKS
+- After merging #35 and applying its hide rule, on a freshly created
+  database: `pnpm lint` clean, `pnpm test:unit` 133 files / 1,528 tests
+  passed, `pnpm build` passed, `pnpm seed` passed (105 words, 1,310
+  examples). E2E against the production build (one worker): not yet run
+  after the last merge (see the report).
 
 ## Merges of #21 and #61
 
