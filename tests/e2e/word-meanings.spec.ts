@@ -56,6 +56,8 @@ type StoredMeaning = { definitionGerman: string; id: string; meaningId: string }
 test('reordering meanings in the admin keeps their meaning ids', async ({ page, request }) => {
   // A word of its own, so imported words stay unedited for the other specs.
   await signInAsAdmin(request)
+  // A run cut short leaves its word behind.
+  await request.delete('/api/words?where[lemma][equals]=Bedeutungsprobewort')
   const created = await request.post('/api/words', {
     data: {
       _status: 'published',
@@ -81,9 +83,12 @@ test('reordering meanings in the admin keeps their meaning ids', async ({ page, 
     await expect(page).toHaveURL(/\/admin$/)
 
     await page.goto(`/admin/collections/words/${word.id}`)
-    await page.getByRole('button', { name: 'Meanings', exact: true }).click()
     const firstRow = page.locator('#meanings-row-0')
-    await expect(firstRow).toBeVisible()
+    // The tab responds once the admin has hydrated.
+    await expect(async () => {
+      await page.getByRole('button', { name: 'Meanings', exact: true }).click()
+      await expect(firstRow).toBeVisible({ timeout: 2_000 })
+    }).toPass({ timeout: 20_000 })
     await firstRow.locator('.array-actions__button').first().click()
     await page.getByRole('button', { name: 'Move Down' }).click()
     await page.getByRole('button', { name: /^(Publish changes|Save)$/ }).click()
