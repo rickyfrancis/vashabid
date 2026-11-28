@@ -848,6 +848,22 @@ export interface ImportRun {
         id?: string | null;
       }[]
     | null;
+  /**
+   * Documents this run archived because the Wörter version no longer has them. Edited ones are marked.
+   */
+  archived?:
+    | {
+        title: string;
+        collection: 'words';
+        importKey: string;
+        document: {
+          relationTo: 'words';
+          value: number | Word;
+        };
+        edited?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1376,6 +1392,16 @@ export interface ImportRunsSelect<T extends boolean = true> {
         importKey?: T;
         document?: T;
         conflict?: T;
+        id?: T;
+      };
+  archived?:
+    | T
+    | {
+        title?: T;
+        collection?: T;
+        importKey?: T;
+        document?: T;
+        edited?: T;
         id?: T;
       };
   updatedAt?: T;

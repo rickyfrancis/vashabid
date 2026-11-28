@@ -64,6 +64,6 @@ export const importedWords: ImportedCollection<PreparedWord> = {
     usageLabels: (source.usageLabels as unknown[] | null | undefined) ?? [],
     wordType: source.wordType ?? null,
   }),
-  title: (word) => word.headword,
+  title: (doc) => String(doc.headword ?? ''),
   updateData: importedWordFields,
 }

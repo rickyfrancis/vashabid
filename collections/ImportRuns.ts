@@ -120,5 +120,27 @@ export const ImportRuns: CollectionConfig = {
       ],
       label: 'Import conflicts',
     },
+    {
+      name: 'archived',
+      type: 'array',
+      admin: {
+        description:
+          'Documents this run archived because the Wörter version no longer has them. Edited ones are marked.',
+      },
+      fields: [
+        { name: 'title', type: 'text', label: 'Document', required: true },
+        { name: 'collection', type: 'select', options: [...bundleCollections], required: true },
+        { name: 'importKey', type: 'text', label: 'Import key', required: true },
+        {
+          name: 'document',
+          type: 'relationship',
+          label: 'Archived document',
+          relationTo: [...bundleCollections],
+          required: true,
+        },
+        { name: 'edited', type: 'checkbox', defaultValue: false, label: 'Edited' },
+      ],
+      label: 'Archived documents',
+    },
   ],
 }

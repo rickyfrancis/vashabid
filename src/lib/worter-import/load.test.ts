@@ -405,3 +405,120 @@ describe('load: edited documents and import conflicts', () => {
     expect(importRun.conflicts).toEqual([])
   })
 })
+
+describe('load: unpublished drafts', () => {
+  test('a word with an unpublished draft is edited: the draft stays a draft and nothing is published', async () => {
+    const fake = versionedFake()
+    await loadBundle(fake.payload, bundleOf([sein, mann]), { now: steppingClock() })
+    const id = storedWord(fake, 'Mann|noun').id
+    // An editor's draft that touches only Vashabid's own Bangla support.
+    await fake.payload.update({
+      collection: 'words',
+      data: { bangla: { meanings: [{ meaning: 'পুরুষ' }] } },
+      draft: true,
+      id,
+    })
+
+    const { importRun } = await loadBundle(fake.payload, bundleOf([sein, { ...mann, rank: 82 }]), {
+      now: steppingClock(),
+    })
+
+    const published = storedWord(fake, 'Mann|noun')
+    expect(published).toMatchObject({ _status: 'published', rank: 81 })
+    expect(published).not.toHaveProperty('bangla')
+    const latest = fake.versions('words').filter((v) => v.parent === id).at(-1)?.version
+    expect(latest).toMatchObject({
+      _status: 'draft',
+      bangla: { meanings: [{ meaning: 'পুরুষ' }] },
+      openImportConflict: true,
+      rank: 81,
+    })
+    expect(importRun.counts).toEqual([expect.objectContaining({ conflicts: 1, updated: 0 })])
+  })
+})
+
+describe('load: archiving', () => {
+  test('a word missing from the new Wörter version is archived, not deleted, and listed', async () => {
+    const fake = versionedFake()
+    await loadBundle(fake.payload, bundleOf([sein, mann, euch]), { now: steppingClock() })
+    const mannID = storedWord(fake, 'Mann|noun').id
+    const euchID = storedWord(fake, 'euch|pronoun').id
+    // An editor changed euch before Wörter dropped it.
+    await fake.payload.update({
+      collection: 'words',
+      data: { headword: 'euch (edited)' },
+      id: euchID,
+    })
+
+    const { importRun } = await loadBundle(fake.payload, bundleOf([sein]), {
+      now: steppingClock(),
+    })
+
+    expect(fake.spies.delete).not.toHaveBeenCalled()
+    expect(fake.docs('words')).toHaveLength(3)
+    expect(storedWord(fake, 'Mann|noun')).toMatchObject({
+      archivedByImport: true,
+      lifecycleStatus: 'archived',
+    })
+    expect(storedWord(fake, 'euch|pronoun')).toMatchObject({
+      archivedByImport: true,
+      headword: 'euch (edited)',
+      lifecycleStatus: 'archived',
+    })
+    expect(importRun.counts).toEqual([
+      expect.objectContaining({ archived: 2, inBundle: 1, untouched: 1 }),
+    ])
+    expect(importRun.archived).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          collection: 'words',
+          document: { relationTo: 'words', value: mannID },
+          edited: false,
+          importKey: 'Mann|noun',
+          title: 'der Mann',
+        }),
+        expect.objectContaining({
+          document: { relationTo: 'words', value: euchID },
+          edited: true,
+          importKey: 'euch|pronoun',
+          title: 'euch (edited)',
+        }),
+      ]),
+    )
+    expect(importRun.archived).toHaveLength(2)
+  })
+
+  test('an archived word stays archived without another write on the next import', async () => {
+    const fake = versionedFake()
+    await loadBundle(fake.payload, bundleOf([sein, mann]), { now: steppingClock() })
+    await loadBundle(fake.payload, bundleOf([sein]), { now: steppingClock() })
+    fake.spies.update.mockClear()
+
+    const { importRun } = await loadBundle(fake.payload, bundleOf([sein]), {
+      now: steppingClock(),
+    })
+
+    expect(fake.spies.update).not.toHaveBeenCalled()
+    expect(importRun.counts).toEqual([expect.objectContaining({ archived: 0, untouched: 1 })])
+    expect(importRun.archived).toEqual([])
+  })
+
+  test('a word an admin archived is not listed or rewritten when Wörter drops it', async () => {
+    const fake = versionedFake()
+    await loadBundle(fake.payload, bundleOf([sein, mann]), { now: steppingClock() })
+    await fake.payload.update({
+      collection: 'words',
+      data: { lifecycleStatus: 'archived' },
+      id: storedWord(fake, 'Mann|noun').id,
+    })
+    fake.spies.update.mockClear()
+
+    const { importRun } = await loadBundle(fake.payload, bundleOf([sein]), {
+      now: steppingClock(),
+    })
+
+    expect(fake.spies.update).not.toHaveBeenCalled()
+    expect(storedWord(fake, 'Mann|noun')).toMatchObject({ archivedByImport: false })
+    expect(importRun.archived).toEqual([])
+  })
+})

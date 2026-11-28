@@ -27,6 +27,7 @@ describe('import runs collection', () => {
       'durationMs',
       'counts',
       'conflicts',
+      'archived',
     ])
 
     const counts = ImportRuns.fields.find(
@@ -62,6 +63,26 @@ describe('import runs collection', () => {
       expect.arrayContaining([
         expect.objectContaining({ name: 'document', relationTo: ['words'], type: 'relationship' }),
         expect.objectContaining({ name: 'conflict', relationTo: 'import-conflicts', type: 'relationship' }),
+      ]),
+    )
+  })
+
+  test('lists the archived documents with a link, marking the edited ones', () => {
+    const archived = ImportRuns.fields.find(
+      (field) => 'name' in field && field.name === 'archived',
+    )
+    if (archived?.type !== 'array') throw new Error('archived must be an array')
+    expect(fieldNames(archived.fields)).toEqual([
+      'title',
+      'collection',
+      'importKey',
+      'document',
+      'edited',
+    ])
+    expect(archived.fields).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'document', relationTo: ['words'], type: 'relationship' }),
+        expect.objectContaining({ name: 'edited', type: 'checkbox' }),
       ]),
     )
   })

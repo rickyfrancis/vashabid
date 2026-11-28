@@ -32,7 +32,18 @@ export interface ConflictEntry {
   title: string
 }
 
+/** A document the import archived, as the import run lists it. */
+export interface ArchivedEntry {
+  collection: BundleCollection
+  document: ImportedDocumentLink
+  /** Archived edited documents are marked, so an operator notices them. */
+  edited: boolean
+  importKey: string
+  title: string
+}
+
 export interface CollectionLoadResult {
+  archived: ArchivedEntry[]
   conflicts: ConflictEntry[]
   counts: CollectionCounts
   /** Import key → Payload id of every document the bundle has. */
@@ -52,6 +63,7 @@ export const importWrite = {
 
 interface StoredImportedDoc extends Data {
   _status?: null | string
+  lifecycleStatus?: null | string
   id: number
   importFingerprint?: null | string
   importKey: string
@@ -170,7 +182,7 @@ export async function loadImportedCollection<TRow extends { importKey: string }>
         incomingFingerprint,
         incomingValues: incomingData,
         status: 'open',
-        title: rules.title(row),
+        title: rules.title(doc),
         worterVersion,
       })
       if (doc.openImportConflict !== true) {
@@ -189,7 +201,7 @@ export async function loadImportedCollection<TRow extends { importKey: string }>
         conflict,
         document,
         importKey: row.importKey,
-        title: rules.title(row),
+        title: rules.title(doc),
       })
       counts.conflicts += 1
       continue
@@ -215,7 +227,45 @@ export async function loadImportedCollection<TRow extends { importKey: string }>
     counts.untouched += 1
   }
 
-  return { conflicts, counts, ids }
+  const archived = await archiveMissing(payload, rules, stored, ids)
+  counts.archived = archived.length
+
+  return { archived, conflicts, counts, ids }
+}
+
+/**
+ * Content the Wörter version no longer has is archived through the lifecycle
+ * status, edited or not, never deleted, so saved words and references keep
+ * working. A document already archived (by an admin or an earlier import) is
+ * left as it is.
+ */
+async function archiveMissing<TRow extends { importKey: string }>(
+  payload: Payload,
+  rules: ImportedCollection<TRow>,
+  stored: Map<string, StoredImportedDoc>,
+  inBundle: Map<string, number>,
+): Promise<ArchivedEntry[]> {
+  const archived: ArchivedEntry[] = []
+  for (const [importKey, doc] of stored) {
+    if (inBundle.has(importKey) || doc.lifecycleStatus === 'archived') continue
+    const edited = isEdited(rules, doc)
+    await payload.update({
+      ...importWrite,
+      collection: rules.collection as CollectionSlug,
+      data: { archivedByImport: true, lifecycleStatus: 'archived' } as never,
+      depth: 0,
+      draft: false,
+      id: doc.id,
+    })
+    archived.push({
+      collection: rules.collection,
+      document: { relationTo: rules.collection, value: doc.id },
+      edited,
+      importKey,
+      title: rules.title(doc),
+    })
+  }
+  return archived
 }
 
 /**

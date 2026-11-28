@@ -12,6 +12,7 @@ import {
   loadImportedCollection,
   type CollectionCounts,
   type CollectionLoadResult,
+  type ArchivedEntry,
   type ConflictEntry,
 } from './update-rules'
 import { importedWords } from './words'
@@ -96,6 +97,7 @@ export async function loadBundle(
   const { worterVersion } = bundle.manifest
   const counts: (CollectionCounts & { collection: BundleCollection })[] = []
   const conflicts: ConflictEntry[] = []
+  const archived: ArchivedEntry[] = []
 
   for (const collection of bundleCollections) {
     const rows = bundle.collections[collection]
@@ -103,6 +105,7 @@ export async function loadBundle(
     importKeyIDs[collection] = result.ids
     counts.push({ collection, ...result.counts })
     conflicts.push(...result.conflicts)
+    archived.push(...result.archived)
     await checkStoredCount(payload, collection, rows)
   }
 
@@ -111,6 +114,7 @@ export async function loadBundle(
     ...importWrite,
     collection: 'import-runs',
     data: {
+      archived,
       conflicts,
       counts,
       durationMs: finishedAt.getTime() - startedAt.getTime(),

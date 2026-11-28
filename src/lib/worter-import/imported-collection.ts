@@ -20,8 +20,8 @@ export interface ImportedCollection<TRow extends { importKey: string }> {
    * explanations), absent values as `null`. The fingerprint hashes these.
    */
   importedValues(source: Data): Data
-  /** What a run shows for the document (a word's headword). */
-  title(row: TRow): string
+  /** What a run shows for a stored document (a word's headword). */
+  title(doc: Data): string
   /** What an update writes: the imported fields only. */
   updateData(row: TRow): Data
 }
