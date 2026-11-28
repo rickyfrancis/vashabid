@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 // The words are the seed fixture: batch 1 of Wörter. They carry identity
-// fields only for now (no Bangla, examples or related words yet).
+// fields, meanings, forms and examples (word-examples.spec.ts); no Bangla or related words yet.
 
 test('English word detail renders an imported word with its rank, batch and CEFR level', async ({
   page,

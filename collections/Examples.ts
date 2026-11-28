@@ -121,10 +121,23 @@ export const Examples: CollectionConfig = {
       ],
     },
     {
-      name: 'recordingUrl',
-      type: 'text',
-      admin: { description: 'A link to a recording of the sentence. Vashabid stores no audio.' },
-      label: 'Recording link',
+      type: 'row',
+      fields: [
+        {
+          name: 'recordingUrl',
+          type: 'text',
+          admin: { description: 'A link to a recording of the sentence. Vashabid stores no audio.', width: '75%' },
+          label: 'Recording link',
+        },
+        {
+          name: 'hasRecording',
+          type: 'checkbox',
+          admin: { description: 'Set from the recording link on every save.', readOnly: true, width: '25%' },
+          defaultValue: false,
+          index: true,
+          label: 'Has recording',
+        },
+      ],
     },
     {
       name: 'news',
@@ -171,14 +184,6 @@ export const Examples: CollectionConfig = {
             value: status,
           })),
           required: true,
-        },
-        {
-          name: 'hasRecording',
-          type: 'checkbox',
-          admin: { description: 'Set from the recording link on every save.', readOnly: true },
-          defaultValue: false,
-          index: true,
-          label: 'Has recording',
         },
         {
           name: 'scores',

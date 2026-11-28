@@ -1100,6 +1100,10 @@ export interface Example {
    * A link to a recording of the sentence. Vashabid stores no audio.
    */
   recordingUrl?: string | null;
+  /**
+   * Set from the recording link on every save.
+   */
+  hasRecording?: boolean | null;
   news?: {
     /**
      * The news article the sentence appeared in.
@@ -1111,10 +1115,6 @@ export interface Example {
    * Archive instead of deleting: archived examples disappear from public pages while versions remain intact.
    */
   lifecycleStatus: 'active' | 'archived';
-  /**
-   * Set from the recording link on every save.
-   */
-  hasRecording?: boolean | null;
   /**
    * How comprehensible the sentence is for a learner of the word. Measured by Wörter.
    */
@@ -2115,6 +2115,7 @@ export interface ExamplesSelect<T extends boolean = true> {
   kind?: T;
   order?: T;
   recordingUrl?: T;
+  hasRecording?: T;
   news?:
     | T
     | {
@@ -2122,7 +2123,6 @@ export interface ExamplesSelect<T extends boolean = true> {
         date?: T;
       };
   lifecycleStatus?: T;
-  hasRecording?: T;
   scores?:
     | T
     | {
