@@ -1,6 +1,7 @@
 import type { SupportMode } from '@/features/i18n/support-mode'
 import type { Locale } from '@/features/i18n/types'
 import type { UserRole } from '@/lib/payload/access'
+import type { LearningSetup } from '@/features/learning-options/options'
 import type { AuthFieldErrors } from './validation'
 import type {
   DailyStudyTarget,
@@ -34,6 +35,8 @@ export interface SessionUser {
 export interface SessionProfile {
   dailyStudyTarget: DailyStudyTarget
   germanLevel: string
+  /** The learning options and the starting batch. */
+  learning: LearningSetup
   learningGoal: LearningGoal
   onboardingCompletedAt: string | null
   practiceStyle: PracticeStyle

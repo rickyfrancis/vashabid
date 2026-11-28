@@ -3,7 +3,7 @@ import { describe, expect, test, vi } from 'vitest'
 
 import bnMessages from '../../../messages/bn.json'
 import enMessages from '../../../messages/en.json'
-import { render, screen } from '@/test/render'
+import { render, screen, within } from '@/test/render'
 import type { OnboardingFormState } from './types'
 
 const { submitOnboarding } = vi.hoisted(() => ({ submitOnboarding: vi.fn() }))
@@ -25,11 +25,15 @@ vi.mock('react', async () => {
 import { OnboardingForm } from './onboarding-form'
 
 function renderForm({
+  batches,
   defaults,
+  learning,
   locale = 'en',
   state = { status: 'idle' } as OnboardingFormState,
 }: {
+  batches?: number[]
   defaults?: Parameters<typeof OnboardingForm>[0]['defaults']
+  learning?: Parameters<typeof OnboardingForm>[0]['learning']
   locale?: 'bn' | 'en'
   state?: OnboardingFormState
 } = {}) {
@@ -40,10 +44,64 @@ function renderForm({
       locale={locale}
       messages={locale === 'bn' ? bnMessages : enMessages}
     >
-      <OnboardingForm defaults={defaults} />
+      <OnboardingForm batches={batches} defaults={defaults} learning={learning} />
     </NextIntlClientProvider>,
   )
 }
+
+describe('OnboardingForm: learning options', () => {
+  test('offers the five learning options with the first four recommended and checked', () => {
+    renderForm()
+
+    const options = screen.getByRole('group', { name: 'Learning options' })
+    for (const name of ['Batch path', 'Comprehensible input', 'Grammar path', 'Coverage tracking']) {
+      expect(within(options).getByRole('checkbox', { name: new RegExp(`^${name}`) })).toBeChecked()
+    }
+    expect(
+      within(options).getByRole('checkbox', { name: /^Hide vulgar and offensive words/ }),
+    ).not.toBeChecked()
+    expect(within(options).getAllByText('Recommended')).toHaveLength(4)
+  })
+
+  test('offers a starting batch, batch 1 unless chosen', () => {
+    renderForm({ batches: [1, 2, 3] })
+
+    const batch = screen.getByRole('combobox', { name: 'Starting batch' })
+    expect(batch).toHaveValue('1')
+    expect(within(batch).getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Batch 1',
+      'Batch 2',
+      'Batch 3',
+    ])
+  })
+
+  test("shows a visitor's carried-over options instead of the recommended ones", () => {
+    renderForm({
+      batches: [1, 2, 3],
+      learning: {
+        batch: 3,
+        options: {
+          batchPath: false,
+          comprehensibleInput: false,
+          coverageTracking: false,
+          grammarPath: true,
+          hideVulgarAndOffensiveWords: true,
+        },
+      },
+    })
+
+    expect(screen.getByRole('checkbox', { name: /^Batch path/ })).not.toBeChecked()
+    expect(screen.getByRole('checkbox', { name: /^Grammar path/ })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: /^Hide vulgar/ })).toBeChecked()
+    expect(screen.getByRole('combobox', { name: 'Starting batch' })).toHaveValue('3')
+  })
+
+  test('is offered in Bangla too', () => {
+    renderForm({ locale: 'bn' })
+
+    expect(screen.getByRole('group', { name: 'শেখার বিকল্প' })).toBeInTheDocument()
+  })
+})
 
 describe('OnboardingForm', () => {
   test('asks all six questions', () => {

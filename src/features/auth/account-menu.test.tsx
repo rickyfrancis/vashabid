@@ -65,6 +65,16 @@ describe('AccountMenu', () => {
     expect(screen.queryByTestId('logout')).not.toBeInTheDocument()
   })
 
+  test('links visitors and learners alike to their learning options', () => {
+    renderMenu(null)
+    expect(screen.getByRole('link', { name: 'Learning options' })).toHaveAttribute('href', '/settings')
+
+    renderMenu(session)
+    expect(
+      screen.getAllByRole('link', { name: 'Learning options' }).map((link) => link.getAttribute('href')),
+    ).toEqual(['/settings', '/settings'])
+  })
+
   test('greets a signed-in learner by display name', () => {
     renderMenu(session)
 

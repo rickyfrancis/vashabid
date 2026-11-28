@@ -6,6 +6,7 @@ import { cache } from 'react'
 import type { LearnerProfile } from '@payload-types'
 import { isLocale } from '@/features/i18n/types'
 import { isSupportMode } from '@/features/i18n/support-mode'
+import { profileLearningSetup } from '@/features/learning-options/options'
 import { findOneAs, getPayloadClient } from '@/lib/payload'
 import { getActivePayloadUser } from '@/lib/payload/access/values'
 import type { Session, SessionProfile, SessionUser } from './types'
@@ -44,6 +45,7 @@ function toSessionProfile(
   return {
     dailyStudyTarget: document.dailyStudyTarget,
     germanLevel: document.germanLevel,
+    learning: profileLearningSetup(document),
     learningGoal: document.learningGoal,
     onboardingCompletedAt: document.onboardingCompletedAt ?? null,
     practiceStyle: document.practiceStyle,

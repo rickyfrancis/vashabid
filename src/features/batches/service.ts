@@ -3,6 +3,8 @@ import type { Batch, CefrMilestone, Word } from '@payload-types'
 import { cefrLevels, type CefrLevel } from '@/lib/content/cefr'
 import { cleanRows } from '@/lib/content'
 import { splitGermanHeadword } from '@/features/words/service'
+import { withoutHiddenWords } from '@/features/learning-options/hidden-words'
+import type { LearningOptions } from '@/features/learning-options/options'
 import {
   BatchRepository,
   CefrMilestonesRepository,
@@ -97,7 +99,16 @@ export class BatchService {
     }
   }
 
-  async getBatchPage(param: string): Promise<BatchPageViewModel | null> {
+  /**
+   * With "hide vulgar and offensive words" on, the batch's list leaves those
+   * words out (their own pages still open); without options, the plain view.
+   */
+  async getBatchPage(
+    param: string,
+    options: Pick<LearningOptions, 'hideVulgarAndOffensiveWords'> = {
+      hideVulgarAndOffensiveWords: false,
+    },
+  ): Promise<BatchPageViewModel | null> {
     const number = parseBatchNumber(param)
     if (number === null) return null
 
@@ -109,6 +120,7 @@ export class BatchService {
     ])
     if (!batch) return null
 
+    const shown = withoutHiddenWords(words, options)
     const numbers = all.map((entry) => entry.batch)
     const summary = toSummary(batch, levelsReachedAt(milestones))
     return {
@@ -116,10 +128,11 @@ export class BatchService {
       cefrLevelsReached: summary.cefrLevelsReached,
       coverage: summary.coverage,
       gain: summary.gain,
+      hiddenWords: words.length - shown.length,
       next: numbers.filter((entry) => entry > number).sort((a, b) => a - b)[0] ?? null,
       previous: numbers.filter((entry) => entry < number).sort((a, b) => b - a)[0] ?? null,
       wordCount: batch.words,
-      words: words
+      words: shown
         .map(toBatchWord)
         .filter((word) => word !== null)
         .sort((a, b) => a.rank - b.rank),

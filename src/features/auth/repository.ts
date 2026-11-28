@@ -4,6 +4,7 @@ import {
   findOneAs,
   updateDocumentAs,
 } from '@/lib/payload'
+import type { LearningOptions } from '@/features/learning-options/options'
 import type { OnboardingSubmission, SignupSubmission } from './validation'
 
 /**
@@ -50,7 +51,10 @@ export class UserRepository {
   }
 }
 
-export type LearnerProfileData = Omit<OnboardingSubmission, 'uiLocale'>
+export type LearnerProfileData = Omit<OnboardingSubmission, 'learning' | 'uiLocale'> & {
+  learningOptions: LearningOptions
+  startingBatch: number
+}
 
 export class LearnerProfileRepository {
   constructor(
@@ -88,6 +92,18 @@ export class LearnerProfileRepository {
   async updateForUser(
     id: number | string,
     data: LearnerProfileData,
+    options: { headers?: Headers; user: unknown },
+  ): Promise<void> {
+    await this.updateAs('learner-profiles', id, data as never, {
+      headers: options.headers,
+      user: options.user as never,
+    })
+  }
+
+  /** The settings page's write: only the learning options and the starting batch. */
+  async updateLearningOptions(
+    id: number | string,
+    data: Pick<LearnerProfileData, 'learningOptions' | 'startingBatch'>,
     options: { headers?: Headers; user: unknown },
   ): Promise<void> {
     await this.updateAs('learner-profiles', id, data as never, {

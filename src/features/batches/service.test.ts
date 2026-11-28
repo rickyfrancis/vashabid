@@ -141,3 +141,36 @@ describe('BatchService: a batch page', () => {
     }
   })
 })
+
+describe('BatchService: hide vulgar and offensive words', () => {
+  const words = [
+    word(1),
+    word(2, { usageLabels: ['vulgar'] }),
+    word(3, { meanings: [{ usageLabels: ['colloquial'] }, { usageLabels: ['offensive'] }] }),
+    word(4, { usageLabels: ['colloquial'] }),
+  ]
+
+  test('with the option on, leaves out words labelled vulgar or offensive on the word or any meaning', async () => {
+    const page = await service({ words }).getBatchPage('1', {
+      hideVulgarAndOffensiveWords: true,
+    })
+
+    expect(page?.words.map((entry) => entry.rank)).toEqual([1, 4])
+    expect(page?.hiddenWords).toBe(2)
+  })
+
+  test('with the option off, shows the plain view: every word', async () => {
+    const page = await service({ words }).getBatchPage('1', {
+      hideVulgarAndOffensiveWords: false,
+    })
+
+    expect(page?.words.map((entry) => entry.rank)).toEqual([1, 2, 3, 4])
+    expect(page?.hiddenWords).toBe(0)
+  })
+
+  test('without options, shows the plain view', async () => {
+    const page = await service({ words }).getBatchPage('1')
+
+    expect(page?.words).toHaveLength(4)
+  })
+})

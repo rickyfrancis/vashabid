@@ -5,6 +5,11 @@ import { getTranslations } from 'next-intl/server'
 import { OnboardingPageContent } from '@/features/auth/onboarding-page-content'
 import { getSession } from '@/features/auth/session.server'
 import type { Locale } from '@/features/i18n/types'
+import {
+  getBatchNumbers,
+  getVisitorLearningSetup,
+} from '@/features/learning-options/learning-setup.server'
+import { recommendedLearningSetup } from '@/features/learning-options/options'
 
 type OnboardingPageProps = {
   params: Promise<{ locale: Locale }>
@@ -27,5 +32,18 @@ export default async function OnboardingPage({ params }: OnboardingPageProps) {
   // nowhere to write without one.
   if (!session) redirect(`/${locale}/login`)
 
-  return <OnboardingPageContent locale={locale} session={session} />
+  // A learner revisiting onboarding sees their stored options; a visitor who
+  // just signed up sees the options they chose in this browser (carried
+  // over); anyone else the recommended ones.
+  const [batches, visitor] = await Promise.all([getBatchNumbers(), getVisitorLearningSetup()])
+  const learning = session.profile?.learning ?? visitor ?? recommendedLearningSetup
+
+  return (
+    <OnboardingPageContent
+      batches={batches}
+      learning={learning}
+      locale={locale}
+      session={session}
+    />
+  )
 }

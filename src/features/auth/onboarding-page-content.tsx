@@ -3,13 +3,18 @@ import { getTranslations } from 'next-intl/server'
 import { PageContainer } from '@/components/layout'
 import { Card } from '@/components/ui'
 import type { Locale } from '@/features/i18n/types'
+import type { LearningSetup } from '@/features/learning-options/options'
 import { OnboardingForm } from './onboarding-form'
 import type { Session } from './types'
 
 export async function OnboardingPageContent({
+  batches,
+  learning,
   locale,
   session,
 }: {
+  batches: readonly number[]
+  learning: LearningSetup
   locale: Locale
   session: Session
 }) {
@@ -31,6 +36,8 @@ export async function OnboardingPageContent({
             onboarding edits their profile rather than starting over.
           */}
           <OnboardingForm
+            batches={batches}
+            learning={learning}
             defaults={{
               germanLevel: session.profile?.germanLevel,
               primarySupportLanguage: session.profile?.primarySupportLanguage,
