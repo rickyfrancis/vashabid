@@ -29,6 +29,7 @@ import { enforceEditorDrafts } from './hooks/content'
 import { adjectiveFormFields, nounFormFields, prepositionFormFields } from './words/form-fields'
 import { createEditedFlagHook } from './hooks/imported'
 import { wordMeasuresTab } from './words/measures'
+import { verbFormFields } from './words/verb-fields'
 import {
   enforceWordPublication,
   markWordPublicationIntent,
@@ -186,6 +187,7 @@ export const Words: CollectionConfig = {
             nounFormFields,
             adjectiveFormFields,
             prepositionFormFields,
+            verbFormFields,
             {
               name: 'ipa',
               type: 'text',

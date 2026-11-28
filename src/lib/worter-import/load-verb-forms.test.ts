@@ -37,7 +37,7 @@ const gehenForms: PreparedVerbForms = {
     { form: 'geh! / gehe!', person: 'second-singular', tense: 'imperative' },
   ],
   irregular: true,
-  meaningPatterns: [{ english: 'to be approaching', pattern: 'with auf (+ accusative) ‘a specific time’' }],
+  meaningPatterns: [{ englishMeaning: 'to be approaching', pattern: 'with auf (+ accusative) ‘a specific time’' }],
   objectCases: [],
   partizip2: 'gegangen',
   praeteritum: 'ging',

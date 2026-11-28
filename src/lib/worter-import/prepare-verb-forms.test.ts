@@ -118,7 +118,7 @@ describe('prepare: verb forms', () => {
 
     expect(word.verb).toMatchObject({
       meaningPatterns: [
-        { english: 'to be (on); to be paid for (by)', pattern: 'with auf (+ accusative) ‘the payer’' },
+        { englishMeaning: 'to be (on); to be paid for (by)', pattern: 'with auf (+ accusative) ‘the payer’' },
       ],
       objectCases: [],
       prepositions: [
@@ -254,6 +254,16 @@ describe('prepare: verb forms', () => {
       ['klarkommen', true, 'klar'],
     ])
     expect(words[0].verb?.presentChange).toBe('du fängst an, er fängt an')
+  })
+
+  test('a meaning pattern without English keeps its pattern (aussehen: with nach + dative)', () => {
+    const [word] = prepareVerbs([
+      { ...gehen, valency: '[{"en": "", "pattern": "with nach (+ dative) ‘like someone/something’"}]' },
+    ])
+
+    expect(word.verb?.meaningPatterns).toEqual([
+      { englishMeaning: null, pattern: 'with nach (+ dative) ‘like someone/something’' },
+    ])
   })
 
   test('a word that is not a verb has no verb forms', () => {

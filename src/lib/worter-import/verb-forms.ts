@@ -60,7 +60,8 @@ export interface PreparedConjugationCell {
 }
 
 export interface PreparedMeaningPattern {
-  english: string
+  /** Null where Wörter gives the pattern without English. */
+  englishMeaning: null | string
   pattern: string
 }
 
@@ -205,7 +206,7 @@ function toPrepositions(row: VerbWordRow): PreparedVerbPreposition[] {
 function toMeaningPatterns(row: VerbWordRow): PreparedMeaningPattern[] {
   return jsonArray(row.valency, 'valency', row.display).map((entry) => {
     const { en, pattern } = (entry ?? {}) as { en?: unknown; pattern?: unknown }
-    return { english: String(en ?? '').trim(), pattern: String(pattern ?? '').trim() }
+    return { englishMeaning: text(String(en ?? '')), pattern: String(pattern ?? '').trim() }
   })
 }
 
@@ -358,7 +359,7 @@ export function verbFormsValues(source: Data): Data {
     })),
     irregular: verb.irregular ?? false,
     meaningPatterns: list(verb.meaningPatterns, (pattern) => ({
-      english: pattern.english ?? null,
+      englishMeaning: pattern.englishMeaning ?? null,
       pattern: pattern.pattern ?? null,
     })),
     objectCases: list(verb.objectCases, (entry) => entry),
