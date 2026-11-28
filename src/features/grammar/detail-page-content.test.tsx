@@ -17,10 +17,63 @@ vi.mock('@/features/i18n/navigation', () => ({
   ),
 }))
 
+const cell = (text: string, headerState = 0) => ({
+  backgroundColor: null,
+  children: [
+    {
+      children: [{ detail: 0, format: 0, mode: 'normal', style: '', text, type: 'text', version: 1 }],
+      direction: null,
+      format: '',
+      indent: 0,
+      textFormat: 0,
+      type: 'paragraph',
+      version: 1,
+    },
+  ],
+  colSpan: 1,
+  direction: null,
+  format: '',
+  headerState,
+  indent: 0,
+  rowSpan: 1,
+  type: 'tablecell',
+  version: 1,
+})
+const row = (...cells: ReturnType<typeof cell>[]) => ({
+  children: cells,
+  direction: null,
+  format: '',
+  indent: 0,
+  type: 'tablerow',
+  version: 1,
+})
+/** An explanation as the Wörter import converts it: a table of endings. */
+const richTextWithTable = {
+  root: {
+    children: [
+      {
+        children: [row(cell('', 1), cell('haben', 1)), row(cell('ich', 0), cell('habe gemacht', 0))],
+        direction: null,
+        format: '',
+        indent: 0,
+        type: 'table',
+        version: 1,
+      },
+    ],
+    direction: null,
+    format: '',
+    indent: 0,
+    type: 'root',
+    version: 1,
+  },
+} as unknown as GrammarDetailPageViewModel['support']['english']['explanations'][number]
+
 const topic = (
   overrides: Partial<GrammarDetailPageViewModel> = {},
 ): GrammarDetailPageViewModel => ({
+  category: 'Verbs: past',
   cefrLevel: 'A2',
+  englishTitle: 'Perfekt with haben',
   examples: [
     {
       germanSentence: 'Ich bin nach Berlin gereist.',
@@ -30,7 +83,14 @@ const topic = (
       },
     },
   ],
+  firstBatch: 4,
+  links: [{ title: 'Das Perfekt', url: 'https://example.org/perfekt' }],
   name: 'Perfekt mit haben und sein',
+  order: 24,
+  prerequisites: [
+    { cefrLevel: 'A1', englishTitle: 'sein and haben', slug: 'sein-haben' },
+    { cefrLevel: 'A1', englishTitle: 'The verb in second position', slug: 'verb-second' },
+  ],
   relatedWords: [
     {
       article: null,
@@ -49,16 +109,20 @@ const topic = (
       title: 'Am Bahnhof fragen',
     },
   ],
-  shortRule: 'Das Perfekt bildet man mit haben oder sein.',
+  sentenceShare: 6.5,
   slug: 'perfekt-mit-haben-und-sein',
+  summary: 'The Perfekt is haben or sein plus the past participle.',
   support: {
     bangla: {
       commonMistakes: ['ভুল সহায়ক ক্রিয়া।'],
-      explanation: richTextParagraphs('বাংলা ব্যাখ্যা এখানে।'),
+      explanations: [richTextParagraphs('বাংলা ব্যাখ্যা এখানে।')],
     },
     english: {
       commonMistakes: ['Using haben with verbs of movement.'],
-      explanation: richTextParagraphs('The Perfekt combines haben or sein.'),
+      explanations: [
+        richTextParagraphs('The Perfekt combines haben or sein.'),
+        richTextWithTable,
+      ],
     },
   },
   topics: [{ name: 'Grammatik', slug: 'grammatik' }],
@@ -79,26 +143,61 @@ function renderDetail(
 }
 
 describe('GrammarDetailPageContent', () => {
-  test('presents the German name and rule with correct language tags', () => {
+  test('presents the English title, the German title and the summary', () => {
     renderDetail(topic())
 
-    const heading = screen.getByRole('heading', {
-      level: 1,
-      name: 'Perfekt mit haben und sein',
-    })
-
-    expect(heading).toHaveAttribute('lang', 'de')
-    expect(
-      screen.getByText('Das Perfekt bildet man mit haben oder sein.'),
-    ).toHaveAttribute('lang', 'de')
+    expect(screen.getByRole('heading', { level: 1, name: 'Perfekt with haben' })).toBeInTheDocument()
+    expect(screen.getByText('Perfekt mit haben und sein')).toHaveAttribute('lang', 'de')
+    expect(screen.getByText('The Perfekt is haben or sein plus the past participle.')).toBeInTheDocument()
   })
 
-  test('renders the rich-text explanation as real markup', () => {
+  test('renders every explanation as rich text, tables as real tables', () => {
     renderDetail(topic())
 
-    expect(
-      screen.getByText('The Perfekt combines haben or sein.'),
-    ).toBeInTheDocument()
+    expect(screen.getByText('The Perfekt combines haben or sein.')).toBeInTheDocument()
+    const table = screen.getByRole('table')
+    expect(within(table).getByText('habe gemacht')).toBeInTheDocument()
+    expect(within(table).getAllByRole('row')).toHaveLength(2)
+  })
+
+  test('links the topics it builds on to their pages', () => {
+    renderDetail(topic())
+
+    const prerequisites = screen.getByRole('region', { name: 'Builds on' })
+    expect(within(prerequisites).getByRole('link', { name: /sein and haben/ })).toHaveAttribute(
+      'href',
+      '/grammar/sein-haben',
+    )
+    expect(within(prerequisites).getByRole('link', { name: /The verb in second position/ })).toHaveAttribute(
+      'href',
+      '/grammar/verb-second',
+    )
+  })
+
+  test('says when a topic builds on no other topic', () => {
+    renderDetail(topic({ prerequisites: [] }))
+
+    expect(screen.getByText('A starting point: builds on no other topic')).toBeInTheDocument()
+  })
+
+  test("shows the learning order, the category and Wörter's measured figures at a glance", () => {
+    renderDetail(topic())
+
+    const facts = screen.getByRole('heading', { name: 'At a glance' }).parentElement as HTMLElement
+    expect(within(facts).getByText('Topic 24')).toBeInTheDocument()
+    expect(within(facts).getByText('Verbs: past')).toBeInTheDocument()
+    expect(within(facts).getByText('Batch 4')).toBeInTheDocument()
+    expect(within(facts).getByText('6.5% of sentences')).toBeInTheDocument()
+  })
+
+  test('opens the outside links in a new tab', () => {
+    renderDetail(topic())
+
+    expect(screen.getByRole('link', { name: 'Das Perfekt' })).toMatchObject({
+      href: 'https://example.org/perfekt',
+      rel: 'noopener noreferrer',
+      target: '_blank',
+    })
   })
 
   test('shows only English in English support mode', () => {
@@ -172,9 +271,10 @@ describe('GrammarDetailPageContent', () => {
           bangla: null,
           english: {
             commonMistakes: [],
-            explanation: richTextParagraphs('Only an explanation.'),
+            explanations: [richTextParagraphs('Only an explanation.')],
           },
         },
+        links: [],
         topics: [],
       }),
     )
@@ -190,6 +290,7 @@ describe('GrammarDetailPageContent', () => {
         name: 'Vocabulary that shows this pattern',
       }),
     ).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Read more' })).not.toBeInTheDocument()
   })
 
   test('never renders Bangla the view model withheld', () => {

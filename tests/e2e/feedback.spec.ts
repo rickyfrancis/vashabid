@@ -40,7 +40,7 @@ test('an optional email is accepted alongside the report', async ({ page }) => {
 })
 
 test('a too-short report is refused and keeps what was typed', async ({ page }) => {
-  await openForm(page, '/en/grammar/bestimmter-artikel')
+  await openForm(page, '/en/grammar/articles')
 
   const field = page.getByRole('textbox', { name: 'What went wrong?' })
   // `novalidate` is not set, so the browser would block an empty submit; a
@@ -57,7 +57,7 @@ test('a too-short report is refused and keeps what was typed', async ({ page }) 
 })
 
 test('server rules catch an address the browser lets through', async ({ page }) => {
-  await openForm(page, '/en/grammar/modalverben')
+  await openForm(page, '/en/grammar/modal-verbs')
 
   await page.getByRole('textbox', { name: 'What went wrong?' }).fill(REPORT)
   // Chrome's own `type="email"` check accepts a bare host, so this submits
@@ -105,7 +105,7 @@ test('a Bangla validation error is shown in Bangla', async ({ page }) => {
 test('the form is available on all three content types', async ({ page }) => {
   for (const path of [
     '/en/words/der-mann',
-    '/en/grammar/bestimmter-artikel',
+    '/en/grammar/articles',
     '/en/scenarios/im-cafe-bestellen',
   ]) {
     await page.goto(path)

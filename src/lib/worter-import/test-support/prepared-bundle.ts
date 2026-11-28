@@ -24,6 +24,7 @@ export function preparedBundle(
   const allCollections: PreparedCollections = {
     batches: [],
     'gender-rules': [],
+    'grammar-topics': [],
     words: [],
     ...collections,
   }

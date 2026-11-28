@@ -23,11 +23,53 @@ import type {
   GrammarDetailPageViewModel,
   GrammarDetailScenarioViewModel,
   GrammarLinkViewModel,
+  GrammarOutsideLinkViewModel,
+  GrammarPrerequisiteViewModel,
 } from './types'
 import type { WordBrowseTopicViewModel } from '@/features/words/types'
 
-function relationshipID(value: number | Word): number {
+function relationshipID(value: number | { id: number }): number {
   return typeof value === 'number' ? value : value.id
+}
+
+/**
+ * A topic's prerequisites, in its order, among the given published topics;
+ * an unpublished or archived prerequisite is left out.
+ */
+function toPrerequisites(
+  topic: GrammarTopic,
+  published: GrammarTopic[],
+): GrammarPrerequisiteViewModel[] {
+  const byID = new Map(published.map((candidate) => [candidate.id, candidate]))
+  return [...new Set((topic.prerequisites ?? []).map(relationshipID))]
+    .map((id) => {
+      const prerequisite = byID.get(id)
+      const englishTitle = cleanText(prerequisite?.englishTitle)
+      const slug = cleanText(prerequisite?.slug)
+      return prerequisite && englishTitle && slug
+        ? { cefrLevel: prerequisite.cefrLevel, englishTitle, slug }
+        : null
+    })
+    .filter((prerequisite) => prerequisite !== null)
+}
+
+/** Outside links that are web links; anything else is left out. */
+function toOutsideLinks(topic: GrammarTopic): GrammarOutsideLinkViewModel[] {
+  return (topic.links ?? [])
+    .map((link) => {
+      const url = cleanText(link.url)
+      if (!url || !/^https?:\/\//i.test(url)) return null
+      return { title: cleanText(link.title) || url, url }
+    })
+    .filter((link) => link !== null)
+}
+
+function explanationsOf(
+  rows: null | undefined | { explanation?: unknown }[],
+): RichTextValue[] {
+  return (rows ?? [])
+    .map((row) => richText(row.explanation))
+    .filter((explanation) => explanation !== null)
 }
 
 function richText(value: unknown): RichTextValue | null {
@@ -100,12 +142,12 @@ function isBanglaApproved(topic: GrammarTopic): boolean {
 function toEnglishSupport(
   topic: GrammarTopic,
 ): GrammarDetailLanguageViewModel | null {
-  const explanation = richText(topic.english?.explanation)
-  if (!explanation) return null
+  const explanations = explanationsOf(topic.english?.explanations)
+  if (explanations.length === 0) return null
 
   return {
-    commonMistakes: cleanRows(topic.english.commonMistakes, 'mistake'),
-    explanation,
+    commonMistakes: cleanRows(topic.english?.commonMistakes, 'mistake'),
+    explanations,
   }
 }
 
@@ -119,7 +161,7 @@ function toBanglaSupport(
 
   if (!explanation && commonMistakes.length === 0) return null
 
-  return { commonMistakes, explanation }
+  return { commonMistakes, explanations: explanation ? [explanation] : [] }
 }
 
 export function toGrammarBrowseQuery(
@@ -128,18 +170,18 @@ export function toGrammarBrowseQuery(
   return {
     ...(filters.level ? { level: filters.level } : {}),
     ...(filters.topic ? { topic: filters.topic } : {}),
-    ...(filters.page > 1 ? { page: String(filters.page) } : {}),
   }
 }
 
 export function normalizeGrammarBrowseSearchParams(
   searchParams: GrammarBrowseSearchParams,
 ): { filters: GrammarBrowseFilters; isCanonical: boolean } {
-  const supportedKeys = new Set(['level', 'page', 'topic'])
+  // The list holds every topic on one page, so a page is not a filter.
+  const supportedKeys = new Set(['level', 'topic'])
   let isCanonical = Object.keys(searchParams).every((key) =>
     supportedKeys.has(key),
   )
-  const filters: GrammarBrowseFilters = { page: 1 }
+  const filters: GrammarBrowseFilters = {}
 
   const level = readSingleValue(searchParams.level)
   if (level.value && isCefrLevel(level.value)) {
@@ -153,24 +195,6 @@ export function normalizeGrammarBrowseSearchParams(
   if (topic.value) filters.topic = topic.value
   isCanonical &&= topic.isCanonical
 
-  const page = readSingleValue(searchParams.page)
-  if (page.value) {
-    const parsedPage = Number(page.value)
-    if (
-      /^\d+$/.test(page.value) &&
-      Number.isSafeInteger(parsedPage) &&
-      parsedPage > 0
-    ) {
-      filters.page = parsedPage
-      if (parsedPage === 1 || String(parsedPage) !== page.value) {
-        isCanonical = false
-      }
-    } else {
-      isCanonical = false
-    }
-  }
-  isCanonical &&= page.isCanonical
-
   return { filters, isCanonical }
 }
 
@@ -178,7 +202,10 @@ export class GrammarService {
   constructor(
     private readonly grammarRepository: Pick<
       GrammarRepository,
-      'findPublishedBySlug' | 'findPublishedPage'
+      | 'findPublishedByIDs'
+      | 'findPublishedBySlug'
+      | 'findPublishedForBrowse'
+      | 'findPublishedTitles'
     > = new GrammarRepository(),
     private readonly topicRepository: Pick<
       TopicTagRepository,
@@ -224,26 +251,33 @@ export class GrammarService {
   toBrowseCard(
     topic: GrammarTopic,
     publishedTopics: TopicTag[],
+    /** The published topics' titles; without them, prerequisites are not resolved. */
+    publishedGrammarTopics?: GrammarTopic[],
   ): GrammarBrowseCardViewModel | null {
     const name = cleanText(topic.name)
+    const englishTitle = cleanText(topic.englishTitle)
     const slug = cleanText(topic.slug)
-    const shortRule = cleanText(topic.shortRule)
-    const english = richText(topic.english?.explanation)
+    const summary = cleanText(topic.summary)
 
-    if (!name || !slug || !shortRule || !english) return null
+    if (!name || !englishTitle || !slug || !summary) return null
 
     const bangla = isBanglaApproved(topic)
       ? richText(topic.bangla?.explanation)
       : null
 
     return {
+      category: cleanText(topic.category) || null,
       cefrLevel: topic.cefrLevel,
+      englishTitle,
       name,
-      shortRule,
+      order: topic.order ?? null,
+      prerequisites: publishedGrammarTopics
+        ? toPrerequisites(topic, publishedGrammarTopics)
+        : null,
       slug,
       support: {
         bangla: bangla ? summarize(bangla) : null,
-        english: summarize(english),
+        english: summary,
       },
       topics: resolveTopics(topic, publishedTopics),
     }
@@ -254,13 +288,15 @@ export class GrammarService {
     publishedTopics: TopicTag[],
     relatedWords: Word[],
     scenarios: Scenario[] = [],
+    prerequisites: GrammarTopic[] = [],
   ): GrammarDetailPageViewModel | null {
     const english = toEnglishSupport(topic)
     const name = cleanText(topic.name)
+    const englishTitle = cleanText(topic.englishTitle)
     const slug = cleanText(topic.slug)
-    const shortRule = cleanText(topic.shortRule)
+    const summary = cleanText(topic.summary)
 
-    if (!english || !name || !slug || !shortRule) return null
+    if (!english || !name || !englishTitle || !slug || !summary) return null
 
     const approvedBangla = isBanglaApproved(topic)
     const examples = (topic.examples ?? [])
@@ -294,15 +330,22 @@ export class GrammarService {
       .filter((word) => word !== null)
 
     return {
+      category: cleanText(topic.category) || null,
       cefrLevel: topic.cefrLevel,
+      englishTitle,
       examples,
+      firstBatch: topic.firstBatch ?? null,
+      links: toOutsideLinks(topic),
       name,
+      order: topic.order ?? null,
+      prerequisites: toPrerequisites(topic, prerequisites),
       relatedWords: safeRelated,
       scenarios: scenarios
         .map((scenario) => this.toScenarioLink(scenario))
         .filter((scenario) => scenario !== null),
-      shortRule,
+      sentenceShare: topic.sentenceShare ?? null,
       slug,
+      summary,
       support: {
         bangla: toBanglaSupport(topic),
         english,
@@ -320,17 +363,23 @@ export class GrammarService {
     const relatedIDs = [
       ...new Set((topic.relatedWords ?? []).map(relationshipID)),
     ]
-    const [publishedTopics, relatedWords, scenarios] = await Promise.all([
-      this.topicRepository.findForBrowse(),
-      this.wordRepository.findPublishedByIDs(relatedIDs),
-      this.scenarioRepository.findPublishedByGrammarTopicID(topic.id),
-    ])
+    const prerequisiteIDs = [
+      ...new Set((topic.prerequisites ?? []).map(relationshipID)),
+    ]
+    const [publishedTopics, relatedWords, scenarios, prerequisites] =
+      await Promise.all([
+        this.topicRepository.findForBrowse(),
+        this.wordRepository.findPublishedByIDs(relatedIDs),
+        this.scenarioRepository.findPublishedByGrammarTopicID(topic.id),
+        this.grammarRepository.findPublishedByIDs(prerequisiteIDs),
+      ])
 
     return this.toDetailPage(
       topic,
       publishedTopics,
       relatedWords,
       scenarios,
+      prerequisites,
     )
   }
 
@@ -360,41 +409,27 @@ export class GrammarService {
       }
     }
 
-    const result = await this.grammarRepository.findPublishedPage({
-      cefrLevel: normalized.filters.level,
-      page: normalized.filters.page,
-      topicId: selectedTopic?.id,
-    })
-    const lastPage = result.totalPages > 0 ? result.totalPages : 1
-
-    if (normalized.filters.page > lastPage) {
-      return {
-        kind: 'redirect',
-        query: toGrammarBrowseQuery({
-          ...normalized.filters,
-          page: lastPage,
-        }),
-      }
-    }
+    const [docs, titles] = await Promise.all([
+      this.grammarRepository.findPublishedForBrowse({
+        cefrLevel: normalized.filters.level,
+        topicId: selectedTopic?.id,
+      }),
+      this.grammarRepository.findPublishedTitles(),
+    ])
+    const topics = docs
+      .map((topic) => this.toBrowseCard(topic, publishedTopics, titles))
+      .filter((topic) => topic !== null)
 
     return {
       kind: 'page',
       page: {
+        count: topics.length,
         filters: normalized.filters,
         options: {
           levels: cefrLevels,
           topics: topicOptions,
         },
-        pagination: {
-          hasNextPage: result.hasNextPage,
-          hasPrevPage: result.hasPrevPage,
-          page: normalized.filters.page,
-          totalDocs: result.totalDocs,
-          totalPages: result.totalPages,
-        },
-        topics: result.docs
-          .map((topic) => this.toBrowseCard(topic, publishedTopics))
-          .filter((topic) => topic !== null),
+        topics,
       },
     }
   }

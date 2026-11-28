@@ -77,7 +77,7 @@ export const scenarioSeeds: readonly ScenarioSeed[] = [
       'Ordering in a German café follows a fixed shape: greet, request with Ich hätte gern, respond to any follow-up offer, then ask for the bill.',
       'Keep bitte in the request and danke in the reply. Both do most of the politeness work in this conversation.',
     ],
-    grammarSlugs: ['bestimmter-artikel', 'der-akkusativ'],
+    grammarSlugs: ['articles', 'accusative'],
     learnerGoal:
       'Ich kann in einem Café höflich ein Getränk bestellen und die Rechnung verlangen.',
     situationType: 'everyday',
@@ -129,7 +129,7 @@ export const scenarioSeeds: readonly ScenarioSeed[] = [
       'Asking for directions works the same way almost everywhere in Germany: open with Entschuldigung, ask Wo ist plus the place, then confirm the detail you actually need.',
       'Directions come back as short imperatives with Sie, so listening for geradeaus, links, and rechts carries most of the meaning.',
     ],
-    grammarSlugs: ['bestimmter-artikel', 'personalpronomen'],
+    grammarSlugs: ['articles', 'personal-pronouns'],
     learnerGoal:
       'Ich kann nach dem Weg zum Bahnhof fragen und eine einfache Wegbeschreibung verstehen.',
     situationType: 'travel',
@@ -184,7 +184,7 @@ export const scenarioSeeds: readonly ScenarioSeed[] = [
       'Booking a doctor is a short, scripted phone call. The practice answers with its own name, you state your purpose, and they offer a slot.',
       'The two phrases that carry it are Ich möchte einen Termin vereinbaren and Das passt mir gut.',
     ],
-    grammarSlugs: ['modalverben', 'der-akkusativ'],
+    grammarSlugs: ['modal-verbs', 'accusative'],
     learnerGoal:
       'Ich kann telefonisch einen Termin beim Arzt vereinbaren und einen Vorschlag annehmen.',
     situationType: 'health',
@@ -239,7 +239,7 @@ export const scenarioSeeds: readonly ScenarioSeed[] = [
       'A supermarket exchange rarely needs more than two questions: where something is, and what it costs.',
       'Wo finde ich and Was kostet das cover almost every shopping trip on their own.',
     ],
-    grammarSlugs: ['bestimmter-artikel', 'praesens-regelmaessige-verben'],
+    grammarSlugs: ['articles', 'present-regular'],
     learnerGoal:
       'Ich kann im Supermarkt nach einem Produkt und nach dem Preis fragen.',
     situationType: 'services',
@@ -294,7 +294,7 @@ export const scenarioSeeds: readonly ScenarioSeed[] = [
       'A first-day introduction stays short: name, role, and one question back. Germans generally keep small talk brief at work.',
       'Ich heiße and Freut mich do the introduction; In welcher Abteilung keeps the conversation going.',
     ],
-    grammarSlugs: ['personalpronomen', 'trennbare-verben'],
+    grammarSlugs: ['personal-pronouns', 'separable-verbs'],
     learnerGoal:
       'Ich kann mich am ersten Arbeitstag vorstellen und nach der Abteilung fragen.',
     situationType: 'work',
@@ -349,11 +349,7 @@ export const scenarioSeeds: readonly ScenarioSeed[] = [
       'University service desks expect you to state your business directly. Ich möchte mich für ... anmelden is the phrase that opens almost every registration.',
       'Expect a follow-up question about a prerequisite, usually answered in the Perfekt.',
     ],
-    grammarSlugs: [
-      'trennbare-verben',
-      'modalverben',
-      'perfekt-mit-haben-und-sein',
-    ],
+    grammarSlugs: ['separable-verbs', 'modal-verbs', 'perfekt-haben', 'perfekt-sein'],
     learnerGoal:
       'Ich kann mich an der Universität für einen Kurs anmelden und Rückfragen beantworten.',
     situationType: 'study',
@@ -406,7 +402,7 @@ export const scenarioSeeds: readonly ScenarioSeed[] = [
       'Making plans with a friend runs on du and two structures: Hast du ... Zeit? to check availability, and Wollen wir ...? to propose.',
       'Fix a concrete time at the end. German plans tend to get pinned down rather than left open.',
     ],
-    grammarSlugs: ['modalverben', 'personalpronomen'],
+    grammarSlugs: ['modal-verbs', 'personal-pronouns'],
     learnerGoal:
       'Ich kann eine Freundin oder einen Freund zum Essen einladen und einen Zeitpunkt vereinbaren.',
     situationType: 'social',
@@ -458,7 +454,7 @@ export const scenarioSeeds: readonly ScenarioSeed[] = [
       'Buying a train ticket needs three pieces of information: destination, whether it is one-way or return, and when you want to travel.',
       'Staff answer with relative clauses describing which train, so this is a good place to hear Relativsätze in the wild.',
     ],
-    grammarSlugs: ['relativsaetze', 'trennbare-verben', 'modalverben'],
+    grammarSlugs: ['relative-clauses', 'separable-verbs', 'modal-verbs'],
     learnerGoal:
       'Ich kann am Schalter eine Zugfahrkarte kaufen und nach dem Gleis fragen.',
     situationType: 'travel',

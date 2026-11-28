@@ -14,6 +14,9 @@ describe('Wörter import commands', () => {
     expect(parseCommand(['fixture'])).toEqual({
       batches: [1],
       extraImportKeys: ['Okay|noun', 'Frau|noun', 'Mädchen|noun', 'Moment|noun'],
+      // A1's topics, and the B1 topic a seed scenario practises, each with
+      // the topics it builds on.
+      grammarSubset: { cefrLevels: ['A1'], extraTopics: ['relative-clauses'] },
       kind: 'fixture',
       out: 'src/lib/worter-import/fixture',
     })
@@ -83,6 +86,36 @@ describe('Wörter import commands', () => {
         'Archived (no longer in this Wörter version):',
         '  words euch (euch|pronoun)',
         '  words das Okay (Okay|noun), edited',
+      ].join('\n'),
+    )
+  })
+})
+
+describe('console summary: warnings', () => {
+  test('lists what did not come in cleanly', () => {
+    expect(
+      formatImportRun({
+        durationMs: 1_500,
+        warnings: [
+          {
+            kind: 'explanation',
+            message: 'Explanation 1: Markdown left as text: "**Wolfgang **hat…"',
+            title: 'Perfekt with haben',
+          },
+          {
+            kind: 'scenario-link',
+            message: 'Dropped the link to the word der-termin: no imported word has this slug',
+            title: 'Termin beim Arzt',
+          },
+        ],
+        worterVersion: 'db-test',
+      }),
+    ).toBe(
+      [
+        'Wörter import of db-test finished in 1.5 s.',
+        'Warnings (fix by hand where needed):',
+        '  grammar explanation Perfekt with haben: Explanation 1: Markdown left as text: "**Wolfgang **hat…"',
+        '  seed scenario link Termin beim Arzt: Dropped the link to the word der-termin: no imported word has this slug',
       ].join('\n'),
     )
   })

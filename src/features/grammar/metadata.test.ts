@@ -7,21 +7,28 @@ import type { GrammarDetailPageViewModel } from './types'
 const topic = (
   overrides: Partial<GrammarDetailPageViewModel> = {},
 ): GrammarDetailPageViewModel => ({
+  category: null,
   cefrLevel: 'A2',
+  englishTitle: 'Perfekt with haben',
   examples: [],
-  name: 'Perfekt mit haben und sein',
+  firstBatch: null,
+  links: [],
+  name: 'Perfekt mit haben',
+  order: 24,
+  prerequisites: [],
   relatedWords: [],
   scenarios: [],
-  shortRule: 'Perfekt mit haben oder sein.',
-  slug: 'perfekt-mit-haben-und-sein',
+  sentenceShare: null,
+  slug: 'perfekt-haben',
+  summary: 'The Perfekt is haben plus the past participle.',
   support: {
     bangla: {
       commonMistakes: [],
-      explanation: richTextParagraphs('বাংলা ব্যাখ্যা।'),
+      explanations: [richTextParagraphs('বাংলা ব্যাখ্যা।')],
     },
     english: {
       commonMistakes: [],
-      explanation: richTextParagraphs('The Perfekt combines haben or sein.'),
+      explanations: [richTextParagraphs('The Perfekt combines haben or sein.')],
     },
   },
   topics: [],
@@ -34,65 +41,31 @@ const translate = vi.fn(
 )
 
 describe('createGrammarDetailMetadata', () => {
-  test('uses the English explanation for the English locale', () => {
+  test('names the topic by its English title and describes it by its summary', () => {
     expect(createGrammarDetailMetadata(topic(), 'en', translate)).toEqual({
       description:
-        'metadataDescription:Perfekt mit haben und sein:The Perfekt combines haben or sein.',
-      title:
-        'metadataTitle:Perfekt mit haben und sein:The Perfekt combines haben or sein.',
+        'metadataDescription:Perfekt with haben:The Perfekt is haben plus the past participle.',
+      title: 'metadataTitle:Perfekt with haben:The Perfekt is haben plus the past participle.',
     })
   })
 
   test('prefers approved Bangla for the Bangla locale', () => {
-    expect(
-      createGrammarDetailMetadata(topic(), 'bn', translate).title,
-    ).toContain('বাংলা ব্যাখ্যা।')
+    expect(createGrammarDetailMetadata(topic(), 'bn', translate).title).toContain('বাংলা ব্যাখ্যা।')
   })
 
-  test('falls back to English when Bangla is unavailable', () => {
+  test('falls back to the summary when Bangla is unavailable', () => {
     expect(
       createGrammarDetailMetadata(
-        topic({
-          support: {
-            bangla: null,
-            english: {
-              commonMistakes: [],
-              explanation: richTextParagraphs('English only.'),
-            },
-          },
-        }),
+        topic({ support: { ...topic().support, bangla: null } }),
         'bn',
         translate,
       ).title,
-    ).toContain('English only.')
-  })
-
-  test('falls back to the German short rule when no explanation renders', () => {
-    expect(
-      createGrammarDetailMetadata(
-        topic({
-          support: {
-            bangla: null,
-            english: { commonMistakes: [], explanation: null },
-          },
-        }),
-        'en',
-        translate,
-      ).title,
-    ).toContain('Perfekt mit haben oder sein.')
+    ).toContain('The Perfekt is haben plus the past participle.')
   })
 
   test('clips a long summary on a word boundary', () => {
     const result = createGrammarDetailMetadata(
-      topic({
-        support: {
-          bangla: null,
-          english: {
-            commonMistakes: [],
-            explanation: richTextParagraphs('lang '.repeat(80).trim()),
-          },
-        },
-      }),
+      topic({ summary: 'lang '.repeat(80).trim() }),
       'en',
       translate,
     )

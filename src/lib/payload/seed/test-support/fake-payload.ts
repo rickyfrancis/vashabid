@@ -217,6 +217,21 @@ export function createFakePayload(
     },
   )
 
+  /**
+   * The database adapter's `updateOne`: writes the stored (published) document
+   * directly, with no hooks and no version row, leaving a pending draft alone.
+   */
+  const dbUpdateOne = vi.fn(
+    async ({ collection, data, id }: { collection: string; data: Record<string, unknown>; id: number }) => {
+      const docs = collectionStore(collection)
+      const previous = docs.get(id)
+      if (!previous) throw new Error(`Missing fake ${collection} document: ${id}`)
+      const doc = { ...mergeUpdate(previous, structuredClone(data)), id } as StoredDoc
+      docs.set(id, doc)
+      return structuredClone(doc)
+    },
+  )
+
   return {
     docs: (collection: string): StoredDoc[] => [...collectionStore(collection).values()],
     /** A global as stored, or undefined before its first write. */
@@ -229,6 +244,7 @@ export function createFakePayload(
     versions: (collection: string): StoredVersion[] => [...collectionVersions(collection)],
     payload: {
       create,
+      db: { updateOne: dbUpdateOne },
       delete: remove,
       find,
       findGlobal,

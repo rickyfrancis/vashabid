@@ -18,12 +18,14 @@ import {
   type CollectionLoadResult,
   type ArchivedEntry,
   type ConflictEntry,
+  type ImportWarning,
 } from './update-rules'
 import { importedGenderRules } from './gender-rules'
 import { importedWords } from './words'
 import { importedBatches } from './batches'
 import { importedCefrMilestones } from './cefr-milestones'
 import { loadImportedGlobal } from './imported-global'
+import { loadGrammarTopics } from './grammar-topics'
 
 export { toWordData } from './words'
 
@@ -36,6 +38,11 @@ export interface LoadResult {
 }
 
 export interface LoadOptions {
+  /**
+   * Runs after every collection is loaded, before the run is recorded; what
+   * it returns is listed on the run (the seed replacement's relink).
+   */
+  afterLoad?: (importKeyIDs: LoadResult['importKeyIDs']) => Promise<ImportWarning[]>
   now?: () => Date
 }
 
@@ -93,6 +100,7 @@ const loaders: { [TCollection in BundleCollection]: CollectionLoader<TCollection
     loadImportedCollection(payload, importedGenderRules, rows, context),
   words: (payload, rows, context) => loadImportedCollection(payload, importedWords, rows, context),
   batches: (payload, rows, context) => loadImportedCollection(payload, importedBatches, rows, context),
+  'grammar-topics': (payload, rows, context) => loadGrammarTopics(payload, rows, context),
 }
 
 const globalLoaders: {
@@ -111,7 +119,7 @@ const globalLoaders: {
 export async function loadBundle(
   payload: Payload,
   bundle: PreparedBundle,
-  { now = () => new Date() }: LoadOptions = {},
+  { afterLoad, now = () => new Date() }: LoadOptions = {},
 ): Promise<LoadResult> {
   const startedAt = now()
   // Filled collection by collection, in bundle order.
@@ -120,6 +128,7 @@ export async function loadBundle(
   const counts: (CollectionCounts & { collection: BundleTarget; loaded: number })[] = []
   const conflicts: ConflictEntry[] = []
   const archived: ArchivedEntry[] = []
+  const warnings: ImportWarning[] = []
 
   for (const collection of bundleCollections) {
     const rows = bundle.collections[collection]
@@ -134,12 +143,15 @@ export async function loadBundle(
     }
     conflicts.push(...result.conflicts)
     archived.push(...result.archived)
+    warnings.push(...(result.warnings ?? []))
   }
 
   for (const global of bundleGlobals) {
     const result = await globalLoaders[global](payload, bundle.globals[global])
     counts.push({ collection: global, ...result.counts, loaded: result.loaded })
   }
+
+  if (afterLoad) warnings.push(...(await afterLoad(importKeyIDs)))
 
   const finishedAt = now()
   const importRun = await payload.create({
@@ -153,6 +165,7 @@ export async function loadBundle(
       finishedAt: finishedAt.toISOString(),
       sourceSha256: bundle.manifest.sourceSha256,
       startedAt: startedAt.toISOString(),
+      warnings,
       worterVersion,
     },
   })

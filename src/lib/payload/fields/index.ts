@@ -13,6 +13,7 @@ export {
   type ReviewTarget,
 } from './content'
 export {
+  createGrammarExplanationRichTextEditor,
   createLearnerRichTextEditor,
   isRichTextEmpty,
   richTextParagraphs,

@@ -4,6 +4,7 @@ import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
 import { BATCH_TABLES } from './worter-batches'
+import { GRAMMAR_TABLES } from './worter-grammar'
 
 /**
  * Wörter's `words` table, copied from the Wörter snapshot's schema
@@ -149,6 +150,7 @@ export function createWorterDatabase(
   database.exec(OVERRIDES_TABLE)
   for (const table of FORM_TABLES) database.exec(table)
   database.exec(BATCH_TABLES)
+  for (const table of GRAMMAR_TABLES) database.exec(table)
   database.exec(
     `INSERT INTO sources (name, license, url) VALUES ('wiktionary-de', 'CC BY-SA 4.0', 'https://de.wiktionary.org')`,
   )
