@@ -146,7 +146,7 @@ test('anonymous visitors can still browse public content', async ({ page }) => {
   await expect(page.getByTestId('account-signed-out')).toBeVisible()
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 
-  await page.goto('/en/words/das-brot')
+  await page.goto('/en/words/der-mann')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 })
 

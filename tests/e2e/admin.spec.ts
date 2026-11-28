@@ -91,18 +91,38 @@ test('words API exposes only active published content and hides pending Bangla',
     ),
   ).toBe(true)
 
+  // Imported words have no reviewed Bangla yet, so the group stays hidden.
   const pendingResponse = await request.get(
-    '/api/words?where[slug][equals]=das-brot&limit=1&depth=0',
+    '/api/words?where[slug][equals]=der-mann&limit=1&depth=0',
   )
   const pendingBody = await pendingResponse.json()
   const pendingWord = pendingBody.docs[0] as {
     bangla?: unknown
-    examples?: { banglaExplanation?: unknown }[]
+    rank?: number
     slug: string
   }
 
   expect(pendingResponse.status()).toBe(200)
-  expect(pendingWord.slug).toBe('das-brot')
+  expect(pendingWord.slug).toBe('der-mann')
+  expect(pendingWord.rank).toBe(81)
   expect(pendingWord).not.toHaveProperty('bangla')
-  expect(pendingWord.examples?.[0]).not.toHaveProperty('banglaExplanation')
+})
+
+test('import runs are closed to visitors and learners and cannot be written over REST', async ({
+  request,
+}) => {
+  expect((await request.get('/api/import-runs?limit=1')).status()).toBe(403)
+  expect(
+    (
+      await request.post('/api/import-runs', {
+        data: { durationMs: 1, worterVersion: 'forged' },
+      })
+    ).status(),
+  ).toBe(403)
+
+  const login = await request.post('/api/users/login', {
+    data: { email: 'learner@vashabid.local', password: 'seeded-learner-password' },
+  })
+  expect(login.ok()).toBe(true)
+  expect((await request.get('/api/import-runs?limit=1')).status()).toBe(403)
 })

@@ -11,7 +11,7 @@ async function openForm(page: import('@playwright/test').Page, path: string) {
 }
 
 test('a reader can report a problem on a word page', async ({ page }) => {
-  await openForm(page, '/en/words/das-brot')
+  await openForm(page, '/en/words/der-mann')
 
   await page
     .getByRole('combobox', { name: 'What kind of problem is it?' })
@@ -28,7 +28,7 @@ test('a reader can report a problem on a word page', async ({ page }) => {
 })
 
 test('an optional email is accepted alongside the report', async ({ page }) => {
-  await openForm(page, '/en/words/essen')
+  await openForm(page, '/en/words/machen')
 
   await page.getByRole('textbox', { name: 'What went wrong?' }).fill(REPORT)
   await page
@@ -92,7 +92,7 @@ test('a scenario page reports in Bangla', async ({ page }) => {
 })
 
 test('a Bangla validation error is shown in Bangla', async ({ page }) => {
-  await openForm(page, '/bn/words/der-termin')
+  await openForm(page, '/bn/words/der-mann')
 
   await page.getByRole('textbox', { name: 'কী সমস্যা হয়েছে?' }).fill('ছোট')
   await page.getByTestId('feedback-submit').click()
@@ -104,7 +104,7 @@ test('a Bangla validation error is shown in Bangla', async ({ page }) => {
 
 test('the form is available on all three content types', async ({ page }) => {
   for (const path of [
-    '/en/words/das-brot',
+    '/en/words/der-mann',
     '/en/grammar/bestimmter-artikel',
     '/en/scenarios/im-cafe-bestellen',
   ]) {
@@ -134,7 +134,7 @@ test('a direct REST submission obeys the same rules as the form', async ({
       feedbackType: 'wrong-cefr',
       message: 'short',
       related: { relationTo: 'words', value: 1 },
-      relatedSlug: 'das-brot',
+      relatedSlug: 'der-die-das',
       submitterLocale: 'en',
     },
   })
@@ -152,7 +152,7 @@ test('a REST submission cannot pre-set its own moderation state', async ({
       feedbackType: 'wrong-cefr',
       message: 'A direct submission that tries to arrive already resolved.',
       related: { relationTo: 'words', value: 1 },
-      relatedSlug: 'das-brot',
+      relatedSlug: 'der-die-das',
       status: 'resolved',
       submitterLocale: 'en',
     },
@@ -175,7 +175,7 @@ test('a REST submission cannot contradict its own content type', async ({
       feedbackType: 'wrong-cefr',
       message: 'A word report pointing at a scenario should be refused.',
       related: { relationTo: 'scenarios', value: 1 },
-      relatedSlug: 'das-brot',
+      relatedSlug: 'der-die-das',
       submitterLocale: 'en',
     },
   })
@@ -186,7 +186,7 @@ test('a REST submission cannot contradict its own content type', async ({
 test('the feedback form is usable on mobile and in dark mode', async ({ page }) => {
   await page.setViewportSize({ height: 844, width: 390 })
   await page.emulateMedia({ colorScheme: 'dark' })
-  await openForm(page, '/bn/words/das-brot')
+  await openForm(page, '/bn/words/der-mann')
 
   const layout = await page.evaluate(() => {
     const submit = document.querySelector('[data-testid="feedback-submit"]')

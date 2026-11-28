@@ -1,46 +1,36 @@
 import { expect, test } from '@playwright/test'
 
+// The words are the seed fixture: batch 1 of Wörter, with English terms only.
+
 test('homepage search opens localized English results', async ({ page }) => {
   await page.goto('/en')
   await page
     .getByRole('searchbox', { name: 'Search German vocabulary' })
-    .fill('appointment')
+    .fill('husband')
   await page.getByRole('button', { name: 'Search' }).click()
 
-  await expect(page).toHaveURL(/\/en\/search\?q=appointment$/)
+  await expect(page).toHaveURL(/\/en\/search\?q=husband$/)
   await expect(
-    page.getByRole('heading', { name: 'Results for “appointment”' }),
+    page.getByRole('heading', { name: 'Results for “husband”' }),
   ).toBeVisible()
-  await expect(page.getByRole('link', { name: 'der Termin' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'der Mann' })).toBeVisible()
 })
 
-test('search supports German articles, Bangla, and romanized Bangla', async ({
-  page,
-}) => {
-  await page.goto('/en/search?q=der+Termin')
-  await expect(page.getByRole('link', { name: 'der Termin' })).toBeVisible()
+test('search supports German articles and the bare lemma', async ({ page }) => {
+  await page.goto('/en/search?q=der+Mann')
+  await expect(page.getByRole('link', { name: 'der Mann' })).toBeVisible()
 
-  await page.goto(`/en/search?q=${encodeURIComponent('খাওয়া')}`)
-  await expect(
-    page.getByRole('link', { exact: true, name: 'essen' }),
-  ).toBeVisible()
-
-  await page.goto('/en/search?q=khaoa')
-  await expect(
-    page.getByRole('link', { exact: true, name: 'essen' }),
-  ).toBeVisible()
+  await page.goto('/en/search?q=Mann')
+  await expect(page.getByRole('link', { name: 'der Mann' })).toBeVisible()
 })
 
-test('CEFR, word type, and published topic terms compose useful results', async ({
-  page,
-}) => {
-  await page.goto('/en/search?q=A1+verbs')
-  await expect(page.getByRole('link', { name: 'reisen' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'der Bahnhof' })).not.toBeVisible()
+test('CEFR and word type terms compose useful results', async ({ page }) => {
+  await page.goto('/en/search?q=A2+verbs')
+  await expect(page.getByRole('link', { exact: true, name: 'lassen' })).toBeVisible()
+  await expect(page.getByRole('link', { exact: true, name: 'machen' })).toHaveCount(0)
 
-  await page.goto('/en/search?q=destinations')
-  await expect(page.getByRole('link', { name: 'der Bahnhof' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'reisen' })).toBeVisible()
+  await page.goto('/en/search?q=nouns')
+  await expect(page.getByRole('link', { name: 'der Mann' })).toBeVisible()
 })
 
 test('pending Bangla cannot be discovered through search', async ({ page }) => {
@@ -55,17 +45,17 @@ test('pending Bangla cannot be discovered through search', async ({ page }) => {
 test('search canonicalizes invalid and out-of-range URL state', async ({
   page,
 }) => {
-  await page.goto('/en/search?q=%20appointment%20&page=01&extra=value')
-  await expect(page).toHaveURL(/\/en\/search\?q=appointment$/)
+  await page.goto('/en/search?q=%20husband%20&page=01&extra=value')
+  await expect(page).toHaveURL(/\/en\/search\?q=husband$/)
 
-  await page.goto('/en/search?q=appointment&page=99')
-  await expect(page).toHaveURL(/\/en\/search\?q=appointment$/)
+  await page.goto('/en/search?q=husband&page=99')
+  await expect(page).toHaveURL(/\/en\/search\?q=husband$/)
 })
 
-test('Bangla search UI follows support mode without exposing pending content', async ({
+test('Bangla search UI follows support mode and falls back to English', async ({
   page,
 }) => {
-  await page.goto(`/bn/search?q=${encodeURIComponent('খাওয়া')}`)
+  await page.goto('/bn/search?q=husband')
   await expect(page.locator('html')).toHaveAttribute('lang', 'bn')
   await expect(
     page.getByRole('heading', {
@@ -74,13 +64,13 @@ test('Bangla search UI follows support mode without exposing pending content', a
     }),
   ).toBeVisible()
 
-  const result = page.getByTestId('search-word-essen')
+  const result = page.getByTestId('search-word-der-mann')
   await page
     .getByRole('group', { name: 'শেখার সহায়ক ভাষা' })
     .getByText('ইংরেজি + বাংলা', { exact: true })
     .click()
-  await expect(result).toContainText('to eat')
-  await expect(result).toContainText('খাওয়া')
+  await expect(result).toContainText('man')
+  await expect(result.getByRole('note')).toBeVisible()
 })
 
 test('search remains usable on mobile and in dark mode', async ({ page }) => {

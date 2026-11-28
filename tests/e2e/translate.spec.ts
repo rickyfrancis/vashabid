@@ -1,9 +1,8 @@
 import { expect, test } from '@playwright/test'
 
-// 'das Brot' is seeded with Bangla that is deliberately left unapproved, so it
-// is the fixture for every Bangla visibility assertion.
-const PENDING_BANGLA = 'রুটি'
-const PENDING_ROMANIZED = 'ruti'
+// The words are the seed fixture: batch 1 of Wörter, with English terms only.
+// No Bangla is published, so no Bangla text may find or show a word.
+const BANGLA_TERMS = ['রুটি', 'ruti', 'খাওয়া', 'khaoa']
 
 test('English and Bangla routes render the translator shell', async ({
   page,
@@ -45,22 +44,22 @@ test('submitting German text detects and links known words', async ({
   await page.goto('/en/translate')
   await page
     .getByRole('textbox', { name: 'Text to look up' })
-    .fill('Das Brot ist frisch.')
+    .fill('Der Mann ist hier.')
   await page.getByRole('button', { name: 'Look up' }).click()
 
-  await expect(page).toHaveURL(/\/en\/translate\?text=Das\+Brot\+ist\+frisch/)
+  await expect(page).toHaveURL(/\/en\/translate\?text=Der\+Mann\+ist\+hier/)
   await expect(page.getByTestId('translate-reading-view')).toContainText(
-    'Das Brot ist frisch.',
+    'Der Mann ist hier.',
   )
-  await expect(page.getByTestId('translate-token-das-brot')).toHaveAttribute(
+  await expect(page.getByTestId('translate-token-der-mann')).toHaveAttribute(
     'href',
-    '/en/words/das-brot',
+    '/en/words/der-mann',
   )
-  await expect(page.getByTestId('translate-word-das-brot')).toBeVisible()
+  await expect(page.getByTestId('translate-word-der-mann')).toBeVisible()
 })
 
 test('output is always labelled as dictionary-assisted', async ({ page }) => {
-  await page.goto('/en/translate?text=Das+Brot+ist+frisch.')
+  await page.goto('/en/translate?text=Der+Mann+ist+hier.')
 
   await expect(page.getByTestId('translate-dictionary-notice')).toBeVisible()
   await expect(
@@ -71,19 +70,19 @@ test('output is always labelled as dictionary-assisted', async ({ page }) => {
 test('conservative inflection folding finds the base verb', async ({
   page,
 }) => {
-  await page.goto('/en/translate?text=Ich+esse+Brot')
+  await page.goto('/en/translate?text=Der+Mann+mache+es')
 
-  await expect(page.getByTestId('translate-token-essen')).toHaveAttribute(
+  await expect(page.getByTestId('translate-token-machen')).toHaveAttribute(
     'href',
-    '/en/words/essen',
+    '/en/words/machen',
   )
-  await expect(page.getByTestId('translate-token-das-brot')).toBeVisible()
+  await expect(page.getByTestId('translate-token-der-mann')).toBeVisible()
 })
 
 test('folding never invents a word outside the dictionary', async ({
   page,
 }) => {
-  await page.goto('/en/translate?text=Ich+schwimme+gern')
+  await page.goto('/en/translate?text=Katzen+schwimmen+gern')
 
   await expect(
     page.getByRole('heading', { name: 'No known words in this text yet' }),
@@ -94,31 +93,19 @@ test('folding never invents a word outside the dictionary', async ({
 test('reverse lookup finds German words from English meanings', async ({
   page,
 }) => {
-  await page.goto('/en/translate?text=bread&from=en&to=de')
+  await page.goto('/en/translate?text=husband&from=en&to=de')
 
-  await expect(page.getByTestId('translate-word-das-brot')).toBeVisible()
-  await expect(page.getByTestId('translate-token-das-brot')).toHaveAttribute(
+  await expect(page.getByTestId('translate-word-der-mann')).toBeVisible()
+  await expect(page.getByTestId('translate-token-der-mann')).toHaveAttribute(
     'href',
-    '/en/words/das-brot',
+    '/en/words/der-mann',
   )
 })
 
-test('reverse lookup finds German words from approved Bangla', async ({
+test('Bangla cannot find or show a word while no Bangla is published', async ({
   page,
 }) => {
-  await page.goto(
-    `/en/translate?text=${encodeURIComponent('খাওয়া')}&from=bn&to=de`,
-  )
-  await expect(page.getByTestId('translate-word-essen')).toBeVisible()
-
-  await page.goto('/en/translate?text=khaoa&from=bn&to=de')
-  await expect(page.getByTestId('translate-word-essen')).toBeVisible()
-})
-
-test('unapproved Bangla cannot be discovered or displayed', async ({
-  page,
-}) => {
-  for (const text of [PENDING_BANGLA, PENDING_ROMANIZED]) {
+  for (const text of BANGLA_TERMS) {
     await page.goto(
       `/en/translate?text=${encodeURIComponent(text)}&from=bn&to=de`,
     )
@@ -126,45 +113,42 @@ test('unapproved Bangla cannot be discovered or displayed', async ({
     await expect(
       page.getByRole('heading', { name: 'No known words in this text yet' }),
     ).toBeVisible()
-    await expect(page.getByTestId('translate-word-das-brot')).toHaveCount(0)
   }
 
-  // The pending translation must not leak into the German reading view either.
-  await page.goto('/en/translate?text=Das+Brot+ist+frisch.&from=de&to=bn')
-  await expect(page.getByTestId('translate-word-das-brot')).toBeVisible()
-  await expect(page.locator('body')).not.toContainText(PENDING_BANGLA)
+  await page.goto('/en/translate?text=Der+Mann+ist+hier.&from=de&to=bn')
+  await expect(page.getByTestId('translate-word-der-mann')).toBeVisible()
 })
 
 test('translator canonicalizes invalid URL state', async ({ page }) => {
-  await page.goto('/en/translate?text=%20Das%20Brot%20&extra=value')
-  await expect(page).toHaveURL(/\/en\/translate\?text=Das\+Brot$/)
+  await page.goto('/en/translate?text=%20Der%20Mann%20&extra=value')
+  await expect(page).toHaveURL(/\/en\/translate\?text=Der\+Mann$/)
 
   // An unsupported language pair falls back to the default direction.
-  await page.goto('/en/translate?text=Brot&from=en&to=bn')
-  await expect(page).toHaveURL(/\/en\/translate\?text=Brot$/)
+  await page.goto('/en/translate?text=Mann&from=en&to=bn')
+  await expect(page).toHaveURL(/\/en\/translate\?text=Mann$/)
 
   // The default direction is implicit, so it is stripped from the URL.
-  await page.goto('/en/translate?text=Brot&from=de&to=en')
-  await expect(page).toHaveURL(/\/en\/translate\?text=Brot$/)
+  await page.goto('/en/translate?text=Mann&from=de&to=en')
+  await expect(page).toHaveURL(/\/en\/translate\?text=Mann$/)
 })
 
 test('sentence mining stays an inert placeholder until learner accounts exist', async ({
   page,
 }) => {
-  await page.goto('/en/translate?text=Das+Brot+ist+frisch.')
+  await page.goto('/en/translate?text=Der+Mann+ist+hier.')
 
   const action = page.getByTestId('translate-save-sentence')
   await expect(action).toBeVisible()
   await expect(action).toBeDisabled()
 })
 
-test('Bangla UI follows support mode without exposing pending content', async ({
+test('Bangla UI follows support mode and lists each word once', async ({
   page,
 }) => {
-  await page.goto('/bn/translate?text=Wir+essen+zusammen.')
+  await page.goto('/bn/translate?text=Wir+machen+das+zusammen.')
   await expect(page.locator('html')).toHaveAttribute('lang', 'bn')
 
-  const card = page.getByTestId('translate-word-essen')
+  const card = page.getByTestId('translate-word-machen')
   await page
     .getByRole('group', { name: 'শেখার সহায়ক ভাষা' })
     .getByText('ইংরেজি + বাংলা', { exact: true })
@@ -174,8 +158,7 @@ test('Bangla UI follows support mode without exposing pending content', async ({
   // the DOM for a frame. Settling on exactly one card is also the assertion
   // that the word is never listed twice.
   await expect(card).toHaveCount(1)
-  await expect(card).toContainText('to eat')
-  await expect(card).toContainText('খাওয়া')
+  await expect(card).toContainText('do')
 })
 
 test('the header links to the translator from every page', async ({ page }) => {

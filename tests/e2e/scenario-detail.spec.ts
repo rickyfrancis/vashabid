@@ -64,17 +64,17 @@ test('a scenario with pending Bangla falls back to English with a notice', async
 test('key vocabulary and related grammar link into their own pages', async ({
   page,
 }) => {
-  await page.goto('/en/scenarios/im-cafe-bestellen')
+  await page.goto('/en/scenarios/im-supermarkt-einkaufen')
 
-  await expect(page.getByTestId('scenario-word-das-brot')).toBeVisible()
+  await expect(page.getByTestId('scenario-word-machen')).toBeVisible()
   await page
-    .getByTestId('scenario-word-das-brot')
+    .getByTestId('scenario-word-machen')
     .getByRole('link')
     .first()
     .click()
-  await expect(page).toHaveURL('/en/words/das-brot')
+  await expect(page).toHaveURL('/en/words/machen')
 
-  await page.goto('/en/scenarios/im-cafe-bestellen')
+  await page.goto('/en/scenarios/im-supermarkt-einkaufen')
   await page
     .getByTestId('scenario-grammar-bestimmter-artikel')
     .getByRole('link')
@@ -86,20 +86,20 @@ test('key vocabulary and related grammar link into their own pages', async ({
 test('word and grammar pages link back to the scenarios that use them', async ({
   page,
 }) => {
-  await page.goto('/en/words/das-brot')
+  await page.goto('/en/words/machen')
   await expect(
-    page.getByTestId('word-scenario-im-cafe-bestellen'),
+    page.getByTestId('word-scenario-im-supermarkt-einkaufen'),
   ).toBeVisible()
   await page
-    .getByTestId('word-scenario-im-cafe-bestellen')
+    .getByTestId('word-scenario-im-supermarkt-einkaufen')
     .getByRole('link')
     .first()
     .click()
-  await expect(page).toHaveURL('/en/scenarios/im-cafe-bestellen')
+  await expect(page).toHaveURL('/en/scenarios/im-supermarkt-einkaufen')
 
   await page.goto('/en/grammar/bestimmter-artikel')
   await expect(
-    page.getByTestId('grammar-scenario-im-cafe-bestellen'),
+    page.getByTestId('grammar-scenario-im-supermarkt-einkaufen'),
   ).toBeVisible()
 })
 
