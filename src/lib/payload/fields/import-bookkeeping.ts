@@ -1,9 +1,16 @@
 import type { Field, FieldAccess } from 'payload'
 
+import { isAdminOrEditorField } from '../access'
+
 /** Written only by the Wörter import (`overrideAccess`) and its save hook. */
 const writtenByWorterImport: FieldAccess = () => false
 
-const readOnlyAccess = { create: writtenByWorterImport, update: writtenByWorterImport }
+/** Editorial bookkeeping: not part of the public API. */
+const readOnlyAccess = {
+  create: writtenByWorterImport,
+  read: isAdminOrEditorField,
+  update: writtenByWorterImport,
+}
 
 /**
  * The fields every imported collection keeps for the re-import rules

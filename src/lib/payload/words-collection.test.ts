@@ -358,6 +358,13 @@ describe('words collection schema', () => {
         } as Parameters<NonNullable<NonNullable<typeof field.access>['update']>>[0]
         expect(await field.access?.create?.(args)).toBe(false)
         expect(await field.access?.update?.(args)).toBe(false)
+        expect(await field.access?.read?.(args)).toBe(true)
+      }
+      for (const user of [createUser('learner'), null]) {
+        const args = { req: { user } as PayloadRequest } as Parameters<
+          NonNullable<NonNullable<typeof field.access>['read']>
+        >[0]
+        expect(await field.access?.read?.(args)).toBe(false)
       }
     }
 
