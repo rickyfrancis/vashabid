@@ -12,7 +12,10 @@ import {
   type PreparedBundle,
   type PreparedWord,
 } from './bundle'
+import { prepareBatches } from './batches'
+import { prepareCefrMilestones } from './cefr-milestones'
 import { readWordMeanings } from './meanings-prepare'
+import { noWordMeasures, prepareWordMeasures } from './word-measures'
 
 export interface WorterSource {
   sha256: string
@@ -158,6 +161,7 @@ export function prepareBundle({
   extraImportKeys = [],
   source,
 }: PrepareOptions): PreparedBundle {
+  const measures = prepareWordMeasures(databasePath)
   const rows = readWords(databasePath)
   const allWords: PreparedWord[] = rows.map((row) => {
     const wordType = toWordType(row)
@@ -171,6 +175,7 @@ export function prepareBundle({
       headword: row.display.trim(),
       importKey: wordImportKey(row.lemma.trim(), wordType),
       lemma: row.lemma.trim(),
+      measures: measures.get(row.rank) ?? noWordMeasures,
       rank: row.rank,
       slug: headwordSlug(row.display),
       usageLabels: toUsageLabels(row),
@@ -200,10 +205,24 @@ export function prepareBundle({
       )
     : allWords
 
+  const collections = {
+    words,
+    batches: prepareBatches(databasePath, { batches }),
+  }
+
+  const globals = {
+    'cefr-milestones': prepareCefrMilestones(databasePath),
+  }
+
   return {
-    collections: { words },
+    collections,
+    globals,
     manifest: {
-      counts: { words: words.length },
+      counts: {
+        words: words.length,
+        batches: collections.batches.length,
+        'cefr-milestones': 1,
+      },
       sourceSha256: source.sha256,
       worterVersion: source.version,
     },

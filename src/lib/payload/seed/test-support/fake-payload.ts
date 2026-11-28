@@ -202,17 +202,40 @@ export function createFakePayload(
     },
   )
 
+  // Globals: one document per slug; an update merges like a collection's.
+  const globalStore = new Map<string, Record<string, unknown>>()
+
+  const findGlobal = vi.fn(async ({ slug }: { slug: string }) =>
+    structuredClone(globalStore.get(slug) ?? { globalType: slug }),
+  )
+
+  const updateGlobal = vi.fn(
+    async ({ data, slug }: { data: Record<string, unknown>; slug: string }) => {
+      const doc = mergeUpdate(globalStore.get(slug) ?? { globalType: slug }, structuredClone(data))
+      globalStore.set(slug, doc)
+      return structuredClone(doc)
+    },
+  )
+
   return {
     docs: (collection: string): StoredDoc[] => [...collectionStore(collection).values()],
+    /** A global as stored, or undefined before its first write. */
+    global: (slug: string): Record<string, unknown> | undefined => globalStore.get(slug),
+    /** Replaces a stored global, as an edit outside the import would. */
+    setGlobal: (slug: string, doc: Record<string, unknown>): void => {
+      globalStore.set(slug, structuredClone(doc))
+    },
     /** Version rows of a `versioned` collection, oldest first. */
     versions: (collection: string): StoredVersion[] => [...collectionVersions(collection)],
     payload: {
       create,
       delete: remove,
       find,
+      findGlobal,
       logger: { info: vi.fn(), warn: vi.fn() },
       update,
+      updateGlobal,
     } as unknown as Payload,
-    spies: { create, delete: remove, find, update },
+    spies: { create, delete: remove, find, findGlobal, update, updateGlobal },
   }
 }

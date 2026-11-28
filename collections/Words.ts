@@ -28,6 +28,7 @@ import { importedWords } from '../src/lib/worter-import/words'
 import { enforceEditorDrafts } from './hooks/content'
 import { createEditedFlagHook } from './hooks/imported'
 import { keepMeaningIDs, meaningsTab } from './words/meanings'
+import { wordMeasuresTab } from './words/measures'
 import {
   enforceWordPublication,
   markWordPublicationIntent,
@@ -355,6 +356,7 @@ export const Words: CollectionConfig = {
             },
           ],
         },
+        wordMeasuresTab,
         {
           label: 'Relationships',
           admin: {

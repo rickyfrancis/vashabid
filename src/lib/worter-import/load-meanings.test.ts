@@ -5,6 +5,8 @@ import { createFakePayload } from '../payload/seed/test-support/fake-payload'
 import type { PreparedBundle, PreparedWord } from './bundle'
 import { importFingerprint } from './fingerprint'
 import { loadBundle } from './load'
+import { preparedBundle } from './test-support/prepared-bundle'
+import { noWordMeasures, wordMeasuresValues } from './word-measures'
 
 const machen: PreparedWord = {
   batch: 1,
@@ -15,6 +17,7 @@ const machen: PreparedWord = {
   headword: 'machen',
   importKey: 'machen|verb',
   lemma: 'machen',
+  measures: noWordMeasures,
   meanings: [
     {
       definitionGerman: 'tun, tätigen, handeln',
@@ -56,10 +59,7 @@ function without<T extends object>(value: T, ...keys: string[]): Partial<T> {
 }
 
 function bundleOf(words: PreparedWord[]): PreparedBundle {
-  return {
-    collections: { words },
-    manifest: { counts: { words: words.length }, sourceSha256: 'c'.repeat(64), worterVersion: 'db-test' },
-  }
+  return preparedBundle({ words })
 }
 
 const now = () => new Date('2026-11-28T10:00:00.000Z')
@@ -75,6 +75,11 @@ function storedMachen(fake: ReturnType<typeof createFakePayload>) {
 }
 
 type Row = Record<string, unknown>
+
+/** What the run counted for words. */
+function wordCounts(importRun: { counts?: { collection: string }[] | null }) {
+  return importRun.counts?.find((counts) => counts.collection === 'words')
+}
 
 /** What Postgres returns: a row id on every array row, other key order. */
 function withRowIDs(rows: unknown, prefix: string): Row[] {
@@ -137,7 +142,7 @@ describe('load: meanings', () => {
     const { importRun } = await loadBundle(fake.payload, bundleOf([machen]), { now })
 
     expect(fake.spies.update).not.toHaveBeenCalled()
-    expect(importRun.counts).toEqual([expect.objectContaining({ untouched: 1, updated: 0 })])
+    expect(wordCounts(importRun)).toMatchObject({ untouched: 1, updated: 0 })
   })
 
   test('a meaning Wörter changed on an unedited word is updated, keeping its meaning id', async () => {
@@ -150,7 +155,7 @@ describe('load: meanings', () => {
 
     const { importRun } = await loadBundle(fake.payload, bundleOf([changed]), { now })
 
-    expect(importRun.counts).toEqual([expect.objectContaining({ conflicts: 0, updated: 1 })])
+    expect(wordCounts(importRun)).toMatchObject({ conflicts: 0, updated: 1 })
     expect(storedMachen(fake).meanings).toMatchObject([
       { definitionGerman: 'tun, handeln', meaningId: 'aaaaaaaaaaaaaaa1' },
       { meaningId: 'aaaaaaaaaaaaaaa2' },
@@ -170,7 +175,7 @@ describe('load: meanings', () => {
 
     const { importRun } = await loadBundle(fake.payload, bundleOf([changed]), { now })
 
-    expect(importRun.counts).toEqual([expect.objectContaining({ conflicts: 1, updated: 0 })])
+    expect(wordCounts(importRun)).toMatchObject({ conflicts: 1, updated: 0 })
     expect((storedMachen(fake).meanings as Row[]).map((meaning) => meaning.meaningId)).toEqual([
       'aaaaaaaaaaaaaaa2',
       'aaaaaaaaaaaaaaa1',
@@ -194,12 +199,12 @@ describe('load: meanings', () => {
 
     const { importRun } = await loadBundle(fake.payload, bundleOf([machen]), { now })
 
-    expect(importRun.counts).toEqual([expect.objectContaining({ conflicts: 0, updated: 1 })])
+    expect(wordCounts(importRun)).toMatchObject({ conflicts: 0, updated: 1 })
     expect(storedMachen(fake).meanings).toHaveLength(2)
   })
 })
 
-/** The fingerprint #18 stored: the identity fields only. */
+/** The fingerprint stored before #22: identity fields and measured figures (#18, #27). */
 function importFingerprintOfIdentity(word: PreparedWord): string {
   return importFingerprint({
     batch: word.batch,
@@ -209,6 +214,7 @@ function importFingerprintOfIdentity(word: PreparedWord): string {
     gender: word.gender,
     headword: word.headword,
     lemma: word.lemma,
+    measures: wordMeasuresValues(word.measures),
     rank: word.rank,
     usageLabels: word.usageLabels,
     wordType: word.wordType,

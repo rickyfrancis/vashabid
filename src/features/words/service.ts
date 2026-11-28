@@ -11,6 +11,7 @@ import {
   toMeaningsViewModel,
   type LinkedWord,
 } from './meanings-view-model'
+import { wordCoverage } from './coverage'
 import { WordRepository } from './repository'
 import type { HomeWordViewModel } from './types'
 import type { GrammarTopic, Scenario } from '@payload-types'
@@ -372,6 +373,7 @@ export class WordService {
       audioAvailable: false,
       cefrEstimated: word.cefrEstimated === true,
       cefrLevel: word.cefrLevel,
+      coverage: wordCoverage(word),
       examples,
       frequency: wordFrequency(word),
       scenarios: scenarios

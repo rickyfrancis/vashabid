@@ -3,6 +3,7 @@ import type { CefrLevel } from '@/lib/payload/fields'
 import type { SituationType } from '@/features/scenarios/constants'
 import type { WordType, WordUsageLabel } from './constants'
 import type { WordDetailMeaningsViewModel } from './meanings-view-model'
+import type { CoverageViewModel } from '@/features/batches/types'
 
 export interface LearnerSupportViewModel {
   bangla: string | null
@@ -120,6 +121,8 @@ export interface WordDetailPageViewModel extends WordDetailMeaningsViewModel {
   audioAvailable: false
   cefrEstimated: boolean
   cefrLevel: CefrLevel
+  /** Coverage up to the word (percent); null without Wörter figures. */
+  coverage: CoverageViewModel | null
   examples: WordDetailExampleViewModel[]
   /** Null for a word written in Vashabid. */
   frequency: WordFrequencyViewModel | null

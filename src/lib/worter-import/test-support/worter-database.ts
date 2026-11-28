@@ -3,6 +3,8 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
+import { BATCH_TABLES } from './worter-batches'
+
 /**
  * Wörter's `words` table, copied from the Wörter snapshot's schema
  * (`sqlite_master`), so prepare is tested against the real column shapes.
@@ -110,6 +112,7 @@ export function createWorterDatabase(
   database.exec(SYNONYMS_TABLE)
   database.exec(SOURCES_TABLE)
   database.exec(OVERRIDES_TABLE)
+  database.exec(BATCH_TABLES)
   database.exec(
     `INSERT INTO sources (name, license, url) VALUES ('wiktionary-de', 'CC BY-SA 4.0', 'https://de.wiktionary.org')`,
   )
