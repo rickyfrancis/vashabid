@@ -145,7 +145,7 @@ seconds of these):
   way GitHub CI runs it (production build, `pnpm start`, one worker, port
   3101, fresh database and seed): **134 passed**.
 
-## Review round 1 and the merge of #27
+## Review round 1 and the merges of #27 and #20
 
 - **A duplicated meaning stole its original's id.** Payload's "Duplicate"
   copies a row with its fields under a new row id; with the copy moved above
@@ -163,6 +163,15 @@ seconds of these):
   import map regenerated. The load tests use #27's `preparedBundle`; the
   "imported before meanings" test now takes #27's projection (identity and
   measured figures) as the earlier fingerprint.
+- **Merged origin/main (#20)**: migration deleted and regenerated on top of
+  #20's; seed fixture (now 104 words and 30 gender rules), types and import map
+  regenerated. #20 made the test Wörter database generic (`insertRow` over a
+  tables argument); `senses` and `synonyms` joined it with defaults for their
+  NOT NULL columns, so the meaning tests kept their shape. #20 grows the word's
+  imported fields the same way as #22 (empty fields left out of the
+  fingerprint, `unlessEmpty`). The word page shows the meanings, then #20's
+  forms sections; `WordService` takes the gender rule repository, then the
+  linked-word repository.
 
 ## What can be learned
 
