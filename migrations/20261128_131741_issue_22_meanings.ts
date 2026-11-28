@@ -1,6 +1,6 @@
 import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
 
-export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
+export async function up({ db }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
    CREATE TYPE "public"."enum_words_meanings_usage_labels" AS ENUM('vulgar', 'offensive', 'derogatory', 'impolite', 'slang', 'colloquial', 'euphemistic', 'humorous', 'formal', 'literary', 'outdated', 'archaic', 'historical', 'rare', 'figurative', 'austrian', 'swiss', 'regional', 'regional-gdr');
   CREATE TYPE "public"."enum_words_synonyms_usage_labels" AS ENUM('vulgar', 'offensive', 'derogatory', 'impolite', 'slang', 'colloquial', 'euphemistic', 'humorous', 'formal', 'literary', 'outdated', 'archaic', 'historical', 'rare', 'figurative', 'austrian', 'swiss', 'regional', 'regional-gdr');
@@ -182,7 +182,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "_words_v_version_top_synonyms_parent_id_idx" ON "_words_v_version_top_synonyms" USING btree ("_parent_id");`)
 }
 
-export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
+export async function down({ db }: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
    DROP TABLE "words_meanings_english_terms" CASCADE;
   DROP TABLE "words_meanings_usage_labels" CASCADE;
