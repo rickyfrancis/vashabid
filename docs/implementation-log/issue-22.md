@@ -133,7 +133,7 @@ After review round 1 and the merges of #27 and #20:
   before and after.
 - **Seed fixture** regenerated from the pinned release (byte-identical to the
   snapshot): 104 words, 759 meanings, 2,071 synonyms. A repeat `pnpm seed`
-  leaves the words untouched (checked before the merges).
+  leaves all 104 untouched.
 - **Migration** (regenerated on top of #20's): main's migrations as batch 1,
   this one as batch 2, then down (only the new tables go), up again, and
   `pnpm seed` with push off.
