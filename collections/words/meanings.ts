@@ -8,8 +8,11 @@ import {
 } from '../../src/features/words/constants'
 
 /**
- * A word's meanings, their synonyms and antonyms, and the word's top and
- * word-level synonyms: the meaning fields the Wörter import writes (#22).
+ * A word's meanings, its synonyms and antonyms (each pointing at the meaning
+ * it belongs to, or at none for the word as a whole) and its top synonyms:
+ * the meaning fields the Wörter import writes (#22). Synonyms are a list of
+ * their own rather than nested in the meanings: Payload cannot store a
+ * many-valued select two arrays deep with versions on.
  */
 
 const usageLabelsField = (description: string): Field => ({
@@ -67,6 +70,16 @@ const flaggedField: Field = {
 
 const synonymFields: Field[] = [
   { type: 'row', fields: [kindField, termField] },
+  {
+    name: 'meaningId',
+    type: 'text',
+    admin: {
+      description:
+        "The meaning id (on the Meanings tab) of the meaning this term belongs to. Empty for a synonym of the word as a whole.",
+    },
+    index: true,
+    label: 'Meaning id',
+  },
   usageLabelsField('Labels that warn how the term is used.'),
   flaggedField,
   linkedWordField,
@@ -126,12 +139,6 @@ const meaningFields: Field[] = [
     label: 'English gloss',
   },
   usageLabelsField('Labels that warn how the word is used in this meaning (vulgar, colloquial…).'),
-  {
-    name: 'synonyms',
-    type: 'array',
-    fields: synonymFields,
-    label: 'Synonyms and antonyms',
-  },
 ]
 
 /** The admin tab with the meaning fields, imported by `collections/Words.ts`. */
@@ -139,7 +146,7 @@ export const meaningsTab: Tab = {
   label: 'Meanings',
   admin: {
     description:
-      "The word's meanings in Wörter's order, each with its synonyms and antonyms. Reordering or rewriting a meaning keeps its meaning id.",
+      "The word's meanings in Wörter's order, then its synonyms and antonyms. Reordering or rewriting a meaning keeps its meaning id, which the synonyms point at.",
   },
   fields: [
     {
@@ -147,6 +154,16 @@ export const meaningsTab: Tab = {
       type: 'array',
       fields: meaningFields,
       label: 'Meanings',
+    },
+    {
+      name: 'synonyms',
+      type: 'array',
+      admin: {
+        description:
+          'Synonyms and antonyms of one meaning (by its meaning id) or of the word as a whole, in Wörter\'s order.',
+      },
+      fields: synonymFields,
+      label: 'Synonyms and antonyms',
     },
     {
       name: 'topSynonyms',
@@ -158,13 +175,6 @@ export const meaningsTab: Tab = {
         linkedWordField,
       ],
       label: 'Top synonyms and antonyms',
-    },
-    {
-      name: 'wordSynonyms',
-      type: 'array',
-      admin: { description: 'Synonyms of the word as a whole, not of one meaning.' },
-      fields: synonymFields,
-      label: 'Word-level synonyms',
     },
   ],
 }

@@ -395,47 +395,54 @@ export interface Word {
               | 'regional-gdr'
             )[]
           | null;
-        synonyms?:
-          | {
-              kind: 'synonym' | 'antonym';
-              term: string;
-              /**
-               * Labels that warn how the term is used.
-               */
-              usageLabels?:
-                | (
-                    | 'vulgar'
-                    | 'offensive'
-                    | 'derogatory'
-                    | 'impolite'
-                    | 'slang'
-                    | 'colloquial'
-                    | 'euphemistic'
-                    | 'humorous'
-                    | 'formal'
-                    | 'literary'
-                    | 'outdated'
-                    | 'archaic'
-                    | 'historical'
-                    | 'rare'
-                    | 'figurative'
-                    | 'austrian'
-                    | 'swiss'
-                    | 'regional'
-                    | 'regional-gdr'
-                  )[]
-                | null;
-              /**
-               * Wörter flags terms whose use is marked (formal, outdated, regional…).
-               */
-              flagged?: boolean | null;
-              /**
-               * The import key (lemma|part of speech, e.g. tun|verb) of the list word this term is. The word page links to it while that word is published; otherwise it shows the plain term.
-               */
-              linkedWord?: string | null;
-              id?: string | null;
-            }[]
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Synonyms and antonyms of one meaning (by its meaning id) or of the word as a whole, in Wörter's order.
+   */
+  synonyms?:
+    | {
+        kind: 'synonym' | 'antonym';
+        term: string;
+        /**
+         * The meaning id (on the Meanings tab) of the meaning this term belongs to. Empty for a synonym of the word as a whole.
+         */
+        meaningId?: string | null;
+        /**
+         * Labels that warn how the term is used.
+         */
+        usageLabels?:
+          | (
+              | 'vulgar'
+              | 'offensive'
+              | 'derogatory'
+              | 'impolite'
+              | 'slang'
+              | 'colloquial'
+              | 'euphemistic'
+              | 'humorous'
+              | 'formal'
+              | 'literary'
+              | 'outdated'
+              | 'archaic'
+              | 'historical'
+              | 'rare'
+              | 'figurative'
+              | 'austrian'
+              | 'swiss'
+              | 'regional'
+              | 'regional-gdr'
+            )[]
           | null;
+        /**
+         * Wörter flags terms whose use is marked (formal, outdated, regional…).
+         */
+        flagged?: boolean | null;
+        /**
+         * The import key (lemma|part of speech, e.g. tun|verb) of the list word this term is. The word page links to it while that word is published; otherwise it shows the plain term.
+         */
+        linkedWord?: string | null;
         id?: string | null;
       }[]
     | null;
@@ -472,50 +479,6 @@ export interface Word {
               | 'regional-gdr'
             )[]
           | null;
-        /**
-         * The import key (lemma|part of speech, e.g. tun|verb) of the list word this term is. The word page links to it while that word is published; otherwise it shows the plain term.
-         */
-        linkedWord?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * Synonyms of the word as a whole, not of one meaning.
-   */
-  wordSynonyms?:
-    | {
-        kind: 'synonym' | 'antonym';
-        term: string;
-        /**
-         * Labels that warn how the term is used.
-         */
-        usageLabels?:
-          | (
-              | 'vulgar'
-              | 'offensive'
-              | 'derogatory'
-              | 'impolite'
-              | 'slang'
-              | 'colloquial'
-              | 'euphemistic'
-              | 'humorous'
-              | 'formal'
-              | 'literary'
-              | 'outdated'
-              | 'archaic'
-              | 'historical'
-              | 'rare'
-              | 'figurative'
-              | 'austrian'
-              | 'swiss'
-              | 'regional'
-              | 'regional-gdr'
-            )[]
-          | null;
-        /**
-         * Wörter flags terms whose use is marked (formal, outdated, regional…).
-         */
-        flagged?: boolean | null;
         /**
          * The import key (lemma|part of speech, e.g. tun|verb) of the list word this term is. The word page links to it while that word is published; otherwise it shows the plain term.
          */
@@ -1336,16 +1299,17 @@ export interface WordsSelect<T extends boolean = true> {
             };
         englishGloss?: T;
         usageLabels?: T;
-        synonyms?:
-          | T
-          | {
-              kind?: T;
-              term?: T;
-              usageLabels?: T;
-              flagged?: T;
-              linkedWord?: T;
-              id?: T;
-            };
+        id?: T;
+      };
+  synonyms?:
+    | T
+    | {
+        kind?: T;
+        term?: T;
+        meaningId?: T;
+        usageLabels?: T;
+        flagged?: T;
+        linkedWord?: T;
         id?: T;
       };
   topSynonyms?:
@@ -1354,16 +1318,6 @@ export interface WordsSelect<T extends boolean = true> {
         kind?: T;
         term?: T;
         usageLabels?: T;
-        linkedWord?: T;
-        id?: T;
-      };
-  wordSynonyms?:
-    | T
-    | {
-        kind?: T;
-        term?: T;
-        usageLabels?: T;
-        flagged?: T;
         linkedWord?: T;
         id?: T;
       };

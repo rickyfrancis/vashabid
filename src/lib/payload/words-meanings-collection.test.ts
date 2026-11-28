@@ -68,7 +68,7 @@ const stored: Row = {
 }
 
 describe('words collection: meanings', () => {
-  test('holds meanings with a read-only meaning id, German definition, English terms and gloss, qualifier, usage labels, homograph and synonyms', () => {
+  test('holds meanings with a read-only meaning id, German definition, English terms and gloss, qualifier, usage labels and homograph', () => {
     const meanings = arrayField(Words.fields, 'meanings')
 
     const meaningId = subField(meanings.fields, 'meaningId')
@@ -84,25 +84,37 @@ describe('words collection: meanings', () => {
       options: wordUsageLabels.map((value) => expect.objectContaining({ value })),
       type: 'select',
     })
-    const synonyms = arrayField(meanings.fields, 'synonyms')
+  })
+
+  test("holds the word's synonyms and antonyms, each pointing at its meaning id (none for the word as a whole)", () => {
+    const synonyms = arrayField(Words.fields, 'synonyms')
+
     expect(subField(synonyms.fields, 'kind')).toMatchObject({
       options: [expect.objectContaining({ value: 'synonym' }), expect.objectContaining({ value: 'antonym' })],
       required: true,
       type: 'select',
     })
-    for (const name of ['term', 'usageLabels', 'flagged', 'linkedWord']) {
+    expect(subField(synonyms.fields, 'meaningId')).toMatchObject({ type: 'text' })
+    expect(subField(synonyms.fields, 'usageLabels')).toMatchObject({ hasMany: true, type: 'select' })
+    for (const name of ['term', 'flagged', 'linkedWord']) {
       expect(subField(synonyms.fields, name)).toBeDefined()
     }
   })
 
-  test("holds the word's top synonyms and antonyms and its word-level synonyms", () => {
-    for (const name of ['topSynonyms', 'wordSynonyms']) {
-      const list = arrayField(Words.fields, name)
-      for (const subName of ['kind', 'term', 'usageLabels', 'linkedWord']) {
-        expect(subField(list.fields, subName)).toBeDefined()
-      }
+  test("holds the word's top synonyms and antonyms", () => {
+    const top = arrayField(Words.fields, 'topSynonyms')
+    for (const name of ['kind', 'term', 'usageLabels', 'linkedWord']) {
+      expect(subField(top.fields, name)).toBeDefined()
     }
-    expect(subField(arrayField(Words.fields, 'wordSynonyms').fields, 'flagged')).toBeDefined()
+  })
+
+  test('nests no array two levels deep with a many-valued select, which Payload cannot store with versions', () => {
+    const meanings = arrayField(Words.fields, 'meanings')
+    const nestedArrays = meanings.fields.filter((field) => field.type === 'array')
+    for (const nested of nestedArrays) {
+      if (nested.type !== 'array') continue
+      expect(nested.fields.some((field) => field.type === 'select' && field.hasMany)).toBe(false)
+    }
   })
 })
 

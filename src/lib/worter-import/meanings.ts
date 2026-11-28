@@ -13,18 +13,21 @@ export interface PreparedMeaning {
   /** Fixed across reorders, rewrites and Wörter versions. */
   meaningId: string
   qualifier: null | string
-  synonyms: PreparedSynonym[]
   usageLabels: WordUsageLabel[]
 }
 
 export type SynonymKind = 'antonym' | 'synonym'
 
-/** A synonym or antonym of a meaning, or of the word as a whole. */
+/**
+ * A synonym or antonym of one meaning (it points at the meaning's id), or of
+ * the word as a whole (no meaning id).
+ */
 export interface PreparedSynonym {
   flagged: boolean
   kind: SynonymKind
   /** The import key of the list word the term is, if it is one. */
   linkedWord: null | string
+  meaningId: null | string
   term: string
   usageLabels: WordUsageLabel[]
 }
@@ -40,10 +43,10 @@ export interface PreparedTopSynonym {
 /** The meaning fields of a prepared word. */
 export interface PreparedWordMeanings {
   meanings?: PreparedMeaning[]
+  /** The word's synonyms and antonyms, per meaning or word-level, in Wörter's order. */
+  synonyms?: PreparedSynonym[]
   /** The word's top synonyms and antonyms. */
   topSynonyms?: PreparedTopSynonym[]
-  /** Synonyms Wörter gives the word as a whole, not a single meaning. */
-  wordSynonyms?: PreparedSynonym[]
 }
 
 type Data = Record<string, unknown>
@@ -53,6 +56,7 @@ function synonymData(synonym: PreparedSynonym) {
     flagged: synonym.flagged,
     kind: synonym.kind,
     linkedWord: synonym.linkedWord,
+    meaningId: synonym.meaningId,
     term: synonym.term,
     usageLabels: [...synonym.usageLabels],
   }
@@ -77,11 +81,10 @@ export function meaningFieldsData(word: PreparedWordMeanings) {
       homograph: meaning.homograph,
       meaningId: meaning.meaningId,
       qualifier: meaning.qualifier,
-      synonyms: meaning.synonyms.map(synonymData),
       usageLabels: [...meaning.usageLabels],
     })),
+    synonyms: (word.synonyms ?? []).map(synonymData),
     topSynonyms: (word.topSynonyms ?? []).map(topSynonymData),
-    wordSynonyms: (word.wordSynonyms ?? []).map(synonymData),
   }
 }
 
@@ -98,6 +101,7 @@ function synonymValues(row: Data) {
     flagged: row.flagged === true,
     kind: row.kind ?? null,
     linkedWord: row.linkedWord ?? null,
+    meaningId: row.meaningId ?? null,
     term: row.term ?? null,
     usageLabels: labels(row),
   }
@@ -118,16 +122,15 @@ export function importedMeaningValues(source: Data): Data {
       homograph: meaning.homograph ?? null,
       meaningId: meaning.meaningId ?? null,
       qualifier: meaning.qualifier ?? null,
-      synonyms: rows(meaning.synonyms).map(synonymValues),
       usageLabels: labels(meaning),
     })),
+    synonyms: rows(source.synonyms).map(synonymValues),
     topSynonyms: rows(source.topSynonyms).map((row) => ({
       kind: row.kind ?? null,
       linkedWord: row.linkedWord ?? null,
       term: row.term ?? null,
       usageLabels: labels(row),
     })),
-    wordSynonyms: rows(source.wordSynonyms).map(synonymValues),
   }
   return Object.fromEntries(Object.entries(values).filter(([, list]) => list.length > 0))
 }

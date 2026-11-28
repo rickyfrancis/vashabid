@@ -23,11 +23,6 @@ const machen: PreparedWord = {
       homograph: null,
       meaningId: 'aaaaaaaaaaaaaaa1',
       qualifier: null,
-      synonyms: [
-        { flagged: false, kind: 'synonym', linkedWord: 'tun|verb', term: 'tun', usageLabels: [] },
-        { flagged: true, kind: 'synonym', linkedWord: null, term: 'werkeln', usageLabels: ['colloquial'] },
-        { flagged: false, kind: 'antonym', linkedWord: null, term: 'unterlassen', usageLabels: [] },
-      ],
       usageLabels: [],
     },
     {
@@ -37,20 +32,22 @@ const machen: PreparedWord = {
       homograph: null,
       meaningId: 'aaaaaaaaaaaaaaa2',
       qualifier: null,
-      synonyms: [],
       usageLabels: ['euphemistic'],
     },
   ],
   rank: 41,
   slug: 'machen',
+  synonyms: [
+    { flagged: false, kind: 'synonym', linkedWord: 'tun|verb', meaningId: 'aaaaaaaaaaaaaaa1', term: 'tun', usageLabels: [] },
+    { flagged: true, kind: 'synonym', linkedWord: null, meaningId: 'aaaaaaaaaaaaaaa1', term: 'werkeln', usageLabels: ['colloquial'] },
+    { flagged: false, kind: 'synonym', linkedWord: null, meaningId: null, term: 'ableisten', usageLabels: [] },
+    { flagged: false, kind: 'antonym', linkedWord: null, meaningId: 'aaaaaaaaaaaaaaa1', term: 'unterlassen', usageLabels: [] },
+  ],
   topSynonyms: [
     { kind: 'synonym', linkedWord: 'tun|verb', term: 'tun', usageLabels: [] },
     { kind: 'antonym', linkedWord: null, term: 'unterlassen', usageLabels: [] },
   ],
   usageLabels: [],
-  wordSynonyms: [
-    { flagged: false, kind: 'synonym', linkedWord: null, term: 'ableisten', usageLabels: [] },
-  ],
   wordType: 'verb',
 }
 
@@ -93,7 +90,7 @@ function withRowIDs(rows: unknown, prefix: string): Row[] {
 }
 
 describe('load: meanings', () => {
-  test("writes the word's meanings in order, with their meaning ids, synonyms and antonyms, and the word's top and word-level synonyms", async () => {
+  test("writes the word's meanings in order with their meaning ids, its synonyms and antonyms pointing at them, and its top synonyms", async () => {
     const fake = versionedFake()
 
     await loadBundle(fake.payload, bundleOf([machen]), { now })
@@ -108,21 +105,19 @@ describe('load: meanings', () => {
           homograph: null,
           meaningId: 'aaaaaaaaaaaaaaa1',
           qualifier: null,
-          synonyms: [
-            { flagged: false, kind: 'synonym', linkedWord: 'tun|verb', term: 'tun', usageLabels: [] },
-            { flagged: true, kind: 'synonym', linkedWord: null, term: 'werkeln', usageLabels: ['colloquial'] },
-            { flagged: false, kind: 'antonym', linkedWord: null, term: 'unterlassen', usageLabels: [] },
-          ],
           usageLabels: [],
         },
         { meaningId: 'aaaaaaaaaaaaaaa2', usageLabels: ['euphemistic'] },
       ],
+      synonyms: [
+        { flagged: false, kind: 'synonym', linkedWord: 'tun|verb', meaningId: 'aaaaaaaaaaaaaaa1', term: 'tun', usageLabels: [] },
+        { flagged: true, kind: 'synonym', linkedWord: null, meaningId: 'aaaaaaaaaaaaaaa1', term: 'werkeln', usageLabels: ['colloquial'] },
+        { flagged: false, kind: 'synonym', linkedWord: null, meaningId: null, term: 'ableisten', usageLabels: [] },
+        { flagged: false, kind: 'antonym', linkedWord: null, meaningId: 'aaaaaaaaaaaaaaa1', term: 'unterlassen', usageLabels: [] },
+      ],
       topSynonyms: [
         { kind: 'synonym', linkedWord: 'tun|verb', term: 'tun', usageLabels: [] },
         { kind: 'antonym', linkedWord: null, term: 'unterlassen', usageLabels: [] },
-      ],
-      wordSynonyms: [
-        { flagged: false, kind: 'synonym', linkedWord: null, term: 'ableisten', usageLabels: [] },
       ],
     })
   })
@@ -134,8 +129,8 @@ describe('load: meanings', () => {
     const readBack = {
       ...doc,
       meanings: withRowIDs(doc.meanings, 'meaning'),
+      synonyms: withRowIDs(doc.synonyms, 'synonym'),
       topSynonyms: withRowIDs(doc.topSynonyms, 'top'),
-      wordSynonyms: withRowIDs(doc.wordSynonyms, 'word'),
     }
     const fake = versionedFake({ words: [readBack] })
 
@@ -187,12 +182,12 @@ describe('load: meanings', () => {
   })
 
   test('a word imported before meanings existed is unedited: the import adds its meanings as an update', async () => {
-    const identity = without(machen, 'meanings', 'topSynonyms', 'wordSynonyms') as PreparedWord
+    const identity = without(machen, 'meanings', 'synonyms', 'topSynonyms') as PreparedWord
     const before = versionedFake()
     await loadBundle(before.payload, bundleOf([identity]), { now })
     const doc = storedMachen(before)
     // As #17/#18 stored it: no meaning fields, a fingerprint over identity only.
-    const stored = without(doc, 'meanings', 'topSynonyms', 'wordSynonyms') as typeof doc
+    const stored = without(doc, 'meanings', 'synonyms', 'topSynonyms') as typeof doc
     const fake = versionedFake({
       words: [{ ...stored, importFingerprint: importFingerprintOfIdentity(identity) }],
     })

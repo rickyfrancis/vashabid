@@ -30,11 +30,6 @@ const machen = word({
       id: 'm1',
       meaningId: 'aaaaaaaaaaaaaaa1',
       qualifier: null,
-      synonyms: [
-        { flagged: false, id: 's1', kind: 'synonym', linkedWord: 'tun|verb', term: 'tun', usageLabels: [] },
-        { flagged: true, id: 's2', kind: 'synonym', linkedWord: null, term: 'werkeln', usageLabels: ['colloquial'] },
-        { flagged: false, id: 's3', kind: 'antonym', linkedWord: 'unterlassen|verb', term: 'unterlassen', usageLabels: [] },
-      ],
       usageLabels: [],
     },
     {
@@ -45,20 +40,23 @@ const machen = word({
       id: 'm2',
       meaningId: 'aaaaaaaaaaaaaaa2',
       qualifier: 'of a child',
-      synonyms: [],
       usageLabels: ['euphemistic', 'colloquial'],
     },
     // An empty row an editor left behind is not shown.
-    { definitionGerman: ' ', englishTerms: [], id: 'm3', meaningId: 'aaaaaaaaaaaaaaa3', synonyms: [] },
+    { definitionGerman: ' ', englishTerms: [], id: 'm3', meaningId: 'aaaaaaaaaaaaaaa3' },
+  ],
+  synonyms: [
+    { flagged: false, id: 's1', kind: 'synonym', linkedWord: 'tun|verb', meaningId: 'aaaaaaaaaaaaaaa1', term: 'tun', usageLabels: [] },
+    { flagged: false, id: 'w1', kind: 'synonym', linkedWord: 'machen|verb', meaningId: null, term: 'machen', usageLabels: [] },
+    { flagged: true, id: 's2', kind: 'synonym', linkedWord: null, meaningId: 'aaaaaaaaaaaaaaa1', term: 'werkeln', usageLabels: ['colloquial'] },
+    // A synonym of a meaning an editor removed counts as word-level, so it is not lost.
+    { flagged: false, id: 'w2', kind: 'synonym', linkedWord: null, meaningId: 'deadbeefdeadbeef', term: 'ableisten', usageLabels: [] },
+    { flagged: false, id: 's3', kind: 'antonym', linkedWord: 'unterlassen|verb', meaningId: 'aaaaaaaaaaaaaaa1', term: 'unterlassen', usageLabels: [] },
   ],
   topSynonyms: [
     { id: 't1', kind: 'synonym', linkedWord: 'tun|verb', term: 'tun', usageLabels: [] },
     { id: 't2', kind: 'synonym', linkedWord: null, term: 'fertigen', usageLabels: ['formal'] },
     { id: 't3', kind: 'antonym', linkedWord: 'unterlassen|verb', term: 'unterlassen', usageLabels: [] },
-  ],
-  wordSynonyms: [
-    { flagged: false, id: 'w1', kind: 'synonym', linkedWord: 'machen|verb', term: 'machen', usageLabels: [] },
-    { flagged: false, id: 'w2', kind: 'synonym', linkedWord: null, term: 'ableisten', usageLabels: [] },
   ],
 })
 
@@ -122,7 +120,7 @@ describe('word page: meanings', () => {
 
     const page = await service.getDetailPage('machen')
 
-    expect(linkedWords.findLinkedWords).toHaveBeenCalledWith(['tun|verb', 'unterlassen|verb', 'machen|verb'])
+    expect(linkedWords.findLinkedWords).toHaveBeenCalledWith(['tun|verb', 'machen|verb', 'unterlassen|verb'])
     expect(page?.topSynonyms).toEqual({
       antonyms: [{ flagged: false, slug: null, term: 'unterlassen', usageLabels: [] }],
       synonyms: [

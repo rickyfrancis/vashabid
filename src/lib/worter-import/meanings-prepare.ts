@@ -157,17 +157,19 @@ export function readWordMeanings(
       const senses = sensesByWord.get(wordID) ?? []
       const meaningIds = meaningIdsOf(word.importKey, senses)
       const what = `a meaning of ${word.headword}`
-      const toSynonym = (row: SynonymRow): PreparedSynonym => ({
-        flagged: row.flagged === 1,
-        kind: toKind(row.kind, word.headword),
-        linkedWord:
-          row.term_word_id === null ? null : (words.get(row.term_word_id)?.importKey ?? null),
-        term: row.term.trim(),
-        usageLabels: toUsageLabels(row.usage, `the synonym ${row.term} of ${word.headword}`),
-      })
+      const meaningIdOfSense = new Map(senses.map((sense, index) => [sense.id, meaningIds[index]]))
       const synonymRows = synonymsByWord.get(wordID) ?? []
-      const synonymsOf = (senseID: null | number) =>
-        synonymRows.filter((row) => row.sense_id === senseID).map(toSynonym)
+      const synonyms = synonymRows.map(
+        (row): PreparedSynonym => ({
+          flagged: row.flagged === 1,
+          kind: toKind(row.kind, word.headword),
+          linkedWord:
+            row.term_word_id === null ? null : (words.get(row.term_word_id)?.importKey ?? null),
+          meaningId: row.sense_id === null ? null : (meaningIdOfSense.get(row.sense_id) ?? null),
+          term: row.term.trim(),
+          usageLabels: toUsageLabels(row.usage, `the synonym ${row.term} of ${word.headword}`),
+        }),
+      )
       const meanings = senses.map(
         (sense, index): PreparedMeaning => ({
           definitionGerman: cleanText(sense.definition_de),
@@ -176,14 +178,13 @@ export function readWordMeanings(
           homograph: sense.homograph ?? null,
           meaningId: meaningIds[index],
           qualifier: cleanText(sense.qualifier),
-          synonyms: synonymsOf(sense.id),
           usageLabels: toUsageLabels(sense.usage, what),
         }),
       )
       byWord.set(wordID, {
         meanings,
+        synonyms,
         topSynonyms: topSynonymsOf(topByWord.get(wordID), synonymRows, words, word.headword),
-        wordSynonyms: synonymsOf(null),
       })
     }
     return byWord

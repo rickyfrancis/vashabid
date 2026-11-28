@@ -98,7 +98,7 @@ describe('prepare: meanings', () => {
     const meanings = meaningsOf([machen], machenSenses, 'machen|verb')
 
     expect(
-      meanings.map((meaning) => without(meaning, 'meaningId', 'synonyms')),
+      meanings.map((meaning) => without(meaning, 'meaningId')),
     ).toEqual([
       {
         definitionGerman: 'tun, tätigen, handeln, ausführen, erledigen',
@@ -283,18 +283,38 @@ describe('prepare: synonyms and antonyms', () => {
     return word
   }
 
-  test("lists each meaning's synonyms and antonyms in Wörter's order, with usage labels, the flagged mark and the list word they are", () => {
-    const [doing, making, toilet] = prepared().meanings ?? []
+  test("points each meaning's synonyms and antonyms at its meaning id, with usage labels, the flagged mark and the list word they are", () => {
+    const word = prepared()
+    const [doing, making, toilet] = word.meanings ?? []
+    const of = (meaningId: null | string) =>
+      (word.synonyms ?? []).filter((synonym) => synonym.meaningId === meaningId)
 
-    expect(doing.synonyms).toEqual([
-      { flagged: false, kind: 'synonym', linkedWord: 'tun|verb', term: 'tun', usageLabels: [] },
-      { flagged: true, kind: 'synonym', linkedWord: null, term: 'werkeln', usageLabels: ['colloquial'] },
-      { flagged: false, kind: 'antonym', linkedWord: 'unterlassen|verb', term: 'unterlassen', usageLabels: [] },
+    expect(of(doing.meaningId)).toEqual([
+      { flagged: false, kind: 'synonym', linkedWord: 'tun|verb', meaningId: doing.meaningId, term: 'tun', usageLabels: [] },
+      { flagged: true, kind: 'synonym', linkedWord: null, meaningId: doing.meaningId, term: 'werkeln', usageLabels: ['colloquial'] },
+      { flagged: false, kind: 'antonym', linkedWord: 'unterlassen|verb', meaningId: doing.meaningId, term: 'unterlassen', usageLabels: [] },
     ])
-    expect(making.synonyms).toEqual([
-      { flagged: false, kind: 'synonym', linkedWord: null, term: 'versetzen', usageLabels: [] },
+    expect(of(making.meaningId)).toEqual([
+      { flagged: false, kind: 'synonym', linkedWord: null, meaningId: making.meaningId, term: 'versetzen', usageLabels: [] },
     ])
-    expect(toilet.synonyms).toEqual([])
+    expect(of(toilet.meaningId)).toEqual([])
+  })
+
+  test("keeps the word's synonyms in Wörter's order, the word-level ones (of no single meaning) without a meaning id", () => {
+    const word = prepared()
+
+    expect((word.synonyms ?? []).map((synonym) => synonym.term)).toEqual([
+      'tun',
+      'werkeln',
+      'versetzen',
+      'ableisten',
+      'schieben',
+      'unterlassen',
+    ])
+    expect((word.synonyms ?? []).filter((synonym) => synonym.meaningId === null)).toEqual([
+      { flagged: false, kind: 'synonym', linkedWord: null, meaningId: null, term: 'ableisten', usageLabels: [] },
+      { flagged: false, kind: 'synonym', linkedWord: 'tun|verb', meaningId: null, term: 'schieben', usageLabels: ['colloquial'] },
+    ])
   })
 
   test('keeps the link to a list word outside the prepared batches (the load resolves it, or shows a plain term)', () => {
@@ -302,14 +322,7 @@ describe('prepare: synonyms and antonyms', () => {
 
     const [word] = prepareBundle({ batches: [1], databasePath, source }).collections.words
 
-    expect(word.meanings?.[0].synonyms.at(-1)).toMatchObject({ linkedWord: 'unterlassen|verb' })
-  })
-
-  test('lists the synonyms Wörter gives the word as a whole, not one meaning, as word-level synonyms', () => {
-    expect(prepared().wordSynonyms).toEqual([
-      { flagged: false, kind: 'synonym', linkedWord: null, term: 'ableisten', usageLabels: [] },
-      { flagged: false, kind: 'synonym', linkedWord: 'tun|verb', term: 'schieben', usageLabels: ['colloquial'] },
-    ])
+    expect(word.synonyms?.at(-1)).toMatchObject({ linkedWord: 'unterlassen|verb', term: 'unterlassen' })
   })
 
   test("lists the word's top synonyms and antonyms with their usage labels and list words", () => {

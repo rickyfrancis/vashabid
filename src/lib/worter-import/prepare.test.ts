@@ -12,7 +12,7 @@ import {
 const source = { sha256: 'a'.repeat(64), version: 'db-test' }
 
 /** A word without Wörter senses or synonyms (the meanings have their own tests). */
-const noMeanings = { meanings: [], topSynonyms: [], wordSynonyms: [] }
+const noMeanings = { meanings: [], synonyms: [], topSynonyms: [] }
 
 const der: WorterWordRow = {
   batch: 1,

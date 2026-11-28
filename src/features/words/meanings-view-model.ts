@@ -48,11 +48,7 @@ interface SynonymRow {
 }
 
 function synonymRows(word: Word): SynonymRow[] {
-  return [
-    ...(word.meanings ?? []).flatMap((meaning) => meaning.synonyms ?? []),
-    ...(word.topSynonyms ?? []),
-    ...(word.wordSynonyms ?? []),
-  ]
+  return [...(word.synonyms ?? []), ...(word.topSynonyms ?? [])]
 }
 
 /** The import keys of the list words a word's synonyms name, each once. */
@@ -64,9 +60,12 @@ export function linkedImportKeys(word: Word): string[] {
 }
 
 /**
- * A word's meanings and synonyms for its page. A synonym links to its list
- * word only while that word is published and active (`linkedWords` holds
- * only those) and is not the word itself; otherwise it stays a plain term.
+ * A word's meanings and synonyms for its page. A synonym belongs to the
+ * meaning its meaning id names; one without (or of a meaning no longer
+ * there) counts as word-level, so no synonym is lost. A synonym links to its
+ * list word only while that word is published and active (`linkedWords`
+ * holds only those) and is not the word itself; otherwise it stays a plain
+ * term.
  */
 export function toMeaningsViewModel(
   word: Word,
@@ -94,8 +93,21 @@ export function toMeaningsViewModel(
       .map(toSynonym)
       .filter((synonym) => synonym !== null)
 
+  const synonymsByMeaning = new Map<string, SynonymRow[]>()
+  const wordLevel: SynonymRow[] = []
+  const meaningIds = new Set((word.meanings ?? []).map((meaning) => meaning.meaningId))
+  for (const row of word.synonyms ?? []) {
+    const meaningId = cleanText(row.meaningId)
+    if (meaningId && meaningIds.has(meaningId)) {
+      synonymsByMeaning.set(meaningId, [...(synonymsByMeaning.get(meaningId) ?? []), row])
+    } else {
+      wordLevel.push(row)
+    }
+  }
+
   const meanings = (word.meanings ?? [])
     .map((meaning): WordDetailMeaningViewModel | null => {
+      const synonyms = synonymsByMeaning.get(meaning.meaningId ?? '')
       const definitionGerman = cleanText(meaning.definitionGerman)
       const englishGloss = cleanText(meaning.englishGloss)
       const englishTerms = (meaning.englishTerms ?? [])
@@ -103,14 +115,14 @@ export function toMeaningsViewModel(
         .filter((term): term is string => term !== null)
       if (!definitionGerman && !englishGloss && englishTerms.length === 0) return null
       return {
-        antonyms: ofKind(meaning.synonyms, 'antonym'),
+        antonyms: ofKind(synonyms, 'antonym'),
         definitionGerman,
         englishGloss,
         englishTerms,
         homograph: meaning.homograph ?? null,
         meaningId: meaning.meaningId ?? '',
         qualifier: cleanText(meaning.qualifier),
-        synonyms: ofKind(meaning.synonyms, 'synonym'),
+        synonyms: ofKind(synonyms, 'synonym'),
         usageLabels: [...(meaning.usageLabels ?? [])],
       }
     })
@@ -122,7 +134,7 @@ export function toMeaningsViewModel(
       antonyms: ofKind(word.topSynonyms, 'antonym'),
       synonyms: ofKind(word.topSynonyms, 'synonym'),
     },
-    wordSynonyms: (word.wordSynonyms ?? [])
+    wordSynonyms: wordLevel
       .map(toSynonym)
       .filter((synonym) => synonym !== null),
   }
