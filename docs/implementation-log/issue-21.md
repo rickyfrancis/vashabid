@@ -65,7 +65,7 @@
   directly in the group (found by the admin e2e check, which failed with the
   fields missing).
 - **Migration** `issue_21_verb_forms`, purely additive, regenerated on top of
-  #30's after merging `origin/main` (grammar topics).
+  #30's (grammar topics) and then #22's (meanings) after merging `origin/main`.
 
 ## Tests added or updated
 
@@ -106,7 +106,15 @@
 - **Migration** on Postgres with push off: main's migrations as batch 1, this
   one as batch 2, seed (1,185 conjugation cells), down (verb tables gone, 105
   words kept), up, seed (untouched).
-- `pnpm run ci` and the e2e run as GitHub CI runs it: see the report.
+- **After merging #22 (meanings)**, on a fresh database: full import 14 min
+  4 s (load; 14 min 20 s wall), 15,033 words and 84 grammar topics created,
+  the same verb counts, none edited; re-import every document untouched in
+  39.0 s (47.0 s wall). Migration again checked as batch 2 (down keeps the
+  105 words, up, seed untouched).
+- `pnpm run ci`: lint, 1,400 unit tests, build and seed pass; its e2e on
+  `next dev` with six workers fails 46 of 145 with navigation timeouts and
+  aborted requests across unrelated specs under machine load. The e2e run as
+  GitHub CI runs it (`pnpm build`, `pnpm start`, one worker): 145 passed.
 
 ## Review round 1
 
@@ -122,6 +130,10 @@
   shows the auxiliary alone). 13 verbs list both auxiliaries while Wörter's
   Perfekt cell uses one (*angehen*, *vergehen*, *rasen*…), or the reverse
   (*überfluten*); that is Wörter's data, shown as it is (ADR 0005).
+
+- **Merged `origin/main` (#22, meanings).** Conflicts only where both issues
+  register a module (word fields, page sections, the prepared word, the test
+  Wörter database); the fixture, types and migration were regenerated.
 
 ## What can be learned
 
