@@ -254,6 +254,20 @@
     "moreSynonymsLabel": "আরও সমার্থক শব্দ",
     "moreAntonymsLabel": "আরও বিপরীত শব্দ"
   },
+  "WordExamples": {
+    "eyebrow": "বাক্যে ব্যবহার দেখুন",
+    "title": "জার্মান উদাহরণ",
+    "meaningLabel": "অর্থ {number}",
+    "kinds": {
+      "learner-sentence": "শিক্ষার্থীর বাক্য",
+      "dictionary-example": "অভিধান",
+      "film-tv-line": "চলচ্চিত্র ও টিভি"
+    },
+    "recordingLabel": "“{sentence}”-এর রেকর্ডিং",
+    "newsEyebrow": "লেখায় আসল জার্মান",
+    "newsTitle": "সংবাদে দেখা",
+    "newsDescription": "সংবাদ নিবন্ধের বাক্য, নিবন্ধের লিংকসহ।"
+  },
   "WordForms": {
     "nounTitle": "বিশেষ্যটি কীভাবে বদলায়",
     "articleLabel": "আর্টিকেল",

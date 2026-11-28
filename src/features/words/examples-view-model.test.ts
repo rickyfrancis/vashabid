@@ -1,0 +1,161 @@
+import type { Example, Word } from '@payload-types'
+import { describe, expect, test, vi } from 'vitest'
+
+import { WordService } from './service'
+
+function word(overrides: Partial<Word> = {}): Word {
+  return {
+    cefrLevel: 'A1',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    english: { meanings: [{ meaning: 'go' }, { meaning: 'walk' }] },
+    headword: 'gehen',
+    id: 34,
+    importKey: 'gehen|verb',
+    lemma: 'gehen',
+    lifecycleStatus: 'active',
+    meanings: [
+      { definitionGerman: 'sich zu Fuß fortbewegen', id: 'm1', meaningId: 'aaaaaaaaaaaaaaa1' },
+      { definitionGerman: 'funktionieren', id: 'm2', meaningId: 'aaaaaaaaaaaaaaa2' },
+    ],
+    slug: 'gehen',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    wordType: 'verb',
+    ...overrides,
+  }
+}
+
+let nextID = 1
+function example(overrides: Partial<Example>): Example {
+  return {
+    _status: 'published',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    germanSentence: 'Ich gehe.',
+    id: nextID++,
+    kind: 'learner-sentence',
+    lifecycleStatus: 'active',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    word: 34,
+    ...overrides,
+  }
+}
+
+// gehen's examples, out of Wörter's order, as the repository may return them.
+const gehenExamples: Example[] = [
+  example({
+    english: { translation: "The coffee dispenser doesn't work." },
+    germanSentence: 'Der Kaffeeautomat geht nicht.',
+    kind: 'dictionary-example',
+    meaningId: 'aaaaaaaaaaaaaaa2',
+    order: 7,
+  }),
+  example({
+    germanSentence: 'Warum ist das so, und wie geht das?',
+    kind: 'news-sentence',
+    news: { articleUrl: 'https://www.derstandard.at/story/3000000225044', date: '2024-06-20T12:00:00.000Z' },
+    order: 14,
+  }),
+  example({
+    english: { translation: "I'm not going." },
+    germanSentence: 'Ich gehe nicht.',
+    meaningId: 'aaaaaaaaaaaaaaa1',
+    order: 0,
+    recordingUrl: 'https://tatoeba.org/audio/download/745993',
+  }),
+  example({
+    english: { translation: "I'm going home." },
+    germanSentence: 'Ich geh nach Hause.',
+    kind: 'film-tv-line',
+    meaningId: 'gone000000000000',
+    order: 9,
+  }),
+  example({ germanSentence: '   ', order: 10 }),
+]
+
+/** An in-memory example repository: the published, active examples of a word. */
+function exampleRepository(examples: Example[]) {
+  return {
+    findPublishedByWordID: vi.fn(async (wordID: number) =>
+      examples.filter(
+        (entry) =>
+          entry.word === wordID && entry._status === 'published' && entry.lifecycleStatus === 'active',
+      ),
+    ),
+  }
+}
+
+function serviceFor(detail: Word, examples: Example[]) {
+  const examplesRepository = exampleRepository(examples)
+  const service = new WordService(
+    {
+      findPublishedByIDs: vi.fn().mockResolvedValue([]),
+      findPublishedBySlug: vi.fn(async (slug: string) => (slug === detail.slug ? detail : null)),
+      findPublishedPage: vi.fn(),
+    },
+    { findForBrowse: vi.fn().mockResolvedValue([]) },
+    { findPublishedByRelatedWordID: vi.fn().mockResolvedValue([]) } as never,
+    { findPublishedByKeyWordID: vi.fn().mockResolvedValue([]) } as never,
+    { findPublishedByIDs: vi.fn().mockResolvedValue([]) },
+    { findLinkedWords: vi.fn().mockResolvedValue([]) },
+    examplesRepository,
+  )
+  return { examplesRepository, service }
+}
+
+describe('word page: examples', () => {
+  test("shows the word's examples in Wörter's order with translation, recording, kind and meaning", async () => {
+    const { examplesRepository, service } = serviceFor(word(), gehenExamples)
+
+    const page = await service.getDetailPage('gehen')
+
+    expect(examplesRepository.findPublishedByWordID).toHaveBeenCalledWith(34)
+    expect(page?.examples).toEqual([
+      {
+        englishTranslation: "I'm not going.",
+        germanSentence: 'Ich gehe nicht.',
+        kind: 'learner-sentence',
+        meaningNumber: 1,
+        recordingUrl: 'https://tatoeba.org/audio/download/745993',
+      },
+      {
+        englishTranslation: "The coffee dispenser doesn't work.",
+        germanSentence: 'Der Kaffeeautomat geht nicht.',
+        kind: 'dictionary-example',
+        meaningNumber: 2,
+        recordingUrl: null,
+      },
+      {
+        // Its meaning id names no meaning of the word (an editor removed it): shown without one.
+        englishTranslation: "I'm going home.",
+        germanSentence: 'Ich geh nach Hause.',
+        kind: 'film-tv-line',
+        meaningNumber: null,
+        recordingUrl: null,
+      },
+    ])
+  })
+
+  test('news sentences come apart, with their article link and date', async () => {
+    const { service } = serviceFor(word(), gehenExamples)
+
+    const page = await service.getDetailPage('gehen')
+
+    expect(page?.newsSentences).toEqual([
+      {
+        articleUrl: 'https://www.derstandard.at/story/3000000225044',
+        date: '2024-06-20',
+        englishTranslation: null,
+        germanSentence: 'Warum ist das so, und wie geht das?',
+        source: 'derstandard.at',
+      },
+    ])
+  })
+
+  test('a word without examples has neither section', async () => {
+    const { service } = serviceFor(word(), [])
+
+    const page = await service.getDetailPage('gehen')
+
+    expect(page?.examples).toEqual([])
+    expect(page?.newsSentences).toEqual([])
+  })
+})

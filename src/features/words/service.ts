@@ -13,9 +13,11 @@ import {
   type LinkedWord,
 } from './meanings-view-model'
 import { wordCoverage } from './coverage'
+import { ExampleRepository } from './example-repository'
+import { toExamplesViewModel } from './examples-view-model'
 import { WordRepository } from './repository'
 import type { HomeWordViewModel } from './types'
-import type { GenderRule, GrammarTopic, Scenario } from '@payload-types'
+import type { Example, GenderRule, GrammarTopic, Scenario } from '@payload-types'
 import { nounGenderRuleID, toWordForms } from './forms-view-model'
 import type {
   WordBrowseCanonicalQuery,
@@ -212,6 +214,10 @@ export class WordService {
       WordRepository,
       'findLinkedWords'
     > = new WordRepository(),
+    private readonly exampleRepository: Pick<
+      ExampleRepository,
+      'findPublishedByWordID'
+    > = new ExampleRepository(),
   ) {}
 
   toGrammarLink(topic: GrammarTopic): WordDetailGrammarViewModel | null {
@@ -328,6 +334,7 @@ export class WordService {
     scenarios: Scenario[] = [],
     genderRules: GenderRule[] = [],
     linkedWords: LinkedWord[] = [],
+    examples: Example[] = [],
   ): WordDetailPageViewModel | null {
     const english = toEnglishDetail(word)
     const lemma = word.lemma.trim()
@@ -344,24 +351,6 @@ export class WordService {
       .filter((topic) => relatedTopicIDs.has(topic.id))
       .map(toTopicOption)
       .filter((topic) => topic !== null)
-    const approvedBangla = word.review?.banglaReviewed === true
-    const examples = (word.examples ?? [])
-      .map((example) => {
-        const germanSentence = cleanText(example.germanSentence)
-        const englishExplanation = cleanText(example.englishExplanation)
-        if (!germanSentence || !englishExplanation) return null
-
-        return {
-          germanSentence,
-          support: {
-            bangla: approvedBangla
-              ? cleanText(example.banglaExplanation)
-              : null,
-            english: englishExplanation,
-          },
-        }
-      })
-      .filter((example) => example !== null)
     const expectedRelatedIDs = (word.relatedWords ?? []).map(relationshipID)
     const relatedByID = new Map(relatedWords.map((related) => [related.id, related]))
     const seen = new Set<number>([word.id])
@@ -376,12 +365,12 @@ export class WordService {
 
     return {
       ...toMeaningsViewModel(word, linkedWords),
+      ...toExamplesViewModel(word, examples),
       article,
       audioAvailable: false,
       cefrEstimated: word.cefrEstimated === true,
       cefrLevel: word.cefrLevel,
       coverage: wordCoverage(word),
-      examples,
       frequency: wordFrequency(word),
       scenarios: scenarios
         .map((scenario) => this.toScenarioLink(scenario))
@@ -419,6 +408,7 @@ export class WordService {
       scenarios,
       genderRules,
       linkedWords,
+      examples,
     ] =
       await Promise.all([
         this.topicRepository.findForBrowse(),
@@ -431,6 +421,7 @@ export class WordService {
         importKeys.length > 0
           ? this.linkedWordRepository.findLinkedWords(importKeys)
           : Promise.resolve([]),
+        this.exampleRepository.findPublishedByWordID(word.id),
       ])
 
     return this.toDetailPage(
@@ -441,6 +432,7 @@ export class WordService {
       scenarios,
       genderRules,
       linkedWords,
+      examples,
     )
   }
 

@@ -1,0 +1,81 @@
+import type { Example, Word } from '@payload-types'
+
+import { cleanText } from '@/lib/content'
+import type { ExampleKind } from '@/lib/worter-import/examples'
+
+/** An example on the word page (every kind but news sentences). */
+export interface WordDetailExampleViewModel {
+  englishTranslation: null | string
+  germanSentence: string
+  kind: Exclude<ExampleKind, 'news-sentence'>
+  /** The number of the word's meaning it shows, as the meanings section numbers them. */
+  meaningNumber: null | number
+  recordingUrl: null | string
+}
+
+/** A news sentence in the word page's "seen in the news" section. */
+export interface WordDetailNewsSentenceViewModel {
+  articleUrl: null | string
+  /** `YYYY-MM-DD`. */
+  date: null | string
+  englishTranslation: null | string
+  germanSentence: string
+  /** The news site, from the article link (derstandard.at). */
+  source: null | string
+}
+
+export interface WordDetailExamplesViewModel {
+  examples: WordDetailExampleViewModel[]
+  newsSentences: WordDetailNewsSentenceViewModel[]
+}
+
+function siteOf(url: null | string): null | string {
+  if (!url) return null
+  try {
+    return new URL(url).hostname.replace(/^www\./, '')
+  } catch {
+    return null
+  }
+}
+
+function dayOf(value: null | string | undefined): null | string {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : null
+}
+
+/**
+ * The word page's examples, in Wörter's order (the stored order), and its
+ * news sentences apart. An example without a German sentence is left out; one
+ * whose meaning id names none of the word's meanings is shown without one.
+ */
+export function toExamplesViewModel(word: Word, examples: readonly Example[]): WordDetailExamplesViewModel {
+  const meaningNumbers = new Map(
+    (word.meanings ?? []).map((meaning, index) => [meaning.meaningId, index + 1] as const),
+  )
+  const ordered = [...examples].sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity))
+  const view: WordDetailExamplesViewModel = { examples: [], newsSentences: [] }
+
+  for (const example of ordered) {
+    const germanSentence = cleanText(example.germanSentence)
+    if (!germanSentence) continue
+    const englishTranslation = cleanText(example.english?.translation)
+    if (example.kind === 'news-sentence') {
+      const articleUrl = cleanText(example.news?.articleUrl)
+      view.newsSentences.push({
+        articleUrl,
+        date: dayOf(example.news?.date),
+        englishTranslation,
+        germanSentence,
+        source: siteOf(articleUrl),
+      })
+      continue
+    }
+    view.examples.push({
+      englishTranslation,
+      germanSentence,
+      kind: example.kind,
+      meaningNumber: (example.meaningId && meaningNumbers.get(example.meaningId)) || null,
+      recordingUrl: cleanText(example.recordingUrl),
+    })
+  }
+  return view
+}

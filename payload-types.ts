@@ -627,17 +627,6 @@ export interface Word {
      */
     romanizedHelper?: string | null;
   };
-  /**
-   * English is required for each example. Bangla is optional and follows the word-level Bangla review gate.
-   */
-  examples?:
-    | {
-        germanSentence: string;
-        englishExplanation: string;
-        banglaExplanation?: string | null;
-        id?: string | null;
-      }[]
-    | null;
   measures?: {
     /**
      * Occurrences in the spoken corpus.
@@ -1928,14 +1917,6 @@ export interface WordsSelect<T extends boolean = true> {
               id?: T;
             };
         romanizedHelper?: T;
-      };
-  examples?:
-    | T
-    | {
-        germanSentence?: T;
-        englishExplanation?: T;
-        banglaExplanation?: T;
-        id?: T;
       };
   measures?:
     | T

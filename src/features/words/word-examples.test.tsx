@@ -1,0 +1,99 @@
+import { NextIntlClientProvider } from 'next-intl'
+import { describe, expect, test } from 'vitest'
+
+import enMessages from '../../../messages/en.json'
+import { render, screen, within } from '@/test/render'
+import type { WordDetailExamplesViewModel } from './examples-view-model'
+import { WordExamples } from './word-examples'
+
+const gehen: WordDetailExamplesViewModel = {
+  examples: [
+    {
+      englishTranslation: "I'm not going.",
+      germanSentence: 'Ich gehe nicht.',
+      kind: 'learner-sentence',
+      meaningNumber: 1,
+      recordingUrl: 'https://tatoeba.org/audio/download/745993',
+    },
+    {
+      englishTranslation: null,
+      germanSentence: 'Ich gehe über die Straße.',
+      kind: 'dictionary-example',
+      meaningNumber: null,
+      recordingUrl: null,
+    },
+    {
+      englishTranslation: "I'm going home.",
+      germanSentence: 'Ich geh nach Hause.',
+      kind: 'film-tv-line',
+      meaningNumber: null,
+      recordingUrl: null,
+    },
+  ],
+  newsSentences: [
+    {
+      articleUrl: 'https://www.derstandard.at/story/3000000225044',
+      date: '2024-06-20',
+      englishTranslation: null,
+      germanSentence: 'Warum ist das so, und wie geht das?',
+      source: 'derstandard.at',
+    },
+  ],
+}
+
+function renderExamples(word: WordDetailExamplesViewModel = gehen) {
+  return render(
+    <NextIntlClientProvider locale="en" messages={enMessages} timeZone="UTC">
+      <WordExamples {...word} />
+    </NextIntlClientProvider>,
+  )
+}
+
+describe('word examples', () => {
+  test('lists the examples in order with their translation, kind and meaning', () => {
+    renderExamples()
+
+    const section = screen.getByRole('region', { name: 'German examples' })
+    const items = within(section).getAllByRole('listitem')
+    expect(items.map((item) => within(item).getByText(/^Ich/).textContent)).toEqual([
+      'Ich gehe nicht.',
+      'Ich gehe über die Straße.',
+      'Ich geh nach Hause.',
+    ])
+    expect(within(items[0]).getByText('Ich gehe nicht.')).toHaveAttribute('lang', 'de')
+    expect(within(items[0]).getByText("I'm not going.")).toHaveAttribute('lang', 'en')
+    expect(within(items[0]).getByText('Learner sentence')).toBeInTheDocument()
+    expect(within(items[0]).getByText('Meaning 1')).toBeInTheDocument()
+    expect(within(items[2]).getByText('Film and TV')).toBeInTheDocument()
+    expect(within(items[1]).queryByText(/Meaning/)).not.toBeInTheDocument()
+  })
+
+  test('plays a recording where the example has one', () => {
+    const { container } = renderExamples()
+
+    const audios = container.querySelectorAll('audio')
+    expect(audios).toHaveLength(1)
+    expect(audios[0]).toHaveAttribute('src', 'https://tatoeba.org/audio/download/745993')
+    expect(audios[0]).toHaveAttribute('preload', 'none')
+    expect(audios[0]).toHaveAccessibleName('Recording of “Ich gehe nicht.”')
+  })
+
+  test('shows the news sentences in their own section, with the article link and date', () => {
+    renderExamples()
+
+    const news = screen.getByRole('region', { name: 'Seen in the news' })
+    expect(within(news).getByText('Warum ist das so, und wie geht das?')).toHaveAttribute('lang', 'de')
+    const link = within(news).getByRole('link', { name: /derstandard\.at/ })
+    expect(link).toHaveAttribute('href', 'https://www.derstandard.at/story/3000000225044')
+    expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'))
+    expect(within(news).getByText('June 20, 2024')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'German examples' })).not.toHaveTextContent('Warum ist das so')
+  })
+
+  test('leaves out a section without sentences', () => {
+    renderExamples({ examples: [], newsSentences: [] })
+
+    expect(screen.queryByRole('region', { name: 'German examples' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Seen in the news' })).not.toBeInTheDocument()
+  })
+})

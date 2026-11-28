@@ -144,7 +144,6 @@ describe('words collection schema', () => {
       'Meanings',
       'English support',
       'Bangla support',
-      'Examples',
       'Frequency and coverage',
       'Relationships',
     ])
@@ -430,17 +429,16 @@ describe('words collection schema', () => {
     })
   })
 
-  test('keeps English meanings, Bangla and examples optional at field level', () => {
+  test('keeps English meanings and Bangla optional at field level', () => {
     const english = namedField('english')
     const bangla = namedField('bangla')
-    const examples = namedField('examples')
     const review = namedField('review')
 
     if (english.type !== 'group' || bangla.type !== 'group') {
       throw new Error('Learner support must use groups')
     }
-    if (examples.type !== 'array' || review.type !== 'group') {
-      throw new Error('Unexpected examples or review type')
+    if (review.type !== 'group') {
+      throw new Error('Unexpected review type')
     }
 
     const englishMeanings = english.fields.find(
@@ -449,10 +447,6 @@ describe('words collection schema', () => {
     const banglaMeanings = bangla.fields.find(
       (field) => 'name' in field && field.name === 'meanings',
     )
-    const banglaExample = examples.fields.find(
-      (field) => 'name' in field && field.name === 'banglaExplanation',
-    )
-
     // Publishing still needs a meaning (the publication hook); the field
     // itself is optional so an imported word without English terms can be
     // published (ADR 0005).
@@ -466,7 +460,6 @@ describe('words collection schema', () => {
         : undefined,
     ).toBeUndefined()
     expect(bangla.access?.read).toBeTypeOf('function')
-    expect(banglaExample?.access?.read).toBeTypeOf('function')
     expect(
       review.fields.map((field) => ('name' in field ? field.name : null)),
     ).toEqual([
@@ -546,21 +539,16 @@ describe('words access and workflow', () => {
     ).toBe(false)
   })
 
-  test('hides pending Bangla support in groups and examples', async () => {
+  test('hides pending Bangla support', async () => {
     const bangla = namedField('bangla')
-    const examples = namedField('examples')
 
-    if (bangla.type !== 'group' || examples.type !== 'array') {
+    if (bangla.type !== 'group') {
       throw new Error('Unexpected learner content fields')
     }
 
-    const banglaExample = examples.fields.find(
-      (field) => 'name' in field && field.name === 'banglaExplanation',
-    )
     const groupRead = bangla.access?.read
-    const exampleRead = banglaExample?.access?.read
 
-    if (!groupRead || !exampleRead) {
+    if (!groupRead) {
       throw new Error('Missing Bangla read access')
     }
 
@@ -574,9 +562,11 @@ describe('words access and workflow', () => {
     }
 
     expect(await groupRead(pending as never)).toBe(false)
-    expect(await exampleRead(pending as never)).toBe(false)
     expect(await groupRead(approved as never)).toBe(true)
-    expect(await exampleRead(approved as never)).toBe(true)
+  })
+
+  test('has no embedded examples: they live in the Examples collection', () => {
+    expect(() => namedField('examples')).toThrow()
   })
 
   test('allows editors to save drafts but rejects publish and restore attempts', () => {

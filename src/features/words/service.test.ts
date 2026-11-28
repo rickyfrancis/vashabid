@@ -264,13 +264,6 @@ describe('WordService', () => {
           explanation: ' Bread as food. ',
           meanings: [{ meaning: ' bread ' }, { meaning: ' loaf ' }],
         },
-        examples: [
-          {
-            banglaExplanation: ' রুটিটি টাটকা। ',
-            englishExplanation: ' The bread is fresh. ',
-            germanSentence: ' Das Brot ist frisch. ',
-          },
-        ],
         gender: 'das',
         ipa: ' /bʁoːt/ ',
         pluralForm: ' die Brote ',
@@ -296,12 +289,6 @@ describe('WordService', () => {
     expect(result).toMatchObject({
       article: 'das',
       audioAvailable: false,
-      examples: [
-        {
-          germanSentence: 'Das Brot ist frisch.',
-          support: { bangla: 'রুটিটি টাটকা।', english: 'The bread is fresh.' },
-        },
-      ],
       headword: 'Brot',
       ipa: '/bʁoːt/',
       noun: { gender: 'das', pluralForm: 'die Brote' },
@@ -356,13 +343,6 @@ describe('WordService', () => {
           meanings: [{ meaning: 'গোপন' }],
           pronunciationHints: [{ hint: 'secret' }],
         },
-        examples: [
-          {
-            banglaExplanation: 'secret',
-            englishExplanation: 'To work.',
-            germanSentence: 'Ich arbeite.',
-          },
-        ],
         gender: null,
         ipa: null,
         headword: 'arbeiten',
@@ -384,7 +364,6 @@ describe('WordService', () => {
       support: { bangla: null },
       topics: [],
     })
-    expect(result?.examples[0].support.bangla).toBeNull()
   })
 
   test('rejects malformed details without a headword or lemma', () => {
@@ -570,6 +549,9 @@ describe('word detail orchestration', () => {
       topicRepository,
       grammar as never,
       scenarios as never,
+      undefined,
+      undefined,
+      { findPublishedByWordID: vi.fn().mockResolvedValue([]) },
     )
 
     await expect(service.getDetailPage('das-brot')).resolves.toMatchObject({

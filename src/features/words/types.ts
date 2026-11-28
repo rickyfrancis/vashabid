@@ -4,6 +4,7 @@ import type { SituationType } from '@/features/scenarios/constants'
 import type { WordType, WordUsageLabel } from './constants'
 import type { WordDetailMeaningsViewModel } from './meanings-view-model'
 import type { WordDetailFormsViewModel } from './forms-view-model'
+import type { WordDetailExamplesViewModel } from './examples-view-model'
 import type { CoverageViewModel } from '@/features/batches/types'
 
 export interface LearnerSupportViewModel {
@@ -103,11 +104,6 @@ export interface WordDetailScenarioViewModel {
   title: string
 }
 
-export interface WordDetailExampleViewModel {
-  germanSentence: string
-  support: LearnerSupportViewModel
-}
-
 export interface WordDetailRelatedWordViewModel {
   article: 'das' | 'der' | 'die' | null
   cefrLevel: CefrLevel
@@ -117,17 +113,21 @@ export interface WordDetailRelatedWordViewModel {
   wordType: WordType
 }
 
-/** With the forms sections (noun, adjective, preposition) of `forms-view-model` and the meanings of `meanings-view-model`. */
+/**
+ * With the forms sections (noun, adjective, preposition) of `forms-view-model`,
+ * the meanings of `meanings-view-model` and the examples and news sentences of
+ * `examples-view-model`.
+ */
 export interface WordDetailPageViewModel
   extends WordDetailFormsViewModel,
-    WordDetailMeaningsViewModel {
+    WordDetailMeaningsViewModel,
+    WordDetailExamplesViewModel {
   article: 'das' | 'der' | 'die' | null
   audioAvailable: false
   cefrEstimated: boolean
   cefrLevel: CefrLevel
   /** Coverage up to the word (percent); null without Wörter figures. */
   coverage: CoverageViewModel | null
-  examples: WordDetailExampleViewModel[]
   /** Null for a word written in Vashabid. */
   frequency: WordFrequencyViewModel | null
   grammar: WordDetailGrammarViewModel[]

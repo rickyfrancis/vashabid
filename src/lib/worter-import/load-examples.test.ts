@@ -130,6 +130,7 @@ describe('load: examples', () => {
     const readBack = {
       ...Object.fromEntries(Object.entries(stored).reverse()),
       news: { date: '2024-06-20T12:00:00.000Z', articleUrl: newsSentence.newsArticleUrl },
+      id: stored.id,
       word: { id: stored.word, headword: 'gehen' },
     }
     const fresh = createFakePayload(
