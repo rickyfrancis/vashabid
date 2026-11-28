@@ -89,16 +89,21 @@ function Meanings({ support }: { support: WordDetailPageViewModel['support'] }) 
 
   const content = (language: WordDetailLanguageViewModel) => (
     <>
-      <ul className="flex flex-wrap gap-2" aria-label={t('meaningsLabel')}>
-        {language.meanings.map((meaning) => (
-          <li
-            className="rounded-full border border-current/15 bg-surface/70 px-3 py-1.5 font-semibold"
-            key={meaning}
-          >
-            {meaning}
-          </li>
-        ))}
-      </ul>
+      {language.meanings.length > 0 ? (
+        <ul className="flex flex-wrap gap-2" aria-label={t('meaningsLabel')}>
+          {language.meanings.map((meaning) => (
+            <li
+              className="rounded-full border border-current/15 bg-surface/70 px-3 py-1.5 font-semibold"
+              key={meaning}
+            >
+              {meaning}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        // An imported word may have no English terms yet (das Okay).
+        <p className="italic text-muted">{t('noMeanings')}</p>
+      )}
       {language.explanation ? <p>{language.explanation}</p> : null}
     </>
   )

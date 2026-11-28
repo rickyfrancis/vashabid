@@ -24,7 +24,7 @@ function ModeButton({ mode }: { mode: SupportMode }) {
 
 function renderSnippet(
   initialMode: SupportMode,
-  support = approved,
+  support: { bangla: null | string; english: null | string } = approved,
   withControls = false,
 ) {
   return render(
@@ -38,6 +38,17 @@ function renderSnippet(
 }
 
 describe('SupportSnippet', () => {
+  test.each(['en', 'bn', 'both'] as const)(
+    'says plainly that a word has no meaning yet, in %s support mode, without claiming English is shown',
+    (mode) => {
+      const { container } = renderSnippet(mode, { bangla: null, english: null })
+
+      expect(screen.getByText('No meaning in your support language yet.')).toBeInTheDocument()
+      expect(screen.queryByText(/English is shown/)).not.toBeInTheDocument()
+      expect(container.querySelectorAll('p:empty')).toHaveLength(0)
+    },
+  )
+
   test('shows only English in English support mode', () => {
     renderSnippet('en')
 

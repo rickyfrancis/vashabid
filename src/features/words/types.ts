@@ -8,11 +8,20 @@ export interface LearnerSupportViewModel {
   english: string
 }
 
+/**
+ * A word's support line. English is null only for a word without English
+ * terms: some imported Wörter words have none (das Okay) and are still shown.
+ */
+export interface WordSupportViewModel {
+  bangla: string | null
+  english: string | null
+}
+
 export interface HomeWordViewModel {
   cefrLevel: Word['cefrLevel']
   headword: string
   slug: string
-  support: LearnerSupportViewModel
+  support: WordSupportViewModel
   wordType: Word['wordType']
 }
 
@@ -54,7 +63,7 @@ export interface WordBrowseCardViewModel {
   frequency: WordFrequencyViewModel | null
   headword: string
   slug: string
-  support: LearnerSupportViewModel
+  support: WordSupportViewModel
   topics: WordBrowseTopicViewModel[]
   wordType: WordType
 }
@@ -101,7 +110,7 @@ export interface WordDetailRelatedWordViewModel {
   cefrLevel: CefrLevel
   headword: string
   slug: string
-  support: LearnerSupportViewModel
+  support: WordSupportViewModel
   wordType: WordType
 }
 

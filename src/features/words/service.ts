@@ -57,9 +57,9 @@ export function splitGermanHeadword(word: Word): {
   return { article, headword }
 }
 
-function toEnglishDetail(word: Word): WordDetailLanguageViewModel | null {
+/** An imported word may have no English terms; it then has no meanings yet. */
+function toEnglishDetail(word: Word): WordDetailLanguageViewModel {
   const meanings = cleanRows(word.english?.meanings, 'meaning')
-  if (meanings.length === 0) return null
 
   return {
     commonMistakes: cleanRows(word.english?.commonMistakes, 'mistake'),
@@ -224,7 +224,7 @@ export class WordService {
   toHomeCard(word: Word): HomeWordViewModel | null {
     const english = firstMeaning(word.english?.meanings)
 
-    if (!english) return null
+    if (!word.headword.trim()) return null
 
     const approvedBangla =
       word.review?.banglaReviewed === true
@@ -250,7 +250,7 @@ export class WordService {
     const english = firstMeaning(word.english?.meanings)
     const storedHeadword = word.headword.trim()
 
-    if (!english || !storedHeadword) return null
+    if (!storedHeadword) return null
 
     const { article, headword } = splitGermanHeadword(word)
     const relatedTopicIds = new Set(
@@ -286,7 +286,7 @@ export class WordService {
     const english = firstMeaning(word.english?.meanings)
     const { article, headword } = splitGermanHeadword(word)
 
-    if (!english || !headword) return null
+    if (!headword) return null
 
     return {
       article,
@@ -315,7 +315,7 @@ export class WordService {
     const lemma = word.lemma.trim()
     const { article, headword } = splitGermanHeadword(word)
 
-    if (!english || !lemma || !headword) return null
+    if (!lemma || !headword) return null
 
     const relatedTopicIDs = new Set(
       (word.topicTags ?? []).map((topic) =>

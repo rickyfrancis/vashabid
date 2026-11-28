@@ -151,6 +151,21 @@ describe('WordDetailPageContent', () => {
     expect(screen.queryByText('Batch')).not.toBeInTheDocument()
   })
 
+  test('shows a word without English terms with its identity and an empty meaning state', () => {
+    renderDetail({
+      ...detail,
+      examples: [],
+      support: {
+        bangla: null,
+        english: { commonMistakes: [], explanation: null, meanings: [] },
+      },
+    })
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('derTermin')
+    expect(screen.getByText('No English meaning for this word yet.')).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Meanings' })).not.toBeInTheDocument()
+  })
+
   test('switches to side-by-side support and Bangla-specific guidance', () => {
     renderDetail(detail, 'en', 'both')
 
