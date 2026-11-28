@@ -1,0 +1,40 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { headers } from 'next/headers'
+
+import { getSession } from '@/features/auth/session.server'
+import { writeLearningSetupCookie } from './learning-setup.server'
+import { learningSetupFromForm } from './options'
+import { LearningOptionsService } from './service'
+import type { LearningOptionsFormState } from './types'
+
+/**
+ * Saves the settings page: on the learner's profile when there is one, and in
+ * the visitor cookie always, so the choice survives a sign-out and works
+ * without an account.
+ */
+export async function saveLearningOptions(
+  _previousState: LearningOptionsFormState,
+  formData: FormData,
+): Promise<LearningOptionsFormState> {
+  const session = await getSession()
+  const result = await new LearningOptionsService().save(
+    learningSetupFromForm(formData),
+    session
+      ? {
+          headers: await headers(),
+          user: { ...session.user, collection: 'users' },
+          userId: session.user.id,
+        }
+      : null,
+  )
+
+  if (result.kind === 'invalid') return { status: 'invalid' }
+
+  await writeLearningSetupCookie(result.setup)
+  // Every page reads the options through the cached session and cookie.
+  revalidatePath('/', 'layout')
+
+  return { setup: result.setup, status: 'saved' }
+}

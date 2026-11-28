@@ -5,6 +5,7 @@ import { deriveSupportMode } from './support-mode'
 import {
   LearnerProfileRepository,
   UserRepository,
+  type LearnerProfileData,
 } from './repository'
 import type { LoginResult, OnboardingResult, SignupResult } from './types'
 import { parseLogin, parseOnboarding, parseSignup } from './validation'
@@ -167,7 +168,12 @@ export class OnboardingService {
       return { fieldErrors: parsed.fieldErrors, kind: 'invalid' }
     }
 
-    const { uiLocale, ...profile } = parsed.data
+    const { learning, uiLocale, ...answers } = parsed.data
+    const profile: LearnerProfileData = {
+      ...answers,
+      learningOptions: learning.options,
+      startingBatch: learning.batch,
+    }
 
     await this.users.updatePreferences(
       options.userId,
