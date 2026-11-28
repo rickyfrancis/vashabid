@@ -33,7 +33,13 @@ export interface PreparedCollections {
 export type BundleCollection = keyof PreparedCollections
 
 /** In load order: a collection comes after the ones its relations point at. */
-export const bundleCollections = ['gender-rules', 'words', 'batches', 'grammar-topics'] as const satisfies readonly BundleCollection[]
+export const bundleCollections = [
+  'gender-rules',
+  'words',
+  'batches',
+  'grammar-topics',
+  'grammar-exercises',
+] as const satisfies readonly BundleCollection[]
 
 /** Globals the import writes: each is one imported document. */
 export interface PreparedGlobals {
