@@ -170,18 +170,40 @@ function readWords(databasePath: string): WordRow[] {
   }
 }
 
-/**
- * Whether prepare keeps only part of Wörter: every option but the database
- * and its source narrows it (batches, extra words, a grammar subset, and any
- * option added later), so its bundle is a subset whose load archives nothing.
- */
-export function narrowsWorter(options: PrepareOptions): boolean {
+/** The prepare options that narrow Wörter: all but the database and its source. */
+function narrowingOptions(options: PrepareOptions): [string, unknown][] {
   const { databasePath, source, ...narrowing } = options
   void databasePath
   void source
-  return Object.values(narrowing).some(
-    (option) => option !== undefined && !(Array.isArray(option) && option.length === 0),
-  )
+  return Object.entries(narrowing).filter(([, option]) => option !== undefined)
+}
+
+/** An option that selects nothing: an empty list, or an object of empty lists. */
+function selectsNothing(option: unknown): boolean {
+  if (Array.isArray(option)) return option.length === 0
+  if (option !== null && typeof option === 'object') return Object.values(option).every(selectsNothing)
+  return false
+}
+
+/**
+ * Whether prepare keeps only part of Wörter: any narrowing option (batches,
+ * extra words, a grammar subset, and any option added later) makes its
+ * bundle a subset, whose load archives nothing.
+ */
+export function narrowsWorter(options: PrepareOptions): boolean {
+  return narrowingOptions(options).length > 0
+}
+
+/**
+ * A narrowing option given but empty would select nothing and, if it counted
+ * as no option, make a bundle that archives everything: refused.
+ */
+function checkNarrowingOptions(options: PrepareOptions): void {
+  for (const [name, option] of narrowingOptions(options)) {
+    if (selectsNothing(option)) {
+      throw new Error(`The prepare option ${name} is empty: it would select nothing. Leave it out to prepare all of Wörter.`)
+    }
+  }
 }
 
 /**
@@ -189,6 +211,7 @@ export function narrowsWorter(options: PrepareOptions): boolean {
  * read-only, touches no Payload and no network.
  */
 export function prepareBundle(options: PrepareOptions): PreparedBundle {
+  checkNarrowingOptions(options)
   const { batches, databasePath, extraImportKeys = [], grammarSubset, source } = options
   const forms = readWordForms(databasePath)
   const measures = prepareWordMeasures(databasePath)

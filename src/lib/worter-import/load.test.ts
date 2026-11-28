@@ -562,6 +562,34 @@ describe('load: a subset of Wörter (the seed fixture)', () => {
   })
 })
 
+describe('load: a full bundle without a collection the database holds', () => {
+  test('is refused before any write, so it cannot archive every stored word; the run records the refusal', async () => {
+    const fake = versionedFake()
+    await loadBundle(fake.payload, bundleOf([sein, mann]), { now: steppingClock() })
+    fake.spies.update.mockClear()
+
+    await expect(loadBundle(fake.payload, bundleOf([]), { now: steppingClock() })).rejects.toThrow(
+      'words: the bundle is not a subset of Wörter but holds no words, and the database holds 2 imported words',
+    )
+
+    expect(fake.spies.update).not.toHaveBeenCalled()
+    expect(fake.docs('words').map((word) => word.lifecycleStatus)).toEqual(['active', 'active'])
+    expect(fake.docs('import-runs').at(-1)).toMatchObject({ status: 'failed' })
+  })
+
+  test('a subset without words loads: it archives nothing', async () => {
+    const fake = versionedFake()
+    await loadBundle(fake.payload, bundleOf([sein, mann]), { now: steppingClock() })
+    const subset = bundleOf([])
+    subset.manifest.subset = true
+
+    const { importRun } = await loadBundle(fake.payload, subset, { now: steppingClock() })
+
+    expect(importRun.status).toBe('succeeded')
+    expect(fake.docs('words').map((word) => word.lifecycleStatus)).toEqual(['active', 'active'])
+  })
+})
+
 describe('load: a large import run', () => {
   /** 20,001 imported words, as a large earlier Wörter version left them. */
   function manyImportedWords() {

@@ -255,6 +255,20 @@ describe('prepare: a subset for the seed fixture', () => {
     expect(prepareBundle({ batches: [1], databasePath, source }).manifest.subset).toBe(true)
   })
 
+  test('refuses a narrowing option that is given but empty: it would select nothing', () => {
+    const databasePath = createWorterDatabase([der, sein, mann])
+
+    for (const narrowing of [
+      { batches: [] },
+      { extraImportKeys: [] },
+      { grammarSubset: { cefrLevels: [], extraTopics: [] } },
+    ]) {
+      expect(() => prepareBundle({ ...narrowing, databasePath, source })).toThrow(
+        /is empty: it would select nothing/,
+      )
+    }
+  })
+
   test('any option that narrows Wörter marks the bundle a subset, each on its own', () => {
     const databasePath = createWorterDatabase([der, sein, mann])
 

@@ -113,6 +113,30 @@ const globalLoaders: {
   'cefr-milestones': (payload, doc) => loadImportedGlobal(payload, importedCefrMilestones, doc),
 }
 
+/**
+ * A full bundle (not a subset) archives every stored document it doesn't
+ * hold, so one that holds nothing for a collection the database has active
+ * imported documents of would archive them all: almost surely a broken
+ * bundle, refused before any write.
+ */
+async function refuseEmptyCollections(payload: Payload, bundle: PreparedBundle): Promise<void> {
+  for (const collection of bundleCollections) {
+    if (bundle.collections[collection].length > 0) continue
+    const { totalDocs } = await payload.find({
+      collection,
+      depth: 0,
+      limit: 1,
+      overrideAccess: true,
+      where: { and: [{ importKey: { exists: true } }, { lifecycleStatus: { equals: 'active' } }] },
+    })
+    if (totalDocs > 0) {
+      throw new Error(
+        `${collection}: the bundle is not a subset of Wörter but holds no ${collection}, and the database holds ${totalDocs} imported ${collection}. Loading it would archive them all; prepare the bundle again (or mark it a subset).`,
+      )
+    }
+  }
+}
+
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
@@ -162,6 +186,8 @@ export async function loadBundle(
   }
 
   try {
+    if (bundle.manifest.subset !== true) await refuseEmptyCollections(payload, bundle)
+
     for (const collection of bundleCollections) {
       target = collection
       const rows = bundle.collections[collection]
