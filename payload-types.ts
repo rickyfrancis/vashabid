@@ -890,7 +890,7 @@ export interface Batch {
   createdAt: string;
 }
 /**
- * Explain German grammar patterns with independent English and Bangla learner support.
+ * German grammar topics in Wörter's learning order, with independent English and Bangla learner support.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "grammar-topics".
@@ -898,9 +898,13 @@ export interface Batch {
 export interface GrammarTopic {
   id: number;
   /**
-   * Use the conventional German grammar term, for example "Perfekt mit haben und sein".
+   * The conventional German name of the topic, for example "Perfekt mit haben".
    */
   name: string;
+  /**
+   * What English-speaking learners call it, for example "Perfekt with haben".
+   */
+  englishTitle: string;
   /**
    * When enabled, the slug will auto-generate from the title field on save and autosave.
    */
@@ -911,28 +915,59 @@ export interface GrammarTopic {
    */
   cefrLevel: 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
   /**
-   * State the rule in one German sentence. Learners see this before the full explanation.
+   * Position in Wörter's learning order; the grammar list follows it.
    */
-  shortRule: string;
-  english: {
+  order?: number | null;
+  /**
+   * The group the topic belongs to, for example "Cases" or "Verbs: past".
+   */
+  category?: string | null;
+  /**
+   * The topic in a few sentences. Learners see this before the full explanation.
+   */
+  summary: string;
+  /**
+   * The topics a learner should know first.
+   */
+  prerequisites?: (number | GrammarTopic)[] | null;
+  /**
+   * The name of the rule Wörter labels sentences with this topic by.
+   */
+  rule?: string | null;
+  /**
+   * Outside pages that explain the topic further.
+   */
+  links?:
+    | {
+        title: string;
+        url: string;
+        id?: string | null;
+      }[]
+    | null;
+  english?: {
     /**
-     * Explain when and how the pattern is used. Use short headings and lists rather than long paragraphs.
+     * Explain when and how the pattern is used, in one or more parts. Tables, short headings and lists work best.
      */
-    explanation: {
-      root: {
-        type: string;
-        children: {
-          type: any;
-          version: number;
-          [k: string]: unknown;
-        }[];
-        direction: ('ltr' | 'rtl') | null;
-        format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-        indent: number;
-        version: number;
-      };
-      [k: string]: unknown;
-    };
+    explanations?:
+      | {
+          explanation: {
+            root: {
+              type: string;
+              children: {
+                type: any;
+                version: number;
+                [k: string]: unknown;
+              }[];
+              direction: ('ltr' | 'rtl') | null;
+              format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+              indent: number;
+              version: number;
+            };
+            [k: string]: unknown;
+          };
+          id?: string | null;
+        }[]
+      | null;
     commonMistakes?:
       | {
           mistake: string;
@@ -992,6 +1027,38 @@ export interface GrammarTopic {
     licenseUrl?: string | null;
     usageNotes?: string | null;
   };
+  /**
+   * Archive instead of deleting: archived topics disappear from public pages while versions and references remain intact.
+   */
+  lifecycleStatus: 'active' | 'archived';
+  /**
+   * The first batch from which the topic's sentences use only known words. Measured by Wörter.
+   */
+  firstBatch?: number | null;
+  /**
+   * Share of Wörter's sentences that use the topic. Measured by Wörter.
+   */
+  sentenceShare?: number | null;
+  /**
+   * Wörter's topic id: how the Wörter import recognises this topic. Empty for topics written in Vashabid.
+   */
+  importKey?: string | null;
+  /**
+   * A hash of the values the last Wörter import wrote.
+   */
+  importFingerprint?: string | null;
+  /**
+   * Changed in Vashabid since the last Wörter import (or an unpublished draft is waiting). The next import leaves it as it is.
+   */
+  edited?: boolean | null;
+  /**
+   * A newer Wörter import brings other values for this edited document. See Import conflicts.
+   */
+  openImportConflict?: boolean | null;
+  /**
+   * Archived because the Wörter version no longer has it; restored if a later version brings it back.
+   */
+  archivedByImport?: boolean | null;
   /**
    * Review flags are independent. Bangla remains hidden publicly until Bangla reviewed is enabled.
    */
@@ -1231,7 +1298,7 @@ export interface ImportRun {
   durationMs: number;
   counts?:
     | {
-        collection: 'gender-rules' | 'words' | 'batches' | 'cefr-milestones';
+        collection: 'gender-rules' | 'words' | 'batches' | 'grammar-topics' | 'cefr-milestones';
         /**
          * Rows in the prepared bundle.
          */
@@ -1269,7 +1336,7 @@ export interface ImportRun {
   conflicts?:
     | {
         title: string;
-        collection: 'gender-rules' | 'words' | 'batches';
+        collection: 'gender-rules' | 'words' | 'batches' | 'grammar-topics';
         importKey: string;
         document:
           | {
@@ -1283,6 +1350,10 @@ export interface ImportRun {
           | {
               relationTo: 'batches';
               value: number | Batch;
+            }
+          | {
+              relationTo: 'grammar-topics';
+              value: number | GrammarTopic;
             };
         conflict: number | ImportConflict;
         id?: string | null;
@@ -1294,7 +1365,7 @@ export interface ImportRun {
   archived?:
     | {
         title: string;
-        collection: 'gender-rules' | 'words' | 'batches';
+        collection: 'gender-rules' | 'words' | 'batches' | 'grammar-topics';
         importKey: string;
         document:
           | {
@@ -1308,8 +1379,32 @@ export interface ImportRun {
           | {
               relationTo: 'batches';
               value: number | Batch;
+            }
+          | {
+              relationTo: 'grammar-topics';
+              value: number | GrammarTopic;
             };
         edited?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * What did not come in cleanly: grammar explanations that did not convert from Markdown to rich text (fix them by hand), and seed scenario links that found no match (dropped).
+   */
+  warnings?:
+    | {
+        kind: 'explanation' | 'scenario-link';
+        title: string;
+        document:
+          | {
+              relationTo: 'grammar-topics';
+              value: number | GrammarTopic;
+            }
+          | {
+              relationTo: 'scenarios';
+              value: number | Scenario;
+            };
+        message: string;
         id?: string | null;
       }[]
     | null;
@@ -1329,7 +1424,7 @@ export interface ImportConflict {
    */
   title: string;
   status: 'open' | 'taken' | 'kept' | 'withdrawn';
-  collection: 'gender-rules' | 'words' | 'batches';
+  collection: 'gender-rules' | 'words' | 'batches' | 'grammar-topics';
   importKey: string;
   /**
    * The edited document, left as it is.
@@ -1346,6 +1441,10 @@ export interface ImportConflict {
     | {
         relationTo: 'batches';
         value: number | Batch;
+      }
+    | {
+        relationTo: 'grammar-topics';
+        value: number | GrammarTopic;
       };
   /**
    * The values the Wörter version brings, as the import would write them.
@@ -1830,14 +1929,31 @@ export interface BatchesSelect<T extends boolean = true> {
  */
 export interface GrammarTopicsSelect<T extends boolean = true> {
   name?: T;
+  englishTitle?: T;
   generateSlug?: T;
   slug?: T;
   cefrLevel?: T;
-  shortRule?: T;
+  order?: T;
+  category?: T;
+  summary?: T;
+  prerequisites?: T;
+  rule?: T;
+  links?:
+    | T
+    | {
+        title?: T;
+        url?: T;
+        id?: T;
+      };
   english?:
     | T
     | {
-        explanation?: T;
+        explanations?:
+          | T
+          | {
+              explanation?: T;
+              id?: T;
+            };
         commonMistakes?:
           | T
           | {
@@ -1875,6 +1991,14 @@ export interface GrammarTopicsSelect<T extends boolean = true> {
         licenseUrl?: T;
         usageNotes?: T;
       };
+  lifecycleStatus?: T;
+  firstBatch?: T;
+  sentenceShare?: T;
+  importKey?: T;
+  importFingerprint?: T;
+  edited?: T;
+  openImportConflict?: T;
+  archivedByImport?: T;
   review?:
     | T
     | {
@@ -2011,6 +2135,15 @@ export interface ImportRunsSelect<T extends boolean = true> {
         importKey?: T;
         document?: T;
         edited?: T;
+        id?: T;
+      };
+  warnings?:
+    | T
+    | {
+        kind?: T;
+        title?: T;
+        document?: T;
+        message?: T;
         id?: T;
       };
   updatedAt?: T;

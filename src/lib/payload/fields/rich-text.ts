@@ -1,5 +1,6 @@
 import {
   BoldFeature,
+  EXPERIMENTAL_TableFeature,
   HeadingFeature,
   InlineCodeFeature,
   ItalicFeature,
@@ -43,21 +44,42 @@ export interface RichTextValue {
  * on German endings) but never uploads, blocks, or relationships. Restricting
  * the feature set keeps the public render surface small and predictable.
  */
+type LinkCollection = 'grammar-topics' | 'scenarios' | 'words'
+
+const linkCollections: LinkCollection[] = ['words', 'grammar-topics', 'scenarios']
+
+function learnerRichTextFeatures(enabledCollections: LinkCollection[] = linkCollections) {
+  return [
+    ParagraphFeature(),
+    HeadingFeature({ enabledHeadingSizes: ['h3', 'h4'] }),
+    UnorderedListFeature(),
+    OrderedListFeature(),
+    BoldFeature(),
+    ItalicFeature(),
+    InlineCodeFeature(),
+    LinkFeature({ enabledCollections }),
+  ]
+}
+
 export function createLearnerRichTextEditor() {
-  return lexicalEditor({
-    features: () => [
-      ParagraphFeature(),
-      HeadingFeature({ enabledHeadingSizes: ['h3', 'h4'] }),
-      UnorderedListFeature(),
-      OrderedListFeature(),
-      BoldFeature(),
-      ItalicFeature(),
-      InlineCodeFeature(),
-      LinkFeature({
-        enabledCollections: ['words', 'grammar-topics', 'scenarios'],
-      }),
-    ],
-  })
+  return lexicalEditor({ features: () => learnerRichTextFeatures() })
+}
+
+/**
+ * Grammar explanations from Wörter are full of tables (endings, forms,
+ * example pairs), so they get the learner features plus tables. Only grammar
+ * explanations: the shared learner editor stays narrow. The Wörter import
+ * converts Markdown with these same features (without a Payload config, so
+ * with no collections to link to: Markdown has no internal links).
+ */
+export function grammarExplanationRichTextFeatures(
+  enabledCollections: LinkCollection[] = linkCollections,
+) {
+  return [...learnerRichTextFeatures(enabledCollections), EXPERIMENTAL_TableFeature()]
+}
+
+export function createGrammarExplanationRichTextEditor() {
+  return lexicalEditor({ features: () => grammarExplanationRichTextFeatures() })
 }
 
 function textNode(text: string): RichTextNode {

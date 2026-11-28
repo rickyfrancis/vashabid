@@ -27,12 +27,17 @@ const topic = (overrides: Partial<GrammarTopic> = {}): GrammarTopic =>
       commonMistakes: [{ mistake: 'ভুল সহায়ক ক্রিয়া।' }],
       explanation: richTextParagraphs('সহায়ক ক্রিয়া haben বা sein।'),
     },
+    category: 'Verbs: past',
     cefrLevel: 'A2',
     createdAt: '2026-01-01T00:00:00.000Z',
     english: {
       commonMistakes: [{ mistake: 'Using haben with verbs of movement.' }],
-      explanation: richTextParagraphs('The Perfekt combines haben or sein.'),
+      explanations: [
+        { explanation: richTextParagraphs('The Perfekt combines haben or sein.'), id: 'e1' },
+        { explanation: richTextParagraphs('Verbs of movement take sein.'), id: 'e2' },
+      ],
     },
+    englishTitle: 'Perfekt with haben and sein',
     examples: [
       {
         banglaExplanation: 'গতিবাচক, তাই sein।',
@@ -40,16 +45,44 @@ const topic = (overrides: Partial<GrammarTopic> = {}): GrammarTopic =>
         germanSentence: 'Ich bin gereist.',
       },
     ],
+    firstBatch: 4,
     id: 1,
+    lifecycleStatus: 'active',
+    links: [
+      { id: 'l1', title: 'Das Perfekt', url: 'https://example.org/perfekt' },
+      { id: 'l2', title: 'Not a web link', url: 'javascript:alert(1)' },
+    ],
     name: 'Perfekt mit haben und sein',
+    order: 24,
+    prerequisites: [2, 3],
     relatedWords: [],
     review: { banglaReviewed: true, englishReviewed: true, germanReviewed: true },
-    shortRule: 'Perfekt mit haben oder sein.',
+    sentenceShare: 6.5,
     slug: 'perfekt-mit-haben-und-sein',
+    summary: 'The Perfekt is haben or sein plus the past participle.',
     topicTags: [5],
     updatedAt: '2026-01-01T00:00:00.000Z',
     ...overrides,
   }) as GrammarTopic
+
+const seinHaben = topic({
+  cefrLevel: 'A1',
+  englishTitle: 'sein and haben',
+  id: 2,
+  name: 'sein und haben',
+  order: 6,
+  prerequisites: [],
+  slug: 'sein-haben',
+})
+const verbSecond = topic({
+  cefrLevel: 'A1',
+  englishTitle: 'The verb in second position',
+  id: 3,
+  name: 'Verbzweitstellung',
+  order: 9,
+  prerequisites: [],
+  slug: 'verb-second',
+})
 
 const word = (overrides: Partial<Word> = {}): Word =>
   ({
@@ -68,25 +101,21 @@ const word = (overrides: Partial<Word> = {}): Word =>
   }) as Word
 
 function createService({
-  page = {
-    docs: [topic()],
-    hasNextPage: false,
-    hasPrevPage: false,
-    totalDocs: 1,
-    totalPages: 1,
-  },
+  browse = [seinHaben, verbSecond, topic()],
   scenarios = [] as unknown[],
   topics = [topicTag()],
   words = [] as Word[],
 }: {
-  page?: unknown
+  browse?: GrammarTopic[]
   scenarios?: unknown[]
   topics?: TopicTag[]
   words?: Word[]
 } = {}) {
   const grammarRepository = {
+    findPublishedByIDs: vi.fn().mockResolvedValue([seinHaben, verbSecond]),
     findPublishedBySlug: vi.fn().mockResolvedValue(topic()),
-    findPublishedPage: vi.fn().mockResolvedValue(page),
+    findPublishedForBrowse: vi.fn().mockResolvedValue(browse),
+    findPublishedTitles: vi.fn().mockResolvedValue([seinHaben, verbSecond, topic()]),
   }
   const topicRepository = { findForBrowse: vi.fn().mockResolvedValue(topics) }
   const wordRepository = {
@@ -125,150 +154,139 @@ function createService({
 
 describe('normalizeGrammarBrowseSearchParams', () => {
   test('accepts a canonical filtered query', () => {
-    expect(
-      normalizeGrammarBrowseSearchParams({
-        level: 'A2',
-        page: '2',
-        topic: 'grammatik',
-      }),
-    ).toEqual({
-      filters: { level: 'A2', page: 2, topic: 'grammatik' },
+    expect(normalizeGrammarBrowseSearchParams({ level: 'A2', topic: 'grammatik' })).toEqual({
+      filters: { level: 'A2', topic: 'grammatik' },
       isCanonical: true,
     })
   })
 
-  test('defaults to the first page with no filters', () => {
-    expect(normalizeGrammarBrowseSearchParams({})).toEqual({
-      filters: { page: 1 },
-      isCanonical: true,
-    })
+  test('has no filters by default', () => {
+    expect(normalizeGrammarBrowseSearchParams({})).toEqual({ filters: {}, isCanonical: true })
   })
 
   test.each([
     ['an unknown query key', { unknown: 'x' }],
+    ['a page: the list has every topic on one page', { page: '2' }],
     ['a repeated value', { level: ['A1', 'A2'] }],
     ['untrimmed whitespace', { level: ' A1' }],
     ['an invalid level', { level: 'Z9' }],
-    ['an explicit first page', { page: '1' }],
-    ['a padded page number', { page: '02' }],
-    ['a non-numeric page', { page: 'two' }],
-    ['a zero page', { page: '0' }],
   ])('treats %s as non-canonical', (_label, params) => {
     expect(normalizeGrammarBrowseSearchParams(params).isCanonical).toBe(false)
   })
 
   test('drops an invalid level but keeps the rest of the query', () => {
-    expect(
-      normalizeGrammarBrowseSearchParams({ level: 'Z9', topic: 'grammatik' }),
-    ).toEqual({
-      filters: { page: 1, topic: 'grammatik' },
+    expect(normalizeGrammarBrowseSearchParams({ level: 'Z9', topic: 'grammatik' })).toEqual({
+      filters: { topic: 'grammatik' },
       isCanonical: false,
     })
   })
 })
 
 describe('toGrammarBrowseQuery', () => {
-  test('omits defaults so the canonical URL stays short', () => {
-    expect(toGrammarBrowseQuery({ page: 1 })).toEqual({})
-    expect(
-      toGrammarBrowseQuery({ level: 'A2', page: 3, topic: 'grammatik' }),
-    ).toEqual({ level: 'A2', page: '3', topic: 'grammatik' })
+  test('omits empty filters so the canonical URL stays short', () => {
+    expect(toGrammarBrowseQuery({})).toEqual({})
+    expect(toGrammarBrowseQuery({ level: 'A2', topic: 'grammatik' })).toEqual({
+      level: 'A2',
+      topic: 'grammatik',
+    })
   })
 })
 
 describe('GrammarService.toBrowseCard', () => {
-  test('summarizes English and approved Bangla explanations', () => {
-    const card = createService().service.toBrowseCard(topic(), [topicTag()])
+  test('shows the titles, the learning order, the summary and the prerequisites', () => {
+    const card = createService().service.toBrowseCard(topic(), [topicTag()], [seinHaben, verbSecond])
 
     expect(card).toEqual({
+      category: 'Verbs: past',
       cefrLevel: 'A2',
+      englishTitle: 'Perfekt with haben and sein',
       name: 'Perfekt mit haben und sein',
-      shortRule: 'Perfekt mit haben oder sein.',
+      order: 24,
+      prerequisites: [
+        { cefrLevel: 'A1', englishTitle: 'sein and haben', slug: 'sein-haben' },
+        { cefrLevel: 'A1', englishTitle: 'The verb in second position', slug: 'verb-second' },
+      ],
       slug: 'perfekt-mit-haben-und-sein',
       support: {
         bangla: 'সহায়ক ক্রিয়া haben বা sein।',
-        english: 'The Perfekt combines haben or sein.',
+        english: 'The Perfekt is haben or sein plus the past participle.',
       },
       topics: [{ name: 'Grammatik', slug: 'grammatik' }],
     })
   })
 
   test('withholds Bangla until the Bangla review flag is set', () => {
-    const card = createService().service.toBrowseCard(
-      topic({ review: { banglaReviewed: false } }),
-      [topicTag()],
-    )
+    const card = createService().service.toBrowseCard(topic({ review: { banglaReviewed: false } }), [])
 
     expect(card?.support.bangla).toBeNull()
-    expect(card?.support.english).toBe('The Perfekt combines haben or sein.')
   })
 
-  test('clips a long explanation on a word boundary', () => {
-    const card = createService().service.toBrowseCard(
-      topic({
-        english: {
-          commonMistakes: [],
-          explanation: richTextParagraphs('lang '.repeat(80).trim()),
-        },
-      } as Partial<GrammarTopic>),
-      [],
-    )
+  test('leaves out prerequisites that are not published', () => {
+    const card = createService().service.toBrowseCard(topic(), [], [verbSecond])
 
-    expect(card?.support.english.endsWith('…')).toBe(true)
-    expect(card?.support.english.length).toBeLessThanOrEqual(181)
+    expect(card?.prerequisites?.map((prerequisite) => prerequisite.slug)).toEqual(['verb-second'])
   })
 
   test.each([
-    ['a blank name', { name: '   ' }],
-    ['a blank short rule', { shortRule: '  ' }],
-    [
-      'an empty English explanation',
-      { english: { commonMistakes: [], explanation: richTextParagraphs('  ') } },
-    ],
+    ['a blank German title', { name: '   ' }],
+    ['a blank English title', { englishTitle: '  ' }],
+    ['a blank summary', { summary: '  ' }],
   ])('rejects %s', (_label, overrides) => {
-    expect(
-      createService().service.toBrowseCard(
-        topic(overrides as Partial<GrammarTopic>),
-        [],
-      ),
-    ).toBeNull()
+    expect(createService().service.toBrowseCard(topic(overrides as Partial<GrammarTopic>), [])).toBeNull()
   })
 
   test('ignores topic tags that are not published', () => {
-    const card = createService().service.toBrowseCard(topic(), [])
+    expect(createService().service.toBrowseCard(topic(), [])?.topics).toEqual([])
+  })
 
-    expect(card?.topics).toEqual([])
+  test('says nothing about prerequisites when they were not loaded (search cards)', () => {
+    expect(createService().service.toBrowseCard(topic(), [])?.prerequisites).toBeNull()
+    expect(createService().service.toBrowseCard(topic({ prerequisites: [] }), [], [])?.prerequisites).toEqual([])
   })
 })
 
 describe('GrammarService.toDetailPage', () => {
-  test('maps aligned examples and approved Bangla support', () => {
-    const detail = createService().service.toDetailPage(
-      topic(),
-      [topicTag()],
-      [],
-    )
+  test("shows Wörter's fields: explanations in order, prerequisites, outside links and the measured figures", () => {
+    const detail = createService().service.toDetailPage(topic(), [topicTag()], [], [], [verbSecond, seinHaben])
 
-    expect(detail?.support.bangla?.commonMistakes).toEqual([
-      'ভুল সহায়ক ক্রিয়া।',
+    expect(detail).toMatchObject({
+      category: 'Verbs: past',
+      cefrLevel: 'A2',
+      englishTitle: 'Perfekt with haben and sein',
+      firstBatch: 4,
+      links: [{ title: 'Das Perfekt', url: 'https://example.org/perfekt' }],
+      name: 'Perfekt mit haben und sein',
+      order: 24,
+      prerequisites: [
+        { cefrLevel: 'A1', englishTitle: 'sein and haben', slug: 'sein-haben' },
+        { cefrLevel: 'A1', englishTitle: 'The verb in second position', slug: 'verb-second' },
+      ],
+      sentenceShare: 6.5,
+      summary: 'The Perfekt is haben or sein plus the past participle.',
+    })
+    expect(detail?.support.english.explanations).toEqual([
+      richTextParagraphs('The Perfekt combines haben or sein.'),
+      richTextParagraphs('Verbs of movement take sein.'),
     ])
+  })
+
+  test('maps aligned examples and approved Bangla support', () => {
+    const detail = createService().service.toDetailPage(topic(), [topicTag()], [])
+
+    expect(detail?.support.bangla).toEqual({
+      commonMistakes: ['ভুল সহায়ক ক্রিয়া।'],
+      explanations: [richTextParagraphs('সহায়ক ক্রিয়া haben বা sein।')],
+    })
     expect(detail?.examples).toEqual([
       {
         germanSentence: 'Ich bin gereist.',
-        support: {
-          bangla: 'গতিবাচক, তাই sein।',
-          english: 'reisen expresses movement.',
-        },
+        support: { bangla: 'গতিবাচক, তাই sein।', english: 'reisen expresses movement.' },
       },
     ])
   })
 
   test('strips every Bangla surface when review is pending', () => {
-    const detail = createService().service.toDetailPage(
-      topic({ review: { banglaReviewed: false } }),
-      [],
-      [],
-    )
+    const detail = createService().service.toDetailPage(topic({ review: { banglaReviewed: false } }), [], [])
     const serialized = JSON.stringify(detail)
 
     expect(detail?.support.bangla).toBeNull()
@@ -283,30 +301,32 @@ describe('GrammarService.toDetailPage', () => {
         examples: [
           { englishExplanation: 'No German.', germanSentence: '  ' },
           { englishExplanation: '  ', germanSentence: 'Kein Englisch.' },
-          {
-            englishExplanation: 'Complete.',
-            germanSentence: 'Vollständig.',
-          },
+          { englishExplanation: 'Complete.', germanSentence: 'Vollständig.' },
         ],
       } as Partial<GrammarTopic>),
       [],
       [],
     )
 
-    expect(detail?.examples.map((example) => example.germanSentence)).toEqual([
-      'Vollständig.',
-    ])
+    expect(detail?.examples.map((example) => example.germanSentence)).toEqual(['Vollständig.'])
   })
 
-  test('returns null when the English explanation is empty', () => {
+  test('leaves out empty explanations and returns null when none has text', () => {
+    const withEmpty = topic({
+      english: {
+        commonMistakes: [],
+        explanations: [
+          { explanation: richTextParagraphs('  ') },
+          { explanation: richTextParagraphs('Kept.') },
+        ],
+      },
+    } as Partial<GrammarTopic>)
+    expect(createService().service.toDetailPage(withEmpty, [], [])?.support.english.explanations).toEqual([
+      richTextParagraphs('Kept.'),
+    ])
     expect(
       createService().service.toDetailPage(
-        topic({
-          english: {
-            commonMistakes: [],
-            explanation: richTextParagraphs(''),
-          },
-        } as Partial<GrammarTopic>),
+        topic({ english: { commonMistakes: [], explanations: [{ explanation: richTextParagraphs('') }] } } as Partial<GrammarTopic>),
         [],
         [],
       ),
@@ -320,9 +340,7 @@ describe('GrammarService.toDetailPage', () => {
       [word()],
     )
 
-    expect(detail?.relatedWords.map((related) => related.slug)).toEqual([
-      'reisen',
-    ])
+    expect(detail?.relatedWords.map((related) => related.slug)).toEqual(['reisen'])
   })
 })
 
@@ -336,11 +354,7 @@ describe('GrammarService.toGrammarLink', () => {
   })
 
   test('rejects a topic without a usable name or slug', () => {
-    expect(
-      createService().service.toGrammarLink(
-        topic({ name: '  ' } as Partial<GrammarTopic>),
-      ),
-    ).toBeNull()
+    expect(createService().service.toGrammarLink(topic({ name: '  ' } as Partial<GrammarTopic>))).toBeNull()
   })
 })
 
@@ -353,15 +367,17 @@ describe('GrammarService.getDetailPage', () => {
     expect(harness.wordRepository.findPublishedByIDs).not.toHaveBeenCalled()
   })
 
-  test('requests only the related word IDs the topic names', async () => {
+  test('requests only the related words and prerequisites the topic names', async () => {
     const harness = createService({ words: [word()] })
     harness.grammarRepository.findPublishedBySlug.mockResolvedValue(
-      topic({ relatedWords: [30, 30] } as Partial<GrammarTopic>),
+      topic({ prerequisites: [3, 2, 3], relatedWords: [30, 30] } as Partial<GrammarTopic>),
     )
 
-    await harness.service.getDetailPage('perfekt-mit-haben-und-sein')
+    const detail = await harness.service.getDetailPage('perfekt-mit-haben-und-sein')
 
     expect(harness.wordRepository.findPublishedByIDs).toHaveBeenCalledWith([30])
+    expect(harness.grammarRepository.findPublishedByIDs).toHaveBeenCalledWith([3, 2])
+    expect(detail?.prerequisites.map((prerequisite) => prerequisite.slug)).toEqual(['verb-second', 'sein-haben'])
   })
 })
 
@@ -369,91 +385,50 @@ describe('GrammarService.getBrowsePage', () => {
   test('requests a canonical redirect before querying topics', async () => {
     const harness = createService()
 
-    await expect(
-      harness.service.getBrowsePage({ page: '1', unknown: 'x' }),
-    ).resolves.toEqual({ kind: 'redirect', query: {} })
-    expect(harness.grammarRepository.findPublishedPage).not.toHaveBeenCalled()
+    await expect(harness.service.getBrowsePage({ page: '2', unknown: 'x' })).resolves.toEqual({
+      kind: 'redirect',
+      query: {},
+    })
+    expect(harness.grammarRepository.findPublishedForBrowse).not.toHaveBeenCalled()
   })
 
   test('drops an unknown topic slug and redirects to the canonical URL', async () => {
     const harness = createService()
 
-    await expect(
-      harness.service.getBrowsePage({ topic: 'does-not-exist' }),
-    ).resolves.toEqual({ kind: 'redirect', query: {} })
-    expect(harness.grammarRepository.findPublishedPage).not.toHaveBeenCalled()
+    await expect(harness.service.getBrowsePage({ topic: 'does-not-exist' })).resolves.toEqual({
+      kind: 'redirect',
+      query: {},
+    })
+    expect(harness.grammarRepository.findPublishedForBrowse).not.toHaveBeenCalled()
   })
 
   test('resolves a known topic slug to its ID before querying', async () => {
     const harness = createService()
 
-    await harness.service.getBrowsePage({ topic: 'grammatik' })
+    await harness.service.getBrowsePage({ level: 'A2', topic: 'grammatik' })
 
-    expect(harness.grammarRepository.findPublishedPage).toHaveBeenCalledWith({
-      cefrLevel: undefined,
-      page: 1,
+    expect(harness.grammarRepository.findPublishedForBrowse).toHaveBeenCalledWith({
+      cefrLevel: 'A2',
       topicId: 5,
     })
   })
 
-  test('redirects an out-of-range page to the last available page', async () => {
-    const harness = createService({
-      page: {
-        docs: [],
-        hasNextPage: false,
-        hasPrevPage: true,
-        totalDocs: 8,
-        totalPages: 2,
-      },
-    })
-
-    await expect(harness.service.getBrowsePage({ page: '9' })).resolves.toEqual({
-      kind: 'redirect',
-      query: { page: '2' },
-    })
-  })
-
-  test('clamps to page one when nothing is published', async () => {
-    const harness = createService({
-      page: {
-        docs: [],
-        hasNextPage: false,
-        hasPrevPage: false,
-        totalDocs: 0,
-        totalPages: 0,
-      },
-    })
-
-    await expect(harness.service.getBrowsePage({ page: '4' })).resolves.toEqual({
-      kind: 'redirect',
-      query: {},
-    })
-  })
-
-  test('returns filter options and mapped cards for a valid page', async () => {
+  test('lists every matching topic in learning order with its prerequisites, on one page', async () => {
     const result = await createService().service.getBrowsePage({})
 
     expect(result.kind).toBe('page')
     if (result.kind !== 'page') return
-
-    expect(result.page.options.levels).toEqual([
-      'A1',
-      'A2',
-      'B1',
-      'B2',
-      'C1',
-      'C2',
+    expect(result.page.count).toBe(3)
+    expect(result.page.options.levels).toEqual(['A1', 'A2', 'B1', 'B2', 'C1', 'C2'])
+    expect(result.page.options.topics).toEqual([{ name: 'Grammatik', slug: 'grammatik' }])
+    expect(result.page.topics.map((card) => [card.order, card.slug])).toEqual([
+      [6, 'sein-haben'],
+      [9, 'verb-second'],
+      [24, 'perfekt-mit-haben-und-sein'],
     ])
-    expect(result.page.options.topics).toEqual([
-      { name: 'Grammatik', slug: 'grammatik' },
+    expect(result.page.topics[2].prerequisites?.map((prerequisite) => prerequisite.slug)).toEqual([
+      'sein-haben',
+      'verb-second',
     ])
-    expect(result.page.pagination).toEqual({
-      hasNextPage: false,
-      hasPrevPage: false,
-      page: 1,
-      totalDocs: 1,
-      totalPages: 1,
-    })
-    expect(result.page.topics).toHaveLength(1)
   })
 })

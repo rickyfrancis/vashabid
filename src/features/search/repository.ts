@@ -31,17 +31,19 @@ function searchableText(word: Word): string[] {
 }
 
 /**
- * Grammar topics are searchable through their German name, their one-line rule,
- * and the flattened text of their learner explanations. Bangla is only
- * searchable once the independent Bangla review flag is set, so pending
- * translations cannot be discovered indirectly.
+ * Grammar topics are searchable through their German and English titles,
+ * their category and their summary. Wörter's explanations are long textbook
+ * chapters that mention almost every common word, so they are not searched.
+ * Bangla is only searchable once the independent Bangla review flag is set,
+ * so pending translations cannot be discovered indirectly.
  */
 function grammarSearchableText(topic: GrammarTopic): string[] {
   const values = [
     topic.name,
+    topic.englishTitle ?? '',
     topic.slug,
-    topic.shortRule,
-    richTextToPlainText(topic.english?.explanation),
+    topic.category ?? '',
+    topic.summary ?? '',
   ]
 
   if (topic.review?.banglaReviewed === true && topic.bangla) {
@@ -173,7 +175,19 @@ export class SearchRepository {
     const { docs } = await this.find('grammar-topics', {
       depth: 0,
       pagination: false,
-      sort: ['cefrLevel', 'name', 'slug'],
+      select: {
+        bangla: true,
+        category: true,
+        cefrLevel: true,
+        englishTitle: true,
+        name: true,
+        order: true,
+        review: true,
+        slug: true,
+        summary: true,
+        topicTags: true,
+      },
+      sort: ['order', 'slug'],
     })
 
     return (docs as GrammarTopic[])

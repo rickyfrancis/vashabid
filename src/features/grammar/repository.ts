@@ -1,9 +1,11 @@
 import type { GrammarTopic } from '@payload-types'
-import type { PaginatedDocs, Where } from 'payload'
+import type { Where } from 'payload'
 
 import { findPublished } from '@/lib/payload'
-import { GRAMMAR_BROWSE_PAGE_SIZE } from './constants'
 import type { GrammarBrowseRepositoryFilters } from './types'
+
+/** Learning order; the slug settles topics without one. */
+const LEARNING_ORDER = ['order', 'slug']
 
 export class GrammarRepository {
   constructor(private readonly find = findPublished) {}
@@ -34,11 +36,16 @@ export class GrammarRepository {
     return docs as GrammarTopic[]
   }
 
-  async findForBrowse(): Promise<GrammarTopic[]> {
+  /**
+   * Every published topic's titles and level, for naming prerequisites in
+   * the list; explanations are left out, they are large.
+   */
+  async findPublishedTitles(): Promise<GrammarTopic[]> {
     const { docs } = await this.find('grammar-topics', {
       depth: 0,
       pagination: false,
-      sort: ['cefrLevel', 'name', 'slug'],
+      select: { cefrLevel: true, englishTitle: true, name: true, slug: true },
+      sort: LEARNING_ORDER,
     })
 
     return docs as GrammarTopic[]
@@ -54,7 +61,7 @@ export class GrammarRepository {
     const { docs } = await this.find('grammar-topics', {
       depth: 0,
       pagination: false,
-      sort: ['cefrLevel', 'name', 'slug'],
+      sort: LEARNING_ORDER,
       where: {
         relatedWords: { in: [wordId] },
       },
@@ -63,9 +70,10 @@ export class GrammarRepository {
     return docs as GrammarTopic[]
   }
 
-  async findPublishedPage(
+  /** Every published topic that matches the filters, in learning order. */
+  async findPublishedForBrowse(
     filters: GrammarBrowseRepositoryFilters,
-  ): Promise<PaginatedDocs<GrammarTopic>> {
+  ): Promise<GrammarTopic[]> {
     const clauses: Where[] = []
 
     if (filters.cefrLevel) {
@@ -75,12 +83,26 @@ export class GrammarRepository {
       clauses.push({ topicTags: { equals: filters.topicId } })
     }
 
-    return (await this.find('grammar-topics', {
+    const { docs } = await this.find('grammar-topics', {
       depth: 0,
-      limit: GRAMMAR_BROWSE_PAGE_SIZE,
-      page: filters.page,
-      sort: ['cefrLevel', 'name', 'slug'],
+      pagination: false,
+      select: {
+        bangla: true,
+        category: true,
+        cefrLevel: true,
+        englishTitle: true,
+        name: true,
+        order: true,
+        prerequisites: true,
+        review: true,
+        slug: true,
+        summary: true,
+        topicTags: true,
+      },
+      sort: LEARNING_ORDER,
       ...(clauses.length > 0 ? { where: { and: clauses } } : {}),
-    })) as PaginatedDocs<GrammarTopic>
+    })
+
+    return docs as GrammarTopic[]
   }
 }

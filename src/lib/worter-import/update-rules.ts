@@ -49,15 +49,32 @@ export interface ArchivedEntry {
   title: string
 }
 
+/**
+ * Something the import did not bring in cleanly (a grammar explanation that
+ * did not convert, a seed scenario link with no match), listed on the run.
+ */
+export interface ImportWarning {
+  document: { relationTo: 'grammar-topics' | 'scenarios'; value: number }
+  kind: 'explanation' | 'scenario-link'
+  message: string
+  title: string
+}
+
 export interface CollectionLoadResult {
   archived: ArchivedEntry[]
   conflicts: ConflictEntry[]
   counts: CollectionCounts
   /** Import key → Payload id of every document the bundle has. */
   ids: Map<string, number>
+  warnings?: ImportWarning[]
 }
 
 export interface LoadCollectionOptions {
+  /**
+   * Filled with import key → Payload id as the rows are loaded, so a row can
+   * link to a document of the same collection loaded before it.
+   */
+  ids?: Map<string, number>
   /** The collections loaded before this one, for relations. */
   importKeyIDs: ImportReferences
   /** The Wörter version of the bundle, stored on the conflicts it raises. */
@@ -146,7 +163,7 @@ export async function loadImportedCollection<TRow extends { importKey: string }>
   payload: Payload,
   rules: ImportedCollection<TRow>,
   rows: readonly TRow[],
-  { importKeyIDs, worterVersion }: LoadCollectionOptions,
+  { ids = new Map<string, number>(), importKeyIDs, worterVersion }: LoadCollectionOptions,
 ): Promise<CollectionLoadResult> {
   const collection = rules.collection as CollectionSlug
   const counts: CollectionCounts = {
@@ -157,7 +174,6 @@ export async function loadImportedCollection<TRow extends { importKey: string }>
     untouched: 0,
     updated: 0,
   }
-  const ids = new Map<string, number>()
   const conflicts: ConflictEntry[] = []
   const stored = await storedImportedDocs(payload, rules.collection)
   const open = await openConflicts(payload, rules.collection)

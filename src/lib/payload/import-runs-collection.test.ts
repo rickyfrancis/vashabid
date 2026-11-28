@@ -28,6 +28,7 @@ describe('import runs collection', () => {
       'counts',
       'conflicts',
       'archived',
+      'warnings',
     ])
 
     const counts = ImportRuns.fields.find(
@@ -84,6 +85,31 @@ describe('import runs collection', () => {
       expect.arrayContaining([
         expect.objectContaining({ name: 'document', relationTo: expect.arrayContaining(['words']), type: 'relationship' }),
         expect.objectContaining({ name: 'edited', type: 'checkbox' }),
+      ]),
+    )
+  })
+
+  test('lists what did not come in cleanly: explanations that did not convert, seed scenario links with no match', () => {
+    const warnings = ImportRuns.fields.find(
+      (field) => 'name' in field && field.name === 'warnings',
+    )
+    if (warnings?.type !== 'array') throw new Error('warnings must be an array')
+    expect(fieldNames(warnings.fields)).toEqual(['kind', 'title', 'document', 'message'])
+    expect(warnings.fields).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          name: 'kind',
+          options: [
+            { label: 'Grammar explanation', value: 'explanation' },
+            { label: 'Seed scenario link', value: 'scenario-link' },
+          ],
+          type: 'select',
+        }),
+        expect.objectContaining({
+          name: 'document',
+          relationTo: ['grammar-topics', 'scenarios'],
+          type: 'relationship',
+        }),
       ]),
     )
   })

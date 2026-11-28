@@ -183,3 +183,62 @@ test('admins can filter words by edited and by open import conflict', async ({ r
   expect(mann.importFingerprint).toMatch(/^[0-9a-f]{64}$/)
   expect(mann).toMatchObject({ edited: false, openImportConflict: false })
 })
+
+test('the import run lists the grammar explanations that did not convert cleanly', async ({ request }) => {
+  const login = await request.post('/api/users/login', {
+    data: { email: 'admin@vashabid.local', password: 'change-me-in-development' },
+  })
+  expect(login.ok()).toBe(true)
+
+  const response = await request.get('/api/import-runs?sort=-startedAt&limit=1&depth=0')
+  expect(response.status()).toBe(200)
+  const [run] = (await response.json()).docs as {
+    counts: { collection: string; inBundle: number; loaded: number }[]
+    warnings: { kind: string; message: string; title: string }[]
+  }[]
+
+  expect(run.counts).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ collection: 'grammar-topics', inBundle: 32, loaded: 32 }),
+    ]),
+  )
+  expect(run.warnings).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        kind: 'explanation',
+        message: expect.stringContaining('Markdown left as text'),
+        title: 'The accusative case',
+      }),
+    ]),
+  )
+})
+
+test('imported grammar topics are unedited, and their measured figures cannot be written', async ({
+  request,
+}) => {
+  const login = await request.post('/api/users/login', {
+    data: { email: 'admin@vashabid.local', password: 'change-me-in-development' },
+  })
+  expect(login.ok()).toBe(true)
+
+  const edited = await request.get('/api/grammar-topics?where[edited][equals]=true&limit=1&depth=0&draft=true')
+  expect((await edited.json()).totalDocs).toBe(0)
+
+  const [accusative] = (
+    await (await request.get('/api/grammar-topics?where[slug][equals]=accusative&limit=1&depth=0')).json()
+  ).docs as { firstBatch: number; id: number; sentenceShare: number }[]
+  // Field access drops the measured figures from the write; the rest is
+  // unchanged, so the topic stays as Wörter has it.
+  const write = await request.patch(`/api/grammar-topics/${accusative.id}`, {
+    data: { firstBatch: 99, sentenceShare: 1 },
+  })
+  expect(write.ok()).toBe(true)
+  const [after] = (
+    await (await request.get('/api/grammar-topics?where[slug][equals]=accusative&limit=1&depth=0&draft=true')).json()
+  ).docs as { edited: boolean; firstBatch: number; sentenceShare: number }[]
+  expect(after).toMatchObject({
+    edited: false,
+    firstBatch: accusative.firstBatch,
+    sentenceShare: accusative.sentenceShare,
+  })
+})

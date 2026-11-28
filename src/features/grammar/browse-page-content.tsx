@@ -1,10 +1,4 @@
-import {
-  ArrowLeft,
-  ArrowRight,
-  Filter,
-  NotebookPen,
-  SquareStack,
-} from 'lucide-react'
+import { Filter, NotebookPen, SquareStack } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { PageContainer } from '@/components/layout'
@@ -17,84 +11,8 @@ import {
   buttonStyles,
 } from '@/components/ui'
 import { Link } from '@/features/i18n/navigation'
-import { cn } from '@/lib/cn'
 import { GrammarCard } from './grammar-card'
-import { toGrammarBrowseQuery } from './service'
-import type {
-  GrammarBrowseFilters,
-  GrammarBrowsePageViewModel,
-} from './types'
-
-function browseHref(filters: GrammarBrowseFilters, page: number) {
-  const query = toGrammarBrowseQuery({ ...filters, page })
-  const search = new URLSearchParams(query).toString()
-  return `/grammar${search ? `?${search}` : ''}`
-}
-
-function Pagination({ browse }: { browse: GrammarBrowsePageViewModel }) {
-  const t = useTranslations('Grammar')
-  const { filters, pagination } = browse
-
-  if (pagination.totalPages <= 1) return null
-
-  return (
-    <nav
-      aria-label={t('paginationLabel')}
-      className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-border pt-6 sm:flex-row"
-    >
-      {pagination.hasPrevPage ? (
-        <Link
-          className={buttonStyles({ variant: 'secondary' })}
-          href={browseHref(filters, pagination.page - 1)}
-          rel="prev"
-        >
-          <ArrowLeft aria-hidden="true" size={18} />
-          {t('previousPage')}
-        </Link>
-      ) : (
-        <span
-          aria-disabled="true"
-          className={cn(
-            buttonStyles({ variant: 'secondary' }),
-            'cursor-not-allowed opacity-45',
-          )}
-        >
-          <ArrowLeft aria-hidden="true" size={18} />
-          {t('previousPage')}
-        </span>
-      )}
-
-      <p className="text-sm font-semibold text-muted">
-        {t('pagePosition', {
-          page: pagination.page,
-          totalPages: pagination.totalPages,
-        })}
-      </p>
-
-      {pagination.hasNextPage ? (
-        <Link
-          className={buttonStyles({ variant: 'secondary' })}
-          href={browseHref(filters, pagination.page + 1)}
-          rel="next"
-        >
-          {t('nextPage')}
-          <ArrowRight aria-hidden="true" size={18} />
-        </Link>
-      ) : (
-        <span
-          aria-disabled="true"
-          className={cn(
-            buttonStyles({ variant: 'secondary' }),
-            'cursor-not-allowed opacity-45',
-          )}
-        >
-          {t('nextPage')}
-          <ArrowRight aria-hidden="true" size={18} />
-        </span>
-      )}
-    </nav>
-  )
-}
+import type { GrammarBrowsePageViewModel } from './types'
 
 export function GrammarBrowsePageContent({
   browse,
@@ -120,7 +38,7 @@ export function GrammarBrowsePageContent({
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <Badge className="gap-2" tone="accent">
               <SquareStack aria-hidden="true" size={14} />
-              {t('resultCount', { count: browse.pagination.totalDocs })}
+              {t('resultCount', { count: browse.count })}
             </Badge>
             <span className="text-sm text-muted">{t('supportHint')}</span>
           </div>
@@ -243,8 +161,6 @@ export function GrammarBrowsePageContent({
               />
             </div>
           )}
-
-          <Pagination browse={browse} />
         </div>
       </div>
     </PageContainer>

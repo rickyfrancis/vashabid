@@ -570,6 +570,53 @@ describe('issue 20 word forms and gender rules migration', () => {
   })
 })
 
+describe('issue 30 grammar topics migration', () => {
+  // Found by suffix: the timestamp changes whenever the migration is
+  // regenerated on top of a newer main.
+  const file = readdirSync(path.resolve(process.cwd(), 'migrations')).find((name) =>
+    name.endsWith('_issue_30_grammar_topics.ts'),
+  )
+  const source = readFileSync(path.resolve(process.cwd(), 'migrations', file ?? 'missing'), 'utf8')
+  const [up, down] = source.split('export async function down')
+
+  test('keeps a stored short rule as the summary by renaming the column, not dropping it', () => {
+    for (const statement of [
+      'ALTER TABLE "grammar_topics" RENAME COLUMN "short_rule" TO "summary"',
+      'ALTER TABLE "_grammar_topics_v" RENAME COLUMN "version_short_rule" TO "version_summary"',
+    ]) {
+      expect(up).toContain(statement)
+    }
+    expect(up).not.toContain('ADD COLUMN "summary"')
+    expect(up).not.toContain('DROP COLUMN "short_rule"')
+    expect(down).toContain('ALTER TABLE "grammar_topics" RENAME COLUMN "summary" TO "short_rule"')
+  })
+
+  test('moves a stored English explanation into the explanations before dropping its column', () => {
+    const copy = up.indexOf('INSERT INTO "grammar_topics_english_explanations"')
+    const versionCopy = up.indexOf('INSERT INTO "_grammar_topics_v_version_english_explanations"')
+    expect(copy).toBeGreaterThan(up.indexOf('CREATE TABLE "grammar_topics_english_explanations"'))
+    expect(copy).toBeLessThan(up.indexOf('DROP COLUMN "english_explanation"'))
+    expect(versionCopy).toBeGreaterThan(-1)
+    expect(versionCopy).toBeLessThan(up.indexOf('DROP COLUMN "version_english_explanation"'))
+  })
+
+  test('gives stored topics an English title and the active lifecycle', () => {
+    expect(up).toContain('UPDATE "grammar_topics" SET "english_title" = "name"')
+  })
+
+  test('down copies the first explanation back before dropping the explanations', () => {
+    const restore = down.indexOf('UPDATE "grammar_topics" SET "english_explanation"')
+    expect(restore).toBeGreaterThan(-1)
+    expect(restore).toBeLessThan(down.indexOf('DROP TABLE "grammar_topics_english_explanations"'))
+  })
+
+  test("down removes what the old enums can't hold before narrowing them", () => {
+    const cleanup = down.indexOf(`DELETE FROM "import_runs_counts" WHERE "collection" = 'grammar-topics'`)
+    expect(cleanup).toBeGreaterThan(-1)
+    expect(cleanup).toBeLessThan(down.indexOf('DROP TYPE "public"."enum_import_runs_counts_collection"'))
+  })
+})
+
 describe('issue 22 meanings migration', () => {
   const file = readdirSync(path.resolve(process.cwd(), 'migrations')).find(
     (name) => name.endsWith('_issue_22_meanings.ts'),
