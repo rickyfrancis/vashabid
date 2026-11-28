@@ -277,8 +277,12 @@ describe('words collection schema', () => {
       'adverb',
       'preposition',
       'conjunction',
-      'phrase',
-      'idiom',
+      'interjection',
+      'pronoun',
+      'numeral',
+      'article-determiner',
+      'preposition-contraction',
+      'particle',
     ])
     expect(wordLifecycleStatuses).toEqual(['active', 'archived'])
 
@@ -288,7 +292,14 @@ describe('words collection schema', () => {
 
     expect(lemma).toMatchObject({ index: true, required: true, type: 'text' })
     expect(wordType).toMatchObject({ required: true, type: 'select' })
-    expect(wordType).toMatchObject({ index: true })
+    expect(wordType).toMatchObject({ index: true, label: 'Word type' })
+    if (wordType.type !== 'select') throw new Error('Word type must be a select')
+    expect(wordType.options).toEqual(
+      expect.arrayContaining([
+        { label: 'Article / determiner', value: 'article-determiner' },
+        { label: 'Preposition (contraction)', value: 'preposition-contraction' },
+      ]),
+    )
     expect(lifecycle).toMatchObject({
       defaultValue: 'active',
       index: true,

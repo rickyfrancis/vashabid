@@ -66,8 +66,12 @@
     "adverb": "Adverb",
     "preposition": "Preposition",
     "conjunction": "Conjunction",
-    "phrase": "Phrase",
-    "idiom": "Idiom"
+    "interjection": "Interjection",
+    "pronoun": "Pronoun",
+    "numeral": "Numeral",
+    "article-determiner": "Article / determiner",
+    "preposition-contraction": "Preposition (contraction)",
+    "particle": "Particle"
   },
   "UsageLabels": {
     "vulgar": "Vulgar",

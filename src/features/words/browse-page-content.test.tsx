@@ -34,8 +34,12 @@ const populatedBrowse: WordBrowsePageViewModel = {
       'adverb',
       'preposition',
       'conjunction',
-      'phrase',
-      'idiom',
+      'interjection',
+      'pronoun',
+      'numeral',
+      'article-determiner',
+      'preposition-contraction',
+      'particle',
     ],
   },
   pagination: {
@@ -91,6 +95,13 @@ describe('WordBrowsePageContent', () => {
     ).toBeInTheDocument()
     expect(screen.getByLabelText('CEFR level')).toHaveValue('A1')
     expect(screen.getByLabelText('Word type')).toHaveValue('noun')
+    expect(
+      screen.getByRole('option', { name: 'Article / determiner' }),
+    ).toHaveValue('article-determiner')
+    expect(
+      screen.getByRole('option', { name: 'Preposition (contraction)' }),
+    ).toHaveValue('preposition-contraction')
+    expect(screen.queryByRole('option', { name: 'Phrase' })).not.toBeInTheDocument()
     expect(screen.getByLabelText('Learning topic')).toHaveValue('alltag')
     expect(screen.getByRole('button', { name: 'Apply filters' })).toHaveAttribute(
       'type',

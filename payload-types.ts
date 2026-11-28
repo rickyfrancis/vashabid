@@ -278,7 +278,19 @@ export interface Word {
   /**
    * Choose the grammatical category used to reveal relevant fields and public labels.
    */
-  wordType: 'noun' | 'verb' | 'adjective' | 'adverb' | 'preposition' | 'conjunction' | 'phrase' | 'idiom';
+  wordType:
+    | 'noun'
+    | 'verb'
+    | 'adjective'
+    | 'adverb'
+    | 'preposition'
+    | 'conjunction'
+    | 'interjection'
+    | 'pronoun'
+    | 'numeral'
+    | 'article-determiner'
+    | 'preposition-contraction'
+    | 'particle';
   /**
    * Choose the earliest CEFR level at which this word should be introduced.
    */

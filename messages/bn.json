@@ -66,8 +66,12 @@
     "adverb": "ক্রিয়াবিশেষণ",
     "preposition": "পদান্বয়ী অব্যয়",
     "conjunction": "সংযোজক অব্যয়",
-    "phrase": "বাক্যাংশ",
-    "idiom": "বাগধারা"
+    "interjection": "আবেগসূচক অব্যয়",
+    "pronoun": "সর্বনাম",
+    "numeral": "সংখ্যাবাচক শব্দ",
+    "article-determiner": "আর্টিকেল / নির্ধারক",
+    "preposition-contraction": "পদান্বয়ী অব্যয় (সংক্ষিপ্ত রূপ)",
+    "particle": "নিপাত"
   },
   "UsageLabels": {
     "vulgar": "অশ্লীল",

@@ -1,3 +1,9 @@
+/**
+ * Wörter's 12 parts of speech. Values are Wörter's own names in kebab-case
+ * (`article/determiner` → `article-determiner`, `preposition (contraction)` →
+ * `preposition-contraction`), so the Wörter import maps them one to one.
+ * Phrases and idioms are not parts of speech; they get their own collection.
+ */
 export const wordTypes = [
   'noun',
   'verb',
@@ -5,11 +11,31 @@ export const wordTypes = [
   'adverb',
   'preposition',
   'conjunction',
-  'phrase',
-  'idiom',
+  'interjection',
+  'pronoun',
+  'numeral',
+  'article-determiner',
+  'preposition-contraction',
+  'particle',
 ] as const
 
 export type WordType = (typeof wordTypes)[number]
+
+/** The parts of speech as the admin shows them. */
+export const wordTypeNames: Record<WordType, string> = {
+  adjective: 'Adjective',
+  adverb: 'Adverb',
+  'article-determiner': 'Article / determiner',
+  conjunction: 'Conjunction',
+  interjection: 'Interjection',
+  noun: 'Noun',
+  numeral: 'Numeral',
+  particle: 'Particle',
+  preposition: 'Preposition',
+  'preposition-contraction': 'Preposition (contraction)',
+  pronoun: 'Pronoun',
+  verb: 'Verb',
+}
 
 /**
  * Wörter's usage labels as stable kebab-case values. A word can carry several.

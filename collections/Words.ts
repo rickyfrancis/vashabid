@@ -22,6 +22,7 @@ import {
   createSourceMetadataField,
 } from '../src/lib/payload/fields'
 import {
+  wordTypeNames,
   wordTypes,
   wordUsageLabelNames,
   wordUsageLabels,
@@ -125,7 +126,7 @@ export const Words: CollectionConfig = {
               index: true,
               label: 'Word type',
               options: wordTypes.map((wordType) => ({
-                label: wordType[0].toUpperCase() + wordType.slice(1),
+                label: wordTypeNames[wordType],
                 value: wordType,
               })),
               required: true,

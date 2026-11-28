@@ -29,6 +29,25 @@ describe('search query normalization', () => {
   })
 
   test.each([
+    ['pronouns', 'pronoun'],
+    ['interjection', 'interjection'],
+    ['numerals', 'numeral'],
+    ['determiners', 'article-determiner'],
+    ['contractions', 'preposition-contraction'],
+    ['particles', 'particle'],
+  ] as const)('recognizes Wörter\'s part of speech %s', (query, wordType) => {
+    expect(normalizeSearchQuery(query).tokens).toMatchObject([{ wordType }])
+  })
+
+  test.each(['phrase', 'idioms', 'বাগধারা'])(
+    'no longer treats %s as a word type',
+    (query) => {
+      expect(normalizeSearchQuery(query).tokens[0].wordType).toBeUndefined()
+    },
+  )
+
+  test.each([
+    ['সর্বনাম', 'pronoun'],
     ['বিশেষ্য', 'noun'],
     ['পদান্বয়ী অব্যয়', 'preposition'],
     ['সংযোজক অব্যয়', 'conjunction'],

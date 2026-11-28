@@ -309,6 +309,16 @@ describe('browse filter normalization', () => {
     })
   })
 
+  test.each(['article-determiner', 'preposition-contraction', 'particle'])(
+    'accepts Wörter\'s part of speech %s as a type filter',
+    (type) => {
+      expect(normalizeWordBrowseSearchParams({ type })).toEqual({
+        filters: { page: 1, type },
+        isCanonical: true,
+      })
+    },
+  )
+
   test.each([
     [{ level: ['A1', 'A2'] }, { page: 1 }],
     [{ level: 'a1' }, { page: 1 }],
@@ -317,6 +327,8 @@ describe('browse filter normalization', () => {
     [{ page: 'word' }, { page: 1 }],
     [{ topic: ' alltag ' }, { page: 1 }],
     [{ type: 'article' }, { page: 1 }],
+    [{ type: 'phrase' }, { page: 1 }],
+    [{ type: 'idiom' }, { page: 1 }],
     [{ extra: 'value' }, { page: 1 }],
   ])('rejects noncanonical parameters %#', (searchParams, filters) => {
     expect(normalizeWordBrowseSearchParams(searchParams)).toEqual({
