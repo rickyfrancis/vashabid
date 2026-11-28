@@ -224,6 +224,16 @@ describe('OnboardingService', () => {
     germanLevel: 'A2',
     learningGoal: 'travel',
     practiceStyle: 'mixed',
+    learning: {
+      batch: 1,
+      options: {
+        batchPath: true,
+        comprehensibleInput: true,
+        coverageTracking: true,
+        grammarPath: true,
+        hideVulgarAndOffensiveWords: false,
+      },
+    },
     primarySupportLanguage: 'bn',
     uiLocale: 'bn',
   }
@@ -281,6 +291,38 @@ describe('OnboardingService', () => {
       expect.anything(),
       expect.anything(),
     )
+    expect(profileRepo.createForUser).not.toHaveBeenCalled()
+  })
+
+  test('stores the chosen learning options and starting batch on the profile', async () => {
+    const profileRepo = profiles()
+    const learning = {
+      batch: 3,
+      options: { ...answers.learning.options, grammarPath: false, hideVulgarAndOffensiveWords: true },
+    }
+
+    await new OnboardingService(profileRepo as never, users() as never).submit(
+      { ...answers, learning },
+      actor,
+    )
+
+    const [profileData] = profileRepo.createForUser.mock.calls[0]
+    expect(profileData.learningOptions).toEqual(learning.options)
+    expect(profileData.startingBatch).toBe(3)
+    expect(profileData).not.toHaveProperty('learning')
+  })
+
+  test('refuses learning options without a valid starting batch, writing nothing', async () => {
+    const profileRepo = profiles()
+    const userRepo = users()
+
+    const result = await new OnboardingService(
+      profileRepo as never,
+      userRepo as never,
+    ).submit({ ...answers, learning: { ...answers.learning, batch: 0 } }, actor)
+
+    expect(result).toEqual({ fieldErrors: { learning: 'errorSubmissionInvalid' }, kind: 'invalid' })
+    expect(userRepo.updatePreferences).not.toHaveBeenCalled()
     expect(profileRepo.createForUser).not.toHaveBeenCalled()
   })
 
