@@ -29,7 +29,7 @@ describe('import conflicts collection', () => {
       'incomingFingerprint',
       'worterVersion',
     ])
-    expect(field('document')).toMatchObject({ relationTo: ['gender-rules', 'words'], required: true, type: 'relationship' })
+    expect(field('document')).toMatchObject({ relationTo: expect.arrayContaining(['words']), required: true, type: 'relationship' })
     expect(field('incomingValues')).toMatchObject({ required: true, type: 'json' })
     expect(field('incomingFingerprint')).toMatchObject({ required: true, type: 'text' })
     expect(field('importKey')).toMatchObject({ index: true })

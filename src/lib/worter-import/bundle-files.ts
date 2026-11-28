@@ -3,9 +3,11 @@ import path from 'node:path'
 
 import {
   bundleCollections,
+  bundleGlobals,
   type BundleManifest,
   type PreparedBundle,
   type PreparedCollections,
+  type PreparedGlobals,
 } from './bundle'
 
 const MANIFEST_FILE = 'manifest.json'
@@ -22,7 +24,7 @@ function readJson(file: string): unknown {
   return JSON.parse(readFileSync(file, 'utf8'))
 }
 
-/** Writes `manifest.json` and one `<collection>.json` per target collection. */
+/** Writes `manifest.json`, one `<collection>.json` per target collection and one `<global>.json` per global. */
 export function writeBundle(directory: string, bundle: PreparedBundle): void {
   mkdirSync(directory, { recursive: true })
   writeJson(path.join(directory, MANIFEST_FILE), bundle.manifest)
@@ -31,6 +33,9 @@ export function writeBundle(directory: string, bundle: PreparedBundle): void {
       path.join(directory, collectionFile(collection)),
       bundle.collections[collection],
     )
+  }
+  for (const global of bundleGlobals) {
+    writeJson(path.join(directory, collectionFile(global)), bundle.globals[global])
   }
 }
 
@@ -52,5 +57,14 @@ export function readBundle(directory: string): PreparedBundle {
     collections[collection] = rows
   }
 
-  return { collections, manifest }
+  const globals = {} as PreparedGlobals
+  for (const global of bundleGlobals) {
+    const document = readJson(path.join(directory, collectionFile(global)))
+    if (document === null || typeof document !== 'object' || Array.isArray(document)) {
+      throw new Error(`${collectionFile(global)} is not one document`)
+    }
+    globals[global] = document as PreparedGlobals[typeof global]
+  }
+
+  return { collections, globals, manifest }
 }

@@ -5,6 +5,7 @@ import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { buildConfig } from 'payload'
 import sharp from 'sharp'
 
+import { Batches } from './collections/Batches'
 import { Feedback } from './collections/Feedback'
 import { GenderRules } from './collections/GenderRules'
 import { GrammarTopics } from './collections/GrammarTopics'
@@ -16,6 +17,7 @@ import { Scenarios } from './collections/Scenarios'
 import { TopicTags } from './collections/TopicTags'
 import { Users } from './collections/Users'
 import { Words } from './collections/Words'
+import { CefrMilestones } from './globals/CefrMilestones'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -37,12 +39,14 @@ export default buildConfig({
     TopicTags,
     Words,
     GenderRules,
+    Batches,
     GrammarTopics,
     Scenarios,
     Feedback,
     ImportRuns,
     ImportConflicts,
   ],
+  globals: [CefrMilestones],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {

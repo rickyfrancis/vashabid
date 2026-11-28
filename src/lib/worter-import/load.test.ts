@@ -2,8 +2,10 @@
 import { describe, expect, test } from 'vitest'
 
 import { createFakePayload } from '../payload/seed/test-support/fake-payload'
+import { noWordMeasures } from './word-measures'
 import type { PreparedBundle, PreparedWord } from './bundle'
 import { loadBundle } from './load'
+import { preparedBundle } from './test-support/prepared-bundle'
 
 const sein: PreparedWord = {
   batch: 1,
@@ -14,6 +16,7 @@ const sein: PreparedWord = {
   headword: 'sein',
   importKey: 'sein|verb',
   lemma: 'sein',
+  measures: noWordMeasures,
   rank: 2,
   slug: 'sein',
   usageLabels: ['colloquial'],
@@ -28,6 +31,7 @@ const mann: PreparedWord = {
   headword: 'der Mann',
   importKey: 'Mann|noun',
   lemma: 'Mann',
+  measures: noWordMeasures,
   rank: 81,
   slug: 'der-mann',
   usageLabels: [],
@@ -42,6 +46,7 @@ const euch: PreparedWord = {
   headword: 'euch',
   importKey: 'euch|pronoun',
   lemma: 'euch',
+  measures: noWordMeasures,
   rank: 101,
   slug: 'euch',
   usageLabels: [],
@@ -49,14 +54,14 @@ const euch: PreparedWord = {
 }
 
 function bundleOf(words: PreparedWord[]): PreparedBundle {
-  return {
-    collections: { 'gender-rules': [], words },
-    manifest: {
-      counts: { 'gender-rules': 0, words: words.length },
-      sourceSha256: 'c'.repeat(64),
-      worterVersion: 'db-test',
-    },
-  }
+  return preparedBundle({ words })
+}
+
+/** The words row of a run's counts per collection (other collections have their own tests). */
+function wordCounts(counts: unknown): unknown[] {
+  return ((counts ?? []) as { collection: string }[]).filter(
+    (count) => count.collection === 'words',
+  )
 }
 
 /** A clock that moves 250 ms per reading. */
@@ -122,8 +127,8 @@ describe('load: the import run', () => {
 
     const [stored] = fake.docs('import-runs')
     expect(stored).toMatchObject({
-      counts: [
-        {
+      counts: expect.arrayContaining([
+        expect.objectContaining({
           archived: 0,
           collection: 'words',
           conflicts: 0,
@@ -131,8 +136,8 @@ describe('load: the import run', () => {
           inBundle: 3,
           untouched: 0,
           updated: 0,
-        },
-      ],
+        }),
+      ]),
       durationMs: 250,
       finishedAt: '2026-11-28T10:00:00.250Z',
       sourceSha256: 'c'.repeat(64),
@@ -159,7 +164,7 @@ describe('load: repeat import and history', () => {
     expect(fake.docs('words')).toHaveLength(2)
     expect(fake.spies.update).not.toHaveBeenCalled()
     expect(fake.spies.create).toHaveBeenCalledTimes(1) // the import run only
-    expect(fake.docs('import-runs')[1].counts).toEqual([
+    expect(wordCounts(fake.docs('import-runs')[1].counts)).toEqual([
       expect.objectContaining({ created: 0, inBundle: 2, untouched: 2 }),
     ])
     expect([...importKeyIDs.words.keys()].sort()).toEqual(['Mann|noun', 'sein|verb'])
@@ -187,7 +192,7 @@ describe('load: count check', () => {
       now: steppingClock(),
     })
 
-    expect(importRun.counts).toEqual([
+    expect(wordCounts(importRun.counts)).toEqual([
       expect.objectContaining({ archived: 1, inBundle: 2, loaded: 2, untouched: 2 }),
     ])
   })
@@ -274,7 +279,7 @@ describe('load: update rules', () => {
         overrideAccess: true,
       }),
     )
-    expect(importRun.counts).toEqual([
+    expect(wordCounts(importRun.counts)).toEqual([
       expect.objectContaining({ conflicts: 0, created: 0, inBundle: 2, untouched: 1, updated: 1 }),
     ])
   })
@@ -306,7 +311,7 @@ describe('load: words read back from Postgres', () => {
     })
 
     expect(fake.spies.update).not.toHaveBeenCalled()
-    expect(importRun.counts).toEqual([
+    expect(wordCounts(importRun.counts)).toEqual([
       expect.objectContaining({ inBundle: 2, untouched: 2, updated: 0 }),
     ])
   })
@@ -355,7 +360,7 @@ describe('load: edited documents and import conflicts', () => {
       worterVersion: 'db-test',
     })
     expect(conflict.incomingFingerprint).toMatch(/^[0-9a-f]{64}$/)
-    expect(importRun.counts).toEqual([
+    expect(wordCounts(importRun.counts)).toEqual([
       expect.objectContaining({ conflicts: 1, inBundle: 2, untouched: 1, updated: 0 }),
     ])
     expect(importRun.conflicts).toEqual([
@@ -382,7 +387,7 @@ describe('load: edited documents and import conflicts', () => {
     expect(fake.docs('import-conflicts')).toHaveLength(1)
     expect(fake.spies.update).not.toHaveBeenCalled()
     expect(fake.spies.create).toHaveBeenCalledTimes(1) // the import run only
-    expect(importRun.counts).toEqual([expect.objectContaining({ conflicts: 1, untouched: 1 })])
+    expect(wordCounts(importRun.counts)).toEqual([expect.objectContaining({ conflicts: 1, untouched: 1 })])
     expect(importRun.conflicts).toHaveLength(1)
   })
 
@@ -414,7 +419,7 @@ describe('load: edited documents and import conflicts', () => {
     })
     expect(fake.spies.update).not.toHaveBeenCalled()
     expect(fake.docs('import-conflicts')).toHaveLength(0)
-    expect(importRun.counts).toEqual([expect.objectContaining({ conflicts: 0, untouched: 2 })])
+    expect(wordCounts(importRun.counts)).toEqual([expect.objectContaining({ conflicts: 0, untouched: 2 })])
     expect(importRun.conflicts).toEqual([])
   })
 })
@@ -446,7 +451,7 @@ describe('load: unpublished drafts', () => {
       openImportConflict: true,
       rank: 81,
     })
-    expect(importRun.counts).toEqual([expect.objectContaining({ conflicts: 1, updated: 0 })])
+    expect(wordCounts(importRun.counts)).toEqual([expect.objectContaining({ conflicts: 1, updated: 0 })])
   })
 })
 
@@ -478,7 +483,7 @@ describe('load: archiving', () => {
       headword: 'euch (edited)',
       lifecycleStatus: 'archived',
     })
-    expect(importRun.counts).toEqual([
+    expect(wordCounts(importRun.counts)).toEqual([
       expect.objectContaining({ archived: 2, inBundle: 1, untouched: 1 }),
     ])
     expect(importRun.archived).toEqual(
@@ -512,7 +517,7 @@ describe('load: archiving', () => {
     })
 
     expect(fake.spies.update).not.toHaveBeenCalled()
-    expect(importRun.counts).toEqual([expect.objectContaining({ archived: 0, untouched: 1 })])
+    expect(wordCounts(importRun.counts)).toEqual([expect.objectContaining({ archived: 0, untouched: 1 })])
     expect(importRun.archived).toEqual([])
   })
 
@@ -558,7 +563,7 @@ describe('load: archived words that come back', () => {
       lifecycleStatus: 'active',
     })
     expect(fake.versions('words')).toHaveLength(versionsBefore + 1)
-    expect(importRun.counts).toEqual([
+    expect(wordCounts(importRun.counts)).toEqual([
       expect.objectContaining({ created: 0, untouched: 1, updated: 1 }),
     ])
   })
@@ -585,7 +590,7 @@ describe('load: archived words that come back', () => {
       openImportConflict: true,
       rank: 81,
     })
-    expect(importRun.counts).toEqual([expect.objectContaining({ conflicts: 1, updated: 0 })])
+    expect(wordCounts(importRun.counts)).toEqual([expect.objectContaining({ conflicts: 1, updated: 0 })])
   })
 
   test('a word an admin archived stays archived when Wörter still has it', async () => {
@@ -637,7 +642,7 @@ describe('load: open conflicts a later import closes', () => {
       openImportConflict: false,
     })
     expect(fake.docs('import-conflicts')).toEqual([expect.objectContaining({ status: 'withdrawn' })])
-    expect(importRun.counts).toEqual([expect.objectContaining({ conflicts: 0, untouched: 2 })])
+    expect(wordCounts(importRun.counts)).toEqual([expect.objectContaining({ conflicts: 0, untouched: 2 })])
   })
 
   test('Wörter dropped the word: it is archived and the conflict withdrawn', async () => {
@@ -703,7 +708,7 @@ describe('load: words imported before fingerprints', () => {
     })
 
     expect(storedWord(fake, 'Mann|noun').importFingerprint).toMatch(/^[0-9a-f]{64}$/)
-    expect(importRun.counts).toEqual([expect.objectContaining({ untouched: 2, updated: 0 })])
+    expect(wordCounts(importRun.counts)).toEqual([expect.objectContaining({ untouched: 2, updated: 0 })])
     fake.spies.update.mockClear()
     await loadBundle(fake.payload, bundleOf([sein, mann]), { now: steppingClock() })
     expect(fake.spies.update).not.toHaveBeenCalled()
@@ -717,7 +722,7 @@ describe('load: words imported before fingerprints', () => {
     })
 
     expect(storedWord(fake, 'Mann|noun')).toMatchObject({ openImportConflict: true, rank: 81 })
-    expect(importRun.counts).toEqual([expect.objectContaining({ conflicts: 1, updated: 0 })])
+    expect(wordCounts(importRun.counts)).toEqual([expect.objectContaining({ conflicts: 1, updated: 0 })])
   })
 })
 
@@ -756,7 +761,7 @@ describe('load: review round 1', () => {
       openImportConflict: true,
       rank: 81,
     })
-    expect(importRun.counts).toEqual([expect.objectContaining({ conflicts: 1, updated: 0 })])
+    expect(wordCounts(importRun.counts)).toEqual([expect.objectContaining({ conflicts: 1, updated: 0 })])
   })
 
   test('a draft saved while the import runs is not published', async () => {

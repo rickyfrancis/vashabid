@@ -1,7 +1,10 @@
 import type { WordType, WordUsageLabel } from '@/features/words/constants'
 import type { CefrLevel } from '@/lib/content/cefr'
+import type { PreparedBatch } from './batches'
+import type { PreparedCefrMilestones } from './cefr-milestones'
 import type { PreparedGenderRule } from './gender-rules'
 import type { PreparedWordForms } from './word-forms'
+import type { PreparedWordMeasures } from './word-measures'
 
 /**
  * A prepared bundle: what prepare writes and load reads. One list per target
@@ -10,22 +13,39 @@ import type { PreparedWordForms } from './word-forms'
  */
 export interface PreparedBundle {
   collections: PreparedCollections
+  /** One document per target global. */
+  globals: PreparedGlobals
   manifest: BundleManifest
 }
 
 export interface PreparedCollections {
   'gender-rules': PreparedGenderRule[]
   words: PreparedWord[]
+  batches: PreparedBatch[]
 }
 
 export type BundleCollection = keyof PreparedCollections
 
 /** In load order: a collection comes after the ones its relations point at. */
-export const bundleCollections = ['gender-rules', 'words'] as const satisfies readonly BundleCollection[]
+export const bundleCollections = ['gender-rules', 'words', 'batches'] as const satisfies readonly BundleCollection[]
+
+/** Globals the import writes: each is one imported document. */
+export interface PreparedGlobals {
+  'cefr-milestones': PreparedCefrMilestones
+}
+
+export type BundleGlobal = keyof PreparedGlobals
+
+export const bundleGlobals = ['cefr-milestones'] as const satisfies readonly BundleGlobal[]
+
+/** What an import run counts: every target collection and global. */
+export type BundleTarget = BundleCollection | BundleGlobal
+
+export const bundleTargets = [...bundleCollections, ...bundleGlobals] as const
 
 export interface BundleManifest {
-  /** Rows per target collection, checked against what load stored. */
-  counts: Record<BundleCollection, number>
+  /** Rows per target collection (one per global), checked against what load stored. */
+  counts: Record<BundleTarget, number>
   /** SHA-256 of the Wörter file the bundle was prepared from. */
   sourceSha256: string
   /** The Wörter release tag, or `local:<sha-prefix>` for a local file. */
@@ -44,6 +64,8 @@ export interface PreparedWord extends PreparedWordForms {
   /** Lemma and part of speech: the word's identity across Wörter imports. */
   importKey: string
   lemma: string
+  /** Measured figures and coverage shares (read-only in the admin). */
+  measures: PreparedWordMeasures
   rank: number
   slug: string
   usageLabels: WordUsageLabel[]

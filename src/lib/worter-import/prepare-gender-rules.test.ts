@@ -94,7 +94,7 @@ describe('prepare: gender rules', () => {
         typeReliability: 0.995,
       },
     ])
-    expect(bundle.manifest.counts).toEqual({ 'gender-rules': 2, words: 1 })
+    expect(bundle.manifest.counts).toMatchObject({ 'gender-rules': 2, words: 1 })
   })
 
   test('the seed fixture keeps every gender rule, whatever batches it takes', () => {

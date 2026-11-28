@@ -73,6 +73,7 @@ export interface Config {
     'topic-tags': TopicTag;
     words: Word;
     'gender-rules': GenderRule;
+    batches: Batch;
     'grammar-topics': GrammarTopic;
     scenarios: Scenario;
     feedback: Feedback;
@@ -91,6 +92,7 @@ export interface Config {
     'topic-tags': TopicTagsSelect<false> | TopicTagsSelect<true>;
     words: WordsSelect<false> | WordsSelect<true>;
     'gender-rules': GenderRulesSelect<false> | GenderRulesSelect<true>;
+    batches: BatchesSelect<false> | BatchesSelect<true>;
     'grammar-topics': GrammarTopicsSelect<false> | GrammarTopicsSelect<true>;
     scenarios: ScenariosSelect<false> | ScenariosSelect<true>;
     feedback: FeedbackSelect<false> | FeedbackSelect<true>;
@@ -105,8 +107,12 @@ export interface Config {
     defaultIDType: number;
   };
   fallbackLocale: null;
-  globals: {};
-  globalsSelect: {};
+  globals: {
+    'cefr-milestones': CefrMilestone;
+  };
+  globalsSelect: {
+    'cefr-milestones': CefrMilestonesSelect<false> | CefrMilestonesSelect<true>;
+  };
   locale: null;
   widgets: {
     collections: CollectionsWidget;
@@ -485,6 +491,48 @@ export interface Word {
         id?: string | null;
       }[]
     | null;
+  measures?: {
+    /**
+     * Occurrences in the spoken corpus.
+     */
+    frequency?: number | null;
+    /**
+     * Occurrences per million spoken tokens.
+     */
+    perMillion?: number | null;
+    /**
+     * Spoken occurrences per million tokens.
+     */
+    spokenPerMillion?: number | null;
+    /**
+     * News occurrences per million tokens.
+     */
+    writtenPerMillion?: number | null;
+    /**
+     * The word's rank in the news.
+     */
+    writtenRank?: number | null;
+    /**
+     * Where the word is notably more frequent: spoken, written, or neither.
+     */
+    registerFlag?: ('spoken' | 'written' | 'neutral') | null;
+    /**
+     * The share of film and TV German the words up to and including this one cover.
+     */
+    coverageSpoken?: number | null;
+    /**
+     * The share of the news the words up to and including this one cover.
+     */
+    coverageWritten?: number | null;
+    /**
+     * This word's own share of all spoken tokens: a learner's coverage is the sum over their words.
+     */
+    coverageShareSpoken?: number | null;
+    /**
+     * This word's own share of all news tokens.
+     */
+    coverageShareWritten?: number | null;
+  };
   /**
    * Choose every topic under which learners should be able to discover this word.
    */
@@ -636,6 +684,65 @@ export interface GenderRule {
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
+}
+/**
+ * Groups of 100 words by rank, with the share of film and TV German (spoken) and of the news (written) the words up to each batch cover. Measured by Wörter, written only by the Wörter import.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "batches".
+ */
+export interface Batch {
+  id: number;
+  /**
+   * The batch number: batch 1 holds ranks 1–100.
+   */
+  batch: number;
+  /**
+   * How many words the batch holds (the last batch holds fewer).
+   */
+  words: number;
+  /**
+   * The share of film and TV German the words up to this batch cover.
+   */
+  coverageSpoken: number;
+  /**
+   * What this batch adds to the spoken coverage.
+   */
+  gainSpoken: number;
+  /**
+   * The share of the news the words up to this batch cover.
+   */
+  coverageWritten: number;
+  /**
+   * What this batch adds to the written coverage.
+   */
+  gainWritten: number;
+  /**
+   * Archived when the Wörter version no longer has the batch; never deleted.
+   */
+  lifecycleStatus: 'active' | 'archived';
+  /**
+   * The batch number: how the Wörter import recognises this batch.
+   */
+  importKey?: string | null;
+  /**
+   * A hash of the values the last Wörter import wrote.
+   */
+  importFingerprint?: string | null;
+  /**
+   * Changed in Vashabid since the last Wörter import (or an unpublished draft is waiting). The next import leaves it as it is.
+   */
+  edited?: boolean | null;
+  /**
+   * A newer Wörter import brings other values for this edited document. See Import conflicts.
+   */
+  openImportConflict?: boolean | null;
+  /**
+   * Archived because the Wörter version no longer has it; restored if a later version brings it back.
+   */
+  archivedByImport?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * Explain German grammar patterns with independent English and Bangla learner support.
@@ -979,7 +1086,7 @@ export interface ImportRun {
   durationMs: number;
   counts?:
     | {
-        collection: 'gender-rules' | 'words';
+        collection: 'gender-rules' | 'words' | 'batches' | 'cefr-milestones';
         /**
          * Rows in the prepared bundle.
          */
@@ -1017,7 +1124,7 @@ export interface ImportRun {
   conflicts?:
     | {
         title: string;
-        collection: 'gender-rules' | 'words';
+        collection: 'gender-rules' | 'words' | 'batches';
         importKey: string;
         document:
           | {
@@ -1027,6 +1134,10 @@ export interface ImportRun {
           | {
               relationTo: 'words';
               value: number | Word;
+            }
+          | {
+              relationTo: 'batches';
+              value: number | Batch;
             };
         conflict: number | ImportConflict;
         id?: string | null;
@@ -1038,7 +1149,7 @@ export interface ImportRun {
   archived?:
     | {
         title: string;
-        collection: 'gender-rules' | 'words';
+        collection: 'gender-rules' | 'words' | 'batches';
         importKey: string;
         document:
           | {
@@ -1048,6 +1159,10 @@ export interface ImportRun {
           | {
               relationTo: 'words';
               value: number | Word;
+            }
+          | {
+              relationTo: 'batches';
+              value: number | Batch;
             };
         edited?: boolean | null;
         id?: string | null;
@@ -1069,7 +1184,7 @@ export interface ImportConflict {
    */
   title: string;
   status: 'open' | 'taken' | 'kept' | 'withdrawn';
-  collection: 'gender-rules' | 'words';
+  collection: 'gender-rules' | 'words' | 'batches';
   importKey: string;
   /**
    * The edited document, left as it is.
@@ -1082,6 +1197,10 @@ export interface ImportConflict {
     | {
         relationTo: 'words';
         value: number | Word;
+      }
+    | {
+        relationTo: 'batches';
+        value: number | Batch;
       };
   /**
    * The values the Wörter version brings, as the import would write them.
@@ -1153,6 +1272,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'gender-rules';
         value: number | GenderRule;
+      } | null)
+    | ({
+        relationTo: 'batches';
+        value: number | Batch;
       } | null)
     | ({
         relationTo: 'grammar-topics';
@@ -1425,6 +1548,20 @@ export interface WordsSelect<T extends boolean = true> {
         banglaExplanation?: T;
         id?: T;
       };
+  measures?:
+    | T
+    | {
+        frequency?: T;
+        perMillion?: T;
+        spokenPerMillion?: T;
+        writtenPerMillion?: T;
+        writtenRank?: T;
+        registerFlag?: T;
+        coverageSpoken?: T;
+        coverageWritten?: T;
+        coverageShareSpoken?: T;
+        coverageShareWritten?: T;
+      };
   topicTags?: T;
   relatedWords?: T;
   source?:
@@ -1484,6 +1621,26 @@ export interface GenderRulesSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "batches_select".
+ */
+export interface BatchesSelect<T extends boolean = true> {
+  batch?: T;
+  words?: T;
+  coverageSpoken?: T;
+  gainSpoken?: T;
+  coverageWritten?: T;
+  gainWritten?: T;
+  lifecycleStatus?: T;
+  importKey?: T;
+  importFingerprint?: T;
+  edited?: T;
+  openImportConflict?: T;
+  archivedByImport?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1732,6 +1889,73 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   batch?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * The batch at which each CEFR level is reached: the words up to it hold at least half of the words rated at that level or below. Measured by Wörter, written only by the Wörter import.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cefr-milestones".
+ */
+export interface CefrMilestone {
+  id: number;
+  milestones?:
+    | {
+        cefrLevel: 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+        /**
+         * The first batch at which the level is reached.
+         */
+        batch: number;
+        /**
+         * Words Wörter rates at this level or below.
+         */
+        ratedWords: number;
+        /**
+         * Of those, the words up to the batch.
+         */
+        learntWords: number;
+        /**
+         * Learnt words over rated words (0–1).
+         */
+        share: number;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * A hash of the values the last Wörter import wrote.
+   */
+  importFingerprint?: string | null;
+  /**
+   * Changed in Vashabid since the last Wörter import (or an unpublished draft is waiting). The next import leaves it as it is.
+   */
+  edited?: boolean | null;
+  /**
+   * A newer Wörter import brings other values for this edited document. See Import conflicts.
+   */
+  openImportConflict?: boolean | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cefr-milestones_select".
+ */
+export interface CefrMilestonesSelect<T extends boolean = true> {
+  milestones?:
+    | T
+    | {
+        cefrLevel?: T;
+        batch?: T;
+        ratedWords?: T;
+        learntWords?: T;
+        share?: T;
+        id?: T;
+      };
+  importFingerprint?: T;
+  edited?: T;
+  openImportConflict?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

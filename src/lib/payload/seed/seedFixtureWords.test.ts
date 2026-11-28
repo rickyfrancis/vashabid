@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { describe, expect, test } from 'vitest'
 
-import { seedFixtureWords } from './seedFixtureWords'
+import { readBundle } from '../../worter-import/bundle-files'
+import { seedFixtureDirectory, seedFixtureWords } from './seedFixtureWords'
 import { createFakePayload } from './test-support/fake-payload'
 
 describe('seeding the words from the seed fixture', () => {
@@ -40,7 +41,9 @@ describe('seeding the words from the seed fixture', () => {
     })
     expect(fake.docs('gender-rules')).toHaveLength(30)
     expect(fake.docs('import-runs')).toEqual([
-      expect.objectContaining({ worterVersion: 'db-2026-11-28-examples-cefr' }),
+      expect.objectContaining({
+        worterVersion: readBundle(seedFixtureDirectory).manifest.worterVersion,
+      }),
     ])
     expect(summary).toEqual({ created: 104, removedSeedWords: [], untouched: 0 })
   })

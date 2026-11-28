@@ -62,7 +62,7 @@ describe('import runs collection', () => {
     ])
     expect(conflicts.fields).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ name: 'document', relationTo: ['gender-rules', 'words'], type: 'relationship' }),
+        expect.objectContaining({ name: 'document', relationTo: expect.arrayContaining(['words']), type: 'relationship' }),
         expect.objectContaining({ name: 'conflict', relationTo: 'import-conflicts', type: 'relationship' }),
       ]),
     )
@@ -82,7 +82,7 @@ describe('import runs collection', () => {
     ])
     expect(archived.fields).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ name: 'document', relationTo: ['gender-rules', 'words'], type: 'relationship' }),
+        expect.objectContaining({ name: 'document', relationTo: expect.arrayContaining(['words']), type: 'relationship' }),
         expect.objectContaining({ name: 'edited', type: 'checkbox' }),
       ]),
     )

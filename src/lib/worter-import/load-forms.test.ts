@@ -6,6 +6,8 @@ import type { PreparedBundle, PreparedWord } from './bundle'
 import type { PreparedGenderRule } from './gender-rules'
 import { importFingerprint } from './fingerprint'
 import { loadBundle } from './load'
+import { preparedBundle } from './test-support/prepared-bundle'
+import { noWordMeasures } from './word-measures'
 import { importedWords } from './words'
 
 const ung: PreparedGenderRule = {
@@ -44,6 +46,7 @@ const sein: PreparedWord = {
   headword: 'sein',
   importKey: 'sein|verb',
   lemma: 'sein',
+  measures: noWordMeasures,
   rank: 2,
   slug: 'sein',
   usageLabels: [],
@@ -59,6 +62,7 @@ const ordnungIdentity: PreparedWord = {
   headword: 'die Ordnung',
   importKey: 'Ordnung|noun',
   lemma: 'Ordnung',
+  measures: noWordMeasures,
   rank: 212,
   slug: 'die-ordnung',
   usageLabels: [],
@@ -86,14 +90,14 @@ const ordnung: PreparedWord = {
 }
 
 function bundleOf(words: PreparedWord[], genderRules: PreparedGenderRule[] = [ung, chen]): PreparedBundle {
-  return {
-    collections: { 'gender-rules': genderRules, words },
-    manifest: {
-      counts: { 'gender-rules': genderRules.length, words: words.length },
-      sourceSha256: 'c'.repeat(64),
-      worterVersion: 'db-test',
-    },
-  }
+  return preparedBundle({ 'gender-rules': genderRules, words })
+}
+
+/** The rows of a run's counts for the collections these tests are about. */
+function formCounts(counts: unknown): unknown[] {
+  return ((counts ?? []) as { collection: string }[]).filter((count) =>
+    ['gender-rules', 'words'].includes(count.collection),
+  )
 }
 
 function versionedFake(initial: Parameters<typeof createFakePayload>[0] = {}) {
@@ -131,7 +135,7 @@ describe('load: gender rules', () => {
       reliability: 0.996,
       typeReliability: 0.998,
     })
-    expect(importRun.counts).toEqual([
+    expect(formCounts(importRun.counts)).toEqual([
       expect.objectContaining({ collection: 'gender-rules', created: 2, inBundle: 2, loaded: 2 }),
       expect.objectContaining({ collection: 'words', created: 1 }),
     ])
@@ -158,7 +162,7 @@ describe('load: gender rules', () => {
       reliability: 0.971,
     })
     expect(stored(fake, 'gender-rules', '-ung')).toMatchObject({ lifecycleStatus: 'archived' })
-    expect(importRun.counts).toEqual([
+    expect(formCounts(importRun.counts)).toEqual([
       expect.objectContaining({ archived: 1, collection: 'gender-rules', conflicts: 1 }),
       expect.objectContaining({ collection: 'words', untouched: 1 }),
     ])
@@ -172,7 +176,7 @@ describe('load: gender rules', () => {
 
     const { importRun } = await loadBundle(fake.payload, bundleOf([sein], []))
 
-    expect(importRun.counts).toEqual([expect.objectContaining({ collection: 'words' })])
+    expect(formCounts(importRun.counts)).toEqual([expect.objectContaining({ collection: 'words' })])
   })
 })
 
@@ -235,7 +239,7 @@ describe('load: noun forms', () => {
     const { importRun } = await loadBundle(fake.payload, bundleOf([sein, ordnung]))
 
     expect(fake.spies.update).not.toHaveBeenCalled()
-    expect(importRun.counts).toEqual([
+    expect(formCounts(importRun.counts)).toEqual([
       expect.objectContaining({ collection: 'gender-rules', untouched: 2 }),
       expect.objectContaining({ collection: 'words', untouched: 2 }),
     ])
@@ -252,7 +256,7 @@ describe('load: noun forms', () => {
       noun: { genitive: 'Ordnung' },
       pluralForm: 'Ordnungen',
     })
-    expect(importRun.counts).toEqual([
+    expect(formCounts(importRun.counts)).toEqual([
       expect.objectContaining({ collection: 'gender-rules' }),
       expect.objectContaining({ collection: 'words', conflicts: 0, updated: 1 }),
     ])
@@ -275,7 +279,7 @@ describe('load: noun forms', () => {
       openImportConflict: true,
       rank: 212,
     })
-    expect(importRun.counts).toEqual([
+    expect(formCounts(importRun.counts)).toEqual([
       expect.objectContaining({ collection: 'gender-rules' }),
       expect.objectContaining({ collection: 'words', conflicts: 1 }),
     ])

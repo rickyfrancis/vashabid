@@ -3,9 +3,13 @@ import type { Payload } from 'payload'
 import type { ImportRun } from '../../../payload-types'
 import {
   bundleCollections,
+  bundleGlobals,
   type BundleCollection,
+  type BundleGlobal,
+  type BundleTarget,
   type PreparedBundle,
   type PreparedCollections,
+  type PreparedGlobals,
 } from './bundle'
 import {
   importWrite,
@@ -17,6 +21,9 @@ import {
 } from './update-rules'
 import { importedGenderRules } from './gender-rules'
 import { importedWords } from './words'
+import { importedBatches } from './batches'
+import { importedCefrMilestones } from './cefr-milestones'
+import { loadImportedGlobal } from './imported-global'
 
 export { toWordData } from './words'
 
@@ -85,6 +92,16 @@ const loaders: { [TCollection in BundleCollection]: CollectionLoader<TCollection
   'gender-rules': (payload, rows, context) =>
     loadImportedCollection(payload, importedGenderRules, rows, context),
   words: (payload, rows, context) => loadImportedCollection(payload, importedWords, rows, context),
+  batches: (payload, rows, context) => loadImportedCollection(payload, importedBatches, rows, context),
+}
+
+const globalLoaders: {
+  [TGlobal in BundleGlobal]: (
+    payload: Payload,
+    doc: PreparedGlobals[TGlobal],
+  ) => ReturnType<typeof loadImportedGlobal>
+} = {
+  'cefr-milestones': (payload, doc) => loadImportedGlobal(payload, importedCefrMilestones, doc),
 }
 
 /**
@@ -100,15 +117,15 @@ export async function loadBundle(
   // Filled collection by collection, in bundle order.
   const importKeyIDs = {} as LoadResult['importKeyIDs']
   const { worterVersion } = bundle.manifest
-  const counts: (CollectionCounts & { collection: BundleCollection; loaded: number })[] = []
+  const counts: (CollectionCounts & { collection: BundleTarget; loaded: number })[] = []
   const conflicts: ConflictEntry[] = []
   const archived: ArchivedEntry[] = []
 
   for (const collection of bundleCollections) {
     const rows = bundle.collections[collection]
-    // TypeScript can't tie `rows` to `loaders[collection]` across the union.
-    const load = loaders[collection] as CollectionLoader<typeof collection>
-    const result = await load(payload, rows as never, { importKeyIDs, worterVersion })
+    // Each loader takes its own collection's rows; TypeScript can't pair them in a loop.
+    const loader = loaders[collection] as CollectionLoader<BundleCollection>
+    const result = await loader(payload, rows as never, { importKeyIDs, worterVersion })
     importKeyIDs[collection] = result.ids
     const loaded = await checkStoredCount(payload, collection, rows)
     // A collection with nothing in the bundle and nothing stored has nothing to report.
@@ -117,6 +134,11 @@ export async function loadBundle(
     }
     conflicts.push(...result.conflicts)
     archived.push(...result.archived)
+  }
+
+  for (const global of bundleGlobals) {
+    const result = await globalLoaders[global](payload, bundle.globals[global])
+    counts.push({ collection: global, ...result.counts, loaded: result.loaded })
   }
 
   const finishedAt = now()

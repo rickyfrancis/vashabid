@@ -1,6 +1,7 @@
 import {
   BookMarked,
   Languages,
+  Layers,
   LibraryBig,
   MessagesSquare,
   NotebookPen,
@@ -65,6 +66,13 @@ export function Header({ session }: { session: Session | null }) {
               >
                 <LibraryBig aria-hidden="true" size={17} strokeWidth={1.8} />
                 {navigation('words')}
+              </Link>
+              <Link
+                className={navLinkStyles}
+                href="/batches"
+              >
+                <Layers aria-hidden="true" size={17} strokeWidth={1.8} />
+                {navigation('batches')}
               </Link>
               <Link
                 className={navLinkStyles}
