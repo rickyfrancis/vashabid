@@ -475,11 +475,11 @@ export interface Word {
           id?: string | null;
         }[]
       | null;
+    transitivity?: ('intransitive' | 'reflexive' | 'prepositional' | 'clause' | 'unknown') | null;
     /**
      * Measured by Wörter: the object cases the verb takes. Read-only.
      */
     objectCases?: ('nominative' | 'accusative' | 'dative' | 'genitive')[] | null;
-    transitivity?: ('intransitive' | 'reflexive' | 'prepositional' | 'clause' | 'unknown') | null;
     /**
      * Valency: the sentence patterns and what the verb means in each.
      */
@@ -1626,8 +1626,8 @@ export interface WordsSelect<T extends boolean = true> {
               form?: T;
               id?: T;
             };
-        objectCases?: T;
         transitivity?: T;
+        objectCases?: T;
         meaningPatterns?:
           | T
           | {

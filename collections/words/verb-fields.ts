@@ -156,29 +156,24 @@ export const verbFormFields: Field = {
       label: 'Conjugation',
     },
     {
-      type: 'row',
-      fields: [
-        {
-          name: 'objectCases',
-          type: 'select',
-          access: { create: writtenByWorterImport, update: writtenByWorterImport },
-          admin: {
-            description: 'Measured by Wörter: the object cases the verb takes. Read-only.',
-            readOnly: true,
-            width: '50%',
-          },
-          hasMany: true,
-          label: 'Object cases (measured)',
-          options: caseOptions,
-        },
-        {
-          name: 'transitivity',
-          type: 'select',
-          admin: { width: '50%' },
-          label: 'Transitivity',
-          options: verbTransitivities.map((value) => ({ label: verbTransitivityNames[value], value })),
-        },
-      ],
+      name: 'transitivity',
+      type: 'select',
+      label: 'Transitivity',
+      options: verbTransitivities.map((value) => ({ label: verbTransitivityNames[value], value })),
+    },
+    // Measured figures sit outside rows: the admin does not render a row
+    // inside a group when the row holds a field with field access.
+    {
+      name: 'objectCases',
+      type: 'select',
+      access: { create: writtenByWorterImport, update: writtenByWorterImport },
+      admin: {
+        description: 'Measured by Wörter: the object cases the verb takes. Read-only.',
+        readOnly: true,
+      },
+      hasMany: true,
+      label: 'Object cases (measured)',
+      options: caseOptions,
     },
     {
       name: 'meaningPatterns',
@@ -222,31 +217,30 @@ export const verbFormFields: Field = {
         {
           name: 'reflexive',
           type: 'select',
-          admin: { description: 'The reflexive pronoun’s case.', width: '33%' },
+          admin: { description: 'The reflexive pronoun’s case.', width: '50%' },
           label: 'Reflexive',
           options: verbReflexives.map((value) => ({ label: verbReflexiveNames[value], value })),
         },
         {
           name: 'reflexiveUse',
           type: 'select',
-          admin: { width: '33%' },
+          admin: { width: '50%' },
           label: 'Reflexive use',
           options: verbReflexiveUses.map((value) => ({ label: verbReflexiveUseNames[value], value })),
         },
-        {
-          name: 'reflexiveShare',
-          type: 'number',
-          access: { create: writtenByWorterImport, update: writtenByWorterImport },
-          admin: {
-            description: 'Measured by Wörter: the share of reflexive uses (0–1). Read-only.',
-            readOnly: true,
-            width: '33%',
-          },
-          label: 'Reflexive share (measured)',
-          max: 1,
-          min: 0,
-        },
       ],
+    },
+    {
+      name: 'reflexiveShare',
+      type: 'number',
+      access: { create: writtenByWorterImport, update: writtenByWorterImport },
+      admin: {
+        description: 'Measured by Wörter: the share of reflexive uses (0–1). Read-only.',
+        readOnly: true,
+      },
+      label: 'Reflexive share (measured)',
+      max: 1,
+      min: 0,
     },
   ],
   label: 'Verb forms',
