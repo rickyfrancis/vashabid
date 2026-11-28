@@ -139,3 +139,14 @@ export function toMeaningsViewModel(
       .filter((synonym) => synonym !== null),
   }
 }
+
+/**
+ * Leaves a word's meaning fields out of a query. A word has dozens of
+ * meanings and hundreds of synonyms; only its own page shows them, so lists,
+ * search and the translator's index read words without them.
+ */
+export const withoutMeaningFields = {
+  meanings: false,
+  synonyms: false,
+  topSynonyms: false,
+} as const

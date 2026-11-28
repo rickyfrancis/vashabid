@@ -1,3 +1,4 @@
+import { withoutMeaningFields } from '@/features/words/meanings-view-model'
 import type { GrammarTopic, Scenario, TopicTag, Word } from '@payload-types'
 import type { PaginatedDocs } from 'payload'
 
@@ -151,6 +152,7 @@ export class SearchRepository {
   ): Promise<PaginatedDocs<Word>> {
     const { docs } = await this.find('words', {
       depth: 0,
+      select: withoutMeaningFields,
       pagination: false,
       sort: ['headword', 'slug'],
       where: {

@@ -94,6 +94,7 @@ describe('SearchRepository', () => {
 
     expect(findPublished).toHaveBeenCalledWith('words', {
       depth: 0,
+      select: { meanings: false, synonyms: false, topSynonyms: false },
       pagination: false,
       sort: ['headword', 'slug'],
       where: { lifecycleStatus: { equals: 'active' } },

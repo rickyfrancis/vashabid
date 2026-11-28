@@ -3,7 +3,7 @@ import type { PaginatedDocs, Where } from 'payload'
 
 import { findPublished } from '@/lib/payload'
 import { WORD_BROWSE_PAGE_SIZE } from './constants'
-import type { LinkedWord } from './meanings-view-model'
+import { withoutMeaningFields, type LinkedWord } from './meanings-view-model'
 import type { WordBrowseRepositoryFilters } from './types'
 
 export class WordRepository {
@@ -12,6 +12,7 @@ export class WordRepository {
   async findNewestPublished(): Promise<Word | null> {
     const { docs } = await this.find('words', {
       depth: 0,
+      select: withoutMeaningFields,
       limit: 1,
       sort: '-createdAt',
       where: {
@@ -25,6 +26,7 @@ export class WordRepository {
   async findBeginnerPublished(limit: number): Promise<Word[]> {
     const { docs } = await this.find('words', {
       depth: 0,
+      select: withoutMeaningFields,
       limit,
       sort: ['cefrLevel', 'headword'],
       where: {
@@ -58,6 +60,7 @@ export class WordRepository {
 
     const { docs } = await this.find('words', {
       depth: 0,
+      select: withoutMeaningFields,
       limit: ids.length,
       where: {
         and: [
@@ -102,6 +105,7 @@ export class WordRepository {
   async findAllPublishedActive(): Promise<Word[]> {
     const { docs } = await this.find('words', {
       depth: 0,
+      select: withoutMeaningFields,
       pagination: false,
       sort: ['headword', 'slug'],
       where: {
@@ -131,6 +135,7 @@ export class WordRepository {
 
     return (await this.find('words', {
       depth: 0,
+      select: withoutMeaningFields,
       limit: WORD_BROWSE_PAGE_SIZE,
       page: filters.page,
       // Rank order: the most frequent words first (words without a rank last).
