@@ -1,0 +1,278 @@
+// @vitest-environment node
+import { describe, expect, test } from 'vitest'
+
+import { createFakePayload } from '../payload/seed/test-support/fake-payload'
+import type { PreparedBundle, PreparedWord } from './bundle'
+import type { PreparedGenderRule } from './gender-rules'
+import { loadBundle } from './load'
+
+const ung: PreparedGenderRule = {
+  article: 'die',
+  ending: '-ung',
+  examples: 'die Ordnung, die Ahnung',
+  exceptionsExample: 'der Hornung',
+  families: 1838,
+  familyExceptions: 8,
+  importKey: '-ung',
+  listedOnWikipedia: true,
+  listWordExceptions: 0,
+  listWords: 570,
+  note: 'nouns from verbs: die Zeitung, die Wohnung',
+  nouns: 5332,
+  reliability: 0.996,
+  typeReliability: 0.998,
+}
+
+const chen: PreparedGenderRule = {
+  ...ung,
+  article: 'das',
+  ending: '-chen',
+  examples: 'das Mädchen, das Schätzchen',
+  importKey: '-chen',
+  note: 'diminutives',
+  reliability: 0.971,
+}
+
+const sein: PreparedWord = {
+  batch: 1,
+  cefrEstimated: false,
+  cefrLevel: 'A1',
+  englishTerms: ['be'],
+  gender: null,
+  headword: 'sein',
+  importKey: 'sein|verb',
+  lemma: 'sein',
+  rank: 2,
+  slug: 'sein',
+  usageLabels: [],
+  wordType: 'verb',
+}
+
+const ordnungIdentity: PreparedWord = {
+  batch: 3,
+  cefrEstimated: false,
+  cefrLevel: 'A2',
+  englishTerms: ['order'],
+  gender: 'die',
+  headword: 'die Ordnung',
+  importKey: 'Ordnung|noun',
+  lemma: 'Ordnung',
+  rank: 212,
+  slug: 'die-ordnung',
+  usageLabels: [],
+  wordType: 'noun',
+}
+
+const ordnung: PreparedWord = {
+  ...ordnungIdentity,
+  noun: {
+    allArticles: ['die'],
+    article: 'die',
+    cases: [
+      { form: 'die Ordnung', grammaticalCase: 'nominative', number: 'singular' },
+      { form: 'die Ordnungen', grammaticalCase: 'nominative', number: 'plural' },
+    ],
+    genderException: false,
+    genderRule: '-ung',
+    genitive: 'Ordnung',
+    plural: 'Ordnungen',
+    pluralIssue: null,
+    pluralOnly: false,
+    pluralPattern: '-(e)n',
+    singularOnly: false,
+  },
+}
+
+function bundleOf(words: PreparedWord[], genderRules: PreparedGenderRule[] = [ung, chen]): PreparedBundle {
+  return {
+    collections: { 'gender-rules': genderRules, words },
+    manifest: {
+      counts: { 'gender-rules': genderRules.length, words: words.length },
+      sourceSha256: 'c'.repeat(64),
+      worterVersion: 'db-test',
+    },
+  }
+}
+
+function versionedFake(initial: Parameters<typeof createFakePayload>[0] = {}) {
+  return createFakePayload(initial, { versioned: ['gender-rules', 'words'] })
+}
+
+function stored(fake: ReturnType<typeof createFakePayload>, collection: string, importKey: string) {
+  const doc = fake.docs(collection).find((entry) => entry.importKey === importKey)
+  if (!doc) throw new Error(`No stored ${collection} ${importKey}`)
+  return doc
+}
+
+describe('load: gender rules', () => {
+  test('creates each gender rule published, as reviewed, with its measured figures', async () => {
+    const fake = versionedFake()
+
+    const { importRun } = await loadBundle(fake.payload, bundleOf([sein]))
+
+    expect(stored(fake, 'gender-rules', '-ung')).toMatchObject({
+      _status: 'published',
+      article: 'die',
+      edited: false,
+      ending: '-ung',
+      examples: 'die Ordnung, die Ahnung',
+      exceptionsExample: 'der Hornung',
+      families: 1838,
+      familyExceptions: 8,
+      importFingerprint: expect.stringMatching(/^[0-9a-f]{64}$/),
+      lifecycleStatus: 'active',
+      listedOnWikipedia: true,
+      listWordExceptions: 0,
+      listWords: 570,
+      note: 'nouns from verbs: die Zeitung, die Wohnung',
+      nouns: 5332,
+      reliability: 0.996,
+      typeReliability: 0.998,
+    })
+    expect(importRun.counts).toEqual([
+      expect.objectContaining({ collection: 'gender-rules', created: 2, inBundle: 2, loaded: 2 }),
+      expect.objectContaining({ collection: 'words', created: 1 }),
+    ])
+  })
+
+  test('the re-import rules apply: unchanged untouched, changed updated, edited and changed a conflict, dropped archived', async () => {
+    const fake = versionedFake()
+    await loadBundle(fake.payload, bundleOf([sein]))
+    const chenID = stored(fake, 'gender-rules', '-chen').id
+    await fake.payload.update({
+      collection: 'gender-rules',
+      data: { note: 'diminutives: das Häuschen' },
+      id: chenID,
+    })
+
+    const { importRun } = await loadBundle(
+      fake.payload,
+      bundleOf([sein], [{ ...chen, reliability: 0.97 }]),
+    )
+
+    expect(stored(fake, 'gender-rules', '-chen')).toMatchObject({
+      note: 'diminutives: das Häuschen',
+      openImportConflict: true,
+      reliability: 0.971,
+    })
+    expect(stored(fake, 'gender-rules', '-ung')).toMatchObject({ lifecycleStatus: 'archived' })
+    expect(importRun.counts).toEqual([
+      expect.objectContaining({ archived: 1, collection: 'gender-rules', conflicts: 1 }),
+      expect.objectContaining({ collection: 'words', untouched: 1 }),
+    ])
+    expect(importRun.conflicts).toEqual([
+      expect.objectContaining({ collection: 'gender-rules', importKey: '-chen', title: '-chen' }),
+    ])
+  })
+
+  test('a run without gender rules in the bundle or stored lists no count for them', async () => {
+    const fake = versionedFake()
+
+    const { importRun } = await loadBundle(fake.payload, bundleOf([sein], []))
+
+    expect(importRun.counts).toEqual([expect.objectContaining({ collection: 'words' })])
+  })
+})
+
+describe('load: noun forms', () => {
+  test("stores a noun's forms and links it to the gender rule its ending follows", async () => {
+    const fake = versionedFake()
+
+    await loadBundle(fake.payload, bundleOf([ordnung]))
+
+    expect(stored(fake, 'words', 'Ordnung|noun')).toMatchObject({
+      noun: {
+        allArticles: ['die'],
+        article: 'die',
+        cases: [
+          { form: 'die Ordnung', grammaticalCase: 'nominative', number: 'singular' },
+          { form: 'die Ordnungen', grammaticalCase: 'nominative', number: 'plural' },
+        ],
+        genderException: false,
+        genderRule: stored(fake, 'gender-rules', '-ung').id,
+        genitive: 'Ordnung',
+        pluralIssue: null,
+        pluralOnly: false,
+        pluralPattern: '-(e)n',
+        singularOnly: false,
+      },
+      pluralForm: 'Ordnungen',
+    })
+  })
+
+  test('a noun as Postgres returns it (row ids, empty groups on other words) is untouched on a repeat import', async () => {
+    const written = versionedFake()
+    await loadBundle(written.payload, bundleOf([sein, ordnung]))
+    const readBack = (collection: string) =>
+      written.docs(collection).map((doc) => {
+        const noun = doc.noun as undefined | { cases: object[] }
+        return {
+          ...Object.fromEntries(Object.entries(doc).reverse()),
+          noun: noun
+            ? { ...noun, cases: noun.cases.map((row, index) => ({ ...row, id: `row-${index}` })) }
+            : {
+                allArticles: [],
+                article: null,
+                cases: [],
+                genderException: null,
+                genderRule: null,
+                genitive: null,
+                pluralIssue: null,
+                pluralOnly: null,
+                pluralPattern: null,
+                singularOnly: null,
+              },
+          pluralForm: doc.pluralForm ?? null,
+        }
+      })
+    const fake = versionedFake({ 'gender-rules': written.docs('gender-rules'), words: readBack('words') })
+
+    const { importRun } = await loadBundle(fake.payload, bundleOf([sein, ordnung]))
+
+    expect(fake.spies.update).not.toHaveBeenCalled()
+    expect(importRun.counts).toEqual([
+      expect.objectContaining({ collection: 'gender-rules', untouched: 2 }),
+      expect.objectContaining({ collection: 'words', untouched: 2 }),
+    ])
+  })
+
+  test('a noun imported before its forms existed gets them as an update, not a conflict', async () => {
+    const fake = versionedFake()
+    await loadBundle(fake.payload, bundleOf([ordnungIdentity]))
+
+    const { importRun } = await loadBundle(fake.payload, bundleOf([ordnung]))
+
+    expect(stored(fake, 'words', 'Ordnung|noun')).toMatchObject({
+      edited: false,
+      noun: { genitive: 'Ordnung' },
+      pluralForm: 'Ordnungen',
+    })
+    expect(importRun.counts).toEqual([
+      expect.objectContaining({ collection: 'gender-rules' }),
+      expect.objectContaining({ collection: 'words', conflicts: 0, updated: 1 }),
+    ])
+  })
+
+  test("an editor's change of a case form makes the noun edited: Wörter's next change is a conflict", async () => {
+    const fake = versionedFake()
+    await loadBundle(fake.payload, bundleOf([ordnung]))
+    const word = stored(fake, 'words', 'Ordnung|noun')
+    const noun = word.noun as { cases: { form: string }[] }
+    await fake.payload.update({
+      collection: 'words',
+      data: { noun: { cases: [{ ...noun.cases[0], form: 'die Ordnung!' }, noun.cases[1]] } },
+      id: word.id,
+    })
+
+    const { importRun } = await loadBundle(fake.payload, bundleOf([{ ...ordnung, rank: 213 }]))
+
+    expect(stored(fake, 'words', 'Ordnung|noun')).toMatchObject({
+      openImportConflict: true,
+      rank: 212,
+    })
+    expect(importRun.counts).toEqual([
+      expect.objectContaining({ collection: 'gender-rules' }),
+      expect.objectContaining({ collection: 'words', conflicts: 1 }),
+    ])
+  })
+})

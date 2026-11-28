@@ -72,6 +72,7 @@ export interface Config {
     media: Media;
     'topic-tags': TopicTag;
     words: Word;
+    'gender-rules': GenderRule;
     'grammar-topics': GrammarTopic;
     scenarios: Scenario;
     feedback: Feedback;
@@ -89,6 +90,7 @@ export interface Config {
     media: MediaSelect<false> | MediaSelect<true>;
     'topic-tags': TopicTagsSelect<false> | TopicTagsSelect<true>;
     words: WordsSelect<false> | WordsSelect<true>;
+    'gender-rules': GenderRulesSelect<false> | GenderRulesSelect<true>;
     'grammar-topics': GrammarTopicsSelect<false> | GrammarTopicsSelect<true>;
     scenarios: ScenariosSelect<false> | ScenariosSelect<true>;
     feedback: FeedbackSelect<false> | FeedbackSelect<true>;
@@ -312,6 +314,52 @@ export interface Word {
    */
   pluralForm?: string | null;
   /**
+   * Articles, the four cases in both numbers, and the gender rule the ending follows.
+   */
+  noun?: {
+    /**
+     * A plural-only noun (die Leute) has an article but no gender.
+     */
+    article?: ('der' | 'die' | 'das') | null;
+    /**
+     * Every article this spelling takes (der / das Band).
+     */
+    allArticles?: ('der' | 'die' | 'das')[] | null;
+    /**
+     * The genitive singular without article (Mannes).
+     */
+    genitive?: string | null;
+    pluralOnly?: boolean | null;
+    singularOnly?: boolean | null;
+    /**
+     * The case forms with their article.
+     */
+    cases?:
+      | {
+          grammaticalCase: 'nominative' | 'accusative' | 'dative' | 'genitive';
+          number: 'singular' | 'plural';
+          form: string;
+          id?: string | null;
+        }[]
+      | null;
+    /**
+     * The ending rule that predicts this noun’s gender.
+     */
+    genderRule?: (number | null) | GenderRule;
+    /**
+     * The noun has the rule’s ending but another gender.
+     */
+    genderException?: boolean | null;
+    /**
+     * How the plural is formed (-(e)n, -¨er, -s, adjectival…).
+     */
+    pluralPattern?: string | null;
+    /**
+     * Anything unusual about the plural (no plural, plural only…).
+     */
+    pluralIssue?: string | null;
+  };
+  /**
    * Use a standard German IPA transcription, including slashes when appropriate.
    */
   ipa?: string | null;
@@ -458,6 +506,94 @@ export interface Word {
     audioReviewed?: boolean | null;
     quizReviewed?: boolean | null;
   };
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Endings that predict a noun’s gender, with how reliably they do and their exceptions.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "gender-rules".
+ */
+export interface GenderRule {
+  id: number;
+  /**
+   * The ending, with a hyphen (-ung).
+   */
+  ending: string;
+  /**
+   * The gender the ending predicts, as its article.
+   */
+  article: 'der' | 'die' | 'das';
+  /**
+   * Nouns that follow the rule, comma-separated.
+   */
+  examples?: string | null;
+  /**
+   * Nouns with the ending but another gender, comma-separated.
+   */
+  exceptionsExample?: string | null;
+  /**
+   * What kind of nouns the ending forms (nouns from verbs, diminutives…).
+   */
+  note?: string | null;
+  /**
+   * Wikipedia’s “Grammatical gender in German” lists this rule.
+   */
+  listedOnWikipedia?: boolean | null;
+  /**
+   * Share of the nouns with this ending (in a list of about 85,000) that have its gender. Measured by Wörter.
+   */
+  reliability?: number | null;
+  /**
+   * Nouns with this ending in that list. Measured by Wörter.
+   */
+  nouns?: number | null;
+  /**
+   * The same share, counting each word family once. Measured by Wörter.
+   */
+  typeReliability?: number | null;
+  /**
+   * Word families with this ending. Measured by Wörter.
+   */
+  families?: number | null;
+  /**
+   * Word families with this ending but another gender. Measured by Wörter.
+   */
+  familyExceptions?: number | null;
+  /**
+   * Wörter list words with this ending. Measured by Wörter.
+   */
+  listWords?: number | null;
+  /**
+   * Wörter list words with this ending but another gender. Measured by Wörter.
+   */
+  listWordExceptions?: number | null;
+  /**
+   * Archive instead of deleting: an archived rule disappears from public pages while nouns keep their link.
+   */
+  lifecycleStatus: 'active' | 'archived';
+  /**
+   * The ending as Wörter has it: how the Wörter import recognises this rule.
+   */
+  importKey?: string | null;
+  /**
+   * A hash of the values the last Wörter import wrote.
+   */
+  importFingerprint?: string | null;
+  /**
+   * Changed in Vashabid since the last Wörter import (or an unpublished draft is waiting). The next import leaves it as it is.
+   */
+  edited?: boolean | null;
+  /**
+   * A newer Wörter import brings other values for this edited document. See Import conflicts.
+   */
+  openImportConflict?: boolean | null;
+  /**
+   * Archived because the Wörter version no longer has it; restored if a later version brings it back.
+   */
+  archivedByImport?: boolean | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -804,7 +940,7 @@ export interface ImportRun {
   durationMs: number;
   counts?:
     | {
-        collection: 'words';
+        collection: 'gender-rules' | 'words';
         /**
          * Rows in the prepared bundle.
          */
@@ -842,12 +978,17 @@ export interface ImportRun {
   conflicts?:
     | {
         title: string;
-        collection: 'words';
+        collection: 'gender-rules' | 'words';
         importKey: string;
-        document: {
-          relationTo: 'words';
-          value: number | Word;
-        };
+        document:
+          | {
+              relationTo: 'gender-rules';
+              value: number | GenderRule;
+            }
+          | {
+              relationTo: 'words';
+              value: number | Word;
+            };
         conflict: number | ImportConflict;
         id?: string | null;
       }[]
@@ -858,12 +999,17 @@ export interface ImportRun {
   archived?:
     | {
         title: string;
-        collection: 'words';
+        collection: 'gender-rules' | 'words';
         importKey: string;
-        document: {
-          relationTo: 'words';
-          value: number | Word;
-        };
+        document:
+          | {
+              relationTo: 'gender-rules';
+              value: number | GenderRule;
+            }
+          | {
+              relationTo: 'words';
+              value: number | Word;
+            };
         edited?: boolean | null;
         id?: string | null;
       }[]
@@ -884,15 +1030,20 @@ export interface ImportConflict {
    */
   title: string;
   status: 'open' | 'taken' | 'kept' | 'withdrawn';
-  collection: 'words';
+  collection: 'gender-rules' | 'words';
   importKey: string;
   /**
    * The edited document, left as it is.
    */
-  document: {
-    relationTo: 'words';
-    value: number | Word;
-  };
+  document:
+    | {
+        relationTo: 'gender-rules';
+        value: number | GenderRule;
+      }
+    | {
+        relationTo: 'words';
+        value: number | Word;
+      };
   /**
    * The values the Wörter version brings, as the import would write them.
    */
@@ -959,6 +1110,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'words';
         value: number | Word;
+      } | null)
+    | ({
+        relationTo: 'gender-rules';
+        value: number | GenderRule;
       } | null)
     | ({
         relationTo: 'grammar-topics';
@@ -1137,6 +1292,27 @@ export interface WordsSelect<T extends boolean = true> {
   cefrEstimated?: T;
   gender?: T;
   pluralForm?: T;
+  noun?:
+    | T
+    | {
+        article?: T;
+        allArticles?: T;
+        genitive?: T;
+        pluralOnly?: T;
+        singularOnly?: T;
+        cases?:
+          | T
+          | {
+              grammaticalCase?: T;
+              number?: T;
+              form?: T;
+              id?: T;
+            };
+        genderRule?: T;
+        genderException?: T;
+        pluralPattern?: T;
+        pluralIssue?: T;
+      };
   ipa?: T;
   usageLabels?: T;
   english?:
@@ -1216,6 +1392,34 @@ export interface WordsSelect<T extends boolean = true> {
         audioReviewed?: T;
         quizReviewed?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "gender-rules_select".
+ */
+export interface GenderRulesSelect<T extends boolean = true> {
+  ending?: T;
+  article?: T;
+  examples?: T;
+  exceptionsExample?: T;
+  note?: T;
+  listedOnWikipedia?: T;
+  reliability?: T;
+  nouns?: T;
+  typeReliability?: T;
+  families?: T;
+  familyExceptions?: T;
+  listWords?: T;
+  listWordExceptions?: T;
+  lifecycleStatus?: T;
+  importKey?: T;
+  importFingerprint?: T;
+  edited?: T;
+  openImportConflict?: T;
+  archivedByImport?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;

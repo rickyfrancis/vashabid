@@ -1,6 +1,7 @@
 {
   "counts": {
-    "words": 101
+    "gender-rules": 30,
+    "words": 104
   },
   "sourceSha256": "a151e66cb0d6e5eed2bdf863cccea5214e02c5f9e7dd7a5ff0b022c0d128f116",
   "worterVersion": "db-2026-11-28-examples-cefr"

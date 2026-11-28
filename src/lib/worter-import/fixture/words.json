@@ -1657,6 +1657,62 @@
     "wordType": "interjection"
   },
   {
+    "noun": {
+      "allArticles": [
+        "der"
+      ],
+      "article": "der",
+      "cases": [
+        {
+          "form": "der Mann",
+          "grammaticalCase": "nominative",
+          "number": "singular"
+        },
+        {
+          "form": "die Männer / die Mannen",
+          "grammaticalCase": "nominative",
+          "number": "plural"
+        },
+        {
+          "form": "den Mann",
+          "grammaticalCase": "accusative",
+          "number": "singular"
+        },
+        {
+          "form": "die Männer / die Mannen",
+          "grammaticalCase": "accusative",
+          "number": "plural"
+        },
+        {
+          "form": "dem Mann / dem Manne",
+          "grammaticalCase": "dative",
+          "number": "singular"
+        },
+        {
+          "form": "den Männern / den Mannen",
+          "grammaticalCase": "dative",
+          "number": "plural"
+        },
+        {
+          "form": "des Mannes / des Manns",
+          "grammaticalCase": "genitive",
+          "number": "singular"
+        },
+        {
+          "form": "der Männer / der Mannen",
+          "grammaticalCase": "genitive",
+          "number": "plural"
+        }
+      ],
+      "genderException": false,
+      "genderRule": null,
+      "genitive": "Mannes",
+      "plural": "Männer",
+      "pluralIssue": null,
+      "pluralOnly": false,
+      "pluralPattern": "-¨er",
+      "singularOnly": false
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -2075,6 +2131,293 @@
     "wordType": "pronoun"
   },
   {
+    "noun": {
+      "allArticles": [
+        "die"
+      ],
+      "article": "die",
+      "cases": [
+        {
+          "form": "die Frau",
+          "grammaticalCase": "nominative",
+          "number": "singular"
+        },
+        {
+          "form": "die Frauen",
+          "grammaticalCase": "nominative",
+          "number": "plural"
+        },
+        {
+          "form": "die Frau",
+          "grammaticalCase": "accusative",
+          "number": "singular"
+        },
+        {
+          "form": "die Frauen",
+          "grammaticalCase": "accusative",
+          "number": "plural"
+        },
+        {
+          "form": "der Frau",
+          "grammaticalCase": "dative",
+          "number": "singular"
+        },
+        {
+          "form": "den Frauen",
+          "grammaticalCase": "dative",
+          "number": "plural"
+        },
+        {
+          "form": "der Frau",
+          "grammaticalCase": "genitive",
+          "number": "singular"
+        },
+        {
+          "form": "der Frauen",
+          "grammaticalCase": "genitive",
+          "number": "plural"
+        }
+      ],
+      "genderException": false,
+      "genderRule": null,
+      "genitive": "Frau",
+      "plural": "Frauen",
+      "pluralIssue": null,
+      "pluralOnly": false,
+      "pluralPattern": "-(e)n",
+      "singularOnly": false
+    },
+    "batch": 2,
+    "cefrEstimated": false,
+    "cefrLevel": "A1",
+    "englishTerms": [
+      "woman",
+      "wife",
+      "spouse",
+      "Mrs.",
+      "madam",
+      "lady",
+      "noblewoman",
+      "Ms",
+      "female"
+    ],
+    "gender": "die",
+    "headword": "die Frau",
+    "importKey": "Frau|noun",
+    "lemma": "Frau",
+    "rank": 112,
+    "slug": "die-frau",
+    "usageLabels": [],
+    "wordType": "noun"
+  },
+  {
+    "noun": {
+      "allArticles": [
+        "das"
+      ],
+      "article": "das",
+      "cases": [
+        {
+          "form": "das Mädchen",
+          "grammaticalCase": "nominative",
+          "number": "singular"
+        },
+        {
+          "form": "die Mädchen / die Mädchens",
+          "grammaticalCase": "nominative",
+          "number": "plural"
+        },
+        {
+          "form": "das Mädchen",
+          "grammaticalCase": "accusative",
+          "number": "singular"
+        },
+        {
+          "form": "die Mädchen / die Mädchens",
+          "grammaticalCase": "accusative",
+          "number": "plural"
+        },
+        {
+          "form": "dem Mädchen",
+          "grammaticalCase": "dative",
+          "number": "singular"
+        },
+        {
+          "form": "den Mädchen / den Mädchens",
+          "grammaticalCase": "dative",
+          "number": "plural"
+        },
+        {
+          "form": "des Mädchens",
+          "grammaticalCase": "genitive",
+          "number": "singular"
+        },
+        {
+          "form": "der Mädchen / der Mädchens",
+          "grammaticalCase": "genitive",
+          "number": "plural"
+        }
+      ],
+      "genderException": false,
+      "genderRule": "-chen",
+      "genitive": "Mädchens",
+      "plural": "Mädchen",
+      "pluralIssue": null,
+      "pluralOnly": false,
+      "pluralPattern": "-",
+      "singularOnly": false
+    },
+    "batch": 3,
+    "cefrEstimated": false,
+    "cefrLevel": "A1",
+    "englishTerms": [
+      "girl",
+      "maid",
+      "girlfriend",
+      "maiden"
+    ],
+    "gender": "das",
+    "headword": "das Mädchen",
+    "importKey": "Mädchen|noun",
+    "lemma": "Mädchen",
+    "rank": 218,
+    "slug": "das-maedchen",
+    "usageLabels": [],
+    "wordType": "noun"
+  },
+  {
+    "noun": {
+      "allArticles": [
+        "der",
+        "das"
+      ],
+      "article": "der",
+      "cases": [
+        {
+          "form": "der Moment",
+          "grammaticalCase": "nominative",
+          "number": "singular"
+        },
+        {
+          "form": "die Momente",
+          "grammaticalCase": "nominative",
+          "number": "plural"
+        },
+        {
+          "form": "den Moment",
+          "grammaticalCase": "accusative",
+          "number": "singular"
+        },
+        {
+          "form": "die Momente",
+          "grammaticalCase": "accusative",
+          "number": "plural"
+        },
+        {
+          "form": "dem Moment / dem Momente",
+          "grammaticalCase": "dative",
+          "number": "singular"
+        },
+        {
+          "form": "den Momenten",
+          "grammaticalCase": "dative",
+          "number": "plural"
+        },
+        {
+          "form": "des Moments / des Momentes",
+          "grammaticalCase": "genitive",
+          "number": "singular"
+        },
+        {
+          "form": "der Momente",
+          "grammaticalCase": "genitive",
+          "number": "plural"
+        }
+      ],
+      "genderException": true,
+      "genderRule": "-ment",
+      "genitive": "Moments",
+      "plural": "Momente",
+      "pluralIssue": null,
+      "pluralOnly": false,
+      "pluralPattern": "-e",
+      "singularOnly": false
+    },
+    "batch": 3,
+    "cefrEstimated": false,
+    "cefrLevel": "A1",
+    "englishTerms": [
+      "moment",
+      "instant",
+      "factor",
+      "element"
+    ],
+    "gender": "der",
+    "headword": "der Moment",
+    "importKey": "Moment|noun",
+    "lemma": "Moment",
+    "rank": 244,
+    "slug": "der-moment",
+    "usageLabels": [],
+    "wordType": "noun"
+  },
+  {
+    "noun": {
+      "allArticles": [
+        "das"
+      ],
+      "article": "das",
+      "cases": [
+        {
+          "form": "das Okay",
+          "grammaticalCase": "nominative",
+          "number": "singular"
+        },
+        {
+          "form": "die Okays",
+          "grammaticalCase": "nominative",
+          "number": "plural"
+        },
+        {
+          "form": "das Okay",
+          "grammaticalCase": "accusative",
+          "number": "singular"
+        },
+        {
+          "form": "die Okays",
+          "grammaticalCase": "accusative",
+          "number": "plural"
+        },
+        {
+          "form": "dem Okay",
+          "grammaticalCase": "dative",
+          "number": "singular"
+        },
+        {
+          "form": "den Okays",
+          "grammaticalCase": "dative",
+          "number": "plural"
+        },
+        {
+          "form": "des Okays / des Okay",
+          "grammaticalCase": "genitive",
+          "number": "singular"
+        },
+        {
+          "form": "der Okays",
+          "grammaticalCase": "genitive",
+          "number": "plural"
+        }
+      ],
+      "genderException": false,
+      "genderRule": null,
+      "genitive": "Okays",
+      "plural": "Okays",
+      "pluralIssue": null,
+      "pluralOnly": false,
+      "pluralPattern": "-s",
+      "singularOnly": false
+    },
     "batch": 6,
     "cefrEstimated": false,
     "cefrLevel": "A1",

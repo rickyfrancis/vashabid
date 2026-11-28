@@ -1,13 +1,13 @@
 import { DatabaseSync } from 'node:sqlite'
 
 import {
-  grammaticalCases,
-  grammaticalNumbers,
   nounArticles,
   type GrammaticalCase,
   type GrammaticalNumber,
   type NounArticle,
 } from '@/features/words/forms'
+
+import type { ImportReferences } from './imported-collection'
 
 /**
  * How nouns change, as the Wörter import writes them: one row per case form,
@@ -177,4 +177,82 @@ export function readWordForms(databasePath: string): Map<number, PreparedWordFor
   } finally {
     database.close()
   }
+}
+
+type Data = Record<string, unknown>
+
+function relationID(value: unknown): null | number {
+  if (typeof value === 'number') return value
+  if (value && typeof value === 'object' && typeof (value as { id?: unknown }).id === 'number') {
+    return (value as { id: number }).id
+  }
+  return null
+}
+
+function genderRuleID(key: null | string, references: ImportReferences): null | number {
+  if (key === null) return null
+  const id = references['gender-rules']?.get(key)
+  if (id === undefined) throw new Error(`Gender rule ${key} is not loaded`)
+  return id
+}
+
+/**
+ * A word's forms as the import writes them on the word (create and update):
+ * the `noun` group and the plural. A word without forms writes nothing, so
+ * it keeps whatever an editor may have written there.
+ */
+export function wordFormsData(word: PreparedWordForms, references: ImportReferences): Data {
+  const data: Data = {}
+  if (word.noun) {
+    const { cases, genderRule, plural, ...noun } = word.noun
+    data.noun = {
+      ...noun,
+      allArticles: [...noun.allArticles],
+      cases: cases.map((row) => ({ ...row })),
+      genderRule: genderRuleID(genderRule, references),
+    }
+    data.pluralForm = plural
+  }
+  return data
+}
+
+function isEmptyValue(value: unknown): boolean {
+  return value === null || value === false || (Array.isArray(value) && value.length === 0)
+}
+
+/** Present only when it holds something, so an empty projection hashes as none. */
+function unlessEmpty(values: Data): Data | undefined {
+  return Object.values(values).every(isEmptyValue) ? undefined : values
+}
+
+function list<T>(value: unknown, map: (entry: Data) => T): T[] {
+  return Array.isArray(value) ? (value as Data[]).map(map) : []
+}
+
+/**
+ * The imported form fields of a stored word or of the import's own data, as
+ * plain values (no row ids, absent as `null`). A word without forms projects
+ * to nothing, so words imported before #20 keep their fingerprints and get
+ * their forms as an ordinary update.
+ */
+export function wordFormsValues(source: Data): Data {
+  const noun = (source.noun ?? {}) as Data
+  const nounValues = unlessEmpty({
+    allArticles: list(noun.allArticles, (entry) => entry),
+    article: noun.article ?? null,
+    cases: list(noun.cases, (row) => ({
+      form: row.form ?? null,
+      grammaticalCase: row.grammaticalCase ?? null,
+      number: row.number ?? null,
+    })),
+    genderException: noun.genderException ?? false,
+    genderRule: relationID(noun.genderRule),
+    genitive: noun.genitive ?? null,
+    plural: source.pluralForm ?? null,
+    pluralIssue: noun.pluralIssue ?? null,
+    pluralOnly: noun.pluralOnly ?? false,
+    pluralPattern: noun.pluralPattern ?? null,
+    singularOnly: noun.singularOnly ?? false,
+  })
+  return nounValues ? { noun: nounValues } : {}
 }

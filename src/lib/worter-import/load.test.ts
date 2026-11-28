@@ -50,9 +50,9 @@ const euch: PreparedWord = {
 
 function bundleOf(words: PreparedWord[]): PreparedBundle {
   return {
-    collections: { words },
+    collections: { 'gender-rules': [], words },
     manifest: {
-      counts: { words: words.length },
+      counts: { 'gender-rules': 0, words: words.length },
       sourceSha256: 'c'.repeat(64),
       worterVersion: 'db-test',
     },

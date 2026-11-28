@@ -1,5 +1,6 @@
 import type { WordType, WordUsageLabel } from '@/features/words/constants'
 import type { CefrLevel } from '@/lib/content/cefr'
+import type { PreparedGenderRule } from './gender-rules'
 import type { PreparedWordForms } from './word-forms'
 
 /**
@@ -13,12 +14,14 @@ export interface PreparedBundle {
 }
 
 export interface PreparedCollections {
+  'gender-rules': PreparedGenderRule[]
   words: PreparedWord[]
 }
 
 export type BundleCollection = keyof PreparedCollections
 
-export const bundleCollections = ['words'] as const satisfies readonly BundleCollection[]
+/** In load order: a collection comes after the ones its relations point at. */
+export const bundleCollections = ['gender-rules', 'words'] as const satisfies readonly BundleCollection[]
 
 export interface BundleManifest {
   /** Rows per target collection, checked against what load stored. */

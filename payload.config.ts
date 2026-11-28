@@ -6,6 +6,7 @@ import { buildConfig } from 'payload'
 import sharp from 'sharp'
 
 import { Feedback } from './collections/Feedback'
+import { GenderRules } from './collections/GenderRules'
 import { GrammarTopics } from './collections/GrammarTopics'
 import { ImportConflicts } from './collections/ImportConflicts'
 import { ImportRuns } from './collections/ImportRuns'
@@ -35,6 +36,7 @@ export default buildConfig({
     Media,
     TopicTags,
     Words,
+    GenderRules,
     GrammarTopics,
     Scenarios,
     Feedback,

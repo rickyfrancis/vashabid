@@ -198,7 +198,7 @@ describe('prepare: the Wörter database', () => {
     const databasePath = createWorterDatabase([der, sein, mann])
 
     expect(prepareBundle({ databasePath, source }).manifest).toEqual({
-      counts: { words: 3 },
+      counts: { 'gender-rules': 0, words: 3 },
       sourceSha256: 'a'.repeat(64),
       worterVersion: 'db-test',
     })
@@ -212,7 +212,7 @@ describe('prepare: the Wörter database', () => {
     const bundle = prepareBundle({ databasePath, source })
     const serialized = JSON.stringify(bundle)
 
-    expect(Object.keys(bundle.collections)).toEqual(['words'])
+    expect(Object.keys(bundle.collections)).toEqual(['gender-rules', 'words'])
     for (const leftOut of ['wiktionary', 'CC BY-SA', 'checked', 'verbformen', 'cefr_source', 'ipa_source']) {
       expect(serialized).not.toContain(leftOut)
     }
@@ -238,7 +238,7 @@ describe('prepare: a subset for the seed fixture', () => {
     expect(bundle.collections.words.map((word) => [word.importKey, word.slug])).toEqual([
       ['sein|article-determiner', 'sein'],
     ])
-    expect(bundle.manifest.counts).toEqual({ words: 1 })
+    expect(bundle.manifest.counts).toEqual({ 'gender-rules': 0, words: 1 })
   })
 })
 
@@ -269,7 +269,7 @@ describe('prepare: extra words for the seed fixture', () => {
       ['sein|verb', ['be', 'exist']],
       ['Okay|noun', []],
     ])
-    expect(bundle.manifest.counts).toEqual({ words: 3 })
+    expect(bundle.manifest.counts).toEqual({ 'gender-rules': 0, words: 3 })
   })
 
   test('stops when a named extra word is not in the Wörter database', () => {

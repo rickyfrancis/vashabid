@@ -12,6 +12,7 @@ import {
   type PreparedBundle,
   type PreparedWord,
 } from './bundle'
+import { readGenderRules } from './gender-rules'
 import { readWordForms } from './word-forms'
 
 export interface WorterSource {
@@ -192,10 +193,12 @@ export function prepareBundle({
       )
     : allWords
 
+  const genderRules = readGenderRules(databasePath)
+
   return {
-    collections: { words },
+    collections: { 'gender-rules': genderRules, words },
     manifest: {
-      counts: { words: words.length },
+      counts: { 'gender-rules': genderRules.length, words: words.length },
       sourceSha256: source.sha256,
       worterVersion: source.version,
     },
