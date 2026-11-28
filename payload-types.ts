@@ -484,6 +484,7 @@ export interface Word {
    * A hash of the values the last Wörter import wrote.
    */
   importFingerprint?: string | null;
+  importFingerprintFields?: string[];
   /**
    * Changed in Vashabid since the last Wörter import (or an unpublished draft is waiting). The next import leaves it as it is.
    */
@@ -554,6 +555,7 @@ export interface Batch {
    * A hash of the values the last Wörter import wrote.
    */
   importFingerprint?: string | null;
+  importFingerprintFields?: string[];
   /**
    * Changed in Vashabid since the last Wörter import (or an unpublished draft is waiting). The next import leaves it as it is.
    */
@@ -1334,6 +1336,7 @@ export interface WordsSelect<T extends boolean = true> {
   batch?: T;
   importKey?: T;
   importFingerprint?: T;
+  importFingerprintFields?: T;
   edited?: T;
   openImportConflict?: T;
   archivedByImport?: T;
@@ -1364,6 +1367,7 @@ export interface BatchesSelect<T extends boolean = true> {
   lifecycleStatus?: T;
   importKey?: T;
   importFingerprint?: T;
+  importFingerprintFields?: T;
   edited?: T;
   openImportConflict?: T;
   archivedByImport?: T;
@@ -1637,6 +1641,7 @@ export interface CefrMilestone {
    * A hash of the values the last Wörter import wrote.
    */
   importFingerprint?: string | null;
+  importFingerprintFields?: string[];
   /**
    * Changed in Vashabid since the last Wörter import (or an unpublished draft is waiting). The next import leaves it as it is.
    */
@@ -1664,6 +1669,7 @@ export interface CefrMilestonesSelect<T extends boolean = true> {
         id?: T;
       };
   importFingerprint?: T;
+  importFingerprintFields?: T;
   edited?: T;
   openImportConflict?: T;
   updatedAt?: T;

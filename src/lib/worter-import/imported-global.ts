@@ -1,7 +1,8 @@
 import type { GlobalSlug, Payload } from 'payload'
 
 import type { BundleGlobal } from './bundle'
-import { importFingerprint } from './fingerprint'
+import { fingerprintFields, importFingerprint } from './fingerprint'
+import { fingerprintHolds } from './imported-collection'
 import { importWrite, type CollectionCounts } from './update-rules'
 
 type Data = Record<string, unknown>
@@ -16,6 +17,8 @@ type Data = Record<string, unknown>
 export interface ImportedGlobal<TDoc extends { importKey: string }> {
   /** What the import writes: the imported fields only. */
   data(doc: TDoc): Data
+  /** As for a collection (`ImportedCollection.fieldsBeforeRecording`). */
+  fieldsBeforeRecording?: readonly (readonly string[])[]
   global: BundleGlobal
   /**
    * The imported fields of the stored global or of the import's own data, as
@@ -27,6 +30,7 @@ export interface ImportedGlobal<TDoc extends { importKey: string }> {
 
 interface StoredGlobal extends Data {
   importFingerprint?: null | string
+  importFingerprintFields?: null | string[]
   openImportConflict?: boolean | null
 }
 
@@ -63,23 +67,29 @@ export async function loadImportedGlobal<TDoc extends { importKey: string }>(
     slug,
   })) as unknown as StoredGlobal
   const incomingData = rules.data(doc)
-  const incoming = importFingerprint(rules.importedValues(incomingData))
+  const incomingValues = rules.importedValues(incomingData)
+  const incoming = importFingerprint(incomingValues)
+  const fingerprint = { importFingerprint: incoming, importFingerprintFields: fingerprintFields(incomingValues) }
+  // Over the fields the stored fingerprint covers, as for a collection.
+  const holds = (values: Data, stored: StoredGlobal & { importFingerprint: string }) =>
+    fingerprintHolds(values, stored.importFingerprint, stored.importFingerprintFields, rules.fieldsBeforeRecording)
 
   const write = async (data: Data) => {
     await payload.updateGlobal({ ...importWrite, data: data as never, depth: 0, slug })
   }
 
   if (!stored.importFingerprint) {
-    await write({ ...incomingData, edited: false, importFingerprint: incoming, openImportConflict: false })
+    await write({ ...incomingData, edited: false, ...fingerprint, openImportConflict: false })
     counts.created = 1
   } else {
-    const edited = importFingerprint(rules.importedValues(stored)) !== stored.importFingerprint
-    const changed = incoming !== stored.importFingerprint
+    const fingerprinted = stored as StoredGlobal & { importFingerprint: string }
+    const edited = !holds(rules.importedValues(stored), fingerprinted)
+    const changed = !holds(incomingValues, fingerprinted)
     if (edited && changed) {
       if (stored.openImportConflict !== true) await write({ edited: true, openImportConflict: true })
       counts.conflicts = 1
     } else if (changed) {
-      await write({ ...incomingData, edited: false, importFingerprint: incoming, openImportConflict: false })
+      await write({ ...incomingData, edited: false, ...fingerprint, openImportConflict: false })
       counts.updated = 1
     } else {
       if (stored.openImportConflict === true) await write({ openImportConflict: false })

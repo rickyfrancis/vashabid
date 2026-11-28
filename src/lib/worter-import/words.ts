@@ -50,10 +50,26 @@ export function toWordData(word: PreparedWord): RequiredDataFromCollectionSlug<'
   }
 }
 
+/** A word's imported fields as #18's import fingerprinted them. */
+const wordFieldsOf18 = [
+  'batch',
+  'cefrEstimated',
+  'cefrLevel',
+  'englishTerms',
+  'gender',
+  'headword',
+  'lemma',
+  'rank',
+  'usageLabels',
+  'wordType',
+] as const
+
 /** Words take part in re-imports by their import key (lemma + part of speech). */
 export const importedWords: ImportedCollection<PreparedWord> = {
   collection: 'words',
   createData: toWordData,
+  // Stored fingerprints from before #61: #18's fields, then #27's measured figures.
+  fieldsBeforeRecording: [wordFieldsOf18, [...wordFieldsOf18, 'measures']],
   importedValues: (source) => ({
     batch: source.batch ?? null,
     cefrEstimated: source.cefrEstimated ?? false,
