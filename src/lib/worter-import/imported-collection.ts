@@ -1,0 +1,42 @@
+import type { BundleCollection } from './bundle'
+import { importFingerprint } from './fingerprint'
+
+type Data = Record<string, unknown>
+
+/**
+ * What a collection declares to take part in Wörter re-imports: its import
+ * key (on every prepared row), the data the import writes and how to read the
+ * imported fields back from a stored document. The update rules
+ * (`loadImportedCollection`) and the edited flag (`computeEdited`) are built
+ * once on top of it, for every imported collection.
+ */
+export interface ImportedCollection<TRow extends { importKey: string }> {
+  collection: BundleCollection
+  /** The new document: published, with its create-only fields (a locked slug). */
+  createData(row: TRow): Data
+  /**
+   * The imported fields of a stored document or of the import's own data,
+   * as plain values: no row ids, no Vashabid-only fields (Bangla,
+   * explanations), absent values as `null`. The fingerprint hashes these.
+   */
+  importedValues(source: Data): Data
+  /** What a run shows for the document (a word's headword). */
+  title(row: TRow): string
+  /** What an update writes: the imported fields only. */
+  updateData(row: TRow): Data
+}
+
+/** The fields every imported document keeps for the update rules. */
+export interface ImportBookkeeping {
+  archivedByImport: boolean
+  edited: boolean
+  importFingerprint: string
+  openImportConflict: boolean
+}
+
+export function fingerprintOf<TRow extends { importKey: string }>(
+  rules: ImportedCollection<TRow>,
+  source: Data,
+): string {
+  return importFingerprint(rules.importedValues(source))
+}

@@ -189,3 +189,28 @@ describe('load: count check', () => {
     ).rejects.toThrow(/words: 2 in the bundle, 0 stored/)
   })
 })
+
+/** A fake whose words keep version rows and drafts, like Payload's. */
+function versionedFake(initial: Parameters<typeof createFakePayload>[0] = {}) {
+  return createFakePayload(initial, { versioned: ['words'] })
+}
+
+function storedWord(fake: ReturnType<typeof createFakePayload>, importKey: string) {
+  const word = fake.docs('words').find((doc) => doc.importKey === importKey)
+  if (!word) throw new Error(`No stored word ${importKey}`)
+  return word
+}
+
+describe('load: fingerprints', () => {
+  test('the first import stores a fingerprint of the values it wrote on each word, unedited', async () => {
+    const fake = versionedFake()
+
+    await loadBundle(fake.payload, bundleOf([sein, mann]), { now: steppingClock() })
+
+    const word = storedWord(fake, 'sein|verb')
+    expect(word.importFingerprint).toMatch(/^[0-9a-f]{64}$/)
+    expect(word.importFingerprint).not.toBe(storedWord(fake, 'Mann|noun').importFingerprint)
+    expect(word).toMatchObject({ archivedByImport: false, edited: false, openImportConflict: false })
+    expect(fake.versions('words')).toHaveLength(2)
+  })
+})

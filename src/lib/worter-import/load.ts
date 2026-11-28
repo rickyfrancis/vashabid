@@ -6,9 +6,12 @@ import {
   type BundleCollection,
   type PreparedBundle,
   type PreparedCollections,
-  type PreparedWord,
 } from './bundle'
 import { WORTER_IMPORT_CONTEXT } from './context'
+import { fingerprintOf } from './imported-collection'
+import { importedWords } from './words'
+
+export { toWordData } from './words'
 
 /** What one import run did to one collection (the shape #18's update rules fill). */
 export interface CollectionCounts {
@@ -87,55 +90,33 @@ async function checkStoredCount(
   }
 }
 
-/** The Payload document for a prepared word: published, as reviewed (ADR 0005). */
-export function toWordData(word: PreparedWord): RequiredDataFromCollectionSlug<'words'> {
-  return {
-    _status: 'published',
-    batch: word.batch,
-    cefrEstimated: word.cefrEstimated,
-    cefrLevel: word.cefrLevel,
-    english: {
-      meanings: word.englishTerms.map((meaning) => ({ meaning })),
-    },
-    ...(word.gender ? { gender: word.gender } : {}),
-    generateSlug: false,
-    headword: word.headword,
-    importKey: word.importKey,
-    lemma: word.lemma,
-    lifecycleStatus: 'active',
-    rank: word.rank,
-    review: {
-      audioReviewed: false,
-      banglaReviewed: false,
-      englishReviewed: true,
-      germanReviewed: true,
-      quizReviewed: false,
-    },
-    slug: word.slug,
-    usageLabels: [...word.usageLabels],
-    wordType: word.wordType,
-  }
-}
-
 /**
  * Words: a word whose import key is stored already is left as it is
- * (untouched; #18 adds fingerprints and the update rules). A new word is
- * created once, published, so Payload writes only the one version row its
+ * (untouched). A new word is created once, published, with the fingerprint
+ * of the values written, so Payload writes only the one version row its
  * drafts need and no history.
  */
 const loadWords: CollectionLoader<'words'> = async ({ importKeyIDs, payload }, rows) => {
   const counts = emptyCounts(rows.length)
   const ids = importKeyIDs.words
+  const rules = importedWords
 
   for (const word of rows) {
     if (ids.has(word.importKey)) {
       counts.untouched += 1
       continue
     }
+    const data = rules.createData(word)
     const created = await payload.create({
       ...importWrite,
       collection: 'words',
-      data: toWordData(word),
+      data: {
+        ...data,
+        archivedByImport: false,
+        edited: false,
+        importFingerprint: fingerprintOf(rules, data),
+        openImportConflict: false,
+      } as RequiredDataFromCollectionSlug<'words'>,
       depth: 0,
       draft: false,
     })
