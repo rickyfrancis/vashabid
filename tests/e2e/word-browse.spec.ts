@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test'
 
 // The words are the seed fixture: batch 1 of Wörter (ranks 1–100) plus die Frau,
-// das Mädchen, der Moment (ranks 112, 218, 244) and das Okay (rank 529, no
-// English terms), six per page: 18 pages, the last with Moment and Okay.
+// das Mädchen, der Moment (ranks 112, 218, 244), freuen (rank 387) and das Okay
+// (rank 529, no English terms), six per page: 18 pages, the last with Moment,
+// freuen and Okay.
 
 test('English and Bangla routes render the published word catalogue', async ({
   page,
@@ -16,7 +17,7 @@ test('English and Bangla routes render the published word catalogue', async ({
   ).toBeVisible()
   await expect(page.getByTestId('word-browse-grid')).toBeVisible()
   await expect(page.locator('[data-testid^="browse-word-"]')).toHaveCount(6)
-  await expect(page.getByText('104 published words')).toBeVisible()
+  await expect(page.getByText('105 published words')).toBeVisible()
 
   await page.goto('/bn/words')
   await expect(page.locator('html')).toHaveAttribute('lang', 'bn')
