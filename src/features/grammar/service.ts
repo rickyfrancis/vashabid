@@ -251,7 +251,8 @@ export class GrammarService {
   toBrowseCard(
     topic: GrammarTopic,
     publishedTopics: TopicTag[],
-    publishedGrammarTopics: GrammarTopic[] = [],
+    /** The published topics' titles; without them, prerequisites are not resolved. */
+    publishedGrammarTopics?: GrammarTopic[],
   ): GrammarBrowseCardViewModel | null {
     const name = cleanText(topic.name)
     const englishTitle = cleanText(topic.englishTitle)
@@ -270,7 +271,9 @@ export class GrammarService {
       englishTitle,
       name,
       order: topic.order ?? null,
-      prerequisites: toPrerequisites(topic, publishedGrammarTopics),
+      prerequisites: publishedGrammarTopics
+        ? toPrerequisites(topic, publishedGrammarTopics)
+        : null,
       slug,
       support: {
         bangla: bangla ? summarize(bangla) : null,

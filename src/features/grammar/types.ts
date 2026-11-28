@@ -47,7 +47,8 @@ export interface GrammarBrowseCardViewModel {
   name: string
   /** Position in the learning order. */
   order: null | number
-  prerequisites: GrammarPrerequisiteViewModel[]
+  /** `null` where they were not loaded (search results): the card says nothing about them. */
+  prerequisites: GrammarPrerequisiteViewModel[] | null
   slug: string
   /** English: the summary; Bangla: the approved Bangla explanation, clipped. */
   support: LearnerSupportViewModel

@@ -224,7 +224,7 @@ describe('GrammarService.toBrowseCard', () => {
   test('leaves out prerequisites that are not published', () => {
     const card = createService().service.toBrowseCard(topic(), [], [verbSecond])
 
-    expect(card?.prerequisites.map((prerequisite) => prerequisite.slug)).toEqual(['verb-second'])
+    expect(card?.prerequisites?.map((prerequisite) => prerequisite.slug)).toEqual(['verb-second'])
   })
 
   test.each([
@@ -237,6 +237,11 @@ describe('GrammarService.toBrowseCard', () => {
 
   test('ignores topic tags that are not published', () => {
     expect(createService().service.toBrowseCard(topic(), [])?.topics).toEqual([])
+  })
+
+  test('says nothing about prerequisites when they were not loaded (search cards)', () => {
+    expect(createService().service.toBrowseCard(topic(), [])?.prerequisites).toBeNull()
+    expect(createService().service.toBrowseCard(topic({ prerequisites: [] }), [], [])?.prerequisites).toEqual([])
   })
 })
 
@@ -421,7 +426,7 @@ describe('GrammarService.getBrowsePage', () => {
       [9, 'verb-second'],
       [24, 'perfekt-mit-haben-und-sein'],
     ])
-    expect(result.page.topics[2].prerequisites.map((prerequisite) => prerequisite.slug)).toEqual([
+    expect(result.page.topics[2].prerequisites?.map((prerequisite) => prerequisite.slug)).toEqual([
       'sein-haben',
       'verb-second',
     ])

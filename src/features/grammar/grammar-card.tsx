@@ -65,7 +65,7 @@ export function GrammarCard({
 
         <SupportSnippet className="mt-3" support={topic.support} />
 
-        {topic.prerequisites.length > 0 ? (
+        {topic.prerequisites === null ? null : topic.prerequisites.length > 0 ? (
           <p
             aria-label={t('prerequisitesLabel')}
             className="mt-4 flex items-start gap-2 text-xs leading-5 text-muted"
