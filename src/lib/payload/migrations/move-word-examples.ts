@@ -16,7 +16,7 @@ import { sql, type MigrateUpArgs } from '@payloadcms/db-postgres'
  */
 export async function moveEmbeddedWordExamples({ db, payload }: Pick<MigrateUpArgs, 'db' | 'payload'>): Promise<void> {
   const bangla = await db.execute(sql`
-    SELECT w."slug", e."german_sentence", e."bangla_explanation"
+    SELECT w."slug", btrim(e."german_sentence") AS "german_sentence", e."bangla_explanation"
     FROM "words_examples" e JOIN "words" w ON w."id" = e."_parent_id"
     WHERE btrim(coalesce(e."bangla_explanation", '')) <> ''
     ORDER BY w."slug", e."_order";
