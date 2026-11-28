@@ -119,32 +119,32 @@
 
 ## Verification
 
-After review round 1 and the merges of #27 and #20:
+After review round 1 and the merges of #27, #20 and #30:
 
 - **Full import** of the coordination snapshot (`WORTER_DB_PATH`) into a
-  database of its own (push on): 30 gender rules, 15,033 words, 151 batches and
-  the CEFR milestones created in **11 min 13 s** (load; 11 min 22 s wall,
-  1.07 GB peak; 9 min 38 s before #20's forms). Stored: 45,483 meanings, 205,579
-  synonyms and antonyms, 66,686 top synonyms and antonyms; 15,033 version rows
-  (one per word); 0 edited. Prepare alone takes under a second for the meanings.
-- **Re-import** of the same snapshot: everything untouched in **20.3 s** (28 s
+  database of its own (push on): 30 gender rules, 15,033 words, 151 batches,
+  84 grammar topics and the CEFR milestones created in **13 min 15 s** (load;
+  13 min 28 s wall, 1.16 GB peak; 11 min 13 s after #20, 9 min 38 s after #27;
+  other workers shared the machine). Stored: 45,483 meanings, 205,579 synonyms
+  and antonyms, 66,686 top synonyms and antonyms; 15,033 version rows (one per
+  word); 0 edited.
+- **Re-import** of the same snapshot: everything untouched in **27.0 s** (36 s
   wall, 2.25 GB peak: every word is read with its meanings and forms to hash
   it); no new version rows; 0 edited. The snapshot's SHA-256 was the same
   before and after.
-- **Seed fixture** regenerated from the pinned release (byte-identical to the
-  snapshot): 104 words, 759 meanings, 2,071 synonyms. A repeat `pnpm seed`
-  leaves all 104 untouched.
-- **Migration** (regenerated on top of #20's): main's migrations as batch 1,
+- **Seed fixture** regenerated from the pinned release: 104 words, 759
+  meanings, 2,071 synonyms. A repeat `pnpm seed` leaves all 104 untouched.
+- **Migration** (regenerated on top of #30's): main's migrations as batch 1,
   this one as batch 2, then down (only the new tables go), up again, and
   `pnpm seed` with push off.
-- `pnpm run ci` on a freshly created database: lint clean, 112 files / 1,316
+- `pnpm run ci` on a freshly created database: lint clean, 115 files / 1,351
   unit tests passed, build passed, seed passed (104 words); the local e2e step
-  (on `next dev` with parallel workers) had 36 failures, navigation timeouts
-  and URLs not reached in time across most specs, 104 passed. The e2e suite the
+  (on `next dev` with parallel workers) had 51 failures, navigation timeouts
+  and URLs not reached in time across most specs, 90 passed. The e2e suite the
   way GitHub CI runs it (production build, `pnpm start`, one worker, port
-  3101, fresh database and seed): **140 passed**.
+  3101, fresh database and seed): **141 passed**.
 
-## Review round 1 and the merges of #27 and #20
+## Review round 1 and the merges of #27, #20 and #30
 
 - **A duplicated meaning stole its original's id.** Payload's "Duplicate"
   copies a row with its fields under a new row id; with the copy moved above
@@ -171,6 +171,11 @@ After review round 1 and the merges of #27 and #20:
   fingerprint, `unlessEmpty`). The word page shows the meanings, then #20's
   forms sections; `WordService` takes the gender rule repository, then the
   linked-word repository.
+- **Merged origin/main (#30)**: migration deleted and regenerated on top of
+  #30's; seed fixture (now with 32 grammar topics), types and import map
+  regenerated. #30 had added the same `select` option to `findPublished`'s
+  options; the merge kept both declarations, which only the type check (the
+  build) caught; one stays.
 
 ## What can be learned
 
