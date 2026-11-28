@@ -114,7 +114,9 @@ export function readGrammarExercises(database: DatabaseSync): PreparedGrammarExe
       hint: text(row.hint),
       importKey: grammarExerciseImportKey(row.set_id, row.sort),
       instructions: text(row.instructions),
-      options: stringList(row.options, 'options', row).map((option) => option.trim()),
+      options: stringList(row.options, 'options', row)
+        .map((option) => option.trim())
+        .filter(Boolean),
       order: (orders.get(row.topic_id) ?? 0) + 1,
       prompt: row.prompt.trim(),
       set: row.set_id,

@@ -8615,8 +8615,7 @@
       "kaufen",
       "löschen",
       "kochen",
-      "warten",
-      ""
+      "warten"
     ],
     "order": 30,
     "prompt": "Heute Morgen sind Schneewittchen und Thilo, der Prinz, im Harzgebirge ___.",
@@ -8649,8 +8648,7 @@
       "kaufen",
       "löschen",
       "kochen",
-      "warten",
-      ""
+      "warten"
     ],
     "order": 31,
     "prompt": "Auf einer schönen Wiese (meadow) haben schon ihre Freunde, Rotkäppchen, Hänsel und Gretel, Rotkäppchens Großmutter und der Jäger, auf sie ___.",
@@ -8691,8 +8689,7 @@
       "kaufen",
       "löschen",
       "kochen",
-      "warten",
-      ""
+      "warten"
     ],
     "order": 32,
     "prompt": "Die Kinder haben Verstecken (hide-and-seek) ___, während (while) der Jäger unter einem riesengroßen Baum ein Feuer ___ und eine frische Waldbärensuppe ___ hat.",
@@ -8729,8 +8726,7 @@
       "kaufen",
       "löschen",
       "kochen",
-      "warten",
-      ""
+      "warten"
     ],
     "order": 33,
     "prompt": "Aber er hat die ganze Zeit nur mit Rotkäppchens Oma ___ und hat das Feuer nicht richtig ___!",
@@ -8767,8 +8763,7 @@
       "kaufen",
       "löschen",
       "kochen",
-      "warten",
-      ""
+      "warten"
     ],
     "order": 34,
     "prompt": "Was für ein Jäger tut so etwas?!? Gott sei Dank hat Thilo ein paar Tage vor dem Wandern ein neues Handy ___, und von Schneewittchen hat er zum Geburtstag (cell phone) ein Wireless-Internet-Abo (subscription for wireless service) ___.",
@@ -8801,8 +8796,7 @@
       "kaufen",
       "löschen",
       "kochen",
-      "warten",
-      ""
+      "warten"
     ],
     "order": 35,
     "prompt": "Da konnte er lesen, dass es bald regnen würde (was going to rain). Und das tat es auch... In den nächsten zwei Stunden hat es in Strömen ___!",
@@ -8835,8 +8829,7 @@
       "kaufen",
       "löschen",
       "kochen",
-      "warten",
-      ""
+      "warten"
     ],
     "order": 36,
     "prompt": "Glücklicherweise hat der Jäger den Brocken (the famous mountain where the witches meet on Walpurgisnacht) nicht in Brand (on fire) ___.",
@@ -8869,8 +8862,7 @@
       "kaufen",
       "löschen",
       "kochen",
-      "warten",
-      ""
+      "warten"
     ],
     "order": 37,
     "prompt": "Thilo hat das Harzgebirge ___!",
@@ -8903,8 +8895,7 @@
       "kaufen",
       "löschen",
       "kochen",
-      "warten",
-      ""
+      "warten"
     ],
     "order": 38,
     "prompt": "Schneewittchen hat ihren Prinzen noch nie so sehr ___!",
@@ -10396,8 +10387,7 @@
       "entscheiden",
       "verschwinden",
       "bekommen",
-      "erschrecken",
-      ""
+      "erschrecken"
     ],
     "order": 85,
     "prompt": "Eines Tages (one day) hat die Prinzessin die Ruhe (peace) ___.",
@@ -10431,8 +10421,7 @@
       "entscheiden",
       "verschwinden",
       "bekommen",
-      "erschrecken",
-      ""
+      "erschrecken"
     ],
     "order": 86,
     "prompt": "Sie hat ihren Ball ___ ; sie konnte ihn nicht finden.",
@@ -10466,8 +10455,7 @@
       "entscheiden",
       "verschwinden",
       "bekommen",
-      "erschrecken",
-      ""
+      "erschrecken"
     ],
     "order": 87,
     "prompt": "Der Frosch gab ihr den Ball zurück: \"Du hast von mir den Ball ___, jetzt musst du mir einen Kuss geben!\"",
@@ -10501,8 +10489,7 @@
       "entscheiden",
       "verschwinden",
       "bekommen",
-      "erschrecken",
-      ""
+      "erschrecken"
     ],
     "order": 88,
     "prompt": "Die Prinzessin hat seine Forderung (request) nicht sofort (immediately) ___.",
@@ -10536,8 +10523,7 @@
       "entscheiden",
       "verschwinden",
       "bekommen",
-      "erschrecken",
-      ""
+      "erschrecken"
     ],
     "order": 89,
     "prompt": "Fünf Minuten später hat sie gesagt: \"Ich habe ___, dir einen Kuss zu geben, aber nur einen Kuss!\"",
@@ -10571,8 +10557,7 @@
       "entscheiden",
       "verschwinden",
       "bekommen",
-      "erschrecken",
-      ""
+      "erschrecken"
     ],
     "order": 90,
     "prompt": "Sobald (as soon as) die Prinzessin den Frosch geküsst hat, ist der eklige (disgusting) Frosch ___ und ein gutaussehender Prinz stand an seiner Stelle (in his place).",
@@ -10610,8 +10595,7 @@
       "entscheiden",
       "verschwinden",
       "bekommen",
-      "erschrecken",
-      ""
+      "erschrecken"
     ],
     "order": 91,
     "prompt": "Obwohl er der Prinzessin ___ hatte, sie alleine zu lassen, hat er viel mehr von der Prinzessin ___.",
@@ -10645,8 +10629,7 @@
       "entscheiden",
       "verschwinden",
       "bekommen",
-      "erschrecken",
-      ""
+      "erschrecken"
     ],
     "order": 92,
     "prompt": "Weil er jetzt so gut aussah, hat die Prinzessin ihr Versprechen auch ___.",
@@ -10680,8 +10663,7 @@
       "entscheiden",
       "verschwinden",
       "bekommen",
-      "erschrecken",
-      ""
+      "erschrecken"
     ],
     "order": 93,
     "prompt": "Aber der Prinz hat ___, dass er als Frosch noch viele Frauen 'fangen' könnte.",
@@ -10719,8 +10701,7 @@
       "entscheiden",
       "verschwinden",
       "bekommen",
-      "erschrecken",
-      ""
+      "erschrecken"
     ],
     "order": 94,
     "prompt": "Er hat eine alte Hexe ___ und von ihr einen Zaubertrank ___.",
@@ -10754,8 +10735,7 @@
       "entscheiden",
       "verschwinden",
       "bekommen",
-      "erschrecken",
-      ""
+      "erschrecken"
     ],
     "order": 95,
     "prompt": "Er wurde wieder ein Frosch; aber die modernen Frauen haben ihn total ___.",
@@ -10789,8 +10769,7 @@
       "entscheiden",
       "verschwinden",
       "bekommen",
-      "erschrecken",
-      ""
+      "erschrecken"
     ],
     "order": 96,
     "prompt": "Der Frosch hat schon mehr als 200 Frauen ___ ; moderne Frauen haben Angst vor Fröschen! Frauen kaufen lieber neue Bälle - NIEMAND will ihn küssen!",

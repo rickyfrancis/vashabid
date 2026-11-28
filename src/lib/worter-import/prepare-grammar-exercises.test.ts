@@ -250,4 +250,12 @@ describe('prepare: grammar exercises', () => {
 
     expect(bundle.manifest.counts['grammar-exercises']).toBe(1)
   })
+
+  test('leaves out empty options (a word bank ending in "")', () => {
+    const [exercise] = prepareExercises(
+      exerciseDatabase([{ ...fillIn, options: JSON.stringify(['den', ' ', 'einen', '']) }]),
+    )
+
+    expect(exercise.options).toEqual(['den', 'einen'])
+  })
 })
