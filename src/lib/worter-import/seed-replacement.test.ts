@@ -165,3 +165,80 @@ describe('replacing the seed content with the Wörter import', () => {
     expect(fake.docs('grammar-topics')).toHaveLength(5)
   })
 })
+
+describe('relinking scenarios edited during the import', () => {
+  test('keeps a link an editor adds during the run, and never writes a scenario without old seed links', async () => {
+    const fake = seededBeforeTheImport()
+    await fake.payload.create({
+      collection: 'scenarios',
+      data: { _status: 'published', keyVocabulary: [3], relatedGrammarTopics: [14], slug: 'mein-szenario', title: 'Mein Szenario' } as never,
+    })
+    const ownScenario = fake.docs('scenarios').find((doc) => doc.slug === 'mein-szenario') as StoredDoc
+    // While the words load, an editor adds a word to both scenarios. The old
+    // seed words are already deleted, which in Postgres drops their links.
+    const create = fake.spies.create.getMockImplementation()
+    if (!create) throw new Error('fake create')
+    fake.spies.create.mockImplementationOnce(async (args) => {
+      await fake.payload.update({ collection: 'scenarios', data: { keyVocabulary: [3, 4] }, id: 21 })
+      await fake.payload.update({ collection: 'scenarios', data: { keyVocabulary: [3, 4] }, id: ownScenario.id })
+      return create(args)
+    })
+
+    await loadReplacingSeedContent(fake.payload, bundle)
+
+    const scenario = (id: number) => fake.docs('scenarios').find((doc) => doc.id === id)
+    expect(scenario(21)?.keyVocabulary).toEqual([idOf(fake, 'words', 'machen|verb'), 3, 4])
+    expect(scenario(ownScenario.id)).toMatchObject({ keyVocabulary: [3, 4], relatedGrammarTopics: [14] })
+    const importWrites = fake.spies.update.mock.calls.filter(
+      ([args]) => args.collection === 'scenarios' && args.id === ownScenario.id && 'context' in args,
+    )
+    expect(importWrites).toEqual([])
+  })
+
+  test('relinks the published version and the draft of a scenario with a pending draft, publishing nothing', async () => {
+    const fake = createFakePayload(
+      {
+        'grammar-topics': [{ id: 11, slug: 'bestimmter-artikel' }],
+        scenarios: [
+          {
+            _status: 'published',
+            id: 21,
+            keyVocabulary: [1, 3],
+            relatedGrammarTopics: [11],
+            slug: 'termin-beim-arzt',
+            title: 'Termin beim Arzt',
+          },
+        ],
+        words: [
+          { id: 1, slug: 'machen' },
+          { id: 3, importKey: 'Katze|noun', slug: 'die-katze' },
+        ],
+      },
+      { versioned: ['scenarios'] },
+    )
+    // An editor's unpublished draft: a new title.
+    await fake.payload.update({
+      collection: 'scenarios',
+      data: { title: 'Termin beim Arzt (Entwurf)' },
+      draft: true,
+      id: 21,
+    })
+
+    await loadReplacingSeedContent(fake.payload, bundle)
+
+    const relinked = {
+      keyVocabulary: [idOf(fake, 'words', 'machen|verb'), 3],
+      relatedGrammarTopics: [idOf(fake, 'grammar-topics', 'articles')],
+    }
+    expect(fake.docs('scenarios')[0]).toMatchObject({
+      ...relinked,
+      _status: 'published',
+      title: 'Termin beim Arzt',
+    })
+    const draft = fake.versions('scenarios').filter((version) => version.parent === 21).at(-1)?.version
+    expect(draft).toMatchObject({ ...relinked, _status: 'draft', title: 'Termin beim Arzt (Entwurf)' })
+    expect(fake.spies.update).not.toHaveBeenCalledWith(
+      expect.objectContaining({ collection: 'scenarios', draft: false }),
+    )
+  })
+})
