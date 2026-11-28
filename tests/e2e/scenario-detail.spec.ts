@@ -76,11 +76,11 @@ test('key vocabulary and related grammar link into their own pages', async ({
 
   await page.goto('/en/scenarios/im-supermarkt-einkaufen')
   await page
-    .getByTestId('scenario-grammar-bestimmter-artikel')
+    .getByTestId('scenario-grammar-articles')
     .getByRole('link')
     .first()
     .click()
-  await expect(page).toHaveURL('/en/grammar/bestimmter-artikel')
+  await expect(page).toHaveURL('/en/grammar/articles')
 })
 
 test('word and grammar pages link back to the scenarios that use them', async ({
@@ -97,7 +97,7 @@ test('word and grammar pages link back to the scenarios that use them', async ({
     .click()
   await expect(page).toHaveURL('/en/scenarios/im-supermarkt-einkaufen')
 
-  await page.goto('/en/grammar/bestimmter-artikel')
+  await page.goto('/en/grammar/articles')
   await expect(
     page.getByTestId('grammar-scenario-im-supermarkt-einkaufen'),
   ).toBeVisible()

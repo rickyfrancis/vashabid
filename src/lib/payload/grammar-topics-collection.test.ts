@@ -18,6 +18,8 @@ import {
 } from '../../../collections/hooks/grammarTopics'
 import { richTextParagraphs } from './fields'
 import type { AccountStatus, UserRole } from './access'
+import { importFingerprint } from '../worter-import/fingerprint'
+import { importedGrammarTopics } from '../worter-import/grammar-topics'
 
 interface TestUser {
   accountStatus: AccountStatus
@@ -115,9 +117,20 @@ function changeArgs(
 
 const validPublication = {
   cefrLevel: 'A2',
-  english: { explanation: richTextParagraphs('Use haben for most verbs.') },
+  english: { explanations: [{ explanation: richTextParagraphs('Use haben for most verbs.') }] },
+  englishTitle: 'Perfekt with haben',
   name: 'Perfekt mit haben und sein',
-  shortRule: 'Das Perfekt bildet man mit haben oder sein plus Partizip II.',
+  summary: 'The Perfekt is haben or sein plus the past participle.',
+}
+
+async function fieldAccess(
+  field: Field,
+  operation: 'create' | 'read' | 'update',
+  user: unknown,
+): Promise<unknown> {
+  if (!('access' in field)) throw new Error('Field has no access')
+  const access = (field.access as Record<string, ((args: unknown) => unknown) | undefined> | undefined)?.[operation]
+  return access?.({ req: { user } as PayloadRequest })
 }
 
 describe('grammar topics collection schema', () => {
@@ -128,9 +141,10 @@ describe('grammar topics collection schema', () => {
       maxPerDoc: 50,
     })
     expect(GrammarTopics.admin).toMatchObject({
-      defaultColumns: ['name', 'cefrLevel', '_status'],
-      useAsTitle: 'name',
+      defaultColumns: ['order', 'englishTitle', 'name', 'cefrLevel', 'category', 'lifecycleStatus', '_status'],
+      useAsTitle: 'englishTitle',
     })
+    expect(GrammarTopics.defaultSort).toBe('order')
   })
 
   test('organizes editing into stable workflow sections', () => {
@@ -147,23 +161,89 @@ describe('grammar topics collection schema', () => {
     ])
   })
 
-  test('indexes the German identity fields used for browsing', () => {
-    const name = namedField('name')
-    const cefrLevel = namedField('cefrLevel')
-    const shortRule = namedField('shortRule')
-
-    expect(name).toMatchObject({ type: 'text', index: true, required: true })
-    expect(cefrLevel).toMatchObject({ type: 'select', index: true, required: true })
-    expect(shortRule).toMatchObject({ type: 'textarea', required: true })
+  test("holds Wörter's identity fields: English and German title, learning order, category, summary and rule", () => {
+    expect(namedField('name')).toMatchObject({ type: 'text', index: true, label: 'German title', required: true })
+    expect(namedField('englishTitle')).toMatchObject({ type: 'text', label: 'English title', required: true })
+    expect(namedField('cefrLevel')).toMatchObject({ type: 'select', index: true, required: true })
+    expect(namedField('order')).toMatchObject({ type: 'number', index: true, label: 'Learning order' })
+    expect(namedField('category')).toMatchObject({ type: 'text', index: true })
+    expect(namedField('summary')).toMatchObject({ type: 'textarea', required: true })
+    expect(namedField('rule')).toMatchObject({ type: 'text' })
+    expect(() => namedField('shortRule')).toThrow('Missing field: shortRule')
   })
 
-  test('requires an English explanation but keeps Bangla optional', () => {
-    const english = groupField('english', 'explanation')
-    const bangla = groupField('bangla', 'explanation')
+  test('holds explanations as rich text with tables, and keeps Bangla optional', () => {
+    const explanations = groupField('english', 'explanations')
+    if (explanations.type !== 'array') throw new Error('english.explanations must be an array')
+    expect(explanations.fields).toMatchObject([{ name: 'explanation', type: 'richText', required: true }])
+    expect(() => groupField('english', 'explanation')).toThrow('Missing english.explanation')
 
-    expect(english).toMatchObject({ type: 'richText', required: true })
+    const bangla = groupField('bangla', 'explanation')
     expect(bangla).toMatchObject({ type: 'richText' })
     expect('required' in bangla ? bangla.required : undefined).toBeUndefined()
+  })
+
+  test('links prerequisites to other grammar topics, never to the topic itself', () => {
+    const prerequisites = namedField('prerequisites')
+    expect(prerequisites).toMatchObject({
+      type: 'relationship',
+      hasMany: true,
+      relationTo: 'grammar-topics',
+    })
+    if (prerequisites.type !== 'relationship' || typeof prerequisites.filterOptions !== 'function') {
+      throw new Error('prerequisites need filter options')
+    }
+    expect(prerequisites.filterOptions({ id: 14 } as never)).toEqual({ id: { not_equals: 14 } })
+    expect(prerequisites.filterOptions({ id: undefined } as never)).toBe(true)
+  })
+
+  test('keeps outside links as a title and a URL', () => {
+    const links = namedField('links')
+    if (links.type !== 'array') throw new Error('links must be an array')
+    expect(links.fields).toMatchObject([
+      { name: 'title', type: 'text', required: true },
+      { name: 'url', type: 'text', required: true },
+    ])
+  })
+
+  test('shows the first batch, the share of sentences and the import key read-only: only the Wörter import writes them', async () => {
+    for (const name of ['firstBatch', 'sentenceShare', 'importKey']) {
+      const field = namedField(name)
+      if (!('admin' in field)) throw new Error(`Unexpected field shape: ${name}`)
+      expect((field.admin as { readOnly?: boolean } | undefined)?.readOnly).toBe(true)
+      for (const role of ['admin', 'editor'] as const) {
+        expect(await fieldAccess(field, 'create', createUser(role))).toBe(false)
+        expect(await fieldAccess(field, 'update', createUser(role))).toBe(false)
+      }
+    }
+    expect(namedField('firstBatch')).toMatchObject({ type: 'number', label: 'First batch' })
+    expect(namedField('sentenceShare')).toMatchObject({ type: 'number', label: 'Share of sentences (%)' })
+    expect(namedField('importKey')).toMatchObject({ type: 'text', index: true, unique: true })
+  })
+
+  test("keeps the Wörter import's bookkeeping read-only and hidden from the public", async () => {
+    for (const name of ['importFingerprint', 'edited', 'openImportConflict', 'archivedByImport']) {
+      const field = namedField(name)
+      expect(await fieldAccess(field, 'update', createUser('admin'))).toBe(false)
+      expect(await fieldAccess(field, 'read', createUser('editor'))).toBe(true)
+      expect(await fieldAccess(field, 'read', null)).toBe(false)
+    }
+  })
+
+  test('archives instead of deleting, with the lifecycle reserved for admins', async () => {
+    const lifecycle = namedField('lifecycleStatus')
+    expect(lifecycle).toMatchObject({
+      type: 'select',
+      defaultValue: 'active',
+      index: true,
+      options: [
+        { label: 'Active', value: 'active' },
+        { label: 'Archived', value: 'archived' },
+      ],
+      required: true,
+    })
+    expect(await fieldAccess(lifecycle, 'update', createUser('admin'))).toBe(true)
+    expect(await fieldAccess(lifecycle, 'update', createUser('editor'))).toBe(false)
   })
 
   test('keeps examples aligned with a required English explanation', () => {
@@ -231,10 +311,12 @@ describe('grammar topics access', () => {
     )
   })
 
-  test('shows drafts only to active editorial users', async () => {
+  test('shows drafts and archived topics only to active editorial users', async () => {
     const read = GrammarTopics.access?.read
     const readVersions = GrammarTopics.access?.readVersions
-    const published = { _status: { equals: 'published' } }
+    const published = {
+      and: [{ _status: { equals: 'published' } }, { lifecycleStatus: { equals: 'active' } }],
+    }
 
     if (!read || !readVersions) throw new Error('Missing read access')
 
@@ -314,14 +396,17 @@ describe('grammar topic publication validation', () => {
         path: 'cefrLevel',
       },
       {
-        message:
-          'Summarise the rule in one German sentence in German identity before publishing.',
-        path: 'shortRule',
+        message: 'Enter the English title in German identity before publishing.',
+        path: 'englishTitle',
+      },
+      {
+        message: 'Summarise the topic in German identity before publishing.',
+        path: 'summary',
       },
       {
         message:
           'Write a non-empty explanation in English support before publishing.',
-        path: 'english.explanation',
+        path: 'english.explanations',
       },
     ])
   })
@@ -331,18 +416,18 @@ describe('grammar topic publication validation', () => {
     expect(
       validateGrammarTopicForPublication({
         ...validPublication,
-        shortRule: '   ',
+        summary: '   ',
       }).map((error) => error.path),
-    ).toEqual(['shortRule'])
+    ).toEqual(['summary'])
   })
 
   test('rejects a structurally valid but empty English explanation', () => {
     expect(
       validateGrammarTopicForPublication({
         ...validPublication,
-        english: { explanation: richTextParagraphs('   ') },
+        english: { explanations: [{ explanation: richTextParagraphs('   ') }] },
       }).map((error) => error.path),
-    ).toEqual(['english.explanation'])
+    ).toEqual(['english.explanations'])
   })
 
   test('keeps stored values when an update omits them', () => {
@@ -350,16 +435,17 @@ describe('grammar topic publication validation', () => {
       mergeGrammarTopicPublicationInput({ name: 'Relativsätze' }, validPublication),
     ).toMatchObject({
       cefrLevel: 'A2',
+      englishTitle: validPublication.englishTitle,
       name: 'Relativsätze',
-      shortRule: validPublication.shortRule,
+      summary: validPublication.summary,
     })
     expect(
       mergeGrammarTopicPublicationInput({ english: {} }, validPublication)
-        .english?.explanation,
-    ).toEqual(validPublication.english.explanation)
+        .english?.explanations,
+    ).toEqual(validPublication.english.explanations)
     expect(
       mergeGrammarTopicPublicationInput({ english: null }, validPublication)
-        .english?.explanation,
+        .english?.explanations,
     ).toBeUndefined()
   })
 
@@ -389,5 +475,59 @@ describe('grammar topic publication validation', () => {
 
     expect(publish.req.context.validateGrammarTopicPublication).toBe(true)
     expect(draft.req.context.validateGrammarTopicPublication).toBe(false)
+  })
+})
+
+describe('grammar topic edited flag', () => {
+  type BeforeChange = NonNullable<NonNullable<typeof GrammarTopics.hooks>['beforeChange']>[number]
+
+  const imported = {
+    category: 'Cases',
+    cefrLevel: 'A1',
+    english: { explanations: [{ explanation: richTextParagraphs('Ask wen oder was?'), id: 'row-1' }] },
+    englishTitle: 'The accusative case',
+    firstBatch: 1,
+    importKey: 'accusative',
+    links: [{ id: 'row-2', title: 'Der Akkusativ', url: 'https://example.org/accusative' }],
+    name: 'Der Akkusativ',
+    order: 14,
+    prerequisites: [3, 5],
+    rule: 'accusative_object',
+    sentenceShare: 47.78,
+    summary: 'The accusative marks the direct object.',
+  }
+  const fingerprint = importFingerprint(importedGrammarTopics(new Map()).importedValues(imported))
+
+  async function editedAfterSave(data: Record<string, unknown>): Promise<unknown> {
+    let result = data
+    for (const hook of (GrammarTopics.hooks?.beforeChange ?? []) as BeforeChange[]) {
+      result = await hook({
+        collection: GrammarTopics,
+        context: {},
+        data: result,
+        operation: 'update',
+        originalDoc: { ...imported, id: 14, importFingerprint: fingerprint },
+        req: { context: {} } as PayloadRequest,
+      } as unknown as Parameters<BeforeChange>[0])
+    }
+    return result.edited
+  }
+
+  test('is off while the imported fields still hash to the stored fingerprint (Bangla is not imported)', async () => {
+    expect(
+      await editedAfterSave({
+        ...imported,
+        _status: 'published',
+        bangla: { explanation: richTextParagraphs('কর্ম কারক') },
+        importFingerprint: fingerprint,
+        prerequisites: [{ id: 3 }, { id: 5 }],
+      }),
+    ).toBe(false)
+  })
+
+  test('is on once an explanation or a prerequisite differs', async () => {
+    const otherExplanation = { explanations: [{ explanation: richTextParagraphs('An editor wrote this.') }] }
+    expect(await editedAfterSave({ ...imported, _status: 'published', english: otherExplanation, importFingerprint: fingerprint })).toBe(true)
+    expect(await editedAfterSave({ ...imported, _status: 'published', importFingerprint: fingerprint, prerequisites: [3] })).toBe(true)
   })
 })

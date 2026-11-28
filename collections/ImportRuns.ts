@@ -196,5 +196,40 @@ export const ImportRuns: CollectionConfig = {
       label: 'Archived documents',
       typescriptSchema: [() => runListSchema({ edited: { type: 'boolean' } }, ['edited'])],
     },
+    {
+      name: 'warnings',
+      type: 'json',
+      admin: {
+        description:
+          'What did not come in cleanly: grammar explanations that did not convert from Markdown to rich text (fix them by hand), and seed scenario links that found no match (dropped). Each entry names the kind, the document and what happened.',
+        readOnly: true,
+      },
+      defaultValue: [],
+      label: 'Warnings',
+      typescriptSchema: [
+        () => ({
+          type: 'array',
+          items: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+              document: {
+                type: 'object',
+                additionalProperties: false,
+                properties: {
+                  relationTo: { type: 'string', enum: ['grammar-topics', 'scenarios'] },
+                  value: { type: 'number' },
+                },
+                required: ['relationTo', 'value'],
+              },
+              kind: { type: 'string', enum: ['explanation', 'scenario-link'] },
+              message: { type: 'string' },
+              title: { type: 'string' },
+            },
+            required: ['document', 'kind', 'message', 'title'],
+          },
+        }),
+      ],
+    },
   ],
 }

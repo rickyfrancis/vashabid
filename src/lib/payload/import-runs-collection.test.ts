@@ -31,6 +31,7 @@ describe('import runs collection', () => {
       'counts',
       'conflicts',
       'archived',
+      'warnings',
     ])
 
     const counts = ImportRuns.fields.find(
@@ -73,6 +74,15 @@ describe('import runs collection', () => {
       ['collection', 'document', 'edited', 'importKey', 'title'],
     )
     expect(entry.required).toContain('edited')
+  })
+
+  test('lists what did not come in cleanly (explanations that did not convert, seed scenario links with no match), as one JSON list', () => {
+    const entry = listEntry('warnings') as unknown as {
+      properties: Record<string, { enum?: string[]; properties?: Record<string, { enum?: string[] }> }>
+    }
+    expect(Object.keys(entry.properties).sort()).toEqual(['document', 'kind', 'message', 'title'])
+    expect(entry.properties.kind.enum).toEqual(['explanation', 'scenario-link'])
+    expect(entry.properties.document.properties?.relationTo.enum).toEqual(['grammar-topics', 'scenarios'])
   })
 
   test('is read-only in the admin for everyone: only the import writes it', async () => {

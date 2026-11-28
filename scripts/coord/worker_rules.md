@@ -41,6 +41,9 @@ issue (`gh issue view {ISSUE}`) and its parent spec (`gh issue view 15`), then y
   issue. If main gains another migration before your PR merges, the coordinator will ask you to delete yours, merge
   main again and regenerate it.
 - After every merge of main, run `pnpm generate:types` and `pnpm generate:importmap` and commit the results.
+- `pnpm migrate:create` asks interactive create-or-rename questions. Answer them non-interactively and bounded: pipe
+  the answers in, under a timeout and a memory cap (`timeout 300 systemd-run --user --scope -q -p MemoryMax=4G ...`).
+  An unbounded wrapper (`script`, `yes |`) once grew to 19 GB and the out-of-memory killer took the worker down.
 
 ## Before you report
 1. `git fetch origin && git merge origin/main`; resolve conflicts; regenerate types, import map and your migration.

@@ -15,6 +15,10 @@ describe('issue 61 migration: fingerprinted fields, run status, run lists as JSO
       ['_words_v', 'version_import_fingerprint_fields'],
       ['batches', 'import_fingerprint_fields'],
       ['_batches_v', 'version_import_fingerprint_fields'],
+      ['gender_rules', 'import_fingerprint_fields'],
+      ['_gender_rules_v', 'version_import_fingerprint_fields'],
+      ['grammar_topics', 'import_fingerprint_fields'],
+      ['_grammar_topics_v', 'version_import_fingerprint_fields'],
       ['cefr_milestones', 'import_fingerprint_fields'],
       ['_cefr_milestones_v', 'version_import_fingerprint_fields'],
     ]) {
@@ -28,8 +32,8 @@ describe('issue 61 migration: fingerprinted fields, run status, run lists as JSO
     expect(up).toContain('ADD COLUMN "subset" boolean DEFAULT false')
   })
 
-  test("copies each stored run's conflicts and archived documents into its JSON lists before the array tables go", () => {
-    for (const list of ['conflicts', 'archived']) {
+  test("copies each stored run's conflicts, archived documents and warnings into its JSON lists before the array tables go", () => {
+    for (const list of ['conflicts', 'archived', 'warnings']) {
       const copy = up.indexOf(`UPDATE "import_runs" SET "${list}" =`)
       const drop = up.indexOf(`DROP TABLE "import_runs_${list}" CASCADE`)
       expect(copy).toBeGreaterThan(-1)
@@ -38,7 +42,7 @@ describe('issue 61 migration: fingerprinted fields, run status, run lists as JSO
   })
 
   test('rolls back: the JSON lists go back into array rows before their columns drop', () => {
-    for (const list of ['conflicts', 'archived']) {
+    for (const list of ['conflicts', 'archived', 'warnings']) {
       const copy = down.indexOf(`INSERT INTO "import_runs_${list}"`)
       const drop = down.indexOf(`ALTER TABLE "import_runs" DROP COLUMN "${list}"`)
       expect(copy).toBeGreaterThan(-1)

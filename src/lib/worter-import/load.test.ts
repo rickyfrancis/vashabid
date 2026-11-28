@@ -598,6 +598,26 @@ describe('load: a large import run', () => {
   })
 })
 
+describe('load: a large list of warnings', () => {
+  test('a run with 20,000+ warnings is recorded with every warning', async () => {
+    const fake = createFakePayload()
+    const warnings = Array.from({ length: 20_001 }, (_, index) => ({
+      document: { relationTo: 'scenarios' as const, value: index + 1 },
+      kind: 'scenario-link' as const,
+      message: `Link ${index} found no match`,
+      title: `Scenario ${index}`,
+    }))
+
+    const { importRun } = await loadBundle(fake.payload, bundleOf([sein]), {
+      afterLoad: async () => warnings,
+      now: steppingClock(),
+    })
+
+    expect(importRun.warnings).toHaveLength(20_001)
+    expect(fake.docs('import-runs')[0].warnings).toEqual(warnings)
+  })
+})
+
 describe('load: a load that fails part-way', () => {
   test('records a failed import run with the error, then fails', async () => {
     const fake = createFakePayload()

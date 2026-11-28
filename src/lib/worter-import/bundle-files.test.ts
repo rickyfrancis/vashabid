@@ -28,6 +28,7 @@ const bundle: PreparedBundle = {
         typeReliability: 0.998,
       },
     ],
+    'grammar-topics': [],
     words: [
       {
         batch: 1,
@@ -64,7 +65,7 @@ const bundle: PreparedBundle = {
     },
   },
   manifest: {
-    counts: { 'gender-rules': 1, words: 1, batches: 1, 'cefr-milestones': 1 },
+    counts: { 'gender-rules': 1, words: 1, batches: 1, 'grammar-topics': 0, 'cefr-milestones': 1 },
     sourceSha256: 'b'.repeat(64),
     worterVersion: 'db-test',
   },
@@ -84,6 +85,7 @@ describe('prepared bundle files', () => {
       'batches.json',
       'cefr-milestones.json',
       'gender-rules.json',
+      'grammar-topics.json',
       'manifest.json',
       'words.json',
     ])

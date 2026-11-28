@@ -3,6 +3,7 @@ import type {
   CollectionSlug,
   Payload,
   RequiredDataFromCollectionSlug,
+  SelectType,
   Sort,
   Where,
 } from 'payload'
@@ -12,6 +13,8 @@ interface FindOptions {
   limit?: number
   page?: number
   pagination?: boolean
+  /** Only these fields (large fields such as explanations left out). */
+  select?: SelectType
   sort?: Sort
   where?: Where
 }

@@ -1,10 +1,11 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, FieldAccess } from 'payload'
 
 import {
   canAccessAdminPanel,
   isAdmin,
+  isAdminField,
   isAdminOrEditor,
-  publishedOrEditorial,
+  publishedActiveOrEditorial,
 } from '../src/lib/payload/access'
 import {
   canReadBanglaLearnerContent,
@@ -12,16 +13,25 @@ import {
   createBanglaLearnerFields,
   createCefrField,
   createEnglishLearnerFields,
+  createGrammarExplanationRichTextEditor,
+  createImportBookkeepingFields,
   createLearnerRichTextEditor,
   createReviewMetadataField,
   createSlugField,
   createSourceMetadataField,
 } from '../src/lib/payload/fields'
+import { importedGrammarTopics } from '../src/lib/worter-import/grammar-topics'
 import { enforceEditorDrafts } from './hooks/content'
 import {
   enforceGrammarTopicPublication,
   markGrammarTopicPublicationIntent,
 } from './hooks/grammarTopics'
+import { createEditedFlagHook } from './hooks/imported'
+
+/** Measured figures and the import key: written only by the Wörter import (`overrideAccess`). */
+const writtenByWorterImport: FieldAccess = () => false
+
+export const grammarTopicLifecycleStatuses = ['active', 'archived'] as const
 
 export const GrammarTopics: CollectionConfig = {
   slug: 'grammar-topics',
@@ -29,16 +39,17 @@ export const GrammarTopics: CollectionConfig = {
     admin: canAccessAdminPanel,
     create: isAdminOrEditor,
     delete: isAdmin,
-    read: publishedOrEditorial,
+    read: publishedActiveOrEditorial,
     readVersions: isAdminOrEditor,
     update: isAdminOrEditor,
   },
   admin: {
     description:
-      'Explain German grammar patterns with independent English and Bangla learner support.',
-    defaultColumns: ['name', 'cefrLevel', '_status'],
-    useAsTitle: 'name',
+      "German grammar topics in Wörter's learning order, with independent English and Bangla learner support.",
+    defaultColumns: ['order', 'englishTitle', 'name', 'cefrLevel', 'category', 'lifecycleStatus', '_status'],
+    useAsTitle: 'englishTitle',
   },
+  defaultSort: 'order',
   fields: [
     {
       type: 'tabs',
@@ -55,10 +66,19 @@ export const GrammarTopics: CollectionConfig = {
               type: 'text',
               admin: {
                 description:
-                  'Use the conventional German grammar term, for example "Perfekt mit haben und sein".',
+                  'The conventional German name of the topic, for example "Perfekt mit haben".',
               },
               index: true,
-              label: 'German topic name',
+              label: 'German title',
+              required: true,
+            },
+            {
+              name: 'englishTitle',
+              type: 'text',
+              admin: {
+                description: 'What English-speaking learners call it, for example "Perfekt with haben".',
+              },
+              label: 'English title',
               required: true,
             },
             createSlugField({
@@ -75,14 +95,66 @@ export const GrammarTopics: CollectionConfig = {
               index: true,
             },
             {
-              name: 'shortRule',
+              name: 'order',
+              type: 'number',
+              admin: {
+                description: "Position in Wörter's learning order; the grammar list follows it.",
+                width: '50%',
+              },
+              index: true,
+              label: 'Learning order',
+              min: 0,
+            },
+            {
+              name: 'category',
+              type: 'text',
+              admin: {
+                description: 'The group the topic belongs to, for example "Cases" or "Verbs: past".',
+              },
+              index: true,
+              label: 'Category',
+            },
+            {
+              name: 'summary',
               type: 'textarea',
               admin: {
                 description:
-                  'State the rule in one German sentence. Learners see this before the full explanation.',
+                  'The topic in a few sentences. Learners see this before the full explanation.',
               },
-              label: 'Short rule (German)',
+              label: 'Summary',
               required: true,
+            },
+            {
+              name: 'prerequisites',
+              type: 'relationship',
+              admin: {
+                description: 'The topics a learner should know first.',
+              },
+              filterOptions: ({ id }) => (id === undefined || id === null ? true : { id: { not_equals: id } }),
+              hasMany: true,
+              label: 'Prerequisites',
+              maxDepth: 0,
+              relationTo: 'grammar-topics',
+            },
+            {
+              name: 'rule',
+              type: 'text',
+              admin: {
+                description: 'The name of the rule Wörter labels sentences with this topic by.',
+              },
+              label: 'Wörter rule',
+            },
+            {
+              name: 'links',
+              type: 'array',
+              admin: {
+                description: 'Outside pages that explain the topic further.',
+              },
+              fields: [
+                { name: 'title', type: 'text', label: 'Title', required: true },
+                { name: 'url', type: 'text', label: 'URL', required: true },
+              ],
+              label: 'Outside links',
             },
           ],
         },
@@ -95,15 +167,22 @@ export const GrammarTopics: CollectionConfig = {
           fields: [
             createEnglishLearnerFields([
               {
-                name: 'explanation',
-                type: 'richText',
+                name: 'explanations',
+                type: 'array',
                 admin: {
                   description:
-                    'Explain when and how the pattern is used. Use short headings and lists rather than long paragraphs.',
+                    'Explain when and how the pattern is used, in one or more parts. Tables, short headings and lists work best.',
                 },
-                editor: createLearnerRichTextEditor(),
-                label: 'Explanation',
-                required: true,
+                fields: [
+                  {
+                    name: 'explanation',
+                    type: 'richText',
+                    editor: createGrammarExplanationRichTextEditor(),
+                    label: 'Explanation',
+                    required: true,
+                  },
+                ],
+                label: 'Explanations',
               },
               {
                 name: 'commonMistakes',
@@ -239,6 +318,61 @@ export const GrammarTopics: CollectionConfig = {
       },
       fields: [
         {
+          name: 'lifecycleStatus',
+          type: 'select',
+          access: {
+            create: isAdminField,
+            update: isAdminField,
+          },
+          admin: {
+            description:
+              'Archive instead of deleting: archived topics disappear from public pages while versions and references remain intact.',
+          },
+          defaultValue: 'active',
+          index: true,
+          label: 'Public lifecycle',
+          options: grammarTopicLifecycleStatuses.map((status) => ({
+            label: status[0].toUpperCase() + status.slice(1),
+            value: status,
+          })),
+          required: true,
+        },
+        {
+          name: 'firstBatch',
+          type: 'number',
+          access: { create: writtenByWorterImport, update: writtenByWorterImport },
+          admin: {
+            description:
+              "The first batch from which the topic's sentences use only known words. Measured by Wörter.",
+            readOnly: true,
+          },
+          label: 'First batch',
+        },
+        {
+          name: 'sentenceShare',
+          type: 'number',
+          access: { create: writtenByWorterImport, update: writtenByWorterImport },
+          admin: {
+            description: "Share of Wörter's sentences that use the topic. Measured by Wörter.",
+            readOnly: true,
+          },
+          label: 'Share of sentences (%)',
+        },
+        {
+          name: 'importKey',
+          type: 'text',
+          access: { create: writtenByWorterImport, update: writtenByWorterImport },
+          admin: {
+            description:
+              "Wörter's topic id: how the Wörter import recognises this topic. Empty for topics written in Vashabid.",
+            readOnly: true,
+          },
+          index: true,
+          label: 'Import key',
+          unique: true,
+        },
+        ...createImportBookkeepingFields(),
+        {
           ...createReviewMetadataField(['german', 'english', 'bangla']),
           admin: {
             description:
@@ -250,6 +384,7 @@ export const GrammarTopics: CollectionConfig = {
     },
   ],
   hooks: {
+    beforeChange: [createEditedFlagHook(importedGrammarTopics(new Map()))],
     beforeOperation: [enforceEditorDrafts, markGrammarTopicPublicationIntent],
     beforeValidate: [enforceGrammarTopicPublication],
   },

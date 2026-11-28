@@ -275,7 +275,7 @@ The public UI is bilingual from the first public UI phase.
 Seed data lives in `src/lib/payload/seed/`:
 
 - **Data files:** `src/lib/payload/seed/data/` — TypeScript arrays of seed documents.
-- **Seeders:** One file per collection (`seedTopicTags.ts`, `seedGrammarTopics.ts`, etc.; words come from `seedFixtureWords.ts`).
+- **Seeders:** One file per collection (`seedTopicTags.ts`, `seedScenarios.ts`, etc.; words and grammar topics come from `seedFixtureWords.ts`).
 - **Orchestrator:** `src/lib/payload/seed/seed.ts` — Runs collection seeders through Payload's Local API.
 - **Execution:** Run `pnpm seed`; the command loads optional `.env` and `.env.local` files on host development while respecting injected dev-container variables.
 - **Safety:** Seeders upsert canonical records by stable keys such as `slug`, compare before writing, preserve unrelated records, and must be safe to rerun.
@@ -286,17 +286,23 @@ Seed data lives in `src/lib/payload/seed/`:
   never needs the Wörter database. Regenerate it with `pnpm import:worter:fixture`.
   The ten hand-written seed words of phases 6–16 are gone; loading deletes them
   by their fixed slugs (only while they carry no import key).
+- **Grammar topics:** also from the seed fixture: every A1 topic and relative
+  clauses (B1), each with the topics it builds on (32 topics). The eight
+  hand-written seed topics of phase 12 are gone (#30). `seedGrammarTopicLinks`
+  adds what Vashabid itself keeps on a topic and Wörter has no counterpart for
+  (related words, topic tags), carried over from the old seed topics; those
+  fields are not imported, so the topics stay unedited.
 - **Topic tags:** 5 topic tags.
 
 Phase 5 supplies the five topic tags. Phase 6 extended the same orchestrator with
-hand-written words; issue #17 replaced them with the seed fixture. Phase 12 adds
-eight grammar topics, seeded after words because they reference both topic tags
-and words by slug. Exactly one grammar topic keeps Bangla unapproved so public
-fallback and search gating stay exercised. Phase 13 adds eight scenarios last,
-because they reference topic tags, words, and grammar topics by slug; one
-scenario likewise keeps Bangla unapproved. Since issue #17 a seed grammar topic
-or scenario keeps only the word links whose slug exists among the fixture words
-and the seed prints each dropped link (the full relink is #30).
+hand-written words; issue #17 replaced them with the seed fixture, and #30 the
+phase 12 grammar topics. Phase 13 adds eight scenarios last, because they
+reference topic tags, words, and grammar topics by slug (Wörter's topic ids
+since #30); one scenario keeps Bangla unapproved so public fallback and search
+gating stay exercised. A seed scenario or topic link keeps only the word links
+whose slug exists among the fixture words, and the seed prints each dropped
+link. The imported grammar topics have no Bangla yet, so grammar's Bangla
+gating is covered by unit tests only.
 
 ## Wörter import
 
@@ -334,6 +340,41 @@ ADR 0002, 0003, 0005) behind two interfaces:
 A later content issue adds a collection by adding one key to
 `PreparedCollections`, one reader in prepare and one `ImportedCollection`
 declaration whose loader is `loadImportedCollection`.
+
+**Grammar topics** (#30; `prepare-grammar-topics.ts`, `grammar-explanations.ts`,
+`grammar-topics.ts`). Import key and locked slug: Wörter's topic id
+(`accusative`). Imported fields: learning order, CEFR level, category, English
+and German title, summary, Wörter's rule name, links (title and URL; Wörter's
+source names left out), the explanations and the prerequisites; the first batch
+and the share of sentences are measured figures, read-only in the admin.
+Explanations (`grammar_explanations.text_md`, in their order; source, title,
+link and license are attribution and stay in Wörter) are converted from
+Markdown to Lexical rich text in prepare with Payload's
+`convertMarkdownToLexical` and the grammar explanation editor's own features
+(the learner features plus tables), sanitised without a Payload config. An
+explanation whose tables come out with other rows than the Markdown has, or
+that keeps Markdown as text (Wörter has 12, all emphasis that never closes), is
+kept and listed as a warning on the import run (`warnings`, also printed).
+Prerequisites are relationships: prepare puts every topic after the topics it
+builds on (a missing prerequisite or a cycle stops prepare), so the load links
+them when it creates each topic, one write per topic; they are written and
+fingerprinted as the stored ids of the topics they point at. Grammar topics
+have a `lifecycleStatus` like words, and public reads need it active.
+
+**Seed content replacement** (`seed-replacement.ts`, `loadReplacingSeedContent`,
+used by the import commands and the seed). Before the load it reads every
+scenario's links to the old seed words and grammar topics by slug (deleting the
+old seed words drops their links); after it, words are relinked by headword
+slug and grammar topics through a fixed one-off mapping from the old German
+slugs to Wörter's topic ids (`perfekt-mit-haben-und-sein` → `perfekt-haben`,
+`perfekt-sein`). A link that finds no match is dropped and listed on the run;
+the old seed grammar topics (their fixed slugs, no import key) are then deleted.
+Only scenarios that linked to old seed documents are written, each decided on a
+fresh copy read right before the write, so a link an editor adds during the run
+stays. A scenario with a pending draft keeps it a draft: the draft is relinked
+as a draft and the published version through the database adapter
+(`payload.db.updateOne`), because a Local API update publishes the latest draft.
+`loadBundle` takes an `afterLoad` step for this, whose warnings the run lists.
 
 **Re-imports** (ADR 0001, `update-rules.ts`). The rules are built once, for any
 imported collection. A collection takes part by declaring an
@@ -427,7 +468,7 @@ changes (an update, archiving, restoring, raising a conflict's flag).
 pnpm import:worter                        # prepare + load
 pnpm import:worter:prepare [--out <dir>]  # prepare only
 pnpm import:worter:load <bundle>          # load a prepared bundle
-pnpm import:worter:fixture                # regenerate the seed fixture (batch 1 + a few words)
+pnpm import:worter:fixture                # regenerate the seed fixture (batch 1 + a few words, A1 grammar + relative clauses)
 ```
 
 The full import of the pinned release (15,033 words) loads in about 6.5
@@ -470,7 +511,9 @@ collections should use these helpers instead of recreating schema conventions:
 - Learner rich text uses `createLearnerRichTextEditor()` from
   `src/lib/payload/fields/rich-text.ts`. The feature set is deliberately narrow
   (headings, lists, bold, italic, inline code, links) so the public render
-  surface stays small and predictable. `richTextParagraphs()` builds
+  surface stays small and predictable. Grammar explanations alone use
+  `createGrammarExplanationRichTextEditor()`, the same features plus tables,
+  because Wörter's explanations are full of them. `richTextParagraphs()` builds
   deterministic values for seeds and tests, and `richTextToPlainText()` flattens
   stored values for search and metadata.
 - Publish gating is built from `createPublicationIntentHook()` and
@@ -542,11 +585,17 @@ review metadata, sources, and unapproved Bangla never enter client props.
 The Phase 12 grammar workbook reuses that boundary at `/[locale]/grammar` and
 `/[locale]/grammar/[slug]`. `GrammarRepository` owns the published queries,
 including the reverse lookup that finds the topics referencing a given word.
-`GrammarService` normalizes `level`, `topic`, and `page` exactly as the word
-catalogue does, redirecting to a canonical URL before querying. English
-explanations are required to publish; Bangla explanations, Bangla mistakes, and
-each example's Bangla line are withheld until `review.banglaReviewed` is set, so
-pending translations never reach client props or search.
+Since #30 the list holds every matching topic on one page in Wörter's learning
+order (a learning path does not page), with each topic's prerequisites named;
+`GrammarService` normalizes `level` and `topic` and redirects anything else
+(`page` included) to the canonical URL. List and search queries `select` the
+fields they show and leave the large explanations out; search matches the
+titles, category and summary, not the explanations, which mention almost every
+common word. An English explanation is required to publish; Bangla
+explanations, Bangla mistakes, and each example's Bangla line are withheld until
+`review.banglaReviewed` is set, so pending translations never reach client
+props or search. Explanations render with Payload's `RichText`; tables scroll
+inside their panel on narrow screens.
 
 The Phase 13 scenario workbook applies the same boundary at `/[locale]/scenarios`
 and `/[locale]/scenarios/[slug]`, with a third filter (`situation`) alongside
