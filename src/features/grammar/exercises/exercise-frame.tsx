@@ -52,7 +52,7 @@ export function ExerciseFrame({
         </div>
       ) : null}
 
-      <div lang="de">{children}</div>
+      <div>{children}</div>
 
       {exercise.hint ? (
         <div>

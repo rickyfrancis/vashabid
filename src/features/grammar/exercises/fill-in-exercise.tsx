@@ -13,7 +13,7 @@ function WordBank({ words }: { words: readonly string[] }) {
   const t = useTranslations('ExercisePlayer')
   if (words.length === 0) return null
   return (
-    <ul aria-label={t('wordBank')} className="mb-4 flex flex-wrap gap-2">
+    <ul aria-label={t('wordBank')} className="mb-4 flex flex-wrap gap-2" lang="de">
       {words.map((word, index) => (
         <li className="rounded-lg border border-border bg-surface px-2.5 py-1 text-sm" key={`${word}-${index}`}>
           {word}
@@ -62,7 +62,7 @@ export function FillInExercise({
       onTryAgain={() => setItems(null)}
     >
       <WordBank words={exercise.options} />
-      <p className="text-lg leading-[2.6rem] text-foreground">
+      <p className="text-lg leading-[2.6rem] text-foreground" lang="de">
         {promptParts(exercise.prompt).map((part, position) => {
           if (part.kind === 'text') return <span key={position}>{part.text}</span>
           const graded = checked && !modelAnswer ? items[part.index] : undefined
@@ -101,7 +101,7 @@ export function FillInExercise({
       {checked && modelAnswer ? (
         <div className="mt-4 rounded-xl border border-brand-200 bg-brand-50/60 px-4 py-3 dark:border-brand-800 dark:bg-brand-950/30">
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted">{t('modelAnswerTitle')}</p>
-          <ol className={cn('mt-2 space-y-1 text-base leading-7', exercise.answers.length > 1 && 'list-decimal pl-5')}>
+          <ol className={cn('mt-2 space-y-1 text-base leading-7', exercise.answers.length > 1 && 'list-decimal pl-5')} lang="de">
             {exercise.answers.map((answer, index) => (
               <li key={index}>{answer.accepted[0]}</li>
             ))}

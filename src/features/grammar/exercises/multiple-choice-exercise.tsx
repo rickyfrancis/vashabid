@@ -12,7 +12,7 @@ import type { GrammarExerciseViewModel } from './view-model'
 /** The prompt with each blank shown as a gap to fill by choosing. */
 export function PromptWithGaps({ prompt }: { prompt: string }) {
   return (
-    <p className="text-lg leading-8 text-foreground">
+    <p className="text-lg leading-8 text-foreground" lang="de">
       {promptParts(prompt).map((part, position) =>
         part.kind === 'text' ? (
           <span key={position}>{part.text}</span>
