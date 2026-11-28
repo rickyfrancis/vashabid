@@ -123,16 +123,19 @@
 - **Full import of the snapshot** (`WORTER_DB_PATH` at the coordination
   snapshot) into a database of its own, set up as main left it: the ten old
   seed words, the eight old seed topics and the eight seed scenarios linked to
-  them. `pnpm import:worter`: 15,033 words and 84 grammar topics created in
-  7 min 54 s (load; 8 min 2 s wall time, with a production build running
-  alongside). The run lists the 12 explanations with leftover Markdown and no
-  scenario link warnings: every seed scenario now links to imported words (der
-  Termin, das Brot, essen, …) and Wörter topics (`articles`, `accusative`,
-  `perfekt-haben` and `perfekt-sein`, …); no old seed word or topic is left. 84
-  version rows, one per topic; 84 distinct fingerprints; none edited.
-- **Re-import of the same bundle** (`pnpm import:worter:load`): 15,033 words
-  and 84 topics untouched in 10.1 s (17 s wall time), no new version row, no
-  scenario written. The snapshot's SHA-256 was the same before and after.
+  them. After merging #27, `pnpm import:worter`: 15,033 words, 151 batches, 84
+  grammar topics and the CEFR milestones created in 4 min 44 s (load; 4 min
+  48 s wall time). (Before the merge, with a production build running
+  alongside: 7 min 54 s.) The run lists the 12 explanations with leftover
+  Markdown and no scenario link warnings: all 22 scenario word links (der
+  Termin, das Brot, essen, …) and 19 grammar links (`articles`, `accusative`,
+  `perfekt-haben` and `perfekt-sein`, …) point at imported documents; no old
+  seed word or topic is left. 84 version rows, one per topic; 84 distinct
+  fingerprints; none edited.
+- **Re-import of the same bundle** (`pnpm import:worter:load`): everything
+  untouched (15,033 words, 151 batches, 84 topics, the milestones) in 6.0 s
+  (9.2 s wall time), no new version row, no scenario written. The snapshot's
+  SHA-256 was the same before and after.
 - **Seed on a fresh database**: 32 topics created through Payload's validation
   (tables included); a second `pnpm seed` leaves all 32 untouched, so the rich
   text hashes the same after a round trip through Postgres.
@@ -141,7 +144,9 @@
   batch 2 (summary kept, the explanation moved into the explanations in both
   tables, English title filled), down (short rule and explanation back), up
   again, then `pnpm seed` with push off (the old-shape `der-akkusativ` topic is
-  replaced).
+  replaced). Regenerated on top of #27's migration after merging main, with
+  the same hand edits, and checked again the same way (main with #27 as batch
+  1, this one as batch 2, down, up, seed with push off).
 - **Admin**: a topic's explanations open in the editor with their tables; the
   first batch and the share of sentences are read-only.
 - `pnpm run ci` and the e2e suite the way GitHub CI runs it: see the report.
