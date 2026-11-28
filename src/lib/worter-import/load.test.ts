@@ -541,6 +541,26 @@ describe('load: archiving', () => {
   })
 })
 
+describe('load: a subset of Wörter (the seed fixture)', () => {
+  test('archives nothing and leaves the words it does not hold as they are', async () => {
+    const fake = versionedFake()
+    await loadBundle(fake.payload, bundleOf([sein, mann, euch]), { now: steppingClock() })
+    const before = fake.docs('words').map((word) => structuredClone(word))
+    fake.spies.update.mockClear()
+    const subset = bundleOf([sein])
+    subset.manifest.subset = true
+
+    const { importRun } = await loadBundle(fake.payload, subset, { now: steppingClock() })
+
+    expect(fake.spies.update).not.toHaveBeenCalled()
+    expect(fake.docs('words')).toEqual(before)
+    expect(wordCounts(importRun.counts)).toEqual([
+      expect.objectContaining({ archived: 0, inBundle: 1, untouched: 1 }),
+    ])
+    expect(importRun.archived).toEqual([])
+  })
+})
+
 describe('load: archived words that come back', () => {
   async function importedThenArchived() {
     const fake = versionedFake()

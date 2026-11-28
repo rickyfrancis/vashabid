@@ -213,6 +213,7 @@ export function prepareBundle({
         'cefr-milestones': 1,
       },
       sourceSha256: source.sha256,
+      subset: batches !== undefined,
       worterVersion: source.version,
     },
   }

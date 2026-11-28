@@ -18,6 +18,7 @@ import {
   type CollectionLoadResult,
   type ArchivedEntry,
   type ConflictEntry,
+  type LoadCollectionOptions,
 } from './update-rules'
 import { importedWords } from './words'
 import { importedBatches } from './batches'
@@ -45,7 +46,7 @@ export interface LoadOptions {
 type CollectionLoader<TCollection extends BundleCollection> = (
   payload: Payload,
   rows: PreparedCollections[TCollection],
-  context: { importKeyIDs: LoadResult['importKeyIDs']; worterVersion: string },
+  context: LoadCollectionOptions & { importKeyIDs: LoadResult['importKeyIDs'] },
 ) => Promise<CollectionLoadResult>
 
 async function storedImportKeys(
@@ -122,7 +123,12 @@ export async function loadBundle(
     const rows = bundle.collections[collection]
     // Each loader takes its own collection's rows; TypeScript can't pair them in a loop.
     const loader = loaders[collection] as CollectionLoader<BundleCollection>
-    const result = await loader(payload, rows as never, { importKeyIDs, worterVersion })
+    const result = await loader(payload, rows as never, {
+      // A subset of Wörter says nothing about the content it leaves out.
+      archiveMissing: bundle.manifest.subset !== true,
+      importKeyIDs,
+      worterVersion,
+    })
     importKeyIDs[collection] = result.ids
     const loaded = await checkStoredCount(payload, collection, rows)
     counts.push({ collection, ...result.counts, loaded })

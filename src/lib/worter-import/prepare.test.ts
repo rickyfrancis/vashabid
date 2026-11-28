@@ -198,6 +198,7 @@ describe('prepare: the Wörter database', () => {
     expect(prepareBundle({ databasePath, source }).manifest).toMatchObject({
       counts: { words: 3 },
       sourceSha256: 'a'.repeat(64),
+      subset: false,
       worterVersion: 'db-test',
     })
   })
@@ -238,6 +239,12 @@ describe('prepare: a subset for the seed fixture', () => {
       ['sein|article-determiner', 'sein'],
     ])
     expect(bundle.manifest.counts.words).toBe(1)
+  })
+
+  test('marks the bundle a subset of Wörter, so its load archives nothing', () => {
+    const databasePath = createWorterDatabase([der, sein, mann])
+
+    expect(prepareBundle({ batches: [1], databasePath, source }).manifest.subset).toBe(true)
   })
 })
 
