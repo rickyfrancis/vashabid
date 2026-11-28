@@ -11,6 +11,9 @@ import {
 
 const source = { sha256: 'a'.repeat(64), version: 'db-test' }
 
+/** A word without Wörter senses or synonyms (the meanings have their own tests). */
+const noMeanings = { meanings: [], synonyms: [], topSynonyms: [] }
+
 const der: WorterWordRow = {
   batch: 1,
   cefr: 'A1',
@@ -58,6 +61,7 @@ describe('prepare: word identity', () => {
         headword: 'der / die / das',
         importKey: 'der|article-determiner',
         lemma: 'der',
+        ...noMeanings,
         rank: 1,
         slug: 'der-die-das',
         usageLabels: [],
@@ -72,6 +76,7 @@ describe('prepare: word identity', () => {
         headword: 'sein',
         importKey: 'sein|verb',
         lemma: 'sein',
+        ...noMeanings,
         rank: 2,
         slug: 'sein',
         usageLabels: [],
@@ -86,6 +91,7 @@ describe('prepare: word identity', () => {
         headword: 'der Mann',
         importKey: 'Mann|noun',
         lemma: 'Mann',
+        ...noMeanings,
         // Its forms: prepare-forms.test.ts.
         noun: expect.objectContaining({ article: 'der' }),
         rank: 81,

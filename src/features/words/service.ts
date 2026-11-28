@@ -7,6 +7,11 @@ import { TopicTagRepository } from '@/features/topics/repository'
 import { cleanRows, cleanText, firstRow } from '@/lib/content'
 import { cefrLevels, type CefrLevel } from '@/lib/payload/fields'
 import { wordTypes, type WordType } from './constants'
+import {
+  linkedImportKeys,
+  toMeaningsViewModel,
+  type LinkedWord,
+} from './meanings-view-model'
 import { wordCoverage } from './coverage'
 import { WordRepository } from './repository'
 import type { HomeWordViewModel } from './types'
@@ -203,6 +208,10 @@ export class WordService {
       GenderRuleRepository,
       'findPublishedByIDs'
     > = new GenderRuleRepository(),
+    private readonly linkedWordRepository: Pick<
+      WordRepository,
+      'findLinkedWords'
+    > = new WordRepository(),
   ) {}
 
   toGrammarLink(topic: GrammarTopic): WordDetailGrammarViewModel | null {
@@ -318,6 +327,7 @@ export class WordService {
     grammarTopics: GrammarTopic[] = [],
     scenarios: Scenario[] = [],
     genderRules: GenderRule[] = [],
+    linkedWords: LinkedWord[] = [],
   ): WordDetailPageViewModel | null {
     const english = toEnglishDetail(word)
     const lemma = word.lemma.trim()
@@ -365,6 +375,7 @@ export class WordService {
       .filter((related) => related !== null)
 
     return {
+      ...toMeaningsViewModel(word, linkedWords),
       article,
       audioAvailable: false,
       cefrEstimated: word.cefrEstimated === true,
@@ -399,8 +410,16 @@ export class WordService {
     if (!word) return null
 
     const relatedIDs = [...new Set((word.relatedWords ?? []).map(relationshipID))]
+    const importKeys = linkedImportKeys(word)
     const genderRuleID = nounGenderRuleID(word)
-    const [publishedTopics, relatedWords, grammarTopics, scenarios, genderRules] =
+    const [
+      publishedTopics,
+      relatedWords,
+      grammarTopics,
+      scenarios,
+      genderRules,
+      linkedWords,
+    ] =
       await Promise.all([
         this.topicRepository.findForBrowse(),
         this.wordRepository.findPublishedByIDs(relatedIDs),
@@ -409,6 +428,9 @@ export class WordService {
         genderRuleID === null
           ? []
           : this.genderRuleRepository.findPublishedByIDs([genderRuleID]),
+        importKeys.length > 0
+          ? this.linkedWordRepository.findLinkedWords(importKeys)
+          : Promise.resolve([]),
       ])
 
     return this.toDetailPage(
@@ -418,6 +440,7 @@ export class WordService {
       grammarTopics,
       scenarios,
       genderRules,
+      linkedWords,
     )
   }
 

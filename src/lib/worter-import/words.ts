@@ -2,6 +2,7 @@ import type { RequiredDataFromCollectionSlug } from 'payload'
 
 import type { PreparedWord } from './bundle'
 import type { ImportedCollection, ImportReferences } from './imported-collection'
+import { importedMeaningValues, meaningFieldsData } from './meanings'
 import { wordFormsData, wordFormsValues } from './word-forms'
 import { wordMeasuresValues } from './word-measures'
 
@@ -29,6 +30,7 @@ function importedWordFields(word: PreparedWord, references: ImportReferences) {
     rank: word.rank,
     usageLabels: [...word.usageLabels],
     wordType: word.wordType,
+    ...meaningFieldsData(word),
   }
 }
 
@@ -74,11 +76,13 @@ export const importedWords: ImportedCollection<PreparedWord> = {
   collection: 'words',
   createData: toWordData,
   // Stored fingerprints from before #61: #18's fields, then #27's measured
-  // figures, then #20's forms (each group only where the word has it).
+  // figures, then #20's forms and #22's meanings (each group or list only
+  // where the word has it).
   fieldsBeforeRecording: [
     wordFieldsOf18,
     [...wordFieldsOf18, 'measures'],
     [...wordFieldsOf18, 'measures', 'noun', 'adjective', 'preposition'],
+    [...wordFieldsOf18, 'measures', 'noun', 'adjective', 'preposition', 'meanings', 'synonyms', 'topSynonyms'],
   ],
   importedValues: (source) => ({
     batch: source.batch ?? null,
@@ -92,6 +96,7 @@ export const importedWords: ImportedCollection<PreparedWord> = {
     rank: source.rank ?? null,
     usageLabels: (source.usageLabels as unknown[] | null | undefined) ?? [],
     wordType: source.wordType ?? null,
+    ...importedMeaningValues(source),
     ...wordFormsValues(source),
   }),
   title: (doc) => String(doc.headword ?? ''),
