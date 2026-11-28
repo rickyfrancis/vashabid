@@ -118,7 +118,22 @@
 
 ## Verification
 
-(filled in at the end)
+- **Merge of main** (#22, meanings with synonyms and antonyms): the batch
+  page test now types a meaning's usage labels through #22's `Word`; types
+  and import map unchanged by the merge.
+- **Migration** `20261128_154128_issue_35_learning_options`, generated on top
+  of #22's: six columns on `learner_profiles` (five booleans default `false`,
+  `starting_batch` default 1), nothing else. With push off on a fresh
+  database: every migration up, seed (the seed learner's profile stores the
+  plain view and batch 1), down (this migration's down ran; the chain then
+  stops at #16's deliberate guard against Wörter's parts of speech), up.
+- On a fresh database: `pnpm lint` clean; **unit 119 files / 1,405 tests
+  passed**; `pnpm build` passed; `pnpm seed` passed (104 words). E2E against
+  the production build (`pnpm start`, one worker, as GitHub CI runs it):
+  **146 passed**. The dev-server e2e step of `pnpm run ci` was not run, by
+  the coordinator's rule (it pushed a worker past its memory cap).
+- Before the merge, the new spec on `next dev`: first run 2 failures, both
+  first-compile timeouts (onboarding form, `/settings`); then 5/5 passed.
 
 ## What can be learned
 
