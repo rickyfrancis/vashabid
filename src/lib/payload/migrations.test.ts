@@ -469,3 +469,52 @@ describe('issue 17 Wörter import migration', () => {
     expect(down).toContain('ALTER TABLE "words" DROP COLUMN "import_key"')
   })
 })
+
+describe('issue 18 re-import rules migration', () => {
+  const file = readdirSync(path.resolve(process.cwd(), 'migrations')).find(
+    (name) => name.endsWith('_issue_18_reimport_rules.ts'),
+  )
+  const reimportMigration = readFileSync(
+    path.resolve(process.cwd(), 'migrations', file ?? 'missing'),
+    'utf8',
+  )
+  const [up, down] = reimportMigration.split('export async function down')
+
+  test("adds the import's bookkeeping to words and their versions, keeping stored words", () => {
+    for (const column of ['import_fingerprint', 'edited', 'open_import_conflict', 'archived_by_import']) {
+      expect(up).toContain(`ALTER TABLE "words" ADD COLUMN "${column}"`)
+      expect(up).toContain(`ALTER TABLE "_words_v" ADD COLUMN "version_${column}"`)
+    }
+    expect(up).toContain('CREATE INDEX "words_edited_idx"')
+    expect(up).toContain('CREATE INDEX "words_open_import_conflict_idx"')
+    expect(up).not.toMatch(/DROP TABLE|DROP COLUMN|DELETE FROM|RENAME/)
+  })
+
+  test('marks words imported before fingerprints as edited, as the import and the save hook classify them', () => {
+    expect(up).toContain(
+      'UPDATE "words" SET "edited" = true WHERE "import_key" IS NOT NULL AND "import_fingerprint" IS NULL',
+    )
+    expect(up).toContain(
+      'UPDATE "_words_v" SET "version_edited" = true WHERE "version_import_key" IS NOT NULL AND "version_import_fingerprint" IS NULL',
+    )
+  })
+
+  test('creates the import conflicts and the run lists, and the loaded count', () => {
+    expect(up).toContain('CREATE TABLE "import_conflicts"')
+    expect(up).toContain('"incoming_values" jsonb NOT NULL')
+    expect(up).toContain('CREATE TABLE "import_runs_conflicts"')
+    expect(up).toContain('CREATE TABLE "import_runs_archived"')
+    expect(up).toContain('ALTER TABLE "import_runs_counts" ADD COLUMN "loaded" numeric DEFAULT 0 NOT NULL')
+  })
+
+  test('rolls back: the locked-documents link goes before the tables it points at', () => {
+    const dropConstraint = down.indexOf(
+      'DROP CONSTRAINT "payload_locked_documents_rels_import_conflicts_fk"',
+    )
+    const dropTable = down.indexOf('DROP TABLE "import_conflicts" CASCADE')
+
+    expect(dropConstraint).toBeGreaterThan(-1)
+    expect(dropConstraint).toBeLessThan(dropTable)
+    expect(down).toContain('ALTER TABLE "words" DROP COLUMN "import_fingerprint"')
+  })
+})

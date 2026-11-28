@@ -7,6 +7,7 @@ import sharp from 'sharp'
 
 import { Feedback } from './collections/Feedback'
 import { GrammarTopics } from './collections/GrammarTopics'
+import { ImportConflicts } from './collections/ImportConflicts'
 import { ImportRuns } from './collections/ImportRuns'
 import { LearnerProfiles } from './collections/LearnerProfiles'
 import { Media } from './collections/Media'
@@ -38,6 +39,7 @@ export default buildConfig({
     Scenarios,
     Feedback,
     ImportRuns,
+    ImportConflicts,
   ],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',

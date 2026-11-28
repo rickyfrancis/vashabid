@@ -26,6 +26,8 @@ describe('import runs collection', () => {
       'finishedAt',
       'durationMs',
       'counts',
+      'conflicts',
+      'archived',
     ])
 
     const counts = ImportRuns.fields.find(
@@ -37,12 +39,53 @@ describe('import runs collection', () => {
     expect(fieldNames(counts.fields)).toEqual([
       'collection',
       'inBundle',
+      'loaded',
       'created',
       'updated',
       'archived',
       'untouched',
       'conflicts',
     ])
+  })
+
+  test('lists every import conflict with a link to its document and to the conflict', () => {
+    const conflicts = ImportRuns.fields.find(
+      (field) => 'name' in field && field.name === 'conflicts',
+    )
+    if (conflicts?.type !== 'array') throw new Error('conflicts must be an array')
+    expect(fieldNames(conflicts.fields)).toEqual([
+      'title',
+      'collection',
+      'importKey',
+      'document',
+      'conflict',
+    ])
+    expect(conflicts.fields).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'document', relationTo: ['words'], type: 'relationship' }),
+        expect.objectContaining({ name: 'conflict', relationTo: 'import-conflicts', type: 'relationship' }),
+      ]),
+    )
+  })
+
+  test('lists the archived documents with a link, marking the edited ones', () => {
+    const archived = ImportRuns.fields.find(
+      (field) => 'name' in field && field.name === 'archived',
+    )
+    if (archived?.type !== 'array') throw new Error('archived must be an array')
+    expect(fieldNames(archived.fields)).toEqual([
+      'title',
+      'collection',
+      'importKey',
+      'document',
+      'edited',
+    ])
+    expect(archived.fields).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'document', relationTo: ['words'], type: 'relationship' }),
+        expect.objectContaining({ name: 'edited', type: 'checkbox' }),
+      ]),
+    )
   })
 
   test('is read-only in the admin for everyone: only the import writes it', async () => {

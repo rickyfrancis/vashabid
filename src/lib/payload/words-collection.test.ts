@@ -22,6 +22,8 @@ import {
   mergeWordPublicationInput,
   validateWordForPublication,
 } from '../../../collections/hooks/words'
+import { importFingerprint } from '../worter-import/fingerprint'
+import { importedWords } from '../worter-import/words'
 import type { AccountStatus, UserRole } from './access'
 
 interface TestUser {
@@ -340,6 +342,40 @@ describe('words collection schema', () => {
     expect(namedField('rank')).toMatchObject({ label: 'Rank', type: 'number' })
     expect(namedField('batch')).toMatchObject({ label: 'Batch', type: 'number' })
     expect(namedField('importKey')).toMatchObject({ type: 'text', unique: true })
+  })
+
+  test("keeps the Wörter import's bookkeeping read-only, with edited and open conflict as list filters", async () => {
+    for (const name of ['importFingerprint', 'edited', 'openImportConflict', 'archivedByImport']) {
+      const field = namedField(name)
+      if (!('admin' in field) || !('access' in field)) {
+        throw new Error(`Unexpected field shape: ${name}`)
+      }
+
+      expect(field.admin?.readOnly).toBe(true)
+      for (const role of ['admin', 'editor'] as const) {
+        const args = {
+          req: { user: createUser(role) } as PayloadRequest,
+        } as Parameters<NonNullable<NonNullable<typeof field.access>['update']>>[0]
+        expect(await field.access?.create?.(args)).toBe(false)
+        expect(await field.access?.update?.(args)).toBe(false)
+        expect(await field.access?.read?.(args)).toBe(true)
+      }
+      for (const user of [createUser('learner'), null]) {
+        const args = { req: { user } as PayloadRequest } as Parameters<
+          NonNullable<NonNullable<typeof field.access>['read']>
+        >[0]
+        expect(await field.access?.read?.(args)).toBe(false)
+      }
+    }
+
+    expect(namedField('importFingerprint')).toMatchObject({ type: 'text' })
+    expect(namedField('edited')).toMatchObject({ index: true, label: 'Edited', type: 'checkbox' })
+    expect(namedField('openImportConflict')).toMatchObject({
+      index: true,
+      label: 'Open import conflict',
+      type: 'checkbox',
+    })
+    expect(namedField('archivedByImport')).toMatchObject({ type: 'checkbox' })
   })
 
   test('flags an estimated CEFR level', () => {
@@ -680,5 +716,65 @@ describe('word publication validation', () => {
     const publishedRestore = operationArgs(false, 'restoreVersion')
     markWordPublicationIntent(publishedRestore)
     expect(publishedRestore.req.context.validateWordPublication).toBe(true)
+  })
+})
+
+describe('edited flag', () => {
+  type BeforeChange = NonNullable<NonNullable<typeof Words.hooks>['beforeChange']>[number]
+
+  const imported = {
+    batch: 1,
+    cefrEstimated: false,
+    cefrLevel: 'A1',
+    english: { meanings: [{ id: 'row-1', meaning: 'man' }] },
+    gender: 'der',
+    headword: 'der Mann',
+    importKey: 'Mann|noun',
+    lemma: 'Mann',
+    rank: 81,
+    usageLabels: [],
+    wordType: 'noun',
+  }
+  const fingerprint = importFingerprint(importedWords.importedValues(imported))
+
+  async function editedAfterSave(data: Record<string, unknown>): Promise<unknown> {
+    const hooks = Words.hooks?.beforeChange ?? []
+    let result = data
+    for (const hook of hooks as BeforeChange[]) {
+      result = await hook({
+        collection: Words,
+        context: {},
+        data: result,
+        operation: 'update',
+        originalDoc: { ...imported, id: 1, importFingerprint: fingerprint },
+        req: { context: {} } as PayloadRequest,
+      } as unknown as Parameters<BeforeChange>[0])
+    }
+    return result.edited
+  }
+
+  test('is off while the imported fields still hash to the stored fingerprint', async () => {
+    const saved = { ...imported, bangla: { meanings: [{ meaning: 'পুরুষ' }] }, importFingerprint: fingerprint }
+
+    expect(await editedAfterSave({ ...saved, _status: 'published' })).toBe(false)
+  })
+
+  test('is on once an imported field differs, and off again when it is changed back', async () => {
+    const changed = { ...imported, headword: 'der Mann!', importFingerprint: fingerprint }
+
+    expect(await editedAfterSave({ ...changed, _status: 'published' })).toBe(true)
+    expect(await editedAfterSave({ ...imported, _status: 'published', importFingerprint: fingerprint })).toBe(false)
+  })
+
+  test('is on for an unpublished draft, which the import must not publish', async () => {
+    expect(await editedAfterSave({ ...imported, _status: 'draft', importFingerprint: fingerprint })).toBe(true)
+  })
+
+  test('is on for a word imported before fingerprints: nobody can tell whether it was edited', async () => {
+    expect(await editedAfterSave({ ...imported, _status: 'published', importFingerprint: null })).toBe(true)
+  })
+
+  test('stays off for a word written in Vashabid, which has no fingerprint', async () => {
+    expect(await editedAfterSave({ ...imported, _status: 'published', headword: 'x', importFingerprint: null, importKey: null })).toBe(false)
   })
 })

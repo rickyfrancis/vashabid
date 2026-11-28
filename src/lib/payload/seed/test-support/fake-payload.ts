@@ -6,6 +6,13 @@ import { vi } from 'vitest'
  * with `find`, `create`, `update` and `delete` spies. It understands the small
  * subset of `where` the seed and the Wörter import use (`equals`, `in`,
  * `exists`, `and`) and paginates like Payload.
+ *
+ * Collections named in `versioned` behave like Payload's drafts-enabled
+ * collections: every create and update writes a version row; an update with
+ * `draft: true` writes only the version (the stored document stays as
+ * published); an update merges onto the latest version, draft or not; and a
+ * `find` with `draft: true` reads the latest versions. An update merges groups
+ * field by field, as Payload keeps the stored values a partial update omits.
  */
 export interface StoredDoc {
   [key: string]: unknown
@@ -50,11 +57,60 @@ function matches(doc: StoredDoc, where: undefined | Where): boolean {
   })
 }
 
+export interface StoredVersion {
+  parent: number
+  version: StoredDoc
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+/** Payload's partial-update merge: groups field by field, arrays replaced. */
+function mergeUpdate(
+  stored: Record<string, unknown>,
+  data: Record<string, unknown>,
+): Record<string, unknown> {
+  const merged = { ...stored }
+  for (const [key, value] of Object.entries(data)) {
+    merged[key] =
+      isPlainObject(value) && isPlainObject(stored[key])
+        ? mergeUpdate(stored[key], value)
+        : value
+  }
+  return merged
+}
+
 export function createFakePayload(
   initial: Record<string, StoredDoc[]> = {},
+  { versioned = [] }: { versioned?: readonly string[] } = {},
 ) {
   const store = new Map<string, Map<number, StoredDoc>>()
+  const versionStore = new Map<string, StoredVersion[]>()
   let nextID = 1000
+
+  function collectionVersions(collection: string): StoredVersion[] {
+    let versions = versionStore.get(collection)
+    if (!versions) {
+      versions = []
+      versionStore.set(collection, versions)
+    }
+    return versions
+  }
+
+  function latest(collection: string, doc: StoredDoc): StoredDoc {
+    if (!versioned.includes(collection)) return doc
+    const versions = collectionVersions(collection).filter(
+      (version) => version.parent === doc.id,
+    )
+    return versions.at(-1)?.version ?? doc
+  }
+
+  function writeVersion(collection: string, doc: StoredDoc): void {
+    if (versioned.includes(collection)) {
+      collectionVersions(collection).push({ parent: doc.id, version: structuredClone(doc) })
+    }
+  }
 
   function collectionStore(collection: string): Map<number, StoredDoc> {
     let docs = store.get(collection)
@@ -72,20 +128,22 @@ export function createFakePayload(
   const find = vi.fn(
     async ({
       collection,
+      draft = false,
       limit = 10,
       page = 1,
       pagination = true,
       where,
     }: {
       collection: string
+      draft?: boolean
       limit?: number
       page?: number
       pagination?: boolean
       where?: Where
     }) => {
-      const all = [...collectionStore(collection).values()].filter((doc) =>
-        matches(doc, where),
-      )
+      const all = [...collectionStore(collection).values()]
+        .map((doc) => (draft ? latest(collection, doc) : doc))
+        .filter((doc) => matches(doc, where))
       const size = pagination === false || limit === 0 ? all.length || 1 : limit
       const totalPages = Math.max(1, Math.ceil(all.length / size))
       return {
@@ -103,6 +161,7 @@ export function createFakePayload(
     async ({ collection, data }: { collection: string; data: Record<string, unknown> }) => {
       const doc = { ...structuredClone(data), id: nextID++ } as StoredDoc
       collectionStore(collection).set(doc.id, doc)
+      writeVersion(collection, doc)
       return structuredClone(doc)
     },
   )
@@ -111,17 +170,25 @@ export function createFakePayload(
     async ({
       collection,
       data,
+      draft = false,
       id,
     }: {
       collection: string
       data: Record<string, unknown>
+      draft?: boolean
       id: number
     }) => {
       const docs = collectionStore(collection)
       const previous = docs.get(id)
       if (!previous) throw new Error(`Missing fake ${collection} document: ${id}`)
-      const doc = { ...previous, ...structuredClone(data), id } as StoredDoc
-      docs.set(id, doc)
+      const isVersioned = versioned.includes(collection)
+      const doc = {
+        ...mergeUpdate(latest(collection, previous), structuredClone(data)),
+        ...(isVersioned ? { _status: draft ? 'draft' : 'published' } : {}),
+        id,
+      } as StoredDoc
+      if (!(isVersioned && draft)) docs.set(id, doc)
+      writeVersion(collection, doc)
       return structuredClone(doc)
     },
   )
@@ -137,6 +204,8 @@ export function createFakePayload(
 
   return {
     docs: (collection: string): StoredDoc[] => [...collectionStore(collection).values()],
+    /** Version rows of a `versioned` collection, oldest first. */
+    versions: (collection: string): StoredVersion[] => [...collectionVersions(collection)],
     payload: {
       create,
       delete: remove,

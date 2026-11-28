@@ -6,6 +6,7 @@ import * as migration_20260910_001218_phase_15_feedback from './20260910_001218_
 import * as migration_20260910_210452_phase_16_learner_accounts from './20260910_210452_phase_16_learner_accounts';
 import * as migration_20261128_091020_issue_16_word_identity from './20261128_091020_issue_16_word_identity';
 import * as migration_20261128_102245_issue_17_worter_import from './20261128_102245_issue_17_worter_import';
+import * as migration_20261128_113712_issue_18_reimport_rules from './20261128_113712_issue_18_reimport_rules';
 
 export const migrations = [
   {
@@ -46,6 +47,11 @@ export const migrations = [
   {
     up: migration_20261128_102245_issue_17_worter_import.up,
     down: migration_20261128_102245_issue_17_worter_import.down,
-    name: '20261128_102245_issue_17_worter_import'
+    name: '20261128_102245_issue_17_worter_import',
+  },
+  {
+    up: migration_20261128_113712_issue_18_reimport_rules.up,
+    down: migration_20261128_113712_issue_18_reimport_rules.down,
+    name: '20261128_113712_issue_18_reimport_rules'
   },
 ];

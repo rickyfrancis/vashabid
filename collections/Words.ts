@@ -13,6 +13,7 @@ import {
   createBanglaLearnerFields,
   createCefrField,
   createEnglishLearnerFields,
+  createImportBookkeepingFields,
   createReviewMetadataField,
   createSlugField,
   createSourceMetadataField,
@@ -23,7 +24,9 @@ import {
   wordUsageLabelNames,
   wordUsageLabels,
 } from '../src/features/words/constants'
+import { importedWords } from '../src/lib/worter-import/words'
 import { enforceEditorDrafts } from './hooks/content'
+import { createEditedFlagHook } from './hooks/imported'
 import {
   enforceWordPublication,
   markWordPublicationIntent,
@@ -464,6 +467,7 @@ export const Words: CollectionConfig = {
           label: 'Import key',
           unique: true,
         },
+        ...createImportBookkeepingFields(),
         {
           ...createReviewMetadataField(),
           admin: {
@@ -487,6 +491,7 @@ export const Words: CollectionConfig = {
   ],
   hooks: {
     beforeOperation: [enforceEditorDrafts, markWordPublicationIntent],
+    beforeChange: [createEditedFlagHook(importedWords)],
     beforeValidate: [enforceWordPublication],
   },
   versions: contentVersions,

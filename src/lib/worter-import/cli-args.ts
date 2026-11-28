@@ -59,16 +59,39 @@ function formatDuration(ms: number): string {
   return `${Math.floor(seconds / 60)} min ${seconds % 60} s`
 }
 
+interface ListedDocument {
+  collection: string
+  edited?: boolean | null
+  importKey: string
+  title: string
+}
+
+const listed = (entry: ListedDocument) =>
+  `  ${entry.collection} ${entry.title} (${entry.importKey})${entry.edited ? ', edited' : ''}`
+
 export function formatImportRun(run: {
-  counts?: null | (CollectionCounts & { collection: string })[]
+  archived?: null | ListedDocument[]
+  conflicts?: null | ListedDocument[]
+  counts?: null | (CollectionCounts & { collection: string; loaded: number })[]
   durationMs: number
   worterVersion: string
 }): string {
+  const conflicts = run.conflicts ?? []
+  const archived = run.archived ?? []
   return [
     `Wörter import of ${run.worterVersion} finished in ${formatDuration(run.durationMs)}.`,
     ...(run.counts ?? []).map(
       (c) =>
-        `${c.collection}: ${c.inBundle} in bundle, ${c.created} created, ${c.updated} updated, ${c.archived} archived, ${c.untouched} untouched, ${c.conflicts} conflicts`,
+        `${c.collection}: ${c.inBundle} in bundle, ${c.loaded} loaded, ${c.created} created, ${c.updated} updated, ${c.archived} archived, ${c.untouched} untouched, ${c.conflicts} conflicts`,
     ),
+    ...(conflicts.length > 0
+      ? [
+          'Import conflicts (edited documents Wörter changed, left as they are):',
+          ...conflicts.map((entry) => listed({ ...entry, edited: false })),
+        ]
+      : []),
+    ...(archived.length > 0
+      ? ['Archived (no longer in this Wörter version):', ...archived.map(listed)]
+      : []),
   ].join('\n')
 }

@@ -76,6 +76,7 @@ export interface Config {
     scenarios: Scenario;
     feedback: Feedback;
     'import-runs': ImportRun;
+    'import-conflicts': ImportConflict;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -92,6 +93,7 @@ export interface Config {
     scenarios: ScenariosSelect<false> | ScenariosSelect<true>;
     feedback: FeedbackSelect<false> | FeedbackSelect<true>;
     'import-runs': ImportRunsSelect<false> | ImportRunsSelect<true>;
+    'import-conflicts': ImportConflictsSelect<false> | ImportConflictsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -430,6 +432,22 @@ export interface Word {
    * Lemma and part of speech: how the Wörter import recognises this word. Empty for words written in Vashabid.
    */
   importKey?: string | null;
+  /**
+   * A hash of the values the last Wörter import wrote.
+   */
+  importFingerprint?: string | null;
+  /**
+   * Changed in Vashabid since the last Wörter import (or an unpublished draft is waiting). The next import leaves it as it is.
+   */
+  edited?: boolean | null;
+  /**
+   * A newer Wörter import brings other values for this edited document. See Import conflicts.
+   */
+  openImportConflict?: boolean | null;
+  /**
+   * Archived because the Wörter version no longer has it; restored if a later version brings it back.
+   */
+  archivedByImport?: boolean | null;
   /**
    * Review flags are independent. Bangla remains hidden publicly until Bangla reviewed is enabled.
    */
@@ -792,6 +810,10 @@ export interface ImportRun {
          */
         inBundle: number;
         /**
+         * Bundle rows stored after the load (the count check: equal to In bundle).
+         */
+        loaded: number;
+        /**
          * New documents, created and published.
          */
         created: number;
@@ -814,6 +836,83 @@ export interface ImportRun {
         id?: string | null;
       }[]
     | null;
+  /**
+   * Every import conflict this run found: edited documents Wörter changed.
+   */
+  conflicts?:
+    | {
+        title: string;
+        collection: 'words';
+        importKey: string;
+        document: {
+          relationTo: 'words';
+          value: number | Word;
+        };
+        conflict: number | ImportConflict;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Documents this run archived because the Wörter version no longer has them. Edited ones are marked.
+   */
+  archived?:
+    | {
+        title: string;
+        collection: 'words';
+        importKey: string;
+        document: {
+          relationTo: 'words';
+          value: number | Word;
+        };
+        edited?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Edited documents for which a newer Wörter import brings other values. The document is left as the editor has it.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "import-conflicts".
+ */
+export interface ImportConflict {
+  id: number;
+  /**
+   * The document as Wörter names it (a word’s headword).
+   */
+  title: string;
+  status: 'open' | 'taken' | 'kept' | 'withdrawn';
+  collection: 'words';
+  importKey: string;
+  /**
+   * The edited document, left as it is.
+   */
+  document: {
+    relationTo: 'words';
+    value: number | Word;
+  };
+  /**
+   * The values the Wörter version brings, as the import would write them.
+   */
+  incomingValues:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * The fingerprint of the incoming values.
+   */
+  incomingFingerprint: string;
+  /**
+   * The Wörter version that brought the incoming values.
+   */
+  worterVersion: string;
   updatedAt: string;
   createdAt: string;
 }
@@ -876,6 +975,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'import-runs';
         value: number | ImportRun;
+      } | null)
+    | ({
+        relationTo: 'import-conflicts';
+        value: number | ImportConflict;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1100,6 +1203,10 @@ export interface WordsSelect<T extends boolean = true> {
   rank?: T;
   batch?: T;
   importKey?: T;
+  importFingerprint?: T;
+  edited?: T;
+  openImportConflict?: T;
+  archivedByImport?: T;
   review?:
     | T
     | {
@@ -1274,6 +1381,7 @@ export interface ImportRunsSelect<T extends boolean = true> {
     | {
         collection?: T;
         inBundle?: T;
+        loaded?: T;
         created?: T;
         updated?: T;
         archived?: T;
@@ -1281,6 +1389,42 @@ export interface ImportRunsSelect<T extends boolean = true> {
         conflicts?: T;
         id?: T;
       };
+  conflicts?:
+    | T
+    | {
+        title?: T;
+        collection?: T;
+        importKey?: T;
+        document?: T;
+        conflict?: T;
+        id?: T;
+      };
+  archived?:
+    | T
+    | {
+        title?: T;
+        collection?: T;
+        importKey?: T;
+        document?: T;
+        edited?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "import-conflicts_select".
+ */
+export interface ImportConflictsSelect<T extends boolean = true> {
+  title?: T;
+  status?: T;
+  collection?: T;
+  importKey?: T;
+  document?: T;
+  incomingValues?: T;
+  incomingFingerprint?: T;
+  worterVersion?: T;
   updatedAt?: T;
   createdAt?: T;
 }

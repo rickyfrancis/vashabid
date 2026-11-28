@@ -85,6 +85,11 @@ export const ImportRuns: CollectionConfig = {
           required: true,
         },
         count('inBundle', 'In bundle', 'Rows in the prepared bundle.'),
+        count(
+          'loaded',
+          'Loaded',
+          'Bundle rows stored after the load (the count check: equal to In bundle).',
+        ),
         count('created', 'Created', 'New documents, created and published.'),
         count('updated', 'Updated', 'Unedited documents Wörter changed.'),
         count('archived', 'Archived', 'Documents the Wörter version no longer has.'),
@@ -92,6 +97,55 @@ export const ImportRuns: CollectionConfig = {
         count('conflicts', 'Import conflicts', 'Edited documents Wörter changed; left as they are.'),
       ],
       label: 'Counts per collection',
+    },
+    {
+      name: 'conflicts',
+      type: 'array',
+      admin: {
+        description: 'Every import conflict this run found: edited documents Wörter changed.',
+      },
+      fields: [
+        { name: 'title', type: 'text', label: 'Document', required: true },
+        { name: 'collection', type: 'select', options: [...bundleCollections], required: true },
+        { name: 'importKey', type: 'text', label: 'Import key', required: true },
+        {
+          name: 'document',
+          type: 'relationship',
+          label: 'Edited document',
+          relationTo: [...bundleCollections],
+          required: true,
+        },
+        {
+          name: 'conflict',
+          type: 'relationship',
+          label: 'Import conflict',
+          relationTo: 'import-conflicts',
+          required: true,
+        },
+      ],
+      label: 'Import conflicts',
+    },
+    {
+      name: 'archived',
+      type: 'array',
+      admin: {
+        description:
+          'Documents this run archived because the Wörter version no longer has them. Edited ones are marked.',
+      },
+      fields: [
+        { name: 'title', type: 'text', label: 'Document', required: true },
+        { name: 'collection', type: 'select', options: [...bundleCollections], required: true },
+        { name: 'importKey', type: 'text', label: 'Import key', required: true },
+        {
+          name: 'document',
+          type: 'relationship',
+          label: 'Archived document',
+          relationTo: [...bundleCollections],
+          required: true,
+        },
+        { name: 'edited', type: 'checkbox', defaultValue: false, label: 'Edited' },
+      ],
+      label: 'Archived documents',
     },
   ],
 }

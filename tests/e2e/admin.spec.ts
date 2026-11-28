@@ -126,3 +126,60 @@ test('import runs are closed to visitors and learners and cannot be written over
   expect(login.ok()).toBe(true)
   expect((await request.get('/api/import-runs?limit=1')).status()).toBe(403)
 })
+
+test('import conflicts are closed to visitors and learners and cannot be written over REST', async ({
+  request,
+}) => {
+  expect((await request.get('/api/import-conflicts?limit=1')).status()).toBe(403)
+  expect(
+    (
+      await request.post('/api/import-conflicts', {
+        data: { importKey: 'forged|noun', status: 'open', title: 'forged' },
+      })
+    ).status(),
+  ).toBe(403)
+
+  const login = await request.post('/api/users/login', {
+    data: { email: 'learner@vashabid.local', password: 'seeded-learner-password' },
+  })
+  expect(login.ok()).toBe(true)
+  expect((await request.get('/api/import-conflicts?limit=1')).status()).toBe(403)
+})
+
+test("the Wörter import's bookkeeping stays out of the public words API", async ({
+  request,
+}) => {
+  const response = await request.get('/api/words?where[slug][equals]=der-mann&limit=1&depth=0')
+  const [word] = (await response.json()).docs as Record<string, unknown>[]
+
+  expect(word.slug).toBe('der-mann')
+  for (const field of ['importFingerprint', 'edited', 'openImportConflict', 'archivedByImport']) {
+    expect(word).not.toHaveProperty(field)
+  }
+})
+
+test('admins can filter words by edited and by open import conflict', async ({ request }) => {
+  const login = await request.post('/api/users/login', {
+    data: { email: 'admin@vashabid.local', password: 'change-me-in-development' },
+  })
+  expect(login.ok()).toBe(true)
+
+  const count = async (query: string) => {
+    const response = await request.get(`/api/words?${query}&limit=1&depth=0&draft=true`)
+    expect(response.status()).toBe(200)
+    return (await response.json()).totalDocs as number
+  }
+
+  // The seed fixture was just imported: nothing is edited or in conflict.
+  expect(await count('where[edited][equals]=false')).toBeGreaterThanOrEqual(100)
+  expect(await count('where[edited][equals]=true')).toBe(0)
+  expect(await count('where[openImportConflict][equals]=true')).toBe(0)
+
+  const [mann] = (
+    await (
+      await request.get('/api/words?where[slug][equals]=der-mann&limit=1&depth=0')
+    ).json()
+  ).docs as { edited: boolean; importFingerprint: string; openImportConflict: boolean }[]
+  expect(mann.importFingerprint).toMatch(/^[0-9a-f]{64}$/)
+  expect(mann).toMatchObject({ edited: false, openImportConflict: false })
+})
