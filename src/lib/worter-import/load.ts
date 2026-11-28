@@ -14,8 +14,10 @@ import {
   type CollectionLoadResult,
   type ArchivedEntry,
   type ConflictEntry,
+  type ImportWarning,
 } from './update-rules'
 import { importedWords } from './words'
+import { loadGrammarTopics } from './grammar-topics'
 
 export { toWordData } from './words'
 
@@ -82,6 +84,18 @@ async function checkStoredCount(
 
 const loaders: { [TCollection in BundleCollection]: CollectionLoader<TCollection> } = {
   words: (payload, rows, context) => loadImportedCollection(payload, importedWords, rows, context),
+  'grammar-topics': (payload, rows, context) => loadGrammarTopics(payload, rows, context),
+}
+
+/** Runs one collection's loader on its bundle rows. */
+function loadCollection<TCollection extends BundleCollection>(
+  payload: Payload,
+  collection: TCollection,
+  rows: PreparedCollections[TCollection],
+  context: Parameters<CollectionLoader<TCollection>>[2],
+): Promise<CollectionLoadResult> {
+  const loader: CollectionLoader<TCollection> = loaders[collection]
+  return loader(payload, rows, context)
 }
 
 /**
@@ -100,15 +114,21 @@ export async function loadBundle(
   const counts: (CollectionCounts & { collection: BundleCollection; loaded: number })[] = []
   const conflicts: ConflictEntry[] = []
   const archived: ArchivedEntry[] = []
+  const warnings: ImportWarning[] = []
 
   for (const collection of bundleCollections) {
     const rows = bundle.collections[collection]
-    const result = await loaders[collection](payload, rows, { importKeyIDs, worterVersion })
+    const result = await loadCollection(payload, collection, rows, { importKeyIDs, worterVersion })
     importKeyIDs[collection] = result.ids
     const loaded = await checkStoredCount(payload, collection, rows)
-    counts.push({ collection, ...result.counts, loaded })
+    // A collection the bundle has nothing for and the import did nothing to
+    // is left out of the run.
+    if (Object.values(result.counts).some((count) => count > 0)) {
+      counts.push({ collection, ...result.counts, loaded })
+    }
     conflicts.push(...result.conflicts)
     archived.push(...result.archived)
+    warnings.push(...(result.warnings ?? []))
   }
 
   const finishedAt = now()
@@ -123,6 +143,7 @@ export async function loadBundle(
       finishedAt: finishedAt.toISOString(),
       sourceSha256: bundle.manifest.sourceSha256,
       startedAt: startedAt.toISOString(),
+      warnings,
       worterVersion,
     },
   })

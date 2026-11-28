@@ -11,15 +11,14 @@ import { resolveWorterDatabase } from './source'
 import type { PreparedBundle } from './bundle'
 
 async function prepareFromSource(
-  batches?: number[],
-  extraImportKeys?: string[],
+  subset: Pick<Parameters<typeof prepareBundle>[0], 'batches' | 'extraImportKeys' | 'grammarSubset'> = {},
 ): Promise<PreparedBundle> {
   const { databasePath, source } = await resolveWorterDatabase({
     cacheDirectory: DOWNLOAD_CACHE_DIRECTORY,
     env: process.env,
   })
   console.info(`Preparing Wörter ${source.version} from ${databasePath}`)
-  return prepareBundle({ batches, databasePath, extraImportKeys, source })
+  return prepareBundle({ ...subset, databasePath, source })
 }
 
 async function load(bundle: PreparedBundle): Promise<void> {
@@ -38,7 +37,11 @@ async function run(command: ImportCommand): Promise<void> {
     case 'fixture': {
       const bundle =
         command.kind === 'fixture'
-          ? await prepareFromSource(command.batches, command.extraImportKeys)
+          ? await prepareFromSource({
+              batches: command.batches,
+              extraImportKeys: command.extraImportKeys,
+              grammarSubset: command.grammarSubset,
+            })
           : await prepareFromSource()
       writeBundle(command.out, bundle)
       console.info(

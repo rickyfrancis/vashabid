@@ -9,6 +9,7 @@ import { readBundle, writeBundle } from './bundle-files'
 
 const bundle: PreparedBundle = {
   collections: {
+    'grammar-topics': [],
     words: [
       {
         batch: 1,
@@ -27,7 +28,7 @@ const bundle: PreparedBundle = {
     ],
   },
   manifest: {
-    counts: { words: 1 },
+    counts: { 'grammar-topics': 0, words: 1 },
     sourceSha256: 'b'.repeat(64),
     worterVersion: 'db-test',
   },
@@ -43,7 +44,7 @@ describe('prepared bundle files', () => {
 
     writeBundle(directory, bundle)
 
-    expect(readdirSync(directory).sort()).toEqual(['manifest.json', 'words.json'])
+    expect(readdirSync(directory).sort()).toEqual(['grammar-topics.json', 'manifest.json', 'words.json'])
     expect(JSON.parse(readFileSync(path.join(directory, 'manifest.json'), 'utf8'))).toEqual(
       bundle.manifest,
     )

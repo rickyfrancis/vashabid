@@ -1,4 +1,5 @@
 import type { CollectionCounts } from './load'
+import type { GrammarSubset } from './prepare-grammar-topics'
 
 /** Prepared bundles and downloads go here by default (git-ignored). */
 export const WORK_DIRECTORY = '.worter-import'
@@ -12,9 +13,23 @@ export const SEED_FIXTURE_BATCHES = [1] as const
  * (rank 529) has no English terms, like 379 Wörter words.
  */
 export const SEED_FIXTURE_EXTRA_WORDS = ['Okay|noun'] as const
+/**
+ * The fixture's grammar topics: every A1 topic, and relative clauses (B1),
+ * which a seed scenario practises, each with the topics it builds on.
+ */
+export const SEED_FIXTURE_GRAMMAR: GrammarSubset = {
+  cefrLevels: ['A1'],
+  extraTopics: ['relative-clauses'],
+}
 
 export type ImportCommand =
-  | { batches: number[]; extraImportKeys: string[]; kind: 'fixture'; out: string }
+  | {
+      batches: number[]
+      extraImportKeys: string[]
+      grammarSubset: GrammarSubset
+      kind: 'fixture'
+      out: string
+    }
   | { bundle: string; kind: 'load' }
   | { kind: 'import'; out: string }
   | { kind: 'prepare'; out: string }
@@ -23,7 +38,7 @@ const USAGE = `Usage:
   import:worter                       prepare and load
   import:worter:prepare [--out <dir>] prepare a bundle only
   import:worter:load <bundle>         load a prepared bundle
-  import:worter:fixture               prepare the seed fixture (batch 1 + das Okay)`
+  import:worter:fixture               prepare the seed fixture (batch 1 + das Okay, A1 grammar + relative clauses)`
 
 function readOut(options: string[]): string {
   if (options.length === 0) return DEFAULT_BUNDLE_DIRECTORY
@@ -45,6 +60,10 @@ export function parseCommand(argv: readonly string[]): ImportCommand {
       return {
         batches: [...SEED_FIXTURE_BATCHES],
         extraImportKeys: [...SEED_FIXTURE_EXTRA_WORDS],
+        grammarSubset: {
+          cefrLevels: [...SEED_FIXTURE_GRAMMAR.cefrLevels],
+          extraTopics: [...SEED_FIXTURE_GRAMMAR.extraTopics],
+        },
         kind,
         out: SEED_FIXTURE_DIRECTORY,
       }
@@ -69,15 +88,22 @@ interface ListedDocument {
 const listed = (entry: ListedDocument) =>
   `  ${entry.collection} ${entry.title} (${entry.importKey})${entry.edited ? ', edited' : ''}`
 
+const warningKinds: Record<string, string> = {
+  explanation: 'grammar explanation',
+  'scenario-link': 'seed scenario link',
+}
+
 export function formatImportRun(run: {
   archived?: null | ListedDocument[]
   conflicts?: null | ListedDocument[]
   counts?: null | (CollectionCounts & { collection: string; loaded: number })[]
   durationMs: number
+  warnings?: null | { kind: string; message: string; title: string }[]
   worterVersion: string
 }): string {
   const conflicts = run.conflicts ?? []
   const archived = run.archived ?? []
+  const warnings = run.warnings ?? []
   return [
     `Wörter import of ${run.worterVersion} finished in ${formatDuration(run.durationMs)}.`,
     ...(run.counts ?? []).map(
@@ -92,6 +118,15 @@ export function formatImportRun(run: {
       : []),
     ...(archived.length > 0
       ? ['Archived (no longer in this Wörter version):', ...archived.map(listed)]
+      : []),
+    ...(warnings.length > 0
+      ? [
+          'Warnings (fix by hand where needed):',
+          ...warnings.map(
+            (warning) =>
+              `  ${warningKinds[warning.kind] ?? warning.kind} ${warning.title}: ${warning.message}`,
+          ),
+        ]
       : []),
   ].join('\n')
 }

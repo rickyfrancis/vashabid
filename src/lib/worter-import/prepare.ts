@@ -12,6 +12,11 @@ import {
   type PreparedBundle,
   type PreparedWord,
 } from './bundle'
+import {
+  readGrammarTopics,
+  selectGrammarSubset,
+  type GrammarSubset,
+} from './prepare-grammar-topics'
 
 export interface WorterSource {
   sha256: string
@@ -24,6 +29,8 @@ export interface PrepareOptions {
   databasePath: string
   /** Words added to the chosen batches by import key (the seed fixture). */
   extraImportKeys?: readonly string[]
+  /** Only these grammar topics and their prerequisites (the seed fixture); every topic when left out. */
+  grammarSubset?: GrammarSubset
   source: WorterSource
 }
 
@@ -132,6 +139,16 @@ function assignSlugs(words: PreparedWord[]): void {
   }
 }
 
+/** Runs a reader on the Wörter database, opened read-only. */
+function readDatabase<T>(databasePath: string, read: (database: DatabaseSync) => T): T {
+  const database = new DatabaseSync(databasePath, { readOnly: true })
+  try {
+    return read(database)
+  } finally {
+    database.close()
+  }
+}
+
 function readWords(databasePath: string): WordRow[] {
   const database = new DatabaseSync(databasePath, { readOnly: true })
   try {
@@ -154,6 +171,7 @@ export function prepareBundle({
   batches,
   databasePath,
   extraImportKeys = [],
+  grammarSubset,
   source,
 }: PrepareOptions): PreparedBundle {
   const allWords: PreparedWord[] = readWords(databasePath).map((row) => {
@@ -189,10 +207,15 @@ export function prepareBundle({
       )
     : allWords
 
+  const allGrammarTopics = readDatabase(databasePath, readGrammarTopics)
+  const grammarTopics = grammarSubset
+    ? selectGrammarSubset(allGrammarTopics, grammarSubset)
+    : allGrammarTopics
+
   return {
-    collections: { words },
+    collections: { words, 'grammar-topics': grammarTopics },
     manifest: {
-      counts: { words: words.length },
+      counts: { words: words.length, 'grammar-topics': grammarTopics.length },
       sourceSha256: source.sha256,
       worterVersion: source.version,
     },

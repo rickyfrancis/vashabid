@@ -147,5 +147,34 @@ export const ImportRuns: CollectionConfig = {
       ],
       label: 'Archived documents',
     },
+    {
+      name: 'warnings',
+      type: 'array',
+      admin: {
+        description:
+          'What did not come in cleanly: grammar explanations that did not convert from Markdown to rich text (fix them by hand), and seed scenario links that found no match (dropped).',
+      },
+      fields: [
+        {
+          name: 'kind',
+          type: 'select',
+          options: [
+            { label: 'Grammar explanation', value: 'explanation' },
+            { label: 'Seed scenario link', value: 'scenario-link' },
+          ],
+          required: true,
+        },
+        { name: 'title', type: 'text', label: 'Document', required: true },
+        {
+          name: 'document',
+          type: 'relationship',
+          label: 'Document',
+          relationTo: ['grammar-topics', 'scenarios'],
+          required: true,
+        },
+        { name: 'message', type: 'textarea', label: 'What happened', required: true },
+      ],
+      label: 'Warnings',
+    },
   ],
 }
