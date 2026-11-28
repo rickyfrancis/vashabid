@@ -1,4 +1,4 @@
-import type { Payload, RequiredDataFromCollectionSlug } from 'payload'
+import type { Payload } from 'payload'
 
 import type { ImportRun } from '../../../payload-types'
 import {
@@ -7,21 +7,17 @@ import {
   type PreparedBundle,
   type PreparedCollections,
 } from './bundle'
-import { WORTER_IMPORT_CONTEXT } from './context'
-import { fingerprintOf } from './imported-collection'
+import {
+  importWrite,
+  loadImportedCollection,
+  type CollectionCounts,
+  type CollectionLoadResult,
+} from './update-rules'
 import { importedWords } from './words'
 
 export { toWordData } from './words'
 
-/** What one import run did to one collection (the shape #18's update rules fill). */
-export interface CollectionCounts {
-  archived: number
-  conflicts: number
-  created: number
-  inBundle: number
-  untouched: number
-  updated: number
-}
+export type { CollectionCounts } from './update-rules'
 
 export interface LoadResult {
   /** Import key → Payload id, per collection, for later loaders' relations. */
@@ -33,25 +29,15 @@ export interface LoadOptions {
   now?: () => Date
 }
 
-interface LoadContext {
-  importKeyIDs: LoadResult['importKeyIDs']
-  payload: Payload
-}
-
+/**
+ * One loader per bundle collection. A later loader gets the import key → id
+ * maps of the collections loaded before it, for its relations.
+ */
 type CollectionLoader<TCollection extends BundleCollection> = (
-  context: LoadContext,
+  payload: Payload,
   rows: PreparedCollections[TCollection],
-) => Promise<CollectionCounts>
-
-/** Every write of the import carries the import's request context flag. */
-const importWrite = {
-  context: { [WORTER_IMPORT_CONTEXT]: true },
-  overrideAccess: true,
-} as const
-
-function emptyCounts(inBundle: number): CollectionCounts {
-  return { archived: 0, conflicts: 0, created: 0, inBundle, untouched: 0, updated: 0 }
-}
+  importKeyIDs: LoadResult['importKeyIDs'],
+) => Promise<CollectionLoadResult>
 
 async function storedImportKeys(
   payload: Payload,
@@ -90,45 +76,8 @@ async function checkStoredCount(
   }
 }
 
-/**
- * Words: a word whose import key is stored already is left as it is
- * (untouched). A new word is created once, published, with the fingerprint
- * of the values written, so Payload writes only the one version row its
- * drafts need and no history.
- */
-const loadWords: CollectionLoader<'words'> = async ({ importKeyIDs, payload }, rows) => {
-  const counts = emptyCounts(rows.length)
-  const ids = importKeyIDs.words
-  const rules = importedWords
-
-  for (const word of rows) {
-    if (ids.has(word.importKey)) {
-      counts.untouched += 1
-      continue
-    }
-    const data = rules.createData(word)
-    const created = await payload.create({
-      ...importWrite,
-      collection: 'words',
-      data: {
-        ...data,
-        archivedByImport: false,
-        edited: false,
-        importFingerprint: fingerprintOf(rules, data),
-        openImportConflict: false,
-      } as RequiredDataFromCollectionSlug<'words'>,
-      depth: 0,
-      draft: false,
-    })
-    ids.set(word.importKey, created.id)
-    counts.created += 1
-  }
-
-  return counts
-}
-
 const loaders: { [TCollection in BundleCollection]: CollectionLoader<TCollection> } = {
-  words: loadWords,
+  words: (payload, rows) => loadImportedCollection(payload, importedWords, rows),
 }
 
 /**
@@ -141,16 +90,15 @@ export async function loadBundle(
   { now = () => new Date() }: LoadOptions = {},
 ): Promise<LoadResult> {
   const startedAt = now()
-  const context: LoadContext = {
-    importKeyIDs: { words: await storedImportKeys(payload, 'words') },
-    payload,
-  }
+  // Filled collection by collection, in bundle order.
+  const importKeyIDs = {} as LoadResult['importKeyIDs']
   const counts: (CollectionCounts & { collection: BundleCollection })[] = []
 
   for (const collection of bundleCollections) {
     const rows = bundle.collections[collection]
-    const result = await loaders[collection](context, rows)
-    counts.push({ collection, ...result })
+    const result = await loaders[collection](payload, rows, importKeyIDs)
+    importKeyIDs[collection] = result.ids
+    counts.push({ collection, ...result.counts })
     await checkStoredCount(payload, collection, rows)
   }
 
@@ -168,5 +116,5 @@ export async function loadBundle(
     },
   })
 
-  return { importKeyIDs: context.importKeyIDs, importRun }
+  return { importKeyIDs, importRun }
 }

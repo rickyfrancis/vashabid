@@ -214,3 +214,55 @@ describe('load: fingerprints', () => {
     expect(fake.versions('words')).toHaveLength(2)
   })
 })
+
+describe('load: update rules', () => {
+  test('an unedited word Wörter changed is updated, with a version row and a fresh fingerprint', async () => {
+    const fake = versionedFake()
+    await loadBundle(fake.payload, bundleOf([sein, mann]), { now: steppingClock() })
+    const before = storedWord(fake, 'Mann|noun')
+    // Vashabid-only content an editor added and published: not imported.
+    await fake.payload.update({
+      collection: 'words',
+      data: { bangla: { meanings: [{ meaning: 'পুরুষ' }] } },
+      id: before.id,
+    })
+
+    const changedMann: PreparedWord = {
+      ...mann,
+      englishTerms: ['man', 'husband', 'guy'],
+      headword: 'der Mann (changed)',
+      rank: 82,
+      slug: 'der-mann-changed',
+    }
+    const { importRun } = await loadBundle(fake.payload, bundleOf([sein, changedMann]), {
+      now: steppingClock(),
+    })
+
+    const after = storedWord(fake, 'Mann|noun')
+    expect(after).toMatchObject({
+      bangla: { meanings: [{ meaning: 'পুরুষ' }] },
+      edited: false,
+      english: { meanings: [{ meaning: 'man' }, { meaning: 'husband' }, { meaning: 'guy' }] },
+      headword: 'der Mann (changed)',
+      rank: 82,
+      slug: 'der-mann', // a slug, once assigned, is locked
+    })
+    expect(after.importFingerprint).toMatch(/^[0-9a-f]{64}$/)
+    expect(after.importFingerprint).not.toBe(before.importFingerprint)
+    const mannVersions = fake.versions('words').filter((v) => v.parent === before.id)
+    expect(mannVersions).toHaveLength(3) // created, the editor's save, the import's update
+    expect(mannVersions.at(-1)?.version).toMatchObject({ _status: 'published', rank: 82 })
+    expect(fake.spies.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        collection: 'words',
+        context: expect.objectContaining({ worterImport: true }),
+        draft: false,
+        id: before.id,
+        overrideAccess: true,
+      }),
+    )
+    expect(importRun.counts).toEqual([
+      expect.objectContaining({ conflicts: 0, created: 0, inBundle: 2, untouched: 1, updated: 1 }),
+    ])
+  })
+})
