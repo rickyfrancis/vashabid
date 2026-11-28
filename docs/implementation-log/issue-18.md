@@ -117,7 +117,34 @@
 
 ## Verification
 
-VERIFICATION
+- **Real Postgres, seed fixture** (a script against the Local API, after
+  `pnpm seed` on a fresh database): all 101 words read back hash to their
+  stored fingerprint; a repeat load leaves 101 untouched with no new version
+  row. An admin's Bangla edit leaves the word unedited; an admin's change of the
+  English terms marks it edited; an editor's draft marks it edited on the draft;
+  the `edited` filter finds both. A changed bundle (three words changed, one
+  dropped) gives 1 updated (Bangla and slug kept, fresh fingerprint that
+  round-trips), 2 conflicts (the draft stays a draft, the published version
+  untouched, the flag on the draft), 1 archived, 4 version rows; the same
+  bundle again writes nothing; the original bundle again restores the archived
+  word, updates the changed one back and withdraws both conflicts.
+- **Full snapshot** (`WORTER_DB_PATH` at the coordination snapshot, over the
+  seed): `pnpm import:worter` created 14,932 words and left the 101 fixture
+  words untouched in 4 min 38 s (load; 4 min 44 s wall time). The re-import
+  (`pnpm import:worter:load`) left all 15,033 untouched in **8.1 s** (13 s wall
+  time; #17's key-only check took 3.5 s; reading the latest versions and
+  hashing costs the rest). Afterwards: 15,033 words, 15,033 version rows (one
+  each), 0 fingerprint mismatches, 0 edited. The snapshot's SHA-256 was the same
+  before and after.
+- **Migration**: main's migrations as batch 1, this one as batch 2, then down,
+  up and `pnpm seed` with push off. The generated `down` dropped the
+  locked-documents foreign key after `DROP TABLE … CASCADE` had removed it (as
+  in #17); it now drops it first, and a migration test checks the order.
+- `pnpm run ci` on a fresh database: lint clean, 84 files / 1149 unit tests
+  passed, build passed, seed passed; the local e2e step (on `next dev` with
+  parallel workers) had 31 navigation timeouts in page specs this issue does not
+  touch, 95 passed. The e2e suite the way GitHub CI runs it (production build,
+  `pnpm start`, one worker, port 3101): 126 passed.
 
 ## What can be learned
 
