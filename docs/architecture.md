@@ -334,7 +334,7 @@ ADR 0002, 0003, 0005) behind two interfaces:
   value saves at any size. Each listed document is filterable in its own
   collection ("Archived by the import", the import conflicts list).
 - **Subset bundles**: the seed fixture's manifest says `subset: true` (prepare
-  sets it whenever it keeps only some batches). Content missing from a subset
+  sets it whenever any option narrows Wörter: `narrowsWorter`). Content missing from a subset
   says nothing about Wörter, so its load archives nothing; a real import does.
 
 A later content issue adds a collection by adding one key to
