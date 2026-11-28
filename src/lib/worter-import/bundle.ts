@@ -8,6 +8,7 @@ import type { PreparedVerbForms } from './verb-forms'
 import type { PreparedWordForms } from './word-forms'
 import type { PreparedWordMeasures } from './word-measures'
 import type { PreparedGrammarTopic } from './grammar-topics'
+import type { PreparedGrammarExercise } from './grammar-exercises'
 
 /**
  * A prepared bundle: what prepare writes and load reads. One list per target
@@ -26,6 +27,7 @@ export interface PreparedCollections {
   words: PreparedWord[]
   batches: PreparedBatch[]
   'grammar-topics': PreparedGrammarTopic[]
+  'grammar-exercises': PreparedGrammarExercise[]
 }
 
 export type BundleCollection = keyof PreparedCollections

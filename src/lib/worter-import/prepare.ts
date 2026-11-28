@@ -24,6 +24,7 @@ import {
   selectGrammarSubset,
   type GrammarSubset,
 } from './prepare-grammar-topics'
+import { exercisesOfTopics, readGrammarExercises } from './prepare-grammar-exercises'
 
 export interface WorterSource {
   sha256: string
@@ -240,12 +241,18 @@ export function prepareBundle({
   const grammarTopics = grammarSubset
     ? selectGrammarSubset(allGrammarTopics, grammarSubset)
     : allGrammarTopics
+  const grammarExercises = exercisesOfTopics(
+    readDatabase(databasePath, readGrammarExercises),
+    allGrammarTopics,
+    grammarTopics,
+  )
 
   const collections = {
     'gender-rules': readGenderRules(databasePath),
     words,
     batches: prepareBatches(databasePath, { batches }),
     'grammar-topics': grammarTopics,
+    'grammar-exercises': grammarExercises,
   }
 
   const globals = {
@@ -261,6 +268,7 @@ export function prepareBundle({
         words: words.length,
         batches: collections.batches.length,
         'grammar-topics': grammarTopics.length,
+        'grammar-exercises': grammarExercises.length,
         'cefr-milestones': 1,
       },
       sourceSha256: source.sha256,
