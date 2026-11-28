@@ -212,4 +212,20 @@ describe('load: examples', () => {
       'Example laufen|verb|Ich laufe. needs the word laufen|verb, which is not loaded',
     )
   })
+
+  test('the load logs how long each collection took, so the slow path can be measured (ADR 0003)', async () => {
+    const fake = versionedFake()
+
+    await loadBundle(fake.payload, bundleOf([learnerSentence]), { now })
+
+    const lines = (fake.payload.logger.info as unknown as { mock: { calls: unknown[][] } }).mock.calls.map(
+      ([line]) => line,
+    )
+    expect(lines).toContainEqual(
+      expect.stringMatching(
+        /^Loaded examples in \d+\.\d s: 1 in the bundle, 1 created, 0 updated, 0 untouched, 0 archived, 0 conflicts$/,
+      ),
+    )
+    expect(lines).toContainEqual(expect.stringMatching(/^Loaded words in \d+\.\d s: 1 in the bundle, 1 created/))
+  })
 })
