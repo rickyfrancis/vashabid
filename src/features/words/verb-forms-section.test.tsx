@@ -38,6 +38,7 @@ const gehen: WordDetailVerbViewModel = {
     { grammaticalCase: 'accusative', preposition: 'in' },
     { grammaticalCase: null, preposition: 'hinter' },
   ],
+  perfectExample: 'ist gegangen',
   presentChange: null,
   principalParts: { infinitive: 'gehen', partizip2: 'gegangen', praeteritum: 'ging', present3sg: 'geht' },
   reflexive: null,
@@ -59,6 +60,7 @@ const freuen: WordDetailVerbViewModel = {
     { grammaticalCase: 'accusative', preposition: 'auf' },
     { grammaticalCase: 'accusative', preposition: 'über' },
   ],
+  perfectExample: 'hat gefreut',
   principalParts: { infinitive: 'freuen', partizip2: 'gefreut', praeteritum: 'freute', present3sg: 'freut' },
   reflexive: { infinitive: 'sich freuen', pronoun: 'accusative', share: 0.67, use: 'often' },
   strongClass: null,
@@ -95,19 +97,33 @@ describe('VerbFormsSection', () => {
     expect(facts.getByText('Strong class 7')).toBeInTheDocument()
   })
 
-  test('shows both auxiliaries with the note on when each is used', () => {
+  test('shows both auxiliaries with the note, and the imported Perfekt form as the example (wachsen)', () => {
     renderVerb({
       ...gehen,
       auxiliaries: ['sein', 'haben'],
       auxiliaryNote: 'usually sein for movement, haben with an object',
+      perfectExample: 'ist gewachsen / hat gewachst',
+      principalParts: {
+        infinitive: 'wachsen',
+        partizip2: 'gewachsen / gewachst',
+        praeteritum: 'wuchs / wachste',
+        present3sg: 'wächst',
+      },
     })
 
     expect(screen.getByTestId('verb-auxiliary')).toHaveTextContent(
-      'Perfect with sein or haben: ist gegangen / hat gegangen',
+      'Perfect with sein or haben: ist gewachsen / hat gewachst',
     )
+    expect(screen.getByTestId('verb-auxiliary')).not.toHaveTextContent('ist gewachsen / gewachst')
     expect(screen.getByTestId('verb-auxiliary')).toHaveTextContent(
       'usually sein for movement, haben with an object',
     )
+  })
+
+  test('without an imported Perfekt form the auxiliary stands alone', () => {
+    renderVerb({ ...gehen, perfectExample: null })
+
+    expect(screen.getByTestId('verb-auxiliary')).toHaveTextContent(/^Perfect with sein$/)
   })
 
   test('shows one conjugation table per tense or mood, with every person and alternatives kept', () => {

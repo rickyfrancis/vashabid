@@ -344,6 +344,7 @@ describe('WordDetailPageContent scenario links', () => {
         irregular: true,
         meaningPatterns: [],
         objectCases: [],
+        perfectExample: 'ist gegangen',
         prepositions: [],
         presentChange: null,
         principalParts: { infinitive: 'gehen', partizip2: 'gegangen', praeteritum: 'ging', present3sg: 'geht' },

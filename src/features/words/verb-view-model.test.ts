@@ -92,6 +92,25 @@ describe('word page: verb forms', () => {
     })
   })
 
+  test("the perfect's example is the imported Perfekt cell, not built from auxiliary and participle", () => {
+    const wachsen = verbOf({
+      headword: 'wachsen',
+      lemma: 'wachsen',
+      verb: {
+        ...gehen,
+        auxiliaries: ['sein', 'haben'],
+        conjugation: cells([
+          ['perfect', 'first-singular', 'bin gewachsen / habe gewachst'],
+          ['perfect', 'third-singular', 'ist gewachsen / hat gewachst'],
+        ]),
+        partizip2: 'gewachsen / gewachst',
+      },
+    })
+
+    expect(wachsen?.perfectExample).toBe('ist gewachsen / hat gewachst')
+    expect(verbOf({ verb: { ...gehen, conjugation: [] } })?.perfectExample).toBeNull()
+  })
+
   test('the conjugation as one table per tense or mood, in grammar order, persons in order, alternatives kept', () => {
     expect(verbOf({ verb: gehen })?.conjugation).toEqual([
       {

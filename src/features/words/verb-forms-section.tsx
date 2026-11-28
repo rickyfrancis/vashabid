@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 
 import { Badge, Card } from '@/components/ui'
 import { grammaticalCaseNames } from './forms'
-import { verbPersonNames, verbTenseNames, type VerbAuxiliary } from './verb-forms'
+import { verbPersonNames, verbTenseNames } from './verb-forms'
 import type { WordDetailVerbViewModel } from './verb-view-model'
 
 function SectionHeading({ icon, id, title }: { icon: ReactNode; id: string; title: string }) {
@@ -37,12 +37,8 @@ function Fact({ children, label }: { children: ReactNode; label: string }) {
 const subheadingClass = 'text-xs font-bold uppercase tracking-[0.14em] text-muted'
 const cellClass = 'border-b border-border px-3 py-1.5 text-foreground'
 
-/** The perfect's third person: ist gegangen, hat gegangen. */
-const auxiliaryThirdPerson: Record<VerbAuxiliary, string> = { haben: 'hat', sein: 'ist' }
-
 function Auxiliary({ verb }: { verb: WordDetailVerbViewModel }) {
   const t = useTranslations('VerbForms')
-  const { partizip2 } = verb.principalParts
   if (verb.auxiliaries.length === 0) return null
 
   return (
@@ -55,14 +51,10 @@ function Auxiliary({ verb }: { verb: WordDetailVerbViewModel }) {
             <strong lang="de">{auxiliary}</strong>
           </span>
         ))}
-        {partizip2 ? (
+        {verb.perfectExample ? (
           <>
             {': '}
-            <span lang="de">
-              {verb.auxiliaries
-                .map((auxiliary) => `${auxiliaryThirdPerson[auxiliary]} ${partizip2}`)
-                .join(' / ')}
-            </span>
+            <span lang="de">{verb.perfectExample}</span>
           </>
         ) : null}
       </p>

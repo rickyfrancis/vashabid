@@ -41,6 +41,11 @@ export interface WordDetailVerbViewModel {
   meaningPatterns: { englishMeaning: null | string; pattern: string }[]
   /** Measured object cases, in grammar order. */
   objectCases: GrammaticalCase[]
+  /**
+   * The imported Perfekt, third person singular (ist gegangen, ist gewachsen /
+   * hat gewachst): the auxiliary's example, as Wörter conjugates it.
+   */
+  perfectExample: null | string
   prepositions: { grammaticalCase: GrammaticalCase | null; preposition: string }[]
   presentChange: null | string
   principalParts: {
@@ -108,6 +113,10 @@ export function toVerbDetail(word: Word): null | WordDetailVerbViewModel {
       .filter((row): row is { englishMeaning: null | string; pattern: string } => row.pattern !== null),
     objectCases: grammaticalCases.filter((grammaticalCase) =>
       (verb.objectCases ?? []).includes(grammaticalCase),
+    ),
+    perfectExample: cleanText(
+      verb.conjugation?.find((cell) => cell.tense === 'perfect' && cell.person === 'third-singular')
+        ?.form,
     ),
     prepositions: (verb.prepositions ?? [])
       .map((row) => ({ grammaticalCase: row.grammaticalCase ?? null, preposition: cleanText(row.preposition) }))

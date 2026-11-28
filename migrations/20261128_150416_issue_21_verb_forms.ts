@@ -1,6 +1,6 @@
 import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
 
-export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
+export async function up({ db }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
    CREATE TYPE "public"."enum_words_verb_auxiliaries" AS ENUM('haben', 'sein');
   CREATE TYPE "public"."enum_words_verb_conjugation_tense" AS ENUM('present', 'preterite', 'perfect', 'pluperfect', 'future-1', 'future-2', 'subjunctive-1', 'subjunctive-2', 'subjunctive-2-wuerde', 'imperative');
@@ -165,7 +165,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "_words_v_version_verb_prepositions_parent_id_idx" ON "_words_v_version_verb_prepositions" USING btree ("_parent_id");`)
 }
 
-export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
+export async function down({ db }: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
    DROP TABLE "words_verb_auxiliaries" CASCADE;
   DROP TABLE "words_verb_conjugation" CASCADE;
