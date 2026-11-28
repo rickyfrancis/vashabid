@@ -231,6 +231,88 @@ describe('search by a separable form', () => {
   })
 })
 
+describe('search by an English term', () => {
+  test('a term matches its words as a whole word, in any case', async () => {
+    expect(await resultSlugs([gehen, gut, frau], 'go')).toEqual(['gehen'])
+    expect(await resultSlugs([gehen, gut, frau], 'WOMAN')).toEqual(['die-frau'])
+    expect(await resultSlugs([gehen, gut, frau, anfangen], 'to begin')).toEqual(['anfangen'])
+  })
+
+  test('the words of a longer term match too: by train', async () => {
+    const fahren = saved({
+      english: { meanings: [{ meaning: 'to travel by train' }] },
+      headword: 'Bahn fahren',
+      lemma: 'Bahn fahren',
+      slug: 'bahn-fahren',
+      wordType: 'verb',
+    })
+    expect(await resultSlugs([fahren, gehen], 'by train')).toEqual(['bahn-fahren'])
+  })
+})
+
+describe('search ranking', () => {
+  const seinVerb = saved({
+    english: { meanings: [{ meaning: 'to be' }] },
+    headword: 'sein',
+    lemma: 'sein',
+    rank: 2,
+    slug: 'sein',
+    verb: { conjugation: cells('present', ['bin', 'bist', 'ist', 'sind', 'seid', 'sind']) },
+    wordType: 'verb',
+  })
+  const seinDeterminer = saved({
+    adjective: { declension: [{ declension: 'strong', form: 'seine', gender: 'feminine', grammaticalCase: 'nominative' }] },
+    english: { meanings: [{ meaning: 'his' }] },
+    headword: 'sein',
+    lemma: 'sein',
+    rank: 65,
+    slug: 'sein-article-determiner',
+    wordType: 'article-determiner',
+  })
+  const muelleimer = saved({
+    english: { meanings: [{ meaning: 'bin' }] },
+    headword: 'der Mülleimer',
+    lemma: 'Mülleimer',
+    rank: 3000,
+    slug: 'der-muelleimer',
+    wordType: 'noun',
+  })
+  const besser = saved({
+    english: { meanings: [{ meaning: 'rather' }] },
+    headword: 'besser',
+    lemma: 'besser',
+    rank: 800,
+    slug: 'besser',
+    wordType: 'adverb',
+  })
+  const man = saved({ english: { meanings: [{ meaning: 'one' }] }, headword: 'man', lemma: 'man', rank: 20, slug: 'man', wordType: 'pronoun' })
+  const mensch = saved({
+    english: { meanings: [{ meaning: 'human being' }, { meaning: 'man' }] },
+    headword: 'der Mensch',
+    lemma: 'Mensch',
+    rank: 40,
+    slug: 'der-mensch',
+    wordType: 'noun',
+  })
+
+  test('an ambiguous form lists every word it belongs to, the most frequent first', async () => {
+    expect(await resultSlugs([seinDeterminer, seinVerb, gehen], 'sein')).toEqual(['sein', 'sein-article-determiner'])
+  })
+
+  test('an exact headword before a form, whatever the rank', async () => {
+    expect(await resultSlugs([gut, besser], 'besser')).toEqual(['besser', 'gut'])
+  })
+
+  test('a form before an English term, whatever the rank', async () => {
+    expect(await resultSlugs([muelleimer, seinVerb], 'bin')).toEqual(['sein', 'der-muelleimer'])
+    expect(await resultSlugs([{ ...muelleimer, rank: 1 }, { ...seinVerb, rank: 2 }], 'bin')).toEqual(['sein', 'der-muelleimer'])
+  })
+
+  test('a headword before English terms, and English terms by rank', async () => {
+    expect(await resultSlugs([mann, mensch, man], 'man')).toEqual(['man', 'der-mensch', 'der-mann'])
+  })
+})
+
 describe('word search', () => {
   const essen = saved({
     bangla: { meanings: [{ meaning: 'খাওয়া' }], romanizedHelper: 'khaoa' },
@@ -283,7 +365,8 @@ describe('word search', () => {
   })
 
   test('never finds a word by Bangla that is not approved', async () => {
-    const pending = { ...essen, review: { banglaReviewed: false } }
+    // Saved with the review flag off: the save hook leaves Bangla out of the index.
+    const pending = withSearchIndex({ ...essen, review: { banglaReviewed: false } })
     expect(await resultSlugs([pending], 'খাওয়া')).toEqual([])
     expect(await resultSlugs([pending], 'khaoa')).toEqual([])
   })

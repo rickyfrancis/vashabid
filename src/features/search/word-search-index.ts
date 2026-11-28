@@ -17,11 +17,19 @@ export interface WordSearchIndex {
   headwords: SearchKeyRow[]
   /** Every inflected form: case forms, declension, comparison, conjugation. */
   forms: SearchKeyRow[]
+  /**
+   * The support-language terms (English, approved Bangla): each term whole
+   * and each of its words, so a term matches as a whole word.
+   */
+  meanings: SearchKeyRow[]
 }
 
 /** The fields the index is derived from. */
 export type WordSearchSource = Partial<
-  Pick<Word, 'adjective' | 'headword' | 'lemma' | 'noun' | 'pluralForm' | 'verb'>
+  Pick<
+    Word,
+    'adjective' | 'bangla' | 'english' | 'headword' | 'lemma' | 'noun' | 'pluralForm' | 'review' | 'verb'
+  >
 >
 
 /**
@@ -99,6 +107,26 @@ function verbForms(word: WordSearchSource): string[] {
     : forms
 }
 
+/**
+ * English terms, and Bangla ones only once Bangla is approved, so a pending
+ * translation can't be found by searching for it. The romanized helper is a
+ * slash-separated list of aids.
+ */
+function supportTerms(word: WordSearchSource): string[] {
+  const english = (word.english?.meanings ?? []).map((row) => row.meaning)
+  if (word.review?.banglaReviewed !== true || !word.bangla) return english
+  return [
+    ...english,
+    ...(word.bangla.meanings ?? []).map((row) => row.meaning),
+    ...(word.bangla.romanizedHelper ?? '').split('/'),
+  ]
+}
+
+function termKeys(term: string): string[] {
+  const key = foldSearchKey(term)
+  return [key, ...key.split(/[\s/]+/u)]
+}
+
 export function wordSearchIndex(word: WordSearchSource): WordSearchIndex {
   const headwords = keyRows(
     [...alternatives(word.headword).flatMap(withoutArticle), word.lemma ?? ''],
@@ -110,6 +138,7 @@ export function wordSearchIndex(word: WordSearchSource): WordSearchIndex {
       headwordKeys,
     ),
     headwords,
+    meanings: keyRows(supportTerms(word).flatMap(termKeys)),
   }
 }
 

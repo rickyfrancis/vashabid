@@ -97,7 +97,8 @@ export function matchesScenarioSearchToken(
 /** The match tiers, best first: search ranks by tier, then by rank. */
 const HEADWORD_TIER = 0
 const FORM_TIER = 1
-const OTHER_TIER = 2
+const MEANING_TIER = 2
+const OTHER_TIER = 3
 
 type RankedDoc = Pick<Word, 'headword' | 'id' | 'rank' | 'slug' | 'verb'>
 
@@ -120,18 +121,7 @@ function tokenWhere(token: SearchToken): Where {
       { 'searchIndex.forms.key': { in: token.keys } },
       // Part of a headword: Bahn finds der Bahnhof.
       ...token.keys.map((key) => ({ 'searchIndex.headwords.key': { contains: key } })),
-      ...token.variants.map((variant) => ({ 'english.meanings.meaning': { contains: variant } })),
-      {
-        and: [
-          { 'review.banglaReviewed': { equals: true } },
-          {
-            or: token.variants.flatMap((variant) => [
-              { 'bangla.meanings.meaning': { contains: variant } },
-              { 'bangla.romanizedHelper': { contains: variant } },
-            ]),
-          },
-        ],
-      },
+      { 'searchIndex.meanings.key': { in: token.keys } },
     )
   }
   if (token.cefrLevel) clauses.push({ cefrLevel: { equals: token.cefrLevel } })
@@ -147,6 +137,7 @@ function tierWheres(query: WordSearchQuery): [number, Where][] {
     tiers.push(
       [HEADWORD_TIER, { 'searchIndex.headwords.key': { in: query.phraseKeys } }],
       [FORM_TIER, { 'searchIndex.forms.key': { in: query.phraseKeys } }],
+      [MEANING_TIER, { 'searchIndex.meanings.key': { in: query.phraseKeys } }],
     )
   }
   if (notEmpty(query.tokens)) tiers.push([OTHER_TIER, { and: query.tokens.map(tokenWhere) }])
@@ -171,7 +162,8 @@ export class SearchRepository {
 
   /**
    * The words matching a query, ranked: an exact headword or lemma first,
-   * then an inflected form, then everything else that matches every token;
+   * then an inflected form, then a support-language term (as a whole word),
+   * then everything else that matches every token;
    * within a tier the most frequent word first. A form two words share
    * (sein) lists both.
    */
