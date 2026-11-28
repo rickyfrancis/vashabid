@@ -56,12 +56,12 @@ export function matchesWhere(doc: Doc, where: undefined | Where): boolean {
  * only published documents, like `findPublished`, and paginates like
  * Payload. `select` and `sort` are ignored: search orders its own results.
  */
-export function createInMemoryFind(collections: Partial<Record<CollectionSlug, Doc[]>>) {
+export function createInMemoryFind(collections: Partial<Record<CollectionSlug, object[]>>) {
   return async (
     collection: CollectionSlug,
     options: { limit?: number; page?: number; pagination?: boolean; where?: Where } = {},
   ) => {
-    const all = (collections[collection] ?? []).filter(
+    const all = ((collections[collection] ?? []) as Doc[]).filter(
       (doc) => doc._status === 'published' && matchesWhere(doc, options.where),
     )
     const limit = options.pagination === false ? Math.max(all.length, 1) : (options.limit ?? 10)

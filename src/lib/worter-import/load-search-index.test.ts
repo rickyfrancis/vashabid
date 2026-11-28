@@ -97,8 +97,9 @@ describe('load: the search index', () => {
   test('a word imported before the index gets it on the next import, untouched and with no version row', async () => {
     const fake = versionedFake()
     await loadBundle(fake.payload, preparedBundle({ words: [anfangen] }))
-    const { searchIndex: _dropped, ...withoutIndex } = stored(fake, 'anfangen|verb')
-    const before = versionedFake({ words: [withoutIndex as StoredDoc] })
+    const withoutIndex = { ...stored(fake, 'anfangen|verb') }
+    delete withoutIndex.searchIndex
+    const before = versionedFake({ words: [withoutIndex] })
 
     const { importRun } = await loadBundle(before.payload, preparedBundle({ words: [anfangen] }))
 
