@@ -48,8 +48,8 @@
   survives a reorder and a rewrite of the definition. English Wiktionary's
   senses (10,721) have no number; they are keyed by their content (definition,
   English, gloss, qualifier), so their id holds while the content does. Senses
-  with the same key (Wiktionary's "[1]" split into 1a/1b without new numbers,
-  906 words) are told apart by their order among those senses. Hashing keeps
+  with the same key (Wiktionary's "[1]" split into 1a/1b without new numbers:
+  2 such groups; 28 groups of identical content) are told apart by their order among those senses. Hashing keeps
   the provenance (`wiktionary-de`, the sense number) out of the bundle. On the
   snapshot all 45,483 ids are unique. #23 can call `meaningIdsOf` for its
   examples' `sense_id`.
