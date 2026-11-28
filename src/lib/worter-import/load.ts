@@ -102,9 +102,14 @@ const globalLoaders: {
   'cefr-milestones': (payload, doc) => loadImportedGlobal(payload, importedCefrMilestones, doc),
 }
 
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}
+
 /**
  * load: a prepared bundle + Payload → an import run. Writes through Payload's
- * Local API (ADR 0003), so Payload's validation applies.
+ * Local API (ADR 0003), so Payload's validation applies. A load that throws
+ * part-way records a failed run before it rethrows.
  */
 export async function loadBundle(
   payload: Payload,
@@ -119,45 +124,66 @@ export async function loadBundle(
   const conflicts: ConflictEntry[] = []
   const archived: ArchivedEntry[] = []
 
-  for (const collection of bundleCollections) {
-    const rows = bundle.collections[collection]
-    // Each loader takes its own collection's rows; TypeScript can't pair them in a loop.
-    const loader = loaders[collection] as CollectionLoader<BundleCollection>
-    const result = await loader(payload, rows as never, {
-      // A subset of Wörter says nothing about the content it leaves out.
-      archiveMissing: bundle.manifest.subset !== true,
-      importKeyIDs,
-      worterVersion,
+  let target: BundleTarget | undefined
+  const recordRun = (failure?: unknown) => {
+    const finishedAt = now()
+    return payload.create({
+      ...importWrite,
+      collection: 'import-runs',
+      data: {
+        archived,
+        conflicts,
+        counts,
+        durationMs: finishedAt.getTime() - startedAt.getTime(),
+        ...(failure === undefined
+          ? {}
+          : { error: `${target ? `${target}: ` : ''}${errorMessage(failure)}` }),
+        finishedAt: finishedAt.toISOString(),
+        sourceSha256: bundle.manifest.sourceSha256,
+        startedAt: startedAt.toISOString(),
+        status: failure === undefined ? 'succeeded' : 'failed',
+        subset: bundle.manifest.subset === true,
+        worterVersion,
+      },
     })
-    importKeyIDs[collection] = result.ids
-    const loaded = await checkStoredCount(payload, collection, rows)
-    counts.push({ collection, ...result.counts, loaded })
-    conflicts.push(...result.conflicts)
-    archived.push(...result.archived)
   }
 
-  for (const global of bundleGlobals) {
-    const result = await globalLoaders[global](payload, bundle.globals[global])
-    counts.push({ collection: global, ...result.counts, loaded: result.loaded })
+  try {
+    for (const collection of bundleCollections) {
+      target = collection
+      const rows = bundle.collections[collection]
+      // Each loader takes its own collection's rows; TypeScript can't pair them in a loop.
+      const loader = loaders[collection] as CollectionLoader<BundleCollection>
+      const result = await loader(payload, rows as never, {
+        // A subset of Wörter says nothing about the content it leaves out.
+        archiveMissing: bundle.manifest.subset !== true,
+        importKeyIDs,
+        worterVersion,
+      })
+      importKeyIDs[collection] = result.ids
+      const loaded = await checkStoredCount(payload, collection, rows)
+      counts.push({ collection, ...result.counts, loaded })
+      conflicts.push(...result.conflicts)
+      archived.push(...result.archived)
+    }
+
+    for (const global of bundleGlobals) {
+      target = global
+      const result = await globalLoaders[global](payload, bundle.globals[global])
+      counts.push({ collection: global, ...result.counts, loaded: result.loaded })
+    }
+    target = undefined
+  } catch (error) {
+    // The writes before the error stay: the failed run records that the load
+    // stopped, where and why, with what the finished collections did.
+    // If even that write fails (the database is gone), the load's own error
+    // is the one to report.
+    await recordRun(error).catch((recordError: unknown) =>
+      payload.logger.error(`The failed import run could not be recorded: ${errorMessage(recordError)}`),
+    )
+    throw error
   }
 
-  const finishedAt = now()
-  const importRun = await payload.create({
-    ...importWrite,
-    collection: 'import-runs',
-    data: {
-      archived,
-      conflicts,
-      counts,
-      durationMs: finishedAt.getTime() - startedAt.getTime(),
-      finishedAt: finishedAt.toISOString(),
-      sourceSha256: bundle.manifest.sourceSha256,
-      startedAt: startedAt.toISOString(),
-      status: 'succeeded',
-      subset: bundle.manifest.subset === true,
-      worterVersion,
-    },
-  })
-
+  const importRun = await recordRun()
   return { importKeyIDs, importRun }
 }

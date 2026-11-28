@@ -598,6 +598,36 @@ describe('load: a large import run', () => {
   })
 })
 
+describe('load: a load that fails part-way', () => {
+  test('records a failed import run with the error, then fails', async () => {
+    const fake = createFakePayload()
+    await loadBundle(fake.payload, bundleOf([sein]), { now: steppingClock() })
+    const create = fake.spies.create.getMockImplementation()!
+    fake.spies.create.mockImplementation(async (args) => {
+      if (args.collection === 'words' && args.data.importKey === 'euch|pronoun') {
+        throw new Error('connection terminated unexpectedly')
+      }
+      return create(args)
+    })
+
+    await expect(
+      loadBundle(fake.payload, bundleOf([sein, mann, euch]), { now: steppingClock() }),
+    ).rejects.toThrow('connection terminated unexpectedly')
+
+    // der Mann was written before the error: the run says so.
+    expect(storedWord(fake, 'Mann|noun')).toBeDefined()
+    const runs = fake.docs('import-runs')
+    expect(runs).toHaveLength(2)
+    expect(runs[1]).toMatchObject({
+      error: expect.stringContaining('connection terminated unexpectedly'),
+      finishedAt: '2026-11-28T10:00:00.250Z',
+      startedAt: '2026-11-28T10:00:00.000Z',
+      status: 'failed',
+      worterVersion: 'db-test',
+    })
+  })
+})
+
 describe('load: archived words that come back', () => {
   async function importedThenArchived() {
     const fake = versionedFake()
