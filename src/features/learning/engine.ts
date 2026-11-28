@@ -1,0 +1,117 @@
+import type {
+  AddedHow,
+  ContentIndexPort,
+  LearnerContext,
+  LearnerId,
+  LearningStage,
+  ReviewStatePort,
+  VocabularyEntry,
+  VocabularyRepositoryPort,
+  WordId,
+  WordReviewState,
+} from './types'
+
+/** FSRS stability (days) from which a word in review counts as learnt (spec #15). */
+export const LEARNT_STABILITY_DAYS = 21
+
+/** A known word is learnt; a word in review is learnt once it is solidly remembered. */
+export function learningStageOf(
+  entry: Pick<VocabularyEntry, 'known'>,
+  review?: Pick<WordReviewState, 'stabilityDays'> | null,
+): LearningStage {
+  if (entry.known) return 'learnt'
+  return (review?.stabilityDays ?? 0) >= LEARNT_STABILITY_DAYS ? 'learnt' : 'learning'
+}
+
+export interface VocabularyEntryView {
+  addedAt: Date
+  addedHow: AddedHow
+  known: boolean
+  stage: LearningStage
+}
+
+export type AddWordOutcome = 'added' | 'already-in-vocabulary' | 'marked-known'
+
+const key = (id: WordId) => String(id)
+
+/**
+ * What the engine knows about one learner (or visitor), loaded once; every
+ * question after that is answered from memory.
+ */
+export class LearnerState {
+  private readonly entries: Map<string, VocabularyEntry>
+  private readonly reviews: Map<string, WordReviewState>
+
+  constructor(
+    readonly learner: LearnerContext,
+    entries: VocabularyEntry[],
+    reviews: WordReviewState[],
+  ) {
+    this.entries = new Map(entries.map((entry) => [key(entry.wordId), entry]))
+    this.reviews = new Map(reviews.map((review) => [key(review.wordId), review]))
+  }
+
+  /** The word's place in the vocabulary, or null when it is not in it. */
+  entryOf(wordId: WordId): VocabularyEntryView | null {
+    const entry = this.entries.get(key(wordId))
+    if (!entry) return null
+    return {
+      addedAt: entry.addedAt,
+      addedHow: entry.addedHow,
+      known: entry.known,
+      stage: learningStageOf(entry, this.reviews.get(key(wordId))),
+    }
+  }
+}
+
+/**
+ * The learning engine (spec #15): one module behind one interface. Content
+ * and learner state come through repositories; everything else is pure.
+ */
+export class LearningEngine {
+  constructor(
+    private readonly ports: {
+      content: ContentIndexPort
+      reviews: ReviewStatePort
+      vocabulary: VocabularyRepositoryPort
+    },
+  ) {}
+
+  async load(learner: LearnerContext): Promise<LearnerState> {
+    if (learner.kind === 'visitor') return new LearnerState(learner, [], [])
+
+    const [entries, reviews] = await Promise.all([
+      this.ports.vocabulary.findByLearner(learner.id),
+      this.ports.reviews.findByLearner(learner.id),
+    ])
+    return new LearnerState(learner, entries, reviews)
+  }
+
+  /**
+   * Adds a word from its page, as a word to learn or as a known word.
+   * Idempotent: a word already in the vocabulary keeps its entry; "known"
+   * only ever turns a word into a known word, never back.
+   */
+  async addWord(
+    learnerId: LearnerId,
+    wordId: WordId,
+    { known }: { known: boolean },
+    now: Date,
+  ): Promise<AddWordOutcome> {
+    const existing = await this.ports.vocabulary.findEntry(learnerId, wordId)
+    if (existing) {
+      if (!known || existing.known) return 'already-in-vocabulary'
+      await this.ports.vocabulary.markKnown(learnerId, wordId)
+      return 'marked-known'
+    }
+
+    await this.ports.vocabulary.add(learnerId, {
+      addedAt: now,
+      addedHow: 'added-from-page',
+      known,
+      retired: false,
+      wordId,
+    })
+    return 'added'
+  }
+}
