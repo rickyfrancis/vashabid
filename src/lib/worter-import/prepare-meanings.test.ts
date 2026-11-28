@@ -5,6 +5,7 @@ import { prepareBundle } from './prepare'
 import {
   createWorterDatabase,
   type WorterSenseRow,
+  type WorterSynonymRow,
   type WorterWordRow,
 } from './test-support/worter-database'
 
@@ -253,5 +254,91 @@ describe('prepare: meaning ids', () => {
 
     expect(serialized).not.toContain('wiktionary')
     expect(serialized).not.toMatch(/source_?[sS]ense/)
+  })
+})
+
+describe('prepare: synonyms and antonyms', () => {
+  const unterlassen: WorterWordRow = { ...tun, display: 'unterlassen', id: 10579, lemma: 'unterlassen', rank: 10579, batch: 106 }
+  const synonyms: WorterSynonymRow[] = [
+    { kind: 'antonym', sense_id: 333, sort: 82, term: 'unterlassen', term_word_id: 10579, word_id: 41 },
+    { kind: 'synonym', sense_id: 333, sort: 0, sources: '["wiktionary-de", "openthesaurus"]', term: 'tun', term_word_id: 49, word_id: 41 },
+    { flagged: 1, kind: 'synonym', sense_id: 333, sort: 7, term: 'werkeln', usage: '["colloquial"]', word_id: 41 },
+    { kind: 'synonym', sense_id: 334, sort: 20, term: 'versetzen', word_id: 41 },
+    { kind: 'synonym', sense_id: null, sort: 81, term: 'schieben', term_word_id: 49, usage: '["colloquial"]', word_id: 41 },
+    { kind: 'synonym', sense_id: null, sort: 78, term: 'ableisten', word_id: 41 },
+  ]
+
+  function prepared(words: WorterWordRow[] = [machen, tun, unterlassen], rows = synonyms) {
+    const databasePath = createWorterDatabase(words, { senses: machenSenses, synonyms: rows })
+    const word = prepareBundle({ databasePath, source }).collections.words.find(
+      (candidate) => candidate.importKey === 'machen|verb',
+    )
+    if (!word) throw new Error('No prepared machen')
+    return word
+  }
+
+  test("lists each meaning's synonyms and antonyms in Wörter's order, with usage labels, the flagged mark and the list word they are", () => {
+    const [doing, making, toilet] = prepared().meanings ?? []
+
+    expect(doing.synonyms).toEqual([
+      { flagged: false, kind: 'synonym', linkedWord: 'tun|verb', term: 'tun', usageLabels: [] },
+      { flagged: true, kind: 'synonym', linkedWord: null, term: 'werkeln', usageLabels: ['colloquial'] },
+      { flagged: false, kind: 'antonym', linkedWord: 'unterlassen|verb', term: 'unterlassen', usageLabels: [] },
+    ])
+    expect(making.synonyms).toEqual([
+      { flagged: false, kind: 'synonym', linkedWord: null, term: 'versetzen', usageLabels: [] },
+    ])
+    expect(toilet.synonyms).toEqual([])
+  })
+
+  test('keeps the link to a list word outside the prepared batches (the load resolves it, or shows a plain term)', () => {
+    const databasePath = createWorterDatabase([machen, tun, unterlassen], { senses: machenSenses, synonyms })
+
+    const [word] = prepareBundle({ batches: [1], databasePath, source }).collections.words
+
+    expect(word.meanings?.[0].synonyms.at(-1)).toMatchObject({ linkedWord: 'unterlassen|verb' })
+  })
+
+  test('lists the synonyms Wörter gives the word as a whole, not one meaning, as word-level synonyms', () => {
+    expect(prepared().wordSynonyms).toEqual([
+      { flagged: false, kind: 'synonym', linkedWord: null, term: 'ableisten', usageLabels: [] },
+      { flagged: false, kind: 'synonym', linkedWord: 'tun|verb', term: 'schieben', usageLabels: ['colloquial'] },
+    ])
+  })
+
+  test("lists the word's top synonyms and antonyms with their usage labels and list words", () => {
+    const word = prepared([
+      {
+        ...machen,
+        antonyms: '["unterlassen"]',
+        synonym_usage: '{"werkeln": ["colloquial"]}',
+        synonyms: '["tun", "werkeln", "fertigen"]',
+      },
+      tun,
+      unterlassen,
+    ])
+
+    expect(word.topSynonyms).toEqual([
+      { kind: 'synonym', linkedWord: 'tun|verb', term: 'tun', usageLabels: [] },
+      { kind: 'synonym', linkedWord: null, term: 'werkeln', usageLabels: ['colloquial'] },
+      { kind: 'synonym', linkedWord: null, term: 'fertigen', usageLabels: [] },
+      { kind: 'antonym', linkedWord: 'unterlassen|verb', term: 'unterlassen', usageLabels: [] },
+    ])
+  })
+
+  test('stops on a synonym usage label Vashabid does not know', () => {
+    expect(() =>
+      prepared([machen, tun, unterlassen], [
+        { kind: 'synonym', sense_id: 333, sort: 0, term: 'tun', usage: '["poetic-ish"]', word_id: 41 },
+      ]),
+    ).toThrow(/usage label "poetic-ish"/)
+  })
+
+  test('copies no synonym sources', () => {
+    const databasePath = createWorterDatabase([machen, tun, unterlassen], { senses: machenSenses, synonyms })
+
+    const serialized = JSON.stringify(prepareBundle({ databasePath, source }))
+
+    expect(serialized).not.toContain('openthesaurus')
   })
 })
