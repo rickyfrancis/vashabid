@@ -30,6 +30,7 @@ import { adjectiveFormFields, nounFormFields, prepositionFormFields } from './wo
 import { createEditedFlagHook } from './hooks/imported'
 import { keepMeaningIDs, meaningsTab } from './words/meanings'
 import { wordMeasuresTab } from './words/measures'
+import { keepSearchIndex, searchIndexField } from './words/search-index'
 import { verbFormFields } from './words/verb-fields'
 import {
   enforceWordPublication,
@@ -498,10 +499,11 @@ export const Words: CollectionConfig = {
       ],
       label: 'Review and publishing',
     },
+    searchIndexField,
   ],
   hooks: {
     beforeOperation: [enforceEditorDrafts, markWordPublicationIntent],
-    beforeChange: [keepMeaningIDs, createEditedFlagHook(importedWords)],
+    beforeChange: [keepMeaningIDs, createEditedFlagHook(importedWords), keepSearchIndex],
     beforeValidate: [enforceWordPublication],
   },
   versions: contentVersions,
