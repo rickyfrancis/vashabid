@@ -244,6 +244,48 @@ Two cache subtleties make this work, and both cost a red test to find:
   value. `submitOnboarding` calls `revalidatePath('/', 'layout')` before
   redirecting.
 
+### Learning options
+
+`src/features/learning-options/` holds the learning options (ADR 0004:
+options, never gates): the batch path, comprehensible input, the grammar
+path, coverage tracking, and hiding vulgar and offensive words, plus a batch
+(a learner's **starting batch**, a visitor's **current batch**).
+
+- **One shape.** `learningSetupSchema` (Zod) parses `{ options, batch }` for
+  the visitor cookie, the learner profile, onboarding and the settings page.
+  `learningSetupFromForm` reads either form (a checked box posts `on`).
+- **Stored on the profile.** `learner-profiles` gains a `learningOptions`
+  group of five checkboxes (all off by default: the plain view) and
+  `startingBatch` (default 1). Onboarding pre-checks the first four
+  (`recommendedLearningSetup`); a profile created any other way stores the
+  plain view.
+- **Visitors** keep them in the one-year `vashabid_learning_options` cookie
+  (`11110.3`: one digit per option, then the batch; cookie-safe, so nothing
+  needs encoding). Missing or invalid reads as no cookie.
+- **Precedence** is the support mode's: `resolveLearningSetup` reads the
+  account's profile, then the cookie, then the plain view.
+  `getLearningSetup()` (server, per-request `cache`) is what pages call.
+- **Carry-over on signup.** Onboarding of an account without a profile shows
+  the cookie's options and batch instead of the recommended ones, so a
+  visitor who signs up keeps them. Behind that, the
+  `carryOverVisitorLearningOptions` hook (collection `beforeOperation`, so it
+  runs before the field pass fills in the defaults) gives any new profile
+  that states no options of its own the requester's cookie values, through
+  the same hook-enforced write path; it never applies to an admin creating
+  someone else's profile.
+- **Writes.** Onboarding and the settings page (`/[locale]/settings`, open to
+  everyone) write the profile through `updateDocumentAs`; both also write the
+  cookie, so the choice survives a sign-out, as the support mode does.
+- **Hiding vulgar and offensive words.** One rule, in
+  `src/features/learning-options/hidden-words.ts`: a word is hidden when the
+  word or any of its meanings carries the usage label `vulgar` or
+  `offensive` (`isHiddenWord`); `withoutHiddenWords` filters a list (with the
+  option off it returns the list as it was); `hidesExample` hides an example
+  that contains a hidden word, for the word page's examples (#23) and the
+  learning engine (#36). Batch pages use it now. Nothing is locked: a hidden
+  word's own page still opens.
+- With an option off, pages render exactly as before: the plain view.
+
 ## i18n approach
 
 The public UI is bilingual from the first public UI phase.

@@ -110,8 +110,17 @@ The learning option of getting new words in rank order, one batch after another,
 first.
 _Avoid_: course, curriculum, lessons
 
+**Starting batch**:
+The batch a learner chooses to start the batch path from; every earlier batch's words count as known words.
+_Avoid_: level, placement
+
+**Plain view**:
+How a page looks with a learning option off: Wörter's order, no marks, nothing left out.
+_Avoid_: default mode, basic view
+
 **Current batch**:
-The first batch whose words are not all in the learner's vocabulary.
+The first batch whose words are not all in the learner's vocabulary. A visitor without an account sets it
+themselves.
 _Avoid_: level, lesson, position
 
 **Vocabulary**:
