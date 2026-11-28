@@ -143,11 +143,10 @@ describe('BatchService: a batch page', () => {
 })
 
 describe('BatchService: hide vulgar and offensive words', () => {
-  // Until #22's meanings are on the Word type, a meaning's usage labels ride along untyped.
   const words = [
     word(1),
     word(2, { usageLabels: ['vulgar'] }),
-    { ...word(3), meanings: [{ usageLabels: ['colloquial'] }, { usageLabels: ['offensive'] }] } as Word,
+    word(3, { meanings: [{ usageLabels: ['colloquial'] }, { usageLabels: ['offensive'] }] }),
     word(4, { usageLabels: ['colloquial'] }),
   ]
 
