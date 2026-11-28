@@ -5,14 +5,21 @@ import { seedFixtureWords } from './seedFixtureWords'
 import { createFakePayload } from './test-support/fake-payload'
 
 describe('seeding the words from the seed fixture', () => {
-  test("loads batch 1's words from the checked-in fixture through the Wörter import's load", async () => {
+  test("loads batch 1's words and das Okay from the checked-in fixture through the Wörter import's load", async () => {
     const fake = createFakePayload()
 
     const summary = await seedFixtureWords(fake.payload)
 
     const words = fake.docs('words')
-    expect(words).toHaveLength(100)
-    expect(new Set(words.map((word) => word.batch))).toEqual(new Set([1]))
+    expect(words).toHaveLength(101)
+    expect(words.filter((word) => word.batch === 1)).toHaveLength(100)
+    // A word without English terms, like 379 Wörter words.
+    expect(words.find((word) => word.slug === 'das-okay')).toMatchObject({
+      _status: 'published',
+      batch: 6,
+      english: { meanings: [] },
+      rank: 529,
+    })
     expect(words.find((word) => word.slug === 'machen')).toMatchObject({
       _status: 'published',
       headword: 'machen',
@@ -22,7 +29,7 @@ describe('seeding the words from the seed fixture', () => {
     expect(fake.docs('import-runs')).toEqual([
       expect.objectContaining({ worterVersion: 'db-2026-11-28-examples-cefr' }),
     ])
-    expect(summary).toEqual({ created: 100, removedSeedWords: [], untouched: 0 })
+    expect(summary).toEqual({ created: 101, removedSeedWords: [], untouched: 0 })
   })
 
   test('replaces the old hand-written seed words and is a no-op the second time', async () => {
@@ -40,8 +47,8 @@ describe('seeding the words from the seed fixture', () => {
     expect(await seedFixtureWords(fake.payload)).toEqual({
       created: 0,
       removedSeedWords: [],
-      untouched: 100,
+      untouched: 101,
     })
-    expect(fake.docs('words')).toHaveLength(100)
+    expect(fake.docs('words')).toHaveLength(101)
   })
 })

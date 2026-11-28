@@ -22,6 +22,8 @@ export interface PrepareOptions {
   /** Only these batches (the seed fixture); every word when left out. */
   batches?: readonly number[]
   databasePath: string
+  /** Words added to the chosen batches by import key (the seed fixture). */
+  extraImportKeys?: readonly string[]
   source: WorterSource
 }
 
@@ -151,6 +153,7 @@ function readWords(databasePath: string): WordRow[] {
 export function prepareBundle({
   batches,
   databasePath,
+  extraImportKeys = [],
   source,
 }: PrepareOptions): PreparedBundle {
   const allWords: PreparedWord[] = readWords(databasePath).map((row) => {
@@ -174,8 +177,16 @@ export function prepareBundle({
 
   // Slugs over every word first, so a subset gets the full import's slugs.
   assignSlugs(allWords)
+  for (const importKey of extraImportKeys) {
+    if (!allWords.some((word) => word.importKey === importKey)) {
+      throw new Error(`Extra word ${importKey} is not in the Wörter database`)
+    }
+  }
   const words = batches
-    ? allWords.filter((word) => batches.includes(word.batch))
+    ? allWords.filter(
+        (word) =>
+          batches.includes(word.batch) || extraImportKeys.includes(word.importKey),
+      )
     : allWords
 
   return {

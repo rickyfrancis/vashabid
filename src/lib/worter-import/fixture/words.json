@@ -2073,5 +2073,19 @@
     "slug": "wer",
     "usageLabels": [],
     "wordType": "pronoun"
+  },
+  {
+    "batch": 6,
+    "cefrEstimated": false,
+    "cefrLevel": "A1",
+    "englishTerms": [],
+    "gender": "das",
+    "headword": "das Okay",
+    "importKey": "Okay|noun",
+    "lemma": "Okay",
+    "rank": 529,
+    "slug": "das-okay",
+    "usageLabels": [],
+    "wordType": "noun"
   }
 ]

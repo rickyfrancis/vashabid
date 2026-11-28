@@ -8,8 +8,10 @@ describe('Wörter import commands', () => {
     expect(parseCommand(['prepare'])).toEqual({ kind: 'prepare', out: '.worter-import/bundle' })
     expect(parseCommand(['prepare', '--out', 'tmp/b'])).toEqual({ kind: 'prepare', out: 'tmp/b' })
     expect(parseCommand(['load', 'tmp/b'])).toEqual({ bundle: 'tmp/b', kind: 'load' })
+    // Batch 1 plus das Okay (rank 529), a word without English terms.
     expect(parseCommand(['fixture'])).toEqual({
       batches: [1],
+      extraImportKeys: ['Okay|noun'],
       kind: 'fixture',
       out: 'src/lib/worter-import/fixture',
     })

@@ -239,3 +239,42 @@ describe('prepare: a subset for the seed fixture', () => {
     expect(bundle.manifest.counts).toEqual({ words: 1 })
   })
 })
+
+describe('prepare: extra words for the seed fixture', () => {
+  test('adds the named words to the chosen batches, in rank order', () => {
+    const okay: WorterWordRow = {
+      article: 'das',
+      batch: 6,
+      cefr: 'A1',
+      display: 'das Okay',
+      english: null,
+      gender: 'n',
+      lemma: 'Okay',
+      pos: 'noun',
+      rank: 529,
+    }
+    const databasePath = createWorterDatabase([der, sein, okay, { ...mann, batch: 7, rank: 650 }])
+
+    const bundle = prepareBundle({
+      batches: [1],
+      databasePath,
+      extraImportKeys: ['Okay|noun'],
+      source,
+    })
+
+    expect(bundle.collections.words.map((word) => [word.importKey, word.englishTerms])).toEqual([
+      ['der|article-determiner', ['the', 'that', 'who']],
+      ['sein|verb', ['be', 'exist']],
+      ['Okay|noun', []],
+    ])
+    expect(bundle.manifest.counts).toEqual({ words: 3 })
+  })
+
+  test('stops when a named extra word is not in the Wörter database', () => {
+    const databasePath = createWorterDatabase([der])
+
+    expect(() =>
+      prepareBundle({ batches: [1], databasePath, extraImportKeys: ['Okay|noun'], source }),
+    ).toThrow(/Okay\|noun/)
+  })
+})

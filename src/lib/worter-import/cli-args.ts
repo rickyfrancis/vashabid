@@ -7,9 +7,14 @@ export const DOWNLOAD_CACHE_DIRECTORY = `${WORK_DIRECTORY}/downloads`
 /** The checked-in seed fixture `pnpm seed` loads. */
 export const SEED_FIXTURE_DIRECTORY = 'src/lib/worter-import/fixture'
 export const SEED_FIXTURE_BATCHES = [1] as const
+/**
+ * Words added to batch 1 so the fixture covers what batch 1 lacks: das Okay
+ * (rank 529) has no English terms, like 379 Wörter words.
+ */
+export const SEED_FIXTURE_EXTRA_WORDS = ['Okay|noun'] as const
 
 export type ImportCommand =
-  | { batches: number[]; kind: 'fixture'; out: string }
+  | { batches: number[]; extraImportKeys: string[]; kind: 'fixture'; out: string }
   | { bundle: string; kind: 'load' }
   | { kind: 'import'; out: string }
   | { kind: 'prepare'; out: string }
@@ -18,7 +23,7 @@ const USAGE = `Usage:
   import:worter                       prepare and load
   import:worter:prepare [--out <dir>] prepare a bundle only
   import:worter:load <bundle>         load a prepared bundle
-  import:worter:fixture               prepare the seed fixture (batch 1)`
+  import:worter:fixture               prepare the seed fixture (batch 1 + das Okay)`
 
 function readOut(options: string[]): string {
   if (options.length === 0) return DEFAULT_BUNDLE_DIRECTORY
@@ -37,7 +42,12 @@ export function parseCommand(argv: readonly string[]): ImportCommand {
       return { bundle: options[0], kind }
     case 'fixture':
       if (options.length !== 0) throw new Error(USAGE)
-      return { batches: [...SEED_FIXTURE_BATCHES], kind, out: SEED_FIXTURE_DIRECTORY }
+      return {
+        batches: [...SEED_FIXTURE_BATCHES],
+        extraImportKeys: [...SEED_FIXTURE_EXTRA_WORDS],
+        kind,
+        out: SEED_FIXTURE_DIRECTORY,
+      }
     default:
       throw new Error(USAGE)
   }
