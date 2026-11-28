@@ -104,7 +104,30 @@
 
 ## Verification
 
-VERIFICATION
+- **Shares against Wörter's coverage, full snapshot** (prepare on all 15,033
+  words): the running sum of the shares matches Wörter's coverage up to every
+  rank within 0.000144 (spoken) and 0.000094 (written) percentage points, and
+  every batch's coverage within 0.000141; no word lacks a share. Stored in
+  Postgres after the full import, the shares sum to 94.2992 % spoken and
+  80.3983 % written: batch 151's coverage exactly.
+- **Full import** of the snapshot into a fresh database (`pnpm import:worter`):
+  15,033 words, 151 batches and the CEFR milestones created in **4 min 2 s**
+  (4 min 7 s wall time). **Re-import** of the same bundle
+  (`pnpm import:worter:load`): every document untouched (15,033 words, 151
+  batches, 1 global) in **7.3 s** (10.4 s wall time): measured figures read
+  back from Postgres hash to their fingerprints. 151 batch version rows, one
+  global version row.
+- **Migration** with push off: main's migrations, then this one as its own
+  batch; seed; down (with batch rows and run counts for the new targets
+  present: words kept); up; seed (1 batch, 5 milestones). The generated
+  `down` dropped the links to batches after `DROP TABLE … CASCADE` had
+  removed them, and could not cast run rows naming `batches` back to the old
+  enums; both are fixed and covered by `migration-issue-27.test.ts`.
+- **E2E**: the first `pnpm run ci` found that the batch list showed no CEFR
+  milestones to visitors (the repository told the global by its fingerprint,
+  which access hides from them); fixed test-first. The way GitHub CI runs it
+  (production build, `pnpm start`, one worker): 131 passed.
+- `pnpm run ci` on a fresh database: lint clean; unit **98 files / 1,208 tests passed**; build passed; seed passed (101 words); e2e on `next dev` with parallel workers (load average ~30 from the parallel workers): **95 passed, 36 failed**, all navigation waits (`toHaveURL` / visibility after a click or `goto`) running out while `next dev` compiled pages, across auth, onboarding, feedback, browse, search, translate and detail specs; the two `batches.spec.ts` failures are the same kind (the click to `/batches/1` from the list and from the word page; their content assertions passed). An earlier run on the same code before the milestones fix: 115 passed, 16 failed (same kind, plus the real milestones failure, since fixed). The e2e suite the way GitHub CI runs it (production build, `pnpm start`, one worker): **131 passed**.
 
 ## What can be learned
 
