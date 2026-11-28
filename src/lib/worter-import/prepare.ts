@@ -13,6 +13,7 @@ import {
   type PreparedWord,
 } from './bundle'
 import { prepareBatches } from './batches'
+import { noWordMeasures, prepareWordMeasures } from './word-measures'
 
 export interface WorterSource {
   sha256: string
@@ -157,6 +158,7 @@ export function prepareBundle({
   extraImportKeys = [],
   source,
 }: PrepareOptions): PreparedBundle {
+  const measures = prepareWordMeasures(databasePath)
   const allWords: PreparedWord[] = readWords(databasePath).map((row) => {
     const wordType = toWordType(row)
     return {
@@ -169,6 +171,7 @@ export function prepareBundle({
       headword: row.display.trim(),
       importKey: wordImportKey(row.lemma.trim(), wordType),
       lemma: row.lemma.trim(),
+      measures: measures.get(row.rank) ?? noWordMeasures,
       rank: row.rank,
       slug: headwordSlug(row.display),
       usageLabels: toUsageLabels(row),

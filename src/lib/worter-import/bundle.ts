@@ -1,6 +1,7 @@
 import type { WordType, WordUsageLabel } from '@/features/words/constants'
 import type { CefrLevel } from '@/lib/content/cefr'
 import type { PreparedBatch } from './batches'
+import type { PreparedWordMeasures } from './word-measures'
 
 /**
  * A prepared bundle: what prepare writes and load reads. One list per target
@@ -42,6 +43,8 @@ export interface PreparedWord {
   /** Lemma and part of speech: the word's identity across Wörter imports. */
   importKey: string
   lemma: string
+  /** Measured figures and coverage shares (read-only in the admin). */
+  measures: PreparedWordMeasures
   rank: number
   slug: string
   usageLabels: WordUsageLabel[]

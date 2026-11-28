@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { describe, expect, test } from 'vitest'
 
+import { noWordMeasures } from './word-measures'
 import type { PreparedBundle } from './bundle'
 import { readBundle, writeBundle } from './bundle-files'
 
@@ -19,6 +20,7 @@ const bundle: PreparedBundle = {
         headword: 'sein',
         importKey: 'sein|verb',
         lemma: 'sein',
+        measures: noWordMeasures,
         rank: 2,
         slug: 'sein',
         usageLabels: [],

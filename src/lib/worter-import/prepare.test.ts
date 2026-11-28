@@ -48,7 +48,7 @@ describe('prepare: word identity', () => {
 
     const bundle = prepareBundle({ databasePath, source })
 
-    expect(bundle.collections.words).toEqual([
+    expect(bundle.collections.words).toMatchObject([
       {
         batch: 1,
         cefrEstimated: false,

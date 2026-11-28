@@ -2,6 +2,7 @@ import type { RequiredDataFromCollectionSlug } from 'payload'
 
 import type { PreparedWord } from './bundle'
 import type { ImportedCollection } from './imported-collection'
+import { wordMeasuresValues } from './word-measures'
 
 type Data = Record<string, unknown>
 
@@ -22,6 +23,7 @@ function importedWordFields(word: PreparedWord) {
     gender: word.gender,
     headword: word.headword,
     lemma: word.lemma,
+    measures: { ...word.measures },
     rank: word.rank,
     usageLabels: [...word.usageLabels],
     wordType: word.wordType,
@@ -60,6 +62,7 @@ export const importedWords: ImportedCollection<PreparedWord> = {
     gender: source.gender ?? null,
     headword: source.headword ?? null,
     lemma: source.lemma ?? null,
+    measures: wordMeasuresValues(source.measures),
     rank: source.rank ?? null,
     usageLabels: (source.usageLabels as unknown[] | null | undefined) ?? [],
     wordType: source.wordType ?? null,

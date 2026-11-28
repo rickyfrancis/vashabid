@@ -2,6 +2,7 @@
 import { describe, expect, test } from 'vitest'
 
 import { createFakePayload } from '../payload/seed/test-support/fake-payload'
+import { noWordMeasures } from './word-measures'
 import type { PreparedBundle, PreparedWord } from './bundle'
 import { loadBundle } from './load'
 
@@ -14,6 +15,7 @@ const sein: PreparedWord = {
   headword: 'sein',
   importKey: 'sein|verb',
   lemma: 'sein',
+  measures: noWordMeasures,
   rank: 2,
   slug: 'sein',
   usageLabels: ['colloquial'],
@@ -28,6 +30,7 @@ const mann: PreparedWord = {
   headword: 'der Mann',
   importKey: 'Mann|noun',
   lemma: 'Mann',
+  measures: noWordMeasures,
   rank: 81,
   slug: 'der-mann',
   usageLabels: [],
@@ -42,6 +45,7 @@ const euch: PreparedWord = {
   headword: 'euch',
   importKey: 'euch|pronoun',
   lemma: 'euch',
+  measures: noWordMeasures,
   rank: 101,
   slug: 'euch',
   usageLabels: [],

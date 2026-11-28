@@ -400,6 +400,48 @@ export interface Word {
         id?: string | null;
       }[]
     | null;
+  measures?: {
+    /**
+     * Occurrences in the spoken corpus.
+     */
+    frequency?: number | null;
+    /**
+     * Occurrences per million spoken tokens.
+     */
+    perMillion?: number | null;
+    /**
+     * Spoken occurrences per million tokens.
+     */
+    spokenPerMillion?: number | null;
+    /**
+     * News occurrences per million tokens.
+     */
+    writtenPerMillion?: number | null;
+    /**
+     * The word's rank in the news.
+     */
+    writtenRank?: number | null;
+    /**
+     * Where the word is notably more frequent: spoken, written, or neither.
+     */
+    registerFlag?: ('spoken' | 'written' | 'neutral') | null;
+    /**
+     * The share of film and TV German the words up to and including this one cover.
+     */
+    coverageSpoken?: number | null;
+    /**
+     * The share of the news the words up to and including this one cover.
+     */
+    coverageWritten?: number | null;
+    /**
+     * This word's own share of all spoken tokens: a learner's coverage is the sum over their words.
+     */
+    coverageShareSpoken?: number | null;
+    /**
+     * This word's own share of all news tokens.
+     */
+    coverageShareWritten?: number | null;
+  };
   /**
    * Choose every topic under which learners should be able to discover this word.
    */
@@ -1267,6 +1309,20 @@ export interface WordsSelect<T extends boolean = true> {
         englishExplanation?: T;
         banglaExplanation?: T;
         id?: T;
+      };
+  measures?:
+    | T
+    | {
+        frequency?: T;
+        perMillion?: T;
+        spokenPerMillion?: T;
+        writtenPerMillion?: T;
+        writtenRank?: T;
+        registerFlag?: T;
+        coverageSpoken?: T;
+        coverageWritten?: T;
+        coverageShareSpoken?: T;
+        coverageShareWritten?: T;
       };
   topicTags?: T;
   relatedWords?: T;
