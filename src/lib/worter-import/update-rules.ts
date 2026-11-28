@@ -178,13 +178,26 @@ export async function loadImportedCollection<TRow extends { importKey: string }>
     ids.set(row.importKey, doc.id)
     const incomingData = rules.updateData(row)
     const incomingFingerprint = fingerprintOf(rules, incomingData)
-    const edited = isEdited(rules, doc)
-    const changed = incomingFingerprint !== doc.importFingerprint
+    // A document imported before fingerprints existed: if it still matches
+    // Wörter it gets its fingerprint; if not, nobody can tell whether an
+    // editor or Wörter changed it, so it counts as edited.
+    const legacy = !doc.importFingerprint
+    const legacyMatches = legacy && fingerprintOf(rules, doc) === incomingFingerprint
+    const edited = legacy ? !legacyMatches || doc._status === 'draft' : isEdited(rules, doc)
+    const changed = legacy ? !legacyMatches : incomingFingerprint !== doc.importFingerprint
     const openConflict = open.get(row.importKey)
     const document: ImportedDocumentLink = { relationTo: rules.collection, value: doc.id }
     // What the import writes on the document; nothing when it stays empty.
     const write: Data =
       doc.archivedByImport === true ? { archivedByImport: false, lifecycleStatus: 'active' } : {}
+    if (legacy && !edited) {
+      Object.assign(write, {
+        archivedByImport: false,
+        edited: false,
+        importFingerprint: incomingFingerprint,
+        openImportConflict: false,
+      })
+    }
 
     if (edited && changed) {
       const conflict = await recordConflict(payload, openConflict, {

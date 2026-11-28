@@ -665,3 +665,45 @@ describe('load: the import never publishes an editor draft', () => {
     expect(importRun.archived).toEqual([expect.objectContaining({ edited: true, importKey: 'Mann|noun' })])
   })
 })
+
+describe('load: words imported before fingerprints', () => {
+  /** A word as #17's import stored it: import key, no fingerprint. */
+  async function legacyWords() {
+    const fake = versionedFake()
+    await loadBundle(fake.payload, bundleOf([sein, mann]), { now: steppingClock() })
+    const legacy = fake.docs('words').map((doc) => {
+      const copy: Record<string, unknown> = { ...doc }
+      delete copy.importFingerprint
+      delete copy.edited
+      delete copy.openImportConflict
+      delete copy.archivedByImport
+      return copy as typeof doc
+    })
+    return versionedFake({ words: legacy })
+  }
+
+  test('a word that still matches Wörter gets its fingerprint and counts untouched', async () => {
+    const fake = await legacyWords()
+
+    const { importRun } = await loadBundle(fake.payload, bundleOf([sein, mann]), {
+      now: steppingClock(),
+    })
+
+    expect(storedWord(fake, 'Mann|noun').importFingerprint).toMatch(/^[0-9a-f]{64}$/)
+    expect(importRun.counts).toEqual([expect.objectContaining({ untouched: 2, updated: 0 })])
+    fake.spies.update.mockClear()
+    await loadBundle(fake.payload, bundleOf([sein, mann]), { now: steppingClock() })
+    expect(fake.spies.update).not.toHaveBeenCalled()
+  })
+
+  test('a word that differs from Wörter may have been edited: left as it is, reported as a conflict', async () => {
+    const fake = await legacyWords()
+
+    const { importRun } = await loadBundle(fake.payload, bundleOf([sein, { ...mann, rank: 82 }]), {
+      now: steppingClock(),
+    })
+
+    expect(storedWord(fake, 'Mann|noun')).toMatchObject({ openImportConflict: true, rank: 81 })
+    expect(importRun.counts).toEqual([expect.objectContaining({ conflicts: 1, updated: 0 })])
+  })
+})
