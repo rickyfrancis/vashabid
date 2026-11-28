@@ -11,7 +11,6 @@ import * as migration_20261128_131632_issue_27_batches_and_coverage from './2026
 import * as migration_20261128_135057_issue_20_word_forms_gender_rules from './20261128_135057_issue_20_word_forms_gender_rules';
 import * as migration_20261128_142618_issue_30_grammar_topics from './20261128_142618_issue_30_grammar_topics';
 import * as migration_20261128_150219_issue_22_meanings from './20261128_150219_issue_22_meanings';
-import * as migration_20261128_160301_issue_23_examples from './20261128_160301_issue_23_examples';
 
 export const migrations = [
   {
@@ -78,10 +77,5 @@ export const migrations = [
     up: migration_20261128_150219_issue_22_meanings.up,
     down: migration_20261128_150219_issue_22_meanings.down,
     name: '20261128_150219_issue_22_meanings',
-  },
-  {
-    up: migration_20261128_160301_issue_23_examples.up,
-    down: migration_20261128_160301_issue_23_examples.down,
-    name: '20261128_160301_issue_23_examples'
   },
 ];
