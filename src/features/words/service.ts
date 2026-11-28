@@ -22,12 +22,19 @@ import type {
   WordDetailScenarioViewModel,
   WordDetailPageViewModel,
   WordDetailRelatedWordViewModel,
+  WordFrequencyViewModel,
 } from './types'
 
 function firstMeaning(
   rows: null | undefined | { meaning: string }[],
 ): string | null {
   return firstRow(rows, 'meaning')
+}
+
+export function wordFrequency(word: Word): WordFrequencyViewModel | null {
+  return typeof word.rank === 'number' && typeof word.batch === 'number'
+    ? { batch: word.batch, rank: word.rank }
+    : null
 }
 
 function relationshipID(value: number | Word): number {
@@ -258,7 +265,9 @@ export class WordService {
 
     return {
       article,
+      cefrEstimated: word.cefrEstimated === true,
       cefrLevel: word.cefrLevel,
+      frequency: wordFrequency(word),
       headword,
       slug: word.slug,
       support: {
@@ -350,8 +359,10 @@ export class WordService {
     return {
       article,
       audioAvailable: false,
+      cefrEstimated: word.cefrEstimated === true,
       cefrLevel: word.cefrLevel,
       examples,
+      frequency: wordFrequency(word),
       scenarios: scenarios
         .map((scenario) => this.toScenarioLink(scenario))
         .filter((scenario) => scenario !== null),

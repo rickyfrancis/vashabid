@@ -105,7 +105,7 @@ describe('WordRepository', () => {
       depth: 0,
       limit: 6,
       page: 2,
-      sort: ['cefrLevel', 'headword', 'slug'],
+      sort: ['rank', 'headword', 'slug'],
       where: {
         and: [
           { lifecycleStatus: { equals: 'active' } },
@@ -117,14 +117,14 @@ describe('WordRepository', () => {
     })
   })
 
-  test('keeps the unfiltered browse query published, active, and stable', async () => {
+  test('keeps the unfiltered browse query published, active, stable and in rank order', async () => {
     await new WordRepository().findPublishedPage({ page: 1 })
 
     expect(findPublished).toHaveBeenCalledWith('words', {
       depth: 0,
       limit: 6,
       page: 1,
-      sort: ['cefrLevel', 'headword', 'slug'],
+      sort: ['rank', 'headword', 'slug'],
       where: {
         and: [{ lifecycleStatus: { equals: 'active' } }],
       },

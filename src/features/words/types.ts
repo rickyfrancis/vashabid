@@ -40,9 +40,18 @@ export interface WordBrowseTopicViewModel {
   slug: string
 }
 
+/** Rank and batch, the measured figures of an imported word. */
+export interface WordFrequencyViewModel {
+  batch: number
+  rank: number
+}
+
 export interface WordBrowseCardViewModel {
   article: 'das' | 'der' | 'die' | null
+  cefrEstimated: boolean
   cefrLevel: CefrLevel
+  /** Null for a word written in Vashabid. */
+  frequency: WordFrequencyViewModel | null
   headword: string
   slug: string
   support: LearnerSupportViewModel
@@ -99,8 +108,11 @@ export interface WordDetailRelatedWordViewModel {
 export interface WordDetailPageViewModel {
   article: 'das' | 'der' | 'die' | null
   audioAvailable: false
+  cefrEstimated: boolean
   cefrLevel: CefrLevel
   examples: WordDetailExampleViewModel[]
+  /** Null for a word written in Vashabid. */
+  frequency: WordFrequencyViewModel | null
   grammar: WordDetailGrammarViewModel[]
   headword: string
   ipa: string | null

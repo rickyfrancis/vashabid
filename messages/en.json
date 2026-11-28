@@ -228,6 +228,13 @@
     "relatedGrammarTitle": "Grammar behind this word",
     "relatedScenariosTitle": "Practise this word in context"
   },
+  "WordFigures": {
+    "rankLabel": "Rank",
+    "batchLabel": "Batch",
+    "rankAndBatch": "Rank {rank} · Batch {batch}",
+    "cefrEstimatedShort": "est.",
+    "cefrEstimatedTitle": "Estimated CEFR level"
+  },
   "Grammar": {
     "eyebrow": "The pattern workbook",
     "title": "Learn the patterns behind German.",

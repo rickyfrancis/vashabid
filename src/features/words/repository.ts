@@ -110,7 +110,8 @@ export class WordRepository {
       depth: 0,
       limit: WORD_BROWSE_PAGE_SIZE,
       page: filters.page,
-      sort: ['cefrLevel', 'headword', 'slug'],
+      // Rank order: the most frequent words first (words without a rank last).
+      sort: ['rank', 'headword', 'slug'],
       where: { and: clauses },
     })) as PaginatedDocs<Word>
   }

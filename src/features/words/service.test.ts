@@ -117,7 +117,9 @@ describe('WordService', () => {
 
     expect(result).toEqual({
       article: 'das',
+      cefrEstimated: false,
       cefrLevel: 'A1',
+      frequency: null,
       headword: 'Brot',
       slug: 'das-brot',
       support: { bangla: 'রুটি', english: 'bread' },
@@ -127,6 +129,40 @@ describe('WordService', () => {
     expect(result).not.toHaveProperty('source')
     expect(result).not.toHaveProperty('review')
     expect(result?.topics[0]).not.toHaveProperty('id')
+  })
+
+  test('shows an imported word with its rank, batch and CEFR level, estimated or not', () => {
+    const card = service.toBrowseCard(
+      word({ batch: 2, cefrEstimated: true, cefrLevel: 'A1', rank: 101 }),
+      [],
+    )
+    const detail = service.toDetailPage(
+      word({ batch: 1, cefrEstimated: false, cefrLevel: 'A1', rank: 81 }),
+      [],
+      [],
+    )
+
+    expect(card).toMatchObject({
+      cefrEstimated: true,
+      cefrLevel: 'A1',
+      frequency: { batch: 2, rank: 101 },
+    })
+    expect(detail).toMatchObject({
+      cefrEstimated: false,
+      cefrLevel: 'A1',
+      frequency: { batch: 1, rank: 81 },
+    })
+  })
+
+  test('shows no rank or batch for a word written in Vashabid', () => {
+    expect(service.toBrowseCard(word(), [])).toMatchObject({
+      cefrEstimated: false,
+      frequency: null,
+    })
+    expect(service.toDetailPage(word(), [], [])).toMatchObject({
+      cefrEstimated: false,
+      frequency: null,
+    })
   })
 
   test('tolerates missing noun gender and optional relationships', () => {

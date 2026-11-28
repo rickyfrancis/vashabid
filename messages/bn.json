@@ -228,6 +228,13 @@
     "relatedGrammarTitle": "এই শব্দের পেছনের ব্যাকরণ",
     "relatedScenariosTitle": "প্রসঙ্গে এই শব্দটি চর্চা করুন"
   },
+  "WordFigures": {
+    "rankLabel": "র‍্যাঙ্ক",
+    "batchLabel": "ব্যাচ",
+    "rankAndBatch": "র‍্যাঙ্ক {rank} · ব্যাচ {batch}",
+    "cefrEstimatedShort": "আনুমানিক",
+    "cefrEstimatedTitle": "আনুমানিক CEFR স্তর"
+  },
   "Grammar": {
     "eyebrow": "প্যাটার্ন ওয়ার্কবুক",
     "title": "জার্মানের পেছনের নিয়মগুলো শিখুন।",

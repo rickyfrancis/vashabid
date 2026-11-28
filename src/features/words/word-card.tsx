@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl'
 import { Badge, Card } from '@/components/ui'
 import { Link } from '@/features/i18n/navigation'
 import { SupportSnippet } from './support-snippet'
+import { CefrBadge } from './word-figures'
 import type { WordBrowseCardViewModel } from './types'
 
 export function WordCard({
@@ -15,6 +16,7 @@ export function WordCard({
 }) {
   const t = useTranslations('Words')
   const wordType = useTranslations('WordTypes')
+  const figures = useTranslations('WordFigures')
 
   return (
     <Card
@@ -28,7 +30,7 @@ export function WordCard({
       <div className="relative flex flex-1 flex-col">
         <div className="flex items-start justify-between gap-4">
           <div className="flex flex-wrap gap-2">
-            <Badge tone="brand">{word.cefrLevel}</Badge>
+            <CefrBadge estimated={word.cefrEstimated} level={word.cefrLevel} />
             <Badge>{wordType(word.wordType)}</Badge>
           </div>
           <ArrowRight
@@ -54,6 +56,15 @@ export function WordCard({
             <span>{word.headword}</span>
           </Link>
         </h2>
+
+        {word.frequency ? (
+          <p className="mt-2 text-xs font-medium tabular-nums text-muted">
+            {figures('rankAndBatch', {
+              batch: word.frequency.batch,
+              rank: word.frequency.rank,
+            })}
+          </p>
+        ) : null}
 
         <SupportSnippet className="mt-3" support={word.support} />
 
