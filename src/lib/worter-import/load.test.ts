@@ -266,3 +266,35 @@ describe('load: update rules', () => {
     ])
   })
 })
+
+describe('load: words read back from Postgres', () => {
+  test('a word as Postgres returns it (row ids, other key order, empty groups) is unedited and untouched', async () => {
+    const written = versionedFake()
+    await loadBundle(written.payload, bundleOf([sein, mann]), { now: steppingClock() })
+    const readBack = written.docs('words').map((doc) => {
+      const meanings = (doc.english as { meanings: { meaning: string }[] }).meanings
+      const reversed = Object.fromEntries(Object.entries(doc).reverse())
+      return {
+        ...reversed,
+        english: {
+          commonMistakes: [],
+          explanation: null,
+          meanings: meanings.map((row, index) => ({ id: `row-${index}`, meaning: row.meaning })),
+        },
+        gender: doc.gender ?? null,
+        id: doc.id,
+        pluralForm: null,
+      }
+    })
+    const fake = versionedFake({ words: readBack })
+
+    const { importRun } = await loadBundle(fake.payload, bundleOf([sein, mann]), {
+      now: steppingClock(),
+    })
+
+    expect(fake.spies.update).not.toHaveBeenCalled()
+    expect(importRun.counts).toEqual([
+      expect.objectContaining({ inBundle: 2, untouched: 2, updated: 0 }),
+    ])
+  })
+})
