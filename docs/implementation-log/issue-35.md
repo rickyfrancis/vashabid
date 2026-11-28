@@ -118,21 +118,24 @@
 
 ## Verification
 
-- **Merge of main** (#22, meanings with synonyms and antonyms): the batch
-  page test now types a meaning's usage labels through #22's `Word`; types
-  and import map unchanged by the merge.
-- **Migration** `20261128_154128_issue_35_learning_options`, generated on top
-  of #22's: six columns on `learner_profiles` (five booleans default `false`,
-  `starting_batch` default 1), nothing else. With push off on a fresh
-  database: every migration up, seed (the seed learner's profile stores the
-  plain view and batch 1), down (this migration's down ran; the chain then
-  stops at #16's deliberate guard against Wörter's parts of speech), up.
-- On a fresh database: `pnpm lint` clean; **unit 119 files / 1,405 tests
-  passed**; `pnpm build` passed; `pnpm seed` passed (104 words). E2E against
-  the production build (`pnpm start`, one worker, as GitHub CI runs it):
-  **146 passed**. The dev-server e2e step of `pnpm run ci` was not run, by
-  the coordinator's rule (it pushed a worker past its memory cap).
-- Before the merge, the new spec on `next dev`: first run 2 failures, both
+- **Merges of main**: #22 (meanings; the batch page test now types a meaning's
+  usage labels through #22's `Word`), then #21 (verb forms) and #61 (import
+  fixes). No conflicts. After each merge the migration was deleted and
+  regenerated on top; the seed fixture regenerated from the snapshot with
+  identical data (only the manifest's source stamp differed, so main's pinned
+  stamp was kept); types and import map unchanged. #61's fingerprint rule
+  does not apply: #35 adds no imported fields (learner profiles are never
+  imported).
+- **Migration** `20261128_165902_issue_35_learning_options`: six columns on
+  `learner_profiles` (five booleans default `false`, `starting_batch`
+  default 1), nothing else. With push off on a fresh database: all 16
+  migrations up; seed (the seed learner's profile stores the plain view and
+  batch 1); this migration down as its own batch, up again; seed again.
+- **Checks on a fresh database, the way GitHub CI runs them**: `pnpm lint`
+  clean; **unit 126 files / 1,479 tests passed**; `pnpm build` passed;
+  `pnpm seed` passed (105 words); e2e against the production build
+  (`pnpm start`, one worker): **150 passed**.
+- Before the merges, the new spec on `next dev`: first run 2 failures, both
   first-compile timeouts (onboarding form, `/settings`); then 5/5 passed.
 
 ## What can be learned
