@@ -394,8 +394,8 @@ describe('load: forms Wörter no longer has', () => {
       ...ordnung,
       noun: { ...ordnung.noun!, cases: [], genderRule: null, genitive: null, plural: null },
     }
-    const { adjective: _adjective, ...gutWithout } = gut
-    const { preposition: _preposition, ...imWithout } = im
+    const gutWithout: PreparedWord = { ...gut, adjective: undefined }
+    const imWithout: PreparedWord = { ...im, preposition: undefined }
     const newer = bundleOf([ordnungWithout, gutWithout, imWithout])
 
     const second = await loadBundle(fake.payload, newer)
