@@ -150,12 +150,16 @@ const grammarTopic = (overrides: Record<string, unknown> = {}) =>
     bangla: { explanation: richTextParagraphs('মোডাল ক্রিয়া বাংলা।') },
     cefrLevel: 'A2',
     createdAt: '2026-01-01T00:00:00.000Z',
-    english: { explanation: richTextParagraphs('Modal verbs change meaning.') },
+    category: 'Verbs: present',
+    english: {
+      explanations: [{ explanation: richTextParagraphs('A long chapter about Zahnarzttermine.') }],
+    },
+    englishTitle: 'Modal verbs',
     id: 11,
-    name: 'Modalverben',
+    name: 'Modalverben im Präsens',
     review: { banglaReviewed: true },
-    shortRule: 'Das Modalverb wird konjugiert.',
-    slug: 'modalverben',
+    slug: 'modal-verbs',
+    summary: 'The modal verb is conjugated; the infinitive goes to the end.',
     topicTags: [7],
     updatedAt: '2026-01-01T00:00:00.000Z',
     ...overrides,
@@ -163,10 +167,11 @@ const grammarTopic = (overrides: Record<string, unknown> = {}) =>
 
 describe('matchesGrammarSearchToken', () => {
   test.each([
-    ['the German name', ['modalverben']],
-    ['the slug', ['modalverben']],
-    ['the German short rule', ['konjugiert']],
-    ['the English explanation', ['change meaning']],
+    ['the German title', ['modalverben im präsens']],
+    ['the English title', ['modal verbs']],
+    ['the slug', ['modal-verbs']],
+    ['the category', ['verbs: present']],
+    ['the summary', ['conjugated']],
     ['the approved Bangla explanation', ['মোডাল']],
   ])('matches through %s', (_label, variants) => {
     expect(
@@ -190,8 +195,14 @@ describe('matchesGrammarSearchToken', () => {
       matchesGrammarSearchToken(pending, token({ variants: ['মোডাল'] })),
     ).toBe(false)
     expect(
-      matchesGrammarSearchToken(pending, token({ variants: ['konjugiert'] })),
+      matchesGrammarSearchToken(pending, token({ variants: ['conjugated'] })),
     ).toBe(true)
+  })
+
+  test("does not search Wörter's long explanations, which mention almost every word", () => {
+    expect(
+      matchesGrammarSearchToken(grammarTopic(), token({ variants: ['zahnarzttermine'] })),
+    ).toBe(false)
   })
 
   test('rejects a topic that matches nothing', () => {
@@ -207,14 +218,14 @@ describe('SearchRepository.findGrammarMatches', () => {
     findPublished.mockResolvedValue({ docs: [] })
   })
 
-  test('reads published topics in a stable order', async () => {
+  test('reads published topics in learning order, without the explanations', async () => {
     await new SearchRepository().findGrammarMatches([token()], 6)
 
-    expect(findPublished).toHaveBeenCalledWith('grammar-topics', {
-      depth: 0,
-      pagination: false,
-      sort: ['cefrLevel', 'name', 'slug'],
-    })
+    const [collection, options] = findPublished.mock.calls[0]
+    expect(collection).toBe('grammar-topics')
+    expect(options).toMatchObject({ depth: 0, pagination: false, sort: ['order', 'slug'] })
+    expect(options.select).toMatchObject({ englishTitle: true, name: true, summary: true })
+    expect(options.select).not.toHaveProperty('english')
   })
 
   test('applies AND token semantics and caps the result', async () => {
@@ -225,7 +236,7 @@ describe('SearchRepository.findGrammarMatches', () => {
     })
 
     const matches = await new SearchRepository().findGrammarMatches(
-      [token({ variants: ['konjugiert'] }), token({ cefrLevel: 'A2' })],
+      [token({ variants: ['conjugated'] }), token({ cefrLevel: 'A2' })],
       6,
     )
 
@@ -238,7 +249,7 @@ describe('SearchRepository.findGrammarMatches', () => {
     })
 
     const matches = await new SearchRepository().findGrammarMatches(
-      [token({ variants: ['konjugiert'] }), token({ cefrLevel: 'A2' })],
+      [token({ variants: ['conjugated'] }), token({ cefrLevel: 'A2' })],
       6,
     )
 

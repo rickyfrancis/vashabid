@@ -33,13 +33,14 @@ describe('GrammarRepository', () => {
     ).resolves.toBeNull()
   })
 
-  test('lists every published topic in a stable learning order', async () => {
-    await new GrammarRepository().findForBrowse()
+  test("lists every published topic's titles in learning order, without the explanations", async () => {
+    await new GrammarRepository().findPublishedTitles()
 
     expect(findPublished).toHaveBeenCalledWith('grammar-topics', {
       depth: 0,
       pagination: false,
-      sort: ['cefrLevel', 'name', 'slug'],
+      select: { cefrLevel: true, englishTitle: true, name: true, slug: true },
+      sort: ['order', 'slug'],
     })
   })
 
@@ -49,37 +50,29 @@ describe('GrammarRepository', () => {
     expect(findPublished).toHaveBeenCalledWith('grammar-topics', {
       depth: 0,
       pagination: false,
-      sort: ['cefrLevel', 'name', 'slug'],
+      sort: ['order', 'slug'],
       where: { relatedWords: { in: [42] } },
     })
   })
 
-  test('pages without a filter clause when nothing is selected', async () => {
-    await new GrammarRepository().findPublishedPage({ page: 2 })
+  test('lists every matching topic in learning order on one page, without the explanations', async () => {
+    await new GrammarRepository().findPublishedForBrowse({})
 
-    expect(findPublished).toHaveBeenCalledWith('grammar-topics', {
-      depth: 0,
-      limit: 6,
-      page: 2,
-      sort: ['cefrLevel', 'name', 'slug'],
-    })
+    expect(findPublished).toHaveBeenCalledWith(
+      'grammar-topics',
+      expect.objectContaining({ depth: 0, pagination: false, sort: ['order', 'slug'] }),
+    )
+    const [, options] = findPublished.mock.calls[0]
+    expect(options.where).toBeUndefined()
+    expect(options.select).toMatchObject({ order: true, prerequisites: true, summary: true })
+    expect(options.select).not.toHaveProperty('english')
   })
 
   test('combines CEFR and topic filters with AND semantics', async () => {
-    await new GrammarRepository().findPublishedPage({
-      cefrLevel: 'A2',
-      page: 1,
-      topicId: 9,
-    })
+    await new GrammarRepository().findPublishedForBrowse({ cefrLevel: 'A2', topicId: 9 })
 
-    expect(findPublished).toHaveBeenCalledWith('grammar-topics', {
-      depth: 0,
-      limit: 6,
-      page: 1,
-      sort: ['cefrLevel', 'name', 'slug'],
-      where: {
-        and: [{ cefrLevel: { equals: 'A2' } }, { topicTags: { equals: 9 } }],
-      },
+    expect(findPublished.mock.calls[0][1].where).toEqual({
+      and: [{ cefrLevel: { equals: 'A2' } }, { topicTags: { equals: 9 } }],
     })
   })
 })

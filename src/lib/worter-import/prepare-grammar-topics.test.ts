@@ -72,7 +72,9 @@ describe('prepare: grammar topics', () => {
 
     const topics = prepareBundle({ databasePath, source }).collections['grammar-topics']
 
-    expect(topics.map(({ explanations: _, ...topic }) => topic)).toEqual([
+    expect(
+      topics.map((topic) => Object.fromEntries(Object.entries(topic).filter(([key]) => key !== 'explanations'))),
+    ).toEqual([
       {
         category: 'Nouns and articles',
         cefrLevel: 'A1',

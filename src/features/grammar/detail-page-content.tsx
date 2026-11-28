@@ -5,9 +5,11 @@ import {
   AlertTriangle,
   ArrowLeft,
   BookOpenText,
+  ExternalLink,
   Languages,
   NotebookPen,
   Quote,
+  Route,
   Tags,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -71,7 +73,7 @@ function FallbackNotice() {
 }
 
 const richTextStyles =
-  '[&_h3]:font-display [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:text-foreground [&_h4]:font-semibold [&_ol]:list-decimal [&_ol]:space-y-1 [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5 [&_code]:rounded [&_code]:bg-surface-muted [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-sm [&_a]:underline [&_a]:underline-offset-4 [&>*+*]:mt-4'
+  '[&_table]:w-full [&_table]:border-collapse [&_table]:text-sm [&_td]:border [&_td]:border-border [&_td]:px-3 [&_td]:py-2 [&_td]:align-top [&_th]:border [&_th]:border-border [&_th]:bg-surface-muted [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:font-semibold [&_h3]:font-display [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:text-foreground [&_h4]:font-semibold [&_ol]:list-decimal [&_ol]:space-y-1 [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5 [&_code]:rounded [&_code]:bg-surface-muted [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-sm [&_a]:underline [&_a]:underline-offset-4 [&>*+*]:mt-4'
 
 function Explanation({
   support,
@@ -83,19 +85,23 @@ function Explanation({
   const { supportMode } = useSupportMode()
   const banglaAvailable = Boolean(
     support.bangla &&
-      (support.bangla.explanation ||
+      (support.bangla.explanations.length > 0 ||
         support.bangla.commonMistakes.length > 0),
   )
   const showEnglish = supportMode !== 'bn' || !banglaAvailable
   const showBangla = supportMode !== 'en' && banglaAvailable
 
+  // Wide tables scroll inside their explanation instead of the page.
   const content = (language: GrammarDetailLanguageViewModel) => (
     <>
-      {language.explanation ? (
-        <div className={richTextStyles}>
-          <RichText data={language.explanation} disableContainer />
+      {language.explanations.map((explanation, index) => (
+        <div
+          className={cn(richTextStyles, 'overflow-x-auto', index > 0 ? 'border-t border-border pt-6' : null)}
+          key={index}
+        >
+          <RichText data={explanation} disableContainer />
         </div>
-      ) : null}
+      ))}
     </>
   )
 
@@ -196,6 +202,72 @@ function Mistakes({
   )
 }
 
+function Prerequisites({ topic }: { topic: GrammarDetailPageViewModel }) {
+  const t = useTranslations('GrammarDetail')
+
+  return (
+    <section aria-labelledby="grammar-prerequisites">
+      <h2
+        className="flex items-center gap-2 font-display text-3xl font-semibold tracking-tight text-foreground"
+        id="grammar-prerequisites"
+      >
+        <Route aria-hidden="true" className="text-accent-600 dark:text-accent-300" size={24} />
+        {t('prerequisitesTitle')}
+      </h2>
+      {topic.prerequisites.length > 0 ? (
+        <ul className="mt-6 flex flex-wrap gap-3">
+          {topic.prerequisites.map((prerequisite) => (
+            <li key={prerequisite.slug}>
+              <Link
+                className={buttonStyles({ variant: 'secondary' })}
+                data-testid={`grammar-prerequisite-${prerequisite.slug}`}
+                href={`/grammar/${prerequisite.slug}`}
+              >
+                {prerequisite.englishTitle}
+                <Badge tone="brand">{prerequisite.cefrLevel}</Badge>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-4 text-sm text-muted">{t('noPrerequisites')}</p>
+      )}
+    </section>
+  )
+}
+
+function OutsideLinks({ topic }: { topic: GrammarDetailPageViewModel }) {
+  const t = useTranslations('GrammarDetail')
+
+  if (topic.links.length === 0) return null
+
+  return (
+    <section aria-labelledby="grammar-links">
+      <h2
+        className="font-display text-3xl font-semibold tracking-tight text-foreground"
+        id="grammar-links"
+      >
+        {t('linksTitle')}
+      </h2>
+      <ul className="mt-6 space-y-3">
+        {topic.links.map((link) => (
+          <li key={link.url}>
+            <a
+              className="inline-flex items-start gap-2 text-base font-medium text-foreground underline underline-offset-4 hover:text-brand-800 dark:hover:text-brand-200"
+              href={link.url}
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              {link.title}
+              <ExternalLink aria-hidden="true" className="mt-1 shrink-0" size={15} />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 function Examples({ topic }: { topic: GrammarDetailPageViewModel }) {
   const t = useTranslations('GrammarDetail')
 
@@ -269,25 +341,27 @@ export function GrammarDetailPageContent({
           <span className="h-px w-8 bg-accent-500" />
           {t('eyebrow')}
         </p>
-        <h1
-          className="mt-5 text-balance font-display text-5xl font-semibold leading-[1] tracking-[-0.035em] text-foreground sm:text-6xl"
+        <h1 className="mt-5 text-balance font-display text-5xl font-semibold leading-[1] tracking-[-0.035em] text-foreground sm:text-6xl">
+          {topic.englishTitle}
+        </h1>
+        <p
+          className="mt-4 font-display text-2xl italic text-muted"
           lang="de"
         >
           {topic.name}
-        </h1>
-        <p
-          className="mt-6 max-w-3xl border-l-4 border-accent-500 pl-4 font-display text-xl italic leading-8 text-foreground"
-          lang="de"
-        >
-          {topic.shortRule}
+        </p>
+        <p className="mt-6 max-w-3xl border-l-4 border-accent-500 pl-4 text-lg leading-8 text-foreground">
+          {topic.summary}
         </p>
       </header>
 
       <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-12">
         <div className="min-w-0 space-y-12">
+          <Prerequisites topic={topic} />
           <Explanation support={topic.support} />
           <Examples topic={topic} />
           <Mistakes support={topic.support} />
+          <OutsideLinks topic={topic} />
 
           {topic.relatedWords.length > 0 ? (
             <section aria-labelledby="grammar-related-words">
@@ -344,6 +418,32 @@ export function GrammarDetailPageContent({
                   <Badge tone="brand">{topic.cefrLevel}</Badge>
                 </dd>
               </div>
+              {topic.order !== null ? (
+                <div>
+                  <dt className="font-semibold text-muted">{t('orderLabel')}</dt>
+                  <dd className="mt-1 text-foreground">{t('orderValue', { order: topic.order })}</dd>
+                </div>
+              ) : null}
+              {topic.category ? (
+                <div>
+                  <dt className="font-semibold text-muted">{t('categoryLabel')}</dt>
+                  <dd className="mt-1 text-foreground">{topic.category}</dd>
+                </div>
+              ) : null}
+              {topic.firstBatch !== null ? (
+                <div>
+                  <dt className="font-semibold text-muted">{t('firstBatchLabel')}</dt>
+                  <dd className="mt-1 text-foreground">{t('firstBatchValue', { batch: topic.firstBatch })}</dd>
+                </div>
+              ) : null}
+              {topic.sentenceShare !== null ? (
+                <div>
+                  <dt className="font-semibold text-muted">{t('sentenceShareLabel')}</dt>
+                  <dd className="mt-1 text-foreground">
+                    {t('sentenceShareValue', { share: topic.sentenceShare })}
+                  </dd>
+                </div>
+              ) : null}
               {topic.topics.length > 0 ? (
                 <div>
                   <dt className="font-semibold text-muted">

@@ -14,13 +14,11 @@ export type GrammarBrowseSearchParams = Record<
 
 export interface GrammarBrowseFilters {
   level?: CefrLevel
-  page: number
   topic?: string
 }
 
 export interface GrammarBrowseRepositoryFilters {
   cefrLevel?: CefrLevel
-  page: number
   topicId?: number
 }
 
@@ -34,18 +32,37 @@ export interface GrammarLinkViewModel {
   slug: string
 }
 
-export interface GrammarBrowseCardViewModel {
+/** A topic another topic builds on, as its list and detail pages name it. */
+export interface GrammarPrerequisiteViewModel {
   cefrLevel: CefrLevel
-  name: string
-  shortRule: string
+  englishTitle: string
   slug: string
+}
+
+export interface GrammarBrowseCardViewModel {
+  category: null | string
+  cefrLevel: CefrLevel
+  englishTitle: string
+  /** The German title. */
+  name: string
+  /** Position in the learning order. */
+  order: null | number
+  prerequisites: GrammarPrerequisiteViewModel[]
+  slug: string
+  /** English: the summary; Bangla: the approved Bangla explanation, clipped. */
   support: LearnerSupportViewModel
   topics: WordBrowseTopicViewModel[]
 }
 
 export interface GrammarDetailLanguageViewModel {
   commonMistakes: string[]
-  explanation: RichTextValue | null
+  /** The explanations with text, in their order (rich text with tables). */
+  explanations: RichTextValue[]
+}
+
+export interface GrammarOutsideLinkViewModel {
+  title: string
+  url: string
 }
 
 /**
@@ -65,13 +82,22 @@ export interface GrammarDetailExampleViewModel {
 }
 
 export interface GrammarDetailPageViewModel {
+  category: null | string
   cefrLevel: CefrLevel
+  englishTitle: string
   examples: GrammarDetailExampleViewModel[]
+  /** Measured by Wörter: the first batch whose words cover the topic's sentences. */
+  firstBatch: null | number
+  links: GrammarOutsideLinkViewModel[]
   name: string
+  order: null | number
+  prerequisites: GrammarPrerequisiteViewModel[]
   relatedWords: WordDetailRelatedWordViewModel[]
   scenarios: GrammarDetailScenarioViewModel[]
-  shortRule: string
+  /** Measured by Wörter: share of its sentences that use the topic, in percent. */
+  sentenceShare: null | number
   slug: string
+  summary: string
   support: {
     bangla: GrammarDetailLanguageViewModel | null
     english: GrammarDetailLanguageViewModel
@@ -79,26 +105,20 @@ export interface GrammarDetailPageViewModel {
   topics: WordBrowseTopicViewModel[]
 }
 
-export interface GrammarBrowsePaginationViewModel {
-  hasNextPage: boolean
-  hasPrevPage: boolean
-  page: number
-  totalDocs: number
-  totalPages: number
-}
-
 export interface GrammarBrowsePageViewModel {
+  /** How many topics the list shows: all matching topics, on one page. */
+  count: number
   filters: GrammarBrowseFilters
   options: {
     levels: readonly CefrLevel[]
     topics: WordBrowseTopicViewModel[]
   }
-  pagination: GrammarBrowsePaginationViewModel
+  /** In learning order. */
   topics: GrammarBrowseCardViewModel[]
 }
 
 export type GrammarBrowseCanonicalQuery = Partial<
-  Record<'level' | 'page' | 'topic', string>
+  Record<'level' | 'topic', string>
 >
 
 export type GrammarBrowseResult =
