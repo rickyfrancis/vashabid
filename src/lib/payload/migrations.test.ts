@@ -518,3 +518,40 @@ describe('issue 18 re-import rules migration', () => {
     expect(down).toContain('ALTER TABLE "words" DROP COLUMN "import_fingerprint"')
   })
 })
+
+describe('issue 22 meanings migration', () => {
+  const file = readdirSync(path.resolve(process.cwd(), 'migrations')).find(
+    (name) => name.endsWith('_issue_22_meanings.ts'),
+  )
+  const meaningsMigration = readFileSync(
+    path.resolve(process.cwd(), 'migrations', file ?? 'missing'),
+    'utf8',
+  )
+  const [up, down] = meaningsMigration.split('export async function down')
+
+  test('adds the meanings, synonyms and top synonyms of words and their versions, keeping stored words', () => {
+    for (const table of [
+      'words_meanings',
+      'words_meanings_english_terms',
+      'words_meanings_usage_labels',
+      'words_synonyms',
+      'words_synonyms_usage_labels',
+      'words_top_synonyms',
+      'words_top_synonyms_usage_labels',
+      '_words_v_version_meanings',
+      '_words_v_version_synonyms',
+      '_words_v_version_top_synonyms',
+    ]) {
+      expect(up).toContain(`CREATE TABLE "${table}"`)
+    }
+    expect(up).toContain('CREATE INDEX "words_meanings_meaning_id_idx"')
+    expect(up).toContain('CREATE INDEX "words_synonyms_meaning_id_idx"')
+    expect(up).not.toMatch(/DROP TABLE|DROP COLUMN|DELETE FROM|RENAME/)
+  })
+
+  test('rolls back by dropping only the new tables', () => {
+    expect(down).toContain('DROP TABLE "words_meanings" CASCADE')
+    expect(down).toContain('DROP TABLE "words_synonyms" CASCADE')
+    expect(down).not.toMatch(/DROP TABLE "words" CASCADE/)
+  })
+})
