@@ -28,6 +28,7 @@ import { importedWords } from '../src/lib/worter-import/words'
 import { enforceEditorDrafts } from './hooks/content'
 import { adjectiveFormFields, nounFormFields, prepositionFormFields } from './words/form-fields'
 import { createEditedFlagHook } from './hooks/imported'
+import { keepMeaningIDs, meaningsTab } from './words/meanings'
 import { wordMeasuresTab } from './words/measures'
 import { verbFormFields } from './words/verb-fields'
 import {
@@ -213,6 +214,7 @@ export const Words: CollectionConfig = {
             },
           ],
         },
+        meaningsTab,
         {
           label: 'English support',
           admin: {
@@ -499,7 +501,7 @@ export const Words: CollectionConfig = {
   ],
   hooks: {
     beforeOperation: [enforceEditorDrafts, markWordPublicationIntent],
-    beforeChange: [createEditedFlagHook(importedWords)],
+    beforeChange: [keepMeaningIDs, createEditedFlagHook(importedWords)],
     beforeValidate: [enforceWordPublication],
   },
   versions: contentVersions,

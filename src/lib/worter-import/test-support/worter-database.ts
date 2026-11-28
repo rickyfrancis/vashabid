@@ -25,6 +25,20 @@ const WORDS_TABLE = `CREATE TABLE words (
   verified TEXT, review_note TEXT
 , coverage_spoken REAL, coverage_written REAL)`
 
+/** Wörter's `senses` and `synonyms` tables (#22), copied from the snapshot's schema. */
+const MEANING_TABLES = [
+  `CREATE TABLE senses (
+  id INTEGER PRIMARY KEY, word_id INTEGER NOT NULL REFERENCES words(id), sort INTEGER NOT NULL,
+  homograph INTEGER, source TEXT NOT NULL, source_sense TEXT, definition_de TEXT, english TEXT,
+  gloss_en TEXT, qualifier TEXT, usage TEXT
+)`,
+  `CREATE TABLE synonyms (
+  word_id INTEGER NOT NULL REFERENCES words(id), sense_id INTEGER REFERENCES senses(id), kind TEXT NOT NULL,
+  sort INTEGER NOT NULL, term TEXT NOT NULL, sources TEXT NOT NULL, usage TEXT, flagged INTEGER NOT NULL,
+  term_word_id INTEGER REFERENCES words(id)
+)`,
+]
+
 /** Tables prepare must never copy (spec #15: left out of the bundle). */
 const SOURCES_TABLE = `CREATE TABLE sources (id INTEGER PRIMARY KEY, name TEXT, license TEXT, url TEXT)`
 const OVERRIDES_TABLE = `CREATE TABLE overrides (id INTEGER PRIMARY KEY, word_id INTEGER, field TEXT, value TEXT)`
@@ -109,13 +123,53 @@ export interface WorterConjugationRow {
   word_id: number
 }
 
-/** Rows of the form tables, inserted after the words. */
+/** A row of Wörter's `senses`: one meaning of a word. */
+export interface WorterSenseRow {
+  definition_de?: null | string
+  english?: null | string
+  gloss_en?: null | string
+  homograph?: null | number
+  id: number
+  qualifier?: null | string
+  sort: number
+  /** Default `wiktionary-de`. */
+  source?: string
+  source_sense?: null | string
+  usage?: null | string
+  word_id: number
+}
+
+/** A row of Wörter's `synonyms`: per sense, or word-level without one. */
+export interface WorterSynonymRow {
+  /** Default 0. */
+  flagged?: number
+  kind: 'antonym' | 'synonym'
+  sense_id?: null | number
+  sort: number
+  /** Default `["openthesaurus"]`. */
+  sources?: string
+  term: string
+  term_word_id?: null | number
+  /** Default `[]`. */
+  usage?: null | string
+  word_id: number
+}
+
+/** Rows of the form and meaning tables, inserted after the words. */
 export interface WorterFormTables {
   adjective_declension?: readonly WorterAdjectiveDeclensionRow[]
   conjugations?: readonly WorterConjugationRow[]
   gender_rules?: readonly WorterGenderRuleRow[]
   noun_cases?: readonly WorterNounCaseRow[]
   noun_patterns?: readonly WorterNounPatternRow[]
+  senses?: readonly WorterSenseRow[]
+  synonyms?: readonly WorterSynonymRow[]
+}
+
+/** Wörter's NOT NULL columns of the meaning tables, filled when a test leaves them out. */
+const rowDefaults: Record<string, object> = {
+  senses: { source: 'wiktionary-de' },
+  synonyms: { flagged: 0, sources: '["openthesaurus"]', usage: '[]' },
 }
 
 /** The verb columns of Wörter's `words` (#21). */
@@ -165,6 +219,9 @@ export interface WorterWordRow extends WorterVerbColumns {
   pos: string
   rank: number
   review_note?: null | string
+  antonyms?: null | string
+  synonym_usage?: null | string
+  synonyms?: null | string
   usage?: null | string
   verified?: null | string
 }
@@ -185,6 +242,7 @@ export function createWorterDatabase(
   database.exec(SOURCES_TABLE)
   database.exec(OVERRIDES_TABLE)
   for (const table of FORM_TABLES) database.exec(table)
+  for (const table of MEANING_TABLES) database.exec(table)
   database.exec(BATCH_TABLES)
   for (const table of GRAMMAR_TABLES) database.exec(table)
   database.exec(
@@ -199,7 +257,9 @@ export function createWorterDatabase(
     })
   }
   for (const [table, rows] of Object.entries(tables)) {
-    for (const row of rows as readonly object[]) insertRow(database, table, row)
+    for (const row of rows as readonly object[]) {
+      insertRow(database, table, { ...rowDefaults[table], ...row })
+    }
   }
 
   database.close()

@@ -2017,6 +2017,678 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.words_meanings_english_terms": {
+      "name": "words_meanings_english_terms",
+      "schema": "",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "varchar",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "term": {
+          "name": "term",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "words_meanings_english_terms_order_idx": {
+          "name": "words_meanings_english_terms_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "words_meanings_english_terms_parent_id_idx": {
+          "name": "words_meanings_english_terms_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "words_meanings_english_terms_parent_id_fk": {
+          "name": "words_meanings_english_terms_parent_id_fk",
+          "tableFrom": "words_meanings_english_terms",
+          "tableTo": "words_meanings",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.words_meanings_usage_labels": {
+      "name": "words_meanings_usage_labels",
+      "schema": "",
+      "columns": {
+        "order": {
+          "name": "order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "enum_words_meanings_usage_labels",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "words_meanings_usage_labels_order_idx": {
+          "name": "words_meanings_usage_labels_order_idx",
+          "columns": [
+            {
+              "expression": "order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "words_meanings_usage_labels_parent_idx": {
+          "name": "words_meanings_usage_labels_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "words_meanings_usage_labels_parent_fk": {
+          "name": "words_meanings_usage_labels_parent_fk",
+          "tableFrom": "words_meanings_usage_labels",
+          "tableTo": "words_meanings",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.words_meanings": {
+      "name": "words_meanings",
+      "schema": "",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "varchar",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "meaning_id": {
+          "name": "meaning_id",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "homograph": {
+          "name": "homograph",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "qualifier": {
+          "name": "qualifier",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "definition_german": {
+          "name": "definition_german",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "english_gloss": {
+          "name": "english_gloss",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "words_meanings_order_idx": {
+          "name": "words_meanings_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "words_meanings_parent_id_idx": {
+          "name": "words_meanings_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "words_meanings_meaning_id_idx": {
+          "name": "words_meanings_meaning_id_idx",
+          "columns": [
+            {
+              "expression": "meaning_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "words_meanings_parent_id_fk": {
+          "name": "words_meanings_parent_id_fk",
+          "tableFrom": "words_meanings",
+          "tableTo": "words",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.words_synonyms_usage_labels": {
+      "name": "words_synonyms_usage_labels",
+      "schema": "",
+      "columns": {
+        "order": {
+          "name": "order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "enum_words_synonyms_usage_labels",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "words_synonyms_usage_labels_order_idx": {
+          "name": "words_synonyms_usage_labels_order_idx",
+          "columns": [
+            {
+              "expression": "order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "words_synonyms_usage_labels_parent_idx": {
+          "name": "words_synonyms_usage_labels_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "words_synonyms_usage_labels_parent_fk": {
+          "name": "words_synonyms_usage_labels_parent_fk",
+          "tableFrom": "words_synonyms_usage_labels",
+          "tableTo": "words_synonyms",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.words_synonyms": {
+      "name": "words_synonyms",
+      "schema": "",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "varchar",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "enum_words_synonyms_kind",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'synonym'"
+        },
+        "term": {
+          "name": "term",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "meaning_id": {
+          "name": "meaning_id",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "flagged": {
+          "name": "flagged",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "linked_word": {
+          "name": "linked_word",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "words_synonyms_order_idx": {
+          "name": "words_synonyms_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "words_synonyms_parent_id_idx": {
+          "name": "words_synonyms_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "words_synonyms_meaning_id_idx": {
+          "name": "words_synonyms_meaning_id_idx",
+          "columns": [
+            {
+              "expression": "meaning_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "words_synonyms_parent_id_fk": {
+          "name": "words_synonyms_parent_id_fk",
+          "tableFrom": "words_synonyms",
+          "tableTo": "words",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.words_top_synonyms_usage_labels": {
+      "name": "words_top_synonyms_usage_labels",
+      "schema": "",
+      "columns": {
+        "order": {
+          "name": "order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "enum_words_top_synonyms_usage_labels",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "words_top_synonyms_usage_labels_order_idx": {
+          "name": "words_top_synonyms_usage_labels_order_idx",
+          "columns": [
+            {
+              "expression": "order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "words_top_synonyms_usage_labels_parent_idx": {
+          "name": "words_top_synonyms_usage_labels_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "words_top_synonyms_usage_labels_parent_fk": {
+          "name": "words_top_synonyms_usage_labels_parent_fk",
+          "tableFrom": "words_top_synonyms_usage_labels",
+          "tableTo": "words_top_synonyms",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.words_top_synonyms": {
+      "name": "words_top_synonyms",
+      "schema": "",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "varchar",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "enum_words_top_synonyms_kind",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'synonym'"
+        },
+        "term": {
+          "name": "term",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "linked_word": {
+          "name": "linked_word",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "words_top_synonyms_order_idx": {
+          "name": "words_top_synonyms_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "words_top_synonyms_parent_id_idx": {
+          "name": "words_top_synonyms_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "words_top_synonyms_parent_id_fk": {
+          "name": "words_top_synonyms_parent_id_fk",
+          "tableFrom": "words_top_synonyms",
+          "tableTo": "words",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.words_english_meanings": {
       "name": "words_english_meanings",
       "schema": "",
@@ -4359,6 +5031,702 @@
           "tableTo": "_words_v",
           "columnsFrom": [
             "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public._words_v_version_meanings_english_terms": {
+      "name": "_words_v_version_meanings_english_terms",
+      "schema": "",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "term": {
+          "name": "term",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "_uuid": {
+          "name": "_uuid",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "_words_v_version_meanings_english_terms_order_idx": {
+          "name": "_words_v_version_meanings_english_terms_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_words_v_version_meanings_english_terms_parent_id_idx": {
+          "name": "_words_v_version_meanings_english_terms_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_words_v_version_meanings_english_terms_parent_id_fk": {
+          "name": "_words_v_version_meanings_english_terms_parent_id_fk",
+          "tableFrom": "_words_v_version_meanings_english_terms",
+          "tableTo": "_words_v_version_meanings",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public._words_v_version_meanings_usage_labels": {
+      "name": "_words_v_version_meanings_usage_labels",
+      "schema": "",
+      "columns": {
+        "order": {
+          "name": "order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "enum__words_v_version_meanings_usage_labels",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "_words_v_version_meanings_usage_labels_order_idx": {
+          "name": "_words_v_version_meanings_usage_labels_order_idx",
+          "columns": [
+            {
+              "expression": "order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_words_v_version_meanings_usage_labels_parent_idx": {
+          "name": "_words_v_version_meanings_usage_labels_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_words_v_version_meanings_usage_labels_parent_fk": {
+          "name": "_words_v_version_meanings_usage_labels_parent_fk",
+          "tableFrom": "_words_v_version_meanings_usage_labels",
+          "tableTo": "_words_v_version_meanings",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public._words_v_version_meanings": {
+      "name": "_words_v_version_meanings",
+      "schema": "",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "meaning_id": {
+          "name": "meaning_id",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "homograph": {
+          "name": "homograph",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "qualifier": {
+          "name": "qualifier",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "definition_german": {
+          "name": "definition_german",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "english_gloss": {
+          "name": "english_gloss",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "_uuid": {
+          "name": "_uuid",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "_words_v_version_meanings_order_idx": {
+          "name": "_words_v_version_meanings_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_words_v_version_meanings_parent_id_idx": {
+          "name": "_words_v_version_meanings_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_words_v_version_meanings_meaning_id_idx": {
+          "name": "_words_v_version_meanings_meaning_id_idx",
+          "columns": [
+            {
+              "expression": "meaning_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_words_v_version_meanings_parent_id_fk": {
+          "name": "_words_v_version_meanings_parent_id_fk",
+          "tableFrom": "_words_v_version_meanings",
+          "tableTo": "_words_v",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public._words_v_version_synonyms_usage_labels": {
+      "name": "_words_v_version_synonyms_usage_labels",
+      "schema": "",
+      "columns": {
+        "order": {
+          "name": "order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "enum__words_v_version_synonyms_usage_labels",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "_words_v_version_synonyms_usage_labels_order_idx": {
+          "name": "_words_v_version_synonyms_usage_labels_order_idx",
+          "columns": [
+            {
+              "expression": "order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_words_v_version_synonyms_usage_labels_parent_idx": {
+          "name": "_words_v_version_synonyms_usage_labels_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_words_v_version_synonyms_usage_labels_parent_fk": {
+          "name": "_words_v_version_synonyms_usage_labels_parent_fk",
+          "tableFrom": "_words_v_version_synonyms_usage_labels",
+          "tableTo": "_words_v_version_synonyms",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public._words_v_version_synonyms": {
+      "name": "_words_v_version_synonyms",
+      "schema": "",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "enum__words_v_version_synonyms_kind",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'synonym'"
+        },
+        "term": {
+          "name": "term",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "meaning_id": {
+          "name": "meaning_id",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "flagged": {
+          "name": "flagged",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "linked_word": {
+          "name": "linked_word",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "_uuid": {
+          "name": "_uuid",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "_words_v_version_synonyms_order_idx": {
+          "name": "_words_v_version_synonyms_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_words_v_version_synonyms_parent_id_idx": {
+          "name": "_words_v_version_synonyms_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_words_v_version_synonyms_meaning_id_idx": {
+          "name": "_words_v_version_synonyms_meaning_id_idx",
+          "columns": [
+            {
+              "expression": "meaning_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_words_v_version_synonyms_parent_id_fk": {
+          "name": "_words_v_version_synonyms_parent_id_fk",
+          "tableFrom": "_words_v_version_synonyms",
+          "tableTo": "_words_v",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public._words_v_version_top_synonyms_usage_labels": {
+      "name": "_words_v_version_top_synonyms_usage_labels",
+      "schema": "",
+      "columns": {
+        "order": {
+          "name": "order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "enum__words_v_version_top_synonyms_usage_labels",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "_words_v_version_top_synonyms_usage_labels_order_idx": {
+          "name": "_words_v_version_top_synonyms_usage_labels_order_idx",
+          "columns": [
+            {
+              "expression": "order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_words_v_version_top_synonyms_usage_labels_parent_idx": {
+          "name": "_words_v_version_top_synonyms_usage_labels_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_words_v_version_top_synonyms_usage_labels_parent_fk": {
+          "name": "_words_v_version_top_synonyms_usage_labels_parent_fk",
+          "tableFrom": "_words_v_version_top_synonyms_usage_labels",
+          "tableTo": "_words_v_version_top_synonyms",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public._words_v_version_top_synonyms": {
+      "name": "_words_v_version_top_synonyms",
+      "schema": "",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "enum__words_v_version_top_synonyms_kind",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'synonym'"
+        },
+        "term": {
+          "name": "term",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "linked_word": {
+          "name": "linked_word",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "_uuid": {
+          "name": "_uuid",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "_words_v_version_top_synonyms_order_idx": {
+          "name": "_words_v_version_top_synonyms_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_words_v_version_top_synonyms_parent_id_idx": {
+          "name": "_words_v_version_top_synonyms_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_words_v_version_top_synonyms_parent_id_fk": {
+          "name": "_words_v_version_top_synonyms_parent_id_fk",
+          "tableFrom": "_words_v_version_top_synonyms",
+          "tableTo": "_words_v",
+          "columnsFrom": [
+            "_parent_id"
           ],
           "columnsTo": [
             "id"
@@ -14034,6 +15402,97 @@
         "regional-gdr"
       ]
     },
+    "public.enum_words_meanings_usage_labels": {
+      "name": "enum_words_meanings_usage_labels",
+      "schema": "public",
+      "values": [
+        "vulgar",
+        "offensive",
+        "derogatory",
+        "impolite",
+        "slang",
+        "colloquial",
+        "euphemistic",
+        "humorous",
+        "formal",
+        "literary",
+        "outdated",
+        "archaic",
+        "historical",
+        "rare",
+        "figurative",
+        "austrian",
+        "swiss",
+        "regional",
+        "regional-gdr"
+      ]
+    },
+    "public.enum_words_synonyms_usage_labels": {
+      "name": "enum_words_synonyms_usage_labels",
+      "schema": "public",
+      "values": [
+        "vulgar",
+        "offensive",
+        "derogatory",
+        "impolite",
+        "slang",
+        "colloquial",
+        "euphemistic",
+        "humorous",
+        "formal",
+        "literary",
+        "outdated",
+        "archaic",
+        "historical",
+        "rare",
+        "figurative",
+        "austrian",
+        "swiss",
+        "regional",
+        "regional-gdr"
+      ]
+    },
+    "public.enum_words_synonyms_kind": {
+      "name": "enum_words_synonyms_kind",
+      "schema": "public",
+      "values": [
+        "synonym",
+        "antonym"
+      ]
+    },
+    "public.enum_words_top_synonyms_usage_labels": {
+      "name": "enum_words_top_synonyms_usage_labels",
+      "schema": "public",
+      "values": [
+        "vulgar",
+        "offensive",
+        "derogatory",
+        "impolite",
+        "slang",
+        "colloquial",
+        "euphemistic",
+        "humorous",
+        "formal",
+        "literary",
+        "outdated",
+        "archaic",
+        "historical",
+        "rare",
+        "figurative",
+        "austrian",
+        "swiss",
+        "regional",
+        "regional-gdr"
+      ]
+    },
+    "public.enum_words_top_synonyms_kind": {
+      "name": "enum_words_top_synonyms_kind",
+      "schema": "public",
+      "values": [
+        "synonym",
+        "antonym"
+      ]
+    },
     "public.enum_words_word_type": {
       "name": "enum_words_word_type",
       "schema": "public",
@@ -14290,6 +15749,97 @@
         "swiss",
         "regional",
         "regional-gdr"
+      ]
+    },
+    "public.enum__words_v_version_meanings_usage_labels": {
+      "name": "enum__words_v_version_meanings_usage_labels",
+      "schema": "public",
+      "values": [
+        "vulgar",
+        "offensive",
+        "derogatory",
+        "impolite",
+        "slang",
+        "colloquial",
+        "euphemistic",
+        "humorous",
+        "formal",
+        "literary",
+        "outdated",
+        "archaic",
+        "historical",
+        "rare",
+        "figurative",
+        "austrian",
+        "swiss",
+        "regional",
+        "regional-gdr"
+      ]
+    },
+    "public.enum__words_v_version_synonyms_usage_labels": {
+      "name": "enum__words_v_version_synonyms_usage_labels",
+      "schema": "public",
+      "values": [
+        "vulgar",
+        "offensive",
+        "derogatory",
+        "impolite",
+        "slang",
+        "colloquial",
+        "euphemistic",
+        "humorous",
+        "formal",
+        "literary",
+        "outdated",
+        "archaic",
+        "historical",
+        "rare",
+        "figurative",
+        "austrian",
+        "swiss",
+        "regional",
+        "regional-gdr"
+      ]
+    },
+    "public.enum__words_v_version_synonyms_kind": {
+      "name": "enum__words_v_version_synonyms_kind",
+      "schema": "public",
+      "values": [
+        "synonym",
+        "antonym"
+      ]
+    },
+    "public.enum__words_v_version_top_synonyms_usage_labels": {
+      "name": "enum__words_v_version_top_synonyms_usage_labels",
+      "schema": "public",
+      "values": [
+        "vulgar",
+        "offensive",
+        "derogatory",
+        "impolite",
+        "slang",
+        "colloquial",
+        "euphemistic",
+        "humorous",
+        "formal",
+        "literary",
+        "outdated",
+        "archaic",
+        "historical",
+        "rare",
+        "figurative",
+        "austrian",
+        "swiss",
+        "regional",
+        "regional-gdr"
+      ]
+    },
+    "public.enum__words_v_version_top_synonyms_kind": {
+      "name": "enum__words_v_version_top_synonyms_kind",
+      "schema": "public",
+      "values": [
+        "synonym",
+        "antonym"
       ]
     },
     "public.enum__words_v_version_word_type": {
@@ -14726,6 +16276,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "3d88373e-da90-46c9-957d-d00003f13ff8",
+  "id": "592fa0cb-6955-4aa8-8573-5a04b77b4ac7",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

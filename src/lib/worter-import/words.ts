@@ -2,6 +2,7 @@ import type { RequiredDataFromCollectionSlug } from 'payload'
 
 import type { PreparedWord } from './bundle'
 import type { ImportedCollection, ImportReferences } from './imported-collection'
+import { importedMeaningValues, meaningFieldsData } from './meanings'
 import { verbFormsData, verbFormsValues } from './verb-forms'
 import { wordFormsData, wordFormsValues } from './word-forms'
 import { wordMeasuresValues } from './word-measures'
@@ -31,6 +32,7 @@ function importedWordFields(word: PreparedWord, references: ImportReferences) {
     rank: word.rank,
     usageLabels: [...word.usageLabels],
     wordType: word.wordType,
+    ...meaningFieldsData(word),
   }
 }
 
@@ -73,6 +75,7 @@ export const importedWords: ImportedCollection<PreparedWord> = {
     rank: source.rank ?? null,
     usageLabels: (source.usageLabels as unknown[] | null | undefined) ?? [],
     wordType: source.wordType ?? null,
+    ...importedMeaningValues(source),
     ...wordFormsValues(source),
     ...verbFormsValues(source),
   }),

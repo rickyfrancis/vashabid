@@ -41,6 +41,7 @@ const detail: WordDetailPageViewModel = {
   headword: 'Termin',
   ipa: '/tɛʁˈmiːn/',
   lemma: 'Termin',
+  meanings: [],
   adjective: null,
   noun: {
     allArticles: ['der'],
@@ -92,6 +93,8 @@ const detail: WordDetailPageViewModel = {
     },
   },
   topics: [{ name: 'Alltag', slug: 'alltag' }],
+  topSynonyms: { antonyms: [], synonyms: [] },
+  wordSynonyms: { antonyms: [], synonyms: [] },
   wordType: 'noun',
 }
 
@@ -264,6 +267,33 @@ describe('WordDetailPageContent', () => {
 
     expect(screen.queryByText('Usefulness')).not.toBeInTheDocument()
     expect(screen.queryByText(/out of 5/u)).not.toBeInTheDocument()
+  })
+
+  test("shows the word's meanings with their synonyms", () => {
+    renderDetail({
+      ...detail,
+      meanings: [
+        {
+          antonyms: [],
+          definitionGerman: 'vereinbarter Zeitpunkt',
+          englishGloss: null,
+          englishTerms: ['appointment'],
+          homograph: null,
+          meaningId: 'aaaaaaaaaaaaaaa1',
+          qualifier: null,
+          synonyms: [{ flagged: false, slug: 'die-verabredung', term: 'Verabredung', usageLabels: [] }],
+          usageLabels: ['formal'],
+        },
+      ],
+    })
+
+    const meanings = screen.getByRole('list', { name: 'Dictionary meanings' })
+    expect(within(meanings).getByText('vereinbarter Zeitpunkt')).toHaveAttribute('lang', 'de')
+    expect(within(meanings).getByText('Formal')).toBeVisible()
+    expect(within(meanings).getByRole('link', { name: 'Verabredung' })).toHaveAttribute(
+      'href',
+      '/words/die-verabredung',
+    )
   })
 
   test('omits optional sections without crashing', () => {

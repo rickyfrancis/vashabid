@@ -14,6 +14,7 @@ import {
 } from './bundle'
 import { prepareBatches } from './batches'
 import { prepareCefrMilestones } from './cefr-milestones'
+import { readWordMeanings } from './meanings-prepare'
 import { readGenderRules } from './gender-rules'
 import { readVerbForms } from './verb-forms'
 import { readWordForms } from './word-forms'
@@ -47,6 +48,7 @@ interface WordRow {
   display: string
   english: null | string
   gender: null | string
+  id: number
   lemma: string
   pos: string
   rank: number
@@ -54,7 +56,7 @@ interface WordRow {
 }
 
 /** Wörter's own names in kebab-case (`article/determiner` → `article-determiner`). */
-function kebab(value: string): string {
+export function kebab(value: string): string {
   return value
     .trim()
     .toLowerCase()
@@ -160,7 +162,7 @@ function readWords(databasePath: string): WordRow[] {
   try {
     return database
       .prepare(
-        `SELECT rank, batch, lemma, display, pos, gender, english, cefr, cefr_source, usage
+        `SELECT id, rank, batch, lemma, display, pos, gender, english, cefr, cefr_source, usage
          FROM words ORDER BY rank`,
       )
       .all() as unknown as WordRow[]
@@ -189,7 +191,8 @@ export function prepareBundle({
   const forms = readWordForms(databasePath)
   const verbForms = readVerbForms(databasePath)
   const measures = prepareWordMeasures(databasePath)
-  const allWords: PreparedWord[] = readWords(databasePath).map((row) => {
+  const rows = readWords(databasePath)
+  const allWords: PreparedWord[] = rows.map((row) => {
     const wordType = toWordType(row)
     return {
       ...forms.get(row.rank),
@@ -210,6 +213,14 @@ export function prepareBundle({
       wordType,
     }
   })
+
+  const meanings = readWordMeanings(
+    databasePath,
+    new Map(rows.map((row, index) => [row.id, allWords[index]])),
+  )
+  for (const [index, word] of allWords.entries()) {
+    Object.assign(word, meanings.get(rows[index].id))
+  }
 
   // Slugs over every word first, so a subset gets the full import's slugs.
   assignSlugs(allWords)
