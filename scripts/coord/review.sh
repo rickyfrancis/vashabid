@@ -13,10 +13,13 @@ out=$COORD/reviews/$name-r$round.md log=$COORD/reviews/$name-r$round.log
 acct_file=$COORD/codex-account
 acct=$(cat "$acct_file" 2>/dev/null || echo codex)
 other() { [ "$1" = codex ] && echo codex-maria || echo codex; }
-prompt="Review this branch against origin/main. It implements GitHub issue #$issue of rickyfrancis/vashabid (read it: gh issue view $issue), part of spec #15 (gh issue view 15). Check, in this order: correctness bugs; whether every acceptance criterion of #$issue is met; whether the behaviour is covered by tests at the spec's seams (prepare and load of the Wörter import, the learning engine, Playwright), testing external behaviour rather than internals; consistency with GLOSSARY.md and the ADRs in docs/adr/; Payload migrations and access rules; anything that breaks existing pages. Do not report style nits. List each finding with severity (blocker, important, minor), file:line, what is wrong and a concrete failure scenario. If there is nothing to report, write exactly NO FINDINGS."
+prompt="Review this branch against origin/main: the changes are \`git diff origin/main...HEAD\` (read the commits with \`git log origin/main..HEAD\`). It implements GitHub issue #$issue of rickyfrancis/vashabid (text in .coordination/issue.md), part of spec #15 (text in .coordination/spec.md). Check, in this order: correctness bugs; whether every acceptance criterion of #$issue is met; whether the behaviour is covered by tests at the spec's seams (prepare and load of the Wörter import, the learning engine, Playwright), testing external behaviour rather than internals; consistency with GLOSSARY.md and the ADRs in docs/adr/; Payload migrations and access rules; anything that breaks existing pages. Do not report style nits. List each finding with severity (blocker, important, minor), file:line, what is wrong and a concrete failure scenario. If there is nothing to report, write exactly NO FINDINGS."
 git -C "$d" fetch -q origin
+# Codex's sandbox may have no network: give it the issue and the spec as files.
+gh issue view "$issue" > "$d/.coordination/issue.md"
+gh issue view 15 > "$d/.coordination/spec.md"
 for attempt in 1 2; do
-  ( cd "$d" && CODEX_HOME="$HOME/.$acct" codex review --base origin/main "$prompt" ) > "$log" 2>&1
+  ( cd "$d" && CODEX_HOME="$HOME/.$acct" codex review "$prompt" ) > "$log" 2>&1
   rc=$?
   if [ $rc -eq 0 ] && [ -s "$log" ]; then
     cp "$log" "$out"

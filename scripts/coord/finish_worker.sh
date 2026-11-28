@@ -6,7 +6,9 @@ source "$(dirname "$0")/env.sh"
 name=$1
 cd "$VASH_ROOT"
 tmux kill-window -t ":$name" 2>/dev/null || true
-git worktree remove --force "$WORKTREES/$name"
+# `gh pr merge --delete-branch` may already have removed the worktree and the local branch.
+[ -d "$WORKTREES/$name" ] && git worktree remove --force "$WORKTREES/$name"
+git worktree prune
 git branch -D "$name" 2>/dev/null || true
 "$(dirname "$0")/db.sh" drop "$name"
 sed -i "/^$name /d" "$COORD/ports"
