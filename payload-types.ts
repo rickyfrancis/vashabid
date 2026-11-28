@@ -263,7 +263,11 @@ export interface TopicTag {
 export interface Word {
   id: number;
   /**
-   * Use the dictionary headword, including the article for nouns. The locked public URL slug follows this value.
+   * How learners see the word: a noun with its article (der Termin), several forms written out (der / die / das). The locked public URL slug follows this value.
+   */
+  headword: string;
+  /**
+   * The bare dictionary form without an article (Termin). Lemma and word type identify the word across Wörter imports.
    */
   lemma: string;
   /**
@@ -274,7 +278,19 @@ export interface Word {
   /**
    * Choose the grammatical category used to reveal relevant fields and public labels.
    */
-  wordType: 'noun' | 'verb' | 'adjective' | 'adverb' | 'preposition' | 'conjunction' | 'phrase' | 'idiom';
+  wordType:
+    | 'noun'
+    | 'verb'
+    | 'adjective'
+    | 'adverb'
+    | 'preposition'
+    | 'conjunction'
+    | 'interjection'
+    | 'pronoun'
+    | 'numeral'
+    | 'article-determiner'
+    | 'preposition-contraction'
+    | 'particle';
   /**
    * Choose the earliest CEFR level at which this word should be introduced.
    */
@@ -292,13 +308,31 @@ export interface Word {
    */
   ipa?: string | null;
   /**
-   * Describe the social or stylistic context in which the word is normally used.
+   * Choose every label that warns how the word is used (vulgar, colloquial, formal, Austrian…). Leave empty for neutral words.
    */
-  register: 'neutral' | 'formal' | 'informal' | 'slang' | 'academic' | 'official' | 'rude' | 'poetic' | 'archaic';
-  /**
-   * Rate practical learning value from 1 (specialized) to 5 (essential).
-   */
-  usefulnessScore: number;
+  usageLabels?:
+    | (
+        | 'vulgar'
+        | 'offensive'
+        | 'derogatory'
+        | 'impolite'
+        | 'slang'
+        | 'colloquial'
+        | 'euphemistic'
+        | 'humorous'
+        | 'formal'
+        | 'literary'
+        | 'outdated'
+        | 'archaic'
+        | 'historical'
+        | 'rare'
+        | 'figurative'
+        | 'austrian'
+        | 'swiss'
+        | 'regional'
+        | 'regional-gdr'
+      )[]
+    | null;
   english: {
     /**
      * Add at least one concise, non-empty English meaning before publishing.
@@ -915,6 +949,7 @@ export interface TopicTagsSelect<T extends boolean = true> {
  * via the `definition` "words_select".
  */
 export interface WordsSelect<T extends boolean = true> {
+  headword?: T;
   lemma?: T;
   generateSlug?: T;
   slug?: T;
@@ -923,8 +958,7 @@ export interface WordsSelect<T extends boolean = true> {
   gender?: T;
   pluralForm?: T;
   ipa?: T;
-  register?: T;
-  usefulnessScore?: T;
+  usageLabels?: T;
   english?:
     | T
     | {

@@ -25,7 +25,7 @@ export class WordRepository {
     const { docs } = await this.find('words', {
       depth: 0,
       limit,
-      sort: ['cefrLevel', 'lemma'],
+      sort: ['cefrLevel', 'headword'],
       where: {
         and: [
           { lifecycleStatus: { equals: 'active' } },
@@ -80,7 +80,7 @@ export class WordRepository {
     const { docs } = await this.find('words', {
       depth: 0,
       pagination: false,
-      sort: ['lemma', 'slug'],
+      sort: ['headword', 'slug'],
       where: {
         lifecycleStatus: { equals: 'active' },
       },
@@ -110,7 +110,7 @@ export class WordRepository {
       depth: 0,
       limit: WORD_BROWSE_PAGE_SIZE,
       page: filters.page,
-      sort: ['cefrLevel', 'lemma', 'slug'],
+      sort: ['cefrLevel', 'headword', 'slug'],
       where: { and: clauses },
     })) as PaginatedDocs<Word>
   }

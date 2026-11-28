@@ -36,7 +36,12 @@ function indexableForms(
 ): string[] {
   if (language === 'de') {
     const { headword } = splitGermanHeadword(word)
-    return [word.lemma, word.slug.replaceAll('-', ' '), headword]
+    return [
+      word.headword,
+      word.lemma,
+      word.slug.replaceAll('-', ' '),
+      headword,
+    ]
   }
 
   if (language === 'en') {

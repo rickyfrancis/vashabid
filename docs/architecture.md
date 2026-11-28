@@ -349,8 +349,15 @@ while editors and admins can inspect them for review. Parent relationships are
 limited to one populated level and reject self-references and descendant cycles.
 
 `words` is the core vocabulary collection. It stores indexed German identity
-fields, CEFR and usefulness metadata, noun-specific fields, topic relationships,
-separate English and Bangla learner groups, and aligned multilingual examples.
+fields, CEFR metadata, noun-specific fields, topic relationships, separate
+English and Bangla learner groups, and aligned multilingual examples. A word's
+identity is its headword (what learners see, with the article: *der Termin*; the
+locked slug follows it), its bare lemma (*Termin*) and its word type, one of
+Wörter's 12 parts of speech in kebab-case (`article-determiner`,
+`preposition-contraction`, …). Lemma and word type together are the import key
+the Wörter import matches on. Usage labels hold any number of Wörter's 19 labels
+(vulgar, colloquial, formal, Austrian, `regional-gdr`, …); a neutral word has
+none. Phrases and idioms are not word types; they get their own collection.
 English requires at least one meaning for publication; Bangla is optional and
 its group and example explanations are omitted from non-editorial reads until
 the Bangla review flag is approved. Payload `_status` remains the draft/publish
@@ -363,7 +370,7 @@ version operations follow the same rules as the admin UI.
 The Phase 7 Words admin workflow keeps those stored paths intact while arranging
 them into identity, English, Bangla, examples, relationships, and publishing
 sections. A debounced UI-only duplicate check queries the authenticated Words API
-for the same normalized lemma and word type; it is advisory and never replaces
+for the same normalized bare lemma and word type (the import key); it is advisory and never replaces
 the unique slug constraint. Active published words expose saved English and
 Bangla preview links. The initial localized preview route deliberately maps only
 German identity fields and applies explicit published-and-active filters; Phase
@@ -436,7 +443,8 @@ adopts the same rule rather than reaching for the sibling service.
 
 Search treats words as the paginated primary list. Grammar and scenario results
 are capped secondary sections rendered only alongside the first page, which keeps
-the existing pagination contract unchanged.
+the existing pagination contract unchanged. A word matches on its headword, its
+bare lemma, its slug and its English meanings (Bangla only once reviewed).
 
 Helpers needed by two or more feature services move to `src/lib`. `cleanText`,
 `cleanRows`, and `firstRow` live in `src/lib/content/text.ts` now that the word,
@@ -564,7 +572,7 @@ The Phase 14 translator at `/[locale]/translate` is the first learner tool
 rather than a content surface, but it reuses the same spine: a GET form carries
 `text`, `from`, and `to`; `TranslatorService` normalizes those untrusted params
 and redirects to a canonical URL before doing any work; `DictionaryTranslatorProvider`
-builds an in-memory lemma index from `WordRepository.findAllPublishedActive()`;
+builds an in-memory lemma index (headword, bare lemma and slug) from `WordRepository.findAllPublishedActive()`;
 and matches are hydrated through `WordService.toRelatedWord` so the chips are the
 same UI-safe view model the rest of the app renders. Support mode stays
 cookie-backed and outside the URL contract. German matching folds articles,

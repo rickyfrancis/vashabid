@@ -4,7 +4,9 @@ import { createWordDetailMetadata } from './metadata'
 import type { WordDetailPageViewModel } from './types'
 
 const word = {
-  lemma: 'der Termin',
+  article: 'der',
+  headword: 'Termin',
+  lemma: 'Termin',
   support: {
     bangla: { meanings: ['অ্যাপয়েন্টমেন্ট'] },
     english: { meanings: ['appointment'] },
@@ -23,6 +25,18 @@ describe('word detail metadata', () => {
       meaning: 'appointment',
       word: 'der Termin',
     })
+  })
+
+  test('names a word without an article by its headword alone', () => {
+    const translate = vi.fn((key, values) => `${key}:${values.word}`)
+
+    expect(
+      createWordDetailMetadata(
+        { ...word, article: null, headword: 'machen', lemma: 'machen' },
+        'en',
+        translate,
+      ).title,
+    ).toBe('metadataTitle:machen')
   })
 
   test('uses approved Bangla with an English fallback', () => {

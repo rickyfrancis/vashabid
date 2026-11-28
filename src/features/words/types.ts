@@ -1,7 +1,7 @@
 import type { Word } from '@payload-types'
 import type { CefrLevel } from '@/lib/payload/fields'
 import type { SituationType } from '@/features/scenarios/constants'
-import type { WordType } from './constants'
+import type { WordType, WordUsageLabel } from './constants'
 
 export interface LearnerSupportViewModel {
   bangla: string | null
@@ -10,7 +10,7 @@ export interface LearnerSupportViewModel {
 
 export interface HomeWordViewModel {
   cefrLevel: Word['cefrLevel']
-  lemma: string
+  headword: string
   slug: string
   support: LearnerSupportViewModel
   wordType: Word['wordType']
@@ -109,7 +109,6 @@ export interface WordDetailPageViewModel {
     gender: 'das' | 'der' | 'die' | null
     pluralForm: string | null
   } | null
-  register: Word['register']
   relatedWords: WordDetailRelatedWordViewModel[]
   scenarios: WordDetailScenarioViewModel[]
   slug: string
@@ -118,7 +117,7 @@ export interface WordDetailPageViewModel {
     english: WordDetailLanguageViewModel
   }
   topics: WordBrowseTopicViewModel[]
-  usefulnessScore: number
+  usageLabels: WordUsageLabel[]
   wordType: WordType
 }
 

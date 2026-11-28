@@ -58,12 +58,11 @@ const word = (overrides: Partial<Word> = {}): Word =>
     createdAt: '2026-01-01T00:00:00.000Z',
     english: { meanings: [{ meaning: 'to travel' }] },
     id: 30,
+    headword: 'reisen',
     lemma: 'reisen',
     lifecycleStatus: 'active',
-    register: 'neutral',
     slug: 'reisen',
     updatedAt: '2026-01-01T00:00:00.000Z',
-    usefulnessScore: 4,
     wordType: 'verb',
     ...overrides,
   }) as Word
@@ -97,7 +96,7 @@ function createService({
     toRelatedWord: vi.fn((value: Word) => ({
       article: null,
       cefrLevel: value.cefrLevel,
-      headword: value.lemma,
+      headword: value.headword,
       slug: value.slug,
       support: { bangla: null, english: 'to travel' },
       wordType: value.wordType,

@@ -13,13 +13,12 @@ function word(overrides: Partial<Word> = {}): Word {
     createdAt: '2026-01-01T00:00:00.000Z',
     english: { meanings: [{ meaning: 'bread' }] },
     id: 1,
-    lemma: 'das Brot',
+    headword: 'das Brot',
+    lemma: 'Brot',
     lifecycleStatus: 'active',
-    register: 'neutral',
     review: { banglaReviewed: true },
     slug: 'das-brot',
     updatedAt: '2026-01-01T00:00:00.000Z',
-    usefulnessScore: 4,
     wordType: 'noun',
     ...overrides,
   }
@@ -82,7 +81,7 @@ describe('WordService', () => {
 
     expect(result).toEqual({
       cefrLevel: 'A1',
-      lemma: 'das Brot',
+      headword: 'das Brot',
       slug: 'das-brot',
       support: { bangla: 'রুটি', english: 'bread' },
       wordType: 'noun',
@@ -181,15 +180,16 @@ describe('WordService', () => {
       }),
       [topic()],
       [
-        word({ id: 3, lemma: '', slug: 'invalid' }),
+        word({ headword: '', id: 3, lemma: '', slug: 'invalid' }),
         word({
           bangla: { meanings: [{ meaning: ' করা ' }] },
           id: 2,
+          headword: 'machen',
           lemma: 'machen',
           slug: 'machen',
           wordType: 'verb',
         }),
-        word({ id: 4, lemma: 'extra', slug: 'extra' }),
+        word({ id: 4, headword: 'extra', lemma: 'extra', slug: 'extra' }),
       ],
     )
 
@@ -233,6 +233,20 @@ describe('WordService', () => {
     expect(result?.relatedWords[0]).not.toHaveProperty('id')
   })
 
+  test('maps every usage label of the word in order', () => {
+    const labelled = service.toDetailPage(
+      word({ usageLabels: ['colloquial', 'austrian'] }),
+      [],
+      [],
+    )
+    const neutral = service.toDetailPage(word({ usageLabels: null }), [], [])
+
+    expect(labelled?.usageLabels).toEqual(['colloquial', 'austrian'])
+    expect(neutral?.usageLabels).toEqual([])
+    expect(labelled).not.toHaveProperty('register')
+    expect(labelled).not.toHaveProperty('usefulnessScore')
+  })
+
   test('tolerates absent optional detail fields and gates all Bangla content', () => {
     const result = service.toDetailPage(
       word({
@@ -251,6 +265,7 @@ describe('WordService', () => {
         ],
         gender: null,
         ipa: null,
+        headword: 'arbeiten',
         lemma: 'arbeiten',
         pluralForm: null,
         review: { banglaReviewed: false },
@@ -294,6 +309,16 @@ describe('browse filter normalization', () => {
     })
   })
 
+  test.each(['article-determiner', 'preposition-contraction', 'particle'])(
+    'accepts Wörter\'s part of speech %s as a type filter',
+    (type) => {
+      expect(normalizeWordBrowseSearchParams({ type })).toEqual({
+        filters: { page: 1, type },
+        isCanonical: true,
+      })
+    },
+  )
+
   test.each([
     [{ level: ['A1', 'A2'] }, { page: 1 }],
     [{ level: 'a1' }, { page: 1 }],
@@ -302,6 +327,8 @@ describe('browse filter normalization', () => {
     [{ page: 'word' }, { page: 1 }],
     [{ topic: ' alltag ' }, { page: 1 }],
     [{ type: 'article' }, { page: 1 }],
+    [{ type: 'phrase' }, { page: 1 }],
+    [{ type: 'idiom' }, { page: 1 }],
     [{ extra: 'value' }, { page: 1 }],
   ])('rejects noncanonical parameters %#', (searchParams, filters) => {
     expect(normalizeWordBrowseSearchParams(searchParams)).toEqual({

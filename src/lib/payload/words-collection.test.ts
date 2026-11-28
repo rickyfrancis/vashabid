@@ -10,11 +10,10 @@ import { describe, expect, test, vi } from 'vitest'
 
 import {
   canManageWordLifecycle,
-  validateUsefulnessScore,
   Words,
   wordLifecycleStatuses,
-  wordRegisters,
   wordTypes,
+  wordUsageLabels,
 } from '../../../collections/Words'
 import { enforceEditorDrafts } from '../../../collections/hooks/content'
 import {
@@ -121,7 +120,8 @@ const validPublication = {
   english: {
     meanings: [{ meaning: 'appointment' }],
   },
-  lemma: 'der Termin',
+  headword: 'der Termin',
+  lemma: 'Termin',
   wordType: 'noun',
 }
 
@@ -177,17 +177,98 @@ describe('words collection schema', () => {
     })
     expect(Words.admin).toMatchObject({
       defaultColumns: [
+        'headword',
         'lemma',
         'wordType',
         'cefrLevel',
         'lifecycleStatus',
         '_status',
       ],
-      useAsTitle: 'lemma',
+      useAsTitle: 'headword',
     })
   })
 
-  test('defines the canonical word type, register, and lifecycle options', () => {
+  test('keeps the headword learners see apart from the bare lemma', () => {
+    const headword = namedField('headword')
+    const lemma = namedField('lemma')
+    const slug = namedField('slug')
+
+    expect(headword).toMatchObject({
+      index: true,
+      label: 'Headword',
+      required: true,
+      type: 'text',
+    })
+    expect(lemma).toMatchObject({
+      index: true,
+      label: 'Lemma',
+      required: true,
+      type: 'text',
+    })
+    expect(slug.type).toBe('text')
+  })
+
+  test('generates the public slug from the headword, not the lemma', async () => {
+    const generateSlug = namedField('generateSlug')
+    const hook =
+      generateSlug.type === 'checkbox' ? generateSlug.hooks?.beforeChange?.[0] : undefined
+    if (!hook) throw new Error('Missing slug generation hook')
+
+    const data: Record<string, unknown> = {
+      headword: 'der Termin',
+      lemma: 'Termin',
+    }
+    await hook({
+      collection: Words,
+      data,
+      operation: 'create',
+      req: {},
+      value: true,
+    } as never)
+
+    expect(data.slug).toBe('der-termin')
+  })
+
+  test('holds several usage labels from Wörter\'s set instead of one register', () => {
+    expect(wordUsageLabels).toEqual([
+      'vulgar',
+      'offensive',
+      'derogatory',
+      'impolite',
+      'slang',
+      'colloquial',
+      'euphemistic',
+      'humorous',
+      'formal',
+      'literary',
+      'outdated',
+      'archaic',
+      'historical',
+      'rare',
+      'figurative',
+      'austrian',
+      'swiss',
+      'regional',
+      'regional-gdr',
+    ])
+
+    const usageLabels = namedField('usageLabels')
+    if (usageLabels.type !== 'select') throw new Error('Usage labels must be a select')
+
+    expect(usageLabels).toMatchObject({ hasMany: true, label: 'Usage labels' })
+    expect('required' in usageLabels && usageLabels.required).toBeFalsy()
+    expect(usageLabels.options).toEqual(
+      expect.arrayContaining([
+        { label: 'Vulgar', value: 'vulgar' },
+        { label: 'Austrian', value: 'austrian' },
+        { label: 'Regional (GDR)', value: 'regional-gdr' },
+      ]),
+    )
+    expect(usageLabels.options).toHaveLength(19)
+    expect(() => namedField('register')).toThrow('Missing field: register')
+  })
+
+  test('defines the canonical word type and lifecycle options', () => {
     expect(wordTypes).toEqual([
       'noun',
       'verb',
@@ -195,35 +276,29 @@ describe('words collection schema', () => {
       'adverb',
       'preposition',
       'conjunction',
-      'phrase',
-      'idiom',
-    ])
-    expect(wordRegisters).toEqual([
-      'neutral',
-      'formal',
-      'informal',
-      'slang',
-      'academic',
-      'official',
-      'rude',
-      'poetic',
-      'archaic',
+      'interjection',
+      'pronoun',
+      'numeral',
+      'article-determiner',
+      'preposition-contraction',
+      'particle',
     ])
     expect(wordLifecycleStatuses).toEqual(['active', 'archived'])
 
     const lemma = namedField('lemma')
     const wordType = namedField('wordType')
-    const register = namedField('register')
     const lifecycle = namedField('lifecycleStatus')
 
     expect(lemma).toMatchObject({ index: true, required: true, type: 'text' })
     expect(wordType).toMatchObject({ required: true, type: 'select' })
-    expect(wordType).toMatchObject({ index: true })
-    expect(register).toMatchObject({
-      defaultValue: 'neutral',
-      required: true,
-      type: 'select',
-    })
+    expect(wordType).toMatchObject({ index: true, label: 'Word type' })
+    if (wordType.type !== 'select') throw new Error('Word type must be a select')
+    expect(wordType.options).toEqual(
+      expect.arrayContaining([
+        { label: 'Article / determiner', value: 'article-determiner' },
+        { label: 'Preposition (contraction)', value: 'preposition-contraction' },
+      ]),
+    )
     expect(lifecycle).toMatchObject({
       defaultValue: 'active',
       index: true,
@@ -234,18 +309,20 @@ describe('words collection schema', () => {
     expect(lifecycle.admin?.description).toContain('Archive instead of deleting')
   })
 
-  test('models noun-only fields, usefulness, and public relationships', async () => {
+  test('has no usefulness score; rank and batch replace it later', () => {
+    expect(() => namedField('usefulnessScore')).toThrow(
+      'Missing field: usefulnessScore',
+    )
+  })
+
+  test('models noun-only fields and public relationships', async () => {
     const gender = namedField('gender')
     const pluralForm = namedField('pluralForm')
-    const usefulness = namedField('usefulnessScore')
     const topicTags = namedField('topicTags')
     const relatedWords = namedField('relatedWords')
 
     if (gender.type !== 'select' || pluralForm.type !== 'text') {
       throw new Error('Unexpected noun field type')
-    }
-    if (usefulness.type !== 'number') {
-      throw new Error('Usefulness must be numeric')
     }
     if (topicTags.type !== 'relationship') {
       throw new Error('Topic tags must be a relationship')
@@ -268,14 +345,6 @@ describe('words collection schema', () => {
         {} as never,
       ),
     ).toBe(false)
-    expect(await validateUsefulnessScore(1, {} as never)).toBe(true)
-    expect(await validateUsefulnessScore(5, {} as never)).toBe(true)
-    expect(await validateUsefulnessScore(0, {} as never)).toBe(
-      'Usefulness score must be an integer from 1 to 5.',
-    )
-    expect(await validateUsefulnessScore(2.5, {} as never)).toBe(
-      'Usefulness score must be an integer from 1 to 5.',
-    )
     expect(topicTags).toMatchObject({
       hasMany: true,
       maxDepth: 1,
@@ -461,6 +530,11 @@ describe('word publication validation', () => {
       {
         message:
           'Enter the German headword in German identity before publishing.',
+        path: 'headword',
+      },
+      {
+        message:
+          'Enter the bare German lemma in German identity before publishing.',
         path: 'lemma',
       },
       {
@@ -480,6 +554,7 @@ describe('word publication validation', () => {
   })
 
   test.each([
+    ['headword', { ...validPublication, headword: ' ' }],
     ['lemma', { ...validPublication, lemma: ' ' }],
     ['wordType', { ...validPublication, wordType: undefined }],
     ['cefrLevel', { ...validPublication, cefrLevel: undefined }],
@@ -506,12 +581,12 @@ describe('word publication validation', () => {
   test('merges partial updates without discarding stored meanings', () => {
     expect(
       mergeWordPublicationInput(
-        { lemma: 'der neue Termin' },
+        { headword: 'der neue Termin' },
         validPublication,
       ),
     ).toEqual({
       ...validPublication,
-      lemma: 'der neue Termin',
+      headword: 'der neue Termin',
     })
 
     expect(

@@ -1,6 +1,6 @@
 import type {
-  WordRegister,
   WordType,
+  WordUsageLabel,
 } from '../../../../../collections/Words'
 import type { CefrLevel } from '../../fields'
 
@@ -28,13 +28,13 @@ export interface WordSeed {
   example: WordExampleSeed
   gender?: 'das' | 'der' | 'die'
   ipa?: string
+  headword: string
   lemma: string
   pluralForm?: string
-  register: WordRegister
   relatedSlugs: readonly string[]
   slug: string
   topicSlugs: readonly string[]
-  usefulnessScore: number
+  usageLabels: readonly WordUsageLabel[]
   wordType: WordType
 }
 
@@ -65,13 +65,13 @@ export const wordSeeds: readonly WordSeed[] = [
     },
     gender: 'der',
     ipa: '/tɛʁˈmiːn/',
-    lemma: 'der Termin',
+    headword: 'der Termin',
+    lemma: 'Termin',
     pluralForm: 'die Termine',
-    register: 'neutral',
     relatedSlugs: ['arbeiten'],
     slug: 'der-termin',
     topicSlugs: ['alltag'],
-    usefulnessScore: 5,
+    usageLabels: [],
     wordType: 'noun',
   },
   {
@@ -96,12 +96,12 @@ export const wordSeeds: readonly WordSeed[] = [
       germanSentence: 'Was machst du heute?',
     },
     ipa: '/ˈmaxn̩/',
+    headword: 'machen',
     lemma: 'machen',
-    register: 'neutral',
     relatedSlugs: ['arbeiten', 'lernen'],
     slug: 'machen',
     topicSlugs: ['alltag'],
-    usefulnessScore: 5,
+    usageLabels: [],
     wordType: 'verb',
   },
   {
@@ -120,12 +120,12 @@ export const wordSeeds: readonly WordSeed[] = [
       germanSentence: 'Wir essen zusammen.',
     },
     ipa: '/ˈɛsn̩/',
+    headword: 'essen',
     lemma: 'essen',
-    register: 'neutral',
     relatedSlugs: ['trinken', 'das-brot'],
     slug: 'essen',
     topicSlugs: ['essen-und-trinken'],
-    usefulnessScore: 5,
+    usageLabels: [],
     wordType: 'verb',
   },
   {
@@ -144,12 +144,12 @@ export const wordSeeds: readonly WordSeed[] = [
       germanSentence: 'Ich trinke Wasser.',
     },
     ipa: '/ˈtʁɪŋkn̩/',
+    headword: 'trinken',
     lemma: 'trinken',
-    register: 'neutral',
     relatedSlugs: ['essen', 'das-brot'],
     slug: 'trinken',
     topicSlugs: ['essen-und-trinken'],
-    usefulnessScore: 5,
+    usageLabels: [],
     wordType: 'verb',
   },
   {
@@ -173,13 +173,13 @@ export const wordSeeds: readonly WordSeed[] = [
     },
     gender: 'das',
     ipa: '/bʁoːt/',
-    lemma: 'das Brot',
+    headword: 'das Brot',
+    lemma: 'Brot',
     pluralForm: 'die Brote',
-    register: 'neutral',
     relatedSlugs: ['essen'],
     slug: 'das-brot',
     topicSlugs: ['essen-und-trinken'],
-    usefulnessScore: 4,
+    usageLabels: [],
     wordType: 'noun',
   },
   {
@@ -191,12 +191,12 @@ export const wordSeeds: readonly WordSeed[] = [
       germanSentence: 'Wir reisen nach Berlin.',
     },
     ipa: '/ˈʁaɪ̯zn̩/',
+    headword: 'reisen',
     lemma: 'reisen',
-    register: 'neutral',
     relatedSlugs: ['der-bahnhof'],
     slug: 'reisen',
     topicSlugs: ['reisen'],
-    usefulnessScore: 4,
+    usageLabels: [],
     wordType: 'verb',
   },
   {
@@ -209,13 +209,13 @@ export const wordSeeds: readonly WordSeed[] = [
     },
     gender: 'der',
     ipa: '/ˈbaːnhoːf/',
-    lemma: 'der Bahnhof',
+    headword: 'der Bahnhof',
+    lemma: 'Bahnhof',
     pluralForm: 'die Bahnhöfe',
-    register: 'neutral',
     relatedSlugs: ['reisen'],
     slug: 'der-bahnhof',
     topicSlugs: ['reisen'],
-    usefulnessScore: 5,
+    usageLabels: [],
     wordType: 'noun',
   },
   {
@@ -227,12 +227,12 @@ export const wordSeeds: readonly WordSeed[] = [
       germanSentence: 'Ich arbeite heute zu Hause.',
     },
     ipa: '/ˈaʁbaɪ̯tn̩/',
+    headword: 'arbeiten',
     lemma: 'arbeiten',
-    register: 'neutral',
     relatedSlugs: ['lernen', 'der-termin'],
     slug: 'arbeiten',
     topicSlugs: ['arbeit-und-studium'],
-    usefulnessScore: 5,
+    usageLabels: [],
     wordType: 'verb',
   },
   {
@@ -244,12 +244,12 @@ export const wordSeeds: readonly WordSeed[] = [
       germanSentence: 'Sie lernt Deutsch.',
     },
     ipa: '/ˈlɛʁnən/',
+    headword: 'lernen',
     lemma: 'lernen',
-    register: 'neutral',
     relatedSlugs: ['arbeiten'],
     slug: 'lernen',
     topicSlugs: ['arbeit-und-studium'],
-    usefulnessScore: 5,
+    usageLabels: [],
     wordType: 'verb',
   },
   {
@@ -263,13 +263,13 @@ export const wordSeeds: readonly WordSeed[] = [
     },
     gender: 'der',
     ipa: '/ˈaʁtɪkl̩/',
-    lemma: 'der Artikel',
+    headword: 'der Artikel',
+    lemma: 'Artikel',
     pluralForm: 'die Artikel',
-    register: 'neutral',
     relatedSlugs: ['lernen'],
     slug: 'der-artikel',
     topicSlugs: ['grammatik'],
-    usefulnessScore: 4,
+    usageLabels: [],
     wordType: 'noun',
   },
 ]

@@ -12,13 +12,12 @@ const word = (overrides: Partial<Word> = {}): Word =>
     createdAt: '2026-01-01T00:00:00.000Z',
     english: { meanings: [{ meaning: 'bread' }] },
     id: 1,
-    lemma: 'das Brot',
+    headword: 'das Brot',
+    lemma: 'Brot',
     lifecycleStatus: 'active',
-    register: 'neutral',
     review: { banglaReviewed: false },
     slug: 'das-brot',
     updatedAt: '2026-01-01T00:00:00.000Z',
-    usefulnessScore: 4,
     wordType: 'noun',
     gender: 'das',
     ...overrides,
@@ -35,6 +34,7 @@ const essen = () =>
     english: { meanings: [{ meaning: 'to eat' }] },
     gender: undefined,
     id: 2,
+    headword: 'essen',
     lemma: 'essen',
     review: { banglaReviewed: true },
     slug: 'essen',
@@ -47,7 +47,8 @@ const termin = () =>
     english: { meanings: [{ meaning: 'appointment' }] },
     gender: 'der',
     id: 3,
-    lemma: 'der Termin',
+    headword: 'der Termin',
+    lemma: 'Termin',
     review: { banglaReviewed: true },
     slug: 'der-termin',
     wordType: 'noun',
@@ -83,6 +84,30 @@ describe('DictionaryTranslatorProvider German matching', () => {
         matchedText: 'essen',
         precision: 'exact',
         slug: 'essen',
+      }),
+    ])
+  })
+
+  test('matches a noun by its lemma when the lemma differs from the headword', async () => {
+    const erwachsener = word({
+      english: { meanings: [{ meaning: 'adult' }] },
+      gender: 'der',
+      id: 4,
+      headword: 'der Erwachsene',
+      lemma: 'Erwachsener',
+      slug: 'der-erwachsene',
+    })
+    const { provider } = createProvider([erwachsener])
+    const outcome = await provider.translate({
+      direction: 'de-en',
+      text: 'Ein Erwachsener zahlt mehr.',
+    })
+
+    expect(outcome.matches).toEqual([
+      expect.objectContaining({
+        matchedText: 'Erwachsener',
+        precision: 'exact',
+        slug: 'der-erwachsene',
       }),
     ])
   })
@@ -148,7 +173,8 @@ describe('DictionaryTranslatorProvider German matching', () => {
     const kaese = word({
       english: { meanings: [{ meaning: 'cheese' }] },
       id: 9,
-      lemma: 'der Käse',
+      headword: 'der Käse',
+      lemma: 'Käse',
       gender: 'der',
       slug: 'der-kaese',
       wordType: 'noun',

@@ -67,11 +67,11 @@ function canonicalData(
     gender: seed.gender,
     generateSlug: false,
     ipa: seed.ipa,
+    headword: seed.headword,
     lemma: seed.lemma,
     lifecycleStatus: 'active',
     pluralForm: seed.pluralForm,
     relatedWords,
-    register: seed.register,
     review: {
       audioReviewed: false,
       banglaReviewed: seed.bangla?.reviewed ?? false,
@@ -81,7 +81,7 @@ function canonicalData(
     },
     slug: seed.slug,
     topicTags,
-    usefulnessScore: seed.usefulnessScore,
+    usageLabels: [...seed.usageLabels],
     wordType: seed.wordType,
   }
 }
@@ -100,6 +100,7 @@ function matchesCanonicalData(doc: Word, data: WordData): boolean {
 
   return (
     doc._status === data._status &&
+    doc.headword === data.headword &&
     doc.lemma === data.lemma &&
     doc.slug === data.slug &&
     doc.generateSlug === data.generateSlug &&
@@ -108,8 +109,8 @@ function matchesCanonicalData(doc: Word, data: WordData): boolean {
     sameOptional(doc.gender, data.gender) &&
     sameOptional(doc.pluralForm, data.pluralForm) &&
     sameOptional(doc.ipa, data.ipa) &&
-    doc.register === data.register &&
-    doc.usefulnessScore === data.usefulnessScore &&
+    JSON.stringify(doc.usageLabels ?? []) ===
+      JSON.stringify(data.usageLabels ?? []) &&
     doc.lifecycleStatus === data.lifecycleStatus &&
     JSON.stringify(docTopics) === JSON.stringify(dataTopics) &&
     JSON.stringify(stringRows(doc.english.meanings, 'meaning')) ===

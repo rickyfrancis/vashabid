@@ -19,7 +19,7 @@ const populatedHome: HomePageViewModel = {
   beginnerWords: [
     {
       cefrLevel: 'A1',
-      lemma: 'machen',
+      headword: 'machen',
       slug: 'machen',
       support: { bangla: 'করা', english: 'to do; to make' },
       wordType: 'verb',
@@ -27,7 +27,7 @@ const populatedHome: HomePageViewModel = {
   ],
   featuredWord: {
     cefrLevel: 'A2',
-    lemma: 'der Termin',
+    headword: 'der Termin',
     slug: 'der-termin',
     support: { bangla: 'অ্যাপয়েন্টমেন্ট', english: 'appointment' },
     wordType: 'noun',

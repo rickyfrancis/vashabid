@@ -1,8 +1,4 @@
-import type {
-  CollectionConfig,
-  FieldAccess,
-  NumberFieldSingleValidation,
-} from 'payload'
+import type { CollectionConfig, FieldAccess } from 'payload'
 
 import {
   canAccessAdminPanel,
@@ -21,40 +17,29 @@ import {
   createSlugField,
   createSourceMetadataField,
 } from '../src/lib/payload/fields'
-import { wordTypes } from '../src/features/words/constants'
+import {
+  wordTypeNames,
+  wordTypes,
+  wordUsageLabelNames,
+  wordUsageLabels,
+} from '../src/features/words/constants'
 import { enforceEditorDrafts } from './hooks/content'
 import {
   enforceWordPublication,
   markWordPublicationIntent,
 } from './hooks/words'
 
-export { wordTypes, type WordType } from '../src/features/words/constants'
-
-export const wordRegisters = [
-  'neutral',
-  'formal',
-  'informal',
-  'slang',
-  'academic',
-  'official',
-  'rude',
-  'poetic',
-  'archaic',
-] as const
-export type WordRegister = (typeof wordRegisters)[number]
+export {
+  wordTypes,
+  wordUsageLabels,
+  type WordType,
+  type WordUsageLabel,
+} from '../src/features/words/constants'
 
 export const wordLifecycleStatuses = ['active', 'archived'] as const
 export type WordLifecycleStatus = (typeof wordLifecycleStatuses)[number]
 
 export const canManageWordLifecycle: FieldAccess = isAdminField
-
-export const validateUsefulnessScore: NumberFieldSingleValidation = (value) =>
-  typeof value === 'number' &&
-  Number.isInteger(value) &&
-  value >= 1 &&
-  value <= 5
-    ? true
-    : 'Usefulness score must be an integer from 1 to 5.'
 
 const isNoun = (data: Partial<Record<string, unknown>>): boolean =>
   data.wordType === 'noun'
@@ -73,13 +58,14 @@ export const Words: CollectionConfig = {
     description:
       'Create and review German vocabulary with independent English and Bangla learner support.',
     defaultColumns: [
+      'headword',
       'lemma',
       'wordType',
       'cefrLevel',
       'lifecycleStatus',
       '_status',
     ],
-    useAsTitle: 'lemma',
+    useAsTitle: 'headword',
   },
   fields: [
     {
@@ -93,19 +79,30 @@ export const Words: CollectionConfig = {
           },
           fields: [
             {
+              name: 'headword',
+              type: 'text',
+              admin: {
+                description:
+                  'How learners see the word: a noun with its article (der Termin), several forms written out (der / die / das). The locked public URL slug follows this value.',
+              },
+              index: true,
+              label: 'Headword',
+              required: true,
+            },
+            {
               name: 'lemma',
               type: 'text',
               admin: {
                 description:
-                  'Use the dictionary headword, including the article for nouns. The locked public URL slug follows this value.',
+                  'The bare dictionary form without an article (Termin). Lemma and word type identify the word across Wörter imports.',
               },
               index: true,
-              label: 'German lemma',
+              label: 'Lemma',
               required: true,
             },
             createSlugField({
               label: 'Public URL slug',
-              sourceField: 'lemma',
+              sourceField: 'headword',
             }),
             {
               name: 'wordType',
@@ -117,7 +114,7 @@ export const Words: CollectionConfig = {
               index: true,
               label: 'Word type',
               options: wordTypes.map((wordType) => ({
-                label: wordType[0].toUpperCase() + wordType.slice(1),
+                label: wordTypeNames[wordType],
                 value: wordType,
               })),
               required: true,
@@ -173,31 +170,18 @@ export const Words: CollectionConfig = {
               label: 'IPA pronunciation',
             },
             {
-              name: 'register',
+              name: 'usageLabels',
               type: 'select',
               admin: {
                 description:
-                  'Describe the social or stylistic context in which the word is normally used.',
-                width: '50%',
+                  'Choose every label that warns how the word is used (vulgar, colloquial, formal, Austrian…). Leave empty for neutral words.',
               },
-              defaultValue: 'neutral',
-              options: wordRegisters.map((wordRegister) => ({
-                label: wordRegister[0].toUpperCase() + wordRegister.slice(1),
-                value: wordRegister,
+              hasMany: true,
+              label: 'Usage labels',
+              options: wordUsageLabels.map((usageLabel) => ({
+                label: wordUsageLabelNames[usageLabel],
+                value: usageLabel,
               })),
-              required: true,
-            },
-            {
-              name: 'usefulnessScore',
-              type: 'number',
-              admin: {
-                description:
-                  'Rate practical learning value from 1 (specialized) to 5 (essential).',
-                width: '50%',
-              },
-              label: 'Usefulness score',
-              required: true,
-              validate: validateUsefulnessScore,
             },
           ],
         },

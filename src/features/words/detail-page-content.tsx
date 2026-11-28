@@ -277,8 +277,10 @@ export function WordDetailPageContent({
 }) {
   const t = useTranslations('WordDetail')
   const wordType = useTranslations('WordTypes')
+  const usageLabel = useTranslations('UsageLabels')
   const { supportMode } = useSupportMode()
   const banglaHints = word.support.bangla?.pronunciationHints ?? []
+  const usageLabels = word.usageLabels.map((label) => usageLabel(label))
 
   return (
     <PageContainer className="flex-1 py-10 sm:py-14 lg:py-18">
@@ -316,10 +318,19 @@ export function WordDetailPageContent({
               <div className="mt-7 flex flex-wrap gap-2">
                 <Badge tone="brand">{word.cefrLevel}</Badge>
                 <Badge>{wordType(word.wordType)}</Badge>
-                <Badge className="capitalize" tone="accent">
-                  {t(`registers.${word.register}`)}
-                </Badge>
               </div>
+              {usageLabels.length > 0 ? (
+                <ul
+                  aria-label={t('usageLabelsLabel')}
+                  className="mt-3 flex flex-wrap gap-2"
+                >
+                  {usageLabels.map((label) => (
+                    <li key={label}>
+                      <Badge tone="accent">{label}</Badge>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
               {word.ipa ? (
                 <p className="mt-7 font-mono text-lg text-muted" lang="de">
                   <span className="sr-only">{t('ipaLabel')}: </span>
@@ -363,18 +374,14 @@ export function WordDetailPageContent({
                     {wordType(word.wordType)}
                   </dd>
                 </div>
-                <div className="flex items-center justify-between gap-4 py-3">
-                  <dt className="text-muted">{t('registerLabel')}</dt>
-                  <dd className="font-semibold capitalize text-foreground">
-                    {t(`registers.${word.register}`)}
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between gap-4 py-3">
-                  <dt className="text-muted">{t('usefulnessLabel')}</dt>
-                  <dd className="font-semibold text-foreground">
-                    {t('usefulnessValue', { score: word.usefulnessScore })}
-                  </dd>
-                </div>
+                {usageLabels.length > 0 ? (
+                  <div className="flex items-center justify-between gap-4 py-3">
+                    <dt className="text-muted">{t('usageLabel')}</dt>
+                    <dd className="text-right font-semibold text-foreground">
+                      {usageLabels.join(', ')}
+                    </dd>
+                  </div>
+                ) : null}
               </dl>
             </div>
             <div

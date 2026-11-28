@@ -4,6 +4,7 @@ import * as migration_20260905_114923_phase_12_grammar_topics from './20260905_1
 import * as migration_20260905_223054_phase_13_scenarios from './20260905_223054_phase_13_scenarios';
 import * as migration_20260910_001218_phase_15_feedback from './20260910_001218_phase_15_feedback';
 import * as migration_20260910_210452_phase_16_learner_accounts from './20260910_210452_phase_16_learner_accounts';
+import * as migration_20261128_091020_issue_16_word_identity from './20261128_091020_issue_16_word_identity';
 
 export const migrations = [
   {
@@ -34,6 +35,11 @@ export const migrations = [
   {
     up: migration_20260910_210452_phase_16_learner_accounts.up,
     down: migration_20260910_210452_phase_16_learner_accounts.down,
-    name: '20260910_210452_phase_16_learner_accounts'
+    name: '20260910_210452_phase_16_learner_accounts',
+  },
+  {
+    up: migration_20261128_091020_issue_16_word_identity.up,
+    down: migration_20261128_091020_issue_16_word_identity.down,
+    name: '20261128_091020_issue_16_word_identity'
   },
 ];

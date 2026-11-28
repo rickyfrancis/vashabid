@@ -24,14 +24,13 @@ const word = (overrides: Partial<Word> = {}): Word => ({
   createdAt: '2026-01-01T00:00:00.000Z',
   english: { meanings: [{ meaning: 'to eat' }] },
   id: 3,
+  headword: 'essen',
   lemma: 'essen',
   lifecycleStatus: 'active',
-  register: 'neutral',
   review: { banglaReviewed: true },
   slug: 'essen',
   topicTags: [7],
   updatedAt: '2026-01-01T00:00:00.000Z',
-  usefulnessScore: 5,
   wordType: 'verb',
   ...overrides,
 })
@@ -53,6 +52,23 @@ describe('matchesSearchToken', () => {
     token({ topicIDs: [7] }),
   ])('matches one searchable word field or classification', (searchToken) => {
     expect(matchesSearchToken(word(), searchToken)).toBe(true)
+  })
+
+  test('matches both the headword and the bare lemma', () => {
+    const deutsche = word({
+      english: { meanings: [{ meaning: 'German (person)' }] },
+      headword: 'der Deutsche',
+      lemma: 'Deutscher',
+      slug: 'der-deutsche',
+      wordType: 'noun',
+    })
+
+    expect(
+      matchesSearchToken(deutsche, token({ variants: ['der deutsche'] })),
+    ).toBe(true)
+    expect(
+      matchesSearchToken(deutsche, token({ variants: ['deutscher'] })),
+    ).toBe(true)
   })
 
   test('never searches Bangla content without the review gate', () => {
@@ -79,7 +95,7 @@ describe('SearchRepository', () => {
     expect(findPublished).toHaveBeenCalledWith('words', {
       depth: 0,
       pagination: false,
-      sort: ['lemma', 'slug'],
+      sort: ['headword', 'slug'],
       where: { lifecycleStatus: { equals: 'active' } },
     })
   })
@@ -88,6 +104,7 @@ describe('SearchRepository', () => {
     const words = Array.from({ length: 14 }, (_, index) =>
       word({
         id: index + 1,
+        headword: `essen ${index + 1}`,
         lemma: `essen ${index + 1}`,
         slug: `essen-${index + 1}`,
       }),

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, test } from 'vitest'
 
@@ -337,5 +337,94 @@ describe('phase 16 learner accounts migration', () => {
     // The onboarding answers went to their own collection; `users` kept only
     // the preferences every role already had.
     expect(learnerProfilesMigration).not.toContain('ALTER TABLE "users" ADD')
+  })
+})
+
+function readMigrationNamed(suffix: string): string {
+  const directory = path.resolve(process.cwd(), 'migrations')
+  const file = readdirSync(directory).find((name) =>
+    name.endsWith(`_${suffix}.ts`),
+  )
+  if (!file) throw new Error(`Missing migration *_${suffix}.ts`)
+  return readFileSync(path.join(directory, file), 'utf8')
+}
+
+const wordIdentityMigration = readMigrationNamed('issue_16_word_identity')
+const [wordIdentityUp, wordIdentityDown] =
+  wordIdentityMigration.split('export async function down')
+
+describe('issue 16 word identity migration', () => {
+  test('keeps stored headwords by renaming the lemma column, not dropping it', () => {
+    for (const statement of [
+      'ALTER TABLE "words" RENAME COLUMN "lemma" TO "headword"',
+      'ALTER TABLE "_words_v" RENAME COLUMN "version_lemma" TO "version_headword"',
+      'ALTER INDEX "words_lemma_idx" RENAME TO "words_headword_idx"',
+      'ALTER INDEX "_words_v_version_version_lemma_idx" RENAME TO "_words_v_version_version_headword_idx"',
+    ]) {
+      expect(wordIdentityUp).toContain(statement)
+    }
+    expect(wordIdentityUp).not.toContain('ADD COLUMN "headword"')
+    expect(wordIdentityUp).not.toContain('ADD COLUMN "version_headword"')
+  })
+
+  test('backfills the bare lemma from the headword without its article', () => {
+    expect(wordIdentityUp).toContain('ALTER TABLE "words" ADD COLUMN "lemma" varchar')
+    expect(wordIdentityUp).toContain(
+      `UPDATE "words" SET "lemma" = regexp_replace("headword", '^[[:space:]]*(der|die|das)[[:space:]]+', '', 'i')`,
+    )
+    expect(wordIdentityUp).toContain(
+      `UPDATE "_words_v" SET "version_lemma" = regexp_replace("version_headword", '^[[:space:]]*(der|die|das)[[:space:]]+', '', 'i')`,
+    )
+    expect(wordIdentityUp).toContain('CREATE INDEX "words_lemma_idx"')
+    expect(wordIdentityUp).toContain('CREATE INDEX "_words_v_version_version_lemma_idx"')
+  })
+
+  test.each([
+    ['informal', 'colloquial'],
+    ['rude', 'vulgar'],
+    ['poetic', 'literary'],
+    ['academic', 'formal'],
+    ['official', 'formal'],
+    ['formal', 'formal'],
+    ['slang', 'slang'],
+    ['archaic', 'archaic'],
+  ])('moves the register %s into the usage label %s', (register, label) => {
+    expect(wordIdentityUp).toContain(`WHEN '${register}' THEN '${label}'`)
+  })
+
+  test('gives neutral words no usage label and copies versions too', () => {
+    expect(wordIdentityUp).not.toContain("WHEN 'neutral'")
+    expect(wordIdentityUp).toContain('INSERT INTO "words_usage_labels"')
+    expect(wordIdentityUp).toContain('INSERT INTO "_words_v_version_usage_labels"')
+    expect(wordIdentityUp.indexOf('INSERT INTO "words_usage_labels"')).toBeLessThan(
+      wordIdentityUp.indexOf('ALTER TABLE "words" DROP COLUMN "register"'),
+    )
+  })
+
+  test('refuses to drop phrase and idiom words silently', () => {
+    expect(wordIdentityUp).toContain("RAISE EXCEPTION")
+    expect(wordIdentityUp).toContain("'phrase', 'idiom'")
+  })
+
+  test('drops the usefulness score', () => {
+    expect(wordIdentityUp).toContain('ALTER TABLE "words" DROP COLUMN "usefulness_score"')
+    expect(wordIdentityUp).toContain(
+      'ALTER TABLE "_words_v" DROP COLUMN "version_usefulness_score"',
+    )
+  })
+
+  test('reverses every step in down', () => {
+    for (const statement of [
+      'ALTER TABLE "words" RENAME COLUMN "headword" TO "lemma"',
+      'ALTER TABLE "_words_v" RENAME COLUMN "version_headword" TO "version_lemma"',
+      'ALTER INDEX "words_headword_idx" RENAME TO "words_lemma_idx"',
+      'ALTER TABLE "words" ADD COLUMN "register"',
+      'ALTER TABLE "words" ADD COLUMN "usefulness_score" numeric',
+      'DROP TABLE "words_usage_labels" CASCADE',
+    ]) {
+      expect(wordIdentityDown).toContain(statement)
+    }
+    expect(wordIdentityDown).toContain(`WHEN 'colloquial' THEN 'informal'`)
+    expect(wordIdentityDown).toContain("RAISE EXCEPTION")
   })
 })
