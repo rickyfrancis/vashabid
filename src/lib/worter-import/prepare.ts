@@ -16,6 +16,7 @@ import { prepareBatches } from './batches'
 import { prepareCefrMilestones } from './cefr-milestones'
 import { readWordMeanings } from './meanings-prepare'
 import { readGenderRules } from './gender-rules'
+import { readExamples } from './examples-prepare'
 import { readWordForms } from './word-forms'
 import { noWordMeasures, prepareWordMeasures } from './word-measures'
 import {
@@ -170,6 +171,18 @@ function readWords(databasePath: string): WordRow[] {
   }
 }
 
+/** The chosen words by Wörter's word id. */
+function wordsByWorterID(
+  rows: readonly WordRow[],
+  allWords: readonly PreparedWord[],
+  chosen: readonly PreparedWord[],
+): Map<number, PreparedWord> {
+  const keep = new Set(chosen)
+  return new Map(
+    rows.flatMap((row, index) => (keep.has(allWords[index]) ? [[row.id, allWords[index]] as const] : [])),
+  )
+}
+
 /**
  * prepare: a Wörter database → a prepared bundle. Pure: opens the database
  * read-only, touches no Payload and no network.
@@ -237,6 +250,7 @@ export function prepareBundle({
     words,
     batches: prepareBatches(databasePath, { batches }),
     'grammar-topics': grammarTopics,
+    examples: readExamples(databasePath, wordsByWorterID(rows, allWords, words)),
   }
 
   const globals = {
@@ -252,6 +266,7 @@ export function prepareBundle({
         words: words.length,
         batches: collections.batches.length,
         'grammar-topics': grammarTopics.length,
+        examples: collections.examples.length,
         'cefr-milestones': 1,
       },
       sourceSha256: source.sha256,

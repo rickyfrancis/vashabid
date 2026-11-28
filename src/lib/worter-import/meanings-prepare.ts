@@ -222,3 +222,21 @@ function topSynonymsOf(
     }))
   return [...list(top.synonyms, 'synonym'), ...list(top.antonyms, 'antonym')]
 }
+
+/**
+ * Wörter's sense id → the meaning id of that sense (#22), for every sense of
+ * the given words (by Wörter's word id): what examples point at.
+ */
+export function readMeaningIdsBySense(
+  database: DatabaseSync,
+  words: ReadonlyMap<number, Pick<PreparedWord, 'importKey'>>,
+): Map<number, string> {
+  const meaningIDs = new Map<number, string>()
+  for (const [wordID, senses] of groupByWord(readSenses(database))) {
+    const word = words.get(wordID)
+    if (!word) continue
+    const ids = meaningIdsOf(word.importKey, senses)
+    senses.forEach((sense, index) => meaningIDs.set(sense.id, ids[index]))
+  }
+  return meaningIDs
+}

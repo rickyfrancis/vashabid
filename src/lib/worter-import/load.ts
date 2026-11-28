@@ -26,6 +26,7 @@ import { importedBatches } from './batches'
 import { importedCefrMilestones } from './cefr-milestones'
 import { loadImportedGlobal } from './imported-global'
 import { loadGrammarTopics } from './grammar-topics'
+import { importedExamples } from './examples'
 
 export { toWordData } from './words'
 
@@ -101,6 +102,7 @@ const loaders: { [TCollection in BundleCollection]: CollectionLoader<TCollection
   words: (payload, rows, context) => loadImportedCollection(payload, importedWords, rows, context),
   batches: (payload, rows, context) => loadImportedCollection(payload, importedBatches, rows, context),
   'grammar-topics': (payload, rows, context) => loadGrammarTopics(payload, rows, context),
+  examples: (payload, rows, context) => loadImportedCollection(payload, importedExamples, rows, context),
 }
 
 const globalLoaders: {

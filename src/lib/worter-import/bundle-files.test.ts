@@ -29,6 +29,22 @@ const bundle: PreparedBundle = {
       },
     ],
     'grammar-topics': [],
+    examples: [
+      {
+        englishTranslation: 'I am.',
+        germanSentence: 'Ich bin.',
+        importKey: 'sein|verb|Ich bin.',
+        kind: 'learner-sentence',
+        meaningId: null,
+        newsArticleUrl: null,
+        newsDate: null,
+        order: 0,
+        otherWordsMaxBatch: 1,
+        recordingUrl: null,
+        unknownWords: 0,
+        word: 'sein|verb',
+      },
+    ],
     words: [
       {
         batch: 1,
@@ -65,7 +81,7 @@ const bundle: PreparedBundle = {
     },
   },
   manifest: {
-    counts: { 'gender-rules': 1, words: 1, batches: 1, 'grammar-topics': 0, 'cefr-milestones': 1 },
+    counts: { 'gender-rules': 1, words: 1, batches: 1, 'grammar-topics': 0, examples: 1, 'cefr-milestones': 1 },
     sourceSha256: 'b'.repeat(64),
     worterVersion: 'db-test',
   },
@@ -84,6 +100,7 @@ describe('prepared bundle files', () => {
     expect(readdirSync(directory).sort()).toEqual([
       'batches.json',
       'cefr-milestones.json',
+      'examples.json',
       'gender-rules.json',
       'grammar-topics.json',
       'manifest.json',

@@ -6,6 +6,7 @@ import { buildConfig } from 'payload'
 import sharp from 'sharp'
 
 import { Batches } from './collections/Batches'
+import { Examples } from './collections/Examples'
 import { Feedback } from './collections/Feedback'
 import { GenderRules } from './collections/GenderRules'
 import { GrammarTopics } from './collections/GrammarTopics'
@@ -41,6 +42,7 @@ export default buildConfig({
     GenderRules,
     Batches,
     GrammarTopics,
+    Examples,
     Scenarios,
     Feedback,
     ImportRuns,
