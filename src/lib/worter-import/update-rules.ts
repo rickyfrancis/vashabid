@@ -63,6 +63,7 @@ export const importWrite = {
 
 interface StoredImportedDoc extends Data {
   _status?: null | string
+  archivedByImport?: boolean | null
   lifecycleStatus?: null | string
   id: number
   importFingerprint?: null | string
@@ -118,10 +119,19 @@ async function storedImportedDocs(
 
 /**
  * The update rules of a Wörter re-import (ADR 0001), for any imported
- * collection: new → created and published; unedited and changed → updated,
- * with a version row; unedited and unchanged → untouched; edited and changed
- * by Wörter → an import conflict, the document left as it is and the
- * incoming values kept on the conflict; edited and unchanged → untouched.
+ * collection:
+ * - new → created and published;
+ * - unedited and changed → updated, with a version row and a fresh fingerprint;
+ * - unedited and unchanged → untouched (no write);
+ * - edited and changed by Wörter → an import conflict: the document is left as
+ *   it is and the incoming values are kept on the conflict;
+ * - edited and unchanged → untouched;
+ * - missing from the bundle → archived (see `archiveMissing`);
+ * - archived by an earlier import and back in the bundle → restored to active,
+ *   then the same rules.
+ * An open conflict that no longer applies (the document is unedited again,
+ * Wörter went back to the values last imported, or dropped the document) is
+ * withdrawn.
  */
 export async function loadImportedCollection<TRow extends { importKey: string }>(
   payload: Payload,
@@ -166,16 +176,18 @@ export async function loadImportedCollection<TRow extends { importKey: string }>
     }
 
     ids.set(row.importKey, doc.id)
-    const storedFingerprint = doc.importFingerprint
     const incomingData = rules.updateData(row)
     const incomingFingerprint = fingerprintOf(rules, incomingData)
     const edited = isEdited(rules, doc)
-
-    const changed = incomingFingerprint !== storedFingerprint
+    const changed = incomingFingerprint !== doc.importFingerprint
+    const openConflict = open.get(row.importKey)
+    const document: ImportedDocumentLink = { relationTo: rules.collection, value: doc.id }
+    // What the import writes on the document; nothing when it stays empty.
+    const write: Data =
+      doc.archivedByImport === true ? { archivedByImport: false, lifecycleStatus: 'active' } : {}
 
     if (edited && changed) {
-      const document: ImportedDocumentLink = { relationTo: rules.collection, value: doc.id }
-      const conflict = await recordConflict(payload, open.get(row.importKey), {
+      const conflict = await recordConflict(payload, openConflict, {
         collection: rules.collection,
         document,
         importKey: row.importKey,
@@ -185,17 +197,7 @@ export async function loadImportedCollection<TRow extends { importKey: string }>
         title: rules.title(doc),
         worterVersion,
       })
-      if (doc.openImportConflict !== true) {
-        // Bookkeeping only. An editor's unpublished draft stays a draft.
-        await payload.update({
-          ...importWrite,
-          collection,
-          data: { openImportConflict: true } as never,
-          depth: 0,
-          draft: doc._status === 'draft',
-          id: doc.id,
-        })
-      }
+      if (doc.openImportConflict !== true) write.openImportConflict = true
       conflicts.push({
         collection: rules.collection,
         conflict,
@@ -204,68 +206,47 @@ export async function loadImportedCollection<TRow extends { importKey: string }>
         title: rules.title(doc),
       })
       counts.conflicts += 1
-      continue
+    } else {
+      if (!edited && changed) {
+        Object.assign(write, incomingData, { edited: false, importFingerprint: incomingFingerprint })
+      }
+      if (openConflict) {
+        await withdrawConflict(payload, openConflict)
+        write.openImportConflict = false
+      }
+      if (!edited && changed) counts.updated += 1
+      else if (doc.archivedByImport === true) counts.updated += 1
+      else counts.untouched += 1
     }
 
-    if (!edited && changed) {
+    if (Object.keys(write).length > 0) {
       await payload.update({
         ...importWrite,
         collection,
-        data: {
-          ...incomingData,
-          edited: false,
-          importFingerprint: incomingFingerprint,
-        } as never,
+        data: write as never,
         depth: 0,
-        draft: false,
+        // An unedited document has no draft. An edited one's unpublished
+        // draft stays a draft: the import's bookkeeping goes onto it.
+        draft: doc._status === 'draft',
         id: doc.id,
       })
-      counts.updated += 1
-      continue
     }
-
-    counts.untouched += 1
   }
 
-  const archived = await archiveMissing(payload, rules, stored, ids)
+  const archived = await archiveMissing(payload, rules, stored, ids, open)
   counts.archived = archived.length
 
   return { archived, conflicts, counts, ids }
 }
 
-/**
- * Content the Wörter version no longer has is archived through the lifecycle
- * status, edited or not, never deleted, so saved words and references keep
- * working. A document already archived (by an admin or an earlier import) is
- * left as it is.
- */
-async function archiveMissing<TRow extends { importKey: string }>(
-  payload: Payload,
-  rules: ImportedCollection<TRow>,
-  stored: Map<string, StoredImportedDoc>,
-  inBundle: Map<string, number>,
-): Promise<ArchivedEntry[]> {
-  const archived: ArchivedEntry[] = []
-  for (const [importKey, doc] of stored) {
-    if (inBundle.has(importKey) || doc.lifecycleStatus === 'archived') continue
-    const edited = isEdited(rules, doc)
-    await payload.update({
-      ...importWrite,
-      collection: rules.collection as CollectionSlug,
-      data: { archivedByImport: true, lifecycleStatus: 'archived' } as never,
-      depth: 0,
-      draft: false,
-      id: doc.id,
-    })
-    archived.push({
-      collection: rules.collection,
-      document: { relationTo: rules.collection, value: doc.id },
-      edited,
-      importKey,
-      title: rules.title(doc),
-    })
-  }
-  return archived
+async function withdrawConflict(payload: Payload, conflict: StoredConflict): Promise<void> {
+  await payload.update({
+    ...importWrite,
+    collection: 'import-conflicts',
+    data: { status: 'withdrawn' },
+    depth: 0,
+    id: conflict.id,
+  })
 }
 
 /**
@@ -297,4 +278,48 @@ async function recordConflict(
     })
   }
   return existing.id
+}
+
+/**
+ * Content the Wörter version no longer has is archived through the lifecycle
+ * status, edited or not, never deleted, so saved words and references keep
+ * working. A document already archived (by an admin or an earlier import) is
+ * left as it is. Its open conflict, if any, is withdrawn.
+ */
+async function archiveMissing<TRow extends { importKey: string }>(
+  payload: Payload,
+  rules: ImportedCollection<TRow>,
+  stored: Map<string, StoredImportedDoc>,
+  inBundle: Map<string, number>,
+  open: Map<string, StoredConflict>,
+): Promise<ArchivedEntry[]> {
+  const archived: ArchivedEntry[] = []
+  for (const [importKey, doc] of stored) {
+    if (inBundle.has(importKey) || doc.lifecycleStatus === 'archived') continue
+    const edited = isEdited(rules, doc)
+    const openConflict = open.get(importKey)
+    if (openConflict) await withdrawConflict(payload, openConflict)
+    await payload.update({
+      ...importWrite,
+      collection: rules.collection as CollectionSlug,
+      data: {
+        archivedByImport: true,
+        lifecycleStatus: 'archived',
+        ...(openConflict ? { openImportConflict: false } : {}),
+      } as never,
+      depth: 0,
+      // The import never publishes an editor's draft: a document with an
+      // unpublished draft is archived on the draft, published with it.
+      draft: doc._status === 'draft',
+      id: doc.id,
+    })
+    archived.push({
+      collection: rules.collection,
+      document: { relationTo: rules.collection, value: doc.id },
+      edited,
+      importKey,
+      title: rules.title(doc),
+    })
+  }
+  return archived
 }

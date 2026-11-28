@@ -522,3 +522,146 @@ describe('load: archiving', () => {
     expect(importRun.archived).toEqual([])
   })
 })
+
+describe('load: archived words that come back', () => {
+  async function importedThenArchived() {
+    const fake = versionedFake()
+    await loadBundle(fake.payload, bundleOf([sein, mann]), { now: steppingClock() })
+    await loadBundle(fake.payload, bundleOf([sein]), { now: steppingClock() })
+    return { fake, id: storedWord(fake, 'Mann|noun').id }
+  }
+
+  test('an archived word that comes back unchanged is restored to active', async () => {
+    const { fake, id } = await importedThenArchived()
+    const versionsBefore = fake.versions('words').length
+
+    const { importRun } = await loadBundle(fake.payload, bundleOf([sein, mann]), {
+      now: steppingClock(),
+    })
+
+    expect(storedWord(fake, 'Mann|noun')).toMatchObject({
+      archivedByImport: false,
+      id,
+      lifecycleStatus: 'active',
+    })
+    expect(fake.versions('words')).toHaveLength(versionsBefore + 1)
+    expect(importRun.counts).toEqual([
+      expect.objectContaining({ created: 0, untouched: 1, updated: 1 }),
+    ])
+  })
+
+  test('an archived word that comes back changed is restored and updated', async () => {
+    const { fake } = await importedThenArchived()
+
+    await loadBundle(fake.payload, bundleOf([sein, { ...mann, rank: 82 }]), { now: steppingClock() })
+
+    expect(storedWord(fake, 'Mann|noun')).toMatchObject({ lifecycleStatus: 'active', rank: 82 })
+  })
+
+  test('an edited archived word that comes back changed is restored and reported as a conflict', async () => {
+    const { fake, id } = await importedThenArchived()
+    await fake.payload.update({ collection: 'words', data: { headword: 'der Mann!' }, id })
+
+    const { importRun } = await loadBundle(fake.payload, bundleOf([sein, { ...mann, rank: 82 }]), {
+      now: steppingClock(),
+    })
+
+    expect(storedWord(fake, 'Mann|noun')).toMatchObject({
+      headword: 'der Mann!',
+      lifecycleStatus: 'active',
+      openImportConflict: true,
+      rank: 81,
+    })
+    expect(importRun.counts).toEqual([expect.objectContaining({ conflicts: 1, updated: 0 })])
+  })
+
+  test('a word an admin archived stays archived when Wörter still has it', async () => {
+    const fake = versionedFake()
+    await loadBundle(fake.payload, bundleOf([sein, mann]), { now: steppingClock() })
+    const id = storedWord(fake, 'Mann|noun').id
+    await fake.payload.update({ collection: 'words', data: { lifecycleStatus: 'archived' }, id })
+    fake.spies.update.mockClear()
+
+    await loadBundle(fake.payload, bundleOf([sein, mann]), { now: steppingClock() })
+
+    expect(storedWord(fake, 'Mann|noun')).toMatchObject({ lifecycleStatus: 'archived' })
+    expect(fake.spies.update).not.toHaveBeenCalled()
+  })
+})
+
+describe('load: open conflicts a later import closes', () => {
+  async function withOpenConflict() {
+    const fake = versionedFake()
+    await loadBundle(fake.payload, bundleOf([sein, mann]), { now: steppingClock() })
+    const id = storedWord(fake, 'Mann|noun').id
+    await fake.payload.update({ collection: 'words', data: { headword: 'der Mann!' }, id })
+    await loadBundle(fake.payload, bundleOf([sein, { ...mann, rank: 82 }]), { now: steppingClock() })
+    return { fake, id }
+  }
+
+  test('an editor undid the edit: the word is updated and the conflict withdrawn', async () => {
+    const { fake, id } = await withOpenConflict()
+    await fake.payload.update({ collection: 'words', data: { headword: 'der Mann' }, id })
+
+    const { importRun } = await loadBundle(fake.payload, bundleOf([sein, { ...mann, rank: 82 }]), {
+      now: steppingClock(),
+    })
+
+    expect(storedWord(fake, 'Mann|noun')).toMatchObject({ openImportConflict: false, rank: 82 })
+    expect(fake.docs('import-conflicts')).toEqual([expect.objectContaining({ status: 'withdrawn' })])
+    expect(importRun.conflicts).toEqual([])
+  })
+
+  test('Wörter went back to the values last imported: untouched, and the conflict withdrawn', async () => {
+    const { fake } = await withOpenConflict()
+
+    const { importRun } = await loadBundle(fake.payload, bundleOf([sein, mann]), {
+      now: steppingClock(),
+    })
+
+    expect(storedWord(fake, 'Mann|noun')).toMatchObject({
+      headword: 'der Mann!',
+      openImportConflict: false,
+    })
+    expect(fake.docs('import-conflicts')).toEqual([expect.objectContaining({ status: 'withdrawn' })])
+    expect(importRun.counts).toEqual([expect.objectContaining({ conflicts: 0, untouched: 2 })])
+  })
+
+  test('Wörter dropped the word: it is archived and the conflict withdrawn', async () => {
+    const { fake } = await withOpenConflict()
+
+    await loadBundle(fake.payload, bundleOf([sein]), { now: steppingClock() })
+
+    expect(storedWord(fake, 'Mann|noun')).toMatchObject({
+      lifecycleStatus: 'archived',
+      openImportConflict: false,
+    })
+    expect(fake.docs('import-conflicts')).toEqual([expect.objectContaining({ status: 'withdrawn' })])
+  })
+})
+
+describe('load: the import never publishes an editor draft', () => {
+  test('a dropped word with an unpublished draft is archived on the draft and listed as edited', async () => {
+    const fake = versionedFake()
+    await loadBundle(fake.payload, bundleOf([sein, mann]), { now: steppingClock() })
+    const id = storedWord(fake, 'Mann|noun').id
+    await fake.payload.update({
+      collection: 'words',
+      data: { headword: 'der Mann (draft)' },
+      draft: true,
+      id,
+    })
+
+    const { importRun } = await loadBundle(fake.payload, bundleOf([sein]), { now: steppingClock() })
+
+    expect(storedWord(fake, 'Mann|noun')).toMatchObject({ _status: 'published', headword: 'der Mann' })
+    const latest = fake.versions('words').filter((v) => v.parent === id).at(-1)?.version
+    expect(latest).toMatchObject({
+      _status: 'draft',
+      archivedByImport: true,
+      headword: 'der Mann (draft)',
+      lifecycleStatus: 'archived',
+    })
+    expect(importRun.archived).toEqual([expect.objectContaining({ edited: true, importKey: 'Mann|noun' })])
+  })
+})
