@@ -47,8 +47,13 @@ issue (`gh issue view {ISSUE}`) and its parent spec (`gh issue view 15`), then y
 
 ## Before you report
 1. `git fetch origin && git merge origin/main`; resolve conflicts; regenerate types, import map and your migration.
-2. Recreate your database from scratch, then run `pnpm run ci` (lint, unit tests, build, seed, e2e). It must pass in
-   full. Record the counts (tests passed) in the report.
+2. Recreate your database from scratch, then run the CI pipeline the way GitHub CI runs it, not `pnpm run ci` as is
+   (its e2e step runs on `next dev` with parallel browsers, which times out under load and once grew a dev server to
+   6 GB): `pnpm lint && pnpm test:unit && pnpm build && pnpm seed`, then the e2e suite against the production build
+   with one worker: `FEEDBACK_RATE_LIMIT=1000 SIGNUP_RATE_LIMIT=1000 PORT=$PORT pnpm start` in the background, then
+   `PLAYWRIGHT_TEST_BASE_URL=http://localhost:$PORT FEEDBACK_RATE_LIMIT=1000 SIGNUP_RATE_LIMIT=1000 pnpm test:e2e --workers=1`
+   (never `CI=true` locally: it forces port 3000). Stop the server afterwards. All of it must pass. Record the counts
+   in the report. Don't keep `pnpm dev` running while you test.
 3. Write `.coordination/report.md` only once every check has finished, with every count filled in (no placeholders
    for a run still going: the coordinator starts reviewing the moment the file appears), then stop and wait. It covers, short and scannable:
    1. commits;

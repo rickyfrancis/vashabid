@@ -212,4 +212,35 @@ describe('load: grammar exercises', () => {
       expect.objectContaining({ collection: 'grammar-exercises', importKey: 'cas_03_04_mcr:0' }),
     ])
   })
+
+  test('a subset of Wörter (the seed fixture) archives no exercise it leaves out', async () => {
+    const fake = versionedFake()
+    await loadBundle(fake.payload, bundleOf([fillIn, multipleChoice]), { now: steppingClock() })
+
+    const subset = bundleOf([fillIn])
+    subset.manifest.subset = true
+    const { importRun } = await loadBundle(fake.payload, subset, { now: steppingClock() })
+
+    expect(storedExercise(fake, 'cas_03_04_mcr:0')).toMatchObject({ lifecycleStatus: 'active' })
+    expect(importRun.archived).toEqual([])
+  })
+
+  test("the fingerprint records the exercise's imported fields", async () => {
+    const fake = versionedFake()
+    await loadBundle(fake.payload, bundleOf([fillIn]), { now: steppingClock() })
+
+    expect(storedExercise(fake, 'cas_03_01_fib:0').importFingerprintFields).toEqual([
+      'answers',
+      'cefrLevel',
+      'exerciseType',
+      'grading',
+      'hint',
+      'instructions',
+      'options',
+      'order',
+      'prompt',
+      'set',
+      'topic',
+    ])
+  })
 })

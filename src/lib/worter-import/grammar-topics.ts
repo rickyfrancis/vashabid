@@ -113,6 +113,23 @@ export function importedGrammarTopics(
       // Locked once assigned: an update never rewrites it.
       slug: topic.slug,
     }),
+    // Stored fingerprints from before #61 cover the topic's fields as of #30.
+    fieldsBeforeRecording: [
+      [
+        'category',
+        'cefrLevel',
+        'englishTitle',
+        'explanations',
+        'firstBatch',
+        'links',
+        'name',
+        'order',
+        'prerequisites',
+        'rule',
+        'sentenceShare',
+        'summary',
+      ],
+    ],
     importedValues: (source) => ({
       category: source.category ?? null,
       cefrLevel: source.cefrLevel ?? null,
@@ -140,11 +157,16 @@ export function importedGrammarTopics(
 export async function loadGrammarTopics(
   payload: Payload,
   rows: readonly PreparedGrammarTopic[],
-  { importKeyIDs, worterVersion }: Omit<LoadCollectionOptions, 'ids'>,
+  { archiveMissing, importKeyIDs, worterVersion }: Omit<LoadCollectionOptions, 'ids'>,
 ): Promise<CollectionLoadResult> {
   const ids = new Map<string, number>()
   const rules = importedGrammarTopics(ids)
-  const result = await loadImportedCollection(payload, rules, rows, { ids, importKeyIDs, worterVersion })
+  const result = await loadImportedCollection(payload, rules, rows, {
+    archiveMissing,
+    ids,
+    importKeyIDs,
+    worterVersion,
+  })
   const warnings: ImportWarning[] = rows.flatMap((row) =>
     row.conversionWarnings.map((message) => ({
       document: { relationTo: 'grammar-topics' as const, value: result.ids.get(row.importKey) as number },

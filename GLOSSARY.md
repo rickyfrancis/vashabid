@@ -30,8 +30,9 @@ The identity a word keeps across Wörter imports: its lemma together with its pa
 _Avoid_: worter id, slug
 
 **Fingerprint**:
-A hash of the values a Wörter import wrote on a document. A document whose imported fields no longer match it is an
-edited document.
+A hash of the values a Wörter import wrote on a document, with the imported fields it covers. A document whose
+imported fields no longer match it is an edited document; a field the import added later is not covered and changes
+nothing until Wörter brings a value for it.
 _Avoid_: checksum, hash, signature
 
 **Edited document**:

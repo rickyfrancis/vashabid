@@ -14,7 +14,7 @@ const readOnlyAccess = {
 
 /**
  * The fields every imported collection keeps for the re-import rules
- * (ADR 0001): the fingerprint, the edited flag, the open import conflict and
+ * (ADR 0001): the fingerprint and the fields it covers, the edited flag, the open import conflict and
  * whether the import archived the document. Read-only in the admin.
  */
 export function createImportBookkeepingFields(): Field[] {
@@ -28,6 +28,18 @@ export function createImportBookkeepingFields(): Field[] {
         readOnly: true,
       },
       label: 'Import fingerprint',
+    },
+    {
+      name: 'importFingerprintFields',
+      type: 'json',
+      access: readOnlyAccess,
+      admin: {
+        description:
+          'The imported fields the fingerprint covers. A field a later import adds is not in it, so it does not make the document edited.',
+        readOnly: true,
+      },
+      label: 'Fingerprinted fields',
+      typescriptSchema: [() => ({ type: 'array', items: { type: 'string' } })],
     },
     {
       name: 'edited',

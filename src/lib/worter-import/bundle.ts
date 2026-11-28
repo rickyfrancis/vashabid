@@ -60,6 +60,12 @@ export interface BundleManifest {
   counts: Record<BundleTarget, number>
   /** SHA-256 of the Wörter file the bundle was prepared from. */
   sourceSha256: string
+  /**
+   * A subset of Wörter (the seed fixture): content missing from it says
+   * nothing about Wörter, so its load archives nothing. Absent in bundles
+   * prepared before #61, which are full imports.
+   */
+  subset?: boolean
   /** The Wörter release tag, or `local:<sha-prefix>` for a local file. */
   worterVersion: string
 }
