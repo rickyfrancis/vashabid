@@ -67,6 +67,7 @@ function canonicalData(
     gender: seed.gender,
     generateSlug: false,
     ipa: seed.ipa,
+    headword: seed.headword,
     lemma: seed.lemma,
     lifecycleStatus: 'active',
     pluralForm: seed.pluralForm,
@@ -100,6 +101,7 @@ function matchesCanonicalData(doc: Word, data: WordData): boolean {
 
   return (
     doc._status === data._status &&
+    doc.headword === data.headword &&
     doc.lemma === data.lemma &&
     doc.slug === data.slug &&
     doc.generateSlug === data.generateSlug &&

@@ -103,7 +103,7 @@ function WordCard({ word }: { word: HomeWordViewModel }) {
           href={`/words/${word.slug}`}
           lang="de"
         >
-          {word.lemma}
+          {word.headword}
         </Link>
       </h3>
       <SupportSnippet className="mt-3" support={word.support} />
@@ -215,7 +215,7 @@ export function HomePageContent({ home }: { home: HomePageViewModel }) {
                       className="mt-7 text-balance font-display text-5xl font-semibold leading-none tracking-[-0.04em] text-foreground sm:text-6xl"
                       lang="de"
                     >
-                      {home.featuredWord.lemma}
+                      {home.featuredWord.headword}
                     </h3>
                     <SupportSnippet
                       className="mt-5 max-w-2xl text-base leading-7"

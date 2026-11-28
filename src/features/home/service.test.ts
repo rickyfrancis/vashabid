@@ -8,6 +8,7 @@ const baseWord = {
   createdAt: '2026-01-01T00:00:00.000Z',
   english: { meanings: [{ meaning: 'to learn' }] },
   id: 1,
+  headword: 'lernen',
   lemma: 'lernen',
   lifecycleStatus: 'active',
   register: 'neutral',
@@ -33,7 +34,7 @@ describe('HomeService', () => {
     const wordRepository = {
       findBeginnerPublished: vi.fn().mockResolvedValue([
         baseWord,
-        { ...baseWord, id: 2, lemma: 'machen', slug: 'machen' },
+        { ...baseWord, id: 2, headword: 'machen', lemma: 'machen', slug: 'machen' },
       ]),
       findNewestPublished: vi.fn().mockResolvedValue(baseWord),
     }
@@ -46,7 +47,7 @@ describe('HomeService', () => {
       beginnerWords: [
         {
           cefrLevel: 'A1',
-          lemma: 'machen',
+          headword: 'machen',
           slug: 'machen',
           support: { bangla: null, english: 'to learn' },
           wordType: 'verb',
@@ -54,7 +55,7 @@ describe('HomeService', () => {
       ],
       featuredWord: {
         cefrLevel: 'A1',
-        lemma: 'lernen',
+        headword: 'lernen',
         slug: 'lernen',
         support: { bangla: null, english: 'to learn' },
         wordType: 'verb',

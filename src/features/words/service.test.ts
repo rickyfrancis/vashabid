@@ -13,7 +13,8 @@ function word(overrides: Partial<Word> = {}): Word {
     createdAt: '2026-01-01T00:00:00.000Z',
     english: { meanings: [{ meaning: 'bread' }] },
     id: 1,
-    lemma: 'das Brot',
+    headword: 'das Brot',
+    lemma: 'Brot',
     lifecycleStatus: 'active',
     register: 'neutral',
     review: { banglaReviewed: true },
@@ -82,7 +83,7 @@ describe('WordService', () => {
 
     expect(result).toEqual({
       cefrLevel: 'A1',
-      lemma: 'das Brot',
+      headword: 'das Brot',
       slug: 'das-brot',
       support: { bangla: 'রুটি', english: 'bread' },
       wordType: 'noun',
@@ -181,15 +182,16 @@ describe('WordService', () => {
       }),
       [topic()],
       [
-        word({ id: 3, lemma: '', slug: 'invalid' }),
+        word({ headword: '', id: 3, lemma: '', slug: 'invalid' }),
         word({
           bangla: { meanings: [{ meaning: ' করা ' }] },
           id: 2,
+          headword: 'machen',
           lemma: 'machen',
           slug: 'machen',
           wordType: 'verb',
         }),
-        word({ id: 4, lemma: 'extra', slug: 'extra' }),
+        word({ id: 4, headword: 'extra', lemma: 'extra', slug: 'extra' }),
       ],
     )
 
@@ -251,6 +253,7 @@ describe('WordService', () => {
         ],
         gender: null,
         ipa: null,
+        headword: 'arbeiten',
         lemma: 'arbeiten',
         pluralForm: null,
         review: { banglaReviewed: false },

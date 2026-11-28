@@ -29,7 +29,7 @@ describe('WordRepository', () => {
     expect(findPublished).toHaveBeenCalledWith('words', {
       depth: 0,
       limit: 7,
-      sort: ['cefrLevel', 'lemma'],
+      sort: ['cefrLevel', 'headword'],
       where: {
         and: [
           { lifecycleStatus: { equals: 'active' } },
@@ -48,7 +48,7 @@ describe('WordRepository', () => {
     expect(findPublished).toHaveBeenCalledWith('words', {
       depth: 0,
       pagination: false,
-      sort: ['lemma', 'slug'],
+      sort: ['headword', 'slug'],
       where: { lifecycleStatus: { equals: 'active' } },
     })
   })
@@ -105,7 +105,7 @@ describe('WordRepository', () => {
       depth: 0,
       limit: 6,
       page: 2,
-      sort: ['cefrLevel', 'lemma', 'slug'],
+      sort: ['cefrLevel', 'headword', 'slug'],
       where: {
         and: [
           { lifecycleStatus: { equals: 'active' } },
@@ -124,7 +124,7 @@ describe('WordRepository', () => {
       depth: 0,
       limit: 6,
       page: 1,
-      sort: ['cefrLevel', 'lemma', 'slug'],
+      sort: ['cefrLevel', 'headword', 'slug'],
       where: {
         and: [{ lifecycleStatus: { equals: 'active' } }],
       },

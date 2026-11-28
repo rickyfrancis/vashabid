@@ -17,7 +17,7 @@ export function createWordDetailMetadata(
     locale === 'bn'
       ? (word.support.bangla?.meanings[0] ?? word.support.english.meanings[0])
       : word.support.english.meanings[0]
-  const values = { meaning, word: word.lemma }
+  const values = { meaning, word: word.headword }
 
   return {
     description: translate('metadataDescription', values),

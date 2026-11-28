@@ -4,7 +4,8 @@ import { createWordDetailMetadata } from './metadata'
 import type { WordDetailPageViewModel } from './types'
 
 const word = {
-  lemma: 'der Termin',
+  headword: 'der Termin',
+  lemma: 'Termin',
   support: {
     bangla: { meanings: ['অ্যাপয়েন্টমেন্ট'] },
     english: { meanings: ['appointment'] },

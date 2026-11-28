@@ -21,6 +21,7 @@ export interface WordPublicationInput {
   english?: {
     meanings?: unknown
   } | null
+  headword?: unknown
   lemma?: unknown
   wordType?: unknown
 }
@@ -51,6 +52,7 @@ export function mergeWordPublicationInput(
     english: {
       meanings: nestedValueFromUpdate(update, original, 'english', 'meanings'),
     },
+    headword: valueFromUpdate(update, original, 'headword'),
     lemma: valueFromUpdate(update, original, 'lemma'),
     wordType: valueFromUpdate(update, original, 'wordType'),
   }
@@ -61,10 +63,18 @@ export function validateWordForPublication(
 ): ValidationFieldError[] {
   const errors: ValidationFieldError[] = []
 
-  if (!isNonEmptyText(input.lemma)) {
+  if (!isNonEmptyText(input.headword)) {
     errors.push({
       message:
         'Enter the German headword in German identity before publishing.',
+      path: 'headword',
+    })
+  }
+
+  if (!isNonEmptyText(input.lemma)) {
+    errors.push({
+      message:
+        'Enter the bare German lemma in German identity before publishing.',
       path: 'lemma',
     })
   }

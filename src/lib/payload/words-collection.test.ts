@@ -121,7 +121,8 @@ const validPublication = {
   english: {
     meanings: [{ meaning: 'appointment' }],
   },
-  lemma: 'der Termin',
+  headword: 'der Termin',
+  lemma: 'Termin',
   wordType: 'noun',
 }
 
@@ -177,14 +178,56 @@ describe('words collection schema', () => {
     })
     expect(Words.admin).toMatchObject({
       defaultColumns: [
+        'headword',
         'lemma',
         'wordType',
         'cefrLevel',
         'lifecycleStatus',
         '_status',
       ],
-      useAsTitle: 'lemma',
+      useAsTitle: 'headword',
     })
+  })
+
+  test('keeps the headword learners see apart from the bare lemma', () => {
+    const headword = namedField('headword')
+    const lemma = namedField('lemma')
+    const slug = namedField('slug')
+
+    expect(headword).toMatchObject({
+      index: true,
+      label: 'Headword',
+      required: true,
+      type: 'text',
+    })
+    expect(lemma).toMatchObject({
+      index: true,
+      label: 'Lemma',
+      required: true,
+      type: 'text',
+    })
+    expect(slug.type).toBe('text')
+  })
+
+  test('generates the public slug from the headword, not the lemma', async () => {
+    const generateSlug = namedField('generateSlug')
+    const hook =
+      generateSlug.type === 'checkbox' ? generateSlug.hooks?.beforeChange?.[0] : undefined
+    if (!hook) throw new Error('Missing slug generation hook')
+
+    const data: Record<string, unknown> = {
+      headword: 'der Termin',
+      lemma: 'Termin',
+    }
+    await hook({
+      collection: Words,
+      data,
+      operation: 'create',
+      req: {},
+      value: true,
+    } as never)
+
+    expect(data.slug).toBe('der-termin')
   })
 
   test('defines the canonical word type, register, and lifecycle options', () => {
@@ -461,6 +504,11 @@ describe('word publication validation', () => {
       {
         message:
           'Enter the German headword in German identity before publishing.',
+        path: 'headword',
+      },
+      {
+        message:
+          'Enter the bare German lemma in German identity before publishing.',
         path: 'lemma',
       },
       {
@@ -480,6 +528,7 @@ describe('word publication validation', () => {
   })
 
   test.each([
+    ['headword', { ...validPublication, headword: ' ' }],
     ['lemma', { ...validPublication, lemma: ' ' }],
     ['wordType', { ...validPublication, wordType: undefined }],
     ['cefrLevel', { ...validPublication, cefrLevel: undefined }],
@@ -506,12 +555,12 @@ describe('word publication validation', () => {
   test('merges partial updates without discarding stored meanings', () => {
     expect(
       mergeWordPublicationInput(
-        { lemma: 'der neue Termin' },
+        { headword: 'der neue Termin' },
         validPublication,
       ),
     ).toEqual({
       ...validPublication,
-      lemma: 'der neue Termin',
+      headword: 'der neue Termin',
     })
 
     expect(

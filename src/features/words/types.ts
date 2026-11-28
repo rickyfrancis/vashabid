@@ -10,7 +10,7 @@ export interface LearnerSupportViewModel {
 
 export interface HomeWordViewModel {
   cefrLevel: Word['cefrLevel']
-  lemma: string
+  headword: string
   slug: string
   support: LearnerSupportViewModel
   wordType: Word['wordType']

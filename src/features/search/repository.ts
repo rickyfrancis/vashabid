@@ -13,7 +13,7 @@ function normalized(values: string[]): string[] {
 
 function searchableText(word: Word): string[] {
   const values = [
-    word.lemma,
+    word.headword,
     word.slug,
     ...word.english.meanings.map((row) => row.meaning),
   ]
@@ -151,7 +151,7 @@ export class SearchRepository {
     const { docs } = await this.find('words', {
       depth: 0,
       pagination: false,
-      sort: ['lemma', 'slug'],
+      sort: ['headword', 'slug'],
       where: {
         lifecycleStatus: { equals: 'active' },
       },

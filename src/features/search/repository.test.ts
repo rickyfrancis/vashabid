@@ -24,6 +24,7 @@ const word = (overrides: Partial<Word> = {}): Word => ({
   createdAt: '2026-01-01T00:00:00.000Z',
   english: { meanings: [{ meaning: 'to eat' }] },
   id: 3,
+  headword: 'essen',
   lemma: 'essen',
   lifecycleStatus: 'active',
   register: 'neutral',
@@ -79,7 +80,7 @@ describe('SearchRepository', () => {
     expect(findPublished).toHaveBeenCalledWith('words', {
       depth: 0,
       pagination: false,
-      sort: ['lemma', 'slug'],
+      sort: ['headword', 'slug'],
       where: { lifecycleStatus: { equals: 'active' } },
     })
   })
@@ -88,6 +89,7 @@ describe('SearchRepository', () => {
     const words = Array.from({ length: 14 }, (_, index) =>
       word({
         id: index + 1,
+        headword: `essen ${index + 1}`,
         lemma: `essen ${index + 1}`,
         slug: `essen-${index + 1}`,
       }),

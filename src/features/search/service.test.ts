@@ -23,6 +23,7 @@ const word = (overrides: Partial<Word> = {}): Word => ({
   createdAt: '2026-01-01T00:00:00.000Z',
   english: { meanings: [{ meaning: 'to travel' }] },
   id: 9,
+  headword: 'reisen',
   lemma: 'reisen',
   lifecycleStatus: 'active',
   register: 'neutral',

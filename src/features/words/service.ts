@@ -38,14 +38,14 @@ export function splitGermanHeadword(word: Word): {
   article: 'das' | 'der' | 'die' | null
   headword: string
 } {
-  const storedLemma = word.lemma.trim()
+  const storedHeadword = word.headword.trim()
   const article = word.wordType === 'noun' ? (word.gender ?? null) : null
   const articlePrefix = article ? `${article} ` : null
   const headword =
     articlePrefix &&
-    storedLemma.toLocaleLowerCase('de-DE').startsWith(articlePrefix)
-      ? storedLemma.slice(articlePrefix.length).trim() || storedLemma
-      : storedLemma
+    storedHeadword.toLocaleLowerCase('de-DE').startsWith(articlePrefix)
+      ? storedHeadword.slice(articlePrefix.length).trim() || storedHeadword
+      : storedHeadword
 
   return { article, headword }
 }
@@ -226,7 +226,7 @@ export class WordService {
 
     return {
       cefrLevel: word.cefrLevel,
-      lemma: word.lemma,
+      headword: word.headword,
       slug: word.slug,
       support: {
         bangla: approvedBangla,
@@ -241,9 +241,9 @@ export class WordService {
     publishedTopics: TopicTag[],
   ): WordBrowseCardViewModel | null {
     const english = firstMeaning(word.english.meanings)
-    const storedLemma = word.lemma.trim()
+    const storedHeadword = word.headword.trim()
 
-    if (!english || !storedLemma) return null
+    if (!english || !storedHeadword) return null
 
     const { article, headword } = splitGermanHeadword(word)
     const relatedTopicIds = new Set(

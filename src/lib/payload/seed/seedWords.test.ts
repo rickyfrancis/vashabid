@@ -140,6 +140,40 @@ describe('word seeding', () => {
     )
   })
 
+  test('gives every seed word a headword and a bare lemma', async () => {
+    const fixture = createPayloadFixture()
+    await seedWords(fixture.payload)
+
+    expect(fixture.docs.get('der-termin')).toMatchObject({
+      headword: 'der Termin',
+      lemma: 'Termin',
+    })
+    expect(fixture.docs.get('machen')).toMatchObject({
+      headword: 'machen',
+      lemma: 'machen',
+    })
+    for (const doc of fixture.docs.values()) {
+      expect(doc.lemma).toEqual(expect.stringMatching(/^\S+$/u))
+    }
+  })
+
+  test('repairs a stale lemma on repeat runs', async () => {
+    const fixture = createPayloadFixture()
+    await seedWords(fixture.payload)
+    const brot = fixture.docs.get('das-brot')
+    if (!brot) throw new Error('Missing seeded word')
+
+    brot.lemma = 'das Brot'
+    fixture.spies.update.mockClear()
+
+    expect(await seedWords(fixture.payload)).toEqual({
+      created: 0,
+      unchanged: 9,
+      updated: 1,
+    })
+    expect(fixture.docs.get('das-brot')?.lemma).toBe('Brot')
+  })
+
   test('provides aligned examples and the intended Bangla review mix', async () => {
     const fixture = createPayloadFixture()
     await seedWords(fixture.payload)

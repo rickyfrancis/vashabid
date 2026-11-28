@@ -73,13 +73,14 @@ export const Words: CollectionConfig = {
     description:
       'Create and review German vocabulary with independent English and Bangla learner support.',
     defaultColumns: [
+      'headword',
       'lemma',
       'wordType',
       'cefrLevel',
       'lifecycleStatus',
       '_status',
     ],
-    useAsTitle: 'lemma',
+    useAsTitle: 'headword',
   },
   fields: [
     {
@@ -93,19 +94,30 @@ export const Words: CollectionConfig = {
           },
           fields: [
             {
+              name: 'headword',
+              type: 'text',
+              admin: {
+                description:
+                  'How learners see the word: a noun with its article (der Termin), several forms written out (der / die / das). The locked public URL slug follows this value.',
+              },
+              index: true,
+              label: 'Headword',
+              required: true,
+            },
+            {
               name: 'lemma',
               type: 'text',
               admin: {
                 description:
-                  'Use the dictionary headword, including the article for nouns. The locked public URL slug follows this value.',
+                  'The bare dictionary form without an article (Termin). Lemma and word type identify the word across Wörter imports.',
               },
               index: true,
-              label: 'German lemma',
+              label: 'Lemma',
               required: true,
             },
             createSlugField({
               label: 'Public URL slug',
-              sourceField: 'lemma',
+              sourceField: 'headword',
             }),
             {
               name: 'wordType',

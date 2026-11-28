@@ -37,7 +37,7 @@ const detail: WordDetailPageViewModel = {
   ],
   headword: 'Termin',
   ipa: '/tɛʁˈmiːn/',
-  lemma: 'der Termin',
+  lemma: 'Termin',
   noun: { gender: 'der', pluralForm: 'die Termine' },
   register: 'neutral',
   scenarios: [

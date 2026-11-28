@@ -263,7 +263,11 @@ export interface TopicTag {
 export interface Word {
   id: number;
   /**
-   * Use the dictionary headword, including the article for nouns. The locked public URL slug follows this value.
+   * How learners see the word: a noun with its article (der Termin), several forms written out (der / die / das). The locked public URL slug follows this value.
+   */
+  headword: string;
+  /**
+   * The bare dictionary form without an article (Termin). Lemma and word type identify the word across Wörter imports.
    */
   lemma: string;
   /**
@@ -915,6 +919,7 @@ export interface TopicTagsSelect<T extends boolean = true> {
  * via the `definition` "words_select".
  */
 export interface WordsSelect<T extends boolean = true> {
+  headword?: T;
   lemma?: T;
   generateSlug?: T;
   slug?: T;
