@@ -18,6 +18,7 @@ import {
   type CollectionLoadResult,
   type ArchivedEntry,
   type ConflictEntry,
+  type LoadCollectionOptions,
   type ImportWarning,
 } from './update-rules'
 import { importedGenderRules } from './gender-rules'
@@ -54,7 +55,7 @@ export interface LoadOptions {
 type CollectionLoader<TCollection extends BundleCollection> = (
   payload: Payload,
   rows: PreparedCollections[TCollection],
-  context: { importKeyIDs: LoadResult['importKeyIDs']; worterVersion: string },
+  context: LoadCollectionOptions & { importKeyIDs: LoadResult['importKeyIDs'] },
 ) => Promise<CollectionLoadResult>
 
 async function storedImportKeys(
@@ -132,8 +133,37 @@ function logCollectionLoad(
 }
 
 /**
+ * A full bundle (not a subset) archives every stored document it doesn't
+ * hold, so one that holds nothing for a collection the database has active
+ * imported documents of would archive them all: almost surely a broken
+ * bundle, refused before any write.
+ */
+async function refuseEmptyCollections(payload: Payload, bundle: PreparedBundle): Promise<void> {
+  for (const collection of bundleCollections) {
+    if (bundle.collections[collection].length > 0) continue
+    const { totalDocs } = await payload.find({
+      collection,
+      depth: 0,
+      limit: 1,
+      overrideAccess: true,
+      where: { and: [{ importKey: { exists: true } }, { lifecycleStatus: { equals: 'active' } }] },
+    })
+    if (totalDocs > 0) {
+      throw new Error(
+        `${collection}: the bundle is not a subset of Wörter but holds no ${collection}, and the database holds ${totalDocs} imported ${collection}. Loading it would archive them all; prepare the bundle again (or mark it a subset).`,
+      )
+    }
+  }
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}
+
+/**
  * load: a prepared bundle + Payload → an import run. Writes through Payload's
- * Local API (ADR 0003), so Payload's validation applies.
+ * Local API (ADR 0003), so Payload's validation applies. A load that throws
+ * part-way records a failed run before it rethrows.
  */
 export async function loadBundle(
   payload: Payload,
@@ -149,47 +179,77 @@ export async function loadBundle(
   const archived: ArchivedEntry[] = []
   const warnings: ImportWarning[] = []
 
-  for (const collection of bundleCollections) {
-    const rows = bundle.collections[collection]
-    // Each loader takes its own collection's rows; TypeScript can't pair them in a loop.
-    const loader = loaders[collection] as CollectionLoader<BundleCollection>
-    const collectionStartedAt = performance.now()
-    const result = await loader(payload, rows as never, { importKeyIDs, worterVersion })
-    importKeyIDs[collection] = result.ids
-    const loaded = await checkStoredCount(payload, collection, rows)
-    logCollectionLoad(payload, collection, performance.now() - collectionStartedAt, result.counts)
-    // A collection with nothing in the bundle and nothing stored has nothing to report.
-    if (rows.length > 0 || result.counts.archived > 0 || result.ids.size > 0) {
-      counts.push({ collection, ...result.counts, loaded })
+  let target: BundleTarget | undefined
+  const recordRun = (failure?: unknown) => {
+    const finishedAt = now()
+    return payload.create({
+      ...importWrite,
+      collection: 'import-runs',
+      data: {
+        archived,
+        conflicts,
+        counts,
+        durationMs: finishedAt.getTime() - startedAt.getTime(),
+        ...(failure === undefined
+          ? {}
+          : { error: `${target ? `${target}: ` : ''}${errorMessage(failure)}` }),
+        finishedAt: finishedAt.toISOString(),
+        sourceSha256: bundle.manifest.sourceSha256,
+        startedAt: startedAt.toISOString(),
+        status: failure === undefined ? 'succeeded' : 'failed',
+        subset: bundle.manifest.subset === true,
+        warnings,
+        worterVersion,
+      },
+    })
+  }
+
+  try {
+    if (bundle.manifest.subset !== true) await refuseEmptyCollections(payload, bundle)
+
+    for (const collection of bundleCollections) {
+      target = collection
+      const rows = bundle.collections[collection]
+      // Each loader takes its own collection's rows; TypeScript can't pair them in a loop.
+      const loader = loaders[collection] as CollectionLoader<BundleCollection>
+      const collectionStartedAt = performance.now()
+      const result = await loader(payload, rows as never, {
+        // A subset of Wörter says nothing about the content it leaves out.
+        archiveMissing: bundle.manifest.subset !== true,
+        importKeyIDs,
+        worterVersion,
+      })
+      importKeyIDs[collection] = result.ids
+      const loaded = await checkStoredCount(payload, collection, rows)
+      logCollectionLoad(payload, collection, performance.now() - collectionStartedAt, result.counts)
+      // A collection with nothing in the bundle and nothing stored has nothing to report.
+      if (rows.length > 0 || result.counts.archived > 0 || result.ids.size > 0) {
+        counts.push({ collection, ...result.counts, loaded })
+      }
+      conflicts.push(...result.conflicts)
+      archived.push(...result.archived)
+      warnings.push(...(result.warnings ?? []))
     }
-    conflicts.push(...result.conflicts)
-    archived.push(...result.archived)
-    warnings.push(...(result.warnings ?? []))
+
+    for (const global of bundleGlobals) {
+      target = global
+      const result = await globalLoaders[global](payload, bundle.globals[global])
+      counts.push({ collection: global, ...result.counts, loaded: result.loaded })
+    }
+    target = undefined
+
+    if (afterLoad) warnings.push(...(await afterLoad(importKeyIDs)))
+  } catch (error) {
+    // The writes before the error stay: the failed run records that the load
+    // stopped, where and why, with what the finished collections did.
+    // If even that write fails (the database is gone), the load's own error
+    // is the one to report.
+    await recordRun(error).catch((recordError: unknown) =>
+      payload.logger.error(`The failed import run could not be recorded: ${errorMessage(recordError)}`),
+    )
+    throw error
   }
 
-  for (const global of bundleGlobals) {
-    const result = await globalLoaders[global](payload, bundle.globals[global])
-    counts.push({ collection: global, ...result.counts, loaded: result.loaded })
-  }
-
-  if (afterLoad) warnings.push(...(await afterLoad(importKeyIDs)))
-
-  const finishedAt = now()
-  const importRun = await payload.create({
-    ...importWrite,
-    collection: 'import-runs',
-    data: {
-      archived,
-      conflicts,
-      counts,
-      durationMs: finishedAt.getTime() - startedAt.getTime(),
-      finishedAt: finishedAt.toISOString(),
-      sourceSha256: bundle.manifest.sourceSha256,
-      startedAt: startedAt.toISOString(),
-      warnings,
-      worterVersion,
-    },
-  })
-
+  const importRun = await recordRun()
   return { importKeyIDs, importRun }
 }

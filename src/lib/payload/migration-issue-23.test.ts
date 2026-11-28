@@ -34,7 +34,6 @@ describe('issue 23 migration: examples', () => {
   test('rolls back: the links to examples go before the examples table drops them', () => {
     const dropTable = down.indexOf('DROP TABLE "examples" CASCADE')
     for (const constraint of [
-      'import_runs_rels_examples_fk',
       'import_conflicts_rels_examples_fk',
       'payload_locked_documents_rels_examples_fk',
     ]) {
@@ -45,7 +44,8 @@ describe('issue 23 migration: examples', () => {
   })
 
   test('rolls back after an import: rows naming examples go before the enums shrink', () => {
-    for (const table of ['import_runs_counts', 'import_runs_conflicts', 'import_runs_archived', 'import_conflicts']) {
+    // Since #61 a run's conflict and archived lists are JSON: no enum to shrink there.
+    for (const table of ['import_runs_counts', 'import_conflicts']) {
       const remove = down.indexOf(`DELETE FROM "${table}" WHERE "collection"::text = 'examples'`)
       const retype = down.indexOf(`ALTER TABLE "${table}" ALTER COLUMN "collection" SET DATA TYPE text`)
       expect(remove).toBeGreaterThan(-1)

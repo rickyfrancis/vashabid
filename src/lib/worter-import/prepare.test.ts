@@ -206,6 +206,7 @@ describe('prepare: the Wörter database', () => {
     expect(prepareBundle({ databasePath, source }).manifest).toMatchObject({
       counts: { words: 3 },
       sourceSha256: 'a'.repeat(64),
+      subset: false,
       worterVersion: 'db-test',
     })
   })
@@ -246,6 +247,36 @@ describe('prepare: a subset for the seed fixture', () => {
       ['sein|article-determiner', 'sein'],
     ])
     expect(bundle.manifest.counts.words).toBe(1)
+  })
+
+  test('marks the bundle a subset of Wörter, so its load archives nothing', () => {
+    const databasePath = createWorterDatabase([der, sein, mann])
+
+    expect(prepareBundle({ batches: [1], databasePath, source }).manifest.subset).toBe(true)
+  })
+
+  test('refuses a narrowing option that is given but empty: it would select nothing', () => {
+    const databasePath = createWorterDatabase([der, sein, mann])
+
+    for (const narrowing of [
+      { batches: [] },
+      { extraImportKeys: [] },
+      { grammarSubset: { cefrLevels: [], extraTopics: [] } },
+    ]) {
+      expect(() => prepareBundle({ ...narrowing, databasePath, source })).toThrow(
+        /is empty: it would select nothing/,
+      )
+    }
+  })
+
+  test('any option that narrows Wörter marks the bundle a subset, each on its own', () => {
+    const databasePath = createWorterDatabase([der, sein, mann])
+
+    expect(prepareBundle({ databasePath, extraImportKeys: ['sein|verb'], source }).manifest.subset).toBe(true)
+    expect(
+      prepareBundle({ databasePath, grammarSubset: { cefrLevels: ['A1'], extraTopics: [] }, source }).manifest.subset,
+    ).toBe(true)
+    expect(prepareBundle({ databasePath, source }).manifest.subset).toBe(false)
   })
 })
 

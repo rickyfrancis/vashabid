@@ -2,10 +2,13 @@
 import { describe, expect, test } from 'vitest'
 
 import { readBundle } from '../../worter-import/bundle-files'
+import { loadBundle } from '../../worter-import/load'
+import type { PreparedWord } from '../../worter-import/bundle'
 import { seedFixtureDirectory, seedFixtureWords } from './seedFixtureWords'
 import { createFakePayload } from './test-support/fake-payload'
 
-describe('seeding the words from the seed fixture', () => {
+// Each test loads the whole checked-in fixture (words, grammar topics, examples) through the load, some twice.
+describe('seeding the words from the seed fixture', { timeout: 20_000 }, () => {
   test("loads batch 1's words and das Okay from the checked-in fixture through the Wörter import's load", async () => {
     const fake = createFakePayload()
 
@@ -111,5 +114,41 @@ describe('seeding the words from the seed fixture', () => {
       untouched: 105,
     })
     expect(fake.docs('words')).toHaveLength(105)
+  })
+
+  test('over a database that holds the full import, archives nothing and leaves every word as it is', async () => {
+    const fake = createFakePayload({}, { versioned: ['words'] })
+    // The full import: the fixture's words and the rest of Wörter.
+    const fixture = readBundle(seedFixtureDirectory)
+    const rest: PreparedWord = {
+      ...fixture.collections.words[0],
+      batch: 151,
+      headword: 'der Zusammenhalt',
+      importKey: 'Zusammenhalt|noun',
+      lemma: 'Zusammenhalt',
+      rank: 15_033,
+      slug: 'der-zusammenhalt',
+    }
+    const fullImport = {
+      ...fixture,
+      collections: {
+        ...fixture.collections,
+        batches: [...fixture.collections.batches, { ...fixture.collections.batches[0], batch: 151, importKey: '151' }],
+        words: [...fixture.collections.words, rest],
+      },
+      manifest: { ...fixture.manifest, subset: false },
+    }
+    await loadBundle(fake.payload, fullImport)
+    const words = fake.docs('words').map((word) => structuredClone(word))
+    const batches = fake.docs('batches').map((batch) => structuredClone(batch))
+    fake.spies.update.mockClear()
+
+    const summary = await seedFixtureWords(fake.payload)
+
+    expect(fake.spies.update).not.toHaveBeenCalled()
+    expect(fake.docs('words')).toEqual(words)
+    expect(fake.docs('batches')).toEqual(batches)
+    expect(fake.docs('import-runs').at(-1)).toMatchObject({ archived: [] })
+    expect(summary).toMatchObject({ created: 0, removedSeedWords: [], untouched: fixture.collections.words.length })
   })
 })
