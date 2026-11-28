@@ -12,6 +12,7 @@ import {
   type PreparedBundle,
   type PreparedWord,
 } from './bundle'
+import { readWordMeanings } from './meanings-prepare'
 
 export interface WorterSource {
   sha256: string
@@ -34,6 +35,7 @@ interface WordRow {
   display: string
   english: null | string
   gender: null | string
+  id: number
   lemma: string
   pos: string
   rank: number
@@ -41,7 +43,7 @@ interface WordRow {
 }
 
 /** Wörter's own names in kebab-case (`article/determiner` → `article-determiner`). */
-function kebab(value: string): string {
+export function kebab(value: string): string {
   return value
     .trim()
     .toLowerCase()
@@ -137,7 +139,7 @@ function readWords(databasePath: string): WordRow[] {
   try {
     return database
       .prepare(
-        `SELECT rank, batch, lemma, display, pos, gender, english, cefr, cefr_source, usage
+        `SELECT id, rank, batch, lemma, display, pos, gender, english, cefr, cefr_source, usage
          FROM words ORDER BY rank`,
       )
       .all() as unknown as WordRow[]
@@ -156,9 +158,18 @@ export function prepareBundle({
   extraImportKeys = [],
   source,
 }: PrepareOptions): PreparedBundle {
-  const allWords: PreparedWord[] = readWords(databasePath).map((row) => {
+  const rows = readWords(databasePath)
+  const meanings = readWordMeanings(
+    databasePath,
+    new Map(rows.map((row) => [row.id, row.display])),
+  )
+  const allWords: PreparedWord[] = rows.map((row) => {
     const wordType = toWordType(row)
     return {
+      meanings: [],
+      topSynonyms: [],
+      wordSynonyms: [],
+      ...meanings.get(row.id),
       batch: row.batch,
       // Wörter's provenance column is left out; only "estimated" survives.
       cefrEstimated: row.cefr_source === 'estimated_from_rank',

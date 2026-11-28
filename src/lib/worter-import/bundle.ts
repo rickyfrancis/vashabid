@@ -1,5 +1,6 @@
 import type { WordType, WordUsageLabel } from '@/features/words/constants'
 import type { CefrLevel } from '@/lib/content/cefr'
+import type { PreparedWordMeanings } from './meanings'
 
 /**
  * A prepared bundle: what prepare writes and load reads. One list per target
@@ -29,7 +30,7 @@ export interface BundleManifest {
 }
 
 /** A word's identity fields as the Wörter import writes them. */
-export interface PreparedWord {
+export interface PreparedWord extends PreparedWordMeanings {
   batch: number
   cefrEstimated: boolean
   cefrLevel: CefrLevel
