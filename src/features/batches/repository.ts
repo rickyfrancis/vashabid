@@ -76,6 +76,7 @@ export class CefrMilestonesRepository implements CefrMilestonesRepositoryPort {
       overrideAccess: false,
       slug: 'cefr-milestones',
     })
-    return global.importFingerprint ? global : null
+    // A visitor's read leaves out the import bookkeeping: the milestones tell.
+    return global.milestones && global.milestones.length > 0 ? global : null
   }
 }

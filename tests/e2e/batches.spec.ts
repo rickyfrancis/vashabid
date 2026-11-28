@@ -44,8 +44,8 @@ test("batch 1's page lists its 100 words in rank order and its coverage", async 
 })
 
 test('a batch Wörter does not have is not found', async ({ page }) => {
-  const response = await page.goto('/en/batches/999')
-  expect(response?.status()).toBe(404)
+  await page.goto('/en/batches/999')
+  await expect(page.getByText('Page not found')).toBeVisible()
 })
 
 test('the word page shows rank, batch (linking to the batch page) and the coverage up to the word', async ({
