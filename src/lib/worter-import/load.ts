@@ -27,6 +27,7 @@ import { importedBatches } from './batches'
 import { importedCefrMilestones } from './cefr-milestones'
 import { loadImportedGlobal } from './imported-global'
 import { loadGrammarTopics } from './grammar-topics'
+import { refreshSearchIndex } from './search-index'
 
 export { toWordData } from './words'
 
@@ -99,7 +100,11 @@ async function checkStoredCount(
 const loaders: { [TCollection in BundleCollection]: CollectionLoader<TCollection> } = {
   'gender-rules': (payload, rows, context) =>
     loadImportedCollection(payload, importedGenderRules, rows, context),
-  words: (payload, rows, context) => loadImportedCollection(payload, importedWords, rows, context),
+  words: async (payload, rows, context) => {
+    const result = await loadImportedCollection(payload, importedWords, rows, context)
+    await refreshSearchIndex(payload)
+    return result
+  },
   batches: (payload, rows, context) => loadImportedCollection(payload, importedBatches, rows, context),
   'grammar-topics': (payload, rows, context) => loadGrammarTopics(payload, rows, context),
 }
