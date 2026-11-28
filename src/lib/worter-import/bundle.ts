@@ -1,5 +1,6 @@
 import type { WordType, WordUsageLabel } from '@/features/words/constants'
 import type { CefrLevel } from '@/lib/content/cefr'
+import type { PreparedBatch } from './batches'
 
 /**
  * A prepared bundle: what prepare writes and load reads. One list per target
@@ -13,11 +14,12 @@ export interface PreparedBundle {
 
 export interface PreparedCollections {
   words: PreparedWord[]
+  batches: PreparedBatch[]
 }
 
 export type BundleCollection = keyof PreparedCollections
 
-export const bundleCollections = ['words'] as const satisfies readonly BundleCollection[]
+export const bundleCollections = ['words', 'batches'] as const satisfies readonly BundleCollection[]
 
 export interface BundleManifest {
   /** Rows per target collection, checked against what load stored. */

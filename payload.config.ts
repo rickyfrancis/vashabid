@@ -5,6 +5,7 @@ import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { buildConfig } from 'payload'
 import sharp from 'sharp'
 
+import { Batches } from './collections/Batches'
 import { Feedback } from './collections/Feedback'
 import { GrammarTopics } from './collections/GrammarTopics'
 import { ImportConflicts } from './collections/ImportConflicts'
@@ -35,6 +36,7 @@ export default buildConfig({
     Media,
     TopicTags,
     Words,
+    Batches,
     GrammarTopics,
     Scenarios,
     Feedback,

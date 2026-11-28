@@ -72,6 +72,7 @@ export interface Config {
     media: Media;
     'topic-tags': TopicTag;
     words: Word;
+    batches: Batch;
     'grammar-topics': GrammarTopic;
     scenarios: Scenario;
     feedback: Feedback;
@@ -89,6 +90,7 @@ export interface Config {
     media: MediaSelect<false> | MediaSelect<true>;
     'topic-tags': TopicTagsSelect<false> | TopicTagsSelect<true>;
     words: WordsSelect<false> | WordsSelect<true>;
+    batches: BatchesSelect<false> | BatchesSelect<true>;
     'grammar-topics': GrammarTopicsSelect<false> | GrammarTopicsSelect<true>;
     scenarios: ScenariosSelect<false> | ScenariosSelect<true>;
     feedback: FeedbackSelect<false> | FeedbackSelect<true>;
@@ -463,6 +465,65 @@ export interface Word {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Groups of 100 words by rank, with the share of film and TV German (spoken) and of the news (written) the words up to each batch cover. Measured by Wörter, written only by the Wörter import.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "batches".
+ */
+export interface Batch {
+  id: number;
+  /**
+   * The batch number: batch 1 holds ranks 1–100.
+   */
+  batch: number;
+  /**
+   * How many words the batch holds (the last batch holds fewer).
+   */
+  words: number;
+  /**
+   * The share of film and TV German the words up to this batch cover.
+   */
+  coverageSpoken: number;
+  /**
+   * What this batch adds to the spoken coverage.
+   */
+  gainSpoken: number;
+  /**
+   * The share of the news the words up to this batch cover.
+   */
+  coverageWritten: number;
+  /**
+   * What this batch adds to the written coverage.
+   */
+  gainWritten: number;
+  /**
+   * Archived when the Wörter version no longer has the batch; never deleted.
+   */
+  lifecycleStatus: 'active' | 'archived';
+  /**
+   * The batch number: how the Wörter import recognises this batch.
+   */
+  importKey?: string | null;
+  /**
+   * A hash of the values the last Wörter import wrote.
+   */
+  importFingerprint?: string | null;
+  /**
+   * Changed in Vashabid since the last Wörter import (or an unpublished draft is waiting). The next import leaves it as it is.
+   */
+  edited?: boolean | null;
+  /**
+   * A newer Wörter import brings other values for this edited document. See Import conflicts.
+   */
+  openImportConflict?: boolean | null;
+  /**
+   * Archived because the Wörter version no longer has it; restored if a later version brings it back.
+   */
+  archivedByImport?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Explain German grammar patterns with independent English and Bangla learner support.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -804,7 +865,7 @@ export interface ImportRun {
   durationMs: number;
   counts?:
     | {
-        collection: 'words';
+        collection: 'words' | 'batches';
         /**
          * Rows in the prepared bundle.
          */
@@ -842,12 +903,17 @@ export interface ImportRun {
   conflicts?:
     | {
         title: string;
-        collection: 'words';
+        collection: 'words' | 'batches';
         importKey: string;
-        document: {
-          relationTo: 'words';
-          value: number | Word;
-        };
+        document:
+          | {
+              relationTo: 'words';
+              value: number | Word;
+            }
+          | {
+              relationTo: 'batches';
+              value: number | Batch;
+            };
         conflict: number | ImportConflict;
         id?: string | null;
       }[]
@@ -858,12 +924,17 @@ export interface ImportRun {
   archived?:
     | {
         title: string;
-        collection: 'words';
+        collection: 'words' | 'batches';
         importKey: string;
-        document: {
-          relationTo: 'words';
-          value: number | Word;
-        };
+        document:
+          | {
+              relationTo: 'words';
+              value: number | Word;
+            }
+          | {
+              relationTo: 'batches';
+              value: number | Batch;
+            };
         edited?: boolean | null;
         id?: string | null;
       }[]
@@ -884,15 +955,20 @@ export interface ImportConflict {
    */
   title: string;
   status: 'open' | 'taken' | 'kept' | 'withdrawn';
-  collection: 'words';
+  collection: 'words' | 'batches';
   importKey: string;
   /**
    * The edited document, left as it is.
    */
-  document: {
-    relationTo: 'words';
-    value: number | Word;
-  };
+  document:
+    | {
+        relationTo: 'words';
+        value: number | Word;
+      }
+    | {
+        relationTo: 'batches';
+        value: number | Batch;
+      };
   /**
    * The values the Wörter version brings, as the import would write them.
    */
@@ -959,6 +1035,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'words';
         value: number | Word;
+      } | null)
+    | ({
+        relationTo: 'batches';
+        value: number | Batch;
       } | null)
     | ({
         relationTo: 'grammar-topics';
@@ -1219,6 +1299,26 @@ export interface WordsSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "batches_select".
+ */
+export interface BatchesSelect<T extends boolean = true> {
+  batch?: T;
+  words?: T;
+  coverageSpoken?: T;
+  gainSpoken?: T;
+  coverageWritten?: T;
+  gainWritten?: T;
+  lifecycleStatus?: T;
+  importKey?: T;
+  importFingerprint?: T;
+  edited?: T;
+  openImportConflict?: T;
+  archivedByImport?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

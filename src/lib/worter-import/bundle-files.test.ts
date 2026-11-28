@@ -25,9 +25,20 @@ const bundle: PreparedBundle = {
         wordType: 'verb',
       },
     ],
+    batches: [
+      {
+        batch: 1,
+        coverageSpoken: 61.7291,
+        coverageWritten: 43.254,
+        gainSpoken: 61.7291,
+        gainWritten: 43.254,
+        importKey: '1',
+        words: 100,
+      },
+    ],
   },
   manifest: {
-    counts: { words: 1 },
+    counts: { words: 1, batches: 1 },
     sourceSha256: 'b'.repeat(64),
     worterVersion: 'db-test',
   },
@@ -43,7 +54,7 @@ describe('prepared bundle files', () => {
 
     writeBundle(directory, bundle)
 
-    expect(readdirSync(directory).sort()).toEqual(['manifest.json', 'words.json'])
+    expect(readdirSync(directory).sort()).toEqual(['batches.json', 'manifest.json', 'words.json'])
     expect(JSON.parse(readFileSync(path.join(directory, 'manifest.json'), 'utf8'))).toEqual(
       bundle.manifest,
     )

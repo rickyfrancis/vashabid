@@ -12,6 +12,7 @@ import {
   type PreparedBundle,
   type PreparedWord,
 } from './bundle'
+import { prepareBatches } from './batches'
 
 export interface WorterSource {
   sha256: string
@@ -189,10 +190,18 @@ export function prepareBundle({
       )
     : allWords
 
+  const collections = {
+    words,
+    batches: prepareBatches(databasePath, { batches }),
+  }
+
   return {
-    collections: { words },
+    collections,
     manifest: {
-      counts: { words: words.length },
+      counts: {
+        words: words.length,
+        batches: collections.batches.length,
+      },
       sourceSha256: source.sha256,
       worterVersion: source.version,
     },

@@ -16,6 +16,7 @@ import {
   type ConflictEntry,
 } from './update-rules'
 import { importedWords } from './words'
+import { importedBatches } from './batches'
 
 export { toWordData } from './words'
 
@@ -82,6 +83,7 @@ async function checkStoredCount(
 
 const loaders: { [TCollection in BundleCollection]: CollectionLoader<TCollection> } = {
   words: (payload, rows, context) => loadImportedCollection(payload, importedWords, rows, context),
+  batches: (payload, rows, context) => loadImportedCollection(payload, importedBatches, rows, context),
 }
 
 /**
@@ -103,7 +105,9 @@ export async function loadBundle(
 
   for (const collection of bundleCollections) {
     const rows = bundle.collections[collection]
-    const result = await loaders[collection](payload, rows, { importKeyIDs, worterVersion })
+    // Each loader takes its own collection's rows; TypeScript can't pair them in a loop.
+    const loader = loaders[collection] as CollectionLoader<BundleCollection>
+    const result = await loader(payload, rows as never, { importKeyIDs, worterVersion })
     importKeyIDs[collection] = result.ids
     const loaded = await checkStoredCount(payload, collection, rows)
     counts.push({ collection, ...result.counts, loaded })
