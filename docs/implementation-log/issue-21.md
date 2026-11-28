@@ -108,6 +108,21 @@
   words kept), up, seed (untouched).
 - `pnpm run ci` and the e2e run as GitHub CI runs it: see the report.
 
+## Review round 1
+
+- **The auxiliary line invented wrong German.** It combined every auxiliary
+  with the whole Partizip II, so *wachsen* (participle *gewachsen /
+  gewachst*) showed *ist gewachsen / gewachst / hat gewachsen / gewachst*,
+  contradicting its own conjugation table (*ist gewachsen / hat gewachst*).
+  The line now shows the imported Perfekt cell, third person singular
+  (`perfectExample`). Tests: `verb-view-model.test.ts` › "the perfect's
+  example is the imported Perfekt cell…", `verb-forms-section.test.tsx` ›
+  wachsen, and a verb without a Perfekt cell. Over the whole snapshot the line
+  equals the cell for all 3,353 verbs that have one (*wahrhaben* has none and
+  shows the auxiliary alone). 13 verbs list both auxiliaries while Wörter's
+  Perfekt cell uses one (*angehen*, *vergehen*, *rasen*…), or the reverse
+  (*überfluten*); that is Wörter's data, shown as it is (ADR 0005).
+
 ## What can be learned
 
 - A row inside a group disappears from the admin when it holds a field with
@@ -116,6 +131,8 @@
 - Wörter's data is not always as complete as its column suggests (patterns
   without English, prepositions without a case): check every `required` against
   the snapshot before declaring it.
+- Don't compose forms the import already has: the conjugation holds the
+  right Perfekt, a combination of its parts can be wrong.
 - A derived value (the separable prefix) is worth checking against the whole
   snapshot, not only the fixture: every separable verb got one.
 
