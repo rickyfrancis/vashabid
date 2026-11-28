@@ -129,6 +129,11 @@
   **examples 50.0 s**, the rest under 2 s. No new version row (132,577
   before and after), 0 edited. The snapshot's SHA-256 was the same before and
   after.
+- **Re-import after merging #21 and #61** (the same database; #61's schema
+  pushed): every document untouched again, **93.3 s** run (1 min 52 s wall,
+  2.10 GB peak): words 54.0 s, **examples 38.1 s**. The examples, stored
+  before #61, record no fingerprinted fields; their fingerprint holds over the
+  current fields, so none counts as edited or changed. No new version row.
 - So examples take about 70 % of a first import through the Local API; the
   re-import reads them in under a minute. #42 decides from these figures.
 - **Seed fixture** regenerated from the snapshot: 105 words, 1,310 examples
@@ -144,6 +149,23 @@
   examples next to the 3).
 - CHECKS
 
+## Merges of #21 and #61
+
+- **#21 (verb forms)**: the migration was deleted and regenerated on top of
+  #21's; the seed fixture (105 words, 1,310 examples), types and import map
+  regenerated. Conflicts were additive (word page section, view-model types,
+  prepare, the test Wörter database).
+- **#61 (import fixes)**: migration deleted and regenerated on top of #61's.
+  Examples follow #61's rule as every imported collection does: the
+  fingerprint records the fields it covers (`importFingerprintFields`, from
+  the shared bookkeeping fields); as a new collection they need no earlier
+  field sets. Since a run's lists are JSON, the down migration only empties
+  the counts and conflicts rows naming examples before those enums shrink.
+  The per-collection timing log sits inside #61's failed-run handling. The
+  seed-fixture suite loads the whole fixture (now with examples) several
+  times and passed vitest's 5 s default only narrowly after #61: it has a
+  20 s timeout (examples cost 0.1–0.2 s per fixture load on the fake).
+
 ## What can be learned
 
 - Payload's `migrate` reads the migrations directory, not `migrations/index.ts`:
@@ -152,6 +174,10 @@
 - `pnpm migrate:create` under `systemd-run --scope` never sees the piped
   answers (it exits without writing a file); under `timeout` alone, a bounded
   stream of answers sent slowly after the first prompt works.
+- Payload's dev schema push asks interactive questions on a large existing
+  database (a new enum: create or rename; data-loss warnings: y/N) and waits
+  forever under a non-interactive load; stream `y` and Enter to it, or use
+  migrations.
 - An admin field whose sidebar group has a label is listed in the filter
   builder as "Group > Field": a filterable flag is clearer next to the field it
   describes.
