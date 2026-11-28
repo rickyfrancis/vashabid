@@ -119,31 +119,30 @@
 
 ## Verification
 
-After review round 1 and the merge of #27 (the round-0 figures were within a few
-seconds of these):
+After review round 1 and the merges of #27 and #20:
 
 - **Full import** of the coordination snapshot (`WORTER_DB_PATH`) into a
-  database of its own (push on): 15,033 words, 151 batches and the CEFR
-  milestones created in **9 min 38 s** (load; 9 min 47 s wall, 1.02 GB peak;
-  #18's identity-only import took 4 min 0 s). Stored: 45,483 meanings, 205,579
+  database of its own (push on): 30 gender rules, 15,033 words, 151 batches and
+  the CEFR milestones created in **11 min 13 s** (load; 11 min 22 s wall,
+  1.07 GB peak; 9 min 38 s before #20's forms). Stored: 45,483 meanings, 205,579
   synonyms and antonyms, 66,686 top synonyms and antonyms; 15,033 version rows
-  (one per word); 0 edited. Prepare alone takes under a second.
-- **Re-import** of the same snapshot: everything untouched in **27.4 s** (37 s
-  wall, 1.84 GB peak: every word is read with its meanings to hash it; #18:
-  4.6 s); no new version rows; 0 edited. The snapshot's SHA-256 was the same
+  (one per word); 0 edited. Prepare alone takes under a second for the meanings.
+- **Re-import** of the same snapshot: everything untouched in **20.3 s** (28 s
+  wall, 2.25 GB peak: every word is read with its meanings and forms to hash
+  it); no new version rows; 0 edited. The snapshot's SHA-256 was the same
   before and after.
-- **Seed fixture** regenerated: 101 words, 743 meanings, 1,996 synonyms. A
-  second `pnpm seed` leaves all 101 untouched (the Postgres round trip of the
-  nested rows hashes the same as the values written).
-- **Migration** (regenerated on top of #27's): main's migrations as batch 1,
+- **Seed fixture** regenerated from the pinned release (byte-identical to the
+  snapshot): 104 words, 759 meanings, 2,071 synonyms. A repeat `pnpm seed`
+  leaves the words untouched (checked before the merges).
+- **Migration** (regenerated on top of #20's): main's migrations as batch 1,
   this one as batch 2, then down (only the new tables go), up again, and
   `pnpm seed` with push off.
-- `pnpm run ci` on a freshly created database: lint clean, 103 files / 1,253
-  unit tests passed, build passed, seed passed (101 words); the local e2e step
-  (on `next dev` with parallel workers) had 42 failures, navigation timeouts
-  and URLs not reached in time across most specs, 92 passed. The e2e suite the
+- `pnpm run ci` on a freshly created database: lint clean, 112 files / 1,316
+  unit tests passed, build passed, seed passed (104 words); the local e2e step
+  (on `next dev` with parallel workers) had 36 failures, navigation timeouts
+  and URLs not reached in time across most specs, 104 passed. The e2e suite the
   way GitHub CI runs it (production build, `pnpm start`, one worker, port
-  3101, fresh database and seed): **134 passed**.
+  3101, fresh database and seed): **140 passed**.
 
 ## Review round 1 and the merges of #27 and #20
 
