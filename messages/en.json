@@ -238,6 +238,21 @@
     "cefrEstimatedShort": "est.",
     "cefrEstimatedTitle": "Estimated CEFR level"
   },
+  "WordMeanings": {
+    "eyebrow": "From Wörter's dictionary",
+    "title": "Meanings",
+    "meaningsLabel": "Dictionary meanings",
+    "meaningLabel": "Meaning {number}",
+    "homographLabel": "Homograph {number}",
+    "usageLabelsLabel": "Usage labels",
+    "synonymsLabel": "Synonyms",
+    "antonymsLabel": "Antonyms",
+    "flaggedTitle": "Marked use",
+    "relatedTitle": "Synonyms and antonyms",
+    "topSynonymsLabel": "Top synonyms",
+    "topAntonymsLabel": "Top antonyms",
+    "moreSynonymsLabel": "More synonyms"
+  },
   "Grammar": {
     "eyebrow": "The pattern workbook",
     "title": "Learn the patterns behind German.",

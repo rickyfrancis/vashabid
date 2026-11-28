@@ -27,6 +27,7 @@ import { useSupportMode } from '@/features/i18n/support-mode-provider'
 import { ScenarioSummaryCard } from '@/features/scenarios/scenario-summary-card'
 import { cn } from '@/lib/cn'
 import { CefrBadge } from './word-figures'
+import { WordMeanings } from './word-meanings'
 import { WordSummaryCard } from './word-summary-card'
 import type {
   WordDetailLanguageViewModel,
@@ -449,6 +450,8 @@ export function WordDetailPageContent({
                 <Meanings support={word.support} />
               </div>
             </section>
+
+            <WordMeanings word={word} />
 
             {word.examples.length > 0 ? (
               <Examples examples={word.examples} />
