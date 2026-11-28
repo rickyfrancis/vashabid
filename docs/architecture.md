@@ -336,6 +336,9 @@ ADR 0002, 0003, 0005) behind two interfaces:
 - **Subset bundles**: the seed fixture's manifest says `subset: true` (prepare
   sets it whenever any option narrows Wörter: `narrowsWorter`). Content missing from a subset
   says nothing about Wörter, so its load archives nothing; a real import does.
+  Two guards keep a broken bundle from archiving a whole collection: prepare
+  refuses an empty narrowing option, and load refuses a full bundle that holds
+  nothing for a collection the database has active imported documents of.
 
 A later content issue adds a collection by adding one key to
 `PreparedCollections`, one reader in prepare and one `ImportedCollection`
