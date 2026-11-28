@@ -14,6 +14,7 @@ function normalized(values: string[]): string[] {
 function searchableText(word: Word): string[] {
   const values = [
     word.headword,
+    word.lemma,
     word.slug,
     ...word.english.meanings.map((row) => row.meaning),
   ]

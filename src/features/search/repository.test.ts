@@ -56,6 +56,23 @@ describe('matchesSearchToken', () => {
     expect(matchesSearchToken(word(), searchToken)).toBe(true)
   })
 
+  test('matches both the headword and the bare lemma', () => {
+    const deutsche = word({
+      english: { meanings: [{ meaning: 'German (person)' }] },
+      headword: 'der Deutsche',
+      lemma: 'Deutscher',
+      slug: 'der-deutsche',
+      wordType: 'noun',
+    })
+
+    expect(
+      matchesSearchToken(deutsche, token({ variants: ['der deutsche'] })),
+    ).toBe(true)
+    expect(
+      matchesSearchToken(deutsche, token({ variants: ['deutscher'] })),
+    ).toBe(true)
+  })
+
   test('never searches Bangla content without the review gate', () => {
     const pending = word({ review: { banglaReviewed: false } })
 

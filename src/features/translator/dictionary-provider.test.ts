@@ -90,6 +90,30 @@ describe('DictionaryTranslatorProvider German matching', () => {
     ])
   })
 
+  test('matches a noun by its lemma when the lemma differs from the headword', async () => {
+    const erwachsener = word({
+      english: { meanings: [{ meaning: 'adult' }] },
+      gender: 'der',
+      id: 4,
+      headword: 'der Erwachsene',
+      lemma: 'Erwachsener',
+      slug: 'der-erwachsene',
+    })
+    const { provider } = createProvider([erwachsener])
+    const outcome = await provider.translate({
+      direction: 'de-en',
+      text: 'Ein Erwachsener zahlt mehr.',
+    })
+
+    expect(outcome.matches).toEqual([
+      expect.objectContaining({
+        matchedText: 'Erwachsener',
+        precision: 'exact',
+        slug: 'der-erwachsene',
+      }),
+    ])
+  })
+
   test('prefers the longer article phrase over the bare noun', async () => {
     const { provider } = createProvider()
     const outcome = await provider.translate({
