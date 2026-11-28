@@ -81,6 +81,11 @@ One sense of a word, with its definition and its terms in a support language. An
 one meaning.
 _Avoid_: sense, definition, gloss
 
+**Meaning id**:
+The fixed internal id of a meaning, which examples and synonyms point at. It stays the same when an editor reorders
+or rewrites the meaning, and across Wörter versions.
+_Avoid_: sense id, position, row id
+
 ### Learning order
 
 **Rank**:

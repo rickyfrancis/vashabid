@@ -367,6 +367,10 @@ the public API) and the save hook `createEditedFlagHook`.
 - **Before fingerprints**: a document imported without one (by #17's import)
   counts as edited (the save hook, the archive list and the migration agree);
   an import gives it its fingerprint when it still matches Wörter.
+- **New imported fields on an existing collection** (#22's meanings): the
+  projection leaves the new fields out while they are empty, so a fingerprint
+  stored before they existed still matches; the next import fills them as an
+  ordinary update, not a conflict.
 - **Fresh copy before each write**: the rules are a pure `decide` step; before
   any write the loader re-reads the document's latest version and decides
   again, so an edit or draft saved during a run is never overwritten or
@@ -465,6 +469,23 @@ Wörter's 12 parts of speech in kebab-case (`article-determiner`,
 the Wörter import matches on. Usage labels hold any number of Wörter's 19 labels
 (vulgar, colloquial, formal, Austrian, `regional-gdr`, …); a neutral word has
 none. Phrases and idioms are not word types; they get their own collection.
+A word's **meanings** (`collections/words/meanings.ts`, from Wörter's `senses`)
+are an array in Wörter's order: German definition, English terms and gloss,
+qualifier, usage labels, homograph and a read-only **meaning id**. The id is
+derived in prepare from a stable key of the sense (`meaning-ids.ts`: the word's
+import key, the dictionary, the homograph and that dictionary's sense number, or
+the sense's content where it has no number), never from its row id or
+position; the `keepMeaningIDs` hook restores it on every save by row id, so a
+reorder or rewrite in the admin keeps it, and gives new meanings fresh ids. The
+word's synonyms and antonyms are one list whose rows point at their meaning id
+(none: a synonym of the word as a whole), with usage labels, Wörter's flagged
+mark and the import key of the list word the term is; the word page links that
+term while the list word is published and active. They are not nested in the
+meanings because Payload cannot store a many-valued select two arrays deep with
+versions on. The word's top synonyms and antonyms are a list of their own.
+Every other word query (lists, search, the translator's index) leaves these
+fields out (`withoutMeaningFields`). `english.meanings` keeps the word-level
+English terms that search, the translator and the cards read.
 English requires at least one meaning for publication; Bangla is optional and
 its group and example explanations are omitted from non-editorial reads until
 the Bangla review flag is approved. Payload `_status` remains the draft/publish
