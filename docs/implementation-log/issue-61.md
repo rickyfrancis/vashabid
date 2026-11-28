@@ -82,14 +82,15 @@
   65,535 parameters with Postgres's own message, so the large-run test fails
   for the real reason. `find` by id no longer scans the store, so the
   20,001-word test runs in about half a second.
-- **Merging #20 and #30**: #20's words and gender rules and #30's grammar
-  topics follow the fingerprinted fields (their earlier field sets declared).
+- **Merging #20, #30 and #22**: #20's words and gender rules, #30's grammar
+  topics and #22's meanings follow the fingerprinted fields (their earlier
+  field sets declared).
   #30's grammar-topics loader built its own options for
   `loadImportedCollection` and dropped `archiveMissing`, so a seed would have
   archived every grammar topic the fixture leaves out; it passes it on now
   (test first). #30's run warnings were an array field; they are JSON now.
-- **Migration** `20261128_152243_issue_61_import_run_lists` (generated on top
-  of #30's): adds the fingerprinted fields to words, gender rules, batches,
+- **Migration** `20261128_154048_issue_61_import_run_lists` (generated on top
+  of #22's): adds the fingerprinted fields to words, gender rules, batches,
   grammar topics, the CEFR milestones and their versions; the run's status,
   error and subset; the JSON lists. Hand-edited so stored runs keep their
   lists: `up` copies the array rows and their document links
@@ -164,6 +165,13 @@
   with titles, keys, edited flag, kind, message, conflict id and document
   links; `migrate:down` → the same array rows and rels paths; `migrate`
   again.
+
+- **CI**: `pnpm run ci` on a fresh database: lint clean; unit 117 files /
+  1,371 tests passed; build passed; seed passed; e2e on `next dev` with
+  parallel workers 109 passed, 32 failed. All are navigation and visibility
+  waits timing out while `next dev` compiles, as in #27's and #20's runs. The
+  e2e the way GitHub CI runs it (production build, `pnpm start`, one worker):
+  141 passed.
 
 ## What can be learned
 
