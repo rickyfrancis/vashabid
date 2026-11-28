@@ -85,6 +85,11 @@ export const ImportRuns: CollectionConfig = {
           required: true,
         },
         count('inBundle', 'In bundle', 'Rows in the prepared bundle.'),
+        count(
+          'loaded',
+          'Loaded',
+          'Bundle rows stored after the load (the count check: equal to In bundle).',
+        ),
         count('created', 'Created', 'New documents, created and published.'),
         count('updated', 'Updated', 'Unedited documents Wörter changed.'),
         count('archived', 'Archived', 'Documents the Wörter version no longer has.'),

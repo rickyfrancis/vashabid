@@ -179,6 +179,19 @@ describe('load: repeat import and history', () => {
 })
 
 describe('load: count check', () => {
+  test('the run records how many of the bundle rows are stored, next to the bundle count', async () => {
+    const fake = versionedFake()
+    await loadBundle(fake.payload, bundleOf([sein, mann, euch]), { now: steppingClock() })
+
+    const { importRun } = await loadBundle(fake.payload, bundleOf([sein, mann]), {
+      now: steppingClock(),
+    })
+
+    expect(importRun.counts).toEqual([
+      expect.objectContaining({ archived: 1, inBundle: 2, loaded: 2, untouched: 2 }),
+    ])
+  })
+
   test('stops when the stored words do not match the bundle', async () => {
     const fake = createFakePayload()
     // A write that reports success but stores nothing.

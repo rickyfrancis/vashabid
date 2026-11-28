@@ -62,20 +62,22 @@ async function storedImportKeys(
 
 /**
  * The count check: every import key of the bundle must now be stored, so a
- * partial load is caught before it is recorded as a run.
+ * partial load is caught before it is recorded as a run. Returns the number
+ * loaded, which the run shows next to the bundle's count.
  */
 async function checkStoredCount(
   payload: Payload,
   collection: BundleCollection,
   rows: readonly { importKey: string }[],
-): Promise<void> {
+): Promise<number> {
   const stored = await storedImportKeys(payload, collection)
-  const found = rows.filter((row) => stored.has(row.importKey)).length
-  if (found !== rows.length) {
+  const loaded = rows.filter((row) => stored.has(row.importKey)).length
+  if (loaded !== rows.length) {
     throw new Error(
-      `Count check failed for ${collection}: ${rows.length} in the bundle, ${found} stored`,
+      `Count check failed for ${collection}: ${rows.length} in the bundle, ${loaded} stored`,
     )
   }
+  return loaded
 }
 
 const loaders: { [TCollection in BundleCollection]: CollectionLoader<TCollection> } = {
@@ -95,7 +97,7 @@ export async function loadBundle(
   // Filled collection by collection, in bundle order.
   const importKeyIDs = {} as LoadResult['importKeyIDs']
   const { worterVersion } = bundle.manifest
-  const counts: (CollectionCounts & { collection: BundleCollection })[] = []
+  const counts: (CollectionCounts & { collection: BundleCollection; loaded: number })[] = []
   const conflicts: ConflictEntry[] = []
   const archived: ArchivedEntry[] = []
 
@@ -103,10 +105,10 @@ export async function loadBundle(
     const rows = bundle.collections[collection]
     const result = await loaders[collection](payload, rows, { importKeyIDs, worterVersion })
     importKeyIDs[collection] = result.ids
-    counts.push({ collection, ...result.counts })
+    const loaded = await checkStoredCount(payload, collection, rows)
+    counts.push({ collection, ...result.counts, loaded })
     conflicts.push(...result.conflicts)
     archived.push(...result.archived)
-    await checkStoredCount(payload, collection, rows)
   }
 
   const finishedAt = now()

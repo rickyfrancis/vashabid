@@ -39,6 +39,7 @@ describe('import runs collection', () => {
     expect(fieldNames(counts.fields)).toEqual([
       'collection',
       'inBundle',
+      'loaded',
       'created',
       'updated',
       'archived',

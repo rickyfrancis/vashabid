@@ -810,6 +810,10 @@ export interface ImportRun {
          */
         inBundle: number;
         /**
+         * Bundle rows stored after the load (the count check: equal to In bundle).
+         */
+        loaded: number;
+        /**
          * New documents, created and published.
          */
         created: number;
@@ -1377,6 +1381,7 @@ export interface ImportRunsSelect<T extends boolean = true> {
     | {
         collection?: T;
         inBundle?: T;
+        loaded?: T;
         created?: T;
         updated?: T;
         archived?: T;
