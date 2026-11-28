@@ -15,6 +15,7 @@ import {
 import { prepareBatches } from './batches'
 import { prepareCefrMilestones } from './cefr-milestones'
 import { readGenderRules } from './gender-rules'
+import { readVerbForms } from './verb-forms'
 import { readWordForms } from './word-forms'
 import { noWordMeasures, prepareWordMeasures } from './word-measures'
 
@@ -151,6 +152,12 @@ function readWords(databasePath: string): WordRow[] {
   }
 }
 
+/** A verb's forms (#21) as `PreparedWord` carries them: only verbs have them. */
+function verbFormsOf(verbForms: ReturnType<typeof readVerbForms>, rank: number) {
+  const verb = verbForms.get(rank)
+  return verb ? { verb } : {}
+}
+
 /**
  * prepare: a Wörter database → a prepared bundle. Pure: opens the database
  * read-only, touches no Payload and no network.
@@ -162,11 +169,13 @@ export function prepareBundle({
   source,
 }: PrepareOptions): PreparedBundle {
   const forms = readWordForms(databasePath)
+  const verbForms = readVerbForms(databasePath)
   const measures = prepareWordMeasures(databasePath)
   const allWords: PreparedWord[] = readWords(databasePath).map((row) => {
     const wordType = toWordType(row)
     return {
       ...forms.get(row.rank),
+      ...verbFormsOf(verbForms, row.rank),
       batch: row.batch,
       // Wörter's provenance column is left out; only "estimated" survives.
       cefrEstimated: row.cefr_source === 'estimated_from_rank',

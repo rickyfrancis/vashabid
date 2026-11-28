@@ -3,6 +3,7 @@ import type { CefrLevel } from '@/lib/content/cefr'
 import type { PreparedBatch } from './batches'
 import type { PreparedCefrMilestones } from './cefr-milestones'
 import type { PreparedGenderRule } from './gender-rules'
+import type { PreparedVerbForms } from './verb-forms'
 import type { PreparedWordForms } from './word-forms'
 import type { PreparedWordMeasures } from './word-measures'
 
@@ -54,6 +55,8 @@ export interface BundleManifest {
 
 /** A word's fields as the Wörter import writes them; its forms (#20) in their own module. */
 export interface PreparedWord extends PreparedWordForms {
+  /** A verb's forms and valency (#21), in their own module. */
+  verb?: PreparedVerbForms
   batch: number
   cefrEstimated: boolean
   cefrLevel: CefrLevel
