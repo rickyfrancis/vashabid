@@ -1,6 +1,6 @@
 import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
 
-export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
+export async function up({ db }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
    CREATE TYPE "public"."enum_import_runs_conflicts_collection" AS ENUM('words');
   CREATE TYPE "public"."enum_import_runs_archived_collection" AS ENUM('words');
@@ -95,10 +95,15 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "words_open_import_conflict_idx" ON "words" USING btree ("open_import_conflict");
   CREATE INDEX "_words_v_version_version_edited_idx" ON "_words_v" USING btree ("version_edited");
   CREATE INDEX "_words_v_version_version_open_import_conflict_idx" ON "_words_v" USING btree ("version_open_import_conflict");
-  CREATE INDEX "payload_locked_documents_rels_import_conflicts_id_idx" ON "payload_locked_documents_rels" USING btree ("import_conflicts_id");`)
+  CREATE INDEX "payload_locked_documents_rels_import_conflicts_id_idx" ON "payload_locked_documents_rels" USING btree ("import_conflicts_id");
+  -- Words imported before fingerprints (#17): nobody can tell whether they
+  -- were edited, so they count as edited until an import finds them matching
+  -- Wörter and stores their fingerprint.
+  UPDATE "words" SET "edited" = true WHERE "import_key" IS NOT NULL AND "import_fingerprint" IS NULL;
+  UPDATE "_words_v" SET "version_edited" = true WHERE "version_import_key" IS NOT NULL AND "version_import_fingerprint" IS NULL;`)
 }
 
-export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
+export async function down({ db }: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
    ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_import_conflicts_fk";
   ALTER TABLE "import_runs_conflicts" DISABLE ROW LEVEL SECURITY;

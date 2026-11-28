@@ -490,6 +490,15 @@ describe('issue 18 re-import rules migration', () => {
     expect(up).not.toMatch(/DROP TABLE|DROP COLUMN|DELETE FROM|RENAME/)
   })
 
+  test('marks words imported before fingerprints as edited, as the import and the save hook classify them', () => {
+    expect(up).toContain(
+      'UPDATE "words" SET "edited" = true WHERE "import_key" IS NOT NULL AND "import_fingerprint" IS NULL',
+    )
+    expect(up).toContain(
+      'UPDATE "_words_v" SET "version_edited" = true WHERE "version_import_key" IS NOT NULL AND "version_import_fingerprint" IS NULL',
+    )
+  })
+
   test('creates the import conflicts and the run lists, and the loaded count', () => {
     expect(up).toContain('CREATE TABLE "import_conflicts"')
     expect(up).toContain('"incoming_values" jsonb NOT NULL')

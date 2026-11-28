@@ -770,6 +770,10 @@ describe('edited flag', () => {
     expect(await editedAfterSave({ ...imported, _status: 'draft', importFingerprint: fingerprint })).toBe(true)
   })
 
+  test('is on for a word imported before fingerprints: nobody can tell whether it was edited', async () => {
+    expect(await editedAfterSave({ ...imported, _status: 'published', importFingerprint: null })).toBe(true)
+  })
+
   test('stays off for a word written in Vashabid, which has no fingerprint', async () => {
     expect(await editedAfterSave({ ...imported, _status: 'published', headword: 'x', importFingerprint: null, importKey: null })).toBe(false)
   })

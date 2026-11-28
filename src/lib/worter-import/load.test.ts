@@ -720,3 +720,126 @@ describe('load: words imported before fingerprints', () => {
     expect(importRun.counts).toEqual([expect.objectContaining({ conflicts: 1, updated: 0 })])
   })
 })
+
+describe('load: review round 1', () => {
+  /**
+   * Lets an editor write between the import's read of the words and its
+   * writes: the first `find` on words returns its snapshot, then `edit` runs.
+   */
+  function editDuringRun(
+    fake: ReturnType<typeof versionedFake>,
+    edit: () => Promise<unknown>,
+  ) {
+    const find = fake.spies.find.getMockImplementation()
+    if (!find) throw new Error('The fake find has no implementation')
+    fake.spies.find.mockImplementationOnce(async (args) => {
+      const snapshot = await find(args)
+      await edit()
+      return snapshot
+    })
+  }
+
+  test('an edit published while the import runs is not overwritten: it becomes a conflict', async () => {
+    const fake = versionedFake()
+    await loadBundle(fake.payload, bundleOf([sein, mann]), { now: steppingClock() })
+    const id = storedWord(fake, 'Mann|noun').id
+    editDuringRun(fake, () =>
+      fake.payload.update({ collection: 'words', data: { headword: 'der Mann!' }, id }),
+    )
+
+    const { importRun } = await loadBundle(fake.payload, bundleOf([sein, { ...mann, rank: 82 }]), {
+      now: steppingClock(),
+    })
+
+    expect(storedWord(fake, 'Mann|noun')).toMatchObject({
+      headword: 'der Mann!',
+      openImportConflict: true,
+      rank: 81,
+    })
+    expect(importRun.counts).toEqual([expect.objectContaining({ conflicts: 1, updated: 0 })])
+  })
+
+  test('a draft saved while the import runs is not published', async () => {
+    const fake = versionedFake()
+    await loadBundle(fake.payload, bundleOf([sein, mann]), { now: steppingClock() })
+    const id = storedWord(fake, 'Mann|noun').id
+    editDuringRun(fake, () =>
+      fake.payload.update({ collection: 'words', data: { headword: 'der Mann (draft)' }, draft: true, id }),
+    )
+
+    await loadBundle(fake.payload, bundleOf([sein, { ...mann, rank: 82 }]), { now: steppingClock() })
+
+    expect(storedWord(fake, 'Mann|noun')).toMatchObject({ _status: 'published', headword: 'der Mann', rank: 81 })
+    const latest = fake.versions('words').filter((v) => v.parent === id).at(-1)?.version
+    expect(latest).toMatchObject({ _status: 'draft', headword: 'der Mann (draft)', openImportConflict: true })
+  })
+
+  test('a draft saved while the import archives the word is archived on the draft, not published', async () => {
+    const fake = versionedFake()
+    await loadBundle(fake.payload, bundleOf([sein, mann]), { now: steppingClock() })
+    const id = storedWord(fake, 'Mann|noun').id
+    editDuringRun(fake, () =>
+      fake.payload.update({ collection: 'words', data: { headword: 'der Mann (draft)' }, draft: true, id }),
+    )
+
+    const { importRun } = await loadBundle(fake.payload, bundleOf([sein]), { now: steppingClock() })
+
+    expect(storedWord(fake, 'Mann|noun')).toMatchObject({ headword: 'der Mann', lifecycleStatus: 'active' })
+    expect(importRun.archived).toEqual([expect.objectContaining({ edited: true, importKey: 'Mann|noun' })])
+  })
+
+  test('a draft with an empty headword still gets a titled conflict and archive entry', async () => {
+    const fake = versionedFake()
+    await loadBundle(fake.payload, bundleOf([sein, mann, euch]), { now: steppingClock() })
+    for (const importKey of ['Mann|noun', 'euch|pronoun']) {
+      await fake.payload.update({
+        collection: 'words',
+        data: { headword: '' },
+        draft: true,
+        id: storedWord(fake, importKey).id,
+      })
+    }
+
+    const { importRun } = await loadBundle(fake.payload, bundleOf([sein, { ...mann, rank: 82 }]), {
+      now: steppingClock(),
+    })
+
+    expect(fake.docs('import-conflicts')).toEqual([expect.objectContaining({ title: 'Mann|noun' })])
+    expect(importRun.conflicts).toEqual([expect.objectContaining({ title: 'Mann|noun' })])
+    expect(importRun.archived).toEqual([expect.objectContaining({ title: 'euch|pronoun' })])
+  })
+
+  test('a word from before fingerprints that Wörter dropped is listed as edited: nobody can tell', async () => {
+    const fake = versionedFake()
+    await loadBundle(fake.payload, bundleOf([sein, mann]), { now: steppingClock() })
+    const legacy = fake.docs('words').map((doc) => {
+      const copy: Record<string, unknown> = { ...doc }
+      delete copy.importFingerprint
+      return copy as typeof doc
+    })
+    const legacyFake = versionedFake({ words: legacy })
+
+    const { importRun } = await loadBundle(legacyFake.payload, bundleOf([sein]), { now: steppingClock() })
+
+    expect(importRun.archived).toEqual([expect.objectContaining({ edited: true, importKey: 'Mann|noun' })])
+  })
+
+  test('an open conflict on a word an admin archived is withdrawn when Wörter drops the word', async () => {
+    const fake = versionedFake()
+    await loadBundle(fake.payload, bundleOf([sein, mann]), { now: steppingClock() })
+    const id = storedWord(fake, 'Mann|noun').id
+    await fake.payload.update({ collection: 'words', data: { headword: 'der Mann!' }, id })
+    await loadBundle(fake.payload, bundleOf([sein, { ...mann, rank: 82 }]), { now: steppingClock() })
+    await fake.payload.update({ collection: 'words', data: { lifecycleStatus: 'archived' }, id })
+
+    const { importRun } = await loadBundle(fake.payload, bundleOf([sein]), { now: steppingClock() })
+
+    expect(fake.docs('import-conflicts')).toEqual([expect.objectContaining({ status: 'withdrawn' })])
+    expect(storedWord(fake, 'Mann|noun')).toMatchObject({
+      archivedByImport: false,
+      lifecycleStatus: 'archived',
+      openImportConflict: false,
+    })
+    expect(importRun.archived).toEqual([])
+  })
+})

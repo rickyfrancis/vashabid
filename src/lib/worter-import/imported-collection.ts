@@ -42,16 +42,35 @@ export function fingerprintOf<TRow extends { importKey: string }>(
 }
 
 /**
+ * A document the import wrote before fingerprints existed (#17's import): it
+ * has an import key but no fingerprint.
+ */
+export function isImportedWithoutFingerprint(doc: Data): boolean {
+  return Boolean(doc.importKey) && !doc.importFingerprint
+}
+
+/**
  * Whether an imported document is an edited document: its imported fields no
  * longer hash to the stored fingerprint, or it has an unpublished draft (a
  * Payload update publishes the latest draft, so the import must leave such a
- * document alone). A document without a fingerprint was not imported.
+ * document alone). A document imported before fingerprints counts as edited
+ * too: nobody can tell (the import adopts it once it matches Wörter). A
+ * document without an import key was written in Vashabid and is never edited.
  */
 export function isEdited<TRow extends { importKey: string }>(
   rules: ImportedCollection<TRow>,
   doc: Data,
 ): boolean {
-  if (typeof doc.importFingerprint !== 'string' || !doc.importFingerprint) return false
+  if (!doc.importKey) return false
+  if (isImportedWithoutFingerprint(doc)) return true
   if (doc._status === 'draft') return true
   return fingerprintOf(rules, doc) !== doc.importFingerprint
+}
+
+/** What a run shows for a document: its title, else its import key. */
+export function titleOf<TRow extends { importKey: string }>(
+  rules: ImportedCollection<TRow>,
+  doc: Data & { importKey: string },
+): string {
+  return rules.title(doc).trim() || doc.importKey
 }
