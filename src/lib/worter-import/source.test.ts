@@ -106,6 +106,42 @@ describe('Wörter source: the pinned release', () => {
     expect(readFileSync(resolved.databasePath)).toEqual(databaseBytes)
   })
 
+  test('a changed unpacked database in the cache is never imported: it is unpacked again from the verified archive', async () => {
+    const cacheDirectory = directory()
+    const options = {
+      cacheDirectory,
+      env: {},
+      readToken: () => 'secret-token',
+      release: release(sha256(gzipBytes)),
+    }
+    const first = await resolveWorterDatabase({ ...options, fetch: githubFetch() })
+    writeFileSync(first.databasePath, 'corrupted or edited by hand')
+    const fetch = githubFetch()
+
+    const resolved = await resolveWorterDatabase({ ...options, fetch })
+
+    expect(readFileSync(resolved.databasePath)).toEqual(databaseBytes)
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  test('a changed archive in the cache is downloaded again and checked', async () => {
+    const cacheDirectory = directory()
+    const options = {
+      cacheDirectory,
+      env: {},
+      readToken: () => 'secret-token',
+      release: release(sha256(gzipBytes)),
+    }
+    await resolveWorterDatabase({ ...options, fetch: githubFetch() })
+    writeFileSync(path.join(cacheDirectory, 'db-test', 'worter.db.gz'), gzipSync(Buffer.from('other')))
+    const fetch = githubFetch()
+
+    const resolved = await resolveWorterDatabase({ ...options, fetch })
+
+    expect(fetch).toHaveBeenCalled()
+    expect(readFileSync(resolved.databasePath)).toEqual(databaseBytes)
+  })
+
   test('without a token it says how to provide one', async () => {
     await expect(
       resolveWorterDatabase({

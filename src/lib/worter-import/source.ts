@@ -121,13 +121,12 @@ export async function resolveWorterDatabase({
   const databasePath = path.join(releaseDirectory, 'worter.db')
   const source = { sha256: release.sha256, version: release.tag }
 
-  const cached =
-    existsSync(gzipPath) && sha256(readFileSync(gzipPath)) === release.sha256
-  if (cached && existsSync(databasePath)) return { databasePath, source }
-
+  // Only the archive's hash is pinned, so the database prepare reads is always
+  // unpacked from a verified archive, never reused from an earlier run.
+  const cachedBytes = existsSync(gzipPath) ? readFileSync(gzipPath) : null
   let gzipBytes: Buffer
-  if (cached) {
-    gzipBytes = readFileSync(gzipPath)
+  if (cachedBytes && sha256(cachedBytes) === release.sha256) {
+    gzipBytes = cachedBytes
   } else {
     const token = readToken()
     if (!token) {
