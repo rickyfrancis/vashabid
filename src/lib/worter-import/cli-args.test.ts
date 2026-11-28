@@ -33,6 +33,7 @@ describe('Wörter import commands', () => {
             conflicts: 0,
             created: 15033,
             inBundle: 15033,
+            loaded: 15033,
             untouched: 0,
             updated: 0,
           },
@@ -43,7 +44,43 @@ describe('Wörter import commands', () => {
     ).toBe(
       [
         'Wörter import of db-2026-11-28-examples-cefr finished in 12 min 34 s.',
-        'words: 15033 in bundle, 15033 created, 0 updated, 0 archived, 0 untouched, 0 conflicts',
+        'words: 15033 in bundle, 15033 loaded, 15033 created, 0 updated, 0 archived, 0 untouched, 0 conflicts',
+      ].join('\n'),
+    )
+  })
+
+  test('lists the import conflicts and the archived documents, marking edited ones', () => {
+    expect(
+      formatImportRun({
+        archived: [
+          { collection: 'words', edited: false, importKey: 'euch|pronoun', title: 'euch' },
+          { collection: 'words', edited: true, importKey: 'Okay|noun', title: 'das Okay' },
+        ],
+        conflicts: [{ collection: 'words', importKey: 'Mann|noun', title: 'der Mann' }],
+        counts: [
+          {
+            archived: 2,
+            collection: 'words',
+            conflicts: 1,
+            created: 0,
+            inBundle: 2,
+            loaded: 2,
+            untouched: 1,
+            updated: 0,
+          },
+        ],
+        durationMs: 1_500,
+        worterVersion: 'db-test',
+      }),
+    ).toBe(
+      [
+        'Wörter import of db-test finished in 1.5 s.',
+        'words: 2 in bundle, 2 loaded, 0 created, 0 updated, 2 archived, 1 untouched, 1 conflicts',
+        'Import conflicts (edited documents Wörter changed, left as they are):',
+        '  words der Mann (Mann|noun)',
+        'Archived (no longer in this Wörter version):',
+        '  words euch (euch|pronoun)',
+        '  words das Okay (Okay|noun), edited',
       ].join('\n'),
     )
   })
