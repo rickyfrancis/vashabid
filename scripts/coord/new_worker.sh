@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Start a worker for one issue: a worktree off origin/main, its own database and port, dependencies installed, the
 # Matt Pocock skills enabled, then a Claude Code session in a new window of the current tmux session.
+# The session runs in its own systemd scope capped at 10 GB, so a runaway process is killed there, not machine-wide.
 #   scripts/coord/new_worker.sh <name> <issue>      (needs the brief at .claude/coord/briefs/<name>.md)
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
@@ -35,5 +36,5 @@ cp "$brief" "$d/.coordination/brief.md"
 (cd "$d" && pnpm install --frozen-lockfile --prefer-offline >/dev/null && echo "dependencies installed")
 (cd "$d" && claude plugin install mattpocock-skills@claude-plugins-official --scope local >/dev/null && echo "skills enabled")
 tmux new-window -d -t "$session:" -n "$name" -c "$d" -e "PATH=$PATH" -e "PORT=$port" -e COREPACK_ENABLE_DOWNLOAD_PROMPT=0 \
-  "claude --permission-mode auto -n vashabid-$name 'You are a worker session for issue #$issue. Read .coordination/common.md, then .coordination/brief.md, then the issue (gh issue view $issue) and its parent spec #15, and carry out the brief exactly, test-first. Work autonomously: do not ask questions; take the conservative default and note it in the report. To wait for a background job, wait on its PID (kill -0) or its output file; never loop on pgrep -f, which matches the loop itself.'; exec zsh"
+  "systemd-run --user --scope -q -p MemoryMax=10G -p MemorySwapMax=2G claude --permission-mode auto -n vashabid-$name 'You are a worker session for issue #$issue. Read .coordination/common.md, then .coordination/brief.md, then the issue (gh issue view $issue) and its parent spec #15, and carry out the brief exactly, test-first. Work autonomously: do not ask questions; take the conservative default and note it in the report. To wait for a background job, wait on its PID (kill -0) or its output file; never loop on pgrep -f, which matches the loop itself.'; exec zsh"
 echo "started $name (#$issue) in window $session:$name, port $port, database vashabid_$name"
