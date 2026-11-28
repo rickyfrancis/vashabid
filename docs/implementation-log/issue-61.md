@@ -91,15 +91,15 @@
   65,535 parameters with Postgres's own message, so the large-run test fails
   for the real reason. `find` by id no longer scans the store, so the
   20,001-word test runs in about half a second.
-- **Merging #20, #30 and #22**: #20's words and gender rules, #30's grammar
-  topics and #22's meanings follow the fingerprinted fields (their earlier
+- **Merging #20, #30, #22 and #21**: #20's words and gender rules, #30's
+  grammar topics, #22's meanings and #21's verb forms follow the fingerprinted fields (their earlier
   field sets declared).
   #30's grammar-topics loader built its own options for
   `loadImportedCollection` and dropped `archiveMissing`, so a seed would have
   archived every grammar topic the fixture leaves out; it passes it on now
   (test first). #30's run warnings were an array field; they are JSON now.
-- **Migration** `20261128_154048_issue_61_import_run_lists` (generated on top
-  of #22's): adds the fingerprinted fields to words, gender rules, batches,
+- **Migration** `20261128_162503_issue_61_import_run_lists` (generated after
+  #21's): adds the fingerprinted fields to words, gender rules, batches,
   grammar topics, the CEFR milestones and their versions; the run's status,
   error and subset; the JSON lists. Hand-edited so stored runs keep their
   lists: `up` copies the array rows and their document links
