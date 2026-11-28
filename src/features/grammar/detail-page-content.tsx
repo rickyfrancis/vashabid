@@ -41,7 +41,8 @@ function LanguagePanel({
   return (
     <div
       className={cn(
-        'rounded-2xl border p-5 sm:p-6',
+        // min-w-0: a grid item, so wide tables scroll inside it, not the page.
+        'min-w-0 rounded-2xl border p-5 sm:p-6',
         language === 'bn'
           ? 'border-accent-300/80 bg-accent-50/55 dark:border-accent-800 dark:bg-accent-950/25'
           : 'border-brand-200/80 bg-brand-50/55 dark:border-brand-800 dark:bg-brand-950/25',
