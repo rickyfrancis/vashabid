@@ -205,6 +205,20 @@ export interface LearnerProfile {
   dailyStudyTarget: '5' | '10' | '20' | '30' | '60';
   germanLevel: 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
   /**
+   * How this learner chose to learn (options, never gates). Off is the plain view; onboarding recommends the first four.
+   */
+  learningOptions?: {
+    batchPath?: boolean | null;
+    comprehensibleInput?: boolean | null;
+    grammarPath?: boolean | null;
+    coverageTracking?: boolean | null;
+    hideVulgarAndOffensiveWords?: boolean | null;
+  };
+  /**
+   * The batch this learner starts from. The batch path adds the words of every earlier batch as known words.
+   */
+  startingBatch: number;
+  /**
    * Set once, when onboarding is first completed. Later preference edits do not move it.
    */
   onboardingCompletedAt?: string | null;
@@ -1477,6 +1491,16 @@ export interface LearnerProfilesSelect<T extends boolean = true> {
   practiceStyle?: T;
   dailyStudyTarget?: T;
   germanLevel?: T;
+  learningOptions?:
+    | T
+    | {
+        batchPath?: T;
+        comprehensibleInput?: T;
+        grammarPath?: T;
+        coverageTracking?: T;
+        hideVulgarAndOffensiveWords?: T;
+      };
+  startingBatch?: T;
   onboardingCompletedAt?: T;
   updatedAt?: T;
   createdAt?: T;

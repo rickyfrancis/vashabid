@@ -2,6 +2,7 @@ import type { PayloadRequest } from 'payload'
 import { describe, expect, test, vi } from 'vitest'
 
 import {
+  carryOverVisitorLearningOptions,
   forceProfileOwner,
   preventDuplicateProfile,
   stampOnboardingCompletion,
@@ -186,5 +187,69 @@ describe('stampOnboardingCompletion', () => {
     } as never) as { onboardingCompletedAt?: string }
 
     expect(data.onboardingCompletedAt).toBeUndefined()
+  })
+})
+
+describe('carryOverVisitorLearningOptions', () => {
+  const visitorCookie = 'vashabid_learning_options=10101.4'
+  const fromCookie = {
+    learningOptions: {
+      batchPath: true,
+      comprehensibleInput: false,
+      coverageTracking: false,
+      grammarPath: true,
+      hideVulgarAndOffensiveWords: true,
+    },
+    startingBatch: 4,
+  }
+
+  function create(
+    data: Record<string, unknown>,
+    { cookie = visitorCookie, user = learner as unknown } = {},
+  ) {
+    return carryOverVisitorLearningOptions({
+      args: { data },
+      operation: 'create',
+      req: {
+        headers: new Headers(cookie ? { cookie } : {}),
+        user,
+      } as unknown as PayloadRequest,
+    } as never) as { data: Record<string, unknown> }
+  }
+
+  test("a new learner's profile takes the options and current batch they chose as a visitor", () => {
+    expect(create({ ...completeProfile }).data).toEqual({
+      ...completeProfile,
+      ...fromCookie,
+    })
+  })
+
+  test('options the new profile states itself win over the cookie', () => {
+    const stated = { ...completeProfile, ...fromCookie, startingBatch: 2 }
+
+    expect(create(stated).data).toEqual(stated)
+  })
+
+  test('an invalid or missing cookie carries nothing over, so the plain view applies', () => {
+    expect(create({ ...completeProfile }, { cookie: 'vashabid_learning_options=xyz' }).data).toEqual(
+      completeProfile,
+    )
+    expect(create({ ...completeProfile }, { cookie: '' }).data).toEqual(completeProfile)
+  })
+
+  test("an admin creating someone else's profile does not hand over their own browser's options", () => {
+    const data = { ...completeProfile, user: 99 }
+
+    expect(create(data, { user: { ...learner, id: 3, role: 'admin' } }).data).toEqual(data)
+  })
+
+  test('leaves updates alone', () => {
+    const result = carryOverVisitorLearningOptions({
+      args: { data: { germanLevel: 'B1' } },
+      operation: 'update',
+      req: { headers: new Headers({ cookie: visitorCookie }), user: learner },
+    } as never) as { data: Record<string, unknown> }
+
+    expect(result.data).toEqual({ germanLevel: 'B1' })
   })
 })

@@ -132,6 +132,34 @@ describe('learner profiles collection', () => {
     expect(required('secondarySupportLanguage')).toBeUndefined()
   })
 
+  test('stores the five learning options, all off unless chosen (the plain view)', () => {
+    const group = namedField('learningOptions')
+
+    if (group.type !== 'group') throw new Error('learningOptions must be a group')
+    expect(
+      group.fields.map((field) => [
+        'name' in field ? field.name : undefined,
+        field.type,
+        'defaultValue' in field ? field.defaultValue : undefined,
+      ]),
+    ).toEqual([
+      ['batchPath', 'checkbox', false],
+      ['comprehensibleInput', 'checkbox', false],
+      ['grammarPath', 'checkbox', false],
+      ['coverageTracking', 'checkbox', false],
+      ['hideVulgarAndOffensiveWords', 'checkbox', false],
+    ])
+  })
+
+  test('stores a starting batch, batch 1 unless chosen', () => {
+    const startingBatch = namedField('startingBatch')
+
+    if (startingBatch.type !== 'number') throw new Error('startingBatch must be a number')
+    expect(startingBatch.defaultValue).toBe(1)
+    expect(startingBatch.min).toBe(1)
+    expect(startingBatch.required).toBe(true)
+  })
+
   test('keeps the completion stamp out of editorial hands', () => {
     const stamp = namedField('onboardingCompletedAt')
 
@@ -139,6 +167,12 @@ describe('learner profiles collection', () => {
     expect((stamp.admin as { readOnly?: boolean } | undefined)?.readOnly).toBe(
       true,
     )
+  })
+
+  test("carries a visitor's learning options over before any field work", () => {
+    expect(
+      (LearnerProfiles.hooks?.beforeOperation ?? []).map((hook) => hook.name),
+    ).toEqual(['carryOverVisitorLearningOptions'])
   })
 
   test('wires the ownership and completion hooks in a deliberate order', () => {

@@ -11,6 +11,11 @@ import {
   type SupportLanguage,
 } from '../src/features/auth/constants'
 import {
+  learningOptionNames,
+  MAX_BATCH,
+  type LearningOptionName,
+} from '../src/features/learning-options/options'
+import {
   canAccessAdminPanel,
   canCreateLearnerProfiles,
   canDeleteLearnerProfiles,
@@ -20,6 +25,7 @@ import {
 } from '../src/lib/payload/access'
 import { createCefrField } from '../src/lib/payload/fields'
 import {
+  carryOverVisitorLearningOptions,
   forceProfileOwner,
   preventDuplicateProfile,
   stampOnboardingCompletion,
@@ -45,6 +51,14 @@ const practiceStyleLabels: Record<PracticeStyle, string> = {
   listening: 'Listening',
   mixed: 'A mix of everything',
   vocabulary: 'Vocabulary',
+}
+
+const learningOptionLabels: Record<LearningOptionName, string> = {
+  batchPath: 'Batch path',
+  comprehensibleInput: 'Comprehensible input',
+  coverageTracking: 'Coverage tracking',
+  grammarPath: 'Grammar path',
+  hideVulgarAndOffensiveWords: 'Hide vulgar and offensive words',
 }
 
 const dailyStudyTargetLabels: Record<DailyStudyTarget, string> = {
@@ -195,6 +209,34 @@ export const LearnerProfiles: CollectionConfig = {
     },
     createCefrField({ name: 'germanLevel' }),
     {
+      name: 'learningOptions',
+      type: 'group',
+      admin: {
+        description:
+          'How this learner chose to learn (options, never gates). Off is the plain view; onboarding recommends the first four.',
+      },
+      fields: learningOptionNames.map((name) => ({
+        name,
+        type: 'checkbox' as const,
+        defaultValue: false,
+        label: learningOptionLabels[name],
+      })),
+      label: 'Learning options',
+    },
+    {
+      name: 'startingBatch',
+      type: 'number',
+      admin: {
+        description:
+          'The batch this learner starts from. The batch path adds the words of every earlier batch as known words.',
+      },
+      defaultValue: 1,
+      label: 'Starting batch',
+      max: MAX_BATCH,
+      min: 1,
+      required: true,
+    },
+    {
       name: 'onboardingCompletedAt',
       type: 'date',
       admin: {
@@ -207,6 +249,7 @@ export const LearnerProfiles: CollectionConfig = {
     },
   ],
   hooks: {
+    beforeOperation: [carryOverVisitorLearningOptions],
     beforeChange: [stampOnboardingCompletion],
     // Order matters: settle who owns the profile, then check that owner does
     // not already have one.
