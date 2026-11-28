@@ -26,6 +26,7 @@ import { useSupportMode } from '@/features/i18n/support-mode-provider'
 import { ScenarioSummaryCard } from '@/features/scenarios/scenario-summary-card'
 import { cn } from '@/lib/cn'
 import { CefrBadge } from './word-figures'
+import { VerbFormsSection } from './verb-forms-section'
 import { WordFormsSections } from './word-forms-sections'
 import { WordFrequencyFacts } from './word-frequency-facts'
 import { WordSummaryCard } from './word-summary-card'
@@ -439,6 +440,7 @@ export function WordDetailPageContent({
             </section>
 
             <WordFormsSections forms={word} headword={word.headword} />
+            {word.verb ? <VerbFormsSection verb={word.verb} /> : null}
 
             {word.examples.length > 0 ? (
               <Examples examples={word.examples} />

@@ -282,6 +282,43 @@
     "caseOr": "or",
     "contractionLabel": "Contraction"
   },
+  "VerbForms": {
+    "title": "How the verb works",
+    "principalPartsTitle": "Principal parts",
+    "infinitiveLabel": "Infinitive",
+    "present3sgLabel": "Present (er/sie/es)",
+    "praeteritumLabel": "Präteritum",
+    "partizip2Label": "Partizip II",
+    "perfectWith": "Perfect with",
+    "or": "or",
+    "verbTypes": {
+      "regular": "Regular",
+      "strong": "Irregular (strong)",
+      "mixed": "Irregular (mixed)"
+    },
+    "ablaut": "Ablaut: {ablaut}",
+    "strongClass": "Strong class {strongClass}",
+    "separablePrefix": "Separable prefix: {prefix}-",
+    "presentChange": "Present change",
+    "conjugationTitle": "Conjugation",
+    "valencyTitle": "How to build sentences with it",
+    "takesObject": "Takes an object in the",
+    "transitivities": {
+      "intransitive": "Intransitive",
+      "reflexive": "Reflexive",
+      "prepositional": "With a prepositional object",
+      "clause": "With a clause"
+    },
+    "prepositionsTitle": "Prepositions",
+    "meaningPatternsTitle": "Meaning patterns",
+    "reflexiveTitle": "Reflexive use",
+    "reflexiveUses": {
+      "only": "Only reflexive",
+      "often": "Often reflexive",
+      "also": "Also reflexive"
+    },
+    "reflexiveUseWithShare": "{use, select, only {Only reflexive} often {Often reflexive} other {Also reflexive}}: {share, number, percent} of its uses"
+  },
   "GenderRules": {
     "metadataTitle": "Gender rules — German noun endings | Vashabid",
     "metadataDescription": "Endings that predict a German noun's gender, with how reliably they do and their exceptions.",
