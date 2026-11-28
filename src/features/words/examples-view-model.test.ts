@@ -158,4 +158,40 @@ describe('word page: examples', () => {
     expect(page?.examples).toEqual([])
     expect(page?.newsSentences).toEqual([])
   })
+
+  describe('with "hide vulgar and offensive words"', () => {
+    const vulgarMeaning = word({
+      meanings: [
+        { definitionGerman: 'sich zu Fuß fortbewegen', id: 'm1', meaningId: 'aaaaaaaaaaaaaaa1' },
+        { definitionGerman: 'koten', id: 'm2', meaningId: 'aaaaaaaaaaaaaaa2', usageLabels: ['vulgar'] },
+      ],
+    })
+    const hide = { hideVulgarAndOffensiveWords: true }
+
+    test('hides the examples and news sentences of a word that is vulgar or offensive in any meaning', async () => {
+      const { service } = serviceFor(vulgarMeaning, gehenExamples)
+
+      const page = await service.getDetailPage('gehen', hide)
+
+      expect(page?.examples).toEqual([])
+      expect(page?.newsSentences).toEqual([])
+      expect(page?.hiddenExamples).toBe(4)
+    })
+
+    test('hides them for an offensive word too', async () => {
+      const { service } = serviceFor(word({ usageLabels: ['offensive'] }), gehenExamples)
+
+      expect((await service.getDetailPage('gehen', hide))?.examples).toEqual([])
+    })
+
+    test('shows them with the option off, and for a word without those labels', async () => {
+      const off = serviceFor(vulgarMeaning, gehenExamples).service
+      const neutral = serviceFor(word({ usageLabels: ['colloquial'] }), gehenExamples).service
+
+      expect((await off.getDetailPage('gehen'))?.examples).toHaveLength(3)
+      expect((await off.getDetailPage('gehen'))?.hiddenExamples).toBe(0)
+      expect((await neutral.getDetailPage('gehen', hide))?.examples).toHaveLength(3)
+      expect((await neutral.getDetailPage('gehen', hide))?.newsSentences).toHaveLength(1)
+    })
+  })
 })

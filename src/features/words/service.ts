@@ -14,7 +14,7 @@ import {
 } from './meanings-view-model'
 import { wordCoverage } from './coverage'
 import { ExampleRepository } from './example-repository'
-import { toExamplesViewModel } from './examples-view-model'
+import { toExamplesViewModel, type ExampleHideOption } from './examples-view-model'
 import { WordRepository } from './repository'
 import type { HomeWordViewModel } from './types'
 import type { Example, GenderRule, GrammarTopic, Scenario } from '@payload-types'
@@ -336,6 +336,7 @@ export class WordService {
     genderRules: GenderRule[] = [],
     linkedWords: LinkedWord[] = [],
     examples: Example[] = [],
+    options: ExampleHideOption = { hideVulgarAndOffensiveWords: false },
   ): WordDetailPageViewModel | null {
     const english = toEnglishDetail(word)
     const lemma = word.lemma.trim()
@@ -366,7 +367,7 @@ export class WordService {
 
     return {
       ...toMeaningsViewModel(word, linkedWords),
-      ...toExamplesViewModel(word, examples),
+      ...toExamplesViewModel(word, examples, options),
       article,
       audioAvailable: false,
       cefrEstimated: word.cefrEstimated === true,
@@ -396,7 +397,11 @@ export class WordService {
     }
   }
 
-  async getDetailPage(slug: string): Promise<WordDetailPageViewModel | null> {
+  /** With the visitor's or learner's learning options: "hide vulgar and offensive words" hides examples. */
+  async getDetailPage(
+    slug: string,
+    options: ExampleHideOption = { hideVulgarAndOffensiveWords: false },
+  ): Promise<WordDetailPageViewModel | null> {
     const word = await this.wordRepository.findPublishedBySlug(slug)
     if (!word) return null
 
@@ -435,6 +440,7 @@ export class WordService {
       genderRules,
       linkedWords,
       examples,
+      options,
     )
   }
 

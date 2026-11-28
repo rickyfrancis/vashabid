@@ -159,3 +159,73 @@ test("an editor changes an example's meaning from a list of the word's meanings"
     await request.delete(`/api/words/${word.id}`)
   }
 })
+
+test('"hide vulgar and offensive words" hides the examples of a vulgar word on its page', async ({ page, request }) => {
+  test.slow()
+  // A word of its own: no fixture word is vulgar or offensive.
+  await signInAsAdmin(request)
+  await request.delete('/api/words?where[lemma][equals]=Derbprobewort')
+  const created = await request.post('/api/words', {
+    data: {
+      _status: 'published',
+      cefrLevel: 'B2',
+      english: { meanings: [{ meaning: 'test' }] },
+      headword: 'das Derbprobewort',
+      lemma: 'Derbprobewort',
+      meanings: [
+        { definitionGerman: 'harmlose Bedeutung' },
+        { definitionGerman: 'derbe Bedeutung', usageLabels: ['vulgar'] },
+      ],
+      wordType: 'noun',
+    },
+  })
+  expect(created.ok()).toBe(true)
+  const word = (await created.json()).doc as { id: number; slug: string }
+  const madeExample = await request.post('/api/examples', {
+    data: {
+      _status: 'published',
+      english: { translation: 'The test word stands here.' },
+      germanSentence: 'Das Derbprobewort steht hier.',
+      kind: 'learner-sentence',
+      order: 0,
+      word: word.id,
+    },
+  })
+  expect(madeExample.ok()).toBe(true)
+  const example = (await madeExample.json()).doc as { id: number }
+
+  const hideOption = page.getByRole('checkbox', { name: /^Hide vulgar and offensive words/ })
+  const saveSettings = async () => {
+    await page.getByTestId('learning-options-save').click()
+    await expect(page.getByTestId('learning-options-saved')).toBeVisible()
+  }
+
+  try {
+    // The plain view: the example is shown.
+    await page.goto(`/en/words/${word.slug}`)
+    await expect(page.getByText('Das Derbprobewort steht hier.')).toBeVisible()
+
+    // A visitor switches the option on: the example is hidden, and the page says so.
+    await page.goto('/en/settings')
+    await hideOption.check()
+    await saveSettings()
+    await page.goto(`/en/words/${word.slug}`)
+    await expect(page.getByTestId('word-hidden-examples')).toContainText('1 example is hidden')
+    await expect(page.getByText('Das Derbprobewort steht hier.')).toHaveCount(0)
+
+    // gehen carries no such label: its examples stay.
+    await page.goto('/en/words/gehen')
+    await expect(page.getByRole('region', { name: 'German examples' }).getByRole('listitem')).toHaveCount(14)
+    await expect(page.getByTestId('word-hidden-examples')).toHaveCount(0)
+
+    // Off again: shown again.
+    await page.goto('/en/settings')
+    await hideOption.uncheck()
+    await saveSettings()
+    await page.goto(`/en/words/${word.slug}`)
+    await expect(page.getByText('Das Derbprobewort steht hier.')).toBeVisible()
+  } finally {
+    await request.delete(`/api/examples/${example.id}`)
+    await request.delete(`/api/words/${word.id}`)
+  }
+})

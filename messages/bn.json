@@ -267,7 +267,9 @@
     "recordingLabel": "“{sentence}”-এর রেকর্ডিং",
     "newsEyebrow": "লেখায় আসল জার্মান",
     "newsTitle": "সংবাদে দেখা",
-    "newsDescription": "সংবাদ নিবন্ধের বাক্য, নিবন্ধের লিংকসহ।"
+    "newsDescription": "সংবাদ নিবন্ধের বাক্য, নিবন্ধের লিংকসহ।",
+    "hiddenExamples": "{count, plural, one {#টি উদাহরণ লুকানো আছে} other {#টি উদাহরণ লুকানো আছে}}: শব্দটি অশ্লীল বা আপত্তিকর, আর আপনার শেখার বিকল্প এমন শব্দ লুকায়।",
+    "changeLearningOptions": "শেখার বিকল্প বদলান"
   },
   "WordForms": {
     "nounTitle": "বিশেষ্যটি কীভাবে বদলায়",

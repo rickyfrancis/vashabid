@@ -4,6 +4,7 @@ import { ExternalLink, Newspaper, Quote } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 
 import { Badge, Card } from '@/components/ui'
+import { Link } from '@/features/i18n/navigation'
 import type {
   WordDetailExampleViewModel,
   WordDetailExamplesViewModel,
@@ -114,12 +115,29 @@ function NewsItem({ sentence }: { sentence: WordDetailNewsSentenceViewModel }) {
  * The word page's examples in Wörter's order (with translation, kind, the
  * meaning they show and a recording link), then the news sentences in their
  * own "seen in the news" section. A section without sentences is left out.
+ * When the learning options hide the word's examples, a note says so.
  */
-export function WordExamples({ examples, newsSentences }: WordDetailExamplesViewModel) {
+export function WordExamples({ examples, hiddenExamples, newsSentences }: WordDetailExamplesViewModel) {
   const t = useTranslations('WordExamples')
 
   return (
     <>
+      {hiddenExamples > 0 ? (
+        <section aria-labelledby="word-examples-title">
+          <SectionHeading
+            eyebrow={t('eyebrow')}
+            icon={<Quote aria-hidden="true" size={18} strokeWidth={1.8} />}
+            id="word-examples-title"
+            title={t('title')}
+          />
+          <p className="mt-4 text-sm text-muted" data-testid="word-hidden-examples">
+            {t('hiddenExamples', { count: hiddenExamples })}{' '}
+            <Link className="font-semibold text-foreground underline underline-offset-4" href="/settings">
+              {t('changeLearningOptions')}
+            </Link>
+          </p>
+        </section>
+      ) : null}
       {examples.length > 0 ? (
         <section aria-labelledby="word-examples-title">
           <SectionHeading

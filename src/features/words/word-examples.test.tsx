@@ -1,10 +1,18 @@
 import { NextIntlClientProvider } from 'next-intl'
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 
 import enMessages from '../../../messages/en.json'
 import { render, screen, within } from '@/test/render'
 import type { WordDetailExamplesViewModel } from './examples-view-model'
 import { WordExamples } from './word-examples'
+
+vi.mock('@/features/i18n/navigation', () => ({
+  Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => (
+    <a href={String(href)} {...props}>
+      {children}
+    </a>
+  ),
+}))
 
 const gehen: WordDetailExamplesViewModel = {
   examples: [
@@ -30,6 +38,7 @@ const gehen: WordDetailExamplesViewModel = {
       recordingUrl: null,
     },
   ],
+  hiddenExamples: 0,
   newsSentences: [
     {
       articleUrl: 'https://www.derstandard.at/story/3000000225044',
@@ -91,9 +100,23 @@ describe('word examples', () => {
   })
 
   test('leaves out a section without sentences', () => {
-    renderExamples({ examples: [], newsSentences: [] })
+    renderExamples({ examples: [], hiddenExamples: 0, newsSentences: [] })
 
     expect(screen.queryByRole('region', { name: 'German examples' })).not.toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Seen in the news' })).not.toBeInTheDocument()
+  })
+
+  test('says when "hide vulgar and offensive words" hides the examples, with a link to the settings', () => {
+    renderExamples({ examples: [], hiddenExamples: 17, newsSentences: [] })
+
+    const section = screen.getByRole('region', { name: 'German examples' })
+    expect(section).toHaveTextContent(
+      '17 examples are hidden: this word is vulgar or offensive, and your learning options hide such words.',
+    )
+    expect(within(section).getByRole('link', { name: 'Change learning options' })).toHaveAttribute(
+      'href',
+      '/settings',
+    )
+    expect(within(section).queryByRole('listitem')).not.toBeInTheDocument()
   })
 })

@@ -37,6 +37,7 @@ const detail: WordDetailPageViewModel = {
       recordingUrl: null,
     },
   ],
+  hiddenExamples: 0,
   newsSentences: [],
   frequency: { batch: 14, rank: 1323 },
   headword: 'Termin',

@@ -360,6 +360,7 @@ export function WordDetailPageContent({
 
             <WordExamples
               examples={word.examples}
+              hiddenExamples={word.hiddenExamples}
               newsSentences={word.newsSentences}
             />
             <Mistakes support={word.support} />

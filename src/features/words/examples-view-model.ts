@@ -1,5 +1,7 @@
 import type { Example, Word } from '@payload-types'
 
+import { hidesExample } from '@/features/learning-options/hidden-words'
+import type { LearningOptions } from '@/features/learning-options/options'
 import { cleanText } from '@/lib/content'
 import type { ExampleKind } from '@/lib/worter-import/examples'
 
@@ -26,8 +28,12 @@ export interface WordDetailNewsSentenceViewModel {
 
 export interface WordDetailExamplesViewModel {
   examples: WordDetailExampleViewModel[]
+  /** Examples and news sentences left out by "hide vulgar and offensive words". */
+  hiddenExamples: number
   newsSentences: WordDetailNewsSentenceViewModel[]
 }
+
+export type ExampleHideOption = Pick<LearningOptions, 'hideVulgarAndOffensiveWords'>
 
 function siteOf(url: null | string): null | string {
   if (!url) return null
@@ -46,13 +52,20 @@ function dayOf(value: null | string | undefined): null | string {
  * The word page's examples, in Wörter's order (the stored order), and its
  * news sentences apart. An example without a German sentence is left out; one
  * whose meaning id names none of the word's meanings is shown without one.
+ * With "hide vulgar and offensive words" on, a word that is vulgar or
+ * offensive (itself or in any meaning) shows none (#35's rule); sentences
+ * that contain such another word are #24's, once examples have token links.
  */
-export function toExamplesViewModel(word: Word, examples: readonly Example[]): WordDetailExamplesViewModel {
+export function toExamplesViewModel(
+  word: Word,
+  examples: readonly Example[],
+  options: ExampleHideOption = { hideVulgarAndOffensiveWords: false },
+): WordDetailExamplesViewModel {
   const meaningNumbers = new Map(
     (word.meanings ?? []).map((meaning, index) => [meaning.meaningId, index + 1] as const),
   )
   const ordered = [...examples].sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity))
-  const view: WordDetailExamplesViewModel = { examples: [], newsSentences: [] }
+  const view: WordDetailExamplesViewModel = { examples: [], hiddenExamples: 0, newsSentences: [] }
 
   for (const example of ordered) {
     const germanSentence = cleanText(example.germanSentence)
@@ -76,6 +89,9 @@ export function toExamplesViewModel(word: Word, examples: readonly Example[]): W
       meaningNumber: (example.meaningId && meaningNumbers.get(example.meaningId)) || null,
       recordingUrl: cleanText(example.recordingUrl),
     })
+  }
+  if (hidesExample([word], options)) {
+    return { examples: [], hiddenExamples: view.examples.length + view.newsSentences.length, newsSentences: [] }
   }
   return view
 }
