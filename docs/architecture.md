@@ -318,10 +318,18 @@ ADR 0002, 0003, 0005) behind two interfaces:
   one loader keyed by its **import key** (words: lemma + word type), and the
   loader keeps the map import key → Payload id for later loaders' relations.
   After each collection a count check compares the bundle with what is stored.
-  Every run is recorded in the read-only `import-runs` collection: counts per
-  collection (in bundle, loaded, created, updated, archived, untouched,
-  conflicts), every import conflict with links to its document and to the
-  conflict, and the archived documents (edited ones marked).
+  Every run is recorded in the read-only `import-runs` collection: its status
+  (a load that throws part-way records a `failed` run with the error, then
+  rethrows), counts per collection (in bundle, loaded, created, updated,
+  archived, untouched, conflicts), every import conflict with its document and
+  the conflict, and the archived documents (edited ones marked). The two lists
+  are JSON fields: an array field writes all its rows in one INSERT, which
+  fails past Postgres's 65,535 bind parameters (about 9,000 entries); a JSON
+  value saves at any size. Each listed document is filterable in its own
+  collection ("Archived by the import", the import conflicts list).
+- **Subset bundles**: the seed fixture's manifest says `subset: true` (prepare
+  sets it whenever it keeps only some batches). Content missing from a subset
+  says nothing about Wörter, so its load archives nothing; a real import does.
 
 A later content issue adds a collection by adding one key to
 `PreparedCollections`, one reader in prepare and one `ImportedCollection`
@@ -334,13 +342,28 @@ data, its update data (the imported fields only: never Bangla, explanations or
 the locked slug) and `importedValues`, which reads the imported fields back from
 a stored document as plain values (no row ids, absent as `null`). It adds the
 bookkeeping fields (`createImportBookkeepingFields`: `importFingerprint`,
-`edited`, `openImportConflict`, `archivedByImport`, read-only and hidden from
+`importFingerprintFields`, `edited`, `openImportConflict`, `archivedByImport`, read-only and hidden from
 the public API) and the save hook `createEditedFlagHook`.
 
 - **Fingerprint**: SHA-256 of the canonical (key-sorted) serialisation of
   `importedValues`, stored on create and on every update. jsonb does not keep
   key order, so the serialisation sorts keys; a value read back from Postgres
-  hashes the same as the value written.
+  hashes the same as the value written. Next to it the import stores the
+  fields it covers (`importFingerprintFields`: the paths of `importedValues`,
+  a group's fields one by one, `measures.frequency`).
+- **Fingerprinted fields** (#61): values *match* a fingerprint when they hash
+  to it over the fields it covers and every field it doesn't cover is empty
+  (null, '', false, [], an all-empty group). Both checks use it: edited = the
+  document's own values don't match; changed = Wörter's incoming values don't.
+  So a field a later issue adds to `importedValues` makes no stored document
+  edited: Wörter's values for it make the document changed, it is updated and
+  re-fingerprinted over the new fields (a new field Wörter leaves empty
+  changes nothing), and an editor who fills the new field before the next
+  import has edited the document. Fingerprints stored before #61 recorded no
+  fields: they cover one of the collection's `fieldsBeforeRecording` (words:
+  #18's fields, then with #27's `measures`) or its current fields; the import
+  records the fields at the document's next write. A removed field is not
+  covered: removing one would make every document edited.
 - **Edited document**: the latest version's imported fields no longer hash to
   the fingerprint, or the latest version is an unpublished draft. The second
   part matters because a Payload update merges onto the latest version and
