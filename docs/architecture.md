@@ -365,8 +365,12 @@ the public API) and the save hook `createEditedFlagHook`.
   flag, archiving, restoring) goes onto the draft (`draft: true`), so it lands
   when the draft is published.
 - **Before fingerprints**: a document imported without one (by #17's import)
-  gets its fingerprint when it still matches Wörter; otherwise nobody can tell
-  who changed it, so it counts as edited.
+  counts as edited (the save hook, the archive list and the migration agree);
+  an import gives it its fingerprint when it still matches Wörter.
+- **Fresh copy before each write**: the rules are a pure `decide` step; before
+  any write the loader re-reads the document's latest version and decides
+  again, so an edit or draft saved during a run is never overwritten or
+  published. Titles in the run fall back to the import key.
 
 **Source.** `release.ts` pins the Wörter `db-*` release and the SHA-256 of its
 `worter.db.gz`. `resolveWorterDatabase` downloads it once through the GitHub API

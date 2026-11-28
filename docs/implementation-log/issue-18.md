@@ -146,6 +146,32 @@
   touch, 95 passed. The e2e suite the way GitHub CI runs it (production build,
   `pnpm start`, one worker, port 3101): 126 passed.
 
+## Review round 1
+
+- **Edits during a run.** The loader read all documents once and wrote from
+  that snapshot, so an edit or draft an editor saved during a run could be
+  overwritten or published. The rules are now a pure `decide` step: the loader
+  decides on the snapshot and, before any write, re-reads the document's
+  latest version (`draft: true`) and decides again on it. Archiving works the
+  same way. An untouched document isn't re-read, so the re-import cost stays
+  the same; a few milliseconds between that re-read and the write are still
+  unlocked.
+- **Empty titles.** A draft with an empty headword gave an empty, required
+  conflict title and aborted the load. Run and conflict titles now fall back to
+  the import key (`titleOf`).
+- **Words imported before fingerprints** are edited everywhere: in
+  `isEdited` (so the save hook and the archive list agree with the loader) and
+  in the migration, which marks them `edited` in words and versions. An import
+  adopts one that matches Wörter (fingerprint, `edited: false`). Checked on
+  Postgres: migration down and up over 101 seeded words gave 101 edited; the
+  next `pnpm seed` adopted all 101 (untouched, no conflicts).
+- **Conflicts on admin-archived words.** When Wörter drops a word an admin
+  already archived, its open conflict is now withdrawn and the flag cleared;
+  the word isn't rewritten otherwise or listed.
+- The migration's unused `payload`/`req` arguments are gone (lint warnings).
+- Re-timed: full import 4 min 0 s, re-import of all 15,033 words 4.6 s (7.1 s
+  wall time); still one version row per word, 0 fingerprint mismatches.
+
 ## What can be learned
 
 - Payload's update merges onto the latest version, so with drafts on, "update
