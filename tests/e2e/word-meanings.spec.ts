@@ -110,16 +110,16 @@ test('reordering meanings in the admin keeps their meaning ids', async ({ page, 
     await page.locator('#meanings-row-1 .array-actions__button').first().click()
     await page.getByRole('button', { name: 'Move Up' }).click()
     await page.getByRole('button', { name: /^(Publish changes|Save)$/ }).click()
-    await expect(page.getByText(/successfully/i).first()).toBeVisible()
 
-    const afterCopy = ((await (await request.get(`/api/words/${word.id}?depth=0&draft=true`)).json()) as {
-      meanings: StoredMeaning[]
-    }).meanings
-    expect(afterCopy.map((meaning) => meaning.definitionGerman)).toEqual([
-      'zweite Bedeutung',
-      'zweite Bedeutung',
-      'erste Bedeutung',
-    ])
+    // The first save's notice may still show: wait for the stored copy itself.
+    const storedMeanings = async () =>
+      ((await (await request.get(`/api/words/${word.id}?depth=0&draft=true`)).json()) as {
+        meanings: StoredMeaning[]
+      }).meanings
+    await expect
+      .poll(async () => (await storedMeanings()).map((meaning) => meaning.definitionGerman))
+      .toEqual(['zweite Bedeutung', 'zweite Bedeutung', 'erste Bedeutung'])
+    const afterCopy = await storedMeanings()
     expect(afterCopy[0].meaningId).toMatch(/^[0-9a-f]{16}$/)
     expect(afterCopy[0].meaningId).not.toBe(second.meaningId)
     expect(afterCopy.slice(1).map((meaning) => meaning.meaningId)).toEqual([second.meaningId, first.meaningId])
