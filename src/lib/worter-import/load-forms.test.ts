@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, test } from 'vitest'
 
-import { createFakePayload } from '../payload/seed/test-support/fake-payload'
+import { createFakePayload, type StoredDoc } from '../payload/seed/test-support/fake-payload'
 import type { PreparedBundle, PreparedWord } from './bundle'
 import type { PreparedGenderRule } from './gender-rules'
 import { loadBundle } from './load'
@@ -225,7 +225,10 @@ describe('load: noun forms', () => {
           pluralForm: doc.pluralForm ?? null,
         }
       })
-    const fake = versionedFake({ 'gender-rules': written.docs('gender-rules'), words: readBack('words') })
+    const fake = versionedFake({
+      'gender-rules': written.docs('gender-rules'),
+      words: readBack('words') as unknown as StoredDoc[],
+    })
 
     const { importRun } = await loadBundle(fake.payload, bundleOf([sein, ordnung]))
 

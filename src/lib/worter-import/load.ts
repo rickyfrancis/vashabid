@@ -106,7 +106,9 @@ export async function loadBundle(
 
   for (const collection of bundleCollections) {
     const rows = bundle.collections[collection]
-    const result = await loaders[collection](payload, rows, { importKeyIDs, worterVersion })
+    // TypeScript can't tie `rows` to `loaders[collection]` across the union.
+    const load = loaders[collection] as CollectionLoader<typeof collection>
+    const result = await load(payload, rows as never, { importKeyIDs, worterVersion })
     importKeyIDs[collection] = result.ids
     const loaded = await checkStoredCount(payload, collection, rows)
     // A collection with nothing in the bundle and nothing stored has nothing to report.

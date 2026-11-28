@@ -224,9 +224,6 @@
     "examplesTitle": "জার্মান উদাহরণ",
     "mistakesTitle": "সাধারণ ভুল",
     "relatedWordsTitle": "সম্পর্কিত শব্দগুলো দেখুন",
-    "nounDetailsTitle": "বিশেষ্যের তথ্য",
-    "articleLabel": "নির্দিষ্ট আর্টিকেল",
-    "pluralLabel": "বহুবচন",
     "pronunciationTitle": "বাংলা উচ্চারণ সহায়তা",
     "relatedGrammarTitle": "এই শব্দের পেছনের ব্যাকরণ",
     "relatedScenariosTitle": "প্রসঙ্গে এই শব্দটি চর্চা করুন"
@@ -237,6 +234,50 @@
     "rankAndBatch": "র‍্যাঙ্ক {rank} · ব্যাচ {batch}",
     "cefrEstimatedShort": "আনুমানিক",
     "cefrEstimatedTitle": "আনুমানিক CEFR স্তর"
+  },
+  "WordForms": {
+    "nounTitle": "বিশেষ্যটি কীভাবে বদলায়",
+    "articleLabel": "আর্টিকেল",
+    "genderLabel": "লিঙ্গ",
+    "genders": {
+      "der": "পুংলিঙ্গ",
+      "die": "স্ত্রীলিঙ্গ",
+      "das": "ক্লীবলিঙ্গ"
+    },
+    "allArticlesLabel": "সব আর্টিকেল",
+    "pluralLabel": "বহুবচন",
+    "genitiveLabel": "সম্বন্ধ পদ (Genitiv)",
+    "pluralPatternLabel": "বহুবচনের ধরন",
+    "pluralIssueLabel": "বহুবচন নিয়ে বিশেষ কথা",
+    "pluralOnly": "শুধু বহুবচন",
+    "singularOnly": "শুধু একবচন",
+    "casesCaption": "কারক",
+    "caseHeader": "কারক",
+    "singularHeader": "একবচন",
+    "pluralHeader": "বহুবচন",
+    "genderRuleTitle": "লিঙ্গের নিয়ম",
+    "genderRule": "<rule>{ending}</rule> দিয়ে শেষ হওয়া বিশেষ্য {article} ({reliability, number, percent} ক্ষেত্রে)।",
+    "genderException": "ব্যতিক্রম: <rule>{ending}</rule> দিয়ে শেষ হওয়া বিশেষ্য সাধারণত {article}, কিন্তু {headword} হলো {nounArticle}।",
+    "noGenderRule": "এই বিশেষ্যের লিঙ্গ কোনো শেষাংশের নিয়মে বোঝা যায় না: আর্টিকেলসহ শিখুন।",
+    "allGenderRules": "সব লিঙ্গের নিয়ম",
+    "adjectiveTitle": "তুলনা ও বিভক্তি",
+    "comparativeLabel": "তুলনামূলক (Komparativ)",
+    "superlativeLabel": "সর্বোচ্চ (Superlativ)",
+    "declensionCaptions": {
+      "strong": "শক্ত বিভক্তি (আর্টিকেল ছাড়া)",
+      "weak": "দুর্বল বিভক্তি (der, die, das-এর পরে)",
+      "mixed": "মিশ্র বিভক্তি (ein, kein, mein-এর পরে)"
+    },
+    "declensionGenders": {
+      "masculine": "পুংলিঙ্গ",
+      "feminine": "স্ত্রীলিঙ্গ",
+      "neuter": "ক্লীবলিঙ্গ",
+      "plural": "বহুবচন"
+    },
+    "prepositionTitle": "কারক",
+    "takesThe": "যে কারক নেয়:",
+    "caseOr": "অথবা",
+    "contractionLabel": "সংক্ষিপ্ত রূপ"
   },
   "Grammar": {
     "eyebrow": "প্যাটার্ন ওয়ার্কবুক",

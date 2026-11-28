@@ -1,5 +1,6 @@
 import type { TopicTag, Word } from '@payload-types'
 
+import { GenderRuleRepository } from '@/features/gender-rules/repository'
 import { GrammarRepository } from '@/features/grammar/repository'
 import { ScenarioRepository } from '@/features/scenarios/repository'
 import { TopicTagRepository } from '@/features/topics/repository'
@@ -8,7 +9,8 @@ import { cefrLevels, type CefrLevel } from '@/lib/payload/fields'
 import { wordTypes, type WordType } from './constants'
 import { WordRepository } from './repository'
 import type { HomeWordViewModel } from './types'
-import type { GrammarTopic, Scenario } from '@payload-types'
+import type { GenderRule, GrammarTopic, Scenario } from '@payload-types'
+import { nounGenderRuleID, toWordForms } from './forms-view-model'
 import type {
   WordBrowseCanonicalQuery,
   WordBrowseCardViewModel,
@@ -196,6 +198,10 @@ export class WordService {
       ScenarioRepository,
       'findPublishedByKeyWordID'
     > = new ScenarioRepository(),
+    private readonly genderRuleRepository: Pick<
+      GenderRuleRepository,
+      'findPublishedByIDs'
+    > = new GenderRuleRepository(),
   ) {}
 
   toGrammarLink(topic: GrammarTopic): WordDetailGrammarViewModel | null {
@@ -310,6 +316,7 @@ export class WordService {
     relatedWords: Word[],
     grammarTopics: GrammarTopic[] = [],
     scenarios: Scenario[] = [],
+    genderRules: GenderRule[] = [],
   ): WordDetailPageViewModel | null {
     const english = toEnglishDetail(word)
     const lemma = word.lemma.trim()
@@ -372,13 +379,7 @@ export class WordService {
       headword,
       ipa: cleanText(word.ipa),
       lemma,
-      noun:
-        word.wordType === 'noun'
-          ? {
-              gender: word.gender ?? null,
-              pluralForm: cleanText(word.pluralForm),
-            }
-          : null,
+      ...toWordForms(word, genderRules),
       relatedWords: safeRelated,
       slug: word.slug,
       support: {
@@ -396,12 +397,16 @@ export class WordService {
     if (!word) return null
 
     const relatedIDs = [...new Set((word.relatedWords ?? []).map(relationshipID))]
-    const [publishedTopics, relatedWords, grammarTopics, scenarios] =
+    const genderRuleID = nounGenderRuleID(word)
+    const [publishedTopics, relatedWords, grammarTopics, scenarios, genderRules] =
       await Promise.all([
         this.topicRepository.findForBrowse(),
         this.wordRepository.findPublishedByIDs(relatedIDs),
         this.grammarRepository.findPublishedByRelatedWordID(word.id),
         this.scenarioRepository.findPublishedByKeyWordID(word.id),
+        genderRuleID === null
+          ? []
+          : this.genderRuleRepository.findPublishedByIDs([genderRuleID]),
       ])
 
     return this.toDetailPage(
@@ -410,6 +415,7 @@ export class WordService {
       relatedWords,
       grammarTopics,
       scenarios,
+      genderRules,
     )
   }
 
