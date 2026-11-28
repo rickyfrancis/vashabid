@@ -1,0 +1,191 @@
+// @vitest-environment node
+import { describe, expect, test } from 'vitest'
+
+import { createFakePayload } from '../payload/seed/test-support/fake-payload'
+import type { PreparedBundle, PreparedWord } from './bundle'
+import { loadBundle } from './load'
+
+const sein: PreparedWord = {
+  batch: 1,
+  cefrEstimated: false,
+  cefrLevel: 'A1',
+  englishTerms: ['be', 'exist'],
+  gender: null,
+  headword: 'sein',
+  importKey: 'sein|verb',
+  lemma: 'sein',
+  rank: 2,
+  slug: 'sein',
+  usageLabels: ['colloquial'],
+  wordType: 'verb',
+}
+const mann: PreparedWord = {
+  batch: 1,
+  cefrEstimated: false,
+  cefrLevel: 'A1',
+  englishTerms: ['man', 'husband'],
+  gender: 'der',
+  headword: 'der Mann',
+  importKey: 'Mann|noun',
+  lemma: 'Mann',
+  rank: 81,
+  slug: 'der-mann',
+  usageLabels: [],
+  wordType: 'noun',
+}
+const euch: PreparedWord = {
+  batch: 2,
+  cefrEstimated: true,
+  cefrLevel: 'A1',
+  englishTerms: [],
+  gender: null,
+  headword: 'euch',
+  importKey: 'euch|pronoun',
+  lemma: 'euch',
+  rank: 101,
+  slug: 'euch',
+  usageLabels: [],
+  wordType: 'pronoun',
+}
+
+function bundleOf(words: PreparedWord[]): PreparedBundle {
+  return {
+    collections: { words },
+    manifest: {
+      counts: { words: words.length },
+      sourceSha256: 'c'.repeat(64),
+      worterVersion: 'db-test',
+    },
+  }
+}
+
+/** A clock that moves 250 ms per reading. */
+function steppingClock(start = Date.parse('2026-11-28T10:00:00.000Z')) {
+  let readings = 0
+  return () => new Date(start + 250 * readings++)
+}
+
+describe('load: first import of words', () => {
+  test('creates each word published, as reviewed, with its identity fields', async () => {
+    const fake = createFakePayload()
+
+    await loadBundle(fake.payload, bundleOf([sein, mann, euch]), { now: steppingClock() })
+
+    const words = fake.docs('words')
+    expect(words).toHaveLength(3)
+    expect(words.find((word) => word.importKey === 'Mann|noun')).toMatchObject({
+      _status: 'published',
+      batch: 1,
+      cefrEstimated: false,
+      cefrLevel: 'A1',
+      english: { meanings: [{ meaning: 'man' }, { meaning: 'husband' }] },
+      gender: 'der',
+      generateSlug: false,
+      headword: 'der Mann',
+      lemma: 'Mann',
+      lifecycleStatus: 'active',
+      rank: 81,
+      review: { englishReviewed: true, germanReviewed: true },
+      slug: 'der-mann',
+      usageLabels: [],
+      wordType: 'noun',
+    })
+    expect(words.find((word) => word.importKey === 'euch|pronoun')).toMatchObject({
+      cefrEstimated: true,
+      english: { meanings: [] },
+    })
+  })
+
+  test('writes through the Local API as the import: published, access overridden, import hooks flagged', async () => {
+    const fake = createFakePayload()
+
+    await loadBundle(fake.payload, bundleOf([sein]), { now: steppingClock() })
+
+    expect(fake.spies.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        collection: 'words',
+        context: expect.objectContaining({ worterImport: true }),
+        draft: false,
+        overrideAccess: true,
+      }),
+    )
+  })
+})
+
+describe('load: the import run', () => {
+  test('records the Wörter version, the times, the duration and the counts per collection', async () => {
+    const fake = createFakePayload()
+
+    const { importRun } = await loadBundle(fake.payload, bundleOf([sein, mann, euch]), {
+      now: steppingClock(),
+    })
+
+    const [stored] = fake.docs('import-runs')
+    expect(stored).toMatchObject({
+      counts: [
+        {
+          archived: 0,
+          collection: 'words',
+          conflicts: 0,
+          created: 3,
+          inBundle: 3,
+          untouched: 0,
+          updated: 0,
+        },
+      ],
+      durationMs: 250,
+      finishedAt: '2026-11-28T10:00:00.250Z',
+      sourceSha256: 'c'.repeat(64),
+      startedAt: '2026-11-28T10:00:00.000Z',
+      worterVersion: 'db-test',
+    })
+    expect(importRun.id).toBe(stored.id)
+    expect(fake.spies.create).toHaveBeenCalledWith(
+      expect.objectContaining({ collection: 'import-runs', overrideAccess: true }),
+    )
+  })
+})
+
+describe('load: repeat import and history', () => {
+  test('a second load of the same bundle changes nothing and counts every word untouched', async () => {
+    const fake = createFakePayload()
+    await loadBundle(fake.payload, bundleOf([sein, mann]), { now: steppingClock() })
+    fake.spies.create.mockClear()
+
+    const { importKeyIDs } = await loadBundle(fake.payload, bundleOf([sein, mann]), {
+      now: steppingClock(),
+    })
+
+    expect(fake.docs('words')).toHaveLength(2)
+    expect(fake.spies.update).not.toHaveBeenCalled()
+    expect(fake.spies.create).toHaveBeenCalledTimes(1) // the import run only
+    expect(fake.docs('import-runs')[1].counts).toEqual([
+      expect.objectContaining({ created: 0, inBundle: 2, untouched: 2 }),
+    ])
+    expect([...importKeyIDs.words.keys()].sort()).toEqual(['Mann|noun', 'sein|verb'])
+  })
+
+  test('the first import writes each word once and never updates it, so no history rows', async () => {
+    const fake = createFakePayload()
+
+    await loadBundle(fake.payload, bundleOf([sein, mann, euch]), { now: steppingClock() })
+
+    const wordCreates = fake.spies.create.mock.calls.filter(
+      ([args]) => args.collection === 'words',
+    )
+    expect(wordCreates).toHaveLength(3)
+    expect(fake.spies.update).not.toHaveBeenCalled()
+  })
+})
+
+describe('load: count check', () => {
+  test('stops when the stored words do not match the bundle', async () => {
+    const fake = createFakePayload()
+    // A write that reports success but stores nothing.
+    fake.spies.create.mockImplementation(async ({ data }) => ({ ...data, id: 1 }))
+
+    await expect(
+      loadBundle(fake.payload, bundleOf([sein, mann]), { now: steppingClock() }),
+    ).rejects.toThrow(/words: 2 in the bundle, 0 stored/)
+  })
+})
