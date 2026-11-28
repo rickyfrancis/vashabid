@@ -10,10 +10,10 @@ describe('Wörter import commands', () => {
     expect(parseCommand(['load', 'tmp/b'])).toEqual({ bundle: 'tmp/b', kind: 'load' })
     // Batch 1 plus das Okay (rank 529), a word without English terms, and
     // the nouns #20 shows: die Frau, das Mädchen (a gender rule), der Moment
-    // (an exception to one).
+    // (an exception to one); and sich freuen, the reflexive verb #21 shows.
     expect(parseCommand(['fixture'])).toEqual({
       batches: [1],
-      extraImportKeys: ['Okay|noun', 'Frau|noun', 'Mädchen|noun', 'Moment|noun'],
+      extraImportKeys: ['Okay|noun', 'Frau|noun', 'Mädchen|noun', 'Moment|noun', 'freuen|verb'],
       kind: 'fixture',
       out: 'src/lib/worter-import/fixture',
     })

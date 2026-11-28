@@ -11,13 +11,15 @@ export const SEED_FIXTURE_BATCHES = [1] as const
  * Words added to batch 1 so the fixture covers what batch 1 lacks: das Okay
  * (rank 529) has no English terms, like 379 Wörter words; die Frau (all four
  * cases in both numbers), das Mädchen (follows the -chen gender rule) and der
- * Moment (an exception to the -ment rule) show noun forms.
+ * Moment (an exception to the -ment rule) show noun forms; sich freuen (rank
+ * 387) shows a reflexive verb with its prepositions.
  */
 export const SEED_FIXTURE_EXTRA_WORDS = [
   'Okay|noun',
   'Frau|noun',
   'Mädchen|noun',
   'Moment|noun',
+  'freuen|verb',
 ] as const
 
 export type ImportCommand =

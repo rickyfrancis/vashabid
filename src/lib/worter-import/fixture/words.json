@@ -37,6 +37,325 @@
     "wordType": "article-determiner"
   },
   {
+    "verb": {
+      "ablaut": "ei – a – e",
+      "auxiliaries": [
+        "sein"
+      ],
+      "auxiliaryNote": null,
+      "conjugation": [
+        {
+          "form": "bin",
+          "person": "first-singular",
+          "tense": "present"
+        },
+        {
+          "form": "bist",
+          "person": "second-singular",
+          "tense": "present"
+        },
+        {
+          "form": "ist",
+          "person": "third-singular",
+          "tense": "present"
+        },
+        {
+          "form": "sind",
+          "person": "first-plural",
+          "tense": "present"
+        },
+        {
+          "form": "seid",
+          "person": "second-plural",
+          "tense": "present"
+        },
+        {
+          "form": "sind",
+          "person": "third-plural",
+          "tense": "present"
+        },
+        {
+          "form": "war",
+          "person": "first-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "warst",
+          "person": "second-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "war",
+          "person": "third-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "waren",
+          "person": "first-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "wart",
+          "person": "second-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "waren",
+          "person": "third-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "bin gewesen",
+          "person": "first-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "bist gewesen",
+          "person": "second-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "ist gewesen",
+          "person": "third-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "sind gewesen",
+          "person": "first-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "seid gewesen",
+          "person": "second-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "sind gewesen",
+          "person": "third-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "war gewesen",
+          "person": "first-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "warst gewesen",
+          "person": "second-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "war gewesen",
+          "person": "third-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "waren gewesen",
+          "person": "first-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "wart gewesen",
+          "person": "second-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "waren gewesen",
+          "person": "third-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "werde sein",
+          "person": "first-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wirst sein",
+          "person": "second-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wird sein",
+          "person": "third-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden sein",
+          "person": "first-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werdet sein",
+          "person": "second-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden sein",
+          "person": "third-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werde gewesen sein",
+          "person": "first-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wirst gewesen sein",
+          "person": "second-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wird gewesen sein",
+          "person": "third-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden gewesen sein",
+          "person": "first-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werdet gewesen sein",
+          "person": "second-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden gewesen sein",
+          "person": "third-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "sei",
+          "person": "first-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "seiest / seist",
+          "person": "second-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "sei",
+          "person": "third-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "seien",
+          "person": "first-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "seiet",
+          "person": "second-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "seien",
+          "person": "third-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "wäre",
+          "person": "first-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "wärest / wärst",
+          "person": "second-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "wäre",
+          "person": "third-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "wären",
+          "person": "first-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "wäret / wärt",
+          "person": "second-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "wären",
+          "person": "third-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "würde sein",
+          "person": "first-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdest sein",
+          "person": "second-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würde sein",
+          "person": "third-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden sein",
+          "person": "first-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdet sein",
+          "person": "second-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden sein",
+          "person": "third-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "sei!",
+          "person": "second-singular",
+          "tense": "imperative"
+        },
+        {
+          "form": "seid!",
+          "person": "second-plural",
+          "tense": "imperative"
+        },
+        {
+          "form": "seien Sie!",
+          "person": "formal",
+          "tense": "imperative"
+        }
+      ],
+      "irregular": true,
+      "meaningPatterns": [
+        {
+          "englishMeaning": "translated with to feel (to experience a condition)",
+          "pattern": "with dative ‘someone’ and adjective ‘in some way’ (only for certain adjectives)"
+        },
+        {
+          "englishMeaning": "translated with to feel like, to be in the mood for",
+          "pattern": "with dative ‘someone’, along with nach (+ dative) ‘something desired’ or danach ‘that thing’, (sometimes) along with zumute"
+        }
+      ],
+      "objectCases": [],
+      "partizip2": "gewesen",
+      "praeteritum": "war",
+      "prepositions": [],
+      "present3sg": "ist",
+      "presentChange": "du bist, er ist",
+      "reflexive": null,
+      "reflexiveShare": null,
+      "reflexiveUse": null,
+      "separable": false,
+      "separablePrefix": null,
+      "strongClass": null,
+      "transitivity": "intransitive",
+      "verbType": "strong"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -133,6 +452,335 @@
     "wordType": "pronoun"
   },
   {
+    "verb": {
+      "ablaut": null,
+      "auxiliaries": [
+        "haben"
+      ],
+      "auxiliaryNote": null,
+      "conjugation": [
+        {
+          "form": "habe",
+          "person": "first-singular",
+          "tense": "present"
+        },
+        {
+          "form": "hast",
+          "person": "second-singular",
+          "tense": "present"
+        },
+        {
+          "form": "hat",
+          "person": "third-singular",
+          "tense": "present"
+        },
+        {
+          "form": "haben",
+          "person": "first-plural",
+          "tense": "present"
+        },
+        {
+          "form": "habt",
+          "person": "second-plural",
+          "tense": "present"
+        },
+        {
+          "form": "haben",
+          "person": "third-plural",
+          "tense": "present"
+        },
+        {
+          "form": "hatte",
+          "person": "first-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "hattest",
+          "person": "second-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "hatte",
+          "person": "third-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "hatten",
+          "person": "first-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "hattet",
+          "person": "second-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "hatten",
+          "person": "third-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "habe gehabt",
+          "person": "first-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "hast gehabt",
+          "person": "second-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "hat gehabt",
+          "person": "third-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "haben gehabt",
+          "person": "first-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "habt gehabt",
+          "person": "second-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "haben gehabt",
+          "person": "third-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "hatte gehabt",
+          "person": "first-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hattest gehabt",
+          "person": "second-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatte gehabt",
+          "person": "third-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatten gehabt",
+          "person": "first-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hattet gehabt",
+          "person": "second-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatten gehabt",
+          "person": "third-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "werde haben",
+          "person": "first-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wirst haben",
+          "person": "second-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wird haben",
+          "person": "third-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden haben",
+          "person": "first-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werdet haben",
+          "person": "second-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden haben",
+          "person": "third-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werde gehabt haben",
+          "person": "first-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wirst gehabt haben",
+          "person": "second-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wird gehabt haben",
+          "person": "third-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden gehabt haben",
+          "person": "first-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werdet gehabt haben",
+          "person": "second-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden gehabt haben",
+          "person": "third-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "habe",
+          "person": "first-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "habest",
+          "person": "second-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "habe",
+          "person": "third-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "haben",
+          "person": "first-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "habet",
+          "person": "second-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "haben",
+          "person": "third-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "hätte",
+          "person": "first-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "hättest",
+          "person": "second-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "hätte",
+          "person": "third-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "hätten",
+          "person": "first-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "hättet",
+          "person": "second-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "hätten",
+          "person": "third-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "würde haben",
+          "person": "first-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdest haben",
+          "person": "second-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würde haben",
+          "person": "third-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden haben",
+          "person": "first-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdet haben",
+          "person": "second-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden haben",
+          "person": "third-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "hab! / habe!",
+          "person": "second-singular",
+          "tense": "imperative"
+        },
+        {
+          "form": "habt!",
+          "person": "second-plural",
+          "tense": "imperative"
+        },
+        {
+          "form": "haben Sie!",
+          "person": "formal",
+          "tense": "imperative"
+        }
+      ],
+      "irregular": true,
+      "meaningPatterns": [
+        {
+          "englishMeaning": "forms the perfect aspect (have)",
+          "pattern": "with past participle"
+        },
+        {
+          "englishMeaning": "to be occupied with, to like, to be into",
+          "pattern": "with es and mit (+ dative) ‘something/someone’"
+        },
+        {
+          "englishMeaning": "to talk",
+          "pattern": "with es, along with von (+ dative) or über (+ accusative) ‘about someone/something’"
+        },
+        {
+          "englishMeaning": "to have to, must (especially regarding expectations by authority, at the threat of severe disapproval or consequences)",
+          "pattern": "with zu (+ infinitive) ‘do something’"
+        }
+      ],
+      "objectCases": [
+        "accusative"
+      ],
+      "partizip2": "gehabt",
+      "praeteritum": "hatte",
+      "prepositions": [],
+      "present3sg": "hat",
+      "presentChange": "du hast, er hat",
+      "reflexive": null,
+      "reflexiveShare": null,
+      "reflexiveUse": null,
+      "separable": false,
+      "separablePrefix": null,
+      "strongClass": null,
+      "transitivity": null,
+      "verbType": "mixed"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -378,6 +1026,334 @@
     "wordType": "pronoun"
   },
   {
+    "verb": {
+      "ablaut": "e – u – o",
+      "auxiliaries": [
+        "sein"
+      ],
+      "auxiliaryNote": null,
+      "conjugation": [
+        {
+          "form": "werde",
+          "person": "first-singular",
+          "tense": "present"
+        },
+        {
+          "form": "wirst",
+          "person": "second-singular",
+          "tense": "present"
+        },
+        {
+          "form": "wird",
+          "person": "third-singular",
+          "tense": "present"
+        },
+        {
+          "form": "werden",
+          "person": "first-plural",
+          "tense": "present"
+        },
+        {
+          "form": "werdet",
+          "person": "second-plural",
+          "tense": "present"
+        },
+        {
+          "form": "werden",
+          "person": "third-plural",
+          "tense": "present"
+        },
+        {
+          "form": "wurde / ward",
+          "person": "first-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "wurdest / wardst",
+          "person": "second-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "wurde / ward",
+          "person": "third-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "wurden",
+          "person": "first-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "wurdet",
+          "person": "second-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "wurden",
+          "person": "third-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "bin geworden",
+          "person": "first-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "bist geworden",
+          "person": "second-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "ist geworden",
+          "person": "third-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "sind geworden",
+          "person": "first-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "seid geworden",
+          "person": "second-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "sind geworden",
+          "person": "third-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "war geworden",
+          "person": "first-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "warst geworden",
+          "person": "second-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "war geworden",
+          "person": "third-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "waren geworden",
+          "person": "first-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "wart geworden",
+          "person": "second-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "waren geworden",
+          "person": "third-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "werde werden",
+          "person": "first-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wirst werden",
+          "person": "second-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wird werden",
+          "person": "third-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden werden",
+          "person": "first-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werdet werden",
+          "person": "second-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden werden",
+          "person": "third-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werde geworden sein",
+          "person": "first-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wirst geworden sein",
+          "person": "second-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wird geworden sein",
+          "person": "third-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden geworden sein",
+          "person": "first-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werdet geworden sein",
+          "person": "second-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden geworden sein",
+          "person": "third-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werde",
+          "person": "first-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "werdest",
+          "person": "second-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "werde",
+          "person": "third-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "werden",
+          "person": "first-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "werdet",
+          "person": "second-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "werden",
+          "person": "third-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "würde",
+          "person": "first-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "würdest",
+          "person": "second-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "würde",
+          "person": "third-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "würden",
+          "person": "first-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "würdet",
+          "person": "second-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "würden",
+          "person": "third-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "würde werden",
+          "person": "first-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdest werden",
+          "person": "second-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würde werden",
+          "person": "third-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden werden",
+          "person": "first-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdet werden",
+          "person": "second-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden werden",
+          "person": "third-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "werd! / werde!",
+          "person": "second-singular",
+          "tense": "imperative"
+        },
+        {
+          "form": "werdet!",
+          "person": "second-plural",
+          "tense": "imperative"
+        },
+        {
+          "form": "werden Sie!",
+          "person": "formal",
+          "tense": "imperative"
+        }
+      ],
+      "irregular": true,
+      "meaningPatterns": [
+        {
+          "englishMeaning": "will, to be going to, forms the future tense",
+          "pattern": "with bare infinitive ‘do something’"
+        },
+        {
+          "englishMeaning": "to be done; forms the passive voice",
+          "pattern": "with past participle"
+        },
+        {
+          "englishMeaning": "for one to begin or come to feel or experience",
+          "pattern": "with dative ‘for someone’ and predicate adjective ‘a certain state’"
+        }
+      ],
+      "objectCases": [],
+      "partizip2": "geworden",
+      "praeteritum": "wurde/ward",
+      "prepositions": [
+        {
+          "grammaticalCase": "dative",
+          "preposition": "zu"
+        }
+      ],
+      "present3sg": "wird",
+      "presentChange": "du wirst, er wird",
+      "reflexive": null,
+      "reflexiveShare": null,
+      "reflexiveUse": null,
+      "separable": false,
+      "separablePrefix": null,
+      "strongClass": 3,
+      "transitivity": "unknown",
+      "verbType": "strong"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -525,6 +1501,308 @@
     "wordType": "preposition"
   },
   {
+    "verb": {
+      "ablaut": null,
+      "auxiliaries": [
+        "haben"
+      ],
+      "auxiliaryNote": null,
+      "conjugation": [
+        {
+          "form": "kann",
+          "person": "first-singular",
+          "tense": "present"
+        },
+        {
+          "form": "kannst",
+          "person": "second-singular",
+          "tense": "present"
+        },
+        {
+          "form": "kann",
+          "person": "third-singular",
+          "tense": "present"
+        },
+        {
+          "form": "können",
+          "person": "first-plural",
+          "tense": "present"
+        },
+        {
+          "form": "könnt",
+          "person": "second-plural",
+          "tense": "present"
+        },
+        {
+          "form": "können",
+          "person": "third-plural",
+          "tense": "present"
+        },
+        {
+          "form": "konnte",
+          "person": "first-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "konntest",
+          "person": "second-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "konnte",
+          "person": "third-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "konnten",
+          "person": "first-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "konntet",
+          "person": "second-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "konnten",
+          "person": "third-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "habe gekonnt",
+          "person": "first-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "hast gekonnt",
+          "person": "second-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "hat gekonnt",
+          "person": "third-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "haben gekonnt",
+          "person": "first-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "habt gekonnt",
+          "person": "second-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "haben gekonnt",
+          "person": "third-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "hatte gekonnt",
+          "person": "first-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hattest gekonnt",
+          "person": "second-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatte gekonnt",
+          "person": "third-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatten gekonnt",
+          "person": "first-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hattet gekonnt",
+          "person": "second-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatten gekonnt",
+          "person": "third-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "werde können",
+          "person": "first-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wirst können",
+          "person": "second-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wird können",
+          "person": "third-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden können",
+          "person": "first-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werdet können",
+          "person": "second-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden können",
+          "person": "third-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werde gekonnt haben",
+          "person": "first-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wirst gekonnt haben",
+          "person": "second-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wird gekonnt haben",
+          "person": "third-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden gekonnt haben",
+          "person": "first-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werdet gekonnt haben",
+          "person": "second-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden gekonnt haben",
+          "person": "third-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "könne",
+          "person": "first-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "könnest",
+          "person": "second-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "könne",
+          "person": "third-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "können",
+          "person": "first-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "könnet",
+          "person": "second-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "können",
+          "person": "third-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "könnte",
+          "person": "first-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "könntest",
+          "person": "second-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "könnte",
+          "person": "third-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "könnten",
+          "person": "first-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "könntet",
+          "person": "second-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "könnten",
+          "person": "third-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "würde können",
+          "person": "first-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdest können",
+          "person": "second-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würde können",
+          "person": "third-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden können",
+          "person": "first-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdet können",
+          "person": "second-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden können",
+          "person": "third-plural",
+          "tense": "subjunctive-2-wuerde"
+        }
+      ],
+      "irregular": true,
+      "meaningPatterns": [
+        {
+          "englishMeaning": "to be to blame, to be at fault",
+          "pattern": "with für ‘for something’ (obligatory)"
+        }
+      ],
+      "objectCases": [
+        "accusative"
+      ],
+      "partizip2": "gekonnt",
+      "praeteritum": "konnte",
+      "prepositions": [],
+      "present3sg": "kann",
+      "presentChange": "du kannst, er kann",
+      "reflexive": null,
+      "reflexiveShare": null,
+      "reflexiveUse": null,
+      "separable": false,
+      "separablePrefix": null,
+      "strongClass": null,
+      "transitivity": null,
+      "verbType": "mixed"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -859,6 +2137,312 @@
     "wordType": "conjunction"
   },
   {
+    "verb": {
+      "ablaut": null,
+      "auxiliaries": [
+        "haben"
+      ],
+      "auxiliaryNote": null,
+      "conjugation": [
+        {
+          "form": "will",
+          "person": "first-singular",
+          "tense": "present"
+        },
+        {
+          "form": "willst",
+          "person": "second-singular",
+          "tense": "present"
+        },
+        {
+          "form": "will",
+          "person": "third-singular",
+          "tense": "present"
+        },
+        {
+          "form": "wollen",
+          "person": "first-plural",
+          "tense": "present"
+        },
+        {
+          "form": "wollt",
+          "person": "second-plural",
+          "tense": "present"
+        },
+        {
+          "form": "wollen",
+          "person": "third-plural",
+          "tense": "present"
+        },
+        {
+          "form": "wollte",
+          "person": "first-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "wolltest",
+          "person": "second-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "wollte",
+          "person": "third-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "wollten",
+          "person": "first-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "wolltet",
+          "person": "second-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "wollten",
+          "person": "third-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "habe gewollt",
+          "person": "first-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "hast gewollt",
+          "person": "second-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "hat gewollt",
+          "person": "third-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "haben gewollt",
+          "person": "first-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "habt gewollt",
+          "person": "second-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "haben gewollt",
+          "person": "third-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "hatte gewollt",
+          "person": "first-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hattest gewollt",
+          "person": "second-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatte gewollt",
+          "person": "third-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatten gewollt",
+          "person": "first-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hattet gewollt",
+          "person": "second-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatten gewollt",
+          "person": "third-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "werde wollen",
+          "person": "first-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wirst wollen",
+          "person": "second-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wird wollen",
+          "person": "third-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden wollen",
+          "person": "first-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werdet wollen",
+          "person": "second-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden wollen",
+          "person": "third-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werde gewollt haben",
+          "person": "first-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wirst gewollt haben",
+          "person": "second-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wird gewollt haben",
+          "person": "third-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden gewollt haben",
+          "person": "first-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werdet gewollt haben",
+          "person": "second-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden gewollt haben",
+          "person": "third-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "wolle",
+          "person": "first-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "wollest",
+          "person": "second-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "wolle",
+          "person": "third-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "wollen",
+          "person": "first-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "wollet",
+          "person": "second-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "wollen",
+          "person": "third-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "wollte",
+          "person": "first-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "wolltest",
+          "person": "second-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "wollte",
+          "person": "third-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "wollten",
+          "person": "first-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "wolltet",
+          "person": "second-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "wollten",
+          "person": "third-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "würde wollen",
+          "person": "first-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdest wollen",
+          "person": "second-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würde wollen",
+          "person": "third-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden wollen",
+          "person": "first-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdet wollen",
+          "person": "second-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden wollen",
+          "person": "third-plural",
+          "tense": "subjunctive-2-wuerde"
+        }
+      ],
+      "irregular": true,
+      "meaningPatterns": [
+        {
+          "englishMeaning": "to want",
+          "pattern": "with dass (+ clause) ‘for someone to do something’"
+        },
+        {
+          "englishMeaning": "to want",
+          "pattern": "with bare infinitive ‘to do something’"
+        }
+      ],
+      "objectCases": [
+        "accusative"
+      ],
+      "partizip2": "gewollt",
+      "praeteritum": "wollte",
+      "prepositions": [],
+      "present3sg": "will",
+      "presentChange": "du willst, er will",
+      "reflexive": null,
+      "reflexiveShare": null,
+      "reflexiveUse": null,
+      "separable": false,
+      "separablePrefix": null,
+      "strongClass": null,
+      "transitivity": null,
+      "verbType": "mixed"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -930,6 +2514,318 @@
     "wordType": "adverb"
   },
   {
+    "verb": {
+      "ablaut": null,
+      "auxiliaries": [
+        "haben"
+      ],
+      "auxiliaryNote": null,
+      "conjugation": [
+        {
+          "form": "weiß",
+          "person": "first-singular",
+          "tense": "present"
+        },
+        {
+          "form": "weißt",
+          "person": "second-singular",
+          "tense": "present"
+        },
+        {
+          "form": "weiß",
+          "person": "third-singular",
+          "tense": "present"
+        },
+        {
+          "form": "wissen",
+          "person": "first-plural",
+          "tense": "present"
+        },
+        {
+          "form": "wisst",
+          "person": "second-plural",
+          "tense": "present"
+        },
+        {
+          "form": "wissen",
+          "person": "third-plural",
+          "tense": "present"
+        },
+        {
+          "form": "wusste",
+          "person": "first-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "wusstest",
+          "person": "second-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "wusste",
+          "person": "third-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "wussten",
+          "person": "first-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "wusstet",
+          "person": "second-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "wussten",
+          "person": "third-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "habe gewusst",
+          "person": "first-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "hast gewusst",
+          "person": "second-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "hat gewusst",
+          "person": "third-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "haben gewusst",
+          "person": "first-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "habt gewusst",
+          "person": "second-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "haben gewusst",
+          "person": "third-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "hatte gewusst",
+          "person": "first-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hattest gewusst",
+          "person": "second-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatte gewusst",
+          "person": "third-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatten gewusst",
+          "person": "first-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hattet gewusst",
+          "person": "second-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatten gewusst",
+          "person": "third-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "werde wissen",
+          "person": "first-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wirst wissen",
+          "person": "second-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wird wissen",
+          "person": "third-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden wissen",
+          "person": "first-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werdet wissen",
+          "person": "second-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden wissen",
+          "person": "third-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werde gewusst haben",
+          "person": "first-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wirst gewusst haben",
+          "person": "second-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wird gewusst haben",
+          "person": "third-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden gewusst haben",
+          "person": "first-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werdet gewusst haben",
+          "person": "second-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden gewusst haben",
+          "person": "third-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "wisse",
+          "person": "first-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "wissest",
+          "person": "second-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "wisse",
+          "person": "third-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "wissen",
+          "person": "first-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "wisset",
+          "person": "second-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "wissen",
+          "person": "third-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "wüsste",
+          "person": "first-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "wüsstest",
+          "person": "second-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "wüsste",
+          "person": "third-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "wüssten",
+          "person": "first-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "wüsstet",
+          "person": "second-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "wüssten",
+          "person": "third-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "würde wissen",
+          "person": "first-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdest wissen",
+          "person": "second-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würde wissen",
+          "person": "third-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden wissen",
+          "person": "first-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdet wissen",
+          "person": "second-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden wissen",
+          "person": "third-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "wisse!",
+          "person": "second-singular",
+          "tense": "imperative"
+        },
+        {
+          "form": "wisset! / wisst!",
+          "person": "second-plural",
+          "tense": "imperative"
+        },
+        {
+          "form": "wissen Sie!",
+          "person": "formal",
+          "tense": "imperative"
+        }
+      ],
+      "irregular": true,
+      "meaningPatterns": [],
+      "objectCases": [
+        "accusative"
+      ],
+      "partizip2": "gewusst",
+      "praeteritum": "wusste",
+      "prepositions": [],
+      "present3sg": "weiß",
+      "presentChange": "du weißt, er weiß",
+      "reflexive": null,
+      "reflexiveShare": null,
+      "reflexiveUse": null,
+      "separable": false,
+      "separablePrefix": null,
+      "strongClass": null,
+      "transitivity": null,
+      "verbType": "mixed"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -1039,6 +2935,319 @@
     "wordType": "adverb"
   },
   {
+    "verb": {
+      "ablaut": null,
+      "auxiliaries": [
+        "haben"
+      ],
+      "auxiliaryNote": null,
+      "conjugation": [
+        {
+          "form": "sage",
+          "person": "first-singular",
+          "tense": "present"
+        },
+        {
+          "form": "sagst",
+          "person": "second-singular",
+          "tense": "present"
+        },
+        {
+          "form": "sagt",
+          "person": "third-singular",
+          "tense": "present"
+        },
+        {
+          "form": "sagen",
+          "person": "first-plural",
+          "tense": "present"
+        },
+        {
+          "form": "sagt",
+          "person": "second-plural",
+          "tense": "present"
+        },
+        {
+          "form": "sagen",
+          "person": "third-plural",
+          "tense": "present"
+        },
+        {
+          "form": "sagte",
+          "person": "first-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "sagtest",
+          "person": "second-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "sagte",
+          "person": "third-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "sagten",
+          "person": "first-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "sagtet",
+          "person": "second-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "sagten",
+          "person": "third-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "habe gesagt",
+          "person": "first-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "hast gesagt",
+          "person": "second-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "hat gesagt",
+          "person": "third-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "haben gesagt",
+          "person": "first-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "habt gesagt",
+          "person": "second-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "haben gesagt",
+          "person": "third-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "hatte gesagt",
+          "person": "first-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hattest gesagt",
+          "person": "second-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatte gesagt",
+          "person": "third-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatten gesagt",
+          "person": "first-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hattet gesagt",
+          "person": "second-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatten gesagt",
+          "person": "third-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "werde sagen",
+          "person": "first-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wirst sagen",
+          "person": "second-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wird sagen",
+          "person": "third-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden sagen",
+          "person": "first-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werdet sagen",
+          "person": "second-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden sagen",
+          "person": "third-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werde gesagt haben",
+          "person": "first-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wirst gesagt haben",
+          "person": "second-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wird gesagt haben",
+          "person": "third-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden gesagt haben",
+          "person": "first-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werdet gesagt haben",
+          "person": "second-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden gesagt haben",
+          "person": "third-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "sage",
+          "person": "first-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "sagest",
+          "person": "second-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "sage",
+          "person": "third-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "sagen",
+          "person": "first-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "saget",
+          "person": "second-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "sagen",
+          "person": "third-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "sagte",
+          "person": "first-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "sagtest",
+          "person": "second-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "sagte",
+          "person": "third-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "sagten",
+          "person": "first-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "sagtet",
+          "person": "second-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "sagten",
+          "person": "third-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "würde sagen",
+          "person": "first-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdest sagen",
+          "person": "second-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würde sagen",
+          "person": "third-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden sagen",
+          "person": "first-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdet sagen",
+          "person": "second-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden sagen",
+          "person": "third-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "sag! / sage!",
+          "person": "second-singular",
+          "tense": "imperative"
+        },
+        {
+          "form": "sagt!",
+          "person": "second-plural",
+          "tense": "imperative"
+        },
+        {
+          "form": "sagen Sie!",
+          "person": "formal",
+          "tense": "imperative"
+        }
+      ],
+      "irregular": false,
+      "meaningPatterns": [],
+      "objectCases": [
+        "dative",
+        "accusative"
+      ],
+      "partizip2": "gesagt",
+      "praeteritum": "sagte",
+      "prepositions": [],
+      "present3sg": "sagt",
+      "presentChange": null,
+      "reflexive": null,
+      "reflexiveShare": null,
+      "reflexiveUse": null,
+      "separable": false,
+      "separablePrefix": null,
+      "strongClass": null,
+      "transitivity": null,
+      "verbType": "regular"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -1116,6 +3325,350 @@
     "wordType": "preposition"
   },
   {
+    "verb": {
+      "ablaut": "e – i – a",
+      "auxiliaries": [
+        "sein"
+      ],
+      "auxiliaryNote": null,
+      "conjugation": [
+        {
+          "form": "gehe",
+          "person": "first-singular",
+          "tense": "present"
+        },
+        {
+          "form": "gehst",
+          "person": "second-singular",
+          "tense": "present"
+        },
+        {
+          "form": "geht",
+          "person": "third-singular",
+          "tense": "present"
+        },
+        {
+          "form": "gehen",
+          "person": "first-plural",
+          "tense": "present"
+        },
+        {
+          "form": "geht",
+          "person": "second-plural",
+          "tense": "present"
+        },
+        {
+          "form": "gehen",
+          "person": "third-plural",
+          "tense": "present"
+        },
+        {
+          "form": "ging",
+          "person": "first-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "gingst",
+          "person": "second-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "ging",
+          "person": "third-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "gingen",
+          "person": "first-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "gingt",
+          "person": "second-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "gingen",
+          "person": "third-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "bin gegangen",
+          "person": "first-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "bist gegangen",
+          "person": "second-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "ist gegangen",
+          "person": "third-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "sind gegangen",
+          "person": "first-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "seid gegangen",
+          "person": "second-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "sind gegangen",
+          "person": "third-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "war gegangen",
+          "person": "first-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "warst gegangen",
+          "person": "second-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "war gegangen",
+          "person": "third-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "waren gegangen",
+          "person": "first-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "wart gegangen",
+          "person": "second-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "waren gegangen",
+          "person": "third-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "werde gehen",
+          "person": "first-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wirst gehen",
+          "person": "second-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wird gehen",
+          "person": "third-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden gehen",
+          "person": "first-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werdet gehen",
+          "person": "second-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden gehen",
+          "person": "third-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werde gegangen sein",
+          "person": "first-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wirst gegangen sein",
+          "person": "second-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wird gegangen sein",
+          "person": "third-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden gegangen sein",
+          "person": "first-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werdet gegangen sein",
+          "person": "second-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden gegangen sein",
+          "person": "third-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "gehe",
+          "person": "first-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "gehest",
+          "person": "second-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "gehe",
+          "person": "third-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "gehen",
+          "person": "first-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "gehet",
+          "person": "second-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "gehen",
+          "person": "third-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "ginge",
+          "person": "first-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "gingest",
+          "person": "second-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "ginge",
+          "person": "third-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "gingen",
+          "person": "first-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "ginget",
+          "person": "second-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "gingen",
+          "person": "third-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "würde gehen",
+          "person": "first-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdest gehen",
+          "person": "second-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würde gehen",
+          "person": "third-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden gehen",
+          "person": "first-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdet gehen",
+          "person": "second-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden gehen",
+          "person": "third-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "geh! / gehe!",
+          "person": "second-singular",
+          "tense": "imperative"
+        },
+        {
+          "form": "geht!",
+          "person": "second-plural",
+          "tense": "imperative"
+        },
+        {
+          "form": "gehen Sie!",
+          "person": "formal",
+          "tense": "imperative"
+        }
+      ],
+      "irregular": true,
+      "meaningPatterns": [
+        {
+          "englishMeaning": "to be going; to be all right (idiomatically translated by English be doing or similar, with the dative object as the subject)",
+          "pattern": "with dative ‘for someone’ and predicate adjective ‘in a particular way’"
+        },
+        {
+          "englishMeaning": "to be (on); to be paid for (by)",
+          "pattern": "with auf (+ accusative) ‘the payer’"
+        },
+        {
+          "englishMeaning": "to be approaching",
+          "pattern": "with auf (+ accusative) ‘a specific time’"
+        },
+        {
+          "englishMeaning": "to go one's way, to make one's way (of a path, destination), to go separate ways",
+          "pattern": "with genitive and Weg"
+        },
+        {
+          "englishMeaning": "to be hard (on), to be (specifically) exhausting (for)",
+          "pattern": "with auf (+ accusative) or in (+ accusative) ‘on/for a body part or sense’"
+        }
+      ],
+      "objectCases": [],
+      "partizip2": "gegangen",
+      "praeteritum": "ging",
+      "prepositions": [
+        {
+          "grammaticalCase": "accusative",
+          "preposition": "in"
+        },
+        {
+          "grammaticalCase": "dative",
+          "preposition": "zu"
+        },
+        {
+          "grammaticalCase": "dative",
+          "preposition": "nach"
+        }
+      ],
+      "present3sg": "geht",
+      "presentChange": null,
+      "reflexive": null,
+      "reflexiveShare": null,
+      "reflexiveUse": null,
+      "separable": false,
+      "separablePrefix": null,
+      "strongClass": 7,
+      "transitivity": "intransitive",
+      "verbType": "strong"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -1619,6 +4172,301 @@
     "wordType": "pronoun"
   },
   {
+    "verb": {
+      "ablaut": null,
+      "auxiliaries": [
+        "haben"
+      ],
+      "auxiliaryNote": null,
+      "conjugation": [
+        {
+          "form": "muss",
+          "person": "first-singular",
+          "tense": "present"
+        },
+        {
+          "form": "musst",
+          "person": "second-singular",
+          "tense": "present"
+        },
+        {
+          "form": "muss",
+          "person": "third-singular",
+          "tense": "present"
+        },
+        {
+          "form": "müssen",
+          "person": "first-plural",
+          "tense": "present"
+        },
+        {
+          "form": "müsst",
+          "person": "second-plural",
+          "tense": "present"
+        },
+        {
+          "form": "müssen",
+          "person": "third-plural",
+          "tense": "present"
+        },
+        {
+          "form": "musste",
+          "person": "first-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "musstest",
+          "person": "second-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "musste",
+          "person": "third-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "mussten",
+          "person": "first-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "musstet",
+          "person": "second-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "mussten",
+          "person": "third-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "habe gemusst",
+          "person": "first-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "hast gemusst",
+          "person": "second-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "hat gemusst",
+          "person": "third-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "haben gemusst",
+          "person": "first-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "habt gemusst",
+          "person": "second-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "haben gemusst",
+          "person": "third-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "hatte gemusst",
+          "person": "first-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hattest gemusst",
+          "person": "second-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatte gemusst",
+          "person": "third-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatten gemusst",
+          "person": "first-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hattet gemusst",
+          "person": "second-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatten gemusst",
+          "person": "third-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "werde müssen",
+          "person": "first-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wirst müssen",
+          "person": "second-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wird müssen",
+          "person": "third-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden müssen",
+          "person": "first-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werdet müssen",
+          "person": "second-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden müssen",
+          "person": "third-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werde gemusst haben",
+          "person": "first-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wirst gemusst haben",
+          "person": "second-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wird gemusst haben",
+          "person": "third-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden gemusst haben",
+          "person": "first-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werdet gemusst haben",
+          "person": "second-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden gemusst haben",
+          "person": "third-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "müsse",
+          "person": "first-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "müssest",
+          "person": "second-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "müsse",
+          "person": "third-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "müssen",
+          "person": "first-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "müsset",
+          "person": "second-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "müssen",
+          "person": "third-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "müsste",
+          "person": "first-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "müsstest",
+          "person": "second-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "müsste",
+          "person": "third-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "müssten",
+          "person": "first-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "müsstet",
+          "person": "second-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "müssten",
+          "person": "third-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "würde müssen",
+          "person": "first-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdest müssen",
+          "person": "second-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würde müssen",
+          "person": "third-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden müssen",
+          "person": "first-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdet müssen",
+          "person": "second-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden müssen",
+          "person": "third-plural",
+          "tense": "subjunctive-2-wuerde"
+        }
+      ],
+      "irregular": true,
+      "meaningPatterns": [],
+      "objectCases": [],
+      "partizip2": "gemusst",
+      "praeteritum": "musste",
+      "prepositions": [],
+      "present3sg": "muss",
+      "presentChange": "du musst, er muss",
+      "reflexive": null,
+      "reflexiveShare": null,
+      "reflexiveUse": null,
+      "separable": false,
+      "separablePrefix": null,
+      "strongClass": null,
+      "transitivity": "clause",
+      "verbType": "mixed"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -1654,6 +4502,348 @@
     "wordType": "verb"
   },
   {
+    "verb": {
+      "ablaut": null,
+      "auxiliaries": [
+        "haben"
+      ],
+      "auxiliaryNote": null,
+      "conjugation": [
+        {
+          "form": "mache",
+          "person": "first-singular",
+          "tense": "present"
+        },
+        {
+          "form": "machst / machest",
+          "person": "second-singular",
+          "tense": "present"
+        },
+        {
+          "form": "macht / machet",
+          "person": "third-singular",
+          "tense": "present"
+        },
+        {
+          "form": "machen",
+          "person": "first-plural",
+          "tense": "present"
+        },
+        {
+          "form": "macht / machet",
+          "person": "second-plural",
+          "tense": "present"
+        },
+        {
+          "form": "machen",
+          "person": "third-plural",
+          "tense": "present"
+        },
+        {
+          "form": "machte",
+          "person": "first-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "machtest",
+          "person": "second-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "machte",
+          "person": "third-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "machten",
+          "person": "first-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "machtet",
+          "person": "second-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "machten",
+          "person": "third-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "habe gemacht",
+          "person": "first-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "hast gemacht",
+          "person": "second-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "hat gemacht",
+          "person": "third-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "haben gemacht",
+          "person": "first-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "habt gemacht",
+          "person": "second-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "haben gemacht",
+          "person": "third-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "hatte gemacht",
+          "person": "first-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hattest gemacht",
+          "person": "second-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatte gemacht",
+          "person": "third-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatten gemacht",
+          "person": "first-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hattet gemacht",
+          "person": "second-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatten gemacht",
+          "person": "third-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "werde machen",
+          "person": "first-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wirst machen",
+          "person": "second-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wird machen",
+          "person": "third-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden machen",
+          "person": "first-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werdet machen",
+          "person": "second-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden machen",
+          "person": "third-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werde gemacht haben",
+          "person": "first-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wirst gemacht haben",
+          "person": "second-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wird gemacht haben",
+          "person": "third-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden gemacht haben",
+          "person": "first-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werdet gemacht haben",
+          "person": "second-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden gemacht haben",
+          "person": "third-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "mache",
+          "person": "first-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "machest",
+          "person": "second-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "mache",
+          "person": "third-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "machen",
+          "person": "first-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "machet",
+          "person": "second-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "machen",
+          "person": "third-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "machte",
+          "person": "first-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "machtest",
+          "person": "second-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "machte",
+          "person": "third-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "machten",
+          "person": "first-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "machtet",
+          "person": "second-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "machten",
+          "person": "third-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "würde machen",
+          "person": "first-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdest machen",
+          "person": "second-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würde machen",
+          "person": "third-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden machen",
+          "person": "first-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdet machen",
+          "person": "second-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden machen",
+          "person": "third-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "mach! / mache!",
+          "person": "second-singular",
+          "tense": "imperative"
+        },
+        {
+          "form": "macht! / machet!",
+          "person": "second-plural",
+          "tense": "imperative"
+        },
+        {
+          "form": "machen Sie!",
+          "person": "formal",
+          "tense": "imperative"
+        }
+      ],
+      "irregular": false,
+      "meaningPatterns": [
+        {
+          "englishMeaning": "to make, to cause",
+          "pattern": "with accusative ‘someone/something’ and infinitive ‘(to) do something’; or with dass (+ clause) ‘something (to) happen’"
+        },
+        {
+          "englishMeaning": "to cause (often translated idiomatically with English make followed by an adjective)",
+          "pattern": "with dative ‘for/in someone’ and accusative abstract noun ‘fear, pain, difficulty, happiness, etc.’"
+        },
+        {
+          "englishMeaning": "to make (to cause to be)",
+          "pattern": "with accusative ‘someone/something’ and adjective ‘to be in a given state’"
+        },
+        {
+          "englishMeaning": "to make (to transform) (often translated idiomatically with English turn (something into something else))",
+          "pattern": "with accusative ‘something’ and aus (+ dative) ‘from something else’"
+        },
+        {
+          "englishMeaning": "to signify, to mean (translated idiomatically as English (not) matter)",
+          "pattern": "with nichts, viel, etc."
+        },
+        {
+          "englishMeaning": "to make, to make oneself out to be, to act, to play (to behave so as to give an appearance of being; to act as if one were (something, or a certain way))",
+          "pattern": "with auf (+ accusative) ‘a role’"
+        }
+      ],
+      "objectCases": [
+        "accusative"
+      ],
+      "partizip2": "gemacht",
+      "praeteritum": "machte",
+      "prepositions": [
+        {
+          "grammaticalCase": "dative",
+          "preposition": "aus"
+        }
+      ],
+      "present3sg": "macht",
+      "presentChange": null,
+      "reflexive": null,
+      "reflexiveShare": null,
+      "reflexiveUse": null,
+      "separable": false,
+      "separablePrefix": null,
+      "strongClass": null,
+      "transitivity": null,
+      "verbType": "regular"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -1691,6 +4881,358 @@
     "wordType": "verb"
   },
   {
+    "verb": {
+      "ablaut": "o – a – o",
+      "auxiliaries": [
+        "sein"
+      ],
+      "auxiliaryNote": null,
+      "conjugation": [
+        {
+          "form": "komme",
+          "person": "first-singular",
+          "tense": "present"
+        },
+        {
+          "form": "kommst",
+          "person": "second-singular",
+          "tense": "present"
+        },
+        {
+          "form": "kommt",
+          "person": "third-singular",
+          "tense": "present"
+        },
+        {
+          "form": "kommen",
+          "person": "first-plural",
+          "tense": "present"
+        },
+        {
+          "form": "kommt",
+          "person": "second-plural",
+          "tense": "present"
+        },
+        {
+          "form": "kommen",
+          "person": "third-plural",
+          "tense": "present"
+        },
+        {
+          "form": "kam",
+          "person": "first-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "kamst",
+          "person": "second-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "kam",
+          "person": "third-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "kamen",
+          "person": "first-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "kamt",
+          "person": "second-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "kamen",
+          "person": "third-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "bin gekommen",
+          "person": "first-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "bist gekommen",
+          "person": "second-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "ist gekommen",
+          "person": "third-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "sind gekommen",
+          "person": "first-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "seid gekommen",
+          "person": "second-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "sind gekommen",
+          "person": "third-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "war gekommen",
+          "person": "first-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "warst gekommen",
+          "person": "second-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "war gekommen",
+          "person": "third-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "waren gekommen",
+          "person": "first-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "wart gekommen",
+          "person": "second-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "waren gekommen",
+          "person": "third-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "werde kommen",
+          "person": "first-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wirst kommen",
+          "person": "second-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wird kommen",
+          "person": "third-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden kommen",
+          "person": "first-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werdet kommen",
+          "person": "second-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden kommen",
+          "person": "third-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werde gekommen sein",
+          "person": "first-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wirst gekommen sein",
+          "person": "second-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wird gekommen sein",
+          "person": "third-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden gekommen sein",
+          "person": "first-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werdet gekommen sein",
+          "person": "second-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden gekommen sein",
+          "person": "third-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "komme",
+          "person": "first-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "kommest",
+          "person": "second-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "komme",
+          "person": "third-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "kommen",
+          "person": "first-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "kommet",
+          "person": "second-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "kommen",
+          "person": "third-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "käme",
+          "person": "first-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "kämest / kämst",
+          "person": "second-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "käme",
+          "person": "third-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "kämen",
+          "person": "first-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "kämet / kämt",
+          "person": "second-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "kämen",
+          "person": "third-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "würde kommen",
+          "person": "first-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdest kommen",
+          "person": "second-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würde kommen",
+          "person": "third-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden kommen",
+          "person": "first-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdet kommen",
+          "person": "second-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden kommen",
+          "person": "third-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "komm! / komme!",
+          "person": "second-singular",
+          "tense": "imperative"
+        },
+        {
+          "form": "kommt!",
+          "person": "second-plural",
+          "tense": "imperative"
+        },
+        {
+          "form": "kommen Sie!",
+          "person": "formal",
+          "tense": "imperative"
+        }
+      ],
+      "irregular": true,
+      "meaningPatterns": [
+        {
+          "englishMeaning": "to occur; to happen; to come to be",
+          "pattern": "with clause or zu (+ dative)"
+        },
+        {
+          "englishMeaning": "to be due to; to be the result of",
+          "pattern": "with von (+ dative) or durch (+ accusative) ‘something’"
+        },
+        {
+          "englishMeaning": "to come from (to have a social or geographic background)",
+          "pattern": "with aus (+ dative)"
+        },
+        {
+          "englishMeaning": "to orgasm; for there to be cumming (idiomatically translated by English cum with the dative object as the subject)",
+          "pattern": "with dative ‘by someone’"
+        },
+        {
+          "englishMeaning": "to be statistically equivalent to; to be there for",
+          "pattern": "with auf (+ accusative)"
+        },
+        {
+          "englishMeaning": "to obtain, to arrive at",
+          "pattern": "with auf (+ accusative) ‘a solution or result’"
+        }
+      ],
+      "objectCases": [],
+      "partizip2": "gekommen",
+      "praeteritum": "kam",
+      "prepositions": [
+        {
+          "grammaticalCase": "dative",
+          "preposition": "zu"
+        },
+        {
+          "grammaticalCase": "dative",
+          "preposition": "nach"
+        },
+        {
+          "grammaticalCase": "dative",
+          "preposition": "aus"
+        },
+        {
+          "grammaticalCase": "accusative",
+          "preposition": "durch"
+        }
+      ],
+      "present3sg": "kommt",
+      "presentChange": null,
+      "reflexive": null,
+      "reflexiveShare": null,
+      "reflexiveUse": null,
+      "separable": false,
+      "separablePrefix": null,
+      "strongClass": 4,
+      "transitivity": "intransitive",
+      "verbType": "strong"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -1911,6 +5453,327 @@
     "wordType": "pronoun"
   },
   {
+    "verb": {
+      "ablaut": "u – a – a",
+      "auxiliaries": [
+        "haben"
+      ],
+      "auxiliaryNote": null,
+      "conjugation": [
+        {
+          "form": "tue / tu",
+          "person": "first-singular",
+          "tense": "present"
+        },
+        {
+          "form": "tust",
+          "person": "second-singular",
+          "tense": "present"
+        },
+        {
+          "form": "tut",
+          "person": "third-singular",
+          "tense": "present"
+        },
+        {
+          "form": "tun",
+          "person": "first-plural",
+          "tense": "present"
+        },
+        {
+          "form": "tut",
+          "person": "second-plural",
+          "tense": "present"
+        },
+        {
+          "form": "tun",
+          "person": "third-plural",
+          "tense": "present"
+        },
+        {
+          "form": "tat",
+          "person": "first-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "tatest / tatst",
+          "person": "second-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "tat",
+          "person": "third-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "taten",
+          "person": "first-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "tatet",
+          "person": "second-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "taten",
+          "person": "third-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "habe getan",
+          "person": "first-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "hast getan",
+          "person": "second-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "hat getan",
+          "person": "third-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "haben getan",
+          "person": "first-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "habt getan",
+          "person": "second-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "haben getan",
+          "person": "third-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "hatte getan",
+          "person": "first-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hattest getan",
+          "person": "second-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatte getan",
+          "person": "third-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatten getan",
+          "person": "first-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hattet getan",
+          "person": "second-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatten getan",
+          "person": "third-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "werde tun",
+          "person": "first-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wirst tun",
+          "person": "second-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wird tun",
+          "person": "third-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden tun",
+          "person": "first-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werdet tun",
+          "person": "second-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden tun",
+          "person": "third-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werde getan haben",
+          "person": "first-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wirst getan haben",
+          "person": "second-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wird getan haben",
+          "person": "third-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden getan haben",
+          "person": "first-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werdet getan haben",
+          "person": "second-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden getan haben",
+          "person": "third-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "tue",
+          "person": "first-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "tuest",
+          "person": "second-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "tue",
+          "person": "third-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "tuen",
+          "person": "first-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "tuet",
+          "person": "second-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "tuen",
+          "person": "third-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "täte",
+          "person": "first-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "tätest",
+          "person": "second-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "täte",
+          "person": "third-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "täten",
+          "person": "first-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "tätet",
+          "person": "second-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "täten",
+          "person": "third-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "würde tun",
+          "person": "first-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdest tun",
+          "person": "second-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würde tun",
+          "person": "third-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden tun",
+          "person": "first-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdet tun",
+          "person": "second-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden tun",
+          "person": "third-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "tu! / tue!",
+          "person": "second-singular",
+          "tense": "imperative"
+        },
+        {
+          "form": "tut!",
+          "person": "second-plural",
+          "tense": "imperative"
+        },
+        {
+          "form": "tun Sie!",
+          "person": "formal",
+          "tense": "imperative"
+        }
+      ],
+      "irregular": true,
+      "meaningPatterns": [
+        {
+          "englishMeaning": "to do (harm or good, but negative by default)",
+          "pattern": "with dative ‘to someone’"
+        },
+        {
+          "englishMeaning": "to pretend, to play-act",
+          "pattern": "with als ob (+ clause) ‘doing something’"
+        }
+      ],
+      "objectCases": [
+        "accusative"
+      ],
+      "partizip2": "getan",
+      "praeteritum": "tat",
+      "prepositions": [],
+      "present3sg": "tut",
+      "presentChange": null,
+      "reflexive": null,
+      "reflexiveShare": null,
+      "reflexiveUse": null,
+      "separable": false,
+      "separablePrefix": null,
+      "strongClass": null,
+      "transitivity": null,
+      "verbType": "strong"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -2076,6 +5939,301 @@
     "wordType": "adverb"
   },
   {
+    "verb": {
+      "ablaut": null,
+      "auxiliaries": [
+        "haben"
+      ],
+      "auxiliaryNote": null,
+      "conjugation": [
+        {
+          "form": "soll",
+          "person": "first-singular",
+          "tense": "present"
+        },
+        {
+          "form": "sollst",
+          "person": "second-singular",
+          "tense": "present"
+        },
+        {
+          "form": "soll",
+          "person": "third-singular",
+          "tense": "present"
+        },
+        {
+          "form": "sollen",
+          "person": "first-plural",
+          "tense": "present"
+        },
+        {
+          "form": "sollt",
+          "person": "second-plural",
+          "tense": "present"
+        },
+        {
+          "form": "sollen",
+          "person": "third-plural",
+          "tense": "present"
+        },
+        {
+          "form": "sollte",
+          "person": "first-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "solltest",
+          "person": "second-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "sollte",
+          "person": "third-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "sollten",
+          "person": "first-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "solltet",
+          "person": "second-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "sollten",
+          "person": "third-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "habe gesollt",
+          "person": "first-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "hast gesollt",
+          "person": "second-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "hat gesollt",
+          "person": "third-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "haben gesollt",
+          "person": "first-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "habt gesollt",
+          "person": "second-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "haben gesollt",
+          "person": "third-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "hatte gesollt",
+          "person": "first-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hattest gesollt",
+          "person": "second-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatte gesollt",
+          "person": "third-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatten gesollt",
+          "person": "first-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hattet gesollt",
+          "person": "second-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatten gesollt",
+          "person": "third-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "werde sollen",
+          "person": "first-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wirst sollen",
+          "person": "second-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wird sollen",
+          "person": "third-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden sollen",
+          "person": "first-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werdet sollen",
+          "person": "second-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden sollen",
+          "person": "third-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werde gesollt haben",
+          "person": "first-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wirst gesollt haben",
+          "person": "second-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wird gesollt haben",
+          "person": "third-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden gesollt haben",
+          "person": "first-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werdet gesollt haben",
+          "person": "second-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden gesollt haben",
+          "person": "third-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "solle",
+          "person": "first-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "sollest",
+          "person": "second-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "solle",
+          "person": "third-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "sollen",
+          "person": "first-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "sollet",
+          "person": "second-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "sollen",
+          "person": "third-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "sollte",
+          "person": "first-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "solltest",
+          "person": "second-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "sollte",
+          "person": "third-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "sollten",
+          "person": "first-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "solltet",
+          "person": "second-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "sollten",
+          "person": "third-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "würde sollen",
+          "person": "first-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdest sollen",
+          "person": "second-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würde sollen",
+          "person": "third-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden sollen",
+          "person": "first-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdet sollen",
+          "person": "second-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden sollen",
+          "person": "third-plural",
+          "tense": "subjunctive-2-wuerde"
+        }
+      ],
+      "irregular": true,
+      "meaningPatterns": [],
+      "objectCases": [],
+      "partizip2": "gesollt",
+      "praeteritum": "sollte",
+      "prepositions": [],
+      "present3sg": "soll",
+      "presentChange": "ich soll, er soll",
+      "reflexive": null,
+      "reflexiveShare": null,
+      "reflexiveUse": null,
+      "separable": false,
+      "separablePrefix": null,
+      "strongClass": null,
+      "transitivity": "clause",
+      "verbType": "mixed"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -2113,6 +6271,331 @@
     "wordType": "verb"
   },
   {
+    "verb": {
+      "ablaut": "e – a – e",
+      "auxiliaries": [
+        "haben"
+      ],
+      "auxiliaryNote": null,
+      "conjugation": [
+        {
+          "form": "sehe",
+          "person": "first-singular",
+          "tense": "present"
+        },
+        {
+          "form": "siehst",
+          "person": "second-singular",
+          "tense": "present"
+        },
+        {
+          "form": "sieht",
+          "person": "third-singular",
+          "tense": "present"
+        },
+        {
+          "form": "sehen",
+          "person": "first-plural",
+          "tense": "present"
+        },
+        {
+          "form": "seht",
+          "person": "second-plural",
+          "tense": "present"
+        },
+        {
+          "form": "sehen",
+          "person": "third-plural",
+          "tense": "present"
+        },
+        {
+          "form": "sah",
+          "person": "first-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "sahst",
+          "person": "second-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "sah",
+          "person": "third-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "sahen",
+          "person": "first-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "saht",
+          "person": "second-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "sahen",
+          "person": "third-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "habe gesehen",
+          "person": "first-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "hast gesehen",
+          "person": "second-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "hat gesehen",
+          "person": "third-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "haben gesehen",
+          "person": "first-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "habt gesehen",
+          "person": "second-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "haben gesehen",
+          "person": "third-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "hatte gesehen",
+          "person": "first-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hattest gesehen",
+          "person": "second-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatte gesehen",
+          "person": "third-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatten gesehen",
+          "person": "first-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hattet gesehen",
+          "person": "second-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatten gesehen",
+          "person": "third-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "werde sehen",
+          "person": "first-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wirst sehen",
+          "person": "second-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wird sehen",
+          "person": "third-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden sehen",
+          "person": "first-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werdet sehen",
+          "person": "second-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden sehen",
+          "person": "third-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werde gesehen haben",
+          "person": "first-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wirst gesehen haben",
+          "person": "second-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wird gesehen haben",
+          "person": "third-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden gesehen haben",
+          "person": "first-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werdet gesehen haben",
+          "person": "second-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden gesehen haben",
+          "person": "third-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "sehe",
+          "person": "first-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "sehest",
+          "person": "second-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "sehe",
+          "person": "third-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "sehen",
+          "person": "first-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "sehet",
+          "person": "second-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "sehen",
+          "person": "third-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "sähe",
+          "person": "first-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "sähest / sähst",
+          "person": "second-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "sähe",
+          "person": "third-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "sähen",
+          "person": "first-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "sähet / säht",
+          "person": "second-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "sähen",
+          "person": "third-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "würde sehen",
+          "person": "first-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdest sehen",
+          "person": "second-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würde sehen",
+          "person": "third-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden sehen",
+          "person": "first-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdet sehen",
+          "person": "second-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden sehen",
+          "person": "third-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "sieh! / siehe!",
+          "person": "second-singular",
+          "tense": "imperative"
+        },
+        {
+          "form": "seht!",
+          "person": "second-plural",
+          "tense": "imperative"
+        },
+        {
+          "form": "sehen Sie!",
+          "person": "formal",
+          "tense": "imperative"
+        }
+      ],
+      "irregular": true,
+      "meaningPatterns": [
+        {
+          "englishMeaning": "to see",
+          "pattern": "with accusative ‘someone’ and bare infinitive ‘do something’"
+        },
+        {
+          "englishMeaning": "to look (at); to watch; the construction with nach often implies a turning of the head; other prepositions can be used depending on the context",
+          "pattern": "with auf (+ accusative) or nach (+ dative) ‘someone/something’"
+        },
+        {
+          "englishMeaning": "to check on; to look after; to see to",
+          "pattern": "with nach (+ dative)"
+        }
+      ],
+      "objectCases": [
+        "accusative"
+      ],
+      "partizip2": "gesehen",
+      "praeteritum": "sah",
+      "prepositions": [],
+      "present3sg": "sieht",
+      "presentChange": "du siehst, er sieht",
+      "reflexive": null,
+      "reflexiveShare": null,
+      "reflexiveUse": null,
+      "separable": false,
+      "separablePrefix": null,
+      "strongClass": 5,
+      "transitivity": null,
+      "verbType": "strong"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -2341,6 +6824,332 @@
     "wordType": "adverb"
   },
   {
+    "verb": {
+      "ablaut": "e – a – e",
+      "auxiliaries": [
+        "haben"
+      ],
+      "auxiliaryNote": null,
+      "conjugation": [
+        {
+          "form": "gebe",
+          "person": "first-singular",
+          "tense": "present"
+        },
+        {
+          "form": "gibst",
+          "person": "second-singular",
+          "tense": "present"
+        },
+        {
+          "form": "gibt",
+          "person": "third-singular",
+          "tense": "present"
+        },
+        {
+          "form": "geben",
+          "person": "first-plural",
+          "tense": "present"
+        },
+        {
+          "form": "gebt",
+          "person": "second-plural",
+          "tense": "present"
+        },
+        {
+          "form": "geben",
+          "person": "third-plural",
+          "tense": "present"
+        },
+        {
+          "form": "gab",
+          "person": "first-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "gabst",
+          "person": "second-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "gab",
+          "person": "third-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "gaben",
+          "person": "first-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "gabt",
+          "person": "second-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "gaben",
+          "person": "third-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "habe gegeben",
+          "person": "first-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "hast gegeben",
+          "person": "second-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "hat gegeben",
+          "person": "third-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "haben gegeben",
+          "person": "first-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "habt gegeben",
+          "person": "second-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "haben gegeben",
+          "person": "third-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "hatte gegeben",
+          "person": "first-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hattest gegeben",
+          "person": "second-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatte gegeben",
+          "person": "third-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatten gegeben",
+          "person": "first-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hattet gegeben",
+          "person": "second-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatten gegeben",
+          "person": "third-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "werde geben",
+          "person": "first-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wirst geben",
+          "person": "second-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wird geben",
+          "person": "third-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden geben",
+          "person": "first-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werdet geben",
+          "person": "second-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden geben",
+          "person": "third-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werde gegeben haben",
+          "person": "first-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wirst gegeben haben",
+          "person": "second-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wird gegeben haben",
+          "person": "third-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden gegeben haben",
+          "person": "first-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werdet gegeben haben",
+          "person": "second-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden gegeben haben",
+          "person": "third-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "gebe",
+          "person": "first-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "gebest",
+          "person": "second-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "gebe",
+          "person": "third-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "geben",
+          "person": "first-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "gebet",
+          "person": "second-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "geben",
+          "person": "third-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "gäbe",
+          "person": "first-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "gäbest / gäbst",
+          "person": "second-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "gäbe",
+          "person": "third-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "gäben",
+          "person": "first-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "gäbet / gäbt",
+          "person": "second-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "gäben",
+          "person": "third-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "würde geben",
+          "person": "first-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdest geben",
+          "person": "second-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würde geben",
+          "person": "third-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden geben",
+          "person": "first-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdet geben",
+          "person": "second-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden geben",
+          "person": "third-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "gib!",
+          "person": "second-singular",
+          "tense": "imperative"
+        },
+        {
+          "form": "gebt!",
+          "person": "second-plural",
+          "tense": "imperative"
+        },
+        {
+          "form": "geben Sie!",
+          "person": "formal",
+          "tense": "imperative"
+        }
+      ],
+      "irregular": true,
+      "meaningPatterns": [
+        {
+          "englishMeaning": "to give (changing ownership)",
+          "pattern": "with dative ‘someone’ and accusative ‘something’"
+        },
+        {
+          "englishMeaning": "Used to indicate that something exists (often with a certain property and/or in a certain location). Usually translated as there is/are or there exist(s)",
+          "pattern": "with accusative"
+        },
+        {
+          "englishMeaning": "to present oneself to be, to pretend to be",
+          "pattern": "with adjectival"
+        }
+      ],
+      "objectCases": [
+        "dative",
+        "accusative"
+      ],
+      "partizip2": "gegeben",
+      "praeteritum": "gab",
+      "prepositions": [],
+      "present3sg": "gibt",
+      "presentChange": "du gibst, er gibt",
+      "reflexive": null,
+      "reflexiveShare": null,
+      "reflexiveUse": null,
+      "separable": false,
+      "separablePrefix": null,
+      "strongClass": 5,
+      "transitivity": null,
+      "verbType": "strong"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -2565,6 +7374,323 @@
     "wordType": "adverb"
   },
   {
+    "verb": {
+      "ablaut": "a – ie – a",
+      "auxiliaries": [
+        "haben"
+      ],
+      "auxiliaryNote": null,
+      "conjugation": [
+        {
+          "form": "lasse",
+          "person": "first-singular",
+          "tense": "present"
+        },
+        {
+          "form": "lässt",
+          "person": "second-singular",
+          "tense": "present"
+        },
+        {
+          "form": "lässt",
+          "person": "third-singular",
+          "tense": "present"
+        },
+        {
+          "form": "lassen",
+          "person": "first-plural",
+          "tense": "present"
+        },
+        {
+          "form": "lasst",
+          "person": "second-plural",
+          "tense": "present"
+        },
+        {
+          "form": "lassen",
+          "person": "third-plural",
+          "tense": "present"
+        },
+        {
+          "form": "ließ",
+          "person": "first-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "ließest / ließt",
+          "person": "second-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "ließ",
+          "person": "third-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "ließen",
+          "person": "first-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "ließt",
+          "person": "second-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "ließen",
+          "person": "third-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "habe gelassen",
+          "person": "first-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "hast gelassen",
+          "person": "second-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "hat gelassen",
+          "person": "third-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "haben gelassen",
+          "person": "first-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "habt gelassen",
+          "person": "second-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "haben gelassen",
+          "person": "third-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "hatte gelassen",
+          "person": "first-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hattest gelassen",
+          "person": "second-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatte gelassen",
+          "person": "third-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatten gelassen",
+          "person": "first-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hattet gelassen",
+          "person": "second-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatten gelassen",
+          "person": "third-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "werde lassen",
+          "person": "first-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wirst lassen",
+          "person": "second-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wird lassen",
+          "person": "third-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden lassen",
+          "person": "first-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werdet lassen",
+          "person": "second-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden lassen",
+          "person": "third-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werde gelassen haben",
+          "person": "first-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wirst gelassen haben",
+          "person": "second-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wird gelassen haben",
+          "person": "third-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden gelassen haben",
+          "person": "first-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werdet gelassen haben",
+          "person": "second-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden gelassen haben",
+          "person": "third-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "lasse",
+          "person": "first-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "lassest",
+          "person": "second-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "lasse",
+          "person": "third-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "lassen",
+          "person": "first-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "lasset",
+          "person": "second-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "lassen",
+          "person": "third-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "ließe",
+          "person": "first-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "ließest",
+          "person": "second-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "ließe",
+          "person": "third-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "ließen",
+          "person": "first-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "ließet",
+          "person": "second-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "ließen",
+          "person": "third-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "würde lassen",
+          "person": "first-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdest lassen",
+          "person": "second-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würde lassen",
+          "person": "third-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden lassen",
+          "person": "first-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdet lassen",
+          "person": "second-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden lassen",
+          "person": "third-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "lass! / lasse!",
+          "person": "second-singular",
+          "tense": "imperative"
+        },
+        {
+          "form": "lasst!",
+          "person": "second-plural",
+          "tense": "imperative"
+        },
+        {
+          "form": "lassen Sie!",
+          "person": "formal",
+          "tense": "imperative"
+        }
+      ],
+      "irregular": true,
+      "meaningPatterns": [
+        {
+          "englishMeaning": "to allow; to permit; to let",
+          "pattern": "with infinitive"
+        }
+      ],
+      "objectCases": [
+        "accusative"
+      ],
+      "partizip2": "gelassen",
+      "praeteritum": "ließ",
+      "prepositions": [],
+      "present3sg": "lässt",
+      "presentChange": "du lässt, er lässt",
+      "reflexive": null,
+      "reflexiveShare": null,
+      "reflexiveUse": null,
+      "separable": false,
+      "separablePrefix": null,
+      "strongClass": 7,
+      "transitivity": null,
+      "verbType": "strong"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A2",
@@ -3092,6 +8218,332 @@
     "wordType": "pronoun"
   },
   {
+    "verb": {
+      "ablaut": null,
+      "auxiliaries": [
+        "haben"
+      ],
+      "auxiliaryNote": null,
+      "conjugation": [
+        {
+          "form": "denke",
+          "person": "first-singular",
+          "tense": "present"
+        },
+        {
+          "form": "denkst",
+          "person": "second-singular",
+          "tense": "present"
+        },
+        {
+          "form": "denkt",
+          "person": "third-singular",
+          "tense": "present"
+        },
+        {
+          "form": "denken",
+          "person": "first-plural",
+          "tense": "present"
+        },
+        {
+          "form": "denkt",
+          "person": "second-plural",
+          "tense": "present"
+        },
+        {
+          "form": "denken",
+          "person": "third-plural",
+          "tense": "present"
+        },
+        {
+          "form": "dachte",
+          "person": "first-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "dachtest",
+          "person": "second-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "dachte",
+          "person": "third-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "dachten",
+          "person": "first-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "dachtet",
+          "person": "second-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "dachten",
+          "person": "third-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "habe gedacht",
+          "person": "first-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "hast gedacht",
+          "person": "second-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "hat gedacht",
+          "person": "third-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "haben gedacht",
+          "person": "first-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "habt gedacht",
+          "person": "second-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "haben gedacht",
+          "person": "third-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "hatte gedacht",
+          "person": "first-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hattest gedacht",
+          "person": "second-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatte gedacht",
+          "person": "third-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatten gedacht",
+          "person": "first-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hattet gedacht",
+          "person": "second-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatten gedacht",
+          "person": "third-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "werde denken",
+          "person": "first-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wirst denken",
+          "person": "second-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wird denken",
+          "person": "third-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden denken",
+          "person": "first-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werdet denken",
+          "person": "second-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden denken",
+          "person": "third-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werde gedacht haben",
+          "person": "first-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wirst gedacht haben",
+          "person": "second-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wird gedacht haben",
+          "person": "third-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden gedacht haben",
+          "person": "first-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werdet gedacht haben",
+          "person": "second-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden gedacht haben",
+          "person": "third-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "denke",
+          "person": "first-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "denkest",
+          "person": "second-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "denke",
+          "person": "third-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "denken",
+          "person": "first-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "denket",
+          "person": "second-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "denken",
+          "person": "third-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "dächte",
+          "person": "first-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "dächtest",
+          "person": "second-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "dächte",
+          "person": "third-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "dächten",
+          "person": "first-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "dächtet",
+          "person": "second-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "dächten",
+          "person": "third-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "würde denken",
+          "person": "first-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdest denken",
+          "person": "second-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würde denken",
+          "person": "third-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden denken",
+          "person": "first-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdet denken",
+          "person": "second-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden denken",
+          "person": "third-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "denk! / denke!",
+          "person": "second-singular",
+          "tense": "imperative"
+        },
+        {
+          "form": "denkt!",
+          "person": "second-plural",
+          "tense": "imperative"
+        },
+        {
+          "form": "denken Sie!",
+          "person": "formal",
+          "tense": "imperative"
+        }
+      ],
+      "irregular": true,
+      "meaningPatterns": [
+        {
+          "englishMeaning": "to think",
+          "pattern": "with an (+ accusative) ‘about something’ or (rare) accusative ‘something, e.g. a thought’"
+        },
+        {
+          "englishMeaning": "not to forget; to remember",
+          "pattern": "with an (+ accusative) ‘something to be brought along, etc.’"
+        }
+      ],
+      "objectCases": [
+        "accusative"
+      ],
+      "partizip2": "gedacht",
+      "praeteritum": "dachte",
+      "prepositions": [
+        {
+          "grammaticalCase": "accusative",
+          "preposition": "an"
+        }
+      ],
+      "present3sg": "denkt",
+      "presentChange": null,
+      "reflexive": null,
+      "reflexiveShare": null,
+      "reflexiveUse": null,
+      "separable": false,
+      "separablePrefix": null,
+      "strongClass": null,
+      "transitivity": null,
+      "verbType": "mixed"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -3942,6 +9394,332 @@
     "wordType": "adverb"
   },
   {
+    "verb": {
+      "ablaut": null,
+      "auxiliaries": [
+        "haben"
+      ],
+      "auxiliaryNote": null,
+      "conjugation": [
+        {
+          "form": "höre",
+          "person": "first-singular",
+          "tense": "present"
+        },
+        {
+          "form": "hörst",
+          "person": "second-singular",
+          "tense": "present"
+        },
+        {
+          "form": "hört",
+          "person": "third-singular",
+          "tense": "present"
+        },
+        {
+          "form": "hören",
+          "person": "first-plural",
+          "tense": "present"
+        },
+        {
+          "form": "hört",
+          "person": "second-plural",
+          "tense": "present"
+        },
+        {
+          "form": "hören",
+          "person": "third-plural",
+          "tense": "present"
+        },
+        {
+          "form": "hörte",
+          "person": "first-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "hörtest",
+          "person": "second-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "hörte",
+          "person": "third-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "hörten",
+          "person": "first-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "hörtet",
+          "person": "second-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "hörten",
+          "person": "third-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "habe gehört",
+          "person": "first-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "hast gehört",
+          "person": "second-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "hat gehört",
+          "person": "third-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "haben gehört",
+          "person": "first-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "habt gehört",
+          "person": "second-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "haben gehört",
+          "person": "third-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "hatte gehört",
+          "person": "first-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hattest gehört",
+          "person": "second-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatte gehört",
+          "person": "third-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatten gehört",
+          "person": "first-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hattet gehört",
+          "person": "second-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatten gehört",
+          "person": "third-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "werde hören",
+          "person": "first-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wirst hören",
+          "person": "second-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wird hören",
+          "person": "third-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden hören",
+          "person": "first-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werdet hören",
+          "person": "second-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden hören",
+          "person": "third-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werde gehört haben",
+          "person": "first-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wirst gehört haben",
+          "person": "second-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wird gehört haben",
+          "person": "third-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden gehört haben",
+          "person": "first-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werdet gehört haben",
+          "person": "second-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden gehört haben",
+          "person": "third-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "höre",
+          "person": "first-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "hörest",
+          "person": "second-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "höre",
+          "person": "third-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "hören",
+          "person": "first-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "höret",
+          "person": "second-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "hören",
+          "person": "third-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "hörte",
+          "person": "first-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "hörtest",
+          "person": "second-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "hörte",
+          "person": "third-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "hörten",
+          "person": "first-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "hörtet",
+          "person": "second-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "hörten",
+          "person": "third-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "würde hören",
+          "person": "first-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdest hören",
+          "person": "second-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würde hören",
+          "person": "third-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden hören",
+          "person": "first-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdet hören",
+          "person": "second-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden hören",
+          "person": "third-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "hör! / höre!",
+          "person": "second-singular",
+          "tense": "imperative"
+        },
+        {
+          "form": "hört!",
+          "person": "second-plural",
+          "tense": "imperative"
+        },
+        {
+          "form": "hören Sie!",
+          "person": "formal",
+          "tense": "imperative"
+        }
+      ],
+      "irregular": false,
+      "meaningPatterns": [
+        {
+          "englishMeaning": "to hear",
+          "pattern": "with accusative ‘someone’ and bare infinitive ‘do something’"
+        },
+        {
+          "englishMeaning": "to listen (to pay attention to a sound or speech; to accept advice or obey instruction)",
+          "pattern": "with auf (+ accusative) ‘to someone’"
+        }
+      ],
+      "objectCases": [
+        "accusative"
+      ],
+      "partizip2": "gehört",
+      "praeteritum": "hörte",
+      "prepositions": [
+        {
+          "grammaticalCase": "accusative",
+          "preposition": "auf"
+        }
+      ],
+      "present3sg": "hört",
+      "presentChange": null,
+      "reflexive": null,
+      "reflexiveShare": null,
+      "reflexiveUse": null,
+      "separable": false,
+      "separablePrefix": null,
+      "strongClass": null,
+      "transitivity": null,
+      "verbType": "regular"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -4010,6 +9788,337 @@
     "wordType": "adverb"
   },
   {
+    "verb": {
+      "ablaut": null,
+      "auxiliaries": [
+        "haben"
+      ],
+      "auxiliaryNote": null,
+      "conjugation": [
+        {
+          "form": "glaube",
+          "person": "first-singular",
+          "tense": "present"
+        },
+        {
+          "form": "glaubst",
+          "person": "second-singular",
+          "tense": "present"
+        },
+        {
+          "form": "glaubt",
+          "person": "third-singular",
+          "tense": "present"
+        },
+        {
+          "form": "glauben",
+          "person": "first-plural",
+          "tense": "present"
+        },
+        {
+          "form": "glaubt",
+          "person": "second-plural",
+          "tense": "present"
+        },
+        {
+          "form": "glauben",
+          "person": "third-plural",
+          "tense": "present"
+        },
+        {
+          "form": "glaubte",
+          "person": "first-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "glaubtest",
+          "person": "second-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "glaubte",
+          "person": "third-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "glaubten",
+          "person": "first-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "glaubtet",
+          "person": "second-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "glaubten",
+          "person": "third-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "habe geglaubt",
+          "person": "first-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "hast geglaubt",
+          "person": "second-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "hat geglaubt",
+          "person": "third-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "haben geglaubt",
+          "person": "first-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "habt geglaubt",
+          "person": "second-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "haben geglaubt",
+          "person": "third-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "hatte geglaubt",
+          "person": "first-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hattest geglaubt",
+          "person": "second-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatte geglaubt",
+          "person": "third-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatten geglaubt",
+          "person": "first-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hattet geglaubt",
+          "person": "second-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatten geglaubt",
+          "person": "third-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "werde glauben",
+          "person": "first-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wirst glauben",
+          "person": "second-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wird glauben",
+          "person": "third-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden glauben",
+          "person": "first-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werdet glauben",
+          "person": "second-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden glauben",
+          "person": "third-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werde geglaubt haben",
+          "person": "first-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wirst geglaubt haben",
+          "person": "second-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wird geglaubt haben",
+          "person": "third-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden geglaubt haben",
+          "person": "first-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werdet geglaubt haben",
+          "person": "second-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden geglaubt haben",
+          "person": "third-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "glaube",
+          "person": "first-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "glaubest",
+          "person": "second-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "glaube",
+          "person": "third-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "glauben",
+          "person": "first-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "glaubet",
+          "person": "second-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "glauben",
+          "person": "third-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "glaubte",
+          "person": "first-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "glaubtest",
+          "person": "second-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "glaubte",
+          "person": "third-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "glaubten",
+          "person": "first-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "glaubtet",
+          "person": "second-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "glaubten",
+          "person": "third-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "würde glauben",
+          "person": "first-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdest glauben",
+          "person": "second-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würde glauben",
+          "person": "third-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden glauben",
+          "person": "first-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdet glauben",
+          "person": "second-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden glauben",
+          "person": "third-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "glaub! / glaube!",
+          "person": "second-singular",
+          "tense": "imperative"
+        },
+        {
+          "form": "glaubt!",
+          "person": "second-plural",
+          "tense": "imperative"
+        },
+        {
+          "form": "glauben Sie!",
+          "person": "formal",
+          "tense": "imperative"
+        }
+      ],
+      "irregular": false,
+      "meaningPatterns": [
+        {
+          "englishMeaning": "to believe in (to think something exists, or have confidence in someone’s ability)",
+          "pattern": "with an (+ accusative) ‘someone/something’"
+        },
+        {
+          "englishMeaning": "to believe (to trust in someone's statement)",
+          "pattern": "with dative ‘someone’ (optional) and accusative ‘something’"
+        },
+        {
+          "englishMeaning": "to think, to believe",
+          "pattern": "with clause or dass (+ clause) or zu (+ infinitive) ‘that ...’"
+        }
+      ],
+      "objectCases": [
+        "dative",
+        "accusative"
+      ],
+      "partizip2": "geglaubt",
+      "praeteritum": "glaubte",
+      "prepositions": [
+        {
+          "grammaticalCase": "accusative",
+          "preposition": "an"
+        }
+      ],
+      "present3sg": "glaubt",
+      "presentChange": null,
+      "reflexive": null,
+      "reflexiveShare": null,
+      "reflexiveUse": null,
+      "separable": false,
+      "separablePrefix": null,
+      "strongClass": null,
+      "transitivity": null,
+      "verbType": "regular"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -4047,6 +10156,323 @@
     "wordType": "verb"
   },
   {
+    "verb": {
+      "ablaut": "i – a – u",
+      "auxiliaries": [
+        "haben"
+      ],
+      "auxiliaryNote": null,
+      "conjugation": [
+        {
+          "form": "finde",
+          "person": "first-singular",
+          "tense": "present"
+        },
+        {
+          "form": "findest",
+          "person": "second-singular",
+          "tense": "present"
+        },
+        {
+          "form": "findet",
+          "person": "third-singular",
+          "tense": "present"
+        },
+        {
+          "form": "finden",
+          "person": "first-plural",
+          "tense": "present"
+        },
+        {
+          "form": "findet",
+          "person": "second-plural",
+          "tense": "present"
+        },
+        {
+          "form": "finden",
+          "person": "third-plural",
+          "tense": "present"
+        },
+        {
+          "form": "fand",
+          "person": "first-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "fandest / fandst",
+          "person": "second-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "fand",
+          "person": "third-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "fanden",
+          "person": "first-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "fandet",
+          "person": "second-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "fanden",
+          "person": "third-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "habe gefunden",
+          "person": "first-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "hast gefunden",
+          "person": "second-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "hat gefunden",
+          "person": "third-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "haben gefunden",
+          "person": "first-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "habt gefunden",
+          "person": "second-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "haben gefunden",
+          "person": "third-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "hatte gefunden",
+          "person": "first-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hattest gefunden",
+          "person": "second-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatte gefunden",
+          "person": "third-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatten gefunden",
+          "person": "first-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hattet gefunden",
+          "person": "second-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatten gefunden",
+          "person": "third-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "werde finden",
+          "person": "first-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wirst finden",
+          "person": "second-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wird finden",
+          "person": "third-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden finden",
+          "person": "first-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werdet finden",
+          "person": "second-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden finden",
+          "person": "third-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werde gefunden haben",
+          "person": "first-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wirst gefunden haben",
+          "person": "second-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wird gefunden haben",
+          "person": "third-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden gefunden haben",
+          "person": "first-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werdet gefunden haben",
+          "person": "second-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden gefunden haben",
+          "person": "third-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "finde",
+          "person": "first-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "findest",
+          "person": "second-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "finde",
+          "person": "third-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "finden",
+          "person": "first-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "findet",
+          "person": "second-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "finden",
+          "person": "third-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "fände",
+          "person": "first-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "fändest",
+          "person": "second-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "fände",
+          "person": "third-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "fänden",
+          "person": "first-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "fändet",
+          "person": "second-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "fänden",
+          "person": "third-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "würde finden",
+          "person": "first-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdest finden",
+          "person": "second-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würde finden",
+          "person": "third-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden finden",
+          "person": "first-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdet finden",
+          "person": "second-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden finden",
+          "person": "third-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "find! / finde!",
+          "person": "second-singular",
+          "tense": "imperative"
+        },
+        {
+          "form": "findet!",
+          "person": "second-plural",
+          "tense": "imperative"
+        },
+        {
+          "form": "finden Sie!",
+          "person": "formal",
+          "tense": "imperative"
+        }
+      ],
+      "irregular": true,
+      "meaningPatterns": [
+        {
+          "englishMeaning": "to think, to consider, to find",
+          "pattern": "with accusative ‘someone/something’, along with predicate adjective or accusative noun ‘to be a certain way’"
+        }
+      ],
+      "objectCases": [
+        "accusative"
+      ],
+      "partizip2": "gefunden",
+      "praeteritum": "fand",
+      "prepositions": [],
+      "present3sg": "findet",
+      "presentChange": null,
+      "reflexive": null,
+      "reflexiveShare": null,
+      "reflexiveUse": null,
+      "separable": false,
+      "separablePrefix": null,
+      "strongClass": 3,
+      "transitivity": null,
+      "verbType": "strong"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -4572,6 +10998,384 @@
     "slug": "der-moment",
     "usageLabels": [],
     "wordType": "noun"
+  },
+  {
+    "verb": {
+      "ablaut": null,
+      "auxiliaries": [
+        "haben"
+      ],
+      "auxiliaryNote": null,
+      "conjugation": [
+        {
+          "form": "freue",
+          "person": "first-singular",
+          "tense": "present"
+        },
+        {
+          "form": "freust",
+          "person": "second-singular",
+          "tense": "present"
+        },
+        {
+          "form": "freut",
+          "person": "third-singular",
+          "tense": "present"
+        },
+        {
+          "form": "freuen",
+          "person": "first-plural",
+          "tense": "present"
+        },
+        {
+          "form": "freut",
+          "person": "second-plural",
+          "tense": "present"
+        },
+        {
+          "form": "freuen",
+          "person": "third-plural",
+          "tense": "present"
+        },
+        {
+          "form": "freute",
+          "person": "first-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "freutest",
+          "person": "second-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "freute",
+          "person": "third-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "freuten",
+          "person": "first-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "freutet",
+          "person": "second-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "freuten",
+          "person": "third-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "habe gefreut",
+          "person": "first-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "hast gefreut",
+          "person": "second-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "hat gefreut",
+          "person": "third-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "haben gefreut",
+          "person": "first-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "habt gefreut",
+          "person": "second-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "haben gefreut",
+          "person": "third-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "hatte gefreut",
+          "person": "first-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hattest gefreut",
+          "person": "second-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatte gefreut",
+          "person": "third-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatten gefreut",
+          "person": "first-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hattet gefreut",
+          "person": "second-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatten gefreut",
+          "person": "third-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "werde freuen",
+          "person": "first-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wirst freuen",
+          "person": "second-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wird freuen",
+          "person": "third-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden freuen",
+          "person": "first-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werdet freuen",
+          "person": "second-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden freuen",
+          "person": "third-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werde gefreut haben",
+          "person": "first-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wirst gefreut haben",
+          "person": "second-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wird gefreut haben",
+          "person": "third-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden gefreut haben",
+          "person": "first-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werdet gefreut haben",
+          "person": "second-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden gefreut haben",
+          "person": "third-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "freue",
+          "person": "first-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "freuest",
+          "person": "second-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "freue",
+          "person": "third-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "freuen",
+          "person": "first-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "freuet",
+          "person": "second-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "freuen",
+          "person": "third-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "freute",
+          "person": "first-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "freutest",
+          "person": "second-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "freute",
+          "person": "third-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "freuten",
+          "person": "first-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "freutet",
+          "person": "second-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "freuten",
+          "person": "third-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "würde freuen",
+          "person": "first-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdest freuen",
+          "person": "second-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würde freuen",
+          "person": "third-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden freuen",
+          "person": "first-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdet freuen",
+          "person": "second-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden freuen",
+          "person": "third-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "freu dich! / freue dich!",
+          "person": "second-singular",
+          "tense": "imperative"
+        },
+        {
+          "form": "freut euch!",
+          "person": "second-plural",
+          "tense": "imperative"
+        },
+        {
+          "form": "freuen Sie sich!",
+          "person": "formal",
+          "tense": "imperative"
+        }
+      ],
+      "irregular": false,
+      "meaningPatterns": [
+        {
+          "englishMeaning": "to be glad, pleased, or happy about something",
+          "pattern": "with über (+ accusative)"
+        },
+        {
+          "englishMeaning": "to look forward to",
+          "pattern": "with auf (+ accusative)"
+        },
+        {
+          "englishMeaning": "to be happy for someone",
+          "pattern": "with für (+ accusative)"
+        },
+        {
+          "englishMeaning": "to take delight in",
+          "pattern": "with genitive"
+        }
+      ],
+      "objectCases": [
+        "accusative"
+      ],
+      "partizip2": "gefreut",
+      "praeteritum": "freute",
+      "prepositions": [
+        {
+          "grammaticalCase": "accusative",
+          "preposition": "auf"
+        },
+        {
+          "grammaticalCase": "accusative",
+          "preposition": "über"
+        },
+        {
+          "grammaticalCase": "accusative",
+          "preposition": "für"
+        }
+      ],
+      "present3sg": "freut",
+      "presentChange": null,
+      "reflexive": "accusative",
+      "reflexiveShare": 0.67,
+      "reflexiveUse": "often",
+      "separable": false,
+      "separablePrefix": null,
+      "strongClass": null,
+      "transitivity": null,
+      "verbType": "regular"
+    },
+    "batch": 4,
+    "cefrEstimated": false,
+    "cefrLevel": "A1",
+    "englishTerms": [
+      "be glad",
+      "be happy",
+      "look forward to",
+      "be happy for someone",
+      "please",
+      "delight",
+      "take delight in",
+      "rejoice",
+      "be pleased"
+    ],
+    "gender": null,
+    "headword": "freuen",
+    "importKey": "freuen|verb",
+    "lemma": "freuen",
+    "measures": {
+      "coverageShareSpoken": 0.022618,
+      "coverageShareWritten": 0.026534343077072416,
+      "coverageSpoken": 76.4122,
+      "coverageWritten": 54.2718,
+      "frequency": 34312,
+      "perMillion": 226.18,
+      "registerFlag": "neutral",
+      "spokenPerMillion": 226.18,
+      "writtenPerMillion": 269.96,
+      "writtenRank": 325
+    },
+    "rank": 387,
+    "slug": "freuen",
+    "usageLabels": [],
+    "wordType": "verb"
   },
   {
     "noun": {
