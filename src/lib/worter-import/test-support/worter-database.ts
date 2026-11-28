@@ -75,6 +75,11 @@ const FORM_TABLES = [
   word_id INTEGER NOT NULL REFERENCES words(id), sort INTEGER NOT NULL,
   declension TEXT NOT NULL, "case" TEXT NOT NULL, gender TEXT NOT NULL, form TEXT NOT NULL
 )`,
+  // Issue #21's verb forms.
+  `CREATE TABLE conjugations (
+  word_id INTEGER NOT NULL REFERENCES words(id), sort INTEGER NOT NULL,
+  tense TEXT NOT NULL, person TEXT NOT NULL, form TEXT NOT NULL
+)`,
 ]
 
 export interface WorterGenderRuleRow {
@@ -116,6 +121,14 @@ export interface WorterAdjectiveDeclensionRow {
   form: string
   gender: string
   sort: number
+  word_id: number
+}
+
+export interface WorterConjugationRow {
+  form: string
+  person: string
+  sort: number
+  tense: string
   word_id: number
 }
 
@@ -176,6 +189,7 @@ export interface WorterExampleRow {
 export interface WorterFormTables {
   adjective_declension?: readonly WorterAdjectiveDeclensionRow[]
   examples?: readonly WorterExampleRow[]
+  conjugations?: readonly WorterConjugationRow[]
   gender_rules?: readonly WorterGenderRuleRow[]
   noun_cases?: readonly WorterNounCaseRow[]
   noun_patterns?: readonly WorterNounPatternRow[]
@@ -190,7 +204,29 @@ const rowDefaults: Record<string, object> = {
   synonyms: { flagged: 0, sources: '["openthesaurus"]', usage: '[]' },
 }
 
-export interface WorterWordRow {
+/** The verb columns of Wörter's `words` (#21). */
+export interface WorterVerbColumns {
+  ablaut?: null | string
+  auxiliary?: null | string
+  auxiliary_note?: null | string
+  is_irregular?: null | number
+  object_cases?: null | string
+  partizip2?: null | string
+  praeteritum?: null | string
+  prepositions?: null | string
+  present_3sg?: null | string
+  present_change?: null | string
+  reflexive?: null | string
+  reflexive_share?: null | number
+  reflexive_use?: null | string
+  separable?: null | number
+  strong_class?: null | number
+  transitivity?: null | string
+  valency?: null | string
+  verb_type?: null | string
+}
+
+export interface WorterWordRow extends WorterVerbColumns {
   article?: null | string
   articles_all?: null | string
   case_note?: null | string

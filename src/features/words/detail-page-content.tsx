@@ -26,6 +26,7 @@ import { ScenarioSummaryCard } from '@/features/scenarios/scenario-summary-card'
 import { cn } from '@/lib/cn'
 import { CefrBadge } from './word-figures'
 import { WordExamples } from './word-examples'
+import { VerbFormsSection } from './verb-forms-section'
 import { WordMeanings } from './word-meanings'
 import { WordFormsSections } from './word-forms-sections'
 import { WordFrequencyFacts } from './word-frequency-facts'
@@ -355,6 +356,7 @@ export function WordDetailPageContent({
 
             <WordMeanings word={word} />
             <WordFormsSections forms={word} headword={word.headword} />
+            {word.verb ? <VerbFormsSection verb={word.verb} /> : null}
 
             <WordExamples
               examples={word.examples}

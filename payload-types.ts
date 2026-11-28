@@ -407,6 +407,112 @@ export interface Word {
     caseNote?: string | null;
   };
   /**
+   * Principal parts, auxiliary, the full conjugation, valency and reflexive use.
+   */
+  verb?: {
+    /**
+     * geht, fängt an
+     */
+    present3sg?: string | null;
+    /**
+     * ging
+     */
+    praeteritum?: string | null;
+    /**
+     * gegangen
+     */
+    partizip2?: string | null;
+    /**
+     * The perfect’s auxiliary; both when it depends, the usual one first.
+     */
+    auxiliaries?: ('haben' | 'sein')[] | null;
+    /**
+     * When each auxiliary is used.
+     */
+    auxiliaryNote?: string | null;
+    verbType?: ('regular' | 'strong' | 'mixed') | null;
+    /**
+     * The vowel series of a strong verb (e – i – a).
+     */
+    ablaut?: string | null;
+    /**
+     * The strong-verb class.
+     */
+    strongClass?: number | null;
+    irregular?: boolean | null;
+    /**
+     * The stem change of du and er (du fährst, er fährt).
+     */
+    presentChange?: string | null;
+    separable?: boolean | null;
+    /**
+     * an (fängt an)
+     */
+    separablePrefix?: string | null;
+    /**
+     * Every tense and mood × person; alternatives stay in one cell (geh! / gehe!).
+     */
+    conjugation?:
+      | {
+          tense:
+            | 'present'
+            | 'preterite'
+            | 'perfect'
+            | 'pluperfect'
+            | 'future-1'
+            | 'future-2'
+            | 'subjunctive-1'
+            | 'subjunctive-2'
+            | 'subjunctive-2-wuerde'
+            | 'imperative';
+          person:
+            | 'first-singular'
+            | 'second-singular'
+            | 'third-singular'
+            | 'first-plural'
+            | 'second-plural'
+            | 'third-plural'
+            | 'formal';
+          form: string;
+          id?: string | null;
+        }[]
+      | null;
+    transitivity?: ('intransitive' | 'reflexive' | 'prepositional' | 'clause' | 'unknown') | null;
+    /**
+     * Measured by Wörter: the object cases the verb takes. Read-only.
+     */
+    objectCases?: ('nominative' | 'accusative' | 'dative' | 'genitive')[] | null;
+    /**
+     * Valency: the sentence patterns and what the verb means in each.
+     */
+    meaningPatterns?:
+      | {
+          pattern: string;
+          englishMeaning?: string | null;
+          id?: string | null;
+        }[]
+      | null;
+    /**
+     * The prepositions the verb takes, with their case.
+     */
+    prepositions?:
+      | {
+          preposition: string;
+          grammaticalCase?: ('nominative' | 'accusative' | 'dative' | 'genitive') | null;
+          id?: string | null;
+        }[]
+      | null;
+    /**
+     * The reflexive pronoun’s case.
+     */
+    reflexive?: ('accusative' | 'dative') | null;
+    reflexiveUse?: ('only' | 'often' | 'also') | null;
+    /**
+     * Measured by Wörter: the share of reflexive uses (0–1). Read-only.
+     */
+    reflexiveShare?: number | null;
+  };
+  /**
    * Use a standard German IPA transcription, including slashes when appropriate.
    */
   ipa?: string | null;
@@ -1837,6 +1943,49 @@ export interface WordsSelect<T extends boolean = true> {
         governedCases?: T;
         contractionOf?: T;
         caseNote?: T;
+      };
+  verb?:
+    | T
+    | {
+        present3sg?: T;
+        praeteritum?: T;
+        partizip2?: T;
+        auxiliaries?: T;
+        auxiliaryNote?: T;
+        verbType?: T;
+        ablaut?: T;
+        strongClass?: T;
+        irregular?: T;
+        presentChange?: T;
+        separable?: T;
+        separablePrefix?: T;
+        conjugation?:
+          | T
+          | {
+              tense?: T;
+              person?: T;
+              form?: T;
+              id?: T;
+            };
+        transitivity?: T;
+        objectCases?: T;
+        meaningPatterns?:
+          | T
+          | {
+              pattern?: T;
+              englishMeaning?: T;
+              id?: T;
+            };
+        prepositions?:
+          | T
+          | {
+              preposition?: T;
+              grammaticalCase?: T;
+              id?: T;
+            };
+        reflexive?: T;
+        reflexiveUse?: T;
+        reflexiveShare?: T;
       };
   ipa?: T;
   usageLabels?: T;

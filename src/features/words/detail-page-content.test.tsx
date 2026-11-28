@@ -59,6 +59,7 @@ const detail: WordDetailPageViewModel = {
     singularOnly: false,
   },
   preposition: null,
+  verb: null,
   usageLabels: [],
   scenarios: [
     {
@@ -349,5 +350,42 @@ describe('WordDetailPageContent scenario links', () => {
 
     expect(screen.getByRole('heading', { name: 'How the noun changes' })).toBeInTheDocument()
     expect(screen.getByRole('table', { name: 'Cases' })).toHaveTextContent('dem Termin')
+  })
+
+  test('shows the verb section only for a verb: principal parts and the conjugation', () => {
+    renderDetail({
+      ...detail,
+      article: null,
+      headword: 'gehen',
+      noun: null,
+      verb: {
+        ablaut: null,
+        auxiliaries: ['sein'],
+        auxiliaryNote: null,
+        conjugation: [{ rows: [{ form: 'ging', person: 'first-singular' }], tense: 'preterite' }],
+        irregular: true,
+        meaningPatterns: [],
+        objectCases: [],
+        perfectExample: 'ist gegangen',
+        prepositions: [],
+        presentChange: null,
+        principalParts: { infinitive: 'gehen', partizip2: 'gegangen', praeteritum: 'ging', present3sg: 'geht' },
+        reflexive: null,
+        separablePrefix: null,
+        strongClass: null,
+        transitivity: null,
+        verbType: 'strong',
+      },
+      wordType: 'verb',
+    })
+
+    expect(screen.getByRole('heading', { name: 'How the verb works' })).toBeInTheDocument()
+    expect(screen.getByRole('table', { name: 'Präteritum' })).toHaveTextContent('ging')
+  })
+
+  test('shows no verb section for a word that is not a verb', () => {
+    renderDetail()
+
+    expect(screen.queryByTestId('verb-forms')).not.toBeInTheDocument()
   })
 })

@@ -19,6 +19,7 @@ import { WordRepository } from './repository'
 import type { HomeWordViewModel } from './types'
 import type { Example, GenderRule, GrammarTopic, Scenario } from '@payload-types'
 import { nounGenderRuleID, toWordForms } from './forms-view-model'
+import { toVerbDetail } from './verb-view-model'
 import type {
   WordBrowseCanonicalQuery,
   WordBrowseCardViewModel,
@@ -382,6 +383,7 @@ export class WordService {
       ipa: cleanText(word.ipa),
       lemma,
       ...toWordForms(word, genderRules),
+      verb: toVerbDetail(word),
       relatedWords: safeRelated,
       slug: word.slug,
       support: {
