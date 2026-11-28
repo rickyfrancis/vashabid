@@ -1,0 +1,64 @@
+import type { CollectionCounts } from './load'
+
+/** Prepared bundles and downloads go here by default (git-ignored). */
+export const WORK_DIRECTORY = '.worter-import'
+export const DEFAULT_BUNDLE_DIRECTORY = `${WORK_DIRECTORY}/bundle`
+export const DOWNLOAD_CACHE_DIRECTORY = `${WORK_DIRECTORY}/downloads`
+/** The checked-in seed fixture `pnpm seed` loads. */
+export const SEED_FIXTURE_DIRECTORY = 'src/lib/worter-import/fixture'
+export const SEED_FIXTURE_BATCHES = [1] as const
+
+export type ImportCommand =
+  | { batches: number[]; kind: 'fixture'; out: string }
+  | { bundle: string; kind: 'load' }
+  | { kind: 'import'; out: string }
+  | { kind: 'prepare'; out: string }
+
+const USAGE = `Usage:
+  import:worter                       prepare and load
+  import:worter:prepare [--out <dir>] prepare a bundle only
+  import:worter:load <bundle>         load a prepared bundle
+  import:worter:fixture               prepare the seed fixture (batch 1)`
+
+function readOut(options: string[]): string {
+  if (options.length === 0) return DEFAULT_BUNDLE_DIRECTORY
+  if (options[0] === '--out' && options[1] && options.length === 2) return options[1]
+  throw new Error(USAGE)
+}
+
+export function parseCommand(argv: readonly string[]): ImportCommand {
+  const [kind, ...options] = argv
+  switch (kind) {
+    case 'import':
+    case 'prepare':
+      return { kind, out: readOut(options) }
+    case 'load':
+      if (options.length !== 1) throw new Error(USAGE)
+      return { bundle: options[0], kind }
+    case 'fixture':
+      if (options.length !== 0) throw new Error(USAGE)
+      return { batches: [...SEED_FIXTURE_BATCHES], kind, out: SEED_FIXTURE_DIRECTORY }
+    default:
+      throw new Error(USAGE)
+  }
+}
+
+function formatDuration(ms: number): string {
+  const seconds = Math.round(ms / 1000)
+  if (seconds < 60) return `${(ms / 1000).toFixed(1)} s`
+  return `${Math.floor(seconds / 60)} min ${seconds % 60} s`
+}
+
+export function formatImportRun(run: {
+  counts?: null | (CollectionCounts & { collection: string })[]
+  durationMs: number
+  worterVersion: string
+}): string {
+  return [
+    `Wörter import of ${run.worterVersion} finished in ${formatDuration(run.durationMs)}.`,
+    ...(run.counts ?? []).map(
+      (c) =>
+        `${c.collection}: ${c.inBundle} in bundle, ${c.created} created, ${c.updated} updated, ${c.archived} archived, ${c.untouched} untouched, ${c.conflicts} conflicts`,
+    ),
+  ].join('\n')
+}
