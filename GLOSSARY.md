@@ -1,0 +1,140 @@
+# Vashabid
+
+A German learning platform for English and Bangla speakers. Its German content (words, grammar) comes from the
+Wörter database and is curated further by editors.
+
+## Language
+
+### Content from Wörter
+
+**Wörter**:
+The German vocabulary and grammar database that supplies Vashabid's German content.
+_Avoid_: worter.db, the source database
+
+**Wörter import**:
+Bringing one version of Wörter's content into Vashabid, either for the first time or as an update.
+_Avoid_: sync, migration, seed
+
+**Headword**:
+How a word is shown to the learner: a noun with its article (*die Frau*), a word with several forms written out
+(*der / die / das*).
+_Avoid_: lemma, display, title
+
+**Lemma**:
+A word's bare dictionary form, without an article (*Frau*). Two words can share a lemma (*erfahren* the verb and
+the adjective).
+_Avoid_: headword, base form
+
+**Import key**:
+The identity a word keeps across Wörter imports: its lemma together with its part of speech.
+_Avoid_: worter id, slug
+
+**Edited document**:
+Imported content that an editor has changed in Vashabid since the last Wörter import; a later import leaves it as
+it is.
+_Avoid_: dirty, overridden, customised
+
+**Import conflict**:
+An edited document for which a newer Wörter import brings a different value; it is reported, never applied
+silently.
+_Avoid_: merge conflict, clash
+
+**Import run**:
+One execution of a Wörter import, with the Wörter version it brought in, what it changed and its import conflicts.
+_Avoid_: job, sync log
+
+**Measured figure**:
+A number Wörter derives from its corpora (rank, batch, frequency, text coverage, an example's i+1 scores and the
+like); editors can read it but not change it.
+_Avoid_: stat, metric, score
+
+**Seed fixture**:
+A small, fixed extract of Wörter content used for development and automated tests.
+_Avoid_: sample data, test seed
+
+**Usage label**:
+A label that warns how a word or meaning is used: vulgar, colloquial, formal, Austrian and the like. A word can have
+several.
+_Avoid_: register, tag
+
+### Examples
+
+**Example**:
+A German sentence that shows a word or a grammar topic in use.
+_Avoid_: sentence, usage example, contextual proof
+
+**Translation**:
+An example (or phrase) rendered in a support language, sentence for sentence.
+_Avoid_: explanation, gloss
+
+**Explanation**:
+Teaching text in a support language about what a word, example or grammar point means and why; not a translation.
+_Avoid_: translation, note
+
+**Meaning**:
+One sense of a word, with its definition and its terms in a support language. An example or synonym can belong to
+one meaning.
+_Avoid_: sense, definition, gloss
+
+### Learning order
+
+**Rank**:
+A word's position in Wörter's frequency list of spoken German; rank 1 is the most frequent word.
+_Avoid_: frequency score, usefulness
+
+**Batch**:
+A group of 100 words by rank (batch 1 holds ranks 1–100), the unit a learner learns at a time.
+_Avoid_: lesson, level, chunk
+
+**Browsing**:
+Reading any page in any order, with or without an account. Nothing is locked or hidden by a learning option.
+_Avoid_: free mode, random learning
+
+**Learning option**:
+A learning feature the learner chooses to switch on: the batch path, comprehensible input, the grammar path,
+coverage tracking, hiding vulgar and offensive words.
+_Avoid_: mode, setting, preference
+
+**Batch path**:
+The learning option of getting new words in rank order, one batch after another, so the most frequent words come
+first.
+_Avoid_: course, curriculum, lessons
+
+**Current batch**:
+The first batch whose words are not all in the learner's vocabulary.
+_Avoid_: level, lesson, position
+
+**Vocabulary**:
+Every word a learner is learning, has learnt or has marked as known, however it was added.
+_Avoid_: word list, queue, deck
+
+**Learning stage**:
+Where a word in a learner's vocabulary stands: learning, or learnt once it is solidly remembered. A known word
+counts as learnt.
+_Avoid_: status, level, maturity
+
+**Comprehensible sentence**:
+A sentence in which every word except the one being learnt is in the learner's vocabulary (i+1).
+_Avoid_: easy sentence, readable sentence
+
+**Coverage**:
+The share of all words in film and TV German (spoken) or in the news (written) that a set of words accounts for.
+_Avoid_: comprehension, understanding rate
+
+**Known word**:
+A word the learner has marked as already known: it counts as learnt but never comes up for review.
+_Avoid_: skipped word, ignored word
+
+**Review card**:
+One thing a learner is asked to recall about a word: its meaning, a noun's gender and plural, or a verb's principal
+parts. A word can have several.
+_Avoid_: flashcard, item, note
+
+**Ready topic**:
+A grammar topic the learner's vocabulary is now large enough for. Every topic stays readable; ready only says
+when it is a good time.
+_Avoid_: unlocked topic, available topic
+
+**Estimated CEFR level**:
+A CEFR level guessed from a word's rank because no curated level exists for it.
+_Avoid_: default level, computed level
