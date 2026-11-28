@@ -5,7 +5,6 @@ import {
   parseCommand,
   type ImportCommand,
 } from './cli-args'
-import { loadBundle } from './load'
 import { prepareBundle } from './prepare'
 import { resolveWorterDatabase } from './source'
 import type { PreparedBundle } from './bundle'
@@ -24,10 +23,9 @@ async function prepareFromSource(
 async function load(bundle: PreparedBundle): Promise<void> {
   // Imported late: preparing needs no Payload, its config or a database.
   const { getPayloadClient } = await import('../payload/getPayload')
-  const { replaceSeedWords } = await import('./replace-seed-words')
+  const { loadReplacingSeedContent } = await import('./seed-replacement')
   const payload = await getPayloadClient()
-  await replaceSeedWords(payload)
-  const { importRun } = await loadBundle(payload, bundle)
+  const { importRun } = await loadReplacingSeedContent(payload, bundle)
   console.info(formatImportRun(importRun as Parameters<typeof formatImportRun>[0]))
 }
 

@@ -29,7 +29,36 @@ describe('seeding the words from the seed fixture', () => {
     expect(fake.docs('import-runs')).toEqual([
       expect.objectContaining({ worterVersion: 'db-2026-11-28-examples-cefr' }),
     ])
-    expect(summary).toEqual({ created: 101, removedSeedWords: [], untouched: 0 })
+    expect(summary).toMatchObject({
+      created: 101,
+      grammarTopics: { created: 32, untouched: 0 },
+      removedSeedWords: [],
+      untouched: 0,
+    })
+  })
+
+  test("loads the fixture's grammar topics, A1 and relative clauses with their prerequisites, in learning order", async () => {
+    const fake = createFakePayload()
+
+    const summary = await seedFixtureWords(fake.payload)
+
+    const topics = fake.docs('grammar-topics')
+    expect(topics).toHaveLength(32)
+    expect(topics.filter((topic) => topic.cefrLevel === 'A1')).toHaveLength(29)
+    const relativeClauses = topics.find((topic) => topic.slug === 'relative-clauses')
+    const ids = (keys: string[]) =>
+      keys.map((key) => topics.find((topic) => topic.importKey === key)?.id)
+    expect(relativeClauses).toMatchObject({
+      _status: 'published',
+      cefrLevel: 'B1',
+      englishTitle: 'Relative clauses',
+      name: 'Relativsätze',
+      prerequisites: ids(['subordinate-clauses', 'genitive']),
+    })
+    // The explanations that did not convert cleanly are listed, not dropped.
+    expect(summary.warnings).toContain(
+      'The accusative case: Explanation 1: Markdown left as text: "**Mein Hund schläft **den ganze…"',
+    )
   })
 
   test('replaces the old hand-written seed words and is a no-op the second time', async () => {
@@ -44,8 +73,9 @@ describe('seeding the words from the seed fixture', () => {
       'der-termin',
       'machen',
     ])
-    expect(await seedFixtureWords(fake.payload)).toEqual({
+    expect(await seedFixtureWords(fake.payload)).toMatchObject({
       created: 0,
+      grammarTopics: { created: 0, untouched: 32 },
       removedSeedWords: [],
       untouched: 101,
     })

@@ -30,6 +30,11 @@ export interface LoadResult {
 }
 
 export interface LoadOptions {
+  /**
+   * Runs after every collection is loaded, before the run is recorded; what
+   * it returns is listed on the run (the seed replacement's relink).
+   */
+  afterLoad?: (importKeyIDs: LoadResult['importKeyIDs']) => Promise<ImportWarning[]>
   now?: () => Date
 }
 
@@ -105,7 +110,7 @@ function loadCollection<TCollection extends BundleCollection>(
 export async function loadBundle(
   payload: Payload,
   bundle: PreparedBundle,
-  { now = () => new Date() }: LoadOptions = {},
+  { afterLoad, now = () => new Date() }: LoadOptions = {},
 ): Promise<LoadResult> {
   const startedAt = now()
   // Filled collection by collection, in bundle order.
@@ -130,6 +135,8 @@ export async function loadBundle(
     archived.push(...result.archived)
     warnings.push(...(result.warnings ?? []))
   }
+
+  if (afterLoad) warnings.push(...(await afterLoad(importKeyIDs)))
 
   const finishedAt = now()
   const importRun = await payload.create({
