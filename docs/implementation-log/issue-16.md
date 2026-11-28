@@ -99,7 +99,16 @@
   kept every headword, backfilled lemmas, mapped every register and left no
   register or usefulness columns; down restored registers and indexes; the idiom
   word stopped the migration with nothing changed.
-- `pnpm run ci` on a freshly created database: see the report for the counts.
+- `pnpm run ci` on a freshly created database: lint clean, 75 files / 1062 unit
+  tests passed, build passed, seed passed (10 words). The local e2e step (which
+  runs against `next dev` with parallel workers) had 9–11 failures in the auth,
+  onboarding and language-switch specs; `origin/main` fails the same 11 specs the
+  same way on this machine under the same load, so they are not from this change.
+- The e2e suite the way GitHub CI runs it (production build, `pnpm start`, one
+  worker, on port 3101): 119 passed, none flaky.
+- The e2e run caught one regression the unit tests had hidden: the word page
+  title had lost its article, because a metadata fixture gave the view model an
+  impossible shape. Fixed test-first.
 
 ## What can be learned
 
