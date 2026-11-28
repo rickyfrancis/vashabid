@@ -84,7 +84,7 @@ function SynonymList({
 /**
  * The word page's meanings section: the word's meanings in Wörter's order,
  * each with its usage labels, German definition, English terms and gloss and
- * its synonyms and antonyms; then the word's top and word-level synonyms.
+ * its synonyms and antonyms; then the word's top and word-level synonyms and antonyms.
  */
 export function WordMeanings({ word }: { word: WordDetailMeaningsViewModel }) {
   const t = useTranslations('WordMeanings')
@@ -92,7 +92,8 @@ export function WordMeanings({ word }: { word: WordDetailMeaningsViewModel }) {
   const hasRelated =
     topSynonyms.synonyms.length > 0 ||
     topSynonyms.antonyms.length > 0 ||
-    wordSynonyms.length > 0
+    wordSynonyms.synonyms.length > 0 ||
+    wordSynonyms.antonyms.length > 0
 
   if (meanings.length === 0 && !hasRelated) return null
 
@@ -170,7 +171,8 @@ export function WordMeanings({ word }: { word: WordDetailMeaningsViewModel }) {
           </h3>
           <SynonymList label={t('topSynonymsLabel')} synonyms={topSynonyms.synonyms} />
           <SynonymList label={t('topAntonymsLabel')} synonyms={topSynonyms.antonyms} />
-          <SynonymList label={t('moreSynonymsLabel')} synonyms={wordSynonyms} />
+          <SynonymList label={t('moreSynonymsLabel')} synonyms={wordSynonyms.synonyms} />
+          <SynonymList label={t('moreAntonymsLabel')} synonyms={wordSynonyms.antonyms} />
         </Card>
       ) : null}
     </section>

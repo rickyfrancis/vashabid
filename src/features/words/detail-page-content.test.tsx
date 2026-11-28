@@ -78,7 +78,7 @@ const detail: WordDetailPageViewModel = {
   },
   topics: [{ name: 'Alltag', slug: 'alltag' }],
   topSynonyms: { antonyms: [], synonyms: [] },
-  wordSynonyms: [],
+  wordSynonyms: { antonyms: [], synonyms: [] },
   wordType: 'noun',
 }
 

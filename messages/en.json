@@ -254,7 +254,8 @@
     "relatedTitle": "Synonyms and antonyms",
     "topSynonymsLabel": "Top synonyms",
     "topAntonymsLabel": "Top antonyms",
-    "moreSynonymsLabel": "More synonyms"
+    "moreSynonymsLabel": "More synonyms",
+    "moreAntonymsLabel": "More antonyms"
   },
   "Grammar": {
     "eyebrow": "The pattern workbook",

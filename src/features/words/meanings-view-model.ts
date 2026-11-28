@@ -32,8 +32,11 @@ export interface WordDetailMeaningsViewModel {
     antonyms: WordDetailSynonymViewModel[]
     synonyms: WordDetailSynonymViewModel[]
   }
-  /** Synonyms of the word as a whole, not of one meaning. */
-  wordSynonyms: WordDetailSynonymViewModel[]
+  /** Synonyms and antonyms of the word as a whole, not of one meaning. */
+  wordSynonyms: {
+    antonyms: WordDetailSynonymViewModel[]
+    synonyms: WordDetailSynonymViewModel[]
+  }
 }
 
 /** A list word a synonym can link to: what the repository reads. */
@@ -134,9 +137,10 @@ export function toMeaningsViewModel(
       antonyms: ofKind(word.topSynonyms, 'antonym'),
       synonyms: ofKind(word.topSynonyms, 'synonym'),
     },
-    wordSynonyms: wordLevel
-      .map(toSynonym)
-      .filter((synonym) => synonym !== null),
+    wordSynonyms: {
+      antonyms: ofKind(wordLevel, 'antonym'),
+      synonyms: ofKind(wordLevel, 'synonym'),
+    },
   }
 }
 

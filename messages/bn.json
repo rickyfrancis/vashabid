@@ -254,7 +254,8 @@
     "relatedTitle": "সমার্থক ও বিপরীত শব্দ",
     "topSynonymsLabel": "প্রধান সমার্থক শব্দ",
     "topAntonymsLabel": "প্রধান বিপরীত শব্দ",
-    "moreSynonymsLabel": "আরও সমার্থক শব্দ"
+    "moreSynonymsLabel": "আরও সমার্থক শব্দ",
+    "moreAntonymsLabel": "আরও বিপরীত শব্দ"
   },
   "Grammar": {
     "eyebrow": "প্যাটার্ন ওয়ার্কবুক",

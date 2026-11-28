@@ -51,6 +51,9 @@ const machen = word({
     { flagged: true, id: 's2', kind: 'synonym', linkedWord: null, meaningId: 'aaaaaaaaaaaaaaa1', term: 'werkeln', usageLabels: ['colloquial'] },
     // A synonym of a meaning an editor removed counts as word-level, so it is not lost.
     { flagged: false, id: 'w2', kind: 'synonym', linkedWord: null, meaningId: 'deadbeefdeadbeef', term: 'ableisten', usageLabels: [] },
+    // Word-level antonyms stay antonyms: one an editor added, one of a removed meaning.
+    { flagged: false, id: 'w3', kind: 'antonym', linkedWord: null, meaningId: null, term: 'sein lassen', usageLabels: [] },
+    { flagged: false, id: 'w4', kind: 'antonym', linkedWord: null, meaningId: 'deadbeefdeadbeef', term: 'verschießen', usageLabels: [] },
     { flagged: false, id: 's3', kind: 'antonym', linkedWord: 'unterlassen|verb', meaningId: 'aaaaaaaaaaaaaaa1', term: 'unterlassen', usageLabels: [] },
   ],
   topSynonyms: [
@@ -128,10 +131,16 @@ describe('word page: meanings', () => {
         { flagged: false, slug: null, term: 'fertigen', usageLabels: ['formal'] },
       ],
     })
-    expect(page?.wordSynonyms).toEqual([
-      { flagged: false, slug: null, term: 'machen', usageLabels: [] },
-      { flagged: false, slug: null, term: 'ableisten', usageLabels: [] },
-    ])
+    expect(page?.wordSynonyms).toEqual({
+      antonyms: [
+        { flagged: false, slug: null, term: 'sein lassen', usageLabels: [] },
+        { flagged: false, slug: null, term: 'verschießen', usageLabels: [] },
+      ],
+      synonyms: [
+        { flagged: false, slug: null, term: 'machen', usageLabels: [] },
+        { flagged: false, slug: null, term: 'ableisten', usageLabels: [] },
+      ],
+    })
   })
 
   test('a word without meanings has none, and looks up no list words', async () => {
@@ -142,7 +151,7 @@ describe('word page: meanings', () => {
     expect(page).toMatchObject({
       meanings: [],
       topSynonyms: { antonyms: [], synonyms: [] },
-      wordSynonyms: [],
+      wordSynonyms: { antonyms: [], synonyms: [] },
     })
     expect(linkedWords.findLinkedWords).not.toHaveBeenCalled()
   })

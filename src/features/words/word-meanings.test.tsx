@@ -49,7 +49,10 @@ const machen: WordDetailMeaningsViewModel = {
       { flagged: false, slug: null, term: 'fertigen', usageLabels: ['formal'] },
     ],
   },
-  wordSynonyms: [{ flagged: false, slug: null, term: 'ableisten', usageLabels: [] }],
+  wordSynonyms: {
+    antonyms: [{ flagged: false, slug: null, term: 'sein lassen', usageLabels: [] }],
+    synonyms: [{ flagged: false, slug: null, term: 'ableisten', usageLabels: [] }],
+  },
 }
 
 function renderMeanings(word: WordDetailMeaningsViewModel = machen) {
@@ -103,14 +106,17 @@ describe('WordMeanings', () => {
     expect(within(top).getByRole('link', { name: 'tun' })).toHaveAttribute('href', '/words/tun')
     expect(within(top).getByText('fertigen')).toBeVisible()
     expect(within(screen.getByRole('list', { name: 'Top antonyms' })).getByText('unterlassen')).toBeVisible()
-    expect(within(screen.getByRole('list', { name: 'More synonyms' })).getByText('ableisten')).toBeVisible()
+    const more = screen.getByRole('list', { name: 'More synonyms' })
+    expect(within(more).getByText('ableisten')).toBeVisible()
+    expect(within(more).queryByText('sein lassen')).not.toBeInTheDocument()
+    expect(within(screen.getByRole('list', { name: 'More antonyms' })).getByText('sein lassen')).toBeVisible()
   })
 
   test('shows nothing for a word without meanings or synonyms', () => {
     const { container } = renderMeanings({
       meanings: [],
       topSynonyms: { antonyms: [], synonyms: [] },
-      wordSynonyms: [],
+      wordSynonyms: { antonyms: [], synonyms: [] },
     })
 
     expect(container).toBeEmptyDOMElement()
