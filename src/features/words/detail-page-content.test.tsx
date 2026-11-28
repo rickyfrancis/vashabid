@@ -57,6 +57,7 @@ const detail: WordDetailPageViewModel = {
     singularOnly: false,
   },
   preposition: null,
+  verb: null,
   usageLabels: [],
   scenarios: [
     {
