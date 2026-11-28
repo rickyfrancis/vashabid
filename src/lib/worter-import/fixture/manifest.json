@@ -1,6 +1,7 @@
 {
   "counts": {
-    "words": 101,
+    "gender-rules": 30,
+    "words": 104,
     "batches": 1,
     "cefr-milestones": 1
   },

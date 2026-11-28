@@ -92,6 +92,8 @@ describe('prepare: word identity', () => {
         importKey: 'Mann|noun',
         lemma: 'Mann',
         ...noMeanings,
+        // Its forms: prepare-forms.test.ts.
+        noun: expect.objectContaining({ article: 'der' }),
         rank: 81,
         slug: 'der-mann',
         usageLabels: [],

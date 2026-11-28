@@ -3,6 +3,7 @@ import type { CefrLevel } from '@/lib/payload/fields'
 import type { SituationType } from '@/features/scenarios/constants'
 import type { WordType, WordUsageLabel } from './constants'
 import type { WordDetailMeaningsViewModel } from './meanings-view-model'
+import type { WordDetailFormsViewModel } from './forms-view-model'
 import type { CoverageViewModel } from '@/features/batches/types'
 
 export interface LearnerSupportViewModel {
@@ -116,7 +117,10 @@ export interface WordDetailRelatedWordViewModel {
   wordType: WordType
 }
 
-export interface WordDetailPageViewModel extends WordDetailMeaningsViewModel {
+/** With the forms sections (noun, adjective, preposition) of `forms-view-model` and the meanings of `meanings-view-model`. */
+export interface WordDetailPageViewModel
+  extends WordDetailFormsViewModel,
+    WordDetailMeaningsViewModel {
   article: 'das' | 'der' | 'die' | null
   audioAvailable: false
   cefrEstimated: boolean
@@ -130,10 +134,6 @@ export interface WordDetailPageViewModel extends WordDetailMeaningsViewModel {
   headword: string
   ipa: string | null
   lemma: string
-  noun: {
-    gender: 'das' | 'der' | 'die' | null
-    pluralForm: string | null
-  } | null
   relatedWords: WordDetailRelatedWordViewModel[]
   scenarios: WordDetailScenarioViewModel[]
   slug: string

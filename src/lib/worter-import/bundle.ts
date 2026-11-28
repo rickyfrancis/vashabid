@@ -3,6 +3,8 @@ import type { CefrLevel } from '@/lib/content/cefr'
 import type { PreparedWordMeanings } from './meanings'
 import type { PreparedBatch } from './batches'
 import type { PreparedCefrMilestones } from './cefr-milestones'
+import type { PreparedGenderRule } from './gender-rules'
+import type { PreparedWordForms } from './word-forms'
 import type { PreparedWordMeasures } from './word-measures'
 
 /**
@@ -18,13 +20,15 @@ export interface PreparedBundle {
 }
 
 export interface PreparedCollections {
+  'gender-rules': PreparedGenderRule[]
   words: PreparedWord[]
   batches: PreparedBatch[]
 }
 
 export type BundleCollection = keyof PreparedCollections
 
-export const bundleCollections = ['words', 'batches'] as const satisfies readonly BundleCollection[]
+/** In load order: a collection comes after the ones its relations point at. */
+export const bundleCollections = ['gender-rules', 'words', 'batches'] as const satisfies readonly BundleCollection[]
 
 /** Globals the import writes: each is one imported document. */
 export interface PreparedGlobals {
@@ -49,8 +53,8 @@ export interface BundleManifest {
   worterVersion: string
 }
 
-/** A word's identity fields as the Wörter import writes them. */
-export interface PreparedWord extends PreparedWordMeanings {
+/** A word's fields as the Wörter import writes them; its forms (#20) and meanings (#22) in their own modules. */
+export interface PreparedWord extends PreparedWordForms, PreparedWordMeanings {
   batch: number
   cefrEstimated: boolean
   cefrLevel: CefrLevel

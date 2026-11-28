@@ -75,6 +75,7 @@ function serviceFor(found: Word, linked: Word[]) {
     { findForBrowse: vi.fn().mockResolvedValue([]) },
     { findPublishedByRelatedWordID: vi.fn().mockResolvedValue([]) } as never,
     { findPublishedByKeyWordID: vi.fn().mockResolvedValue([]) } as never,
+    { findPublishedByIDs: vi.fn().mockResolvedValue([]) },
     linkedWords,
   )
   return { linkedWords, service }

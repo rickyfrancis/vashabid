@@ -12,7 +12,7 @@ describe('seeding the words from the seed fixture', () => {
     const summary = await seedFixtureWords(fake.payload)
 
     const words = fake.docs('words')
-    expect(words).toHaveLength(101)
+    expect(words).toHaveLength(104)
     expect(words.filter((word) => word.batch === 1)).toHaveLength(100)
     // A word without English terms, like 379 Wörter words.
     expect(words.find((word) => word.slug === 'das-okay')).toMatchObject({
@@ -27,12 +27,25 @@ describe('seeding the words from the seed fixture', () => {
       importKey: 'machen|verb',
       rank: 41,
     })
+    // The nouns #20 shows, and every gender rule.
+    expect(words.find((word) => word.slug === 'die-frau')).toMatchObject({
+      noun: { cases: expect.arrayContaining([{ form: 'den Frauen', grammaticalCase: 'dative', number: 'plural' }]) },
+      pluralForm: 'Frauen',
+    })
+    const chen = fake.docs('gender-rules').find((rule) => rule.importKey === '-chen')
+    expect(words.find((word) => word.slug === 'das-maedchen')).toMatchObject({
+      noun: { genderException: false, genderRule: chen?.id },
+    })
+    expect(words.find((word) => word.slug === 'der-moment')).toMatchObject({
+      noun: { genderException: true },
+    })
+    expect(fake.docs('gender-rules')).toHaveLength(30)
     expect(fake.docs('import-runs')).toEqual([
       expect.objectContaining({
         worterVersion: readBundle(seedFixtureDirectory).manifest.worterVersion,
       }),
     ])
-    expect(summary).toEqual({ created: 101, removedSeedWords: [], untouched: 0 })
+    expect(summary).toEqual({ created: 104, removedSeedWords: [], untouched: 0 })
   })
 
   test('replaces the old hand-written seed words and is a no-op the second time', async () => {
@@ -50,8 +63,8 @@ describe('seeding the words from the seed fixture', () => {
     expect(await seedFixtureWords(fake.payload)).toEqual({
       created: 0,
       removedSeedWords: [],
-      untouched: 101,
+      untouched: 104,
     })
-    expect(fake.docs('words')).toHaveLength(101)
+    expect(fake.docs('words')).toHaveLength(104)
   })
 })

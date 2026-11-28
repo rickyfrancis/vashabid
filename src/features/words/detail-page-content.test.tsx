@@ -42,7 +42,22 @@ const detail: WordDetailPageViewModel = {
   ipa: '/tɛʁˈmiːn/',
   lemma: 'Termin',
   meanings: [],
-  noun: { gender: 'der', pluralForm: 'die Termine' },
+  adjective: null,
+  noun: {
+    allArticles: ['der'],
+    article: 'der',
+    cases: [],
+    gender: 'der',
+    genderException: false,
+    genderRule: null,
+    genitive: null,
+    pluralForm: 'die Termine',
+    pluralIssue: null,
+    pluralOnly: false,
+    pluralPattern: null,
+    singularOnly: false,
+  },
+  preposition: null,
   usageLabels: [],
   scenarios: [
     {
@@ -329,5 +344,18 @@ describe('WordDetailPageContent scenario links', () => {
     expect(
       screen.queryByRole('heading', { name: 'Practise this word in context' }),
     ).not.toBeInTheDocument()
+  })
+
+  test('shows how the word changes: the forms sections of its part of speech', () => {
+    renderDetail({
+      ...detail,
+      noun: {
+        ...detail.noun!,
+        cases: [{ grammaticalCase: 'dative', plural: 'den Terminen', singular: 'dem Termin' }],
+      },
+    })
+
+    expect(screen.getByRole('heading', { name: 'How the noun changes' })).toBeInTheDocument()
+    expect(screen.getByRole('table', { name: 'Cases' })).toHaveTextContent('dem Termin')
   })
 })

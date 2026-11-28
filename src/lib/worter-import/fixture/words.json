@@ -2647,6 +2647,13 @@
     ]
   },
   {
+    "preposition": {
+      "caseNote": null,
+      "contractionOf": null,
+      "governedCases": [
+        "dative"
+      ]
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -3054,6 +3061,14 @@
     "topSynonyms": []
   },
   {
+    "preposition": {
+      "caseNote": "Two-way preposition: Akkusativ for movement or direction (wohin?), Dativ for location (wo?).",
+      "contractionOf": null,
+      "governedCases": [
+        "accusative",
+        "dative"
+      ]
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -4501,6 +4516,13 @@
     "topSynonyms": []
   },
   {
+    "preposition": {
+      "caseNote": null,
+      "contractionOf": null,
+      "governedCases": [
+        "dative"
+      ]
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -7451,6 +7473,14 @@
     ]
   },
   {
+    "preposition": {
+      "caseNote": "Two-way preposition: Akkusativ for movement or direction (wohin?), Dativ for location (wo?).",
+      "contractionOf": null,
+      "governedCases": [
+        "accusative",
+        "dative"
+      ]
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -8320,6 +8350,13 @@
     ]
   },
   {
+    "preposition": {
+      "caseNote": null,
+      "contractionOf": null,
+      "governedCases": [
+        "accusative"
+      ]
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -10270,6 +10307,300 @@
     ]
   },
   {
+    "adjective": {
+      "comparative": "besser",
+      "declension": [
+        {
+          "declension": "strong",
+          "form": "guter",
+          "gender": "masculine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "strong",
+          "form": "gute",
+          "gender": "feminine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "strong",
+          "form": "gutes",
+          "gender": "neuter",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "strong",
+          "form": "gute",
+          "gender": "plural",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "strong",
+          "form": "guten",
+          "gender": "masculine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "strong",
+          "form": "guter",
+          "gender": "feminine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "strong",
+          "form": "guten",
+          "gender": "neuter",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "strong",
+          "form": "guter",
+          "gender": "plural",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "strong",
+          "form": "gutem",
+          "gender": "masculine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "strong",
+          "form": "guter",
+          "gender": "feminine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "strong",
+          "form": "gutem",
+          "gender": "neuter",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "strong",
+          "form": "guten",
+          "gender": "plural",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "strong",
+          "form": "guten",
+          "gender": "masculine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "strong",
+          "form": "gute",
+          "gender": "feminine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "strong",
+          "form": "gutes",
+          "gender": "neuter",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "strong",
+          "form": "gute",
+          "gender": "plural",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "weak",
+          "form": "der gute",
+          "gender": "masculine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "weak",
+          "form": "die gute",
+          "gender": "feminine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "weak",
+          "form": "das gute",
+          "gender": "neuter",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "weak",
+          "form": "die guten",
+          "gender": "plural",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "weak",
+          "form": "des guten",
+          "gender": "masculine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "weak",
+          "form": "der guten",
+          "gender": "feminine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "weak",
+          "form": "des guten",
+          "gender": "neuter",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "weak",
+          "form": "der guten",
+          "gender": "plural",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "weak",
+          "form": "dem guten",
+          "gender": "masculine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "weak",
+          "form": "der guten",
+          "gender": "feminine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "weak",
+          "form": "dem guten",
+          "gender": "neuter",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "weak",
+          "form": "den guten",
+          "gender": "plural",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "weak",
+          "form": "den guten",
+          "gender": "masculine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "weak",
+          "form": "die gute",
+          "gender": "feminine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "weak",
+          "form": "das gute",
+          "gender": "neuter",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "weak",
+          "form": "die guten",
+          "gender": "plural",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "mixed",
+          "form": "ein guter",
+          "gender": "masculine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "mixed",
+          "form": "eine gute",
+          "gender": "feminine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "mixed",
+          "form": "ein gutes",
+          "gender": "neuter",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "mixed",
+          "form": "keine guten",
+          "gender": "plural",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "mixed",
+          "form": "eines guten",
+          "gender": "masculine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "mixed",
+          "form": "einer guten",
+          "gender": "feminine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "mixed",
+          "form": "eines guten",
+          "gender": "neuter",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "mixed",
+          "form": "keiner guten",
+          "gender": "plural",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "mixed",
+          "form": "einem guten",
+          "gender": "masculine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "mixed",
+          "form": "einer guten",
+          "gender": "feminine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "mixed",
+          "form": "einem guten",
+          "gender": "neuter",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "mixed",
+          "form": "keinen guten",
+          "gender": "plural",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "mixed",
+          "form": "einen guten",
+          "gender": "masculine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "mixed",
+          "form": "eine gute",
+          "gender": "feminine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "mixed",
+          "form": "ein gutes",
+          "gender": "neuter",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "mixed",
+          "form": "keine guten",
+          "gender": "plural",
+          "grammaticalCase": "accusative"
+        }
+      ],
+      "superlative": "am besten"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -11491,6 +11822,13 @@
     ]
   },
   {
+    "preposition": {
+      "caseNote": null,
+      "contractionOf": null,
+      "governedCases": [
+        "dative"
+      ]
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -21075,6 +21413,14 @@
     ]
   },
   {
+    "preposition": {
+      "caseNote": "Two-way preposition: Akkusativ for movement or direction (wohin?), Dativ for location (wo?).",
+      "contractionOf": null,
+      "governedCases": [
+        "accusative",
+        "dative"
+      ]
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -21215,6 +21561,13 @@
     "topSynonyms": []
   },
   {
+    "preposition": {
+      "caseNote": null,
+      "contractionOf": "in dem",
+      "governedCases": [
+        "dative"
+      ]
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -21354,6 +21707,13 @@
     "topSynonyms": []
   },
   {
+    "preposition": {
+      "caseNote": null,
+      "contractionOf": null,
+      "governedCases": [
+        "accusative"
+      ]
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -22891,6 +23251,300 @@
     "topSynonyms": []
   },
   {
+    "adjective": {
+      "comparative": null,
+      "declension": [
+        {
+          "declension": "strong",
+          "form": "okayer",
+          "gender": "masculine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "strong",
+          "form": "okaye",
+          "gender": "feminine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "strong",
+          "form": "okayes",
+          "gender": "neuter",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "strong",
+          "form": "okaye",
+          "gender": "plural",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "strong",
+          "form": "okayen",
+          "gender": "masculine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "strong",
+          "form": "okayer",
+          "gender": "feminine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "strong",
+          "form": "okayen",
+          "gender": "neuter",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "strong",
+          "form": "okayer",
+          "gender": "plural",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "strong",
+          "form": "okayem",
+          "gender": "masculine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "strong",
+          "form": "okayer",
+          "gender": "feminine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "strong",
+          "form": "okayem",
+          "gender": "neuter",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "strong",
+          "form": "okayen",
+          "gender": "plural",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "strong",
+          "form": "okayen",
+          "gender": "masculine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "strong",
+          "form": "okaye",
+          "gender": "feminine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "strong",
+          "form": "okayes",
+          "gender": "neuter",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "strong",
+          "form": "okaye",
+          "gender": "plural",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "weak",
+          "form": "der okaye",
+          "gender": "masculine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "weak",
+          "form": "die okaye",
+          "gender": "feminine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "weak",
+          "form": "das okaye",
+          "gender": "neuter",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "weak",
+          "form": "die okayen",
+          "gender": "plural",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "weak",
+          "form": "des okayen",
+          "gender": "masculine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "weak",
+          "form": "der okayen",
+          "gender": "feminine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "weak",
+          "form": "des okayen",
+          "gender": "neuter",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "weak",
+          "form": "der okayen",
+          "gender": "plural",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "weak",
+          "form": "dem okayen",
+          "gender": "masculine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "weak",
+          "form": "der okayen",
+          "gender": "feminine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "weak",
+          "form": "dem okayen",
+          "gender": "neuter",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "weak",
+          "form": "den okayen",
+          "gender": "plural",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "weak",
+          "form": "den okayen",
+          "gender": "masculine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "weak",
+          "form": "die okaye",
+          "gender": "feminine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "weak",
+          "form": "das okaye",
+          "gender": "neuter",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "weak",
+          "form": "die okayen",
+          "gender": "plural",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "mixed",
+          "form": "ein okayer",
+          "gender": "masculine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "mixed",
+          "form": "eine okaye",
+          "gender": "feminine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "mixed",
+          "form": "ein okayes",
+          "gender": "neuter",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "mixed",
+          "form": "keine okayen",
+          "gender": "plural",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "mixed",
+          "form": "eines okayen",
+          "gender": "masculine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "mixed",
+          "form": "einer okayen",
+          "gender": "feminine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "mixed",
+          "form": "eines okayen",
+          "gender": "neuter",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "mixed",
+          "form": "keiner okayen",
+          "gender": "plural",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "mixed",
+          "form": "einem okayen",
+          "gender": "masculine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "mixed",
+          "form": "einer okayen",
+          "gender": "feminine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "mixed",
+          "form": "einem okayen",
+          "gender": "neuter",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "mixed",
+          "form": "keinen okayen",
+          "gender": "plural",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "mixed",
+          "form": "einen okayen",
+          "gender": "masculine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "mixed",
+          "form": "eine okaye",
+          "gender": "feminine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "mixed",
+          "form": "ein okayes",
+          "gender": "neuter",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "mixed",
+          "form": "keine okayen",
+          "gender": "plural",
+          "grammaticalCase": "accusative"
+        }
+      ],
+      "superlative": null
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -23182,6 +23836,13 @@
     ]
   },
   {
+    "preposition": {
+      "caseNote": null,
+      "contractionOf": null,
+      "governedCases": [
+        "dative"
+      ]
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -24442,6 +25103,62 @@
     ]
   },
   {
+    "noun": {
+      "allArticles": [
+        "der"
+      ],
+      "article": "der",
+      "cases": [
+        {
+          "form": "der Mann",
+          "grammaticalCase": "nominative",
+          "number": "singular"
+        },
+        {
+          "form": "die Männer / die Mannen",
+          "grammaticalCase": "nominative",
+          "number": "plural"
+        },
+        {
+          "form": "den Mann",
+          "grammaticalCase": "accusative",
+          "number": "singular"
+        },
+        {
+          "form": "die Männer / die Mannen",
+          "grammaticalCase": "accusative",
+          "number": "plural"
+        },
+        {
+          "form": "dem Mann / dem Manne",
+          "grammaticalCase": "dative",
+          "number": "singular"
+        },
+        {
+          "form": "den Männern / den Mannen",
+          "grammaticalCase": "dative",
+          "number": "plural"
+        },
+        {
+          "form": "des Mannes / des Manns",
+          "grammaticalCase": "genitive",
+          "number": "singular"
+        },
+        {
+          "form": "der Männer / der Mannen",
+          "grammaticalCase": "genitive",
+          "number": "plural"
+        }
+      ],
+      "genderException": false,
+      "genderRule": null,
+      "genitive": "Mannes",
+      "plural": "Männer",
+      "pluralIssue": null,
+      "pluralOnly": false,
+      "pluralPattern": "-¨er",
+      "singularOnly": false
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -25675,6 +26392,13 @@
     ]
   },
   {
+    "preposition": {
+      "caseNote": null,
+      "contractionOf": null,
+      "governedCases": [
+        "dative"
+      ]
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -25837,6 +26561,13 @@
     "topSynonyms": []
   },
   {
+    "preposition": {
+      "caseNote": null,
+      "contractionOf": null,
+      "governedCases": [
+        "dative"
+      ]
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -26582,6 +27313,300 @@
     ]
   },
   {
+    "adjective": {
+      "comparative": null,
+      "declension": [
+        {
+          "declension": "strong",
+          "form": "ganzer",
+          "gender": "masculine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "strong",
+          "form": "ganze",
+          "gender": "feminine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "strong",
+          "form": "ganzes",
+          "gender": "neuter",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "strong",
+          "form": "ganze",
+          "gender": "plural",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "strong",
+          "form": "ganzen",
+          "gender": "masculine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "strong",
+          "form": "ganzer",
+          "gender": "feminine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "strong",
+          "form": "ganzen",
+          "gender": "neuter",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "strong",
+          "form": "ganzer",
+          "gender": "plural",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "strong",
+          "form": "ganzem",
+          "gender": "masculine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "strong",
+          "form": "ganzer",
+          "gender": "feminine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "strong",
+          "form": "ganzem",
+          "gender": "neuter",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "strong",
+          "form": "ganzen",
+          "gender": "plural",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "strong",
+          "form": "ganzen",
+          "gender": "masculine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "strong",
+          "form": "ganze",
+          "gender": "feminine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "strong",
+          "form": "ganzes",
+          "gender": "neuter",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "strong",
+          "form": "ganze",
+          "gender": "plural",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "weak",
+          "form": "der ganze",
+          "gender": "masculine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "weak",
+          "form": "die ganze",
+          "gender": "feminine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "weak",
+          "form": "das ganze",
+          "gender": "neuter",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "weak",
+          "form": "die ganzen",
+          "gender": "plural",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "weak",
+          "form": "des ganzen",
+          "gender": "masculine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "weak",
+          "form": "der ganzen",
+          "gender": "feminine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "weak",
+          "form": "des ganzen",
+          "gender": "neuter",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "weak",
+          "form": "der ganzen",
+          "gender": "plural",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "weak",
+          "form": "dem ganzen",
+          "gender": "masculine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "weak",
+          "form": "der ganzen",
+          "gender": "feminine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "weak",
+          "form": "dem ganzen",
+          "gender": "neuter",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "weak",
+          "form": "den ganzen",
+          "gender": "plural",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "weak",
+          "form": "den ganzen",
+          "gender": "masculine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "weak",
+          "form": "die ganze",
+          "gender": "feminine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "weak",
+          "form": "das ganze",
+          "gender": "neuter",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "weak",
+          "form": "die ganzen",
+          "gender": "plural",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "mixed",
+          "form": "ein ganzer",
+          "gender": "masculine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "mixed",
+          "form": "eine ganze",
+          "gender": "feminine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "mixed",
+          "form": "ein ganzes",
+          "gender": "neuter",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "mixed",
+          "form": "keine ganzen",
+          "gender": "plural",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "mixed",
+          "form": "eines ganzen",
+          "gender": "masculine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "mixed",
+          "form": "einer ganzen",
+          "gender": "feminine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "mixed",
+          "form": "eines ganzen",
+          "gender": "neuter",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "mixed",
+          "form": "keiner ganzen",
+          "gender": "plural",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "mixed",
+          "form": "einem ganzen",
+          "gender": "masculine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "mixed",
+          "form": "einer ganzen",
+          "gender": "feminine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "mixed",
+          "form": "einem ganzen",
+          "gender": "neuter",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "mixed",
+          "form": "keinen ganzen",
+          "gender": "plural",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "mixed",
+          "form": "einen ganzen",
+          "gender": "masculine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "mixed",
+          "form": "eine ganze",
+          "gender": "feminine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "mixed",
+          "form": "ein ganzes",
+          "gender": "neuter",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "mixed",
+          "form": "keine ganzen",
+          "gender": "plural",
+          "grammaticalCase": "accusative"
+        }
+      ],
+      "superlative": null
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -30770,6 +31795,13 @@
     "topSynonyms": []
   },
   {
+    "preposition": {
+      "caseNote": null,
+      "contractionOf": "zu dem",
+      "governedCases": [
+        "dative"
+      ]
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -31515,6 +32547,1402 @@
     "topSynonyms": []
   },
   {
+    "noun": {
+      "allArticles": [
+        "die"
+      ],
+      "article": "die",
+      "cases": [
+        {
+          "form": "die Frau",
+          "grammaticalCase": "nominative",
+          "number": "singular"
+        },
+        {
+          "form": "die Frauen",
+          "grammaticalCase": "nominative",
+          "number": "plural"
+        },
+        {
+          "form": "die Frau",
+          "grammaticalCase": "accusative",
+          "number": "singular"
+        },
+        {
+          "form": "die Frauen",
+          "grammaticalCase": "accusative",
+          "number": "plural"
+        },
+        {
+          "form": "der Frau",
+          "grammaticalCase": "dative",
+          "number": "singular"
+        },
+        {
+          "form": "den Frauen",
+          "grammaticalCase": "dative",
+          "number": "plural"
+        },
+        {
+          "form": "der Frau",
+          "grammaticalCase": "genitive",
+          "number": "singular"
+        },
+        {
+          "form": "der Frauen",
+          "grammaticalCase": "genitive",
+          "number": "plural"
+        }
+      ],
+      "genderException": false,
+      "genderRule": null,
+      "genitive": "Frau",
+      "plural": "Frauen",
+      "pluralIssue": null,
+      "pluralOnly": false,
+      "pluralPattern": "-(e)n",
+      "singularOnly": false
+    },
+    "batch": 2,
+    "cefrEstimated": false,
+    "cefrLevel": "A1",
+    "englishTerms": [
+      "woman",
+      "wife",
+      "spouse",
+      "Mrs.",
+      "madam",
+      "lady",
+      "noblewoman",
+      "Ms",
+      "female"
+    ],
+    "gender": "die",
+    "headword": "die Frau",
+    "importKey": "Frau|noun",
+    "lemma": "Frau",
+    "measures": {
+      "coverageShareSpoken": 0.118771,
+      "coverageShareWritten": 0.06637177669020107,
+      "coverageSpoken": 63.2479,
+      "coverageWritten": 44.1986,
+      "frequency": 180182,
+      "perMillion": 1187.71,
+      "registerFlag": "neutral",
+      "spokenPerMillion": 1187.71,
+      "writtenPerMillion": 675.266,
+      "writtenRank": 124
+    },
+    "rank": 112,
+    "slug": "die-frau",
+    "usageLabels": [],
+    "wordType": "noun",
+    "meanings": [
+      {
+        "definitionGerman": "erwachsener, weiblicher Mensch",
+        "englishGloss": "woman (adult female human)",
+        "englishTerms": [
+          "woman"
+        ],
+        "homograph": null,
+        "meaningId": "51a8f199fc811c53",
+        "qualifier": null,
+        "usageLabels": []
+      },
+      {
+        "definitionGerman": "verheiratete Frau, Ehefrau",
+        "englishGloss": "wife (married woman, especially in relation to her spouse)",
+        "englishTerms": [
+          "wife",
+          "spouse"
+        ],
+        "homograph": null,
+        "meaningId": "e2b68b37f2bfa496",
+        "qualifier": null,
+        "usageLabels": []
+      },
+      {
+        "definitionGerman": "Höflichkeitsanrede für eine einzelne weibliche erwachsene Person, Namenszusatz",
+        "englishGloss": null,
+        "englishTerms": [
+          "Mrs.",
+          "Mrs"
+        ],
+        "homograph": null,
+        "meaningId": "a9191aea2a1ad782",
+        "qualifier": null,
+        "usageLabels": []
+      },
+      {
+        "definitionGerman": null,
+        "englishGloss": "a title of courtesy, equivalent to Mrs/Ms, which has nearly replaced Fräulein in the function of Miss",
+        "englishTerms": [],
+        "homograph": null,
+        "meaningId": "2b89274b9b7e8132",
+        "qualifier": null,
+        "usageLabels": []
+      },
+      {
+        "definitionGerman": null,
+        "englishGloss": "madam (polite form of address for a woman or lady)",
+        "englishTerms": [
+          "madam"
+        ],
+        "homograph": null,
+        "meaningId": "5887417fc4067a86",
+        "qualifier": null,
+        "usageLabels": []
+      },
+      {
+        "definitionGerman": null,
+        "englishGloss": "lady; noblewoman (woman of breeding or higher class)",
+        "englishTerms": [
+          "lady",
+          "noblewoman"
+        ],
+        "homograph": null,
+        "meaningId": "a928124d5fdb5115",
+        "qualifier": null,
+        "usageLabels": []
+      }
+    ],
+    "synonyms": [
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "Dame|noun",
+        "meaningId": "51a8f199fc811c53",
+        "term": "Dame",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "51a8f199fc811c53",
+        "term": "Eva",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "51a8f199fc811c53",
+        "term": "Evastochter",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "51a8f199fc811c53",
+        "term": "Vertreterin des schönen Geschlechts",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "51a8f199fc811c53",
+        "term": "Vertreterin des weiblichen Geschlechts",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "51a8f199fc811c53",
+        "term": "weibliche Person",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "51a8f199fc811c53",
+        "term": "weiblicher Mensch",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "Tante|noun",
+        "meaningId": "51a8f199fc811c53",
+        "term": "Tante",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "Braut|noun",
+        "meaningId": "51a8f199fc811c53",
+        "term": "Braut",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "Mutti|noun",
+        "meaningId": "51a8f199fc811c53",
+        "term": "Mutti",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "51a8f199fc811c53",
+        "term": "Schnalle",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "51a8f199fc811c53",
+        "term": "Weibsstück",
+        "usageLabels": [
+          "vulgar",
+          "derogatory",
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "51a8f199fc811c53",
+        "term": "Weibsbild",
+        "usageLabels": [
+          "derogatory"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "51a8f199fc811c53",
+        "term": "Trine",
+        "usageLabels": [
+          "vulgar",
+          "colloquial",
+          "rare"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "51a8f199fc811c53",
+        "term": "Weibsen",
+        "usageLabels": [
+          "derogatory",
+          "colloquial",
+          "humorous"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "51a8f199fc811c53",
+        "term": "die gute Frau",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "51a8f199fc811c53",
+        "term": "weibliches Wesen",
+        "usageLabels": [
+          "humorous"
+        ]
+      },
+      {
+        "flagged": true,
+        "kind": "synonym",
+        "linkedWord": "Perle|noun",
+        "meaningId": "51a8f199fc811c53",
+        "term": "Perle",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": true,
+        "kind": "synonym",
+        "linkedWord": "Frauenzimmer|noun",
+        "meaningId": "51a8f199fc811c53",
+        "term": "Frauenzimmer",
+        "usageLabels": [
+          "derogatory",
+          "colloquial",
+          "outdated"
+        ]
+      },
+      {
+        "flagged": true,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "51a8f199fc811c53",
+        "term": "Frauensperson",
+        "usageLabels": [
+          "derogatory",
+          "colloquial",
+          "outdated"
+        ]
+      },
+      {
+        "flagged": true,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "51a8f199fc811c53",
+        "term": "Person weiblichen Geschlechts",
+        "usageLabels": [
+          "formal"
+        ]
+      },
+      {
+        "flagged": true,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "51a8f199fc811c53",
+        "term": "Weibsperson",
+        "usageLabels": [
+          "derogatory",
+          "colloquial",
+          "formal",
+          "outdated"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "Ehefrau|noun",
+        "meaningId": "e2b68b37f2bfa496",
+        "term": "Ehefrau",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "Gattin|noun",
+        "meaningId": "e2b68b37f2bfa496",
+        "term": "Gattin",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "e2b68b37f2bfa496",
+        "term": "Angetraute",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "e2b68b37f2bfa496",
+        "term": "Ehegattin",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "e2b68b37f2bfa496",
+        "term": "Ehepartnerin",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "e2b68b37f2bfa496",
+        "term": "frisch Vermählte",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "Alte|noun",
+        "meaningId": "e2b68b37f2bfa496",
+        "term": "Alte",
+        "usageLabels": [
+          "vulgar"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "e2b68b37f2bfa496",
+        "term": "Olle",
+        "usageLabels": [
+          "vulgar"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "e2b68b37f2bfa496",
+        "term": "bessere Hälfte",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": true,
+        "kind": "synonym",
+        "linkedWord": "Gemahlin|noun",
+        "meaningId": "e2b68b37f2bfa496",
+        "term": "Gemahlin",
+        "usageLabels": [
+          "formal"
+        ]
+      },
+      {
+        "flagged": true,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "e2b68b37f2bfa496",
+        "term": "Eheweib",
+        "usageLabels": [
+          "derogatory",
+          "formal",
+          "outdated"
+        ]
+      },
+      {
+        "flagged": true,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "e2b68b37f2bfa496",
+        "term": "Gespons",
+        "usageLabels": [
+          "formal",
+          "outdated",
+          "archaic"
+        ]
+      },
+      {
+        "flagged": true,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "e2b68b37f2bfa496",
+        "term": "Gebieterin",
+        "usageLabels": [
+          "formal"
+        ]
+      },
+      {
+        "flagged": true,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "e2b68b37f2bfa496",
+        "term": "Ehegemahlin",
+        "usageLabels": [
+          "formal"
+        ]
+      },
+      {
+        "flagged": true,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "e2b68b37f2bfa496",
+        "term": "Ehegespons",
+        "usageLabels": [
+          "formal",
+          "archaic"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "a9191aea2a1ad782",
+        "term": "Madame",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "Dame|noun",
+        "meaningId": "a928124d5fdb5115",
+        "term": "Dame",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "antonym",
+        "linkedWord": "Mann|noun",
+        "meaningId": "51a8f199fc811c53",
+        "term": "Mann",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "antonym",
+        "linkedWord": "Herr|noun",
+        "meaningId": "51a8f199fc811c53",
+        "term": "Herr",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "antonym",
+        "linkedWord": "Ehemann|noun",
+        "meaningId": "e2b68b37f2bfa496",
+        "term": "Ehemann",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "antonym",
+        "linkedWord": "Exfrau|noun",
+        "meaningId": "e2b68b37f2bfa496",
+        "term": "Exfrau",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "antonym",
+        "linkedWord": "Herr|noun",
+        "meaningId": "a9191aea2a1ad782",
+        "term": "Herr",
+        "usageLabels": []
+      }
+    ],
+    "topSynonyms": [
+      {
+        "kind": "synonym",
+        "linkedWord": "Dame|noun",
+        "term": "Dame",
+        "usageLabels": []
+      },
+      {
+        "kind": "synonym",
+        "linkedWord": "Ehefrau|noun",
+        "term": "Ehefrau",
+        "usageLabels": []
+      },
+      {
+        "kind": "synonym",
+        "linkedWord": "Gattin|noun",
+        "term": "Gattin",
+        "usageLabels": []
+      },
+      {
+        "kind": "synonym",
+        "linkedWord": null,
+        "term": "Angetraute",
+        "usageLabels": []
+      },
+      {
+        "kind": "synonym",
+        "linkedWord": null,
+        "term": "Ehegattin",
+        "usageLabels": []
+      },
+      {
+        "kind": "synonym",
+        "linkedWord": null,
+        "term": "Madame",
+        "usageLabels": []
+      },
+      {
+        "kind": "synonym",
+        "linkedWord": null,
+        "term": "Ehepartnerin",
+        "usageLabels": []
+      },
+      {
+        "kind": "antonym",
+        "linkedWord": "Mann|noun",
+        "term": "Mann",
+        "usageLabels": []
+      },
+      {
+        "kind": "antonym",
+        "linkedWord": "Herr|noun",
+        "term": "Herr",
+        "usageLabels": []
+      },
+      {
+        "kind": "antonym",
+        "linkedWord": "Ehemann|noun",
+        "term": "Ehemann",
+        "usageLabels": []
+      },
+      {
+        "kind": "antonym",
+        "linkedWord": "Exfrau|noun",
+        "term": "Exfrau",
+        "usageLabels": []
+      }
+    ]
+  },
+  {
+    "noun": {
+      "allArticles": [
+        "das"
+      ],
+      "article": "das",
+      "cases": [
+        {
+          "form": "das Mädchen",
+          "grammaticalCase": "nominative",
+          "number": "singular"
+        },
+        {
+          "form": "die Mädchen / die Mädchens",
+          "grammaticalCase": "nominative",
+          "number": "plural"
+        },
+        {
+          "form": "das Mädchen",
+          "grammaticalCase": "accusative",
+          "number": "singular"
+        },
+        {
+          "form": "die Mädchen / die Mädchens",
+          "grammaticalCase": "accusative",
+          "number": "plural"
+        },
+        {
+          "form": "dem Mädchen",
+          "grammaticalCase": "dative",
+          "number": "singular"
+        },
+        {
+          "form": "den Mädchen / den Mädchens",
+          "grammaticalCase": "dative",
+          "number": "plural"
+        },
+        {
+          "form": "des Mädchens",
+          "grammaticalCase": "genitive",
+          "number": "singular"
+        },
+        {
+          "form": "der Mädchen / der Mädchens",
+          "grammaticalCase": "genitive",
+          "number": "plural"
+        }
+      ],
+      "genderException": false,
+      "genderRule": "-chen",
+      "genitive": "Mädchens",
+      "plural": "Mädchen",
+      "pluralIssue": null,
+      "pluralOnly": false,
+      "pluralPattern": "-",
+      "singularOnly": false
+    },
+    "batch": 3,
+    "cefrEstimated": false,
+    "cefrLevel": "A1",
+    "englishTerms": [
+      "girl",
+      "maid",
+      "girlfriend",
+      "maiden"
+    ],
+    "gender": "das",
+    "headword": "das Mädchen",
+    "importKey": "Mädchen|noun",
+    "lemma": "Mädchen",
+    "measures": {
+      "coverageShareSpoken": 0.048908,
+      "coverageShareWritten": 0.008903992948875346,
+      "coverageSpoken": 70.8915,
+      "coverageWritten": 49.9099,
+      "frequency": 74196,
+      "perMillion": 489.08,
+      "registerFlag": "spoken",
+      "spokenPerMillion": 489.08,
+      "writtenPerMillion": 90.589,
+      "writtenRank": 958
+    },
+    "rank": 218,
+    "slug": "das-maedchen",
+    "usageLabels": [],
+    "wordType": "noun",
+    "meanings": [
+      {
+        "definitionGerman": "weibliches Kind",
+        "englishGloss": "girl",
+        "englishTerms": [
+          "girl"
+        ],
+        "homograph": null,
+        "meaningId": "97a50d97bfb205af",
+        "qualifier": null,
+        "usageLabels": []
+      },
+      {
+        "definitionGerman": "junge Frau",
+        "englishGloss": null,
+        "englishTerms": [
+          "girl"
+        ],
+        "homograph": null,
+        "meaningId": "59de5bd7fff6ce77",
+        "qualifier": null,
+        "usageLabels": []
+      },
+      {
+        "definitionGerman": "weibliche Hausangestellte",
+        "englishGloss": null,
+        "englishTerms": [
+          "maid"
+        ],
+        "homograph": null,
+        "meaningId": "623e8393d057f749",
+        "qualifier": null,
+        "usageLabels": []
+      },
+      {
+        "definitionGerman": "befreundete weibliche Person",
+        "englishGloss": null,
+        "englishTerms": [],
+        "homograph": null,
+        "meaningId": "2d52feb9674f2f07",
+        "qualifier": null,
+        "usageLabels": []
+      },
+      {
+        "definitionGerman": null,
+        "englishGloss": "maiden",
+        "englishTerms": [
+          "maiden"
+        ],
+        "homograph": null,
+        "meaningId": "6f0be4ab0589d481",
+        "qualifier": null,
+        "usageLabels": []
+      }
+    ],
+    "synonyms": [
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "97a50d97bfb205af",
+        "term": "Deern",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "Mädel|noun",
+        "meaningId": "97a50d97bfb205af",
+        "term": "Mädel",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "97a50d97bfb205af",
+        "term": "Mäderl",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "59de5bd7fff6ce77",
+        "term": "Jugendliche",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "59de5bd7fff6ce77",
+        "term": "junge Dame",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "59de5bd7fff6ce77",
+        "term": "junge Frau",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "Mädel|noun",
+        "meaningId": "59de5bd7fff6ce77",
+        "term": "Mädel",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "59de5bd7fff6ce77",
+        "term": "Girl",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": true,
+        "kind": "synonym",
+        "linkedWord": "Fräulein|noun",
+        "meaningId": "59de5bd7fff6ce77",
+        "term": "Fräulein",
+        "usageLabels": [
+          "colloquial",
+          "outdated"
+        ]
+      },
+      {
+        "flagged": true,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "59de5bd7fff6ce77",
+        "term": "Maid",
+        "usageLabels": [
+          "literary",
+          "outdated"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "Perle|noun",
+        "meaningId": "623e8393d057f749",
+        "term": "Perle",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "623e8393d057f749",
+        "term": "Hausangestellte",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": null,
+        "term": "Angela Merkel",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": null,
+        "term": "Angie",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "Mutti|noun",
+        "meaningId": null,
+        "term": "Mutti",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": null,
+        "term": "Kohls Mädchen",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": null,
+        "term": "Madame Non",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "antonym",
+        "linkedWord": "Frau|noun",
+        "meaningId": "97a50d97bfb205af",
+        "term": "Frau",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "antonym",
+        "linkedWord": "Junge|noun",
+        "meaningId": "97a50d97bfb205af",
+        "term": "Junge",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "antonym",
+        "linkedWord": "Knabe|noun",
+        "meaningId": "97a50d97bfb205af",
+        "term": "Knabe",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "antonym",
+        "linkedWord": "Bub|noun",
+        "meaningId": "97a50d97bfb205af",
+        "term": "Bub",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "antonym",
+        "linkedWord": "Bube|noun",
+        "meaningId": "97a50d97bfb205af",
+        "term": "Bube",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "antonym",
+        "linkedWord": null,
+        "meaningId": "97a50d97bfb205af",
+        "term": "Greisin",
+        "usageLabels": []
+      }
+    ],
+    "topSynonyms": [
+      {
+        "kind": "synonym",
+        "linkedWord": null,
+        "term": "Jugendliche",
+        "usageLabels": []
+      },
+      {
+        "kind": "synonym",
+        "linkedWord": "Perle|noun",
+        "term": "Perle",
+        "usageLabels": []
+      },
+      {
+        "kind": "synonym",
+        "linkedWord": null,
+        "term": "Hausangestellte",
+        "usageLabels": []
+      },
+      {
+        "kind": "synonym",
+        "linkedWord": null,
+        "term": "Deern",
+        "usageLabels": [
+          "regional"
+        ]
+      },
+      {
+        "kind": "synonym",
+        "linkedWord": "Mädel|noun",
+        "term": "Mädel",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "kind": "synonym",
+        "linkedWord": null,
+        "term": "Mäderl",
+        "usageLabels": [
+          "colloquial",
+          "regional"
+        ]
+      },
+      {
+        "kind": "synonym",
+        "linkedWord": "Fräulein|noun",
+        "term": "Fräulein",
+        "usageLabels": [
+          "colloquial",
+          "outdated"
+        ]
+      },
+      {
+        "kind": "antonym",
+        "linkedWord": "Frau|noun",
+        "term": "Frau",
+        "usageLabels": []
+      },
+      {
+        "kind": "antonym",
+        "linkedWord": "Junge|noun",
+        "term": "Junge",
+        "usageLabels": []
+      },
+      {
+        "kind": "antonym",
+        "linkedWord": "Knabe|noun",
+        "term": "Knabe",
+        "usageLabels": []
+      },
+      {
+        "kind": "antonym",
+        "linkedWord": "Bub|noun",
+        "term": "Bub",
+        "usageLabels": []
+      },
+      {
+        "kind": "antonym",
+        "linkedWord": "Bube|noun",
+        "term": "Bube",
+        "usageLabels": []
+      },
+      {
+        "kind": "antonym",
+        "linkedWord": null,
+        "term": "Greisin",
+        "usageLabels": []
+      }
+    ]
+  },
+  {
+    "noun": {
+      "allArticles": [
+        "der",
+        "das"
+      ],
+      "article": "der",
+      "cases": [
+        {
+          "form": "der Moment",
+          "grammaticalCase": "nominative",
+          "number": "singular"
+        },
+        {
+          "form": "die Momente",
+          "grammaticalCase": "nominative",
+          "number": "plural"
+        },
+        {
+          "form": "den Moment",
+          "grammaticalCase": "accusative",
+          "number": "singular"
+        },
+        {
+          "form": "die Momente",
+          "grammaticalCase": "accusative",
+          "number": "plural"
+        },
+        {
+          "form": "dem Moment / dem Momente",
+          "grammaticalCase": "dative",
+          "number": "singular"
+        },
+        {
+          "form": "den Momenten",
+          "grammaticalCase": "dative",
+          "number": "plural"
+        },
+        {
+          "form": "des Moments / des Momentes",
+          "grammaticalCase": "genitive",
+          "number": "singular"
+        },
+        {
+          "form": "der Momente",
+          "grammaticalCase": "genitive",
+          "number": "plural"
+        }
+      ],
+      "genderException": true,
+      "genderRule": "-ment",
+      "genitive": "Moments",
+      "plural": "Momente",
+      "pluralIssue": null,
+      "pluralOnly": false,
+      "pluralPattern": "-e",
+      "singularOnly": false
+    },
+    "batch": 3,
+    "cefrEstimated": false,
+    "cefrLevel": "A1",
+    "englishTerms": [
+      "moment",
+      "instant",
+      "factor",
+      "element"
+    ],
+    "gender": "der",
+    "headword": "der Moment",
+    "importKey": "Moment|noun",
+    "lemma": "Moment",
+    "measures": {
+      "coverageShareSpoken": 0.041824,
+      "coverageShareWritten": 0.013755016832126486,
+      "coverageSpoken": 72.0673,
+      "coverageWritten": 50.8408,
+      "frequency": 63449,
+      "perMillion": 418.24,
+      "registerFlag": "neutral",
+      "spokenPerMillion": 418.24,
+      "writtenPerMillion": 139.941,
+      "writtenRank": 607
+    },
+    "rank": 244,
+    "slug": "der-moment",
+    "usageLabels": [],
+    "wordType": "noun",
+    "meanings": [
+      {
+        "definitionGerman": "sehr kurz andauernde Zeitspanne",
+        "englishGloss": "moment",
+        "englishTerms": [
+          "moment"
+        ],
+        "homograph": 1,
+        "meaningId": "1b7e6ca07d0c40a9",
+        "qualifier": null,
+        "usageLabels": []
+      },
+      {
+        "definitionGerman": "Zeitpunkt",
+        "englishGloss": null,
+        "englishTerms": [
+          "moment"
+        ],
+        "homograph": 1,
+        "meaningId": "e05256bee5938cce",
+        "qualifier": null,
+        "usageLabels": []
+      },
+      {
+        "definitionGerman": "ein Umstand oder ein Ereignis, das eine Handlung hervorruft oder entscheidend beeinflusst",
+        "englishGloss": null,
+        "englishTerms": [
+          "factor",
+          "element",
+          "moment"
+        ],
+        "homograph": 2,
+        "meaningId": "b376670c295df69a",
+        "qualifier": "das Moment",
+        "usageLabels": []
+      },
+      {
+        "definitionGerman": "tangential um einen Kreismittelpunkt wirkende Kraft multipliziert mit der Länge des Hebelarms",
+        "englishGloss": null,
+        "englishTerms": [
+          "moment"
+        ],
+        "homograph": 2,
+        "meaningId": "134ea0b99d7d21e0",
+        "qualifier": "das Moment",
+        "usageLabels": []
+      },
+      {
+        "definitionGerman": "charakteristische Eigenschaft einer Zufallsvariablen und deren Verteilung",
+        "englishGloss": null,
+        "englishTerms": [],
+        "homograph": 2,
+        "meaningId": "c29bf5f652e97ff2",
+        "qualifier": "das Moment",
+        "usageLabels": []
+      }
+    ],
+    "synonyms": [
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "Augenblick|noun",
+        "meaningId": "1b7e6ca07d0c40a9",
+        "term": "Augenblick",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "Zeitpunkt|noun",
+        "meaningId": "1b7e6ca07d0c40a9",
+        "term": "Zeitpunkt",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "Sekunde|noun",
+        "meaningId": "1b7e6ca07d0c40a9",
+        "term": "Sekunde",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "Zeitpunkt|noun",
+        "meaningId": "e05256bee5938cce",
+        "term": "Zeitpunkt",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "Umstand|noun",
+        "meaningId": "b376670c295df69a",
+        "term": "Umstand",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "Merkmal|noun",
+        "meaningId": "b376670c295df69a",
+        "term": "Merkmal",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "b376670c295df69a",
+        "term": "Gesichtspunkt",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "134ea0b99d7d21e0",
+        "term": "Drehmoment",
+        "usageLabels": []
+      }
+    ],
+    "topSynonyms": [
+      {
+        "kind": "synonym",
+        "linkedWord": "Augenblick|noun",
+        "term": "Augenblick",
+        "usageLabels": []
+      },
+      {
+        "kind": "synonym",
+        "linkedWord": "Zeitpunkt|noun",
+        "term": "Zeitpunkt",
+        "usageLabels": []
+      },
+      {
+        "kind": "synonym",
+        "linkedWord": "Umstand|noun",
+        "term": "Umstand",
+        "usageLabels": []
+      },
+      {
+        "kind": "synonym",
+        "linkedWord": "Merkmal|noun",
+        "term": "Merkmal",
+        "usageLabels": []
+      },
+      {
+        "kind": "synonym",
+        "linkedWord": null,
+        "term": "Gesichtspunkt",
+        "usageLabels": []
+      },
+      {
+        "kind": "synonym",
+        "linkedWord": null,
+        "term": "Drehmoment",
+        "usageLabels": []
+      }
+    ]
+  },
+  {
+    "noun": {
+      "allArticles": [
+        "das"
+      ],
+      "article": "das",
+      "cases": [
+        {
+          "form": "das Okay",
+          "grammaticalCase": "nominative",
+          "number": "singular"
+        },
+        {
+          "form": "die Okays",
+          "grammaticalCase": "nominative",
+          "number": "plural"
+        },
+        {
+          "form": "das Okay",
+          "grammaticalCase": "accusative",
+          "number": "singular"
+        },
+        {
+          "form": "die Okays",
+          "grammaticalCase": "accusative",
+          "number": "plural"
+        },
+        {
+          "form": "dem Okay",
+          "grammaticalCase": "dative",
+          "number": "singular"
+        },
+        {
+          "form": "den Okays",
+          "grammaticalCase": "dative",
+          "number": "plural"
+        },
+        {
+          "form": "des Okays / des Okay",
+          "grammaticalCase": "genitive",
+          "number": "singular"
+        },
+        {
+          "form": "der Okays",
+          "grammaticalCase": "genitive",
+          "number": "plural"
+        }
+      ],
+      "genderException": false,
+      "genderRule": null,
+      "genitive": "Okays",
+      "plural": "Okays",
+      "pluralIssue": null,
+      "pluralOnly": false,
+      "pluralPattern": "-s",
+      "singularOnly": false
+    },
     "batch": 6,
     "cefrEstimated": false,
     "cefrLevel": "A1",

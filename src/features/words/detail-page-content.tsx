@@ -12,7 +12,6 @@ import {
   NotebookPen,
   NotebookTabs,
   Quote,
-  Sparkles,
   Tags,
   VolumeX,
 } from 'lucide-react'
@@ -28,6 +27,7 @@ import { ScenarioSummaryCard } from '@/features/scenarios/scenario-summary-card'
 import { cn } from '@/lib/cn'
 import { CefrBadge } from './word-figures'
 import { WordMeanings } from './word-meanings'
+import { WordFormsSections } from './word-forms-sections'
 import { WordFrequencyFacts } from './word-frequency-facts'
 import { WordSummaryCard } from './word-summary-card'
 import type {
@@ -440,6 +440,7 @@ export function WordDetailPageContent({
             </section>
 
             <WordMeanings word={word} />
+            <WordFormsSections forms={word} headword={word.headword} />
 
             {word.examples.length > 0 ? (
               <Examples examples={word.examples} />
@@ -548,41 +549,6 @@ export function WordDetailPageContent({
           </div>
 
           <aside className="space-y-5 lg:sticky lg:top-8">
-            {word.noun ? (
-              <Card className="border-t-4 border-t-brand-700 p-6 dark:border-t-brand-300">
-                <span className="grid size-10 place-items-center rounded-xl bg-brand-100 text-brand-800 dark:bg-brand-950 dark:text-brand-200">
-                  <Sparkles aria-hidden="true" size={18} strokeWidth={1.8} />
-                </span>
-                <h2 className="mt-5 font-display text-2xl font-semibold text-foreground">
-                  {t('nounDetailsTitle')}
-                </h2>
-                <dl className="mt-4 space-y-4 text-sm">
-                  {word.noun.gender ? (
-                    <div>
-                      <dt className="text-muted">{t('articleLabel')}</dt>
-                      <dd
-                        className="mt-1 font-display text-2xl font-semibold text-foreground"
-                        lang="de"
-                      >
-                        {word.noun.gender}
-                      </dd>
-                    </div>
-                  ) : null}
-                  {word.noun.pluralForm ? (
-                    <div className="border-t border-border pt-4">
-                      <dt className="text-muted">{t('pluralLabel')}</dt>
-                      <dd
-                        className="mt-1 font-semibold text-foreground"
-                        lang="de"
-                      >
-                        {word.noun.pluralForm}
-                      </dd>
-                    </div>
-                  ) : null}
-                </dl>
-              </Card>
-            ) : null}
-
             {supportMode !== 'en' && banglaHints.length > 0 ? (
               <Card
                 className="border-t-4 border-t-accent-500 p-6"

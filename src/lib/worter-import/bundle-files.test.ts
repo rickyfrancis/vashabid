@@ -10,6 +10,24 @@ import { readBundle, writeBundle } from './bundle-files'
 
 const bundle: PreparedBundle = {
   collections: {
+    'gender-rules': [
+      {
+        article: 'die',
+        ending: '-ung',
+        examples: 'die Ordnung, die Ahnung',
+        exceptionsExample: null,
+        families: 1838,
+        familyExceptions: 8,
+        importKey: '-ung',
+        listedOnWikipedia: true,
+        listWordExceptions: 0,
+        listWords: 570,
+        note: null,
+        nouns: 5332,
+        reliability: 0.996,
+        typeReliability: 0.998,
+      },
+    ],
     words: [
       {
         batch: 1,
@@ -46,7 +64,7 @@ const bundle: PreparedBundle = {
     },
   },
   manifest: {
-    counts: { words: 1, batches: 1, 'cefr-milestones': 1 },
+    counts: { 'gender-rules': 1, words: 1, batches: 1, 'cefr-milestones': 1 },
     sourceSha256: 'b'.repeat(64),
     worterVersion: 'db-test',
   },
@@ -62,7 +80,13 @@ describe('prepared bundle files', () => {
 
     writeBundle(directory, bundle)
 
-    expect(readdirSync(directory).sort()).toEqual(['batches.json', 'cefr-milestones.json', 'manifest.json', 'words.json'])
+    expect(readdirSync(directory).sort()).toEqual([
+      'batches.json',
+      'cefr-milestones.json',
+      'gender-rules.json',
+      'manifest.json',
+      'words.json',
+    ])
     expect(JSON.parse(readFileSync(path.join(directory, 'manifest.json'), 'utf8'))).toEqual(
       bundle.manifest,
     )

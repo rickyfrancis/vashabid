@@ -519,6 +519,57 @@ describe('issue 18 re-import rules migration', () => {
   })
 })
 
+describe('issue 20 word forms and gender rules migration', () => {
+  const file = readdirSync(path.resolve(process.cwd(), 'migrations')).find(
+    (name) => name.endsWith('_issue_20_word_forms_gender_rules.ts'),
+  )
+  const formsMigration = readFileSync(
+    path.resolve(process.cwd(), 'migrations', file ?? 'missing'),
+    'utf8',
+  )
+  const [up, down] = formsMigration.split('export async function down')
+
+  test('creates the gender rules with their versions', () => {
+    expect(up).toContain('CREATE TABLE "gender_rules"')
+    expect(up).toContain('CREATE TABLE "_gender_rules_v"')
+    expect(up).toContain('CREATE UNIQUE INDEX "gender_rules_import_key_idx"')
+  })
+
+  test('adds the noun, adjective and preposition forms to words and their versions, keeping stored words', () => {
+    for (const column of ['noun_article', 'noun_genitive', 'noun_gender_rule_id', 'adjective_comparative', 'preposition_contraction_of']) {
+      expect(up).toContain(`ALTER TABLE "words" ADD COLUMN "${column}"`)
+      expect(up).toContain(`ALTER TABLE "_words_v" ADD COLUMN "version_${column}"`)
+    }
+    for (const table of ['words_noun_cases', 'words_adjective_declension', '_words_v_version_noun_cases', '_words_v_version_adjective_declension']) {
+      expect(up).toContain(`CREATE TABLE "${table}"`)
+    }
+    // Search by any form (#29) matches these.
+    expect(up).toContain('CREATE INDEX "words_noun_cases_form_idx"')
+    expect(up).toContain('CREATE INDEX "words_adjective_declension_form_idx"')
+    expect(up).not.toMatch(/DROP TABLE|DROP COLUMN|DELETE FROM|RENAME/)
+  })
+
+  test('rolls back: the locked-documents link goes before the tables it points at', () => {
+    const dropConstraint = down.indexOf(
+      'DROP CONSTRAINT "payload_locked_documents_rels_gender_rules_fk"',
+    )
+    const dropTable = down.indexOf('DROP TABLE "gender_rules" CASCADE')
+
+    expect(dropConstraint).toBeGreaterThan(-1)
+    expect(dropConstraint).toBeLessThan(dropTable)
+    expect(down).toContain('ALTER TABLE "words" DROP COLUMN "noun_article"')
+  })
+
+  test("rolls back a database that imported gender rules: their run and conflict rows go before the enums shrink", () => {
+    for (const table of ['import_runs_counts', 'import_runs_conflicts', 'import_runs_archived', 'import_conflicts']) {
+      const remove = down.indexOf(`DELETE FROM "${table}" WHERE "collection" = 'gender-rules'`)
+      const retype = down.indexOf(`ALTER TABLE "${table}" ALTER COLUMN "collection" SET DATA TYPE text`)
+      expect(remove).toBeGreaterThan(-1)
+      expect(remove).toBeLessThan(retype)
+    }
+  })
+})
+
 describe('issue 22 meanings migration', () => {
   const file = readdirSync(path.resolve(process.cwd(), 'migrations')).find(
     (name) => name.endsWith('_issue_22_meanings.ts'),

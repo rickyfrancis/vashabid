@@ -7,6 +7,7 @@ import sharp from 'sharp'
 
 import { Batches } from './collections/Batches'
 import { Feedback } from './collections/Feedback'
+import { GenderRules } from './collections/GenderRules'
 import { GrammarTopics } from './collections/GrammarTopics'
 import { ImportConflicts } from './collections/ImportConflicts'
 import { ImportRuns } from './collections/ImportRuns'
@@ -37,6 +38,7 @@ export default buildConfig({
     Media,
     TopicTags,
     Words,
+    GenderRules,
     Batches,
     GrammarTopics,
     Scenarios,
