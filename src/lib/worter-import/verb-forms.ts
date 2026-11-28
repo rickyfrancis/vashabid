@@ -284,3 +284,100 @@ export function readVerbForms(databasePath: string): Map<number, PreparedVerbFor
     database.close()
   }
 }
+
+type Data = Record<string, unknown>
+
+/** What a word without verb forms holds: every imported verb field empty. */
+export const noVerbForms: PreparedVerbForms = {
+  ablaut: null,
+  auxiliaries: [],
+  auxiliaryNote: null,
+  conjugation: [],
+  irregular: false,
+  meaningPatterns: [],
+  objectCases: [],
+  partizip2: null,
+  praeteritum: null,
+  prepositions: [],
+  present3sg: null,
+  presentChange: null,
+  reflexive: null,
+  reflexiveShare: null,
+  reflexiveUse: null,
+  separable: false,
+  separablePrefix: null,
+  strongClass: null,
+  transitivity: null,
+  verbType: null,
+}
+
+/**
+ * A word's verb forms as the import writes them (create and update): the
+ * whole `verb` group, empty where Wörter has no verb forms, so forms a newer
+ * Wörter version dropped are cleared on an update (an empty group projects
+ * to nothing, so the fingerprint is the same either way).
+ */
+export function verbFormsData(word: { verb?: PreparedVerbForms }): Data {
+  const verb = word.verb ?? noVerbForms
+  return {
+    verb: {
+      ...verb,
+      auxiliaries: [...verb.auxiliaries],
+      conjugation: verb.conjugation.map((cell) => ({ ...cell })),
+      meaningPatterns: verb.meaningPatterns.map((pattern) => ({ ...pattern })),
+      objectCases: [...verb.objectCases],
+      prepositions: verb.prepositions.map((preposition) => ({ ...preposition })),
+    },
+  }
+}
+
+function isEmptyValue(value: unknown): boolean {
+  return value === null || value === false || (Array.isArray(value) && value.length === 0)
+}
+
+function list<T>(value: unknown, map: (entry: Data) => T): T[] {
+  return Array.isArray(value) ? (value as Data[]).map(map) : []
+}
+
+/**
+ * The imported verb fields of a stored word or of the import's own data, as
+ * plain values (no row ids, absent as `null`). A word without verb forms
+ * projects to nothing, so words imported before #21 keep their fingerprints
+ * and get their verb forms as an ordinary update.
+ */
+export function verbFormsValues(source: Data): Data {
+  const verb = (source.verb ?? {}) as Data
+  const values: Data = {
+    ablaut: verb.ablaut ?? null,
+    auxiliaries: list(verb.auxiliaries, (entry) => entry),
+    auxiliaryNote: verb.auxiliaryNote ?? null,
+    conjugation: list(verb.conjugation, (cell) => ({
+      form: cell.form ?? null,
+      person: cell.person ?? null,
+      tense: cell.tense ?? null,
+    })),
+    irregular: verb.irregular ?? false,
+    meaningPatterns: list(verb.meaningPatterns, (pattern) => ({
+      english: pattern.english ?? null,
+      pattern: pattern.pattern ?? null,
+    })),
+    objectCases: list(verb.objectCases, (entry) => entry),
+    partizip2: verb.partizip2 ?? null,
+    praeteritum: verb.praeteritum ?? null,
+    prepositions: list(verb.prepositions, (preposition) => ({
+      grammaticalCase: preposition.grammaticalCase ?? null,
+      preposition: preposition.preposition ?? null,
+    })),
+    present3sg: verb.present3sg ?? null,
+    presentChange: verb.presentChange ?? null,
+    reflexive: verb.reflexive ?? null,
+    reflexiveShare: verb.reflexiveShare ?? null,
+    reflexiveUse: verb.reflexiveUse ?? null,
+    separable: verb.separable ?? false,
+    separablePrefix: verb.separablePrefix ?? null,
+    strongClass: verb.strongClass ?? null,
+    transitivity: verb.transitivity ?? null,
+    verbType: verb.verbType ?? null,
+  }
+  return Object.values(values).every(isEmptyValue) ? {} : { verb: values }
+}
