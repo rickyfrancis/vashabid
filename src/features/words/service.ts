@@ -51,12 +51,12 @@ export function splitGermanHeadword(word: Word): {
 }
 
 function toEnglishDetail(word: Word): WordDetailLanguageViewModel | null {
-  const meanings = cleanRows(word.english.meanings, 'meaning')
+  const meanings = cleanRows(word.english?.meanings, 'meaning')
   if (meanings.length === 0) return null
 
   return {
-    commonMistakes: cleanRows(word.english.commonMistakes, 'mistake'),
-    explanation: cleanText(word.english.explanation),
+    commonMistakes: cleanRows(word.english?.commonMistakes, 'mistake'),
+    explanation: cleanText(word.english?.explanation),
     meanings,
   }
 }
@@ -215,7 +215,7 @@ export class WordService {
   }
 
   toHomeCard(word: Word): HomeWordViewModel | null {
-    const english = firstMeaning(word.english.meanings)
+    const english = firstMeaning(word.english?.meanings)
 
     if (!english) return null
 
@@ -240,7 +240,7 @@ export class WordService {
     word: Word,
     publishedTopics: TopicTag[],
   ): WordBrowseCardViewModel | null {
-    const english = firstMeaning(word.english.meanings)
+    const english = firstMeaning(word.english?.meanings)
     const storedHeadword = word.headword.trim()
 
     if (!english || !storedHeadword) return null
@@ -274,7 +274,7 @@ export class WordService {
   }
 
   toRelatedWord(word: Word): WordDetailRelatedWordViewModel | null {
-    const english = firstMeaning(word.english.meanings)
+    const english = firstMeaning(word.english?.meanings)
     const { article, headword } = splitGermanHeadword(word)
 
     if (!english || !headword) return null

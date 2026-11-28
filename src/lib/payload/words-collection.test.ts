@@ -180,12 +180,16 @@ describe('words collection schema', () => {
         'headword',
         'lemma',
         'wordType',
+        'rank',
+        'batch',
         'cefrLevel',
         'lifecycleStatus',
         '_status',
       ],
       useAsTitle: 'headword',
     })
+    // 15,000 imported words: the list opens in rank order.
+    expect(Words.defaultSort).toBe('rank')
   })
 
   test('keeps the headword learners see apart from the bare lemma', () => {
@@ -309,10 +313,41 @@ describe('words collection schema', () => {
     expect(lifecycle.admin?.description).toContain('Archive instead of deleting')
   })
 
-  test('has no usefulness score; rank and batch replace it later', () => {
+  test('has no usefulness score; rank and batch replace it', () => {
     expect(() => namedField('usefulnessScore')).toThrow(
       'Missing field: usefulnessScore',
     )
+  })
+
+  test('shows rank, batch and the import key read-only: only the Wörter import writes them', async () => {
+    for (const name of ['rank', 'batch', 'importKey']) {
+      const field = namedField(name)
+      if (!('admin' in field) || !('access' in field)) {
+        throw new Error(`Unexpected field shape: ${name}`)
+      }
+
+      expect(field.admin?.readOnly).toBe(true)
+      expect(field).toMatchObject({ index: true })
+      for (const role of ['admin', 'editor'] as const) {
+        const args = {
+          req: { user: createUser(role) } as PayloadRequest,
+        } as Parameters<NonNullable<NonNullable<typeof field.access>['update']>>[0]
+        expect(await field.access?.create?.(args)).toBe(false)
+        expect(await field.access?.update?.(args)).toBe(false)
+      }
+    }
+
+    expect(namedField('rank')).toMatchObject({ label: 'Rank', type: 'number' })
+    expect(namedField('batch')).toMatchObject({ label: 'Batch', type: 'number' })
+    expect(namedField('importKey')).toMatchObject({ type: 'text', unique: true })
+  })
+
+  test('flags an estimated CEFR level', () => {
+    expect(namedField('cefrEstimated')).toMatchObject({
+      defaultValue: false,
+      label: 'Estimated CEFR level',
+      type: 'checkbox',
+    })
   })
 
   test('models noun-only fields and public relationships', async () => {
@@ -357,7 +392,7 @@ describe('words collection schema', () => {
     })
   })
 
-  test('requires English meanings and keeps Bangla and examples optional', () => {
+  test('keeps English meanings, Bangla and examples optional at field level', () => {
     const english = namedField('english')
     const bangla = namedField('bangla')
     const examples = namedField('examples')
@@ -380,11 +415,12 @@ describe('words collection schema', () => {
       (field) => 'name' in field && field.name === 'banglaExplanation',
     )
 
-    expect(englishMeanings).toMatchObject({
-      minRows: 1,
-      required: true,
-      type: 'array',
-    })
+    // Publishing still needs a meaning (the publication hook); the field
+    // itself is optional so an imported word without English terms can be
+    // published (ADR 0005).
+    expect(englishMeanings).toMatchObject({ type: 'array' })
+    expect(englishMeanings).not.toHaveProperty('required', true)
+    expect(englishMeanings).not.toHaveProperty('minRows')
     expect(banglaMeanings).toMatchObject({ type: 'array' })
     expect(
       banglaMeanings && 'required' in banglaMeanings
@@ -616,6 +652,22 @@ describe('word publication validation', () => {
     expect(() =>
       enforceWordPublication(
         changeArgs(validPublication, undefined, publishOperation.req.context),
+      ),
+    ).not.toThrow()
+  })
+
+  test('does not apply the publication check to a Wörter import, whose content counts as reviewed', () => {
+    const importOperation = operationArgs(false, 'create')
+    importOperation.req.context.worterImport = true
+    markWordPublicationIntent(importOperation)
+
+    expect(() =>
+      enforceWordPublication(
+        changeArgs(
+          { ...validPublication, english: { meanings: [] } },
+          undefined,
+          importOperation.req.context,
+        ),
       ),
     ).not.toThrow()
   })

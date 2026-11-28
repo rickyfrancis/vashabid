@@ -16,7 +16,7 @@ function searchableText(word: Word): string[] {
     word.headword,
     word.lemma,
     word.slug,
-    ...word.english.meanings.map((row) => row.meaning),
+    ...(word.english?.meanings ?? []).map((row) => row.meaning),
   ]
 
   if (word.review?.banglaReviewed === true && word.bangla) {

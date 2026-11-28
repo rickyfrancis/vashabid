@@ -75,6 +75,7 @@ export interface Config {
     'grammar-topics': GrammarTopic;
     scenarios: Scenario;
     feedback: Feedback;
+    'import-runs': ImportRun;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -90,6 +91,7 @@ export interface Config {
     'grammar-topics': GrammarTopicsSelect<false> | GrammarTopicsSelect<true>;
     scenarios: ScenariosSelect<false> | ScenariosSelect<true>;
     feedback: FeedbackSelect<false> | FeedbackSelect<true>;
+    'import-runs': ImportRunsSelect<false> | ImportRunsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -296,6 +298,10 @@ export interface Word {
    */
   cefrLevel: 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
   /**
+   * Wörter guessed this level from the rank because no curated level exists. Untick it after setting a curated level.
+   */
+  cefrEstimated?: boolean | null;
+  /**
    * Select the definite article that identifies the noun gender.
    */
   gender?: ('der' | 'die' | 'das') | null;
@@ -333,14 +339,16 @@ export interface Word {
         | 'regional-gdr'
       )[]
     | null;
-  english: {
+  english?: {
     /**
      * Add at least one concise, non-empty English meaning before publishing.
      */
-    meanings: {
-      meaning: string;
-      id?: string | null;
-    }[];
+    meanings?:
+      | {
+          meaning: string;
+          id?: string | null;
+        }[]
+      | null;
     /**
      * Explain usage in clear language appropriate for the selected CEFR level.
      */
@@ -410,6 +418,18 @@ export interface Word {
    * Archive instead of deleting: archived words disappear from public pages while versions and references remain intact.
    */
   lifecycleStatus: 'active' | 'archived';
+  /**
+   * Position in Wörter's frequency list of spoken German; 1 is the most frequent word. Measured by Wörter.
+   */
+  rank?: number | null;
+  /**
+   * The group of 100 words by rank (batch 1 holds ranks 1–100).
+   */
+  batch?: number | null;
+  /**
+   * Lemma and part of speech: how the Wörter import recognises this word. Empty for words written in Vashabid.
+   */
+  importKey?: string | null;
   /**
    * Review flags are independent. Bangla remains hidden publicly until Bangla reviewed is enabled.
    */
@@ -746,6 +766,58 @@ export interface Feedback {
   createdAt: string;
 }
 /**
+ * One row per execution of a Wörter import: the Wörter version it brought in and what it did. Written only by the import.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "import-runs".
+ */
+export interface ImportRun {
+  id: number;
+  /**
+   * The Wörter release tag, or local:<hash prefix> for a local Wörter database.
+   */
+  worterVersion: string;
+  sourceSha256: string;
+  startedAt: string;
+  finishedAt: string;
+  /**
+   * How long the load took, in milliseconds.
+   */
+  durationMs: number;
+  counts?:
+    | {
+        collection: 'words';
+        /**
+         * Rows in the prepared bundle.
+         */
+        inBundle: number;
+        /**
+         * New documents, created and published.
+         */
+        created: number;
+        /**
+         * Unedited documents Wörter changed.
+         */
+        updated: number;
+        /**
+         * Documents the Wörter version no longer has.
+         */
+        archived: number;
+        /**
+         * Documents already as Wörter has them.
+         */
+        untouched: number;
+        /**
+         * Edited documents Wörter changed; left as they are.
+         */
+        conflicts: number;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -800,6 +872,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'feedback';
         value: number | Feedback;
+      } | null)
+    | ({
+        relationTo: 'import-runs';
+        value: number | ImportRun;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -955,6 +1031,7 @@ export interface WordsSelect<T extends boolean = true> {
   slug?: T;
   wordType?: T;
   cefrLevel?: T;
+  cefrEstimated?: T;
   gender?: T;
   pluralForm?: T;
   ipa?: T;
@@ -1020,6 +1097,9 @@ export interface WordsSelect<T extends boolean = true> {
         usageNotes?: T;
       };
   lifecycleStatus?: T;
+  rank?: T;
+  batch?: T;
+  importKey?: T;
   review?:
     | T
     | {
@@ -1176,6 +1256,31 @@ export interface FeedbackSelect<T extends boolean = true> {
   adminNotes?: T;
   handledBy?: T;
   handledAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "import-runs_select".
+ */
+export interface ImportRunsSelect<T extends boolean = true> {
+  worterVersion?: T;
+  sourceSha256?: T;
+  startedAt?: T;
+  finishedAt?: T;
+  durationMs?: T;
+  counts?:
+    | T
+    | {
+        collection?: T;
+        inBundle?: T;
+        created?: T;
+        updated?: T;
+        archived?: T;
+        untouched?: T;
+        conflicts?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }

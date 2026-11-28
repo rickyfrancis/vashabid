@@ -113,11 +113,11 @@ function matchesCanonicalData(doc: Word, data: WordData): boolean {
       JSON.stringify(data.usageLabels ?? []) &&
     doc.lifecycleStatus === data.lifecycleStatus &&
     JSON.stringify(docTopics) === JSON.stringify(dataTopics) &&
-    JSON.stringify(stringRows(doc.english.meanings, 'meaning')) ===
-      JSON.stringify(stringRows(data.english.meanings, 'meaning')) &&
-    JSON.stringify(stringRows(doc.english.commonMistakes, 'mistake')) ===
-      JSON.stringify(stringRows(data.english.commonMistakes, 'mistake')) &&
-    sameOptional(doc.english.explanation, data.english.explanation) &&
+    JSON.stringify(stringRows(doc.english?.meanings, 'meaning')) ===
+      JSON.stringify(stringRows(data.english?.meanings, 'meaning')) &&
+    JSON.stringify(stringRows(doc.english?.commonMistakes, 'mistake')) ===
+      JSON.stringify(stringRows(data.english?.commonMistakes, 'mistake')) &&
+    sameOptional(doc.english?.explanation, data.english?.explanation) &&
     JSON.stringify(stringRows(doc.bangla?.meanings, 'meaning')) ===
       JSON.stringify(stringRows(data.bangla?.meanings, 'meaning')) &&
     sameOptional(doc.bangla?.explanation, data.bangla?.explanation) &&

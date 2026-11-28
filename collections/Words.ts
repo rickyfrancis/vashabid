@@ -41,6 +41,9 @@ export type WordLifecycleStatus = (typeof wordLifecycleStatuses)[number]
 
 export const canManageWordLifecycle: FieldAccess = isAdminField
 
+/** Measured figures and the import key: written only by the Wörter import. */
+const writtenByWorterImport: FieldAccess = () => false
+
 const isNoun = (data: Partial<Record<string, unknown>>): boolean =>
   data.wordType === 'noun'
 
@@ -61,12 +64,15 @@ export const Words: CollectionConfig = {
       'headword',
       'lemma',
       'wordType',
+      'rank',
+      'batch',
       'cefrLevel',
       'lifecycleStatus',
       '_status',
     ],
     useAsTitle: 'headword',
   },
+  defaultSort: 'rank',
   fields: [
     {
       type: 'tabs',
@@ -139,6 +145,18 @@ export const Words: CollectionConfig = {
               index: true,
             },
             {
+              name: 'cefrEstimated',
+              type: 'checkbox',
+              admin: {
+                description:
+                  'Wörter guessed this level from the rank because no curated level exists. Untick it after setting a curated level.',
+                width: '50%',
+              },
+              defaultValue: false,
+              index: true,
+              label: 'Estimated CEFR level',
+            },
+            {
               name: 'gender',
               type: 'select',
               admin: {
@@ -208,8 +226,6 @@ export const Words: CollectionConfig = {
                   },
                 ],
                 label: 'Meanings',
-                minRows: 1,
-                required: true,
               },
               {
                 name: 'explanation',
@@ -402,6 +418,51 @@ export const Words: CollectionConfig = {
             value: status,
           })),
           required: true,
+        },
+        {
+          name: 'rank',
+          type: 'number',
+          access: {
+            create: writtenByWorterImport,
+            update: writtenByWorterImport,
+          },
+          admin: {
+            description:
+              "Position in Wörter's frequency list of spoken German; 1 is the most frequent word. Measured by Wörter.",
+            readOnly: true,
+          },
+          index: true,
+          label: 'Rank',
+        },
+        {
+          name: 'batch',
+          type: 'number',
+          access: {
+            create: writtenByWorterImport,
+            update: writtenByWorterImport,
+          },
+          admin: {
+            description: 'The group of 100 words by rank (batch 1 holds ranks 1–100).',
+            readOnly: true,
+          },
+          index: true,
+          label: 'Batch',
+        },
+        {
+          name: 'importKey',
+          type: 'text',
+          access: {
+            create: writtenByWorterImport,
+            update: writtenByWorterImport,
+          },
+          admin: {
+            description:
+              'Lemma and part of speech: how the Wörter import recognises this word. Empty for words written in Vashabid.',
+            readOnly: true,
+          },
+          index: true,
+          label: 'Import key',
+          unique: true,
         },
         {
           ...createReviewMetadataField(),
