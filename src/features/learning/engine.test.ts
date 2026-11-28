@@ -209,3 +209,48 @@ describe('the current batch', () => {
     expect(state.entryOf(1)).toBeNull()
   })
 })
+
+describe('batch progress', () => {
+  test('counts each batch’s words in the vocabulary, whichever way they were added', async () => {
+    const { engine } = setup(wordsIn(3))
+    await engine.applyStartingBatch(LEARNER_ID, 2, NOW)
+    await engine.addWord(LEARNER_ID, 11, { known: false }, NOW)
+    await engine.addWord(LEARNER_ID, 12, { known: true }, NOW)
+
+    const state = await engine.load(learner())
+
+    expect(state.batchProgress()).toEqual([
+      { batch: 1, inVocabulary: 10, total: 10 },
+      { batch: 2, inVocabulary: 2, total: 10 },
+      { batch: 3, inVocabulary: 0, total: 10 },
+    ])
+    expect(state.progressOf(2)).toEqual({ batch: 2, inVocabulary: 2, total: 10 })
+    expect(state.progressOf(9)).toBeNull()
+  })
+
+  test('leaves hidden words out of both counts when the learner hides them', async () => {
+    const words = wordsIn(1).map((word) =>
+      word.id <= 2 ? { ...word, usageLabels: ['offensive'] } : word,
+    )
+    const { engine } = setup(words)
+    await engine.addWord(LEARNER_ID, 1, { known: true }, NOW)
+    await engine.addWord(LEARNER_ID, 3, { known: true }, NOW)
+
+    const hiding = await engine.load(
+      learner({ options: options({ hideVulgarAndOffensiveWords: true }) }),
+    )
+    const plain = await engine.load(learner())
+
+    expect(hiding.progressOf(1)).toEqual({ batch: 1, inVocabulary: 1, total: 8 })
+    expect(plain.progressOf(1)).toEqual({ batch: 1, inVocabulary: 2, total: 10 })
+  })
+
+  test('is nothing for a visitor', async () => {
+    const { engine } = setup()
+
+    const state = await engine.load({ currentBatch: 2, kind: 'visitor', options: options() })
+
+    expect(state.batchProgress()).toBeNull()
+    expect(state.progressOf(1)).toBeNull()
+  })
+})

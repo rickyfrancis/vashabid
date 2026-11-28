@@ -1,6 +1,7 @@
 import { isHiddenWord } from '@/features/learning-options/hidden-words'
 import type {
   AddedHow,
+  BatchProgress,
   ContentIndexPort,
   IndexWord,
   LearnerContext,
@@ -71,6 +72,27 @@ export class LearnerState {
     return this.learner.options.hideVulgarAndOffensiveWords
       ? words.filter((word) => !isHiddenWord(word))
       : words
+  }
+
+  /** A learner's progress through every batch, in batch order; nothing for a visitor. */
+  batchProgress(): BatchProgress[] | null {
+    if (this.learner.kind === 'visitor') return null
+    return [...this.batches.keys()].map((batch) => this.progress(batch))
+  }
+
+  /** A learner's progress through one batch ("64/100"); null for a visitor or an unknown batch. */
+  progressOf(batch: number): BatchProgress | null {
+    if (this.learner.kind === 'visitor' || !this.batches.has(batch)) return null
+    return this.progress(batch)
+  }
+
+  private progress(batch: number): BatchProgress {
+    const words = this.countedWords(batch)
+    return {
+      batch,
+      inVocabulary: words.filter((word) => this.has(word.id)).length,
+      total: words.length,
+    }
   }
 
   /**
