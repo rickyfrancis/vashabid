@@ -4,6 +4,7 @@ import type { PaginatedDocs, Where } from 'payload'
 
 import { findPublished } from '@/lib/payload'
 import { richTextToPlainText } from '@/lib/payload/fields'
+import { foldSearchKey } from './search-keys'
 import { SEARCH_PAGE_SIZE, type SearchToken, type WordSearchQuery } from './types'
 
 function normalized(values: string[]): string[] {
@@ -98,6 +99,8 @@ const HEADWORD_TIER = 0
 const FORM_TIER = 1
 const OTHER_TIER = 2
 
+type RankedDoc = Pick<Word, 'headword' | 'id' | 'rank' | 'slug' | 'verb'>
+
 interface RankedWord {
   headword: string
   id: number
@@ -173,18 +176,16 @@ export class SearchRepository {
    * (sein) lists both.
    */
   async findWordPage(query: WordSearchQuery, page: number): Promise<PaginatedDocs<Word>> {
-    const active: Where = { lifecycleStatus: { equals: 'active' } }
-    const tiers = await Promise.all(
-      tierWheres(query).map(async ([tier, where]) => {
-        const { docs } = await this.find('words', {
-          depth: 0,
-          pagination: false,
-          select: { headword: true, rank: true, slug: true },
-          where: { and: [active, where] },
-        })
-        return (docs as Pick<Word, 'headword' | 'id' | 'rank' | 'slug'>[]).map((doc) => ({ ...doc, tier }))
-      }),
-    )
+    const tiers = await Promise.all([
+      ...tierWheres(query).map(async ([tier, where]) =>
+        (await this.findRanked(where)).map((doc) => ({ ...doc, tier })),
+      ),
+      ...query.separable.map(async ({ formKeys, prefixKey }) =>
+        (await this.findRanked({ 'searchIndex.forms.key': { in: formKeys } }))
+          .filter((doc) => foldSearchKey(doc.verb?.separablePrefix ?? '').replaceAll(' ', '') === prefixKey)
+          .map((doc) => ({ ...doc, tier: FORM_TIER })),
+      ),
+    ])
     const best = new Map<number, RankedWord>()
     for (const match of tiers.flat()) {
       const known = best.get(match.id)
@@ -210,6 +211,17 @@ export class SearchRepository {
       totalDocs,
       totalPages,
     }
+  }
+
+  /** The active words matching `where`, with what ranking reads. */
+  private async findRanked(where: Where): Promise<RankedDoc[]> {
+    const { docs } = await this.find('words', {
+      depth: 0,
+      pagination: false,
+      select: { headword: true, rank: true, slug: true, verb: { separablePrefix: true } },
+      where: { and: [{ lifecycleStatus: { equals: 'active' } }, where] },
+    })
+    return docs as RankedDoc[]
   }
 
   /** The result cards' words, in the order of `ids`. */

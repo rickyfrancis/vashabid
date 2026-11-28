@@ -146,6 +146,7 @@ describe('SearchService', () => {
     expect(fixture.searchRepository.findWordPage).toHaveBeenCalledWith(
       {
         phraseKeys: expect.arrayContaining(['a1 travel']),
+        separable: [],
         tokens: [
           expect.objectContaining({ cefrLevel: 'A1', topicIDs: [] }),
           expect.objectContaining({

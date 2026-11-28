@@ -1,12 +1,13 @@
 import { cleanUserText, generateGermanAlternatives } from '@/lib/german'
 import { cefrLevels, type CefrLevel } from '@/lib/payload/fields'
 import { wordTypes, type WordType } from '@/features/words/constants'
-import { searchKeysFor } from './search-keys'
+import { foldSearchKey, searchKeysFor } from './search-keys'
 import type {
   NormalizedSearchParams,
   NormalizedSearchQuery,
   SearchCanonicalQuery,
   SearchParams,
+  SeparableCandidate,
 } from './types'
 
 const wordTypeAliases: Record<string, WordType> = {
@@ -89,7 +90,35 @@ export function normalizeSearchQuery(value: string): NormalizedSearchQuery {
           wordType: wordTypeFromToken(token),
         }))
 
-  return { displayQuery, phraseKeys: searchKeysFor(matchingQuery), tokens }
+  return {
+    displayQuery,
+    phraseKeys: searchKeysFor(matchingQuery),
+    separable: separableCandidates(matchingQuery),
+    tokens,
+  }
+}
+
+/** Longest separable verb written apart that search looks for, in words. */
+const MAX_SEPARABLE_WORDS = 6
+
+/**
+ * *fängt morgen an*, *macht es wieder gut*: the first word as the finite
+ * verb and the last word or words as its particle (*an*, *wieder gut*),
+ * which together are one form of the verb (*fängt an*) whose separable
+ * prefix the particle is. Two words are the form itself, which the whole
+ * query already matches.
+ */
+function separableCandidates(query: string): SeparableCandidate[] {
+  const words = query.split(/\s+/u).filter((word) => foldSearchKey(word))
+  if (words.length < 3 || words.length > MAX_SEPARABLE_WORDS) return []
+  const [finite] = words
+  return words.slice(2).map((_, index) => {
+    const particle = words.slice(index + 2)
+    return {
+      formKeys: searchKeysFor(`${finite} ${particle.join(' ')}`),
+      prefixKey: foldSearchKey(particle.join('')),
+    }
+  })
 }
 
 function singleValue(value: string | string[] | undefined): {

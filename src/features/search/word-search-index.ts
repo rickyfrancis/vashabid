@@ -68,14 +68,35 @@ function adjectiveForms(adjective: WordSearchSource['adjective']): string[] {
   ]
 }
 
-function verbForms(verb: WordSearchSource['verb']): string[] {
+/**
+ * The forms of a separable verb that Wörter's conjugation doesn't write: the
+ * finite verb joined to its prefix, as in a subordinate clause (*dass er
+ * anfängt*, *anfing*), and the infinitive with *zu* (*anzufangen*).
+ */
+function joinedSeparableForms(lemma: string, prefix: string, finiteForms: string[]): string[] {
+  const prefixKey = foldSearchKey(prefix).replaceAll(' ', '')
+  if (!prefixKey) return []
+  const joined = finiteForms.flatMap((form) => {
+    const [finite, ...particle] = foldSearchKey(form).split(' ')
+    return particle.length > 0 && particle.join('') === prefixKey ? [prefixKey + finite] : []
+  })
+  const lemmaKey = foldSearchKey(lemma)
+  const zuInfinitive = lemmaKey.startsWith(prefixKey) ? [`${prefixKey}zu${lemmaKey.slice(prefixKey.length)}`] : []
+  return [...joined, ...zuInfinitive]
+}
+
+function verbForms(word: WordSearchSource): string[] {
+  const { verb } = word
   if (!verb) return []
-  return [
+  const forms = [
     verb.present3sg,
     verb.praeteritum,
     verb.partizip2,
     ...(verb.conjugation ?? []).map((cell) => cell.form),
   ].flatMap(alternatives)
+  return verb.separablePrefix
+    ? [...forms, ...joinedSeparableForms(word.lemma ?? '', verb.separablePrefix, forms)]
+    : forms
 }
 
 export function wordSearchIndex(word: WordSearchSource): WordSearchIndex {
@@ -85,7 +106,7 @@ export function wordSearchIndex(word: WordSearchSource): WordSearchIndex {
   const headwordKeys = new Set(headwords.map((row) => row.key))
   return {
     forms: keyRows(
-      [...nounForms(word), ...adjectiveForms(word.adjective), ...verbForms(word.verb)],
+      [...nounForms(word), ...adjectiveForms(word.adjective), ...verbForms(word)],
       headwordKeys,
     ),
     headwords,

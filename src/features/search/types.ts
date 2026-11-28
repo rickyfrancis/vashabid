@@ -22,12 +22,24 @@ export interface SearchToken {
 export interface WordSearchQuery {
   /** The whole query's search keys: a headword, a form or a term as typed. */
   phraseKeys: string[]
+  /**
+   * A separable verb written apart with words between (*fängt morgen an*):
+   * the finite verb with a trailing particle, as one form, and the prefix
+   * the particle must be.
+   */
+  separable: SeparableCandidate[]
   tokens: SearchToken[]
+}
+
+export interface SeparableCandidate {
+  formKeys: string[]
+  prefixKey: string
 }
 
 export interface NormalizedSearchQuery {
   displayQuery: string
   phraseKeys: string[]
+  separable: SeparableCandidate[]
   tokens: Omit<SearchToken, 'topicIDs'>[]
 }
 

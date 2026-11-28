@@ -106,6 +106,44 @@ const gut = saved({
   wordType: 'adjective',
 })
 
+const anfangen = saved({
+  english: { meanings: [{ meaning: 'to begin' }, { meaning: 'to start' }] },
+  headword: 'anfangen',
+  lemma: 'anfangen',
+  rank: 295,
+  slug: 'anfangen',
+  verb: {
+    conjugation: [
+      ...cells('present', ['fange an', 'fängst an', 'fängt an', 'fangen an', 'fangt an', 'fangen an']),
+      ...cells('preterite', ['fing an', 'fingst an', 'fing an', 'fingen an', 'fingt an', 'fingen an']),
+      ...cells('perfect', ['habe angefangen', 'hast angefangen', 'hat angefangen', 'haben angefangen', 'habt angefangen', 'haben angefangen']),
+      { form: 'fang an! / fange an!', person: 'second-singular', tense: 'imperative' },
+      { form: 'fangen Sie an!', person: 'formal', tense: 'imperative' },
+    ],
+    partizip2: 'angefangen',
+    present3sg: 'fängt an',
+    praeteritum: 'fing an',
+    separable: true,
+    separablePrefix: 'an',
+  },
+  wordType: 'verb',
+})
+
+const wiedergutmachen = saved({
+  headword: 'wiedergutmachen',
+  lemma: 'wiedergutmachen',
+  rank: 4667,
+  slug: 'wiedergutmachen',
+  verb: {
+    conjugation: cells('present', ['mache wieder gut', 'machst wieder gut', 'macht wieder gut']),
+    partizip2: 'wiedergutgemacht',
+    present3sg: 'macht wieder gut',
+    separable: true,
+    separablePrefix: 'wiedergut',
+  },
+  wordType: 'verb',
+})
+
 const reisen = topic({ id: 4, name: 'Reisen', slug: 'reisen' })
 
 function topic(overrides: Partial<TopicTag>): TopicTag {
@@ -159,6 +197,37 @@ describe('search by any form', () => {
     ['gute', 'gut'],
   ])('a noun case, declension or comparison form finds its word: %s finds %s', async (q, slug) => {
     expect(await resultSlugs([gehen, frau, mann, gut], q)).toEqual([slug])
+  })
+})
+
+describe('search by a separable form', () => {
+  const words = () => [gehen, frau, gut, anfangen, wiedergutmachen]
+
+  test.each([
+    'fängt an',
+    'fängt … an',
+    'fängt ... an',
+    'fängt morgen an',
+    'faengt an',
+    'fing an',
+    'fangen Sie an',
+    'anfangen',
+    'angefangen',
+    'hat angefangen',
+    'anzufangen',
+    'anfängt',
+    'anfing',
+  ])('%s finds anfangen', async (q) => {
+    expect(await resultSlugs(words(), q)).toEqual(['anfangen'])
+  })
+
+  test('a prefix of several words: macht wieder gut, wiedergutzumachen', async () => {
+    expect(await resultSlugs(words(), 'macht es wieder gut')).toEqual(['wiedergutmachen'])
+    expect(await resultSlugs(words(), 'wiedergutzumachen')).toEqual(['wiedergutmachen'])
+  })
+
+  test('the finite verb alone with another particle finds no separable verb', async () => {
+    expect(await resultSlugs(words(), 'fängt auf')).toEqual([])
   })
 })
 
