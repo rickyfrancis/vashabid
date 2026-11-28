@@ -238,6 +238,22 @@
     "coverageSpokenLabel": "Coverage of film and TV German",
     "coverageWrittenLabel": "Coverage of the news"
   },
+  "WordMeanings": {
+    "eyebrow": "From Wörter's dictionary",
+    "title": "Meanings",
+    "meaningsLabel": "Dictionary meanings",
+    "meaningLabel": "Meaning {number}",
+    "homographLabel": "Homograph {number}",
+    "usageLabelsLabel": "Usage labels",
+    "synonymsLabel": "Synonyms",
+    "antonymsLabel": "Antonyms",
+    "flaggedTitle": "Marked use",
+    "relatedTitle": "Synonyms and antonyms",
+    "topSynonymsLabel": "Top synonyms",
+    "topAntonymsLabel": "Top antonyms",
+    "moreSynonymsLabel": "More synonyms",
+    "moreAntonymsLabel": "More antonyms"
+  },
   "WordForms": {
     "nounTitle": "How the noun changes",
     "articleLabel": "Article",

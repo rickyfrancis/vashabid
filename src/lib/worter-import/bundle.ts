@@ -1,5 +1,6 @@
 import type { WordType, WordUsageLabel } from '@/features/words/constants'
 import type { CefrLevel } from '@/lib/content/cefr'
+import type { PreparedWordMeanings } from './meanings'
 import type { PreparedBatch } from './batches'
 import type { PreparedCefrMilestones } from './cefr-milestones'
 import type { PreparedGenderRule } from './gender-rules'
@@ -54,8 +55,8 @@ export interface BundleManifest {
   worterVersion: string
 }
 
-/** A word's fields as the Wörter import writes them; its forms (#20) in their own module. */
-export interface PreparedWord extends PreparedWordForms {
+/** A word's fields as the Wörter import writes them; its forms (#20) and meanings (#22) in their own modules. */
+export interface PreparedWord extends PreparedWordForms, PreparedWordMeanings {
   batch: number
   cefrEstimated: boolean
   cefrLevel: CefrLevel

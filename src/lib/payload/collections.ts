@@ -13,7 +13,10 @@ interface FindOptions {
   limit?: number
   page?: number
   pagination?: boolean
-  /** Only these fields (large fields such as explanations left out). */
+  /**
+   * Only these fields (Payload's `select`), to leave large fields out: grammar
+   * explanations, a word's meanings and synonyms. Every field when left out.
+   */
   select?: SelectType
   sort?: Sort
   where?: Where
