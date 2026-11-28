@@ -19,18 +19,23 @@ import {
 export interface GrammarTopicPublicationInput {
   cefrLevel?: unknown
   english?: {
-    explanation?: unknown
+    explanations?: unknown
   } | null
+  englishTitle?: unknown
   name?: unknown
-  shortRule?: unknown
+  summary?: unknown
 }
 
 const validatePublicationContext = 'validateGrammarTopicPublication'
 
+/** At least one of the explanations has text. */
 function hasEnglishExplanation(value: unknown): boolean {
-  if (value === null || value === undefined) return false
+  if (!Array.isArray(value)) return false
 
-  return !isRichTextEmpty(value as RichTextValue)
+  return value.some((row) => {
+    const explanation = (row as { explanation?: unknown } | null)?.explanation
+    return explanation !== null && explanation !== undefined && !isRichTextEmpty(explanation as RichTextValue)
+  })
 }
 
 export function mergeGrammarTopicPublicationInput(
@@ -43,15 +48,16 @@ export function mergeGrammarTopicPublicationInput(
   return {
     cefrLevel: valueFromUpdate(update, original, 'cefrLevel'),
     english: {
-      explanation: nestedValueFromUpdate(
+      explanations: nestedValueFromUpdate(
         update,
         original,
         'english',
-        'explanation',
+        'explanations',
       ),
     },
+    englishTitle: valueFromUpdate(update, original, 'englishTitle'),
     name: valueFromUpdate(update, original, 'name'),
-    shortRule: valueFromUpdate(update, original, 'shortRule'),
+    summary: valueFromUpdate(update, original, 'summary'),
   }
 }
 
@@ -75,19 +81,25 @@ export function validateGrammarTopicForPublication(
     })
   }
 
-  if (!isNonEmptyText(input.shortRule)) {
+  if (!isNonEmptyText(input.englishTitle)) {
     errors.push({
-      message:
-        'Summarise the rule in one German sentence in German identity before publishing.',
-      path: 'shortRule',
+      message: 'Enter the English title in German identity before publishing.',
+      path: 'englishTitle',
     })
   }
 
-  if (!hasEnglishExplanation(input.english?.explanation)) {
+  if (!isNonEmptyText(input.summary)) {
+    errors.push({
+      message: 'Summarise the topic in German identity before publishing.',
+      path: 'summary',
+    })
+  }
+
+  if (!hasEnglishExplanation(input.english?.explanations)) {
     errors.push({
       message:
         'Write a non-empty explanation in English support before publishing.',
-      path: 'english.explanation',
+      path: 'english.explanations',
     })
   }
 

@@ -177,10 +177,13 @@ describe('SearchPageContent', () => {
       ...populatedSearch,
       grammar: [
         {
-          cefrLevel: 'A2',
-          name: 'Modalverben',
-          shortRule: 'Das Modalverb wird konjugiert.',
-          slug: 'modalverben',
+          category: 'Verbs: present',
+          cefrLevel: 'A1',
+          englishTitle: 'Modal verbs',
+          name: 'Modalverben im Präsens',
+          order: 19,
+          prerequisites: null,
+          slug: 'modal-verbs',
           support: { bangla: null, english: 'Modal verbs.' },
           topics: [],
         },
@@ -190,9 +193,12 @@ describe('SearchPageContent', () => {
     const grid = screen.getByTestId('search-grammar-grid')
 
     expect(
-      within(grid).getByRole('link', { name: 'Modalverben' }),
-    ).toHaveAttribute('href', '/grammar/modalverben')
+      within(grid).getByRole('link', { name: 'Modal verbs' }),
+    ).toHaveAttribute('href', '/grammar/modal-verbs')
     expect(screen.getByText('1 matching topic')).toBeInTheDocument()
+    // Search does not load prerequisites, so the card makes no claim about them.
+    expect(within(grid).queryByText(/A starting point/)).not.toBeInTheDocument()
+    expect(within(grid).queryByLabelText('Builds on')).not.toBeInTheDocument()
   })
 
   test('omits the grammar section when nothing matches', () => {

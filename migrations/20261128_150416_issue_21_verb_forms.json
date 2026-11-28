@@ -7073,6 +7073,176 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.grammar_topics_links": {
+      "name": "grammar_topics_links",
+      "schema": "",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "varchar",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "url": {
+          "name": "url",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "grammar_topics_links_order_idx": {
+          "name": "grammar_topics_links_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "grammar_topics_links_parent_id_idx": {
+          "name": "grammar_topics_links_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "grammar_topics_links_parent_id_fk": {
+          "name": "grammar_topics_links_parent_id_fk",
+          "tableFrom": "grammar_topics_links",
+          "tableTo": "grammar_topics",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.grammar_topics_english_explanations": {
+      "name": "grammar_topics_english_explanations",
+      "schema": "",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "varchar",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "explanation": {
+          "name": "explanation",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "grammar_topics_english_explanations_order_idx": {
+          "name": "grammar_topics_english_explanations_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "grammar_topics_english_explanations_parent_id_idx": {
+          "name": "grammar_topics_english_explanations_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "grammar_topics_english_explanations_parent_id_fk": {
+          "name": "grammar_topics_english_explanations_parent_id_fk",
+          "tableFrom": "grammar_topics_english_explanations",
+          "tableTo": "grammar_topics",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.grammar_topics_english_common_mistakes": {
       "name": "grammar_topics_english_common_mistakes",
       "schema": "",
@@ -7347,6 +7517,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "english_title": {
+          "name": "english_title",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
         "generate_slug": {
           "name": "generate_slug",
           "type": "boolean",
@@ -7367,15 +7543,27 @@
           "primaryKey": false,
           "notNull": false
         },
-        "short_rule": {
-          "name": "short_rule",
+        "order": {
+          "name": "order",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "category": {
+          "name": "category",
           "type": "varchar",
           "primaryKey": false,
           "notNull": false
         },
-        "english_explanation": {
-          "name": "english_explanation",
-          "type": "jsonb",
+        "summary": {
+          "name": "summary",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rule": {
+          "name": "rule",
+          "type": "varchar",
           "primaryKey": false,
           "notNull": false
         },
@@ -7414,6 +7602,59 @@
           "type": "varchar",
           "primaryKey": false,
           "notNull": false
+        },
+        "lifecycle_status": {
+          "name": "lifecycle_status",
+          "type": "enum_grammar_topics_lifecycle_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'active'"
+        },
+        "first_batch": {
+          "name": "first_batch",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sentence_share": {
+          "name": "sentence_share",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "import_key": {
+          "name": "import_key",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "import_fingerprint": {
+          "name": "import_fingerprint",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "edited": {
+          "name": "edited",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "open_import_conflict": {
+          "name": "open_import_conflict",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "archived_by_import": {
+          "name": "archived_by_import",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
         },
         "review_german_reviewed": {
           "name": "review_german_reviewed",
@@ -7505,6 +7746,96 @@
           "method": "btree",
           "with": {}
         },
+        "grammar_topics_order_idx": {
+          "name": "grammar_topics_order_idx",
+          "columns": [
+            {
+              "expression": "order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "grammar_topics_category_idx": {
+          "name": "grammar_topics_category_idx",
+          "columns": [
+            {
+              "expression": "category",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "grammar_topics_lifecycle_status_idx": {
+          "name": "grammar_topics_lifecycle_status_idx",
+          "columns": [
+            {
+              "expression": "lifecycle_status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "grammar_topics_import_key_idx": {
+          "name": "grammar_topics_import_key_idx",
+          "columns": [
+            {
+              "expression": "import_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "grammar_topics_edited_idx": {
+          "name": "grammar_topics_edited_idx",
+          "columns": [
+            {
+              "expression": "edited",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "grammar_topics_open_import_conflict_idx": {
+          "name": "grammar_topics_open_import_conflict_idx",
+          "columns": [
+            {
+              "expression": "open_import_conflict",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "grammar_topics_updated_at_idx": {
           "name": "grammar_topics_updated_at_idx",
           "columns": [
@@ -7586,6 +7917,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "grammar_topics_id": {
+          "name": "grammar_topics_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "topic_tags_id": {
           "name": "topic_tags_id",
           "type": "integer",
@@ -7645,6 +7982,21 @@
           "method": "btree",
           "with": {}
         },
+        "grammar_topics_rels_grammar_topics_id_idx": {
+          "name": "grammar_topics_rels_grammar_topics_id_idx",
+          "columns": [
+            {
+              "expression": "grammar_topics_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "grammar_topics_rels_topic_tags_id_idx": {
           "name": "grammar_topics_rels_topic_tags_id_idx",
           "columns": [
@@ -7690,6 +8042,19 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
+        "grammar_topics_rels_grammar_topics_fk": {
+          "name": "grammar_topics_rels_grammar_topics_fk",
+          "tableFrom": "grammar_topics_rels",
+          "tableTo": "grammar_topics",
+          "columnsFrom": [
+            "grammar_topics_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
         "grammar_topics_rels_topic_tags_fk": {
           "name": "grammar_topics_rels_topic_tags_fk",
           "tableFrom": "grammar_topics_rels",
@@ -7709,6 +8074,188 @@
           "tableTo": "words",
           "columnsFrom": [
             "words_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public._grammar_topics_v_version_links": {
+      "name": "_grammar_topics_v_version_links",
+      "schema": "",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "url": {
+          "name": "url",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "_uuid": {
+          "name": "_uuid",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "_grammar_topics_v_version_links_order_idx": {
+          "name": "_grammar_topics_v_version_links_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_grammar_topics_v_version_links_parent_id_idx": {
+          "name": "_grammar_topics_v_version_links_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_grammar_topics_v_version_links_parent_id_fk": {
+          "name": "_grammar_topics_v_version_links_parent_id_fk",
+          "tableFrom": "_grammar_topics_v_version_links",
+          "tableTo": "_grammar_topics_v",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public._grammar_topics_v_version_english_explanations": {
+      "name": "_grammar_topics_v_version_english_explanations",
+      "schema": "",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "explanation": {
+          "name": "explanation",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "_uuid": {
+          "name": "_uuid",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "_grammar_topics_v_version_english_explanations_order_idx": {
+          "name": "_grammar_topics_v_version_english_explanations_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_grammar_topics_v_version_english_explanations_parent_id_idx": {
+          "name": "_grammar_topics_v_version_english_explanations_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_grammar_topics_v_version_english_explanations_parent_id_fk": {
+          "name": "_grammar_topics_v_version_english_explanations_parent_id_fk",
+          "tableFrom": "_grammar_topics_v_version_english_explanations",
+          "tableTo": "_grammar_topics_v",
+          "columnsFrom": [
+            "_parent_id"
           ],
           "columnsTo": [
             "id"
@@ -8021,6 +8568,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "version_english_title": {
+          "name": "version_english_title",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
         "version_generate_slug": {
           "name": "version_generate_slug",
           "type": "boolean",
@@ -8041,15 +8594,27 @@
           "primaryKey": false,
           "notNull": false
         },
-        "version_short_rule": {
-          "name": "version_short_rule",
+        "version_order": {
+          "name": "version_order",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_category": {
+          "name": "version_category",
           "type": "varchar",
           "primaryKey": false,
           "notNull": false
         },
-        "version_english_explanation": {
-          "name": "version_english_explanation",
-          "type": "jsonb",
+        "version_summary": {
+          "name": "version_summary",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_rule": {
+          "name": "version_rule",
+          "type": "varchar",
           "primaryKey": false,
           "notNull": false
         },
@@ -8088,6 +8653,59 @@
           "type": "varchar",
           "primaryKey": false,
           "notNull": false
+        },
+        "version_lifecycle_status": {
+          "name": "version_lifecycle_status",
+          "type": "enum__grammar_topics_v_version_lifecycle_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'active'"
+        },
+        "version_first_batch": {
+          "name": "version_first_batch",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_sentence_share": {
+          "name": "version_sentence_share",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_import_key": {
+          "name": "version_import_key",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_import_fingerprint": {
+          "name": "version_import_fingerprint",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_edited": {
+          "name": "version_edited",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "version_open_import_conflict": {
+          "name": "version_open_import_conflict",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "version_archived_by_import": {
+          "name": "version_archived_by_import",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
         },
         "version_review_german_reviewed": {
           "name": "version_review_german_reviewed",
@@ -8202,6 +8820,96 @@
           "columns": [
             {
               "expression": "version_cefr_level",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_grammar_topics_v_version_version_order_idx": {
+          "name": "_grammar_topics_v_version_version_order_idx",
+          "columns": [
+            {
+              "expression": "version_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_grammar_topics_v_version_version_category_idx": {
+          "name": "_grammar_topics_v_version_version_category_idx",
+          "columns": [
+            {
+              "expression": "version_category",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_grammar_topics_v_version_version_lifecycle_status_idx": {
+          "name": "_grammar_topics_v_version_version_lifecycle_status_idx",
+          "columns": [
+            {
+              "expression": "version_lifecycle_status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_grammar_topics_v_version_version_import_key_idx": {
+          "name": "_grammar_topics_v_version_version_import_key_idx",
+          "columns": [
+            {
+              "expression": "version_import_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_grammar_topics_v_version_version_edited_idx": {
+          "name": "_grammar_topics_v_version_version_edited_idx",
+          "columns": [
+            {
+              "expression": "version_edited",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_grammar_topics_v_version_version_open_import_conflict_idx": {
+          "name": "_grammar_topics_v_version_version_open_import_conflict_idx",
+          "columns": [
+            {
+              "expression": "version_open_import_conflict",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -8352,6 +9060,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "grammar_topics_id": {
+          "name": "grammar_topics_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "topic_tags_id": {
           "name": "topic_tags_id",
           "type": "integer",
@@ -8411,6 +9125,21 @@
           "method": "btree",
           "with": {}
         },
+        "_grammar_topics_v_rels_grammar_topics_id_idx": {
+          "name": "_grammar_topics_v_rels_grammar_topics_id_idx",
+          "columns": [
+            {
+              "expression": "grammar_topics_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "_grammar_topics_v_rels_topic_tags_id_idx": {
           "name": "_grammar_topics_v_rels_topic_tags_id_idx",
           "columns": [
@@ -8449,6 +9178,19 @@
           "tableTo": "_grammar_topics_v",
           "columnsFrom": [
             "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "_grammar_topics_v_rels_grammar_topics_fk": {
+          "name": "_grammar_topics_v_rels_grammar_topics_fk",
+          "tableFrom": "_grammar_topics_v_rels",
+          "tableTo": "grammar_topics",
+          "columnsFrom": [
+            "grammar_topics_id"
           ],
           "columnsTo": [
             "id"
@@ -10809,6 +11551,101 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.import_runs_warnings": {
+      "name": "import_runs_warnings",
+      "schema": "",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "varchar",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "enum_import_runs_warnings_kind",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "message": {
+          "name": "message",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "import_runs_warnings_order_idx": {
+          "name": "import_runs_warnings_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "import_runs_warnings_parent_id_idx": {
+          "name": "import_runs_warnings_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "import_runs_warnings_parent_id_fk": {
+          "name": "import_runs_warnings_parent_id_fk",
+          "tableFrom": "import_runs_warnings",
+          "tableTo": "import_runs",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.import_runs": {
       "name": "import_runs",
       "schema": "",
@@ -10963,6 +11800,18 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": false
+        },
+        "grammar_topics_id": {
+          "name": "grammar_topics_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "scenarios_id": {
+          "name": "scenarios_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -11055,6 +11904,36 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "import_runs_rels_grammar_topics_id_idx": {
+          "name": "import_runs_rels_grammar_topics_id_idx",
+          "columns": [
+            {
+              "expression": "grammar_topics_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "import_runs_rels_scenarios_id_idx": {
+          "name": "import_runs_rels_scenarios_id_idx",
+          "columns": [
+            {
+              "expression": "scenarios_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -11103,6 +11982,32 @@
           "tableTo": "batches",
           "columnsFrom": [
             "batches_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "import_runs_rels_grammar_topics_fk": {
+          "name": "import_runs_rels_grammar_topics_fk",
+          "tableFrom": "import_runs_rels",
+          "tableTo": "grammar_topics",
+          "columnsFrom": [
+            "grammar_topics_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "import_runs_rels_scenarios_fk": {
+          "name": "import_runs_rels_scenarios_fk",
+          "tableFrom": "import_runs_rels",
+          "tableTo": "scenarios",
+          "columnsFrom": [
+            "scenarios_id"
           ],
           "columnsTo": [
             "id"
@@ -11316,6 +12221,12 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": false
+        },
+        "grammar_topics_id": {
+          "name": "grammar_topics_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -11408,6 +12319,21 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "import_conflicts_rels_grammar_topics_id_idx": {
+          "name": "import_conflicts_rels_grammar_topics_id_idx",
+          "columns": [
+            {
+              "expression": "grammar_topics_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -11456,6 +12382,19 @@
           "tableTo": "batches",
           "columnsFrom": [
             "batches_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "import_conflicts_rels_grammar_topics_fk": {
+          "name": "import_conflicts_rels_grammar_topics_fk",
+          "tableFrom": "import_conflicts_rels",
+          "tableTo": "grammar_topics",
+          "columnsFrom": [
+            "grammar_topics_id"
           ],
           "columnsTo": [
             "id"
@@ -13541,6 +14480,14 @@
         "C2"
       ]
     },
+    "public.enum_grammar_topics_lifecycle_status": {
+      "name": "enum_grammar_topics_lifecycle_status",
+      "schema": "public",
+      "values": [
+        "active",
+        "archived"
+      ]
+    },
     "public.enum_grammar_topics_status": {
       "name": "enum_grammar_topics_status",
       "schema": "public",
@@ -13559,6 +14506,14 @@
         "B2",
         "C1",
         "C2"
+      ]
+    },
+    "public.enum__grammar_topics_v_version_lifecycle_status": {
+      "name": "enum__grammar_topics_v_version_lifecycle_status",
+      "schema": "public",
+      "values": [
+        "active",
+        "archived"
       ]
     },
     "public.enum__grammar_topics_v_version_status": {
@@ -13684,6 +14639,7 @@
         "gender-rules",
         "words",
         "batches",
+        "grammar-topics",
         "cefr-milestones"
       ]
     },
@@ -13693,7 +14649,8 @@
       "values": [
         "gender-rules",
         "words",
-        "batches"
+        "batches",
+        "grammar-topics"
       ]
     },
     "public.enum_import_runs_archived_collection": {
@@ -13702,7 +14659,16 @@
       "values": [
         "gender-rules",
         "words",
-        "batches"
+        "batches",
+        "grammar-topics"
+      ]
+    },
+    "public.enum_import_runs_warnings_kind": {
+      "name": "enum_import_runs_warnings_kind",
+      "schema": "public",
+      "values": [
+        "explanation",
+        "scenario-link"
       ]
     },
     "public.enum_import_conflicts_status": {
@@ -13721,7 +14687,8 @@
       "values": [
         "gender-rules",
         "words",
-        "batches"
+        "batches",
+        "grammar-topics"
       ]
     },
     "public.enum_cefr_milestones_milestones_cefr_level": {
@@ -13759,6 +14726,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "bbf53a85-5a5f-4c5e-97ce-5c7706d4624b",
+  "id": "3d88373e-da90-46c9-957d-d00003f13ff8",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

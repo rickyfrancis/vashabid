@@ -1,6 +1,6 @@
 import { getPayloadClient } from '../getPayload'
 import { seedFixtureWords } from './seedFixtureWords'
-import { seedGrammarTopics } from './seedGrammarTopics'
+import { seedGrammarTopicLinks } from './seedGrammarTopicLinks'
 import { seedScenarios } from './seedScenarios'
 import { seedTopicTags } from './seedTopicTags'
 import { seedUsers } from './seedUsers'
@@ -18,10 +18,11 @@ async function runSeed(): Promise<void> {
   // reachable over HTTP can create one.
   const userSummary = await seedUsers(payload)
   const topicSummary = await seedTopicTags(payload)
-  // Words come from the seed fixture (batch 1 of Wörter), through the Wörter
-  // import's load; grammar topics and scenarios then link to them by slug.
+  // Words and grammar topics come from the seed fixture (Wörter), through the
+  // Wörter import's load; the seed's own links and scenarios then point at
+  // them by slug.
   const wordSummary = await seedFixtureWords(payload)
-  const grammarSummary = await seedGrammarTopics(payload)
+  const grammarSummary = await seedGrammarTopicLinks(payload)
   const scenarioSummary = await seedScenarios(payload)
 
   payload.logger.info(
@@ -39,12 +40,16 @@ async function runSeed(): Promise<void> {
     `Words loaded from the seed fixture: ${wordSummary.created} created, ${wordSummary.untouched} untouched.`,
   )
   payload.logger.info(
-    `Grammar topics seeded: ${grammarSummary.created} created, ${grammarSummary.updated} updated, ${grammarSummary.unchanged} unchanged.`,
+    `Grammar topics loaded from the seed fixture: ${wordSummary.grammarTopics.created} created, ${wordSummary.grammarTopics.untouched} untouched.`,
+  )
+  payload.logger.info(
+    `Grammar topic links seeded: ${grammarSummary.updated} updated, ${grammarSummary.unchanged} unchanged.`,
   )
   payload.logger.info(
     `Scenarios seeded: ${scenarioSummary.created} created, ${scenarioSummary.updated} updated, ${scenarioSummary.unchanged} unchanged.`,
   )
   for (const line of [
+    ...wordSummary.warnings,
     ...droppedLinks('Grammar topic', grammarSummary),
     ...droppedLinks('Scenario', scenarioSummary),
   ]) {

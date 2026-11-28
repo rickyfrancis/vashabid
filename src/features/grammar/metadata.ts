@@ -17,10 +17,9 @@ function summaryFor(
 ): string {
   const bangla =
     locale === 'bn'
-      ? richTextToPlainText(topic.support.bangla?.explanation)
+      ? richTextToPlainText(topic.support.bangla?.explanations[0])
       : ''
-  const english = richTextToPlainText(topic.support.english.explanation)
-  const text = bangla || english || topic.shortRule
+  const text = bangla || topic.summary
 
   if (text.length <= SUMMARY_LENGTH) return text
 
@@ -35,7 +34,7 @@ export function createGrammarDetailMetadata(
   locale: Locale,
   translate: MetadataTranslation,
 ): Metadata {
-  const values = { summary: summaryFor(topic, locale), topic: topic.name }
+  const values = { summary: summaryFor(topic, locale), topic: topic.englishTitle }
 
   return {
     description: translate('metadataDescription', values),

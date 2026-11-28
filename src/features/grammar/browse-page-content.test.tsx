@@ -17,7 +17,8 @@ vi.mock('@/features/i18n/navigation', () => ({
 }))
 
 const populated: GrammarBrowsePageViewModel = {
-  filters: { level: 'A2', page: 2, topic: 'grammatik' },
+  count: 13,
+  filters: { level: 'A2', topic: 'grammatik' },
   options: {
     levels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'],
     topics: [
@@ -25,28 +26,29 @@ const populated: GrammarBrowsePageViewModel = {
       { name: 'Alltag', slug: 'alltag' },
     ],
   },
-  pagination: {
-    hasNextPage: true,
-    hasPrevPage: true,
-    page: 2,
-    totalDocs: 13,
-    totalPages: 3,
-  },
   topics: [
     {
-      cefrLevel: 'A2',
-      name: 'Modalverben',
-      shortRule: 'Das Modalverb wird konjugiert.',
-      slug: 'modalverben',
-      support: { bangla: 'মোডাল ক্রিয়া।', english: 'Modal verbs.' },
+      category: 'Verbs: present',
+      cefrLevel: 'A1',
+      englishTitle: 'Modal verbs',
+      name: 'Modalverben im Präsens',
+      order: 19,
+      prerequisites: [
+        { cefrLevel: 'A1', englishTitle: 'The verb in second position', slug: 'verb-second' },
+      ],
+      slug: 'modal-verbs',
+      support: { bangla: 'মোডাল ক্রিয়া।', english: 'Modal verbs send the infinitive to the end.' },
       topics: [{ name: 'Grammatik', slug: 'grammatik' }],
     },
     {
-      cefrLevel: 'A2',
-      name: 'Trennbare Verben',
-      shortRule: 'Die Vorsilbe steht am Satzende.',
-      slug: 'trennbare-verben',
-      support: { bangla: null, english: 'Separable verbs.' },
+      category: 'Nouns and articles',
+      cefrLevel: 'A1',
+      englishTitle: 'Noun gender: der, die, das',
+      name: 'Genus der Substantive',
+      order: 1,
+      prerequisites: [],
+      slug: 'noun-gender',
+      support: { bangla: null, english: 'Every German noun is masculine, feminine or neuter.' },
       topics: [],
     },
   ],
@@ -54,13 +56,7 @@ const populated: GrammarBrowsePageViewModel = {
 
 const empty: GrammarBrowsePageViewModel = {
   ...populated,
-  pagination: {
-    hasNextPage: false,
-    hasPrevPage: false,
-    page: 1,
-    totalDocs: 0,
-    totalPages: 0,
-  },
+  count: 0,
   topics: [],
 }
 
@@ -78,94 +74,86 @@ function renderBrowse(
 }
 
 describe('GrammarBrowsePageContent', () => {
-  test('renders one card per topic with its German rule and link', () => {
+  test('renders one card per topic with its titles, learning order, level and link', () => {
     renderBrowse(populated)
 
-    const card = screen.getByTestId('browse-grammar-modalverben')
+    const card = screen.getByTestId('browse-grammar-modal-verbs')
 
-    expect(
-      within(card).getByRole('link', { name: 'Modalverben' }),
-    ).toHaveAttribute('href', '/grammar/modalverben')
-    expect(within(card).getByText('Das Modalverb wird konjugiert.')).toHaveAttribute(
-      'lang',
-      'de',
+    expect(within(card).getByRole('link', { name: 'Modal verbs' })).toHaveAttribute(
+      'href',
+      '/grammar/modal-verbs',
     )
-    expect(within(card).getByText('A2')).toBeInTheDocument()
+    expect(within(card).getByText('Modalverben im Präsens')).toHaveAttribute('lang', 'de')
+    expect(within(card).getByText('Topic 19')).toBeInTheDocument()
+    expect(within(card).getByText('A1')).toBeInTheDocument()
+    expect(within(card).getByText('Verbs: present')).toBeInTheDocument()
     expect(within(card).getByText('Grammatik')).toBeInTheDocument()
   })
 
-  test('reports the published total and preselects active filters', () => {
+  test('names the prerequisites of a topic, and says when it builds on nothing', () => {
     renderBrowse(populated)
 
-    expect(screen.getByText('13 published topics')).toBeInTheDocument()
-    expect(screen.getByLabelText('CEFR level')).toHaveValue('A2')
-    expect(screen.getByLabelText('Learning topic')).toHaveValue('grammatik')
+    expect(
+      within(screen.getByTestId('browse-grammar-modal-verbs')).getByLabelText('Builds on'),
+    ).toHaveTextContent('The verb in second position (A1)')
+    expect(
+      within(screen.getByTestId('browse-grammar-noun-gender')).getByText('A starting point: builds on no other topic'),
+    ).toBeInTheDocument()
   })
 
-  test('shows English only in English support mode', () => {
-    renderBrowse(populated, 'en')
-    const card = screen.getByTestId('browse-grammar-modalverben')
+  test('keeps the learning order it is given', () => {
+    renderBrowse(populated)
 
-    expect(within(card).getByText('Modal verbs.')).toBeInTheDocument()
+    expect(
+      screen.getAllByTestId(/^browse-grammar-/).map((card) => card.getAttribute('data-testid')),
+    ).toEqual(['browse-grammar-modal-verbs', 'browse-grammar-noun-gender'])
+  })
+
+  test('reports the total and preselects active filters, with no pages', () => {
+    renderBrowse(populated)
+
+    expect(screen.getByText('13 topics in learning order')).toBeInTheDocument()
+    expect(screen.getByLabelText('CEFR level')).toHaveValue('A2')
+    expect(screen.getByLabelText('Learning topic')).toHaveValue('grammatik')
+    expect(screen.queryByRole('link', { name: 'Next' })).not.toBeInTheDocument()
+  })
+
+  test('shows the summary in English support mode, and approved Bangla in combined mode', () => {
+    renderBrowse(populated, 'en')
+    const card = screen.getByTestId('browse-grammar-modal-verbs')
+    expect(within(card).getByText('Modal verbs send the infinitive to the end.')).toBeInTheDocument()
     expect(within(card).queryByText('মোডাল ক্রিয়া।')).not.toBeInTheDocument()
   })
 
   test('shows both languages side by side in combined mode', () => {
     renderBrowse(populated, 'both')
-    const card = screen.getByTestId('browse-grammar-modalverben')
+    const card = screen.getByTestId('browse-grammar-modal-verbs')
 
-    expect(within(card).getByText('Modal verbs.')).toBeInTheDocument()
+    expect(within(card).getByText('Modal verbs send the infinitive to the end.')).toBeInTheDocument()
     expect(within(card).getByText('মোডাল ক্রিয়া।')).toBeInTheDocument()
   })
 
   test('falls back to English with a notice when Bangla is unavailable', () => {
     renderBrowse(populated, 'bn')
-    const card = screen.getByTestId('browse-grammar-trennbare-verben')
+    const card = screen.getByTestId('browse-grammar-noun-gender')
 
-    expect(within(card).getByText('Separable verbs.')).toBeInTheDocument()
-    expect(within(card).getByRole('note')).toHaveTextContent(
-      'Bangla is still under review',
-    )
+    expect(within(card).getByText('Every German noun is masculine, feminine or neuter.')).toBeInTheDocument()
+    expect(within(card).getByRole('note')).toHaveTextContent('Bangla is still under review')
   })
 
   test('labels a topic with no tags instead of leaving a gap', () => {
     renderBrowse(populated)
 
     expect(
-      within(screen.getByTestId('browse-grammar-trennbare-verben')).getByText(
-        'No topic assigned',
-      ),
+      within(screen.getByTestId('browse-grammar-noun-gender')).getByText('No topic assigned'),
     ).toBeInTheDocument()
-  })
-
-  test('builds pagination links that preserve the active filters', () => {
-    renderBrowse(populated)
-
-    const pagination = screen.getByRole('navigation', {
-      name: 'Grammar topic pages',
-    })
-
-    expect(
-      within(pagination).getByRole('link', { name: 'Previous' }),
-    ).toHaveAttribute('href', '/grammar?level=A2&topic=grammatik')
-    expect(
-      within(pagination).getByRole('link', { name: 'Next' }),
-    ).toHaveAttribute('href', '/grammar?level=A2&topic=grammatik&page=3')
-    expect(within(pagination).getByText('Page 2 of 3')).toBeInTheDocument()
   })
 
   test('offers a way back to the full list when nothing matches', () => {
     renderBrowse(empty)
 
-    expect(
-      screen.getByRole('heading', { name: 'No topics match this workbook' }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'No topics match this workbook' })).toBeInTheDocument()
     expect(screen.queryByTestId('grammar-browse-grid')).not.toBeInTheDocument()
-    expect(
-      screen.queryByRole('navigation', { name: 'Grammar topic pages' }),
-    ).not.toBeInTheDocument()
-    expect(
-      screen.getAllByRole('link', { name: 'Clear filters' })[0],
-    ).toHaveAttribute('href', '/grammar')
+    expect(screen.getAllByRole('link', { name: 'Clear filters' })[0]).toHaveAttribute('href', '/grammar')
   })
 })
