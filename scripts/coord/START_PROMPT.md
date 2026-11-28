@@ -21,8 +21,13 @@ it on the issue or PR.
 ## Set up (once)
 1. `git status` is clean, `main` is up to date with `origin/main`.
 2. `scripts/coord/db.sh up` (the coordination Postgres on port 55432).
-3. `scripts/coord/snapshot_worter.sh` (the read-only Wörter snapshot from the newest worter `db-*` release). Later
-   releases don't matter for this work; keep this snapshot unless an issue needs a newer one.
+3. Take the Wörter snapshot from Wörter's **final** release:
+   - Check that Wörter is finished: `gh issue list -R rickyfrancis/worter --state open` lists no issues, and the
+     newest `db-*` release (`gh release list -R rickyfrancis/worter`) was published after the last issue closed
+     (`gh issue list -R rickyfrancis/worter --state closed --limit 1 --json closedAt`). If not, Wörter's coordinator
+     is still rebuilding or publishing: wait (check every 10 minutes) and start no worker until it is done.
+   - Then run `scripts/coord/snapshot_worter.sh`. It replaces any older snapshot in `.claude/coord/worter/`. Record
+     the tag in `STATUS.md`. Keep this snapshot for the whole run unless an issue needs a newer one.
 4. Create `.claude/coord/STATUS.md`: a table of all 27 issues (state, worker, PR, review rounds) plus a log. Keep it
    current after every step.
 5. Start `scripts/coord/stallwatch.sh` in the background. When it fires, read the worker's pane
