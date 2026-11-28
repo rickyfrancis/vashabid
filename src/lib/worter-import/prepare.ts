@@ -159,17 +159,9 @@ export function prepareBundle({
   source,
 }: PrepareOptions): PreparedBundle {
   const rows = readWords(databasePath)
-  const meanings = readWordMeanings(
-    databasePath,
-    new Map(rows.map((row) => [row.id, row.display])),
-  )
   const allWords: PreparedWord[] = rows.map((row) => {
     const wordType = toWordType(row)
     return {
-      meanings: [],
-      topSynonyms: [],
-      wordSynonyms: [],
-      ...meanings.get(row.id),
       batch: row.batch,
       // Wörter's provenance column is left out; only "estimated" survives.
       cefrEstimated: row.cefr_source === 'estimated_from_rank',
@@ -185,6 +177,14 @@ export function prepareBundle({
       wordType,
     }
   })
+
+  const meanings = readWordMeanings(
+    databasePath,
+    new Map(rows.map((row, index) => [row.id, allWords[index]])),
+  )
+  for (const [index, word] of allWords.entries()) {
+    Object.assign(word, meanings.get(rows[index].id))
+  }
 
   // Slugs over every word first, so a subset gets the full import's slugs.
   assignSlugs(allWords)

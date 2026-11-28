@@ -1,6 +1,8 @@
 import { DatabaseSync } from 'node:sqlite'
 
 import { wordUsageLabels, type WordUsageLabel } from '@/features/words/constants'
+import type { PreparedWord } from './bundle'
+import { meaningIdsOf } from './meaning-ids'
 import type { PreparedMeaning, PreparedWordMeanings } from './meanings'
 import { kebab } from './prepare'
 
@@ -63,40 +65,48 @@ function readSenses(database: DatabaseSync): SenseRow[] {
     .all() as unknown as SenseRow[]
 }
 
+function groupByWord<TRow extends { word_id: number }>(rows: TRow[]): Map<number, TRow[]> {
+  const groups = new Map<number, TRow[]>()
+  for (const row of rows) {
+    const group = groups.get(row.word_id)
+    if (group) group.push(row)
+    else groups.set(row.word_id, [row])
+  }
+  return groups
+}
+
 /**
- * The meaning fields of every Wörter word, by Wörter's word id. Reads the
- * `senses` table only: a sense's `source` and `source_sense` are provenance
- * and never become content.
+ * The meaning fields of every Wörter word (given by Wörter's word id, with
+ * its identity already prepared), by Wörter's word id. A sense's `source` and
+ * `source_sense` are provenance: they name the meaning id and never become
+ * content.
  */
 export function readWordMeanings(
   databasePath: string,
-  wordLabels: ReadonlyMap<number, string>,
+  words: ReadonlyMap<number, Pick<PreparedWord, 'headword' | 'importKey'>>,
 ): Map<number, Required<PreparedWordMeanings>> {
   const database = new DatabaseSync(databasePath, { readOnly: true })
   try {
+    const sensesByWord = groupByWord(readSenses(database))
     const byWord = new Map<number, Required<PreparedWordMeanings>>()
-    const of = (wordID: number) => {
-      let fields = byWord.get(wordID)
-      if (!fields) {
-        fields = { meanings: [], topSynonyms: [], wordSynonyms: [] }
-        byWord.set(wordID, fields)
-      }
-      return fields
-    }
 
-    for (const sense of readSenses(database)) {
-      const what = `a meaning of ${wordLabels.get(sense.word_id) ?? `word ${sense.word_id}`}`
-      const meaning: PreparedMeaning = {
-        definitionGerman: cleanText(sense.definition_de),
-        englishGloss: cleanText(sense.gloss_en),
-        englishTerms: cleanList(sense.english, `English of ${what}`),
-        homograph: sense.homograph ?? null,
-        meaningId: '',
-        qualifier: cleanText(sense.qualifier),
-        synonyms: [],
-        usageLabels: toUsageLabels(sense.usage, what),
-      }
-      of(sense.word_id).meanings.push(meaning)
+    for (const [wordID, word] of words) {
+      const senses = sensesByWord.get(wordID) ?? []
+      const meaningIds = meaningIdsOf(word.importKey, senses)
+      const what = `a meaning of ${word.headword}`
+      const meanings = senses.map(
+        (sense, index): PreparedMeaning => ({
+          definitionGerman: cleanText(sense.definition_de),
+          englishGloss: cleanText(sense.gloss_en),
+          englishTerms: cleanList(sense.english, `English of ${what}`),
+          homograph: sense.homograph ?? null,
+          meaningId: meaningIds[index],
+          qualifier: cleanText(sense.qualifier),
+          synonyms: [],
+          usageLabels: toUsageLabels(sense.usage, what),
+        }),
+      )
+      byWord.set(wordID, { meanings, topSynonyms: [], wordSynonyms: [] })
     }
     return byWord
   } finally {

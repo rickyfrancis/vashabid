@@ -160,3 +160,98 @@ describe('prepare: meanings', () => {
     expect(meaningsOf([machen, tun], machenSenses, 'tun|verb')).toEqual([])
   })
 })
+
+describe('prepare: meaning ids', () => {
+  const ids = (senses: WorterSenseRow[], words: WorterWordRow[] = [machen], importKey = 'machen|verb') =>
+    meaningsOf(words, senses, importKey).map((meaning) => meaning.meaningId)
+
+  test('gives every meaning a fixed id of its own', () => {
+    const meaningIds = ids(machenSenses)
+
+    expect(meaningIds).toHaveLength(3)
+    expect(new Set(meaningIds).size).toBe(3)
+    for (const meaningId of meaningIds) expect(meaningId).toMatch(/^[0-9a-f]{16}$/)
+  })
+
+  test("keeps a meaning's id when Wörter reorders its senses and renumbers their rows", () => {
+    const [first, second, third] = ids(machenSenses)
+    const reordered = machenSenses.map((sense, index) => ({
+      ...sense,
+      id: 900 + index,
+      sort: 10 - sense.sort,
+    }))
+
+    expect(ids(reordered)).toEqual([third, second, first])
+  })
+
+  test("keeps a meaning's id when Wörter rewrites its definition and English terms", () => {
+    const before = ids(machenSenses)
+    const rewritten = machenSenses.map((sense) =>
+      sense.id === 334
+        ? { ...sense, definition_de: 'in einen Zustand bringen', english: '["make"]' }
+        : sense,
+    )
+
+    expect(ids(rewritten)).toEqual(before)
+  })
+
+  test('a sense without a sense number keeps its id as long as its content stays, wherever it moves', () => {
+    const unnumbered: WorterSenseRow[] = [
+      { english: '["he", "him"]', gloss_en: 'him, he', id: 2, sort: 1, source: 'wiktionary-en', word_id: 41 },
+      { english: '["that"]', gloss_en: 'that', id: 8, sort: 2, source: 'wiktionary-en', word_id: 41 },
+    ]
+    const [him, that] = ids(unnumbered)
+
+    expect(ids([{ ...unnumbered[1], id: 3, sort: 0 }, { ...unnumbered[0], id: 4, sort: 5 }])).toEqual([that, him])
+  })
+
+  test('two senses with the same number get distinct ids, in Wörter’s order', () => {
+    const general: WorterWordRow = { ...stift, display: 'der General', id: 735, lemma: 'General', rank: 735 }
+    const senses: WorterSenseRow[] = [
+      { definition_de: 'Offiziersdienstgrad', id: 1, sort: 0, source_sense: '1', word_id: 735 },
+      { definition_de: '(1a) über dem Generalleutnant', id: 2, sort: 1, source_sense: '1', word_id: 735 },
+    ]
+
+    const meaningIds = ids(senses, [general], 'General|noun')
+
+    expect(new Set(meaningIds).size).toBe(2)
+    expect(ids(senses.map((sense) => ({ ...sense, id: sense.id + 10 })), [general], 'General|noun')).toEqual(
+      meaningIds,
+    )
+  })
+
+  test('homographs with the same sense number get distinct ids', () => {
+    const meaningIds = ids(
+      [
+        { homograph: 1, id: 1, qualifier: 'der Stift', sort: 0, source_sense: '1', word_id: 4900 },
+        { homograph: 2, id: 2, qualifier: 'das Stift', sort: 1, source_sense: '1', word_id: 4900 },
+      ],
+      [stift],
+      'Stift|noun',
+    )
+
+    expect(new Set(meaningIds).size).toBe(2)
+  })
+
+  test('the same sense number on two words gives two ids', () => {
+    const databasePath = createWorterDatabase([machen, tun], {
+      senses: [
+        { id: 1, sort: 0, source_sense: '1', word_id: 41 },
+        { id: 2, sort: 0, source_sense: '1', word_id: 49 },
+      ],
+    })
+
+    const words = prepareBundle({ databasePath, source }).collections.words
+
+    expect(words[0].meanings?.[0].meaningId).not.toBe(words[1].meanings?.[0].meaningId)
+  })
+
+  test("copies no sense provenance (Wörter's source and sense number)", () => {
+    const databasePath = createWorterDatabase([machen], { senses: machenSenses })
+
+    const serialized = JSON.stringify(prepareBundle({ databasePath, source }))
+
+    expect(serialized).not.toContain('wiktionary')
+    expect(serialized).not.toMatch(/source_?[sS]ense/)
+  })
+})
