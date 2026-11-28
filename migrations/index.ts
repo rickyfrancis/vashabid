@@ -9,6 +9,7 @@ import * as migration_20261128_102245_issue_17_worter_import from './20261128_10
 import * as migration_20261128_113712_issue_18_reimport_rules from './20261128_113712_issue_18_reimport_rules';
 import * as migration_20261128_131632_issue_27_batches_and_coverage from './20261128_131632_issue_27_batches_and_coverage';
 import * as migration_20261128_135057_issue_20_word_forms_gender_rules from './20261128_135057_issue_20_word_forms_gender_rules';
+import * as migration_20261128_144402_issue_21_verb_forms from './20261128_144402_issue_21_verb_forms';
 
 export const migrations = [
   {
@@ -64,6 +65,11 @@ export const migrations = [
   {
     up: migration_20261128_135057_issue_20_word_forms_gender_rules.up,
     down: migration_20261128_135057_issue_20_word_forms_gender_rules.down,
-    name: '20261128_135057_issue_20_word_forms_gender_rules'
+    name: '20261128_135057_issue_20_word_forms_gender_rules',
+  },
+  {
+    up: migration_20261128_144402_issue_21_verb_forms.up,
+    down: migration_20261128_144402_issue_21_verb_forms.down,
+    name: '20261128_144402_issue_21_verb_forms'
   },
 ];

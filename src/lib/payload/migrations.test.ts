@@ -569,3 +569,36 @@ describe('issue 20 word forms and gender rules migration', () => {
     }
   })
 })
+
+describe('issue 21 verb forms migration', () => {
+  const file = readdirSync(path.resolve(process.cwd(), 'migrations')).find((name) =>
+    name.endsWith('_issue_21_verb_forms.ts'),
+  )
+  const verbMigration = readFileSync(path.resolve(process.cwd(), 'migrations', file ?? 'missing'), 'utf8')
+  const [up, down] = verbMigration.split('export async function down')
+
+  test('adds the verb forms to words and their versions, keeping stored words', () => {
+    for (const column of ['verb_present3sg', 'verb_praeteritum', 'verb_partizip2', 'verb_reflexive_share', 'verb_separable_prefix']) {
+      expect(up).toContain(`ALTER TABLE "words" ADD COLUMN "${column}"`)
+      expect(up).toContain(`ALTER TABLE "_words_v" ADD COLUMN "version_${column}"`)
+    }
+    for (const table of [
+      'words_verb_conjugation',
+      'words_verb_meaning_patterns',
+      'words_verb_prepositions',
+      'words_verb_auxiliaries',
+      'words_verb_object_cases',
+      '_words_v_version_verb_conjugation',
+    ]) {
+      expect(up).toContain(`CREATE TABLE "${table}"`)
+    }
+    // Search by any form (#29) matches the conjugation.
+    expect(up).toContain('CREATE INDEX "words_verb_conjugation_form_idx"')
+    expect(up).not.toMatch(/DROP TABLE|DROP COLUMN|DELETE FROM|RENAME/)
+  })
+
+  test('rolls back every verb table and column', () => {
+    expect(down).toContain('DROP TABLE "words_verb_conjugation"')
+    expect(down).toContain('ALTER TABLE "words" DROP COLUMN "verb_partizip2"')
+  })
+})

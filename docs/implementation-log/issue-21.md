@@ -1,0 +1,116 @@
+# Issue 21 Implementation Log: verb forms and properties
+
+## What was achieved
+
+- **Learners see everything about a verb.** The word page has a verb section,
+  shown only for verbs that have verb data:
+  - the **principal parts** (infinitive, present third person, Präteritum,
+    Partizip II) and the **auxiliary** of the perfect, with its example form
+    (*ist gegangen*), both auxiliaries where it depends (*sein or haben*) and
+    the note on when each is used;
+  - the **verb type** (regular, irregular strong, irregular mixed), the
+    **ablaut** (*e – i – a*), the **strong class**, the **separable prefix**
+    and the **present change** (*du fährst, er fährt*);
+  - the **reflexive use** (*sich freuen*, *sich (Dat) …*) with the measured
+    reflexive share (*Often reflexive: 67% of its uses*);
+  - **valency**: the object cases as measured, the transitivity, the
+    **prepositions** with their case (*auf + Akkusativ*) and the **meaning
+    patterns** with their English;
+  - the **full conjugation**: one table per tense and mood (Präsens to
+    Imperativ, ten in all), every person, alternatives kept in their cell
+    (*geh! / gehe!*).
+- **Editable in the admin**: a Verb forms group on the word's German identity
+  tab, shown for verbs only. The **measured figures** (object cases as
+  measured, reflexive share) are read-only and written only by the import.
+- **The re-import rules apply** to every verb field: fingerprint, edited
+  documents, import conflicts, version rows, and forms a newer Wörter version
+  drops are cleared.
+- **The seed fixture** adds *sich freuen* (rank 387, batch 4); *gehen* is in
+  batch 1.
+
+## How it was implemented
+
+- **prepare**: `verb-forms.ts` reads the verb columns of `words` and the
+  `conjugations` table (≈190k cells) by rank; a prepared word carries `verb`
+  only when it is a verb. Wörter's German tense and person names, auxiliaries
+  (`haben`, `sein`, `haben/sein`, `sein/haben`), verb types, reflexive forms
+  (`sich`, `sich (Dat)`), reflexive uses, transitivities and short case names
+  (`Akk`, `Dat`, `Gen`) map to stable values (`features/words/verb-forms.ts`);
+  an unknown one stops prepare, as unknown parts of speech do.
+- **The conjugation is one row per cell** (`verb.conjugation`: tense, person,
+  form; the form column indexed), as Wörter writes it, alternatives and
+  separable forms (*fängt an*) included. Search by any form (#29) can match
+  the column; review cards for principal parts (#37) read `present3sg`,
+  `praeteritum`, `partizip2`, `auxiliaries` and `verbType`.
+- **The separable prefix is derived**: Wörter has a `separable` flag but no
+  prefix. Prepare reads it off the split present (or, without one, the
+  Präteritum): the words after the finite verb, joined, where the lemma starts
+  with them (*macht wieder gut* → *wiedergut*). Every one of Wörter's 1,244
+  separable verbs gets one.
+- **Auxiliaries** are a list in Wörter's order (`sein/haben`: usually *sein*),
+  so the page can say "sein or haben" and #37 can ask for the usual one.
+- **Prepositions** are parsed into preposition + case (`mit + Dat`); a few
+  Wörter entries name no case (`hinter`, `als`) and keep none. **Meaning
+  patterns** keep Wörter's pattern and English; 8 patterns have no English, so
+  the English is optional.
+- **Growing the imported fields without false conflicts** (as #20): the verb
+  group enters the fingerprint projection only when it holds something, and
+  every update writes the whole group, empty where Wörter has no verb data.
+- **Word page**: `verb-view-model.ts` maps the word to the section (tenses and
+  persons in grammar order whatever the stored order; an `unknown`
+  transitivity is not shown); `verb-forms-section.tsx` renders it; one line
+  each in `service.ts`, `types.ts` and `detail-page-content.tsx`.
+- **Admin quirk**: Payload does not render a `row` inside a group when the row
+  holds a field with field access; the two measured figures therefore sit
+  directly in the group (found by the admin e2e check, which failed with the
+  fields missing).
+- **Migration** `issue_21_verb_forms`, purely additive.
+
+## Tests added or updated
+
+- `prepare-verb-forms.test.ts` (new): gehen's principal parts, auxiliary,
+  ablaut, class, type; the conjugation in Wörter's order with every tense,
+  mood and person (alternatives kept); valency; sich freuen; a dative
+  reflexive, a preposition without a case and both auxiliaries with their
+  note; separable prefixes; a pattern without English; no verb forms on other
+  words; every unknown Wörter value stops prepare.
+- `load-verb-forms.test.ts` (new): stored verb forms; Postgres read-back
+  untouched; a verb imported before its forms updated, not conflicted; edited
+  conjugation cell, auxiliary or reflexive use makes a conflict; forms Wörter
+  no longer has are cleared with a valid fingerprint.
+- `verb-forms-collection.test.ts` (new): fields, verbs only, read-only
+  measured figures, edited flag.
+- `verb-view-model.test.ts`, `verb-forms-section.test.tsx` (new).
+- Updated: `cli-args.test.ts`, `seedFixtureWords.test.ts`,
+  `detail-page-content.test.tsx`, `migrations.test.ts`, the test Wörter
+  database (`conjugations`, verb columns).
+- E2E `verb-forms.spec.ts` (new): gehen (principal parts, sein, every tense
+  and mood, alternatives), sich freuen (reflexive use, prepositions), Bangla,
+  no verb section on a noun, and the admin showing the measured figures
+  read-only and the forms editable.
+
+## Verification
+
+VERIFICATION
+
+## What can be learned
+
+- A row inside a group disappears from the admin when it holds a field with
+  field access; a unit test of the config cannot see that, an admin e2e check
+  can.
+- Wörter's data is not always as complete as its column suggests (patterns
+  without English, prepositions without a case): check every `required` against
+  the snapshot before declaring it.
+- A derived value (the separable prefix) is worth checking against the whole
+  snapshot, not only the fixture: every separable verb got one.
+
+## Known follow-ups
+
+- #29 (search by any form): match `verb.conjugation.form`; split alternatives
+  on ` / `, and for separable verbs match the finite verb plus
+  `verb.separablePrefix` (*fängt … an*).
+- #37 (principal-parts cards): read `verb.verbType` (`strong`, `mixed`) and
+  `verb.irregular`; the principal parts are `present3sg`, `praeteritum`,
+  `partizip2` and the first of `auxiliaries`.
+- The admin labels conjugation rows "Conjugation 01…57"; a row label showing
+  tense, person and form would help editors.
