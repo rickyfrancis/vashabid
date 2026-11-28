@@ -26,7 +26,7 @@ import {
 } from '../src/features/words/constants'
 import { importedWords } from '../src/lib/worter-import/words'
 import { enforceEditorDrafts } from './hooks/content'
-import { nounFormFields } from './words/form-fields'
+import { adjectiveFormFields, nounFormFields, prepositionFormFields } from './words/form-fields'
 import { createEditedFlagHook } from './hooks/imported'
 import {
   enforceWordPublication,
@@ -183,6 +183,8 @@ export const Words: CollectionConfig = {
               label: 'Plural form',
             },
             nounFormFields,
+            adjectiveFormFields,
+            prepositionFormFields,
             {
               name: 'ipa',
               type: 'text',

@@ -2,6 +2,8 @@ import { DatabaseSync } from 'node:sqlite'
 
 import {
   nounArticles,
+  type AdjectiveDeclension,
+  type DeclensionGender,
   type GrammaticalCase,
   type GrammaticalNumber,
   type NounArticle,
@@ -38,14 +40,45 @@ export interface PreparedNounCase {
   number: GrammaticalNumber
 }
 
+/** Comparison and declension (adjectives; a few adverbs compare too). */
+export interface PreparedAdjectiveForms {
+  comparative: null | string
+  /** Strong, weak and mixed × case × gender, in Wörter's order. */
+  declension: PreparedDeclensionForm[]
+  superlative: null | string
+}
+
+export interface PreparedDeclensionForm {
+  declension: AdjectiveDeclension
+  /** With the article the weak and mixed declensions follow (der gute). */
+  form: string
+  gender: DeclensionGender
+  grammaticalCase: GrammaticalCase
+}
+
+/** Prepositions and contractions (im = in dem). */
+export interface PreparedPrepositionForms {
+  caseNote: null | string
+  contractionOf: null | string
+  /** One case, or two for a two-way preposition (Akkusativ/Dativ). */
+  governedCases: GrammaticalCase[]
+}
+
 /** The forms of one word, as `PreparedWord` carries them. */
 export interface PreparedWordForms {
+  adjective?: PreparedAdjectiveForms
   noun?: PreparedNounForms
+  preposition?: PreparedPrepositionForms
 }
 
 interface FormsWordRow {
   article: null | string
   articles_all: null | string
+  case_note: null | string
+  comparative: null | string
+  contraction_of: null | string
+  governs_case: null | string
+  superlative: null | string
   display: string
   gender_exception: null | number
   gender_rule: null | string
@@ -58,6 +91,14 @@ interface FormsWordRow {
   pos: string
   rank: number
   singular_only: null | number
+}
+
+interface DeclensionRow {
+  case: string
+  declension: string
+  form: string
+  gender: string
+  word_id: number
 }
 
 interface NounCaseRow {
@@ -73,6 +114,19 @@ const worterCases: Record<string, GrammaticalCase> = {
   Dativ: 'dative',
   Genitiv: 'genitive',
   Nominativ: 'nominative',
+}
+
+const worterDeclensions: Record<string, AdjectiveDeclension> = {
+  mixed: 'mixed',
+  strong: 'strong',
+  weak: 'weak',
+}
+
+const worterDeclensionGenders: Record<string, DeclensionGender> = {
+  f: 'feminine',
+  m: 'masculine',
+  n: 'neuter',
+  pl: 'plural',
 }
 
 const worterNumbers: Record<string, GrammaticalNumber> = {
@@ -145,9 +199,41 @@ function toNounForms(word: FormsWordRow, cases: NounCaseRow[]): PreparedNounForm
   }
 }
 
+function toAdjectiveForms(
+  word: FormsWordRow,
+  declension: DeclensionRow[],
+): PreparedAdjectiveForms | undefined {
+  const comparative = text(word.comparative)
+  const superlative = text(word.superlative)
+  if (comparative === null && superlative === null && declension.length === 0) return undefined
+  return {
+    comparative,
+    declension: declension.map((row) => ({
+      declension: known(worterDeclensions, row.declension, 'declension', word.display),
+      form: row.form.trim(),
+      gender: known(worterDeclensionGenders, row.gender, 'declension gender', word.display),
+      grammaticalCase: known(worterCases, row.case, 'case', word.display),
+    })),
+    superlative,
+  }
+}
+
+function toPrepositionForms(word: FormsWordRow): PreparedPrepositionForms {
+  const governed = text(word.governs_case)
+  return {
+    caseNote: text(word.case_note),
+    contractionOf: text(word.contraction_of),
+    governedCases: governed
+      ? governed.split('/').map((name) => known(worterCases, name.trim(), 'case', word.display))
+      : [],
+  }
+}
+
+const prepositionParts = new Set(['preposition', 'preposition (contraction)'])
+
 /**
  * Reads the forms of every word from Wörter's `words` columns and its form
- * tables (`noun_cases`, `noun_patterns`), by rank. Opens the database
+ * tables (`noun_cases`, `noun_patterns`, `adjective_declension`), by rank. Opens the database
  * read-only.
  */
 export function readWordForms(databasePath: string): Map<number, PreparedWordForms> {
@@ -156,7 +242,8 @@ export function readWordForms(databasePath: string): Map<number, PreparedWordFor
     const words = database
       .prepare(
         `SELECT w.id, w.rank, w.display, w.pos, w.article, w.articles_all, w.plural, w.genitive,
-                w.plural_only, w.singular_only,
+                w.plural_only, w.singular_only, w.comparative, w.superlative,
+                w.governs_case, w.case_note, w.contraction_of,
                 p.gender_rule, p.gender_exception, p.plural_pattern, p.plural_issue
          FROM words w LEFT JOIN noun_patterns p ON p.word_id = w.id`,
       )
@@ -167,10 +254,21 @@ export function readWordForms(databasePath: string): Map<number, PreparedWordFor
         .all() as unknown as NounCaseRow[],
     )
 
+    const declensions = groupByWord(
+      database
+        .prepare(
+          `SELECT word_id, declension, "case", gender, form FROM adjective_declension ORDER BY word_id, sort`,
+        )
+        .all() as unknown as DeclensionRow[],
+    )
+
     const forms = new Map<number, PreparedWordForms>()
     for (const word of words) {
       const wordForms: PreparedWordForms = {}
       if (word.pos === 'noun') wordForms.noun = toNounForms(word, nounCases.get(word.id) ?? [])
+      const adjective = toAdjectiveForms(word, declensions.get(word.id) ?? [])
+      if (adjective) wordForms.adjective = adjective
+      if (prepositionParts.has(word.pos)) wordForms.preposition = toPrepositionForms(word)
       forms.set(word.rank, wordForms)
     }
     return forms
@@ -198,7 +296,7 @@ function genderRuleID(key: null | string, references: ImportReferences): null | 
 
 /**
  * A word's forms as the import writes them on the word (create and update):
- * the `noun` group and the plural. A word without forms writes nothing, so
+ * the `noun`, `adjective` and `preposition` groups and the plural. A word without forms writes nothing, so
  * it keeps whatever an editor may have written there.
  */
 export function wordFormsData(word: PreparedWordForms, references: ImportReferences): Data {
@@ -212,6 +310,18 @@ export function wordFormsData(word: PreparedWordForms, references: ImportReferen
       genderRule: genderRuleID(genderRule, references),
     }
     data.pluralForm = plural
+  }
+  if (word.adjective) {
+    data.adjective = {
+      ...word.adjective,
+      declension: word.adjective.declension.map((row) => ({ ...row })),
+    }
+  }
+  if (word.preposition) {
+    data.preposition = {
+      ...word.preposition,
+      governedCases: [...word.preposition.governedCases],
+    }
   }
   return data
 }
@@ -254,5 +364,26 @@ export function wordFormsValues(source: Data): Data {
     pluralPattern: noun.pluralPattern ?? null,
     singularOnly: noun.singularOnly ?? false,
   })
-  return nounValues ? { noun: nounValues } : {}
+  const adjective = (source.adjective ?? {}) as Data
+  const adjectiveValues = unlessEmpty({
+    comparative: adjective.comparative ?? null,
+    declension: list(adjective.declension, (row) => ({
+      declension: row.declension ?? null,
+      form: row.form ?? null,
+      gender: row.gender ?? null,
+      grammaticalCase: row.grammaticalCase ?? null,
+    })),
+    superlative: adjective.superlative ?? null,
+  })
+  const preposition = (source.preposition ?? {}) as Data
+  const prepositionValues = unlessEmpty({
+    caseNote: preposition.caseNote ?? null,
+    contractionOf: preposition.contractionOf ?? null,
+    governedCases: list(preposition.governedCases, (entry) => entry),
+  })
+  return {
+    ...(nounValues ? { noun: nounValues } : {}),
+    ...(adjectiveValues ? { adjective: adjectiveValues } : {}),
+    ...(prepositionValues ? { preposition: prepositionValues } : {}),
+  }
 }

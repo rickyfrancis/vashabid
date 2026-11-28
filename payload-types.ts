@@ -360,6 +360,45 @@ export interface Word {
     pluralIssue?: string | null;
   };
   /**
+   * Comparison and the full declension: strong, weak and mixed × case × gender.
+   */
+  adjective?: {
+    comparative?: string | null;
+    /**
+     * With am (am besten).
+     */
+    superlative?: string | null;
+    /**
+     * Weak and mixed forms carry the article they follow (der gute, ein guter).
+     */
+    declension?:
+      | {
+          declension: 'strong' | 'weak' | 'mixed';
+          grammaticalCase: 'nominative' | 'accusative' | 'dative' | 'genitive';
+          gender: 'masculine' | 'feminine' | 'neuter' | 'plural';
+          form: string;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  /**
+   * The case the preposition governs and, for a contraction, what it contracts.
+   */
+  preposition?: {
+    /**
+     * Two for a two-way preposition (Akkusativ / Dativ).
+     */
+    governedCases?: ('nominative' | 'accusative' | 'dative' | 'genitive')[] | null;
+    /**
+     * The preposition and article it contracts (in dem).
+     */
+    contractionOf?: string | null;
+    /**
+     * When the case changes (wohin? Akkusativ, wo? Dativ).
+     */
+    caseNote?: string | null;
+  };
+  /**
    * Use a standard German IPA transcription, including slashes when appropriate.
    */
   ipa?: string | null;
@@ -1312,6 +1351,28 @@ export interface WordsSelect<T extends boolean = true> {
         genderException?: T;
         pluralPattern?: T;
         pluralIssue?: T;
+      };
+  adjective?:
+    | T
+    | {
+        comparative?: T;
+        superlative?: T;
+        declension?:
+          | T
+          | {
+              declension?: T;
+              grammaticalCase?: T;
+              gender?: T;
+              form?: T;
+              id?: T;
+            };
+      };
+  preposition?:
+    | T
+    | {
+        governedCases?: T;
+        contractionOf?: T;
+        caseNote?: T;
       };
   ipa?: T;
   usageLabels?: T;

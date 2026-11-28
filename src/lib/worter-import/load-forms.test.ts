@@ -276,3 +276,105 @@ describe('load: noun forms', () => {
     ])
   })
 })
+
+const gut: PreparedWord = {
+  ...sein,
+  adjective: {
+    comparative: 'besser',
+    declension: [
+      { declension: 'strong', form: 'guter', gender: 'masculine', grammaticalCase: 'nominative' },
+      { declension: 'weak', form: 'der gute', gender: 'masculine', grammaticalCase: 'nominative' },
+    ],
+    superlative: 'am besten',
+  },
+  englishTerms: ['good'],
+  headword: 'gut',
+  importKey: 'gut|adjective',
+  lemma: 'gut',
+  rank: 35,
+  slug: 'gut',
+  wordType: 'adjective',
+}
+
+const im: PreparedWord = {
+  ...sein,
+  englishTerms: ['in the'],
+  headword: 'im',
+  importKey: 'im|preposition-contraction',
+  lemma: 'im',
+  preposition: { caseNote: null, contractionOf: 'in dem', governedCases: ['dative'] },
+  rank: 64,
+  slug: 'im',
+  wordType: 'preposition-contraction',
+}
+
+describe('load: adjective and preposition forms', () => {
+  test("stores an adjective's comparison and declension and a contraction's case and what it contracts", async () => {
+    const fake = versionedFake()
+
+    await loadBundle(fake.payload, bundleOf([gut, im]))
+
+    expect(stored(fake, 'words', 'gut|adjective')).toMatchObject({
+      adjective: {
+        comparative: 'besser',
+        declension: [
+          { declension: 'strong', form: 'guter', gender: 'masculine', grammaticalCase: 'nominative' },
+          { declension: 'weak', form: 'der gute', gender: 'masculine', grammaticalCase: 'nominative' },
+        ],
+        superlative: 'am besten',
+      },
+    })
+    expect(stored(fake, 'words', 'im|preposition-contraction')).toMatchObject({
+      preposition: { caseNote: null, contractionOf: 'in dem', governedCases: ['dative'] },
+    })
+  })
+
+  test('read back as Postgres returns them (row ids, empty groups), they are untouched on a repeat import', async () => {
+    const written = versionedFake()
+    await loadBundle(written.payload, bundleOf([sein, gut, im]))
+    const readBack = written.docs('words').map((doc) => {
+      const adjective = doc.adjective as undefined | { declension: object[] }
+      return {
+        ...doc,
+        adjective: adjective
+          ? { ...adjective, declension: adjective.declension.map((row, index) => ({ ...row, id: `d-${index}` })) }
+          : { comparative: null, declension: [], superlative: null },
+        preposition: doc.preposition ?? { caseNote: null, contractionOf: null, governedCases: null },
+      }
+    })
+    const fake = versionedFake({ 'gender-rules': written.docs('gender-rules'), words: readBack })
+
+    const { importRun } = await loadBundle(fake.payload, bundleOf([sein, gut, im]))
+
+    expect(fake.spies.update).not.toHaveBeenCalled()
+    expect(importRun.counts?.find((count) => count.collection === 'words')).toMatchObject({
+      untouched: 3,
+    })
+  })
+
+  test("an editor's change of a declension form or of the governed case marks the word edited", async () => {
+    const fake = versionedFake()
+    await loadBundle(fake.payload, bundleOf([gut, im]))
+    const gutDoc = stored(fake, 'words', 'gut|adjective')
+    const imDoc = stored(fake, 'words', 'im|preposition-contraction')
+    await fake.payload.update({
+      collection: 'words',
+      data: { adjective: { superlative: 'am bästen' } },
+      id: gutDoc.id,
+    })
+    await fake.payload.update({
+      collection: 'words',
+      data: { preposition: { governedCases: ['accusative'] } },
+      id: imDoc.id,
+    })
+
+    const { importRun } = await loadBundle(
+      fake.payload,
+      bundleOf([{ ...gut, rank: 36 }, { ...im, rank: 65 }]),
+    )
+
+    expect(importRun.counts?.find((count) => count.collection === 'words')).toMatchObject({
+      conflicts: 2,
+    })
+  })
+})

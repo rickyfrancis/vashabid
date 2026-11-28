@@ -259,6 +259,13 @@
     "wordType": "verb"
   },
   {
+    "preposition": {
+      "caseNote": null,
+      "contractionOf": null,
+      "governedCases": [
+        "dative"
+      ]
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -300,6 +307,14 @@
     "wordType": "pronoun"
   },
   {
+    "preposition": {
+      "caseNote": "Two-way preposition: Akkusativ for movement or direction (wohin?), Dativ for location (wo?).",
+      "contractionOf": null,
+      "governedCases": [
+        "accusative",
+        "dative"
+      ]
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -420,6 +435,13 @@
     "wordType": "pronoun"
   },
   {
+    "preposition": {
+      "caseNote": null,
+      "contractionOf": null,
+      "governedCases": [
+        "dative"
+      ]
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -593,6 +615,14 @@
     "wordType": "verb"
   },
   {
+    "preposition": {
+      "caseNote": "Two-way preposition: Akkusativ for movement or direction (wohin?), Dativ for location (wo?).",
+      "contractionOf": null,
+      "governedCases": [
+        "accusative",
+        "dative"
+      ]
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -662,6 +692,13 @@
     "wordType": "verb"
   },
   {
+    "preposition": {
+      "caseNote": null,
+      "contractionOf": null,
+      "governedCases": [
+        "accusative"
+      ]
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -708,6 +745,300 @@
     "wordType": "verb"
   },
   {
+    "adjective": {
+      "comparative": "besser",
+      "declension": [
+        {
+          "declension": "strong",
+          "form": "guter",
+          "gender": "masculine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "strong",
+          "form": "gute",
+          "gender": "feminine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "strong",
+          "form": "gutes",
+          "gender": "neuter",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "strong",
+          "form": "gute",
+          "gender": "plural",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "strong",
+          "form": "guten",
+          "gender": "masculine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "strong",
+          "form": "guter",
+          "gender": "feminine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "strong",
+          "form": "guten",
+          "gender": "neuter",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "strong",
+          "form": "guter",
+          "gender": "plural",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "strong",
+          "form": "gutem",
+          "gender": "masculine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "strong",
+          "form": "guter",
+          "gender": "feminine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "strong",
+          "form": "gutem",
+          "gender": "neuter",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "strong",
+          "form": "guten",
+          "gender": "plural",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "strong",
+          "form": "guten",
+          "gender": "masculine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "strong",
+          "form": "gute",
+          "gender": "feminine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "strong",
+          "form": "gutes",
+          "gender": "neuter",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "strong",
+          "form": "gute",
+          "gender": "plural",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "weak",
+          "form": "der gute",
+          "gender": "masculine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "weak",
+          "form": "die gute",
+          "gender": "feminine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "weak",
+          "form": "das gute",
+          "gender": "neuter",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "weak",
+          "form": "die guten",
+          "gender": "plural",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "weak",
+          "form": "des guten",
+          "gender": "masculine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "weak",
+          "form": "der guten",
+          "gender": "feminine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "weak",
+          "form": "des guten",
+          "gender": "neuter",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "weak",
+          "form": "der guten",
+          "gender": "plural",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "weak",
+          "form": "dem guten",
+          "gender": "masculine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "weak",
+          "form": "der guten",
+          "gender": "feminine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "weak",
+          "form": "dem guten",
+          "gender": "neuter",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "weak",
+          "form": "den guten",
+          "gender": "plural",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "weak",
+          "form": "den guten",
+          "gender": "masculine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "weak",
+          "form": "die gute",
+          "gender": "feminine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "weak",
+          "form": "das gute",
+          "gender": "neuter",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "weak",
+          "form": "die guten",
+          "gender": "plural",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "mixed",
+          "form": "ein guter",
+          "gender": "masculine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "mixed",
+          "form": "eine gute",
+          "gender": "feminine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "mixed",
+          "form": "ein gutes",
+          "gender": "neuter",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "mixed",
+          "form": "keine guten",
+          "gender": "plural",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "mixed",
+          "form": "eines guten",
+          "gender": "masculine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "mixed",
+          "form": "einer guten",
+          "gender": "feminine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "mixed",
+          "form": "eines guten",
+          "gender": "neuter",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "mixed",
+          "form": "keiner guten",
+          "gender": "plural",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "mixed",
+          "form": "einem guten",
+          "gender": "masculine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "mixed",
+          "form": "einer guten",
+          "gender": "feminine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "mixed",
+          "form": "einem guten",
+          "gender": "neuter",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "mixed",
+          "form": "keinen guten",
+          "gender": "plural",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "mixed",
+          "form": "einen guten",
+          "gender": "masculine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "mixed",
+          "form": "eine gute",
+          "gender": "feminine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "mixed",
+          "form": "ein gutes",
+          "gender": "neuter",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "mixed",
+          "form": "keine guten",
+          "gender": "plural",
+          "grammaticalCase": "accusative"
+        }
+      ],
+      "superlative": "am besten"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -730,6 +1061,13 @@
     "wordType": "adjective"
   },
   {
+    "preposition": {
+      "caseNote": null,
+      "contractionOf": null,
+      "governedCases": [
+        "dative"
+      ]
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -1296,6 +1634,14 @@
     "wordType": "verb"
   },
   {
+    "preposition": {
+      "caseNote": "Two-way preposition: Akkusativ for movement or direction (wohin?), Dativ for location (wo?).",
+      "contractionOf": null,
+      "governedCases": [
+        "accusative",
+        "dative"
+      ]
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -1318,6 +1664,13 @@
     "wordType": "preposition"
   },
   {
+    "preposition": {
+      "caseNote": null,
+      "contractionOf": "in dem",
+      "governedCases": [
+        "dative"
+      ]
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -1352,6 +1705,13 @@
     "wordType": "article-determiner"
   },
   {
+    "preposition": {
+      "caseNote": null,
+      "contractionOf": null,
+      "governedCases": [
+        "accusative"
+      ]
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -1485,6 +1845,300 @@
     "wordType": "pronoun"
   },
   {
+    "adjective": {
+      "comparative": null,
+      "declension": [
+        {
+          "declension": "strong",
+          "form": "okayer",
+          "gender": "masculine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "strong",
+          "form": "okaye",
+          "gender": "feminine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "strong",
+          "form": "okayes",
+          "gender": "neuter",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "strong",
+          "form": "okaye",
+          "gender": "plural",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "strong",
+          "form": "okayen",
+          "gender": "masculine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "strong",
+          "form": "okayer",
+          "gender": "feminine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "strong",
+          "form": "okayen",
+          "gender": "neuter",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "strong",
+          "form": "okayer",
+          "gender": "plural",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "strong",
+          "form": "okayem",
+          "gender": "masculine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "strong",
+          "form": "okayer",
+          "gender": "feminine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "strong",
+          "form": "okayem",
+          "gender": "neuter",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "strong",
+          "form": "okayen",
+          "gender": "plural",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "strong",
+          "form": "okayen",
+          "gender": "masculine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "strong",
+          "form": "okaye",
+          "gender": "feminine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "strong",
+          "form": "okayes",
+          "gender": "neuter",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "strong",
+          "form": "okaye",
+          "gender": "plural",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "weak",
+          "form": "der okaye",
+          "gender": "masculine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "weak",
+          "form": "die okaye",
+          "gender": "feminine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "weak",
+          "form": "das okaye",
+          "gender": "neuter",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "weak",
+          "form": "die okayen",
+          "gender": "plural",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "weak",
+          "form": "des okayen",
+          "gender": "masculine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "weak",
+          "form": "der okayen",
+          "gender": "feminine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "weak",
+          "form": "des okayen",
+          "gender": "neuter",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "weak",
+          "form": "der okayen",
+          "gender": "plural",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "weak",
+          "form": "dem okayen",
+          "gender": "masculine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "weak",
+          "form": "der okayen",
+          "gender": "feminine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "weak",
+          "form": "dem okayen",
+          "gender": "neuter",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "weak",
+          "form": "den okayen",
+          "gender": "plural",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "weak",
+          "form": "den okayen",
+          "gender": "masculine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "weak",
+          "form": "die okaye",
+          "gender": "feminine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "weak",
+          "form": "das okaye",
+          "gender": "neuter",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "weak",
+          "form": "die okayen",
+          "gender": "plural",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "mixed",
+          "form": "ein okayer",
+          "gender": "masculine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "mixed",
+          "form": "eine okaye",
+          "gender": "feminine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "mixed",
+          "form": "ein okayes",
+          "gender": "neuter",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "mixed",
+          "form": "keine okayen",
+          "gender": "plural",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "mixed",
+          "form": "eines okayen",
+          "gender": "masculine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "mixed",
+          "form": "einer okayen",
+          "gender": "feminine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "mixed",
+          "form": "eines okayen",
+          "gender": "neuter",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "mixed",
+          "form": "keiner okayen",
+          "gender": "plural",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "mixed",
+          "form": "einem okayen",
+          "gender": "masculine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "mixed",
+          "form": "einer okayen",
+          "gender": "feminine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "mixed",
+          "form": "einem okayen",
+          "gender": "neuter",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "mixed",
+          "form": "keinen okayen",
+          "gender": "plural",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "mixed",
+          "form": "einen okayen",
+          "gender": "masculine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "mixed",
+          "form": "eine okaye",
+          "gender": "feminine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "mixed",
+          "form": "ein okayes",
+          "gender": "neuter",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "mixed",
+          "form": "keine okayen",
+          "gender": "plural",
+          "grammaticalCase": "accusative"
+        }
+      ],
+      "superlative": null
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -1502,6 +2156,13 @@
     "wordType": "adjective"
   },
   {
+    "preposition": {
+      "caseNote": null,
+      "contractionOf": null,
+      "governedCases": [
+        "dative"
+      ]
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -1776,6 +2437,13 @@
     "wordType": "adverb"
   },
   {
+    "preposition": {
+      "caseNote": null,
+      "contractionOf": null,
+      "governedCases": [
+        "dative"
+      ]
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -1801,6 +2469,13 @@
     "wordType": "preposition"
   },
   {
+    "preposition": {
+      "caseNote": null,
+      "contractionOf": null,
+      "governedCases": [
+        "dative"
+      ]
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -1844,6 +2519,300 @@
     "wordType": "adverb"
   },
   {
+    "adjective": {
+      "comparative": null,
+      "declension": [
+        {
+          "declension": "strong",
+          "form": "ganzer",
+          "gender": "masculine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "strong",
+          "form": "ganze",
+          "gender": "feminine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "strong",
+          "form": "ganzes",
+          "gender": "neuter",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "strong",
+          "form": "ganze",
+          "gender": "plural",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "strong",
+          "form": "ganzen",
+          "gender": "masculine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "strong",
+          "form": "ganzer",
+          "gender": "feminine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "strong",
+          "form": "ganzen",
+          "gender": "neuter",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "strong",
+          "form": "ganzer",
+          "gender": "plural",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "strong",
+          "form": "ganzem",
+          "gender": "masculine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "strong",
+          "form": "ganzer",
+          "gender": "feminine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "strong",
+          "form": "ganzem",
+          "gender": "neuter",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "strong",
+          "form": "ganzen",
+          "gender": "plural",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "strong",
+          "form": "ganzen",
+          "gender": "masculine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "strong",
+          "form": "ganze",
+          "gender": "feminine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "strong",
+          "form": "ganzes",
+          "gender": "neuter",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "strong",
+          "form": "ganze",
+          "gender": "plural",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "weak",
+          "form": "der ganze",
+          "gender": "masculine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "weak",
+          "form": "die ganze",
+          "gender": "feminine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "weak",
+          "form": "das ganze",
+          "gender": "neuter",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "weak",
+          "form": "die ganzen",
+          "gender": "plural",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "weak",
+          "form": "des ganzen",
+          "gender": "masculine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "weak",
+          "form": "der ganzen",
+          "gender": "feminine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "weak",
+          "form": "des ganzen",
+          "gender": "neuter",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "weak",
+          "form": "der ganzen",
+          "gender": "plural",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "weak",
+          "form": "dem ganzen",
+          "gender": "masculine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "weak",
+          "form": "der ganzen",
+          "gender": "feminine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "weak",
+          "form": "dem ganzen",
+          "gender": "neuter",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "weak",
+          "form": "den ganzen",
+          "gender": "plural",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "weak",
+          "form": "den ganzen",
+          "gender": "masculine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "weak",
+          "form": "die ganze",
+          "gender": "feminine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "weak",
+          "form": "das ganze",
+          "gender": "neuter",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "weak",
+          "form": "die ganzen",
+          "gender": "plural",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "mixed",
+          "form": "ein ganzer",
+          "gender": "masculine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "mixed",
+          "form": "eine ganze",
+          "gender": "feminine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "mixed",
+          "form": "ein ganzes",
+          "gender": "neuter",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "mixed",
+          "form": "keine ganzen",
+          "gender": "plural",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "mixed",
+          "form": "eines ganzen",
+          "gender": "masculine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "mixed",
+          "form": "einer ganzen",
+          "gender": "feminine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "mixed",
+          "form": "eines ganzen",
+          "gender": "neuter",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "mixed",
+          "form": "keiner ganzen",
+          "gender": "plural",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "mixed",
+          "form": "einem ganzen",
+          "gender": "masculine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "mixed",
+          "form": "einer ganzen",
+          "gender": "feminine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "mixed",
+          "form": "einem ganzen",
+          "gender": "neuter",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "mixed",
+          "form": "keinen ganzen",
+          "gender": "plural",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "mixed",
+          "form": "einen ganzen",
+          "gender": "masculine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "mixed",
+          "form": "eine ganze",
+          "gender": "feminine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "mixed",
+          "form": "ein ganzes",
+          "gender": "neuter",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "mixed",
+          "form": "keine ganzen",
+          "gender": "plural",
+          "grammaticalCase": "accusative"
+        }
+      ],
+      "superlative": null
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -2076,6 +3045,13 @@
     "wordType": "pronoun"
   },
   {
+    "preposition": {
+      "caseNote": null,
+      "contractionOf": "zu dem",
+      "governedCases": [
+        "dative"
+      ]
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",

@@ -1,6 +1,10 @@
 import type { Field } from 'payload'
 
 import {
+  adjectiveDeclensionNames,
+  adjectiveDeclensions,
+  declensionGenderNames,
+  declensionGenders,
   grammaticalCaseNames,
   grammaticalCases,
   grammaticalNumberNames,
@@ -148,4 +152,107 @@ export const nounFormFields: Field = {
     },
   ],
   label: 'Noun forms',
+}
+
+/** Comparison and declension (Wörter's `words` and `adjective_declension`). */
+export const adjectiveFormFields: Field = {
+  name: 'adjective',
+  type: 'group',
+  admin: {
+    condition: isWordType('adjective', 'adverb'),
+    description: 'Comparison and the full declension: strong, weak and mixed × case × gender.',
+  },
+  fields: [
+    {
+      type: 'row',
+      fields: [
+        { name: 'comparative', type: 'text', admin: { width: '50%' }, label: 'Comparative' },
+        {
+          name: 'superlative',
+          type: 'text',
+          admin: { description: 'With am (am besten).', width: '50%' },
+          label: 'Superlative',
+        },
+      ],
+    },
+    {
+      name: 'declension',
+      type: 'array',
+      admin: {
+        description: 'Weak and mixed forms carry the article they follow (der gute, ein guter).',
+        initCollapsed: true,
+      },
+      fields: [
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'declension',
+              type: 'select',
+              admin: { width: '20%' },
+              label: 'Declension',
+              options: adjectiveDeclensions.map((value) => ({
+                label: adjectiveDeclensionNames[value],
+                value,
+              })),
+              required: true,
+            },
+            { ...caseField, admin: { width: '20%' } },
+            {
+              name: 'gender',
+              type: 'select',
+              admin: { width: '20%' },
+              label: 'Gender',
+              options: declensionGenders.map((value) => ({
+                label: declensionGenderNames[value],
+                value,
+              })),
+              required: true,
+            },
+            { ...formField, admin: { width: '40%' } },
+          ],
+        },
+      ],
+      label: 'Declension',
+    },
+  ],
+  label: 'Adjective forms',
+}
+
+/** The case a preposition governs; what a contraction contracts (im = in dem). */
+export const prepositionFormFields: Field = {
+  name: 'preposition',
+  type: 'group',
+  admin: {
+    condition: isWordType('preposition', 'preposition-contraction'),
+    description: 'The case the preposition governs and, for a contraction, what it contracts.',
+  },
+  fields: [
+    {
+      type: 'row',
+      fields: [
+        {
+          name: 'governedCases',
+          type: 'select',
+          admin: { description: 'Two for a two-way preposition (Akkusativ / Dativ).', width: '50%' },
+          hasMany: true,
+          label: 'Governed case',
+          options: grammaticalCases.map((value) => ({ label: grammaticalCaseNames[value], value })),
+        },
+        {
+          name: 'contractionOf',
+          type: 'text',
+          admin: { description: 'The preposition and article it contracts (in dem).', width: '50%' },
+          label: 'Contraction of',
+        },
+      ],
+    },
+    {
+      name: 'caseNote',
+      type: 'textarea',
+      admin: { description: 'When the case changes (wohin? Akkusativ, wo? Dativ).' },
+      label: 'Case note',
+    },
+  ],
+  label: 'Preposition forms',
 }

@@ -230,3 +230,127 @@ describe('prepare: noun forms', () => {
     expect(() => prepareBundle({ databasePath, source })).toThrow(/case "Vokativ"/)
   })
 })
+
+const gut: WorterWordRow = {
+  batch: 1,
+  cefr: 'A1',
+  comparative: 'besser',
+  display: 'gut',
+  english: '["good"]',
+  id: 35,
+  lemma: 'gut',
+  pos: 'adjective',
+  rank: 35,
+  superlative: 'am besten',
+}
+
+describe('prepare: adjective forms', () => {
+  test('an adjective gets its comparative, superlative and declension (strong, weak, mixed × case × gender)', () => {
+    const databasePath = createWorterDatabase([gut], {
+      adjective_declension: [
+        { case: 'Nominativ', declension: 'strong', form: 'guter', gender: 'm', sort: 0, word_id: 35 },
+        { case: 'Genitiv', declension: 'weak', form: 'der guten', gender: 'pl', sort: 23, word_id: 35 },
+        { case: 'Dativ', declension: 'mixed', form: 'einer guten', gender: 'f', sort: 41, word_id: 35 },
+        { case: 'Akkusativ', declension: 'mixed', form: 'ein gutes', gender: 'n', sort: 46, word_id: 35 },
+      ],
+    })
+
+    const word = wordOf(prepareBundle({ databasePath, source }), 'gut|adjective')
+
+    expect(word.adjective).toEqual({
+      comparative: 'besser',
+      declension: [
+        { declension: 'strong', form: 'guter', gender: 'masculine', grammaticalCase: 'nominative' },
+        { declension: 'weak', form: 'der guten', gender: 'plural', grammaticalCase: 'genitive' },
+        { declension: 'mixed', form: 'einer guten', gender: 'feminine', grammaticalCase: 'dative' },
+        { declension: 'mixed', form: 'ein gutes', gender: 'neuter', grammaticalCase: 'accusative' },
+      ],
+      superlative: 'am besten',
+    })
+  })
+
+  test('an adverb with a comparative gets it too; a word without any has no adjective forms', () => {
+    const databasePath = createWorterDatabase([
+      sein,
+      { ...gut, comparative: 'ebener', display: 'eben', id: 90, lemma: 'eben', pos: 'adverb', rank: 90, superlative: 'am ebensten' },
+    ])
+
+    const bundle = prepareBundle({ databasePath, source })
+
+    expect(wordOf(bundle, 'eben|adverb').adjective).toEqual({
+      comparative: 'ebener',
+      declension: [],
+      superlative: 'am ebensten',
+    })
+    expect(wordOf(bundle, 'sein|verb').adjective).toBeUndefined()
+  })
+
+  test('stops on a declension Vashabid does not know', () => {
+    const databasePath = createWorterDatabase([gut], {
+      adjective_declension: [
+        { case: 'Nominativ', declension: 'gemischt', form: 'guter', gender: 'm', sort: 0, word_id: 35 },
+      ],
+    })
+
+    expect(() => prepareBundle({ databasePath, source })).toThrow(/declension "gemischt"/)
+  })
+})
+
+describe('prepare: preposition forms', () => {
+  const mit: WorterWordRow = {
+    batch: 1,
+    cefr: 'A1',
+    display: 'mit',
+    english: '["with"]',
+    governs_case: 'Dativ',
+    lemma: 'mit',
+    pos: 'preposition',
+    rank: 22,
+  }
+
+  test('a preposition gets the case it governs and its case note; a two-way one both cases', () => {
+    const databasePath = createWorterDatabase([
+      mit,
+      {
+        ...mit,
+        case_note: 'Two-way preposition: Akkusativ for movement, Dativ for location.',
+        display: 'in',
+        english: '["in"]',
+        governs_case: 'Akkusativ/Dativ',
+        lemma: 'in',
+        rank: 8,
+      },
+    ])
+
+    const bundle = prepareBundle({ databasePath, source })
+
+    expect(wordOf(bundle, 'mit|preposition').preposition).toEqual({
+      caseNote: null,
+      contractionOf: null,
+      governedCases: ['dative'],
+    })
+    expect(wordOf(bundle, 'in|preposition').preposition).toEqual({
+      caseNote: 'Two-way preposition: Akkusativ for movement, Dativ for location.',
+      contractionOf: null,
+      governedCases: ['accusative', 'dative'],
+    })
+  })
+
+  test('a contraction gets what it contracts (im = in dem)', () => {
+    const databasePath = createWorterDatabase([
+      { ...mit, contraction_of: 'in dem', display: 'im', english: '["in the"]', lemma: 'im', pos: 'preposition (contraction)', rank: 64 },
+    ])
+
+    expect(wordOf(prepareBundle({ databasePath, source }), 'im|preposition-contraction').preposition).toEqual({
+      caseNote: null,
+      contractionOf: 'in dem',
+      governedCases: ['dative'],
+    })
+  })
+
+  test('a word that is not a preposition has no preposition forms', () => {
+    const databasePath = createWorterDatabase([sein])
+
+    expect(wordOf(prepareBundle({ databasePath, source }), 'sein|verb').preposition).toBeUndefined()
+  })
+})

@@ -127,3 +127,44 @@ describe('words collection: noun forms', () => {
     ).toBe(true)
   })
 })
+
+describe('words collection: adjective and preposition forms', () => {
+  test('an adjective (or a comparing adverb) holds its comparative, superlative and declension table', () => {
+    expect(shownFor('adjective', 'adjective')).toBe(true)
+    expect(shownFor('adjective', 'adverb')).toBe(true)
+    expect(shownFor('adjective', 'noun')).toBe(false)
+    expect(wordField('adjective.comparative')).toMatchObject({ type: 'text' })
+    expect(wordField('adjective.superlative')).toMatchObject({ type: 'text' })
+    expect(wordField('adjective.declension')).toMatchObject({ type: 'array' })
+    expect(wordField('adjective.declension.declension')).toMatchObject({
+      options: [
+        { label: 'Strong', value: 'strong' },
+        { label: 'Weak', value: 'weak' },
+        { label: 'Mixed', value: 'mixed' },
+      ],
+      required: true,
+      type: 'select',
+    })
+    expect(wordField('adjective.declension.grammaticalCase')).toMatchObject({ required: true, type: 'select' })
+    expect(wordField('adjective.declension.gender')).toMatchObject({
+      options: [
+        { label: 'Masculine', value: 'masculine' },
+        { label: 'Feminine', value: 'feminine' },
+        { label: 'Neuter', value: 'neuter' },
+        { label: 'Plural', value: 'plural' },
+      ],
+      required: true,
+      type: 'select',
+    })
+    expect(wordField('adjective.declension.form')).toMatchObject({ index: true, required: true, type: 'text' })
+  })
+
+  test('a preposition or contraction holds the cases it governs, its case note and what it contracts', () => {
+    expect(shownFor('preposition', 'preposition')).toBe(true)
+    expect(shownFor('preposition', 'preposition-contraction')).toBe(true)
+    expect(shownFor('preposition', 'verb')).toBe(false)
+    expect(wordField('preposition.governedCases')).toMatchObject({ hasMany: true, type: 'select' })
+    expect(wordField('preposition.caseNote')).toMatchObject({ type: 'textarea' })
+    expect(wordField('preposition.contractionOf')).toMatchObject({ type: 'text' })
+  })
+})
