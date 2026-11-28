@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto'
+
 import type { Payload } from 'payload'
 
 import {
@@ -15,6 +17,17 @@ function sameIndex(stored: StoredWord['searchIndex'], derived: WordSearchIndex):
     const keys = (stored?.[tier] ?? []).map((row) => row.key)
     return keys.length === derived[tier].length && derived[tier].every((row, index) => row.key === keys[index])
   })
+}
+
+/**
+ * The index with an id on every row, as Payload's field hooks would give it:
+ * a write straight to the database has none of its own, and Postgres needs
+ * one (24 hex digits, like Payload's).
+ */
+function withRowIDs(index: WordSearchIndex): Record<keyof WordSearchIndex, { id: string; key: string }[]> {
+  const rows = (tier: keyof WordSearchIndex) =>
+    index[tier].map((row) => ({ id: randomBytes(12).toString('hex'), key: row.key }))
+  return { forms: rows('forms'), headwords: rows('headwords'), meanings: rows('meanings') }
 }
 
 /**
@@ -49,7 +62,7 @@ export async function refreshSearchIndex(payload: Payload): Promise<number> {
   for (const word of docs as unknown as StoredWord[]) {
     const searchIndex = wordSearchIndex(word)
     if (sameIndex(word.searchIndex, searchIndex)) continue
-    await payload.db.updateOne({ collection: 'words', data: { searchIndex }, id: word.id, returning: false })
+    await payload.db.updateOne({ collection: 'words', data: { searchIndex: withRowIDs(searchIndex) }, id: word.id, returning: false })
     written += 1
   }
   return written
