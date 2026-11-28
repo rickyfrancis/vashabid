@@ -57,6 +57,9 @@
   projects a group only when it holds something. A word imported before #20
   (no forms) still hashes to its stored fingerprint, stays unedited and gets
   its forms as an ordinary update.
+- **Every update writes every form group** (`wordFormsData`), empty where
+  Wörter has no such forms, so forms or a gender-rule link that a newer Wörter
+  version dropped are cleared (review round 1).
 - **The plural** goes into the existing `pluralForm` field; the gender stays in
   `gender`. Wörter's own `article` is kept too, because a plural-only noun (*die
   Leute*, 33 in Wörter) has an article but no gender.
@@ -117,12 +120,32 @@
   seed (untouched).
 - `pnpm run ci` and the e2e run as GitHub CI runs it: see the report.
 
+## Review round 1
+
+- **Forms Wörter no longer has were kept.** When a newer Wörter version had no
+  comparison, declension, case forms, preposition data or gender rule for a
+  word, the update omitted the group, left the old forms stored and saved the
+  new fingerprint: learners kept seeing obsolete forms, and the word later
+  counted as edited. Updates now write every group, empty where Wörter has
+  none. Test: `load-forms.test.ts` › "are cleared on an unedited word…" (forms
+  present → removed → cleared with a valid fingerprint → a third import
+  untouched).
+- **Merged `origin/main` (#27, batches and coverage).** Load order is now
+  gender rules, words, batches (then the CEFR milestones global). The seed
+  fixture, types and this issue's migration were regenerated on top of #27's;
+  the migration's `down` needed the same two fixes again.
+- Re-timed after the merge: full import 6 min 51 s (load; 6 min 59 s wall),
+  re-import 19.5 s (23.3 s wall), every document untouched, same counts.
+
 ## What can be learned
 
 - Adding imported fields changes the fingerprint projection. Projecting a new
   group only when it holds something keeps every stored fingerprint valid; the
   alternative (all stored words "edited" after the deploy) would have turned the
   next import into 15,000 conflicts.
+- Omitting empty values is right for the fingerprint projection (it keeps old
+  fingerprints valid) but wrong for the data an update writes: there, "absent"
+  must be written as empty, or the update keeps what Wörter dropped.
 - Payload's generated `down` shrinks enums with a cast; rows holding a removed
   value make it fail, so the rows have to go first.
 - `payload migrate:down` rolls back the last batch, which on a fresh database
