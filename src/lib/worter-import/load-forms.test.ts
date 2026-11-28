@@ -4,7 +4,9 @@ import { describe, expect, test } from 'vitest'
 import { createFakePayload, type StoredDoc } from '../payload/seed/test-support/fake-payload'
 import type { PreparedBundle, PreparedWord } from './bundle'
 import type { PreparedGenderRule } from './gender-rules'
+import { importFingerprint } from './fingerprint'
 import { loadBundle } from './load'
+import { importedWords } from './words'
 
 const ung: PreparedGenderRule = {
   article: 'die',
@@ -378,6 +380,51 @@ describe('load: adjective and preposition forms', () => {
 
     expect(importRun.counts?.find((count) => count.collection === 'words')).toMatchObject({
       conflicts: 2,
+    })
+  })
+})
+
+describe('load: forms Wörter no longer has', () => {
+  test('are cleared on an unedited word, with a valid fingerprint, and a third import leaves it untouched', async () => {
+    const fake = versionedFake()
+    await loadBundle(fake.payload, bundleOf([ordnung, gut, im]))
+    // A newer Wörter version: Ordnung lost its gender rule and case forms,
+    // gut its comparison and declension, im its preposition data.
+    const ordnungWithout: PreparedWord = {
+      ...ordnung,
+      noun: { ...ordnung.noun!, cases: [], genderRule: null, genitive: null, plural: null },
+    }
+    const { adjective: _adjective, ...gutWithout } = gut
+    const { preposition: _preposition, ...imWithout } = im
+    const newer = bundleOf([ordnungWithout, gutWithout, imWithout])
+
+    const second = await loadBundle(fake.payload, newer)
+
+    expect(second.importRun.counts?.find((count) => count.collection === 'words')).toMatchObject({
+      conflicts: 0,
+      updated: 3,
+    })
+    expect(stored(fake, 'words', 'Ordnung|noun')).toMatchObject({
+      noun: { cases: [], genderRule: null, genitive: null },
+      pluralForm: null,
+    })
+    expect(stored(fake, 'words', 'gut|adjective')).toMatchObject({
+      adjective: { comparative: null, declension: [], superlative: null },
+    })
+    expect(stored(fake, 'words', 'im|preposition-contraction')).toMatchObject({
+      preposition: { caseNote: null, contractionOf: null, governedCases: [] },
+    })
+    for (const importKey of ['Ordnung|noun', 'gut|adjective', 'im|preposition-contraction']) {
+      const doc = stored(fake, 'words', importKey)
+      expect(importFingerprint(importedWords.importedValues(doc))).toBe(doc.importFingerprint)
+    }
+
+    const third = await loadBundle(fake.payload, newer)
+
+    expect(third.importRun.counts?.find((count) => count.collection === 'words')).toMatchObject({
+      conflicts: 0,
+      untouched: 3,
+      updated: 0,
     })
   })
 })

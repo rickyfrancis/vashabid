@@ -294,36 +294,53 @@ function genderRuleID(key: null | string, references: ImportReferences): null | 
   return id
 }
 
+/** What a word without such forms holds: every imported form field empty. */
+const noNounForms: PreparedNounForms = {
+  allArticles: [],
+  article: null,
+  cases: [],
+  genderException: false,
+  genderRule: null,
+  genitive: null,
+  plural: null,
+  pluralIssue: null,
+  pluralOnly: false,
+  pluralPattern: null,
+  singularOnly: false,
+}
+const noAdjectiveForms: PreparedAdjectiveForms = {
+  comparative: null,
+  declension: [],
+  superlative: null,
+}
+const noPrepositionForms: PreparedPrepositionForms = {
+  caseNote: null,
+  contractionOf: null,
+  governedCases: [],
+}
+
 /**
  * A word's forms as the import writes them on the word (create and update):
- * the `noun`, `adjective` and `preposition` groups and the plural. A word without forms writes nothing, so
- * it keeps whatever an editor may have written there.
+ * the `noun`, `adjective` and `preposition` groups and the plural. Every
+ * group is written, empty where Wörter has no such forms, so forms a newer
+ * Wörter version dropped are cleared on an update (an empty group projects to
+ * nothing, so the fingerprint is the same either way).
  */
 export function wordFormsData(word: PreparedWordForms, references: ImportReferences): Data {
-  const data: Data = {}
-  if (word.noun) {
-    const { cases, genderRule, plural, ...noun } = word.noun
-    data.noun = {
+  const { cases, genderRule, plural, ...noun } = word.noun ?? noNounForms
+  const adjective = word.adjective ?? noAdjectiveForms
+  const preposition = word.preposition ?? noPrepositionForms
+  return {
+    adjective: { ...adjective, declension: adjective.declension.map((row) => ({ ...row })) },
+    noun: {
       ...noun,
       allArticles: [...noun.allArticles],
       cases: cases.map((row) => ({ ...row })),
       genderRule: genderRuleID(genderRule, references),
-    }
-    data.pluralForm = plural
+    },
+    pluralForm: plural,
+    preposition: { ...preposition, governedCases: [...preposition.governedCases] },
   }
-  if (word.adjective) {
-    data.adjective = {
-      ...word.adjective,
-      declension: word.adjective.declension.map((row) => ({ ...row })),
-    }
-  }
-  if (word.preposition) {
-    data.preposition = {
-      ...word.preposition,
-      governedCases: [...word.preposition.governedCases],
-    }
-  }
-  return data
 }
 
 function isEmptyValue(value: unknown): boolean {
