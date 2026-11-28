@@ -9,9 +9,16 @@ export const SEED_FIXTURE_DIRECTORY = 'src/lib/worter-import/fixture'
 export const SEED_FIXTURE_BATCHES = [1] as const
 /**
  * Words added to batch 1 so the fixture covers what batch 1 lacks: das Okay
- * (rank 529) has no English terms, like 379 Wörter words.
+ * (rank 529) has no English terms, like 379 Wörter words; die Frau (all four
+ * cases in both numbers), das Mädchen (follows the -chen gender rule) and der
+ * Moment (an exception to the -ment rule) show noun forms.
  */
-export const SEED_FIXTURE_EXTRA_WORDS = ['Okay|noun'] as const
+export const SEED_FIXTURE_EXTRA_WORDS = [
+  'Okay|noun',
+  'Frau|noun',
+  'Mädchen|noun',
+  'Moment|noun',
+] as const
 
 export type ImportCommand =
   | { batches: number[]; extraImportKeys: string[]; kind: 'fixture'; out: string }
@@ -23,7 +30,7 @@ const USAGE = `Usage:
   import:worter                       prepare and load
   import:worter:prepare [--out <dir>] prepare a bundle only
   import:worter:load <bundle>         load a prepared bundle
-  import:worter:fixture               prepare the seed fixture (batch 1 + das Okay)`
+  import:worter:fixture               prepare the seed fixture (batch 1 + a few words)`
 
 function readOut(options: string[]): string {
   if (options.length === 0) return DEFAULT_BUNDLE_DIRECTORY

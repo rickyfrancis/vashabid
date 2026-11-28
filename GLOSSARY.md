@@ -63,6 +63,11 @@ A label that warns how a word or meaning is used: vulgar, colloquial, formal, Au
 several.
 _Avoid_: register, tag
 
+**Gender rule**:
+A noun ending that predicts a noun's gender (*-ung* → *die*), with Wörter's measured reliability and its exceptions.
+A noun that has the ending but another gender (*der Moment*) is an exception to the rule.
+_Avoid_: suffix rule, gender pattern
+
 ### Examples
 
 **Example**:

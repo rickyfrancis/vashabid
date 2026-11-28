@@ -20,6 +20,7 @@ import {
   type ConflictEntry,
   type LoadCollectionOptions,
 } from './update-rules'
+import { importedGenderRules } from './gender-rules'
 import { importedWords } from './words'
 import { importedBatches } from './batches'
 import { importedCefrMilestones } from './cefr-milestones'
@@ -89,6 +90,8 @@ async function checkStoredCount(
 }
 
 const loaders: { [TCollection in BundleCollection]: CollectionLoader<TCollection> } = {
+  'gender-rules': (payload, rows, context) =>
+    loadImportedCollection(payload, importedGenderRules, rows, context),
   words: (payload, rows, context) => loadImportedCollection(payload, importedWords, rows, context),
   batches: (payload, rows, context) => loadImportedCollection(payload, importedBatches, rows, context),
 }
@@ -162,7 +165,10 @@ export async function loadBundle(
       })
       importKeyIDs[collection] = result.ids
       const loaded = await checkStoredCount(payload, collection, rows)
-      counts.push({ collection, ...result.counts, loaded })
+      // A collection with nothing in the bundle and nothing stored has nothing to report.
+      if (rows.length > 0 || result.counts.archived > 0 || result.ids.size > 0) {
+        counts.push({ collection, ...result.counts, loaded })
+      }
       conflicts.push(...result.conflicts)
       archived.push(...result.archived)
     }

@@ -1,7 +1,8 @@
 import type { RequiredDataFromCollectionSlug } from 'payload'
 
 import type { PreparedWord } from './bundle'
-import type { ImportedCollection } from './imported-collection'
+import type { ImportedCollection, ImportReferences } from './imported-collection'
+import { wordFormsData, wordFormsValues } from './word-forms'
 import { wordMeasuresValues } from './word-measures'
 
 type Data = Record<string, unknown>
@@ -12,8 +13,9 @@ function englishTerms(source: Data): string[] {
 }
 
 /** A word's imported fields, as the import writes them (create and update). */
-function importedWordFields(word: PreparedWord) {
+function importedWordFields(word: PreparedWord, references: ImportReferences) {
   return {
+    ...wordFormsData(word, references),
     batch: word.batch,
     cefrEstimated: word.cefrEstimated,
     cefrLevel: word.cefrLevel,
@@ -31,9 +33,12 @@ function importedWordFields(word: PreparedWord) {
 }
 
 /** The Payload document for a prepared word: published, as reviewed (ADR 0005). */
-export function toWordData(word: PreparedWord): RequiredDataFromCollectionSlug<'words'> {
+export function toWordData(
+  word: PreparedWord,
+  references: ImportReferences = {},
+): RequiredDataFromCollectionSlug<'words'> {
   return {
-    ...importedWordFields(word),
+    ...importedWordFields(word, references),
     _status: 'published',
     generateSlug: false,
     importKey: word.importKey,
@@ -68,8 +73,13 @@ const wordFieldsOf18 = [
 export const importedWords: ImportedCollection<PreparedWord> = {
   collection: 'words',
   createData: toWordData,
-  // Stored fingerprints from before #61: #18's fields, then #27's measured figures.
-  fieldsBeforeRecording: [wordFieldsOf18, [...wordFieldsOf18, 'measures']],
+  // Stored fingerprints from before #61: #18's fields, then #27's measured
+  // figures, then #20's forms (each group only where the word has it).
+  fieldsBeforeRecording: [
+    wordFieldsOf18,
+    [...wordFieldsOf18, 'measures'],
+    [...wordFieldsOf18, 'measures', 'noun', 'adjective', 'preposition'],
+  ],
   importedValues: (source) => ({
     batch: source.batch ?? null,
     cefrEstimated: source.cefrEstimated ?? false,
@@ -82,6 +92,7 @@ export const importedWords: ImportedCollection<PreparedWord> = {
     rank: source.rank ?? null,
     usageLabels: (source.usageLabels as unknown[] | null | undefined) ?? [],
     wordType: source.wordType ?? null,
+    ...wordFormsValues(source),
   }),
   title: (doc) => String(doc.headword ?? ''),
   updateData: importedWordFields,

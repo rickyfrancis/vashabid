@@ -21,7 +21,12 @@ export function preparedBundle(
   collections: Partial<PreparedCollections>,
   globals: Partial<PreparedGlobals> = {},
 ): PreparedBundle {
-  const allCollections: PreparedCollections = { batches: [], words: [], ...collections }
+  const allCollections: PreparedCollections = {
+    batches: [],
+    'gender-rules': [],
+    words: [],
+    ...collections,
+  }
   const allGlobals: PreparedGlobals = { ...emptyGlobals(), ...globals }
   const counts = Object.fromEntries([
     ...Object.entries(allCollections).map(([collection, rows]) => [collection, rows.length]),

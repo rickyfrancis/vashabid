@@ -10,6 +10,7 @@ import {
   isImportedWithoutFingerprint,
   titleOf,
   type ImportedCollection,
+  type ImportReferences,
 } from './imported-collection'
 
 type Data = Record<string, unknown>
@@ -64,6 +65,8 @@ export interface LoadCollectionOptions {
    * of Wörter (the seed fixture); a real Wörter import archives.
    */
   archiveMissing?: boolean
+  /** The collections loaded before this one, for relations. */
+  importKeyIDs: ImportReferences
   /** The Wörter version of the bundle, stored on the conflicts it raises. */
   worterVersion: string
 }
@@ -151,7 +154,7 @@ export async function loadImportedCollection<TRow extends { importKey: string }>
   payload: Payload,
   rules: ImportedCollection<TRow>,
   rows: readonly TRow[],
-  { archiveMissing: archiving = true, worterVersion }: LoadCollectionOptions,
+  { archiveMissing: archiving = true, importKeyIDs, worterVersion }: LoadCollectionOptions,
 ): Promise<CollectionLoadResult> {
   const collection = rules.collection as CollectionSlug
   const counts: CollectionCounts = {
@@ -170,7 +173,7 @@ export async function loadImportedCollection<TRow extends { importKey: string }>
   for (const row of rows) {
     const doc = stored.get(row.importKey)
     if (!doc) {
-      const data = rules.createData(row)
+      const data = rules.createData(row, importKeyIDs)
       const created = await payload.create({
         ...importWrite,
         collection,
@@ -190,7 +193,7 @@ export async function loadImportedCollection<TRow extends { importKey: string }>
     }
 
     ids.set(row.importKey, doc.id)
-    const incomingData = rules.updateData(row)
+    const incomingData = rules.updateData(row, importKeyIDs)
     const incoming = { data: incomingData, ...importFingerprintOf(rules, incomingData) }
     const openConflict = open.get(row.importKey)
 

@@ -4,6 +4,12 @@ import { fingerprintFields, importFingerprint, matchesFingerprint } from './fing
 type Data = Record<string, unknown>
 
 /**
+ * Import key → Payload id of the collections loaded before this one, for
+ * relations between imported documents (a noun's gender rule).
+ */
+export type ImportReferences = Partial<Record<BundleCollection, Map<string, number>>>
+
+/**
  * What a collection declares to take part in Wörter re-imports: its import
  * key (on every prepared row), the data the import writes and how to read the
  * imported fields back from a stored document. The update rules
@@ -13,7 +19,7 @@ type Data = Record<string, unknown>
 export interface ImportedCollection<TRow extends { importKey: string }> {
   collection: BundleCollection
   /** The new document: published, with its create-only fields (a locked slug). */
-  createData(row: TRow): Data
+  createData(row: TRow, references: ImportReferences): Data
   /**
    * The imported fields of a stored document or of the import's own data,
    * as plain values: no row ids, no Vashabid-only fields (Bangla,
@@ -31,7 +37,7 @@ export interface ImportedCollection<TRow extends { importKey: string }> {
   /** What a run shows for a stored document (a word's headword). */
   title(doc: Data): string
   /** What an update writes: the imported fields only. */
-  updateData(row: TRow): Data
+  updateData(row: TRow, references: ImportReferences): Data
 }
 
 /** The fields every imported document keeps for the update rules. */
