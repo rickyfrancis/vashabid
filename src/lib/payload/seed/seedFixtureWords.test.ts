@@ -1,0 +1,47 @@
+// @vitest-environment node
+import { describe, expect, test } from 'vitest'
+
+import { seedFixtureWords } from './seedFixtureWords'
+import { createFakePayload } from './test-support/fake-payload'
+
+describe('seeding the words from the seed fixture', () => {
+  test("loads batch 1's words from the checked-in fixture through the Wörter import's load", async () => {
+    const fake = createFakePayload()
+
+    const summary = await seedFixtureWords(fake.payload)
+
+    const words = fake.docs('words')
+    expect(words).toHaveLength(100)
+    expect(new Set(words.map((word) => word.batch))).toEqual(new Set([1]))
+    expect(words.find((word) => word.slug === 'machen')).toMatchObject({
+      _status: 'published',
+      headword: 'machen',
+      importKey: 'machen|verb',
+      rank: 41,
+    })
+    expect(fake.docs('import-runs')).toEqual([
+      expect.objectContaining({ worterVersion: 'db-2026-11-28-examples-cefr' }),
+    ])
+    expect(summary).toEqual({ created: 100, removedSeedWords: [], untouched: 0 })
+  })
+
+  test('replaces the old hand-written seed words and is a no-op the second time', async () => {
+    const fake = createFakePayload({
+      words: [
+        { id: 1, slug: 'machen' },
+        { id: 2, slug: 'der-termin' },
+      ],
+    })
+
+    expect((await seedFixtureWords(fake.payload)).removedSeedWords).toEqual([
+      'der-termin',
+      'machen',
+    ])
+    expect(await seedFixtureWords(fake.payload)).toEqual({
+      created: 0,
+      removedSeedWords: [],
+      untouched: 100,
+    })
+    expect(fake.docs('words')).toHaveLength(100)
+  })
+})

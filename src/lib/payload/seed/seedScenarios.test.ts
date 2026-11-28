@@ -139,6 +139,7 @@ describe('seedScenarios', () => {
     const fixture = createPayloadFixture()
 
     await expect(seedScenarios(fixture.payload)).resolves.toEqual({
+      droppedWordLinks: [],
       created: 8,
       unchanged: 0,
       updated: 0,
@@ -172,6 +173,7 @@ describe('seedScenarios', () => {
     fixture.spies.create.mockClear()
 
     await expect(seedScenarios(fixture.payload)).resolves.toEqual({
+      droppedWordLinks: [],
       created: 0,
       unchanged: 8,
       updated: 0,
@@ -189,6 +191,7 @@ describe('seedScenarios', () => {
     stored.bangla = reorderKeys(stored.bangla) as StoredDoc['bangla']
 
     await expect(seedScenarios(fixture.payload, oneSeed)).resolves.toEqual({
+      droppedWordLinks: [],
       created: 0,
       unchanged: 1,
       updated: 0,
@@ -203,6 +206,7 @@ describe('seedScenarios', () => {
     stored.learnerGoal = 'Verändert.'
 
     await expect(seedScenarios(fixture.payload, oneSeed)).resolves.toEqual({
+      droppedWordLinks: [],
       created: 0,
       unchanged: 0,
       updated: 1,
@@ -220,6 +224,7 @@ describe('seedScenarios', () => {
     stored._status = 'draft'
 
     await expect(seedScenarios(fixture.payload, oneSeed)).resolves.toEqual({
+      droppedWordLinks: [],
       created: 0,
       unchanged: 0,
       updated: 1,
@@ -280,9 +285,24 @@ describe('seedScenarios', () => {
     )
   })
 
+  test('keeps the key vocabulary whose word exists among the fixture words and reports the dropped links', async () => {
+    const fixture = createPayloadFixture({ words: referenceDocs(['machen'], 200) })
+    const seed = scenarioSeeds.find((scenario) =>
+      scenario.wordSlugs.includes('machen'),
+    ) as ScenarioSeed
+
+    const summary = await seedScenarios(fixture.payload, [seed])
+
+    expect(fixture.docs.get(seed.slug)?.keyVocabulary).toEqual([200])
+    expect(summary.droppedWordLinks).toEqual(
+      seed.wordSlugs
+        .filter((slug) => slug !== 'machen')
+        .map((word) => ({ seed: seed.slug, word })),
+    )
+  })
+
   test.each([
     ['tags', 'Missing topic tag seed for scenario'],
-    ['words', 'Missing key vocabulary seed for scenario'],
     ['grammar', 'Missing grammar topic seed for scenario'],
   ])('fails loudly when %s references are missing', async (key, message) => {
     const fixture = createPayloadFixture({ [key]: [] })
