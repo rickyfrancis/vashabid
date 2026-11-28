@@ -27,6 +27,7 @@ import { useSupportMode } from '@/features/i18n/support-mode-provider'
 import { ScenarioSummaryCard } from '@/features/scenarios/scenario-summary-card'
 import { cn } from '@/lib/cn'
 import { CefrBadge } from './word-figures'
+import { WordFrequencyFacts } from './word-frequency-facts'
 import { WordSummaryCard } from './word-summary-card'
 import type {
   WordDetailLanguageViewModel,
@@ -284,7 +285,6 @@ export function WordDetailPageContent({
   const t = useTranslations('WordDetail')
   const wordType = useTranslations('WordTypes')
   const usageLabel = useTranslations('UsageLabels')
-  const figures = useTranslations('WordFigures')
   const { supportMode } = useSupportMode()
   const banglaHints = word.support.bangla?.pronunciationHints ?? []
   const usageLabels = word.usageLabels.map((label) => usageLabel(label))
@@ -381,22 +381,10 @@ export function WordDetailPageContent({
                     {wordType(word.wordType)}
                   </dd>
                 </div>
-                {word.frequency ? (
-                  <>
-                    <div className="flex items-center justify-between gap-4 py-3">
-                      <dt className="text-muted">{figures('rankLabel')}</dt>
-                      <dd className="font-semibold tabular-nums text-foreground">
-                        {word.frequency.rank}
-                      </dd>
-                    </div>
-                    <div className="flex items-center justify-between gap-4 py-3">
-                      <dt className="text-muted">{figures('batchLabel')}</dt>
-                      <dd className="font-semibold tabular-nums text-foreground">
-                        {word.frequency.batch}
-                      </dd>
-                    </div>
-                  </>
-                ) : null}
+                <WordFrequencyFacts
+                  coverage={word.coverage}
+                  frequency={word.frequency}
+                />
                 {usageLabels.length > 0 ? (
                   <div className="flex items-center justify-between gap-4 py-3">
                     <dt className="text-muted">{t('usageLabel')}</dt>
