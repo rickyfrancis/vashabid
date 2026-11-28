@@ -25,6 +25,9 @@ describe('import runs collection', () => {
       'startedAt',
       'finishedAt',
       'durationMs',
+      'status',
+      'error',
+      'subset',
       'counts',
       'conflicts',
       'archived',
@@ -48,44 +51,28 @@ describe('import runs collection', () => {
     ])
   })
 
-  test('lists every import conflict with a link to its document and to the conflict', () => {
-    const conflicts = ImportRuns.fields.find(
-      (field) => 'name' in field && field.name === 'conflicts',
+  /** A run list's entry, as its JSON schema (the generated types) describes it. */
+  function listEntry(name: string) {
+    const field = ImportRuns.fields.find((candidate) => 'name' in candidate && candidate.name === name)
+    if (field?.type !== 'json') throw new Error(`${name} must be one JSON list`)
+    const schema = field.typescriptSchema?.[0]?.({ jsonSchema: {} })
+    return schema?.items as { properties: Record<string, unknown>; required: string[] }
+  }
+
+  test('lists every import conflict with its document and the conflict, as one JSON list that saves at any size', () => {
+    const entry = listEntry('conflicts')
+    expect(Object.keys(entry.properties).sort()).toEqual(
+      ['collection', 'conflict', 'document', 'importKey', 'title'],
     )
-    if (conflicts?.type !== 'array') throw new Error('conflicts must be an array')
-    expect(fieldNames(conflicts.fields)).toEqual([
-      'title',
-      'collection',
-      'importKey',
-      'document',
-      'conflict',
-    ])
-    expect(conflicts.fields).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ name: 'document', relationTo: expect.arrayContaining(['words']), type: 'relationship' }),
-        expect.objectContaining({ name: 'conflict', relationTo: 'import-conflicts', type: 'relationship' }),
-      ]),
-    )
+    expect(entry.properties.collection).toMatchObject({ enum: expect.arrayContaining(['words']) })
   })
 
-  test('lists the archived documents with a link, marking the edited ones', () => {
-    const archived = ImportRuns.fields.find(
-      (field) => 'name' in field && field.name === 'archived',
+  test('lists the archived documents with their document, marking the edited ones, as one JSON list', () => {
+    const entry = listEntry('archived')
+    expect(Object.keys(entry.properties).sort()).toEqual(
+      ['collection', 'document', 'edited', 'importKey', 'title'],
     )
-    if (archived?.type !== 'array') throw new Error('archived must be an array')
-    expect(fieldNames(archived.fields)).toEqual([
-      'title',
-      'collection',
-      'importKey',
-      'document',
-      'edited',
-    ])
-    expect(archived.fields).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ name: 'document', relationTo: expect.arrayContaining(['words']), type: 'relationship' }),
-        expect.objectContaining({ name: 'edited', type: 'checkbox' }),
-      ]),
-    )
+    expect(entry.required).toContain('edited')
   })
 
   test('is read-only in the admin for everyone: only the import writes it', async () => {

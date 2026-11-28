@@ -909,6 +909,18 @@ export interface ImportRun {
    * How long the load took, in milliseconds.
    */
   durationMs: number;
+  /**
+   * Failed: the load stopped part-way. The writes before the error are listed; run the import again.
+   */
+  status: 'succeeded' | 'failed';
+  /**
+   * Why the load stopped.
+   */
+  error?: string | null;
+  /**
+   * A subset of Wörter (the seed fixture): content it leaves out stays as it is, nothing is archived.
+   */
+  subset?: boolean | null;
   counts?:
     | {
         collection: 'words' | 'batches' | 'cefr-milestones';
@@ -943,48 +955,26 @@ export interface ImportRun {
         id?: string | null;
       }[]
     | null;
-  /**
-   * Every import conflict this run found: edited documents Wörter changed.
-   */
-  conflicts?:
-    | {
-        title: string;
-        collection: 'words' | 'batches';
-        importKey: string;
-        document:
-          | {
-              relationTo: 'words';
-              value: number | Word;
-            }
-          | {
-              relationTo: 'batches';
-              value: number | Batch;
-            };
-        conflict: number | ImportConflict;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * Documents this run archived because the Wörter version no longer has them. Edited ones are marked.
-   */
-  archived?:
-    | {
-        title: string;
-        collection: 'words' | 'batches';
-        importKey: string;
-        document:
-          | {
-              relationTo: 'words';
-              value: number | Word;
-            }
-          | {
-              relationTo: 'batches';
-              value: number | Batch;
-            };
-        edited?: boolean | null;
-        id?: string | null;
-      }[]
-    | null;
+  conflicts?: {
+    collection: 'words' | 'batches';
+    document: {
+      relationTo: 'words' | 'batches';
+      value: number;
+    };
+    importKey: string;
+    title: string;
+    conflict: number;
+  }[];
+  archived?: {
+    collection: 'words' | 'batches';
+    document: {
+      relationTo: 'words' | 'batches';
+      value: number;
+    };
+    importKey: string;
+    title: string;
+    edited: boolean;
+  }[];
   updatedAt: string;
   createdAt: string;
 }
@@ -1536,6 +1526,9 @@ export interface ImportRunsSelect<T extends boolean = true> {
   startedAt?: T;
   finishedAt?: T;
   durationMs?: T;
+  status?: T;
+  error?: T;
+  subset?: T;
   counts?:
     | T
     | {
@@ -1549,26 +1542,8 @@ export interface ImportRunsSelect<T extends boolean = true> {
         conflicts?: T;
         id?: T;
       };
-  conflicts?:
-    | T
-    | {
-        title?: T;
-        collection?: T;
-        importKey?: T;
-        document?: T;
-        conflict?: T;
-        id?: T;
-      };
-  archived?:
-    | T
-    | {
-        title?: T;
-        collection?: T;
-        importKey?: T;
-        document?: T;
-        edited?: T;
-        id?: T;
-      };
+  conflicts?: T;
+  archived?: T;
   updatedAt?: T;
   createdAt?: T;
 }

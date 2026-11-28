@@ -558,6 +558,43 @@ describe('load: a subset of Wörter (the seed fixture)', () => {
       expect.objectContaining({ archived: 0, inBundle: 1, untouched: 1 }),
     ])
     expect(importRun.archived).toEqual([])
+    expect(importRun.subset).toBe(true)
+  })
+})
+
+describe('load: a large import run', () => {
+  /** 20,001 imported words, as a large earlier Wörter version left them. */
+  function manyImportedWords() {
+    return Array.from({ length: 20_001 }, (_, index) => ({
+      _status: 'published',
+      archivedByImport: false,
+      edited: false,
+      headword: `Wort ${index}`,
+      id: index + 1,
+      importFingerprint: 'f'.repeat(64),
+      importKey: `Wort${index}|noun`,
+      lifecycleStatus: 'active',
+      openImportConflict: false,
+    }))
+  }
+
+  test('a load that archives 20,000+ documents records its run, with every archived document', async () => {
+    const fake = createFakePayload({ words: manyImportedWords() })
+
+    const { importRun } = await loadBundle(fake.payload, bundleOf([sein]), { now: steppingClock() })
+
+    expect(wordCounts(importRun.counts)).toEqual([
+      expect.objectContaining({ archived: 20_001, created: 1, inBundle: 1 }),
+    ])
+    const [stored] = fake.docs('import-runs')
+    expect(stored.archived).toHaveLength(20_001)
+    expect((stored.archived as unknown[])[20_000]).toEqual({
+      collection: 'words',
+      document: { relationTo: 'words', value: 20_001 },
+      edited: true,
+      importKey: 'Wort20000|noun',
+      title: 'Wort 20000',
+    })
   })
 })
 

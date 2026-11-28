@@ -153,6 +153,8 @@ export async function loadBundle(
       finishedAt: finishedAt.toISOString(),
       sourceSha256: bundle.manifest.sourceSha256,
       startedAt: startedAt.toISOString(),
+      status: 'succeeded',
+      subset: bundle.manifest.subset === true,
       worterVersion,
     },
   })

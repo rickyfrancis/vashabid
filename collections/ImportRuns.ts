@@ -1,7 +1,9 @@
-import type { Access, CollectionConfig } from 'payload'
+import type { Access, CollectionConfig, JSONField } from 'payload'
 
 import { canAccessAdminPanel, isAdminOrEditor } from '../src/lib/payload/access'
 import { bundleCollections, bundleTargets } from '../src/lib/worter-import/bundle'
+
+type JSONSchema4 = ReturnType<NonNullable<JSONField['typescriptSchema']>[number]>
 
 /** Import runs are written only by the Wörter import (`overrideAccess`). */
 const writtenByWorterImport: Access = () => false
@@ -17,6 +19,43 @@ const count = (name: string, label: string, description: string) =>
     required: true,
   }) as const
 
+/**
+ * The JSON schema of a run's list (its import conflicts, its archived
+ * documents): one entry per document. A list is one JSON value, so a run
+ * with tens of thousands of entries saves in one bind parameter; an array
+ * field writes one row per entry and fails past Postgres's 65,535 bind
+ * parameters. Each document is filterable in its own collection (the
+ * import conflicts list, "Archived by the import" on the collection).
+ */
+function runListSchema(
+  extra: Record<string, JSONSchema4>,
+  extraRequired: string[],
+): JSONSchema4 {
+  return {
+    type: 'array',
+    items: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        collection: { type: 'string', enum: [...bundleCollections] },
+        document: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            relationTo: { type: 'string', enum: [...bundleCollections] },
+            value: { type: 'number' },
+          },
+          required: ['relationTo', 'value'],
+        },
+        importKey: { type: 'string' },
+        title: { type: 'string' },
+        ...extra,
+      },
+      required: ['collection', 'document', 'importKey', 'title', ...extraRequired],
+    },
+  }
+}
+
 export const ImportRuns: CollectionConfig = {
   slug: 'import-runs',
   access: {
@@ -27,7 +66,7 @@ export const ImportRuns: CollectionConfig = {
     update: writtenByWorterImport,
   },
   admin: {
-    defaultColumns: ['worterVersion', 'startedAt', 'durationMs', 'counts'],
+    defaultColumns: ['worterVersion', 'status', 'startedAt', 'durationMs', 'subset'],
     description:
       'One row per execution of a Wörter import: the Wörter version it brought in and what it did. Written only by the import.',
     group: 'Wörter import',
@@ -75,6 +114,40 @@ export const ImportRuns: CollectionConfig = {
       required: true,
     },
     {
+      name: 'status',
+      type: 'select',
+      admin: {
+        description:
+          'Failed: the load stopped part-way. The writes before the error are listed; run the import again.',
+      },
+      defaultValue: 'succeeded',
+      index: true,
+      options: [
+        { label: 'Succeeded', value: 'succeeded' },
+        { label: 'Failed', value: 'failed' },
+      ],
+      required: true,
+    },
+    {
+      name: 'error',
+      type: 'textarea',
+      admin: {
+        condition: (data) => data?.status === 'failed',
+        description: 'Why the load stopped.',
+      },
+      label: 'Error',
+    },
+    {
+      name: 'subset',
+      type: 'checkbox',
+      admin: {
+        description:
+          'A subset of Wörter (the seed fixture): content it leaves out stays as it is, nothing is archived.',
+      },
+      defaultValue: false,
+      label: 'Subset (seed fixture)',
+    },
+    {
       name: 'counts',
       type: 'array',
       fields: [
@@ -101,52 +174,27 @@ export const ImportRuns: CollectionConfig = {
     },
     {
       name: 'conflicts',
-      type: 'array',
+      type: 'json',
       admin: {
-        description: 'Every import conflict this run found: edited documents Wörter changed.',
+        description:
+          'Every import conflict this run found: edited documents Wörter changed. Each entry names the document, its collection and import key, and links the import conflict (see Import conflicts).',
+        readOnly: true,
       },
-      fields: [
-        { name: 'title', type: 'text', label: 'Document', required: true },
-        { name: 'collection', type: 'select', options: [...bundleCollections], required: true },
-        { name: 'importKey', type: 'text', label: 'Import key', required: true },
-        {
-          name: 'document',
-          type: 'relationship',
-          label: 'Edited document',
-          relationTo: [...bundleCollections],
-          required: true,
-        },
-        {
-          name: 'conflict',
-          type: 'relationship',
-          label: 'Import conflict',
-          relationTo: 'import-conflicts',
-          required: true,
-        },
-      ],
+      defaultValue: [],
       label: 'Import conflicts',
+      typescriptSchema: [() => runListSchema({ conflict: { type: 'number' } }, ['conflict'])],
     },
     {
       name: 'archived',
-      type: 'array',
+      type: 'json',
       admin: {
         description:
-          'Documents this run archived because the Wörter version no longer has them. Edited ones are marked.',
+          'Documents this run archived because the Wörter version no longer has them; edited ones are marked. Filter a collection by "Archived by the import" to work through them.',
+        readOnly: true,
       },
-      fields: [
-        { name: 'title', type: 'text', label: 'Document', required: true },
-        { name: 'collection', type: 'select', options: [...bundleCollections], required: true },
-        { name: 'importKey', type: 'text', label: 'Import key', required: true },
-        {
-          name: 'document',
-          type: 'relationship',
-          label: 'Archived document',
-          relationTo: [...bundleCollections],
-          required: true,
-        },
-        { name: 'edited', type: 'checkbox', defaultValue: false, label: 'Edited' },
-      ],
+      defaultValue: [],
       label: 'Archived documents',
+      typescriptSchema: [() => runListSchema({ edited: { type: 'boolean' } }, ['edited'])],
     },
   ],
 }
