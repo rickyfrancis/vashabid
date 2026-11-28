@@ -151,13 +151,14 @@ describe('learner profiles collection', () => {
     ])
   })
 
+  // Not required: a profile created without onboarding (the seed's) simply
+  // takes batch 1, and an emptied value reads as batch 1 too.
   test('stores a starting batch, batch 1 unless chosen', () => {
     const startingBatch = namedField('startingBatch')
 
     if (startingBatch.type !== 'number') throw new Error('startingBatch must be a number')
     expect(startingBatch.defaultValue).toBe(1)
     expect(startingBatch.min).toBe(1)
-    expect(startingBatch.required).toBe(true)
   })
 
   test('keeps the completion stamp out of editorial hands', () => {

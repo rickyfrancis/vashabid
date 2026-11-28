@@ -4,6 +4,7 @@ import {
   defaultLearningSetup,
   learningSetupFromForm,
   parseLearningSetupCookie,
+  profileLearningSetup,
   recommendedLearningSetup,
   resolveLearningSetup,
   serializeLearningSetupCookie,
@@ -125,5 +126,23 @@ describe('learningSetupFromForm', () => {
     expect(learningSetupFromForm(form({ batch: 'zero' }))).toBeUndefined()
     expect(learningSetupFromForm(form({ batch: '0' }))).toBeUndefined()
     expect(learningSetupFromForm(form({}))).toBeUndefined()
+  })
+})
+
+describe('profileLearningSetup', () => {
+  test("reads a profile's stored options and starting batch", () => {
+    expect(
+      profileLearningSetup({
+        learningOptions: { ...chosen.options },
+        startingBatch: 3,
+      }),
+    ).toEqual(chosen)
+  })
+
+  test('reads anything unset as the plain view', () => {
+    expect(profileLearningSetup({})).toEqual(defaultLearningSetup)
+    expect(
+      profileLearningSetup({ learningOptions: { batchPath: null }, startingBatch: null }),
+    ).toEqual(defaultLearningSetup)
   })
 })

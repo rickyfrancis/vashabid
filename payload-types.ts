@@ -217,7 +217,7 @@ export interface LearnerProfile {
   /**
    * The batch this learner starts from. The batch path adds the words of every earlier batch as known words.
    */
-  startingBatch: number;
+  startingBatch?: number | null;
   /**
    * Set once, when onboarding is first completed. Later preference edits do not move it.
    */

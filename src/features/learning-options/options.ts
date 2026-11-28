@@ -142,3 +142,25 @@ export function learningSetupFromForm(
 
   return result.success ? result.data : undefined
 }
+
+/** What the learner profile stores: the options group and the starting batch. */
+export interface StoredLearningOptions {
+  learningOptions?: Partial<Record<LearningOptionName, boolean | null>> | null
+  startingBatch?: number | null
+}
+
+/** A learner profile's learning options; anything unset reads as the plain view. */
+export function profileLearningSetup(profile: StoredLearningOptions): LearningSetup {
+  const stored = profile.learningOptions ?? {}
+  const batch = profile.startingBatch
+
+  return {
+    batch:
+      typeof batch === 'number' && Number.isInteger(batch) && batch >= 1
+        ? batch
+        : defaultLearningSetup.batch,
+    options: Object.fromEntries(
+      learningOptionNames.map((name) => [name, stored[name] === true]),
+    ) as LearningOptions,
+  }
+}

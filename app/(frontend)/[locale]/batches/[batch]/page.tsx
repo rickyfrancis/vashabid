@@ -5,6 +5,7 @@ import { getTranslations } from 'next-intl/server'
 import { BatchPageContent } from '@/features/batches/batch-page-content'
 import { getBatchPage } from '@/features/batches/detail'
 import type { Locale } from '@/features/i18n/types'
+import { getLearningSetup } from '@/features/learning-options/learning-setup.server'
 
 type BatchPageProps = {
   params: Promise<{ batch: string; locale: Locale }>
@@ -35,7 +36,8 @@ export async function generateMetadata({ params }: BatchPageProps): Promise<Meta
 
 export default async function BatchPage({ params }: BatchPageProps) {
   const { batch } = await params
-  const page = await getBatchPage(batch)
+  const { options } = await getLearningSetup()
+  const page = await getBatchPage(batch, options.hideVulgarAndOffensiveWords)
 
   if (!page) notFound()
 

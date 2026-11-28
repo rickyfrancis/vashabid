@@ -234,7 +234,6 @@ export const LearnerProfiles: CollectionConfig = {
       label: 'Starting batch',
       max: MAX_BATCH,
       min: 1,
-      required: true,
     },
     {
       name: 'onboardingCompletedAt',
