@@ -140,3 +140,47 @@ describe('BatchPageContent', () => {
     expect(screen.getByRole('link', { name: /Batch 2/ })).toHaveAttribute('href', '/batches/2')
   })
 })
+
+describe('batch progress', () => {
+  test("shows a learner's progress through each batch and marks their current batch", () => {
+    renderWithIntl(
+      <BatchListPageContent
+        page={list}
+        progress={{
+          batches: [
+            { batch: 1, inVocabulary: 100, total: 100 },
+            { batch: 15, inVocabulary: 64, total: 100 },
+          ],
+          currentBatch: 15,
+        }}
+      />,
+    )
+
+    expect(within(screen.getByTestId('batch-row-1')).getByTestId('batch-progress')).toHaveTextContent(
+      '100/100',
+    )
+    const current = screen.getByTestId('batch-row-15')
+    expect(within(current).getByTestId('batch-progress')).toHaveTextContent('64/100')
+    expect(within(current).getByText('Current batch')).toBeInTheDocument()
+    expect(within(screen.getByTestId('batch-row-1')).queryByText('Current batch')).toBeNull()
+  })
+
+  test('a visitor sees nothing extra on the list', () => {
+    renderWithIntl(<BatchListPageContent page={list} />)
+
+    expect(screen.queryByTestId('batch-progress')).toBeNull()
+    expect(screen.queryByText('Your progress')).toBeNull()
+  })
+
+  test("shows a learner's progress on the batch page; a visitor sees nothing extra", () => {
+    const { unmount } = renderWithIntl(
+      <BatchPageContent page={batchPage} progress={{ batch: 1, inVocabulary: 64, total: 100 }} />,
+    )
+
+    expect(screen.getByTestId('batch-progress')).toHaveTextContent('64/100 words in your vocabulary')
+    unmount()
+
+    renderWithIntl(<BatchPageContent page={batchPage} />)
+    expect(screen.queryByTestId('batch-progress')).toBeNull()
+  })
+})

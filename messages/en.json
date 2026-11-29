@@ -617,7 +617,11 @@
     "metadataDescription": "German words in frequency order, in batches of 100, with how much of film and TV German and of the news they cover.",
     "metadataBatchDescription": "The {count} words of batch {batch} in rank order; the words up to it cover {spoken} of film and TV German.",
     "hiddenWords": "{count, plural, one {# vulgar or offensive word is hidden} other {# vulgar or offensive words are hidden}} by your learning options.",
-    "changeLearningOptions": "Change learning options"
+    "changeLearningOptions": "Change learning options",
+    "progressColumn": "Your progress",
+    "progressFraction": "{inVocabulary}/{total}",
+    "progressInVocabulary": "{inVocabulary}/{total} words in your vocabulary",
+    "currentBatch": "Current batch"
   },
   "LearningOptions": {
     "legend": "Learning options",

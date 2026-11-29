@@ -5,7 +5,11 @@ import { PageContainer } from '@/components/layout'
 import { Badge, Card, EmptyState } from '@/components/ui'
 import { Link } from '@/features/i18n/navigation'
 import { usePercent } from './coverage-format'
-import type { BatchListPageViewModel, CefrMilestoneViewModel } from './types'
+import type {
+  BatchListPageViewModel,
+  BatchListProgressViewModel,
+  CefrMilestoneViewModel,
+} from './types'
 
 const linkStyles =
   'rounded-md font-semibold text-foreground underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
@@ -40,9 +44,20 @@ function Milestone({ milestone }: { milestone: CefrMilestoneViewModel }) {
   )
 }
 
-export function BatchListPageContent({ page }: { page: BatchListPageViewModel }) {
+/**
+ * The batch list; with a learner's `progress`, each batch's "64/100" and the
+ * current batch. A visitor sees the plain list.
+ */
+export function BatchListPageContent({
+  page,
+  progress,
+}: {
+  page: BatchListPageViewModel
+  progress?: BatchListProgressViewModel | null
+}) {
   const t = useTranslations('Batches')
   const percent = usePercent()
+  const progressOf = new Map((progress?.batches ?? []).map((entry) => [entry.batch, entry]))
 
   return (
     <PageContainer className="flex-1 py-12 sm:py-16 lg:py-20">
@@ -101,15 +116,23 @@ export function BatchListPageContent({ page }: { page: BatchListPageViewModel })
                   <th className="px-4 py-3 text-right" scope="col">{t('writtenColumn')}</th>
                   <th className="px-4 py-3 text-right" scope="col">{t('gainColumn')}</th>
                   <th className="px-4 py-3" scope="col">{t('levelsColumn')}</th>
+                  {progress ? (
+                    <th className="px-4 py-3 text-right" scope="col">{t('progressColumn')}</th>
+                  ) : null}
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {page.batches.map((batch) => (
                   <tr data-testid={`batch-row-${batch.batch}`} key={batch.batch}>
                     <th className="px-4 py-3" scope="row">
-                      <Link className={linkStyles} href={`/batches/${batch.batch}`}>
-                        {t('batchName', { batch: batch.batch })}
-                      </Link>
+                      <span className="flex flex-wrap items-center gap-2">
+                        <Link className={linkStyles} href={`/batches/${batch.batch}`}>
+                          {t('batchName', { batch: batch.batch })}
+                        </Link>
+                        {progress?.currentBatch === batch.batch ? (
+                          <Badge tone="accent">{t('currentBatch')}</Badge>
+                        ) : null}
+                      </span>
                     </th>
                     <td className="px-4 py-3 text-right tabular-nums">{batch.words}</td>
                     <td className="px-4 py-3 text-right font-semibold tabular-nums">
@@ -133,6 +156,19 @@ export function BatchListPageContent({ page }: { page: BatchListPageViewModel })
                         ))}
                       </span>
                     </td>
+                    {progress ? (
+                      <td
+                        className="px-4 py-3 text-right font-semibold tabular-nums"
+                        data-testid="batch-progress"
+                      >
+                        {progressOf.has(batch.batch)
+                          ? t('progressFraction', {
+                              inVocabulary: progressOf.get(batch.batch)?.inVocabulary ?? 0,
+                              total: progressOf.get(batch.batch)?.total ?? 0,
+                            })
+                          : null}
+                      </td>
+                    ) : null}
                   </tr>
                 ))}
               </tbody>

@@ -60,3 +60,16 @@ export interface BatchPageViewModel {
   /** The batch's words in rank order. */
   words: BatchWordViewModel[]
 }
+
+/** A learner's progress through one batch ("64/100"), from the learning engine. */
+export interface BatchProgressViewModel {
+  batch: number
+  inVocabulary: number
+  total: number
+}
+
+/** A learner's progress through every batch, and their current batch. */
+export interface BatchListProgressViewModel {
+  batches: BatchProgressViewModel[]
+  currentBatch: number | null
+}

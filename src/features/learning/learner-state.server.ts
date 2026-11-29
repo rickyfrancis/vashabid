@@ -1,0 +1,40 @@
+import 'server-only'
+
+import { cache } from 'react'
+
+import { getSession } from '@/features/auth/session.server'
+import { getLearningSetup } from '@/features/learning-options/learning-setup.server'
+import { DEFAULT_DAILY_NEW_WORD_LIMIT } from '@/features/learning-options/options'
+import { LearningEngine, type LearnerState } from './engine'
+import { noReviewCards, PayloadContentIndex, PayloadVocabularyRepository } from './repository'
+
+/** The learning engine acting for the signed-in learner (their own access applies). */
+export function learningEngineFor(user: { id: number | string }): LearningEngine {
+  return new LearningEngine({
+    content: new PayloadContentIndex(),
+    reviews: noReviewCards,
+    vocabulary: new PayloadVocabularyRepository(user),
+  })
+}
+
+/** The acting user Payload expects, from a session. */
+export function actingUser(session: NonNullable<Awaited<ReturnType<typeof getSession>>>) {
+  return { ...session.user, collection: 'users' as const }
+}
+
+/**
+ * The signed-in learner's state in the learning engine, once per request;
+ * null for a visitor (who sees nothing extra).
+ */
+export const getLearnerState = cache(async (): Promise<LearnerState | null> => {
+  const [session, setup] = await Promise.all([getSession(), getLearningSetup()])
+  if (!session) return null
+
+  const user = actingUser(session)
+  return learningEngineFor(user).load({
+    dailyNewWordLimit: session.profile?.dailyNewWordLimit ?? DEFAULT_DAILY_NEW_WORD_LIMIT,
+    id: user.id,
+    kind: 'learner',
+    options: setup.options,
+  })
+})

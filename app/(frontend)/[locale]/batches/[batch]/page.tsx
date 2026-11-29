@@ -6,6 +6,7 @@ import { BatchPageContent } from '@/features/batches/batch-page-content'
 import { getBatchPage } from '@/features/batches/detail'
 import type { Locale } from '@/features/i18n/types'
 import { getLearningSetup } from '@/features/learning-options/learning-setup.server'
+import { getLearnerState } from '@/features/learning/learner-state.server'
 
 type BatchPageProps = {
   params: Promise<{ batch: string; locale: Locale }>
@@ -36,10 +37,10 @@ export async function generateMetadata({ params }: BatchPageProps): Promise<Meta
 
 export default async function BatchPage({ params }: BatchPageProps) {
   const { batch } = await params
-  const { options } = await getLearningSetup()
+  const [{ options }, learner] = await Promise.all([getLearningSetup(), getLearnerState()])
   const page = await getBatchPage(batch, options.hideVulgarAndOffensiveWords)
 
   if (!page) notFound()
 
-  return <BatchPageContent page={page} />
+  return <BatchPageContent page={page} progress={learner?.progressOf(page.batch) ?? null} />
 }
