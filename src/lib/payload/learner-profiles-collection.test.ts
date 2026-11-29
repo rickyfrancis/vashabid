@@ -161,6 +161,16 @@ describe('learner profiles collection', () => {
     expect(startingBatch.min).toBe(1)
   })
 
+  // Not required, like the starting batch: an unset limit reads as 20.
+  test('stores a daily new-word limit, 20 unless chosen', () => {
+    const limit = namedField('dailyNewWordLimit')
+
+    if (limit.type !== 'number') throw new Error('dailyNewWordLimit must be a number')
+    expect(limit.defaultValue).toBe(20)
+    expect(limit.min).toBe(1)
+    expect(limit.max).toBe(200)
+  })
+
   test('keeps the completion stamp out of editorial hands', () => {
     const stamp = namedField('onboardingCompletedAt')
 

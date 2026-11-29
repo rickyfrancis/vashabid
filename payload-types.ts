@@ -221,6 +221,10 @@ export interface LearnerProfile {
    */
   startingBatch?: number | null;
   /**
+   * How many new words a day are fed into review: words the learner added first, then the batch path. Known words take no slot.
+   */
+  dailyNewWordLimit?: number | null;
+  /**
    * Set once, when onboarding is first completed. Later preference edits do not move it.
    */
   onboardingCompletedAt?: string | null;
@@ -1754,6 +1758,7 @@ export interface LearnerProfilesSelect<T extends boolean = true> {
         hideVulgarAndOffensiveWords?: T;
       };
   startingBatch?: T;
+  dailyNewWordLimit?: T;
   onboardingCompletedAt?: T;
   updatedAt?: T;
   createdAt?: T;

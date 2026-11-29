@@ -1,5 +1,14 @@
 import { LearnerProfileRepository } from '@/features/auth/repository'
-import { learningSetupSchema, type LearningSetup } from './options'
+import {
+  payloadStartingBatch,
+  type StartingBatchPort,
+} from '@/features/learning/starting-batch'
+import { dailyNewWordLimitSchema, learningSetupSchema, type LearningSetup } from './options'
+
+/** The settings form: the learning setup, and for a learner the daily new-word limit. */
+const settingsSchema = learningSetupSchema.extend({
+  dailyNewWordLimit: dailyNewWordLimitSchema.optional(),
+})
 
 export interface LearningOptionsProfilesPort {
   findByUser(
@@ -8,7 +17,11 @@ export interface LearningOptionsProfilesPort {
   ): Promise<{ id: number | string } | null>
   updateLearningOptions(
     id: number | string,
-    data: { learningOptions: LearningSetup['options']; startingBatch: number },
+    data: {
+      dailyNewWordLimit?: number
+      learningOptions: LearningSetup['options']
+      startingBatch: number
+    },
     options: { headers?: Headers; user: unknown },
   ): Promise<void>
 }
@@ -18,32 +31,40 @@ export type SaveLearningOptionsResult =
   | { kind: 'success'; setup: LearningSetup }
 
 /**
- * The settings page's write: a learner's learning options and starting batch
- * go to their profile, through the same hook-enforced path as onboarding.
+ * The settings page's write: a learner's learning options, starting batch and
+ * daily new-word limit go to their profile (and the starting batch to their
+ * vocabulary), through the same hook-enforced path as onboarding.
  * The caller writes the visitor cookie with the returned setup either way, so
  * the choice survives a sign-out and works for visitors, like the support mode.
  */
 export class LearningOptionsService {
   constructor(
     private readonly profiles: LearningOptionsProfilesPort = new LearnerProfileRepository(),
+    private readonly startingBatch: StartingBatchPort = payloadStartingBatch,
   ) {}
 
   async save(
     input: unknown,
     actor: { headers?: Headers; user: unknown; userId: number | string } | null,
   ): Promise<SaveLearningOptionsResult> {
-    const parsed = learningSetupSchema.safeParse(input)
+    const parsed = settingsSchema.safeParse(input)
     if (!parsed.success) return { kind: 'invalid' }
 
-    const setup = parsed.data
+    const { dailyNewWordLimit, ...setup } = parsed.data
     if (actor?.user) {
       const profile = await this.profiles.findByUser(actor.userId, { user: actor.user })
       if (profile) {
         await this.profiles.updateLearningOptions(
           profile.id,
-          { learningOptions: setup.options, startingBatch: setup.batch },
+          {
+            ...(dailyNewWordLimit === undefined ? {} : { dailyNewWordLimit }),
+            learningOptions: setup.options,
+            startingBatch: setup.batch,
+          },
           { headers: actor.headers, user: actor.user },
         )
+        // A changed starting batch adds the newly covered batches; nothing is removed.
+        await this.startingBatch.apply(actor.user, setup.batch)
       }
     }
 

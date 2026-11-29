@@ -26,6 +26,18 @@ export const recommendedLearningOptionNames: readonly LearningOptionName[] = [
 /** A batch number is a positive whole number; Wörter has about 150. */
 export const MAX_BATCH = 9999
 
+/** New words fed into review per day (spec #15), unless the learner chooses otherwise. */
+export const DEFAULT_DAILY_NEW_WORD_LIMIT = 20
+export const MAX_DAILY_NEW_WORD_LIMIT = 200
+
+export const dailyNewWordLimitSchema = z.number().int().min(1).max(MAX_DAILY_NEW_WORD_LIMIT)
+
+/** A learner profile's daily new-word limit; unset or invalid reads as the default. */
+export function profileDailyNewWordLimit(profile: { dailyNewWordLimit?: number | null }): number {
+  const parsed = dailyNewWordLimitSchema.safeParse(profile.dailyNewWordLimit)
+  return parsed.success ? parsed.data : DEFAULT_DAILY_NEW_WORD_LIMIT
+}
+
 /**
  * The one parsed shape of a learner's learning options and batch, shared by
  * the visitor cookie, the learner profile and the server actions. `batch` is
