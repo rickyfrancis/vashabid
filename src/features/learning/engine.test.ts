@@ -13,7 +13,7 @@ const NOW = new Date('2026-11-28T10:00:00.000Z')
 const LEARNER_ID = 7
 
 /** `perBatch` words in each of `batches` batches: word ids 1, 2, … in rank order. */
-function wordsIn(batches: number, perBatch = 10): IndexWord[] {
+function wordsIn(batches: number, perBatch = 10): (IndexWord & { id: number })[] {
   return Array.from({ length: batches * perBatch }, (_, index) => ({
     batch: Math.floor(index / perBatch) + 1,
     id: index + 1,

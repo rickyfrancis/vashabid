@@ -634,7 +634,7 @@
     "option_hideVulgarAndOffensiveWords": "Hide vulgar and offensive words",
     "option_hideVulgarAndOffensiveWords_description": "Leave words labelled vulgar or offensive out of batch lists and examples. Their own pages still open.",
     "startingBatchLabel": "Starting batch",
-    "startingBatchDescription": "The batch you start from. Batch 1 holds the 100 most frequent words.",
+    "startingBatchDescription": "The batch you start from. Every word of the earlier batches goes into your vocabulary as a known word.",
     "currentBatchLabel": "Current batch",
     "currentBatchDescription": "The batch you are learning now. Batch 1 holds the 100 most frequent words.",
     "batchOption": "Batch {batch}",
@@ -648,6 +648,8 @@
     "save": "Save learning options",
     "saving": "Saving…",
     "saved": "Your learning options are saved.",
-    "invalid": "Your learning options could not be saved. Please choose a batch from the list."
+    "invalid": "Your learning options could not be saved. Please choose a batch from the list.",
+    "dailyNewWordLimitLabel": "Daily new words",
+    "dailyNewWordLimitDescription": "How many new words a day go into your review: words you added yourself first, then the batch path. Known words take no slot."
   }
 }

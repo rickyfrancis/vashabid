@@ -6,7 +6,10 @@ import { cache } from 'react'
 import type { LearnerProfile } from '@payload-types'
 import { isLocale } from '@/features/i18n/types'
 import { isSupportMode } from '@/features/i18n/support-mode'
-import { profileLearningSetup } from '@/features/learning-options/options'
+import {
+  profileDailyNewWordLimit,
+  profileLearningSetup,
+} from '@/features/learning-options/options'
 import { findOneAs, getPayloadClient } from '@/lib/payload'
 import { getActivePayloadUser } from '@/lib/payload/access/values'
 import type { Session, SessionProfile, SessionUser } from './types'
@@ -43,6 +46,7 @@ function toSessionProfile(
   if (!document) return null
 
   return {
+    dailyNewWordLimit: profileDailyNewWordLimit(document),
     dailyStudyTarget: document.dailyStudyTarget,
     germanLevel: document.germanLevel,
     learning: profileLearningSetup(document),

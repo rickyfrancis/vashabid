@@ -39,12 +39,30 @@ function renderForm({
   actionState.current = state
   return render(
     <NextIntlClientProvider locale="en" messages={enMessages}>
-      <LearningOptionsForm batches={[1, 2]} setup={defaultLearningSetup} signedIn={signedIn} />
+      <LearningOptionsForm
+        batches={[1, 2]}
+        dailyNewWordLimit={signedIn ? 35 : undefined}
+        setup={defaultLearningSetup}
+        signedIn={signedIn}
+      />
     </NextIntlClientProvider>,
   )
 }
 
 describe('LearningOptionsForm', () => {
+  test("shows a learner's daily new-word limit; a visitor has none", () => {
+    const { unmount } = renderForm()
+
+    const limit = screen.getByRole('spinbutton', { name: 'Daily new words' })
+    expect(limit).toHaveValue(35)
+    expect(limit).toHaveAttribute('min', '1')
+    expect(limit).toHaveAttribute('max', '200')
+    unmount()
+
+    renderForm({ signedIn: false })
+    expect(screen.queryByRole('spinbutton', { name: 'Daily new words' })).toBeNull()
+  })
+
   test("shows each option as stored and the learner's starting batch", () => {
     renderForm()
 
