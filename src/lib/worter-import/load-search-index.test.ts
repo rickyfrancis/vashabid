@@ -147,4 +147,19 @@ describe('load: the search index', () => {
     expect(await search(withEdit, 'fing an')).toEqual(['anfangen'])
     expect(await search(withEdit, 'hat angefangen')).toEqual([])
   })
+
+  test("the update rules' read of every stored word leaves the derived index out", async () => {
+    // Over the full import the index is ~340,000 rows; read with every
+    // stored word it ran a re-import out of memory.
+    const fake = versionedFake()
+    await loadBundle(fake.payload, preparedBundle({ words: [anfangen] }))
+    fake.spies.find.mockClear()
+
+    await loadBundle(fake.payload, preparedBundle({ words: [anfangen] }))
+
+    const storedReads = fake.spies.find.mock.calls
+      .map(([options]) => options as { collection: string; draft?: boolean; limit?: number; select?: unknown })
+      .filter((options) => options.collection === 'words' && options.draft === true && options.limit === undefined)
+    expect(storedReads).toEqual([expect.objectContaining({ select: { searchIndex: false } })])
+  })
 })

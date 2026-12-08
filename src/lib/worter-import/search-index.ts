@@ -30,40 +30,54 @@ function withRowIDs(index: WordSearchIndex): Record<keyof WordSearchIndex, { id:
   return { forms: rows('forms'), headwords: rows('headwords'), meanings: rows('meanings') }
 }
 
+/** Words read at a time by `refreshSearchIndex`. */
+const REFRESH_PAGE_SIZE = 500
+
 /**
  * The search index is derived (the save hook keeps it on every write), so
  * the import refreshes it after loading the words: a word imported before
  * the index existed, or before its derivation changed, gets it now. It is
  * derived from the stored (published) word, an edited one included, and
  * written straight to the document (no hooks, no version row), so an
- * untouched word stays untouched. Returns how many words it wrote.
+ * untouched word stays untouched. Reads a page of words at a time, so the
+ * whole vocabulary with its index never sits in memory at once. Returns how
+ * many words it wrote.
  */
 export async function refreshSearchIndex(payload: Payload): Promise<number> {
-  const { docs } = await payload.find({
-    collection: 'words',
-    depth: 0,
-    overrideAccess: true,
-    pagination: false,
-    select: {
-      adjective: true,
-      bangla: true,
-      english: true,
-      headword: true,
-      lemma: true,
-      noun: true,
-      pluralForm: true,
-      review: true,
-      searchIndex: true,
-      verb: true,
-    },
-    where: { importKey: { exists: true } },
-  })
   let written = 0
-  for (const word of docs as unknown as StoredWord[]) {
-    const searchIndex = wordSearchIndex(word)
-    if (sameIndex(word.searchIndex, searchIndex)) continue
-    await payload.db.updateOne({ collection: 'words', data: { searchIndex: withRowIDs(searchIndex) }, id: word.id, returning: false })
-    written += 1
+  for (let page = 1; ; page += 1) {
+    const { docs, hasNextPage } = await payload.find({
+      collection: 'words',
+      depth: 0,
+      limit: REFRESH_PAGE_SIZE,
+      overrideAccess: true,
+      page,
+      select: {
+        adjective: true,
+        bangla: true,
+        english: true,
+        headword: true,
+        lemma: true,
+        noun: true,
+        pluralForm: true,
+        review: true,
+        searchIndex: true,
+        verb: true,
+      },
+      sort: 'id',
+      where: { importKey: { exists: true } },
+    })
+    for (const word of docs as unknown as StoredWord[]) {
+      const searchIndex = wordSearchIndex(word)
+      if (sameIndex(word.searchIndex, searchIndex)) continue
+      await payload.db.updateOne({
+        collection: 'words',
+        data: { searchIndex: withRowIDs(searchIndex) },
+        id: word.id,
+        returning: false,
+      })
+      written += 1
+    }
+    if (!hasNextPage) return written
   }
-  return written
 }
