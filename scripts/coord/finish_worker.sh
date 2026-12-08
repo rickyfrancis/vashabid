@@ -12,5 +12,6 @@ git worktree prune
 git branch -D "$name" 2>/dev/null || true
 "$(dirname "$0")/db.sh" drop "$name"
 sed -i "/^$name /d" "$COORD/ports"
+rm -rf "$HOME/.cache/vashabid-coord-tmp/$name"
 git checkout -q main && git pull -q --ff-only origin main
 echo "finished $name; main at $(git log --oneline -1)"
