@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 
-import type { Payload } from 'payload'
+import type { Payload, PayloadRequest } from 'payload'
 
 import {
   wordSearchIndex,
@@ -39,11 +39,13 @@ const REFRESH_PAGE_SIZE = 500
  * the index existed, or before its derivation changed, gets it now. It is
  * derived from the stored (published) word, an edited one included, and
  * written straight to the document (no hooks, no version row), so an
- * untouched word stays untouched. Reads a page of words at a time, so the
- * whole vocabulary with its index never sits in memory at once. Returns how
- * many words it wrote.
+ * untouched word stays untouched. Every stored word, one written in
+ * Vashabid too: the migration that added the index fills it the same way,
+ * in its transaction (`req`). Reads a page of words at a time, so the whole
+ * vocabulary with its index never sits in memory at once. Returns how many
+ * words it wrote.
  */
-export async function refreshSearchIndex(payload: Payload): Promise<number> {
+export async function refreshSearchIndex(payload: Payload, req?: Partial<PayloadRequest>): Promise<number> {
   let written = 0
   for (let page = 1; ; page += 1) {
     const { docs, hasNextPage } = await payload.find({
@@ -52,6 +54,7 @@ export async function refreshSearchIndex(payload: Payload): Promise<number> {
       limit: REFRESH_PAGE_SIZE,
       overrideAccess: true,
       page,
+      ...(req ? { req } : {}),
       select: {
         adjective: true,
         bangla: true,
@@ -65,7 +68,6 @@ export async function refreshSearchIndex(payload: Payload): Promise<number> {
         verb: true,
       },
       sort: 'id',
-      where: { importKey: { exists: true } },
     })
     for (const word of docs as unknown as StoredWord[]) {
       const searchIndex = wordSearchIndex(word)
@@ -74,6 +76,7 @@ export async function refreshSearchIndex(payload: Payload): Promise<number> {
         collection: 'words',
         data: { searchIndex: withRowIDs(searchIndex) },
         id: word.id,
+        ...(req ? { req } : {}),
         returning: false,
       })
       written += 1

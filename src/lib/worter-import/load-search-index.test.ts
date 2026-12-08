@@ -9,6 +9,7 @@ import { createInMemoryFind } from '../../features/search/test-support/in-memory
 import { createFakePayload, type StoredDoc } from '../payload/seed/test-support/fake-payload'
 import type { PreparedWord } from './bundle'
 import { loadBundle } from './load'
+import { refreshSearchIndex } from './search-index'
 import { preparedBundle } from './test-support/prepared-bundle'
 import type { PreparedVerbForms } from './verb-forms'
 import { noWordMeasures } from './word-measures'
@@ -161,5 +162,23 @@ describe('load: the search index', () => {
       .map(([options]) => options as { collection: string; draft?: boolean; limit?: number; select?: unknown })
       .filter((options) => options.collection === 'words' && options.draft === true && options.limit === undefined)
     expect(storedReads).toEqual([expect.objectContaining({ select: { searchIndex: false } })])
+  })
+
+  test('the refresh indexes every stored word, one written in Vashabid too', async () => {
+    const written = {
+      _status: 'published',
+      english: { meanings: [{ meaning: 'appointment' }] },
+      headword: 'der Termin',
+      id: 1,
+      lemma: 'Termin',
+      lifecycleStatus: 'active',
+      noun: { cases: [{ form: 'die Termine', grammaticalCase: 'nominative', number: 'plural' }] },
+      slug: 'der-termin',
+      wordType: 'noun',
+    }
+    const fake = versionedFake({ words: [written] })
+
+    expect(await refreshSearchIndex(fake.payload)).toBe(1)
+    expect(await search(fake, 'Termine')).toEqual(['der-termin'])
   })
 })
