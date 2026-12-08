@@ -100,7 +100,32 @@
 
 ## Verification
 
-FIGURES
+- **Full import** of the Wörter snapshot (over the seeded fixture, migrated
+  database): 27 min 41 s wall, 27 min 30 s of it the load. Grammar exercises:
+  1,642 in the bundle, 1,642 loaded, 775 created, 867 untouched (the
+  fixture's), none updated, archived or in conflict. Alongside: words 15,033
+  (14,928 created), batches 151, grammar topics 84 (52 created), gender rules
+  30, milestones 1, and the 12 explanation warnings the topics already had.
+- **Re-import of the same bundle**: everything untouched (gender rules 30,
+  words 15,033, batches 151, grammar topics 84, grammar exercises 1,642,
+  milestones 1) in 29.9 s (32.7 s wall).
+- **Seed fixture** regenerated: 867 exercises of its 32 topics, every type and
+  both gradings. A second seed leaves all 867 untouched.
+- **Migration** `20261128_172038_issue_32_grammar_exercises`, generated last on
+  top of #61's and #35's, was checked on a recreated database: main's
+  migrations as batch 1 and this one as batch 2, then seed (867 exercises),
+  down (the exercises table and their import links go; runs, words and topics
+  stay), up and seed again (words and topics untouched, 867 exercises created).
+- **Checks**, on the final commit: `pnpm lint` clean; `pnpm test:unit` 137
+  files, 1,551 tests passed; `pnpm build` and `pnpm seed` passed; e2e against
+  `pnpm start` with one worker: 156 passed, the 6 of
+  `exercise-player.spec.ts` among them.
+- **Pages checked in Playwright**: `/en/grammar/imperative` (fill-in, word
+  bank, alternative accepted, wrong case rejected), `/en/grammar/nominative`
+  (multiple choice), `/en/grammar/verb-second` (model answer),
+  `/en/grammar/genitive` (drag text with the mouse and the keyboard, set 2 of
+  3), `/en/grammar/separable-verbs` (mark words, the last exercise),
+  `/bn/grammar/imperative` (Bangla UI).
 
 ## What can be learned
 
