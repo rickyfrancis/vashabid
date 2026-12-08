@@ -1,6 +1,6 @@
 import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
 
-export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
+export async function up({ db }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
    CREATE TYPE "public"."enum_grammar_exercises_exercise_type" AS ENUM('fill-in', 'multiple-choice', 'drag-text', 'mark-words');
   CREATE TYPE "public"."enum_grammar_exercises_grading" AS ENUM('exact', 'model-answer');
@@ -160,7 +160,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "payload_locked_documents_rels_grammar_exercises_id_idx" ON "payload_locked_documents_rels" USING btree ("grammar_exercises_id");`)
 }
 
-export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
+export async function down({ db }: MigrateDownArgs): Promise<void> {
   // Hand-edited: links, run counts and conflicts that name an exercise go
   // first (the collection and its enum values are about to), and the links'
   // foreign keys go with the exercises' table (DROP TABLE … CASCADE).
