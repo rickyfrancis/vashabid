@@ -5,6 +5,7 @@ import { cache } from 'react'
 import { getSession } from '@/features/auth/session.server'
 import { getLearningSetup } from '@/features/learning-options/learning-setup.server'
 import { DEFAULT_DAILY_NEW_WORD_LIMIT } from '@/features/learning-options/options'
+import { findBySlug } from '@/lib/payload'
 import { LearningEngine, type LearnerState } from './engine'
 import { noReviewCards, PayloadContentIndex, PayloadVocabularyRepository } from './repository'
 
@@ -15,6 +16,12 @@ export function learningEngineFor(user: { id: number | string }): LearningEngine
     reviews: noReviewCards,
     vocabulary: new PayloadVocabularyRepository(user),
   })
+}
+
+/** The published, active word a page's slug names, as the public sees it. */
+export async function findPublishedWordId(slug: string): Promise<number | null> {
+  const word = await findBySlug('words', slug, { depth: 0, select: { slug: true } })
+  return word ? Number(word.id) : null
 }
 
 /** The acting user Payload expects, from a session. */

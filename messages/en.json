@@ -655,5 +655,14 @@
     "invalid": "Your learning options could not be saved. Please choose a batch from the list.",
     "dailyNewWordLimitLabel": "Daily new words",
     "dailyNewWordLimitDescription": "How many new words a day go into your review: words you added yourself first, then the batch path. Known words take no slot."
+  },
+  "Vocabulary": {
+    "add": "Add to my vocabulary",
+    "markKnown": "I know this word",
+    "learning": "In your vocabulary",
+    "known": "You know this word",
+    "error": "The word could not be added. Please try again.",
+    "visitorPrompt": "Sign up to add words to your own vocabulary and follow your progress.",
+    "signup": "Sign up"
   }
 }

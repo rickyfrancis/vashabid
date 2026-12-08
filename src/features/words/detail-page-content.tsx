@@ -24,6 +24,8 @@ import { FeedbackForm } from '@/features/feedback/feedback-form'
 import { Link } from '@/features/i18n/navigation'
 import { useSupportMode } from '@/features/i18n/support-mode-provider'
 import { ScenarioSummaryCard } from '@/features/scenarios/scenario-summary-card'
+import { VocabularyControls } from '@/features/learning/vocabulary-controls'
+import type { VocabularyStatus } from '@/features/learning/vocabulary-service'
 import { cn } from '@/lib/cn'
 import { CefrBadge } from './word-figures'
 import { VerbFormsSection } from './verb-forms-section'
@@ -280,8 +282,11 @@ function Mistakes({ support }: { support: WordDetailPageViewModel['support'] }) 
 }
 
 export function WordDetailPageContent({
+  vocabularyStatus = null,
   word,
 }: {
+  /** Where the word stands in the reader's vocabulary; null leaves the controls out. */
+  vocabularyStatus?: VocabularyStatus | null
   word: WordDetailPageViewModel
 }) {
   const t = useTranslations('WordDetail')
@@ -339,6 +344,11 @@ export function WordDetailPageContent({
                     </li>
                   ))}
                 </ul>
+              ) : null}
+              {vocabularyStatus ? (
+                <div className="mt-7">
+                  <VocabularyControls slug={word.slug} status={vocabularyStatus} />
+                </div>
               ) : null}
               {word.ipa ? (
                 <p className="mt-7 font-mono text-lg text-muted" lang="de">
