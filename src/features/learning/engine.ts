@@ -219,6 +219,21 @@ export class LearningEngine {
     return new LearnerState(learner, words, entries, reviews)
   }
 
+  /** One word's place in a learner's vocabulary (a word page), without loading the content index. */
+  async entryOf(learnerId: LearnerId, wordId: WordId): Promise<VocabularyEntryView | null> {
+    const entry = await this.ports.vocabulary.findEntry(learnerId, wordId)
+    if (!entry) return null
+
+    const reviews = await this.ports.reviews.findByLearner(learnerId)
+    const review = reviews.find((state) => key(state.wordId) === key(wordId))
+    return {
+      addedAt: entry.addedAt,
+      addedHow: entry.addedHow,
+      known: entry.known,
+      stage: learningStageOf(entry, review),
+    }
+  }
+
   /**
    * Adds a word from its page, as a word to learn or as a known word.
    * Idempotent: a word already in the vocabulary keeps its entry; "known"

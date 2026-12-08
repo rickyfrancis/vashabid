@@ -377,3 +377,15 @@ describe('the learning stage', () => {
     expect(state.entryOf(2)?.stage).toBe('learnt')
   })
 })
+
+describe("one word's place in the vocabulary", () => {
+  test('is read without loading the whole learner state', async () => {
+    const { engine } = setup(wordsIn(1), [reviewState(2, '2026-10-01T00:00:00Z', 30)])
+    await engine.addWord(LEARNER_ID, 1, { known: true }, NOW)
+    await engine.addWord(LEARNER_ID, 2, { known: false }, NOW)
+
+    expect(await engine.entryOf(LEARNER_ID, 1)).toMatchObject({ known: true, stage: 'learnt' })
+    expect(await engine.entryOf(LEARNER_ID, 2)).toMatchObject({ known: false, stage: 'learnt' })
+    expect(await engine.entryOf(LEARNER_ID, 3)).toBeNull()
+  })
+})
