@@ -108,22 +108,44 @@ describe('PayloadVocabularyRepository', () => {
 })
 
 describe('PayloadContentIndex', () => {
-  test('reads every active, published word with a rank and a batch, in rank order', async () => {
-    const find = vi.fn(async () => ({
-      docs: [
-        { batch: 1, id: 1, meanings: [{ usageLabels: ['vulgar'] }], rank: 1, usageLabels: [] },
-        { batch: null, id: 2, rank: null },
+  test('reads every active, published word with a rank and a batch, in rank order, with the labels the hide rule reads', async () => {
+    const execute = vi.fn(async () => ({
+      rows: [
+        { batch: 1, id: 1, rank: 1 },
+        { batch: 1, id: 2, rank: 2 },
       ],
     }))
+    const find = vi.fn(async () => ({
+      docs: [{ id: 2, meanings: [{ usageLabels: ['vulgar'] }], usageLabels: ['colloquial'] }],
+    }))
 
-    const words = await new PayloadContentIndex(find as never).findWords()
+    const words = await new PayloadContentIndex(
+      async () => ({ db: { drizzle: { execute } } }) as never,
+      find as never,
+    ).findWords()
 
     expect(words).toEqual([
-      { batch: 1, id: 1, meanings: [{ usageLabels: ['vulgar'] }], rank: 1, usageLabels: [] },
+      { batch: 1, id: 1, meanings: [], rank: 1, usageLabels: [] },
+      { batch: 1, id: 2, meanings: [{ usageLabels: ['vulgar'] }], rank: 2, usageLabels: ['colloquial'] },
     ])
+    expect(execute).toHaveBeenCalledTimes(1)
+    // Only the words carrying a label the hide rule hides, through Payload (access applies).
     expect(find).toHaveBeenCalledWith(
       'words',
-      expect.objectContaining({ depth: 0, pagination: false, sort: 'rank' }),
+      expect.objectContaining({
+        pagination: false,
+        where: {
+          and: [
+            { lifecycleStatus: { equals: 'active' } },
+            {
+              or: [
+                { usageLabels: { in: ['vulgar', 'offensive'] } },
+                { 'meanings.usageLabels': { in: ['vulgar', 'offensive'] } },
+              ],
+            },
+          ],
+        },
+      }),
     )
   })
 })

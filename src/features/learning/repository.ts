@@ -1,6 +1,7 @@
 import type { Vocabulary, Word } from '@payload-types'
 import { sql } from '@payloadcms/db-postgres/drizzle'
 
+import { hiddenUsageLabels } from '@/features/learning-options/hidden-words'
 import { findPublished } from '@/lib/payload'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import type {
@@ -38,7 +39,7 @@ function toEntry(document: StoredEntry): VocabularyEntry {
 const entryFields = { addedAt: true, addedHow: true, known: true, retired: true, word: true } as const
 
 interface DrizzleExecutor {
-  execute(query: unknown): Promise<{ rowCount?: number | null }>
+  execute(query: unknown): Promise<{ rowCount?: number | null; rows?: unknown[] }>
 }
 
 /**
@@ -158,39 +159,67 @@ export class PayloadVocabularyRepository implements VocabularyRepositoryPort {
   }
 }
 
-type IndexedWord = Pick<Word, 'batch' | 'id' | 'meanings' | 'rank' | 'usageLabels'>
+type LabelledDocument = Pick<Word, 'id' | 'meanings' | 'usageLabels'>
 
 /**
  * The content index: every active, published word with its place in Wörter's
- * order and its usage labels (for the hide rule), nothing else.
+ * order, and the usage labels the hide rule reads.
+ *
+ * Rank and batch of all ~15,000 words come from one plain query (through
+ * Payload's find they take about 3 s, by SQL milliseconds); the labels only
+ * for the few words that carry one the hide rule hides, through Payload's
+ * find with the public's access. Every other word is labelled with nothing,
+ * which `isHiddenWord` reads as shown.
  */
 export class PayloadContentIndex implements ContentIndexPort {
-  constructor(private readonly find = findPublished) {}
+  constructor(
+    private readonly payload = getPayloadClient,
+    private readonly find = findPublished,
+  ) {}
 
   async findWords(): Promise<IndexWord[]> {
-    const { docs } = await this.find('words', {
-      depth: 0,
-      pagination: false,
-      select: { batch: true, meanings: { usageLabels: true }, rank: true, usageLabels: true },
-      sort: 'rank',
-      where: { lifecycleStatus: { equals: 'active' } },
-    })
-
-    return (docs as IndexedWord[]).flatMap((word) =>
-      typeof word.rank === 'number' && typeof word.batch === 'number'
-        ? [
+    const payload = await this.payload()
+    const db = (payload.db as unknown as { drizzle: DrizzleExecutor }).drizzle
+    const [ordered, labelled] = await Promise.all([
+      db.execute(sql`
+        SELECT "id", "rank", "batch" FROM "words"
+        WHERE "_status" = 'published' AND "lifecycle_status" = 'active'
+          AND "rank" IS NOT NULL AND "batch" IS NOT NULL
+        ORDER BY "rank", "id"
+      `),
+      this.find('words', {
+        depth: 0,
+        pagination: false,
+        select: { meanings: { usageLabels: true }, usageLabels: true },
+        where: {
+          and: [
+            { lifecycleStatus: { equals: 'active' } },
             {
-              batch: word.batch,
-              id: word.id,
-              meanings: (word.meanings ?? []).map((meaning) => ({
-                usageLabels: meaning.usageLabels ?? [],
-              })),
-              rank: word.rank,
-              usageLabels: word.usageLabels ?? [],
+              or: [
+                { usageLabels: { in: [...hiddenUsageLabels] } },
+                { 'meanings.usageLabels': { in: [...hiddenUsageLabels] } },
+              ],
             },
-          ]
-        : [],
+          ],
+        },
+      }),
+    ])
+
+    const labels = new Map(
+      (labelled.docs as LabelledDocument[]).map((word) => [String(word.id), word]),
     )
+    return ((ordered.rows ?? []) as { batch: number; id: number; rank: number }[]).map((row) => {
+      const word = labels.get(String(row.id))
+      return {
+        batch: Number(row.batch),
+        id: Number(row.id),
+        meanings: (word?.meanings ?? []).map((meaning) => ({
+          usageLabels: meaning.usageLabels ?? [],
+        })),
+        rank: Number(row.rank),
+        usageLabels: word?.usageLabels ?? [],
+      }
+    })
   }
 }
 
