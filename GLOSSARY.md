@@ -133,6 +133,11 @@ _Avoid_: level, lesson, position
 Every word a learner is learning, has learnt or has marked as known, however it was added.
 _Avoid_: word list, queue, deck
 
+**Daily new-word limit**:
+How many new words a day a learner's review takes in (20 unless they choose): words they added themselves first,
+then the batch path. Known words take no slot. A day is a UTC day.
+_Avoid_: quota, cap, new cards per day
+
 **Learning stage**:
 Where a word in a learner's vocabulary stands: learning, or learnt once it is solidly remembered. A known word
 counts as learnt.
