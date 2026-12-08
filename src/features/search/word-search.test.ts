@@ -170,7 +170,7 @@ function searchOver(words: Word[], topics: TopicTag[] = []) {
 }
 
 async function resultPage(words: Word[], q: string, page?: number, topics?: TopicTag[]) {
-  const result = await searchOver(words, topics).getPage({ q, ...(page ? { page: String(page) } : {}) })
+  const result = await searchOver(words, topics).getPage({ q, ...(page && page > 1 ? { page: String(page) } : {}) })
   if (result.kind !== 'page') throw new Error(`expected a page for "${q}", got a redirect`)
   return result.page
 }
@@ -380,6 +380,22 @@ describe('word search', () => {
 
   test('leaves out archived words', async () => {
     expect(await resultSlugs([{ ...gehen, lifecycleStatus: 'archived' }], 'gehen')).toEqual([])
+  })
+
+  test('pages across the tiers: the exact match first, then the rest by rank', async () => {
+    const verbs = Array.from({ length: 14 }, (_, index) =>
+      saved({ headword: `verb ${index + 1}`, lemma: `verb ${index + 1}`, rank: index + 1, slug: `verb-${index + 1}`, wordType: 'verb' }),
+    )
+    // A rare noun whose lemma is the query itself: it leads, and is not listed twice.
+    const verbsNoun = saved({ headword: 'das Verbs', lemma: 'Verbs', rank: 9000, slug: 'das-verbs', wordType: 'noun' })
+    const words = [...verbs, verbsNoun]
+
+    const first = await resultPage(words, 'verbs', 1)
+    const second = await resultPage(words, 'verbs', 2)
+
+    expect(first.words.map((word) => word.slug)).toEqual(['das-verbs', ...verbs.slice(0, 11).map((verb) => verb.slug)])
+    expect(second.words.map((word) => word.slug)).toEqual(['verb-12', 'verb-13', 'verb-14'])
+    expect(second.pagination).toMatchObject({ totalDocs: 15, totalPages: 2 })
   })
 
   test('pages the results, twelve to a page, in a stable order', async () => {

@@ -26,6 +26,8 @@ function matchesCondition(values: unknown[], condition: Record<string, unknown>)
         return values.some((value) => value === expected)
       case 'in':
         return values.some((value) => (expected as unknown[]).includes(value))
+      case 'not_in':
+        return !values.some((value) => (expected as unknown[]).includes(value))
       case 'contains':
         // Postgres ILIKE '%value%'.
         return values.some(
@@ -50,20 +52,41 @@ export function matchesWhere(doc: Doc, where: undefined | Where): boolean {
   })
 }
 
+type Sort = string | string[] | undefined
+
+/** Postgres's order: ascending puts nulls last, descending first. */
+function compareBy(sort: Sort) {
+  const fields = sort === undefined ? [] : Array.isArray(sort) ? sort : [sort]
+  return (left: Doc, right: Doc): number => {
+    for (const field of fields) {
+      const descending = field.startsWith('-')
+      const path = (descending ? field.slice(1) : field).split('.')
+      const [a] = valuesAt(left, path)
+      const [b] = valuesAt(right, path)
+      if (a === b) continue
+      if (!present(a)) return descending ? -1 : 1
+      if (!present(b)) return descending ? 1 : -1
+      const order = typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b))
+      if (order !== 0) return descending ? -order : order
+    }
+    return 0
+  }
+}
+
 /**
  * A stand-in for `findPublished` over in-memory documents: it applies the
- * `where` (equals, in, contains, exists, and, or, paths into arrays) and
- * only published documents, like `findPublished`, and paginates like
- * Payload. `select` and `sort` are ignored: search orders its own results.
+ * `where` (equals, in, not_in, contains, exists, and, or, paths into
+ * arrays) and only published documents, like `findPublished`, sorts like
+ * Postgres and paginates like Payload. `select` is ignored.
  */
 export function createInMemoryFind(collections: Partial<Record<CollectionSlug, object[]>>) {
   return async (
     collection: CollectionSlug,
-    options: { limit?: number; page?: number; pagination?: boolean; where?: Where } = {},
+    options: { limit?: number; page?: number; pagination?: boolean; sort?: Sort; where?: Where } = {},
   ) => {
-    const all = ((collections[collection] ?? []) as Doc[]).filter(
-      (doc) => doc._status === 'published' && matchesWhere(doc, options.where),
-    )
+    const all = ((collections[collection] ?? []) as Doc[])
+      .filter((doc) => doc._status === 'published' && matchesWhere(doc, options.where))
+      .sort(compareBy(options.sort))
     const limit = options.pagination === false ? Math.max(all.length, 1) : (options.limit ?? 10)
     const page = options.page ?? 1
     const totalPages = Math.max(1, Math.ceil(all.length / limit))

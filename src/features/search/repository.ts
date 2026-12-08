@@ -94,55 +94,37 @@ export function matchesScenarioSearchToken(
   return textMatches || cefrMatches || topicMatches
 }
 
-/** The match tiers, best first: search ranks by tier, then by rank. */
+/** The exact tiers, best first: search ranks by tier, then by rank. */
 const HEADWORD_TIER = 0
 const FORM_TIER = 1
 const MEANING_TIER = 2
-const OTHER_TIER = 3
 
 type RankedDoc = Pick<Word, 'headword' | 'id' | 'rank' | 'slug' | 'verb'>
 
-interface RankedWord {
-  headword: string
-  id: number
-  rank?: null | number
-  slug: string
+interface RankedWord extends RankedDoc {
   tier: number
 }
 
+type IndexArray = 'forms' | 'headwords' | 'meanings'
+
 const notEmpty = <T>(values: T[]): boolean => values.length > 0
 
-/** Every token matches: its key in the index, a classification or a topic. */
-function tokenWhere(token: SearchToken): Where {
-  const clauses: Where[] = []
-  if (notEmpty(token.keys)) {
-    clauses.push(
-      { 'searchIndex.headwords.key': { in: token.keys } },
-      { 'searchIndex.forms.key': { in: token.keys } },
-      // Part of a headword: Bahn finds der Bahnhof.
-      ...token.keys.map((key) => ({ 'searchIndex.headwords.key': { contains: key } })),
-      { 'searchIndex.meanings.key': { in: token.keys } },
-    )
-  }
-  if (token.cefrLevel) clauses.push({ cefrLevel: { equals: token.cefrLevel } })
-  if (token.wordType) clauses.push({ wordType: { equals: token.wordType } })
-  if (notEmpty(token.topicIDs)) clauses.push({ topicTags: { in: token.topicIDs } })
-  return { or: clauses }
-}
+const active: Where = { lifecycleStatus: { equals: 'active' } }
 
-/** What each tier matches, best first; a tier with nothing to look for is left out. */
-function tierWheres(query: WordSearchQuery): [number, Where][] {
-  const tiers: [number, Where][] = []
-  if (notEmpty(query.phraseKeys)) {
-    tiers.push(
-      [HEADWORD_TIER, { 'searchIndex.headwords.key': { in: query.phraseKeys } }],
-      [FORM_TIER, { 'searchIndex.forms.key': { in: query.phraseKeys } }],
-      [MEANING_TIER, { 'searchIndex.meanings.key': { in: query.phraseKeys } }],
-    )
-  }
-  if (notEmpty(query.tokens)) tiers.push([OTHER_TIER, { and: query.tokens.map(tokenWhere) }])
-  return tiers
-}
+/**
+ * Keys in one array of the search index. A query names one array at a
+ * time: Payload joins every array a `where` names, and three at once
+ * multiply each word's rows by the hundred.
+ */
+const inIndex = (array: IndexArray, keys: string[]): Where => ({
+  [`searchIndex.${array}.key`]: { in: keys },
+})
+
+/** Postgres reads `%` and `_` in a `contains` as wildcards. */
+const literal = (key: string): string => key.replace(/[%_\\]/gu, '')
+
+/** Most frequent first (no rank last), as the database sorts the rest. */
+const RANK_ORDER = ['rank', 'headword', 'slug']
 
 /** Best tier first; within a tier the most frequent word (lowest rank) first. */
 function compareRanked(left: RankedWord, right: RankedWord): number {
@@ -162,33 +144,29 @@ export class SearchRepository {
 
   /**
    * The words matching a query, ranked: an exact headword or lemma first,
-   * then an inflected form, then a support-language term (as a whole word),
-   * then everything else that matches every token;
-   * within a tier the most frequent word first. A form two words share
-   * (sein) lists both.
+   * then an inflected form (a separable verb written apart included), then
+   * a support-language term (as a whole word); then every other word that
+   * matches every token (part of a headword, a CEFR level, a word type, a
+   * topic). Within each, the most frequent word first. A form two words
+   * share (sein) lists both.
+   *
+   * The exact matches are few and read whole; the rest can be thousands
+   * (nouns), so only its slice of the page is read, sorted by the database.
    */
   async findWordPage(query: WordSearchQuery, page: number): Promise<PaginatedDocs<Word>> {
-    const tiers = await Promise.all([
-      ...tierWheres(query).map(async ([tier, where]) =>
-        (await this.findRanked(where)).map((doc) => ({ ...doc, tier })),
-      ),
-      ...query.separable.map(async ({ formKeys, prefixKey }) =>
-        (await this.findRanked({ 'searchIndex.forms.key': { in: formKeys } }))
-          .filter((doc) => foldSearchKey(doc.verb?.separablePrefix ?? '').replaceAll(' ', '') === prefixKey)
-          .map((doc) => ({ ...doc, tier: FORM_TIER })),
-      ),
-    ])
-    const best = new Map<number, RankedWord>()
-    for (const match of tiers.flat()) {
-      const known = best.get(match.id)
-      if (!known || match.tier < known.tier) best.set(match.id, match)
-    }
-    const ranked = [...best.values()].sort(compareRanked)
-
-    const totalDocs = ranked.length
-    const totalPages = Math.ceil(totalDocs / SEARCH_PAGE_SIZE)
+    const exact = await this.exactMatches(query)
     const start = (page - 1) * SEARCH_PAGE_SIZE
-    const pageIDs = ranked.slice(start, start + SEARCH_PAGE_SIZE).map((match) => match.id)
+    const exactOnPage = exact.slice(start, start + SEARCH_PAGE_SIZE)
+    const rest = await this.restWhere(query, exact.map((match) => match.id))
+    const restOnPage = await this.rankedSlice(
+      rest,
+      Math.max(0, start - exact.length),
+      SEARCH_PAGE_SIZE - exactOnPage.length,
+    )
+
+    const totalDocs = exact.length + restOnPage.total
+    const totalPages = Math.ceil(totalDocs / SEARCH_PAGE_SIZE)
+    const pageIDs = [...exactOnPage.map((match) => match.id), ...restOnPage.ids]
     const docs = pageIDs.length === 0 ? [] : await this.wordsByID(pageIDs)
 
     return {
@@ -205,13 +183,111 @@ export class SearchRepository {
     }
   }
 
+  /** The whole query as a headword, a form or a term: each word in its best tier, ranked. */
+  private async exactMatches(query: WordSearchQuery): Promise<RankedWord[]> {
+    const tiers: [number, Where][] = notEmpty(query.phraseKeys)
+      ? [
+          [HEADWORD_TIER, inIndex('headwords', query.phraseKeys)],
+          [FORM_TIER, inIndex('forms', query.phraseKeys)],
+          [MEANING_TIER, inIndex('meanings', query.phraseKeys)],
+        ]
+      : []
+    const matches = await Promise.all([
+      ...tiers.map(async ([tier, where]) => (await this.findRanked(where)).map((doc) => ({ ...doc, tier }))),
+      ...query.separable.map(async ({ formKeys, prefixKey }) =>
+        (await this.findRanked(inIndex('forms', formKeys)))
+          .filter((doc) => foldSearchKey(doc.verb?.separablePrefix ?? '').replaceAll(' ', '') === prefixKey)
+          .map((doc) => ({ ...doc, tier: FORM_TIER })),
+      ),
+    ])
+    const best = new Map<number, RankedWord>()
+    for (const match of matches.flat()) {
+      const known = best.get(match.id)
+      if (!known || match.tier < known.tier) best.set(match.id, match)
+    }
+    return [...best.values()].sort(compareRanked)
+  }
+
+  /**
+   * Every token matches, apart from the exact matches: each token as plain
+   * columns (the words its forms and terms belong to, by id; its CEFR level,
+   * word type, topics) and the headword array alone (the headword, or part
+   * of it: Bahn finds der Bahnhof). Null when there is no token.
+   */
+  private async restWhere(query: WordSearchQuery, exactIDs: number[]): Promise<null | Where> {
+    if (!notEmpty(query.tokens)) return null
+    // One token's forms and terms are the whole query's: already exact matches.
+    const lookUpIndex = query.tokens.length > 1
+    const tokens = await Promise.all(query.tokens.map((token) => this.tokenWhere(token, lookUpIndex)))
+    return {
+      and: [...tokens, ...(notEmpty(exactIDs) ? [{ id: { not_in: exactIDs } }] : [])],
+    }
+  }
+
+  private async tokenWhere(token: SearchToken, lookUpIndex: boolean): Promise<Where> {
+    const clauses: Where[] = []
+    if (notEmpty(token.keys)) {
+      if (lookUpIndex) {
+        const ids = (
+          await Promise.all([
+            this.findRanked(inIndex('forms', token.keys)),
+            this.findRanked(inIndex('meanings', token.keys)),
+          ])
+        )
+          .flat()
+          .map((doc) => doc.id)
+        if (notEmpty(ids)) clauses.push({ id: { in: [...new Set(ids)] } })
+      }
+      clauses.push(
+        inIndex('headwords', token.keys),
+        ...token.keys
+          .map(literal)
+          .filter(Boolean)
+          .map((key) => ({ 'searchIndex.headwords.key': { contains: key } })),
+      )
+    }
+    if (token.cefrLevel) clauses.push({ cefrLevel: { equals: token.cefrLevel } })
+    if (token.wordType) clauses.push({ wordType: { equals: token.wordType } })
+    if (notEmpty(token.topicIDs)) clauses.push({ topicTags: { in: token.topicIDs } })
+    return { or: clauses }
+  }
+
+  /** `count` ids of the words matching `where` from `offset` on, by rank, and how many match. */
+  private async rankedSlice(
+    where: null | Where,
+    offset: number,
+    count: number,
+  ): Promise<{ ids: number[]; total: number }> {
+    if (!where) return { ids: [], total: 0 }
+    const read = (page: number) =>
+      this.find('words', {
+        depth: 0,
+        limit: SEARCH_PAGE_SIZE,
+        page,
+        select: { rank: true },
+        sort: RANK_ORDER,
+        where: { and: [active, where] },
+      })
+    const page = Math.floor(offset / SEARCH_PAGE_SIZE) + 1
+    const within = offset % SEARCH_PAGE_SIZE
+    const first = await read(page)
+    const docs = [...first.docs]
+    if (count > 0 && within + count > SEARCH_PAGE_SIZE && first.hasNextPage) {
+      docs.push(...(await read(page + 1)).docs)
+    }
+    return {
+      ids: docs.slice(within, within + count).map((doc) => doc.id as number),
+      total: first.totalDocs,
+    }
+  }
+
   /** The active words matching `where`, with what ranking reads. */
   private async findRanked(where: Where): Promise<RankedDoc[]> {
     const { docs } = await this.find('words', {
       depth: 0,
       pagination: false,
       select: { headword: true, rank: true, slug: true, verb: { separablePrefix: true } },
-      where: { and: [{ lifecycleStatus: { equals: 'active' } }, where] },
+      where: { and: [active, where] },
     })
     return docs as RankedDoc[]
   }
