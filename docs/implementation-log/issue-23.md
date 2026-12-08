@@ -32,6 +32,12 @@
 - **The words' old embedded examples** (`words.examples`, from the
   hand-written seed era) move into the collection in the migration; the
   embedded field is gone.
+- **"Hide vulgar and offensive words"** (#35): with the learning option on
+  (visitor cookie or learner profile), a word that is vulgar or offensive,
+  itself or in any meaning, shows no examples or news sentences; the page
+  says how many are hidden and links to the settings. Implemented in the
+  view model with #35's `hidesExample`; tested at the WordService seam, in
+  the section component and end to end.
 
 ## How it was implemented
 
@@ -147,11 +153,12 @@
   one version row each, the Bangla explanation logged; down (the three back
   on their words), up again, and `pnpm seed` with push off (1,310 imported
   examples next to the 3).
-- After merging #35 and applying its hide rule, on a freshly created
-  database: `pnpm lint` clean, `pnpm test:unit` 133 files / 1,528 tests
-  passed, `pnpm build` passed, `pnpm seed` passed (105 words, 1,310
-  examples). E2E against the production build (one worker): not yet run
-  after the last merge (see the report).
+- Final checks (after merging #35 and applying its hide rule, on a freshly
+  created database): `pnpm lint` clean, `pnpm test:unit` 133 files / 1,528
+  tests passed, `pnpm build` passed, `pnpm seed` passed (105 words, 1,310
+  examples). E2E the way GitHub CI runs it (production build, `pnpm start`
+  on port 3101, one worker): **155 passed** (2.3 min). Per the coordinator's
+  rule change, the dev-server e2e step of `pnpm run ci` was not run.
 
 ## Merges of #21 and #61
 
@@ -188,8 +195,10 @@
 
 ## Known follow-ups
 
-- #35's "hide vulgar and offensive words" rule is not merged yet; once it is,
-  apply it to the word page's examples.
+- #35's "hide vulgar and offensive words" rule hides the examples of a word
+  that is vulgar or offensive (itself or in any meaning). Hiding sentences
+  that merely contain such a word needs #24's token links (`hidesExample`
+  already takes the words of an example).
 - #24 (token links) tokenises `germanSentence`; #31 adds a grammar topic owner
   (the `word` relationship is required today and becomes "word or grammar
   topic").
