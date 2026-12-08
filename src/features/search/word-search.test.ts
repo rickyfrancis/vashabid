@@ -238,6 +238,21 @@ describe('search by an English term', () => {
     expect(await resultSlugs([gehen, gut, frau, anfangen], 'to begin')).toEqual(['anfangen'])
   })
 
+  test("an English infinitive's to is optional: Wörter writes begin, learners type to begin", async () => {
+    const beginnen = saved({
+      english: { meanings: [{ meaning: 'begin' }, { meaning: 'start' }] },
+      headword: 'beginnen',
+      lemma: 'beginnen',
+      rank: 400,
+      slug: 'beginnen',
+      wordType: 'verb',
+    })
+    const zu = saved({ english: { meanings: [{ meaning: 'to' }] }, headword: 'zu', lemma: 'zu', rank: 10, slug: 'zu', wordType: 'preposition' })
+
+    expect((await resultSlugs([zu, beginnen, gehen], 'to begin'))[0]).toBe('beginnen')
+    expect(await resultSlugs([zu, beginnen, gehen], 'to go')).toEqual(['gehen'])
+  })
+
   test('the words of a longer term match too: by train', async () => {
     const fahren = saved({
       english: { meanings: [{ meaning: 'to travel by train' }] },

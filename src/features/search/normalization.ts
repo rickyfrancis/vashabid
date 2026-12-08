@@ -92,10 +92,19 @@ export function normalizeSearchQuery(value: string): NormalizedSearchQuery {
 
   return {
     displayQuery,
-    phraseKeys: searchKeysFor(matchingQuery),
+    phraseKeys: phraseKeys(matchingQuery),
     separable: separableCandidates(matchingQuery),
     tokens,
   }
+}
+
+/**
+ * The whole query's search keys. Wörter writes an English verb without its
+ * *to* (*begin*), so a query *to begin* also looks for *begin*.
+ */
+function phraseKeys(query: string): string[] {
+  const infinitive = /^to\s+(.+)$/u.exec(query)
+  return [...new Set([...searchKeysFor(query), ...(infinitive ? searchKeysFor(infinitive[1]) : [])])]
 }
 
 /** Longest separable verb written apart that search looks for, in words. */
