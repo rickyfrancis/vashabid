@@ -118,3 +118,82 @@
 - E2E `search-by-form.spec.ts` (new): *ging*, *Frauen*, *besser*, *fängt an*,
   *fängt … an*, *anzufangen* first in the results, an English term, *sein*'s
   two words, in the English and the Bangla UI; the result opens the word page.
+
+## Verification
+
+- **Full import** of the snapshot into a fresh database: 30 gender rules,
+  15,033 words, 151 batches, 84 grammar topics created in **12 min 59 s**
+  (load; 13 min 9 s wall, peak RSS 1.26 GB; #21 after #22: 14 min 4 s). Every
+  word has its index: 23,989 headword keys, 253,598 form keys and 65,171 term
+  keys (342,758 rows); one version row per word; none edited.
+- **Re-import** of the same snapshot: every document untouched (30, 15,033,
+  151, 84, the milestones global), no version row written, in **1 min 6 s**
+  (70.9 s wall, peak RSS 2.3 GB; #21 after #22: 39.0 s; the refresh reads and
+  compares every word's index). Before `derivedFields` it ran out of heap. The
+  snapshot's SHA-256 was the same afterwards.
+- **Search on the full import** (`SearchService.getPage`, median of five):
+
+  | Query | Time | Matches | First |
+  | --- | ---: | ---: | --- |
+  | ging | 115 ms | 2 | gehen |
+  | Frauen | 145 ms | 4 | die Frau |
+  | besser | 103 ms | 8 | besser, gut |
+  | fängt an | 150 ms | 2 | anfangen |
+  | fängt morgen an | 114 ms | 1 | anfangen |
+  | anzufangen | 133 ms | 1 | anfangen |
+  | sein | 107 ms | 17 | sein (verb), sein (determiner) |
+  | woman | 110 ms | 29 | die Frau |
+  | to begin | 202 ms | 14 | anfangen, beginnen |
+  | be | 188 ms | 1,713 | sein, haben, werden |
+  | der | 101 ms | 3,837 | der / die / das |
+  | nouns | 120 ms | 8,771 | der Mann |
+  | A2 verbs | 116 ms | 285 | lassen |
+  | Haus | 138 ms | 66 | das Haus, …, das Krankenhaus |
+
+  The first version (every match read through Payload, the three arrays in one
+  `where`) took 0.5–3.8 s for the same queries.
+- **Migration** on Postgres with push off: main's migrations as batch 1, this
+  one as batch 2, seed (937 form keys for 106 words), the index rows deleted,
+  down (index tables gone; the 106 words and their 1,242 conjugation cells
+  kept), up (the backfill wrote the index of all 106 words again: 937 form
+  keys, no version row), seed (106 untouched).
+- **Seed on Postgres**: 106 words created (with *anfangen*), then 106
+  untouched on a repeat.
+- **CI as GitHub runs it**, on a database recreated from scratch: lint clean,
+  1,532 unit tests in 130 files, build, seed; e2e against `pnpm start` with
+  one worker: 167 passed (the first run failed one, `word-browse.spec.ts`,
+  which counted 105 catalogue words; *anfangen* makes 106).
+
+## What can be learned
+
+- On a big collection, what costs is Payload, not Postgres: `find` spends
+  about 0.25 ms per document it returns, `select` or not, while counting and
+  a sorted page are cheap. Rank and page in the database, read only the page.
+- A `where` naming several arrays joins all their tables at once; with tens
+  of rows per word in each, the join multiplies them. One array per query.
+- A derived field the import doesn't read must stay out of the import's read
+  of every document: the 340,000 index rows were enough to run a re-import
+  out of heap.
+- `db.updateOne` runs no field hooks: nothing gives an array row its id, and
+  the fake Payload has to refuse such rows to catch it.
+- `payload migrate` reads the migrations folder, not `index.ts`; to check a
+  migration's `down` as a batch of its own, move its file out for the first
+  `migrate`.
+- A derived field added to stored content needs filling at deploy, not only
+  at the next import: the migration calls the same refresh.
+
+## Known follow-ups
+
+- **Wörter's forms seen** (`forms_seen`) are not imported. Importing them
+  would add the forms the tables lack (a determiner's *seine*, a separable
+  verb's split *fängt*) to the index.
+- **Hiding vulgar and offensive words** (#35) is not applied to search, which
+  is a lookup like a word page; whether search results should follow the
+  option is a product decision.
+- The **translator** still loads every published word in full on each request
+  (`findAllPublishedActive`: forms, conjugation and the index); it needs only
+  the headword, lemma, slug, terms and the index's forms.
+- A result card doesn't say which form matched (*ging → gehen*); the tier is
+  known, the matching key could be shown.
+- The re-import's peak memory (2.3 GB RSS) is near a 2 GB heap; the update
+  rules' read of every stored word is what grows with each imported field.
