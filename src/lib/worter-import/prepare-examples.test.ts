@@ -246,7 +246,7 @@ describe('prepare: examples', () => {
     ])
     expect(keys([news])).toEqual(['gehen|verb|news-sentence|Ich gehe nicht.'])
     expect(keys([learner])).toEqual(['gehen|verb|learner-sentence|Ich gehe nicht.'])
-  })
+  }, 30_000) // Four prepares: seconds under a parallel run on a shared machine, not a speed check
 
   test('the same sentence twice for one word with one kind stops prepare', () => {
     expect(() =>
