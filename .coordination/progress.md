@@ -38,3 +38,8 @@
 - Removed my migration (9d5a2aa), merged (4a55697): conflicts only in registrations (payload.config, bundle, load, prepare, bundle-files test), both kept; payload-types.ts and the seed fixture regenerated (867 exercises + main's 1,310 examples, source and version unchanged); import map unchanged.
 - Migration regenerated on a DB migrated to main (batch 1): 20261209_154955_issue_32_grammar_exercises. Red: migration-issue-32.test.ts 2 of 3 failed on the generated down (no DELETEs; constraints dropped twice); hand edits re-applied, 3/3. Postgres: batch 2, seed 867, down (only mine), up, seed (words/topics untouched, 867 created).
 - Checks: lint clean; unit 144 files / 1,616 passed; build passed; seed 105 words, 32 topics, 867 exercises; e2e (pnpm start, --workers=1) 161 passed (exercise-player 6/6); server stopped.
+
+## Merge of origin/main (#29, 25a052c), 2026-12-09
+- Removed my migration (e21f3b9), merged (7f96d15): only the fixture manifest conflicted; seed fixture regenerated (106 words, 1,327 examples as on main; 867 exercises unchanged; source and version unchanged); payload-types.ts regenerates as merged; import map unchanged.
+- Migration regenerated on a DB migrated to main (18, batch 1): 20261209_161118_issue_32_grammar_exercises (sorts after #29's 20261209_154916). Red: migration-issue-32.test.ts 2 of 3 on the generated down; hand edits re-applied (identical to the previous migration), 3/3. Postgres: batch 2, seed 867, down (only mine), up, seed (106 words/32 topics untouched, 867 created).
+- Checks: lint clean; unit 148 files / 1,673 passed; build passed; seed 106 words, 32 topics, 867 exercises; e2e (pnpm start, --workers=1) 186 passed (exercise-player 6/6); server stopped.
