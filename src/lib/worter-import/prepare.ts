@@ -27,6 +27,7 @@ import {
 } from './prepare-grammar-topics'
 import { exercisesOfTopics, readGrammarExercises } from './prepare-grammar-exercises'
 import { readExampleGrammar, readGrammarExamples } from './grammar-examples-prepare'
+import type { FormLookup } from '@/features/token-links'
 import { preparedFormLookup, preparedTokenLinks, readFormsSeen, scoreAgreement } from './token-links'
 
 export interface WorterSource {
@@ -42,6 +43,11 @@ export interface PrepareOptions {
   extraImportKeys?: readonly string[]
   /** Only these grammar topics and their prerequisites (the seed fixture); every topic when left out. */
   grammarSubset?: GrammarSubset
+  /**
+   * Wraps the form lookup the token links are made with: the seed fixture
+   * records what its sentences ask for (`recordingFormLookup`).
+   */
+  wrapFormLookup?: (lookup: FormLookup<string>) => FormLookup<string>
   source: WorterSource
 }
 
@@ -235,7 +241,7 @@ function verbFormsOf(verbForms: ReturnType<typeof readVerbForms>, rank: number) 
  */
 export function prepareBundle(options: PrepareOptions): PreparedBundle {
   checkNarrowingOptions(options)
-  const { batches, databasePath, extraImportKeys = [], grammarSubset, source } = options
+  const { batches, databasePath, extraImportKeys = [], grammarSubset, source, wrapFormLookup = (lookup) => lookup } = options
   const forms = readWordForms(databasePath)
   const verbForms = readVerbForms(databasePath)
   const measures = prepareWordMeasures(databasePath)
@@ -298,7 +304,7 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
 
   // Token links (#24) over every Wörter word, so a subset links as the full
   // import does: a word's examples and a grammar topic's (#31) alike.
-  const formLookup = preparedFormLookup(allWords)
+  const formLookup = wrapFormLookup(preparedFormLookup(allWords))
   const examples = [
     ...readExamples(
       databasePath,

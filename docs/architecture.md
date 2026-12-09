@@ -433,7 +433,10 @@ Seed data lives in `src/lib/payload/seed/`:
 - **Words:** the **seed fixture** — batch 1 of the pinned Wörter release (ranks
   1–100), checked in at `src/lib/worter-import/fixture/` as a prepared bundle and
   loaded by `seedFixtureWords` through the Wörter import's own `load`, so CI
-  never needs the Wörter database. Regenerate it with `pnpm import:worter:fixture`.
+  never needs the Wörter database. Regenerate it with `pnpm import:worter:fixture`,
+  after any change to the token linker too: its `form-lookup.json` records the
+  forms the fixture's sentences asked Wörter's form lookup for, so a test runs
+  the current linker over them and checks the fixture's agreement figures.
   The ten hand-written seed words of phases 6–16 are gone; loading deletes them
   by their fixed slugs (only while they carry no import key).
 - **Grammar topics:** also from the seed fixture: every A1 topic and relative

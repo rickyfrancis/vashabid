@@ -3,7 +3,9 @@ import { describe, expect, test } from 'vitest'
 
 import { seedFixtureDirectory } from '../payload/seed/seedFixtureWords'
 import { readBundle } from './bundle-files'
+import { readFixtureFormLookup, replayedFormLookup } from './recorded-form-lookup'
 import { prepareBundle } from './prepare'
+import { scoreAgreement } from './token-links'
 import {
   createWorterDatabase,
   type WorterConjugationRow,
@@ -180,9 +182,11 @@ describe('prepare: token links', () => {
     })
   })
 
-  test("the seed fixture reports the linker's agreement with Wörter's i+1 scores on its examples", () => {
+  test("the current linker's agreement with Wörter's i+1 scores on the seed fixture's examples", () => {
     const { collections, manifest } = readBundle(seedFixtureDirectory)
-    const report = manifest.scoreAgreement!
+    // Computed here, not read from the manifest: the linker runs over the fixture's sentences
+    // with the slice of Wörter's form lookup they ask for, recorded when the fixture was made.
+    const report = scoreAgreement(collections.examples, replayedFormLookup(readFixtureFormLookup()))
     const share = (count: number) => `${((100 * count) / report.examples).toFixed(1)} %`
     console.info(
       `Token linker on the seed fixture (${report.examples} examples): both scores as Wörter's ${share(report.bothMatch)}, ` +
@@ -207,5 +211,7 @@ describe('prepare: token links', () => {
     // Grammar examples agree less (85.6 %): Wörter's min_batch counts a name (Tom) as batch 3 and a
     // split separable verb as its simple verb (gibst … auf: geben, 1; the linker: aufgeben, 7).
     expect(grammar.allWordsMaxBatchMatch / grammar.examples).toBeGreaterThan(0.8)
+    // The fixture was made with this linker: after a linker change, make it again (`pnpm import:worter:fixture`).
+    expect(report).toEqual(manifest.scoreAgreement)
   })
 })
