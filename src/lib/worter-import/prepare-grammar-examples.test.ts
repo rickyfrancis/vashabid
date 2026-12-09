@@ -82,6 +82,14 @@ describe('prepare: grammar examples', () => {
         order: 0,
         otherWordsMaxBatch: null,
         recordingUrl: 'https://tatoeba.org/audio/download/68679',
+        // Linked as word examples are (#24); this database has no words.
+        tokens: [
+          { end: 3, start: 0, word: null },
+          { end: 7, start: 4, word: null },
+          { end: 11, start: 8, word: null },
+          { end: 19, start: 12, word: null },
+          { end: 22, start: 20, word: null },
+        ],
         unknownWords: null,
         word: null,
       },

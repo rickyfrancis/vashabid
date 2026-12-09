@@ -91,6 +91,8 @@ export interface GrammarDetailPageViewModel {
   examples: GrammarDetailExampleViewModel[]
   /** The topic's own example sentences from Wörter (#31), in Wörter's order. */
   grammarExamples: GrammarTopicExampleViewModel[]
+  /** How many of them "hide vulgar and offensive words" hides (#24). */
+  hiddenGrammarExamples: number
   /** The topic's exercises for the player, set by set; empty when it has none. */
   exerciseSets: GrammarExerciseSetViewModel[]
   /** Measured by Wörter: the first batch whose words cover the topic's sentences. */

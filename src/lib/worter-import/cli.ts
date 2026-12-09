@@ -6,11 +6,15 @@ import {
   type ImportCommand,
 } from './cli-args'
 import { prepareBundle } from './prepare'
+import { recordingFormLookup, writeFixtureFormLookup } from './recorded-form-lookup'
 import { resolveWorterDatabase } from './source'
 import type { PreparedBundle } from './bundle'
 
 async function prepareFromSource(
-  subset: Pick<Parameters<typeof prepareBundle>[0], 'batches' | 'extraImportKeys' | 'grammarSubset'> = {},
+  subset: Pick<
+    Parameters<typeof prepareBundle>[0],
+    'batches' | 'extraImportKeys' | 'grammarSubset' | 'wrapFormLookup'
+  > = {},
 ): Promise<PreparedBundle> {
   const { databasePath, source } = await resolveWorterDatabase({
     cacheDirectory: DOWNLOAD_CACHE_DIRECTORY,
@@ -33,15 +37,20 @@ async function run(command: ImportCommand): Promise<void> {
   switch (command.kind) {
     case 'prepare':
     case 'fixture': {
+      // The fixture keeps the slice of the form lookup its sentences ask
+      // for, so a test runs the current linker over them without Wörter.
+      let recording: ReturnType<typeof recordingFormLookup> | undefined
       const bundle =
         command.kind === 'fixture'
           ? await prepareFromSource({
               batches: command.batches,
               extraImportKeys: command.extraImportKeys,
               grammarSubset: command.grammarSubset,
+              wrapFormLookup: (lookup) => (recording = recordingFormLookup(lookup)).lookup,
             })
           : await prepareFromSource()
       writeBundle(command.out, bundle)
+      if (recording) writeFixtureFormLookup(command.out, recording.recorded())
       console.info(
         `Prepared bundle in ${command.out}: ${JSON.stringify(bundle.manifest.counts)}`,
       )

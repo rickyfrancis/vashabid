@@ -75,8 +75,8 @@ describe('ReviewService', () => {
       ...word(1, 'wie'),
       englishMeanings: [],
       examples: [
-        { englishTranslation: 'How are you?', germanSentence: 'Wie geht es Ihnen?', kind: 'example', meaningId: 'how', order: 1, otherWordsMaxBatch: 4 },
-        { englishTranslation: 'You are like me.', germanSentence: 'Du bist wie ich.', kind: 'example', meaningId: 'like', order: 2, otherWordsMaxBatch: 1 },
+        { englishTranslation: 'How are you?', germanSentence: 'Wie geht es Ihnen?', kind: 'example', meaningId: 'how', order: 1, otherWordsMaxBatch: 4, segments: [{ text: 'Wie geht es Ihnen?' }] },
+        { englishTranslation: 'You are like me.', germanSentence: 'Du bist wie ich.', kind: 'example', meaningId: 'like', order: 2, otherWordsMaxBatch: 1, segments: [{ text: 'Du bist wie ich.' }] },
       ],
       meanings: [
         { englishGloss: 'how', englishTerms: [], meaningId: 'how' },
@@ -120,6 +120,7 @@ describe('ReviewService', () => {
       meaningId,
       order,
       otherWordsMaxBatch,
+      segments: [{ text: germanSentence }],
     })
     const article: ReviewWordContent = {
       ...word(1, 'der / die / das'),

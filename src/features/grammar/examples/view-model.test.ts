@@ -77,13 +77,21 @@ describe('grammar topic page: examples', () => {
         englishTranslation: "Who's that girl?",
         germanSentence: 'Wer ist das Mädchen da?',
         recordingUrl: 'https://tatoeba.org/audio/download/68679',
+        // Stored before token links (#24): the plain sentence.
+        segments: [{ text: 'Wer ist das Mädchen da?' }],
       },
       {
         englishTranslation: 'Did you know the Jackson family?',
         germanSentence: 'Hast du die Familie Jackson gekannt?',
         recordingUrl: null,
+        segments: [{ text: 'Hast du die Familie Jackson gekannt?' }],
       },
-      { englishTranslation: null, germanSentence: 'Bist du nicht die Freundin von Tom?', recordingUrl: null },
+      {
+        englishTranslation: null,
+        germanSentence: 'Bist du nicht die Freundin von Tom?',
+        recordingUrl: null,
+        segments: [{ text: 'Bist du nicht die Freundin von Tom?' }],
+      },
     ])
   })
 

@@ -1,5 +1,6 @@
 import { exampleGrammarValues, importedExampleGrammar } from './example-grammar'
 import type { ImportedCollection, ImportReferences } from './imported-collection'
+import { storedTokenLinks, tokenLinksValues, type PreparedTokenLink } from './token-links'
 
 /**
  * What kind of sentence an example is, derived from the Wörter source it came
@@ -53,7 +54,7 @@ export interface PreparedExample {
   allWordsMaxBatch?: null | number
   /** Null where Wörter has none (most news sentences). */
   englishTranslation: null | string
-  /** The single source of the sentence's text (#24 tokenises it). */
+  /** The single source of the sentence's text; its token links are made from it. */
   germanSentence: string
   /** Import key (Wörter's topic id) of the grammar topic the example belongs to; null for a word's example. */
   grammarTopic?: null | string
@@ -80,6 +81,8 @@ export interface PreparedExample {
   /** i+1 score: the highest batch of the sentence's other words (a measured figure). */
   otherWordsMaxBatch: null | number
   recordingUrl: null | string
+  /** Each word of the sentence linked to its list word (#24); absent in bundles prepared before. */
+  tokens?: PreparedTokenLink[]
   /** i+1 score: how many of the sentence's words are unknown (a measured figure). */
   unknownWords: null | number
   /** The import key of the word the example belongs to; null for a grammar example. */
@@ -146,6 +149,7 @@ function importedExampleFields(example: PreparedExample, references: ImportRefer
       otherWordsMaxBatch: example.otherWordsMaxBatch,
       unknownWords: example.unknownWords,
     },
+    tokenLinks: storedTokenLinks(example.tokens, references),
     word: wordID(example, references),
   }
 }
@@ -181,6 +185,7 @@ export const importedExamples: ImportedCollection<PreparedExample> = {
       recordingUrl: source.recordingUrl ?? null,
       unknownWords: scores.unknownWords ?? null,
       word: relationshipID(source.word) ?? null,
+      ...tokenLinksValues(source),
     }
   },
   title: (doc) => String(doc.germanSentence ?? ''),

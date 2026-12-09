@@ -39,7 +39,7 @@ export class ReviewService {
   async start(learner: Learner): Promise<{ cards: ReviewCardView[] }> {
     const session = await this.engine.start(learner, this.now())
     const wordIds = [...new Map(session.cards.map((card) => [String(card.wordId), card.wordId])).values()]
-    const words = new Map((await this.content.findWords(wordIds)).map((word) => [String(word.id), word]))
+    const words = new Map((await this.content.findWords(wordIds, learner.options)).map((word) => [String(word.id), word]))
     return {
       cards: session.cards.flatMap((card) => {
         const word = words.get(String(card.wordId))

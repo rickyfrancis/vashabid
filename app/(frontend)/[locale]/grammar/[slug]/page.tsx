@@ -6,6 +6,7 @@ import { getGrammarDetail } from '@/features/grammar/detail'
 import { GrammarDetailPageContent } from '@/features/grammar/detail-page-content'
 import { createGrammarDetailMetadata } from '@/features/grammar/metadata'
 import type { Locale } from '@/features/i18n/types'
+import { getLearningSetup } from '@/features/learning-options/learning-setup.server'
 
 type GrammarDetailPageProps = {
   params: Promise<{ locale: Locale; slug: string }>
@@ -15,8 +16,9 @@ export async function generateMetadata({
   params,
 }: GrammarDetailPageProps): Promise<Metadata> {
   const { locale, slug } = await params
+  const { options } = await getLearningSetup()
   const [topic, t] = await Promise.all([
-    getGrammarDetail(slug),
+    getGrammarDetail(slug, options.hideVulgarAndOffensiveWords),
     getTranslations({ locale, namespace: 'GrammarDetail' }),
   ])
 
@@ -29,7 +31,8 @@ export default async function GrammarDetailPage({
   params,
 }: GrammarDetailPageProps) {
   const { slug } = await params
-  const topic = await getGrammarDetail(slug)
+  const { options } = await getLearningSetup()
+  const topic = await getGrammarDetail(slug, options.hideVulgarAndOffensiveWords)
 
   if (!topic) notFound()
 

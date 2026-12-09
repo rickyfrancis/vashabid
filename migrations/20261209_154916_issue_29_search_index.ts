@@ -76,7 +76,8 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
 
   // The index is derived: fill it for every word already stored, so search
   // finds them before the next Wörter import.
-  await refreshSearchIndex(payload, req)
+  // Before #24's migration adds `forms_seen`: the refresh mustn't select it.
+  await refreshSearchIndex(payload, req, { formsSeen: false })
 }
 
 export async function down({ db }: MigrateDownArgs): Promise<void> {

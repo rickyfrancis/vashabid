@@ -1,5 +1,7 @@
 import type { Word } from '@payload-types'
 
+import { linkableForms } from '@/features/token-links'
+
 import { foldSearchKey } from './search-keys'
 
 /** One stored search key (a row of the index's arrays). */
@@ -28,7 +30,17 @@ export interface WordSearchIndex {
 export type WordSearchSource = Partial<
   Pick<
     Word,
-    'adjective' | 'bangla' | 'english' | 'headword' | 'lemma' | 'noun' | 'pluralForm' | 'review' | 'verb'
+    | 'adjective'
+    | 'bangla'
+    | 'english'
+    | 'formsSeen'
+    | 'headword'
+    | 'lemma'
+    | 'noun'
+    | 'pluralForm'
+    | 'review'
+    | 'verb'
+    | 'wordType'
   >
 >
 
@@ -137,7 +149,14 @@ export function wordSearchIndex(word: WordSearchSource): WordSearchIndex {
   const headwordKeys = new Set(headwords.map((row) => row.key))
   return {
     forms: keyRows(
-      [...nounForms(word), ...adjectiveForms(word.adjective), ...verbForms(word)],
+      [
+        ...nounForms(word),
+        ...adjectiveForms(word.adjective),
+        ...verbForms(word),
+        // Every form the token linker links by (#24), so the admin's relink finds its words here.
+        ...linkableForms({ ...word, headword: word.headword ?? '', lemma: word.lemma ?? '', wordType: word.wordType ?? '' })
+          .forms,
+      ],
       headwordKeys,
     ),
     headwords,

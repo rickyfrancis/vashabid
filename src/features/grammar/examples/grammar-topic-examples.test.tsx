@@ -28,10 +28,17 @@ const nounGender: GrammarDetailPageViewModel = {
     {
       englishTranslation: "Who's that girl?",
       germanSentence: 'Wer ist das Mädchen da?',
+      segments: [{ text: 'Wer ist das Mädchen da?' }],
       recordingUrl: 'https://tatoeba.org/audio/download/68679',
     },
-    { englishTranslation: null, germanSentence: 'Hast du die Familie Jackson gekannt?', recordingUrl: null },
+    {
+      englishTranslation: null,
+      germanSentence: 'Hast du die Familie Jackson gekannt?',
+      recordingUrl: null,
+      segments: [{ text: 'Hast du die Familie Jackson gekannt?' }],
+    },
   ],
+  hiddenGrammarExamples: 0,
   links: [],
   name: 'Das Genus',
   order: 1,

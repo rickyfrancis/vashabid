@@ -2,18 +2,31 @@
 
 import { Quote } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { useId } from 'react'
 
+import { Link } from '@/features/i18n/navigation'
+import { LinkedSentence } from '@/features/words/linked-sentence'
 import type { GrammarTopicExampleViewModel } from './view-model'
 
 /**
  * A grammar topic's own example sentences (#31), in Wörter's order, each with
  * its translation and a plain audio element for its recording link (Vashabid
- * stores no audio). Nothing when the topic has none.
+ * stores no audio). Every linked word opens its word page (#24), a sentence
+ * being one tab stop. When the learning options hide sentences, it says how
+ * many, with a link to the settings. Nothing when the topic has none.
  */
-export function GrammarTopicExamples({ examples }: { examples: readonly GrammarTopicExampleViewModel[] }) {
+export function GrammarTopicExamples({
+  examples,
+  hidden = 0,
+}: {
+  examples: readonly GrammarTopicExampleViewModel[]
+  hidden?: number
+}) {
   const t = useTranslations('GrammarExamples')
+  const words = useTranslations('WordExamples')
+  const hintID = useId()
 
-  if (examples.length === 0) return null
+  if (examples.length === 0 && hidden === 0) return null
 
   return (
     <section aria-labelledby="grammar-topic-examples">
@@ -28,39 +41,56 @@ export function GrammarTopicExamples({ examples }: { examples: readonly GrammarT
         {t('title')}
       </h2>
       <p className="mt-3 text-sm text-muted">{t('description')}</p>
-      <ol className="mt-6 space-y-4">
-        {examples.map((example, index) => (
-          <li
-            className="relative rounded-2xl border border-border bg-surface p-5 pl-14 sm:p-6 sm:pl-16"
-            key={`${example.germanSentence}-${index}`}
-          >
-            <span
-              aria-hidden="true"
-              className="absolute left-5 top-5 grid size-7 place-items-center rounded-full bg-brand-800 font-mono text-xs font-bold text-white dark:bg-brand-300 dark:text-brand-950 sm:left-6 sm:top-6"
+      {hidden > 0 ? (
+        <p className="mt-4 text-sm text-muted" data-testid="grammar-hidden-examples">
+          {words('hiddenExamples', { count: hidden })}{' '}
+          <Link className="font-semibold text-foreground underline underline-offset-4" href="/settings">
+            {words('changeLearningOptions')}
+          </Link>
+        </p>
+      ) : null}
+      {examples.length > 0 ? (
+        <p className="sr-only" id={hintID}>
+          {words('linksHint')}
+        </p>
+      ) : null}
+      {examples.length > 0 ? (
+        <ol className="mt-6 space-y-4">
+          {examples.map((example, index) => (
+            <li
+              className="relative rounded-2xl border border-border bg-surface p-5 pl-14 sm:p-6 sm:pl-16"
+              key={`${example.germanSentence}-${index}`}
             >
-              {index + 1}
-            </span>
-            <Quote aria-hidden="true" className="mb-2 text-accent-500" size={16} />
-            <p className="font-display text-xl font-medium leading-8 text-foreground" lang="de">
-              {example.germanSentence}
-            </p>
-            {example.englishTranslation ? (
-              <p className="mt-2 text-sm leading-6 text-muted" lang="en">
-                {example.englishTranslation}
-              </p>
-            ) : null}
-            {example.recordingUrl ? (
-              <audio
-                aria-label={t('recordingLabel', { sentence: example.germanSentence })}
-                className="mt-3 h-10 w-full max-w-sm"
-                controls
-                preload="none"
-                src={example.recordingUrl}
+              <span
+                aria-hidden="true"
+                className="absolute left-5 top-5 grid size-7 place-items-center rounded-full bg-brand-800 font-mono text-xs font-bold text-white dark:bg-brand-300 dark:text-brand-950 sm:left-6 sm:top-6"
+              >
+                {index + 1}
+              </span>
+              <Quote aria-hidden="true" className="mb-2 text-accent-500" size={16} />
+              <LinkedSentence
+                className="font-display text-xl font-medium leading-8 text-foreground"
+                describedBy={hintID}
+                segments={example.segments}
               />
-            ) : null}
-          </li>
-        ))}
-      </ol>
+              {example.englishTranslation ? (
+                <p className="mt-2 text-sm leading-6 text-muted" lang="en">
+                  {example.englishTranslation}
+                </p>
+              ) : null}
+              {example.recordingUrl ? (
+                <audio
+                  aria-label={t('recordingLabel', { sentence: example.germanSentence })}
+                  className="mt-3 h-10 w-full max-w-sm"
+                  controls
+                  preload="none"
+                  src={example.recordingUrl}
+                />
+              ) : null}
+            </li>
+          ))}
+        </ol>
+      ) : null}
     </section>
   )
 }

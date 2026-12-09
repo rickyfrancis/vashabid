@@ -1,5 +1,7 @@
 import type { CollectionSlug, Where } from 'payload'
 
+import { selected, type Select } from '@/test/payload-select'
+
 type Doc = Record<string, unknown>
 
 /**
@@ -77,21 +79,28 @@ function compareBy(sort: Sort) {
  * A stand-in for `findPublished` over in-memory documents: it applies the
  * `where` (equals, in, not_in, contains, exists, and, or, paths into
  * arrays) and only published documents, like `findPublished`, sorts like
- * Postgres and paginates like Payload. `select` is ignored.
+ * Postgres and paginates like Payload. `select` is honoured, as Payload
+ * does: a field a query doesn't select is not there.
  */
-export function createInMemoryFind(collections: Partial<Record<CollectionSlug, object[]>>) {
+export function createInMemoryFind(
+  collections: Partial<Record<CollectionSlug, object[]>>,
+  /** False to find drafts too, as `payload.find` past the access does (the admin relink's lookup). */
+  { onlyPublished = true }: { onlyPublished?: boolean } = {},
+) {
   return async (
     collection: CollectionSlug,
-    options: { limit?: number; page?: number; pagination?: boolean; sort?: Sort; where?: Where } = {},
+    options: { limit?: number; page?: number; pagination?: boolean; select?: Select; sort?: Sort; where?: Where } = {},
   ) => {
     const all = ((collections[collection] ?? []) as Doc[])
-      .filter((doc) => doc._status === 'published' && matchesWhere(doc, options.where))
+      .filter((doc) => (!onlyPublished || doc._status === 'published') && matchesWhere(doc, options.where))
       .sort(compareBy(options.sort))
     const limit = options.pagination === false ? Math.max(all.length, 1) : (options.limit ?? 10)
     const page = options.page ?? 1
     const totalPages = Math.max(1, Math.ceil(all.length / limit))
     return {
-      docs: all.slice((page - 1) * limit, page * limit).map((doc) => structuredClone(doc)),
+      docs: all
+        .slice((page - 1) * limit, page * limit)
+        .map((doc) => ({ ...(selected(structuredClone(doc), options.select) as Doc), id: doc.id })),
       hasNextPage: page < totalPages,
       hasPrevPage: page > 1,
       limit,

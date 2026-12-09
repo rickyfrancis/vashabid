@@ -20,6 +20,7 @@ const gehen: WordDetailExamplesViewModel = {
       englishTranslation: "I'm not going.",
       germanSentence: 'Ich gehe nicht.',
       grammarTopics: [],
+      segments: [{ text: 'Ich gehe nicht.' }],
       kind: 'learner-sentence',
       meaningNumber: 1,
       recordingUrl: 'https://tatoeba.org/audio/download/745993',
@@ -28,6 +29,7 @@ const gehen: WordDetailExamplesViewModel = {
       englishTranslation: null,
       germanSentence: 'Ich gehe über die Straße.',
       grammarTopics: [],
+      segments: [{ text: 'Ich gehe über die Straße.' }],
       kind: 'dictionary-example',
       meaningNumber: null,
       recordingUrl: null,
@@ -36,6 +38,7 @@ const gehen: WordDetailExamplesViewModel = {
       englishTranslation: "I'm going home.",
       germanSentence: 'Ich geh nach Hause.',
       grammarTopics: [],
+      segments: [{ text: 'Ich geh nach Hause.' }],
       kind: 'film-tv-line',
       meaningNumber: null,
       recordingUrl: null,
@@ -49,6 +52,7 @@ const gehen: WordDetailExamplesViewModel = {
       englishTranslation: null,
       germanSentence: 'Warum ist das so, und wie geht das?',
       grammarTopics: [],
+      segments: [{ text: 'Warum ist das so, und wie geht das?' }],
       recordingUrl: null,
       source: 'derstandard.at',
     },
@@ -130,7 +134,7 @@ describe('word examples', () => {
 
     const section = screen.getByRole('region', { name: 'German examples' })
     expect(section).toHaveTextContent(
-      '17 examples are hidden: this word is vulgar or offensive, and your learning options hide such words.',
+      '17 examples are hidden: they contain a vulgar or offensive word, and your learning options hide such words.',
     )
     expect(within(section).getByRole('link', { name: 'Change learning options' })).toHaveAttribute(
       'href',

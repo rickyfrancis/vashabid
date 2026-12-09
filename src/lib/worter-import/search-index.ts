@@ -44,8 +44,17 @@ const REFRESH_PAGE_SIZE = 500
  * in its transaction (`req`). Reads a page of words at a time, so the whole
  * vocabulary with its index never sits in memory at once. Returns how many
  * words it wrote.
+ *
+ * It reads every field the index is derived from, the forms Wörter saw the
+ * word in included (#24). A migration that runs before the `forms_seen`
+ * column exists (#29's) passes `formsSeen: false`: Postgres can't select a
+ * column that isn't there yet.
  */
-export async function refreshSearchIndex(payload: Payload, req?: Partial<PayloadRequest>): Promise<number> {
+export async function refreshSearchIndex(
+  payload: Payload,
+  req?: Partial<PayloadRequest>,
+  { formsSeen = true }: { formsSeen?: boolean } = {},
+): Promise<number> {
   let written = 0
   for (let page = 1; ; page += 1) {
     const { docs, hasNextPage } = await payload.find({
@@ -59,6 +68,7 @@ export async function refreshSearchIndex(payload: Payload, req?: Partial<Payload
         adjective: true,
         bangla: true,
         english: true,
+        ...(formsSeen ? { formsSeen: true } : {}),
         headword: true,
         lemma: true,
         noun: true,
@@ -66,6 +76,7 @@ export async function refreshSearchIndex(payload: Payload, req?: Partial<Payload
         review: true,
         searchIndex: true,
         verb: true,
+        wordType: true,
       },
       sort: 'id',
     })

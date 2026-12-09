@@ -27,6 +27,8 @@ import {
 } from './prepare-grammar-topics'
 import { exercisesOfTopics, readGrammarExercises } from './prepare-grammar-exercises'
 import { readExampleGrammar, readGrammarExamples } from './grammar-examples-prepare'
+import type { FormLookup } from '@/features/token-links'
+import { preparedFormLookup, preparedTokenLinks, readFormsSeen, scoreAgreement } from './token-links'
 
 export interface WorterSource {
   sha256: string
@@ -41,6 +43,11 @@ export interface PrepareOptions {
   extraImportKeys?: readonly string[]
   /** Only these grammar topics and their prerequisites (the seed fixture); every topic when left out. */
   grammarSubset?: GrammarSubset
+  /**
+   * Wraps the form lookup the token links are made with: the seed fixture
+   * records what its sentences ask for (`recordingFormLookup`).
+   */
+  wrapFormLookup?: (lookup: FormLookup<string>) => FormLookup<string>
   source: WorterSource
 }
 
@@ -234,10 +241,11 @@ function verbFormsOf(verbForms: ReturnType<typeof readVerbForms>, rank: number) 
  */
 export function prepareBundle(options: PrepareOptions): PreparedBundle {
   checkNarrowingOptions(options)
-  const { batches, databasePath, extraImportKeys = [], grammarSubset, source } = options
+  const { batches, databasePath, extraImportKeys = [], grammarSubset, source, wrapFormLookup = (lookup) => lookup } = options
   const forms = readWordForms(databasePath)
   const verbForms = readVerbForms(databasePath)
   const measures = prepareWordMeasures(databasePath)
+  const formsSeen = readFormsSeen(databasePath)
   const rows = readWords(databasePath)
   const allWords: PreparedWord[] = rows.map((row) => {
     const wordType = toWordType(row)
@@ -249,6 +257,7 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
       cefrEstimated: row.cefr_source === 'estimated_from_rank',
       cefrLevel: toCefrLevel(row),
       englishTerms: toEnglishTerms(row),
+      formsSeen: formsSeen.get(row.rank) ?? [],
       gender: wordType === 'noun' ? toGender(row) : null,
       headword: row.display.trim(),
       importKey: wordImportKey(row.lemma.trim(), wordType),
@@ -293,20 +302,25 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
     grammarTopics,
   )
 
+  // Token links (#24) over every Wörter word, so a subset links as the full
+  // import does: a word's examples and a grammar topic's (#31) alike.
+  const formLookup = wrapFormLookup(preparedFormLookup(allWords))
+  const examples = [
+    ...readExamples(
+      databasePath,
+      wordsByWorterID(rows, allWords, words),
+      readDatabase(databasePath, (database) => readExampleGrammar(database, allGrammarTopics, grammarTopics)),
+    ),
+    ...readDatabase(databasePath, (database) => readGrammarExamples(database, allGrammarTopics, grammarTopics)),
+  ].map((example) => ({ ...example, tokens: preparedTokenLinks(example.germanSentence, formLookup) }))
+
   const collections = {
     'gender-rules': readGenderRules(databasePath),
     words,
     batches: prepareBatches(databasePath, { batches }),
     'grammar-topics': grammarTopics,
     'grammar-exercises': grammarExercises,
-    examples: [
-      ...readExamples(
-        databasePath,
-        wordsByWorterID(rows, allWords, words),
-        readDatabase(databasePath, (database) => readExampleGrammar(database, allGrammarTopics, grammarTopics)),
-      ),
-      ...readDatabase(databasePath, (database) => readGrammarExamples(database, allGrammarTopics, grammarTopics)),
-    ],
+    examples,
   }
 
   const globals = {
@@ -326,6 +340,7 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
         examples: collections.examples.length,
         'cefr-milestones': 1,
       },
+      scoreAgreement: scoreAgreement(examples, formLookup),
       sourceSha256: source.sha256,
       subset: narrowsWorter(options),
       worterVersion: source.version,

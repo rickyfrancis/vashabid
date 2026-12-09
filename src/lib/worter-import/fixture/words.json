@@ -15,6 +15,16 @@
       "that one",
       "the one"
     ],
+    "formsSeen": [
+      "das",
+      "die",
+      "der",
+      "den",
+      "dem",
+      "des",
+      "denen",
+      "deren"
+    ],
     "gender": null,
     "headword": "der / die / das",
     "importKey": "der|article-determiner",
@@ -469,6 +479,16 @@
       "be opposed to",
       "belong (to)",
       "stay"
+    ],
+    "formsSeen": [
+      "ist",
+      "sind",
+      "war",
+      "bin",
+      "bist",
+      "sein",
+      "wäre",
+      "waren"
     ],
     "gender": null,
     "headword": "sein",
@@ -1044,6 +1064,11 @@
       "I",
       "me"
     ],
+    "formsSeen": [
+      "ich",
+      "lch",
+      "ichs"
+    ],
     "gender": null,
     "headword": "ich",
     "importKey": "ich|pronoun",
@@ -1091,6 +1116,9 @@
       "they",
       "them",
       "it"
+    ],
+    "formsSeen": [
+      "sie"
     ],
     "gender": null,
     "headword": "sie",
@@ -1518,6 +1546,16 @@
       "be free",
       "get",
       "there be"
+    ],
+    "formsSeen": [
+      "hat",
+      "haben",
+      "habe",
+      "hast",
+      "hab",
+      "hatte",
+      "hätte",
+      "habt"
     ],
     "gender": null,
     "headword": "haben",
@@ -2011,6 +2049,16 @@
       "one",
       "the same"
     ],
+    "formsSeen": [
+      "ein",
+      "eine",
+      "einen",
+      "einem",
+      "einer",
+      "eines",
+      "n",
+      "nem"
+    ],
     "gender": null,
     "headword": "ein / eine",
     "importKey": "ein|article-determiner",
@@ -2122,6 +2170,9 @@
     "englishTerms": [
       "you"
     ],
+    "formsSeen": [
+      "du"
+    ],
     "gender": null,
     "headword": "du",
     "importKey": "du|pronoun",
@@ -2165,6 +2216,10 @@
     "englishTerms": [
       "not",
       "non-"
+    ],
+    "formsSeen": [
+      "nicht",
+      "net"
     ],
     "gender": null,
     "headword": "nicht",
@@ -2277,6 +2332,11 @@
       "he",
       "she"
     ],
+    "formsSeen": [
+      "es",
+      "s",
+      "s."
+    ],
     "gender": null,
     "headword": "es",
     "importKey": "es|pronoun",
@@ -2387,6 +2447,9 @@
     "cefrLevel": "A1",
     "englishTerms": [
       "and"
+    ],
+    "formsSeen": [
+      "und"
     ],
     "gender": null,
     "headword": "und",
@@ -2978,6 +3041,9 @@
     "englishTerms": [
       "we"
     ],
+    "formsSeen": [
+      "wir"
+    ],
     "gender": null,
     "headword": "wir",
     "importKey": "wir|pronoun",
@@ -3025,6 +3091,10 @@
       "that",
       "something",
       "anything"
+    ],
+    "formsSeen": [
+      "was",
+      "wessen"
     ],
     "gender": null,
     "headword": "was",
@@ -3433,6 +3503,16 @@
       "arise",
       "be done"
     ],
+    "formsSeen": [
+      "wird",
+      "werden",
+      "werde",
+      "würde",
+      "wurde",
+      "wirst",
+      "würden",
+      "wurden"
+    ],
     "gender": null,
     "headword": "werden",
     "importKey": "werden|verb",
@@ -3643,6 +3723,9 @@
       "regarding",
       "too",
       "closed"
+    ],
+    "formsSeen": [
+      "zu"
     ],
     "gender": null,
     "headword": "zu",
@@ -3954,6 +4037,9 @@
       "he",
       "it"
     ],
+    "formsSeen": [
+      "er"
+    ],
     "gender": null,
     "headword": "er",
     "importKey": "er|pronoun",
@@ -4052,6 +4138,10 @@
       "in",
       "at",
       "into"
+    ],
+    "formsSeen": [
+      "in",
+      "ln"
     ],
     "gender": null,
     "headword": "in",
@@ -4457,6 +4547,16 @@
       "be at fault",
       "be able"
     ],
+    "formsSeen": [
+      "kann",
+      "können",
+      "kannst",
+      "könnte",
+      "konnte",
+      "könnten",
+      "könnt",
+      "könntest"
+    ],
     "gender": null,
     "headword": "können",
     "importKey": "können|verb",
@@ -4847,6 +4947,15 @@
     "englishTerms": [
       "my"
     ],
+    "formsSeen": [
+      "meine",
+      "mein",
+      "meinen",
+      "meiner",
+      "meinem",
+      "meines",
+      "meins"
+    ],
     "gender": null,
     "headword": "mein",
     "importKey": "mein|article-determiner",
@@ -4893,6 +5002,16 @@
       "you",
       "ye",
       "its"
+    ],
+    "formsSeen": [
+      "ihr",
+      "ihre",
+      "ihren",
+      "ihrer",
+      "ihrem",
+      "ihres",
+      "lhr",
+      "lhre"
     ],
     "gender": null,
     "headword": "ihr",
@@ -4979,6 +5098,9 @@
       "indeed",
       "obviously",
       "certainly"
+    ],
+    "formsSeen": [
+      "ja"
     ],
     "gender": null,
     "headword": "ja",
@@ -5723,6 +5845,10 @@
     "englishTerms": [
       "me"
     ],
+    "formsSeen": [
+      "mir",
+      "unsre"
+    ],
     "gender": null,
     "headword": "mir",
     "importKey": "mir|pronoun",
@@ -5815,6 +5941,9 @@
       "having to do with",
       "among",
       "also"
+    ],
+    "formsSeen": [
+      "mit"
     ],
     "gender": null,
     "headword": "mit",
@@ -5977,6 +6106,9 @@
       "and",
       "as well as",
       "than"
+    ],
+    "formsSeen": [
+      "wie"
     ],
     "gender": null,
     "headword": "wie",
@@ -6525,6 +6657,10 @@
       "without",
       "instead of"
     ],
+    "formsSeen": [
+      "dass",
+      "daß"
+    ],
     "gender": null,
     "headword": "dass",
     "importKey": "dass|conjunction",
@@ -6701,6 +6837,9 @@
     "englishTerms": [
       "me"
     ],
+    "formsSeen": [
+      "mich"
+    ],
     "gender": null,
     "headword": "mich",
     "importKey": "mich|pronoun",
@@ -6749,6 +6888,9 @@
       "nonetheless",
       "nevertheless",
       "again"
+    ],
+    "formsSeen": [
+      "aber"
     ],
     "gender": null,
     "headword": "aber",
@@ -7758,6 +7900,16 @@
       "desire",
       "shall"
     ],
+    "formsSeen": [
+      "will",
+      "willst",
+      "wollen",
+      "wollte",
+      "wollten",
+      "wollt",
+      "wolltest",
+      "gewollt"
+    ],
     "gender": null,
     "headword": "wollen",
     "importKey": "wollen|verb",
@@ -8140,6 +8292,9 @@
       "roughly",
       "about",
       "alright"
+    ],
+    "formsSeen": [
+      "so"
     ],
     "gender": null,
     "headword": "so",
@@ -9091,6 +9246,16 @@
       "be aware (of)",
       "understand"
     ],
+    "formsSeen": [
+      "weiß",
+      "wissen",
+      "weißt",
+      "wusste",
+      "wisst",
+      "wussten",
+      "wüsste",
+      "gewusst"
+    ],
     "gender": null,
     "headword": "wissen",
     "importKey": "wissen|verb",
@@ -9392,6 +9557,9 @@
       "open",
       "finished"
     ],
+    "formsSeen": [
+      "auf"
+    ],
     "gender": null,
     "headword": "auf",
     "importKey": "auf|preposition",
@@ -9649,6 +9817,9 @@
       "in this place",
       "there",
       "right there"
+    ],
+    "formsSeen": [
+      "hier"
     ],
     "gender": null,
     "headword": "hier",
@@ -10385,6 +10556,16 @@
       "present",
       "say about"
     ],
+    "formsSeen": [
+      "sagen",
+      "gesagt",
+      "sagte",
+      "sag",
+      "sagt",
+      "sage",
+      "sagst",
+      "sagten"
+    ],
     "gender": null,
     "headword": "sagen",
     "importKey": "sagen|verb",
@@ -10576,6 +10757,9 @@
       "on behalf of",
       "kind / type of",
       "instead of"
+    ],
+    "formsSeen": [
+      "für"
     ],
     "gender": null,
     "headword": "für",
@@ -11116,6 +11300,16 @@
       "go on",
       "go for",
       "work"
+    ],
+    "formsSeen": [
+      "geht",
+      "gehen",
+      "geh",
+      "gehe",
+      "ging",
+      "gehst",
+      "gegangen",
+      "gingen"
     ],
     "gender": null,
     "headword": "gehen",
@@ -13166,6 +13360,16 @@
       "easily",
       "likely"
     ],
+    "formsSeen": [
+      "gut",
+      "gute",
+      "guten",
+      "guter",
+      "besten",
+      "beste",
+      "gutes",
+      "besseres"
+    ],
     "gender": null,
     "headword": "gut",
     "importKey": "gut|adjective",
@@ -14394,6 +14598,9 @@
       "of",
       "belonging to"
     ],
+    "formsSeen": [
+      "von"
+    ],
     "gender": null,
     "headword": "von",
     "importKey": "von|preposition",
@@ -14488,6 +14695,14 @@
       "used up",
       "all gone"
     ],
+    "formsSeen": [
+      "alles",
+      "alle",
+      "all",
+      "allen",
+      "allem",
+      "aller"
+    ],
     "gender": null,
     "headword": "alle / alles",
     "importKey": "alle|pronoun",
@@ -14559,6 +14774,9 @@
       "as if",
       "as though",
       "although"
+    ],
+    "formsSeen": [
+      "wenn"
     ],
     "gender": null,
     "headword": "wenn",
@@ -14752,6 +14970,9 @@
     "englishTerms": [
       "you",
       "yourself"
+    ],
+    "formsSeen": [
+      "dich"
     ],
     "gender": null,
     "headword": "dich",
@@ -15108,6 +15329,16 @@
       "be forced to",
       "be obliged",
       "should"
+    ],
+    "formsSeen": [
+      "muss",
+      "müssen",
+      "musst",
+      "musste",
+      "müsste",
+      "müsst",
+      "mussten",
+      "muß"
     ],
     "gender": null,
     "headword": "müssen",
@@ -15586,6 +15817,16 @@
       "operate",
       "cause",
       "come to"
+    ],
+    "formsSeen": [
+      "machen",
+      "macht",
+      "gemacht",
+      "mach",
+      "machst",
+      "mache",
+      "machte",
+      "machten"
     ],
     "gender": null,
     "headword": "machen",
@@ -17047,6 +17288,16 @@
       "get",
       "make it"
     ],
+    "formsSeen": [
+      "komm",
+      "kommen",
+      "kommt",
+      "kam",
+      "komme",
+      "kommst",
+      "gekommen",
+      "kamen"
+    ],
     "gender": null,
     "headword": "kommen",
     "importKey": "kommen|verb",
@@ -17754,6 +18005,15 @@
       "no",
       "not a"
     ],
+    "formsSeen": [
+      "keine",
+      "kein",
+      "keinen",
+      "keinem",
+      "keiner",
+      "keins",
+      "keines"
+    ],
     "gender": null,
     "headword": "kein / keine",
     "importKey": "kein|article-determiner",
@@ -17819,6 +18079,9 @@
     "englishTerms": [
       "no",
       "nope"
+    ],
+    "formsSeen": [
+      "nein"
     ],
     "gender": null,
     "headword": "nein",
@@ -18171,6 +18434,13 @@
       "that",
       "that one"
     ],
+    "formsSeen": [
+      "diese",
+      "dieser",
+      "dieses",
+      "diesen",
+      "diesem"
+    ],
     "gender": null,
     "headword": "dieser",
     "importKey": "dieser|article-determiner",
@@ -18242,6 +18512,9 @@
       "again",
       "nor",
       "in addition"
+    ],
+    "formsSeen": [
+      "noch"
     ],
     "gender": null,
     "headword": "noch",
@@ -18528,6 +18801,9 @@
       "at all",
       "however",
       "though"
+    ],
+    "formsSeen": [
+      "nur"
     ],
     "gender": null,
     "headword": "nur",
@@ -19295,6 +19571,9 @@
     "englishTerms": [
       "you"
     ],
+    "formsSeen": [
+      "dir"
+    ],
     "gender": null,
     "headword": "dir",
     "importKey": "dir|pronoun",
@@ -19669,6 +19948,16 @@
       "function",
       "act",
       "happen"
+    ],
+    "formsSeen": [
+      "tun",
+      "tut",
+      "getan",
+      "tu",
+      "tust",
+      "tue",
+      "tat",
+      "taten"
     ],
     "gender": null,
     "headword": "tun",
@@ -20461,6 +20750,9 @@
       "each other",
       "one another"
     ],
+    "formsSeen": [
+      "sich"
+    ],
     "gender": null,
     "headword": "sich",
     "importKey": "sich|pronoun",
@@ -20540,6 +20832,15 @@
       "your",
       "yours"
     ],
+    "formsSeen": [
+      "deine",
+      "dein",
+      "deinen",
+      "deiner",
+      "deinem",
+      "deines",
+      "deins"
+    ],
     "gender": null,
     "headword": "dein",
     "importKey": "dein|article-determiner",
@@ -20582,6 +20883,9 @@
     "cefrLevel": "A1",
     "englishTerms": [
       "us"
+    ],
+    "formsSeen": [
+      "uns"
     ],
     "gender": null,
     "headword": "uns",
@@ -20663,6 +20967,9 @@
       "at that moment",
       "then",
       "in that case"
+    ],
+    "formsSeen": [
+      "da"
     ],
     "gender": null,
     "headword": "da",
@@ -21779,6 +22086,16 @@
       "be expected to",
       "ought to"
     ],
+    "formsSeen": [
+      "soll",
+      "sollte",
+      "sollten",
+      "sollen",
+      "solltest",
+      "sollst",
+      "solltet",
+      "sollt"
+    ],
     "gender": null,
     "headword": "sollen",
     "importKey": "sollen|verb",
@@ -22557,6 +22874,16 @@
       "watch",
       "check (on)"
     ],
+    "formsSeen": [
+      "sehen",
+      "gesehen",
+      "sehe",
+      "siehst",
+      "sah",
+      "sieht",
+      "sieh",
+      "seht"
+    ],
     "gender": null,
     "headword": "sehen",
     "importKey": "sehen|verb",
@@ -22967,6 +23294,9 @@
       "indeed",
       "ever as in whatever",
       "whenever"
+    ],
+    "formsSeen": [
+      "auch"
     ],
     "gender": null,
     "headword": "auch",
@@ -23558,6 +23888,9 @@
       "surely",
       "indeed"
     ],
+    "formsSeen": [
+      "schon"
+    ],
     "gender": null,
     "headword": "schon",
     "importKey": "schon|adverb",
@@ -23884,6 +24217,9 @@
       "other than",
       "as if"
     ],
+    "formsSeen": [
+      "als"
+    ],
     "gender": null,
     "headword": "als",
     "importKey": "als|conjunction",
@@ -24158,6 +24494,9 @@
       "now",
       "right now",
       "nowadays"
+    ],
+    "formsSeen": [
+      "jetzt"
     ],
     "gender": null,
     "headword": "jetzt",
@@ -24529,6 +24868,9 @@
     "englishTerms": [
       "him"
     ],
+    "formsSeen": [
+      "ihn"
+    ],
     "gender": null,
     "headword": "ihn",
     "importKey": "ihn|pronoun",
@@ -24572,6 +24914,9 @@
     "englishTerms": [
       "then",
       "after that"
+    ],
+    "formsSeen": [
+      "dann"
     ],
     "gender": null,
     "headword": "dann",
@@ -25451,6 +25796,16 @@
       "come across",
       "hand"
     ],
+    "formsSeen": [
+      "gibt",
+      "geben",
+      "gab",
+      "gib",
+      "gegeben",
+      "gebe",
+      "gibst",
+      "gebt"
+    ],
     "gender": null,
     "headword": "geben",
     "importKey": "geben|verb",
@@ -26242,6 +26597,9 @@
       "per",
       "for"
     ],
+    "formsSeen": [
+      "an"
+    ],
     "gender": null,
     "headword": "an",
     "importKey": "an|preposition",
@@ -26383,6 +26741,10 @@
     "englishTerms": [
       "in the"
     ],
+    "formsSeen": [
+      "im",
+      "lm"
+    ],
     "gender": null,
     "headword": "im",
     "importKey": "im|preposition-contraction",
@@ -26445,6 +26807,15 @@
       "his",
       "its",
       "one's"
+    ],
+    "formsSeen": [
+      "sein",
+      "seine",
+      "seinen",
+      "seiner",
+      "seinem",
+      "seines",
+      "seins"
     ],
     "gender": null,
     "headword": "sein",
@@ -26536,6 +26907,9 @@
       "so as to",
       "round",
       "after"
+    ],
+    "formsSeen": [
+      "um"
     ],
     "gender": null,
     "headword": "um",
@@ -26669,6 +27043,9 @@
       "still",
       "yet",
       "yes"
+    ],
+    "formsSeen": [
+      "doch"
     ],
     "gender": null,
     "headword": "doch",
@@ -27346,6 +27723,16 @@
       "can",
       "be possible"
     ],
+    "formsSeen": [
+      "lassen",
+      "lass",
+      "lässt",
+      "lasst",
+      "lasse",
+      "ließ",
+      "gelassen",
+      "ließen"
+    ],
     "gender": null,
     "headword": "lassen",
     "importKey": "lassen|verb",
@@ -27816,6 +28203,9 @@
       "isn't it",
       "or else"
     ],
+    "formsSeen": [
+      "oder"
+    ],
     "gender": null,
     "headword": "oder",
     "importKey": "oder|conjunction",
@@ -28086,6 +28476,9 @@
       "well",
       "by the way"
     ],
+    "formsSeen": [
+      "mal"
+    ],
     "gender": null,
     "headword": "mal",
     "importKey": "mal|adverb",
@@ -28313,6 +28706,16 @@
     "englishTerms": [
       "much",
       "a lot"
+    ],
+    "formsSeen": [
+      "viel",
+      "viele",
+      "vielen",
+      "meisten",
+      "vieles",
+      "meiste",
+      "vieler",
+      "vielem"
     ],
     "gender": null,
     "headword": "viel",
@@ -28678,6 +29081,10 @@
       "OK",
       "okay"
     ],
+    "formsSeen": [
+      "okay",
+      "ok"
+    ],
     "gender": null,
     "headword": "okay",
     "importKey": "okay|adjective",
@@ -28984,6 +29391,9 @@
       "by the authority of",
       "following"
     ],
+    "formsSeen": [
+      "nach"
+    ],
     "gender": null,
     "headword": "nach",
     "importKey": "nach|preposition",
@@ -29129,6 +29539,10 @@
     "cefrLevel": "A1",
     "englishTerms": [
       "nothing"
+    ],
+    "formsSeen": [
+      "nichts",
+      "garnichts"
     ],
     "gender": null,
     "headword": "nichts",
@@ -29508,6 +29922,16 @@
       "guess",
       "have in mind"
     ],
+    "formsSeen": [
+      "dachte",
+      "denke",
+      "denken",
+      "denkst",
+      "gedacht",
+      "denkt",
+      "denk",
+      "dachten"
+    ],
     "gender": null,
     "headword": "denken",
     "importKey": "denken|verb",
@@ -29868,6 +30292,9 @@
       "one",
       "we"
     ],
+    "formsSeen": [
+      "man"
+    ],
     "gender": null,
     "headword": "man",
     "importKey": "man|pronoun",
@@ -29971,6 +30398,10 @@
     "englishTerms": [
       "them"
     ],
+    "formsSeen": [
+      "ihnen",
+      "lhnen"
+    ],
     "gender": null,
     "headword": "ihnen",
     "importKey": "ihnen|pronoun",
@@ -30017,6 +30448,9 @@
       "that",
       "somewhere",
       "if"
+    ],
+    "formsSeen": [
+      "wo"
     ],
     "gender": null,
     "headword": "wo",
@@ -30423,6 +30857,9 @@
       "some",
       "a bit of"
     ],
+    "formsSeen": [
+      "etwas"
+    ],
     "gender": null,
     "headword": "etwas",
     "importKey": "etwas|pronoun",
@@ -30486,6 +30923,9 @@
     "cefrEstimated": true,
     "cefrLevel": "A1",
     "englishTerms": [
+      "oh"
+    ],
+    "formsSeen": [
       "oh"
     ],
     "gender": null,
@@ -30622,6 +31062,14 @@
       "individual",
       "male",
       "follower"
+    ],
+    "formsSeen": [
+      "mann",
+      "männer",
+      "männern",
+      "mannes",
+      "manns",
+      "manne"
     ],
     "gender": "der",
     "headword": "der Mann",
@@ -31112,6 +31560,9 @@
       "anymore",
       "any longer"
     ],
+    "formsSeen": [
+      "mehr"
+    ],
     "gender": null,
     "headword": "mehr",
     "importKey": "mehr|adverb",
@@ -31294,6 +31745,9 @@
       "well",
       "thus",
       "in this way"
+    ],
+    "formsSeen": [
+      "also"
     ],
     "gender": null,
     "headword": "also",
@@ -31866,6 +32320,9 @@
       "in case of",
       "in the event of"
     ],
+    "formsSeen": [
+      "bei"
+    ],
     "gender": null,
     "headword": "bei",
     "importKey": "bei|preposition",
@@ -32033,6 +32490,9 @@
       "sold out",
       "ago"
     ],
+    "formsSeen": [
+      "aus"
+    ],
     "gender": null,
     "headword": "aus",
     "importKey": "aus|preposition",
@@ -32167,6 +32627,10 @@
       "more and more",
       "very often",
       "all the time"
+    ],
+    "formsSeen": [
+      "immer",
+      "lmmer"
     ],
     "gender": null,
     "headword": "immer",
@@ -33073,6 +33537,14 @@
       "quite",
       "fairly",
       "very"
+    ],
+    "formsSeen": [
+      "ganz",
+      "ganze",
+      "ganzen",
+      "ganzes",
+      "ganzer",
+      "ganzem"
     ],
     "gender": null,
     "headword": "ganz",
@@ -34219,6 +34691,16 @@
       "our",
       "of us"
     ],
+    "formsSeen": [
+      "unsere",
+      "unser",
+      "unserer",
+      "unseren",
+      "unserem",
+      "unseres",
+      "unsern",
+      "unsre"
+    ],
     "gender": null,
     "headword": "unser",
     "importKey": "unser|article-determiner",
@@ -34275,6 +34757,9 @@
       "why so",
       "which is why",
       "for which reason"
+    ],
+    "formsSeen": [
+      "warum"
     ],
     "gender": null,
     "headword": "warum",
@@ -34766,6 +35251,16 @@
       "listen",
       "hear about"
     ],
+    "formsSeen": [
+      "gehört",
+      "hören",
+      "hör",
+      "hört",
+      "höre",
+      "hörte",
+      "hörst",
+      "hörten"
+    ],
     "gender": null,
     "headword": "hören",
     "importKey": "hören|verb",
@@ -35206,6 +35701,9 @@
       "if you please",
       "you're welcome",
       "come again"
+    ],
+    "formsSeen": [
+      "bitte"
     ],
     "gender": null,
     "headword": "bitte",
@@ -35648,6 +36146,16 @@
       "fancy",
       "feel",
       "guess"
+    ],
+    "formsSeen": [
+      "glaube",
+      "glauben",
+      "glaubst",
+      "glaub",
+      "glaubt",
+      "geglaubt",
+      "glaubte",
+      "glaubten"
     ],
     "gender": null,
     "headword": "glauben",
@@ -36404,6 +36912,16 @@
       "consider",
       "find oneself"
     ],
+    "formsSeen": [
+      "finden",
+      "gefunden",
+      "finde",
+      "fand",
+      "findet",
+      "findest",
+      "fanden",
+      "find"
+    ],
     "gender": null,
     "headword": "finden",
     "importKey": "finden|verb",
@@ -36772,6 +37290,9 @@
       "very",
       "much",
       "a lot"
+    ],
+    "formsSeen": [
+      "sehr"
     ],
     "gender": null,
     "headword": "sehr",
@@ -37329,6 +37850,9 @@
       "than",
       "unless"
     ],
+    "formsSeen": [
+      "denn"
+    ],
     "gender": null,
     "headword": "denn",
     "importKey": "denn|adverb",
@@ -37793,6 +38317,9 @@
       "again",
       "back"
     ],
+    "formsSeen": [
+      "wieder"
+    ],
     "gender": null,
     "headword": "wieder",
     "importKey": "wieder|adverb",
@@ -38173,6 +38700,10 @@
       "him",
       "it"
     ],
+    "formsSeen": [
+      "ihm",
+      "lhm"
+    ],
     "gender": null,
     "headword": "ihm",
     "importKey": "ihm|pronoun",
@@ -38235,6 +38766,9 @@
       "to the",
       "for the",
       "for a"
+    ],
+    "formsSeen": [
+      "zum"
     ],
     "gender": null,
     "headword": "zum",
@@ -38309,6 +38843,9 @@
     "englishTerms": [
       "maybe",
       "perhaps"
+    ],
+    "formsSeen": [
+      "vielleicht"
     ],
     "gender": null,
     "headword": "vielleicht",
@@ -38848,6 +39385,9 @@
       "somebody",
       "someone"
     ],
+    "formsSeen": [
+      "wer"
+    ],
     "gender": null,
     "headword": "wer",
     "importKey": "wer|pronoun",
@@ -39042,6 +39582,10 @@
       "noblewoman",
       "Ms",
       "female"
+    ],
+    "formsSeen": [
+      "frau",
+      "frauen"
     ],
     "gender": "die",
     "headword": "die Frau",
@@ -39687,6 +40231,10 @@
       "girlfriend",
       "maiden"
     ],
+    "formsSeen": [
+      "mädchen",
+      "mädchens"
+    ],
     "gender": "das",
     "headword": "das Mädchen",
     "importKey": "Mädchen|noun",
@@ -40127,6 +40675,12 @@
       "instant",
       "factor",
       "element"
+    ],
+    "formsSeen": [
+      "moment",
+      "momente",
+      "momenten",
+      "moments"
     ],
     "gender": "der",
     "headword": "der Moment",
@@ -40661,6 +41215,16 @@
       "take up",
       "accomplish",
       "achieve"
+    ],
+    "formsSeen": [
+      "anfangen",
+      "angefangen",
+      "fangen",
+      "fängt",
+      "fing",
+      "fange",
+      "anfing",
+      "anfängt"
     ],
     "gender": null,
     "headword": "anfangen",
@@ -41337,6 +41901,16 @@
       "rejoice",
       "be pleased"
     ],
+    "formsSeen": [
+      "freut",
+      "freue",
+      "freuen",
+      "gefreut",
+      "freu",
+      "freust",
+      "freute",
+      "freuten"
+    ],
     "gender": null,
     "headword": "freuen",
     "importKey": "freuen|verb",
@@ -41552,6 +42126,10 @@
     "cefrEstimated": false,
     "cefrLevel": "A1",
     "englishTerms": [],
+    "formsSeen": [
+      "okay",
+      "ok"
+    ],
     "gender": "das",
     "headword": "das Okay",
     "importKey": "Okay|noun",

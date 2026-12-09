@@ -124,6 +124,11 @@ describe('prepare: examples', () => {
       order: 0,
       otherWordsMaxBatch: 1,
       recordingUrl: 'https://tatoeba.org/audio/download/745993',
+      tokens: [
+        { end: 3, start: 0, word: null },
+        { end: 8, start: 4, word: null },
+        { end: 14, start: 9, word: null },
+      ],
       unknownWords: 0,
       word: 'gehen|verb',
     })
@@ -244,7 +249,7 @@ describe('prepare: examples', () => {
     ])
     expect(keys([news])).toEqual(['gehen|verb|news-sentence|Ich gehe nicht.'])
     expect(keys([learner])).toEqual(['gehen|verb|learner-sentence|Ich gehe nicht.'])
-  })
+  }, 30_000) // Four prepares: seconds under a parallel run on a shared machine, not a speed check
 
   test('the same sentence twice for one word with one kind stops prepare', () => {
     expect(() =>

@@ -19,8 +19,12 @@ describe('issue 29 migration: the search index', () => {
 
   test('fills the index of every word already stored, in the same transaction, after the tables exist', () => {
     const lastTable = up.lastIndexOf('CREATE INDEX')
-    const fill = up.indexOf('await refreshSearchIndex(payload, req)')
+    const fill = up.indexOf('await refreshSearchIndex(payload, req')
     expect(fill).toBeGreaterThan(lastTable)
+  })
+
+  test("doesn't read the forms seen, whose column #24's later migration adds", () => {
+    expect(up).toContain('await refreshSearchIndex(payload, req, { formsSeen: false })')
   })
 
   test('down only drops the index tables: the words stay', () => {

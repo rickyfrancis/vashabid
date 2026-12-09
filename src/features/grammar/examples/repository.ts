@@ -13,7 +13,7 @@ export class GrammarExampleRepository {
     const { docs } = await this.find('examples', {
       depth: 0,
       limit: TOPIC_PAGE_EXAMPLE_LIMIT,
-      select: { english: true, germanSentence: true, order: true, recordingUrl: true },
+      select: { english: true, germanSentence: true, order: true, recordingUrl: true, tokenLinks: true },
       sort: ['order', 'id'],
       where: {
         and: [{ grammarTopic: { equals: topicID } }, { lifecycleStatus: { equals: 'active' } }],

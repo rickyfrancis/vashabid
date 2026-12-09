@@ -2,6 +2,7 @@ import type { CollectionConfig, Field, Payload } from 'payload'
 import { vi } from 'vitest'
 
 import { ImportRuns } from '../../../../../collections/ImportRuns'
+import { selected, type Select } from '@/test/payload-select'
 
 /**
  * The seed tests' fake Payload, shared: an in-memory store per collection
@@ -176,6 +177,7 @@ export function createFakePayload(
       limit = 10,
       page = 1,
       pagination = true,
+      select,
       where,
     }: {
       collection: string
@@ -183,6 +185,7 @@ export function createFakePayload(
       limit?: number
       page?: number
       pagination?: boolean
+      select?: Select
       where?: Where
     }) => {
       const byID = (where?.id as Condition | undefined)?.equals
@@ -196,7 +199,9 @@ export function createFakePayload(
       const size = pagination === false || limit === 0 ? all.length || 1 : limit
       const totalPages = Math.max(1, Math.ceil(all.length / size))
       return {
-        docs: all.slice((page - 1) * size, page * size).map((doc) => structuredClone(doc)),
+        docs: all
+          .slice((page - 1) * size, page * size)
+          .map((doc) => ({ ...(selected(structuredClone(doc), select) as StoredDoc), id: doc.id })),
         hasNextPage: page < totalPages,
         hasPrevPage: page > 1,
         page,

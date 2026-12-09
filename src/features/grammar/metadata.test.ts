@@ -12,6 +12,7 @@ const topic = (
   englishTitle: 'Perfekt with haben',
   examples: [],
   grammarExamples: [],
+  hiddenGrammarExamples: 0,
   exerciseSets: [],
   firstBatch: null,
   links: [],

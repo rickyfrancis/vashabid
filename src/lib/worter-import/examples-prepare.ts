@@ -72,6 +72,7 @@ export function readExamples(
       )
       .all() as unknown as ExampleRow[]
 
+    // Token links are added by prepare, which holds every word's forms (#24).
     const examples: PreparedExample[] = []
     const importKeys = new Set<string>()
     for (const row of rows) {

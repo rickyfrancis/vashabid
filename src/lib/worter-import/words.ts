@@ -6,6 +6,7 @@ import { importedMeaningValues, meaningFieldsData } from './meanings'
 import { verbFormsData, verbFormsValues } from './verb-forms'
 import { wordFormsData, wordFormsValues } from './word-forms'
 import { wordMeasuresValues } from './word-measures'
+import { formsSeenValues } from './token-links'
 
 type Data = Record<string, unknown>
 
@@ -25,6 +26,7 @@ function importedWordFields(word: PreparedWord, references: ImportReferences) {
     english: {
       meanings: word.englishTerms.map((meaning) => ({ meaning })),
     },
+    formsSeen: [...(word.formsSeen ?? [])],
     gender: word.gender,
     headword: word.headword,
     lemma: word.lemma,
@@ -104,6 +106,7 @@ export const importedWords: ImportedCollection<PreparedWord> = {
     ...importedMeaningValues(source),
     ...wordFormsValues(source),
     ...verbFormsValues(source),
+    ...formsSeenValues(source),
   }),
   title: (doc) => String(doc.headword ?? ''),
   updateData: importedWordFields,

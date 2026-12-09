@@ -2,6 +2,7 @@
 
 import { ExternalLink, Newspaper, Quote } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
+import { useId } from 'react'
 
 import { Badge, Card } from '@/components/ui'
 import { Link } from '@/features/i18n/navigation'
@@ -11,6 +12,7 @@ import type {
   WordDetailExamplesViewModel,
   WordDetailNewsSentenceViewModel,
 } from './examples-view-model'
+import { LinkedSentence } from './linked-sentence'
 
 function SectionHeading({
   eyebrow,
@@ -38,7 +40,15 @@ function SectionHeading({
   )
 }
 
-function ExampleItem({ example, index }: { example: WordDetailExampleViewModel; index: number }) {
+function ExampleItem({
+  example,
+  hintID,
+  index,
+}: {
+  example: WordDetailExampleViewModel
+  hintID: string
+  index: number
+}) {
   const t = useTranslations('WordExamples')
 
   return (
@@ -53,12 +63,11 @@ function ExampleItem({ example, index }: { example: WordDetailExampleViewModel; 
             <Badge tone="brand">{t('meaningLabel', { number: example.meaningNumber })}</Badge>
           ) : null}
         </div>
-        <p
+        <LinkedSentence
           className="mt-3 max-w-3xl pr-12 font-display text-2xl font-semibold leading-snug text-foreground sm:text-3xl"
-          lang="de"
-        >
-          {example.germanSentence}
-        </p>
+          describedBy={hintID}
+          segments={example.segments}
+        />
         {example.grammarTopics.length > 0 ? (
           <div className="mt-4">
             <ExampleGrammarTopics topics={example.grammarTopics} />
@@ -91,7 +100,7 @@ function Recording({ sentence, url }: { sentence: string; url: string }) {
   )
 }
 
-function NewsItem({ sentence }: { sentence: WordDetailNewsSentenceViewModel }) {
+function NewsItem({ hintID, sentence }: { hintID: string; sentence: WordDetailNewsSentenceViewModel }) {
   const format = useFormatter()
   const date = sentence.date
     ? format.dateTime(new Date(`${sentence.date}T12:00:00.000Z`), { dateStyle: 'long', timeZone: 'UTC' })
@@ -99,9 +108,11 @@ function NewsItem({ sentence }: { sentence: WordDetailNewsSentenceViewModel }) {
 
   return (
     <li className="border-b border-border py-4 last:border-b-0">
-      <p className="font-display text-lg font-semibold leading-snug text-foreground" lang="de">
-        {sentence.germanSentence}
-      </p>
+      <LinkedSentence
+        className="font-display text-lg font-semibold leading-snug text-foreground"
+        describedBy={hintID}
+        segments={sentence.segments}
+      />
       {sentence.englishTranslation ? (
         <p className="mt-1 text-sm text-muted" lang="en">
           {sentence.englishTranslation}
@@ -135,18 +146,32 @@ function NewsItem({ sentence }: { sentence: WordDetailNewsSentenceViewModel }) {
   )
 }
 
+/** Says how to move between a sentence's linked words; the sentences' links point at it. */
+function LinksHint({ id }: { id: string }) {
+  const t = useTranslations('WordExamples')
+  return (
+    <p className="sr-only" id={id}>
+      {t('linksHint')}
+    </p>
+  )
+}
+
 /**
  * The word page's examples in Wörter's order (with translation, kind, the
  * meaning they show and a recording link), then the news sentences in their
- * own "seen in the news" section. A section without sentences is left out.
- * When the learning options hide the word's examples, a note says so.
+ * own "seen in the news" section. Every linked word of a sentence opens its
+ * word page. A section without sentences is left out. When the learning
+ * options hide sentences, the examples section says how many, with a link to
+ * the settings.
  */
 export function WordExamples({ examples, hiddenExamples, newsSentences }: WordDetailExamplesViewModel) {
   const t = useTranslations('WordExamples')
+  const examplesHintID = useId()
+  const newsHintID = useId()
 
   return (
     <>
-      {hiddenExamples > 0 ? (
+      {examples.length > 0 || hiddenExamples > 0 ? (
         <section aria-labelledby="word-examples-title">
           <SectionHeading
             eyebrow={t('eyebrow')}
@@ -154,27 +179,29 @@ export function WordExamples({ examples, hiddenExamples, newsSentences }: WordDe
             id="word-examples-title"
             title={t('title')}
           />
-          <p className="mt-4 text-sm text-muted" data-testid="word-hidden-examples">
-            {t('hiddenExamples', { count: hiddenExamples })}{' '}
-            <Link className="font-semibold text-foreground underline underline-offset-4" href="/settings">
-              {t('changeLearningOptions')}
-            </Link>
-          </p>
-        </section>
-      ) : null}
-      {examples.length > 0 ? (
-        <section aria-labelledby="word-examples-title">
-          <SectionHeading
-            eyebrow={t('eyebrow')}
-            icon={<Quote aria-hidden="true" size={18} strokeWidth={1.8} />}
-            id="word-examples-title"
-            title={t('title')}
-          />
-          <ol className="mt-6 space-y-4">
-            {examples.map((example, index) => (
-              <ExampleItem example={example} index={index} key={`${example.germanSentence}-${index}`} />
-            ))}
-          </ol>
+          {hiddenExamples > 0 ? (
+            <p className="mt-4 text-sm text-muted" data-testid="word-hidden-examples">
+              {t('hiddenExamples', { count: hiddenExamples })}{' '}
+              <Link className="font-semibold text-foreground underline underline-offset-4" href="/settings">
+                {t('changeLearningOptions')}
+              </Link>
+            </p>
+          ) : null}
+          {examples.length > 0 ? (
+            <>
+              <LinksHint id={examplesHintID} />
+              <ol className="mt-6 space-y-4">
+                {examples.map((example, index) => (
+                  <ExampleItem
+                    example={example}
+                    hintID={examplesHintID}
+                    index={index}
+                    key={`${example.germanSentence}-${index}`}
+                  />
+                ))}
+              </ol>
+            </>
+          ) : null}
         </section>
       ) : null}
       {newsSentences.length > 0 ? (
@@ -186,10 +213,11 @@ export function WordExamples({ examples, hiddenExamples, newsSentences }: WordDe
             title={t('newsTitle')}
           />
           <p className="mt-3 text-sm text-muted">{t('newsDescription')}</p>
+          <LinksHint id={newsHintID} />
           <Card className="mt-4 px-6 py-2">
             <ul>
               {newsSentences.map((sentence, index) => (
-                <NewsItem key={`${sentence.germanSentence}-${index}`} sentence={sentence} />
+                <NewsItem hintID={newsHintID} key={`${sentence.germanSentence}-${index}`} sentence={sentence} />
               ))}
             </ul>
           </Card>

@@ -14,6 +14,8 @@ import {
 } from './meanings-view-model'
 import { wordCoverage } from './coverage'
 import { ExampleRepository } from './example-repository'
+import { linkedWordIDs } from './sentence-links-view-model'
+import { SentenceWordRepository, type SentenceWord } from './sentence-word-repository'
 import { toExamplesViewModel, type ExampleHideOption } from './examples-view-model'
 import { WordRepository } from './repository'
 import type { HomeWordViewModel } from './types'
@@ -219,6 +221,10 @@ export class WordService {
       ExampleRepository,
       'findPublishedByWordID'
     > = new ExampleRepository(),
+    private readonly sentenceWordRepository: Pick<
+      SentenceWordRepository,
+      'findByIDs'
+    > = new SentenceWordRepository(),
   ) {}
 
   toGrammarLink(topic: GrammarTopic): WordDetailGrammarViewModel | null {
@@ -337,6 +343,7 @@ export class WordService {
     linkedWords: LinkedWord[] = [],
     examples: Example[] = [],
     options: ExampleHideOption = { hideVulgarAndOffensiveWords: false },
+    sentenceWords: SentenceWord[] = [],
   ): WordDetailPageViewModel | null {
     const english = toEnglishDetail(word)
     const lemma = word.lemma.trim()
@@ -367,7 +374,7 @@ export class WordService {
 
     return {
       ...toMeaningsViewModel(word, linkedWords),
-      ...toExamplesViewModel(word, examples, options),
+      ...toExamplesViewModel(word, examples, options, sentenceWords),
       article,
       audioAvailable: false,
       cefrEstimated: word.cefrEstimated === true,
@@ -430,6 +437,8 @@ export class WordService {
           : Promise.resolve([]),
         this.exampleRepository.findPublishedByWordID(word.id),
       ])
+    // The words the examples link to (#24): one read for the page.
+    const sentenceWords = await this.sentenceWordRepository.findByIDs(linkedWordIDs(examples))
 
     return this.toDetailPage(
       word,
@@ -441,6 +450,7 @@ export class WordService {
       linkedWords,
       examples,
       options,
+      sentenceWords,
     )
   }
 

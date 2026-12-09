@@ -35,12 +35,12 @@ const highestBatch = (example: CandidateExample) => example.otherWordsMaxBatch ?
  * News sentences stay on the word page's "seen in the news"; an example
  * without a German sentence is left out. Null when nothing is left.
  */
-export function meaningCardExample(
-  examples: readonly CandidateExample[],
+export function meaningCardExample<Example extends CandidateExample>(
+  examples: readonly Example[],
   meaningId: null | string,
   knownUpToBatch: number,
   hasEnglish: (meaningId: string) => boolean = () => true,
-): CandidateExample | null {
+): Example | null {
   const usable = examples
     .filter((example) => example.kind !== 'news-sentence' && example.germanSentence.trim() !== '')
     .sort(inWorterOrder)
@@ -58,7 +58,7 @@ export function meaningCardExample(
 
   const pools = [mainNamed ? ofMeaning : [], named, ofMeaning, usable]
   const fallback = pools.find((pool) => pool.length > 0) ?? []
-  return fallback.reduce<CandidateExample | null>(
+  return fallback.reduce<Example | null>(
     (lowest, example) => (lowest === null || highestBatch(example) < highestBatch(lowest) ? example : lowest),
     null,
   )

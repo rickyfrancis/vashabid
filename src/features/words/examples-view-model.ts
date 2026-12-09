@@ -7,6 +7,8 @@ import type { ExampleKind } from '@/lib/worter-import/examples'
 
 import { toExampleGrammarTopics, type ExampleGrammarTopicViewModel } from './example-grammar-view-model'
 import { shownMeanings } from './meanings-view-model'
+import { sentenceSegments, wordsInSentence, type SentenceSegment } from './sentence-links-view-model'
+import type { SentenceWord } from './sentence-word-repository'
 
 /** An example on the word page (every kind but news sentences). */
 export interface WordDetailExampleViewModel {
@@ -18,6 +20,8 @@ export interface WordDetailExampleViewModel {
   /** The number of the word's meaning it shows, as the meanings section numbers them. */
   meaningNumber: null | number
   recordingUrl: null | string
+  /** The sentence with each linked word as a link to its word page (#24). */
+  segments: SentenceSegment[]
 }
 
 /** A news sentence in the word page's "seen in the news" section. */
@@ -30,6 +34,8 @@ export interface WordDetailNewsSentenceViewModel {
   /** "Grammar in this sentence" (#31). */
   grammarTopics: ExampleGrammarTopicViewModel[]
   recordingUrl: null | string
+  /** The sentence with each linked word as a link to its word page (#24). */
+  segments: SentenceSegment[]
   /** The news site, from the article link (derstandard.at). */
   source: null | string
 }
@@ -52,6 +58,13 @@ function siteOf(url: null | string): null | string {
   }
 }
 
+/** The token links of the trimmed sentence: spans shift by the leading whitespace trimmed off. */
+function trimmedLinks(example: Example): Example['tokenLinks'] {
+  const shift = example.germanSentence.length - example.germanSentence.trimStart().length
+  if (shift === 0) return example.tokenLinks
+  return (example.tokenLinks ?? []).map((token) => ({ ...token, end: token.end - shift, start: token.start - shift }))
+}
+
 function dayOf(value: null | string | undefined): null | string {
   return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : null
 }
@@ -61,15 +74,19 @@ function dayOf(value: null | string | undefined): null | string {
  * news sentences apart. An example without a German sentence is left out; one
  * whose meaning id names none of the meanings the page shows is shown without
  * a meaning number.
- * With "hide vulgar and offensive words" on, a word that is vulgar or
- * offensive (itself or in any meaning) shows none (#35's rule); sentences
- * that contain such another word are #24's, once examples have token links.
+ * Each sentence links its words to their word pages (#24's token links,
+ * `sentenceWords` being the published, active words they point at).
+ * With "hide vulgar and offensive words" on, a sentence is hidden when the
+ * word or any word it contains is vulgar or offensive, itself or in any
+ * meaning (#35's rule), and the page counts the hidden ones.
  */
 export function toExamplesViewModel(
   word: Word,
   examples: readonly Example[],
   options: ExampleHideOption = { hideVulgarAndOffensiveWords: false },
+  sentenceWords: readonly SentenceWord[] = [],
 ): WordDetailExamplesViewModel {
+  const wordsByID = new Map(sentenceWords.map((entry) => [entry.id, entry] as const))
   // Numbered as the meanings section numbers them: empty meanings don't count.
   const meaningNumbers = new Map(shownMeanings(word).map((meaning, index) => [meaning.meaningId, index + 1] as const))
   const ordered = [...examples].sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity))
@@ -78,7 +95,12 @@ export function toExamplesViewModel(
   for (const example of ordered) {
     const germanSentence = cleanText(example.germanSentence)
     if (!germanSentence) continue
+    if (hidesExample([word, ...wordsInSentence(example.tokenLinks, wordsByID)], options)) {
+      view.hiddenExamples++
+      continue
+    }
     const englishTranslation = cleanText(example.english?.translation)
+    const segments = sentenceSegments(example.germanSentence.trim(), trimmedLinks(example), wordsByID, word.id)
     if (example.kind === 'news-sentence') {
       const articleUrl = cleanText(example.news?.articleUrl)
       view.newsSentences.push({
@@ -88,6 +110,7 @@ export function toExamplesViewModel(
         germanSentence,
         grammarTopics: toExampleGrammarTopics(example),
         recordingUrl: cleanText(example.recordingUrl),
+        segments,
         source: siteOf(articleUrl),
       })
       continue
@@ -99,10 +122,8 @@ export function toExamplesViewModel(
       kind: example.kind,
       meaningNumber: (example.meaningId && meaningNumbers.get(example.meaningId)) || null,
       recordingUrl: cleanText(example.recordingUrl),
+      segments,
     })
-  }
-  if (hidesExample([word], options)) {
-    return { examples: [], hiddenExamples: view.examples.length + view.newsSentences.length, newsSentences: [] }
   }
   return view
 }

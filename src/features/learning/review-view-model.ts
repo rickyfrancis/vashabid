@@ -1,3 +1,4 @@
+import type { SentenceSegment } from '@/features/words/sentence-links-view-model'
 import { meaningCardExample, type CandidateExample } from './meaning-card-example'
 import { nounPartsAsked } from './review-cards'
 import type { ReviewCard, ReviewCardId } from './review-types'
@@ -7,7 +8,7 @@ import type { WordId } from './types'
 export interface ReviewWordContent {
   /** The word's English meanings where it has no Wörter meanings (a word made by hand). */
   englishMeanings: string[]
-  examples: CandidateExample[]
+  examples: ReviewExample[]
   gender: 'das' | 'der' | 'die' | null
   headword: string
   id: WordId
@@ -27,6 +28,12 @@ export interface ReviewWordContent {
   wordType: string
 }
 
+/** A card's candidate example, with its words resolved to links (#24). */
+export type ReviewExample = CandidateExample & {
+  /** The sentence with each linked word as a link to its word page; the card's own word marked. */
+  segments: SentenceSegment[]
+}
+
 interface CardBase {
   id: ReviewCardId
   /** The card's reviews when shown: the answer names it, so a second submit is not logged twice. */
@@ -38,7 +45,7 @@ interface CardBase {
 /** A meaning card: German → English, with an example. */
 export interface MeaningCardView extends CardBase {
   cardType: 'meaning'
-  example: { english: null | string; german: string } | null
+  example: { english: null | string; german: string; segments: SentenceSegment[] } | null
   headword: string
   meanings: string[]
 }
@@ -149,7 +156,9 @@ export function toReviewCardView(
   return {
     ...base,
     cardType: 'meaning',
-    example: example ? { english: example.englishTranslation, german: example.germanSentence } : null,
+    example: example
+      ? { english: example.englishTranslation, german: example.germanSentence, segments: example.segments }
+      : null,
     headword: word.headword,
     meanings: meaningsOf(word, example?.meaningId ?? null),
   }

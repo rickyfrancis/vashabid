@@ -18,6 +18,8 @@ import {
   exampleGrammarTopicsField,
   validateExampleOwner,
 } from './examples/grammar-fields'
+import { tokenLinksField } from './examples/token-links'
+import { relinkExample } from './hooks/token-links'
 
 /** Measured figures and the import key: written only by the Wörter import (`overrideAccess`). */
 const writtenByWorterImport: FieldAccess = () => false
@@ -212,7 +214,8 @@ export const Examples: CollectionConfig = {
           name: 'scores',
           type: 'group',
           admin: {
-            description: 'How comprehensible the sentence is for a learner of the word. Measured by Wörter.',
+            description:
+              'How comprehensible the sentence is for a learner of the word. Measured by Wörter; recomputed from the token links when an editor changes the sentence.',
           },
           fields: [
             allWordsMaxBatchField,
@@ -221,7 +224,7 @@ export const Examples: CollectionConfig = {
               type: 'number',
               access: { create: writtenByWorterImport, update: writtenByWorterImport },
               admin: {
-                description: 'The highest batch of the sentence’s other words.',
+                description: 'The highest batch of the sentence’s other words (0 when it has none).',
                 readOnly: true,
               },
               label: 'Other words’ highest batch',
@@ -236,6 +239,7 @@ export const Examples: CollectionConfig = {
           ],
           label: 'i+1 scores',
         },
+        tokenLinksField,
         {
           name: 'importKey',
           type: 'text',
@@ -255,7 +259,7 @@ export const Examples: CollectionConfig = {
     },
   ],
   hooks: {
-    beforeChange: [setHasRecording, createEditedFlagHook(importedExamples)],
+    beforeChange: [setHasRecording, relinkExample, createEditedFlagHook(importedExamples)],
     beforeOperation: [enforceEditorDrafts],
   },
   versions: contentVersions,

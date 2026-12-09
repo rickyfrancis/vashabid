@@ -30,6 +30,7 @@ export class ExampleRepository {
         news: true,
         order: true,
         recordingUrl: true,
+        tokenLinks: true,
         word: true,
       },
       sort: ['order', 'id'],
