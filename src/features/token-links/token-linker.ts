@@ -29,12 +29,24 @@ interface Word {
   text: string
 }
 
+/** A number with its own punctuation: a time (*10.30*, *10:30*), a decimal (*3,5*), an ordinal (*3.*). */
+const NUMBER = /\d+(?:[.,:]\d+)*\.?/gu
+
+/**
+ * What stands between two words, a number's own punctuation left out: *um
+ * 10.30 Uhr* and *am 3. Mai* go on in one clause. A comma after a number
+ * still ends one (*um 10, dann*).
+ */
+function between(sentence: string, from: number, to: number): string {
+  return sentence.slice(from, to).replace(NUMBER, '')
+}
+
 function wordsOf(sentence: string): Word[] {
   let previousEnd = 0
   return [...sentence.matchAll(WORD)].map((match) => {
     const word = {
       end: match.index + match[0].length,
-      sentenceStart: previousEnd === 0 || SENTENCE_START.test(sentence.slice(previousEnd, match.index)),
+      sentenceStart: previousEnd === 0 || SENTENCE_START.test(between(sentence, previousEnd, match.index)),
       start: match.index,
       text: match[0],
     }
@@ -124,12 +136,12 @@ function clauseBoundaries<Ref>(sentence: string, words: readonly Word[], lookup:
 function endsClause(sentence: string, words: readonly Word[], boundaries: readonly boolean[], index: number): boolean {
   const next = words[index + 1]
   if (!next) return true
-  return CLAUSE_END.test(sentence.slice(words[index].end, next.start)) || boundaries[index + 1]
+  return CLAUSE_END.test(between(sentence, words[index].end, next.start)) || boundaries[index + 1]
 }
 
 /** Whether punctuation stands between two words, so they are in different clauses. */
 function crossesClause(sentence: string, words: readonly Word[], index: number): boolean {
-  return CLAUSE_END.test(sentence.slice(words[index - 1].end, words[index].start))
+  return CLAUSE_END.test(between(sentence, words[index - 1].end, words[index].start))
 }
 
 /**

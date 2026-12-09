@@ -297,6 +297,16 @@ describe('token linker', () => {
       ])
     })
 
+    test('the punctuation of a number (a time, a decimal, an ordinal date) does not end the clause', () => {
+      expect(linked('Er fängt um 10 Uhr an.', words)).toEqual(['Er→?', 'fängt→anfangen', 'um→?', 'Uhr→?', 'an→anfangen'])
+      expect(linked('Er fängt um 10.30 Uhr an.', words)).toEqual(['Er→?', 'fängt→anfangen', 'um→?', 'Uhr→?', 'an→anfangen'])
+      expect(linked('Er fängt um 10:30 Uhr an.', words)).toEqual(['Er→?', 'fängt→anfangen', 'um→?', 'Uhr→?', 'an→anfangen'])
+      expect(linked('Er fängt bei 3,5 Grad an.', words)).toEqual(['Er→?', 'fängt→anfangen', 'bei→?', 'Grad→?', 'an→anfangen'])
+      expect(linked('Er fängt am 3. Mai an.', words)).toEqual(['Er→?', 'fängt→anfangen', 'am→?', 'Mai→?', 'an→anfangen'])
+      // A comma after a number still ends the clause.
+      expect(linked('Er geht um 10, er fängt an.', words)).toEqual(['Er→?', 'geht→gehen', 'um→?', 'er→?', 'fängt→anfangen', 'an→anfangen'])
+    })
+
     test('aber and denn inside the clause are particles: the search goes on past them', () => {
       expect(linked('Das fängt aber erst morgen an.', words)).toEqual([
         'Das→?',

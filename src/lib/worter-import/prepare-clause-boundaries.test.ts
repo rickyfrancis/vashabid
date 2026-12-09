@@ -72,9 +72,11 @@ const conjugations: WorterConjugationRow[] = [
 const examples: WorterExampleRow[] = [
   { de: 'Er fängt mit Sport und Musik an.', id: 1, max_batch: 4, sort: 0, unknown: 0, word_id: 295 },
   { de: 'Er geht und fängt an.', id: 2, max_batch: 3, sort: 0, unknown: 0, word_id: 34 },
+  { de: 'Er fängt um 10.30 Uhr an.', id: 3, max_batch: 1, sort: 1, unknown: 0, word_id: 295 },
+  { de: 'Er fängt am 3. Mai an.', id: 4, max_batch: 1, sort: 2, unknown: 0, word_id: 295 },
 ]
 
-describe('prepare: und and oder join phrases as well as clauses (round 2)', () => {
+describe('prepare: clause boundaries (rounds 2 and 3)', () => {
   const bundle = prepareBundle({ databasePath: createWorterDatabase(words, { conjugations, examples }), source })
   const tokensOf = (sentence: string) => {
     const example = bundle.collections.examples.find((candidate) => candidate.germanSentence === sentence)!
@@ -91,6 +93,11 @@ describe('prepare: und and oder join phrases as well as clauses (round 2)', () =
       'Musik→Musik|noun',
       'an→anfangen|verb',
     ])
+  })
+
+  test("a number's punctuation (a time, an ordinal date) is no clause end: fängt … an is anfangen (round 3)", () => {
+    expect(tokensOf('Er fängt um 10.30 Uhr an.')).toEqual(['Er→er|pronoun', 'fängt→anfangen|verb', 'um→?', 'Uhr→?', 'an→anfangen|verb'])
+    expect(tokensOf('Er fängt am 3. Mai an.')).toEqual(['Er→er|pronoun', 'fängt→anfangen|verb', 'am→?', 'Mai→?', 'an→anfangen|verb'])
   })
 
   test('before a new clause it does: geht stays gehen, not angehen', () => {
