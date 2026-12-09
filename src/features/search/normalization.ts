@@ -92,19 +92,27 @@ export function normalizeSearchQuery(value: string): NormalizedSearchQuery {
 
   return {
     displayQuery,
-    phraseKeys: phraseKeys(matchingQuery),
+    phraseKeys: phraseKeys(lowered, matchingQuery),
     separable: separableCandidates(matchingQuery),
     tokens,
   }
 }
 
 /**
- * The whole query's search keys. Wörter writes an English verb without its
- * *to* (*begin*), so a query *to begin* also looks for *begin*.
+ * The whole query's search keys, with and without a leading article: a
+ * headword with alternatives starts with one (*der / die / das*). Wörter
+ * writes an English verb without its *to* (*begin*), so a query *to begin*
+ * also looks for *begin*.
  */
-function phraseKeys(query: string): string[] {
-  const infinitive = /^to\s+(.+)$/u.exec(query)
-  return [...new Set([...searchKeysFor(query), ...(infinitive ? searchKeysFor(infinitive[1]) : [])])]
+function phraseKeys(query: string, matchingQuery: string): string[] {
+  const infinitive = /^to\s+(.+)$/u.exec(matchingQuery)
+  return [
+    ...new Set([
+      ...searchKeysFor(matchingQuery),
+      ...searchKeysFor(query),
+      ...(infinitive ? searchKeysFor(infinitive[1]) : []),
+    ]),
+  ]
 }
 
 /** Longest separable verb written apart that search looks for, in words. */

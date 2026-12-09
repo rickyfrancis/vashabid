@@ -365,6 +365,20 @@ describe('word search', () => {
     expect(await resultSlugs([deutsche, frau], 'Deutscher')).toEqual(['der-deutsche'])
   })
 
+  test.each([
+    ['der / die / das', 'der', 'der-die-das', 1],
+    ['ein / eine', 'ein', 'ein-eine', 6],
+    ['alle / alles', 'alle', 'alle-alles', 37],
+    ['kein / keine', 'kein', 'kein-keine', 43],
+  ])('finds a headword with alternatives by its full spelling: %s', async (headword, lemma, slug, rank) => {
+    const word = saved({ headword, lemma, rank, slug, wordType: 'article-determiner' })
+    // Words whose own headwords hold the alternatives' parts, ranked ahead.
+    const die = saved({ headword: 'die', lemma: 'die', rank: 0, slug: 'die', wordType: 'pronoun' })
+    const eine = saved({ headword: 'eine', lemma: 'eine', rank: 0, slug: 'eine', wordType: 'pronoun' })
+    expect((await resultSlugs([die, eine, word], headword))[0]).toBe(slug)
+    expect((await resultSlugs([die, eine, word], headword.toUpperCase()))[0]).toBe(slug)
+  })
+
   test('finds a word by any umlaut or ß spelling', async () => {
     const maedchen = saved({ headword: 'das Mädchen', lemma: 'Mädchen', slug: 'das-maedchen', wordType: 'noun' })
     const strasse = saved({ headword: 'die Straße', lemma: 'Straße', slug: 'die-strasse', wordType: 'noun' })

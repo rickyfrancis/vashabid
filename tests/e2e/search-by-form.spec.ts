@@ -18,6 +18,10 @@ for (const locale of ['en', 'bn'] as const) {
       ['fängt an', 'anfangen'],
       ['fängt … an', 'anfangen'],
       ['anzufangen', 'anfangen'],
+      ['der / die / das', 'der-die-das'],
+      ['ein / eine', 'ein-eine'],
+      ['alle / alles', 'alle-alles'],
+      ['kein / keine', 'kein-keine'],
     ] as const) {
       test(`${q} finds ${slug} first`, async ({ page }) => {
         await search(page, locale, q)

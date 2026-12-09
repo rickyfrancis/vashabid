@@ -128,9 +128,12 @@ function termKeys(term: string): string[] {
 }
 
 export function wordSearchIndex(word: WordSearchSource): WordSearchIndex {
-  const headwords = keyRows(
-    [...alternatives(word.headword).flatMap(withoutArticle), word.lemma ?? ''],
-  )
+  // The headword whole (*der / die / das*) as well as each alternative.
+  const headwords = keyRows([
+    word.headword ?? '',
+    ...alternatives(word.headword).flatMap(withoutArticle),
+    word.lemma ?? '',
+  ])
   const headwordKeys = new Set(headwords.map((row) => row.key))
   return {
     forms: keyRows(
