@@ -1,0 +1,169 @@
+import { expect, test, type APIRequestContext } from '@playwright/test'
+
+// The seed fixture's examples carry token links (#24): every word of a
+// sentence links to its word page.
+
+test('tapping “ging” in an example opens the word page of gehen', async ({ page }) => {
+  await page.goto('/en/words/um')
+
+  const sentence = page.locator('p[lang="de"]', { hasText: 'Er ging ins Bad, um zu duschen.' })
+  await expect(sentence).toBeVisible()
+  // The page's own word is marked, not linked.
+  await expect(sentence.getByRole('link', { name: 'um', exact: true })).toHaveCount(0)
+
+  await sentence.getByRole('link', { name: 'ging', exact: true }).click()
+
+  await expect(page).toHaveURL(/\/en\/words\/gehen$/)
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('gehen')
+})
+
+test('a sentence is one tab stop; the arrow keys move between its words', async ({ page }) => {
+  await page.goto('/en/words/um')
+
+  const sentence = page.locator('p[lang="de"]', { hasText: 'Er ging ins Bad, um zu duschen.' })
+  const links = sentence.getByRole('link')
+  await links.first().focus()
+  await expect(links.first()).toHaveText('Er')
+  await page.keyboard.press('ArrowRight')
+  await expect(links.nth(1)).toBeFocused()
+  await expect(links.nth(1)).toHaveText('ging')
+  await page.keyboard.press('Enter')
+
+  await expect(page).toHaveURL(/\/en\/words\/gehen$/)
+})
+
+async function signInAsAdmin(request: APIRequestContext) {
+  const login = await request.post('/api/users/login', {
+    data: { email: 'admin@vashabid.local', password: 'change-me-in-development' },
+  })
+  expect(login.ok()).toBe(true)
+}
+
+test('"hide vulgar and offensive words" hides a sentence that contains such a word, on another word’s page', async ({
+  page,
+  request,
+}) => {
+  test.slow()
+  // Words of their own: no fixture word is vulgar or offensive.
+  await signInAsAdmin(request)
+  for (const lemma of ['Derbsatzprobewort', 'Harmlossatzprobewort']) {
+    await request.delete(`/api/words?where[lemma][equals]=${lemma}`)
+  }
+  const createWord = async (lemma: string, usageLabels: string[]) => {
+    const created = await request.post('/api/words', {
+      data: {
+        _status: 'published',
+        cefrLevel: 'B2',
+        english: { meanings: [{ meaning: 'test' }] },
+        headword: `das ${lemma}`,
+        lemma,
+        meanings: [{ definitionGerman: 'Bedeutung', usageLabels }],
+        wordType: 'noun',
+      },
+    })
+    expect(created.ok()).toBe(true)
+    return (await created.json()).doc as { id: number; slug: string }
+  }
+  const vulgar = await createWord('Derbsatzprobewort', ['vulgar'])
+  const harmless = await createWord('Harmlossatzprobewort', [])
+  const sentenceText = 'Das Harmlossatzprobewort ist kein Derbsatzprobewort.'
+  // Saved in the admin's API: the save links the sentence's words.
+  const madeExample = await request.post('/api/examples', {
+    data: {
+      _status: 'published',
+      germanSentence: sentenceText,
+      kind: 'learner-sentence',
+      order: 0,
+      word: harmless.id,
+    },
+  })
+  expect(madeExample.ok()).toBe(true)
+  const example = (await madeExample.json()).doc as { id: number }
+
+  const hideOption = page.getByRole('checkbox', { name: /^Hide vulgar and offensive words/ })
+  const saveSettings = async () => {
+    await page.getByTestId('learning-options-save').click()
+    await expect(page.getByTestId('learning-options-saved')).toBeVisible()
+  }
+  const sentence = page.locator('p[lang="de"]', { hasText: sentenceText })
+
+  try {
+    // The plain view: the sentence is shown, its vulgar word linked.
+    await page.goto(`/en/words/${harmless.slug}`)
+    await expect(sentence).toBeVisible()
+    await expect(sentence.getByRole('link', { name: 'Derbsatzprobewort' })).toHaveAttribute(
+      'href',
+      `/en/words/${vulgar.slug}`,
+    )
+
+    // The option on: the sentence disappears, and the page says so.
+    await page.goto('/en/settings')
+    await hideOption.check()
+    await saveSettings()
+    await page.goto(`/en/words/${harmless.slug}`)
+    await expect(page.getByTestId('word-hidden-examples')).toContainText('1 example is hidden')
+    await expect(sentence).toHaveCount(0)
+
+    // Off again: the sentence returns.
+    await page.goto('/en/settings')
+    await hideOption.uncheck()
+    await saveSettings()
+    await page.goto(`/en/words/${harmless.slug}`)
+    await expect(sentence).toBeVisible()
+    await expect(page.getByTestId('word-hidden-examples')).toHaveCount(0)
+  } finally {
+    await request.delete(`/api/examples/${example.id}`)
+    await request.delete(`/api/words/${vulgar.id}`)
+    await request.delete(`/api/words/${harmless.id}`)
+  }
+})
+
+test('an editor changes a sentence in the admin: its words are linked again on save', async ({ page, request }) => {
+  test.slow()
+  await signInAsAdmin(request)
+  await request.delete('/api/words?where[lemma][equals]=Neusatzprobewort')
+  const created = await request.post('/api/words', {
+    data: {
+      _status: 'published',
+      cefrLevel: 'A1',
+      english: { meanings: [{ meaning: 'test' }] },
+      headword: 'das Neusatzprobewort',
+      lemma: 'Neusatzprobewort',
+      meanings: [{ definitionGerman: 'Bedeutung' }],
+      wordType: 'noun',
+    },
+  })
+  expect(created.ok()).toBe(true)
+  const word = (await created.json()).doc as { id: number; slug: string }
+  const madeExample = await request.post('/api/examples', {
+    data: {
+      _status: 'published',
+      germanSentence: 'Das Neusatzprobewort ist hier.',
+      kind: 'learner-sentence',
+      order: 0,
+      word: word.id,
+    },
+  })
+  expect(madeExample.ok()).toBe(true)
+  const example = (await madeExample.json()).doc as { id: number }
+
+  try {
+    await page.goto('/admin/login')
+    await page.getByLabel('Email').fill('admin@vashabid.local')
+    await page.getByLabel('Password').fill('change-me-in-development')
+    await page.getByRole('button', { name: 'Login' }).click()
+    await expect(page).toHaveURL(/\/admin$/)
+
+    await page.goto(`/admin/collections/examples/${example.id}`)
+    await page.getByLabel('German sentence').fill('Ich ging mit dem Neusatzprobewort.')
+    await page.getByRole('button', { name: /^(Publish changes|Save)$/ }).click()
+    await expect(page.getByText(/successfully/i).first()).toBeVisible()
+
+    await page.goto(`/en/words/${word.slug}`)
+    const sentence = page.locator('p[lang="de"]', { hasText: 'Ich ging mit dem Neusatzprobewort.' })
+    await expect(sentence.getByRole('link', { name: 'ging', exact: true })).toHaveAttribute('href', '/en/words/gehen')
+  } finally {
+    await request.delete(`/api/examples/${example.id}`)
+    await request.delete(`/api/words/${word.id}`)
+  }
+})
