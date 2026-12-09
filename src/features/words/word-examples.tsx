@@ -1,0 +1,189 @@
+'use client'
+
+import { ExternalLink, Newspaper, Quote } from 'lucide-react'
+import { useFormatter, useTranslations } from 'next-intl'
+
+import { Badge, Card } from '@/components/ui'
+import { Link } from '@/features/i18n/navigation'
+import type {
+  WordDetailExampleViewModel,
+  WordDetailExamplesViewModel,
+  WordDetailNewsSentenceViewModel,
+} from './examples-view-model'
+
+function SectionHeading({
+  eyebrow,
+  icon,
+  id,
+  title,
+}: {
+  eyebrow: string
+  icon: React.ReactNode
+  id: string
+  title: string
+}) {
+  return (
+    <div className="flex items-center gap-3">
+      <span className="grid size-10 place-items-center rounded-xl bg-brand-800 text-white dark:bg-brand-300 dark:text-brand-950">
+        {icon}
+      </span>
+      <div>
+        <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted">{eyebrow}</p>
+        <h2 className="font-display text-3xl font-semibold tracking-tight text-foreground" id={id}>
+          {title}
+        </h2>
+      </div>
+    </div>
+  )
+}
+
+function ExampleItem({ example, index }: { example: WordDetailExampleViewModel; index: number }) {
+  const t = useTranslations('WordExamples')
+
+  return (
+    <li>
+      <Card className="relative overflow-hidden border-l-4 border-l-accent-500 p-6 sm:p-7">
+        <span className="absolute right-5 top-4 font-mono text-4xl font-semibold text-border" aria-hidden="true">
+          {String(index + 1).padStart(2, '0')}
+        </span>
+        <div className="flex flex-wrap gap-1.5 pr-12">
+          <Badge tone="neutral">{t(`kinds.${example.kind}`)}</Badge>
+          {example.meaningNumber !== null ? (
+            <Badge tone="brand">{t('meaningLabel', { number: example.meaningNumber })}</Badge>
+          ) : null}
+        </div>
+        <p
+          className="mt-3 max-w-3xl pr-12 font-display text-2xl font-semibold leading-snug text-foreground sm:text-3xl"
+          lang="de"
+        >
+          {example.germanSentence}
+        </p>
+        {example.englishTranslation || example.recordingUrl ? (
+          <div className="mt-5 grid gap-3 border-t border-border pt-5 text-sm leading-6 text-muted">
+            {example.englishTranslation ? <p lang="en">{example.englishTranslation}</p> : null}
+            {example.recordingUrl ? (
+              <Recording sentence={example.germanSentence} url={example.recordingUrl} />
+            ) : null}
+          </div>
+        ) : null}
+      </Card>
+    </li>
+  )
+}
+
+/** A recording link, played in a plain audio element (Vashabid stores no audio). */
+function Recording({ sentence, url }: { sentence: string; url: string }) {
+  const t = useTranslations('WordExamples')
+  return (
+    <audio
+      aria-label={t('recordingLabel', { sentence })}
+      className="h-10 w-full max-w-sm"
+      controls
+      preload="none"
+      src={url}
+    />
+  )
+}
+
+function NewsItem({ sentence }: { sentence: WordDetailNewsSentenceViewModel }) {
+  const format = useFormatter()
+  const date = sentence.date
+    ? format.dateTime(new Date(`${sentence.date}T12:00:00.000Z`), { dateStyle: 'long', timeZone: 'UTC' })
+    : null
+
+  return (
+    <li className="border-b border-border py-4 last:border-b-0">
+      <p className="font-display text-lg font-semibold leading-snug text-foreground" lang="de">
+        {sentence.germanSentence}
+      </p>
+      {sentence.englishTranslation ? (
+        <p className="mt-1 text-sm text-muted" lang="en">
+          {sentence.englishTranslation}
+        </p>
+      ) : null}
+      <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+        {sentence.articleUrl ? (
+          <a
+            className="inline-flex items-center gap-1 font-semibold text-accent-700 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus dark:text-accent-300"
+            href={sentence.articleUrl}
+            rel="noopener noreferrer nofollow"
+            target="_blank"
+          >
+            {sentence.source ?? sentence.articleUrl}
+            <ExternalLink aria-hidden="true" size={12} />
+          </a>
+        ) : null}
+        {date ? <time dateTime={sentence.date ?? undefined}>{date}</time> : null}
+      </p>
+      {sentence.recordingUrl ? (
+        <div className="mt-3">
+          <Recording sentence={sentence.germanSentence} url={sentence.recordingUrl} />
+        </div>
+      ) : null}
+    </li>
+  )
+}
+
+/**
+ * The word page's examples in Wörter's order (with translation, kind, the
+ * meaning they show and a recording link), then the news sentences in their
+ * own "seen in the news" section. A section without sentences is left out.
+ * When the learning options hide the word's examples, a note says so.
+ */
+export function WordExamples({ examples, hiddenExamples, newsSentences }: WordDetailExamplesViewModel) {
+  const t = useTranslations('WordExamples')
+
+  return (
+    <>
+      {hiddenExamples > 0 ? (
+        <section aria-labelledby="word-examples-title">
+          <SectionHeading
+            eyebrow={t('eyebrow')}
+            icon={<Quote aria-hidden="true" size={18} strokeWidth={1.8} />}
+            id="word-examples-title"
+            title={t('title')}
+          />
+          <p className="mt-4 text-sm text-muted" data-testid="word-hidden-examples">
+            {t('hiddenExamples', { count: hiddenExamples })}{' '}
+            <Link className="font-semibold text-foreground underline underline-offset-4" href="/settings">
+              {t('changeLearningOptions')}
+            </Link>
+          </p>
+        </section>
+      ) : null}
+      {examples.length > 0 ? (
+        <section aria-labelledby="word-examples-title">
+          <SectionHeading
+            eyebrow={t('eyebrow')}
+            icon={<Quote aria-hidden="true" size={18} strokeWidth={1.8} />}
+            id="word-examples-title"
+            title={t('title')}
+          />
+          <ol className="mt-6 space-y-4">
+            {examples.map((example, index) => (
+              <ExampleItem example={example} index={index} key={`${example.germanSentence}-${index}`} />
+            ))}
+          </ol>
+        </section>
+      ) : null}
+      {newsSentences.length > 0 ? (
+        <section aria-labelledby="word-news-title">
+          <SectionHeading
+            eyebrow={t('newsEyebrow')}
+            icon={<Newspaper aria-hidden="true" size={18} strokeWidth={1.8} />}
+            id="word-news-title"
+            title={t('newsTitle')}
+          />
+          <p className="mt-3 text-sm text-muted">{t('newsDescription')}</p>
+          <Card className="mt-4 px-6 py-2">
+            <ul>
+              {newsSentences.map((sentence, index) => (
+                <NewsItem key={`${sentence.germanSentence}-${index}`} sentence={sentence} />
+              ))}
+            </ul>
+          </Card>
+        </section>
+      ) : null}
+    </>
+  )
+}

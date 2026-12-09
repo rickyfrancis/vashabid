@@ -255,6 +255,22 @@
     "moreSynonymsLabel": "More synonyms",
     "moreAntonymsLabel": "More antonyms"
   },
+  "WordExamples": {
+    "eyebrow": "See it in motion",
+    "title": "German examples",
+    "meaningLabel": "Meaning {number}",
+    "kinds": {
+      "learner-sentence": "Learner sentence",
+      "dictionary-example": "Dictionary",
+      "film-tv-line": "Film and TV"
+    },
+    "recordingLabel": "Recording of “{sentence}”",
+    "newsEyebrow": "Real German, written",
+    "newsTitle": "Seen in the news",
+    "newsDescription": "Sentences from news articles, with a link to the article.",
+    "hiddenExamples": "{count, plural, one {# example is hidden} other {# examples are hidden}}: this word is vulgar or offensive, and your learning options hide such words.",
+    "changeLearningOptions": "Change learning options"
+  },
   "WordForms": {
     "nounTitle": "How the noun changes",
     "articleLabel": "Article",

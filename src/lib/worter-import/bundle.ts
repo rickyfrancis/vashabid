@@ -9,6 +9,7 @@ import type { PreparedWordForms } from './word-forms'
 import type { PreparedWordMeasures } from './word-measures'
 import type { PreparedGrammarTopic } from './grammar-topics'
 import type { PreparedGrammarExercise } from './grammar-exercises'
+import type { PreparedExample } from './examples'
 
 /**
  * A prepared bundle: what prepare writes and load reads. One list per target
@@ -28,6 +29,7 @@ export interface PreparedCollections {
   batches: PreparedBatch[]
   'grammar-topics': PreparedGrammarTopic[]
   'grammar-exercises': PreparedGrammarExercise[]
+  examples: PreparedExample[]
 }
 
 export type BundleCollection = keyof PreparedCollections
@@ -39,6 +41,7 @@ export const bundleCollections = [
   'batches',
   'grammar-topics',
   'grammar-exercises',
+  'examples',
 ] as const satisfies readonly BundleCollection[]
 
 /** Globals the import writes: each is one imported document. */

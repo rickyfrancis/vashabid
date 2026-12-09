@@ -16,6 +16,7 @@ import { prepareBatches } from './batches'
 import { prepareCefrMilestones } from './cefr-milestones'
 import { readWordMeanings } from './meanings-prepare'
 import { readGenderRules } from './gender-rules'
+import { readExamples } from './examples-prepare'
 import { readVerbForms } from './verb-forms'
 import { readWordForms } from './word-forms'
 import { noWordMeasures, prepareWordMeasures } from './word-measures'
@@ -172,6 +173,18 @@ function readWords(databasePath: string): WordRow[] {
   }
 }
 
+/** The chosen words by Wörter's word id. */
+function wordsByWorterID(
+  rows: readonly WordRow[],
+  allWords: readonly PreparedWord[],
+  chosen: readonly PreparedWord[],
+): Map<number, PreparedWord> {
+  const keep = new Set(chosen)
+  return new Map(
+    rows.flatMap((row, index) => (keep.has(allWords[index]) ? [[row.id, allWords[index]] as const] : [])),
+  )
+}
+
 /** The prepare options that narrow Wörter: all but the database and its source. */
 function narrowingOptions(options: PrepareOptions): [string, unknown][] {
   const { databasePath, source, ...narrowing } = options
@@ -285,6 +298,7 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
     batches: prepareBatches(databasePath, { batches }),
     'grammar-topics': grammarTopics,
     'grammar-exercises': grammarExercises,
+    examples: readExamples(databasePath, wordsByWorterID(rows, allWords, words)),
   }
 
   const globals = {
@@ -301,6 +315,7 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
         batches: collections.batches.length,
         'grammar-topics': grammarTopics.length,
         'grammar-exercises': grammarExercises.length,
+        examples: collections.examples.length,
         'cefr-milestones': 1,
       },
       sourceSha256: source.sha256,

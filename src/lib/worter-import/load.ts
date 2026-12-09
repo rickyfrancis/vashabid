@@ -28,6 +28,7 @@ import { importedCefrMilestones } from './cefr-milestones'
 import { loadImportedGlobal } from './imported-global'
 import { loadGrammarTopics } from './grammar-topics'
 import { importedGrammarExercises } from './grammar-exercises'
+import { importedExamples } from './examples'
 
 export { toWordData } from './words'
 
@@ -105,6 +106,7 @@ const loaders: { [TCollection in BundleCollection]: CollectionLoader<TCollection
   'grammar-topics': (payload, rows, context) => loadGrammarTopics(payload, rows, context),
   'grammar-exercises': (payload, rows, context) =>
     loadImportedCollection(payload, importedGrammarExercises, rows, context),
+  examples: (payload, rows, context) => loadImportedCollection(payload, importedExamples, rows, context),
 }
 
 const globalLoaders: {
@@ -114,6 +116,23 @@ const globalLoaders: {
   ) => ReturnType<typeof loadImportedGlobal>
 } = {
   'cefr-milestones': (payload, doc) => loadImportedGlobal(payload, importedCefrMilestones, doc),
+}
+
+/**
+ * How long one collection took and what it did, on the console: the import's
+ * slowest parts show where the Local API is too slow (ADR 0003).
+ */
+function logCollectionLoad(
+  payload: Payload,
+  collection: BundleCollection,
+  durationMs: number,
+  counts: CollectionCounts,
+): void {
+  payload.logger.info(
+    `Loaded ${collection} in ${(durationMs / 1000).toFixed(1)} s: ${counts.inBundle} in the bundle, ` +
+      `${counts.created} created, ${counts.updated} updated, ${counts.untouched} untouched, ` +
+      `${counts.archived} archived, ${counts.conflicts} conflicts`,
+  )
 }
 
 /**
@@ -196,6 +215,7 @@ export async function loadBundle(
       const rows = bundle.collections[collection]
       // Each loader takes its own collection's rows; TypeScript can't pair them in a loop.
       const loader = loaders[collection] as CollectionLoader<BundleCollection>
+      const collectionStartedAt = performance.now()
       const result = await loader(payload, rows as never, {
         // A subset of Wörter says nothing about the content it leaves out.
         archiveMissing: bundle.manifest.subset !== true,
@@ -204,6 +224,7 @@ export async function loadBundle(
       })
       importKeyIDs[collection] = result.ids
       const loaded = await checkStoredCount(payload, collection, rows)
+      logCollectionLoad(payload, collection, performance.now() - collectionStartedAt, result.counts)
       // A collection with nothing in the bundle and nothing stored has nothing to report.
       if (rows.length > 0 || result.counts.archived > 0 || result.ids.size > 0) {
         counts.push({ collection, ...result.counts, loaded })

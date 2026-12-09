@@ -74,6 +74,11 @@ _Avoid_: suffix rule, gender pattern
 A German sentence that shows a word or a grammar topic in use.
 _Avoid_: sentence, usage example, contextual proof
 
+**Example kind**:
+Where an example comes from: a learner sentence, a dictionary example, a film and TV line, or a news sentence (shown
+apart on the word page, with its article link and date).
+_Avoid_: source, type
+
 **Translation**:
 An example (or phrase) rendered in a support language, sentence for sentence.
 _Avoid_: explanation, gloss
