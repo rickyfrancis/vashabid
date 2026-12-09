@@ -117,8 +117,8 @@
   milestones 1) in 29.9 s (32.7 s wall).
 - **Seed fixture** regenerated: 867 exercises of its 32 topics, every type and
   both gradings. A second seed leaves all 867 untouched.
-- **Migration** `20261209_154955_issue_32_grammar_exercises`, generated last
-  on top of #23's (before that on #61's and #35's; the down step's hand edits
+- **Migration** `20261209_161118_issue_32_grammar_exercises`, generated last
+  on top of #29's (before that on #61's, #35's and #23's; the down step's hand edits
   re-applied each time, `migration-issue-32.test.ts` red on the generated one),
   was checked on a recreated database: main's migrations as batch 1 and this
   one as batch 2, then seed (867 exercises), down (the exercises table and
