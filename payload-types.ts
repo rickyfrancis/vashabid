@@ -850,6 +850,35 @@ export interface Word {
     audioReviewed?: boolean | null;
     quizReviewed?: boolean | null;
   };
+  searchIndex?: {
+    /**
+     * The headword and the lemma.
+     */
+    headwords?:
+      | {
+          key: string;
+          id?: string | null;
+        }[]
+      | null;
+    /**
+     * Case forms, declension, comparison and conjugation.
+     */
+    forms?:
+      | {
+          key: string;
+          id?: string | null;
+        }[]
+      | null;
+    /**
+     * English and approved Bangla terms, whole and word by word.
+     */
+    meanings?:
+      | {
+          key: string;
+          id?: string | null;
+        }[]
+      | null;
+  };
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -2093,6 +2122,28 @@ export interface WordsSelect<T extends boolean = true> {
         banglaReviewed?: T;
         audioReviewed?: T;
         quizReviewed?: T;
+      };
+  searchIndex?:
+    | T
+    | {
+        headwords?:
+          | T
+          | {
+              key?: T;
+              id?: T;
+            };
+        forms?:
+          | T
+          | {
+              key?: T;
+              id?: T;
+            };
+        meanings?:
+          | T
+          | {
+              key?: T;
+              id?: T;
+            };
       };
   updatedAt?: T;
   createdAt?: T;

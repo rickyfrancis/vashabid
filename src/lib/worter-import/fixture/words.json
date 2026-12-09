@@ -40314,6 +40314,674 @@
   },
   {
     "verb": {
+      "ablaut": "a – i – a",
+      "auxiliaries": [
+        "haben"
+      ],
+      "auxiliaryNote": null,
+      "conjugation": [
+        {
+          "form": "fange an",
+          "person": "first-singular",
+          "tense": "present"
+        },
+        {
+          "form": "fängst an",
+          "person": "second-singular",
+          "tense": "present"
+        },
+        {
+          "form": "fängt an",
+          "person": "third-singular",
+          "tense": "present"
+        },
+        {
+          "form": "fangen an",
+          "person": "first-plural",
+          "tense": "present"
+        },
+        {
+          "form": "fangt an",
+          "person": "second-plural",
+          "tense": "present"
+        },
+        {
+          "form": "fangen an",
+          "person": "third-plural",
+          "tense": "present"
+        },
+        {
+          "form": "fing an",
+          "person": "first-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "fingst an",
+          "person": "second-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "fing an",
+          "person": "third-singular",
+          "tense": "preterite"
+        },
+        {
+          "form": "fingen an",
+          "person": "first-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "fingt an",
+          "person": "second-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "fingen an",
+          "person": "third-plural",
+          "tense": "preterite"
+        },
+        {
+          "form": "habe angefangen",
+          "person": "first-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "hast angefangen",
+          "person": "second-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "hat angefangen",
+          "person": "third-singular",
+          "tense": "perfect"
+        },
+        {
+          "form": "haben angefangen",
+          "person": "first-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "habt angefangen",
+          "person": "second-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "haben angefangen",
+          "person": "third-plural",
+          "tense": "perfect"
+        },
+        {
+          "form": "hatte angefangen",
+          "person": "first-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hattest angefangen",
+          "person": "second-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatte angefangen",
+          "person": "third-singular",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatten angefangen",
+          "person": "first-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hattet angefangen",
+          "person": "second-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "hatten angefangen",
+          "person": "third-plural",
+          "tense": "pluperfect"
+        },
+        {
+          "form": "werde anfangen",
+          "person": "first-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wirst anfangen",
+          "person": "second-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "wird anfangen",
+          "person": "third-singular",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden anfangen",
+          "person": "first-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werdet anfangen",
+          "person": "second-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werden anfangen",
+          "person": "third-plural",
+          "tense": "future-1"
+        },
+        {
+          "form": "werde angefangen haben",
+          "person": "first-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wirst angefangen haben",
+          "person": "second-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "wird angefangen haben",
+          "person": "third-singular",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden angefangen haben",
+          "person": "first-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werdet angefangen haben",
+          "person": "second-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "werden angefangen haben",
+          "person": "third-plural",
+          "tense": "future-2"
+        },
+        {
+          "form": "fange an",
+          "person": "first-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "fangest an",
+          "person": "second-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "fange an",
+          "person": "third-singular",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "fangen an",
+          "person": "first-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "fanget an",
+          "person": "second-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "fangen an",
+          "person": "third-plural",
+          "tense": "subjunctive-1"
+        },
+        {
+          "form": "finge an",
+          "person": "first-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "fingest an",
+          "person": "second-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "finge an",
+          "person": "third-singular",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "fingen an",
+          "person": "first-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "finget an",
+          "person": "second-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "fingen an",
+          "person": "third-plural",
+          "tense": "subjunctive-2"
+        },
+        {
+          "form": "würde anfangen",
+          "person": "first-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdest anfangen",
+          "person": "second-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würde anfangen",
+          "person": "third-singular",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden anfangen",
+          "person": "first-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würdet anfangen",
+          "person": "second-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "würden anfangen",
+          "person": "third-plural",
+          "tense": "subjunctive-2-wuerde"
+        },
+        {
+          "form": "fang an! / fange an!",
+          "person": "second-singular",
+          "tense": "imperative"
+        },
+        {
+          "form": "fangt an!",
+          "person": "second-plural",
+          "tense": "imperative"
+        },
+        {
+          "form": "fangen Sie an!",
+          "person": "formal",
+          "tense": "imperative"
+        }
+      ],
+      "irregular": true,
+      "meaningPatterns": [
+        {
+          "englishMeaning": "to start",
+          "pattern": "with zu (+ infinitive) ‘doing something’"
+        },
+        {
+          "englishMeaning": "to begin, to start",
+          "pattern": "with mit (+ dative) ‘something’"
+        },
+        {
+          "englishMeaning": "to start; to keep talking about",
+          "pattern": "with von (+ dative) ‘a topic’"
+        },
+        {
+          "englishMeaning": "to put (something) to good use, to do",
+          "pattern": "with accusative ‘something good, etc.’ and mit (+ dative) ‘with something’"
+        }
+      ],
+      "objectCases": [
+        "accusative"
+      ],
+      "partizip2": "angefangen",
+      "praeteritum": "fing an",
+      "prepositions": [
+        {
+          "grammaticalCase": "dative",
+          "preposition": "mit"
+        }
+      ],
+      "present3sg": "fängt an",
+      "presentChange": "du fängst an, er fängt an",
+      "reflexive": null,
+      "reflexiveShare": null,
+      "reflexiveUse": null,
+      "separable": true,
+      "separablePrefix": "an",
+      "strongClass": 7,
+      "transitivity": null,
+      "verbType": "strong"
+    },
+    "batch": 3,
+    "cefrEstimated": false,
+    "cefrLevel": "A1",
+    "englishTerms": [
+      "start",
+      "begin",
+      "start something",
+      "begin something",
+      "put to good use",
+      "do",
+      "get going",
+      "take up",
+      "accomplish",
+      "achieve"
+    ],
+    "gender": null,
+    "headword": "anfangen",
+    "importKey": "anfangen|verb",
+    "lemma": "anfangen",
+    "measures": {
+      "coverageShareSpoken": 0.032169,
+      "coverageShareWritten": 0.006283865347959409,
+      "coverageSpoken": 73.9127,
+      "coverageWritten": 52.33,
+      "frequency": 48802,
+      "perMillion": 321.69,
+      "registerFlag": "spoken",
+      "spokenPerMillion": 321.69,
+      "writtenPerMillion": 63.932,
+      "writtenRank": 1352
+    },
+    "rank": 295,
+    "slug": "anfangen",
+    "usageLabels": [],
+    "wordType": "verb",
+    "meanings": [
+      {
+        "definitionGerman": "etwas beginnen",
+        "englishGloss": "to begin; to commence",
+        "englishTerms": [
+          "start",
+          "begin",
+          "get started",
+          "commence"
+        ],
+        "homograph": null,
+        "meaningId": "4eda0c249e838085",
+        "qualifier": null,
+        "usageLabels": []
+      },
+      {
+        "definitionGerman": "beginnen, seinen Ausgangszeitpunkt haben",
+        "englishGloss": null,
+        "englishTerms": [
+          "start",
+          "begin"
+        ],
+        "homograph": null,
+        "meaningId": "85441594ad13799f",
+        "qualifier": null,
+        "usageLabels": []
+      },
+      {
+        "definitionGerman": null,
+        "englishGloss": "to begin something; to start something",
+        "englishTerms": [
+          "start something",
+          "begin something"
+        ],
+        "homograph": null,
+        "meaningId": "3ba51662e45dcf31",
+        "qualifier": null,
+        "usageLabels": []
+      },
+      {
+        "definitionGerman": "beginnen, seinen Ausgangspunkt haben",
+        "englishGloss": null,
+        "englishTerms": [
+          "begin"
+        ],
+        "homograph": null,
+        "meaningId": "5c58a310a1c0bbd5",
+        "qualifier": null,
+        "usageLabels": []
+      },
+      {
+        "definitionGerman": null,
+        "englishGloss": "to put (something) to good use, to do",
+        "englishTerms": [
+          "put to good use",
+          "do"
+        ],
+        "homograph": null,
+        "meaningId": "3fe41529c17771dd",
+        "qualifier": null,
+        "usageLabels": [
+          "colloquial"
+        ]
+      }
+    ],
+    "synonyms": [
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "beginnen|verb",
+        "meaningId": "4eda0c249e838085",
+        "term": "beginnen",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "starten|verb",
+        "meaningId": "4eda0c249e838085",
+        "term": "starten",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "4eda0c249e838085",
+        "term": "in Gang setzen",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "beginnen|verb",
+        "meaningId": "85441594ad13799f",
+        "term": "beginnen",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "einsetzen|verb",
+        "meaningId": "85441594ad13799f",
+        "term": "einsetzen",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "angehen|verb",
+        "meaningId": "85441594ad13799f",
+        "term": "angehen",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "anbrechen|verb",
+        "meaningId": "85441594ad13799f",
+        "term": "anbrechen",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "85441594ad13799f",
+        "term": "losbrechen",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "85441594ad13799f",
+        "term": "starten mit",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "losgehen|verb",
+        "meaningId": "85441594ad13799f",
+        "term": "losgehen",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "85441594ad13799f",
+        "term": "in Gang kommen",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": true,
+        "kind": "synonym",
+        "linkedWord": "anheben|verb",
+        "meaningId": "85441594ad13799f",
+        "term": "anheben",
+        "usageLabels": [
+          "formal"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "beginnen|verb",
+        "meaningId": "5c58a310a1c0bbd5",
+        "term": "beginnen",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": null,
+        "term": "sabrieren",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "öffnen|verb",
+        "meaningId": null,
+        "term": "öffnen",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "aufmachen|verb",
+        "meaningId": null,
+        "term": "aufmachen",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "antonym",
+        "linkedWord": "aufhören|verb",
+        "meaningId": "4eda0c249e838085",
+        "term": "aufhören",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "antonym",
+        "linkedWord": "beenden|verb",
+        "meaningId": "4eda0c249e838085",
+        "term": "beenden",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "antonym",
+        "linkedWord": "aufhören|verb",
+        "meaningId": "85441594ad13799f",
+        "term": "aufhören",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "antonym",
+        "linkedWord": "enden|verb",
+        "meaningId": "85441594ad13799f",
+        "term": "enden",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "antonym",
+        "linkedWord": "aufhören|verb",
+        "meaningId": "5c58a310a1c0bbd5",
+        "term": "aufhören",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "antonym",
+        "linkedWord": "enden|verb",
+        "meaningId": "5c58a310a1c0bbd5",
+        "term": "enden",
+        "usageLabels": []
+      }
+    ],
+    "topSynonyms": [
+      {
+        "kind": "synonym",
+        "linkedWord": "beginnen|verb",
+        "term": "beginnen",
+        "usageLabels": []
+      },
+      {
+        "kind": "synonym",
+        "linkedWord": "starten|verb",
+        "term": "starten",
+        "usageLabels": []
+      },
+      {
+        "kind": "synonym",
+        "linkedWord": null,
+        "term": "in Gang setzen",
+        "usageLabels": []
+      },
+      {
+        "kind": "synonym",
+        "linkedWord": "losgehen|verb",
+        "term": "losgehen",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "kind": "antonym",
+        "linkedWord": "aufhören|verb",
+        "term": "aufhören",
+        "usageLabels": []
+      },
+      {
+        "kind": "antonym",
+        "linkedWord": "beenden|verb",
+        "term": "beenden",
+        "usageLabels": []
+      },
+      {
+        "kind": "antonym",
+        "linkedWord": "enden|verb",
+        "term": "enden",
+        "usageLabels": []
+      }
+    ]
+  },
+  {
+    "verb": {
       "ablaut": null,
       "auxiliaries": [
         "haben"

@@ -1,10 +1,10 @@
 {
   "counts": {
     "gender-rules": 30,
-    "words": 105,
+    "words": 106,
     "batches": 1,
     "grammar-topics": 32,
-    "examples": 1310,
+    "examples": 1327,
     "cefr-milestones": 1
   },
   "sourceSha256": "a151e66cb0d6e5eed2bdf863cccea5214e02c5f9e7dd7a5ff0b022c0d128f116",

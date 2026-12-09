@@ -10,13 +10,36 @@ export type SearchParams = Record<string, string | string[] | undefined>
 
 export interface SearchToken {
   cefrLevel?: CefrLevel
+  /** The token's search keys (`searchKeysFor`), for a word's search index. */
+  keys: string[]
   topicIDs: number[]
+  /** The token's German spellings, for grammar topics and scenarios. */
   variants: string[]
   wordType?: WordType
 }
 
+/** What word search looks for: the whole query, and each of its tokens. */
+export interface WordSearchQuery {
+  /** The whole query's search keys: a headword, a form or a term as typed. */
+  phraseKeys: string[]
+  /**
+   * A separable verb written apart with words between (*fängt morgen an*):
+   * the finite verb with a trailing particle, as one form, and the prefix
+   * the particle must be.
+   */
+  separable: SeparableCandidate[]
+  tokens: SearchToken[]
+}
+
+export interface SeparableCandidate {
+  formKeys: string[]
+  prefixKey: string
+}
+
 export interface NormalizedSearchQuery {
   displayQuery: string
+  phraseKeys: string[]
+  separable: SeparableCandidate[]
   tokens: Omit<SearchToken, 'topicIDs'>[]
 }
 

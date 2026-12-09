@@ -10,10 +10,11 @@ describe('Wörter import commands', () => {
     expect(parseCommand(['load', 'tmp/b'])).toEqual({ bundle: 'tmp/b', kind: 'load' })
     // Batch 1 plus das Okay (rank 529), a word without English terms, and
     // the nouns #20 shows: die Frau, das Mädchen (a gender rule), der Moment
-    // (an exception to one); and sich freuen, the reflexive verb #21 shows.
+    // (an exception to one); sich freuen, the reflexive verb #21 shows; and
+    // anfangen, the separable verb search finds by fängt an (#29).
     expect(parseCommand(['fixture'])).toEqual({
       batches: [1],
-      extraImportKeys: ['Okay|noun', 'Frau|noun', 'Mädchen|noun', 'Moment|noun', 'freuen|verb'],
+      extraImportKeys: ['Okay|noun', 'Frau|noun', 'Mädchen|noun', 'Moment|noun', 'freuen|verb', 'anfangen|verb'],
       // A1's topics, and the B1 topic a seed scenario practises, each with
       // the topics it builds on.
       grammarSubset: { cefrLevels: ['A1'], extraTopics: ['relative-clauses'] },

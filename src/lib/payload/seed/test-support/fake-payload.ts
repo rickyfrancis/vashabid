@@ -42,6 +42,20 @@ function checkArrayInserts(config: CollectionConfig | undefined, data: Record<st
   }
 }
 
+/** Every array row (an object in an array) written straight to the database needs its id. */
+function checkArrayRowIDs(value: unknown): void {
+  if (Array.isArray(value)) {
+    for (const row of value) {
+      if (isPlainObject(row) && (typeof row.id !== 'string' || row.id === '')) {
+        throw new Error('null value in column "id" violates not-null constraint')
+      }
+      checkArrayRowIDs(row)
+    }
+  } else if (isPlainObject(value)) {
+    for (const nested of Object.values(value)) checkArrayRowIDs(nested)
+  }
+}
+
 const modelledCollections: Record<string, CollectionConfig> = { [ImportRuns.slug]: ImportRuns }
 
 export interface StoredDoc {
@@ -257,9 +271,12 @@ export function createFakePayload(
   /**
    * The database adapter's `updateOne`: writes the stored (published) document
    * directly, with no hooks and no version row, leaving a pending draft alone.
+   * Without Payload's field hooks nothing gives an array row its id, and
+   * Postgres refuses a row without one, as here.
    */
   const dbUpdateOne = vi.fn(
     async ({ collection, data, id }: { collection: string; data: Record<string, unknown>; id: number }) => {
+      checkArrayRowIDs(data)
       const docs = collectionStore(collection)
       const previous = docs.get(id)
       if (!previous) throw new Error(`Missing fake ${collection} document: ${id}`)
