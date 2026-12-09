@@ -354,7 +354,7 @@ describe('users collection hooks', () => {
 })
 
 describe('deleting a user', () => {
-  test("removes the user's vocabulary and learner profile before the user row goes, in the same transaction", async () => {
+  test("removes the user's review log, review cards, vocabulary and learner profile before the user row goes, in the same transaction", async () => {
     // Both foreign keys are `ON DELETE SET NULL` on `NOT NULL` columns, so the
     // rows must be gone before Postgres deletes the user (afterDelete is too late).
     expect((Users.hooks?.beforeDelete ?? []).map((hook) => hook.name)).toEqual([
@@ -367,12 +367,21 @@ describe('deleting a user', () => {
 
     await removeLearnerData({ collection: Users as never, context: {}, id: 17, req })
 
-    expect(remove).toHaveBeenCalledWith({
-      collection: 'vocabulary',
-      overrideAccess: true,
-      req,
-      where: { learner: { equals: 17 } },
-    })
+    // The review log points at the cards, so it goes first.
+    expect((remove.mock.calls as unknown as [{ collection: string }][]).map(([args]) => args.collection)).toEqual([
+      'review-logs',
+      'review-cards',
+      'vocabulary',
+      'learner-profiles',
+    ])
+    for (const collection of ['review-logs', 'review-cards', 'vocabulary']) {
+      expect(remove).toHaveBeenCalledWith({
+        collection,
+        overrideAccess: true,
+        req,
+        where: { learner: { equals: 17 } },
+      })
+    }
     expect(remove).toHaveBeenCalledWith({
       collection: 'learner-profiles',
       overrideAccess: true,

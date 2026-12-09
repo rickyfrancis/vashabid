@@ -15,6 +15,8 @@ import { ImportConflicts } from './collections/ImportConflicts'
 import { ImportRuns } from './collections/ImportRuns'
 import { LearnerProfiles } from './collections/LearnerProfiles'
 import { Vocabulary } from './collections/Vocabulary'
+import { ReviewCards } from './collections/ReviewCards'
+import { ReviewLogs } from './collections/ReviewLogs'
 import { Media } from './collections/Media'
 import { Scenarios } from './collections/Scenarios'
 import { TopicTags } from './collections/TopicTags'
@@ -39,6 +41,8 @@ export default buildConfig({
     Users,
     LearnerProfiles,
     Vocabulary,
+    ReviewCards,
+    ReviewLogs,
     Media,
     TopicTags,
     Words,

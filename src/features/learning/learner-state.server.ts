@@ -7,13 +7,14 @@ import { getLearningSetup } from '@/features/learning-options/learning-setup.ser
 import { DEFAULT_DAILY_NEW_WORD_LIMIT } from '@/features/learning-options/options'
 import { findBySlug } from '@/lib/payload'
 import { LearningEngine, type LearnerState } from './engine'
-import { noReviewCards, PayloadContentIndex, PayloadVocabularyRepository } from './repository'
+import { PayloadContentIndex, PayloadVocabularyRepository } from './repository'
+import { PayloadReviewCards } from './review-repository'
 
 /** The learning engine acting for the signed-in learner (their own access applies). */
 export function learningEngineFor(user: { id: number | string }): LearningEngine {
   return new LearningEngine({
     content: new PayloadContentIndex(),
-    reviews: noReviewCards,
+    reviews: new PayloadReviewCards(user),
     vocabulary: new PayloadVocabularyRepository(user),
   })
 }

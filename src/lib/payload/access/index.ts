@@ -38,3 +38,12 @@ export {
   canReadVocabulary,
   canUpdateVocabulary,
 } from './vocabulary'
+export {
+  canCreateReviewCards,
+  canCreateReviewLogs,
+  canDeleteReviewCards,
+  canReadReviewCards,
+  canReadReviewLogs,
+  canUpdateReviewCards,
+  nobody,
+} from './review'
