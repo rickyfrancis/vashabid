@@ -87,8 +87,20 @@ const words = [
     verb: { conjugation: [{ form: 'geht an', person: 'third-singular', tense: 'present' }], separablePrefix: 'an' },
     wordType: 'verb',
   }),
-  // Archived words are not linked.
+  // An archived word and a never-published one: linked all the same, so the hide rule still reads their
+  // labels; whether a token is a link on a page is the page's decision (SentenceWordRepository).
   { ...storedWord(9999, { batch: 9, headword: 'heim', lemma: 'heim', rank: 900, wordType: 'adverb' }), lifecycleStatus: 'archived' },
+  {
+    ...storedWord(7002, {
+      batch: 80,
+      headword: 'der Mist',
+      lemma: 'Mist',
+      meanings: [{ usageLabels: ['vulgar'] }],
+      rank: 8000,
+      wordType: 'noun',
+    }),
+    _status: 'draft',
+  },
 ]
 
 const imported: Row = {
@@ -116,7 +128,8 @@ const storedExample: Row = { ...imported, id: 1, ...importFingerprintOf(imported
 type BeforeChange = NonNullable<NonNullable<typeof Examples.hooks>['beforeChange']>[number]
 
 async function save(data: Row, originalDoc: Row | undefined = storedExample, context: Row = {}) {
-  const find = createInMemoryFind({ words: words as never[] })
+  // The relink reads past the access, drafts included, as `payload.find` with `overrideAccess` does.
+  const find = createInMemoryFind({ words: words as never[] }, { onlyPublished: false })
   const req = {
     context,
     payload: { find: (options: Row) => find(options.collection as 'words', options) },
@@ -157,10 +170,11 @@ describe('token links in the admin', () => {
   })
 
   test('editing the sentence relinks it from the stored words and rescores it on save', async () => {
+    // heim is archived: still its word (Wörter's lists have it), not a link on a page.
     const saved = await save({ germanSentence: 'Ich ging heim, nach dem Stift.' })
 
-    expect(linked(saved)).toEqual(['Ich→3', 'ging→34', 'heim→?', 'nach→60', 'dem→?', 'Stift→4900'])
-    expect(saved.scores).toEqual({ otherWordsMaxBatch: 50, unknownWords: 2 })
+    expect(linked(saved)).toEqual(['Ich→3', 'ging→34', 'heim→9999', 'nach→60', 'dem→?', 'Stift→4900'])
+    expect(saved.scores).toEqual({ otherWordsMaxBatch: 50, unknownWords: 1 })
     expect(saved.edited).toBe(true)
   })
 
@@ -205,8 +219,25 @@ describe('token links in the admin', () => {
 
     const saved = await save({ germanSentence: 'Ich ging heim, nach dem Stift.' }, grammarExample)
 
-    expect(linked(saved)).toEqual(['Ich→3', 'ging→34', 'heim→?', 'nach→60', 'dem→?', 'Stift→4900'])
-    expect(saved.scores).toEqual({ allWordsMaxBatch: 50, otherWordsMaxBatch: null, unknownWords: 2 })
+    expect(linked(saved)).toEqual(['Ich→3', 'ging→34', 'heim→9999', 'nach→60', 'dem→?', 'Stift→4900'])
+    expect(saved.scores).toEqual({ allWordsMaxBatch: 50, otherWordsMaxBatch: null, unknownWords: 1 })
+  })
+
+  test('archived and unpublished words keep their links on a relink: a punctuation edit does not unhide a vulgar sentence', async () => {
+    const vulgar: Row = {
+      ...storedExample,
+      germanSentence: 'Mist, ich ging heim.',
+      tokenLinks: [
+        { end: 4, start: 0, word: 7002 },
+        { end: 9, start: 6, word: 3 },
+        { end: 14, start: 10, word: 34 },
+        { end: 19, start: 15, word: 9999 },
+      ],
+    }
+
+    const saved = await save({ germanSentence: 'Mist! Ich ging heim.' }, vulgar)
+
+    expect(linked(saved)).toEqual(['Mist→7002', 'Ich→3', 'ging→34', 'heim→9999'])
   })
 
   test("the Wörter import's own links and scores are kept as it writes them", async () => {

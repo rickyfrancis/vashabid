@@ -144,15 +144,18 @@ test('a sentence whose vulgar word was archived stays hidden with the option on;
   }
   const vulgar = await createWord('Archivsatzprobewort', ['vulgar'])
   const neighbour = await createWord('Nachbarsatzprobewort', [])
-  const sentenceText = 'Das Nachbarsatzprobewort ist kein Archivsatzprobewort.'
   const madeExample = await request.post('/api/examples', {
-    data: { _status: 'published', germanSentence: sentenceText, kind: 'learner-sentence', order: 0, word: neighbour.id },
+    data: { _status: 'published', germanSentence: 'Das Nachbarsatzprobewort ist kein Archivsatzprobewort.', kind: 'learner-sentence', order: 0, word: neighbour.id },
   })
   expect(madeExample.ok()).toBe(true)
   const example = (await madeExample.json()).doc as { id: number }
+  const sentenceText = 'Das Nachbarsatzprobewort ist kein Archivsatzprobewort!'
   // Archived after the sentence linked it: it leaves the public pages, its label stays.
   const archived = await request.patch(`/api/words/${vulgar.id}`, { data: { lifecycleStatus: 'archived' } })
   expect(archived.ok()).toBe(true)
+  // An editor then changes only the punctuation: the relink keeps the archived word (round 3).
+  const edited = await request.patch(`/api/examples/${example.id}`, { data: { germanSentence: sentenceText } })
+  expect(edited.ok()).toBe(true)
 
   const hideOption = page.getByRole('checkbox', { name: /^Hide vulgar and offensive words/ })
   const saveSettings = async () => {

@@ -27,9 +27,13 @@ const linkableWordFields = {
 } as const
 
 /**
- * The form lookup over what Vashabid stores: the published, active words
- * the search index (#29) finds for the sentence's words, by stored id. Two
- * queries, one array each (a `where` over both arrays joins their tables).
+ * The form lookup over what Vashabid stores: every word the search index
+ * (#29) finds for the sentence's words, by stored id, archived and
+ * unpublished ones too, as prepare links to every Wörter word. A token keeps
+ * its word when that word leaves the public pages, so "hide vulgar and
+ * offensive words" still reads its labels; whether it is a link on a page is
+ * `SentenceWordRepository`'s decision. Two queries, one array each (a
+ * `where` over both arrays joins their tables).
  */
 export async function storedFormLookup(req: PayloadRequest, sentence: string): Promise<FormLookup<number>> {
   const keys = searchKeysOfSentence(sentence)
@@ -42,13 +46,7 @@ export async function storedFormLookup(req: PayloadRequest, sentence: string): P
       pagination: false,
       req,
       select: linkableWordFields,
-      where: {
-        and: [
-          { [path]: { in: keys } },
-          { _status: { equals: 'published' } },
-          { lifecycleStatus: { equals: 'active' } },
-        ],
-      },
+      where: { [path]: { in: keys } },
     })
   const results = await Promise.all([wordsByKey('searchIndex.headwords.key'), wordsByKey('searchIndex.forms.key')])
   const words = new Map<number, LinkableWord<number>>()
