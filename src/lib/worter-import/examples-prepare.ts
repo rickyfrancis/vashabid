@@ -46,11 +46,9 @@ function toKind(row: ExampleRow, headword: string): ExampleKind {
 }
 
 /**
- * The example's import key: its word's import key and the German sentence. A
- * word with the same sentence twice (Wörter has one: a learner sentence that
- * is also a news sentence) keeps both: the later one's key names its kind
- * too. The same sentence twice with one kind stops prepare, so no example
- * collides with or silently replaces another.
+ * The example's import key (`exampleImportKey`: word, kind, German sentence).
+ * The same sentence twice with one kind for one word stops prepare, so no
+ * example collides with or silently replaces another.
  */
 function uniqueImportKey(
   taken: Set<string>,
@@ -58,15 +56,11 @@ function uniqueImportKey(
   germanSentence: string,
   kind: ExampleKind,
 ): string {
-  const plain = exampleImportKey(word.importKey, germanSentence)
-  const withKind = `${plain}|${kind}`
-  if (taken.has(withKind)) {
+  const importKey = exampleImportKey(word.importKey, kind, germanSentence)
+  if (taken.has(importKey)) {
     throw new Error(`${word.headword} has the example "${germanSentence}" twice`)
   }
-  // The first one takes the plain key and reserves its kind's key.
-  const importKey = taken.has(plain) ? withKind : plain
-  taken.add(plain)
-  taken.add(withKind)
+  taken.add(importKey)
   return importKey
 }
 

@@ -5,7 +5,9 @@ import { createFakePayload } from '../payload/seed/test-support/fake-payload'
 import type { PreparedBundle, PreparedWord } from './bundle'
 import type { PreparedExample } from './examples'
 import { loadBundle } from './load'
+import { prepareBundle } from './prepare'
 import { preparedBundle } from './test-support/prepared-bundle'
+import { createWorterDatabase, type WorterExampleRow, type WorterWordRow } from './test-support/worter-database'
 import { noWordMeasures } from './word-measures'
 
 const gehen: PreparedWord = {
@@ -27,7 +29,7 @@ const gehen: PreparedWord = {
 const learnerSentence: PreparedExample = {
   englishTranslation: "I'm not going.",
   germanSentence: 'Ich gehe nicht.',
-  importKey: 'gehen|verb|Ich gehe nicht.',
+  importKey: 'gehen|verb|learner-sentence|Ich gehe nicht.',
   kind: 'learner-sentence',
   meaningId: 'a1b2c3d4e5f60718',
   newsArticleUrl: null,
@@ -41,7 +43,7 @@ const learnerSentence: PreparedExample = {
 const newsSentence: PreparedExample = {
   englishTranslation: null,
   germanSentence: 'Warum ist das so, und wie geht das?',
-  importKey: 'gehen|verb|Warum ist das so, und wie geht das?',
+  importKey: 'gehen|verb|news-sentence|Warum ist das so, und wie geht das?',
   kind: 'news-sentence',
   meaningId: null,
   newsArticleUrl: 'https://www.derstandard.at/story/3000000225044',
@@ -241,5 +243,68 @@ describe('load: examples', () => {
       ),
     )
     expect(lines).toContainEqual(expect.stringMatching(/^Loaded words in \d+\.\d s: 1 in the bundle, 1 created/))
+  })
+
+  describe('the same sentence as a learner and a news sentence (Sieger)', () => {
+    const sieger: WorterWordRow = {
+      article: 'der',
+      batch: 9,
+      cefr: 'B1',
+      display: 'der Sieger',
+      english: '["winner"]',
+      gender: 'm',
+      id: 5000,
+      lemma: 'Sieger',
+      pos: 'noun',
+      rank: 5000,
+    }
+    const sentence = 'Es kann nur einen Sieger geben.'
+    const learner: WorterExampleRow = {
+      de: sentence,
+      en: 'There can be only one winner.',
+      id: 901,
+      sort: 0,
+      source: 'tatoeba',
+      word_id: 5000,
+    }
+    const news: WorterExampleRow = {
+      date: '2024-05-01',
+      de: sentence,
+      id: 902,
+      sort: 1,
+      source: 'leipzig-news',
+      source_url: 'https://www.zeit.de/sport/1',
+      word_id: 5000,
+    }
+    const prepared = (examples: WorterExampleRow[]) =>
+      prepareBundle({
+        databasePath: createWorterDatabase([sieger], { examples }),
+        source: { sha256: 'b'.repeat(64), version: 'db-test' },
+      })
+    const idsByKind = (fake: Fake) =>
+      Object.fromEntries(fake.docs('examples').map((doc) => [doc.kind, { id: doc.id, status: doc.lifecycleStatus }]))
+
+    test('Wörter drops the learner sentence, then has it again: the news sentence stays the same document', async () => {
+      const fake = versionedFake()
+      await loadBundle(fake.payload, prepared([learner, news]), { now })
+      const before = idsByKind(fake)
+
+      const dropped = await loadBundle(fake.payload, prepared([news]), { now })
+
+      expect(exampleCounts(dropped.importRun)).toMatchObject({ archived: 1, created: 0, untouched: 1, updated: 0 })
+      expect(idsByKind(fake)).toEqual({
+        'learner-sentence': { id: before['learner-sentence'].id, status: 'archived' },
+        'news-sentence': { id: before['news-sentence'].id, status: 'active' },
+      })
+
+      const back = await loadBundle(fake.payload, prepared([news, { ...learner, sort: 2 }]), { now })
+
+      expect(exampleCounts(back.importRun)).toMatchObject({ archived: 0, created: 0 })
+      expect(idsByKind(fake)).toEqual({
+        'learner-sentence': { id: before['learner-sentence'].id, status: 'active' },
+        'news-sentence': { id: before['news-sentence'].id, status: 'active' },
+      })
+      expect(fake.docs('examples')).toHaveLength(2)
+    })
   })
 })

@@ -113,7 +113,7 @@ describe('prepare: examples', () => {
     expect(examples[0]).toEqual({
       englishTranslation: "I'm not going.",
       germanSentence: 'Ich gehe nicht.',
-      importKey: 'gehen|verb|Ich gehe nicht.',
+      importKey: 'gehen|verb|learner-sentence|Ich gehe nicht.',
       kind: 'learner-sentence',
       meaningId: expect.stringMatching(/^[0-9a-f]{16}$/),
       newsArticleUrl: null,
@@ -218,23 +218,29 @@ describe('prepare: examples', () => {
     )
     expect(subset.manifest.counts.examples).toBe(4)
     expect(all.collections.examples.at(-1)).toMatchObject({
-      importKey: 'Stift|noun|Der Stift ist leer.',
+      importKey: 'Stift|noun|learner-sentence|Der Stift ist leer.',
       word: 'Stift|noun',
     })
     expect(all.manifest.counts.examples).toBe(5)
   })
 
-  test('the same sentence twice for one word: the later one is told apart by its kind', () => {
+  test("an example's import key is its word's, its kind and its German sentence, whatever else the word has", () => {
     // Wörter has one such pair: "Es kann nur einen Sieger geben." as a learner and a news sentence.
-    const examples = prepareExamples([
-      { de: 'Ich gehe nicht.', id: 801, sort: 0, source: 'tatoeba', word_id: 34 },
-      { de: 'Ich gehe nicht.', id: 802, sort: 1, source: 'leipzig-news', word_id: 34 },
-    ])
+    const learner: WorterExampleRow = { de: 'Ich gehe nicht.', id: 801, sort: 0, source: 'tatoeba', word_id: 34 }
+    const news: WorterExampleRow = { de: 'Ich gehe nicht.', id: 802, sort: 1, source: 'leipzig-news', word_id: 34 }
+    const keys = (rows: WorterExampleRow[]) => prepareExamples(rows).map((example) => example.importKey)
 
-    expect(examples.map((example) => example.importKey)).toEqual([
-      'gehen|verb|Ich gehe nicht.',
-      'gehen|verb|Ich gehe nicht.|news-sentence',
+    expect(keys([learner, news])).toEqual([
+      'gehen|verb|learner-sentence|Ich gehe nicht.',
+      'gehen|verb|news-sentence|Ich gehe nicht.',
     ])
+    // The same keys in the other order, and with either sentence alone: a re-import keeps each document.
+    expect(keys([{ ...learner, sort: 1 }, { ...news, sort: 0 }])).toEqual([
+      'gehen|verb|news-sentence|Ich gehe nicht.',
+      'gehen|verb|learner-sentence|Ich gehe nicht.',
+    ])
+    expect(keys([news])).toEqual(['gehen|verb|news-sentence|Ich gehe nicht.'])
+    expect(keys([learner])).toEqual(['gehen|verb|learner-sentence|Ich gehe nicht.'])
   })
 
   test('the same sentence twice for one word with one kind stops prepare', () => {

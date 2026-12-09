@@ -26,7 +26,7 @@ export interface PreparedExample {
   englishTranslation: null | string
   /** The single source of the sentence's text (#24 tokenises it). */
   germanSentence: string
-  /** The word's import key and the German sentence: the example's identity across imports. */
+  /** The word's import key, the kind and the German sentence: the example's identity across imports. */
   importKey: string
   kind: ExampleKind
   /** The meaning id (#22) of the word's meaning the example shows, if Wörter names one. */
@@ -48,9 +48,15 @@ export interface PreparedExample {
 
 type Data = Record<string, unknown>
 
-/** An example's import key: its word's import key and its German sentence. */
-export function exampleImportKey(wordImportKey: string, germanSentence: string): string {
-  return `${wordImportKey}|${germanSentence}`
+/**
+ * An example's import key: its word's import key, its kind and its German
+ * sentence. The kind is part of it so that one sentence a word has as two
+ * kinds (Wörter's *Sieger*: a learner sentence and a news sentence) are two
+ * examples whose keys never depend on each other or on their order: a
+ * re-import without one of them archives that one and leaves the other alone.
+ */
+export function exampleImportKey(wordImportKey: string, kind: ExampleKind, germanSentence: string): string {
+  return `${wordImportKey}|${kind}|${germanSentence}`
 }
 
 /** A news date is stored at noon UTC, so it reads as the same day in every time zone. */
@@ -98,7 +104,7 @@ function importedExampleFields(example: PreparedExample, references: ImportRefer
 
 /**
  * Examples take part in re-imports by their import key (the word's import
- * key and the German sentence). The word is a relationship: written and
+ * key, the kind and the German sentence). The word is a relationship: written and
  * fingerprinted as the stored id of the word, from the words loaded before.
  */
 export const importedExamples: ImportedCollection<PreparedExample> = {
