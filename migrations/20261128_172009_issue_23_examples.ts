@@ -146,6 +146,13 @@ export async function down({ db }: MigrateDownArgs): Promise<void> {
   FROM "examples" e JOIN "words" w ON w."id" = e."word_id"
   WHERE e."import_key" IS NULL AND (e."_status" = 'published' OR w."_status" IS DISTINCT FROM 'published');
 
+  -- A word whose latest version is published gets the same examples on it: Payload starts an update from the
+  -- latest version, so an empty one would wipe the examples just restored on the word.
+  INSERT INTO "_words_v_version_examples" ("_order", "_parent_id", "german_sentence", "english_explanation", "_uuid")
+  SELECT we."_order", v."id", we."german_sentence", we."english_explanation", we."id"
+  FROM "_words_v" v JOIN "words_examples" we ON we."_parent_id" = v."parent_id"
+  WHERE v."latest" = true AND v."version__status" = 'published';
+
   -- A word whose latest version is a draft gets its examples' latest versions (drafts included) back on that draft.
   INSERT INTO "_words_v_version_examples" ("_order", "_parent_id", "german_sentence", "english_explanation", "_uuid")
   SELECT

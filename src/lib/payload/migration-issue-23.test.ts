@@ -41,6 +41,18 @@ describe('issue 23 migration: examples', () => {
     expect(draftBack).toBeLessThan(down.indexOf('DROP TABLE "_examples_v" CASCADE'))
   })
 
+  test("rolls back: a published word's latest version gets its examples back, so a later update keeps them", () => {
+    // Payload starts an update from the latest version: an empty one would wipe the restored examples.
+    const restore = down.indexOf(
+      `INSERT INTO "_words_v_version_examples" ("_order", "_parent_id", "german_sentence", "english_explanation", "_uuid")
+  SELECT we."_order", v."id", we."german_sentence", we."english_explanation", we."id"
+  FROM "_words_v" v JOIN "words_examples" we ON we."_parent_id" = v."parent_id"
+  WHERE v."latest" = true AND v."version__status" = 'published';`,
+    )
+    expect(restore).toBeGreaterThan(down.indexOf('INSERT INTO "words_examples"'))
+    expect(restore).toBeLessThan(down.indexOf('DROP TABLE "examples" CASCADE'))
+  })
+
   test('rolls back: the links to examples go before the examples table drops them', () => {
     const dropTable = down.indexOf('DROP TABLE "examples" CASCADE')
     for (const constraint of [
