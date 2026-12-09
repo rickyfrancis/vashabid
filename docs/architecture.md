@@ -309,13 +309,16 @@ repositories (`in-memory.ts`).
   path, added from a page, starting batch), `known`, `retired` (#41; not
   writable by learners) and `addedAt`. Owned like the learner profile:
   `forceVocabularyOwner` stamps the requester; reads and updates are scoped
-  to `learner = me`; only admins delete.
+  to `learner = me`; only admins delete. Deleting a user first deletes their
+  vocabulary and learner profile (`removeLearnerData`, a `beforeDelete` hook
+  on users, in the same transaction): both foreign keys are `ON DELETE SET
+  NULL` on `NOT NULL` columns.
 - **Learning stage**: a known word is learnt; a word in review is learnt from
   an FSRS stability of 21 days (`learningStageOf`). Review state comes from
   #37's cards through `ReviewStatePort`; until then `noReviewCards`.
 - **Today's new words** (a UTC day, at most the profile's
   `dailyNewWordLimit`, default 20): words introduced today keep their slots
-  (unless since marked known);
+  (unless since marked known, or hidden now);
   then words the learner added themselves, in the order added; then, on the
   batch path, the current batch in rank order (on into the next batch).
   Known words take no slot; hidden words are left out.

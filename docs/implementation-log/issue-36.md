@@ -26,7 +26,7 @@
   settable in settings ("Daily new words"; learners only).
 - **Today's new words** (engine only until #37's review shows them), within a
   UTC day: words already introduced today keep their slots (unless since
-  marked known); then words the
+  marked known, or hidden now that the learner hides such words); then words the
   learner added themselves, in the order added; then, on the batch path, the
   current batch in rank order, carrying on into the next batch when it runs
   out. Words already in the vocabulary are skipped; known words take no
@@ -171,6 +171,12 @@
   `pnpm seed` passed; e2e against `pnpm start`, one worker: **156 passed**
   (the new Back test included; `vocabulary.spec.ts` also 18/18 with
   `--repeat-each=3`).
+- **After the round 2 fixes**, again on a fresh database: `pnpm lint`
+  clean; **unit 134 files / 1,556 tests passed**; `pnpm build` and
+  `pnpm seed` passed; e2e against `pnpm start`, one worker: **158 passed**
+  (the two account-deletion tests included). The deletion tests and the
+  rest of `vocabulary.spec.ts` also passed (16/16, `--repeat-each=2`) on a
+  database built by `pnpm migrate` with push off.
 
 ## Round 1 fixes (Codex review)
 
@@ -195,6 +201,31 @@
    active, published word (`ORDER BY "rank" NULLS LAST, "id"`), and the
    engine builds batches, progress, the current batch and the starting batch
    from ranked words only. Engine and repository tests.
+
+## Round 2 fixes (Codex review)
+
+1. **A hidden word introduced today still came up.** The words already
+   introduced today skipped the hide rule, so a vulgar or offensive word
+   introduced before the learner turned hiding on still showed among
+   today's new words (spec #15). They now go through `hides()` like the
+   other paths, and a hidden one gives its slot back (the remaining slots
+   are counted from the words actually kept). Engine test.
+2. **Deleting a user with vocabulary entries failed.** `vocabulary.
+   learner_id` is `NOT NULL` with an `ON DELETE SET NULL` foreign key. The
+   e2e red run showed the same for learner profiles: their cleanup ran in
+   `afterDelete`, after Postgres had already refused the delete, so deleting
+   any learner who had a profile failed too (since phase 16, #14). One
+   `beforeDelete` hook, `removeLearnerData` (`collections/hooks/users.ts`),
+   now deletes the user's vocabulary entries and learner profile with
+   `req`, inside the user delete's transaction, and replaces the
+   `afterDelete` hook. Being a hook,
+   it works the same on push and migrated schemas. Tests:
+   `users-collection.test.ts` (registered in `beforeDelete`, both deletes
+   share `req`); e2e in `vocabulary.spec.ts`: an admin deletes a learner
+   who added *sein* (their entry and profile are gone), and deletes a second
+   admin who added a word to their own vocabulary. Both were red (500) on
+   the old build, and green on a database built by migrations with push off
+   as well as on the pushed one.
 
 ## What can be learned
 
@@ -224,7 +255,7 @@
   doesn't move the current batch back.
 - **Removing a word from the vocabulary**: only admins can delete entries;
   #41 offers learners a removal for retired words.
-- The `learner` foreign key uses `ON DELETE SET NULL` on a `NOT NULL` column
-  (Payload's default, as on learner profiles), so deleting a user who has a
-  vocabulary fails at the database (checked in SQL: "null value in column
-  learner_id violates not-null constraint") until their entries are deleted.
+- The `learner` foreign key still uses `ON DELETE SET NULL` on a `NOT NULL`
+  column (Payload's default, as on learner profiles). Deleting a user works
+  because `removeLearnerData` deletes their entries and profile first (round
+  2); a delete that bypasses Payload (plain SQL) would still fail.
