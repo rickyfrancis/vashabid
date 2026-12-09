@@ -218,3 +218,27 @@ to `otherWordsMaxBatch` and `unknownWords` (which grammar examples don't have).
   (#20, #21, #22, #27 on words) drop them on down without rewriting
   fingerprints, so a rollback past them leaves those documents looking
   edited to the older code. Not changed here.
+
+## Round 1 fixes (Codex review)
+
+- **A bundle prepared before #31 now loads.** Its examples have no
+  `grammarTopic`, `grammarTopics` or `allWordsMaxBatch`. Before the fix the load
+  stopped on the first one ("needs the grammar topic undefined"), possibly
+  after earlier collections had already been written. The three fields are now
+  optional in `PreparedExample` (as #24 does for `tokens`/`formsSeen`), and the
+  load reads an absent field as none: no owner topic, no topics in the
+  sentence, no batch. Such a bundle loaded over a database that has topic links
+  clears them on unedited examples, as any bundle without them would. It does
+  not make them look edited.
+- Test: `load-grammar-examples.test.ts`, "a bundle prepared before #31 …". An
+  example in main's shape is created with no grammar. The same example from a
+  #31 bundle with no topics is then untouched.
+- Checks on a recreated database, after this fix (main unchanged since 0e28345):
+
+  | Check | Result |
+  |---|---|
+  | lint | clean |
+  | unit | 178 files, 1,890 tests |
+  | build | passed |
+  | seed | 1,647 examples created |
+  | e2e (`pnpm start`, one worker) | 202 passed |
