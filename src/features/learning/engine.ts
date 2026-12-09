@@ -76,6 +76,12 @@ export class LearnerState {
     return this.entries.has(key(wordId))
   }
 
+  /** In the vocabulary and counting for batch progress: a retired word (#41) no longer counts. */
+  private counts(wordId: WordId): boolean {
+    const entry = this.entries.get(key(wordId))
+    return Boolean(entry && !entry.retired)
+  }
+
   private hides(word: IndexWord): boolean {
     return this.learner.options.hideVulgarAndOffensiveWords && isHiddenWord(word)
   }
@@ -172,20 +178,21 @@ export class LearnerState {
     const words = this.countedWords(batch)
     return {
       batch,
-      inVocabulary: words.filter((word) => this.has(word.id)).length,
+      inVocabulary: words.filter((word) => this.counts(word.id)).length,
       total: words.length,
     }
   }
 
   /**
-   * The first batch whose words are not all in the vocabulary; a visitor's is
-   * the one they set. Null once every batch is in the vocabulary.
+   * The first batch whose words are not all in the vocabulary (retired words
+   * don't count); a visitor's is the one they set. Null once every batch is
+   * in the vocabulary.
    */
   currentBatch(): number | null {
     if (this.learner.kind === 'visitor') return this.learner.currentBatch
 
     for (const batch of this.batches.keys()) {
-      if (this.countedWords(batch).some((word) => !this.has(word.id))) return batch
+      if (this.countedWords(batch).some((word) => !this.counts(word.id))) return batch
     }
     return null
   }

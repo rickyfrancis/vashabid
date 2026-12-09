@@ -64,7 +64,7 @@ export type LearnerContext =
 
 export interface BatchProgress {
   batch: number
-  /** The batch's words in the vocabulary (hidden words left out when the learner hides them). */
+  /** The batch's words in the vocabulary (hidden words left out when the learner hides them; retired words never count). */
   inVocabulary: number
   /** The batch's words (hidden words left out when the learner hides them). */
   total: number
