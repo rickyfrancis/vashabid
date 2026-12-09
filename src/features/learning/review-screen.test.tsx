@@ -158,6 +158,8 @@ describe('the review page', () => {
 
   test('works from the keyboard: Space shows the answer, 1–4 rate it', async () => {
     await startWith([mann, gehen])
+    // The keys work once the card has taken focus: its effects have run.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Show answer' })).toHaveFocus())
 
     fireEvent.keyDown(window, { code: 'Space', key: ' ' })
     expect(screen.getByText('husband')).toBeInTheDocument()
