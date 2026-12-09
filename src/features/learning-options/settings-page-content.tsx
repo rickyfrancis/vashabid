@@ -8,11 +8,13 @@ import type { LearningSetup } from './options'
 
 export async function SettingsPageContent({
   batches,
+  dailyNewWordLimit,
   locale,
   setup,
   signedIn,
 }: {
   batches: readonly number[]
+  dailyNewWordLimit?: number
   locale: Locale
   setup: LearningSetup
   signedIn: boolean
@@ -34,6 +36,7 @@ export async function SettingsPageContent({
         <Card className="mt-8 p-6 sm:p-8">
           <LearningOptionsForm
             batches={batches}
+            dailyNewWordLimit={dailyNewWordLimit}
             setup={setup}
             signedIn={signedIn}
           />

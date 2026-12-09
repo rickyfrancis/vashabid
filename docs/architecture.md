@@ -286,6 +286,59 @@ path, coverage tracking, and hiding vulgar and offensive words, plus a batch
   word's own page still opens.
 - With an option off, pages render exactly as before: the plain view.
 
+### Learning engine and vocabulary
+
+`src/features/learning/` is the learning engine (spec #15): one deep module
+behind one interface, `LearningEngine`. Content and learner state come in
+through ports (`ContentIndexPort`, `VocabularyRepositoryPort`,
+`ReviewStatePort`); everything else is pure, so its tests run on in-memory
+repositories (`in-memory.ts`).
+
+- **Questions** are asked of a `LearnerState`, loaded once per request with
+  `engine.load(learner)` (a learner with a vocabulary, or a visitor with the
+  current batch of their cookie): `currentBatch()`, `batchProgress()`,
+  `progressOf(batch)`, `todaysNewWords(now)`, `entryOf(wordId)`. Later issues
+  add their questions here (comprehensible sentences #38, ready and done
+  topics #39, coverage and CEFR shares #40, retired words #41).
+- **Commands**: `addWord` (from a word page; idempotent; "known" only ever
+  turns a word into a known word), `applyStartingBatch` (every word of the
+  earlier batches as a known word; never removes anything), and
+  `entryOf(learnerId, wordId)` for a single word page.
+- **Vocabulary** (`collections/Vocabulary.ts`): one entry per learner and
+  word (unique index on `learner` + `word`), with how it was added (batch
+  path, added from a page, starting batch), `known`, `retired` (#41; not
+  writable by learners) and `addedAt`. Owned like the learner profile:
+  `forceVocabularyOwner` stamps the requester; reads and updates are scoped
+  to `learner = me`; only admins delete. Deleting a user first deletes their
+  vocabulary and learner profile (`removeLearnerData`, a `beforeDelete` hook
+  on users, in the same transaction): both foreign keys are `ON DELETE SET
+  NULL` on `NOT NULL` columns.
+- **Learning stage**: a known word is learnt; a word in review is learnt from
+  an FSRS stability of 21 days (`learningStageOf`). Review state comes from
+  #37's cards through `ReviewStatePort`; until then `noReviewCards`.
+- **Today's new words** (a UTC day, at most the profile's
+  `dailyNewWordLimit`, default 20): words introduced today keep their slots
+  (unless since marked known, or hidden now);
+  then words the learner added themselves, in the order added; then, on the
+  batch path, the current batch in rank order (on into the next batch).
+  Known words take no slot; hidden words are left out.
+- **Payload adapters** (`repository.ts`): vocabulary reads and single writes
+  go through the Local API as the learner; a starting batch is one
+  `INSERT … SELECT … ON CONFLICT DO NOTHING` for that learner only. The
+  content index reads rank and batch of all words in one query and the usage
+  labels only of the words the hide rule could hide. Words without a rank or
+  batch (made by hand in the CMS) are in it too, outside every batch: a
+  learner can add one from its page, and it then counts among today's new
+  words but in no batch's progress.
+- **Pages**: `getLearnerState()` (server, per-request) feeds the batch list
+  ("64/100", current batch) and batch pages; word pages show "Add to my
+  vocabulary" / "I know this word" (`addToVocabulary` server action) for a
+  signed-in learner and a sign-up prompt for visitors. After a change the
+  action calls `revalidatePath('/(frontend)/[locale]/batches', 'layout')`
+  (the list and every batch page, both locales; it also drops the browser's
+  cached copies, so Back shows the new progress). Onboarding and the
+  settings page apply the starting batch after writing the profile.
+
 ## i18n approach
 
 The public UI is bilingual from the first public UI phase.

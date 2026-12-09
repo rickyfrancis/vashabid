@@ -1,0 +1,92 @@
+'use client'
+
+import { BookmarkPlus, CircleCheck, UserPlus } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { useActionState } from 'react'
+import { useFormStatus } from 'react-dom'
+
+import { buttonStyles } from '@/components/ui'
+import { FormAlert } from '@/features/auth/auth-form-parts'
+import { Link } from '@/features/i18n/navigation'
+import { addToVocabulary } from './vocabulary-actions'
+import type { VocabularyFormState } from './vocabulary-form-state'
+import type { VocabularyStatus } from './vocabulary-service'
+
+function SubmitButton({
+  children,
+  known,
+  testId,
+  variant,
+}: {
+  children: React.ReactNode
+  known: boolean
+  testId: string
+  variant: 'primary' | 'secondary'
+}) {
+  const { pending } = useFormStatus()
+
+  return (
+    <button
+      className={buttonStyles({ variant })}
+      data-testid={testId}
+      disabled={pending}
+      name="known"
+      type="submit"
+      value={String(known)}
+    >
+      {children}
+    </button>
+  )
+}
+
+/**
+ * A word page's "Add to my vocabulary" and "I know this word" for a signed-in
+ * learner; a visitor is asked to sign up. Nothing on the page is locked.
+ */
+export function VocabularyControls({ slug, status }: { slug: string; status: VocabularyStatus }) {
+  const t = useTranslations('Vocabulary')
+  const [state, formAction] = useActionState(addToVocabulary, { status } as VocabularyFormState)
+  const shown: VocabularyStatus = state.status === 'error' ? status : state.status
+
+  if (shown === 'visitor') {
+    return (
+      <p className="text-sm leading-6 text-muted" data-testid="vocabulary-signup-prompt">
+        <UserPlus aria-hidden="true" className="mr-2 inline" size={16} />
+        {t('visitorPrompt')}{' '}
+        <Link className="font-semibold text-foreground underline underline-offset-4" href="/signup">
+          {t('signup')}
+        </Link>
+      </p>
+    )
+  }
+
+  return (
+    <form action={formAction} className="space-y-3" data-testid="vocabulary-controls">
+      <input name="slug" readOnly type="hidden" value={slug} />
+      {shown === 'learning' || shown === 'known' ? (
+        <p
+          className="inline-flex items-center gap-2 text-sm font-semibold text-success"
+          data-testid="vocabulary-status"
+          role="status"
+        >
+          <CircleCheck aria-hidden="true" size={17} />
+          {t(shown === 'known' ? 'known' : 'learning')}
+        </p>
+      ) : null}
+      {shown === 'known' ? null : (
+        <div className="flex flex-wrap gap-3">
+          {shown === 'not-in-vocabulary' ? (
+            <SubmitButton known={false} testId="vocabulary-add" variant="primary">
+              <BookmarkPlus aria-hidden="true" size={17} />
+              {t('add')}
+            </SubmitButton>
+          ) : null}
+          <SubmitButton known testId="vocabulary-known" variant="secondary">
+            {t('markKnown')}
+          </SubmitButton>
+        </div>
+      )}
+      {state.status === 'error' ? <FormAlert testId="vocabulary-error">{t('error')}</FormAlert> : null}
+    </form>
+  )
+}

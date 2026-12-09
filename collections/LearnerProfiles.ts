@@ -11,8 +11,10 @@ import {
   type SupportLanguage,
 } from '../src/features/auth/constants'
 import {
+  DEFAULT_DAILY_NEW_WORD_LIMIT,
   learningOptionNames,
   MAX_BATCH,
+  MAX_DAILY_NEW_WORD_LIMIT,
   type LearningOptionName,
 } from '../src/features/learning-options/options'
 import {
@@ -233,6 +235,18 @@ export const LearnerProfiles: CollectionConfig = {
       defaultValue: 1,
       label: 'Starting batch',
       max: MAX_BATCH,
+      min: 1,
+    },
+    {
+      name: 'dailyNewWordLimit',
+      type: 'number',
+      admin: {
+        description:
+          'How many new words a day are fed into review: words the learner added first, then the batch path. Known words take no slot.',
+      },
+      defaultValue: DEFAULT_DAILY_NEW_WORD_LIMIT,
+      label: 'Daily new-word limit',
+      max: MAX_DAILY_NEW_WORD_LIMIT,
       min: 1,
     },
     {

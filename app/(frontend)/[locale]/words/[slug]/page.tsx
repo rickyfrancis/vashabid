@@ -2,7 +2,14 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 
+import { getSession } from '@/features/auth/session.server'
 import type { Locale } from '@/features/i18n/types'
+import {
+  actingUser,
+  findPublishedWordId,
+  learningEngineFor,
+} from '@/features/learning/learner-state.server'
+import { VocabularyService } from '@/features/learning/vocabulary-service'
 import { getLearningSetup } from '@/features/learning-options/learning-setup.server'
 import { getWordDetail } from '@/features/words/detail'
 import { WordDetailPageContent } from '@/features/words/detail-page-content'
@@ -29,10 +36,15 @@ export async function generateMetadata({
 
 export default async function WordDetailPage({ params }: WordDetailPageProps) {
   const { slug } = await params
-  const { options } = await getLearningSetup()
+  const [{ options }, session] = await Promise.all([getLearningSetup(), getSession()])
   const word = await getWordDetail(slug, options.hideVulgarAndOffensiveWords)
 
   if (!word) notFound()
 
-  return <WordDetailPageContent word={word} />
+  const vocabularyStatus = await new VocabularyService(
+    (actor) => learningEngineFor(actor),
+    findPublishedWordId,
+  ).statusOf(slug, session ? actingUser(session) : null)
+
+  return <WordDetailPageContent vocabularyStatus={vocabularyStatus} word={word} />
 }

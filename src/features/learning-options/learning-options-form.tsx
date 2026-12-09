@@ -2,15 +2,15 @@
 
 import { CircleCheck } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useActionState } from 'react'
+import { useActionState, useId } from 'react'
 import { useFormStatus } from 'react-dom'
 
-import { Button } from '@/components/ui'
+import { Button, Input } from '@/components/ui'
 import { FormAlert } from '@/features/auth/auth-form-parts'
 import { Link } from '@/features/i18n/navigation'
 import { saveLearningOptions } from './actions'
 import { LearningOptionsFields } from './learning-options-fields'
-import type { LearningSetup } from './options'
+import { MAX_DAILY_NEW_WORD_LIMIT, type LearningSetup } from './options'
 import type { LearningOptionsFormState } from './types'
 
 const initialState: LearningOptionsFormState = { status: 'idle' }
@@ -32,14 +32,18 @@ function SaveButton() {
  */
 export function LearningOptionsForm({
   batches,
+  dailyNewWordLimit,
   setup,
   signedIn,
 }: {
   batches: readonly number[]
+  /** A learner's limit; a visitor has none (no review without an account). */
+  dailyNewWordLimit?: number
   setup: LearningSetup
   signedIn: boolean
 }) {
   const t = useTranslations('LearningOptions')
+  const limitId = useId()
   const [state, formAction] = useActionState(saveLearningOptions, initialState)
 
   return (
@@ -61,6 +65,31 @@ export function LearningOptionsForm({
         batches={batches}
         defaults={setup}
       />
+
+      {dailyNewWordLimit === undefined ? null : (
+        <div>
+          <label className="mb-1 block text-sm font-semibold text-foreground" htmlFor={limitId}>
+            {t('dailyNewWordLimitLabel')}
+          </label>
+          <p className="mb-2 text-sm text-muted" id={`${limitId}-description`}>
+            {t('dailyNewWordLimitDescription')}
+          </p>
+          <Input
+            aria-describedby={`${limitId}-description`}
+            className="max-w-32"
+            data-testid="learning-options-daily-limit"
+            defaultValue={dailyNewWordLimit}
+            id={limitId}
+            inputMode="numeric"
+            max={MAX_DAILY_NEW_WORD_LIMIT}
+            min={1}
+            name="dailyNewWordLimit"
+            required
+            step={1}
+            type="number"
+          />
+        </div>
+      )}
 
       {state.status === 'invalid' ? (
         <FormAlert testId="learning-options-error">{t('invalid')}</FormAlert>

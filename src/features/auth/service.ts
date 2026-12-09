@@ -1,4 +1,8 @@
 import { createLocalReq, logoutOperation } from 'payload'
+import {
+  payloadStartingBatch,
+  type StartingBatchPort,
+} from '@/features/learning/starting-batch'
 
 import { getPayloadClient } from '@/lib/payload'
 import { deriveSupportMode } from './support-mode'
@@ -146,6 +150,7 @@ export class OnboardingService {
   constructor(
     private readonly profiles = new LearnerProfileRepository(),
     private readonly users = new UserRepository(),
+    private readonly startingBatch: StartingBatchPort = payloadStartingBatch,
   ) {}
 
   /**
@@ -202,6 +207,9 @@ export class OnboardingService {
         user: options.user,
       })
     }
+
+    // Every word of the batches before the starting batch becomes a known word.
+    await this.startingBatch.apply(options.user, learning.batch)
 
     return { kind: 'success' }
   }

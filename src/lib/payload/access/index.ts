@@ -32,3 +32,9 @@ export {
   canUpdateOwnEmail,
   canUpdateUsers,
 } from './users'
+export {
+  canCreateVocabulary,
+  canDeleteVocabulary,
+  canReadVocabulary,
+  canUpdateVocabulary,
+} from './vocabulary'

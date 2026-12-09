@@ -69,6 +69,7 @@ export interface Config {
   collections: {
     users: User;
     'learner-profiles': LearnerProfile;
+    vocabulary: Vocabulary;
     media: Media;
     'topic-tags': TopicTag;
     words: Word;
@@ -90,6 +91,7 @@ export interface Config {
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
     'learner-profiles': LearnerProfilesSelect<false> | LearnerProfilesSelect<true>;
+    vocabulary: VocabularySelect<false> | VocabularySelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     'topic-tags': TopicTagsSelect<false> | TopicTagsSelect<true>;
     words: WordsSelect<false> | WordsSelect<true>;
@@ -223,6 +225,10 @@ export interface LearnerProfile {
    */
   startingBatch?: number | null;
   /**
+   * How many new words a day are fed into review: words the learner added first, then the batch path. Known words take no slot.
+   */
+  dailyNewWordLimit?: number | null;
+  /**
    * Set once, when onboarding is first completed. Later preference edits do not move it.
    */
   onboardingCompletedAt?: string | null;
@@ -230,59 +236,33 @@ export interface LearnerProfile {
   createdAt: string;
 }
 /**
+ * Every word a learner is learning, has learnt or knows, however it was added. Learners own their own entries.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media".
+ * via the `definition` "vocabulary".
  */
-export interface Media {
+export interface Vocabulary {
   id: number;
-  alt: string;
-  updatedAt: string;
-  createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "topic-tags".
- */
-export interface TopicTag {
-  id: number;
-  name: string;
   /**
-   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   * The learner whose vocabulary this is. Set from the request.
    */
-  generateSlug?: boolean | null;
-  slug: string;
-  english: {
-    description: string;
-  };
-  bangla?: {
-    description?: string | null;
-  };
-  parent?: (number | null) | TopicTag;
-  sortOrder: number;
-  review?: {
-    germanReviewed?: boolean | null;
-    englishReviewed?: boolean | null;
-    banglaReviewed?: boolean | null;
-  };
-  source?: {
-    attribution?: string | null;
-    sourceUrl?: string | null;
-    licenseName?: string | null;
-    licenseUrl?: string | null;
-    usageNotes?: string | null;
-  };
+  learner: number | User;
+  word: number | Word;
+  /**
+   * How the word came into the vocabulary.
+   */
+  addedHow: 'batch-path' | 'added-from-page' | 'starting-batch';
+  /**
+   * A known word counts as learnt and never comes up for review.
+   */
+  known?: boolean | null;
+  /**
+   * A later Wörter import archived the word.
+   */
+  retired?: boolean | null;
+  addedAt: string;
   updatedAt: string;
   createdAt: string;
-  _status?: ('draft' | 'published') | null;
 }
 /**
  * Create and review German vocabulary with independent English and Bangla learner support.
@@ -973,6 +953,61 @@ export interface GenderRule {
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "topic-tags".
+ */
+export interface TopicTag {
+  id: number;
+  name: string;
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  english: {
+    description: string;
+  };
+  bangla?: {
+    description?: string | null;
+  };
+  parent?: (number | null) | TopicTag;
+  sortOrder: number;
+  review?: {
+    germanReviewed?: boolean | null;
+    englishReviewed?: boolean | null;
+    banglaReviewed?: boolean | null;
+  };
+  source?: {
+    attribution?: string | null;
+    sourceUrl?: string | null;
+    licenseName?: string | null;
+    licenseUrl?: string | null;
+    usageNotes?: string | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media".
+ */
+export interface Media {
+  id: number;
+  alt: string;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
 }
 /**
  * Groups of 100 words by rank, with the share of film and TV German (spoken) and of the news (written) the words up to each batch cover. Measured by Wörter, written only by the Wörter import.
@@ -1811,6 +1846,10 @@ export interface PayloadLockedDocument {
         value: number | LearnerProfile;
       } | null)
     | ({
+        relationTo: 'vocabulary';
+        value: number | Vocabulary;
+      } | null)
+    | ({
         relationTo: 'media';
         value: number | Media;
       } | null)
@@ -1949,7 +1988,22 @@ export interface LearnerProfilesSelect<T extends boolean = true> {
         hideVulgarAndOffensiveWords?: T;
       };
   startingBatch?: T;
+  dailyNewWordLimit?: T;
   onboardingCompletedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "vocabulary_select".
+ */
+export interface VocabularySelect<T extends boolean = true> {
+  learner?: T;
+  word?: T;
+  addedHow?: T;
+  known?: T;
+  retired?: T;
+  addedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }

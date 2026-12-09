@@ -19,8 +19,12 @@ export async function saveLearningOptions(
   formData: FormData,
 ): Promise<LearningOptionsFormState> {
   const session = await getSession()
+  const setup = learningSetupFromForm(formData)
+  const limit = formData.get('dailyNewWordLimit')
   const result = await new LearningOptionsService().save(
-    learningSetupFromForm(formData),
+    setup && typeof limit === 'string' && session
+      ? { ...setup, dailyNewWordLimit: /^\d+$/.test(limit) ? Number(limit) : limit }
+      : setup,
     session
       ? {
           headers: await headers(),

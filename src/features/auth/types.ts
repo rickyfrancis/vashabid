@@ -33,6 +33,8 @@ export interface SessionUser {
 }
 
 export interface SessionProfile {
+  /** New words a day fed into review (default 20). */
+  dailyNewWordLimit: number
   dailyStudyTarget: DailyStudyTarget
   germanLevel: string
   /** The learning options and the starting batch. */

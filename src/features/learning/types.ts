@@ -1,0 +1,98 @@
+import type { LabelledWord } from '@/features/learning-options/hidden-words'
+import type { LearningOptions } from '@/features/learning-options/options'
+
+export type WordId = number | string
+export type LearnerId = number | string
+
+/** How a word came into the vocabulary. */
+export const addedHowValues = ['batch-path', 'added-from-page', 'starting-batch'] as const
+export type AddedHow = (typeof addedHowValues)[number]
+
+/** One word in a learner's vocabulary. */
+export interface VocabularyEntry {
+  addedAt: Date
+  addedHow: AddedHow
+  /** A known word: learnt, never reviewed. */
+  known: boolean
+  /** The word was archived by a later Wörter import (#41 sets it). */
+  retired: boolean
+  wordId: WordId
+}
+
+export type NewVocabularyEntry = VocabularyEntry
+
+/**
+ * What the learning engine reads of a word: where it sits in Wörter's order
+ * and its usage labels. A word without a rank or batch (made by hand in the
+ * CMS) sits outside every batch: a learner can still add it from its page.
+ */
+export interface IndexWord extends LabelledWord {
+  batch: number | null
+  id: WordId
+  rank: number | null
+}
+
+/**
+ * Review state of a vocabulary word, from the review cards (#37): when the
+ * word was introduced into review and its FSRS stability in days.
+ */
+export interface WordReviewState {
+  introducedAt: Date
+  stabilityDays: number
+  wordId: WordId
+}
+
+export type LearningStage = 'learning' | 'learnt'
+
+/** Who the engine answers for: a learner with a vocabulary, or a visitor with a current batch. */
+export type LearnerContext =
+  | {
+      dailyNewWordLimit: number
+      id: LearnerId
+      kind: 'learner'
+      options: LearningOptions
+    }
+  | {
+      currentBatch: number
+      kind: 'visitor'
+      options: LearningOptions
+    }
+
+export interface BatchProgress {
+  batch: number
+  /** The batch's words in the vocabulary (hidden words left out when the learner hides them). */
+  inVocabulary: number
+  /** The batch's words (hidden words left out when the learner hides them). */
+  total: number
+}
+
+/** A word fed into review today. */
+export interface NewWord {
+  source: 'batch-path' | 'vocabulary'
+  word: IndexWord
+}
+
+export interface VocabularyRepositoryPort {
+  /** Every entry of the learner's vocabulary. */
+  findByLearner(learnerId: LearnerId): Promise<VocabularyEntry[]>
+  /** The learner's entry for one word, or null. */
+  findEntry(learnerId: LearnerId, wordId: WordId): Promise<VocabularyEntry | null>
+  /** Adds one entry; the caller has checked the word is not yet in the vocabulary. */
+  add(learnerId: LearnerId, entry: NewVocabularyEntry): Promise<void>
+  /**
+   * Adds many entries in bulk; an entry for a word already in the vocabulary
+   * is skipped, never overwritten. Resolves to how many were added.
+   */
+  addMany(learnerId: LearnerId, entries: NewVocabularyEntry[]): Promise<number>
+  markKnown(learnerId: LearnerId, wordId: WordId): Promise<void>
+}
+
+export interface ContentIndexPort {
+  /** Every active, published word: ranked words in rank order, then those without a rank. */
+  findWords(): Promise<IndexWord[]>
+}
+
+/** #37's review cards. Until then, `noReviewCards`. */
+export interface ReviewStatePort {
+  findByLearner(learnerId: LearnerId): Promise<WordReviewState[]>
+}

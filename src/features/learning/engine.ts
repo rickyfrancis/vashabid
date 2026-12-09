@@ -1,0 +1,303 @@
+import { isHiddenWord } from '@/features/learning-options/hidden-words'
+import type {
+  AddedHow,
+  BatchProgress,
+  ContentIndexPort,
+  IndexWord,
+  LearnerContext,
+  LearnerId,
+  LearningStage,
+  NewWord,
+  ReviewStatePort,
+  VocabularyEntry,
+  VocabularyRepositoryPort,
+  WordId,
+  WordReviewState,
+} from './types'
+
+/** FSRS stability (days) from which a word in review counts as learnt (spec #15). */
+export const LEARNT_STABILITY_DAYS = 21
+
+/** A known word is learnt; a word in review is learnt once it is solidly remembered. */
+export function learningStageOf(
+  entry: Pick<VocabularyEntry, 'known'>,
+  review?: Pick<WordReviewState, 'stabilityDays'> | null,
+): LearningStage {
+  if (entry.known) return 'learnt'
+  return (review?.stabilityDays ?? 0) >= LEARNT_STABILITY_DAYS ? 'learnt' : 'learning'
+}
+
+export interface VocabularyEntryView {
+  addedAt: Date
+  addedHow: AddedHow
+  known: boolean
+  stage: LearningStage
+}
+
+export type AddWordOutcome = 'added' | 'already-in-vocabulary' | 'marked-known'
+
+const key = (id: WordId) => String(id)
+
+/**
+ * What the engine knows about one learner (or visitor), loaded once; every
+ * question after that is answered from memory.
+ */
+export class LearnerState {
+  private readonly entries: Map<string, VocabularyEntry>
+  private readonly reviews: Map<string, WordReviewState>
+
+  /** The words of each batch in rank order, batches in order. */
+  private readonly batches: Map<number, IndexWord[]>
+  private readonly words: Map<string, IndexWord>
+
+  constructor(
+    readonly learner: LearnerContext,
+    words: IndexWord[],
+    entries: VocabularyEntry[],
+    reviews: WordReviewState[],
+  ) {
+    this.entries = new Map(entries.map((entry) => [key(entry.wordId), entry]))
+    this.reviews = new Map(reviews.map((review) => [key(review.wordId), review]))
+    this.words = new Map(words.map((word) => [key(word.id), word]))
+    this.batches = new Map()
+    const ranked = words.filter(
+      (word): word is IndexWord & { batch: number; rank: number } =>
+        word.batch !== null && word.rank !== null,
+    )
+    for (const word of ranked.sort((a, b) => a.batch - b.batch || a.rank - b.rank)) {
+      const batch = this.batches.get(word.batch)
+      if (batch) batch.push(word)
+      else this.batches.set(word.batch, [word])
+    }
+  }
+
+  private has(wordId: WordId): boolean {
+    return this.entries.has(key(wordId))
+  }
+
+  private hides(word: IndexWord): boolean {
+    return this.learner.options.hideVulgarAndOffensiveWords && isHiddenWord(word)
+  }
+
+  /** The words of a batch that count for this learner: hidden words left out when they hide them. */
+  private countedWords(batch: number): IndexWord[] {
+    const words = this.batches.get(batch) ?? []
+    return words.filter((word) => !this.hides(word))
+  }
+
+  /**
+   * The words fed into review today (a UTC day), at most the daily new-word
+   * limit. Words already introduced today keep their slots. Then the words the
+   * learner added themselves, in the order added; then, on the batch path,
+   * the current batch's words in rank order (and the next batch's once it runs
+   * out), skipping words already in the vocabulary. Known words take no slot;
+   * hidden words are left out when the learner hides them. A visitor gets none.
+   *
+   * Hand-added words go first: the learner chose them, while the batch path
+   * never runs dry and takes what is left.
+   */
+  todaysNewWords(now: Date): NewWord[] {
+    if (this.learner.kind === 'visitor') return []
+
+    const limit = this.learner.dailyNewWordLimit
+    const dayStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
+    const dayEnd = dayStart + 24 * 60 * 60 * 1000
+    const sourceOf = (wordId: WordId): NewWord['source'] =>
+      this.entries.get(key(wordId))?.addedHow === 'batch-path' ? 'batch-path' : 'vocabulary'
+
+    // A word introduced today and since marked known (or retired), or hidden
+    // since the learner turned hiding on, gives its slot back.
+    const today: NewWord[] = [...this.reviews.values()]
+      .filter((review) => {
+        const at = review.introducedAt.getTime()
+        const entry = this.entries.get(key(review.wordId))
+        return at >= dayStart && at < dayEnd && !entry?.known && !entry?.retired
+      })
+      .sort((a, b) => a.introducedAt.getTime() - b.introducedAt.getTime())
+      .flatMap((review) => {
+        const word = this.words.get(key(review.wordId))
+        return word && !this.hides(word) ? [{ source: sourceOf(word.id), word }] : []
+      })
+    let slots = limit - today.length
+    if (slots <= 0) return today.slice(0, limit)
+
+    const waiting = [...this.entries.values()]
+      .filter((entry) => !entry.known && !entry.retired && !this.reviews.has(key(entry.wordId)))
+      .map((entry) => ({ entry, word: this.words.get(key(entry.wordId)) }))
+      .filter((item): item is { entry: VocabularyEntry; word: IndexWord } =>
+        Boolean(item.word && !this.hides(item.word)),
+      )
+      .sort(
+        (a, b) =>
+          a.entry.addedAt.getTime() - b.entry.addedAt.getTime() ||
+          (a.word.rank ?? Infinity) - (b.word.rank ?? Infinity),
+      )
+
+    for (const { word } of waiting) {
+      if (slots === 0) return today
+      today.push({ source: sourceOf(word.id), word })
+      slots -= 1
+    }
+
+    if (!this.learner.options.batchPath) return today
+
+    const current = this.currentBatch()
+    if (current === null) return today
+    for (const [batch, words] of this.batches) {
+      if (batch < current) continue
+      for (const word of words) {
+        if (slots === 0) return today
+        if (this.has(word.id) || this.hides(word)) continue
+        today.push({ source: 'batch-path', word })
+        slots -= 1
+      }
+    }
+    return today
+  }
+
+  /** A learner's progress through every batch, in batch order; nothing for a visitor. */
+  batchProgress(): BatchProgress[] | null {
+    if (this.learner.kind === 'visitor') return null
+    return [...this.batches.keys()].map((batch) => this.progress(batch))
+  }
+
+  /** A learner's progress through one batch ("64/100"); null for a visitor or an unknown batch. */
+  progressOf(batch: number): BatchProgress | null {
+    if (this.learner.kind === 'visitor' || !this.batches.has(batch)) return null
+    return this.progress(batch)
+  }
+
+  private progress(batch: number): BatchProgress {
+    const words = this.countedWords(batch)
+    return {
+      batch,
+      inVocabulary: words.filter((word) => this.has(word.id)).length,
+      total: words.length,
+    }
+  }
+
+  /**
+   * The first batch whose words are not all in the vocabulary; a visitor's is
+   * the one they set. Null once every batch is in the vocabulary.
+   */
+  currentBatch(): number | null {
+    if (this.learner.kind === 'visitor') return this.learner.currentBatch
+
+    for (const batch of this.batches.keys()) {
+      if (this.countedWords(batch).some((word) => !this.has(word.id))) return batch
+    }
+    return null
+  }
+
+  /** The word's place in the vocabulary, or null when it is not in it. */
+  entryOf(wordId: WordId): VocabularyEntryView | null {
+    const entry = this.entries.get(key(wordId))
+    if (!entry) return null
+    return {
+      addedAt: entry.addedAt,
+      addedHow: entry.addedHow,
+      known: entry.known,
+      stage: learningStageOf(entry, this.reviews.get(key(wordId))),
+    }
+  }
+}
+
+/**
+ * The learning engine (spec #15): one module behind one interface. Content
+ * and learner state come through repositories; everything else is pure.
+ */
+export class LearningEngine {
+  constructor(
+    private readonly ports: {
+      content: ContentIndexPort
+      reviews: ReviewStatePort
+      vocabulary: VocabularyRepositoryPort
+    },
+  ) {}
+
+  async load(learner: LearnerContext): Promise<LearnerState> {
+    const words = await this.ports.content.findWords()
+    if (learner.kind === 'visitor') return new LearnerState(learner, words, [], [])
+
+    const [entries, reviews] = await Promise.all([
+      this.ports.vocabulary.findByLearner(learner.id),
+      this.ports.reviews.findByLearner(learner.id),
+    ])
+    return new LearnerState(learner, words, entries, reviews)
+  }
+
+  /** One word's place in a learner's vocabulary (a word page), without loading the content index. */
+  async entryOf(learnerId: LearnerId, wordId: WordId): Promise<VocabularyEntryView | null> {
+    const entry = await this.ports.vocabulary.findEntry(learnerId, wordId)
+    if (!entry) return null
+
+    const reviews = await this.ports.reviews.findByLearner(learnerId)
+    const review = reviews.find((state) => key(state.wordId) === key(wordId))
+    return {
+      addedAt: entry.addedAt,
+      addedHow: entry.addedHow,
+      known: entry.known,
+      stage: learningStageOf(entry, review),
+    }
+  }
+
+  /**
+   * Adds a word from its page, as a word to learn or as a known word.
+   * Idempotent: a word already in the vocabulary keeps its entry; "known"
+   * only ever turns a word into a known word, never back.
+   */
+  async addWord(
+    learnerId: LearnerId,
+    wordId: WordId,
+    { known }: { known: boolean },
+    now: Date,
+  ): Promise<AddWordOutcome> {
+    const existing = await this.ports.vocabulary.findEntry(learnerId, wordId)
+    if (existing) {
+      if (!known || existing.known) return 'already-in-vocabulary'
+      await this.ports.vocabulary.markKnown(learnerId, wordId)
+      return 'marked-known'
+    }
+
+    await this.ports.vocabulary.add(learnerId, {
+      addedAt: now,
+      addedHow: 'added-from-page',
+      known,
+      retired: false,
+      wordId,
+    })
+    return 'added'
+  }
+
+  /**
+   * Starting at batch N: every word of batches 1..N−1 becomes a known word
+   * (added how: starting batch), in one bulk write. Words already in the
+   * vocabulary keep their entry, so a later, higher starting batch only adds
+   * the newly covered batches and nothing is ever removed. Hidden words are
+   * added too: the learner knows them whether or not they hide them.
+   * Resolves to how many words were added.
+   */
+  async applyStartingBatch(
+    learnerId: LearnerId,
+    startingBatch: number,
+    now: Date,
+  ): Promise<number> {
+    if (startingBatch <= 1) return 0
+
+    const words = (await this.ports.content.findWords()).filter(
+      (word) => word.batch !== null && word.batch < startingBatch,
+    )
+    if (words.length === 0) return 0
+
+    return this.ports.vocabulary.addMany(
+      learnerId,
+      words.map((word) => ({
+        addedAt: now,
+        addedHow: 'starting-batch' as const,
+        known: true,
+        retired: false,
+        wordId: word.id,
+      })),
+    )
+  }
+}

@@ -247,6 +247,20 @@ describe('OnboardingService', () => {
   }
 
   const actor = { headers: undefined, user: { id: 7 }, userId: 7 }
+  const noStartingBatch = () => ({ apply: vi.fn().mockResolvedValue(undefined) })
+
+  test('applies the starting batch to the vocabulary once the profile is stored', async () => {
+    const profileRepo = profiles()
+    const starting = { apply: vi.fn().mockResolvedValue(undefined) }
+
+    await new OnboardingService(profileRepo as never, users() as never, starting).submit(
+      { ...answers, learning: { ...answers.learning, batch: 5 } },
+      actor,
+    )
+
+    expect(profileRepo.createForUser).toHaveBeenCalled()
+    expect(starting.apply).toHaveBeenCalledWith(actor.user, 5)
+  })
 
   test('splits the answers across account and profile', async () => {
     const profileRepo = profiles()
@@ -255,6 +269,7 @@ describe('OnboardingService', () => {
     await new OnboardingService(
       profileRepo as never,
       userRepo as never,
+      noStartingBatch(),
     ).submit(answers, actor)
 
     const [, preferences] = userRepo.updatePreferences.mock.calls[0]
@@ -269,7 +284,7 @@ describe('OnboardingService', () => {
   test('derives `both` when a second language is chosen', async () => {
     const userRepo = users()
 
-    await new OnboardingService(profiles() as never, userRepo as never).submit(
+    await new OnboardingService(profiles() as never, userRepo as never, noStartingBatch()).submit(
       { ...answers, secondarySupportLanguage: 'en' },
       actor,
     )
@@ -284,6 +299,7 @@ describe('OnboardingService', () => {
     await new OnboardingService(
       profileRepo as never,
       users() as never,
+      noStartingBatch(),
     ).submit(answers, actor)
 
     expect(profileRepo.updateForUser).toHaveBeenCalledWith(
@@ -301,7 +317,7 @@ describe('OnboardingService', () => {
       options: { ...answers.learning.options, grammarPath: false, hideVulgarAndOffensiveWords: true },
     }
 
-    await new OnboardingService(profileRepo as never, users() as never).submit(
+    await new OnboardingService(profileRepo as never, users() as never, noStartingBatch()).submit(
       { ...answers, learning },
       actor,
     )
@@ -319,6 +335,7 @@ describe('OnboardingService', () => {
     const result = await new OnboardingService(
       profileRepo as never,
       userRepo as never,
+      noStartingBatch(),
     ).submit({ ...answers, learning: { ...answers.learning, batch: 0 } }, actor)
 
     expect(result).toEqual({ fieldErrors: { learning: 'errorSubmissionInvalid' }, kind: 'invalid' })
@@ -333,6 +350,7 @@ describe('OnboardingService', () => {
     const result = await new OnboardingService(
       profileRepo as never,
       userRepo as never,
+      noStartingBatch(),
     ).submit(answers, { ...actor, user: null })
 
     expect(result).toEqual({ kind: 'unauthenticated' })
@@ -347,6 +365,7 @@ describe('OnboardingService', () => {
     const result = await new OnboardingService(
       profileRepo as never,
       userRepo as never,
+      noStartingBatch(),
     ).submit({ ...answers, germanLevel: 'D9' }, actor)
 
     expect(result).toMatchObject({ kind: 'invalid' })
@@ -360,6 +379,7 @@ describe('OnboardingService', () => {
     await new OnboardingService(
       profileRepo as never,
       users() as never,
+      noStartingBatch(),
     ).submit(
       { ...answers, onboardingCompletedAt: '1999-01-01', user: 99 },
       actor,

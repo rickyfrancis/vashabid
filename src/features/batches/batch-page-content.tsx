@@ -6,7 +6,7 @@ import { Badge, Card, buttonStyles } from '@/components/ui'
 import { Link } from '@/features/i18n/navigation'
 import { CefrBadge } from '@/features/words/word-figures'
 import { usePercent } from './coverage-format'
-import type { BatchPageViewModel, CoverageViewModel } from './types'
+import type { BatchPageViewModel, BatchProgressViewModel, CoverageViewModel } from './types'
 
 function CoverageFigure({
   coverage,
@@ -47,7 +47,14 @@ function Coverage({ coverage, gain }: { coverage: CoverageViewModel; gain: Cover
   )
 }
 
-export function BatchPageContent({ page }: { page: BatchPageViewModel }) {
+/** A batch page; with a learner's `progress`, how many of its words are in their vocabulary. */
+export function BatchPageContent({
+  page,
+  progress,
+}: {
+  page: BatchPageViewModel
+  progress?: BatchProgressViewModel | null
+}) {
   const t = useTranslations('Batches')
   const wordType = useTranslations('WordTypes')
 
@@ -71,6 +78,17 @@ export function BatchPageContent({ page }: { page: BatchPageViewModel }) {
             <p className="mt-5 text-lg text-muted">
               {t('wordsDescription', { count: page.wordCount })}
             </p>
+            {progress ? (
+              <p
+                className="mt-4 inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-sm font-semibold tabular-nums text-brand-900 dark:bg-brand-950 dark:text-brand-100"
+                data-testid="batch-progress"
+              >
+                {t('progressInVocabulary', {
+                  inVocabulary: progress.inVocabulary,
+                  total: progress.total,
+                })}
+              </p>
+            ) : null}
             {page.cefrLevelsReached.length > 0 ? (
               <p className="mt-4 flex flex-wrap items-center gap-2 text-sm font-semibold text-foreground">
                 {t('levelsReached', { levels: page.cefrLevelsReached.join(', ') })}
