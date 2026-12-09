@@ -359,6 +359,25 @@ describe("today's new words", () => {
     expect(ids(today)).toEqual([2, 3])
   })
 
+  test('a hidden word introduced today is left out once the learner hides such words, and gives its slot back', async () => {
+    const words = wordsIn(2).map((word) =>
+      word.id === 1 ? { ...word, usageLabels: ['offensive'] } : word,
+    )
+    const { engine } = setup(words, [reviewState(1, '2026-11-28T08:00:00.000Z')])
+    await engine.addWord(LEARNER_ID, 1, { known: false }, new Date('2026-11-28T07:00:00Z'))
+
+    const hiding = await engine.load(
+      learner({
+        dailyNewWordLimit: 2,
+        options: options({ batchPath: true, hideVulgarAndOffensiveWords: true }),
+      }),
+    )
+    const plain = await engine.load(learner({ dailyNewWordLimit: 2 }))
+
+    expect(ids(hiding.todaysNewWords(NOW))).toEqual([2, 3])
+    expect(ids(plain.todaysNewWords(NOW))).toEqual([1, 2])
+  })
+
   test('a hand-added word outside every batch (no rank) is fed like any other', async () => {
     const unranked = { batch: null, id: 100, rank: null }
     const { engine } = setup([...wordsIn(2), unranked])

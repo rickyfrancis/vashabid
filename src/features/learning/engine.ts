@@ -105,20 +105,20 @@ export class LearnerState {
     const sourceOf = (wordId: WordId): NewWord['source'] =>
       this.entries.get(key(wordId))?.addedHow === 'batch-path' ? 'batch-path' : 'vocabulary'
 
-    // A word introduced today and since marked known (or retired) gives its slot back.
-    const introducedToday = [...this.reviews.values()]
+    // A word introduced today and since marked known (or retired), or hidden
+    // since the learner turned hiding on, gives its slot back.
+    const today: NewWord[] = [...this.reviews.values()]
       .filter((review) => {
         const at = review.introducedAt.getTime()
         const entry = this.entries.get(key(review.wordId))
         return at >= dayStart && at < dayEnd && !entry?.known && !entry?.retired
       })
       .sort((a, b) => a.introducedAt.getTime() - b.introducedAt.getTime())
-
-    const today: NewWord[] = introducedToday.flatMap((review) => {
-      const word = this.words.get(key(review.wordId))
-      return word ? [{ source: sourceOf(word.id), word }] : []
-    })
-    let slots = limit - introducedToday.length
+      .flatMap((review) => {
+        const word = this.words.get(key(review.wordId))
+        return word && !this.hides(word) ? [{ source: sourceOf(word.id), word }] : []
+      })
+    let slots = limit - today.length
     if (slots <= 0) return today.slice(0, limit)
 
     const waiting = [...this.entries.values()]
