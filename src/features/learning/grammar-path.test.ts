@@ -166,3 +166,104 @@ describe('whether a sentence uses only known words', () => {
     expect(state.readsSentence({ wordIds: [5, 201] })).toBe(false)
   })
 })
+
+/** A topic with exact-graded exercises 11..(10+exact) and model-answer ones after them. */
+function practised(id: number, exact: number, modelAnswers = 0): GrammarIndexTopic {
+  return topic({
+    exercises: [
+      ...Array.from({ length: exact }, (_, index) => ({ grading: 'exact' as const, id: 11 + index })),
+      ...Array.from({ length: modelAnswers }, (_, index) => ({ grading: 'model-answer' as const, id: 11 + exact + index })),
+    ],
+    id,
+  })
+}
+
+function right(exerciseId: number, correct = true) {
+  return { correct, exerciseId, grading: 'exact' as const, items: [correct] }
+}
+
+describe('a done topic', () => {
+  test('is done once every exercise is answered and at least 80% of the exact-graded ones are right', async () => {
+    const { grammar, load } = await setup([practised(1, 5, 1)])
+    for (const id of [11, 12, 13, 14]) await grammar.recordAttempt(LEARNER_ID, right(id), NOW)
+    await grammar.recordAttempt(LEARNER_ID, right(15, false), NOW)
+    expect((await load()).isDone(1)).toBe(false)
+
+    await grammar.recordAttempt(LEARNER_ID, { exerciseId: 16, grading: 'model-answer' }, NOW)
+    expect((await load()).isDone(1)).toBe(true)
+  })
+
+  test('is done at exactly 80% of 15 exercises', async () => {
+    const { grammar, load } = await setup([practised(1, 15)])
+    for (let id = 11; id <= 25; id++) await grammar.recordAttempt(LEARNER_ID, right(id, id <= 22), NOW)
+
+    expect((await load()).isDone(1)).toBe(true)
+  })
+
+  test('is not done below 80%', async () => {
+    const { grammar, load } = await setup([practised(1, 4)])
+    for (const id of [11, 12, 13]) await grammar.recordAttempt(LEARNER_ID, right(id), NOW)
+    await grammar.recordAttempt(LEARNER_ID, right(14, false), NOW)
+
+    expect((await load()).isDone(1)).toBe(false)
+  })
+
+  test('counts an exercise right only when every item is right', async () => {
+    const { grammar, load } = await setup([practised(1, 1)])
+    await grammar.recordAttempt(LEARNER_ID, { correct: false, exerciseId: 11, grading: 'exact', items: [true, true, false] }, NOW)
+
+    expect((await load()).isDone(1)).toBe(false)
+  })
+
+  test('a retry replaces the latest result, and every attempt is kept', async () => {
+    const { grammar, load, progress } = await setup([practised(1, 1)])
+    await grammar.recordAttempt(LEARNER_ID, right(11, false), NOW)
+    await grammar.recordAttempt(LEARNER_ID, right(11), new Date('2026-12-10T10:05:00.000Z'))
+
+    const state = await load()
+    expect(state.isDone(1)).toBe(true)
+    expect(state.resultOf(11)).toMatchObject({ attempts: 2, correct: true })
+    expect(progress.attemptsOf(LEARNER_ID)).toHaveLength(2)
+  })
+
+  test('ignores results of exercises that are not the topic’s', async () => {
+    const { grammar, load } = await setup([practised(1, 1), practised(2, 0)])
+    await grammar.recordAttempt(LEARNER_ID, right(99), NOW)
+
+    expect((await load()).isDone(1)).toBe(false)
+  })
+
+  test('is done when the learner marks it done, and not once they mark it not done', async () => {
+    const { grammar, load } = await setup([practised(1, 3)])
+    await grammar.setDoneMark(LEARNER_ID, 1, true)
+    expect((await load()).isDone(1)).toBe(true)
+    expect((await load()).isMarkedDone(1)).toBe(true)
+
+    await grammar.setDoneMark(LEARNER_ID, 1, false)
+    expect((await load()).isDone(1)).toBe(false)
+  })
+
+  test('without exercises is done only when marked', async () => {
+    const { grammar, load } = await setup([practised(1, 0)])
+    expect((await load()).isDone(1)).toBe(false)
+
+    await grammar.setDoneMark(LEARNER_ID, 1, true)
+    expect((await load()).isDone(1)).toBe(true)
+  })
+
+  test('a topic’s progress: exercises answered and exact-graded ones right', async () => {
+    const { grammar, load } = await setup([practised(1, 3, 1)])
+    await grammar.recordAttempt(LEARNER_ID, right(11), NOW)
+    await grammar.recordAttempt(LEARNER_ID, right(12, false), NOW)
+    await grammar.recordAttempt(LEARNER_ID, { exerciseId: 14, grading: 'model-answer' }, NOW)
+
+    expect((await load()).progressOf(1)).toEqual({ answered: 3, exactGraded: 3, exactRight: 1, exercises: 4 })
+  })
+
+  test('a visitor’s topics are never done, and nothing is kept for them', async () => {
+    const { load } = await setup([practised(1, 0)])
+
+    expect((await load(visitor(3))).isDone(1)).toBe(false)
+    expect((await load(visitor(3))).progressOf(1)).toBeNull()
+  })
+})
