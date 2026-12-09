@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { describe, expect, test } from 'vitest'
 
+import { seedFixtureDirectory } from '../payload/seed/seedFixtureWords'
+import { readBundle } from './bundle-files'
 import { prepareBundle } from './prepare'
 import {
   createWorterDatabase,
@@ -171,5 +173,21 @@ describe('prepare: token links', () => {
       otherWordsMaxBatchMatch: 3,
       unknownWordsMatch: 3,
     })
+  })
+
+  test("the seed fixture reports the linker's agreement with Wörter's i+1 scores on its examples", () => {
+    const { collections, manifest } = readBundle(seedFixtureDirectory)
+    const report = manifest.scoreAgreement!
+    const share = (count: number) => `${((100 * count) / report.examples).toFixed(1)} %`
+    console.info(
+      `Token linker on the seed fixture (${report.examples} examples): both scores as Wörter's ${share(report.bothMatch)}, ` +
+        `other words' highest batch ${share(report.otherWordsMaxBatchMatch)}, unknown words ${share(report.unknownWordsMatch)}`,
+      report.disagreements,
+    )
+
+    expect(report.examples).toBe(collections.examples.length)
+    expect(collections.examples.every((example) => example.tokens.length > 0)).toBe(true)
+    // Prepared on every Wörter word; Wörter's lemmatiser and names list explain the rest (see the log).
+    expect(report.bothMatch / report.examples).toBeGreaterThan(0.9)
   })
 })
