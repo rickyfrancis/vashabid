@@ -29,6 +29,7 @@ import type {
   GrammarDetailLanguageViewModel,
   GrammarDetailPageViewModel,
 } from './types'
+import { GrammarTopicExamples } from './examples/grammar-topic-examples'
 
 function LanguagePanel({
   children,
@@ -361,6 +362,7 @@ export function GrammarDetailPageContent({
         <div className="min-w-0 space-y-12">
           <Prerequisites topic={topic} />
           <Explanation support={topic.support} />
+          <GrammarTopicExamples examples={topic.grammarExamples} />
           <Examples topic={topic} />
           <Mistakes support={topic.support} />
           {topic.exerciseSets.length > 0 ? <ExercisePlayer sets={topic.exerciseSets} /> : null}

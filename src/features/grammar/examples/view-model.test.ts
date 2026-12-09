@@ -1,0 +1,95 @@
+import type { Example, GrammarTopic } from '@payload-types'
+import { describe, expect, test, vi } from 'vitest'
+
+import { richTextParagraphs } from '@/lib/payload/fields/rich-text'
+import { GrammarService } from '../service'
+
+const nounGender = {
+  _status: 'published',
+  cefrLevel: 'A1',
+  createdAt: '2026-01-01T00:00:00.000Z',
+  english: { explanations: [{ explanation: richTextParagraphs('Every noun has a gender.'), id: 'e1' }] },
+  englishTitle: 'Noun gender',
+  id: 3,
+  name: 'Das Genus',
+  slug: 'noun-gender',
+  summary: 'Every German noun is masculine, feminine or neuter.',
+  updatedAt: '2026-01-01T00:00:00.000Z',
+} as GrammarTopic
+
+let nextID = 1
+function example(overrides: Partial<Example>): Example {
+  return {
+    _status: 'published',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    germanSentence: 'Wer ist das?',
+    grammarTopic: 3,
+    id: nextID++,
+    kind: 'learner-sentence',
+    lifecycleStatus: 'active',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    ...overrides,
+  }
+}
+
+function serviceFor(examples: Example[]) {
+  const exampleRepository = {
+    findPublishedByGrammarTopicID: vi.fn(async (topicID: number) =>
+      examples.filter((entry) => entry.grammarTopic === topicID),
+    ),
+  }
+  const service = new GrammarService(
+    {
+      findPublishedByIDs: vi.fn().mockResolvedValue([]),
+      findPublishedBySlug: vi.fn(async (slug: string) => (slug === nounGender.slug ? nounGender : null)),
+      findPublishedForBrowse: vi.fn(),
+      findPublishedTitles: vi.fn().mockResolvedValue([]),
+    },
+    { findForBrowse: vi.fn().mockResolvedValue([]) },
+    { findPublishedByIDs: vi.fn().mockResolvedValue([]) },
+    { toRelatedWord: vi.fn() },
+    { findPublishedByGrammarTopicID: vi.fn().mockResolvedValue([]) } as never,
+    { findPublishedByTopicID: vi.fn().mockResolvedValue([]) },
+    exampleRepository,
+  )
+  return { exampleRepository, service }
+}
+
+describe('grammar topic page: examples', () => {
+  test("shows the topic's example sentences in Wörter's order, with translation and recording", async () => {
+    const { exampleRepository, service } = serviceFor([
+      example({ english: { translation: 'Did you know the Jackson family?' }, germanSentence: 'Hast du die Familie Jackson gekannt?', order: 1 }),
+      example({
+        english: { translation: "Who's that girl?" },
+        germanSentence: ' Wer ist das Mädchen da? ',
+        order: 0,
+        recordingUrl: 'https://tatoeba.org/audio/download/68679',
+      }),
+      example({ english: { translation: '  ' }, germanSentence: 'Bist du nicht die Freundin von Tom?', order: 2 }),
+      example({ germanSentence: '  ', order: 3 }),
+    ])
+
+    const page = await service.getDetailPage('noun-gender')
+
+    expect(exampleRepository.findPublishedByGrammarTopicID).toHaveBeenCalledWith(3)
+    expect(page?.grammarExamples).toEqual([
+      {
+        englishTranslation: "Who's that girl?",
+        germanSentence: 'Wer ist das Mädchen da?',
+        recordingUrl: 'https://tatoeba.org/audio/download/68679',
+      },
+      {
+        englishTranslation: 'Did you know the Jackson family?',
+        germanSentence: 'Hast du die Familie Jackson gekannt?',
+        recordingUrl: null,
+      },
+      { englishTranslation: null, germanSentence: 'Bist du nicht die Freundin von Tom?', recordingUrl: null },
+    ])
+  })
+
+  test('a topic without examples shows none', async () => {
+    const page = await serviceFor([]).service.getDetailPage('noun-gender')
+
+    expect(page?.grammarExamples).toEqual([])
+  })
+})

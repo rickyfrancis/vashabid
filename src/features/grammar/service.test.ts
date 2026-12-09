@@ -152,6 +152,7 @@ function createService({
       wordService as never,
       scenarioRepository as never,
       exerciseRepository as never,
+      { findPublishedByGrammarTopicID: vi.fn().mockResolvedValue([]) },
     ),
     topicRepository,
     wordRepository,

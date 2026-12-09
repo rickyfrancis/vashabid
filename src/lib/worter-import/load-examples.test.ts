@@ -27,8 +27,11 @@ const gehen: PreparedWord = {
 }
 
 const learnerSentence: PreparedExample = {
+  allWordsMaxBatch: null,
   englishTranslation: "I'm not going.",
   germanSentence: 'Ich gehe nicht.',
+  grammarTopic: null,
+  grammarTopics: [],
   importKey: 'gehen|verb|learner-sentence|Ich gehe nicht.',
   kind: 'learner-sentence',
   meaningId: 'a1b2c3d4e5f60718',
@@ -41,8 +44,11 @@ const learnerSentence: PreparedExample = {
   word: 'gehen|verb',
 }
 const newsSentence: PreparedExample = {
+  allWordsMaxBatch: null,
   englishTranslation: null,
   germanSentence: 'Warum ist das so, und wie geht das?',
+  grammarTopic: null,
+  grammarTopics: [],
   importKey: 'gehen|verb|news-sentence|Warum ist das so, und wie geht das?',
   kind: 'news-sentence',
   meaningId: null,
@@ -92,8 +98,11 @@ describe('load: examples', () => {
       importFingerprint: expect.stringMatching(/^[0-9a-f]{64}$/),
       // #61: the fingerprint records the imported fields it covers.
       importFingerprintFields: [
+        'allWordsMaxBatch',
         'englishTranslation',
         'germanSentence',
+        'grammarTopic',
+        'grammarTopics',
         'kind',
         'meaningId',
         'newsArticleUrl',

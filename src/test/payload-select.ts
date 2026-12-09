@@ -19,6 +19,6 @@ export function selected(value: unknown, select: Select | undefined): unknown {
   return Object.fromEntries(
     Object.entries(select)
       .filter(([field, entry]) => entry !== false && field in doc)
-      .map(([field, entry]) => [field, entry === true ? doc[field] : selected(doc[field], entry)]),
+      .map(([field, entry]) => [field, entry === true ? doc[field] : selected(doc[field], entry as Select)]),
   )
 }

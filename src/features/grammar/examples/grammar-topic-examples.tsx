@@ -1,0 +1,66 @@
+'use client'
+
+import { Quote } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+
+import type { GrammarTopicExampleViewModel } from './view-model'
+
+/**
+ * A grammar topic's own example sentences (#31), in Wörter's order, each with
+ * its translation and a plain audio element for its recording link (Vashabid
+ * stores no audio). Nothing when the topic has none.
+ */
+export function GrammarTopicExamples({ examples }: { examples: readonly GrammarTopicExampleViewModel[] }) {
+  const t = useTranslations('GrammarExamples')
+
+  if (examples.length === 0) return null
+
+  return (
+    <section aria-labelledby="grammar-topic-examples">
+      <p className="flex items-center gap-3 text-xs font-bold uppercase tracking-[0.2em] text-brand-800 dark:text-brand-200">
+        <span className="h-px w-8 bg-accent-500" />
+        {t('eyebrow')}
+      </p>
+      <h2
+        className="mt-4 font-display text-3xl font-semibold tracking-tight text-foreground"
+        id="grammar-topic-examples"
+      >
+        {t('title')}
+      </h2>
+      <p className="mt-3 text-sm text-muted">{t('description')}</p>
+      <ol className="mt-6 space-y-4">
+        {examples.map((example, index) => (
+          <li
+            className="relative rounded-2xl border border-border bg-surface p-5 pl-14 sm:p-6 sm:pl-16"
+            key={`${example.germanSentence}-${index}`}
+          >
+            <span
+              aria-hidden="true"
+              className="absolute left-5 top-5 grid size-7 place-items-center rounded-full bg-brand-800 font-mono text-xs font-bold text-white dark:bg-brand-300 dark:text-brand-950 sm:left-6 sm:top-6"
+            >
+              {index + 1}
+            </span>
+            <Quote aria-hidden="true" className="mb-2 text-accent-500" size={16} />
+            <p className="font-display text-xl font-medium leading-8 text-foreground" lang="de">
+              {example.germanSentence}
+            </p>
+            {example.englishTranslation ? (
+              <p className="mt-2 text-sm leading-6 text-muted" lang="en">
+                {example.englishTranslation}
+              </p>
+            ) : null}
+            {example.recordingUrl ? (
+              <audio
+                aria-label={t('recordingLabel', { sentence: example.germanSentence })}
+                className="mt-3 h-10 w-full max-w-sm"
+                controls
+                preload="none"
+                src={example.recordingUrl}
+              />
+            ) : null}
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}

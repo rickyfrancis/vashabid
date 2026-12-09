@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite'
 
 import type { PreparedWord } from './bundle'
-import { exampleImportKey, type ExampleKind, type PreparedExample } from './examples'
+import { exampleImportKey, exampleKindOfSource, type ExampleKind, type PreparedExample } from './examples'
 import { readMeaningIdsBySense } from './meanings-prepare'
 
 /**
@@ -14,6 +14,7 @@ interface ExampleRow {
   date: null | string
   de: string
   en: null | string
+  id: number
   max_batch: null | number
   sense_id: null | number
   sort: number
@@ -23,26 +24,13 @@ interface ExampleRow {
   word_id: number
 }
 
-const kindsBySource: Record<string, ExampleKind> = {
-  'leipzig-news': 'news-sentence',
-  opensubtitles: 'film-tv-line',
-  tatoeba: 'learner-sentence',
-  verbformen: 'dictionary-example',
-  wiktionary: 'dictionary-example',
-  'wiktionary-en': 'dictionary-example',
-}
-
 function cleanText(value: null | string): null | string {
   const trimmed = value?.trim() ?? ''
   return trimmed.length > 0 ? trimmed : null
 }
 
 function toKind(row: ExampleRow, headword: string): ExampleKind {
-  const kind = kindsBySource[row.source]
-  if (!kind) {
-    throw new Error(`Unknown Wörter example source "${row.source}" for an example of ${headword}`)
-  }
-  return kind
+  return exampleKindOfSource(row.source, `an example of ${headword}`)
 }
 
 /**
@@ -71,13 +59,15 @@ function uniqueImportKey(
 export function readExamples(
   databasePath: string,
   words: ReadonlyMap<number, Pick<PreparedWord, 'headword' | 'importKey'>>,
+  /** The grammar topics in each example, by Wörter's example id (#31). */
+  grammarTopicsByExample: ReadonlyMap<number, string[]> = new Map(),
 ): PreparedExample[] {
   const database = new DatabaseSync(databasePath, { readOnly: true })
   try {
     const meaningIDs = readMeaningIdsBySense(database, words)
     const rows = database
       .prepare(
-        `SELECT word_id, sort, de, en, source, source_url, date, audio_url, sense_id, max_batch, unknown
+        `SELECT id, word_id, sort, de, en, source, source_url, date, audio_url, sense_id, max_batch, unknown
          FROM examples ORDER BY word_id, sort, id`,
       )
       .all() as unknown as ExampleRow[]
@@ -94,8 +84,11 @@ export function readExamples(
       const news = kind === 'news-sentence'
       const importKey = uniqueImportKey(importKeys, word, germanSentence, kind)
       examples.push({
+        allWordsMaxBatch: null,
         englishTranslation: cleanText(row.en),
         germanSentence,
+        grammarTopic: null,
+        grammarTopics: grammarTopicsByExample.get(row.id) ?? [],
         importKey,
         kind,
         meaningId: row.sense_id === null ? null : (meaningIDs.get(row.sense_id) ?? null),

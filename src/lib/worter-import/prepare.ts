@@ -26,6 +26,7 @@ import {
   type GrammarSubset,
 } from './prepare-grammar-topics'
 import { exercisesOfTopics, readGrammarExercises } from './prepare-grammar-exercises'
+import { readExampleGrammar, readGrammarExamples } from './grammar-examples-prepare'
 import { preparedFormLookup, preparedTokenLinks, readFormsSeen, scoreAgreement } from './token-links'
 
 export interface WorterSource {
@@ -295,12 +296,17 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
     grammarTopics,
   )
 
-  // Token links (#24) over every Wörter word, so a subset links as the full import does.
+  // Token links (#24) over every Wörter word, so a subset links as the full
+  // import does: a word's examples and a grammar topic's (#31) alike.
   const formLookup = preparedFormLookup(allWords)
-  const examples = readExamples(databasePath, wordsByWorterID(rows, allWords, words)).map((example) => ({
-    ...example,
-    tokens: preparedTokenLinks(example.germanSentence, formLookup),
-  }))
+  const examples = [
+    ...readExamples(
+      databasePath,
+      wordsByWorterID(rows, allWords, words),
+      readDatabase(databasePath, (database) => readExampleGrammar(database, allGrammarTopics, grammarTopics)),
+    ),
+    ...readDatabase(databasePath, (database) => readGrammarExamples(database, allGrammarTopics, grammarTopics)),
+  ].map((example) => ({ ...example, tokens: preparedTokenLinks(example.germanSentence, formLookup) }))
 
   const collections = {
     'gender-rules': readGenderRules(databasePath),

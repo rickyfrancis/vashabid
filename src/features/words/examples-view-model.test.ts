@@ -112,6 +112,7 @@ describe('word page: examples', () => {
       {
         englishTranslation: "I'm not going.",
         germanSentence: 'Ich gehe nicht.',
+        grammarTopics: [],
         kind: 'learner-sentence',
         meaningNumber: 1,
         recordingUrl: 'https://tatoeba.org/audio/download/745993',
@@ -121,6 +122,7 @@ describe('word page: examples', () => {
       {
         englishTranslation: "The coffee dispenser doesn't work.",
         germanSentence: 'Der Kaffeeautomat geht nicht.',
+        grammarTopics: [],
         kind: 'dictionary-example',
         meaningNumber: 2,
         recordingUrl: null,
@@ -130,6 +132,7 @@ describe('word page: examples', () => {
         // Its meaning id names no meaning of the word (an editor removed it): shown without one.
         englishTranslation: "I'm going home.",
         germanSentence: 'Ich geh nach Hause.',
+        grammarTopics: [],
         kind: 'film-tv-line',
         meaningNumber: null,
         recordingUrl: null,
@@ -149,6 +152,7 @@ describe('word page: examples', () => {
         date: '2024-06-20',
         englishTranslation: null,
         germanSentence: 'Warum ist das so, und wie geht das?',
+        grammarTopics: [],
         recordingUrl: null,
         segments: [{ text: 'Warum ist das so, und wie geht das?' }],
         source: 'derstandard.at',

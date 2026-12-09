@@ -201,7 +201,7 @@ export function createFakePayload(
       return {
         docs: all
           .slice((page - 1) * size, page * size)
-          .map((doc) => ({ ...selected(structuredClone(doc), select), id: doc.id }) as StoredDoc),
+          .map((doc) => ({ ...(selected(structuredClone(doc), select) as StoredDoc), id: doc.id })),
         hasNextPage: page < totalPages,
         hasPrevPage: page > 1,
         page,

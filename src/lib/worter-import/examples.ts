@@ -1,3 +1,4 @@
+import { exampleGrammarValues, importedExampleGrammar } from './example-grammar'
 import type { ImportedCollection, ImportReferences } from './imported-collection'
 import { storedTokenLinks, tokenLinksValues, type PreparedTokenLink } from './token-links'
 
@@ -21,13 +22,52 @@ export const exampleKindNames: Record<ExampleKind, string> = {
   'news-sentence': 'News sentence',
 }
 
-/** An example as the Wörter import writes it. */
+/** The example kind of each Wörter source (the source itself is not kept). */
+const kindsBySource: Record<string, ExampleKind> = {
+  'leipzig-news': 'news-sentence',
+  opensubtitles: 'film-tv-line',
+  tatoeba: 'learner-sentence',
+  verbformen: 'dictionary-example',
+  wiktionary: 'dictionary-example',
+  'wiktionary-en': 'dictionary-example',
+}
+
+/** The example kind of a Wörter source; an unknown source stops prepare. */
+export function exampleKindOfSource(source: string, what: string): ExampleKind {
+  const kind = kindsBySource[source]
+  if (!kind) throw new Error(`Unknown Wörter example source "${source}" for ${what}`)
+  return kind
+}
+
+/**
+ * An example as the Wörter import writes it. It belongs to a word (Wörter's
+ * `examples`) or to a grammar topic (Wörter's `grammar_examples`): exactly
+ * one of `word` and `grammarTopic`.
+ */
 export interface PreparedExample {
+  /**
+   * The highest batch of all the sentence's words, as Wörter links them: from
+   * this batch on a learner knows every word (a measured figure; Wörter's
+   * `min_batch`, grammar examples only). Absent in bundles prepared before
+   * #31, like the other grammar fields: load treats them as none.
+   */
+  allWordsMaxBatch?: null | number
   /** Null where Wörter has none (most news sentences). */
   englishTranslation: null | string
   /** The single source of the sentence's text; its token links are made from it. */
   germanSentence: string
-  /** The word's import key, the kind and the German sentence: the example's identity across imports. */
+  /** Import key (Wörter's topic id) of the grammar topic the example belongs to; null for a word's example. */
+  grammarTopic?: null | string
+  /**
+   * Import keys of the grammar topics found in the sentence, in learning
+   * order (Wörter's `example_grammar`); a grammar example carries its own topic.
+   */
+  grammarTopics?: string[]
+  /**
+   * The example's identity across imports: the word's import key, the kind
+   * and the German sentence; for a grammar example, the topic id and the
+   * German sentence.
+   */
   importKey: string
   kind: ExampleKind
   /** The meaning id (#22) of the word's meaning the example shows, if Wörter names one. */
@@ -45,8 +85,8 @@ export interface PreparedExample {
   tokens?: PreparedTokenLink[]
   /** i+1 score: how many of the sentence's words are unknown (a measured figure). */
   unknownWords: null | number
-  /** The import key of the word the example belongs to. */
-  word: string
+  /** The import key of the word the example belongs to; null for a grammar example. */
+  word: null | string
 }
 
 type Data = Record<string, unknown>
@@ -60,6 +100,11 @@ type Data = Record<string, unknown>
  */
 export function exampleImportKey(wordImportKey: string, kind: ExampleKind, germanSentence: string): string {
   return `${wordImportKey}|${kind}|${germanSentence}`
+}
+
+/** A grammar example's import key: its topic's id (the topic's import key) and its German sentence. */
+export function grammarExampleImportKey(topicImportKey: string, germanSentence: string): string {
+  return `${topicImportKey}|${germanSentence}`
 }
 
 /** A news date is stored at noon UTC, so it reads as the same day in every time zone. */
@@ -76,7 +121,8 @@ function relationshipID(value: unknown): unknown {
   return value !== null && typeof value === 'object' ? (value as { id?: unknown }).id : value
 }
 
-function wordID(example: PreparedExample, references: ImportReferences): number {
+function wordID(example: PreparedExample, references: ImportReferences): null | number {
+  if (example.word === null) return null
   const id = references.words?.get(example.word)
   if (id === undefined) {
     throw new Error(`Example ${example.importKey} needs the word ${example.word}, which is not loaded`)
@@ -87,6 +133,7 @@ function wordID(example: PreparedExample, references: ImportReferences): number 
 /** An example's imported fields, as the import writes them (create and update). */
 function importedExampleFields(example: PreparedExample, references: ImportReferences) {
   return {
+    ...importedExampleGrammar(example, references),
     english: { translation: example.englishTranslation },
     germanSentence: example.germanSentence,
     kind: example.kind,
@@ -98,6 +145,7 @@ function importedExampleFields(example: PreparedExample, references: ImportRefer
     order: example.order,
     recordingUrl: example.recordingUrl,
     scores: {
+      allWordsMaxBatch: example.allWordsMaxBatch ?? null,
       otherWordsMaxBatch: example.otherWordsMaxBatch,
       unknownWords: example.unknownWords,
     },
@@ -124,6 +172,8 @@ export const importedExamples: ImportedCollection<PreparedExample> = {
     const news = (source.news as Data | null | undefined) ?? {}
     const scores = (source.scores as Data | null | undefined) ?? {}
     return {
+      ...exampleGrammarValues(source),
+      allWordsMaxBatch: scores.allWordsMaxBatch ?? null,
       englishTranslation: english.translation ?? null,
       germanSentence: source.germanSentence ?? null,
       kind: source.kind ?? null,

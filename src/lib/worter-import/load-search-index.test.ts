@@ -170,12 +170,12 @@ describe('load: the search index', () => {
       englishTerms: ['my'],
       formsSeen: ['mein', 'meine', 'meinen', 'meinem'],
       headword: 'mein',
-      importKey: 'mein|determiner',
+      importKey: 'mein|article-determiner',
       lemma: 'mein',
       rank: 60,
       slug: 'mein',
       verb: undefined,
-      wordType: 'determiner',
+      wordType: 'article-determiner',
     }
     const fake = versionedFake()
 

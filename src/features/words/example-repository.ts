@@ -11,14 +11,20 @@ export const WORD_PAGE_EXAMPLE_LIMIT = 100
 export class ExampleRepository {
   constructor(private readonly find = findPublished) {}
 
-  /** A word's published, active examples in Wörter's order: one query per word page. */
+  /**
+   * A word's published, active examples in Wörter's order, each with the
+   * grammar topics in it (#31: their slug and titles; a topic the reader may
+   * not see stays an id): one query per word page.
+   */
   async findPublishedByWordID(wordID: number): Promise<Example[]> {
     const { docs } = await this.find('examples', {
-      depth: 0,
+      depth: 1,
       limit: WORD_PAGE_EXAMPLE_LIMIT,
+      populate: { 'grammar-topics': { englishTitle: true, name: true, slug: true } },
       select: {
         english: true,
         germanSentence: true,
+        grammarTopics: true,
         kind: true,
         meaningId: true,
         news: true,

@@ -32,6 +32,7 @@ const detail: WordDetailPageViewModel = {
     {
       englishTranslation: 'I have an appointment tomorrow.',
       germanSentence: 'Ich habe morgen einen Termin.',
+      grammarTopics: [],
       segments: [{ text: 'Ich habe morgen einen Termin.' }],
       kind: 'learner-sentence',
       meaningNumber: null,

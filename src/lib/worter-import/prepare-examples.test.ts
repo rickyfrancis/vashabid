@@ -111,8 +111,11 @@ describe('prepare: examples', () => {
       'Warum ist das so, und wie geht das?',
     ])
     expect(examples[0]).toEqual({
+      allWordsMaxBatch: null,
       englishTranslation: "I'm not going.",
       germanSentence: 'Ich gehe nicht.',
+      grammarTopic: null,
+      grammarTopics: [],
       importKey: 'gehen|verb|learner-sentence|Ich gehe nicht.',
       kind: 'learner-sentence',
       meaningId: expect.stringMatching(/^[0-9a-f]{16}$/),

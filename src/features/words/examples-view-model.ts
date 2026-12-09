@@ -5,6 +5,7 @@ import type { LearningOptions } from '@/features/learning-options/options'
 import { cleanText } from '@/lib/content'
 import type { ExampleKind } from '@/lib/worter-import/examples'
 
+import { toExampleGrammarTopics, type ExampleGrammarTopicViewModel } from './example-grammar-view-model'
 import { shownMeanings } from './meanings-view-model'
 import { sentenceSegments, wordsInSentence, type SentenceSegment } from './sentence-links-view-model'
 import type { SentenceWord } from './sentence-word-repository'
@@ -13,6 +14,8 @@ import type { SentenceWord } from './sentence-word-repository'
 export interface WordDetailExampleViewModel {
   englishTranslation: null | string
   germanSentence: string
+  /** "Grammar in this sentence" (#31). */
+  grammarTopics: ExampleGrammarTopicViewModel[]
   kind: Exclude<ExampleKind, 'news-sentence'>
   /** The number of the word's meaning it shows, as the meanings section numbers them. */
   meaningNumber: null | number
@@ -28,6 +31,8 @@ export interface WordDetailNewsSentenceViewModel {
   date: null | string
   englishTranslation: null | string
   germanSentence: string
+  /** "Grammar in this sentence" (#31). */
+  grammarTopics: ExampleGrammarTopicViewModel[]
   recordingUrl: null | string
   /** The sentence with each linked word as a link to its word page (#24). */
   segments: SentenceSegment[]
@@ -103,6 +108,7 @@ export function toExamplesViewModel(
         date: dayOf(example.news?.date),
         englishTranslation,
         germanSentence,
+        grammarTopics: toExampleGrammarTopics(example),
         recordingUrl: cleanText(example.recordingUrl),
         segments,
         source: siteOf(articleUrl),
@@ -112,6 +118,7 @@ export function toExamplesViewModel(
     view.examples.push({
       englishTranslation,
       germanSentence,
+      grammarTopics: toExampleGrammarTopics(example),
       kind: example.kind,
       meaningNumber: (example.meaningId && meaningNumbers.get(example.meaningId)) || null,
       recordingUrl: cleanText(example.recordingUrl),

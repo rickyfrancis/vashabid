@@ -266,6 +266,7 @@
       "film-tv-line": "চলচ্চিত্র ও টিভি"
     },
     "recordingLabel": "“{sentence}”-এর রেকর্ডিং",
+    "grammarTitle": "এই বাক্যের ব্যাকরণ",
     "newsEyebrow": "লেখায় আসল জার্মান",
     "newsTitle": "সংবাদে দেখা",
     "newsDescription": "সংবাদ নিবন্ধের বাক্য, নিবন্ধের লিংকসহ।",
@@ -420,6 +421,12 @@
     "firstBatchValue": "ব্যাচ {batch}",
     "sentenceShareLabel": "কতটা প্রচলিত",
     "sentenceShareValue": "{share}% বাক্যে"
+  },
+  "GrammarExamples": {
+    "eyebrow": "বাস্তব বাক্যে এই বিষয়",
+    "title": "উদাহরণ",
+    "description": "এই ব্যাকরণ ব্যবহার করে এমন বাক্য, অনুবাদসহ এবং যেখানে আছে সেখানে রেকর্ডিংসহ।",
+    "recordingLabel": "“{sentence}”-এর রেকর্ডিং"
   },
   "ExercisePlayer": {
     "eyebrow": "নিয়মটি অনুশীলন করুন",
