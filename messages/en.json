@@ -265,6 +265,7 @@
       "film-tv-line": "Film and TV"
     },
     "recordingLabel": "Recording of “{sentence}”",
+    "grammarTitle": "Grammar in this sentence",
     "newsEyebrow": "Real German, written",
     "newsTitle": "Seen in the news",
     "newsDescription": "Sentences from news articles, with a link to the article.",

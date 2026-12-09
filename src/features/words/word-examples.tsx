@@ -5,6 +5,7 @@ import { useFormatter, useTranslations } from 'next-intl'
 
 import { Badge, Card } from '@/components/ui'
 import { Link } from '@/features/i18n/navigation'
+import { ExampleGrammarTopics } from './example-grammar-topics'
 import type {
   WordDetailExampleViewModel,
   WordDetailExamplesViewModel,
@@ -58,6 +59,11 @@ function ExampleItem({ example, index }: { example: WordDetailExampleViewModel; 
         >
           {example.germanSentence}
         </p>
+        {example.grammarTopics.length > 0 ? (
+          <div className="mt-4">
+            <ExampleGrammarTopics topics={example.grammarTopics} />
+          </div>
+        ) : null}
         {example.englishTranslation || example.recordingUrl ? (
           <div className="mt-5 grid gap-3 border-t border-border pt-5 text-sm leading-6 text-muted">
             {example.englishTranslation ? <p lang="en">{example.englishTranslation}</p> : null}
@@ -118,6 +124,11 @@ function NewsItem({ sentence }: { sentence: WordDetailNewsSentenceViewModel }) {
       {sentence.recordingUrl ? (
         <div className="mt-3">
           <Recording sentence={sentence.germanSentence} url={sentence.recordingUrl} />
+        </div>
+      ) : null}
+      {sentence.grammarTopics.length > 0 ? (
+        <div className="mt-3">
+          <ExampleGrammarTopics topics={sentence.grammarTopics} />
         </div>
       ) : null}
     </li>

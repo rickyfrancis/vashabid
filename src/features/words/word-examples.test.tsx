@@ -19,6 +19,7 @@ const gehen: WordDetailExamplesViewModel = {
     {
       englishTranslation: "I'm not going.",
       germanSentence: 'Ich gehe nicht.',
+      grammarTopics: [],
       kind: 'learner-sentence',
       meaningNumber: 1,
       recordingUrl: 'https://tatoeba.org/audio/download/745993',
@@ -26,6 +27,7 @@ const gehen: WordDetailExamplesViewModel = {
     {
       englishTranslation: null,
       germanSentence: 'Ich gehe über die Straße.',
+      grammarTopics: [],
       kind: 'dictionary-example',
       meaningNumber: null,
       recordingUrl: null,
@@ -33,6 +35,7 @@ const gehen: WordDetailExamplesViewModel = {
     {
       englishTranslation: "I'm going home.",
       germanSentence: 'Ich geh nach Hause.',
+      grammarTopics: [],
       kind: 'film-tv-line',
       meaningNumber: null,
       recordingUrl: null,
@@ -45,6 +48,7 @@ const gehen: WordDetailExamplesViewModel = {
       date: '2024-06-20',
       englishTranslation: null,
       germanSentence: 'Warum ist das so, und wie geht das?',
+      grammarTopics: [],
       recordingUrl: null,
       source: 'derstandard.at',
     },
