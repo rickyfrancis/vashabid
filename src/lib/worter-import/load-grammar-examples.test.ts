@@ -266,4 +266,23 @@ describe('load: grammar examples', () => {
       'Example sehen|verb|learner-sentence|Ich sehe den Hund. needs the grammar topic noun-gender, which is not loaded',
     )
   })
+
+  test("a bundle prepared before #31 (examples without the grammar fields) loads them as having none", async () => {
+    const { allWordsMaxBatch, grammarTopic, grammarTopics, ...before31 } = { ...wordExample, grammarTopics: [] }
+    void [allWordsMaxBatch, grammarTopic, grammarTopics]
+    const fake = versionedFake()
+
+    const { importRun } = await loadBundle(fake.payload, bundleOf([before31 as PreparedExample]), { now })
+
+    expect(exampleCounts(importRun)).toMatchObject({ created: 1, loaded: 1 })
+    expect(storedExample(fake, wordExample.importKey)).toMatchObject({
+      grammarTopic: null,
+      grammarTopics: [],
+      scores: { allWordsMaxBatch: null },
+    })
+
+    // The same example from a bundle prepared with #31 (no topics in it) is the same document, untouched.
+    const current = await loadBundle(fake.payload, bundleOf([{ ...wordExample, grammarTopics: [] }]), { now })
+    expect(exampleCounts(current.importRun)).toMatchObject({ untouched: 1, updated: 0 })
+  })
 })

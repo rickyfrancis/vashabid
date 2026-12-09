@@ -47,20 +47,21 @@ export interface PreparedExample {
   /**
    * The highest batch of all the sentence's words, as Wörter links them: from
    * this batch on a learner knows every word (a measured figure; Wörter's
-   * `min_batch`, grammar examples only).
+   * `min_batch`, grammar examples only). Absent in bundles prepared before
+   * #31, like the other grammar fields: load treats them as none.
    */
-  allWordsMaxBatch: null | number
+  allWordsMaxBatch?: null | number
   /** Null where Wörter has none (most news sentences). */
   englishTranslation: null | string
   /** The single source of the sentence's text (#24 tokenises it). */
   germanSentence: string
   /** Import key (Wörter's topic id) of the grammar topic the example belongs to; null for a word's example. */
-  grammarTopic: null | string
+  grammarTopic?: null | string
   /**
    * Import keys of the grammar topics found in the sentence, in learning
    * order (Wörter's `example_grammar`); a grammar example carries its own topic.
    */
-  grammarTopics: string[]
+  grammarTopics?: string[]
   /**
    * The example's identity across imports: the word's import key, the kind
    * and the German sentence; for a grammar example, the topic id and the
@@ -141,7 +142,7 @@ function importedExampleFields(example: PreparedExample, references: ImportRefer
     order: example.order,
     recordingUrl: example.recordingUrl,
     scores: {
-      allWordsMaxBatch: example.allWordsMaxBatch,
+      allWordsMaxBatch: example.allWordsMaxBatch ?? null,
       otherWordsMaxBatch: example.otherWordsMaxBatch,
       unknownWords: example.unknownWords,
     },
