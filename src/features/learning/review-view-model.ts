@@ -1,0 +1,133 @@
+import { meaningCardExample, type CandidateExample } from './meaning-card-example'
+import { nounPartsAsked } from './review-cards'
+import type { ReviewCard, ReviewCardId } from './review-types'
+import type { WordId } from './types'
+
+/** What the review screen reads of a card's word (published, as the public sees it). */
+export interface ReviewWordContent {
+  /** The word's English meanings where it has no Wörter meanings (a word made by hand). */
+  englishMeanings: string[]
+  examples: CandidateExample[]
+  gender: 'das' | 'der' | 'die' | null
+  headword: string
+  id: WordId
+  lemma: string
+  meanings: { englishGloss: null | string; englishTerms: string[]; meaningId: null | string }[]
+  plural: null | string
+  pluralOnly: boolean
+  singularOnly: boolean
+  slug: string
+  verb: {
+    /** The perfect's auxiliaries, the usual one first. */
+    auxiliaries: string[]
+    partizip2: null | string
+    praeteritum: null | string
+    present3sg: null | string
+  } | null
+  wordType: string
+}
+
+interface CardBase {
+  id: ReviewCardId
+  /** The card's reviews when shown: the answer names it, so a second submit is not logged twice. */
+  reps: number
+  /** The word page's slug. */
+  slug: string
+}
+
+/** A meaning card: German → English, with an example. */
+export interface MeaningCardView extends CardBase {
+  cardType: 'meaning'
+  example: { english: null | string; german: string } | null
+  headword: string
+  meanings: string[]
+}
+
+/** A noun's gender and plural; a part the noun lacks is null and not asked. */
+export interface GenderAndPluralCardView extends CardBase {
+  cardType: 'gender-and-plural'
+  /** The noun with its article (der Mann). */
+  gender: null | string
+  lemma: string
+  /** The plural with its article (die Männer). */
+  plural: null | string
+}
+
+/** A verb's principal parts. */
+export interface PrincipalPartsCardView extends CardBase {
+  cardType: 'principal-parts'
+  infinitive: string
+  /** The Partizip II with the perfect's auxiliary (ist gegangen). */
+  partizip2: string
+  praeteritum: string
+  present3sg: null | string
+}
+
+export type ReviewCardView = GenderAndPluralCardView | MeaningCardView | PrincipalPartsCardView
+
+/** The most meanings a meaning card's answer lists. */
+export const REVIEW_MEANINGS_SHOWN = 3
+
+const auxiliaryThirdPerson: Record<string, string> = { haben: 'hat', sein: 'ist' }
+
+function meaningsOf(word: ReviewWordContent): string[] {
+  const meanings = word.meanings
+    .map((meaning) => (meaning.englishTerms.length > 0 ? meaning.englishTerms.join(', ') : meaning.englishGloss))
+    .filter((text): text is string => Boolean(text && text.trim()))
+  return (meanings.length > 0 ? meanings : word.englishMeanings).slice(0, REVIEW_MEANINGS_SHOWN)
+}
+
+/** A review card with what it asks and what it answers, from its word's content. */
+export function toReviewCardView(
+  card: ReviewCard,
+  word: ReviewWordContent,
+  knownUpToBatch: number,
+): ReviewCardView {
+  const base: CardBase = { id: card.id, reps: card.scheduling.reps, slug: word.slug }
+
+  if (card.cardType === 'gender-and-plural') {
+    const asked = nounPartsAsked({
+      gender: word.gender,
+      irregular: false,
+      partizip2: null,
+      plural: word.plural,
+      pluralOnly: word.pluralOnly,
+      praeteritum: null,
+      singularOnly: word.singularOnly,
+      verbType: null,
+      wordId: word.id,
+      wordType: word.wordType,
+    })
+    return {
+      ...base,
+      cardType: 'gender-and-plural',
+      gender: asked.gender ? `${word.gender} ${word.lemma}` : null,
+      lemma: word.lemma,
+      plural: asked.plural ? `die ${word.plural}` : null,
+    }
+  }
+
+  if (card.cardType === 'principal-parts') {
+    const verb = word.verb
+    const auxiliary = auxiliaryThirdPerson[verb?.auxiliaries[0] ?? '']
+    const partizip2 = verb?.partizip2 ?? ''
+    return {
+      ...base,
+      cardType: 'principal-parts',
+      infinitive: word.lemma,
+      partizip2: auxiliary ? `${auxiliary} ${partizip2}` : partizip2,
+      praeteritum: verb?.praeteritum ?? '',
+      present3sg: verb?.present3sg ?? null,
+    }
+  }
+
+  const mainMeaning = word.meanings[0]?.meaningId ?? null
+  const example = meaningCardExample(word.examples, mainMeaning, knownUpToBatch)
+  return {
+    ...base,
+    cardType: 'meaning',
+    example: example ? { english: example.englishTranslation, german: example.germanSentence } : null,
+    headword: word.headword,
+    meanings: meaningsOf(word),
+  }
+}
