@@ -189,6 +189,20 @@ export class LearnerState {
     return null
   }
 
+  /**
+   * Whether a word counts as one the learner can read (the grammar path, #39;
+   * comprehensible input, #38): in the vocabulary (known words too) and not
+   * retired. A visitor reads every word up to their current batch.
+   */
+  isWithinVocabulary(wordId: WordId): boolean {
+    if (this.learner.kind === 'visitor') {
+      const batch = this.words.get(key(wordId))?.batch
+      return batch !== undefined && batch !== null && batch <= this.learner.currentBatch
+    }
+    const entry = this.entries.get(key(wordId))
+    return Boolean(entry && !entry.retired)
+  }
+
   /** Whether the word has been introduced into review (it has review cards). */
   hasReviewCards(wordId: WordId): boolean {
     return this.reviews.has(key(wordId))
