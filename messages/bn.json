@@ -420,6 +420,12 @@
     "sentenceShareLabel": "কতটা প্রচলিত",
     "sentenceShareValue": "{share}% বাক্যে"
   },
+  "GrammarExamples": {
+    "eyebrow": "বাস্তব বাক্যে এই বিষয়",
+    "title": "উদাহরণ",
+    "description": "এই ব্যাকরণ ব্যবহার করে এমন বাক্য, অনুবাদসহ এবং যেখানে আছে সেখানে রেকর্ডিংসহ।",
+    "recordingLabel": "“{sentence}”-এর রেকর্ডিং"
+  },
   "ExercisePlayer": {
     "eyebrow": "নিয়মটি অনুশীলন করুন",
     "title": "অনুশীলনী",

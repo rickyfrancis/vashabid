@@ -420,6 +420,12 @@
     "sentenceShareLabel": "How common",
     "sentenceShareValue": "{share}% of sentences"
   },
+  "GrammarExamples": {
+    "eyebrow": "The topic in real sentences",
+    "title": "Examples",
+    "description": "Sentences that use this grammar, with their translation and, where there is one, a recording.",
+    "recordingLabel": "Recording of “{sentence}”"
+  },
   "ExercisePlayer": {
     "eyebrow": "Practise the pattern",
     "title": "Exercises",
