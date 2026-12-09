@@ -1,5 +1,6 @@
 import type { SituationType } from '@/features/scenarios/constants'
 import type { GrammarExerciseSetViewModel } from './exercises/view-model'
+import type { GrammarTopicExampleViewModel } from './examples/view-model'
 import type { CefrLevel } from '@/lib/payload/fields'
 import type { RichTextValue } from '@/lib/payload/fields'
 import type {
@@ -88,6 +89,8 @@ export interface GrammarDetailPageViewModel {
   cefrLevel: CefrLevel
   englishTitle: string
   examples: GrammarDetailExampleViewModel[]
+  /** The topic's own example sentences from Wörter (#31), in Wörter's order. */
+  grammarExamples: GrammarTopicExampleViewModel[]
   /** The topic's exercises for the player, set by set; empty when it has none. */
   exerciseSets: GrammarExerciseSetViewModel[]
   /** Measured by Wörter: the first batch whose words cover the topic's sentences. */

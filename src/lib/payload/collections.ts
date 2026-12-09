@@ -2,6 +2,7 @@ import { getPayloadClient } from './getPayload'
 import type {
   CollectionSlug,
   Payload,
+  PopulateType,
   RequiredDataFromCollectionSlug,
   SelectType,
   Sort,
@@ -13,6 +14,12 @@ interface FindOptions {
   limit?: number
   page?: number
   pagination?: boolean
+  /**
+   * Only these fields of the documents a `depth` of 1 or more populates, per
+   * collection (Payload's `populate`): a word page's examples name their
+   * grammar topics without reading the explanations.
+   */
+  populate?: PopulateType
   /**
    * Only these fields (Payload's `select`), to leave large fields out: grammar
    * explanations, a word's meanings and synonyms. Every field when left out.

@@ -26,6 +26,7 @@ import {
   type GrammarSubset,
 } from './prepare-grammar-topics'
 import { exercisesOfTopics, readGrammarExercises } from './prepare-grammar-exercises'
+import { readExampleGrammar, readGrammarExamples } from './grammar-examples-prepare'
 
 export interface WorterSource {
   sha256: string
@@ -298,7 +299,14 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
     batches: prepareBatches(databasePath, { batches }),
     'grammar-topics': grammarTopics,
     'grammar-exercises': grammarExercises,
-    examples: readExamples(databasePath, wordsByWorterID(rows, allWords, words)),
+    examples: [
+      ...readExamples(
+        databasePath,
+        wordsByWorterID(rows, allWords, words),
+        readDatabase(databasePath, (database) => readExampleGrammar(database, allGrammarTopics, grammarTopics)),
+      ),
+      ...readDatabase(databasePath, (database) => readGrammarExamples(database, allGrammarTopics, grammarTopics)),
+    ],
   }
 
   const globals = {

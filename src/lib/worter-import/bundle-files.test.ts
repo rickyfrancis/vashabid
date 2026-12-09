@@ -32,8 +32,11 @@ const bundle: PreparedBundle = {
     'grammar-exercises': [],
     examples: [
       {
+        allWordsMaxBatch: null,
         englishTranslation: 'I am.',
         germanSentence: 'Ich bin.',
+        grammarTopic: null,
+        grammarTopics: [],
         importKey: 'sein|verb|Ich bin.',
         kind: 'learner-sentence',
         meaningId: null,

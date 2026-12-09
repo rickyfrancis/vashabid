@@ -1,0 +1,87 @@
+import { NextIntlClientProvider } from 'next-intl'
+import { describe, expect, test, vi } from 'vitest'
+
+import bnMessages from '../../../../messages/bn.json'
+import enMessages from '../../../../messages/en.json'
+import { SupportModeProvider } from '@/features/i18n/support-mode-provider'
+import { richTextParagraphs } from '@/lib/payload/fields'
+import { render, screen, within } from '@/test/render'
+import { GrammarDetailPageContent } from '../detail-page-content'
+import type { GrammarDetailPageViewModel } from '../types'
+
+vi.mock('@/features/i18n/navigation', () => ({
+  Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => (
+    <a href={String(href)} {...props}>
+      {children}
+    </a>
+  ),
+}))
+
+const nounGender: GrammarDetailPageViewModel = {
+  category: 'Nouns',
+  cefrLevel: 'A1',
+  englishTitle: 'Noun gender',
+  examples: [],
+  exerciseSets: [],
+  firstBatch: 1,
+  grammarExamples: [
+    {
+      englishTranslation: "Who's that girl?",
+      germanSentence: 'Wer ist das Mädchen da?',
+      recordingUrl: 'https://tatoeba.org/audio/download/68679',
+    },
+    { englishTranslation: null, germanSentence: 'Hast du die Familie Jackson gekannt?', recordingUrl: null },
+  ],
+  links: [],
+  name: 'Das Genus',
+  order: 1,
+  prerequisites: [],
+  relatedWords: [],
+  scenarios: [],
+  sentenceShare: null,
+  slug: 'noun-gender',
+  summary: 'Every German noun is masculine, feminine or neuter.',
+  support: { bangla: null, english: { commonMistakes: [], explanations: [richTextParagraphs('Every noun has a gender.')] } },
+  topics: [],
+}
+
+function renderTopic(topic: GrammarDetailPageViewModel, locale: 'bn' | 'en' = 'en') {
+  return render(
+    <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
+      <SupportModeProvider initialMode="en">
+        <GrammarDetailPageContent topic={topic} />
+      </SupportModeProvider>
+    </NextIntlClientProvider>,
+  )
+}
+
+describe('grammar topic page: examples', () => {
+  test("lists the topic's example sentences in order, German marked as German, with translation and recording", () => {
+    const { container } = renderTopic(nounGender)
+
+    const section = screen.getByRole('region', { name: 'Examples' })
+    const items = within(section).getAllByRole('listitem')
+    expect(items.map((item) => item.querySelector('[lang="de"]')?.textContent)).toEqual([
+      'Wer ist das Mädchen da?',
+      'Hast du die Familie Jackson gekannt?',
+    ])
+    expect(within(items[0]).getByText('Wer ist das Mädchen da?')).toHaveAttribute('lang', 'de')
+    expect(within(items[0]).getByText("Who's that girl?")).toHaveAttribute('lang', 'en')
+    const audio = within(items[0]).getByLabelText('Recording of “Wer ist das Mädchen da?”')
+    expect(audio).toHaveAttribute('src', 'https://tatoeba.org/audio/download/68679')
+    expect(audio).toHaveAttribute('preload', 'none')
+    expect(container.querySelectorAll('audio')).toHaveLength(1)
+  })
+
+  test('a topic without examples has no examples section', () => {
+    renderTopic({ ...nounGender, grammarExamples: [] })
+
+    expect(screen.queryByRole('region', { name: 'Examples' })).not.toBeInTheDocument()
+  })
+
+  test('the Bangla UI names the section in Bangla', () => {
+    renderTopic(nounGender, 'bn')
+
+    expect(screen.getByRole('region', { name: bnMessages.GrammarExamples.title })).toBeInTheDocument()
+  })
+})

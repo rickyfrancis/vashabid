@@ -266,6 +266,7 @@
       "film-tv-line": "Film and TV"
     },
     "recordingLabel": "Recording of “{sentence}”",
+    "grammarTitle": "Grammar in this sentence",
     "newsEyebrow": "Real German, written",
     "newsTitle": "Seen in the news",
     "newsDescription": "Sentences from news articles, with a link to the article.",
@@ -419,6 +420,12 @@
     "firstBatchValue": "Batch {batch}",
     "sentenceShareLabel": "How common",
     "sentenceShareValue": "{share}% of sentences"
+  },
+  "GrammarExamples": {
+    "eyebrow": "The topic in real sentences",
+    "title": "Examples",
+    "description": "Sentences that use this grammar, with their translation and, where there is one, a recording.",
+    "recordingLabel": "Recording of “{sentence}”"
   },
   "ExercisePlayer": {
     "eyebrow": "Practise the pattern",

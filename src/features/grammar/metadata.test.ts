@@ -11,6 +11,7 @@ const topic = (
   cefrLevel: 'A2',
   englishTitle: 'Perfekt with haben',
   examples: [],
+  grammarExamples: [],
   exerciseSets: [],
   firstBatch: null,
   links: [],
