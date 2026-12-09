@@ -15,7 +15,8 @@
     with its verb (*Das fängt ja gut an!* → both to *anfangen*), joined forms
     too (*anfängt*, *anzufangen*); not when the "particle" is an adjective
     (*Es geht mir gut.*) or a preposition with its object (*Er geht an den
-    Strand.*);
+    Strand.*), and never past *und*, *oder*, *sondern* or a comma (*Er geht
+    und fängt an.*: *geht* is *gehen*; round 1);
   - **sentence-initial capitals**: the more frequent of the word as written
     and in lower case (*Essen* → *essen*, *Ich* → *ich*); mid-sentence a
     capital is a noun unless nothing matches, and the polite *Sie*/*Ihnen*
@@ -98,8 +99,8 @@
   objects would be as many rows in an array table, twice with versions; a
   JSON column keeps one row per example and the Local API path of ADR 0003.
   Measured below.
-- **Grammar examples (#31)**: #31 has not merged; it merges second and
-  gives its examples token links through the same linker and hook.
+- **Grammar examples (#31)**: #31 merged first, so this branch gives them
+  token links (see "After #31").
 
 ## Tests added or updated
 
@@ -117,7 +118,17 @@
 - `src/features/words/sentence-links-view-model.test.ts` (4),
   `linked-sentence.test.tsx` (4); older view-model and component tests gain
   `segments`.
-- `src/lib/payload/migration-issue-24.test.ts` (3).
+- `src/lib/payload/migration-issue-24.test.ts` (3);
+  `migration-issue-29.test.ts` (+1: its refresh skips the forms seen).
+- Round 1: `load-search-index.test.ts` (forms seen survive the refresh),
+  `token-linker.test.ts` (+2: clause boundaries; *aber*/*denn* as
+  particles), `token-links-collection.test.ts` and
+  `token-links-lookups.test.ts` (+1 each: *Er geht und fängt an.*).
+- After #31: `prepare-grammar-token-links.test.ts` (2),
+  `load-token-links.test.ts` (+1), `token-links-collection.test.ts` (+1:
+  a topic example's scores), `src/features/grammar/examples/linked-grammar-examples.test.ts`
+  (3) and `.test.tsx` (2), e2e `token-links.spec.ts` (+2: tap *ging* on
+  *possessives*; the hide rule on a topic page).
 - `src/features/learning/review-hidden-examples.test.ts` (2): a review card's
   examples with the hide option on and off.
 - E2E `tests/e2e/token-links.spec.ts` (4): tap *ging* on *um* → *gehen*; one
@@ -177,12 +188,81 @@
   about 1 ms to a prepare there (2.7 s with and without), so it got a 30 s
   budget, as `load.test.ts` has.
 
+## Round 1 fixes (Codex review)
+
+1. **The import's refresh dropped the forms seen from the search index.**
+   `refreshSearchIndex` read words without `formsSeen` (and `wordType`) but
+   derives the index from them, so every import rewrote each word's forms
+   without the keys Wörter's corpora add (*mein*: *meine*, *meinen*, …):
+   search missed them and an admin relink lost those links. The refresh now
+   selects both. The fake Payload and `createInMemoryFind` now honour
+   `select` (a shared helper, `src/test/payload-select.ts`), which is what
+   let this through: with it, the refresh test and the two-lookups test go
+   red without the fix. #29's migration refreshes before the `forms_seen`
+   column exists, so it passes `{ formsSeen: false }` (without it a fresh
+   migration chain fails: `column words.forms_seen does not exist`, seen on
+   Postgres); this branch's migration refreshes with it.
+2. **The particle search crossed clause boundaries.** *Er geht und fängt
+   an.* linked *geht* to *angehen*. The search now stops at *und*, *oder*
+   and *sondern*, as at a comma, one right after the verb included, and the
+   same set ends a clause for the particle. The review also named *aber*
+   and *denn*; measured on the snapshot's 132,577 sentences, stopping at them
+   changed 27 sentences, every one for the worse (*Wer ruft denn nachts noch
+   an?*, *Das sieht aber echt uncool aus.*: particles inside the clause; as
+   conjunctions they follow a comma, which already stops the search), so
+   they are left out. Against the old linker the boundary changed 14
+   sentences, each the review's error (*Komm und sieh dir das an*: *Komm*
+   was *ankommen*), and the shared set 82 more for the better (*Hier sieht es
+   aber aus.* → *aussehen*). Full-snapshot agreement: both figures 106,781
+   (was 106,754), highest batch 125,806 (was 125,771).
+
+## After #31 (grammar examples)
+
+- **Prepare** links a grammar topic's examples with the word examples
+  (`linkSentence` over every Wörter word). The manifest reports their
+  agreement apart: a grammar example has no own word, so Wörter's figure is
+  the highest batch of all its words (`allWordsMaxBatch`). Seed fixture: 274
+  of 320 (85.6 %); the rest are names (Wörter counts *Tom* as batch 3) and
+  split separable verbs (Wörter scores *gibst … auf* as *geben*).
+- **Admin save**: `relinkExample` relinks a topic-owned example as it does a
+  word's; with no own word to leave out, every linked word counts: it writes
+  `allWordsMaxBatch` and `unknownWords` and leaves `otherWordsMaxBatch`
+  empty, as Wörter gives a grammar example none.
+- **Topic page**: each example's words link to their word pages, one tab stop
+  per sentence with the arrow keys; the linked words are read in one query;
+  with "hide vulgar and offensive words" on, a sentence with such a word is
+  hidden and counted, with a link to the settings. Proven at the view model
+  (`linked-grammar-examples.test.ts`) and in Playwright: the fixture has no
+  vulgar or offensive word, so the e2e test creates one and a topic example
+  through the API.
+- **Full import with all of it** (round 1 and #31, fresh database): 30
+  gender rules, 15,033 words, 151 batches, 84 grammar topics, 1,642 grammar
+  exercises, 133,417 examples (132,577 a word's, 840 a grammar topic's) and
+  the milestones global created in **43 min 10 s** (43 min 31 s wall, peak
+  RSS 1.97 GB; words 1,149.9 s, examples 1,415.3 s).
+  - **Grammar examples linked: 840 of 840**; every example has links
+    (1,057,521 tokens, 1,006,255 linked); none edited; one version row each.
+  - The forms index keeps the forms seen: 268,070 rows (267,422 under the
+    round-1 bug).
+  - Grammar examples' agreement on the full snapshot (from the stored
+    links): 705 of 840 (83.9 %) as Wörter's all words' highest batch; 97
+    higher, 38 lower.
+- **Re-import**: every document untouched (30, 15,033, 151, 84, 1,642,
+  133,417, the global), no version row written, the forms index unchanged
+  (268,070: the refresh derives what it stored), in **2 min 13 s** (2 min
+  26 s wall, peak RSS 2.36 GB). The snapshot's SHA-256 was the same
+  afterwards.
+
 ## What can be learned
 
 - Wörter's `forms_seen` is what makes the two lookups agree: without it the
   stored lookup missed forms only the corpus has (*seinen*, *lch*).
 - A fingerprint over a new field must project it only when non-empty, or
   every document imported before changes hash and counts as edited.
+- A fake that ignores `select` hides every read that forgets a field; both
+  fakes now honour it.
+- A word list is worth measuring before it becomes a rule: *aber* and *denn*
+  look like clause boundaries and almost never are one without a comma.
 
 ## Known follow-ups
 
