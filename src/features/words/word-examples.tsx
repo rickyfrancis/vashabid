@@ -62,18 +62,26 @@ function ExampleItem({ example, index }: { example: WordDetailExampleViewModel; 
           <div className="mt-5 grid gap-3 border-t border-border pt-5 text-sm leading-6 text-muted">
             {example.englishTranslation ? <p lang="en">{example.englishTranslation}</p> : null}
             {example.recordingUrl ? (
-              <audio
-                aria-label={t('recordingLabel', { sentence: example.germanSentence })}
-                className="h-10 w-full max-w-sm"
-                controls
-                preload="none"
-                src={example.recordingUrl}
-              />
+              <Recording sentence={example.germanSentence} url={example.recordingUrl} />
             ) : null}
           </div>
         ) : null}
       </Card>
     </li>
+  )
+}
+
+/** A recording link, played in a plain audio element (Vashabid stores no audio). */
+function Recording({ sentence, url }: { sentence: string; url: string }) {
+  const t = useTranslations('WordExamples')
+  return (
+    <audio
+      aria-label={t('recordingLabel', { sentence })}
+      className="h-10 w-full max-w-sm"
+      controls
+      preload="none"
+      src={url}
+    />
   )
 }
 
@@ -107,6 +115,11 @@ function NewsItem({ sentence }: { sentence: WordDetailNewsSentenceViewModel }) {
         ) : null}
         {date ? <time dateTime={sentence.date ?? undefined}>{date}</time> : null}
       </p>
+      {sentence.recordingUrl ? (
+        <div className="mt-3">
+          <Recording sentence={sentence.germanSentence} url={sentence.recordingUrl} />
+        </div>
+      ) : null}
     </li>
   )
 }

@@ -5,6 +5,8 @@ import type { LearningOptions } from '@/features/learning-options/options'
 import { cleanText } from '@/lib/content'
 import type { ExampleKind } from '@/lib/worter-import/examples'
 
+import { shownMeanings } from './meanings-view-model'
+
 /** An example on the word page (every kind but news sentences). */
 export interface WordDetailExampleViewModel {
   englishTranslation: null | string
@@ -22,6 +24,7 @@ export interface WordDetailNewsSentenceViewModel {
   date: null | string
   englishTranslation: null | string
   germanSentence: string
+  recordingUrl: null | string
   /** The news site, from the article link (derstandard.at). */
   source: null | string
 }
@@ -51,7 +54,8 @@ function dayOf(value: null | string | undefined): null | string {
 /**
  * The word page's examples, in Wörter's order (the stored order), and its
  * news sentences apart. An example without a German sentence is left out; one
- * whose meaning id names none of the word's meanings is shown without one.
+ * whose meaning id names none of the meanings the page shows is shown without
+ * a meaning number.
  * With "hide vulgar and offensive words" on, a word that is vulgar or
  * offensive (itself or in any meaning) shows none (#35's rule); sentences
  * that contain such another word are #24's, once examples have token links.
@@ -61,9 +65,8 @@ export function toExamplesViewModel(
   examples: readonly Example[],
   options: ExampleHideOption = { hideVulgarAndOffensiveWords: false },
 ): WordDetailExamplesViewModel {
-  const meaningNumbers = new Map(
-    (word.meanings ?? []).map((meaning, index) => [meaning.meaningId, index + 1] as const),
-  )
+  // Numbered as the meanings section numbers them: empty meanings don't count.
+  const meaningNumbers = new Map(shownMeanings(word).map((meaning, index) => [meaning.meaningId, index + 1] as const))
   const ordered = [...examples].sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity))
   const view: WordDetailExamplesViewModel = { examples: [], hiddenExamples: 0, newsSentences: [] }
 
@@ -78,6 +81,7 @@ export function toExamplesViewModel(
         date: dayOf(example.news?.date),
         englishTranslation,
         germanSentence,
+        recordingUrl: cleanText(example.recordingUrl),
         source: siteOf(articleUrl),
       })
       continue

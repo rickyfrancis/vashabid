@@ -45,6 +45,7 @@ const gehen: WordDetailExamplesViewModel = {
       date: '2024-06-20',
       englishTranslation: null,
       germanSentence: 'Warum ist das so, und wie geht das?',
+      recordingUrl: null,
       source: 'derstandard.at',
     },
   ],
@@ -85,6 +86,20 @@ describe('word examples', () => {
     expect(audios[0]).toHaveAttribute('src', 'https://tatoeba.org/audio/download/745993')
     expect(audios[0]).toHaveAttribute('preload', 'none')
     expect(audios[0]).toHaveAccessibleName('Recording of “Ich gehe nicht.”')
+  })
+
+  test('plays the recording of a news sentence that has one', () => {
+    renderExamples({
+      ...gehen,
+      examples: [],
+      newsSentences: [{ ...gehen.newsSentences[0], recordingUrl: 'https://example.org/audio/7.mp3' }],
+    })
+
+    const news = screen.getByRole('region', { name: 'Seen in the news' })
+    const audio = within(news).getByLabelText('Recording of “Warum ist das so, und wie geht das?”')
+    expect(audio.tagName).toBe('AUDIO')
+    expect(audio).toHaveAttribute('src', 'https://example.org/audio/7.mp3')
+    expect(audio).toHaveAttribute('preload', 'none')
   })
 
   test('shows the news sentences in their own section, with the article link and date', () => {

@@ -145,9 +145,45 @@ describe('word page: examples', () => {
         date: '2024-06-20',
         englishTranslation: null,
         germanSentence: 'Warum ist das so, und wie geht das?',
+        recordingUrl: null,
         source: 'derstandard.at',
       },
     ])
+  })
+
+  test('a news sentence keeps its recording link', async () => {
+    const recorded = example({
+      germanSentence: 'Die Bahn geht wieder.',
+      kind: 'news-sentence',
+      news: { articleUrl: 'https://www.zeit.de/news/1', date: '2024-06-21T12:00:00.000Z' },
+      order: 3,
+      recordingUrl: ' https://example.org/audio/7.mp3 ',
+    })
+    const { service } = serviceFor(word(), [recorded])
+
+    const page = await service.getDetailPage('gehen')
+
+    expect(page?.newsSentences[0]?.recordingUrl).toBe('https://example.org/audio/7.mp3')
+  })
+
+  test('numbers meanings as the meanings section does, which leaves out empty meanings', async () => {
+    const withEmptyMeaning = word({
+      meanings: [
+        { definitionGerman: '  ', englishTerms: [], id: 'm0', meaningId: 'aaaaaaaaaaaaaaa0' },
+        { definitionGerman: 'sich zu Fuß fortbewegen', id: 'm1', meaningId: 'aaaaaaaaaaaaaaa1' },
+        { englishTerms: [{ term: 'work' }], id: 'm2', meaningId: 'aaaaaaaaaaaaaaa2' },
+      ],
+    })
+    const { service } = serviceFor(withEmptyMeaning, [
+      example({ germanSentence: 'Ich gehe.', meaningId: 'aaaaaaaaaaaaaaa1', order: 0 }),
+      example({ germanSentence: 'Es geht.', meaningId: 'aaaaaaaaaaaaaaa2', order: 1 }),
+      example({ germanSentence: 'Na ja.', meaningId: 'aaaaaaaaaaaaaaa0', order: 2 }),
+    ])
+
+    const page = await service.getDetailPage('gehen')
+
+    expect(page?.meanings.map((meaning) => meaning.meaningId)).toEqual(['aaaaaaaaaaaaaaa1', 'aaaaaaaaaaaaaaa2'])
+    expect(page?.examples.map((entry) => entry.meaningNumber)).toEqual([1, 2, null])
   })
 
   test('a word without examples has neither section', async () => {
