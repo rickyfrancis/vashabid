@@ -247,6 +247,10 @@
 - **Cards rated Again** come back after their learning step (minutes) but not
   within the same session: the session is the cards due when it starts.
   "Check for more cards" at the end starts a new one.
+- **A main meaning without English**: Wörter gives *der / die / das*'s first
+  meaning (the article) no English, so its card only says "the" when the
+  example is about that meaning (then the word's English answers for it).
+  #38 could let the word's English stand for the main meaning generally.
 - **The meaning card's example** is #38's comprehensible-sentence question;
   `meaningCardExample` is the one function to replace. With the seed
   fixture (batch 1 only), a new learner knows no batch yet, so the rule's
