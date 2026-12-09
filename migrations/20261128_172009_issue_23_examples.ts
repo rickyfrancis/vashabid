@@ -137,13 +137,24 @@ export async function down({ db }: MigrateDownArgs): Promise<void> {
   	"_uuid" varchar
   );
   
-  -- Examples written in Vashabid (no import key) go back onto their words as embedded examples.
+  -- Examples written in Vashabid (no import key) go back onto their words as embedded examples: a published
+  -- word gets its published examples (a draft example never becomes published), a draft word all of them.
   INSERT INTO "words_examples" ("_order", "_parent_id", "id", "german_sentence", "english_explanation")
   SELECT
-    row_number() OVER (PARTITION BY "word_id" ORDER BY "order", "id"), "word_id",
-    substr(md5(random()::text || "id"::text), 1, 24), "german_sentence", "english_translation"
-  FROM "examples"
-  WHERE "import_key" IS NULL AND "word_id" IS NOT NULL;
+    row_number() OVER (PARTITION BY e."word_id" ORDER BY e."order", e."id"), e."word_id",
+    substr(md5(random()::text || e."id"::text), 1, 24), e."german_sentence", e."english_translation"
+  FROM "examples" e JOIN "words" w ON w."id" = e."word_id"
+  WHERE e."import_key" IS NULL AND (e."_status" = 'published' OR w."_status" IS DISTINCT FROM 'published');
+
+  -- A word whose latest version is a draft gets its examples' latest versions (drafts included) back on that draft.
+  INSERT INTO "_words_v_version_examples" ("_order", "_parent_id", "german_sentence", "english_explanation", "_uuid")
+  SELECT
+    row_number() OVER (PARTITION BY v."id" ORDER BY ev."version_order", ev."parent_id"), v."id",
+    ev."version_german_sentence", ev."version_english_translation", substr(md5(random()::text || ev."id"::text), 1, 24)
+  FROM "_words_v" v
+  JOIN "_examples_v" ev ON ev."version_word_id" = v."parent_id" AND ev."latest" = true
+  JOIN "examples" e ON e."id" = ev."parent_id" AND e."import_key" IS NULL
+  WHERE v."latest" = true AND v."version__status" = 'draft';
 
   ALTER TABLE "import_conflicts_rels" DROP CONSTRAINT "import_conflicts_rels_examples_fk";
   ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_examples_fk";
