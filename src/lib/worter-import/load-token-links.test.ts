@@ -1,8 +1,10 @@
 // @vitest-environment node
 import { describe, expect, test } from 'vitest'
 
+import { richTextParagraphs } from '../payload/fields/rich-text'
 import { createFakePayload } from '../payload/seed/test-support/fake-payload'
 import type { PreparedWord } from './bundle'
+import type { PreparedGrammarTopic } from './grammar-topics'
 import type { PreparedExample } from './examples'
 import { loadBundle } from './load'
 import { preparedBundle } from './test-support/prepared-bundle'
@@ -76,6 +78,52 @@ describe('load: token links', () => {
       tokenLinks: [
         { end: 3, start: 0, word: ichID },
         { end: 8, start: 4, word: gehenID },
+        { end: 13, start: 9, word: null },
+      ],
+    })
+  })
+
+  test("a grammar topic's example (#31) stores its token links the same way", async () => {
+    const perfekt: PreparedGrammarTopic = {
+      category: 'Tenses',
+      cefrLevel: 'A1',
+      conversionWarnings: [],
+      englishTitle: 'Perfekt',
+      explanations: [richTextParagraphs('About the Perfekt.')],
+      firstBatch: 1,
+      importKey: 'perfekt-sein',
+      links: [],
+      name: 'Perfekt',
+      order: 1,
+      prerequisites: [],
+      rule: null,
+      sentenceShare: null,
+      slug: 'perfekt-sein',
+      summary: 'About the Perfekt.',
+    }
+    const grammarExample: PreparedExample = {
+      ...example,
+      allWordsMaxBatch: 1,
+      grammarTopic: 'perfekt-sein',
+      grammarTopics: ['perfekt-sein'],
+      importKey: 'perfekt-sein|Ich ging heim.',
+      otherWordsMaxBatch: null,
+      unknownWords: null,
+      word: null,
+    }
+    const fake = createFakePayload({}, { versioned: ['words', 'grammar-topics', 'examples'] })
+
+    await loadBundle(
+      fake.payload,
+      preparedBundle({ examples: [grammarExample], 'grammar-topics': [perfekt], words: [ich, gehen] }),
+      { now },
+    )
+
+    expect(stored(fake, 'examples', grammarExample.importKey)).toMatchObject({
+      grammarTopic: stored(fake, 'grammar-topics', 'perfekt-sein').id,
+      tokenLinks: [
+        { end: 3, start: 0, word: stored(fake, 'words', 'ich|pronoun').id },
+        { end: 8, start: 4, word: stored(fake, 'words', 'gehen|verb').id },
         { end: 13, start: 9, word: null },
       ],
     })

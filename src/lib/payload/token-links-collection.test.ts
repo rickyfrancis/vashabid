@@ -192,6 +192,23 @@ describe('token links in the admin', () => {
     expect(saved.scores).toEqual({ otherWordsMaxBatch: 3, unknownWords: 2 })
   })
 
+  test("a grammar topic's example (#31) has no own word: every linked word counts toward all the words' highest batch", async () => {
+    const grammarExample: Row = {
+      ...storedExample,
+      grammarTopic: 7,
+      grammarTopics: [7],
+      importKey: 'perfekt-sein|Ich ging nach Hause.',
+      // Wörter's figures for a grammar example: all the words' highest batch, nothing else.
+      scores: { allWordsMaxBatch: 2, otherWordsMaxBatch: null, unknownWords: null },
+      word: null,
+    }
+
+    const saved = await save({ germanSentence: 'Ich ging heim, nach dem Stift.' }, grammarExample)
+
+    expect(linked(saved)).toEqual(['Ich→3', 'ging→34', 'heim→?', 'nach→60', 'dem→?', 'Stift→4900'])
+    expect(saved.scores).toEqual({ allWordsMaxBatch: 50, otherWordsMaxBatch: null, unknownWords: 2 })
+  })
+
   test("the Wörter import's own links and scores are kept as it writes them", async () => {
     const data = { ...imported, germanSentence: 'Ich ging.', tokenLinks: [], scores: { otherWordsMaxBatch: 7, unknownWords: 7 } }
     const saved = await save(data, storedExample, { [WORTER_IMPORT_CONTEXT]: true })
