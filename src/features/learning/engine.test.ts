@@ -349,6 +349,16 @@ describe("today's new words", () => {
     expect(ids(today)).toEqual([2, 3, 15, 4])
   })
 
+  test('a word introduced today and then marked known gives its slot back', async () => {
+    const { engine } = setup(wordsIn(2), [reviewState(1, '2026-11-28T08:00:00.000Z')])
+    await engine.addWord(LEARNER_ID, 1, { known: false }, new Date('2026-11-28T07:00:00Z'))
+    await engine.addWord(LEARNER_ID, 1, { known: true }, new Date('2026-11-28T09:00:00Z'))
+
+    const today = (await engine.load(learner({ dailyNewWordLimit: 2 }))).todaysNewWords(NOW)
+
+    expect(ids(today)).toEqual([2, 3])
+  })
+
   test('a hand-added word outside every batch (no rank) is fed like any other', async () => {
     const unranked = { batch: null, id: 100, rank: null }
     const { engine } = setup([...wordsIn(2), unranked])
