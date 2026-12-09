@@ -83,7 +83,10 @@
   updates the card only where its `reps` still match, and commits. A second
   submit's log insert waits on the first's unique-index entry and then fails,
   so its transaction rolls back whole; it is reported as `already-recorded`
-  (also when the card moved on). `PayloadCardFacts` reads gender, plural,
+  (also when the card moved on: an update matching no row and reporting no
+  errors). A card update that fails (Payload's bulk update returns it in
+  `errors`, not as an exception) rolls back and fails the answer, which the
+  screen offers to retry. `PayloadCardFacts` reads gender, plural,
   plural/singular only, verb type, irregular and the past forms with the
   public's access. `noReviewCards` is gone: `learningEngineFor` and the
   starting batch use `PayloadReviewCards`.
@@ -168,6 +171,29 @@
   with `["like", "how", "how"]`); the seeded database's *wie* examples carry
   the same meaning ids as its meanings, so the pairing holds on real data.
 
+## Review round 2
+
+- **A failed card update was reported as already recorded.** Payload's bulk
+  `update` (with `where`) does not throw when a row fails, for example on a
+  statement timeout or a validation error; it returns `docs: []` with the
+  failure in `errors`. `recordAnswer` read only `docs`, took the empty
+  result for "the card moved on", rolled the log entry back and answered
+  `already-recorded`. The screen then moved on although nothing was saved.
+  `recordAnswer` now checks `errors` first and throws, so the transaction
+  rolls back and the action answers `error`. The screen keeps the card and
+  its answer shown, says "Your answer could not be saved. Please try
+  again.", and the learner rates it again. Only an empty result without
+  errors means the card moved on.
+- **Tests**: an adapter test with an update that returns errors (red: it
+  resolved `already-recorded`), and a screen test of the retry (a failed
+  save, then the same rating saved and the next card). The screen already
+  allowed the retry; a mutation that hides the answer after a failed save
+  makes the test fail.
+- **Real Payload** (script): a bulk update with a failing row returned
+  `{ docs: [], errors: ["The following field is invalid: State"] }` without
+  throwing. With the card update made to fail, `recordAnswer` threw, left no
+  log entry and the card's reps at 0; the retry recorded it once.
+
 ## What can be learned
 
 - ts-fsrs 6 changed its API: `DefaultScheduler()` is async, cards are
@@ -178,6 +204,9 @@
 - A unique index is the cheapest guard against double submits in Payload:
   write the row that carries it first, inside the transaction, and the
   second request blocks on it and fails before touching anything else.
+- Payload's bulk `update` and `delete` (with `where`) report failed rows in
+  `errors` and do not throw. Read `errors` before reading meaning into an
+  empty `docs`.
 - A unique index on user-writable rows is also an attack surface: whoever
   can insert can pre-empt someone else's key. Check ownership in a hook.
 

@@ -364,7 +364,10 @@ word's card types) and `SchedulerProvider` (`scheduler.ts`).
   log entry and the card's new state are written in one transaction, log
   first. The answer names the card's review count as it was shown; the log's
   unique card + review number index makes a second submit wait for the first
-  and fail, so it rolls back whole and is reported as already answered.
+  and fail, so it rolls back whole and is reported as already answered. A
+  card update that fails (Payload's bulk update reports it in `errors`, not
+  by throwing) fails the answer, rolled back; the screen keeps the card for
+  a retry.
 - **Learnt**: a word's review state is introduced at its first card and has
   the lowest stability of its cards (one `GROUP BY` query); `learningStageOf`
   makes it learnt from 21 days. The lowest, because a word is only solidly
