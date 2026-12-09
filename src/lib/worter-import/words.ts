@@ -77,6 +77,8 @@ const wordFieldsOf18 = [
 export const importedWords: ImportedCollection<PreparedWord> = {
   collection: 'words',
   createData: toWordData,
+  // Kept by the save hook and refreshed after the load (`refreshSearchIndex`).
+  derivedFields: ['searchIndex'],
   // Stored fingerprints from before #61: #18's fields, then #27's measured
   // figures, then #20's forms, #22's meanings and #21's verb forms (each
   // group or list only where the word has it).

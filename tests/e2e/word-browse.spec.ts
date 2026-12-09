@@ -17,7 +17,7 @@ test('English and Bangla routes render the published word catalogue', async ({
   ).toBeVisible()
   await expect(page.getByTestId('word-browse-grid')).toBeVisible()
   await expect(page.locator('[data-testid^="browse-word-"]')).toHaveCount(6)
-  await expect(page.getByText('105 published words')).toBeVisible()
+  await expect(page.getByText('106 published words')).toBeVisible()
 
   await page.goto('/bn/words')
   await expect(page.locator('html')).toHaveAttribute('lang', 'bn')

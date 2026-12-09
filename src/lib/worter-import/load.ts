@@ -29,6 +29,7 @@ import { loadImportedGlobal } from './imported-global'
 import { loadGrammarTopics } from './grammar-topics'
 import { importedGrammarExercises } from './grammar-exercises'
 import { importedExamples } from './examples'
+import { refreshSearchIndex } from './search-index'
 
 export { toWordData } from './words'
 
@@ -101,7 +102,11 @@ async function checkStoredCount(
 const loaders: { [TCollection in BundleCollection]: CollectionLoader<TCollection> } = {
   'gender-rules': (payload, rows, context) =>
     loadImportedCollection(payload, importedGenderRules, rows, context),
-  words: (payload, rows, context) => loadImportedCollection(payload, importedWords, rows, context),
+  words: async (payload, rows, context) => {
+    const result = await loadImportedCollection(payload, importedWords, rows, context)
+    await refreshSearchIndex(payload)
+    return result
+  },
   batches: (payload, rows, context) => loadImportedCollection(payload, importedBatches, rows, context),
   'grammar-topics': (payload, rows, context) => loadGrammarTopics(payload, rows, context),
   'grammar-exercises': (payload, rows, context) =>

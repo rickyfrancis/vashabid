@@ -716,8 +716,32 @@ adopts the same rule rather than reaching for the sibling service.
 
 Search treats words as the paginated primary list. Grammar and scenario results
 are capped secondary sections rendered only alongside the first page, which keeps
-the existing pagination contract unchanged. A word matches on its headword, its
-bare lemma, its slug and its English meanings (Bangla only once reviewed).
+the existing pagination contract unchanged.
+
+Since #29 a word is found by any form, through its **search index**: a hidden
+`searchIndex` group of three arrays of keys (`headwords`: the headword, whole
+and each of its alternatives (*der / die / das*, *der*, *die*, *das*), and the
+lemma; `forms`: case forms, declension, comparison, every conjugation cell,
+and for a separable verb the joined and *zu* forms; `meanings`: English terms
+and approved Bangla ones, whole and word by word), each key folded by
+`foldSearchKey` (lower case, umlauts as base letters, ß as ss, punctuation as
+space) and indexed. It is derived, never typed and not fingerprinted: the
+`keepSearchIndex` save hook derives it on every write, the Wörter import
+refreshes it after loading the words (`refreshSearchIndex`, a page of words at
+a time, straight to the document, no version row), and the #29 migration filled
+it for the words stored before it. The import's read of every stored word
+leaves it out (`derivedFields`): over the full import it no longer fitted in
+memory. `SearchRepository` ranks in tiers: the whole query as a headword, a
+form (a separable verb written apart included: *fängt morgen an*, the first
+word with the last as its particle) or a support-language term (a leading
+English *to* optional), each tier one array per query (Payload joins every
+array a `where` names, and three at once multiply each word's rows); then every
+other word matching all tokens (part of a headword, CEFR level, word type,
+topic), as plain columns plus the headword array, counted and paged by rank in
+the database. Payload's `find` costs about 0.25 ms per document returned, so
+search never reads a large match set whole: every query measured on the full
+import takes 100–220 ms. The translator's German matching looks tokens up in
+the same forms before its suffix heuristics.
 
 Helpers needed by two or more feature services move to `src/lib`. `cleanText`,
 `cleanRows`, and `firstRow` live in `src/lib/content/text.ts` now that the word,
