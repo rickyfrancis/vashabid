@@ -76,20 +76,55 @@ function candidatesOf<Ref>(word: Word, lookup: FormLookup<Ref>): readonly LinkCa
 const CLAUSE_END = /[.,!?:;„“”"«»‹›()–—‒]/u
 
 /**
- * Conjunctions that start a new clause without a comma: a finite verb's
- * particle is never looked for past one (*er geht und fängt an*: *an* is
- * *anfangen*'s). A comma ends the search too. *Aber* and *denn* join
- * clauses after a comma; without one they are particles inside the clause
- * (*Wer ruft denn an?*, *Das sieht aber gut aus.*): stopping at them
- * changed 27 of the snapshot's 132,577 sentences, every one for the worse.
+ * Conjunctions that can start a new clause without a comma. They join
+ * phrases inside one clause too (*Er fängt mit Sport und Musik an.*), so one
+ * ends a clause only when a new clause follows: a verb before the next
+ * punctuation (*er geht und fängt an*: *an* is *anfangen*'s, not *angehen*'s).
+ * A comma ends the search anyway. *Aber* and *denn* join clauses after a
+ * comma; without one they are particles inside the clause (*Wer ruft denn
+ * an?*, *Das sieht aber gut aus.*): stopping at them changed 27 of the
+ * snapshot's 132,577 sentences, every one for the worse.
  */
-const CLAUSE_BOUNDARY = new Set(['und', 'oder', 'sondern'])
+const COORDINATING = new Set(['und', 'oder', 'sondern'])
 
-/** Whether a clause ends right after word `index`: the sentence ends, punctuation or *und* follows. */
-function endsClause(sentence: string, words: readonly Word[], index: number): boolean {
+/** A word that can only be a verb: all its candidates are verbs (not *sein*, also the determiner). */
+function onlyVerb<Ref>(word: Word, lookup: FormLookup<Ref>): boolean {
+  const candidates = candidatesOf(word, lookup)
+  return candidates.length > 0 && candidates.every((candidate) => candidate.wordType === 'verb')
+}
+
+/** The forms a finite verb is looked up by: at a sentence start also in lower case. */
+function finiteForms(word: Word): string[] {
+  return word.sentenceStart ? [word.text, lowerFirst(word.text)] : [word.text]
+}
+
+/**
+ * For each word, whether it is a coordinating conjunction that starts a new
+ * clause: before the next punctuation a verb follows it, one that can only
+ * be a verb or one that forms a separable verb with a later word there
+ * (*und hört dann auf*).
+ */
+function clauseBoundaries<Ref>(sentence: string, words: readonly Word[], lookup: FormLookup<Ref>): boolean[] {
+  return words.map((word, index) => {
+    if (!COORDINATING.has(word.text)) return false
+    let end = index + 1
+    while (end < words.length && !crossesClause(sentence, words, end)) end++
+    for (let next = index + 1; next < end; next++) {
+      if (onlyVerb(words[next], lookup)) return true
+      for (let particle = next + 1; particle < end; particle++) {
+        const forms = finiteForms(words[next])
+        if (forms.some((form) => lookup.verbsWithSplitForm(form, words[particle].text).length > 0)) return true
+      }
+    }
+    return false
+  })
+}
+
+/** Whether a clause ends right after word `index`: the sentence ends, punctuation or a new clause's conjunction follows. */
+function endsClause(sentence: string, words: readonly Word[], boundaries: readonly boolean[], index: number): boolean {
   const next = words[index + 1]
   if (!next) return true
-  return CLAUSE_END.test(sentence.slice(words[index].end, next.start)) || CLAUSE_BOUNDARY.has(next.text)
+  return CLAUSE_END.test(sentence.slice(words[index].end, next.start)) || boundaries[index + 1]
 }
 
 /** Whether punctuation stands between two words, so they are in different clauses. */
@@ -105,20 +140,34 @@ function crossesClause(sentence: string, words: readonly Word[], index: number):
 function splitVerb<Ref>(
   sentence: string,
   words: readonly Word[],
+  boundaries: readonly boolean[],
   index: number,
   lookup: FormLookup<Ref>,
 ): { particle: number; verb: LinkCandidate<Ref> } | null {
   for (let particle = index + 1; particle < words.length; particle++) {
-    if (crossesClause(sentence, words, particle) || CLAUSE_BOUNDARY.has(words[particle].text)) return null
-    if (!endsClause(sentence, words, particle)) continue
+    if (crossesClause(sentence, words, particle) || boundaries[particle]) return null
+    const endOfClause = endsClause(sentence, words, boundaries, particle)
+    // Before *und*, *oder* or *sondern* joining two phrases the clause may end
+    // (*Sie sah mich an und ich sie.*) or go on (*mit Sport und Musik an*):
+    // the word is tried as the particle, and the search goes on past it.
+    const beforeConjunction = !endOfClause && joinsPhrases(sentence, words, particle)
+    if (!endOfClause && !beforeConjunction) continue
     const particleText = words[particle].text
-    if (lookup.wordsWithForm(particleText).some((candidate) => candidate.wordType === 'adjective')) return null
-    const finite = words[index]
-    const finiteForms = finite.sentenceStart ? [finite.text, lowerFirst(finite.text)] : [finite.text]
-    const verb = mostFrequent(finiteForms.flatMap((form) => lookup.verbsWithSplitForm(form, particleText)))
-    return verb ? { particle, verb } : null
+    if (lookup.wordsWithForm(particleText).some((candidate) => candidate.wordType === 'adjective')) {
+      if (endOfClause) return null
+      continue
+    }
+    const verb = mostFrequent(finiteForms(words[index]).flatMap((form) => lookup.verbsWithSplitForm(form, particleText)))
+    if (verb) return { particle, verb }
+    if (endOfClause) return null
   }
   return null
+}
+
+/** Whether a coordinating conjunction follows word `index` directly, with no punctuation between. */
+function joinsPhrases(sentence: string, words: readonly Word[], index: number): boolean {
+  const next = words[index + 1]
+  return Boolean(next) && COORDINATING.has(next.text) && !crossesClause(sentence, words, index + 1)
 }
 
 /**
@@ -134,11 +183,29 @@ export function linkSentence<Ref>(sentence: string, lookup: FormLookup<Ref>): Li
     start: word.start,
     word: mostFrequent(candidatesOf(word, lookup)),
   }))
-  for (const index of words.keys()) {
-    const split = splitVerb(sentence, words, index, lookup)
-    if (!split) continue
-    tokens[index].word = split.verb
+  const boundaries = clauseBoundaries(sentence, words, lookup)
+  const splits = [...words.keys()].flatMap((index) => {
+    const split = splitVerb(sentence, words, boundaries, index, lookup)
+    return split ? [{ ...split, index }] : []
+  })
+  // Several words may form a separable verb with one particle (*lange … an*,
+  // *mal … an*): a word that reads as a verb on its own, or has no reading of
+  // its own (*Strengt … an*: only the separable verb has it), takes it first, then
+  // one not at the sentence start (its capital lowered on a guess), then the
+  // leftmost. A particle, or finite verb, once taken stays taken.
+  const readsAsVerb = (index: number) => !tokens[index].word || tokens[index].word.wordType === 'verb'
+  splits.sort(
+    (a, b) =>
+      Number(readsAsVerb(b.index)) - Number(readsAsVerb(a.index)) ||
+      Number(words[a.index].sentenceStart) - Number(words[b.index].sentenceStart) ||
+      a.index - b.index,
+  )
+  const taken = new Set<number>()
+  for (const split of splits) {
+    if (taken.has(split.index) || taken.has(split.particle)) continue
+    tokens[split.index].word = split.verb
     tokens[split.particle].word = split.verb
+    taken.add(split.index).add(split.particle)
   }
   return tokens
 }

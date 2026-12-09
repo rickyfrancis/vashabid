@@ -225,6 +225,78 @@ describe('token linker', () => {
       expect(linked('Er geht, er fängt an.', words)).toEqual(['Er→?', 'geht→gehen', 'er→?', 'fängt→anfangen', 'an→anfangen'])
     })
 
+    test('und and oder between two phrases of one clause do not end it: the particle is still found', () => {
+      // Only a new clause (a finite verb after the conjunction) ends the search.
+      expect(linked('Er fängt mit Sport und Musik an.', words)).toEqual([
+        'Er→?',
+        'fängt→anfangen',
+        'mit→?',
+        'Sport→?',
+        'und→?',
+        'Musik→?',
+        'an→anfangen',
+      ])
+      expect(linked('Er hört heute oder morgen auf.', words)).toEqual([
+        'Er→?',
+        'hört→aufhören',
+        'heute→?',
+        'oder→?',
+        'morgen→?',
+        'auf→aufhören',
+      ])
+      expect(linked('Er geht und sein Bruder fängt an.', words)).toEqual([
+        'Er→?',
+        'geht→gehen',
+        'und→?',
+        'sein→?',
+        'Bruder→?',
+        'fängt→anfangen',
+        'an→anfangen',
+      ])
+    })
+
+    test('a particle the finite verb has taken is not taken again by a later word', () => {
+      // *mal* is also the imperative of *malen*: *mal … an* would be *anmalen*.
+      const anmalen: LinkableWordSource = {
+        batch: 40,
+        headword: 'anmalen',
+        lemma: 'anmalen',
+        rank: 4000,
+        verb: { conjugation: [{ form: 'mal an!', tense: 'imperative' }], separablePrefix: 'an' },
+        wordType: 'verb',
+      }
+      expect(linked('Es fängt mal an.', [...words, anmalen])).toEqual(['Es→?', 'fängt→anfangen', 'mal→?', 'an→anfangen'])
+    })
+
+    test('when two words could take one particle, the one that reads as a verb takes it, wherever it stands', () => {
+      // *lange … an* would be *anlangen*; *lange* reads as the adjective, *hält* as a verb.
+      const lang: LinkableWordSource = { batch: 1, formsSeen: ['lange'], headword: 'lang', lemma: 'lang', rank: 50, wordType: 'adjective' }
+      const anlangen: LinkableWordSource = {
+        batch: 60,
+        headword: 'anlangen',
+        lemma: 'anlangen',
+        rank: 6000,
+        verb: { conjugation: [{ form: 'lange an', tense: 'present' }], separablePrefix: 'an' },
+        wordType: 'verb',
+      }
+      const anhalten: LinkableWordSource = {
+        batch: 10,
+        formsSeen: ['hält'],
+        headword: 'anhalten',
+        lemma: 'anhalten',
+        rank: 1000,
+        verb: { conjugation: [{ form: 'hält an', tense: 'present' }], separablePrefix: 'an' },
+        wordType: 'verb',
+      }
+      expect(linked('Wie lange hält das an?', [...words, lang, anlangen, anhalten])).toEqual([
+        'Wie→?',
+        'lange→lang',
+        'hält→anhalten',
+        'das→?',
+        'an→anhalten',
+      ])
+    })
+
     test('aber and denn inside the clause are particles: the search goes on past them', () => {
       expect(linked('Das fängt aber erst morgen an.', words)).toEqual([
         'Das→?',
