@@ -21,11 +21,15 @@ export interface VocabularyEntry {
 
 export type NewVocabularyEntry = VocabularyEntry
 
-/** What the learning engine reads of a word: where it sits in Wörter's order and its usage labels. */
+/**
+ * What the learning engine reads of a word: where it sits in Wörter's order
+ * and its usage labels. A word without a rank or batch (made by hand in the
+ * CMS) sits outside every batch: a learner can still add it from its page.
+ */
 export interface IndexWord extends LabelledWord {
-  batch: number
+  batch: number | null
   id: WordId
-  rank: number
+  rank: number | null
 }
 
 /**
@@ -84,7 +88,7 @@ export interface VocabularyRepositoryPort {
 }
 
 export interface ContentIndexPort {
-  /** Every active word with a rank and a batch, in rank order. */
+  /** Every active, published word: ranked words in rank order, then those without a rank. */
   findWords(): Promise<IndexWord[]>
 }
 

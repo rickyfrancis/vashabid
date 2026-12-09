@@ -62,7 +62,7 @@ export class InMemoryContentIndex implements ContentIndexPort {
   constructor(private readonly words: IndexWord[]) {}
 
   async findWords(): Promise<IndexWord[]> {
-    return [...this.words].sort((a, b) => a.rank - b.rank)
+    return [...this.words].sort((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity))
   }
 }
 

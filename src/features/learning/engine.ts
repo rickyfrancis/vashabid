@@ -60,7 +60,11 @@ export class LearnerState {
     this.reviews = new Map(reviews.map((review) => [key(review.wordId), review]))
     this.words = new Map(words.map((word) => [key(word.id), word]))
     this.batches = new Map()
-    for (const word of [...words].sort((a, b) => a.batch - b.batch || a.rank - b.rank)) {
+    const ranked = words.filter(
+      (word): word is IndexWord & { batch: number; rank: number } =>
+        word.batch !== null && word.rank !== null,
+    )
+    for (const word of ranked.sort((a, b) => a.batch - b.batch || a.rank - b.rank)) {
       const batch = this.batches.get(word.batch)
       if (batch) batch.push(word)
       else this.batches.set(word.batch, [word])
@@ -123,7 +127,8 @@ export class LearnerState {
       )
       .sort(
         (a, b) =>
-          a.entry.addedAt.getTime() - b.entry.addedAt.getTime() || a.word.rank - b.word.rank,
+          a.entry.addedAt.getTime() - b.entry.addedAt.getTime() ||
+          (a.word.rank ?? Infinity) - (b.word.rank ?? Infinity),
       )
 
     for (const { word } of waiting) {
@@ -278,7 +283,7 @@ export class LearningEngine {
     if (startingBatch <= 1) return 0
 
     const words = (await this.ports.content.findWords()).filter(
-      (word) => word.batch < startingBatch,
+      (word) => word.batch !== null && word.batch < startingBatch,
     )
     if (words.length === 0) return 0
 

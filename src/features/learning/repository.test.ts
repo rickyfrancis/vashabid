@@ -108,7 +108,7 @@ describe('PayloadVocabularyRepository', () => {
 })
 
 describe('PayloadContentIndex', () => {
-  test('reads every active, published word with a rank and a batch, in rank order, with the labels the hide rule reads', async () => {
+  test('reads every active, published word in rank order, with the labels the hide rule reads', async () => {
     const execute = vi.fn(async () => ({
       rows: [
         { batch: 1, id: 1, rank: 1 },
@@ -147,5 +147,27 @@ describe('PayloadContentIndex', () => {
         },
       }),
     )
+  })
+  test('includes published words without a rank or batch (made by hand), after the ranked ones and outside every batch', async () => {
+    const execute = vi.fn(async () => ({
+      rows: [
+        { batch: 1, id: 1, rank: 1 },
+        { batch: null, id: 9, rank: null },
+      ],
+    }))
+    const find = vi.fn(async () => ({ docs: [] }))
+
+    const words = await new PayloadContentIndex(
+      async () => ({ db: { drizzle: { execute } } }) as never,
+      find as never,
+    ).findWords()
+
+    expect(words).toEqual([
+      { batch: 1, id: 1, meanings: [], rank: 1, usageLabels: [] },
+      { batch: null, id: 9, meanings: [], rank: null, usageLabels: [] },
+    ])
+    const query = JSON.stringify(execute.mock.calls[0]?.[0])
+    expect(query).not.toMatch(/IS NOT NULL/)
+    expect(query).toMatch(/NULLS LAST/)
   })
 })

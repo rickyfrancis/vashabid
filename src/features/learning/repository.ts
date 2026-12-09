@@ -163,7 +163,9 @@ type LabelledDocument = Pick<Word, 'id' | 'meanings' | 'usageLabels'>
 
 /**
  * The content index: every active, published word with its place in Wörter's
- * order, and the usage labels the hide rule reads.
+ * order, and the usage labels the hide rule reads. Words without a rank or
+ * batch (made by hand in the CMS) come last, outside every batch, so a learner
+ * who adds one from its page still gets it among today's new words.
  *
  * Rank and batch of all ~15,000 words come from one plain query (through
  * Payload's find they take about 3 s, by SQL milliseconds); the labels only
@@ -184,8 +186,7 @@ export class PayloadContentIndex implements ContentIndexPort {
       db.execute(sql`
         SELECT "id", "rank", "batch" FROM "words"
         WHERE "_status" = 'published' AND "lifecycle_status" = 'active'
-          AND "rank" IS NOT NULL AND "batch" IS NOT NULL
-        ORDER BY "rank", "id"
+        ORDER BY "rank" NULLS LAST, "id"
       `),
       this.find('words', {
         depth: 0,
@@ -208,15 +209,17 @@ export class PayloadContentIndex implements ContentIndexPort {
     const labels = new Map(
       (labelled.docs as LabelledDocument[]).map((word) => [String(word.id), word]),
     )
-    return ((ordered.rows ?? []) as { batch: number; id: number; rank: number }[]).map((row) => {
+    const numberOrNull = (value: number | null) => (value === null ? null : Number(value))
+    type Row = { batch: number | null; id: number; rank: number | null }
+    return ((ordered.rows ?? []) as Row[]).map((row) => {
       const word = labels.get(String(row.id))
       return {
-        batch: Number(row.batch),
+        batch: numberOrNull(row.batch),
         id: Number(row.id),
         meanings: (word?.meanings ?? []).map((meaning) => ({
           usageLabels: meaning.usageLabels ?? [],
         })),
-        rank: Number(row.rank),
+        rank: numberOrNull(row.rank),
         usageLabels: word?.usageLabels ?? [],
       }
     })

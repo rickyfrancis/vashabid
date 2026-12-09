@@ -349,6 +349,20 @@ describe("today's new words", () => {
     expect(ids(today)).toEqual([2, 3, 15, 4])
   })
 
+  test('a hand-added word outside every batch (no rank) is fed like any other', async () => {
+    const unranked = { batch: null, id: 100, rank: null }
+    const { engine } = setup([...wordsIn(2), unranked])
+    await engine.addWord(LEARNER_ID, 100, { known: false }, NOW)
+
+    const today = (await engine.load(learner({ dailyNewWordLimit: 3 }))).todaysNewWords(NOW)
+
+    expect(today.map((entry) => [entry.word.id, entry.source])).toEqual([
+      [100, 'vocabulary'],
+      [1, 'batch-path'],
+      [2, 'batch-path'],
+    ])
+  })
+
   test('a visitor gets none', async () => {
     const { engine } = setup()
 
@@ -359,6 +373,25 @@ describe("today's new words", () => {
     })
 
     expect(state.todaysNewWords(NOW)).toEqual([])
+  })
+})
+
+describe('words outside every batch (no rank)', () => {
+  const unranked = { batch: null, id: 100, rank: null }
+
+  test('count for no batch: progress, current batch and the starting batch leave them out', async () => {
+    const { engine } = setup([...wordsIn(2), unranked])
+    await engine.addWord(LEARNER_ID, 100, { known: true }, NOW)
+
+    expect(await engine.applyStartingBatch(LEARNER_ID, 3, NOW)).toBe(20)
+    const state = await engine.load(learner())
+
+    expect(state.batchProgress()).toEqual([
+      { batch: 1, inVocabulary: 10, total: 10 },
+      { batch: 2, inVocabulary: 10, total: 10 },
+    ])
+    expect(state.currentBatch()).toBeNull()
+    expect(state.entryOf(100)).toMatchObject({ known: true, stage: 'learnt' })
   })
 })
 
