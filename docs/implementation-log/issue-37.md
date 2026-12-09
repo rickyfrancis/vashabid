@@ -1,0 +1,187 @@
+# Issue 37 Implementation Log: review cards and FSRS
+
+## What was achieved
+
+- **Review cards** (spec #15): when a word enters review it gets the cards
+  its kind needs. A **meaning** card (German → English, with an example) for
+  every word; a **gender-and-plural** card for a noun with a gender or a
+  plural to ask; a **principal-parts** card for a verb that is strong, mixed
+  or marked irregular. A plural-only noun (*die Leute*) has no gender and no
+  other plural, so it gets no gender-and-plural card; a singular-only noun is
+  asked its gender only; a verb without both past forms gets no
+  principal-parts card.
+- **Words enter review** when the learner starts a review session: today's
+  new words (#36, under the daily new-word limit) not yet in review are
+  introduced. A batch-path word enters the vocabulary (added how: batch
+  path); words the learner added keep their entry; known words get no cards.
+  Starting again the same day introduces nothing more; the next day brings
+  the next words.
+- **FSRS**: answering a card (Again, Hard, Good, Easy) reschedules it with the
+  scheduler provider and writes a **review log** entry with the rating, the
+  time and the card's FSRS state before and after, in one transaction. A
+  double submit (or a second tab) is never logged twice.
+- **Learnt at 21 days**: a word is learnt once every one of its cards has an
+  FSRS stability of at least 21 days; a lapse brings it back to learning.
+  Known words stay learnt.
+- **Review screen** at `/[locale]/review`, linked from the header (account
+  menu) for signed-in users: what waits ("3 cards due · 20 new words today"),
+  then one card at a time (prompt, Show answer, the four ratings), then a
+  summary. Space shows the answer, 1–4 rate it; German is marked `lang="de"`;
+  English and Bangla. Visitors get a sign-up prompt.
+
+## How it was implemented
+
+- **Scheduler provider** (`src/features/learning/scheduler.ts`): the planned
+  `SchedulerProvider` (`id`, `initialState(now)`, `next(state, rating, now)`),
+  with `SchedulerState` (due, stability, difficulty, elapsed and scheduled
+  days, reps, lapses, state, learning step, last review).
+  - `createFsrsScheduler()` (`fsrs-scheduler.ts`): **ts-fsrs 6.0.1**, its new
+    `DefaultScheduler` with the **FSRS-6** model and default parameters (90 %
+    retention, learning steps 1 and 10 minutes, relearning 10 minutes), fuzz
+    off. ts-fsrs 6 defaults to FSRS-7, released weeks ago and adding a second
+    stability (`stabilityFast`) to the card state; FSRS-6 keeps exactly the
+    state the issue lists and is the long-proven model. Elapsed days are
+    whole 24-hour days since the last review (FSRS's own count; ts-fsrs 6
+    no longer returns it).
+  - `FakeScheduler` (`fake-scheduler.ts`): plain multiples (Good on time: 2,
+    5, 12.5, 31.25 days) for the engine's tests.
+  - `describeSchedulerProviderContract()` (`scheduler-contract.ts`), run by
+    `scheduler.test.ts` against both: stable id; a new card is new, due now,
+    never reviewed; any answer counts one review and schedules later; a
+    better answer never brings a card back sooner; Again on a review card
+    counts a lapse, relearns and comes back sooner with lower stability than
+    Good; elapsed days; purity; Good on time reaches 21 days.
+- **Review engine** (`review-engine.ts`): `ReviewEngine` on the learning
+  engine's ports plus `ReviewCardRepositoryPort` (which is also the
+  `ReviewStatePort`), `CardFactsPort` and the scheduler. `start(learner,
+  now)` introduces and returns the session (due cards already answered first,
+  by due time, then new cards in the order made; cards of known, retired or
+  hidden words left out) with `knownUpToBatch` (the batches before the
+  current batch). `preview` counts the same without writing. `answer`
+  checks the card's review count as shown, asks the scheduler and records.
+  `LearnerState` gains `hasReviewCards` and `comesUpForReview`.
+  `review-cards.ts` holds the card-type rule.
+- **Collections**: `review-cards` (learner, word, card type, the FSRS state;
+  unique learner + word + card type; owned like the vocabulary:
+  `forceReviewOwner` stamps the owner, read and update own, only admins
+  delete or repoint) and `review-logs` (learner, card, word, rating, reviewed
+  at, review number, FSRS state before and after as groups; unique card +
+  review number; append-only: learners add and read their own, nobody
+  updates or deletes). `requireOwnCard` refuses a log entry for another
+  learner's card (and takes the word from the card): without it a learner
+  could post entries against someone else's card and block that learner's
+  answers through the unique index. `removeLearnerData` now deletes the log,
+  then the cards, then the vocabulary and the profile. Both in the admin's
+  *Learners* group. Shared field set: `collections/review-fields.ts`.
+- **Payload adapters** (`review-repository.ts`), for one signed-in learner
+  (refusing any other id): `findByLearner` is one `GROUP BY "word_id"` query
+  (introduced at the first card's `created_at`, the lowest stability);
+  `findDue` and `findCard` go through the Local API under the learner's
+  access; `addMany` is one `INSERT … SELECT … FROM jsonb_to_recordset(…) ON
+  CONFLICT ("learner_id", "word_id", "card_type") DO NOTHING`;
+  `recordAnswer` opens a transaction, creates the log entry first, then
+  updates the card only where its `reps` still match, and commits. A second
+  submit's log insert waits on the first's unique-index entry and then fails,
+  so its transaction rolls back whole; it is reported as `already-recorded`
+  (also when the card moved on). `PayloadCardFacts` reads gender, plural,
+  plural/singular only, verb type, irregular and the past forms with the
+  public's access. `noReviewCards` is gone: `learningEngineFor` and the
+  starting batch use `PayloadReviewCards`.
+- **Meaning card example** (`meaning-card-example.ts`, the one function #38
+  replaces): the main (first) meaning's first example in Wörter's order whose
+  other words' highest batch is within the batches the learner knows; else
+  the word's first such example; else the meaning's example reaching the
+  lowest batch (the word's when the meaning has none). News sentences are
+  left out. Hidden words don't come up at all, so the hide rule needs nothing
+  more here until #24's token links.
+- **Screen**: `review-content.ts` (the cards' words and examples, two
+  queries), `review-view-model.ts` (per card type: prompt and answer; up to
+  three meanings; *der Mann* / *die Männer*; *geht · ging · ist gegangen*),
+  `review-service.ts` (start, preview, zod-validated answers),
+  `review.server.ts` (the session's learner context and Payload-backed
+  service; one FSRS scheduler per process), `review-actions.ts`
+  (`startReview` revalidates the batch pages, since batch-path words entered
+  the vocabulary; `answerReviewCard`), `review-screen.tsx`, the page
+  `app/(frontend)/[locale]/review/page.tsx` (preview only; nothing is
+  written until Start) and the account menu's Review link. Messages `Review`
+  and `Navigation.review` in English and Bangla.
+- **Migration** `20261209_175139_issue_37_review_cards`: both tables, their
+  enums, indexes and unique indexes, and the locked-documents links. The
+  generated `down` dropped the locked-documents constraints after `DROP TABLE
+  … CASCADE` had removed them (the #27 problem); reordered (links first, the
+  log before the cards), covered by `migration-issue-37.test.ts`.
+- Glossary: **Learning stage** says "every one of its review cards";
+  **Review log** and **Rating** added. `docs/architecture.md`: *Review cards
+  and FSRS*.
+
+## Tests added or updated
+
+- `learning/scheduler.test.ts` (16): the contract for FSRS and the fake.
+- `learning/review-engine.test.ts` (12, in-memory repositories, fake
+  scheduler): card types for nouns, plural- and singular-only nouns, strong,
+  mixed, irregular-only and regular verbs and other words; batch-path words
+  entering the vocabulary, hand-added words first, known words without
+  cards; no batch path; starting twice the same day; the next day; session
+  order with known and hidden words left out; answering reschedules and logs
+  before/after; a second submit not logged; another learner's card not
+  found; learnt at 21 days by the lowest card and back to learning after a
+  lapse; the preview; the known batches.
+- `learning/review-repository.test.ts` (9): the grouped review state, due
+  cards under the learner's access, bulk cards, the answer's transaction
+  (commit; rollback on a logged review, on a moved card and on other
+  failures), refusing another learner, card facts.
+- `learning/meaning-card-example.test.ts` (5), `review-view-model.test.ts`
+  (6), `review-content.test.ts` (2), `review-service.test.ts` (4),
+  `review-screen.test.tsx` (13: visitor, preview, nothing due, each card
+  type, rating, keyboard, a failed save, an answer saved elsewhere, the
+  summary, a failed start, Bangla).
+- `lib/payload/review-collections.test.ts` (12), `review-hooks.test.ts` (4),
+  `migration-issue-37.test.ts` (2); `users-collection.test.ts` (the deletion
+  order); `auth/account-menu.test.tsx` (the Review link).
+- E2E `review.spec.ts` (4): a visitor's prompt; a first review session (daily
+  limit 2: *der / die / das* and *sein*, three cards; answered by click and
+  by keyboard; the stored cards and the review log with the state before and
+  after; batch 1 at 2/100; nothing more to review); Bangla; deleting a
+  learner who reviewed.
+
+## Verification
+
+- **Real database** (script, not committed): bulk cards made once (2, then
+  0); three concurrent submits of the same answer → one `recorded`, two
+  `already-recorded`, one log entry; a log for another learner's card
+  refused; a learner's log update refused; deleting the user removes cards
+  and log. Run on the pushed schema and again on the migrated one.
+- **Migration** with push off on a fresh database: main's 19 migrations,
+  then this one as batch 2, seed; with review data present, down (tables,
+  enums and locked-documents columns gone), up, seed: all clean.
+
+## What can be learned
+
+- ts-fsrs 6 changed its API: `DefaultScheduler()` is async, cards are
+  `{ dueAt, lastReviewAt, learningStep, scheduleStatus, cardId, … }`, a
+  stored card needs a `cardId` back, `elapsed_days` is gone, and the default
+  model is FSRS-7. Context7's results still lead with the deprecated `fsrs()`
+  and `createEmptyCard`; the package's own types are the reliable source.
+- A unique index is the cheapest guard against double submits in Payload:
+  write the row that carries it first, inside the transaction, and the
+  second request blocks on it and fails before touching anything else.
+- A unique index on user-writable rows is also an attack surface: whoever
+  can insert can pre-empt someone else's key. Check ownership in a hook.
+
+## Known follow-ups
+
+- **Cards rated Again** come back after their learning step (minutes) but not
+  within the same session: the session is the cards due when it starts.
+  "Check for more cards" at the end starts a new one.
+- **The meaning card's example** is #38's comprehensible-sentence question;
+  `meaningCardExample` is the one function to replace. With the seed
+  fixture (batch 1 only), a new learner knows no batch yet, so the rule's
+  fallback (lowest batch) picks.
+- **Retired words** (#41): their cards don't come up (`comesUpForReview`);
+  removing or moving them is #41's.
+- **The progress view** (#40) can read reviews per day from the review log's
+  `reviewedAt` index.
+- The review log's and cards' foreign keys are `ON DELETE SET NULL` on `NOT
+  NULL` columns (Payload's default); deleting a user works through
+  `removeLearnerData`, a raw SQL delete would not. Deleting a word that has
+  cards fails the same way (words are archived, not deleted).
