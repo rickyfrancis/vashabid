@@ -333,7 +333,8 @@ Seed data lives in `src/lib/payload/seed/`:
   hand-written seed topics of phase 12 are gone (#30). `seedGrammarTopicLinks`
   adds what Vashabid itself keeps on a topic and Wörter has no counterpart for
   (related words, topic tags), carried over from the old seed topics; those
-  fields are not imported, so the topics stay unedited.
+  fields are not imported, so the topics stay unedited. The fixture carries
+  the exercises of these topics too (867, every type and both gradings).
 - **Topic tags:** 5 topic tags.
 
 Phase 5 supplies the five topic tags. Phase 6 extended the same orchestrator with
@@ -405,6 +406,25 @@ builds on (a missing prerequisite or a cycle stops prepare), so the load links
 them when it creates each topic, one write per topic; they are written and
 fingerprinted as the stored ids of the topics they point at. Grammar topics
 have a `lifecycleStatus` like words, and public reads need it active.
+
+**Grammar exercises** (#32; `prepare-grammar-exercises.ts`,
+`grammar-exercises.ts`, `collections/GrammarExercises.ts`). Import key: Wörter's
+set id and the exercise's position in it (`cas_03_01_fib:0`). Imported fields:
+the topic (a relationship, written and fingerprinted as the topic's stored id,
+so grammar topics load first), set, order (the place among the topic's
+exercises: sets in Wörter's order, by their first row, then by position), type
+(fill-in, multiple choice, drag text, mark words), grading (exact or model
+answer), CEFR level, instructions, prompt, answers and options; Wörter's source,
+license, author, link and source id stay in Wörter. Answers are rows: one per
+blank (fill-in, drag text) with its alternatives (Wörter's `a|b`), one row for a
+multiple choice (the right option, other right options as alternatives), each
+word to mark in the prompt's order. An unknown type or grading, or an exercise
+that cannot be played (blanks and answers that don't pair up, a right option
+missing from the options, words to mark not in the prompt in order, a model
+answer on anything but a fill-in), stops
+prepare; the collection refuses the same on save (`exerciseProblems`, shared by
+prepare, the collection and the player in `src/features/grammar/exercises/model.ts`).
+The seed fixture has the exercises of its 32 topics (867, every type).
 
 **Seed content replacement** (`seed-replacement.ts`, `loadReplacingSeedContent`,
 used by the import commands and the seed). Before the load it reads every

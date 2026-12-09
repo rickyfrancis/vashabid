@@ -165,6 +165,25 @@ A grammar topic the learner's vocabulary is now large enough for. Every topic st
 when it is a good time.
 _Avoid_: unlocked topic, available topic
 
+**Grammar exercise**:
+A task that practises a grammar topic: a fill-in, a multiple choice, a drag text or a mark-words exercise.
+Exercises practised together form an **exercise set**.
+_Avoid_: quiz, question, drill
+
+**Exercise player**:
+The part of a grammar topic's page where the learner does its exercises, set by set, and gets each one graded.
+_Avoid_: quiz, test
+
+**Exact grading**:
+Checking an answer as written (trimmed; capital letters and umlauts count) against the answer and the alternatives
+Wörter lists for it.
+_Avoid_: fuzzy matching, auto-correct
+
+**Model answer**:
+The answer an open fill-in shows after the learner has answered, to compare with; it is not graded. Only a fill-in
+can have one.
+_Avoid_: solution, sample answer
+
 **Estimated CEFR level**:
 A CEFR level guessed from a word's rank because no curated level exists for it.
 _Avoid_: default level, computed level

@@ -109,6 +109,21 @@ describe('seeding the words from the seed fixture', { timeout: 20_000 }, () => {
     )
   })
 
+  test("loads the exercises of the fixture's grammar topics, every type and both gradings, linked to their topics", async () => {
+    const fake = createFakePayload()
+
+    const summary = await seedFixtureWords(fake.payload)
+
+    const exercises = fake.docs('grammar-exercises')
+    expect(summary.grammarExercises).toEqual({ created: exercises.length, untouched: 0 })
+    expect(exercises.length).toBeGreaterThan(800)
+    expect(new Set(exercises.map((exercise) => `${exercise.exerciseType} ${exercise.grading}`))).toEqual(
+      new Set(['fill-in exact', 'fill-in model-answer', 'multiple-choice exact', 'drag-text exact', 'mark-words exact']),
+    )
+    const topicIDs = new Set(fake.docs('grammar-topics').map((topic) => topic.id))
+    expect(exercises.every((exercise) => topicIDs.has(exercise.topic as number))).toBe(true)
+  })
+
   test('replaces the old hand-written seed words and is a no-op the second time', async () => {
     const fake = createFakePayload({
       words: [
@@ -123,6 +138,7 @@ describe('seeding the words from the seed fixture', { timeout: 20_000 }, () => {
     ])
     expect(await seedFixtureWords(fake.payload)).toMatchObject({
       created: 0,
+      grammarExercises: { created: 0, untouched: 867 },
       grammarTopics: { created: 0, untouched: 32 },
       removedSeedWords: [],
       untouched: 106,

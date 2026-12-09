@@ -16,6 +16,7 @@ import * as migration_20261128_162503_issue_61_import_run_lists from './20261128
 import * as migration_20261128_165902_issue_35_learning_options from './20261128_165902_issue_35_learning_options';
 import * as migration_20261128_172009_issue_23_examples from './20261128_172009_issue_23_examples';
 import * as migration_20261209_154916_issue_29_search_index from './20261209_154916_issue_29_search_index';
+import * as migration_20261209_161118_issue_32_grammar_exercises from './20261209_161118_issue_32_grammar_exercises';
 
 export const migrations = [
   {
@@ -106,6 +107,11 @@ export const migrations = [
   {
     up: migration_20261209_154916_issue_29_search_index.up,
     down: migration_20261209_154916_issue_29_search_index.down,
-    name: '20261209_154916_issue_29_search_index'
+    name: '20261209_154916_issue_29_search_index',
+  },
+  {
+    up: migration_20261209_161118_issue_32_grammar_exercises.up,
+    down: migration_20261209_161118_issue_32_grammar_exercises.down,
+    name: '20261209_161118_issue_32_grammar_exercises'
   },
 ];

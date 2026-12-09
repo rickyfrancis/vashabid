@@ -27,6 +27,7 @@ import { importedBatches } from './batches'
 import { importedCefrMilestones } from './cefr-milestones'
 import { loadImportedGlobal } from './imported-global'
 import { loadGrammarTopics } from './grammar-topics'
+import { importedGrammarExercises } from './grammar-exercises'
 import { importedExamples } from './examples'
 import { refreshSearchIndex } from './search-index'
 
@@ -108,6 +109,8 @@ const loaders: { [TCollection in BundleCollection]: CollectionLoader<TCollection
   },
   batches: (payload, rows, context) => loadImportedCollection(payload, importedBatches, rows, context),
   'grammar-topics': (payload, rows, context) => loadGrammarTopics(payload, rows, context),
+  'grammar-exercises': (payload, rows, context) =>
+    loadImportedCollection(payload, importedGrammarExercises, rows, context),
   examples: (payload, rows, context) => loadImportedCollection(payload, importedExamples, rows, context),
 }
 
