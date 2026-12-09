@@ -26,7 +26,8 @@ function WordBank({ words }: { words: readonly string[] }) {
 /**
  * Fill in: one input per blank. Exact grading marks each blank right or not
  * and shows the answer of each wrong one; a model-answer exercise shows the
- * model to compare instead, without a grade.
+ * model to compare instead, without a grade. The answers stay as checked
+ * until try again.
  */
 export function FillInExercise({
   exercise,
@@ -80,6 +81,8 @@ export function FillInExercise({
                   graded === false && verdictStyles.wrong,
                 )}
                 lang="de"
+                // Frozen once checked, so the verdict is always for what is written; try again unfreezes.
+                readOnly={checked}
                 onChange={(event) => {
                   const value = event.target.value
                   setValues((current) => current.map((entry, index) => (index === part.index ? value : entry)))

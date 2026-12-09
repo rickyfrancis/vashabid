@@ -75,6 +75,36 @@ describe('FillInExercise', () => {
     expect(screen.getByRole('textbox', { name: 'Blank 1' })).not.toHaveAttribute('aria-invalid')
   })
 
+  test('the answers are frozen once checked, so the verdict shown is always for what is written, until try again', () => {
+    renderExercise(<FillInExercise exercise={articles} />)
+    fill(1, 'den')
+    fill(2, 'einen')
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }))
+
+    expect(screen.getByRole('status')).toHaveTextContent('All right!')
+    expect(screen.getByRole('textbox', { name: 'Blank 1' })).toHaveAttribute('readonly')
+    expect(screen.getByRole('textbox', { name: 'Blank 2' })).toHaveAttribute('readonly')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(screen.getByRole('textbox', { name: 'Blank 1' })).not.toHaveAttribute('readonly')
+    fill(1, 'Den')
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }))
+    expect(screen.getByRole('status')).toHaveTextContent('1 of 2 right')
+  })
+
+  test('a model answer freezes the learner\'s answer while the model is shown', () => {
+    renderExercise(
+      <FillInExercise
+        exercise={exerciseOf({ answers: [{ accepted: ['Ich gehe heute nach Hause.'] }], grading: 'model-answer', prompt: '___' })}
+      />,
+    )
+    fill(1, 'Heute ich gehe nach Hause.')
+    fireEvent.click(screen.getByRole('button', { name: 'Show the model answer' }))
+
+    expect(screen.getByRole('textbox', { name: 'Blank 1' })).toHaveAttribute('readonly')
+  })
+
   test('shows the hint only on request', () => {
     renderExercise(<FillInExercise exercise={articles} />)
 

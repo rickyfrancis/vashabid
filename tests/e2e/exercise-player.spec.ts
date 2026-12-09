@@ -23,6 +23,8 @@ test('a fill-in accepts the answer Wörter lists as an alternative and rejects a
   await exercises.getByRole('textbox', { name: 'Blank 1' }).fill('schicke')
   await exercises.getByRole('button', { name: 'Check' }).click()
   await expect(exercises.getByRole('status')).toHaveText('All right!')
+  // The checked answer stays as checked until try again.
+  await expect(exercises.getByRole('textbox', { name: 'Blank 1' })).not.toBeEditable()
 
   await exercises.getByRole('button', { name: 'Try again' }).click()
   await exercises.getByRole('textbox', { name: 'Blank 1' }).fill('Schick')
