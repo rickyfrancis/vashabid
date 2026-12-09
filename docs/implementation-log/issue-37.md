@@ -96,7 +96,7 @@
   more here until #24's token links.
 - **Screen**: `review-content.ts` (the cards' words and examples, two
   queries), `review-view-model.ts` (per card type: prompt and answer; up to
-  three meanings; *der Mann* / *die Männer*; *geht · ging · ist gegangen*),
+  three meanings, the example's own meaning first; *der Mann* / *die Männer*; *geht · ging · ist gegangen*),
   `review-service.ts` (start, preview, zod-validated answers),
   `review.server.ts` (the session's learner context and Payload-backed
   service; one FSRS scheduler per process), `review-actions.ts`
@@ -154,6 +154,19 @@
 - **Migration** with push off on a fresh database: main's 19 migrations,
   then this one as batch 2, seed; with review data present, down (tables,
   enums and locked-documents columns gone), up, seed: all clean.
+
+## Review round 1
+
+- **The meaning card's answer missed its example's meaning.** The example
+  can come from any of the word's meanings (rule 2: the word's first
+  readable example), but the answer listed the first three meanings. With
+  the fixture's *wie* and batch 1 known, the card showed "Du bist wie ich."
+  and answered "how", "how", "as, when", never "like". The answer now lists
+  the example's meaning first, then the others in Wörter's order, and only
+  then keeps three. Covered through the review service
+  (`review-service.test.ts`, the *wie* case: red with the old answer, green
+  with `["like", "how", "how"]`); the seeded database's *wie* examples carry
+  the same meaning ids as its meanings, so the pairing holds on real data.
 
 ## What can be learned
 

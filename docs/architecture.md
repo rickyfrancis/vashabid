@@ -387,6 +387,8 @@ word's card types) and `SchedulerProvider` (`scheduler.ts`).
   card's example comes from `meaningCardExample` (#38 replaces it): the main
   meaning's first example whose other words' highest batch is below the
   current batch, else the word's, else the one reaching the lowest batch.
+  The answer lists the example's own meaning first, so it always says what
+  the example shows.
 
 ## i18n approach
 
