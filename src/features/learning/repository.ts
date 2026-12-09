@@ -10,11 +10,9 @@ import type {
   IndexWord,
   LearnerId,
   NewVocabularyEntry,
-  ReviewStatePort,
   VocabularyEntry,
   VocabularyRepositoryPort,
   WordId,
-  WordReviewState,
 } from './types'
 
 /** Whatever `payload.auth()` returned for the signed-in learner. */
@@ -224,11 +222,4 @@ export class PayloadContentIndex implements ContentIndexPort {
       }
     })
   }
-}
-
-/** Review cards arrive with #37; until then no word has been introduced into review. */
-export const noReviewCards: ReviewStatePort = {
-  async findByLearner(): Promise<WordReviewState[]> {
-    return []
-  },
 }

@@ -9,6 +9,16 @@ import type {
   WordId,
   WordReviewState,
 } from './types'
+import type {
+  CardFacts,
+  CardFactsPort,
+  NewReviewCard,
+  RecordedAnswer,
+  ReviewCard,
+  ReviewCardId,
+  ReviewCardRepositoryPort,
+  ReviewLogEntry,
+} from './review-types'
 
 /**
  * In-memory repositories for the learning engine's tests (spec #15, seam 2),
@@ -71,5 +81,95 @@ export class InMemoryReviewStates implements ReviewStatePort {
 
   async findByLearner(learnerId: LearnerId): Promise<WordReviewState[]> {
     return this.states[String(learnerId)] ?? []
+  }
+}
+
+/** The review cards of the engine's tests, with their review log; ids 1, 2, … in the order made. */
+export class InMemoryReviewCards implements ReviewCardRepositoryPort {
+  private readonly cards = new Map<string, ReviewCard[]>()
+  private readonly log = new Map<string, ReviewLogEntry[]>()
+  private nextId = 1
+
+  private of(learnerId: LearnerId): ReviewCard[] {
+    const key = String(learnerId)
+    const list = this.cards.get(key) ?? []
+    this.cards.set(key, list)
+    return list
+  }
+
+  private copy(card: ReviewCard): ReviewCard {
+    return structuredClone(card)
+  }
+
+  async findByLearner(learnerId: LearnerId): Promise<WordReviewState[]> {
+    const byWord = new Map<string, WordReviewState>()
+    for (const card of this.of(learnerId)) {
+      const key = String(card.wordId)
+      const state = byWord.get(key)
+      byWord.set(key, {
+        introducedAt:
+          state && state.introducedAt <= card.createdAt ? state.introducedAt : card.createdAt,
+        stabilityDays: Math.min(state?.stabilityDays ?? Infinity, card.scheduling.stability),
+        wordId: card.wordId,
+      })
+    }
+    return [...byWord.values()]
+  }
+
+  async findDue(learnerId: LearnerId, now: Date): Promise<ReviewCard[]> {
+    return this.of(learnerId)
+      .filter((card) => card.scheduling.due.getTime() <= now.getTime())
+      .sort(
+        (a, b) =>
+          a.scheduling.due.getTime() - b.scheduling.due.getTime() || Number(a.id) - Number(b.id),
+      )
+      .map((card) => this.copy(card))
+  }
+
+  async findCard(learnerId: LearnerId, cardId: ReviewCardId): Promise<ReviewCard | null> {
+    const card = this.of(learnerId).find((existing) => String(existing.id) === String(cardId))
+    return card ? this.copy(card) : null
+  }
+
+  async addMany(learnerId: LearnerId, cards: NewReviewCard[]): Promise<number> {
+    const list = this.of(learnerId)
+    let added = 0
+    for (const card of cards) {
+      const exists = list.some(
+        (existing) =>
+          String(existing.wordId) === String(card.wordId) && existing.cardType === card.cardType,
+      )
+      if (exists) continue
+      list.push(structuredClone({ ...card, id: this.nextId++ }))
+      added += 1
+    }
+    return added
+  }
+
+  async recordAnswer(
+    learnerId: LearnerId,
+    answer: RecordedAnswer,
+  ): Promise<'already-recorded' | 'recorded'> {
+    const card = this.of(learnerId).find((existing) => String(existing.id) === String(answer.cardId))
+    if (!card || card.scheduling.reps !== answer.before.reps) return 'already-recorded'
+
+    card.scheduling = structuredClone(answer.after)
+    const key = String(learnerId)
+    this.log.set(key, [...(this.log.get(key) ?? []), structuredClone({ ...answer, wordId: card.wordId })])
+    return 'recorded'
+  }
+
+  /** The learner's review log, oldest first (tests only). */
+  logOf(learnerId: LearnerId): ReviewLogEntry[] {
+    return structuredClone(this.log.get(String(learnerId)) ?? [])
+  }
+}
+
+export class InMemoryCardFacts implements CardFactsPort {
+  constructor(private readonly facts: CardFacts[]) {}
+
+  async findCardFacts(wordIds: readonly WordId[]): Promise<CardFacts[]> {
+    const wanted = new Set(wordIds.map(String))
+    return this.facts.filter((fact) => wanted.has(String(fact.wordId)))
   }
 }

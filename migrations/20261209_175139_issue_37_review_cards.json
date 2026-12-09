@@ -642,6 +642,593 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.review_cards": {
+      "name": "review_cards",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "learner_id": {
+          "name": "learner_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "word_id": {
+          "name": "word_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "card_type": {
+          "name": "card_type",
+          "type": "enum_review_cards_card_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "due": {
+          "name": "due",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "state": {
+          "name": "state",
+          "type": "enum_review_cards_state",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "last_review": {
+          "name": "last_review",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "stability": {
+          "name": "stability",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "difficulty": {
+          "name": "difficulty",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "elapsed_days": {
+          "name": "elapsed_days",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "scheduled_days": {
+          "name": "scheduled_days",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reps": {
+          "name": "reps",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lapses": {
+          "name": "lapses",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "learning_step": {
+          "name": "learning_step",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "review_cards_learner_idx": {
+          "name": "review_cards_learner_idx",
+          "columns": [
+            {
+              "expression": "learner_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "review_cards_word_idx": {
+          "name": "review_cards_word_idx",
+          "columns": [
+            {
+              "expression": "word_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "review_cards_due_idx": {
+          "name": "review_cards_due_idx",
+          "columns": [
+            {
+              "expression": "due",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "review_cards_updated_at_idx": {
+          "name": "review_cards_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "review_cards_created_at_idx": {
+          "name": "review_cards_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "learner_word_cardType_idx": {
+          "name": "learner_word_cardType_idx",
+          "columns": [
+            {
+              "expression": "learner_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "word_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "card_type",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "review_cards_learner_id_users_id_fk": {
+          "name": "review_cards_learner_id_users_id_fk",
+          "tableFrom": "review_cards",
+          "tableTo": "users",
+          "columnsFrom": [
+            "learner_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "review_cards_word_id_words_id_fk": {
+          "name": "review_cards_word_id_words_id_fk",
+          "tableFrom": "review_cards",
+          "tableTo": "words",
+          "columnsFrom": [
+            "word_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.review_logs": {
+      "name": "review_logs",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "learner_id": {
+          "name": "learner_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "card_id": {
+          "name": "card_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "word_id": {
+          "name": "word_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rating": {
+          "name": "rating",
+          "type": "enum_review_logs_rating",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reviewed_at": {
+          "name": "reviewed_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "review_number": {
+          "name": "review_number",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "before_due": {
+          "name": "before_due",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "before_state": {
+          "name": "before_state",
+          "type": "enum_review_logs_before_state",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "before_last_review": {
+          "name": "before_last_review",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "before_stability": {
+          "name": "before_stability",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "before_difficulty": {
+          "name": "before_difficulty",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "before_elapsed_days": {
+          "name": "before_elapsed_days",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "before_scheduled_days": {
+          "name": "before_scheduled_days",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "before_reps": {
+          "name": "before_reps",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "before_lapses": {
+          "name": "before_lapses",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "before_learning_step": {
+          "name": "before_learning_step",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "after_due": {
+          "name": "after_due",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "after_state": {
+          "name": "after_state",
+          "type": "enum_review_logs_after_state",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "after_last_review": {
+          "name": "after_last_review",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "after_stability": {
+          "name": "after_stability",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "after_difficulty": {
+          "name": "after_difficulty",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "after_elapsed_days": {
+          "name": "after_elapsed_days",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "after_scheduled_days": {
+          "name": "after_scheduled_days",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "after_reps": {
+          "name": "after_reps",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "after_lapses": {
+          "name": "after_lapses",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "after_learning_step": {
+          "name": "after_learning_step",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "review_logs_learner_idx": {
+          "name": "review_logs_learner_idx",
+          "columns": [
+            {
+              "expression": "learner_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "review_logs_card_idx": {
+          "name": "review_logs_card_idx",
+          "columns": [
+            {
+              "expression": "card_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "review_logs_word_idx": {
+          "name": "review_logs_word_idx",
+          "columns": [
+            {
+              "expression": "word_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "review_logs_reviewed_at_idx": {
+          "name": "review_logs_reviewed_at_idx",
+          "columns": [
+            {
+              "expression": "reviewed_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "review_logs_updated_at_idx": {
+          "name": "review_logs_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "review_logs_created_at_idx": {
+          "name": "review_logs_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "card_reviewNumber_idx": {
+          "name": "card_reviewNumber_idx",
+          "columns": [
+            {
+              "expression": "card_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "review_number",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "review_logs_learner_id_users_id_fk": {
+          "name": "review_logs_learner_id_users_id_fk",
+          "tableFrom": "review_logs",
+          "tableTo": "users",
+          "columnsFrom": [
+            "learner_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "review_logs_card_id_review_cards_id_fk": {
+          "name": "review_logs_card_id_review_cards_id_fk",
+          "tableFrom": "review_logs",
+          "tableTo": "review_cards",
+          "columnsFrom": [
+            "card_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "review_logs_word_id_words_id_fk": {
+          "name": "review_logs_word_id_words_id_fk",
+          "tableFrom": "review_logs",
+          "tableTo": "words",
+          "columnsFrom": [
+            "word_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.media": {
       "name": "media",
       "schema": "",
@@ -3956,12 +4543,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "forms_seen": {
-          "name": "forms_seen",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
         "source_attribution": {
           "name": "source_attribution",
           "type": "varchar",
@@ -7268,12 +7849,6 @@
         "version_measures_coverage_share_written": {
           "name": "version_measures_coverage_share_written",
           "type": "numeric",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_forms_seen": {
-          "name": "version_forms_seen",
-          "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         },
@@ -12601,12 +13176,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "token_links": {
-          "name": "token_links",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
         "import_key": {
           "name": "import_key",
           "type": "varchar",
@@ -12967,12 +13536,6 @@
         "version_scores_unknown_words": {
           "name": "version_scores_unknown_words",
           "type": "numeric",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_token_links": {
-          "name": "version_token_links",
-          "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         },
@@ -16220,6 +16783,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "review_cards_id": {
+          "name": "review_cards_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "review_logs_id": {
+          "name": "review_logs_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "media_id": {
           "name": "media_id",
           "type": "integer",
@@ -16374,6 +16949,36 @@
           "columns": [
             {
               "expression": "vocabulary_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "payload_locked_documents_rels_review_cards_id_idx": {
+          "name": "payload_locked_documents_rels_review_cards_id_idx",
+          "columns": [
+            {
+              "expression": "review_cards_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "payload_locked_documents_rels_review_logs_id_idx": {
+          "name": "payload_locked_documents_rels_review_logs_id_idx",
+          "columns": [
+            {
+              "expression": "review_logs_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -16611,6 +17216,32 @@
           "tableTo": "vocabulary",
           "columnsFrom": [
             "vocabulary_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "payload_locked_documents_rels_review_cards_fk": {
+          "name": "payload_locked_documents_rels_review_cards_fk",
+          "tableFrom": "payload_locked_documents_rels",
+          "tableTo": "review_cards",
+          "columnsFrom": [
+            "review_cards_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "payload_locked_documents_rels_review_logs_fk": {
+          "name": "payload_locked_documents_rels_review_logs_fk",
+          "tableFrom": "payload_locked_documents_rels",
+          "tableTo": "review_logs",
+          "columnsFrom": [
+            "review_logs_id"
           ],
           "columnsTo": [
             "id"
@@ -17624,6 +18255,55 @@
         "batch-path",
         "added-from-page",
         "starting-batch"
+      ]
+    },
+    "public.enum_review_cards_card_type": {
+      "name": "enum_review_cards_card_type",
+      "schema": "public",
+      "values": [
+        "meaning",
+        "gender-and-plural",
+        "principal-parts"
+      ]
+    },
+    "public.enum_review_cards_state": {
+      "name": "enum_review_cards_state",
+      "schema": "public",
+      "values": [
+        "new",
+        "learning",
+        "review",
+        "relearning"
+      ]
+    },
+    "public.enum_review_logs_rating": {
+      "name": "enum_review_logs_rating",
+      "schema": "public",
+      "values": [
+        "again",
+        "hard",
+        "good",
+        "easy"
+      ]
+    },
+    "public.enum_review_logs_before_state": {
+      "name": "enum_review_logs_before_state",
+      "schema": "public",
+      "values": [
+        "new",
+        "learning",
+        "review",
+        "relearning"
+      ]
+    },
+    "public.enum_review_logs_after_state": {
+      "name": "enum_review_logs_after_state",
+      "schema": "public",
+      "values": [
+        "new",
+        "learning",
+        "review",
+        "relearning"
       ]
     },
     "public.enum_topic_tags_status": {
@@ -18792,6 +19472,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "36fb3948-e7d0-41aa-af03-b386dbae37af",
+  "id": "70db34af-36b5-45bd-be2a-78dbb3643a72",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

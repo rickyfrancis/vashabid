@@ -315,7 +315,7 @@ repositories (`in-memory.ts`).
   NULL` on `NOT NULL` columns.
 - **Learning stage**: a known word is learnt; a word in review is learnt from
   an FSRS stability of 21 days (`learningStageOf`). Review state comes from
-  #37's cards through `ReviewStatePort`; until then `noReviewCards`.
+  the review cards through `ReviewStatePort` (`PayloadReviewCards`).
 - **Today's new words** (a UTC day, at most the profile's
   `dailyNewWordLimit`, default 20): words introduced today keep their slots
   (unless since marked known, or hidden now);
@@ -338,6 +338,61 @@ repositories (`in-memory.ts`).
   (the list and every batch page, both locales; it also drops the browser's
   cached copies, so Back shows the new progress). Onboarding and the
   settings page apply the starting batch after writing the profile.
+
+### Review cards and FSRS
+
+Review (#37) sits in the same module, behind `ReviewEngine`
+(`review-engine.ts`), on the same ports plus three of its own:
+`ReviewCardRepositoryPort` (the cards and their answers; also the
+`ReviewStatePort` the learning engine reads), `CardFactsPort` (what decides a
+word's card types) and `SchedulerProvider` (`scheduler.ts`).
+
+- **Card types** (`review-cards.ts`): a meaning card (German → English) for
+  every word; a gender-and-plural card for a noun with a gender or a plural to
+  ask (a plural-only noun has no gender and no other plural, so it gets none;
+  a singular-only noun is asked its gender only); a principal-parts card for a
+  verb that is strong, mixed or marked irregular and has both past forms.
+- **Starting a session** (`start`): today's new words not yet in review are
+  introduced; a batch-path word enters the vocabulary (added how: batch path)
+  and every introduced word gets its cards (one bulk `INSERT … ON CONFLICT
+  DO NOTHING` on the unique learner + word + card type index). The session is
+  the cards due by now: those already answered first, by due time; then the
+  new ones in the order made. Cards of known, retired or hidden words don't
+  come up. `preview` counts the same without writing anything; the review
+  page shows it, and only "Start review" (a server action) introduces words.
+- **Answering** (`answer`): the scheduler gives the next state; the review
+  log entry and the card's new state are written in one transaction, log
+  first. The answer names the card's review count as it was shown; the log's
+  unique card + review number index makes a second submit wait for the first
+  and fail, so it rolls back whole and is reported as already answered. A
+  card update that fails (Payload's bulk update reports it in `errors`, not
+  by throwing) fails the answer, rolled back; the screen keeps the card for
+  a retry.
+- **Learnt**: a word's review state is introduced at its first card and has
+  the lowest stability of its cards (one `GROUP BY` query); `learningStageOf`
+  makes it learnt from 21 days. The lowest, because a word is only solidly
+  remembered when every part of it is (a noun whose meaning is at 30 days but
+  whose plural is at 5 is still being learnt); a lapse brings it back to
+  learning.
+- **Scheduler provider**: `createFsrsScheduler()` (ts-fsrs 6, the FSRS-6
+  model, default parameters, learning steps 1 and 10 minutes, no fuzz);
+  `FakeScheduler` for the engine's tests. Both pass
+  `describeSchedulerProviderContract()`.
+- **Collections**: `review-cards` (owned like the vocabulary: owner stamped by
+  `forceReviewOwner`, read and update own, only admins delete or repoint) and
+  `review-logs` (append-only: learners add and read their own, nobody updates
+  or deletes; `requireOwnCard` refuses an entry for another learner's card,
+  which could otherwise block that learner's answers through the unique
+  index). Deleting a user removes their log, cards, vocabulary and profile.
+- **Review screen** (`/[locale]/review`, `review-screen.tsx`; linked from the
+  account menu for signed-in users): prompt, Show answer (Space), Again / Hard
+  / Good / Easy (1–4), a summary. German is marked `lang="de"`. The meaning
+  card's example comes from `meaningCardExample` (#38 replaces it): the main
+  meaning's first example whose other words' highest batch is below the
+  current batch, else the word's, else the one reaching the lowest batch,
+  preferring at each step an example whose meaning has English. The answer
+  lists the example's own meaning first (the word's English when Wörter
+  gives that meaning none), so it always says what the example shows.
 
 ## i18n approach
 
@@ -900,8 +955,10 @@ an injected clock.
 ## Provider interfaces
 
 `TranslatorProvider` (`src/features/translator/provider.ts`) is the first
-provider boundary in the project and sets the pattern for the AI, media, and
-scheduler providers still to come.
+provider boundary in the project and sets the pattern for the AI and media
+providers still to come. `SchedulerProvider`
+(`src/features/learning/scheduler.ts`, #37) follows it, with its own contract
+suite.
 
 - A provider is injected as a constructor default, like every repository and
   service collaborator. There is no registry and no container.

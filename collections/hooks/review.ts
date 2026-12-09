@@ -1,0 +1,55 @@
+import { ValidationError, type CollectionBeforeChangeHook, type CollectionBeforeValidateHook } from 'payload'
+
+import { getActivePayloadUser } from '../../src/lib/payload/access/values'
+
+/**
+ * Forces a new review card or review log entry to belong to whoever makes
+ * the request, as `forceVocabularyOwner` does for the vocabulary. Admins may
+ * file one for someone else.
+ */
+export const forceReviewOwner: CollectionBeforeValidateHook = ({ data, operation, req }) => {
+  if (operation !== 'create') return data
+
+  const user = getActivePayloadUser(req.user)
+
+  if (!user) return data
+  if (user.role === 'admin' && (data ?? {}).learner) return data
+
+  return { ...(data ?? {}), learner: user.id }
+}
+
+const idOf = (value: unknown) =>
+  value && typeof value === 'object' && 'id' in value ? (value as { id: unknown }).id : value
+
+/**
+ * A review log entry belongs to its learner's own card. Without this check a
+ * learner could log answers against another learner's card and, through the
+ * unique card + review number index, block that learner's real answers.
+ */
+export const requireOwnCard: CollectionBeforeChangeHook = async ({ data, operation, req }) => {
+  if (operation !== 'create') return data
+
+  const cardId = idOf(data.card)
+  const card =
+    cardId === undefined || cardId === null
+      ? null
+      : await req.payload.findByID({
+          collection: 'review-cards',
+          depth: 0,
+          disableErrors: true,
+          id: cardId as number,
+          overrideAccess: true,
+          req,
+          select: { learner: true, word: true },
+        })
+
+  if (!card || String(idOf(card.learner)) !== String(idOf(data.learner))) {
+    throw new ValidationError({
+      collection: 'review-logs',
+      errors: [{ message: "A review log entry must be for the learner's own card.", path: 'card' }],
+      req,
+    })
+  }
+
+  return { ...data, word: idOf(card.word) }
+}

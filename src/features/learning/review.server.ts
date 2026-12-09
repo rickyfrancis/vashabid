@@ -1,0 +1,53 @@
+import 'server-only'
+
+import { getSession } from '@/features/auth/session.server'
+import { getLearningSetup } from '@/features/learning-options/learning-setup.server'
+import { DEFAULT_DAILY_NEW_WORD_LIMIT } from '@/features/learning-options/options'
+import { createFsrsScheduler } from './fsrs-scheduler'
+import { actingUser } from './learner-state.server'
+import { PayloadContentIndex, PayloadVocabularyRepository } from './repository'
+import { PayloadReviewContent } from './review-content'
+import { ReviewEngine } from './review-engine'
+import { PayloadCardFacts, PayloadReviewCards } from './review-repository'
+import { ReviewService } from './review-service'
+import type { SchedulerProvider } from './scheduler'
+import type { LearnerContext } from './types'
+
+let scheduler: Promise<SchedulerProvider> | undefined
+
+/** The FSRS provider, made once per server process. */
+function fsrs(): Promise<SchedulerProvider> {
+  scheduler ??= createFsrsScheduler()
+  return scheduler
+}
+
+/**
+ * The signed-in learner's review service with its learner context (the
+ * profile's daily new-word limit and their learning options); null for a
+ * visitor.
+ */
+export async function reviewForSession(): Promise<{
+  learner: Extract<LearnerContext, { kind: 'learner' }>
+  service: ReviewService
+} | null> {
+  const [session, setup] = await Promise.all([getSession(), getLearningSetup()])
+  if (!session) return null
+
+  const user = actingUser(session)
+  const engine = new ReviewEngine({
+    cards: new PayloadReviewCards(user),
+    content: new PayloadContentIndex(),
+    facts: new PayloadCardFacts(),
+    scheduler: await fsrs(),
+    vocabulary: new PayloadVocabularyRepository(user),
+  })
+  return {
+    learner: {
+      dailyNewWordLimit: session.profile?.dailyNewWordLimit ?? DEFAULT_DAILY_NEW_WORD_LIMIT,
+      id: user.id,
+      kind: 'learner',
+      options: setup.options,
+    },
+    service: new ReviewService(engine, new PayloadReviewContent()),
+  }
+}

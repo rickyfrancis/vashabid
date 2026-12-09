@@ -1,0 +1,367 @@
+'use client'
+
+import { CircleCheck, Eye, UserPlus } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { useCallback, useEffect, useRef, useState } from 'react'
+
+import { PageContainer } from '@/components/layout/page-container'
+import { Button, buttonStyles, Card } from '@/components/ui'
+import { Link } from '@/features/i18n/navigation'
+import { answerReviewCard, startReview } from './review-actions'
+import type { ReviewCardView } from './review-view-model'
+import { reviewRatings, type ReviewRating } from './scheduler'
+
+export interface ReviewPreviewCounts {
+  dueCards: number
+  newWords: number
+}
+
+type Tally = Record<ReviewRating, number>
+
+type Screen =
+  | { kind: 'overview'; startError: boolean; starting: boolean }
+  | { cards: ReviewCardView[]; index: number; kind: 'card'; pending: boolean; revealed: boolean; saveError: boolean }
+  | { kind: 'done' }
+
+const emptyTally = (): Tally => ({ again: 0, easy: 0, good: 0, hard: 0 })
+
+const ratingKeys: Record<string, ReviewRating> = { '1': 'again', '2': 'hard', '3': 'good', '4': 'easy' }
+
+const ratingStyles: Record<ReviewRating, 'danger' | 'primary' | 'secondary'> = {
+  again: 'danger',
+  easy: 'secondary',
+  good: 'primary',
+  hard: 'secondary',
+}
+
+function German({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <span className={className} lang="de">
+      {children}
+    </span>
+  )
+}
+
+function Prompt({ card }: { card: ReviewCardView }) {
+  const t = useTranslations('Review')
+
+  if (card.cardType === 'meaning') {
+    return (
+      <>
+        <p className="text-sm font-semibold text-muted">{t('askMeaning')}</p>
+        <p className="mt-3 font-display text-4xl font-semibold tracking-tight text-foreground">
+          <German>{card.headword}</German>
+        </p>
+        {card.example ? (
+          <p className="mt-4 text-lg leading-8 text-foreground">
+            <German>{card.example.german}</German>
+          </p>
+        ) : null}
+      </>
+    )
+  }
+
+  if (card.cardType === 'gender-and-plural') {
+    const ask = card.gender && card.plural ? 'askGenderAndPlural' : card.gender ? 'askGender' : 'askPlural'
+    return (
+      <>
+        <p className="text-sm font-semibold text-muted">{t(ask)}</p>
+        <p className="mt-3 font-display text-4xl font-semibold tracking-tight text-foreground">
+          <German>{card.lemma}</German>
+        </p>
+      </>
+    )
+  }
+
+  return (
+    <>
+      <p className="text-sm font-semibold text-muted">{t('askPrincipalParts')}</p>
+      <p className="mt-3 font-display text-4xl font-semibold tracking-tight text-foreground">
+        <German>{card.infinitive}</German>
+      </p>
+    </>
+  )
+}
+
+function Answer({ card }: { card: ReviewCardView }) {
+  const t = useTranslations('Review')
+  const row = (label: string, value: string) => (
+    <div className="flex flex-wrap gap-x-3" key={label}>
+      <dt className="min-w-24 text-sm font-semibold text-muted">{label}</dt>
+      <dd className="text-lg font-semibold text-foreground">
+        <German>{value}</German>
+      </dd>
+    </div>
+  )
+
+  let body: React.ReactNode
+  if (card.cardType === 'meaning') {
+    body = (
+      <>
+        <p className="text-sm font-semibold text-muted">{t('meanings')}</p>
+        <ol className="mt-2 list-decimal space-y-1 pl-6 text-lg text-foreground">
+          {card.meanings.map((meaning) => (
+            <li key={meaning}>{meaning}</li>
+          ))}
+        </ol>
+        {card.example?.english ? <p className="mt-4 leading-7 text-muted">{card.example.english}</p> : null}
+      </>
+    )
+  } else if (card.cardType === 'gender-and-plural') {
+    body = (
+      <dl className="space-y-2">
+        {card.gender ? row(t('singular'), card.gender) : null}
+        {card.plural ? row(t('plural'), card.plural) : null}
+      </dl>
+    )
+  } else {
+    body = (
+      <dl className="space-y-2">
+        {card.present3sg ? row(t('present'), card.present3sg) : null}
+        {row(t('praeteritum'), card.praeteritum)}
+        {row(t('perfect'), card.partizip2)}
+      </dl>
+    )
+  }
+
+  return (
+    <section aria-label={t('answer')} className="mt-6 border-t border-border pt-6" data-testid="review-answer">
+      {body}
+      <Link
+        className="mt-4 inline-block text-sm font-semibold text-foreground underline underline-offset-4"
+        href={`/words/${card.slug}`}
+      >
+        {t('wordPage')}
+      </Link>
+    </section>
+  )
+}
+
+/**
+ * The review screen for a signed-in learner: what waits, then one card at a
+ * time (prompt, answer, rating) and a summary. Keyboard: Space shows the
+ * answer, 1–4 rate it. Every answer names the card as it was shown, so a
+ * second submit is never logged twice.
+ */
+function ReviewScreen({ preview }: { preview: ReviewPreviewCounts }) {
+  const t = useTranslations('Review')
+  const [screen, setScreen] = useState<Screen>({ kind: 'overview', startError: false, starting: false })
+  const [tally, setTally] = useState<Tally>(emptyTally)
+  const showAnswerRef = useRef<HTMLButtonElement>(null)
+  const answerRef = useRef<HTMLDivElement>(null)
+
+  const start = async () => {
+    setScreen({ kind: 'overview', startError: false, starting: true })
+    try {
+      const result = await startReview()
+      if (result.status !== 'started') throw new Error(result.status)
+      setTally(emptyTally())
+      setScreen(
+        result.cards.length > 0
+          ? { cards: result.cards, index: 0, kind: 'card', pending: false, revealed: false, saveError: false }
+          : { kind: 'done' },
+      )
+    } catch {
+      setScreen({ kind: 'overview', startError: true, starting: false })
+    }
+  }
+
+  const reveal = useCallback(() => {
+    setScreen((current) => (current.kind === 'card' ? { ...current, revealed: true } : current))
+  }, [])
+
+  const rate = useCallback(
+    async (rating: ReviewRating) => {
+      if (screen.kind !== 'card' || !screen.revealed || screen.pending) return
+      const card = screen.cards[screen.index]
+      setScreen({ ...screen, pending: true, saveError: false })
+
+      let saved = false
+      try {
+        const result = await answerReviewCard({ cardId: card.id, rating, reps: card.reps })
+        saved = result.status === 'answered' || result.status === 'already-answered' || result.status === 'not-found'
+      } catch {
+        saved = false
+      }
+
+      if (!saved) {
+        setScreen({ ...screen, pending: false, saveError: true })
+        return
+      }
+      setTally((current) => ({ ...current, [rating]: current[rating] + 1 }))
+      const next = screen.index + 1
+      setScreen(
+        next < screen.cards.length
+          ? { ...screen, index: next, pending: false, revealed: false, saveError: false }
+          : { kind: 'done' },
+      )
+    },
+    [screen],
+  )
+
+  // A new card focuses "Show answer"; a shown answer takes the focus so it is read out.
+  const cardIndex = screen.kind === 'card' ? screen.index : -1
+  const revealed = screen.kind === 'card' && screen.revealed
+  useEffect(() => {
+    if (cardIndex < 0) return
+    if (revealed) answerRef.current?.focus()
+    else showAnswerRef.current?.focus()
+  }, [cardIndex, revealed])
+
+  useEffect(() => {
+    if (screen.kind !== 'card') return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return
+      if (!screen.revealed && (event.key === ' ' || event.code === 'Space')) {
+        event.preventDefault()
+        reveal()
+        return
+      }
+      const rating = ratingKeys[event.key]
+      if (screen.revealed && rating) {
+        event.preventDefault()
+        void rate(rating)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [rate, reveal, screen])
+
+  if (screen.kind === 'overview') {
+    const nothing = preview.dueCards === 0 && preview.newWords === 0
+    return (
+      <Card className="mt-8 p-6 sm:p-8">
+        {nothing ? (
+          <p className="leading-7 text-muted">{t('nothingDue')}</p>
+        ) : (
+          <>
+            <p className="text-lg font-semibold text-foreground" data-testid="review-preview">
+              {t('dueCards', { count: preview.dueCards })} · {t('newWords', { count: preview.newWords })}
+            </p>
+            <Button className="mt-6" disabled={screen.starting} onClick={() => void start()} size="lg">
+              {screen.starting ? t('starting') : t('start')}
+            </Button>
+          </>
+        )}
+        {screen.startError ? (
+          <p className="mt-4 text-sm font-semibold text-error" role="alert">
+            {t('startError')}
+          </p>
+        ) : null}
+      </Card>
+    )
+  }
+
+  if (screen.kind === 'done') {
+    return (
+      <Card className="mt-8 p-6 sm:p-8" data-testid="review-summary">
+        <h2 className="flex items-center gap-2 font-display text-2xl font-semibold text-foreground">
+          <CircleCheck aria-hidden="true" className="text-success" size={22} />
+          {t('doneTitle')}
+        </h2>
+        {(() => {
+          const answered = reviewRatings.reduce((sum, rating) => sum + tally[rating], 0)
+          return (
+            <>
+              <p className="mt-3 text-lg text-foreground">{t('doneSummary', { count: answered })}</p>
+              <p className="mt-2 text-sm text-muted" data-testid="review-summary-ratings">
+                {t('doneRatings', tally)}
+              </p>
+              {answered > 0 ? <p className="mt-2 text-sm text-muted">{t('doneAgainNote')}</p> : null}
+            </>
+          )
+        })()}
+        <Button className="mt-6" onClick={() => void start()} variant="secondary">
+          {t('reviewAgain')}
+        </Button>
+      </Card>
+    )
+  }
+
+  const card = screen.cards[screen.index]
+  return (
+    <Card className="mt-8 p-6 sm:p-8" data-testid="review-card">
+      <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-800 dark:text-brand-200">
+        {t('progress', { current: screen.index + 1, total: screen.cards.length })}
+      </p>
+      <div className="mt-4">
+        <Prompt card={card} />
+      </div>
+
+      {screen.revealed ? (
+        <div className="focus-visible:outline-none" ref={answerRef} tabIndex={-1}>
+          <Answer card={card} />
+          <fieldset className="mt-6" disabled={screen.pending}>
+            <legend className="text-sm font-semibold text-foreground">{t('rateLabel')}</legend>
+            <div className="mt-3 flex flex-wrap gap-3">
+              {reviewRatings.map((rating, position) => (
+                <button
+                  aria-keyshortcuts={String(position + 1)}
+                  className={buttonStyles({ variant: ratingStyles[rating] })}
+                  key={rating}
+                  onClick={() => void rate(rating)}
+                  type="button"
+                >
+                  {t(rating)}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        </div>
+      ) : (
+        <Button
+          aria-keyshortcuts="Space"
+          className="mt-6"
+          onClick={reveal}
+          ref={showAnswerRef}
+          size="lg"
+          variant="secondary"
+        >
+          <Eye aria-hidden="true" size={18} />
+          {t('showAnswer')}
+        </Button>
+      )}
+
+      {screen.saveError ? (
+        <p className="mt-4 text-sm font-semibold text-error" role="alert">
+          {t('saveError')}
+        </p>
+      ) : null}
+      <p className="mt-6 text-xs text-muted">{t('keyboardHint')}</p>
+    </Card>
+  )
+}
+
+/** The review page: the review screen for a learner, a sign-up prompt for a visitor (`preview` null). */
+export function ReviewPageContent({ preview }: { preview: ReviewPreviewCounts | null }) {
+  const t = useTranslations('Review')
+
+  return (
+    <PageContainer className="flex-1 py-12 sm:py-16" size="narrow">
+      <div className="mx-auto max-w-2xl" data-testid="review-page">
+        {preview ? (
+          <>
+            <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+              {t('title')}
+            </h1>
+            <p className="mt-3 text-base leading-7 text-muted">{t('intro')}</p>
+            <ReviewScreen preview={preview} />
+          </>
+        ) : (
+          <>
+            <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+              {t('visitorTitle')}
+            </h1>
+            <p className="mt-4 leading-7 text-muted" data-testid="review-signup-prompt">
+              <UserPlus aria-hidden="true" className="mr-2 inline" size={16} />
+              {t('visitorPrompt')}{' '}
+              <Link className="font-semibold text-foreground underline underline-offset-4" href="/signup">
+                {t('signup')}
+              </Link>
+            </p>
+          </>
+        )}
+      </div>
+    </PageContainer>
+  )
+}

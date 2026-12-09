@@ -92,7 +92,7 @@ export interface ContentIndexPort {
   findWords(): Promise<IndexWord[]>
 }
 
-/** #37's review cards. Until then, `noReviewCards`. */
+/** Each word's review state, from the learner's review cards (`PayloadReviewCards`). */
 export interface ReviewStatePort {
   findByLearner(learnerId: LearnerId): Promise<WordReviewState[]>
 }
