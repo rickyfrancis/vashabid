@@ -283,3 +283,26 @@ describe('learning stage', () => {
     expect((await learning.load(learner())).entryOf(1)?.stage).toBe('learning')
   })
 })
+
+describe('before a session', () => {
+  test('counts the cards due and the new words waiting today, without introducing any', async () => {
+    const { learning, review } = setup()
+    const yesterday = new Date(NOW.getTime() - DAY)
+    const first = await review.start(learner({ dailyNewWordLimit: 2 }), yesterday)
+    await review.answer(LEARNER_ID, { cardId: first.cards[0].id, rating: 'hard', reps: 0 }, yesterday)
+
+    // Yesterday's four cards are due (one answered "hard", due now); two new words wait today.
+    expect(await review.preview(learner({ dailyNewWordLimit: 2 }), NOW)).toEqual({ dueCards: 4, newWords: 2 })
+    expect((await learning.load(learner())).entryOf(3)).toBeNull()
+  })
+})
+
+describe('the known batches of a session', () => {
+  test('are the batches before the current batch; every batch once all are in the vocabulary', async () => {
+    const { review } = setup(wordsIn(2, 2))
+
+    expect((await review.start(learner({ dailyNewWordLimit: 1 }), NOW)).knownUpToBatch).toBe(0)
+    expect((await review.start(learner({ dailyNewWordLimit: 2 }), NOW)).knownUpToBatch).toBe(1)
+    expect((await review.start(learner({ dailyNewWordLimit: 4 }), NOW)).knownUpToBatch).toBe(Infinity)
+  })
+})

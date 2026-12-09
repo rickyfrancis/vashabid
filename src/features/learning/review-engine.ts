@@ -1,4 +1,4 @@
-import { LearningEngine } from './engine'
+import { LearningEngine, type LearnerState } from './engine'
 import { cardTypesFor } from './review-cards'
 import type {
   CardFactsPort,
@@ -12,9 +12,26 @@ import type { ContentIndexPort, LearnerContext, LearnerId, VocabularyRepositoryP
 
 type Learner = Extract<LearnerContext, { kind: 'learner' }>
 
-/** One review session: the cards to go through, due cards first, then new cards. */
+/** The batches wholly in the vocabulary: those before the current batch, or every batch once none is left. */
+function knownUpToBatch(state: LearnerState): number {
+  const current = state.currentBatch()
+  return current === null ? Infinity : current - 1
+}
+
+/**
+ * One review session: the cards to go through, due cards first, then new
+ * cards; and up to which batch the learner knows every word (for the meaning
+ * cards' examples).
+ */
 export interface ReviewSession {
   cards: ReviewCard[]
+  knownUpToBatch: number
+}
+
+/** What waits before a session starts: cards due now, and today's new words not yet introduced. */
+export interface ReviewPreview {
+  dueCards: number
+  newWords: number
 }
 
 /**
@@ -108,6 +125,17 @@ export class ReviewEngine {
         ...due.filter((card) => card.scheduling.reps > 0),
         ...due.filter((card) => card.scheduling.reps === 0),
       ],
+      knownUpToBatch: knownUpToBatch(state),
+    }
+  }
+
+  /** What a session started now would bring, without introducing anything. */
+  async preview(learner: Learner, now: Date): Promise<ReviewPreview> {
+    const state = await this.learning.load(learner)
+    const due = await this.ports.cards.findDue(learner.id, now)
+    return {
+      dueCards: due.filter((card) => state.comesUpForReview(card.wordId)).length,
+      newWords: state.todaysNewWords(now).filter(({ word }) => !state.hasReviewCards(word.id)).length,
     }
   }
 
