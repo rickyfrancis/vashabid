@@ -75,6 +75,33 @@ describe('a review card as the review screen shows it', () => {
     })
   })
 
+  test("when the example's meaning has no English, the word's English answers for it, first", () => {
+    const article = content({
+      englishMeanings: ['the', 'that', 'who', 'which', 'she'],
+      examples: [
+        {
+          englishTranslation: 'The woman holds the child by the hand.',
+          germanSentence: 'Die Frau hält das Kind an der Hand.',
+          kind: 'dictionary-example',
+          meaningId: 'the',
+          order: 9,
+          otherWordsMaxBatch: 3,
+        },
+      ],
+      headword: 'der / die / das',
+      meanings: [
+        { englishGloss: null, englishTerms: [], meaningId: 'the' },
+        { englishGloss: null, englishTerms: ['he', 'him'], meaningId: 'he' },
+        { englishGloss: null, englishTerms: ['who', 'which', 'that'], meaningId: 'who' },
+      ],
+    })
+
+    expect(toReviewCardView(card('meaning'), article, 0)).toMatchObject({
+      example: { german: 'Die Frau hält das Kind an der Hand.' },
+      meanings: ['the, that, who', 'he, him', 'who, which, that'],
+    })
+  })
+
   test("a meaning card of a word without meanings shows its English meanings, and no example when it has none", () => {
     const view = toReviewCardView(card('meaning'), content({ englishMeanings: ['bread'], headword: 'das Brot' }), 0)
 

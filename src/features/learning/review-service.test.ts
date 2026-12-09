@@ -105,6 +105,66 @@ describe('ReviewService', () => {
     })
   })
 
+  test("the article's card in a first session: an example whose meaning the answer names", async () => {
+    // The seed fixture's "der / die / das": Wörter gives its first meaning (the
+    // article) no English; nothing is in a known batch on the first day.
+    const meaning = (meaningId: string, englishGloss: null | string, englishTerms: string[] = []) => ({
+      englishGloss,
+      englishTerms,
+      meaningId,
+    })
+    const example = (germanSentence: string, meaningId: null | string, order: number, otherWordsMaxBatch: number) => ({
+      englishTranslation: `${germanSentence} (en)`,
+      germanSentence,
+      kind: order < 5 ? 'learner-sentence' : 'dictionary-example',
+      meaningId,
+      order,
+      otherWordsMaxBatch,
+    })
+    const article: ReviewWordContent = {
+      ...word(1, 'der / die / das'),
+      englishMeanings: ['the', 'that', 'who', 'which', 'she', 'they', 'he', 'him', 'that one', 'the one'],
+      examples: [
+        example('Das ist sie.', '4c0447670b9a7955', 0, 1),
+        example('Sie hat die und ich nicht.', null, 1, 1),
+        example('Du bist der eine.', '4c0447670b9a7955', 2, 1),
+        example('Er hat mich zu dem gemacht, was ich bin.', null, 3, 1),
+        example('Ich bin das.', null, 4, 1),
+        example('Der hat es getan!', '5cb6a7fd867f4957', 5, 1),
+        example('Ich kenne einen Mann, der das kann.', 'f232bdea91d44ee3', 6, 2),
+        example('Der Mann war es!', '32955f834c13f761', 7, 1),
+        example('Der Mann ist hübsch.', '11edaf4b5a699f22', 8, 5),
+        example('Die Frau hält das Kind an der Hand.', '11edaf4b5a699f22', 9, 3),
+        example('Das Essen hat heute sehr lecker geschmeckt.', '11edaf4b5a699f22', 10, 17),
+      ],
+      meanings: [
+        meaning('11edaf4b5a699f22', null),
+        meaning('5cb6a7fd867f4957', 'him, he (in informal speech not necessarily emphasizing anything)', ['he', 'him']),
+        meaning('f232bdea91d44ee3', 'who; that; which', ['who', 'which', 'that']),
+        meaning('4e996de404fa5ce0', null),
+        meaning('f5f9339242cd586d', null, ['that one']),
+        meaning('08f8e1b8f47b78fc', null, ['that one']),
+        meaning('b7cdd396d1fbc6c4', 'nominative masculine singular definite article, the'),
+        meaning('32955f834c13f761', 'that', ['that']),
+        meaning('4c0447670b9a7955', 'the one, him', ['the one', 'him']),
+      ],
+      wordType: 'article',
+    }
+    // Batch 1 holds more words than today's limit: no batch is known yet.
+    const { service } = setup(
+      [article],
+      [1, 2, 3].map((id) => ({ batch: 1, id, rank: id })),
+    )
+
+    const [card] = (await service.start(learner)).cards
+
+    expect(card).toMatchObject({
+      cardType: 'meaning',
+      example: { english: 'Das ist sie. (en)', german: 'Das ist sie.' },
+      meanings: ['the one, him', 'he, him', 'who, which, that'],
+    })
+  })
+
   test('previews what a session would bring', async () => {
     const { service } = setup()
 

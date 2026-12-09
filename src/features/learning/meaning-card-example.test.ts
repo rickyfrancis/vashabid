@@ -46,4 +46,46 @@ describe('the example on a meaning card', () => {
     expect(meaningCardExample([mann[5], example('  ')], 'man', 150)).toBeNull()
     expect(meaningCardExample([], null, 150)).toBeNull()
   })
+
+  describe('prefers an example whose meaning has English, so the answer can name it', () => {
+    // der / die / das in the seed fixture: its first meaning (the article) has
+    // no English in Wörter; its examples reach batch 3 at the lowest.
+    const article = [
+      example('Das ist sie.', { meaningId: 'the-one', order: 0, otherWordsMaxBatch: 1 }),
+      example('Ich bin das.', { order: 4, otherWordsMaxBatch: 1 }),
+      example('Der hat es getan!', { kind: 'dictionary-example', meaningId: 'he', order: 5, otherWordsMaxBatch: 1 }),
+      example('Der Mann ist hübsch.', { kind: 'dictionary-example', meaningId: 'the', order: 8, otherWordsMaxBatch: 5 }),
+      example('Die Frau hält das Kind an der Hand.', { kind: 'dictionary-example', meaningId: 'the', order: 9, otherWordsMaxBatch: 3 }),
+    ]
+    const hasEnglish = (meaningId: string) => meaningId !== 'the'
+
+    test('when nothing is in a known batch yet: the lowest-batch example among the meanings with English', () => {
+      expect(meaningCardExample(article, 'the', 0, hasEnglish)?.germanSentence).toBe('Das ist sie.')
+    })
+
+    test("over a readable example of a meaning without English, even the main meaning's", () => {
+      const readable = [...article, example('Der Mann ist da.', { meaningId: 'the', order: 1, otherWordsMaxBatch: 1 })]
+
+      expect(meaningCardExample(readable, 'the', 1, hasEnglish)?.germanSentence).toBe('Das ist sie.')
+    })
+
+    test("the main meaning's readable example still comes first when it has English", () => {
+      expect(meaningCardExample(article, 'he', 1, hasEnglish)?.germanSentence).toBe('Der hat es getan!')
+    })
+
+    test('a readable example without English still beats an unreadable one with English', () => {
+      const readable = [
+        example('Der Mann ist da.', { meaningId: 'the', order: 1, otherWordsMaxBatch: 1 }),
+        example('Der hat es getan!', { meaningId: 'he', order: 5, otherWordsMaxBatch: 4 }),
+      ]
+
+      expect(meaningCardExample(readable, 'the', 1, hasEnglish)?.germanSentence).toBe('Der Mann ist da.')
+    })
+
+    test('without any meaning with English, the batch rules as before', () => {
+      expect(meaningCardExample(article, 'the', 0, () => false)?.germanSentence).toBe(
+        'Die Frau hält das Kind an der Hand.',
+      )
+    })
+  })
 })

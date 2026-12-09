@@ -70,21 +70,28 @@ export const REVIEW_MEANINGS_SHOWN = 3
 
 const auxiliaryThirdPerson: Record<string, string> = { haben: 'hat', sein: 'ist' }
 
-const meaningText = (meaning: ReviewWordContent['meanings'][number]) =>
-  meaning.englishTerms.length > 0 ? meaning.englishTerms.join(', ') : meaning.englishGloss
+/** A meaning's English: its terms, else its gloss; null when Wörter gives it none. */
+const meaningText = (meaning: ReviewWordContent['meanings'][number]): null | string => {
+  const text = meaning.englishTerms.length > 0 ? meaning.englishTerms.join(', ') : meaning.englishGloss
+  return text && text.trim() ? text : null
+}
 
 /**
  * The meanings a meaning card's answer lists. The example's own meaning comes
- * first, so the answer always says what the example shows; then the others in
- * Wörter's order, up to `REVIEW_MEANINGS_SHOWN`.
+ * first, so the answer always says what the example shows; when Wörter gives
+ * that meaning no English, the word's English (up to `REVIEW_MEANINGS_SHOWN`
+ * of it) answers for it. Then the other meanings in Wörter's order, up to
+ * `REVIEW_MEANINGS_SHOWN` in all.
  */
 function meaningsOf(word: ReviewWordContent, exampleMeaningId: null | string): string[] {
-  const ofExample = word.meanings.filter(
-    (meaning) => exampleMeaningId !== null && meaning.meaningId === exampleMeaningId,
-  )
-  const meanings = [...ofExample, ...word.meanings.filter((meaning) => !ofExample.includes(meaning))]
+  const ofExample = word.meanings.find((meaning) => exampleMeaningId !== null && meaning.meaningId === exampleMeaningId)
+  const wordEnglish = word.englishMeanings.slice(0, REVIEW_MEANINGS_SHOWN).join(', ')
+  const first = ofExample ? (meaningText(ofExample) ?? (wordEnglish || null)) : null
+  const others = word.meanings
+    .filter((meaning) => meaning !== ofExample)
     .map(meaningText)
-    .filter((text): text is string => Boolean(text && text.trim()))
+    .filter((text): text is string => text !== null)
+  const meanings = first === null ? others : [first, ...others]
   return (meanings.length > 0 ? meanings : word.englishMeanings).slice(0, REVIEW_MEANINGS_SHOWN)
 }
 
@@ -133,7 +140,12 @@ export function toReviewCardView(
   }
 
   const mainMeaning = word.meanings[0]?.meaningId ?? null
-  const example = meaningCardExample(word.examples, mainMeaning, knownUpToBatch)
+  const withEnglish = new Set(
+    word.meanings.flatMap((meaning) => (meaning.meaningId !== null && meaningText(meaning) !== null ? [meaning.meaningId] : [])),
+  )
+  const example = meaningCardExample(word.examples, mainMeaning, knownUpToBatch, (meaningId) =>
+    withEnglish.has(meaningId),
+  )
   return {
     ...base,
     cardType: 'meaning',
