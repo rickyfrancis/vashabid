@@ -16,14 +16,16 @@ const gehen: Word = {
   wordType: 'verb',
 }
 
-/** The words the sentences link to, as the repository reads them (published, active). */
+/** The words the sentences link to, as the repository reads them. */
 const linkedWords: SentenceWord[] = [
-  { headword: 'ich', id: 3, slug: 'ich' },
-  { headword: 'gehen', id: 34, slug: 'gehen' },
-  { headword: 'nach', id: 60, slug: 'nach' },
-  { headword: 'das Haus', id: 120, slug: 'das-haus' },
-  { headword: 'der Scheiß', id: 7000, meanings: [{ usageLabels: ['vulgar'] }], slug: 'der-scheiss' },
-  { headword: 'der Idiot', id: 7001, slug: 'der-idiot', usageLabels: ['offensive'] },
+  { headword: 'ich', id: 3, linkable: true, slug: 'ich' },
+  { headword: 'gehen', id: 34, linkable: true, slug: 'gehen' },
+  { headword: 'nach', id: 60, linkable: true, slug: 'nach' },
+  { headword: 'das Haus', id: 120, linkable: true, slug: 'das-haus' },
+  { headword: 'der Scheiß', id: 7000, linkable: true, meanings: [{ usageLabels: ['vulgar'] }], slug: 'der-scheiss' },
+  { headword: 'der Idiot', id: 7001, linkable: true, slug: 'der-idiot', usageLabels: ['offensive'] },
+  // Archived since the sentence was linked: still read for its labels, no longer a link.
+  { headword: 'der Mist', id: 7002, linkable: false, slug: 'der-mist', usageLabels: ['vulgar'] },
 ]
 
 let nextID = 1
@@ -72,7 +74,7 @@ const newsWithOffensiveWord = example({
     { end: 14, start: 10, word: 34 },
   ],
 })
-// Linked to a word that is no longer published and active: not returned by the repository.
+// Linked to a word since deleted: not returned by the repository.
 const withArchivedWord = example({
   germanSentence: 'Ich gehe heim.',
   order: 3,
@@ -87,7 +89,7 @@ const unlinked = example({ germanSentence: 'Geh!', order: 4 })
 
 function serviceFor(examples: Example[]) {
   const sentenceWords = {
-    findPublishedByIDs: vi.fn(async (ids: number[]) => linkedWords.filter((word) => ids.includes(word.id))),
+    findByIDs: vi.fn(async (ids: number[]) => linkedWords.filter((word) => ids.includes(word.id))),
   }
   const service = new WordService(
     {
@@ -132,8 +134,8 @@ describe('word page: token links in examples', () => {
       [{ text: 'Geh!' }],
     ])
     // One read for every word the page's sentences link to.
-    expect(sentenceWords.findPublishedByIDs).toHaveBeenCalledTimes(1)
-    expect(sentenceWords.findPublishedByIDs.mock.calls[0][0].sort((a, b) => a - b)).toEqual([3, 34, 60, 120, 9999])
+    expect(sentenceWords.findByIDs).toHaveBeenCalledTimes(1)
+    expect(sentenceWords.findByIDs.mock.calls[0][0].sort((a, b) => a - b)).toEqual([3, 34, 60, 120, 9999])
   })
 
   test('news sentences are linked too', async () => {
@@ -159,6 +161,35 @@ describe('word page: token links in examples', () => {
       expect(page?.examples.map((entry) => entry.germanSentence)).toEqual(['Ich ging nach Hause.'])
       expect(page?.newsSentences).toEqual([])
       expect(page?.hiddenExamples).toBe(2)
+    })
+
+    test('a sentence with an archived vulgar word stays hidden; with the option off its word is plain text', async () => {
+      const withArchivedVulgarWord = example({
+        germanSentence: 'Mist, ich gehe.',
+        order: 5,
+        tokenLinks: [
+          { end: 4, start: 0, word: 7002 },
+          { end: 9, start: 6, word: 3 },
+          { end: 14, start: 10, word: 34 },
+        ],
+      })
+
+      const hidden = await serviceFor([homeward, withArchivedVulgarWord]).service.getDetailPage('gehen', {
+        hideVulgarAndOffensiveWords: true,
+      })
+      expect(hidden?.examples.map((entry) => entry.germanSentence)).toEqual(['Ich ging nach Hause.'])
+      expect(hidden?.hiddenExamples).toBe(1)
+
+      const shown = await serviceFor([homeward, withArchivedVulgarWord]).service.getDetailPage('gehen', {
+        hideVulgarAndOffensiveWords: false,
+      })
+      expect(shown?.examples[1].segments).toEqual([
+        { text: 'Mist, ' },
+        { headword: 'ich', slug: 'ich', text: 'ich' },
+        { text: ' ' },
+        { current: true, text: 'gehe' },
+        { text: '.' },
+      ])
     })
 
     test('shows them again with the option off', async () => {

@@ -18,13 +18,13 @@ const perfekt = {
   updatedAt: '2026-01-01T00:00:00.000Z',
 } as GrammarTopic
 
-/** The words the sentences link to, as the repository reads them (published, active). */
+/** The words the sentences link to, as the repository reads them. */
 const linkedWords: SentenceWord[] = [
-  { headword: 'ich', id: 3, slug: 'ich' },
-  { headword: 'sein', id: 8, slug: 'sein' },
-  { headword: 'gehen', id: 34, slug: 'gehen' },
-  { headword: 'der Scheiß', id: 7000, meanings: [{ usageLabels: ['vulgar'] }], slug: 'der-scheiss' },
-  { headword: 'der Idiot', id: 7001, slug: 'der-idiot', usageLabels: ['offensive'] },
+  { headword: 'ich', id: 3, linkable: true, slug: 'ich' },
+  { headword: 'sein', id: 8, linkable: true, slug: 'sein' },
+  { headword: 'gehen', id: 34, linkable: true, slug: 'gehen' },
+  { headword: 'der Scheiß', id: 7000, linkable: true, meanings: [{ usageLabels: ['vulgar'] }], slug: 'der-scheiss' },
+  { headword: 'der Idiot', id: 7001, linkable: true, slug: 'der-idiot', usageLabels: ['offensive'] },
 ]
 
 let nextID = 1
@@ -75,7 +75,7 @@ const offensive = example({
 
 function serviceFor(examples: Example[]) {
   const sentenceWords = {
-    findPublishedByIDs: vi.fn(async (ids: number[]) => linkedWords.filter((word) => ids.includes(word.id))),
+    findByIDs: vi.fn(async (ids: number[]) => linkedWords.filter((word) => ids.includes(word.id))),
   }
   const service = new GrammarService(
     {
@@ -111,7 +111,7 @@ describe('grammar topic page: token links in its examples (#24 on #31)', () => {
         { text: '.' },
       ],
     ])
-    expect(sentenceWords.findPublishedByIDs).toHaveBeenCalledTimes(1)
+    expect(sentenceWords.findByIDs).toHaveBeenCalledTimes(1)
   })
 
   describe('"hide vulgar and offensive words"', () => {

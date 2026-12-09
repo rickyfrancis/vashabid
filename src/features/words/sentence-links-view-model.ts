@@ -27,7 +27,7 @@ export function linkedWordIDs(examples: readonly Pick<Example, 'tokenLinks'>[]):
   return [...ids]
 }
 
-/** The published, active words an example contains, by its token links. */
+/** The words an example contains, by its token links: archived and unpublished ones too, for their labels. */
 export function wordsInSentence(
   tokenLinks: Example['tokenLinks'],
   wordsByID: ReadonlyMap<number, SentenceWord>,
@@ -72,7 +72,7 @@ export function sentenceSegments(
   let position = 0
   for (const token of validTokens(sentence, tokenLinks)) {
     const word = typeof token.word === 'number' ? wordsByID.get(token.word) : undefined
-    if (!word) continue
+    if (!word?.linkable) continue
     pushText(sentence.slice(position, token.start))
     const text = sentence.slice(token.start, token.end)
     segments.push(word.id === currentWordID ? { current: true, text } : { headword: word.headword, slug: word.slug, text })

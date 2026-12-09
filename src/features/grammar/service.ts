@@ -242,7 +242,7 @@ export class GrammarService {
     > = new GrammarExampleRepository(),
     private readonly sentenceWordRepository: Pick<
       SentenceWordRepository,
-      'findPublishedByIDs'
+      'findByIDs'
     > = new SentenceWordRepository(),
   ) {}
 
@@ -406,7 +406,7 @@ export class GrammarService {
         this.exampleRepository.findPublishedByGrammarTopicID(topic.id),
       ])
     // The words the topic's examples link to (#24): one read for the page.
-    const sentenceWords = await this.sentenceWordRepository.findPublishedByIDs(linkedWordIDs(grammarExamples))
+    const sentenceWords = await this.sentenceWordRepository.findByIDs(linkedWordIDs(grammarExamples))
 
     return this.toDetailPage(
       topic,

@@ -118,6 +118,71 @@ test('"hide vulgar and offensive words" hides a sentence that contains such a wo
   }
 })
 
+test('a sentence whose vulgar word was archived stays hidden with the option on; with it off the word is no link', async ({
+  page,
+  request,
+}) => {
+  test.slow()
+  await signInAsAdmin(request)
+  for (const lemma of ['Archivsatzprobewort', 'Nachbarsatzprobewort']) {
+    await request.delete(`/api/words?where[lemma][equals]=${lemma}`)
+  }
+  const createWord = async (lemma: string, usageLabels: string[]) => {
+    const created = await request.post('/api/words', {
+      data: {
+        _status: 'published',
+        cefrLevel: 'B2',
+        english: { meanings: [{ meaning: 'test' }] },
+        headword: `das ${lemma}`,
+        lemma,
+        meanings: [{ definitionGerman: 'Bedeutung', usageLabels }],
+        wordType: 'noun',
+      },
+    })
+    expect(created.ok()).toBe(true)
+    return (await created.json()).doc as { id: number; slug: string }
+  }
+  const vulgar = await createWord('Archivsatzprobewort', ['vulgar'])
+  const neighbour = await createWord('Nachbarsatzprobewort', [])
+  const sentenceText = 'Das Nachbarsatzprobewort ist kein Archivsatzprobewort.'
+  const madeExample = await request.post('/api/examples', {
+    data: { _status: 'published', germanSentence: sentenceText, kind: 'learner-sentence', order: 0, word: neighbour.id },
+  })
+  expect(madeExample.ok()).toBe(true)
+  const example = (await madeExample.json()).doc as { id: number }
+  // Archived after the sentence linked it: it leaves the public pages, its label stays.
+  const archived = await request.patch(`/api/words/${vulgar.id}`, { data: { lifecycleStatus: 'archived' } })
+  expect(archived.ok()).toBe(true)
+
+  const hideOption = page.getByRole('checkbox', { name: /^Hide vulgar and offensive words/ })
+  const saveSettings = async () => {
+    await page.getByTestId('learning-options-save').click()
+    await expect(page.getByTestId('learning-options-saved')).toBeVisible()
+  }
+  const sentence = page.locator('p[lang="de"]', { hasText: sentenceText })
+
+  try {
+    await page.goto('/en/settings')
+    await hideOption.check()
+    await saveSettings()
+    await page.goto(`/en/words/${neighbour.slug}`)
+    await expect(page.getByTestId('word-hidden-examples')).toContainText('1 example is hidden')
+    await expect(sentence).toHaveCount(0)
+
+    await page.goto('/en/settings')
+    await hideOption.uncheck()
+    await saveSettings()
+    await page.goto(`/en/words/${neighbour.slug}`)
+    await expect(sentence).toBeVisible()
+    await expect(sentence.getByRole('link', { name: 'Archivsatzprobewort' })).toHaveCount(0)
+    await expect(sentence.getByRole('link', { name: 'ist' })).toBeVisible()
+  } finally {
+    await request.delete(`/api/examples/${example.id}`)
+    await request.delete(`/api/words/${vulgar.id}`)
+    await request.delete(`/api/words/${neighbour.id}`)
+  }
+})
+
 test('an editor changes a sentence in the admin: its words are linked again on save', async ({ page, request }) => {
   test.slow()
   await signInAsAdmin(request)

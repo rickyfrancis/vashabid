@@ -223,7 +223,7 @@ export class WordService {
     > = new ExampleRepository(),
     private readonly sentenceWordRepository: Pick<
       SentenceWordRepository,
-      'findPublishedByIDs'
+      'findByIDs'
     > = new SentenceWordRepository(),
   ) {}
 
@@ -438,7 +438,7 @@ export class WordService {
         this.exampleRepository.findPublishedByWordID(word.id),
       ])
     // The words the examples link to (#24): one read for the page.
-    const sentenceWords = await this.sentenceWordRepository.findPublishedByIDs(linkedWordIDs(examples))
+    const sentenceWords = await this.sentenceWordRepository.findByIDs(linkedWordIDs(examples))
 
     return this.toDetailPage(
       word,
