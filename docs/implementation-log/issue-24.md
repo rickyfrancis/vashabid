@@ -158,6 +158,15 @@
 - **Word pages on the full import** (`pnpm start`, median of five): *gehen*
   158 ms (127 word links), *sein* 101 ms, *haben* 93 ms; one query reads a
   page's linked words.
+- **Checks** on a recreated database after merging main (nothing new on
+  main): `pnpm lint`, `pnpm test:unit` (164 files, 1,796 tests), `pnpm build`,
+  `pnpm seed`; `pnpm test:e2e --workers=1` against `pnpm start`: 198 passed.
+  The word pages the issue names, checked in Playwright: *um* (tap *ging* →
+  *gehen*, arrows between its words) and *gehen*.
+- `prepare-examples.test.ts`'s import key test (four prepares) timed out at
+  5 s three times while the machine's load average was 25–35; linking adds
+  about 1 ms to a prepare there (2.7 s with and without), so it got a 30 s
+  budget, as `load.test.ts` has.
 
 ## What can be learned
 
