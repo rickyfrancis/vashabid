@@ -23,7 +23,12 @@ export function LinkedSentence({
   segments: SentenceSegment[]
 }) {
   const links = useRef<(HTMLAnchorElement | null)[]>([])
-  const [active, setActive] = useState(0)
+  // The tab stop belongs to the sentence it was moved in: another sentence
+  // (a review card moving on) starts again on its first word.
+  const sentence = segments.map((segment) => `${segment.slug ?? ''}:${segment.text}`).join('|')
+  const [tabStop, setTabStop] = useState({ index: 0, sentence })
+  const active = tabStop.sentence === sentence ? tabStop.index : 0
+  const setActive = (index: number) => setTabStop({ index, sentence })
   let linkIndex = 0
 
   const moveTo = (index: number) => {

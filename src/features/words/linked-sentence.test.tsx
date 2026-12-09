@@ -3,6 +3,8 @@ import { describe, expect, test, vi } from 'vitest'
 
 import enMessages from '../../../messages/en.json'
 import { fireEvent, render, screen, within } from '@/test/render'
+import { LinkedSentence } from './linked-sentence'
+import type { SentenceSegment } from './sentence-links-view-model'
 import type { WordDetailExamplesViewModel } from './examples-view-model'
 import { WordExamples } from './word-examples'
 
@@ -128,5 +130,28 @@ describe('linked sentences', () => {
     )
     expect(within(section).getAllByRole('listitem')).toHaveLength(2)
     expect(screen.getAllByRole('heading', { name: 'German examples' })).toHaveLength(1)
+  })
+})
+
+describe('LinkedSentence when its sentence changes (a review card moving on)', () => {
+  const segmentsOf = (...words: string[]): SentenceSegment[] =>
+    words.flatMap((word, index) => [
+      ...(index > 0 ? [{ text: ' ' }] : []),
+      { headword: word, slug: word.toLowerCase(), text: word },
+    ])
+
+  test('the next sentence keeps one tab stop, on its first word, though the last one had more words', () => {
+    const { rerender } = render(<LinkedSentence segments={segmentsOf('Er', 'ist', 'ein', 'Mann')} />)
+    const first = screen.getAllByRole('link')
+    first[0].focus()
+    fireEvent.keyDown(first[0], { key: 'End' })
+    expect(first[3]).toHaveFocus()
+
+    rerender(<LinkedSentence segments={segmentsOf('Ich', 'gehe')} />)
+
+    expect(screen.getAllByRole('link').map((link) => [link.textContent, link.tabIndex])).toEqual([
+      ['Ich', 0],
+      ['gehe', -1],
+    ])
   })
 })
