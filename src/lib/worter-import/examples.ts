@@ -1,5 +1,5 @@
 import type { ImportedCollection, ImportReferences } from './imported-collection'
-import type { PreparedTokenLink } from './token-links'
+import { storedTokenLinks, tokenLinksValues, type PreparedTokenLink } from './token-links'
 
 /**
  * What kind of sentence an example is, derived from the Wörter source it came
@@ -101,6 +101,7 @@ function importedExampleFields(example: PreparedExample, references: ImportRefer
       otherWordsMaxBatch: example.otherWordsMaxBatch,
       unknownWords: example.unknownWords,
     },
+    tokenLinks: storedTokenLinks(example.tokens, references),
     word: wordID(example, references),
   }
 }
@@ -134,6 +135,7 @@ export const importedExamples: ImportedCollection<PreparedExample> = {
       recordingUrl: source.recordingUrl ?? null,
       unknownWords: scores.unknownWords ?? null,
       word: relationshipID(source.word) ?? null,
+      ...tokenLinksValues(source),
     }
   },
   title: (doc) => String(doc.germanSentence ?? ''),

@@ -198,6 +198,26 @@ describe('search by any form', () => {
   ])('a noun case, declension or comparison form finds its word: %s finds %s', async (q, slug) => {
     expect(await resultSlugs([gehen, frau, mann, gut], q)).toEqual([slug])
   })
+
+  test.each(['bessere', 'besseren', 'bestes'])(
+    'a declined comparative or superlative finds its adjective: %s finds gut',
+    async (q) => {
+      expect(await resultSlugs([gehen, frau, mann, gut], q)).toEqual(['gut'])
+    },
+  )
+
+  test("a form only Wörter's corpora saw finds its word: seinen finds sein", async () => {
+    const sein = saved({
+      formsSeen: ['sein', 'seine', 'seinen'],
+      headword: 'sein',
+      lemma: 'sein',
+      rank: 20,
+      slug: 'sein-article-determiner',
+      wordType: 'article-determiner',
+    } as Partial<Word> & Pick<Word, 'headword' | 'lemma' | 'slug' | 'wordType'>)
+
+    expect(await resultSlugs([gehen, sein], 'seinen')).toEqual(['sein-article-determiner'])
+  })
 })
 
 describe('search by a separable form', () => {

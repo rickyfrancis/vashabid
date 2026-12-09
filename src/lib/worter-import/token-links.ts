@@ -4,6 +4,7 @@ import { formLookupOf, iPlusOneScores, linkSentence, type FormLookup } from '@/f
 
 import type { PreparedWord } from './bundle'
 import type { PreparedExample } from './examples'
+import type { ImportReferences } from './imported-collection'
 
 /**
  * One word of a prepared sentence: its span and the import key of the list
@@ -93,4 +94,55 @@ export function scoreAgreement(examples: readonly PreparedExample[], lookup: For
     if (batch === 0 && unknown === 0) agreement.bothMatch++
   }
   return agreement
+}
+
+/** A token link as an example stores it: the linked word by its stored id. */
+export interface StoredTokenLink {
+  end: number
+  start: number
+  word: null | number
+}
+
+/**
+ * The token links load writes: each import key resolved to the stored id of
+ * its word, from the words loaded before. A word the bundle does not hold (a
+ * subset) links to none, as the admin's relink would.
+ */
+export function storedTokenLinks(
+  tokens: readonly PreparedTokenLink[] | undefined,
+  references: ImportReferences,
+): StoredTokenLink[] {
+  return (tokens ?? []).map((token) => ({
+    end: token.end,
+    start: token.start,
+    word: token.word === null ? null : (references.words?.get(token.word) ?? null),
+  }))
+}
+
+function relationshipID(value: unknown): unknown {
+  return value !== null && typeof value === 'object' ? (value as { id?: unknown }).id : value
+}
+
+/**
+ * The token links of a stored example or of the import's data, as plain
+ * values for the fingerprint. An example without any projects to nothing, so
+ * the fingerprints of examples stored before #24 keep their hash.
+ */
+export function tokenLinksValues(source: Record<string, unknown>): { tokenLinks?: StoredTokenLink[] } {
+  const value = source.tokenLinks
+  if (!Array.isArray(value) || value.length === 0) return {}
+  return {
+    tokenLinks: (value as Record<string, unknown>[]).map((token) => ({
+      end: Number(token.end),
+      start: Number(token.start),
+      word: (relationshipID(token.word) as null | number | undefined) ?? null,
+    })),
+  }
+}
+
+/** A word's forms seen as plain values for the fingerprint; none projects to nothing (#24). */
+export function formsSeenValues(source: Record<string, unknown>): { formsSeen?: string[] } {
+  const value = source.formsSeen
+  if (!Array.isArray(value) || value.length === 0) return {}
+  return { formsSeen: value.map(String) }
 }
