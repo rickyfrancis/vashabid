@@ -124,6 +124,26 @@ describe('seeding the words from the seed fixture', { timeout: 20_000 }, () => {
     expect(exercises.every((exercise) => topicIDs.has(exercise.topic as number))).toBe(true)
   })
 
+  test("brings the fixture's topics' grammar examples, 10 each in Wörter's order, and its examples' grammar topics", async () => {
+    const fake = createFakePayload()
+
+    await seedFixtureWords(fake.payload)
+
+    const topics = fake.docs('grammar-topics')
+    const examples = fake.docs('examples')
+    const grammarExamples = examples.filter((example) => example.grammarTopic)
+    expect(grammarExamples).toHaveLength(topics.length * 10)
+    for (const topic of topics) {
+      const own = grammarExamples.filter((example) => example.grammarTopic === topic.id)
+      expect(own.map((example) => example.order)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
+      expect(own.every((example) => !example.word && (example.grammarTopics as number[]).includes(topic.id))).toBe(true)
+    }
+    const topicIDs = new Set(topics.map((topic) => topic.id))
+    const labelled = examples.filter((example) => example.word && (example.grammarTopics as number[]).length > 0)
+    expect(labelled.length).toBeGreaterThan(100)
+    expect(labelled.every((example) => (example.grammarTopics as number[]).every((id) => topicIDs.has(id)))).toBe(true)
+  })
+
   test('replaces the old hand-written seed words and is a no-op the second time', async () => {
     const fake = createFakePayload({
       words: [

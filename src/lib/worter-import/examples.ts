@@ -1,3 +1,4 @@
+import { exampleGrammarValues, importedExampleGrammar } from './example-grammar'
 import type { ImportedCollection, ImportReferences } from './imported-collection'
 
 /**
@@ -116,7 +117,8 @@ function relationshipID(value: unknown): unknown {
   return value !== null && typeof value === 'object' ? (value as { id?: unknown }).id : value
 }
 
-function wordID(example: PreparedExample, references: ImportReferences): number {
+function wordID(example: PreparedExample, references: ImportReferences): null | number {
+  if (example.word === null) return null
   const id = references.words?.get(example.word)
   if (id === undefined) {
     throw new Error(`Example ${example.importKey} needs the word ${example.word}, which is not loaded`)
@@ -127,6 +129,7 @@ function wordID(example: PreparedExample, references: ImportReferences): number 
 /** An example's imported fields, as the import writes them (create and update). */
 function importedExampleFields(example: PreparedExample, references: ImportReferences) {
   return {
+    ...importedExampleGrammar(example, references),
     english: { translation: example.englishTranslation },
     germanSentence: example.germanSentence,
     kind: example.kind,
@@ -138,6 +141,7 @@ function importedExampleFields(example: PreparedExample, references: ImportRefer
     order: example.order,
     recordingUrl: example.recordingUrl,
     scores: {
+      allWordsMaxBatch: example.allWordsMaxBatch,
       otherWordsMaxBatch: example.otherWordsMaxBatch,
       unknownWords: example.unknownWords,
     },
@@ -163,6 +167,8 @@ export const importedExamples: ImportedCollection<PreparedExample> = {
     const news = (source.news as Data | null | undefined) ?? {}
     const scores = (source.scores as Data | null | undefined) ?? {}
     return {
+      ...exampleGrammarValues(source),
+      allWordsMaxBatch: scores.allWordsMaxBatch ?? null,
       englishTranslation: english.translation ?? null,
       germanSentence: source.germanSentence ?? null,
       kind: source.kind ?? null,
