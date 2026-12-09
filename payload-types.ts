@@ -80,6 +80,7 @@ export interface Config {
     'grammar-topics': GrammarTopic;
     'grammar-exercises': GrammarExercise;
     examples: Example;
+    'reading-pool': ReadingPool;
     scenarios: Scenario;
     feedback: Feedback;
     'import-runs': ImportRun;
@@ -104,6 +105,7 @@ export interface Config {
     'grammar-topics': GrammarTopicsSelect<false> | GrammarTopicsSelect<true>;
     'grammar-exercises': GrammarExercisesSelect<false> | GrammarExercisesSelect<true>;
     examples: ExamplesSelect<false> | ExamplesSelect<true>;
+    'reading-pool': ReadingPoolSelect<false> | ReadingPoolSelect<true>;
     scenarios: ScenariosSelect<false> | ScenariosSelect<true>;
     feedback: FeedbackSelect<false> | FeedbackSelect<true>;
     'import-runs': ImportRunsSelect<false> | ImportRunsSelect<true>;
@@ -1600,6 +1602,91 @@ export interface Example {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Sentences to read and listen to after learning a batch, in Wörter’s order per batch, with their translation and recording.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reading-pool".
+ */
+export interface ReadingPool {
+  id: number;
+  /**
+   * The German sentence as learners read it. Word links are made from this text.
+   */
+  germanSentence: string;
+  english?: {
+    /**
+     * The sentence in English, sentence for sentence.
+     */
+    translation?: string | null;
+  };
+  /**
+   * The batch after which the sentence is read.
+   */
+  batch: number;
+  /**
+   * Position among the batch’s reading sentences; the reading page follows it.
+   */
+  order?: number | null;
+  /**
+   * Where the sentence comes from.
+   */
+  kind: 'learner-sentence' | 'dictionary-example' | 'film-tv-line' | 'news-sentence';
+  /**
+   * A link to a recording of the sentence. Vashabid stores no audio.
+   */
+  recordingUrl?: string | null;
+  /**
+   * Archive instead of deleting: archived sentences disappear from public pages while versions remain intact.
+   */
+  lifecycleStatus: 'active' | 'archived';
+  /**
+   * How comprehensible the sentence is after its batch. Measured by Wörter; recomputed from the token links when an editor changes the sentence or its batch.
+   */
+  scores?: {
+    /**
+     * The highest batch of all the sentence’s words: from this batch on, a learner knows every word.
+     */
+    allWordsMaxBatch?: number | null;
+    /**
+     * How many of the sentence’s words are new in its batch.
+     */
+    newWords?: number | null;
+    /**
+     * How many of the sentence’s words are not list words.
+     */
+    unknownWords?: number | null;
+  };
+  tokenLinks?: {
+    end: number;
+    start: number;
+    word: number | null;
+  }[];
+  /**
+   * Wörter’s id of the sentence: how the Wörter import recognises it. Empty for sentences written in Vashabid.
+   */
+  importKey?: string | null;
+  /**
+   * A hash of the values the last Wörter import wrote.
+   */
+  importFingerprint?: string | null;
+  importFingerprintFields?: string[];
+  /**
+   * Changed in Vashabid since the last Wörter import (or an unpublished draft is waiting). The next import leaves it as it is.
+   */
+  edited?: boolean | null;
+  /**
+   * A newer Wörter import brings other values for this edited document. See Import conflicts.
+   */
+  openImportConflict?: boolean | null;
+  /**
+   * Archived because the Wörter version no longer has it; restored if a later version brings it back.
+   */
+  archivedByImport?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
  * Build real-world German dialogues with independent English and Bangla learner support.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1845,6 +1932,7 @@ export interface ImportRun {
           | 'grammar-topics'
           | 'grammar-exercises'
           | 'examples'
+          | 'reading-pool'
           | 'cefr-milestones';
         /**
          * Rows in the prepared bundle.
@@ -1878,9 +1966,23 @@ export interface ImportRun {
       }[]
     | null;
   conflicts?: {
-    collection: 'gender-rules' | 'words' | 'batches' | 'grammar-topics' | 'grammar-exercises' | 'examples';
+    collection:
+      | 'gender-rules'
+      | 'words'
+      | 'batches'
+      | 'grammar-topics'
+      | 'grammar-exercises'
+      | 'examples'
+      | 'reading-pool';
     document: {
-      relationTo: 'gender-rules' | 'words' | 'batches' | 'grammar-topics' | 'grammar-exercises' | 'examples';
+      relationTo:
+        | 'gender-rules'
+        | 'words'
+        | 'batches'
+        | 'grammar-topics'
+        | 'grammar-exercises'
+        | 'examples'
+        | 'reading-pool';
       value: number;
     };
     importKey: string;
@@ -1888,9 +1990,23 @@ export interface ImportRun {
     conflict: number;
   }[];
   archived?: {
-    collection: 'gender-rules' | 'words' | 'batches' | 'grammar-topics' | 'grammar-exercises' | 'examples';
+    collection:
+      | 'gender-rules'
+      | 'words'
+      | 'batches'
+      | 'grammar-topics'
+      | 'grammar-exercises'
+      | 'examples'
+      | 'reading-pool';
     document: {
-      relationTo: 'gender-rules' | 'words' | 'batches' | 'grammar-topics' | 'grammar-exercises' | 'examples';
+      relationTo:
+        | 'gender-rules'
+        | 'words'
+        | 'batches'
+        | 'grammar-topics'
+        | 'grammar-exercises'
+        | 'examples'
+        | 'reading-pool';
       value: number;
     };
     importKey: string;
@@ -1922,7 +2038,14 @@ export interface ImportConflict {
    */
   title: string;
   status: 'open' | 'taken' | 'kept' | 'withdrawn';
-  collection: 'gender-rules' | 'words' | 'batches' | 'grammar-topics' | 'grammar-exercises' | 'examples';
+  collection:
+    | 'gender-rules'
+    | 'words'
+    | 'batches'
+    | 'grammar-topics'
+    | 'grammar-exercises'
+    | 'examples'
+    | 'reading-pool';
   importKey: string;
   /**
    * The edited document, left as it is.
@@ -1951,6 +2074,10 @@ export interface ImportConflict {
     | {
         relationTo: 'examples';
         value: number | Example;
+      }
+    | {
+        relationTo: 'reading-pool';
+        value: number | ReadingPool;
       };
   /**
    * The values the Wörter version brings, as the import would write them.
@@ -2050,6 +2177,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'examples';
         value: number | Example;
+      } | null)
+    | ({
+        relationTo: 'reading-pool';
+        value: number | ReadingPool;
       } | null)
     | ({
         relationTo: 'scenarios';
@@ -2760,6 +2891,40 @@ export interface ExamplesSelect<T extends boolean = true> {
     | {
         allWordsMaxBatch?: T;
         otherWordsMaxBatch?: T;
+        unknownWords?: T;
+      };
+  tokenLinks?: T;
+  importKey?: T;
+  importFingerprint?: T;
+  importFingerprintFields?: T;
+  edited?: T;
+  openImportConflict?: T;
+  archivedByImport?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reading-pool_select".
+ */
+export interface ReadingPoolSelect<T extends boolean = true> {
+  germanSentence?: T;
+  english?:
+    | T
+    | {
+        translation?: T;
+      };
+  batch?: T;
+  order?: T;
+  kind?: T;
+  recordingUrl?: T;
+  lifecycleStatus?: T;
+  scores?:
+    | T
+    | {
+        allWordsMaxBatch?: T;
+        newWords?: T;
         unknownWords?: T;
       };
   tokenLinks?: T;

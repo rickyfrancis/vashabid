@@ -27,6 +27,7 @@ export function preparedBundle(
     'gender-rules': [],
     'grammar-topics': [],
     'grammar-exercises': [],
+    'reading-pool': [],
     words: [],
     ...collections,
   }

@@ -29,6 +29,7 @@ import { loadImportedGlobal } from './imported-global'
 import { loadGrammarTopics } from './grammar-topics'
 import { importedGrammarExercises } from './grammar-exercises'
 import { importedExamples } from './examples'
+import { importedReadingPool } from './reading-pool'
 import { refreshSearchIndex } from './search-index'
 
 export { toWordData } from './words'
@@ -112,6 +113,7 @@ const loaders: { [TCollection in BundleCollection]: CollectionLoader<TCollection
   'grammar-exercises': (payload, rows, context) =>
     loadImportedCollection(payload, importedGrammarExercises, rows, context),
   examples: (payload, rows, context) => loadImportedCollection(payload, importedExamples, rows, context),
+  'reading-pool': (payload, rows, context) => loadImportedCollection(payload, importedReadingPool, rows, context),
 }
 
 const globalLoaders: {

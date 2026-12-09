@@ -68,8 +68,14 @@
     "Artikel": [
       "Artikel|noun"
     ],
+    "Arzt": [
+      "Arzt|noun"
+    ],
     "Auch": [],
     "Auf": [],
+    "Aufgabe": [
+      "Aufgabe|noun"
+    ],
     "Auge": [
       "Auge|noun"
     ],
@@ -82,6 +88,7 @@
     "Aus": [],
     "Auslandskontakten": [],
     "Auslösendes": [],
+    "Australien": [],
     "Auto": [
       "Auto|noun"
     ],
@@ -126,10 +133,27 @@
     "Bekannte": [
       "Bekannter|noun"
     ],
+    "Beobachten": [],
+    "Berg": [
+      "Berg|noun"
+    ],
+    "Berges": [
+      "Berg|noun"
+    ],
+    "Bericht": [
+      "Bericht|noun"
+    ],
     "Berserker": [],
+    "Besitzen": [
+      "Besitz|noun"
+    ],
+    "Besitzt": [],
     "Besseres": [],
     "Besteck": [
       "Besteck|noun"
+    ],
+    "Besuch": [
+      "Besuch|noun"
     ],
     "Bett": [
       "Bett|noun"
@@ -156,6 +180,9 @@
     ],
     "Bleib": [],
     "Bleibst": [],
+    "Blick": [
+      "Blick|noun"
+    ],
     "Blitz": [
       "Blitz|noun"
     ],
@@ -165,6 +192,7 @@
     "Boden": [
       "Boden|noun"
     ],
+    "Boston": [],
     "Brille": [
       "Brille|noun"
     ],
@@ -184,6 +212,9 @@
     "Bäume": [
       "Baum|noun"
     ],
+    "Bäumen": [
+      "Baum|noun"
+    ],
     "Bücher": [
       "Buch|noun"
     ],
@@ -201,6 +232,9 @@
       "Chinesisch|noun"
     ],
     "Co": [],
+    "Computer": [
+      "Computer|noun"
+    ],
     "Da": [],
     "Dach": [
       "Dach|noun"
@@ -208,6 +242,7 @@
     "Dadurch": [],
     "Dafür": [],
     "Damit": [],
+    "Daniel": [],
     "Dank": [
       "Dank|noun"
     ],
@@ -226,6 +261,7 @@
     "Den": [],
     "Denen": [],
     "Denk": [],
+    "Denkst": [],
     "Denkt": [],
     "Denn": [],
     "Der": [],
@@ -237,6 +273,7 @@
     "Diese": [],
     "Dieser": [],
     "Dieses": [],
+    "Diesmal": [],
     "Dinge": [
       "Ding|noun"
     ],
@@ -270,11 +307,13 @@
     "Ende": [
       "Ende|noun"
     ],
+    "Endlich": [],
     "Entscheidung": [
       "Entscheidung|noun"
     ],
     "Entschuldigst": [],
     "Entschuldigt": [],
+    "Entspann": [],
     "Er": [],
     "Erdbeben": [
       "Erdbeben|noun"
@@ -337,6 +376,9 @@
     "Fleck": [
       "Fleck|noun"
     ],
+    "Flugzeug": [
+      "Flugzeug|noun"
+    ],
     "Frag": [],
     "Frage": [
       "Frage|noun"
@@ -369,8 +411,14 @@
     ],
     "Freundlich": [],
     "Freust": [],
+    "Frische": [
+      "Frische|noun"
+    ],
     "Friseur": [
       "Friseur|noun"
+    ],
+    "Fuße": [
+      "Fuß|noun"
     ],
     "Für": [],
     "Ganz": [],
@@ -380,6 +428,12 @@
     "Geben": [],
     "Gebirge": [
       "Gebirge|noun"
+    ],
+    "Geburtstag": [
+      "Geburtstag|noun"
+    ],
+    "Gebäude": [
+      "Gebäude|noun"
     ],
     "Gefallen": [
       "Gefallen|noun"
@@ -441,6 +495,9 @@
     ],
     "Gib": [],
     "Gibt": [],
+    "Glas": [
+      "Glas|noun"
+    ],
     "Glauben": [
       "Glaube|noun"
     ],
@@ -448,10 +505,17 @@
     "Gleis": [
       "Gleis|noun"
     ],
+    "Gläser": [
+      "Glas|noun"
+    ],
+    "Gold": [
+      "Gold|noun"
+    ],
     "Goliath": [],
     "Gott": [
       "Gott|noun"
     ],
+    "Griechenland": [],
     "Großvater": [
       "Großvater|noun"
     ],
@@ -591,6 +655,7 @@
     "Jedes": [],
     "Jetzt": [],
     "Johanna": [],
+    "John": [],
     "Jugendliche": [
       "Jugendlicher|noun"
     ],
@@ -606,6 +671,10 @@
     ],
     "Kaffeeautomat": [],
     "Kaffeestand": [],
+    "Kalifornien": [],
+    "Kamera": [
+      "Kamera|noun"
+    ],
     "Kann": [],
     "Kannst": [],
     "Karl": [],
@@ -728,6 +797,9 @@
     "Lesen": [
       "Lesen|noun"
     ],
+    "Letztes": [
+      "Letztes|noun"
+    ],
     "Leute": [
       "Leute|noun"
     ],
@@ -740,6 +812,12 @@
     "London": [],
     "Luft": [
       "Luft|noun"
+    ],
+    "Lüge": [
+      "Lüge|noun"
+    ],
+    "Lügen": [
+      "Lüge|noun"
     ],
     "Mach": [
       "Mach|noun"
@@ -772,6 +850,7 @@
       "Mare|noun"
     ],
     "Markus": [],
+    "Mary": [],
     "Masaru": [],
     "Meer": [
       "Meer|noun"
@@ -785,6 +864,9 @@
     "Meine": [],
     "Meisterschaft": [
       "Meisterschaft|noun"
+    ],
+    "Menge": [
+      "Menge|noun"
     ],
     "Mensch": [
       "Mensch|noun"
@@ -870,6 +952,7 @@
     "Namen": [
       "Name|noun"
     ],
+    "Narita": [],
     "Navi": [
       "Navi|noun"
     ],
@@ -902,6 +985,7 @@
     ],
     "Obwohl": [],
     "Oder": [],
+    "Offensichtlich": [],
     "Oh": [],
     "Okay": [
       "Okay|noun"
@@ -919,11 +1003,18 @@
     "Papst": [
       "Papst|noun"
     ],
+    "Parkstraße": [],
     "Party": [
       "Party|noun"
     ],
     "Passagiere": [
       "Passagier|noun"
+    ],
+    "Patient": [
+      "Patient|noun"
+    ],
+    "Patienten": [
+      "Patient|noun"
     ],
     "Paul": [],
     "Person": [
@@ -934,6 +1025,9 @@
     ],
     "Peter": [],
     "Pinneberg": [],
+    "Planet": [
+      "Planet|noun"
+    ],
     "Plans": [
       "Plan|noun"
     ],
@@ -961,6 +1055,9 @@
     ],
     "Produkt": [
       "Produkt|noun"
+    ],
+    "Professor": [
+      "Professor|noun"
     ],
     "Profil": [
       "Profil|noun"
@@ -992,6 +1089,9 @@
     ],
     "Regeln": [
       "Regel|noun"
+    ],
+    "Regierung": [
+      "Regierung|noun"
     ],
     "Reifen": [
       "Reifen|noun"
@@ -1027,6 +1127,7 @@
     "Sag": [],
     "Sagen": [],
     "Sagst": [],
+    "Sally": [],
     "Salz": [
       "Salz|noun"
     ],
@@ -1200,6 +1301,9 @@
     "Tier": [
       "Tier|noun"
     ],
+    "Tiere": [
+      "Tier|noun"
+    ],
     "Tina": [],
     "Tisch": [
       "Tisch|noun"
@@ -1232,6 +1336,7 @@
     ],
     "Uns": [],
     "Unser": [],
+    "Unsere": [],
     "Unterlagen": [
       "Unterlage|noun"
     ],
@@ -1249,24 +1354,40 @@
       "Verfassung|noun"
     ],
     "Verkaufsmengen": [],
+    "Vermutlich": [],
     "Verstehen": [],
     "Verstehst": [],
     "Viel": [],
     "Viele": [],
     "Vieles": [],
     "Vielleicht": [],
+    "Vogel": [
+      "Vogel|noun"
+    ],
+    "Volk": [
+      "Volk|noun"
+    ],
     "Von": [],
     "Vormittags": [
       "Vormittag|noun"
     ],
+    "Vorsicht": [
+      "Vorsicht|noun"
+    ],
     "Vorsitzender": [
       "Vorsitzender|noun"
+    ],
+    "Vögel": [
+      "Vogel|noun"
     ],
     "Wache": [
       "Wache|noun"
     ],
     "Wahrheit": [
       "Wahrheit|noun"
+    ],
+    "Wald": [
+      "Wald|noun"
     ],
     "Waldi": [],
     "Wand": [
@@ -1299,6 +1420,7 @@
       "Wein|noun"
     ],
     "Weißt": [],
+    "Welcher": [],
     "Welt": [
       "Welt|noun"
     ],
@@ -1363,6 +1485,9 @@
     ],
     "Wussten": [],
     "Wusstest": [],
+    "Wäldern": [
+      "Wald|noun"
+    ],
     "Wäre": [],
     "Würdest": [],
     "Würdet": [],
@@ -1551,6 +1676,7 @@
       "arbeiten|verb"
     ],
     "artikel": [],
+    "arzt": [],
     "attraktiv": [
       "attraktiv|adjective"
     ],
@@ -1566,6 +1692,7 @@
     "auf": [
       "auf|preposition"
     ],
+    "aufgabe": [],
     "aufhören": [
       "aufhören|verb"
     ],
@@ -1607,6 +1734,7 @@
     "aussieht": [
       "aussehen|verb"
     ],
+    "australien": [],
     "austreten": [
       "austreten|verb"
     ],
@@ -1656,6 +1784,9 @@
       "befreien|verb"
     ],
     "begann": [
+      "beginnen|verb"
+    ],
+    "beginnen": [
       "beginnen|verb"
     ],
     "behalten": [
@@ -1711,6 +1842,12 @@
     "benehmen": [
       "benehmen|verb"
     ],
+    "beobachte": [
+      "beobachten|verb"
+    ],
+    "beobachten": [
+      "beobachten|verb"
+    ],
     "beobachtet": [
       "beobachten|verb"
     ],
@@ -1721,6 +1858,11 @@
     "bereits": [
       "bereits|adverb"
     ],
+    "berg": [],
+    "berges": [],
+    "bericht": [
+      "berichten|verb"
+    ],
     "berserker": [],
     "berufstätige": [],
     "beschloss": [
@@ -1729,6 +1871,15 @@
     "beschädigte": [
       "beschädigen|verb",
       "beschädigt|adjective"
+    ],
+    "besitze": [
+      "besitzen|verb"
+    ],
+    "besitzen": [
+      "besitzen|verb"
+    ],
+    "besitzt": [
+      "besitzen|verb"
     ],
     "besser": [
       "gut|adjective",
@@ -1758,6 +1909,9 @@
     "bestimmt": [
       "bestimmt|adjective",
       "bestimmen|verb"
+    ],
+    "besuch": [
+      "besuchen|verb"
     ],
     "besuchen": [
       "besuchen|verb"
@@ -1806,6 +1960,9 @@
     "blass": [
       "blass|adjective"
     ],
+    "blau": [
+      "blau|adjective"
+    ],
     "bleib": [
       "bleiben|verb"
     ],
@@ -1818,6 +1975,9 @@
     "bleibt": [
       "bleiben|verb"
     ],
+    "blick": [
+      "blicken|verb"
+    ],
     "blieb": [
       "bleiben|verb"
     ],
@@ -1829,6 +1989,7 @@
       "blühen|verb"
     ],
     "boden": [],
+    "boston": [],
     "brauche": [
       "brauchen|verb"
     ],
@@ -1855,6 +2016,7 @@
       "bärtig|adjective"
     ],
     "bäume": [],
+    "bäumen": [],
     "bücher": [],
     "büro": [],
     "café": [],
@@ -1866,6 +2028,7 @@
     ],
     "cm": [],
     "co": [],
+    "computer": [],
     "da": [
       "da|adverb"
     ],
@@ -1882,9 +2045,13 @@
     "dafür": [
       "dafür|adverb"
     ],
+    "dahin": [
+      "dahin|adverb"
+    ],
     "damit": [
       "damit|adverb"
     ],
+    "daniel": [],
     "dank": [
       "danken|verb",
       "dank|preposition"
@@ -1901,6 +2068,9 @@
     ],
     "darf": [
       "dürfen|verb"
+    ],
+    "darin": [
+      "darin|adverb"
     ],
     "darüber": [
       "darüber|adverb"
@@ -1925,6 +2095,9 @@
       "dein|article-determiner"
     ],
     "deinem": [
+      "dein|article-determiner"
+    ],
+    "deinen": [
       "dein|article-determiner"
     ],
     "deiner": [
@@ -2005,6 +2178,9 @@
     "dicht": [
       "dicht|adjective"
     ],
+    "dick": [
+      "dick|adjective"
+    ],
     "die": [
       "der|article-determiner"
     ],
@@ -2029,6 +2205,9 @@
     "dieses": [
       "dieser|article-determiner"
     ],
+    "diesmal": [
+      "diesmal|adverb"
+    ],
     "dinge": [],
     "dinger": [],
     "dir": [
@@ -2037,6 +2216,7 @@
       "ausleihen|verb",
       "hingeben|verb"
     ],
+    "dir’s": [],
     "doch": [
       "doch|adverb"
     ],
@@ -2153,8 +2333,14 @@
     "ende": [
       "enden|verb"
     ],
+    "endet": [
+      "enden|verb"
+    ],
     "endlich": [
       "endlich|adjective"
+    ],
+    "entdeckt": [
+      "entdecken|verb"
     ],
     "entscheidung": [],
     "entschieden": [
@@ -2166,6 +2352,9 @@
     ],
     "entschuldigt": [
       "entschuldigen|verb"
+    ],
+    "entspann": [
+      "entspannen|verb"
     ],
     "entweder": [
       "entweder|conjunction"
@@ -2287,6 +2476,15 @@
     "feier": [
       "feiern|verb"
     ],
+    "feiern": [
+      "feiern|verb"
+    ],
+    "feiert": [
+      "feiern|verb"
+    ],
+    "feierten": [
+      "feiern|verb"
+    ],
     "fenster": [],
     "fernbedienung": [],
     "fernseher": [],
@@ -2317,6 +2515,13 @@
     ],
     "firma": [],
     "fleck": [],
+    "fliegen": [
+      "fliegen|verb"
+    ],
+    "flog": [
+      "fliegen|verb"
+    ],
+    "flugzeug": [],
     "folgen": [
       "folgen|verb"
     ],
@@ -2373,6 +2578,9 @@
     "frisch": [
       "frisch|adjective"
     ],
+    "frische": [
+      "frisch|adjective"
+    ],
     "friseur": [],
     "fristlos": [],
     "frites": [],
@@ -2386,6 +2594,7 @@
     "furchtbar": [
       "furchtbar|adjective"
     ],
+    "fuße": [],
     "fährt": [
       "fahren|verb"
     ],
@@ -2432,6 +2641,9 @@
       "gar|adverb"
     ],
     "garten": [],
+    "gebar": [
+      "gebären|verb"
+    ],
     "gebe": [
       "geben|verb"
     ],
@@ -2452,6 +2664,8 @@
     "gebrauchen": [
       "gebrauchen|verb"
     ],
+    "geburtstag": [],
+    "gebäude": [],
     "gedacht": [
       "denken|verb",
       "gedenken|verb"
@@ -2476,6 +2690,9 @@
     ],
     "gefehlt": [
       "fehlen|verb"
+    ],
+    "gefeiert": [
+      "feiern|verb"
     ],
     "gefiel": [
       "gefallen|verb"
@@ -2526,6 +2743,9 @@
       "hören|verb",
       "gehören|verb"
     ],
+    "geirrt": [
+      "irren|verb"
+    ],
     "geisel": [],
     "gekannt": [
       "kennen|verb"
@@ -2542,6 +2762,9 @@
     ],
     "gekümmert": [
       "kümmern|verb"
+    ],
+    "gelandet": [
+      "landen|verb"
     ],
     "gelb": [
       "gelb|adjective"
@@ -2563,6 +2786,9 @@
     "geliehen": [
       "leihen|verb"
     ],
+    "gelöst": [
+      "lösen|verb"
+    ],
     "gemacht": [
       "machen|verb",
       "gemacht|adjective"
@@ -2575,6 +2801,18 @@
     ],
     "genau": [
       "genau|adjective"
+    ],
+    "genieß": [
+      "genießen|verb"
+    ],
+    "genießen": [
+      "genießen|verb"
+    ],
+    "genießt": [
+      "genießen|verb"
+    ],
+    "genossen": [
+      "genießen|verb"
     ],
     "genug": [
       "genug|adverb"
@@ -2603,6 +2841,9 @@
     ],
     "geschenk": [],
     "geschenke": [],
+    "geschenkt": [
+      "schenken|verb"
+    ],
     "geschichte": [],
     "geschlagen": [
       "schlagen|verb"
@@ -2639,6 +2880,9 @@
       "gesucht|adjective"
     ],
     "gesund": [
+      "gesund|adjective"
+    ],
+    "gesundes": [
       "gesund|adjective"
     ],
     "getan": [
@@ -2683,6 +2927,7 @@
     "gingen": [
       "gehen|verb"
     ],
+    "glas": [],
     "glaub": [
       "glauben|verb"
     ],
@@ -2710,12 +2955,15 @@
       "gleichen|verb"
     ],
     "gleis": [],
+    "gläser": [],
+    "gold": [],
     "goliath": [],
     "gott": [],
     "grau": [
       "grau|adjective",
       "grauen|verb"
     ],
+    "griechenland": [],
     "griff": [
       "greifen|verb"
     ],
@@ -2723,6 +2971,9 @@
       "groß|adjective"
     ],
     "große": [
+      "groß|adjective"
+    ],
+    "großen": [
       "groß|adjective"
     ],
     "großer": [
@@ -2752,6 +3003,9 @@
     "gutes": [
       "gut|adjective"
     ],
+    "gäbe": [
+      "geben|verb"
+    ],
     "gästen": [],
     "haare": [],
     "hab": [
@@ -2765,6 +3019,9 @@
     ],
     "habt": [
       "haben|verb"
+    ],
+    "halb": [
+      "halb|adjective"
     ],
     "half": [
       "helfen|verb"
@@ -2979,12 +3236,23 @@
     "ins": [
       "ins|preposition-contraction"
     ],
+    "interessiert": [
+      "interessieren|verb",
+      "interessiert|adjective"
+    ],
     "internet": [],
     "irgendeines": [
       "irgendein|article-determiner"
     ],
     "irgendwo": [
       "irgendwo|adverb"
+    ],
+    "irren": [
+      "irren|verb",
+      "irre|adjective"
+    ],
+    "irrt": [
+      "irren|verb"
     ],
     "is": [],
     "ist": [
@@ -3025,6 +3293,7 @@
       "jetzt|adverb"
     ],
     "johanna": [],
+    "john": [],
     "jugendliche": [
       "jugendlich|adjective"
     ],
@@ -3041,6 +3310,7 @@
     "jungs": [],
     "kaffeeautomat": [],
     "kaffeestand": [],
+    "kalifornien": [],
     "kalt": [
       "kalt|adjective"
     ],
@@ -3050,6 +3320,7 @@
     "kamen": [
       "kommen|verb"
     ],
+    "kamera": [],
     "kann": [
       "können|verb"
     ],
@@ -3108,6 +3379,9 @@
     "kirche": [],
     "klage": [
       "klagen|verb"
+    ],
+    "klappen": [
+      "klappen|verb"
     ],
     "klar": [
       "klar|adjective"
@@ -3204,6 +3478,9 @@
       "kalt|adjective"
     ],
     "köln": [],
+    "könne": [
+      "können|verb"
+    ],
     "können": [
       "können|verb"
     ],
@@ -3234,6 +3511,15 @@
     ],
     "lag": [
       "liegen|verb"
+    ],
+    "landen": [
+      "landen|verb"
+    ],
+    "landet": [
+      "landen|verb"
+    ],
+    "landete": [
+      "landen|verb"
     ],
     "landschaftsmotive": [],
     "lang": [
@@ -3287,6 +3573,21 @@
       "leck|adjective"
     ],
     "leder": [],
+    "leer": [
+      "leer|adjective",
+      "leeren|verb"
+    ],
+    "leere": [
+      "leer|adjective",
+      "leeren|verb"
+    ],
+    "leeren": [
+      "leer|adjective",
+      "leeren|verb"
+    ],
+    "leeres": [
+      "leer|adjective"
+    ],
     "legte": [
       "legen|verb"
     ],
@@ -3358,6 +3659,9 @@
     "ließ": [
       "lassen|verb"
     ],
+    "links": [
+      "links|adverb"
+    ],
     "london": [],
     "los": [
       "los|adjective"
@@ -3375,8 +3679,17 @@
     "läuft": [
       "laufen|verb"
     ],
+    "löse": [
+      "lösen|verb"
+    ],
     "lösen": [
       "lösen|verb"
+    ],
+    "lüge": [
+      "lügen|verb"
+    ],
+    "lügen": [
+      "lügen|verb"
     ],
     "mach": [
       "machen|verb"
@@ -3419,6 +3732,7 @@
     "mannschaft": [],
     "maria": [],
     "markus": [],
+    "mary": [],
     "masaru": [],
     "meer": [],
     "meeting": [],
@@ -3454,6 +3768,7 @@
     "melden": [
       "melden|verb"
     ],
+    "menge": [],
     "mensch": [],
     "menschen": [],
     "menschenrechte": [],
@@ -3489,6 +3804,7 @@
       "losreißen|verb",
       "antrinken|verb"
     ],
+    "mich’s": [],
     "mindestens": [
       "mindestens|adverb"
     ],
@@ -3584,6 +3900,7 @@
     ],
     "name": [],
     "namen": [],
+    "narita": [],
     "nass": [
       "nass|adjective"
     ],
@@ -3593,6 +3910,9 @@
     "navi": [],
     "ne": [
       "ne|interjection"
+    ],
+    "neben": [
+      "neben|preposition"
     ],
     "nehmen": [
       "nehmen|verb"
@@ -3653,6 +3973,11 @@
       "nah|adjective",
       "nahe|adjective"
     ],
+    "nächsten": [
+      "nächst|adjective",
+      "nah|adjective",
+      "nahe|adjective"
+    ],
     "nächstes": [
       "nächst|adjective",
       "nahe|preposition",
@@ -3671,6 +3996,9 @@
     ],
     "oder": [
       "oder|conjunction"
+    ],
+    "offensichtlich": [
+      "offensichtlich|adjective"
     ],
     "oh": [
       "oh|interjection"
@@ -3693,6 +4021,7 @@
       "paaren|verb"
     ],
     "papst": [],
+    "parkstraße": [],
     "party": [],
     "passagiere": [],
     "passieren": [
@@ -3701,6 +4030,8 @@
     "passiert": [
       "passieren|verb"
     ],
+    "patient": [],
+    "patienten": [],
     "paul": [],
     "peinlich": [
       "peinlich|adjective"
@@ -3710,6 +4041,9 @@
     "personen": [],
     "peter": [],
     "pinneberg": [],
+    "planet": [
+      "planen|verb"
+    ],
     "plans": [],
     "platz": [
       "platzen|verb"
@@ -3725,6 +4059,7 @@
     "problem": [],
     "probleme": [],
     "produkt": [],
+    "professor": [],
     "profil": [],
     "projekt": [],
     "präsident": [],
@@ -3734,6 +4069,9 @@
     ],
     "quietschen": [
       "quietschen|verb"
+    ],
+    "rannte": [
+      "rennen|verb"
     ],
     "rannten": [
       "rennen|verb"
@@ -3760,6 +4098,7 @@
     "regeln": [
       "regeln|verb"
     ],
+    "regierung": [],
     "regnet": [
       "regnen|verb"
     ],
@@ -3850,14 +4189,29 @@
     "sagten": [
       "sagen|verb"
     ],
+    "sag’s": [],
     "sah": [
       "sehen|verb"
     ],
     "sahen": [
       "sehen|verb"
     ],
+    "sally": [],
     "salz": [],
+    "sangen": [
+      "singen|verb"
+    ],
+    "sauber": [
+      "sauber|adjective"
+    ],
+    "saß": [
+      "sitzen|verb"
+    ],
     "schachtel": [],
+    "schade": [
+      "schade|adjective",
+      "schaden|verb"
+    ],
     "schaffe": [
       "schaffen|verb"
     ],
@@ -3879,8 +4233,17 @@
     "scheint": [
       "scheinen|verb"
     ],
+    "schenken": [
+      "schenken|verb"
+    ],
+    "schenkte": [
+      "schenken|verb"
+    ],
     "schere": [
       "scheren|verb"
+    ],
+    "schien": [
+      "scheinen|verb"
     ],
     "schiff": [
       "schiffen|verb"
@@ -3965,6 +4328,9 @@
       "schön|adjective"
     ],
     "schüler": [],
+    "schützen": [
+      "schützen|verb"
+    ],
     "sechs": [
       "sechs|numeral"
     ],
@@ -4078,6 +4444,12 @@
     "sind": [
       "sein|verb"
     ],
+    "singen": [
+      "singen|verb"
+    ],
+    "singt": [
+      "singen|verb"
+    ],
     "sinn": [
       "sinnen|verb"
     ],
@@ -4122,6 +4494,9 @@
     ],
     "sowas": [
       "sowas|adverb"
+    ],
+    "sowieso": [
+      "sowieso|adverb"
     ],
     "sparen": [
       "sparen|verb"
@@ -4179,6 +4554,9 @@
       "stellen|verb"
     ],
     "stellt": [
+      "stellen|verb"
+    ],
+    "stellte": [
       "stellen|verb"
     ],
     "sterben": [
@@ -4249,6 +4627,7 @@
     ],
     "teufel": [],
     "tier": [],
+    "tiere": [],
     "tina": [],
     "tisch": [],
     "tolle": [
@@ -4263,9 +4642,16 @@
     "toten": [
       "tot|adjective"
     ],
+    "trauen": [
+      "trauen|verb"
+    ],
     "trauerzug": [],
     "traurig": [
       "traurig|adjective"
+    ],
+    "traut": [
+      "trauen|verb",
+      "traut|adjective"
     ],
     "treffe": [
       "treffen|verb"
@@ -4327,6 +4713,9 @@
     "unfall": [],
     "unglaublich": [
       "unglaublich|adjective"
+    ],
+    "unmöglich": [
+      "unmöglich|adjective"
     ],
     "uns": [
       "uns|pronoun",
@@ -4408,11 +4797,17 @@
     "verläuft": [
       "verlaufen|verb"
     ],
+    "vermutlich": [
+      "vermutlich|adverb"
+    ],
     "verrückt": [
       "verrückt|adjective"
     ],
     "verschiedene": [
       "verschieden|adjective"
+    ],
+    "verschwand": [
+      "verschwinden|verb"
     ],
     "verschwindet": [
       "verschwinden|verb"
@@ -4475,6 +4870,15 @@
     "vierten": [
       "vierte|adjective"
     ],
+    "vogel": [],
+    "volk": [],
+    "voll": [
+      "voll|adjective"
+    ],
+    "voller": [
+      "voll|adjective",
+      "voller|preposition"
+    ],
     "vom": [
       "vom|preposition-contraction"
     ],
@@ -4492,9 +4896,13 @@
       "vorhersehen|verb"
     ],
     "vormittags": [],
+    "vorsicht": [],
     "vorsitzender": [],
     "vorstellen": [
       "vorstellen|verb"
+    ],
+    "vögel": [
+      "vögeln|verb"
     ],
     "wache": [
       "wach|adjective",
@@ -4504,6 +4912,7 @@
       "wachsen|verb"
     ],
     "wahrheit": [],
+    "wald": [],
     "waldi": [],
     "wand": [
       "winden|verb"
@@ -4568,6 +4977,9 @@
       "wissen|verb",
       "weißen|verb"
     ],
+    "welcher": [
+      "welcher|article-determiner"
+    ],
     "welt": [],
     "wem": [
       "wem|pronoun"
@@ -4593,6 +5005,9 @@
     "werdet": [
       "werden|verb"
     ],
+    "werfe": [
+      "werfen|verb"
+    ],
     "wessen": [
       "was|pronoun",
       "wessen|pronoun"
@@ -4610,6 +5025,9 @@
     ],
     "wieso": [
       "wieso|adverb"
+    ],
+    "wilde": [
+      "wild|adjective"
     ],
     "will": [
       "wollen|verb"
@@ -4678,6 +5096,7 @@
     "woran": [
       "woran|adverb"
     ],
+    "worden": [],
     "wort": [],
     "worte": [],
     "wurde": [
@@ -4692,6 +5111,7 @@
     "wusstest": [
       "wissen|verb"
     ],
+    "wäldern": [],
     "wär": [],
     "wäre": [
       "sein|verb"
@@ -4826,6 +5246,7 @@
     "Abend gegangen": [],
     "Abend wird": [],
     "Abenteuer Lebens": [],
+    "Aber Flugzeug": [],
     "Aber Momente": [],
     "Aber auch": [],
     "Aber denken": [],
@@ -4875,25 +5296,36 @@
     "Arbeit machen": [],
     "Arbeit schaffen": [],
     "Artikel an": [],
+    "Arzt Patienten": [],
     "Auch gegeben": [],
     "Auch sein": [],
     "Auf gefunden": [],
+    "Aufgabe darin": [],
+    "Aufgabe lösen": [],
     "Auge Schöne": [],
     "Auge behalten": [],
     "Auslandskontakten ist": [],
     "Auslösendes mit": [],
+    "Australien sei": [],
+    "Australien willst": [],
+    "Australien wollt": [],
     "Auto Euro": [],
     "Auto ausgeliehen": [],
     "Autobahn gesperrt": [],
     "Baby gesehen": [],
+    "Baum fliegen": [],
     "Beeil dich": [],
     "Befehl müssen": [],
     "Bei mehr": [],
     "Beifahrer behauptet": [],
     "Bekannte bekommen": [],
+    "Beobachten uns": [],
+    "Besitzen Computer": [],
+    "Besitzt Computer": [],
     "Besseres anzufangen": [],
     "Besseres kommen": [],
     "Besteck Schublade": [],
+    "Besuch genossen": [],
     "Bier alle": [],
     "Bier bestellt": [],
     "Bild Wand": [],
@@ -4913,8 +5345,12 @@
     "Bleib hier": [],
     "Bleib mir": [],
     "Bleibst hier": [],
+    "Blick Bericht": [],
     "Blumen sind": [],
     "Boden ist": [],
+    "Boston gehen": [],
+    "Boston wollen": [],
+    "Boston wäre": [],
     "Brille Lesen": [],
     "Brille habe": [],
     "Bringen Hause": [],
@@ -4925,10 +5361,12 @@
     "Bus bekamen": [],
     "Bäume wachsen": [],
     "Büro will": [],
+    "Computer Frauen": [],
     "Da Frage": [],
     "Da Probleme": [],
     "Da Tür": [],
     "Da Zeit": [],
+    "Da etwas": [],
     "Da gesagt": [],
     "Da ist": [],
     "Da jemand": [],
@@ -4942,6 +5380,7 @@
     "Dadurch nachhause": [],
     "Dafür Rüge": [],
     "Damit uns": [],
+    "Daniel sagt": [],
     "Dann mach": [],
     "Dann man": [],
     "Dann tun": [],
@@ -4949,6 +5388,7 @@
     "Darf halten": [],
     "Darf vorstellen": [],
     "Das Arbeit": [],
+    "Das Berg": [],
     "Das Buch": [],
     "Das Dinger": [],
     "Das Fahrrad": [],
@@ -4973,6 +5413,7 @@
     "Das Sie": [],
     "Das Tag": [],
     "Das Tisch": [],
+    "Das Uhr": [],
     "Das Vater": [],
     "Das Wand": [],
     "Das Zeit": [],
@@ -5001,6 +5442,7 @@
     "Das gegeben": [],
     "Das gehen": [],
     "Das gehört": [],
+    "Das gelandet": [],
     "Das gesagt": [],
     "Das geschmeckt": [],
     "Das gesehen": [],
@@ -5012,6 +5454,7 @@
     "Das ist": [],
     "Das kann": [],
     "Das können": [],
+    "Das landen": [],
     "Das lassen": [],
     "Das lebt": [],
     "Das mal": [],
@@ -5049,39 +5492,50 @@
     "Den an": [],
     "Den geben": [],
     "Denk Schlüssel": [],
+    "Denkst du": [],
     "Denkt Vater": [],
     "Denn Chinesisch": [],
     "Denn es": [],
     "Denn sagen": [],
+    "Der Bäume": [],
     "Der Bücher": [],
     "Der Euro": [],
     "Der Frage": [],
     "Der Frau": [],
+    "Der Frauen": [],
     "Der Mann": [],
+    "Der Patienten": [],
     "Der Tages": [],
     "Der Tier": [],
     "Der Unterlagen": [],
     "Der behauptet": [],
     "Der es": [],
     "Der gebrauchen": [],
+    "Der gelöst": [],
     "Der getan": [],
     "Der mich": [],
     "Der nicht": [],
     "Der nichts": [],
+    "Der sein": [],
     "Der seiner": [],
     "Der vom": [],
     "Der wir": [],
     "Der zu": [],
     "Die Angst": [],
     "Die Augen": [],
+    "Die Berg": [],
+    "Die Berges": [],
     "Die Hand": [],
+    "Die Hunger": [],
     "Die Karl": [],
     "Die Sonntag": [],
     "Die Stadt": [],
     "Die Straße": [],
     "Die Tage": [],
     "Die Uhr": [],
+    "Die Wald": [],
     "Die Wein": [],
+    "Die Wäldern": [],
     "Die Zahl": [],
     "Die ab": [],
     "Die das": [],
@@ -5106,6 +5560,7 @@
     "Dieser finden": [],
     "Dieser fragte": [],
     "Dieses Euro": [],
+    "Diesmal klappen": [],
     "Doch Problem": [],
     "Doch bringen": [],
     "Doch gehen": [],
@@ -5118,6 +5573,7 @@
     "Doch wie": [],
     "Doktor Bücher": [],
     "Dort Baum": [],
+    "Dort entdeckt": [],
     "Dort machen": [],
     "Du Bruder": [],
     "Du Frau": [],
@@ -5138,6 +5594,8 @@
     "Du es": [],
     "Du essen": [],
     "Du gehen": [],
+    "Du gekommen": [],
+    "Du genießen": [],
     "Du gewesen": [],
     "Du glauben": [],
     "Du haben": [],
@@ -5151,7 +5609,9 @@
     "Du mir": [],
     "Du nicht": [],
     "Du sagen": [],
+    "Du schon": [],
     "Du sein": [],
+    "Du sollen": [],
     "Du tun": [],
     "Du uns": [],
     "Du versuchen": [],
@@ -5162,6 +5622,7 @@
     "Du zwar": [],
     "Ein Alles": [],
     "Ein Auto": [],
+    "Ein Baum": [],
     "Ein Haus": [],
     "Ein Mann": [],
     "Ein Zentimeter": [],
@@ -5169,12 +5630,15 @@
     "Eltern hören": [],
     "Ende Straße": [],
     "Ende was": [],
+    "Endlich Volk": [],
     "Entscheidung getroffen": [],
     "Entschuldigst Moment": [],
     "Entschuldigt Moment": [],
     "Er Anderen": [],
     "Er Arbeit": [],
     "Er Bad": [],
+    "Er Baum": [],
+    "Er Blick": [],
     "Er Blitz": [],
     "Er Brillen": [],
     "Er Bruder": [],
@@ -5208,6 +5672,7 @@
     "Er gefunden": [],
     "Er gegangen": [],
     "Er gegeben": [],
+    "Er geirrt": [],
     "Er gelernt": [],
     "Er gesagt": [],
     "Er gesehen": [],
@@ -5228,6 +5693,7 @@
     "Er nach": [],
     "Er nicht": [],
     "Er noch": [],
+    "Er sagen": [],
     "Er sagte": [],
     "Er sehen": [],
     "Er sein": [],
@@ -5244,14 +5710,17 @@
     "Erdbeben Kraftwerken": [],
     "Ereignisse mit": [],
     "Erklären mal": [],
+    "Es Baum": [],
     "Es Dinge": [],
     "Es Feier": [],
+    "Es Haus": [],
     "Es Kuchen": [],
     "Es Momente": [],
     "Es Mädchens": [],
     "Es Möglichkeit": [],
     "Es Ordnung": [],
     "Es Regeln": [],
+    "Es Spaß": [],
     "Es Uhr": [],
     "Es Zeit": [],
     "Es alle": [],
@@ -5278,6 +5747,7 @@
     "Es tun": [],
     "Es unserer": [],
     "Es viel": [],
+    "Es vieles": [],
     "Es werden": [],
     "Essen Hände": [],
     "Essen geschmeckt": [],
@@ -5288,6 +5758,7 @@
     "Familie Leben": [],
     "Familie gekannt": [],
     "Familie kennengelernt": [],
+    "Familie nicht": [],
     "Fangen an": [],
     "Fast Dächer": [],
     "Fenster aufmachen": [],
@@ -5295,6 +5766,10 @@
     "Film angefangen": [],
     "Firma Co": [],
     "Firma bezahlt": [],
+    "Flugzeug Berg": [],
+    "Flugzeug Uhr": [],
+    "Flugzeug gelandet": [],
+    "Flugzeug landen": [],
     "Frag mich": [],
     "Frage Namen": [],
     "Frage Portier": [],
@@ -5329,6 +5804,7 @@
     "Freundin kennengelernt": [],
     "Freust darüber": [],
     "Freust nicht": [],
+    "Fuße Berges": [],
     "Für anderes": [],
     "Für hier": [],
     "Ganz nicht": [],
@@ -5336,6 +5812,11 @@
     "Garten spielen": [],
     "Geben mehr": [],
     "Gebirge zerklüftet": [],
+    "Geburtstag feiern": [],
+    "Geburtstag gefeiert": [],
+    "Geburtstag geschenkt": [],
+    "Geburtstag immer": [],
+    "Geburtstag schenken": [],
     "Gefällt Bilder": [],
     "Gegenstand finden": [],
     "Geh Augen": [],
@@ -5362,13 +5843,17 @@
     "Gib das": [],
     "Gib ihr": [],
     "Gibt sie": [],
+    "Glas Tisch": [],
     "Glauben das": [],
     "Glaubst Geschichte": [],
+    "Gold entdeckt": [],
+    "Gold worden": [],
     "Goliath David": [],
     "Gott glauben": [],
     "Gott hat": [],
     "Gott helfen": [],
     "Gott wolle": [],
+    "Griechenland gekommen": [],
     "Grund Klage": [],
     "Gruppe Eintritt": [],
     "Gruppe Karl": [],
@@ -5401,7 +5886,9 @@
     "Hast noch": [],
     "Hast sie": [],
     "Hat angefangen": [],
+    "Hat gesagt": [],
     "Hatten das": [],
+    "Haus Baum": [],
     "Haus Haus": [],
     "Haus Kirche": [],
     "Haus finden": [],
@@ -5419,6 +5906,7 @@
     "Hause solle": [],
     "Heft Küche": [],
     "Herbert nicht": [],
+    "Herr Professor": [],
     "Herzen folgen": [],
     "Heute Euro": [],
     "Hier Fernbedienung": [],
@@ -5433,6 +5921,7 @@
     "Hose kaufen": [],
     "Hotel bezahlt": [],
     "Hund will": [],
+    "Hunger haben": [],
     "Hut Straßenseite": [],
     "Händen wissen": [],
     "Hätte können": [],
@@ -5445,10 +5934,13 @@
     "Hörst nicht": [],
     "Hörst zu": [],
     "Ich Arbeit": [],
+    "Ich Aufgabe": [],
     "Ich Auto": [],
     "Ich Bares": [],
     "Ich Beispiel": [],
+    "Ich Bericht": [],
     "Ich Bus": [],
+    "Ich Computer": [],
     "Ich Dank": [],
     "Ich Deutsch": [],
     "Ich Französisch": [],
@@ -5457,8 +5949,10 @@
     "Ich Freundes": [],
     "Ich Friseur": [],
     "Ich Geräusche": [],
+    "Ich Gläser": [],
     "Ich Haus": [],
     "Ich Hause": [],
+    "Ich Hunger": [],
     "Ich Ihnen": [],
     "Ich Individuum": [],
     "Ich Jahren": [],
@@ -5482,10 +5976,12 @@
     "Ich Treffen": [],
     "Ich Typ": [],
     "Ich Urlaub": [],
+    "Ich Vögel": [],
     "Ich Wahrheit": [],
     "Ich Wand": [],
     "Ich Worte": [],
     "Ich Zeit": [],
+    "Ich alles": [],
     "Ich an": [],
     "Ich angefangen": [],
     "Ich arbeiten": [],
@@ -5500,6 +5996,8 @@
     "Ich da": [],
     "Ich dachte": [],
     "Ich dafür": [],
+    "Ich dahin": [],
+    "Ich darin": [],
     "Ich das": [],
     "Ich dem": [],
     "Ich denen": [],
@@ -5519,7 +6017,9 @@
     "Ich es": [],
     "Ich etwas": [],
     "Ich fahren": [],
+    "Ich finde": [],
     "Ich finden": [],
+    "Ich fliegen": [],
     "Ich geben": [],
     "Ich gedacht": [],
     "Ich gefahren": [],
@@ -5536,6 +6036,7 @@
     "Ich gewartet": [],
     "Ich geworden": [],
     "Ich glaube": [],
+    "Ich glauben": [],
     "Ich glaubte": [],
     "Ich habe": [],
     "Ich haben": [],
@@ -5552,7 +6053,9 @@
     "Ich komme": [],
     "Ich kommen": [],
     "Ich können": [],
+    "Ich lassen": [],
     "Ich lausche": [],
+    "Ich lösen": [],
     "Ich machen": [],
     "Ich mal": [],
     "Ich mehr": [],
@@ -5568,6 +6071,7 @@
     "Ich rufen": [],
     "Ich sagen": [],
     "Ich sagte": [],
+    "Ich schenken": [],
     "Ich schlafe": [],
     "Ich schlafen": [],
     "Ich schon": [],
@@ -5592,10 +6096,12 @@
     "Ihnen aus": [],
     "Ihnen nichts": [],
     "Ihnen sagen": [],
+    "Ihnen schenken": [],
     "Ihnen sehr": [],
     "Ihnen spielen": [],
     "Ihnen vorstellen": [],
     "Ihr Haus": [],
+    "Ihr gefeiert": [],
     "Ihr gehen": [],
     "Ihr hier": [],
     "Ihr müssen": [],
@@ -5605,11 +6111,14 @@
     "Ihrer anzufangen": [],
     "Im Anemonen": [],
     "Im Reifen": [],
+    "Im Tiere": [],
     "Im finden": [],
     "Im nicht": [],
     "Immer treffe": [],
     "In Landschaftsmotive": [],
     "In Licht": [],
+    "In Vögel": [],
+    "In worden": [],
     "Internet nachschauen": [],
     "Irgendwo Sonne": [],
     "Ist Frau": [],
@@ -5628,6 +6137,7 @@
     "Jackson gekannt": [],
     "Jahr August": [],
     "Jahr Geschenke": [],
+    "Jahr gefeiert": [],
     "Jahr passiert": [],
     "Jahre gekommen": [],
     "Jahre haben": [],
@@ -5635,6 +6145,7 @@
     "Jahren gesehen": [],
     "Jahren gestorben": [],
     "Jahren lesen": [],
+    "Jahren mehr": [],
     "Jeder Vater": [],
     "Jeder denken": [],
     "Jeder sein": [],
@@ -5659,6 +6170,7 @@
     "Junge aus": [],
     "Jungs wird": [],
     "Kaffeeautomat nicht": [],
+    "Kalifornien worden": [],
     "Kann kommen": [],
     "Kann mitkommen": [],
     "Kann sagen": [],
@@ -5667,6 +6179,8 @@
     "Kannst gehen": [],
     "Kannst halten": [],
     "Kannst laufen": [],
+    "Kannst lösen": [],
+    "Kannst sagen": [],
     "Kannst verstehen": [],
     "Kein ab": [],
     "Keiner ihm": [],
@@ -5686,12 +6200,16 @@
     "Kindern Urlaub": [],
     "Kindern im": [],
     "Kindern sagen": [],
+    "Kirche Berges": [],
+    "Kirche Haus": [],
     "Kirche Straße": [],
+    "Kirche mir": [],
     "Klavier hin": [],
     "Komm Hause": [],
     "Komm her": [],
     "Komm mit": [],
     "Kommen mal": [],
+    "Kommst mit": [],
     "Kommst nicht": [],
     "Konflikt mit": [],
     "Konzert an": [],
@@ -5721,6 +6239,7 @@
     "Leben gewollt": [],
     "Leben sie": [],
     "Leitung anvertrauen": [],
+    "Letztes gefeiert": [],
     "Leute Freunde": [],
     "Leute bleibt": [],
     "Leute hier": [],
@@ -5731,6 +6250,7 @@
     "Liebe Lebens": [],
     "Liebe ist": [],
     "Liebe leben": [],
+    "Lüge ist": [],
     "Mach nicht": [],
     "Machst Essen": [],
     "Macht mich": [],
@@ -5756,7 +6276,9 @@
     "Mann Straßenseite": [],
     "Mann es": [],
     "Mann finden": [],
+    "Mann geschenkt": [],
     "Mann hat": [],
+    "Mann ist": [],
     "Mann kommt": [],
     "Mann machen": [],
     "Mann mehr": [],
@@ -5764,24 +6286,54 @@
     "Mann wurde": [],
     "Mannes Vater": [],
     "Mannschaft gespielt": [],
+    "Maria Boston": [],
+    "Maria das": [],
+    "Maria gehen": [],
+    "Maria gemacht": [],
+    "Maria gesagt": [],
+    "Maria getan": [],
+    "Maria haben": [],
+    "Maria hätten": [],
     "Maria kam": [],
+    "Maria mit": [],
+    "Maria nach": [],
+    "Maria nicht": [],
+    "Maria nichts": [],
+    "Maria sagen": [],
+    "Maria sagte": [],
+    "Maria schon": [],
     "Maria sich": [],
+    "Maria sind": [],
+    "Maria so": [],
+    "Maria uns": [],
+    "Maria wollen": [],
+    "Maria zu": [],
+    "Mary gesagt": [],
+    "Mary haben": [],
+    "Mary sei": [],
+    "Mary uns": [],
+    "Mary wissen": [],
     "Masaru schaffen": [],
     "Meeting begann": [],
     "Mehr nicht": [],
     "Mehr tun": [],
     "Meier versuchte": [],
     "Mein Arbeiten": [],
+    "Mein Baum": [],
     "Mein China": [],
     "Mein Kirche": [],
     "Mein Mann": [],
     "Mein Vater": [],
     "Mein beantworten": [],
+    "Meine Buch": [],
     "Meine Frau": [],
     "Meine Freundin": [],
+    "Meine Kamera": [],
     "Meine Leben": [],
     "Meine bekommen": [],
+    "Meine darin": [],
     "Meisterschaft vor": [],
+    "Menge Baum": [],
     "Mensch Tier": [],
     "Mensch Vater": [],
     "Mensch etwas": [],
@@ -5814,6 +6366,7 @@
     "Monate London": [],
     "Montag Sonntag": [],
     "Morgen Tages": [],
+    "Morgen Weihnachten": [],
     "Morgen an": [],
     "Musst Hause": [],
     "Mutter Frau": [],
@@ -5845,6 +6398,7 @@
     "Nacht Hause": [],
     "Nacht Tage": [],
     "Namen nicht": [],
+    "Narita gelandet": [],
     "Navi eingegeben": [],
     "Nehmen Gott": [],
     "Nehmen Salz": [],
@@ -5858,6 +6412,7 @@
     "Nie gewollt": [],
     "Niemand Antwort": [],
     "Niemand können": [],
+    "Niemand lösen": [],
     "Niemandsland an": [],
     "Noch Chef": [],
     "Nun gehen": [],
@@ -5875,9 +6430,11 @@
     "Oh Mann": [],
     "Okay Chef": [],
     "Olli zu": [],
+    "Parkstraße komme": [],
     "Party gegangen": [],
     "Party willst": [],
     "Passagiere aufnehmen": [],
+    "Patient sein": [],
     "Person einladen": [],
     "Personen Feier": [],
     "Peter Norden": [],
@@ -5889,10 +6446,13 @@
     "Pommes frites": [],
     "Potsdam gefahren": [],
     "Problem Kraftwerken": [],
+    "Problem gelöst": [],
     "Problem ihm": [],
     "Problem machen": [],
     "Problem werden": [],
+    "Probleme lösen": [],
     "Produkt eingesetzt": [],
+    "Professor gelöst": [],
     "Profil gegeben": [],
     "Projekt an": [],
     "Prüfung verläuft": [],
@@ -5902,6 +6462,8 @@
     "Rathaus Stadt": [],
     "Raus hier": [],
     "Recht habe": [],
+    "Regierung Volk": [],
+    "Regierung nicht": [],
     "Rennen Platz": [],
     "Respekt Toten": [],
     "Richard versuchte": [],
@@ -5917,6 +6479,7 @@
     "Sag nicht": [],
     "Sagen uns": [],
     "Sagst bitte": [],
+    "Sally Weihnachten": [],
     "Schau mal": [],
     "Schauen Tafel": [],
     "Scheint noch": [],
@@ -5940,7 +6503,9 @@
     "Seit habe": [],
     "Sie Alles": [],
     "Sie August": [],
+    "Sie Baby": [],
     "Sie Bauch": [],
+    "Sie Computer": [],
     "Sie Ein": [],
     "Sie Feuer": [],
     "Sie Fleck": [],
@@ -5976,6 +6541,7 @@
     "Sie eins": [],
     "Sie es": [],
     "Sie essen": [],
+    "Sie etwas": [],
     "Sie finden": [],
     "Sie fragt": [],
     "Sie gebracht": [],
@@ -5985,9 +6551,11 @@
     "Sie gekommen": [],
     "Sie gekümmert": [],
     "Sie gesagt": [],
+    "Sie geschenkt": [],
     "Sie gestorben": [],
     "Sie getan": [],
     "Sie gewesen": [],
+    "Sie habe": [],
     "Sie haben": [],
     "Sie helfen": [],
     "Sie hier": [],
@@ -6010,6 +6578,8 @@
     "Sie sich": [],
     "Sie sind": [],
     "Sie so": [],
+    "Sie sollen": [],
+    "Sie sollten": [],
     "Sie tun": [],
     "Sie uns": [],
     "Sie vor": [],
@@ -6043,6 +6613,7 @@
     "Soldat Rüge": [],
     "Soll kommen": [],
     "Sonderangebot Euro": [],
+    "Sonne Berg": [],
     "Sonne noch": [],
     "Sonne scheint": [],
     "Sonne verschwindet": [],
@@ -6059,6 +6630,7 @@
     "Straße gefunden": [],
     "Stunde an": [],
     "Stunde gewartet": [],
+    "Stunde landen": [],
     "Stunde schaffen": [],
     "Stück ab": [],
     "Surfst Internet": [],
@@ -6072,6 +6644,8 @@
     "Tagen umrundet": [],
     "Tages fahren": [],
     "Takeshi gekommen": [],
+    "Tante Buch": [],
+    "Tante Kamera": [],
     "Tante anrufen": [],
     "Tanzt mir": [],
     "Tatsache dran": [],
@@ -6086,27 +6660,52 @@
     "Tom Französisch": [],
     "Tom Hause": [],
     "Tom Koch": [],
+    "Tom Luft": [],
     "Tom Maria": [],
     "Tom Spezialisten": [],
     "Tom Süden": [],
+    "Tom Tisch": [],
+    "Tom Vögel": [],
     "Tom alle": [],
     "Tom bringen": [],
+    "Tom dem": [],
     "Tom eins": [],
     "Tom euch": [],
+    "Tom genossen": [],
+    "Tom gesagt": [],
+    "Tom geschenkt": [],
+    "Tom haben": [],
+    "Tom hast": [],
     "Tom hat": [],
     "Tom helfen": [],
+    "Tom hören": [],
+    "Tom mehr": [],
     "Tom mich": [],
+    "Tom mir": [],
+    "Tom nicht": [],
     "Tom reden": [],
+    "Tom sagen": [],
+    "Tom sagte": [],
+    "Tom schützen": [],
     "Tom sich": [],
+    "Tom war": [],
+    "Tom wird": [],
+    "Tom wissen": [],
+    "Tom wollen": [],
+    "Tom wäre": [],
+    "Tom würde": [],
+    "Toms Geburtstag": [],
     "Toms Schuld": [],
     "Toms Sicherheit": [],
     "Toms kennengelernt": [],
+    "Toten uns": [],
     "Trauerzug an": [],
     "Tu so": [],
     "Tun Gefallen": [],
     "Uhr auf": [],
     "Uhr das": [],
     "Uhr gedreht": [],
+    "Uhr geschenkt": [],
     "Um ihm": [],
     "Und Westen": [],
     "Und allem": [],
@@ -6138,6 +6737,7 @@
     "Unser Haus": [],
     "Unser nicht": [],
     "Unser werden": [],
+    "Unsere nicht": [],
     "Unternehmensberater erlebt": [],
     "Vase ist": [],
     "Vater Arbeiten": [],
@@ -6148,22 +6748,38 @@
     "Vater aus": [],
     "Verfassung befinde": [],
     "Verkaufsmengen zurück": [],
+    "Vermutlich Hunger": [],
     "Verstehen Sie": [],
     "Verstehst du": [],
     "Viel noch": [],
     "Viele gekommen": [],
+    "Viele nicht": [],
     "Vieles nicht": [],
     "Vielleicht Jahr": [],
     "Vielleicht Sonne": [],
     "Vielleicht das": [],
     "Vielleicht so": [],
+    "Vogel Baum": [],
+    "Vogel fliegen": [],
     "Von mehr": [],
     "Von sagen": [],
     "Von so": [],
     "Vormittags sein": [],
+    "Vorsicht genießen": [],
     "Vorsitzender an": [],
+    "Vögel Baum": [],
+    "Vögel Bäumen": [],
+    "Vögel Hunger": [],
+    "Vögel Wald": [],
+    "Vögel Wäldern": [],
+    "Vögel beobachten": [],
+    "Vögel singen": [],
     "Wache ab": [],
+    "Wald Bäume": [],
+    "Wald Tiere": [],
+    "Wald Vögel": [],
     "Wann Hause": [],
+    "Wann feiern": [],
     "Wann gegangen": [],
     "War das": [],
     "War vielleicht": [],
@@ -6174,7 +6790,9 @@
     "Warum auf": [],
     "Warum aufhören": [],
     "Warum das": [],
+    "Warum etwas": [],
     "Warum gehört": [],
+    "Warum gesagt": [],
     "Warum nicht": [],
     "Warum so": [],
     "Warum sparen": [],
@@ -6183,6 +6801,7 @@
     "Was Mittag": [],
     "Was Sie": [],
     "Was Sonntag": [],
+    "Was Weihnachten": [],
     "Was Zeichen": [],
     "Was alles": [],
     "Was auf": [],
@@ -6200,6 +6819,7 @@
     "Was geben": [],
     "Was gegeben": [],
     "Was gesagt": [],
+    "Was geschenkt": [],
     "Was geworden": [],
     "Was haben": [],
     "Was hier": [],
@@ -6212,7 +6832,9 @@
     "Was noch": [],
     "Was passiert": [],
     "Was sagen": [],
+    "Was sagst": [],
     "Was sagt": [],
+    "Was schenken": [],
     "Was sein": [],
     "Was sie": [],
     "Was tat": [],
@@ -6223,9 +6845,14 @@
     "Was will": [],
     "Was wird": [],
     "Was wissen": [],
+    "Was wollte": [],
     "Wasser holen": [],
     "Weg werden": [],
+    "Weihnachten Buch": [],
     "Weihnachten Geschenke": [],
+    "Weihnachten geschenkt": [],
+    "Weihnachten mehr": [],
+    "Weihnachten nicht": [],
     "Weißt du": [],
     "Weißt noch": [],
     "Weißt was": [],
@@ -6236,11 +6863,16 @@
     "Welt umrundet": [],
     "Wem anvertrauen": [],
     "Wenn bist": [],
+    "Wenn gäbe": [],
     "Wenn hab": [],
     "Wenn hätte": [],
+    "Wenn hörst": [],
     "Wenn ist": [],
+    "Wenn kann": [],
+    "Wenn kannst": [],
     "Wenn könnte": [],
     "Wenn muss": [],
+    "Wenn tust": [],
     "Wenn verläuft": [],
     "Wenn weißt": [],
     "Wenn willst": [],
@@ -6257,7 +6889,9 @@
     "Wer gedreht": [],
     "Wer gesagt": [],
     "Wer hat": [],
+    "Wer kommt": [],
     "Wer sagen": [],
+    "Wer sagt": [],
     "Wer sie": [],
     "Wer will": [],
     "Werde können": [],
@@ -6278,6 +6912,8 @@
     "Wie dir": [],
     "Wie du": [],
     "Wie es": [],
+    "Wie gefeiert": [],
+    "Wie gefunden": [],
     "Wie gesagt": [],
     "Wie jetzt": [],
     "Wie machen": [],
@@ -6289,11 +6925,14 @@
     "Wie wissen": [],
     "Wieder Tür": [],
     "Wieso machen": [],
+    "Willst Tom": [],
     "Willst aufstehen": [],
     "Willst ausgehen": [],
     "Willst nicht": [],
     "Wir Abend": [],
     "Wir Frauen": [],
+    "Wir Geburtstag": [],
+    "Wir Gebäude": [],
     "Wir Hamburg": [],
     "Wir Lebens": [],
     "Wir Männer": [],
@@ -6343,6 +6982,7 @@
     "Wisst ihr": [],
     "Wo August": [],
     "Wo Kinderkleidung": [],
+    "Wo Wahrheit": [],
     "Wo das": [],
     "Wo du": [],
     "Wo finden": [],
@@ -6366,6 +7006,7 @@
     "Wollt was": [],
     "Wolltest frites": [],
     "Woran du": [],
+    "Worte genießen": [],
     "Wussten das": [],
     "Wusstest nicht": [],
     "Wäre Ordnung": [],
@@ -6401,6 +7042,7 @@
     "Zug vom": [],
     "a A": [],
     "ab vorflunkern": [],
+    "aber Flugzeug": [],
     "aber Momente": [],
     "aber Zeit": [],
     "aber alles": [],
@@ -6414,10 +7056,13 @@
     "aber geben": [],
     "aber geblieben": [],
     "aber gegeben": [],
+    "aber gekommen": [],
     "aber hier": [],
+    "aber hören": [],
     "aber ihm": [],
     "aber meiner": [],
     "aber meines": [],
+    "aber mich": [],
     "aber mussten": [],
     "aber nehmen": [],
     "aber nicht": [],
@@ -6448,6 +7093,7 @@
     "alle mögen": [],
     "alle so": [],
     "alle waren": [],
+    "allein dahin": [],
     "allein muss": [],
     "allem machen": [],
     "allen gesagt": [],
@@ -6487,6 +7133,7 @@
     "als sehen": [],
     "als tun": [],
     "als vielen": [],
+    "als war": [],
     "als waren": [],
     "als wir": [],
     "als wollte": [],
@@ -6512,6 +7159,7 @@
     "alter Haus": [],
     "altes Feuer": [],
     "altes Haus": [],
+    "am Berges": [],
     "am Sonntag": [],
     "am Straße": [],
     "am gehen": [],
@@ -6582,15 +7230,21 @@
     "auch finden": [],
     "auch gegeben": [],
     "auch gekommen": [],
+    "auch gesagt": [],
     "auch getan": [],
     "auch habe": [],
     "auch haben": [],
+    "auch habt": [],
     "auch ist": [],
     "auch kommen": [],
+    "auch kommt": [],
     "auch machen": [],
     "auch nicht": [],
     "auch rationale": [],
+    "auch sagst": [],
+    "auch sagt": [],
     "auch schon": [],
+    "auch sehen": [],
     "auch sein": [],
     "auch so": [],
     "auch tat": [],
@@ -6605,8 +7259,11 @@
     "auch wird": [],
     "auch wissen": [],
     "auch wollen": [],
+    "auch würde": [],
     "auf Arbeit": [],
     "auf Bauch": [],
+    "auf Baum": [],
+    "auf Bericht": [],
     "auf Dach": [],
     "auf Deutsch": [],
     "auf Mann": [],
@@ -6615,8 +7272,10 @@
     "auf Tisch": [],
     "auf Treffen": [],
     "auf Uhr": [],
+    "auf Volk": [],
     "auf Weg": [],
     "auf Zähnen": [],
+    "auf alles": [],
     "auf das": [],
     "auf gefunden": [],
     "auf gehört": [],
@@ -6634,6 +7293,7 @@
     "aufhören muss": [],
     "aus Augen": [],
     "aus Bruder": [],
+    "aus Gebäude": [],
     "aus Gewürzen": [],
     "aus Leder": [],
     "aus Mutter": [],
@@ -6659,6 +7319,7 @@
     "bedeutet hier": [],
     "beeil dich": [],
     "befinden Sturms": [],
+    "beginnen Lügen": [],
     "behauptest zwar": [],
     "bei Co": [],
     "bei Hamburg": [],
@@ -6685,6 +7346,9 @@
     "bekanntlich sich": [],
     "bekommt Geschenke": [],
     "bemerkte Individuum": [],
+    "beobachte Vögel": [],
+    "beobachten uns": [],
+    "beobachtet Vögel": [],
     "beobachtet wurde": [],
     "bereiten vor": [
       "vorbereiten|verb"
@@ -6692,10 +7356,15 @@
     "bereits fort": [],
     "bereits gegangen": [],
     "berufstätige Frau": [],
+    "besitze Computer": [],
+    "besitzen Computer": [],
+    "besitzt Computer": [],
     "besser nichts": [],
     "bessere warten": [],
+    "besseres tun": [],
     "beste sein": [],
     "besteht Möglichkeit": [],
+    "besteht darin": [],
     "besten Lebens": [],
     "besten leben": [],
     "billige Kinderkleidung": [],
@@ -6706,6 +7375,8 @@
     "bin Mädchen": [],
     "bin Option": [],
     "bin Typ": [],
+    "bin da": [],
+    "bin darin": [],
     "bin das": [],
     "bin dem": [],
     "bin du": [],
@@ -6741,6 +7412,7 @@
     "bist du": [],
     "bist eine": [],
     "bist es": [],
+    "bist gekommen": [],
     "bist gewesen": [],
     "bist hier": [],
     "bist ich": [],
@@ -6751,6 +7423,7 @@
     "bitte Schere": [],
     "bitte eins": [],
     "bitte helfen": [],
+    "bitte ihr": [],
     "bitte machen": [],
     "bitte mal": [],
     "bitte mir": [],
@@ -6779,6 +7452,7 @@
     "charakteristische gegeben": [],
     "cm sein": [],
     "da Anruf": [],
+    "da Blick": [],
     "da Frage": [],
     "da Freunde": [],
     "da Ihnen": [],
@@ -6789,6 +7463,7 @@
     "da aus": [],
     "da bist": [],
     "da ein": [],
+    "da etwas": [],
     "da gesagt": [],
     "da gesehen": [],
     "da hat": [],
@@ -6832,6 +7507,7 @@
     "dann getan": [],
     "dann mach": [],
     "dann man": [],
+    "dann mir": [],
     "dann müssen": [],
     "dann nicht": [],
     "dann sagen": [],
@@ -6840,11 +7516,13 @@
     "dann sein": [],
     "dann tat": [],
     "dann tun": [],
+    "dann wissen": [],
     "daran gedacht": [],
     "darf halten": [],
     "darf vorstellen": [],
     "darüber wissen": [],
     "das Arbeit": [],
+    "das Berg": [],
     "das Buch": [],
     "das Chef": [],
     "das Deutsch": [],
@@ -6881,7 +7559,10 @@
     "das Tag": [],
     "das Tier": [],
     "das Tisch": [],
+    "das Tom": [],
+    "das Uhr": [],
     "das Vater": [],
+    "das Volk": [],
     "das Wand": [],
     "das Zeit": [],
     "das Zimmer": [],
@@ -6920,7 +7601,9 @@
     "das gehen": [],
     "das geht": [],
     "das gehört": [],
+    "das gelandet": [],
     "das geliehen": [],
+    "das gelöst": [],
     "das gesagt": [],
     "das geschmeckt": [],
     "das gesehen": [],
@@ -6945,13 +7628,17 @@
     "das ist": [],
     "das kann": [],
     "das kannst": [],
+    "das konnten": [],
     "das können": [],
     "das könnte": [],
+    "das könntest": [],
+    "das landen": [],
     "das lassen": [],
     "das lebt": [],
     "das liest": [],
     "das machen": [],
     "das machst": [],
+    "das macht": [],
     "das mal": [],
     "das mehr": [],
     "das meines": [],
@@ -6962,12 +7649,14 @@
     "das morgen": [],
     "das muss": [],
     "das müssen": [],
+    "das müsste": [],
     "das nicht": [],
     "das nichts": [],
     "das nun": [],
     "das passieren": [],
     "das passiert": [],
     "das sagen": [],
+    "das sagt": [],
     "das sagte": [],
     "das schon": [],
     "das sehen": [],
@@ -6980,8 +7669,11 @@
     "das siehst": [],
     "das so": [],
     "das soll": [],
+    "das solle": [],
     "das sollen": [],
     "das sollst": [],
+    "das sollte": [],
+    "das sollten": [],
     "das treten": [],
     "das tun": [],
     "das unsere": [],
@@ -6997,15 +7689,20 @@
     "das will": [],
     "das wird": [],
     "das wissen": [],
+    "das würden": [],
+    "das würdest": [],
     "das zerklüftet": [],
     "das zwar": [],
     "das zwei": [],
+    "dass Tom": [],
     "dass bekamen": [],
     "dass bin": [],
     "dass bist": [],
     "dass bleibst": [],
     "dass bleibt": [],
+    "dass du": [],
     "dass findet": [],
+    "dass gebe": [],
     "dass gehe": [],
     "dass gehst": [],
     "dass geht": [],
@@ -7015,15 +7712,19 @@
     "dass habt": [],
     "dass hast": [],
     "dass hat": [],
+    "dass irrt": [],
     "dass ist": [],
     "dass kann": [],
     "dass kannst": [],
     "dass kommst": [],
     "dass kommt": [],
     "dass können": [],
+    "dass machen": [],
     "dass machst": [],
     "dass mag": [],
+    "dass muss": [],
     "dass musste": [],
+    "dass müsste": [],
     "dass sagt": [],
     "dass sah": [],
     "dass schläft": [],
@@ -7032,16 +7733,25 @@
     "dass siehst": [],
     "dass sieht": [],
     "dass sind": [],
+    "dass solle": [],
+    "dass sollen": [],
     "dass sollst": [],
     "dass sollte": [],
     "dass sollten": [],
+    "dass tun": [],
+    "dass tust": [],
     "dass vergaß": [],
     "dass weißt": [],
     "dass wird": [],
     "dass wirst": [],
+    "dass wisse": [],
     "dass wisst": [],
+    "dass wollen": [],
     "dass wurde": [],
+    "dass wäre": [],
     "dass würde": [],
+    "dass würden": [],
+    "dass würdest": [],
     "davon Mal": [],
     "davon ausgehen": [],
     "dazu bringen": [],
@@ -7052,6 +7762,7 @@
     "dein Mensch": [],
     "dein aus": [],
     "dein ausgeliehen": [],
+    "dein geschenkt": [],
     "deine Gelenke": [],
     "deine Hand": [],
     "deine halten": [],
@@ -7059,14 +7770,19 @@
     "deine sagen": [],
     "deinem Mann": [],
     "deinem Vater": [],
+    "deinen feiern": [],
+    "deinen gefeiert": [],
     "deiner anrufen": [],
     "deiner hier": [],
     "deines Lebens": [],
     "deines hier": [],
     "dem Apfel": [],
     "dem Bauch": [],
+    "dem Baum": [],
+    "dem Berg": [],
     "dem Bus": [],
     "dem Dach": [],
+    "dem Gebäude": [],
     "dem Haus": [],
     "dem Hände": [],
     "dem Kraftwerken": [],
@@ -7077,12 +7793,17 @@
     "dem an": [],
     "dem gesehen": [],
     "dem habe": [],
+    "dem hören": [],
     "dem müssen": [],
     "dem wurde": [],
     "den Augen": [],
     "den Bauch": [],
+    "den Baum": [],
+    "den Berg": [],
+    "den Bäumen": [],
     "den Eintritt": [],
     "den Fleck": [],
+    "den Frauen": [],
     "den Gefallen": [],
     "den Gästen": [],
     "den Jahren": [],
@@ -7095,8 +7816,10 @@
     "den Platz": [],
     "den Schlüssel": [],
     "den Straßenseite": [],
+    "den Tisch": [],
     "den Toten": [],
     "den Weg": [],
+    "den Wäldern": [],
     "den Zähnen": [],
     "den an": [],
     "den anderen": [],
@@ -7122,6 +7845,7 @@
     "denk Schlüssel": [],
     "denke immer": [],
     "denke nicht": [],
+    "denken können": [],
     "denken lassen": [],
     "denken nicht": [],
     "denkst du": [],
@@ -7133,6 +7857,7 @@
     "denn Zähnen": [],
     "denn da": [],
     "denn es": [],
+    "denn gesagt": [],
     "denn laufen": [],
     "denn nicht": [],
     "denn nun": [],
@@ -7143,14 +7868,17 @@
     "denn tau": [],
     "denn wieder": [],
     "denn wissen": [],
+    "denn wüssten": [],
     "der Arbeit": [],
     "der Blitz": [],
+    "der Bäume": [],
     "der Bücher": [],
     "der Chef": [],
     "der Eintritt": [],
     "der Euro": [],
     "der Frage": [],
     "der Frau": [],
+    "der Frauen": [],
     "der Hand": [],
     "der Hause": [],
     "der Kirche": [],
@@ -7159,6 +7887,7 @@
     "der Leute": [],
     "der Mann": [],
     "der Moment": [],
+    "der Patienten": [],
     "der Reifen": [],
     "der Rüge": [],
     "der Sache": [],
@@ -7186,6 +7915,7 @@
     "der gefunden": [],
     "der gegangen": [],
     "der gelernt": [],
+    "der gelöst": [],
     "der gesehen": [],
     "der getan": [],
     "der hat": [],
@@ -7194,6 +7924,7 @@
     "der können": [],
     "der leben": [],
     "der mich": [],
+    "der mir": [],
     "der mit": [],
     "der nicht": [],
     "der nichts": [],
@@ -7205,6 +7936,7 @@
     "der wir": [],
     "der wurde": [],
     "der zu": [],
+    "des Berges": [],
     "des Lebens": [],
     "des Mädchens": [],
     "des Plans": [],
@@ -7219,9 +7951,11 @@
     "dich erschrecken": [],
     "dich gedacht": [],
     "dich gehört": [],
+    "dich gäbe": [],
     "dich haben": [],
     "dich holen": [],
     "dich ist": [],
+    "dich kann": [],
     "dich kratzen": [],
     "dich lassen": [],
     "dich mag": [],
@@ -7237,12 +7971,16 @@
     "die Anemonen": [],
     "die Angst": [],
     "die Antwort": [],
+    "die Aufgabe": [],
     "die Augen": [],
+    "die Berg": [],
+    "die Berges": [],
     "die Frage": [],
     "die Frau": [],
     "die Freunde": [],
     "die Hand": [],
     "die Hause": [],
+    "die Hunger": [],
     "die Hände": [],
     "die Hölle": [],
     "die Jacke": [],
@@ -7251,6 +7989,8 @@
     "die Lebens": [],
     "die Lesen": [],
     "die Licht": [],
+    "die Luft": [],
+    "die Lügen": [],
     "die Manne": [],
     "die Mutter": [],
     "die Mädchens": [],
@@ -7268,11 +8008,16 @@
     "die Tages": [],
     "die Tom": [],
     "die Uhr": [],
+    "die Volk": [],
+    "die Vögel": [],
     "die Wahrheit": [],
+    "die Wald": [],
     "die Wand": [],
     "die Wein": [],
     "die Welt": [],
+    "die Wäldern": [],
     "die Zahl": [],
+    "die Zeit": [],
     "die Zimmer": [],
     "die ab": [],
     "die abladen": [],
@@ -7299,7 +8044,9 @@
     "die ihm": [],
     "die ihre": [],
     "die ist": [],
+    "die komme": [],
     "die lassen": [],
+    "die lösen": [],
     "die machen": [],
     "die magst": [],
     "die meine": [],
@@ -7313,10 +8060,12 @@
     "die sein": [],
     "die sich": [],
     "die sind": [],
+    "die singen": [],
     "die sollte": [],
     "die spielen": [],
     "die tun": [],
     "die umrundet": [],
+    "die uns": [],
     "die vergaß": [],
     "die verläuft": [],
     "die verschwindet": [],
@@ -7332,6 +8081,7 @@
     "die zurück": [],
     "dies Hund": [],
     "dies etwas": [],
+    "dies ist": [],
     "dies seins": [],
     "dies wünscht": [],
     "diese Geschichte": [],
@@ -7339,9 +8089,11 @@
     "diese Zeichen": [],
     "diese finden": [],
     "diese kaufen": [],
+    "diese lösen": [],
     "diese sind": [],
     "dieselbe Geschichte": [],
     "diesem Jahr": [],
+    "diesem Vögel": [],
     "diesem hier": [],
     "diesem mehr": [],
     "diesen Männern": [],
@@ -7362,7 +8114,9 @@
     "dieses Euro": [],
     "dieses finden": [],
     "dieses passieren": [],
+    "diesmal klappen": [],
     "dir Bilder": [],
+    "dir Flugzeug": [],
     "dir Klaren": [],
     "dir Kuss": [],
     "dir Mann": [],
@@ -7374,9 +8128,14 @@
     "dir gehen": [],
     "dir geht": [],
     "dir gesagt": [],
+    "dir geschenkt": [],
+    "dir glauben": [],
+    "dir habe": [],
     "dir halte": [],
     "dir helfen": [],
     "dir heute": [],
+    "dir hier": [],
+    "dir jetzt": [],
     "dir kann": [],
     "dir kommen": [],
     "dir lassen": [],
@@ -7385,8 +8144,12 @@
     "dir möchte": [],
     "dir sagen": [],
     "dir sagt": [],
+    "dir schon": [],
     "dir sein": [],
+    "dir will": [],
     "dir würde": [],
+    "dir’s gesagt": [],
+    "doch Hunger": [],
     "doch Problem": [],
     "doch alles": [],
     "doch auch": [],
@@ -7404,6 +8167,7 @@
     "doch mit": [],
     "doch müssen": [],
     "doch nicht": [],
+    "doch schon": [],
     "doch sehen": [],
     "doch sehr": [],
     "doch sich": [],
@@ -7413,11 +8177,13 @@
     "doch wie": [],
     "doch wissen": [],
     "dort Baum": [],
+    "dort entdeckt": [],
     "dort geht": [],
     "dort machen": [],
     "draußen sein": [],
     "drei gegessen": [],
     "du Bruder": [],
+    "du Computer": [],
     "du Essen": [],
     "du Frau": [],
     "du Geld": [],
@@ -7465,16 +8231,21 @@
     "du einladen": [],
     "du es": [],
     "du essen": [],
+    "du feiern": [],
     "du finden": [],
     "du fragen": [],
     "du frites": [],
     "du geben": [],
+    "du gefeiert": [],
     "du gefunden": [],
     "du gegeben": [],
     "du gehen": [],
     "du gehst": [],
     "du gekannt": [],
+    "du gekommen": [],
+    "du genießen": [],
     "du gesagt": [],
+    "du geschenkt": [],
     "du gesehen": [],
     "du gewesen": [],
     "du glauben": [],
@@ -7484,6 +8255,7 @@
     "du helfen": [],
     "du hier": [],
     "du hören": [],
+    "du hörst": [],
     "du ich": [],
     "du ihr": [],
     "du ja": [],
@@ -7492,10 +8264,12 @@
     "du kommst": [],
     "du kratzen": [],
     "du können": [],
+    "du könntest": [],
     "du lassen": [],
     "du laufen": [],
     "du liest": [],
     "du lässt": [],
+    "du lösen": [],
     "du machen": [],
     "du machst": [],
     "du magst": [],
@@ -7503,10 +8277,12 @@
     "du mir": [],
     "du mit": [],
     "du musst": [],
+    "du müssen": [],
     "du nicht": [],
     "du noch": [],
     "du sagen": [],
     "du sagst": [],
+    "du schon": [],
     "du sehen": [],
     "du sein": [],
     "du sie": [],
@@ -7529,6 +8305,7 @@
     "du wissen": [],
     "du wollen": [],
     "du wolltest": [],
+    "du würdest": [],
     "du zu": [],
     "du zwar": [],
     "dunkel sein": [],
@@ -7540,11 +8317,14 @@
     "ein Anruf": [],
     "ein Arbeit": [],
     "ein Auto": [],
+    "ein Baby": [],
     "ein Baum": [],
     "ein Beispiel": [],
+    "ein Buch": [],
     "ein Frau": [],
     "ein Freund": [],
     "ein Freunde": [],
+    "ein Gläser": [],
     "ein Haus": [],
     "ein Individuum": [],
     "ein Kind": [],
@@ -7552,6 +8332,7 @@
     "ein Mensch": [],
     "ein Mädchen": [],
     "ein Schöne": [],
+    "ein Spaß": [],
     "ein Uhr": [],
     "ein Weihnachtsmann": [],
     "ein Wort": [],
@@ -7574,7 +8355,9 @@
     "eine Frau": [],
     "eine Freundin": [],
     "eine Gewürzen": [],
+    "eine Haus": [],
     "eine Jungs": [],
+    "eine Kamera": [],
     "eine Kinder": [],
     "eine Kunst": [],
     "eine Rüge": [],
@@ -7583,16 +8366,22 @@
     "eine Zeit": [],
     "eine Zimt": [],
     "eine gefunden": [],
+    "eine geschenkt": [],
     "eine gewartet": [],
     "eine gewesen": [],
     "eine hat": [],
+    "eine ist": [],
     "eine rationale": [],
     "eine sich": [],
     "einem Bett": [],
+    "einem Blick": [],
     "einem Café": [],
     "einem Mann": [],
     "einem Weg": [],
     "einem passiert": [],
+    "einen Baum": [],
+    "einen Bericht": [],
+    "einen Computer": [],
     "einen Fernbedienung": [],
     "einen Gott": [],
     "einen Kuss": [],
@@ -7602,6 +8391,7 @@
     "einen Sinn": [],
     "einen Vater": [],
     "einen an": [],
+    "einen fliegen": [],
     "einen gefunden": [],
     "einen hat": [],
     "einen machen": [],
@@ -7611,6 +8401,7 @@
     "einer Lebens": [],
     "einer an": [],
     "einer aus": [],
+    "einer landen": [],
     "einer leisten": [],
     "einer schaffen": [],
     "einer uns": [],
@@ -7637,15 +8428,21 @@
     "eins neun": [],
     "eins sind": [],
     "einzige Tier": [],
+    "endet Wahrheit": [],
+    "endlich Volk": [],
     "endlich aufstehen": [],
+    "endlich gelöst": [],
     "endlich wiederzusehen": [],
+    "entdeckt worden": [],
     "entschuldigst Moment": [],
     "entschuldigt Moment": [],
     "entweder Vater": [],
     "er Anderen": [],
     "er Arbeit": [],
     "er Bad": [],
+    "er Baum": [],
     "er Berserker": [],
+    "er Blick": [],
     "er Blitz": [],
     "er Brillen": [],
     "er Bruder": [],
@@ -7654,6 +8451,7 @@
     "er Eintritt": [],
     "er Fahrrad": [],
     "er Familie": [],
+    "er Flugzeug": [],
     "er Frau": [],
     "er Freund": [],
     "er Geschenke": [],
@@ -7692,6 +8490,7 @@
     "er gefunden": [],
     "er gegangen": [],
     "er gegeben": [],
+    "er geirrt": [],
     "er gelernt": [],
     "er gerne": [],
     "er gesagt": [],
@@ -7710,6 +8509,7 @@
     "er hört": [],
     "er ich": [],
     "er immer": [],
+    "er irrt": [],
     "er ist": [],
     "er jetzt": [],
     "er kam": [],
@@ -7723,9 +8523,11 @@
     "er mag": [],
     "er mich": [],
     "er mir": [],
+    "er muss": [],
     "er musste": [],
     "er möchte": [],
     "er müssen": [],
+    "er müsste": [],
     "er nach": [],
     "er nicht": [],
     "er noch": [],
@@ -7742,6 +8544,7 @@
     "er sieht": [],
     "er so": [],
     "er solle": [],
+    "er sollte": [],
     "er stören": [],
     "er tat": [],
     "er tun": [],
@@ -7753,6 +8556,7 @@
     "er vielen": [],
     "er werden": [],
     "er will": [],
+    "er wisse": [],
     "er wollen": [],
     "er wusste": [],
     "er wäre": [],
@@ -7771,9 +8575,11 @@
     "erzählen möchte": [],
     "erzählt Geschichte": [],
     "es Anderen": [],
+    "es Baum": [],
     "es Dinge": [],
     "es Feier": [],
     "es Fleck": [],
+    "es Haus": [],
     "es Jahr": [],
     "es Kinderkleidung": [],
     "es Kuchen": [],
@@ -7786,7 +8592,9 @@
     "es Ordnung": [],
     "es Probleme": [],
     "es Regeln": [],
+    "es Spaß": [],
     "es Uhr": [],
+    "es Vögel": [],
     "es Zeit": [],
     "es alle": [],
     "es anderes": [],
@@ -7804,7 +8612,9 @@
     "es dir": [],
     "es etwas": [],
     "es finden": [],
+    "es gebe": [],
     "es geben": [],
+    "es gefunden": [],
     "es gegeben": [],
     "es geglaubt": [],
     "es gehe": [],
@@ -7821,6 +8631,7 @@
     "es gewollt": [],
     "es gibt": [],
     "es glauben": [],
+    "es gäbe": [],
     "es haben": [],
     "es habt": [],
     "es hast": [],
@@ -7830,6 +8641,7 @@
     "es ist": [],
     "es jetzt": [],
     "es kann": [],
+    "es klappen": [],
     "es kommen": [],
     "es können": [],
     "es lassen": [],
@@ -7861,6 +8673,7 @@
     "es vergaß": [],
     "es versuchen": [],
     "es viel": [],
+    "es vieles": [],
     "es vielleicht": [],
     "es warm": [],
     "es was": [],
@@ -7882,16 +8695,24 @@
     "etwas Salz": [],
     "etwas Sie": [],
     "etwas Toten": [],
+    "etwas Weihnachten": [],
     "etwas Zeit": [],
     "etwas anderes": [],
     "etwas bringen": [],
     "etwas gesehen": [],
     "etwas gewollt": [],
     "etwas haben": [],
+    "etwas hast": [],
+    "etwas hörst": [],
+    "etwas kann": [],
     "etwas kommen": [],
     "etwas meines": [],
     "etwas sagen": [],
+    "etwas schenken": [],
+    "etwas sollen": [],
     "etwas tun": [],
+    "etwas tust": [],
+    "etwas uns": [],
     "etwas wird": [],
     "euch alle": [],
     "euch anbieten": [],
@@ -7916,6 +8737,12 @@
       "anfangen|verb"
     ],
     "fast Dächer": [],
+    "feiern Geburtstag": [],
+    "feiern Weihnachten": [],
+    "feiern immer": [],
+    "feiert mehr": [],
+    "feiert nicht": [],
+    "feierten Geburtstag": [],
     "fertig geworden": [],
     "finde Tom": [],
     "finde Worte": [],
@@ -7927,6 +8754,9 @@
       "anfangen|verb"
     ],
     "fing stören": [],
+    "fliegen Bäumen": [],
+    "flog Baum": [],
+    "flog Berg": [],
     "fotografiere Frau": [],
     "frag mich": [],
     "frage Namen": [],
@@ -7955,6 +8785,7 @@
     "freute nicht": [],
     "freute sie": [],
     "frisch sind": [],
+    "frische Luft": [],
     "fristlos austreten": [],
     "früher gewesen": [],
     "fährt Fahrrad": [],
@@ -7993,10 +8824,14 @@
     "für gefreut": [],
     "für getan": [],
     "für haben": [],
+    "für hast": [],
     "für hier": [],
     "für holen": [],
     "für ihn": [],
     "für ist": [],
+    "für kann": [],
+    "für konnten": [],
+    "für könntest": [],
     "für mich": [],
     "für mit": [],
     "für sich": [],
@@ -8004,9 +8839,11 @@
     "für sprechen": [],
     "für tun": [],
     "für werden": [],
+    "für würden": [],
     "gab Kuss": [],
     "gab Zeit": [],
     "gab arbeiten": [],
+    "gab vieles": [],
     "gaben essen": [],
     "ganz Ihnen": [],
     "ganz Weg": [],
@@ -8034,9 +8871,11 @@
     "gar nicht": [],
     "gar passiert": [],
     "gar sagen": [],
+    "gebar Baby": [],
     "gebe Beispiel": [],
     "gebe Kuss": [],
     "gebe dir": [],
+    "gebe hier": [],
     "geben mehr": [],
     "geboren wurde": [],
     "gedenken euer": [],
@@ -8049,6 +8888,8 @@
     "gefällt mir": [],
     "gefällt nicht": [],
     "gefällt sehr": [],
+    "gegangen sei": [],
+    "gegangen war": [],
     "gegeben werden": [],
     "gegen getan": [],
     "geh Augen": [],
@@ -8065,6 +8906,7 @@
     "gehen können": [],
     "gehen sollten": [],
     "gehen willst": [],
+    "gehen wollen": [],
     "gehst du": [],
     "gehst nicht": [],
     "geht Kuchen": [],
@@ -8088,19 +8930,25 @@
     "gelernt haben": [],
     "gemacht haben": [],
     "gemacht habt": [],
+    "gemacht hast": [],
     "gemacht können": [],
     "gemacht wird": [],
     "gemeinsam getroffen": [],
     "gemäht werden": [],
     "genau Problem": [],
+    "genau Uhr": [],
     "genau auch": [],
     "genau immer": [],
     "genau lassen": [],
     "genau so": [],
     "genau werden": [],
     "genau wird": [],
+    "genieß Zeit": [],
+    "genießt Luft": [],
     "genug alle": [],
     "genug essen": [],
+    "gerade Bericht": [],
+    "gerade Geburtstag": [],
     "gerade Zimmer": [],
     "gerade aus": [],
     "gerade eingegeben": [],
@@ -8112,16 +8960,20 @@
     "gern fahren": [],
     "gern geschehen": [],
     "gern wo": [],
+    "gerne Vögel": [],
     "gerne gekümmert": [],
     "gerne nehmen": [],
+    "gerne schenken": [],
     "gesagt habe": [],
     "gesagt haben": [],
     "gesagt habt": [],
     "gesagt hast": [],
     "gesagt hat": [],
+    "gesagt war": [],
     "gesagt wird": [],
     "gesagt wurde": [],
     "geschaffen hat": [],
+    "gesehen habe": [],
     "gesehen haben": [],
     "gesehen hast": [],
     "gestern ausgeliehen": [],
@@ -8129,10 +8981,15 @@
     "gestern gegangen": [],
     "gestresst sind": [],
     "gesucht habe": [],
+    "gesund sein": [],
     "gesund werden": [],
+    "gesundes Baby": [],
+    "getan habe": [],
+    "getan hast": [],
     "getan werden": [],
     "getrunken hab": [],
     "gewartet habt": [],
+    "gewesen ist": [],
     "gewesen seien": [],
     "gewesen sein": [],
     "gewesen wäre": [],
@@ -8141,6 +8998,7 @@
     "gewollt sein": [],
     "geworden ist": [],
     "gewusst hätte": [],
+    "gewusst hätten": [],
     "gib Hand": [],
     "gib Schere": [],
     "gib das": [],
@@ -8148,14 +9006,17 @@
     "gibst auf": [
       "aufgeben|verb"
     ],
+    "gibst das": [],
     "gibt Dinge": [],
     "gibt Feuer": [],
+    "gibt Haus": [],
     "gibt Jacke": [],
     "gibt Kinderkleidung": [],
     "gibt Mittag": [],
     "gibt Momente": [],
     "gibt Probleme": [],
     "gibt Regeln": [],
+    "gibt Vögel": [],
     "gibt alle": [],
     "gibt dir": [],
     "gibt etwas": [],
@@ -8176,8 +9037,10 @@
     "glaube nicht": [],
     "glaube schon": [],
     "glauben das": [],
+    "glauben dem": [],
     "glaubst Geschichte": [],
     "glaubst du": [],
+    "glaubst nicht": [],
     "glaubt Gott": [],
     "glaubt mehr": [],
     "glaubt mir": [],
@@ -8189,12 +9052,19 @@
     "griff Apfel": [],
     "groß Haus": [],
     "groß du": [],
+    "groß gefeiert": [],
     "große Augen": [],
     "große Geschenke": [],
+    "großen Baum": [],
+    "großen Hunger": [],
     "großer Freund": [],
+    "großer Spaß": [],
     "größer David": [],
+    "gut Tom": [],
     "gut an": [],
+    "gut darin": [],
     "gut dem": [],
+    "gut du": [],
     "gut finden": [],
     "gut gefunden": [],
     "gut gehe": [],
@@ -8224,6 +9094,7 @@
     "guter sein": [],
     "gutes Feuer": [],
     "gutes Schulzeugnis": [],
+    "gäbe etwas": [],
     "hab Toten": [],
     "hab eingeladen": [],
     "hab erschrocken": [],
@@ -8233,6 +9104,7 @@
     "habe Freunde": [],
     "habe Haus": [],
     "habe Mann": [],
+    "habe Tom": [],
     "habe Zeit": [],
     "habe Zähnen": [],
     "habe angefangen": [],
@@ -8245,6 +9117,7 @@
     "habe es": [],
     "habe etwas": [],
     "habe gedacht": [],
+    "habe gefeiert": [],
     "habe gefunden": [],
     "habe gegessen": [],
     "habe gehört": [],
@@ -8260,6 +9133,7 @@
     "habe mehr": [],
     "habe mir": [],
     "habe nicht": [],
+    "habe nichts": [],
     "habe noch": [],
     "habe sehen": [],
     "habe tun": [],
@@ -8295,7 +9169,9 @@
     "haben verlieren": [],
     "haben verstanden": [],
     "haben versäumt": [],
+    "haben will": [],
     "habt uns": [],
+    "halb leer": [],
     "half mehr": [],
     "half überall": [],
     "halt Spaß": [],
@@ -8314,10 +9190,12 @@
     "hast das": [],
     "hast denn": [],
     "hast du": [],
+    "hast gefeiert": [],
     "hast gefunden": [],
     "hast gegeben": [],
     "hast gekannt": [],
     "hast gesagt": [],
+    "hast geschenkt": [],
     "hast gesehen": [],
     "hast kennengelernt": [],
     "hast lassen": [],
@@ -8346,8 +9224,12 @@
     "hat gegeben": [],
     "hat geglaubt": [],
     "hat gehört": [],
+    "hat geirrt": [],
     "hat gelernt": [],
+    "hat gelöst": [],
+    "hat genossen": [],
     "hat gesagt": [],
+    "hat geschenkt": [],
     "hat geschmeckt": [],
     "hat gesehen": [],
     "hat gespielt": [],
@@ -8368,6 +9250,7 @@
     "hat zu": [],
     "hatte Angst": [],
     "hatte Augen": [],
+    "hatte Hunger": [],
     "hatte bestellt": [],
     "hatte gesehen": [],
     "hatte ihm": [],
@@ -8391,6 +9274,7 @@
     "heute Mal": [],
     "heute Mittag": [],
     "heute geschmeckt": [],
+    "heute kannst": [],
     "heute kommst": [],
     "heute mehr": [],
     "heute nein": [],
@@ -8408,9 +9292,12 @@
     "hier habe": [],
     "hier haben": [],
     "hier ich": [],
+    "hier ist": [],
+    "hier komme": [],
     "hier machen": [],
     "hier mal": [],
     "hier mehr": [],
+    "hier müssen": [],
     "hier nicht": [],
     "hier sagen": [],
     "hier sehen": [],
@@ -8420,7 +9307,9 @@
     "hier versteht": [],
     "hier wir": [],
     "hier wäre": [],
+    "hier würde": [],
     "hing Wand": [],
+    "hinter Berg": [],
     "hinter her": [],
     "hinter verschwindet": [],
     "hoffe ich": [],
@@ -8441,10 +9330,13 @@
     "hätte müssen": [],
     "hätte sollen": [],
     "hätten Fernbedienung": [],
+    "hätten getan": [],
     "hätten können": [],
     "hättest gesagt": [],
     "hättest können": [],
+    "hättest müssen": [],
     "hättest sollen": [],
+    "hättest tun": [],
     "hättest wollen": [],
     "häufigen ist": [],
     "hör auf": [
@@ -8453,11 +9345,14 @@
     "höre Geräusche": [],
     "höre Mal": [],
     "höre Mann": [],
+    "höre alles": [],
     "höre etwas": [],
     "höre nicht": [],
     "höre nichts": [],
     "hören alles": [],
     "hören das": [],
+    "hören will": [],
+    "hören willst": [],
     "hören zu": [
       "zuhören|verb"
     ],
@@ -8466,19 +9361,23 @@
       "zuhören|verb"
     ],
     "hört Musik": [],
+    "hört Volk": [],
     "hört alles": [],
     "hörte Reifen": [],
     "hörte rufen": [],
     "hörten es": [],
     "ich Angst": [],
     "ich Arbeit": [],
+    "ich Aufgabe": [],
     "ich Auto": [],
     "ich Bares": [],
     "ich Beispiel": [],
+    "ich Bericht": [],
     "ich Bett": [],
     "ich Bus": [],
     "ich Chef": [],
     "ich Chinesisch": [],
+    "ich Computer": [],
     "ich Dank": [],
     "ich Deutsch": [],
     "ich Französisch": [],
@@ -8487,8 +9386,10 @@
     "ich Freundes": [],
     "ich Friseur": [],
     "ich Geräusche": [],
+    "ich Gläser": [],
     "ich Haus": [],
     "ich Hause": [],
+    "ich Hunger": [],
     "ich Ihnen": [],
     "ich Individuum": [],
     "ich Jahren": [],
@@ -8515,11 +9416,13 @@
     "ich Treffen": [],
     "ich Typ": [],
     "ich Urlaub": [],
+    "ich Vögel": [],
     "ich Wahrheit": [],
     "ich Wand": [],
     "ich Weg": [],
     "ich Worte": [],
     "ich Zeit": [],
+    "ich alles": [],
     "ich an": [],
     "ich angefangen": [],
     "ich anvertrauen": [],
@@ -8538,6 +9441,8 @@
     "ich da": [],
     "ich dachte": [],
     "ich dafür": [],
+    "ich dahin": [],
+    "ich darin": [],
     "ich das": [],
     "ich dem": [],
     "ich denen": [],
@@ -8561,10 +9466,13 @@
     "ich es": [],
     "ich etwas": [],
     "ich fahren": [],
+    "ich finde": [],
     "ich finden": [],
+    "ich fliegen": [],
     "ich geben": [],
     "ich gedacht": [],
     "ich gefahren": [],
+    "ich gefeiert": [],
     "ich gefunden": [],
     "ich gegangen": [],
     "ich gegessen": [],
@@ -8580,6 +9488,7 @@
     "ich geworden": [],
     "ich ging": [],
     "ich glaube": [],
+    "ich glauben": [],
     "ich glaubte": [],
     "ich hab": [],
     "ich habe": [],
@@ -8606,7 +9515,9 @@
     "ich kratzen": [],
     "ich können": [],
     "ich könnte": [],
+    "ich lassen": [],
     "ich lausche": [],
+    "ich lösen": [],
     "ich mache": [],
     "ich machen": [],
     "ich mal": [],
@@ -8631,6 +9542,7 @@
     "ich sagen": [],
     "ich sagte": [],
     "ich sah": [],
+    "ich schenken": [],
     "ich schlafe": [],
     "ich schlafen": [],
     "ich schon": [],
@@ -8662,21 +9574,28 @@
     "ich wusste": [],
     "ich wäre": [],
     "ich würde": [],
+    "ich wüsste": [],
     "ich zu": [],
     "ich zurück": [],
     "ich Ärztin": [],
     "ihm Kuss": [],
     "ihm Spaß": [],
+    "ihm Weihnachten": [],
     "ihm gegeben": [],
     "ihm geht": [],
     "ihm gesagt": [],
     "ihm habe": [],
+    "ihm haben": [],
     "ihm hast": [],
     "ihm ist": [],
     "ihm können": [],
     "ihm nicht": [],
+    "ihm schenken": [],
+    "ihm sollen": [],
+    "ihm war": [],
     "ihm werden": [],
     "ihm wieder": [],
+    "ihm willst": [],
     "ihm wollen": [],
     "ihn Gästen": [],
     "ihn Welt": [],
@@ -8688,6 +9607,7 @@
     "ihn haben": [],
     "ihn hören": [],
     "ihn immer": [],
+    "ihn konnten": [],
     "ihn liebte": [],
     "ihn meiner": [],
     "ihn müssen": [],
@@ -8700,18 +9620,22 @@
     "ihnen gehe": [],
     "ihnen gesagt": [],
     "ihnen habe": [],
+    "ihnen hast": [],
     "ihnen sagen": [],
     "ihnen wird": [],
     "ihr Ende": [],
     "ihr Hause": [],
     "ihr Sonntag": [],
+    "ihr Weihnachten": [],
     "ihr ab": [],
     "ihr denen": [],
     "ihr denkt": [],
     "ihr geben": [],
+    "ihr gefeiert": [],
     "ihr gehe": [],
     "ihr gehen": [],
     "ihr gesagt": [],
+    "ihr geschenkt": [],
     "ihr habt": [],
     "ihr hier": [],
     "ihr kommt": [],
@@ -8743,6 +9667,7 @@
     "im Anemonen": [],
     "im August": [],
     "im Euro": [],
+    "im Flugzeug": [],
     "im Freundes": [],
     "im Internet": [],
     "im Jahr": [],
@@ -8751,7 +9676,9 @@
     "im Leben": [],
     "im Reifen": [],
     "im Sturms": [],
+    "im Tiere": [],
     "im Urlaub": [],
+    "im Wald": [],
     "im Weg": [],
     "im behalten": [],
     "im finden": [],
@@ -8764,22 +9691,27 @@
     "im wissen": [],
     "immer Geschichte": [],
     "immer Sonne": [],
+    "immer alles": [],
     "immer bist": [],
     "immer das": [],
     "immer etwas": [],
     "immer gekümmert": [],
     "immer gesehen": [],
+    "immer glauben": [],
     "immer kommt": [],
     "immer machen": [],
     "immer mehr": [],
     "immer mir": [],
     "immer noch": [],
+    "immer sagst": [],
+    "immer sagt": [],
     "immer sein": [],
     "immer so": [],
     "immer treffe": [],
     "immer verstanden": [],
     "immer werden": [],
     "immer wieder": [],
+    "in Baum": [],
     "in Bett": [],
     "in Bildern": [],
     "in Café": [],
@@ -8796,16 +9728,22 @@
     "in Schweiz": [],
     "in Stadt": [],
     "in Tür": [],
+    "in Vögel": [],
+    "in Wäldern": [],
     "in an": [],
     "in befinde": [],
     "in bist": [],
     "in dem": [],
     "in einem": [],
     "in gekommen": [],
+    "in gelandet": [],
     "in gelernt": [],
     "in gesehen": [],
     "in haben": [],
     "in ihr": [],
+    "in komme": [],
+    "in landen": [],
+    "in mir": [],
     "in schaffen": [],
     "in sein": [],
     "in sich": [],
@@ -8815,7 +9753,9 @@
     "in verstanden": [],
     "in vertieft": [],
     "in wissen": [],
+    "in worden": [],
     "in wurde": [],
+    "in wäre": [],
     "ins Altersheim": [],
     "ins Bad": [],
     "ins eingegeben": [],
@@ -8823,12 +9763,14 @@
     "ins will": [],
     "irgendeines Bilder": [],
     "irgendwo Sonne": [],
+    "irren sich": [],
     "is da": [],
     "ist Alles": [],
     "ist Arbeit": [],
     "ist Arbeiten": [],
     "ist Bruder": [],
     "ist Buch": [],
+    "ist Bäume": [],
     "ist Café": [],
     "ist Dinger": [],
     "ist Ein": [],
@@ -8861,6 +9803,7 @@
     "ist Schuld": [],
     "ist Sie": [],
     "ist Sohn": [],
+    "ist Spaß": [],
     "ist Straße": [],
     "ist Tages": [],
     "ist Taufpate": [],
@@ -8890,6 +9833,7 @@
     "ist geblieben": [],
     "ist gegangen": [],
     "ist gekommen": [],
+    "ist gelandet": [],
     "ist geliehen": [],
     "ist gestorben": [],
     "ist gewesen": [],
@@ -8933,6 +9877,9 @@
     "ja Papst": [],
     "ja an": [],
     "ja auch": [],
+    "ja gesagt": [],
+    "ja hören": [],
+    "ja jetzt": [],
     "ja kommen": [],
     "ja können": [],
     "ja machen": [],
@@ -8942,6 +9889,7 @@
     "ja schon": [],
     "ja sein": [],
     "ja sich": [],
+    "ja so": [],
     "ja tun": [],
     "ja wollen": [],
     "jede einladen": [],
@@ -8973,12 +9921,14 @@
     "jetzt gehst": [],
     "jetzt gesagt": [],
     "jetzt gewollt": [],
+    "jetzt haben": [],
     "jetzt helfen": [],
     "jetzt hier": [],
     "jetzt ihnen": [],
     "jetzt melden": [],
     "jetzt müssen": [],
     "jetzt nicht": [],
+    "jetzt sagen": [],
     "jetzt sagt": [],
     "jetzt so": [],
     "jetzt sparen": [],
@@ -9002,15 +9952,19 @@
     "kann ausgehen": [],
     "kann austreten": [],
     "kann dafür": [],
+    "kann dem": [],
     "kann denken": [],
+    "kann du": [],
     "kann es": [],
     "kann finden": [],
     "kann geben": [],
     "kann gehen": [],
+    "kann glauben": [],
     "kann helfen": [],
     "kann hören": [],
     "kann ich": [],
     "kann kommen": [],
+    "kann lösen": [],
     "kann mehr": [],
     "kann melden": [],
     "kann mitkommen": [],
@@ -9037,6 +9991,7 @@
     "kannst haben": [],
     "kannst halten": [],
     "kannst laufen": [],
+    "kannst lösen": [],
     "kannst machen": [],
     "kannst nicht": [],
     "kannst sagen": [],
@@ -9059,9 +10014,11 @@
     "keine mich": [],
     "keinem gesagt": [],
     "keinem sagen": [],
+    "keinen Hunger": [],
     "keinen Tag": [],
     "keinen dabei": [],
     "keinen gesehen": [],
+    "keinen haben": [],
     "keiner ihm": [],
     "keiner mir": [],
     "kenne Jahren": [],
@@ -9100,6 +10057,7 @@
     "kommen mal": [],
     "kommen noch": [],
     "kommen sehen": [],
+    "kommen sollst": [],
     "kommen wird": [],
     "kommen wollen": [],
     "kommen würde": [],
@@ -9121,7 +10079,9 @@
     "konnte denken": [],
     "konnte finden": [],
     "konnte lesen": [],
+    "konnte lösen": [],
     "konnte werden": [],
+    "konnte wissen": [],
     "konnten finden": [],
     "konnten wissen": [],
     "kostet Euro": [],
@@ -9129,6 +10089,7 @@
     "kriegen kann": [],
     "kriegst ab": [],
     "kurz halten": [],
+    "könne Tom": [],
     "können Sie": [],
     "können denken": [],
     "können denn": [],
@@ -9158,6 +10119,7 @@
     "könntest tun": [],
     "kümmerte uns": [],
     "lag Bauch": [],
+    "landete Uhr": [],
     "lang geblieben": [],
     "lang gegessen": [],
     "lang gewartet": [],
@@ -9169,14 +10131,19 @@
     "lass doch": [],
     "lass sein": [],
     "lass so": [],
+    "lass wissen": [],
     "lasse sagen": [],
     "lassen sehen": [],
     "lasst gehen": [],
     "lasst machen": [],
+    "leben Tiere": [],
     "lebte Haus": [],
     "lebten Ende": [],
     "lebten Mann": [],
     "lecker geschmeckt": [],
+    "leere Gläser": [],
+    "leeren Blick": [],
+    "leeres Tisch": [],
     "legte Bauch": [],
     "leider nicht": [],
     "lerne Deutsch": [],
@@ -9187,18 +10154,21 @@
     "letzten gesehen": [],
     "letzter gesehen": [],
     "letztes August": [],
+    "letztes gefeiert": [],
     "liebe Bildern": [],
     "liebe dich": [],
     "liebe es": [],
     "lieben dich": [],
     "liebt dich": [],
     "liegen bleiben": [],
+    "liegt Berges": [],
     "liegt Hamburg": [],
     "liegt Tisch": [],
     "liegt Unterlagen": [],
     "liegt da": [],
     "liest Bücher": [],
     "ließ gehen": [],
+    "links Frauen": [],
     "los ist": [],
     "losfahren können": [],
     "lässt leben": [],
@@ -9207,6 +10177,7 @@
     "läuft davon": [
       "davonlaufen|verb"
     ],
+    "löse Aufgabe": [],
     "lösen müssen": [],
     "mach nicht": [],
     "mache auch": [],
@@ -9216,10 +10187,12 @@
     "mache nicht": [],
     "mache seit": [],
     "machen Sorgen": [],
+    "machen ist": [],
     "machen muss": [],
     "machen müssen": [],
     "machen so": [],
     "machen soll": [],
+    "machen sollte": [],
     "machen sollten": [],
     "machen werden": [],
     "machen will": [],
@@ -9249,6 +10222,8 @@
     "mal anrufen": [],
     "mal besuchen": [],
     "mal gehört": [],
+    "mal gesagt": [],
+    "mal habe": [],
     "mal halten": [],
     "mal ihr": [],
     "mal machen": [],
@@ -9297,9 +10272,11 @@
     "man wollen": [],
     "manche Altersheim": [],
     "manche erlebt": [],
+    "maria sagte": [],
     "maria sich": [],
     "masaru schaffen": [],
     "mehr Typ": [],
+    "mehr dem": [],
     "mehr denken": [],
     "mehr finden": [],
     "mehr geben": [],
@@ -9310,6 +10287,7 @@
     "mehr können": [],
     "mehr laufen": [],
     "mehr müssen": [],
+    "mehr müsste": [],
     "mehr nicht": [],
     "mehr sagen": [],
     "mehr sind": [],
@@ -9322,6 +10300,7 @@
     "mehr wollen": [],
     "mein Alles": [],
     "mein Arbeiten": [],
+    "mein Baum": [],
     "mein Bett": [],
     "mein Bruder": [],
     "mein China": [],
@@ -9338,22 +10317,27 @@
     "mein beantworten": [],
     "mein hat": [],
     "mein wirst": [],
+    "meine Buch": [],
     "meine Familie": [],
     "meine Frau": [],
     "meine Freundin": [],
+    "meine Kamera": [],
     "meine Leben": [],
     "meine Mutter": [],
     "meine bekommen": [],
+    "meine darin": [],
     "meine eingeladen": [],
     "meine lassen": [],
     "meine vorstellen": [],
     "meine wissen": [],
+    "meinem Haus": [],
     "meinem gesehen": [],
     "meinem sprechen": [],
     "meinen Kindern": [],
     "meinen Unterlagen": [],
     "meinen Urlaub": [],
     "meinen finden": [],
+    "meinen gefeiert": [],
     "meinen im": [],
     "meiner Arbeit": [],
     "meiner Frau": [],
@@ -9381,12 +10365,16 @@
     "mich fragen": [],
     "mich gebracht": [],
     "mich gefreut": [],
+    "mich gefunden": [],
     "mich getan": [],
     "mich hab": [],
     "mich haben": [],
+    "mich hast": [],
     "mich hat": [],
+    "mich kannst": [],
     "mich kratzen": [],
     "mich können": [],
+    "mich könntest": [],
     "mich lassen": [],
     "mich liebt": [],
     "mich lässt": [],
@@ -9397,12 +10385,16 @@
     "mich stören": [],
     "mich tun": [],
     "mich verstehen": [],
+    "mich würden": [],
+    "mich’s wissen": [],
     "mindestens nach": [],
     "mindestens zwei": [],
     "mir Angst": [],
     "mir Augen": [],
+    "mir Buch": [],
     "mir Gefallen": [],
     "mir Hand": [],
+    "mir Kamera": [],
     "mir Schere": [],
     "mir ab": [],
     "mir an": [],
@@ -9414,7 +10406,9 @@
     "mir das": [],
     "mir davon": [],
     "mir denken": [],
+    "mir etwas": [],
     "mir geben": [],
+    "mir gedacht": [],
     "mir gefehlt": [],
     "mir gefunden": [],
     "mir gegangen": [],
@@ -9423,6 +10417,7 @@
     "mir geht": [],
     "mir gehört": [],
     "mir gesagt": [],
+    "mir geschenkt": [],
     "mir gewesen": [],
     "mir habt": [],
     "mir hast": [],
@@ -9431,6 +10426,7 @@
     "mir kannst": [],
     "mir kommst": [],
     "mir können": [],
+    "mir lassen": [],
     "mir leisten": [],
     "mir machen": [],
     "mir müssen": [],
@@ -9442,9 +10438,12 @@
     "mir viel": [],
     "mir vorflunkern": [],
     "mir war": [],
+    "mir will": [],
     "mir wurde": [],
     "mir wäre": [],
     "mir zu": [],
+    "mit Blick": [],
+    "mit Boston": [],
     "mit Bus": [],
     "mit Fernbedienung": [],
     "mit Frau": [],
@@ -9465,14 +10464,18 @@
     "mit gehe": [],
     "mit gehen": [],
     "mit gelernt": [],
+    "mit genießen": [],
+    "mit hast": [],
     "mit ihm": [],
     "mit ihnen": [],
     "mit ist": [],
+    "mit kannst": [],
     "mit kommst": [],
     "mit lesen": [],
     "mit machen": [],
     "mit mir": [],
     "mit mit": [],
+    "mit nach": [],
     "mit sein": [],
     "mit spazieren": [],
     "mit spielen": [],
@@ -9481,10 +10484,15 @@
     "mit tun": [],
     "mit uns": [],
     "mit will": [],
+    "mit willst": [],
     "mit wird": [],
+    "mit wollen": [],
+    "mit wollt": [],
+    "mitkommen kannst": [],
     "mochten sich": [],
     "moment mal": [],
     "morgen Sonne": [],
+    "morgen Weihnachten": [],
     "morgen Zeit": [],
     "morgen an": [],
     "morgen habe": [],
@@ -9497,6 +10505,7 @@
     "muss gebrauchen": [],
     "muss gehen": [],
     "muss haben": [],
+    "muss klappen": [],
     "muss kratzen": [],
     "muss machen": [],
     "muss mal": [],
@@ -9519,6 +10528,7 @@
     "musst tun": [],
     "musst versuchen": [],
     "musste sehen": [],
+    "möchte Gläser": [],
     "möchte bemerken": [],
     "möchte kaufen": [],
     "möchte sein": [],
@@ -9537,6 +10547,7 @@
     "müsste sein": [],
     "na tau": [],
     "nach Apfel": [],
+    "nach Boston": [],
     "nach China": [],
     "nach Dänemark": [],
     "nach Ende": [],
@@ -9560,6 +10571,7 @@
     "nach gehen": [],
     "nach gehst": [],
     "nach geht": [],
+    "nach gekommen": [],
     "nach gesehen": [],
     "nach habe": [],
     "nach ihm": [],
@@ -9570,12 +10582,20 @@
     "nach kommt": [],
     "nach mehr": [],
     "nach müssen": [],
+    "nach sei": [],
     "nach solle": [],
     "nach werden": [],
+    "nach willst": [],
+    "nach wollen": [],
+    "nach wollt": [],
     "nahmen Stadt": [],
     "nass werden": [],
     "natürlich Frage": [],
     "ne da": [],
+    "neben Baum": [],
+    "neben Flugzeug": [],
+    "neben Haus": [],
+    "neben mir": [],
     "nehmen Gott": [],
     "nehmen Salz": [],
     "nehmen Sie": [],
@@ -9595,6 +10615,7 @@
     "neues kaufen": [],
     "newton geschlagen": [],
     "nicht A": [],
+    "nicht Boston": [],
     "nicht Bruder": [],
     "nicht Frau": [],
     "nicht Hause": [],
@@ -9614,6 +10635,7 @@
     "nicht auf": [],
     "nicht betet": [],
     "nicht da": [],
+    "nicht dahin": [],
     "nicht das": [],
     "nicht denken": [],
     "nicht dich": [],
@@ -9623,10 +10645,12 @@
     "nicht er": [],
     "nicht erschrecken": [],
     "nicht essen": [],
+    "nicht etwas": [],
     "nicht finden": [],
     "nicht geben": [],
     "nicht geblieben": [],
     "nicht gedacht": [],
+    "nicht gefeiert": [],
     "nicht gefunden": [],
     "nicht gegangen": [],
     "nicht gegeben": [],
@@ -9641,12 +10665,15 @@
     "nicht gewollt": [],
     "nicht gibt": [],
     "nicht glauben": [],
+    "nicht gäbe": [],
     "nicht habe": [],
     "nicht haben": [],
     "nicht habt": [],
+    "nicht hast": [],
     "nicht hat": [],
     "nicht helfen": [],
     "nicht hier": [],
+    "nicht hätten": [],
     "nicht hören": [],
     "nicht hört": [],
     "nicht ich": [],
@@ -9654,20 +10681,26 @@
     "nicht ihres": [],
     "nicht ist": [],
     "nicht kann": [],
+    "nicht kannst": [],
     "nicht kennengelernt": [],
     "nicht kommen": [],
     "nicht kommt": [],
+    "nicht konnten": [],
     "nicht können": [],
     "nicht lassen": [],
     "nicht laufen": [],
+    "nicht lösen": [],
     "nicht machen": [],
     "nicht mal": [],
     "nicht mehr": [],
     "nicht meins": [],
     "nicht mich": [],
     "nicht mir": [],
+    "nicht mit": [],
     "nicht muss": [],
     "nicht müssen": [],
+    "nicht müsste": [],
+    "nicht nach": [],
     "nicht passieren": [],
     "nicht sagen": [],
     "nicht schaffen": [],
@@ -9678,19 +10711,27 @@
     "nicht seine": [],
     "nicht sie": [],
     "nicht so": [],
+    "nicht solle": [],
     "nicht sollen": [],
     "nicht sollst": [],
+    "nicht sollte": [],
+    "nicht sollten": [],
     "nicht sparen": [],
     "nicht stören": [],
     "nicht tat": [],
     "nicht tun": [],
+    "nicht tust": [],
+    "nicht uns": [],
     "nicht unserer": [],
     "nicht viel": [],
+    "nicht war": [],
     "nicht warten": [],
     "nicht weißt": [],
     "nicht werden": [],
     "nicht willst": [],
     "nicht wir": [],
+    "nicht wird": [],
+    "nicht wisse": [],
     "nicht wissen": [],
     "nicht wollen": [],
     "nicht wollt": [],
@@ -9704,9 +10745,14 @@
     "nichts anzufangen": [],
     "nichts bleibt": [],
     "nichts dafür": [],
+    "nichts dem": [],
+    "nichts gebe": [],
     "nichts gegessen": [],
+    "nichts gesagt": [],
+    "nichts hören": [],
     "nichts ihm": [],
     "nichts mehr": [],
+    "nichts mich": [],
     "nichts passiert": [],
     "nichts sagen": [],
     "nichts tun": [],
@@ -9721,6 +10767,7 @@
     "nie gewollt": [],
     "niemand Antwort": [],
     "niemand können": [],
+    "niemand lösen": [],
     "niemanden finden": [],
     "noch Chef": [],
     "noch Kraftwerken": [],
@@ -9729,13 +10776,18 @@
     "noch alle": [],
     "noch da": [],
     "noch denen": [],
+    "noch etwas": [],
     "noch gefehlt": [],
+    "noch gefunden": [],
     "noch gesagt": [],
     "noch gesehen": [],
+    "noch glauben": [],
+    "noch habe": [],
     "noch haben": [],
     "noch helfen": [],
     "noch hier": [],
     "noch immer": [],
+    "noch ist": [],
     "noch jemand": [],
     "noch kennengelernt": [],
     "noch kommen": [],
@@ -9751,6 +10803,7 @@
     "noch sein": [],
     "noch tun": [],
     "noch vereinbaren": [],
+    "noch war": [],
     "noch was": [],
     "noch werden": [],
     "noch wissen": [],
@@ -9771,6 +10824,7 @@
     "nur bestellt": [],
     "nur das": [],
     "nur er": [],
+    "nur gefunden": [],
     "nur gehört": [],
     "nur geliehen": [],
     "nur getan": [],
@@ -9802,15 +10856,18 @@
     "oder du": [],
     "oder gesehen": [],
     "oder hier": [],
+    "oder ich": [],
     "oder mit": [],
     "oder muss": [],
     "oder nicht": [],
     "oder sagen": [],
     "oder sein": [],
+    "oder siehst": [],
     "oder soll": [],
     "oder tut": [],
     "oder wissen": [],
     "oder Ärger": [],
+    "offensichtlich geirrt": [],
     "oh Gott": [],
     "oh Leute": [],
     "oh Mann": [],
@@ -9819,12 +10876,15 @@
     "olli zu": [],
     "ordentlich denken": [],
     "paar Freunde": [],
+    "paar Gläser": [],
     "passiert ihnen": [],
     "passiert ist": [],
     "peter Norden": [],
     "peter Schulzeugnis": [],
     "pinneberg Hamburg": [],
     "positiv verläuft": [],
+    "rannte Patienten": [],
+    "rannten Gebäude": [],
     "rationale Zahl": [],
     "raus hier": [],
     "recht habt": [],
@@ -9842,10 +10902,15 @@
     "rufe Polizei": [],
     "ruhige Typ": [],
     "sag Wort": [],
+    "sag ihm": [],
     "sag mir": [],
     "sag nicht": [],
     "sage Dank": [],
     "sage Wahrheit": [],
+    "sage das": [],
+    "sage mir": [],
+    "sagen etwas": [],
+    "sagen haben": [],
     "sagen hast": [],
     "sagen hatte": [],
     "sagen hier": [],
@@ -9853,16 +10918,20 @@
     "sagen kann": [],
     "sagen kannst": [],
     "sagen können": [],
+    "sagen lassen": [],
     "sagen mir": [],
     "sagen möchte": [],
+    "sagen müssen": [],
     "sagen soll": [],
     "sagen sollen": [],
     "sagen sollte": [],
     "sagen uns": [],
     "sagen versucht": [],
     "sagen wieder": [],
+    "sagen will": [],
     "sagen willst": [],
     "sagen wollte": [],
+    "sagen würdest": [],
     "sagst bitte": [],
     "sagt Tag": [],
     "sagt alles": [],
@@ -9873,13 +10942,22 @@
     "sagt sie": [],
     "sagte das": [],
     "sagte mir": [],
+    "sagte schon": [],
     "sagte sie": [],
     "sagten mir": [],
+    "sag’s jetzt": [],
+    "sah Baum": [],
     "sah Kleinen": [],
     "sah an": [
       "ansehen|verb"
     ],
+    "sah fliegen": [],
     "sahen es": [],
+    "sally Weihnachten": [],
+    "sangen Wald": [],
+    "sangen Wäldern": [],
+    "saß Flugzeug": [],
+    "saß mir": [],
     "schaffe Sie": [],
     "schaffte nicht": [],
     "schau mal": [],
@@ -9887,6 +10965,11 @@
     "schaut Uhr": [],
     "scheint Sonne": [],
     "scheint noch": [],
+    "schenken Weihnachten": [],
+    "schenkte Buch": [],
+    "schenkte Kamera": [],
+    "schenkte Weihnachten": [],
+    "schien sein": [],
     "schlafe Peter": [],
     "schlecht Gelenke": [],
     "schliefen Bett": [],
@@ -9896,6 +10979,7 @@
     "schnell Blitz": [],
     "schnell du": [],
     "schnell gehen": [],
+    "schnell rennen": [],
     "schnell uns": [],
     "schon Jahren": [],
     "schon Jungs": [],
@@ -9905,17 +10989,22 @@
     "schon denken": [],
     "schon eine": [],
     "schon erlebt": [],
+    "schon gedacht": [],
     "schon gegeben": [],
     "schon gehört": [],
     "schon gekümmert": [],
     "schon gesagt": [],
     "schon gesehen": [],
+    "schon getan": [],
+    "schon habe": [],
     "schon hat": [],
     "schon hier": [],
+    "schon hätten": [],
     "schon kannte": [],
     "schon kennengelernt": [],
     "schon lesen": [],
     "schon mal": [],
+    "schon mehr": [],
     "schon nichts": [],
     "schon sagen": [],
     "schon sehen": [],
@@ -9939,6 +11028,7 @@
     "sehen alles": [],
     "sehen dann": [],
     "sehen das": [],
+    "sehen kannst": [],
     "sehen können": [],
     "sehen so": [],
     "sehen sollen": [],
@@ -9959,11 +11049,13 @@
     "sei es": [],
     "sei so": [],
     "seid hier": [],
+    "seid ihr": [],
     "sein Auto": [],
     "sein Bruder": [],
     "sein Fahrrad": [],
     "sein Name": [],
     "sein Schulzeugnis": [],
+    "sein Tisch": [],
     "sein gebrauchen": [],
     "sein können": [],
     "sein könnte": [],
@@ -9977,18 +11069,26 @@
     "sein werden": [],
     "sein wird": [],
     "sein wollen": [],
+    "sein würde": [],
     "seine Euro": [],
     "seine Zeit": [],
     "seine fort": [],
+    "seine genießen": [],
     "seine getan": [],
+    "seinem Patienten": [],
     "seinem folgen": [],
     "seinem ging": [],
+    "seinem immer": [],
+    "seinen Bericht": [],
+    "seinen Geburtstag": [],
     "seinen Vater": [],
+    "seinen genossen": [],
     "seinen nicht": [],
     "seinen will": [],
     "seiner Jacke": [],
     "seit Jahren": [],
     "seit habe": [],
+    "seit mehr": [],
     "selben Reifen": [],
     "selbst liebt": [],
     "setz uns": [],
@@ -10014,8 +11114,10 @@
     "sich gefreut": [],
     "sich gefunden": [],
     "sich geht": [],
+    "sich geirrt": [],
     "sich gekümmert": [],
     "sich getan": [],
+    "sich irrt": [],
     "sich leben": [],
     "sich liebt": [],
     "sich mehr": [],
@@ -10031,12 +11133,14 @@
     "sich vor": [],
     "sich würde": [],
     "sie Alles": [],
+    "sie Baby": [],
     "sie Bauch": [],
     "sie Ein": [],
     "sie Ende": [],
     "sie Frau": [],
     "sie Freunde": [],
     "sie Gästen": [],
+    "sie Hunger": [],
     "sie Kuss": [],
     "sie Lebens": [],
     "sie Mann": [],
@@ -10048,6 +11152,7 @@
     "sie Schöne": [],
     "sie Sorgen": [],
     "sie Stadt": [],
+    "sie Tom": [],
     "sie alle": [],
     "sie alles": [],
     "sie auch": [],
@@ -10071,6 +11176,7 @@
     "sie gekommen": [],
     "sie gekümmert": [],
     "sie gesagt": [],
+    "sie geschenkt": [],
     "sie gesehen": [],
     "sie gestorben": [],
     "sie getan": [],
@@ -10081,9 +11187,11 @@
     "sie helfen": [],
     "sie hier": [],
     "sie holen": [],
+    "sie hätten": [],
     "sie hören": [],
     "sie ihn": [],
     "sie immer": [],
+    "sie ist": [],
     "sie keine": [],
     "sie kommt": [],
     "sie können": [],
@@ -10093,6 +11201,7 @@
     "sie meiner": [],
     "sie mich": [],
     "sie mir": [],
+    "sie muss": [],
     "sie möchte": [],
     "sie müssen": [],
     "sie nachhause": [],
@@ -10108,9 +11217,11 @@
     "sie schläft": [],
     "sie schon": [],
     "sie sehr": [],
+    "sie sich": [],
     "sie sind": [],
     "sie so": [],
     "sie solle": [],
+    "sie sollen": [],
     "sie sollte": [],
     "sie tun": [],
     "sie uns": [],
@@ -10120,8 +11231,11 @@
     "sie was": [],
     "sie will": [],
     "sie wir": [],
+    "sie wisse": [],
     "sie wissen": [],
     "sie wollen": [],
+    "sie würden": [],
+    "sie wüssten": [],
     "sie zu": [],
     "sie zuhause": [],
     "sieben auf": [],
@@ -10170,12 +11284,15 @@
     "sind was": [],
     "sind wir": [],
     "sind zwei": [],
+    "singt Baum": [],
     "so Anderen": [],
     "so Blitz": [],
     "so Dinge": [],
     "so Euro": [],
+    "so Hunger": [],
     "so Jahr": [],
     "so Leben": [],
+    "so Tom": [],
     "so ab": [],
     "so auch": [],
     "so aus": [],
@@ -10187,9 +11304,11 @@
     "so etwas": [],
     "so gehen": [],
     "so gekommen": [],
+    "so gesagt": [],
     "so gesehen": [],
     "so getan": [],
     "so gewesen": [],
+    "so hast": [],
     "so hat": [],
     "so hier": [],
     "so ihm": [],
@@ -10198,13 +11317,17 @@
     "so machen": [],
     "so meines": [],
     "so mich": [],
+    "so mir": [],
     "so nicht": [],
     "so sagen": [],
     "so sehen": [],
     "so sein": [],
     "so sieht": [],
     "so sind": [],
+    "so sollen": [],
+    "so sollte": [],
     "so tun": [],
+    "so tust": [],
     "so tut": [],
     "so vertieft": [],
     "so viel": [],
@@ -10218,11 +11341,13 @@
     "soll haben": [],
     "soll hin": [],
     "soll holen": [],
+    "soll ich": [],
     "soll kommen": [],
     "soll nachschauen": [],
     "soll nicht": [],
     "soll sein": [],
     "soll werden": [],
+    "sollen schenken": [],
     "sollen sehen": [],
     "sollen treffen": [],
     "sollst aufpassen": [],
@@ -10238,12 +11363,16 @@
     "sollten kaufen": [],
     "sollten sein": [],
     "sollten vereinbaren": [],
+    "solltest Tom": [],
+    "solltest genießen": [],
     "solltest hören": [],
+    "solltest sagen": [],
     "solltest sein": [],
     "sonst da": [],
     "sonst er": [],
     "sorge Sicherheit": [],
     "sowas Spaß": [],
+    "sowieso Hunger": [],
     "spielt Tennis": [],
     "sprechen kann": [],
     "sprechen möchte": [],
@@ -10254,6 +11383,7 @@
     "spät nachhause": [],
     "später Gästen": [],
     "späteren mit": [],
+    "stand Blick": [],
     "stand Dach": [],
     "statt meiner": [],
     "stehe Weg": [],
@@ -10262,7 +11392,9 @@
     ],
     "stehst Tür": [],
     "steht Baum": [],
+    "steht Frauen": [],
     "stellt Frage": [],
+    "stellte Tisch": [],
     "stimme zu": [
       "zustimmen|verb"
     ],
@@ -10277,13 +11409,26 @@
     "tom Französisch": [],
     "tom Hause": [],
     "tom Koch": [],
+    "tom Luft": [],
     "tom Spezialisten": [],
     "tom Süden": [],
+    "tom Tisch": [],
+    "tom Vögel": [],
     "tom alle": [],
     "tom eins": [],
     "tom euch": [],
+    "tom genossen": [],
+    "tom gesagt": [],
+    "tom haben": [],
+    "tom hören": [],
+    "tom mehr": [],
+    "tom mir": [],
+    "tom nicht": [],
+    "tom sagte": [],
     "tom sich": [],
     "total zu": [],
+    "trauen nicht": [],
+    "traut nicht": [],
     "treffen Wochen": [],
     "treten ein": [
       "eintreten|verb"
@@ -10291,17 +11436,31 @@
     "tu nicht": [],
     "tu so": [],
     "tun Gefallen": [],
+    "tun habe": [],
     "tun habt": [],
     "tun hat": [],
+    "tun kann": [],
+    "tun konnten": [],
+    "tun könnten": [],
+    "tun könntest": [],
+    "tun muss": [],
     "tun musst": [],
     "tun mussten": [],
     "tun müssen": [],
+    "tun müsste": [],
     "tun so": [],
+    "tun solle": [],
+    "tun sollen": [],
     "tun sollst": [],
+    "tun sollten": [],
     "tun will": [],
+    "tun wird": [],
     "tun wollt": [],
+    "tun wollten": [],
+    "tun würden": [],
     "tust du": [],
     "tust es": [],
+    "tust mich": [],
     "tut etwas": [],
     "tut gerne": [],
     "tut mehr": [],
@@ -10311,6 +11470,7 @@
     "um Karl": [],
     "um Kuchen": [],
     "um Sicherheit": [],
+    "um Uhr": [],
     "um anderes": [],
     "um auf": [],
     "um duschen": [],
@@ -10321,6 +11481,7 @@
     "um ihm": [],
     "um machen": [],
     "um mich": [],
+    "um rennen": [],
     "um sehen": [],
     "um sein": [],
     "um sich": [],
@@ -10345,6 +11506,7 @@
     "und Gott": [],
     "und Kind": [],
     "und Kinder": [],
+    "und Lügen": [],
     "und Mann": [],
     "und Manne": [],
     "und Mutter": [],
@@ -10376,8 +11538,10 @@
     "und gegeben": [],
     "und gehe": [],
     "und gerne": [],
+    "und gesagt": [],
     "und getan": [],
     "und glauben": [],
+    "und haben": [],
     "und hat": [],
     "und heute": [],
     "und hören": [],
@@ -10402,13 +11566,17 @@
     "und sein": [],
     "und sich": [],
     "und siegte": [],
+    "und sind": [],
+    "und singen": [],
     "und so": [],
     "und sollten": [],
     "und trinken": [],
     "und tun": [],
     "und viel": [],
     "und wissen": [],
+    "und wollen": [],
     "unglaublich dich": [],
+    "uns Boston": [],
     "uns Sie": [],
     "uns Stadt": [],
     "uns Sturms": [],
@@ -10423,28 +11591,38 @@
     "uns gestritten": [],
     "uns haben": [],
     "uns helfen": [],
+    "uns kannst": [],
     "uns machen": [],
     "uns mal": [],
     "uns mehr": [],
+    "uns müssen": [],
+    "uns nach": [],
     "uns nicht": [],
     "uns sagen": [],
     "uns sind": [],
     "uns treffen": [],
     "uns tun": [],
     "uns verstanden": [],
+    "uns wollen": [],
+    "uns wollt": [],
     "unser Haus": [],
     "unser Mann": [],
     "unser Treffen": [],
     "unser an": [],
+    "unser ist": [],
     "unser nicht": [],
     "unser werden": [],
     "unser wird": [],
     "unsere Jungs": [],
+    "unsere nicht": [],
     "unseres Lebens": [],
     "untergehen wollte": [],
     "verblödet er": [],
     "verbunden ist": [],
     "verliert sich": [],
+    "vermutlich Hunger": [],
+    "vermutlich haben": [],
+    "verschwand Berg": [],
     "verstand nicht": [],
     "verstehe nicht": [],
     "verstehen Sie": [],
@@ -10453,8 +11631,11 @@
     "verweigerte Eintritt": [],
     "viel Geld": [],
     "viel Obst": [],
+    "viel dich": [],
+    "viel gekommen": [],
     "viel gesehen": [],
     "viel hab": [],
+    "viel habt": [],
     "viel ich": [],
     "viel können": [],
     "viel mir": [],
@@ -10465,9 +11646,11 @@
     "viele Bücher": [],
     "viele Dinge": [],
     "viele Sorgen": [],
+    "viele Vögel": [],
     "viele es": [],
     "viele gekommen": [],
     "viele hat": [],
+    "viele nicht": [],
     "viele sein": [],
     "viele sind": [],
     "vielen Jahren": [],
@@ -10488,11 +11671,14 @@
     "vielleicht gehen": [],
     "vielleicht helfen": [],
     "vielleicht kommen": [],
+    "vielleicht müsste": [],
     "vielleicht so": [],
     "vierten Platz": [],
+    "voller Bäume": [],
     "vom Chef": [],
     "vom Weihnachtsmann": [],
     "von Arbeit": [],
+    "von Frauen": [],
     "von Hause": [],
     "von Kunst": [],
     "von Luft": [],
@@ -10506,6 +11692,8 @@
     "von denen": [],
     "von halte": [],
     "von hier": [],
+    "von hören": [],
+    "von komme": [],
     "von mehr": [],
     "von mir": [],
     "von reden": [],
@@ -10515,6 +11703,7 @@
     "von uns": [],
     "von vielen": [],
     "von was": [],
+    "von will": [],
     "von wolle": [],
     "vor Angst": [],
     "vor Hände": [],
@@ -10530,7 +11719,9 @@
     "voraussehen können": [],
     "vorhersehen können": [],
     "vormittags sein": [],
+    "vögel Bäumen": [],
     "wann Hause": [],
+    "wann feiern": [],
     "wann gegangen": [],
     "wann muss": [],
     "war Arbeit": [],
@@ -10565,9 +11756,11 @@
     "war vielleicht": [],
     "war was": [],
     "war wieder": [],
+    "war worden": [],
     "war zerklüftet": [],
     "war zu": [],
     "waren August": [],
+    "waren Baum": [],
     "waren da": [],
     "waren es": [],
     "waren hier": [],
@@ -10582,26 +11775,37 @@
     "warten Abend": [],
     "wartete sie": [],
     "warum Hause": [],
+    "warum Tom": [],
     "warum abladen": [],
     "warum auf": [],
     "warum aufhören": [],
     "warum das": [],
     "warum etwas": [],
     "warum gehört": [],
+    "warum gesagt": [],
     "warum habt": [],
+    "warum hast": [],
     "warum hat": [],
     "warum hier": [],
+    "warum konnten": [],
+    "warum müssen": [],
     "warum nicht": [],
     "warum passieren": [],
     "warum schlug": [],
+    "warum sei": [],
     "warum so": [],
+    "warum sollte": [],
     "warum sparen": [],
     "warum tun": [],
+    "warum willst": [],
     "warum wissen": [],
+    "warum wollt": [],
     "was Deutsch": [],
     "was Mittag": [],
     "was Sie": [],
     "was Sonntag": [],
+    "was Tom": [],
+    "was Weihnachten": [],
     "was Zeichen": [],
     "was alles": [],
     "was auf": [],
@@ -10610,6 +11814,7 @@
     "was dann": [],
     "was das": [],
     "was dazu": [],
+    "was denke": [],
     "was denken": [],
     "was denkst": [],
     "was denkt": [],
@@ -10626,6 +11831,7 @@
     "was geht": [],
     "was gehört": [],
     "was gesagt": [],
+    "was geschenkt": [],
     "was getan": [],
     "was geworden": [],
     "was habe": [],
@@ -10637,6 +11843,7 @@
     "was hatte": [],
     "was hatten": [],
     "was hier": [],
+    "was hätten": [],
     "was ihnen": [],
     "was ihr": [],
     "was ist": [],
@@ -10646,9 +11853,11 @@
     "was konnte": [],
     "was können": [],
     "was könnte": [],
+    "was könnten": [],
     "was mache": [],
     "was machen": [],
     "was mir": [],
+    "was muss": [],
     "was musst": [],
     "was mussten": [],
     "was möchte": [],
@@ -10660,10 +11869,13 @@
     "was sagen": [],
     "was sagst": [],
     "was sagt": [],
+    "was schenken": [],
     "was sehen": [],
     "was sein": [],
     "was sie": [],
     "was siehst": [],
+    "was soll": [],
+    "was sollen": [],
     "was sollte": [],
     "was sollten": [],
     "was tat": [],
@@ -10672,6 +11884,7 @@
     "was tut": [],
     "was uns": [],
     "was versucht": [],
+    "was war": [],
     "was weißt": [],
     "was werden": [],
     "was wieder": [],
@@ -10707,6 +11920,7 @@
     "weißt ja": [],
     "weißt nicht": [],
     "weißt noch": [],
+    "weißt schon": [],
     "weißt was": [],
     "wem anvertrauen": [],
     "wem telefoniert": [],
@@ -10719,13 +11933,17 @@
     "wenn geht": [],
     "wenn gibt": [],
     "wenn ging": [],
+    "wenn gäbe": [],
     "wenn hab": [],
+    "wenn haben": [],
     "wenn hat": [],
     "wenn hätte": [],
+    "wenn hörst": [],
     "wenn hört": [],
     "wenn ist": [],
     "wenn ja": [],
     "wenn kann": [],
+    "wenn kannst": [],
     "wenn kommst": [],
     "wenn könnte": [],
     "wenn lässt": [],
@@ -10735,6 +11953,7 @@
     "wenn sagen": [],
     "wenn sagt": [],
     "wenn treffe": [],
+    "wenn tust": [],
     "wenn tut": [],
     "wenn verläuft": [],
     "wenn verschwindet": [],
@@ -10748,6 +11967,7 @@
     "wenn wäre": [],
     "wenn wünscht": [],
     "wenn wüsste": [],
+    "wenn wüssten": [],
     "wer Mann": [],
     "wer Mutter": [],
     "wer Tür": [],
@@ -10758,12 +11978,15 @@
     "wer gedreht": [],
     "wer gesagt": [],
     "wer hat": [],
+    "wer ihr": [],
     "wer ist": [],
     "wer kann": [],
+    "wer kommt": [],
     "wer liebt": [],
     "wer meine": [],
     "wer nicht": [],
     "wer sagen": [],
+    "wer sagt": [],
     "wer sie": [],
     "wer soll": [],
     "wer will": [],
@@ -10773,11 +11996,13 @@
     "werde bringen": [],
     "werde geben": [],
     "werde gehen": [],
+    "werde glauben": [],
     "werde holen": [],
     "werde kommen": [],
     "werde können": [],
     "werde machen": [],
     "werde nehmen": [],
+    "werde sagen": [],
     "werde sein": [],
     "werde tun": [],
     "werde Ärztin": [],
@@ -10794,6 +12019,7 @@
     "werden wissen": [],
     "werdet gehen": [],
     "werdet müssen": [],
+    "werfe Bericht": [],
     "wessen das": [],
     "wie Anderen": [],
     "wie Blitz": [],
@@ -10802,6 +12028,7 @@
     "wie Mann": [],
     "wie Mutter": [],
     "wie Name": [],
+    "wie Tom": [],
     "wie aus": [],
     "wie aussieht": [],
     "wie da": [],
@@ -10811,9 +12038,12 @@
     "wie du": [],
     "wie er": [],
     "wie es": [],
+    "wie gefeiert": [],
+    "wie gefunden": [],
     "wie geht": [],
     "wie gesagt": [],
     "wie habt": [],
+    "wie hast": [],
     "wie hat": [],
     "wie heißt": [],
     "wie heute": [],
@@ -10823,6 +12053,7 @@
     "wie immer": [],
     "wie ist": [],
     "wie jetzt": [],
+    "wie komme": [],
     "wie läuft": [],
     "wie machen": [],
     "wie macht": [],
@@ -10863,21 +12094,28 @@
     "wieder werden": [],
     "wieder zogen": [],
     "wieso machen": [],
+    "wilde Tiere": [],
+    "wilde Vögel": [],
+    "wilde beobachten": [],
     "will Bares": [],
     "will Brillen": [],
     "will bleiben": [],
+    "will dahin": [],
     "will das": [],
     "will dieses": [],
     "will gehen": [],
     "will haben": [],
+    "will lassen": [],
     "will machen": [],
     "will nicht": [],
     "will sagen": [],
     "will wissen": [],
     "willst Meer": [],
+    "willst Tom": [],
     "willst aufstehen": [],
     "willst ausgehen": [],
     "willst es": [],
+    "willst feiern": [],
     "willst mir": [],
     "willst nicht": [],
     "willst sagen": [],
@@ -10887,6 +12125,8 @@
     "wir Dänemark": [],
     "wir Fernbedienung": [],
     "wir Frauen": [],
+    "wir Geburtstag": [],
+    "wir Gebäude": [],
     "wir Hamburg": [],
     "wir Lebens": [],
     "wir Männer": [],
@@ -10897,6 +12137,7 @@
     "wir Sturms": [],
     "wir Tag": [],
     "wir Weg": [],
+    "wir Weihnachten": [],
     "wir Wochen": [],
     "wir aber": [],
     "wir alles": [],
@@ -10927,10 +12168,14 @@
     "wir hier": [],
     "wir ihn": [],
     "wir ihr": [],
+    "wir immer": [],
     "wir kaufen": [],
     "wir keinen": [],
+    "wir konnten": [],
     "wir können": [],
+    "wir könnten": [],
     "wir lassen": [],
+    "wir machen": [],
     "wir mal": [],
     "wir mehr": [],
     "wir mussten": [],
@@ -10938,6 +12183,7 @@
     "wir nicht": [],
     "wir noch": [],
     "wir sagen": [],
+    "wir schenken": [],
     "wir sehen": [],
     "wir seien": [],
     "wir seinen": [],
@@ -10959,6 +12205,7 @@
     "wir wieder": [],
     "wir wissen": [],
     "wir wollen": [],
+    "wir wollten": [],
     "wir wüssten": [],
     "wir zehnt": [],
     "wird Berserker": [],
@@ -10973,12 +12220,15 @@
     "wird geben": [],
     "wird gehen": [],
     "wird genügen": [],
+    "wird haben": [],
     "wird helfen": [],
     "wird kommen": [],
+    "wird landen": [],
     "wird machen": [],
     "wird mir": [],
     "wird morgen": [],
     "wird passieren": [],
+    "wird sagen": [],
     "wird sein": [],
     "wird treten": [],
     "wird werden": [],
@@ -11004,9 +12254,13 @@
     "wissen noch": [],
     "wissen will": [],
     "wissen willst": [],
+    "wissen wollen": [],
     "wisst ihr": [],
     "wo August": [],
     "wo Kinderkleidung": [],
+    "wo Tom": [],
+    "wo Wahrheit": [],
+    "wo bin": [],
     "wo bist": [],
     "wo das": [],
     "wo du": [],
@@ -11037,19 +12291,25 @@
     "wollen nicht": [],
     "wollen sehen": [],
     "wollen spielen": [],
+    "wollen uns": [],
     "wollen wissen": [],
     "wollt denen": [],
     "wollt was": [],
     "wollte erschrecken": [],
+    "wollte hören": [],
     "wollte nicht": [],
     "wollte sagen": [],
     "wollte sehen": [],
     "wollten gehen": [],
     "wolltest frites": [],
+    "wolltest hören": [],
     "wolltest sagen": [],
     "woran du": [],
+    "worden war": [],
     "wurde Frau": [],
     "wurde Manne": [],
+    "wurde entdeckt": [],
+    "wurde gefeiert": [],
     "wurde gefunden": [],
     "wurde geschlagen": [],
     "wusste ich": [],
@@ -11075,12 +12335,15 @@
     "würde kommen": [],
     "würde nehmen": [],
     "würde sagen": [],
+    "würde schenken": [],
     "würde tun": [],
+    "würde wollen": [],
     "würden sagen": [],
     "würdest machen": [],
     "würdest sehen": [],
     "würdet sagen": [],
     "würdet tun": [],
+    "wüsste nicht": [],
     "wüssten nicht": [],
     "wütend ist": [],
     "zehn Uhr": [],
@@ -11092,8 +12355,11 @@
       "aufziehen|verb"
     ],
     "zu Arbeiten": [],
+    "zu Buch": [],
     "zu Hause": [],
+    "zu Patienten": [],
     "zu Sorgen": [],
+    "zu Weihnachten": [],
     "zu Zeit": [],
     "zu alle": [],
     "zu arbeiten": [],
@@ -11101,6 +12367,7 @@
     "zu behalten": [],
     "zu bemerken": [],
     "zu benehmen": [],
+    "zu beobachten": [],
     "zu dem": [],
     "zu duschen": [],
     "zu essen": [],
@@ -11109,11 +12376,14 @@
     "zu gefunden": [],
     "zu gegangen": [],
     "zu gehen": [],
+    "zu gekommen": [],
+    "zu geschenkt": [],
     "zu gesehen": [],
     "zu gewesen": [],
     "zu ging": [],
     "zu glauben": [],
     "zu hab": [],
+    "zu habe": [],
     "zu haben": [],
     "zu habt": [],
     "zu hast": [],
@@ -11121,16 +12391,22 @@
     "zu hatte": [],
     "zu hier": [],
     "zu holen": [],
+    "zu ist": [],
     "zu kommen": [],
     "zu können": [],
     "zu lassen": [],
+    "zu lösen": [],
     "zu machen": [],
     "zu mich": [],
     "zu mir": [],
     "zu nachhause": [],
     "zu reden": [],
+    "zu rennen": [],
+    "zu sagen": [],
+    "zu schützen": [],
     "zu sehen": [],
     "zu sein": [],
+    "zu sollen": [],
     "zu spielen": [],
     "zu stören": [],
     "zu suchen": [],
@@ -11157,9 +12433,11 @@
     "zum Spezialisten": [],
     "zum Stadt": [],
     "zum Tage": [],
+    "zum geschenkt": [],
     "zum geschlagen": [],
     "zum gesehen": [],
     "zum passiert": [],
+    "zum schenken": [],
     "zum was": [],
     "zur Feier": [],
     "zur Frau": [],
@@ -11177,10 +12455,13 @@
     "Überraschung an": [],
     "Überzeugung getan": [],
     "Übungen schaffen": [],
+    "über Berg": [],
+    "über Bäumen": [],
     "über Fleck": [],
     "über Schulzeugnis": [],
     "über Straße": [],
     "über das": [],
+    "über fliegen": [],
     "über müssen": [],
     "über passiert": []
   },
@@ -11270,6 +12551,16 @@
       "rank": 1703,
       "wordType": "noun"
     },
+    "Arzt|noun": {
+      "batch": 5,
+      "rank": 496,
+      "wordType": "noun"
+    },
+    "Aufgabe|noun": {
+      "batch": 10,
+      "rank": 981,
+      "wordType": "noun"
+    },
     "Auge|noun": {
       "batch": 3,
       "rank": 270,
@@ -11345,9 +12636,29 @@
       "rank": 3452,
       "wordType": "noun"
     },
+    "Berg|noun": {
+      "batch": 10,
+      "rank": 996,
+      "wordType": "noun"
+    },
+    "Bericht|noun": {
+      "batch": 10,
+      "rank": 946,
+      "wordType": "noun"
+    },
+    "Besitz|noun": {
+      "batch": 21,
+      "rank": 2064,
+      "wordType": "noun"
+    },
     "Besteck|noun": {
       "batch": 98,
       "rank": 9728,
+      "wordType": "noun"
+    },
+    "Besuch|noun": {
+      "batch": 10,
+      "rank": 999,
       "wordType": "noun"
     },
     "Bett|noun": {
@@ -11373,6 +12684,11 @@
     "Bitte|noun": {
       "batch": 13,
       "rank": 1286,
+      "wordType": "noun"
+    },
+    "Blick|noun": {
+      "batch": 10,
+      "rank": 969,
       "wordType": "noun"
     },
     "Blitz|noun": {
@@ -11428,6 +12744,11 @@
     "Chinesisch|noun": {
       "batch": 61,
       "rank": 6022,
+      "wordType": "noun"
+    },
+    "Computer|noun": {
+      "batch": 10,
+      "rank": 963,
       "wordType": "noun"
     },
     "Dach|noun": {
@@ -11575,6 +12896,11 @@
       "rank": 2181,
       "wordType": "noun"
     },
+    "Flugzeug|noun": {
+      "batch": 10,
+      "rank": 904,
+      "wordType": "noun"
+    },
     "Frage|noun": {
       "batch": 3,
       "rank": 239,
@@ -11600,9 +12926,19 @@
       "rank": 148,
       "wordType": "noun"
     },
+    "Frische|noun": {
+      "batch": 130,
+      "rank": 12921,
+      "wordType": "noun"
+    },
     "Friseur|noun": {
       "batch": 50,
       "rank": 4985,
+      "wordType": "noun"
+    },
+    "Fuß|noun": {
+      "batch": 7,
+      "rank": 603,
       "wordType": "noun"
     },
     "Garten|noun": {
@@ -11618,6 +12954,16 @@
     "Gebirge|noun": {
       "batch": 107,
       "rank": 10673,
+      "wordType": "noun"
+    },
+    "Geburtstag|noun": {
+      "batch": 10,
+      "rank": 935,
+      "wordType": "noun"
+    },
+    "Gebäude|noun": {
+      "batch": 10,
+      "rank": 995,
       "wordType": "noun"
     },
     "Gefallen|noun": {
@@ -11700,6 +13046,11 @@
       "rank": 8518,
       "wordType": "noun"
     },
+    "Glas|noun": {
+      "batch": 10,
+      "rank": 983,
+      "wordType": "noun"
+    },
     "Glaube|noun": {
       "batch": 12,
       "rank": 1119,
@@ -11708,6 +13059,11 @@
     "Gleis|noun": {
       "batch": 53,
       "rank": 5232,
+      "wordType": "noun"
+    },
+    "Gold|noun": {
+      "batch": 10,
+      "rank": 997,
       "wordType": "noun"
     },
     "Gott|noun": {
@@ -11875,6 +13231,11 @@
       "rank": 172,
       "wordType": "noun"
     },
+    "Kamera|noun": {
+      "batch": 9,
+      "rank": 888,
+      "wordType": "noun"
+    },
     "Kindermädchen|noun": {
       "batch": 57,
       "rank": 5689,
@@ -12025,6 +13386,11 @@
       "rank": 2877,
       "wordType": "noun"
     },
+    "Letztes|noun": {
+      "batch": 28,
+      "rank": 2736,
+      "wordType": "noun"
+    },
     "Leute|noun": {
       "batch": 2,
       "rank": 144,
@@ -12043,6 +13409,11 @@
     "Luft|noun": {
       "batch": 6,
       "rank": 593,
+      "wordType": "noun"
+    },
+    "Lüge|noun": {
+      "batch": 10,
+      "rank": 951,
       "wordType": "noun"
     },
     "Macht|noun": {
@@ -12093,6 +13464,11 @@
     "Meisterschaft|noun": {
       "batch": 66,
       "rank": 6541,
+      "wordType": "noun"
+    },
+    "Menge|noun": {
+      "batch": 6,
+      "rank": 519,
       "wordType": "noun"
     },
     "Menschenrecht|noun": {
@@ -12265,9 +13641,19 @@
       "rank": 2825,
       "wordType": "noun"
     },
+    "Patient|noun": {
+      "batch": 10,
+      "rank": 965,
+      "wordType": "noun"
+    },
     "Person|noun": {
       "batch": 6,
       "rank": 596,
+      "wordType": "noun"
+    },
+    "Planet|noun": {
+      "batch": 10,
+      "rank": 915,
       "wordType": "noun"
     },
     "Plan|noun": {
@@ -12308,6 +13694,11 @@
     "Produkt|noun": {
       "batch": 31,
       "rank": 3092,
+      "wordType": "noun"
+    },
+    "Professor|noun": {
+      "batch": 10,
+      "rank": 968,
       "wordType": "noun"
     },
     "Profil|noun": {
@@ -12358,6 +13749,11 @@
     "Regel|noun": {
       "batch": 7,
       "rank": 686,
+      "wordType": "noun"
+    },
+    "Regierung|noun": {
+      "batch": 10,
+      "rank": 977,
       "wordType": "noun"
     },
     "Reifen|noun": {
@@ -12705,9 +14101,24 @@
       "rank": 3476,
       "wordType": "noun"
     },
+    "Vogel|noun": {
+      "batch": 10,
+      "rank": 906,
+      "wordType": "noun"
+    },
+    "Volk|noun": {
+      "batch": 10,
+      "rank": 902,
+      "wordType": "noun"
+    },
     "Vormittag|noun": {
       "batch": 67,
       "rank": 6622,
+      "wordType": "noun"
+    },
+    "Vorsicht|noun": {
+      "batch": 10,
+      "rank": 912,
       "wordType": "noun"
     },
     "Vorsitzender|noun": {
@@ -12723,6 +14134,11 @@
     "Wahrheit|noun": {
       "batch": 5,
       "rank": 405,
+      "wordType": "noun"
+    },
+    "Wald|noun": {
+      "batch": 10,
+      "rank": 937,
       "wordType": "noun"
     },
     "Wand|noun": {
@@ -13275,6 +14691,11 @@
       "rank": 343,
       "wordType": "adjective"
     },
+    "berichten|verb": {
+      "batch": 17,
+      "rank": 1624,
+      "wordType": "verb"
+    },
     "berufen|verb": {
       "batch": 63,
       "rank": 6289,
@@ -13294,6 +14715,11 @@
       "batch": 129,
       "rank": 12824,
       "wordType": "adjective"
+    },
+    "besitzen|verb": {
+      "batch": 10,
+      "rank": 933,
+      "wordType": "verb"
     },
     "besprechen|verb": {
       "batch": 12,
@@ -13420,9 +14846,19 @@
       "rank": 3858,
       "wordType": "adjective"
     },
+    "blau|adjective": {
+      "batch": 10,
+      "rank": 945,
+      "wordType": "adjective"
+    },
     "bleiben|verb": {
       "batch": 2,
       "rank": 124,
+      "wordType": "verb"
+    },
+    "blicken|verb": {
+      "batch": 27,
+      "rank": 2628,
       "wordType": "verb"
     },
     "blitzen|verb": {
@@ -13480,6 +14916,11 @@
       "rank": 215,
       "wordType": "adverb"
     },
+    "dahin|adverb": {
+      "batch": 10,
+      "rank": 942,
+      "wordType": "adverb"
+    },
     "damit|adverb": {
       "batch": 2,
       "rank": 127,
@@ -13508,6 +14949,11 @@
     "daran|adverb": {
       "batch": 3,
       "rank": 288,
+      "wordType": "adverb"
+    },
+    "darin|adverb": {
+      "batch": 10,
+      "rank": 909,
       "wordType": "adverb"
     },
     "darüber|adverb": {
@@ -13590,10 +15036,20 @@
       "rank": 39,
       "wordType": "pronoun"
     },
+    "dick|adjective": {
+      "batch": 10,
+      "rank": 991,
+      "wordType": "adjective"
+    },
     "dieser|article-determiner": {
       "batch": 1,
       "rank": 45,
       "wordType": "article-determiner"
+    },
+    "diesmal|adverb": {
+      "batch": 10,
+      "rank": 987,
+      "wordType": "adverb"
     },
     "dies|pronoun": {
       "batch": 5,
@@ -13760,6 +15216,11 @@
       "rank": 393,
       "wordType": "adjective"
     },
+    "entdecken|verb": {
+      "batch": 10,
+      "rank": 989,
+      "wordType": "verb"
+    },
     "entscheiden|verb": {
       "batch": 6,
       "rank": 514,
@@ -13773,6 +15234,11 @@
     "entschuldigen|verb": {
       "batch": 3,
       "rank": 262,
+      "wordType": "verb"
+    },
+    "entspannen|verb": {
+      "batch": 10,
+      "rank": 957,
       "wordType": "verb"
     },
     "entweder|conjunction": {
@@ -13918,6 +15384,11 @@
     "finden|verb": {
       "batch": 1,
       "rank": 93,
+      "wordType": "verb"
+    },
+    "fliegen|verb": {
+      "batch": 6,
+      "rank": 513,
       "wordType": "verb"
     },
     "folgen|verb": {
@@ -14095,6 +15566,11 @@
       "rank": 149,
       "wordType": "adjective"
     },
+    "genießen|verb": {
+      "batch": 10,
+      "rank": 921,
+      "wordType": "verb"
+    },
     "genug|adverb": {
       "batch": 3,
       "rank": 246,
@@ -14194,6 +15670,11 @@
       "batch": 1,
       "rank": 5,
       "wordType": "verb"
+    },
+    "halb|adjective": {
+      "batch": 6,
+      "rank": 570,
+      "wordType": "adjective"
     },
     "halten|verb": {
       "batch": 2,
@@ -14415,6 +15896,16 @@
       "rank": 202,
       "wordType": "preposition-contraction"
     },
+    "interessieren|verb": {
+      "batch": 9,
+      "rank": 818,
+      "wordType": "verb"
+    },
+    "interessiert|adjective": {
+      "batch": 10,
+      "rank": 916,
+      "wordType": "adjective"
+    },
     "in|preposition": {
       "batch": 1,
       "rank": 16,
@@ -14429,6 +15920,16 @@
       "batch": 7,
       "rank": 636,
       "wordType": "adverb"
+    },
+    "irren|verb": {
+      "batch": 10,
+      "rank": 985,
+      "wordType": "verb"
+    },
+    "irre|adjective": {
+      "batch": 20,
+      "rank": 1936,
+      "wordType": "adjective"
     },
     "japanisch|adjective": {
       "batch": 34,
@@ -14610,6 +16111,11 @@
       "rank": 2032,
       "wordType": "verb"
     },
+    "landen|verb": {
+      "batch": 10,
+      "rank": 929,
+      "wordType": "verb"
+    },
     "lange|adverb": {
       "batch": 3,
       "rank": 224,
@@ -14668,6 +16174,16 @@
     "leck|adjective": {
       "batch": 111,
       "rank": 11096,
+      "wordType": "adjective"
+    },
+    "leeren|verb": {
+      "batch": 65,
+      "rank": 6405,
+      "wordType": "verb"
+    },
+    "leer|adjective": {
+      "batch": 10,
+      "rank": 938,
       "wordType": "adjective"
     },
     "legen|verb": {
@@ -14745,6 +16261,11 @@
       "rank": 236,
       "wordType": "verb"
     },
+    "links|adverb": {
+      "batch": 10,
+      "rank": 966,
+      "wordType": "adverb"
+    },
     "losfahren|verb": {
       "batch": 47,
       "rank": 4700,
@@ -14763,6 +16284,11 @@
     "lösen|verb": {
       "batch": 10,
       "rank": 914,
+      "wordType": "verb"
+    },
+    "lügen|verb": {
+      "batch": 6,
+      "rank": 559,
       "wordType": "verb"
     },
     "machen|verb": {
@@ -14925,6 +16451,11 @@
       "rank": 140,
       "wordType": "interjection"
     },
+    "neben|preposition": {
+      "batch": 10,
+      "rank": 944,
+      "wordType": "preposition"
+    },
     "nehmen|verb": {
       "batch": 2,
       "rank": 119,
@@ -15015,6 +16546,11 @@
       "rank": 69,
       "wordType": "conjunction"
     },
+    "offensichtlich|adjective": {
+      "batch": 10,
+      "rank": 961,
+      "wordType": "adjective"
+    },
     "ohne|preposition": {
       "batch": 2,
       "rank": 185,
@@ -15054,6 +16590,11 @@
       "batch": 15,
       "rank": 1463,
       "wordType": "adjective"
+    },
+    "planen|verb": {
+      "batch": 9,
+      "rank": 835,
+      "wordType": "verb"
     },
     "platzen|verb": {
       "batch": 25,
@@ -15185,6 +16726,21 @@
       "rank": 32,
       "wordType": "verb"
     },
+    "sauber|adjective": {
+      "batch": 10,
+      "rank": 962,
+      "wordType": "adjective"
+    },
+    "schaden|verb": {
+      "batch": 20,
+      "rank": 1910,
+      "wordType": "verb"
+    },
+    "schade|adjective": {
+      "batch": 10,
+      "rank": 988,
+      "wordType": "adjective"
+    },
     "schaffen|verb": {
       "batch": 3,
       "rank": 234,
@@ -15198,6 +16754,11 @@
     "scheinen|verb": {
       "batch": 4,
       "rank": 347,
+      "wordType": "verb"
+    },
+    "schenken|verb": {
+      "batch": 10,
+      "rank": 905,
       "wordType": "verb"
     },
     "scheren|verb": {
@@ -15295,6 +16856,11 @@
       "rank": 120,
       "wordType": "adjective"
     },
+    "schützen|verb": {
+      "batch": 9,
+      "rank": 812,
+      "wordType": "verb"
+    },
     "sechs|numeral": {
       "batch": 6,
       "rank": 537,
@@ -15370,9 +16936,19 @@
       "rank": 4,
       "wordType": "pronoun"
     },
+    "singen|verb": {
+      "batch": 6,
+      "rank": 506,
+      "wordType": "verb"
+    },
     "sinnen|verb": {
       "batch": 111,
       "rank": 11052,
+      "wordType": "verb"
+    },
+    "sitzen|verb": {
+      "batch": 4,
+      "rank": 329,
       "wordType": "verb"
     },
     "sollen|verb": {
@@ -15393,6 +16969,11 @@
     "sowas|adverb": {
       "batch": 14,
       "rank": 1332,
+      "wordType": "adverb"
+    },
+    "sowieso|adverb": {
+      "batch": 10,
+      "rank": 918,
       "wordType": "adverb"
     },
     "so|adverb": {
@@ -15550,9 +17131,19 @@
       "rank": 223,
       "wordType": "adjective"
     },
+    "trauen|verb": {
+      "batch": 10,
+      "rank": 960,
+      "wordType": "verb"
+    },
     "traurig|adjective": {
       "batch": 8,
       "rank": 733,
+      "wordType": "adjective"
+    },
+    "traut|adjective": {
+      "batch": 106,
+      "rank": 10597,
       "wordType": "adjective"
     },
     "treffen|verb": {
@@ -15635,6 +17226,11 @@
       "rank": 630,
       "wordType": "adjective"
     },
+    "unmöglich|adjective": {
+      "batch": 8,
+      "rank": 719,
+      "wordType": "adjective"
+    },
     "unser|article-determiner": {
       "batch": 1,
       "rank": 88,
@@ -15694,6 +17290,11 @@
       "batch": 3,
       "rank": 230,
       "wordType": "verb"
+    },
+    "vermutlich|adverb": {
+      "batch": 10,
+      "rank": 959,
+      "wordType": "adverb"
     },
     "verrückt|adjective": {
       "batch": 4,
@@ -15765,6 +17366,16 @@
       "rank": 2350,
       "wordType": "adjective"
     },
+    "voller|preposition": {
+      "batch": 9,
+      "rank": 882,
+      "wordType": "preposition"
+    },
+    "voll|adjective": {
+      "batch": 5,
+      "rank": 442,
+      "wordType": "adjective"
+    },
     "vom|preposition-contraction": {
       "batch": 3,
       "rank": 213,
@@ -15799,6 +17410,11 @@
       "batch": 2,
       "rank": 106,
       "wordType": "preposition"
+    },
+    "vögeln|verb": {
+      "batch": 31,
+      "rank": 3023,
+      "wordType": "verb"
     },
     "wachen|verb": {
       "batch": 35,
@@ -15890,6 +17506,11 @@
       "rank": 678,
       "wordType": "adjective"
     },
+    "welcher|article-determiner": {
+      "batch": 3,
+      "rank": 247,
+      "wordType": "article-determiner"
+    },
     "wem|pronoun": {
       "batch": 6,
       "rank": 577,
@@ -15908,6 +17529,11 @@
     "werden|verb": {
       "batch": 1,
       "rank": 13,
+      "wordType": "verb"
+    },
+    "werfen|verb": {
+      "batch": 6,
+      "rank": 589,
       "wordType": "verb"
     },
     "wer|pronoun": {
@@ -15939,6 +17565,11 @@
       "batch": 1,
       "rank": 23,
       "wordType": "adverb"
+    },
+    "wild|adjective": {
+      "batch": 10,
+      "rank": 992,
+      "wordType": "adjective"
     },
     "winden|verb": {
       "batch": 133,

@@ -7,6 +7,7 @@ import sharp from 'sharp'
 
 import { Batches } from './collections/Batches'
 import { Examples } from './collections/Examples'
+import { ReadingPool } from './collections/ReadingPool'
 import { Feedback } from './collections/Feedback'
 import { GenderRules } from './collections/GenderRules'
 import { GrammarTopics } from './collections/GrammarTopics'
@@ -51,6 +52,7 @@ export default buildConfig({
     GrammarTopics,
     GrammarExercises,
     Examples,
+    ReadingPool,
     Scenarios,
     Feedback,
     ImportRuns,

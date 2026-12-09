@@ -23,3 +23,11 @@ export function iPlusOneScores<Ref>(tokens: readonly LinkedToken<Ref>[], ownWord
   }
   return { otherWordsMaxBatch, unknownWords }
 }
+
+/**
+ * How many of a linked sentence's words are new in a batch: the distinct
+ * list words of that batch in it (a reading sentence's figure, #34).
+ */
+export function newWordsInBatch<Ref>(tokens: readonly LinkedToken<Ref>[], batch: number): number {
+  return new Set(tokens.flatMap((token) => (token.word?.batch === batch ? [token.word.ref] : []))).size
+}

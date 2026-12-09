@@ -20,6 +20,8 @@ describe('Wörter import commands', () => {
       grammarSubset: { cefrLevels: ['A1'], extraTopics: ['relative-clauses'] },
       kind: 'fixture',
       out: 'src/lib/worter-import/fixture',
+      // Batch 1's reading sentences, and batch 10's for its reading page (#34).
+      readingBatches: [1, 10],
     })
   })
 
