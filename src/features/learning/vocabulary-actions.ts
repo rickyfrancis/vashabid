@@ -1,5 +1,7 @@
 'use server'
 
+import { revalidatePath } from 'next/cache'
+
 import { getSession } from '@/features/auth/session.server'
 import { actingUser, findPublishedWordId, learningEngineFor } from './learner-state.server'
 import type { VocabularyFormState } from './vocabulary-form-state'
@@ -19,12 +21,21 @@ export async function addToVocabulary(
 
   const session = await getSession()
   const user = session ? actingUser(session) : null
+  let result: VocabularyFormState
   try {
-    return await new VocabularyService(
+    result = await new VocabularyService(
       (actor) => learningEngineFor(actor),
       findPublishedWordId,
     ).addFromPage({ known: formData.get('known') === 'true', slug }, user)
   } catch {
     return { status: 'error' }
   }
+
+  if (result.status === 'known' || result.status === 'learning') {
+    // Batch progress and the current batch changed: the batch list and every
+    // batch page, in every locale (this also drops the browser's cached copies,
+    // so Back shows the new progress).
+    revalidatePath('/(frontend)/[locale]/batches', 'layout')
+  }
+  return result
 }

@@ -70,6 +70,31 @@ test('a learner adds a word from its page, marks another as known, and sees the 
   await expect(row.getByText('Current batch')).toBeVisible()
 })
 
+test('after adding a word, Back shows the new progress on the batch page and the batch list', async ({
+  page,
+}) => {
+  await signUpAndOnboard(page, 'vocabulary-back')
+
+  // Only clicks and Back from here: no page.goto for the return.
+  await page.goto('/en/batches')
+  await expect(page.getByTestId('batch-row-1').getByTestId('batch-progress')).toHaveText('0/100')
+  await page.getByTestId('batch-row-1').getByRole('link', { name: 'Batch 1' }).click()
+  await expect(page).toHaveURL(/\/en\/batches\/1$/)
+  await expect(page.getByTestId('batch-progress')).toHaveText('0/100 words in your vocabulary')
+  await page.getByTestId('batch-words').locator('a[href="/en/words/sein"]').click()
+  await expect(page).toHaveURL(/\/en\/words\/sein$/)
+  await page.getByRole('button', { name: 'Add to my vocabulary' }).click()
+  await expect(page.getByTestId('vocabulary-status')).toHaveText('In your vocabulary')
+
+  await page.goBack()
+  await expect(page).toHaveURL(/\/en\/batches\/1$/)
+  await expect(page.getByTestId('batch-progress')).toHaveText('1/100 words in your vocabulary')
+
+  await page.goBack()
+  await expect(page).toHaveURL(/\/en\/batches$/)
+  await expect(page.getByTestId('batch-row-1').getByTestId('batch-progress')).toHaveText('1/100')
+})
+
 test('a learner sets their daily new-word limit in settings', async ({ page }) => {
   await signUpAndOnboard(page, 'daily-limit')
 
