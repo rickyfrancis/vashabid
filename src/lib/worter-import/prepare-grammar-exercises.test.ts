@@ -226,6 +226,11 @@ describe('prepare: grammar exercises', () => {
       { answers: '["sehe", "Hund"]', options: null, prompt: 'Ich sehe den Wolf.', type: 'mark_words' },
       /in the prompt’s order/,
     ],
+    [
+      'a model answer on anything but a fill-in (the player grades the other types exactly)',
+      { answers: '["den"]', grading: 'model_answer', options: '["den", "dem"]', prompt: 'Ich sehe ___ Wolf.', type: 'multiple_choice' },
+      /Only a fill-in can have a model answer \(this is a multiple choice\)/,
+    ],
   ])('an exercise that cannot be played stops prepare: %s', (_, change, message) => {
     expect(() => prepareExercises(exerciseDatabase([{ ...fillIn, ...change }]))).toThrow(message)
   })

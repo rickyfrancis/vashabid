@@ -15,6 +15,7 @@ import {
   exerciseProblems,
   exerciseTypeNames,
   exerciseTypes,
+  type ExerciseGrading,
   type ExerciseType,
 } from '../src/features/grammar/exercises/model'
 import { importedGrammarExercises } from '../src/lib/worter-import/grammar-exercises'
@@ -31,7 +32,7 @@ const rowsOf = (value: unknown): Row[] => (Array.isArray(value) ? (value as Row[
 /**
  * Payload's own array checks, then whether the exercise can be played: as
  * many answers as blanks, right options among the options, words to mark in
- * the prompt.
+ * the prompt, a model answer only on a fill-in.
  */
 const validateAnswers: ArrayFieldValidation = async (value, options) => {
   const rows = await array(value, options)
@@ -44,6 +45,7 @@ const validateAnswers: ArrayFieldValidation = async (value, options) => {
       answer: String(row.answer ?? ''),
     })),
     exerciseType: data.exerciseType as ExerciseType,
+    grading: (data.grading ?? 'exact') as ExerciseGrading,
     options: rowsOf(data.options).map((row) => String(row.option ?? '')),
     prompt: data.prompt,
   })

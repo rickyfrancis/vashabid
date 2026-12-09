@@ -116,6 +116,20 @@ describe('grammar exercises collection', () => {
     ).toMatch('not among the options: den')
   })
 
+  test('a model answer is refused on anything but a fill-in: the player grades the other types exactly', async () => {
+    expect(await validateAnswers({ ...imported, grading: 'model-answer' })).toBe(true)
+    expect(
+      await validateAnswers({
+        ...imported,
+        answers: [{ alternatives: [], answer: 'den' }],
+        exerciseType: 'multiple-choice',
+        grading: 'model-answer',
+        options: [{ option: 'den' }, { option: 'dem' }],
+        prompt: 'Ich sehe ___ Wolf.',
+      }),
+    ).toMatch('Only a fill-in can have a model answer (this is a multiple choice).')
+  })
+
   test('the import key is read-only: only the import writes it', async () => {
     const field = namedField('importKey')
     if (!('access' in field) || !('admin' in field)) throw new Error('Unexpected importKey')

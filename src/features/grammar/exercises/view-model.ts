@@ -38,7 +38,7 @@ function toExercise(exercise: GrammarExercise): GrammarExerciseViewModel | null 
   }))
   const options = (exercise.options ?? []).map((row) => text(row.option)).filter(Boolean)
   const prompt = text(exercise.prompt)
-  const content = { answers, exerciseType: exercise.exerciseType, options, prompt }
+  const content = { answers, exerciseType: exercise.exerciseType, grading: exercise.grading, options, prompt }
   if (!prompt || answers.some((row) => !row.answer) || exerciseProblems(content).length > 0) return null
 
   return {

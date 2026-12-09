@@ -37,6 +37,7 @@ export interface ExerciseAnswer {
 export interface ExerciseContent {
   answers: readonly ExerciseAnswer[]
   exerciseType: ExerciseType
+  grading: ExerciseGrading
   options: readonly string[]
   prompt: string
 }
@@ -101,12 +102,16 @@ export function wordsToMarkInOrder(prompt: string, answers: readonly ExerciseAns
 /**
  * What keeps an exercise from being played, if anything: blanks and answers
  * that don't pair up, right options missing from the options, words to mark
- * missing from the prompt.
+ * missing from the prompt, a model answer on anything but a fill-in (the
+ * player shows a model to compare only for free text).
  */
 export function exerciseProblems(exercise: ExerciseContent): string[] {
-  const { answers, exerciseType, options, prompt } = exercise
+  const { answers, exerciseType, grading, options, prompt } = exercise
   const problems: string[] = []
   if (answers.length === 0) problems.push('It has no answers.')
+  if (grading === 'model-answer' && exerciseType !== 'fill-in') {
+    problems.push(`Only a fill-in can have a model answer (this is a ${exerciseTypeNames[exerciseType].toLowerCase()}).`)
+  }
   switch (exerciseType) {
     case 'drag-text':
     case 'fill-in': {
