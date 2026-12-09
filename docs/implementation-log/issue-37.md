@@ -129,15 +129,15 @@
   before/after; a second submit not logged; another learner's card not
   found; learnt at 21 days by the lowest card and back to learning after a
   lapse; the preview; the known batches.
-- `learning/review-repository.test.ts` (9): the grouped review state, due
+- `learning/review-repository.test.ts` (10): the grouped review state, due
   cards under the learner's access, bulk cards, the answer's transaction
-  (commit; rollback on a logged review, on a moved card and on other
-  failures), refusing another learner, card facts.
+  (commit; rollback on a logged review, on a moved card, on a card update
+  reported in `errors` and on other failures), refusing another learner, card facts.
 - `learning/meaning-card-example.test.ts` (5), `review-view-model.test.ts`
-  (6), `review-content.test.ts` (2), `review-service.test.ts` (4),
-  `review-screen.test.tsx` (13: visitor, preview, nothing due, each card
-  type, rating, keyboard, a failed save, an answer saved elsewhere, the
-  summary, a failed start, Bangla).
+  (6), `review-content.test.ts` (2), `review-service.test.ts` (5, with the
+  *wie* pairing), `review-screen.test.tsx` (14: visitor, preview, nothing
+  due, each card type, rating, keyboard, a failed save and its retry, an
+  answer saved elsewhere, the summary, a failed start, Bangla).
 - `lib/payload/review-collections.test.ts` (12), `review-hooks.test.ts` (4),
   `migration-issue-37.test.ts` (2); `users-collection.test.ts` (the deletion
   order); `auth/account-menu.test.tsx` (the Review link).
