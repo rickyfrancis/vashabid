@@ -1,0 +1,35 @@
+import type { InMemoryReviewCards, InMemoryVocabularyRepository } from './in-memory'
+import type { RetiredWordsRepositoryPort, WordIdentity, WordLookupPort } from './retired-words'
+import type { LearnerId, VocabularyEntry } from './types'
+
+/** The words of the retired-words tests, each active or archived. */
+export class InMemoryWordLookup implements WordLookupPort {
+  constructor(private readonly words: (WordIdentity & { active: boolean })[]) {}
+
+  private static identity({ active: _active, ...word }: WordIdentity & { active: boolean }): WordIdentity {
+    return word
+  }
+
+  async findWords(ids: readonly (number | string)[]): Promise<WordIdentity[]> {
+    const wanted = new Set(ids.map(String))
+    return this.words.filter((word) => wanted.has(String(word.id))).map(InMemoryWordLookup.identity)
+  }
+
+  async findActiveByLemma(lemmas: readonly string[]): Promise<WordIdentity[]> {
+    return this.words
+      .filter((word) => word.active && lemmas.includes(word.lemma))
+      .map(InMemoryWordLookup.identity)
+  }
+}
+
+/** The retired-words repository of the engine's tests, over the in-memory vocabulary and review cards. */
+export class InMemoryRetiredWords implements RetiredWordsRepositoryPort {
+  constructor(
+    private readonly vocabulary: InMemoryVocabularyRepository,
+    private readonly cards: InMemoryReviewCards,
+  ) {}
+
+  async findRetired(learnerId: LearnerId): Promise<VocabularyEntry[]> {
+    return (await this.vocabulary.findByLearner(learnerId)).filter((entry) => entry.retired)
+  }
+}
