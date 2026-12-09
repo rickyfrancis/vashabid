@@ -1,6 +1,7 @@
 import type { Word } from '@payload-types'
 import { describe, expect, test, vi } from 'vitest'
 
+import { withSearchIndex } from '@/features/search/word-search-index'
 import { DictionaryTranslatorProvider } from './dictionary-provider'
 import { describeTranslatorProviderContract } from './provider-contract'
 
@@ -262,5 +263,61 @@ describe('DictionaryTranslatorProvider reverse directions', () => {
     })
 
     expect(outcome.matches).toEqual([])
+  })
+})
+
+describe('DictionaryTranslatorProvider forms from the search index', () => {
+  const gehen = () =>
+    withSearchIndex(
+      word({
+        english: { meanings: [{ meaning: 'to go' }] },
+        gender: undefined,
+        headword: 'gehen',
+        id: 4,
+        lemma: 'gehen',
+        rank: 34,
+        slug: 'gehen',
+        verb: { conjugation: [{ form: 'ging', person: 'third-singular', tense: 'preterite' }] },
+        wordType: 'verb',
+      }),
+    )
+  const gut = () =>
+    withSearchIndex(
+      word({
+        adjective: { comparative: 'besser' },
+        english: { meanings: [{ meaning: 'good' }] },
+        gender: undefined,
+        headword: 'gut',
+        id: 5,
+        lemma: 'gut',
+        rank: 35,
+        slug: 'gut',
+        wordType: 'adjective',
+      }),
+    )
+
+  test('an inflected form the heuristics cannot guess links to its word', async () => {
+    const { provider } = createProvider([brot(), gehen(), gut()])
+    const outcome = await provider.translate({ direction: 'de-en', text: 'Sie ging, das Brot war besser.' })
+
+    expect(outcome.matches).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ matchedText: 'ging', precision: 'inflected', slug: 'gehen' }),
+        expect.objectContaining({ matchedText: 'besser', precision: 'inflected', slug: 'gut' }),
+      ]),
+    )
+  })
+
+  test('a form two words share links to the more frequent one', async () => {
+    const seinVerb = withSearchIndex(
+      word({ gender: undefined, headword: 'sein', id: 6, lemma: 'sein', rank: 2, slug: 'sein', verb: { conjugation: [{ form: 'seine', person: 'first-singular', tense: 'subjunctive-1' }] }, wordType: 'verb' }),
+    )
+    const seinDeterminer = withSearchIndex(
+      word({ adjective: { declension: [{ declension: 'strong', form: 'seine', gender: 'feminine', grammaticalCase: 'nominative' }] }, gender: undefined, headword: 'sein', id: 7, lemma: 'sein', rank: 65, slug: 'sein-article-determiner', wordType: 'article-determiner' }),
+    )
+    const { provider } = createProvider([seinDeterminer, seinVerb])
+    const outcome = await provider.translate({ direction: 'de-en', text: 'seine' })
+
+    expect(outcome.matches).toEqual([expect.objectContaining({ slug: 'sein' })])
   })
 })

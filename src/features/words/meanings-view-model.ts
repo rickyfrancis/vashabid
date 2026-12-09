@@ -62,6 +62,22 @@ export function linkedImportKeys(word: Word): string[] {
   return [...new Set(keys)]
 }
 
+type StoredMeaning = NonNullable<Word['meanings']>[number]
+
+/**
+ * The meanings the word page shows, in order: a meaning without a German
+ * definition, English gloss or English term is left out. The meanings section
+ * and the examples' meaning numbers both count these.
+ */
+export function shownMeanings(word: Pick<Word, 'meanings'>): StoredMeaning[] {
+  return (word.meanings ?? []).filter(
+    (meaning) =>
+      cleanText(meaning.definitionGerman) !== null ||
+      cleanText(meaning.englishGloss) !== null ||
+      (meaning.englishTerms ?? []).some((row) => cleanText(row.term) !== null),
+  )
+}
+
 /**
  * A word's meanings and synonyms for its page. A synonym belongs to the
  * meaning its meaning id names; one without (or of a meaning no longer
@@ -108,15 +124,13 @@ export function toMeaningsViewModel(
     }
   }
 
-  const meanings = (word.meanings ?? [])
-    .map((meaning): WordDetailMeaningViewModel | null => {
+  const meanings = shownMeanings(word).map((meaning): WordDetailMeaningViewModel => {
       const synonyms = synonymsByMeaning.get(meaning.meaningId ?? '')
       const definitionGerman = cleanText(meaning.definitionGerman)
       const englishGloss = cleanText(meaning.englishGloss)
       const englishTerms = (meaning.englishTerms ?? [])
         .map((row) => cleanText(row.term))
         .filter((term): term is string => term !== null)
-      if (!definitionGerman && !englishGloss && englishTerms.length === 0) return null
       return {
         antonyms: ofKind(synonyms, 'antonym'),
         definitionGerman,
@@ -129,7 +143,6 @@ export function toMeaningsViewModel(
         usageLabels: [...(meaning.usageLabels ?? [])],
       }
     })
-    .filter((meaning) => meaning !== null)
 
   return {
     meanings,

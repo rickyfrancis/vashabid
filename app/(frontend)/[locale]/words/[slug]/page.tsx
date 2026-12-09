@@ -10,6 +10,7 @@ import {
   learningEngineFor,
 } from '@/features/learning/learner-state.server'
 import { VocabularyService } from '@/features/learning/vocabulary-service'
+import { getLearningSetup } from '@/features/learning-options/learning-setup.server'
 import { getWordDetail } from '@/features/words/detail'
 import { WordDetailPageContent } from '@/features/words/detail-page-content'
 import { createWordDetailMetadata } from '@/features/words/metadata'
@@ -22,8 +23,9 @@ export async function generateMetadata({
   params,
 }: WordDetailPageProps): Promise<Metadata> {
   const { locale, slug } = await params
+  const { options } = await getLearningSetup()
   const [word, t] = await Promise.all([
-    getWordDetail(slug),
+    getWordDetail(slug, options.hideVulgarAndOffensiveWords),
     getTranslations({ locale, namespace: 'WordDetail' }),
   ])
 
@@ -34,7 +36,8 @@ export async function generateMetadata({
 
 export default async function WordDetailPage({ params }: WordDetailPageProps) {
   const { slug } = await params
-  const [word, session] = await Promise.all([getWordDetail(slug), getSession()])
+  const [{ options }, session] = await Promise.all([getLearningSetup(), getSession()])
+  const word = await getWordDetail(slug, options.hideVulgarAndOffensiveWords)
 
   if (!word) notFound()
 

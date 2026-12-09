@@ -7,14 +7,15 @@ import type { PreparedWord } from '../../worter-import/bundle'
 import { seedFixtureDirectory, seedFixtureWords } from './seedFixtureWords'
 import { createFakePayload } from './test-support/fake-payload'
 
-describe('seeding the words from the seed fixture', () => {
+// Each test loads the whole checked-in fixture (words, grammar topics, examples) through the load, some twice.
+describe('seeding the words from the seed fixture', { timeout: 20_000 }, () => {
   test("loads batch 1's words and das Okay from the checked-in fixture through the Wörter import's load", async () => {
     const fake = createFakePayload()
 
     const summary = await seedFixtureWords(fake.payload)
 
     const words = fake.docs('words')
-    expect(words).toHaveLength(105)
+    expect(words).toHaveLength(106)
     expect(words.filter((word) => word.batch === 1)).toHaveLength(100)
     // A word without English terms, like 379 Wörter words.
     expect(words.find((word) => word.slug === 'das-okay')).toMatchObject({
@@ -56,6 +57,20 @@ describe('seeding the words from the seed fixture', () => {
       batch: 4,
       verb: { reflexive: 'accusative', reflexiveUse: 'often' },
     })
+    // The word search finds (#29): gehen by ging, die Frau by Frauen, gut by
+    // besser, and anfangen (rank 295) by fängt an, through each word's index.
+    const formKeys = (slug: string) =>
+      ((words.find((word) => word.slug === slug)?.searchIndex as { forms: { key: string }[] }).forms ?? []).map(
+        (row) => row.key,
+      )
+    expect(words.find((word) => word.slug === 'anfangen')).toMatchObject({
+      batch: 3,
+      verb: { separablePrefix: 'an' },
+    })
+    expect(formKeys('anfangen')).toEqual(expect.arrayContaining(['fangt an', 'anzufangen']))
+    expect(formKeys('gehen')).toContain('ging')
+    expect(formKeys('die-frau')).toContain('frauen')
+    expect(formKeys('gut')).toContain('besser')
     expect(fake.docs('gender-rules')).toHaveLength(30)
     expect(fake.docs('import-runs')).toEqual([
       expect.objectContaining({
@@ -63,7 +78,7 @@ describe('seeding the words from the seed fixture', () => {
       }),
     ])
     expect(summary).toMatchObject({
-      created: 105,
+      created: 106,
       grammarTopics: { created: 32, untouched: 0 },
       removedSeedWords: [],
       untouched: 0,
@@ -94,6 +109,21 @@ describe('seeding the words from the seed fixture', () => {
     )
   })
 
+  test("loads the exercises of the fixture's grammar topics, every type and both gradings, linked to their topics", async () => {
+    const fake = createFakePayload()
+
+    const summary = await seedFixtureWords(fake.payload)
+
+    const exercises = fake.docs('grammar-exercises')
+    expect(summary.grammarExercises).toEqual({ created: exercises.length, untouched: 0 })
+    expect(exercises.length).toBeGreaterThan(800)
+    expect(new Set(exercises.map((exercise) => `${exercise.exerciseType} ${exercise.grading}`))).toEqual(
+      new Set(['fill-in exact', 'fill-in model-answer', 'multiple-choice exact', 'drag-text exact', 'mark-words exact']),
+    )
+    const topicIDs = new Set(fake.docs('grammar-topics').map((topic) => topic.id))
+    expect(exercises.every((exercise) => topicIDs.has(exercise.topic as number))).toBe(true)
+  })
+
   test('replaces the old hand-written seed words and is a no-op the second time', async () => {
     const fake = createFakePayload({
       words: [
@@ -108,11 +138,12 @@ describe('seeding the words from the seed fixture', () => {
     ])
     expect(await seedFixtureWords(fake.payload)).toMatchObject({
       created: 0,
+      grammarExercises: { created: 0, untouched: 867 },
       grammarTopics: { created: 0, untouched: 32 },
       removedSeedWords: [],
-      untouched: 105,
+      untouched: 106,
     })
-    expect(fake.docs('words')).toHaveLength(105)
+    expect(fake.docs('words')).toHaveLength(106)
   })
 
   test('over a database that holds the full import, archives nothing and leaves every word as it is', async () => {

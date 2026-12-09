@@ -1,4 +1,4 @@
-import type { GrammarTopic, Scenario, TopicTag, Word } from '@payload-types'
+import type { GrammarExercise, GrammarTopic, Scenario, TopicTag, Word } from '@payload-types'
 
 import { ScenarioRepository } from '@/features/scenarios/repository'
 import { TopicTagRepository } from '@/features/topics/repository'
@@ -12,6 +12,8 @@ import {
   type CefrLevel,
 } from '@/lib/payload/fields'
 import type { RichTextValue } from '@/lib/payload/fields'
+import { GrammarExerciseRepository } from './exercises/repository'
+import { toGrammarExerciseSets } from './exercises/view-model'
 import { GrammarRepository } from './repository'
 import type {
   GrammarBrowseCanonicalQuery,
@@ -223,6 +225,10 @@ export class GrammarService {
       ScenarioRepository,
       'findPublishedByGrammarTopicID'
     > = new ScenarioRepository(),
+    private readonly exerciseRepository: Pick<
+      GrammarExerciseRepository,
+      'findPublishedByTopicID'
+    > = new GrammarExerciseRepository(),
   ) {}
 
   toScenarioLink(scenario: Scenario): GrammarDetailScenarioViewModel | null {
@@ -289,6 +295,7 @@ export class GrammarService {
     relatedWords: Word[],
     scenarios: Scenario[] = [],
     prerequisites: GrammarTopic[] = [],
+    exercises: GrammarExercise[] = [],
   ): GrammarDetailPageViewModel | null {
     const english = toEnglishSupport(topic)
     const name = cleanText(topic.name)
@@ -334,6 +341,7 @@ export class GrammarService {
       cefrLevel: topic.cefrLevel,
       englishTitle,
       examples,
+      exerciseSets: toGrammarExerciseSets(exercises),
       firstBatch: topic.firstBatch ?? null,
       links: toOutsideLinks(topic),
       name,
@@ -366,12 +374,13 @@ export class GrammarService {
     const prerequisiteIDs = [
       ...new Set((topic.prerequisites ?? []).map(relationshipID)),
     ]
-    const [publishedTopics, relatedWords, scenarios, prerequisites] =
+    const [publishedTopics, relatedWords, scenarios, prerequisites, exercises] =
       await Promise.all([
         this.topicRepository.findForBrowse(),
         this.wordRepository.findPublishedByIDs(relatedIDs),
         this.scenarioRepository.findPublishedByGrammarTopicID(topic.id),
         this.grammarRepository.findPublishedByIDs(prerequisiteIDs),
+        this.exerciseRepository.findPublishedByTopicID(topic.id),
       ])
 
     return this.toDetailPage(
@@ -380,6 +389,7 @@ export class GrammarService {
       relatedWords,
       scenarios,
       prerequisites,
+      exercises,
     )
   }
 

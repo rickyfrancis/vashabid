@@ -23,8 +23,10 @@ export function preparedBundle(
 ): PreparedBundle {
   const allCollections: PreparedCollections = {
     batches: [],
+    examples: [],
     'gender-rules': [],
     'grammar-topics': [],
+    'grammar-exercises': [],
     words: [],
     ...collections,
   }

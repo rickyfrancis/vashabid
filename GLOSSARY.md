@@ -74,6 +74,11 @@ _Avoid_: suffix rule, gender pattern
 A German sentence that shows a word or a grammar topic in use.
 _Avoid_: sentence, usage example, contextual proof
 
+**Example kind**:
+Where an example comes from: a learner sentence, a dictionary example, a film and TV line, or a news sentence (shown
+apart on the word page, with its article link and date).
+_Avoid_: source, type
+
 **Translation**:
 An example (or phrase) rendered in a support language, sentence for sentence.
 _Avoid_: explanation, gloss
@@ -164,6 +169,25 @@ _Avoid_: flashcard, item, note
 A grammar topic the learner's vocabulary is now large enough for. Every topic stays readable; ready only says
 when it is a good time.
 _Avoid_: unlocked topic, available topic
+
+**Grammar exercise**:
+A task that practises a grammar topic: a fill-in, a multiple choice, a drag text or a mark-words exercise.
+Exercises practised together form an **exercise set**.
+_Avoid_: quiz, question, drill
+
+**Exercise player**:
+The part of a grammar topic's page where the learner does its exercises, set by set, and gets each one graded.
+_Avoid_: quiz, test
+
+**Exact grading**:
+Checking an answer as written (trimmed; capital letters and umlauts count) against the answer and the alternatives
+Wörter lists for it.
+_Avoid_: fuzzy matching, auto-correct
+
+**Model answer**:
+The answer an open fill-in shows after the learner has answered, to compare with; it is not graded. Only a fill-in
+can have one.
+_Avoid_: solution, sample answer
 
 **Estimated CEFR level**:
 A CEFR level guessed from a word's rank because no curated level exists for it.

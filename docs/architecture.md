@@ -386,7 +386,8 @@ Seed data lives in `src/lib/payload/seed/`:
   hand-written seed topics of phase 12 are gone (#30). `seedGrammarTopicLinks`
   adds what Vashabid itself keeps on a topic and Wörter has no counterpart for
   (related words, topic tags), carried over from the old seed topics; those
-  fields are not imported, so the topics stay unedited.
+  fields are not imported, so the topics stay unedited. The fixture carries
+  the exercises of these topics too (867, every type and both gradings).
 - **Topic tags:** 5 topic tags.
 
 Phase 5 supplies the five topic tags. Phase 6 extended the same orchestrator with
@@ -458,6 +459,25 @@ builds on (a missing prerequisite or a cycle stops prepare), so the load links
 them when it creates each topic, one write per topic; they are written and
 fingerprinted as the stored ids of the topics they point at. Grammar topics
 have a `lifecycleStatus` like words, and public reads need it active.
+
+**Grammar exercises** (#32; `prepare-grammar-exercises.ts`,
+`grammar-exercises.ts`, `collections/GrammarExercises.ts`). Import key: Wörter's
+set id and the exercise's position in it (`cas_03_01_fib:0`). Imported fields:
+the topic (a relationship, written and fingerprinted as the topic's stored id,
+so grammar topics load first), set, order (the place among the topic's
+exercises: sets in Wörter's order, by their first row, then by position), type
+(fill-in, multiple choice, drag text, mark words), grading (exact or model
+answer), CEFR level, instructions, prompt, answers and options; Wörter's source,
+license, author, link and source id stay in Wörter. Answers are rows: one per
+blank (fill-in, drag text) with its alternatives (Wörter's `a|b`), one row for a
+multiple choice (the right option, other right options as alternatives), each
+word to mark in the prompt's order. An unknown type or grading, or an exercise
+that cannot be played (blanks and answers that don't pair up, a right option
+missing from the options, words to mark not in the prompt in order, a model
+answer on anything but a fill-in), stops
+prepare; the collection refuses the same on save (`exerciseProblems`, shared by
+prepare, the collection and the player in `src/features/grammar/exercises/model.ts`).
+The seed fixture has the exercises of its 32 topics (867, every type).
 
 **Seed content replacement** (`seed-replacement.ts`, `loadReplacingSeedContent`,
 used by the import commands and the seed). Before the load it reads every
@@ -749,8 +769,32 @@ adopts the same rule rather than reaching for the sibling service.
 
 Search treats words as the paginated primary list. Grammar and scenario results
 are capped secondary sections rendered only alongside the first page, which keeps
-the existing pagination contract unchanged. A word matches on its headword, its
-bare lemma, its slug and its English meanings (Bangla only once reviewed).
+the existing pagination contract unchanged.
+
+Since #29 a word is found by any form, through its **search index**: a hidden
+`searchIndex` group of three arrays of keys (`headwords`: the headword, whole
+and each of its alternatives (*der / die / das*, *der*, *die*, *das*), and the
+lemma; `forms`: case forms, declension, comparison, every conjugation cell,
+and for a separable verb the joined and *zu* forms; `meanings`: English terms
+and approved Bangla ones, whole and word by word), each key folded by
+`foldSearchKey` (lower case, umlauts as base letters, ß as ss, punctuation as
+space) and indexed. It is derived, never typed and not fingerprinted: the
+`keepSearchIndex` save hook derives it on every write, the Wörter import
+refreshes it after loading the words (`refreshSearchIndex`, a page of words at
+a time, straight to the document, no version row), and the #29 migration filled
+it for the words stored before it. The import's read of every stored word
+leaves it out (`derivedFields`): over the full import it no longer fitted in
+memory. `SearchRepository` ranks in tiers: the whole query as a headword, a
+form (a separable verb written apart included: *fängt morgen an*, the first
+word with the last as its particle) or a support-language term (a leading
+English *to* optional), each tier one array per query (Payload joins every
+array a `where` names, and three at once multiply each word's rows); then every
+other word matching all tokens (part of a headword, CEFR level, word type,
+topic), as plain columns plus the headword array, counted and paged by rank in
+the database. Payload's `find` costs about 0.25 ms per document returned, so
+search never reads a large match set whole: every query measured on the full
+import takes 100–220 ms. The translator's German matching looks tokens up in
+the same forms before its suffix heuristics.
 
 Helpers needed by two or more feature services move to `src/lib`. `cleanText`,
 `cleanRows`, and `firstRow` live in `src/lib/content/text.ts` now that the word,

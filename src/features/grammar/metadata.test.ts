@@ -11,6 +11,7 @@ const topic = (
   cefrLevel: 'A2',
   englishTitle: 'Perfekt with haben',
   examples: [],
+  exerciseSets: [],
   firstBatch: null,
   links: [],
   name: 'Perfekt mit haben',

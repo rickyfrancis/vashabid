@@ -23,6 +23,7 @@ import { useSupportMode } from '@/features/i18n/support-mode-provider'
 import { ScenarioSummaryCard } from '@/features/scenarios/scenario-summary-card'
 import { SupportSnippet } from '@/features/words/support-snippet'
 import { WordSummaryCard } from '@/features/words/word-summary-card'
+import { ExercisePlayer } from './exercises/exercise-player'
 import { cn } from '@/lib/cn'
 import type {
   GrammarDetailLanguageViewModel,
@@ -362,6 +363,7 @@ export function GrammarDetailPageContent({
           <Explanation support={topic.support} />
           <Examples topic={topic} />
           <Mistakes support={topic.support} />
+          {topic.exerciseSets.length > 0 ? <ExercisePlayer sets={topic.exerciseSets} /> : null}
           <OutsideLinks topic={topic} />
 
           {topic.relatedWords.length > 0 ? (

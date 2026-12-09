@@ -130,11 +130,14 @@ async function openConflicts(
 
 /**
  * The latest version of every imported document (`draft: true`), so an
- * editor's unpublished draft counts as the document's current state.
+ * editor's unpublished draft counts as the document's current state. The
+ * collection's derived fields are left out: the rules never read them, and
+ * over the whole vocabulary they would not fit in memory.
  */
 async function storedImportedDocs(
   payload: Payload,
   collection: BundleCollection,
+  derivedFields: readonly string[] = [],
 ): Promise<Map<string, StoredImportedDoc>> {
   const result = await payload.find({
     collection: collection as CollectionSlug,
@@ -142,6 +145,9 @@ async function storedImportedDocs(
     draft: true,
     overrideAccess: true,
     pagination: false,
+    ...(derivedFields.length > 0
+      ? { select: Object.fromEntries(derivedFields.map((field) => [field, false])) }
+      : {}),
     where: { importKey: { exists: true } },
   })
   const docs = new Map<string, StoredImportedDoc>()
@@ -188,7 +194,7 @@ export async function loadImportedCollection<TRow extends { importKey: string }>
     updated: 0,
   }
   const conflicts: ConflictEntry[] = []
-  const stored = await storedImportedDocs(payload, rules.collection)
+  const stored = await storedImportedDocs(payload, rules.collection, rules.derivedFields)
   const open = await openConflicts(payload, rules.collection)
 
   for (const row of rows) {

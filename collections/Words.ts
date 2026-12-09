@@ -8,7 +8,6 @@ import {
   publishedActiveOrEditorial,
 } from '../src/lib/payload/access'
 import {
-  canReadBanglaLearnerContent,
   contentVersions,
   createBanglaLearnerFields,
   createCefrField,
@@ -30,6 +29,7 @@ import { adjectiveFormFields, nounFormFields, prepositionFormFields } from './wo
 import { createEditedFlagHook } from './hooks/imported'
 import { keepMeaningIDs, meaningsTab } from './words/meanings'
 import { wordMeasuresTab } from './words/measures'
+import { keepSearchIndex, searchIndexField } from './words/search-index'
 import { verbFormFields } from './words/verb-fields'
 import {
   enforceWordPublication,
@@ -322,46 +322,6 @@ export const Words: CollectionConfig = {
             ]),
           ],
         },
-        {
-          label: 'Examples',
-          admin: {
-            description:
-              'Keep every German sentence aligned with its learner-language explanations.',
-          },
-          fields: [
-            {
-              name: 'examples',
-              type: 'array',
-              admin: {
-                description:
-                  'English is required for each example. Bangla is optional and follows the word-level Bangla review gate.',
-              },
-              fields: [
-                {
-                  name: 'germanSentence',
-                  type: 'textarea',
-                  label: 'German sentence',
-                  required: true,
-                },
-                {
-                  name: 'englishExplanation',
-                  type: 'textarea',
-                  label: 'English explanation',
-                  required: true,
-                },
-                {
-                  name: 'banglaExplanation',
-                  type: 'textarea',
-                  access: {
-                    read: canReadBanglaLearnerContent,
-                  },
-                  label: 'Bangla explanation',
-                },
-              ],
-              label: 'Example sentences',
-            },
-          ],
-        },
         wordMeasuresTab,
         {
           label: 'Relationships',
@@ -498,10 +458,11 @@ export const Words: CollectionConfig = {
       ],
       label: 'Review and publishing',
     },
+    searchIndexField,
   ],
   hooks: {
     beforeOperation: [enforceEditorDrafts, markWordPublicationIntent],
-    beforeChange: [keepMeaningIDs, createEditedFlagHook(importedWords)],
+    beforeChange: [keepMeaningIDs, createEditedFlagHook(importedWords), keepSearchIndex],
     beforeValidate: [enforceWordPublication],
   },
   versions: contentVersions,

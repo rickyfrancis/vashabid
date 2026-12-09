@@ -15,6 +15,7 @@ export const seedFixtureDirectory = path.resolve(
 
 export interface FixtureWordsSummary {
   created: number
+  grammarExercises: { created: number; untouched: number }
   grammarTopics: { created: number; untouched: number }
   removedSeedWords: string[]
   untouched: number
@@ -23,7 +24,7 @@ export interface FixtureWordsSummary {
 }
 
 /**
- * The seed's words and grammar topics: the seed fixture, loaded through the
+ * The seed's words, grammar topics and their exercises: the seed fixture, loaded through the
  * Wörter import's own load, so development and CI never need the Wörter
  * database. Old seed content is replaced as in a real import.
  */
@@ -36,9 +37,14 @@ export async function seedFixtureWords(payload: Payload): Promise<FixtureWordsSu
     importRun.counts?.find((count) => count.collection === collection)
   const words = counts('words')
   const grammarTopics = counts('grammar-topics')
+  const grammarExercises = counts('grammar-exercises')
 
   return {
     created: words?.created ?? 0,
+    grammarExercises: {
+      created: grammarExercises?.created ?? 0,
+      untouched: grammarExercises?.untouched ?? 0,
+    },
     grammarTopics: {
       created: grammarTopics?.created ?? 0,
       untouched: grammarTopics?.untouched ?? 0,

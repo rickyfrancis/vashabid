@@ -11,7 +11,6 @@ import {
   MessagesSquare,
   NotebookPen,
   NotebookTabs,
-  Quote,
   Tags,
   VolumeX,
 } from 'lucide-react'
@@ -28,6 +27,7 @@ import { VocabularyControls } from '@/features/learning/vocabulary-controls'
 import type { VocabularyStatus } from '@/features/learning/vocabulary-service'
 import { cn } from '@/lib/cn'
 import { CefrBadge } from './word-figures'
+import { WordExamples } from './word-examples'
 import { VerbFormsSection } from './verb-forms-section'
 import { WordMeanings } from './word-meanings'
 import { WordFormsSections } from './word-forms-sections'
@@ -134,92 +134,6 @@ function Meanings({ support }: { support: WordDetailPageViewModel['support'] }) 
       </div>
       {supportMode !== 'en' && !banglaAvailable ? <FallbackNotice /> : null}
     </>
-  )
-}
-
-function Examples({
-  examples,
-}: {
-  examples: WordDetailPageViewModel['examples']
-}) {
-  const t = useTranslations('WordDetail')
-  const learnerSupport = useTranslations('LearnerSupport')
-  const { supportMode } = useSupportMode()
-  const needsFallback =
-    supportMode !== 'en' && examples.some((example) => !example.support.bangla)
-
-  return (
-    <section aria-labelledby="word-examples-title">
-      <div className="flex items-center gap-3">
-        <span className="grid size-10 place-items-center rounded-xl bg-brand-800 text-white dark:bg-brand-300 dark:text-brand-950">
-          <Quote aria-hidden="true" size={18} strokeWidth={1.8} />
-        </span>
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted">
-            {t('practiceEyebrow')}
-          </p>
-          <h2
-            className="font-display text-3xl font-semibold tracking-tight text-foreground"
-            id="word-examples-title"
-          >
-            {t('examplesTitle')}
-          </h2>
-        </div>
-      </div>
-
-      <div className="mt-6 space-y-4">
-        {examples.map((example, index) => {
-          const banglaAvailable = Boolean(example.support.bangla)
-          const showEnglish = supportMode !== 'bn' || !banglaAvailable
-          const showBangla = supportMode !== 'en' && banglaAvailable
-
-          return (
-            <Card
-              className="relative overflow-hidden border-l-4 border-l-accent-500 p-6 sm:p-7"
-              key={`${example.germanSentence}-${index}`}
-            >
-              <span className="absolute right-5 top-4 font-mono text-4xl font-semibold text-border">
-                {String(index + 1).padStart(2, '0')}
-              </span>
-              <p
-                className="max-w-3xl pr-12 font-display text-2xl font-semibold leading-snug text-foreground sm:text-3xl"
-                lang="de"
-              >
-                {example.germanSentence}
-              </p>
-              <div
-                className={cn(
-                  'mt-5 grid gap-3 border-t border-border pt-5 text-sm leading-6 text-muted',
-                  showEnglish && showBangla ? 'md:grid-cols-2' : '',
-                )}
-              >
-                {showEnglish ? (
-                  <p lang="en">
-                    {supportMode === 'both' ? (
-                      <span className="mr-2 font-semibold text-foreground">
-                        {learnerSupport('englishLabel')}
-                      </span>
-                    ) : null}
-                    {example.support.english}
-                  </p>
-                ) : null}
-                {showBangla ? (
-                  <p lang="bn">
-                    {supportMode === 'both' ? (
-                      <span className="mr-2 font-semibold text-foreground">
-                        {learnerSupport('banglaLabel')}
-                      </span>
-                    ) : null}
-                    {example.support.bangla}
-                  </p>
-                ) : null}
-              </div>
-            </Card>
-          )
-        })}
-      </div>
-      {needsFallback ? <FallbackNotice /> : null}
-    </section>
   )
 }
 
@@ -454,9 +368,11 @@ export function WordDetailPageContent({
             <WordFormsSections forms={word} headword={word.headword} />
             {word.verb ? <VerbFormsSection verb={word.verb} /> : null}
 
-            {word.examples.length > 0 ? (
-              <Examples examples={word.examples} />
-            ) : null}
+            <WordExamples
+              examples={word.examples}
+              hiddenExamples={word.hiddenExamples}
+              newsSentences={word.newsSentences}
+            />
             <Mistakes support={word.support} />
 
             {word.grammar.length > 0 ? (

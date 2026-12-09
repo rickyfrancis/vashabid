@@ -2,6 +2,7 @@ import type { Word } from '@payload-types'
 
 import { WordRepository } from '@/features/words/repository'
 import { splitGermanHeadword } from '@/features/words/service'
+import { foldSearchKey } from '@/features/search/search-keys'
 import { generateGermanAlternatives } from '@/lib/german'
 import { cleanRows, cleanText } from '@/lib/content'
 import { MAX_PHRASE_TOKENS, type TranslationDirection } from './constants'
@@ -59,9 +60,28 @@ function indexableForms(
 }
 
 interface LemmaIndex {
+  /**
+   * German only: each inflected form of the words' search indexes (*ging*,
+   * *besser*), folded like search keys, to the most frequent word that has it.
+   */
+  forms: Map<string, Word>
   /** Longest indexed form, in tokens, so phrase matching knows where to stop. */
   maxPhraseTokens: number
   variants: Map<string, Word>
+}
+
+const byRank = (word: Word): number => word.rank ?? Number.MAX_SAFE_INTEGER
+
+/** The search index's forms, for the words a sentence's tokens are forms of. */
+function buildFormIndex(words: Word[]): Map<string, Word> {
+  const forms = new Map<string, Word>()
+  for (const word of words) {
+    for (const { key } of word.searchIndex?.forms ?? []) {
+      const known = forms.get(key)
+      if (!known || byRank(word) < byRank(known)) forms.set(key, word)
+    }
+  }
+  return forms
 }
 
 export function buildLemmaIndex(
@@ -93,7 +113,7 @@ export function buildLemmaIndex(
     }
   }
 
-  return { maxPhraseTokens, variants }
+  return { forms: language === 'de' ? buildFormIndex(words) : new Map(), maxPhraseTokens, variants }
 }
 
 /**
@@ -163,13 +183,16 @@ export class DictionaryTranslatorProvider implements TranslatorProvider {
       }
 
       // Only a single token is ever folded; a phrase that failed exactly is
-      // not worth guessing at.
+      // not worth guessing at. A form the word's search index holds comes
+      // before the suffix heuristics.
       if (!matched) {
         const token = tokens[position]
         const candidate = generateInflectionCandidates(token.normalized)
           .flatMap((value) => generateGermanAlternatives(value))
           .find((value) => index.variants.has(value))
-        const word = candidate ? index.variants.get(candidate) : undefined
+        const word =
+          index.forms.get(foldSearchKey(token.normalized)) ??
+          (candidate ? index.variants.get(candidate) : undefined)
 
         if (word && language === 'de') {
           matched = {

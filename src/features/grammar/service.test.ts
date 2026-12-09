@@ -102,11 +102,13 @@ const word = (overrides: Partial<Word> = {}): Word =>
 
 function createService({
   browse = [seinHaben, verbSecond, topic()],
+  exercises = [] as unknown[],
   scenarios = [] as unknown[],
   topics = [topicTag()],
   words = [] as Word[],
 }: {
   browse?: GrammarTopic[]
+  exercises?: unknown[]
   scenarios?: unknown[]
   topics?: TopicTag[]
   words?: Word[]
@@ -135,8 +137,12 @@ function createService({
   const scenarioRepository = {
     findPublishedByGrammarTopicID: vi.fn().mockResolvedValue(scenarios),
   }
+  const exerciseRepository = {
+    findPublishedByTopicID: vi.fn().mockResolvedValue(exercises),
+  }
 
   return {
+    exerciseRepository,
     grammarRepository,
     scenarioRepository,
     service: new GrammarService(
@@ -145,6 +151,7 @@ function createService({
       wordRepository as never,
       wordService as never,
       scenarioRepository as never,
+      exerciseRepository as never,
     ),
     topicRepository,
     wordRepository,
@@ -378,6 +385,40 @@ describe('GrammarService.getDetailPage', () => {
     expect(harness.wordRepository.findPublishedByIDs).toHaveBeenCalledWith([30])
     expect(harness.grammarRepository.findPublishedByIDs).toHaveBeenCalledWith([3, 2])
     expect(detail?.prerequisites.map((prerequisite) => prerequisite.slug)).toEqual(['verb-second', 'sein-haben'])
+  })
+})
+
+describe('GrammarService.getDetailPage: exercises', () => {
+  test("offers the topic's published exercises to the player, set by set", async () => {
+    const harness = createService({
+      exercises: [
+        {
+          answers: [{ alternatives: [{ alternative: 'keinen' }], answer: 'einen' }],
+          exerciseType: 'fill-in',
+          grading: 'exact',
+          id: 40,
+          order: 1,
+          prompt: 'Ich habe ___ Hund.',
+          set: 'cas_03_01_fib',
+        },
+      ],
+    })
+
+    const detail = await harness.service.getDetailPage('perfekt-mit-haben-und-sein')
+
+    expect(harness.exerciseRepository.findPublishedByTopicID).toHaveBeenCalledWith(topic().id)
+    expect(detail?.exerciseSets).toEqual([
+      {
+        exercises: [expect.objectContaining({ answers: [{ accepted: ['einen', 'keinen'] }], id: 40 })],
+        set: 'cas_03_01_fib',
+      },
+    ])
+  })
+
+  test('a topic without exercises offers none', async () => {
+    const detail = await createService().service.getDetailPage('perfekt-mit-haben-und-sein')
+
+    expect(detail?.exerciseSets).toEqual([])
   })
 })
 

@@ -155,7 +155,9 @@ describe('word page: noun forms', () => {
     const grammar = { findPublishedByRelatedWordID: vi.fn().mockResolvedValue([]) }
     const scenarios = { findPublishedByKeyWordID: vi.fn().mockResolvedValue([]) }
     const genderRules = { findPublishedByIDs: vi.fn().mockResolvedValue([genderRule()]) }
-    const withRule = new WordService(wordRepository, topics, grammar, scenarios, genderRules)
+    const withRule = new WordService(wordRepository, topics, grammar, scenarios, genderRules, undefined, {
+      findPublishedByWordID: vi.fn().mockResolvedValue([]),
+    })
 
     expect((await withRule.getDetailPage('die-frau'))?.noun?.genderRule).toMatchObject({
       ending: '-chen',
