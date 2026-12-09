@@ -174,8 +174,29 @@ describe('the review page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show answer' }))
     fireEvent.click(screen.getByRole('button', { name: 'Good' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Your answer could not be saved.')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your answer could not be saved. Please try again.')
     expect(screen.getByText('Card 1 of 2')).toBeInTheDocument()
+  })
+
+  test('after a failed save the answer stays shown and the learner can rate the same card again', async () => {
+    answerReviewCard.mockResolvedValueOnce({ status: 'error' })
+    await startWith([mann, gehen])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show answer' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Good' }))
+    await screen.findByRole('alert')
+
+    expect(screen.getByTestId('review-answer')).toBeInTheDocument()
+    const retry = screen.getByRole('button', { name: 'Good' })
+    expect(retry).toBeEnabled()
+    fireEvent.click(retry)
+
+    expect(await screen.findByText('Card 2 of 2')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(answerReviewCard.mock.calls).toEqual([
+      [{ cardId: 11, rating: 'good', reps: 0 }],
+      [{ cardId: 11, rating: 'good', reps: 0 }],
+    ])
   })
 
   test('an answer saved before (a second tab) moves on as well', async () => {

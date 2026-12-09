@@ -182,6 +182,21 @@ describe('PayloadReviewCards', () => {
     expect(payload.db.commitTransaction).not.toHaveBeenCalled()
   })
 
+  test("fails the answer, rolled back, when the card's update fails (Payload reports it in errors, not by throwing)", async () => {
+    const { client, payload } = payloadWith({
+      update: vi.fn(async () => ({
+        docs: [],
+        errors: [{ id: 3, isPublic: false, message: 'canceling statement due to statement timeout' }],
+      })),
+    })
+
+    await expect(new PayloadReviewCards(learner, client).recordAnswer(7, answer)).rejects.toThrow(
+      'canceling statement due to statement timeout',
+    )
+    expect(payload.db.rollbackTransaction).toHaveBeenCalledWith('tx-1')
+    expect(payload.db.commitTransaction).not.toHaveBeenCalled()
+  })
+
   test('rolls back and passes on any other failure', async () => {
     const { client, payload } = payloadWith({
       create: vi.fn(async () => {

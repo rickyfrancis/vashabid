@@ -263,7 +263,7 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
         req,
         user: this.user as never,
       })
-      const { docs } = await payload.update({
+      const { docs, errors } = await payload.update({
         collection: 'review-cards',
         data: stored(answer.after),
         overrideAccess: false,
@@ -271,6 +271,11 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
         user: this.user as never,
         where: { and: [{ id: { equals: answer.cardId } }, { reps: { equals: answer.before.reps } }] },
       })
+      // A bulk update reports a failed row in `errors` rather than throwing;
+      // only an empty result without errors means the card moved on.
+      if (errors.length > 0) {
+        throw new Error(`The review card could not be updated: ${errors.map((error) => error.message).join('; ')}`)
+      }
       if (docs.length === 0) throw new CardMovedOn()
       if (transactionID !== null) await db.commitTransaction(transactionID)
       return 'recorded'
