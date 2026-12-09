@@ -70,9 +70,20 @@ export const REVIEW_MEANINGS_SHOWN = 3
 
 const auxiliaryThirdPerson: Record<string, string> = { haben: 'hat', sein: 'ist' }
 
-function meaningsOf(word: ReviewWordContent): string[] {
-  const meanings = word.meanings
-    .map((meaning) => (meaning.englishTerms.length > 0 ? meaning.englishTerms.join(', ') : meaning.englishGloss))
+const meaningText = (meaning: ReviewWordContent['meanings'][number]) =>
+  meaning.englishTerms.length > 0 ? meaning.englishTerms.join(', ') : meaning.englishGloss
+
+/**
+ * The meanings a meaning card's answer lists. The example's own meaning comes
+ * first, so the answer always says what the example shows; then the others in
+ * Wörter's order, up to `REVIEW_MEANINGS_SHOWN`.
+ */
+function meaningsOf(word: ReviewWordContent, exampleMeaningId: null | string): string[] {
+  const ofExample = word.meanings.filter(
+    (meaning) => exampleMeaningId !== null && meaning.meaningId === exampleMeaningId,
+  )
+  const meanings = [...ofExample, ...word.meanings.filter((meaning) => !ofExample.includes(meaning))]
+    .map(meaningText)
     .filter((text): text is string => Boolean(text && text.trim()))
   return (meanings.length > 0 ? meanings : word.englishMeanings).slice(0, REVIEW_MEANINGS_SHOWN)
 }
@@ -128,6 +139,6 @@ export function toReviewCardView(
     cardType: 'meaning',
     example: example ? { english: example.englishTranslation, german: example.germanSentence } : null,
     headword: word.headword,
-    meanings: meaningsOf(word),
+    meanings: meaningsOf(word, example?.meaningId ?? null),
   }
 }

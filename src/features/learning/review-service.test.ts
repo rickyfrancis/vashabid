@@ -33,14 +33,17 @@ const word = (id: number, headword: string): ReviewWordContent => ({
   wordType: 'adverb',
 })
 
-function setup(published = [word(1, 'ja')]) {
+function setup(
+  published = [word(1, 'ja')],
+  index = [
+    { batch: 1, id: 1, rank: 1 },
+    { batch: 1, id: 2, rank: 2 },
+  ],
+) {
   const cards = new InMemoryReviewCards()
   const engine = new ReviewEngine({
     cards,
-    content: new InMemoryContentIndex([
-      { batch: 1, id: 1, rank: 1 },
-      { batch: 1, id: 2, rank: 2 },
-    ]),
+    content: new InMemoryContentIndex(index),
     facts: new InMemoryCardFacts([]),
     scheduler: new FakeScheduler(),
     vocabulary: new InMemoryVocabularyRepository(),
@@ -62,6 +65,44 @@ describe('ReviewService', () => {
     expect(session.cards).toEqual([
       { cardType: 'meaning', example: null, headword: 'ja', id: 1, meanings: ['ja (en)'], reps: 0, slug: 'ja' },
     ])
+  })
+
+  test("a meaning card's answer always names the meaning its example shows, first", async () => {
+    // Wörter's "wie": its first meanings ("how", "how", "as, when") have no
+    // example the learner can read yet; "Du bist wie ich." is the example of
+    // a later meaning, "like".
+    const wie: ReviewWordContent = {
+      ...word(1, 'wie'),
+      englishMeanings: [],
+      examples: [
+        { englishTranslation: 'How are you?', germanSentence: 'Wie geht es Ihnen?', kind: 'example', meaningId: 'how', order: 1, otherWordsMaxBatch: 4 },
+        { englishTranslation: 'You are like me.', germanSentence: 'Du bist wie ich.', kind: 'example', meaningId: 'like', order: 2, otherWordsMaxBatch: 1 },
+      ],
+      meanings: [
+        { englishGloss: 'how', englishTerms: [], meaningId: 'how' },
+        { englishGloss: null, englishTerms: ['how'], meaningId: 'how-much' },
+        { englishGloss: null, englishTerms: ['as', 'when'], meaningId: 'as' },
+        { englishGloss: null, englishTerms: [], meaningId: 'empty' },
+        { englishGloss: 'like', englishTerms: [], meaningId: 'like' },
+      ],
+    }
+    // The learner finishes batch 1 today, so they know batch 1.
+    const { service } = setup(
+      [wie],
+      [
+        { batch: 1, id: 1, rank: 1 },
+        { batch: 1, id: 2, rank: 2 },
+        { batch: 2, id: 3, rank: 3 },
+      ],
+    )
+
+    const [card] = (await service.start(learner)).cards
+
+    expect(card).toMatchObject({
+      cardType: 'meaning',
+      example: { english: 'You are like me.', german: 'Du bist wie ich.' },
+      meanings: ['like', 'how', 'how'],
+    })
   })
 
   test('previews what a session would bring', async () => {
