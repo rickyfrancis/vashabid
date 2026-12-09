@@ -262,6 +262,9 @@
 - **Final checks** after round 2, on a recreated database: `pnpm lint`,
   `pnpm test:unit` (194 files, 1,965 tests), `pnpm build`, `pnpm seed`, and
   `pnpm test:e2e --workers=1` against `pnpm start`: 210 passed.
+- **Final checks** after round 3, on a recreated database: `pnpm lint`,
+  `pnpm test:unit` (194 files, 1,969 tests), `pnpm build`, `pnpm seed`, and
+  `pnpm test:e2e --workers=1` against `pnpm start`: 210 passed.
 
 ## Round 2 fixes (Codex review)
 
@@ -306,6 +309,34 @@
    the current linker over the fixture's examples and checks the thresholds
    and that the figures equal the manifest's (made with this linker). With
    separable-verb linking switched off the test goes red.
+
+## Round 3 fixes (Codex review)
+
+1. **The admin relink dropped archived words.** Its stored lookup read only
+   published, active words, so an editor changing just the punctuation of a
+   sentence with an archived vulgar word unlinked that word, and the hide
+   rule no longer saw it. The relink now reads every word the search index
+   finds, whatever its state, as prepare links to every Wörter word; whether
+   a token is a link on a page stays `SentenceWordRepository`'s decision. An
+   archived word now counts in an admin-recomputed i+1 score, as in
+   Wörter's. The in-memory find, which imitates `findPublished`, gained
+   `{ onlyPublished: false }` for the hook's `payload.find`.
+2. **A number's punctuation ended the clause.** *Er fängt um 10.30 Uhr an.*
+   and *am 3. Mai* broke the particle search. A number with its own
+   punctuation (*10.30*, *10:30*, *3,5*, *3.*) is left out of the gap
+   between two words in both boundary checks and the sentence-start check;
+   a comma after a number still ends a clause. On the snapshot 22 sentences
+   change, 21 for the better (*findet am 20. März statt* → *stattfinden*;
+   *fährt um 7.45 ab* no longer *umfahren*; *zum 40. Mal* → the noun), one
+   for the worse (*6.117 Russische Rubel* → the noun *Russisch*). Linked
+   tokens unchanged (1,001,022). Agreement: both figures 106,879 (106,876),
+   highest batch 125,924 (125,919), unknown words 111,218; grammar examples
+   706 of 840. The fixture's tokens are unchanged; its recorded lookup was
+   made again (the sentence-start check asks for other forms).
+3. **The roving tab stop outlived its sentence.** On a review card, a
+   learner who had moved to the 4th link and went on to a 2-link example
+   had no tab stop. The tab stop now belongs to the sentence it was moved
+   in; another sentence starts on its first word.
 
 ## What can be learned
 
