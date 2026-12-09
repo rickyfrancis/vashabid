@@ -189,6 +189,21 @@ export class LearnerState {
     return null
   }
 
+  /** Whether the word has been introduced into review (it has review cards). */
+  hasReviewCards(wordId: WordId): boolean {
+    return this.reviews.has(key(wordId))
+  }
+
+  /**
+   * Whether a word's review cards come up: it is in the vocabulary, neither
+   * known nor retired, and not hidden from this learner.
+   */
+  comesUpForReview(wordId: WordId): boolean {
+    const entry = this.entries.get(key(wordId))
+    const word = this.words.get(key(wordId))
+    return Boolean(entry && word && !entry.known && !entry.retired && !this.hides(word))
+  }
+
   /** The word's place in the vocabulary, or null when it is not in it. */
   entryOf(wordId: WordId): VocabularyEntryView | null {
     const entry = this.entries.get(key(wordId))
