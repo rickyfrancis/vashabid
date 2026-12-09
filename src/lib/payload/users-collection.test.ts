@@ -368,7 +368,7 @@ describe('deleting a user', () => {
     await removeLearnerData({ collection: Users as never, context: {}, id: 17, req })
 
     // The review log points at the cards, so it goes first.
-    expect(remove.mock.calls.map(([args]) => (args as { collection: string }).collection)).toEqual([
+    expect((remove.mock.calls as unknown as [{ collection: string }][]).map(([args]) => args.collection)).toEqual([
       'review-logs',
       'review-cards',
       'vocabulary',

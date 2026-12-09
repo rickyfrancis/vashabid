@@ -1,4 +1,4 @@
-import { DefaultScheduler, Rating, State } from 'ts-fsrs'
+import { DefaultScheduler, type Grade, Rating, State } from 'ts-fsrs'
 
 import type {
   ReviewRating,
@@ -9,7 +9,7 @@ import type {
 
 const DAY = 24 * 60 * 60 * 1000
 
-const grades: Record<ReviewRating, Rating.Again | Rating.Easy | Rating.Good | Rating.Hard> = {
+const grades: Record<ReviewRating, Grade> = {
   again: Rating.Again,
   easy: Rating.Easy,
   good: Rating.Good,

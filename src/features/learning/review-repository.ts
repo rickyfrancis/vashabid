@@ -289,7 +289,7 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
       depth: 0,
       limit: 1,
       overrideAccess: false,
-      select: { id: true },
+      select: { reviewNumber: true },
       user: this.user as never,
       where: { and: [{ card: { equals: cardId } }, { reviewNumber: { equals: reviewNumber } }] },
     })
