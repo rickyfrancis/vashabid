@@ -122,8 +122,9 @@
   migrations as batch 1 and this one as batch 2, then seed (867 exercises),
   down (the exercises table and their import links go; runs, words and topics
   stay), up and seed again (words and topics untouched, 867 exercises created).
-- **Checks**, on the final commit: `pnpm lint` clean; `pnpm test:unit` 137
-  files, 1,551 tests passed; `pnpm build` and `pnpm seed` passed; e2e against
+- **Checks**, on the final commit (after the round 1 fixes): `pnpm lint`
+  clean; `pnpm test:unit` 137 files, 1,557 tests passed; `pnpm build` and
+  `pnpm seed` (105 words, 32 topics, 867 exercises) passed; e2e against
   `pnpm start` with one worker: 156 passed, the 6 of
   `exercise-player.spec.ts` among them.
 - **Pages checked in Playwright**: `/en/grammar/imperative` (fill-in, word
