@@ -79,6 +79,18 @@
 - **The topics in an example are a labelled group of links, not a nested
   list**, so a list of examples stays one list item per example (#23's e2e
   counts them).
+- **Migration down and fingerprints.** The down migration drops the grammar
+  fields, which the fingerprints of #31's import cover: left alone, every
+  labelled example would count as edited under #23's code, and migrating up
+  again would leave its topics empty for good. So the down first reads every
+  imported example's latest version through Payload and, for each unedited
+  word example whose fingerprint covers a grammar field, writes the
+  fingerprint #23's code takes (over its fields without the grammar ones) on
+  the example and on its versions that held the old one
+  (`planFingerprintsWithoutGrammar`, pure and unit-tested against a literal
+  #23 fingerprint). Then it deletes the grammar examples and their versions
+  (their conflict and lock links cascade). `word_id` was never `NOT NULL` in
+  the database (drafts), so neither direction changes it.
 - **The topics' hand-written embedded `examples`** (the "German examples"
   section, Vashabid-written, with Bangla explanations) are kept as they are:
   imported topics have none, so a topic page shows only the new Examples
@@ -124,6 +136,9 @@ to `otherWordsMaxBatch` and `unknownWords` (which grammar examples don't have).
   order, and labelled word examples point at fixture topics.
 - #23's tests adapted: the new fields in exact shapes, `word` no longer
   required.
+- `migration-issue-31.test.ts` (the generated SQL: new columns, indexed link
+  tables, the down's rewrite and deletes before the drops) and
+  `migrations/example-grammar-fingerprints.test.ts`.
 - E2E `grammar-examples.spec.ts`: *noun-gender*'s 10 sentences in order with
   translation, `lang` and recording; *gehen*'s "Sind sie gegangen?" lists its
   two topics and the link opens *Perfekt with sein* with its 10 examples;
@@ -133,7 +148,47 @@ to `otherWordsMaxBatch` and `unknownWords` (which grammar examples don't have).
 
 ## Verification
 
-MEASUREMENTS
+- **Full import** of the coordination snapshot over the seeded fixture (push
+  on): **55 min 18 s** wall, 1.61 GB peak. Per collection: words 1,479.6 s,
+  grammar topics 2.9 s, grammar exercises 13.0 s, **examples 1,811.5 s**:
+  133,417 in the bundle (132,577 word examples + 840 grammar examples),
+  131,770 created, 281 updated (the fixture's examples, whose labels the
+  fixture had limited to its 32 topics), 1,366 untouched, 0 conflicts.
+  Stored: 840 grammar examples, 224,074 topic links (Wörter's 223,234
+  distinct labels on 55,691 examples, plus each grammar example's own topic),
+  one version row per example plus the 281.
+- **Re-import** of the same snapshot: every document untouched,
+  **3 min 43 s** wall (2.35 GB peak): words 183.0 s, **examples 26.4 s**
+  (the links come back in the same read). No version row written (133,698
+  before and after), none edited.
+- **What the 223k links cost.** In the full import examples took 1,811.5 s
+  (74 a second), #23 measured 1,956.0 s (68 a second) without them, on a
+  machine shared with other workers. An A/B on one bundle (batches 1–10 and
+  every topic: 12,958 examples, 16,612 links), each loaded into a fresh
+  database twice: with links 222.2 s and 221.4 s, without 146.3 s and
+  265.1 s. The two runs without links differ more than the two variants do,
+  so the links cost nothing measurable through the Local API: a create
+  writes the example, a version and their link rows in one transaction, and
+  the read is one query per collection. prepare reads `example_grammar` in
+  one query.
+- **Indexes for #39**: `examples_rels_grammar_topics_id_idx` (topic → the
+  examples it is in) and `examples_grammar_topic_idx` (topic → its own
+  examples).
+- **Migration** (generated on top of #37's, hand-edited down): main's 21
+  migrations as batch 1, this as batch 2; seed (1,647 examples, 320 grammar
+  examples, 1,571 links); down (1,327 fingerprints rewritten, the grammar
+  examples and their versions gone); **main's code** (an extract of
+  `origin/main`) seeds over it: 1,327 examples untouched, no version row; up
+  and seed again: 320 created, 488 updated (the labelled ones get their
+  topics back), 839 untouched, 0 conflicts.
+- **Seed fixture** regenerated from the pinned release (its download has the
+  snapshot's SHA-256, so the manifest's version stays main's): 1,647
+  examples, 320 of them grammar examples; a repeat seed leaves all untouched.
+- Final checks after merging #37, on a freshly created database: `pnpm lint`
+  clean, `pnpm test:unit` 178 files / 1,889 tests passed, `pnpm build`
+  passed, `pnpm seed` passed (106 words, 32 topics, 867 exercises, 1,647
+  examples). E2E against `pnpm start` on port 3102 with one worker:
+  **202 passed** (3.7 min).
 
 ## What can be learned
 
@@ -142,6 +197,9 @@ MEASUREMENTS
   Wörter tables feed it.
 - A measured figure's name in Wörter (`min_batch`) says little; comparing it
   with a known figure on the rows both tables share settled what it is.
+- A migration's down that drops imported fields has to leave the
+  fingerprints the older code expects; checking it with the older code
+  (an extract of main) found what the newer code's own down-then-up hid.
 - A nested list inside a list item changes every "count the items" check
   downstream; a labelled group keeps the outer list as it was.
 
@@ -156,3 +214,7 @@ MEASUREMENTS
 - The topics' embedded hand-written examples could move into the collection
   (as #23 did for words), with their Bangla explanations.
 - Bangla translations of grammar examples are later fields.
+- Earlier migrations that added imported fields to existing collections
+  (#20, #21, #22, #27 on words) drop them on down without rewriting
+  fingerprints, so a rollback past them leaves those documents looking
+  edited to the older code. Not changed here.
