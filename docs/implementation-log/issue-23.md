@@ -103,9 +103,12 @@
   Examples have no Bangla field yet, so each Bangla explanation is logged
   with its word, never dropped silently. The down migration puts the examples
   written in Vashabid back: a published word gets its published examples (a
-  draft example never becomes published), a draft word all of them, and a
+  draft example never becomes published), a draft word all of them; a
   word whose latest version is a draft gets its examples' latest versions
-  back on that draft. It drops the links before the tables and deletes
+  back on that draft, and one whose latest version is published gets the
+  same examples as its own row on that version (review round 2: Payload
+  starts an update from the latest version, so an empty one let a partial
+  update wipe the restored examples). Older versions stay without examples. It drops the links before the tables and deletes
   import-run and conflict rows naming examples before the enums shrink.
 - **Meaning numbers** (review round 1): an example's meaning number counts
   only the meanings the page shows (`shownMeanings`, shared with the
@@ -145,8 +148,8 @@
   and `words-collection.test.ts` adapted (no embedded examples).
 - `migration-issue-23.test.ts`: the generated SQL's order (move before the
   drops; down: published examples back on published words only, latest
-  versions back on a word's latest draft, links and rows before the tables
-  and enums), and `planEmbeddedExampleMove` (a published word; a published
+  versions back on a word's latest draft, the restored examples on a latest
+  published version, links and rows before the tables and enums), and `planEmbeddedExampleMove` (a published word; a published
   word with a newer draft that changes, adds and takes out examples; a draft
   word; a Bangla explanation warned about once). `bundle-files.test.ts`
   (examples file).
@@ -217,6 +220,11 @@
   `pnpm build` passed, `pnpm seed` passed (105 words, 1,310 examples created).
   E2E against `pnpm start` on port 3101 with one worker: **155 passed**
   (1.5 min).
+- Final checks after review round 2 (on a freshly created database):
+  `pnpm lint` clean, `pnpm test:unit` 133 files / 1,538 tests passed,
+  `pnpm build` passed, `pnpm seed` passed (105 words, 1,310 examples created).
+  E2E against `pnpm start` on port 3101 with one worker: **155 passed**
+  (1.7 min).
 
 ## Merges of #21 and #61
 
@@ -249,6 +257,19 @@
 4. **News recordings**: a news sentence keeps its recording link and plays
    it in the news section.
 
+## Review round 2 (Codex)
+
+1. **Rollback and the latest published version**: down restored a published
+   word's examples on its own row but left its latest (published) version
+   empty, and Payload starts an update from the latest version: a partial
+   update after a rollback wiped them. Down now puts the same examples on
+   that version. Checked on Postgres (a scratch database): words created
+   through main's Local API (published; published with a newer draft; a
+   draft word), this migration up and down, then main's Local API updating
+   only the headword: before the fix *das Fertigwort*'s two restored examples
+   were gone (2 → 0), after it both stay; the draft cases keep theirs (4 and
+   1). Migrating up again afterwards moved the 7 examples as planned.
+
 ## What can be learned
 
 - Payload's `migrate` reads the migrations directory, not `migrations/index.ts`:
@@ -265,6 +286,10 @@
   published word writes only a version row (`latest`, status draft). A
   migration that moves data out of a field must read the latest draft
   version too, or the editor's unpublished work goes with the dropped table.
+- After a down migration the code is main's, not this branch's: a rollback
+  check that goes through Payload must run main's code (here an extract of
+  `origin/main` with this worktree's `node_modules`), since this branch's
+  config expects the dropped tables.
 - An admin field whose sidebar group has a label is listed in the filter
   builder as "Group > Field": a filterable flag is clearer next to the field it
   describes.
