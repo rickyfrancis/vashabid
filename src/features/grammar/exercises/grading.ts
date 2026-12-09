@@ -36,9 +36,14 @@ export type MarkedWordVerdict = 'missed' | 'right' | 'wrong'
  * Wörter lists the words in the prompt's order but not where they are, so a
  * word that occurs twice can be either occurrence, as long as the order
  * holds: among the alignments of the answers to the prompt's words, the one
- * that keeps most of the learner's marks. `null` when there is none.
+ * that keeps most of the learner's marks. Each target is any of its accepted
+ * words (the answer or an alternative). `null` when there is none.
  */
-function bestAlignment(words: readonly string[], targets: readonly string[], marked: ReadonlySet<number>): null | number[] {
+function bestAlignment(
+  words: readonly string[],
+  targets: readonly (readonly string[])[],
+  marked: ReadonlySet<number>,
+): null | number[] {
   const n = words.length
   const m = targets.length
   // best[j][i]: most marks kept placing targets j.. within words i..; -1 when impossible.
@@ -47,14 +52,14 @@ function bestAlignment(words: readonly string[], targets: readonly string[], mar
   for (let j = m - 1; j >= 0; j--) {
     for (let i = n - 1; i >= 0; i--) {
       const skip = best[j][i + 1]
-      const take = words[i] === targets[j] && best[j + 1][i + 1] >= 0 ? best[j + 1][i + 1] + (marked.has(i) ? 1 : 0) : -1
+      const take = targets[j].includes(words[i]) && best[j + 1][i + 1] >= 0 ? best[j + 1][i + 1] + (marked.has(i) ? 1 : 0) : -1
       best[j][i] = Math.max(skip, take)
     }
   }
   if (best[0][0] < 0) return null
   const places: number[] = []
   for (let j = 0, i = 0; j < m; i++) {
-    const take = words[i] === targets[j] && best[j + 1][i + 1] >= 0 ? best[j + 1][i + 1] + (marked.has(i) ? 1 : 0) : -1
+    const take = targets[j].includes(words[i]) && best[j + 1][i + 1] >= 0 ? best[j + 1][i + 1] + (marked.has(i) ? 1 : 0) : -1
     if (take >= 0 && take === best[j][i]) {
       places.push(i)
       j++
@@ -74,7 +79,7 @@ export function gradeMarkedWords(
   marked: ReadonlySet<number>,
 ): { correct: boolean; items: boolean[]; verdicts: Map<number, MarkedWordVerdict> } {
   const words = promptTokens(prompt).flatMap((token) => (token.kind === 'word' ? [token.text] : []))
-  const targets = bestAlignment(words, answers.map(({ accepted }) => accepted[0] ?? ''), marked) ?? []
+  const targets = bestAlignment(words, answers.map(({ accepted }) => accepted), marked) ?? []
   const targetSet = new Set(targets)
   const verdicts = new Map<number, MarkedWordVerdict>()
   for (const index of marked) verdicts.set(index, targetSet.has(index) ? 'right' : 'wrong')

@@ -115,4 +115,44 @@ describe('MarkWordsExercise', () => {
 
     expect(screen.getByRole('status')).toHaveTextContent('All right!')
   })
+
+  test('a word to mark is right as any of its accepted words, in its place in the prompt', () => {
+    const onResult = vi.fn()
+    renderExercise(
+      <MarkWordsExercise
+        exercise={exerciseOf({
+          answers: [{ accepted: ['kann', 'darf'] }, { accepted: ['kommen'] }],
+          exerciseType: 'mark-words',
+          id: 43,
+          prompt: 'Er kann oder darf kommen.',
+        })}
+        onResult={onResult}
+      />,
+    )
+
+    fireEvent.click(wordButtons('darf')[0])
+    fireEvent.click(wordButtons('kommen')[0])
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }))
+
+    expect(screen.getByRole('status')).toHaveTextContent('All right!')
+    expect(onResult).toHaveBeenCalledWith({ correct: true, exerciseId: 43, grading: 'exact', items: [true, true] })
+  })
+
+  test('an accepted word out of the prompt\'s order still does not count', () => {
+    renderExercise(
+      <MarkWordsExercise
+        exercise={exerciseOf({
+          answers: [{ accepted: ['kann'] }, { accepted: ['kommen', 'gehen'] }],
+          exerciseType: 'mark-words',
+          prompt: 'Er gehen kann kommen.',
+        })}
+      />,
+    )
+
+    fireEvent.click(wordButtons('gehen')[0])
+    fireEvent.click(wordButtons('kann')[0])
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }))
+
+    expect(screen.getByRole('status')).toHaveTextContent('1 of 2 words found. 1 word marked that should not be.')
+  })
 })
