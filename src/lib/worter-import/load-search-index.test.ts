@@ -164,6 +164,27 @@ describe('load: the search index', () => {
     expect(storedReads).toEqual([expect.objectContaining({ select: { searchIndex: false } })])
   })
 
+  test("the import's refresh keeps the forms Wörter saw the word in (#24)", async () => {
+    const mein: PreparedWord = {
+      ...anfangen,
+      englishTerms: ['my'],
+      formsSeen: ['mein', 'meine', 'meinen', 'meinem'],
+      headword: 'mein',
+      importKey: 'mein|determiner',
+      lemma: 'mein',
+      rank: 60,
+      slug: 'mein',
+      verb: undefined,
+      wordType: 'determiner',
+    }
+    const fake = versionedFake()
+
+    await loadBundle(fake.payload, preparedBundle({ words: [mein] }))
+
+    expect(await search(fake, 'meinen')).toEqual(['mein'])
+    expect(await search(fake, 'meinem')).toEqual(['mein'])
+  })
+
   test('the refresh indexes every stored word, one written in Vashabid too', async () => {
     const written = {
       _status: 'published',

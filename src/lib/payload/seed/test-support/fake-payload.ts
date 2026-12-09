@@ -16,6 +16,30 @@ import { ImportRuns } from '../../../../../collections/ImportRuns'
  * `find` with `draft: true` reads the latest versions. An update merges groups
  * field by field, as Payload keeps the stored values a partial update omits.
  */
+type Select = { [field: string]: boolean | Select }
+
+/**
+ * A document as Payload's `select` returns it: with any field `true` (or a
+ * nested selection) only those fields, nested into groups and every row of
+ * an array; with only `false` every field but those. A field a query doesn't
+ * select is not there, so a read that leaves out a field it needs fails here
+ * as it does on Postgres.
+ */
+function selected(value: unknown, select: Select | undefined): unknown {
+  if (!select || value === null || typeof value !== 'object') return value
+  if (Array.isArray(value)) return value.map((row) => selected(row, select))
+  const doc = value as Record<string, unknown>
+  const including = Object.values(select).some((entry) => entry !== false)
+  if (!including) {
+    return Object.fromEntries(Object.entries(doc).filter(([field]) => select[field] !== false))
+  }
+  return Object.fromEntries(
+    Object.entries(select)
+      .filter(([field, entry]) => entry !== false && field in doc)
+      .map(([field, entry]) => [field, entry === true ? doc[field] : selected(doc[field], entry)]),
+  )
+}
+
 /** Postgres's limit on the bind parameters of one statement. */
 export const POSTGRES_BIND_PARAMETER_LIMIT = 65_535
 
@@ -176,6 +200,7 @@ export function createFakePayload(
       limit = 10,
       page = 1,
       pagination = true,
+      select,
       where,
     }: {
       collection: string
@@ -183,6 +208,7 @@ export function createFakePayload(
       limit?: number
       page?: number
       pagination?: boolean
+      select?: Select
       where?: Where
     }) => {
       const byID = (where?.id as Condition | undefined)?.equals
@@ -196,7 +222,9 @@ export function createFakePayload(
       const size = pagination === false || limit === 0 ? all.length || 1 : limit
       const totalPages = Math.max(1, Math.ceil(all.length / size))
       return {
-        docs: all.slice((page - 1) * size, page * size).map((doc) => structuredClone(doc)),
+        docs: all
+          .slice((page - 1) * size, page * size)
+          .map((doc) => ({ ...selected(structuredClone(doc), select), id: doc.id }) as StoredDoc),
         hasNextPage: page < totalPages,
         hasPrevPage: page > 1,
         page,
