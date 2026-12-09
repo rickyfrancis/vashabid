@@ -15,8 +15,11 @@
     with its verb (*Das fängt ja gut an!* → both to *anfangen*), joined forms
     too (*anfängt*, *anzufangen*); not when the "particle" is an adjective
     (*Es geht mir gut.*) or a preposition with its object (*Er geht an den
-    Strand.*), and never past *und*, *oder*, *sondern* or a comma (*Er geht
-    und fängt an.*: *geht* is *gehen*; round 1);
+    Strand.*), never past a comma, nor past *und*, *oder* or *sondern*
+    when a new clause follows (*Er geht und fängt an.*: *geht* is *gehen*),
+    though past one that joins two phrases (*Er fängt mit Sport und Musik
+    an.*); when two words could take one particle, the one that reads as a
+    verb does (rounds 1 and 2);
   - **sentence-initial capitals**: the more frequent of the word as written
     and in lower case (*Essen* → *essen*, *Ich* → *ich*); mid-sentence a
     capital is a noun unless nothing matches, and the polite *Sie*/*Ihnen*
@@ -36,9 +39,10 @@
   a sentence is hidden when the page's word or any word it links to carries
   *vulgar* or *offensive*, on the word or on any meaning; the page says how
   many are hidden. Examples and news sentences alike.
-- **Review cards (#37, merged in)**: a card's example follows the same rule:
-  with the option on, a sentence that contains a vulgar or offensive word
-  is not a card's example (one more query, only with the option on).
+- **Review cards (#37, merged in)**: a meaning card's example links its
+  words to their word pages, the card's own word marked, and follows the
+  same rule: with the option on, a sentence that contains a vulgar or
+  offensive word is not a card's example (round 2).
 - **Keyboard and screen readers**: each sentence is one tab stop (a roving
   tab index), the arrow keys, Home and End move between its words, a
   visually hidden hint (the links' description) says so, German is marked
@@ -255,6 +259,53 @@
 - **Final checks** after round 1 and #31, on a recreated database: `pnpm
   lint`, `pnpm test:unit` (190 files, 1,953 tests), `pnpm build`, `pnpm seed`,
   and `pnpm test:e2e --workers=1` against `pnpm start`: 208 passed.
+- **Final checks** after round 2, on a recreated database: `pnpm lint`,
+  `pnpm test:unit` (194 files, 1,965 tests), `pnpm build`, `pnpm seed`, and
+  `pnpm test:e2e --workers=1` against `pnpm start`: 210 passed.
+
+## Round 2 fixes (Codex review)
+
+1. **Und and oder join phrases as well as clauses.** *Er fängt mit Sport
+   und Musik an.* left *fängt* unlinked. A coordinating conjunction now ends
+   a clause only when a new one follows it: before the next punctuation a
+   word that can only be a verb, or one that forms a separable verb with a
+   later word there (*und hört dann auf*). The word before a phrase-joining
+   *und* is still tried as the particle (*Sie sah mich an und ich sie.*).
+   Widening the search let a second word claim a particle its verb had
+   taken (*kommt es nun mal … an*: *mal … an* is *anmalen*), a fault the old
+   boundary hid in some sentences; a taken particle now stays taken, and
+   when two words could take one, the one that reads as a verb, or has no
+   reading of its own (*Strengt mal … an!*), takes it, then one not at the
+   sentence start, then the leftmost. On the snapshot's 132,577 sentences
+   against round 1: 181 gain a separable verb, 69 change one, none loses
+   one. Read through, about five are wrong, all from words the list lacks or a
+   sentence missing its full stop (*Hühner … und brüten ihre Küken aus* →
+   *auslegen*); the rest are right (*kündigte sich mit dunklen Wolken und
+   aufkommendem Wind an* → *ankündigen*, *Wie lange hält … an?* →
+   *anhalten*, was *anlangen*). Linked tokens 1,001,017 → 1,001,022, so no
+   new full import (the review's condition). Agreement on the full
+   snapshot: both figures 106,876 (round 1: 106,781), highest batch 125,919
+   (125,806), unknown words 111,218 (111,213); grammar examples 706 of 840
+   (705). Prepare of the snapshot: 11 s wall, 2.20 GB peak RSS. The seed
+   fixture's tokens did not change.
+2. **Archived words dropped out of the hide rule.** The words a page's
+   sentences link to were read through the public access, which leaves out
+   archived and unpublished words, so a sentence with an archived vulgar
+   word showed again with hiding on. `SentenceWordRepository.findByIDs`
+   reads every linked word past the access (server-side, labels only) and
+   marks the published, active ones `linkable`; only those become links and
+   carry a headword and slug. Word pages, topic pages and review cards share it.
+3. **Review cards' examples are linked.** `PayloadReviewContent` resolves
+   the examples' linked words in one read per session (the shared
+   repository, which also gives the hide rule its labels), the card carries
+   the sentence's segments, and the screen renders them with
+   `LinkedSentence`: one tab stop, the hint, the card's word marked.
+4. **The fixture's agreement is computed, not read.** The fixture command
+   now records the slice of Wörter's form lookup the fixture's sentences
+   ask for (`fixture/form-lookup.json`, 312 KB); the test replays it, runs
+   the current linker over the fixture's examples and checks the thresholds
+   and that the figures equal the manifest's (made with this linker). With
+   separable-verb linking switched off the test goes red.
 
 ## What can be learned
 
@@ -266,6 +317,10 @@
   fakes now honour it.
 - A word list is worth measuring before it becomes a rule: *aber* and *denn*
   look like clause boundaries and almost never are one without a comma.
+- A boundary that hides one fault can hide another: widening the particle
+  search exposed second words stealing a taken particle (*mal … an*).
+- Access rules are for showing, not judging: the hide rule must read words
+  the public cannot see.
 
 ## Known follow-ups
 
