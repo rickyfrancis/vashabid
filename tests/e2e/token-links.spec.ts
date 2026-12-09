@@ -167,3 +167,78 @@ test('an editor changes a sentence in the admin: its words are linked again on s
     await request.delete(`/api/words/${word.id}`)
   }
 })
+
+test('tapping “ging” in a grammar topic’s example opens the word page of gehen', async ({ page }) => {
+  await page.goto('/en/grammar/possessives')
+
+  const sentence = page
+    .getByRole('region', { name: 'Examples' })
+    .locator('p[lang="de"]', { hasText: 'Mein Vater ging nach China.' })
+  await expect(sentence).toBeVisible()
+  await sentence.getByRole('link', { name: 'ging', exact: true }).click()
+
+  await expect(page).toHaveURL(/\/en\/words\/gehen$/)
+})
+
+test('"hide vulgar and offensive words" hides a grammar topic’s example that contains such a word', async ({
+  page,
+  request,
+}) => {
+  test.slow()
+  await signInAsAdmin(request)
+  await request.delete('/api/words?where[lemma][equals]=Derbgrammatikprobewort')
+  const topics = await request.get('/api/grammar-topics?where[slug][equals]=possessives&depth=0')
+  const topic = ((await topics.json()) as { docs: { id: number }[] }).docs[0]
+  expect(topic).toBeDefined()
+  const created = await request.post('/api/words', {
+    data: {
+      _status: 'published',
+      cefrLevel: 'B2',
+      english: { meanings: [{ meaning: 'test' }] },
+      headword: 'das Derbgrammatikprobewort',
+      lemma: 'Derbgrammatikprobewort',
+      meanings: [{ definitionGerman: 'Bedeutung', usageLabels: ['offensive'] }],
+      wordType: 'noun',
+    },
+  })
+  expect(created.ok()).toBe(true)
+  const vulgar = (await created.json()).doc as { id: number; slug: string }
+  const sentenceText = 'Mein Derbgrammatikprobewort ging nach Hause.'
+  // A topic's own example, saved through the API: the save links its words.
+  const madeExample = await request.post('/api/examples', {
+    data: { _status: 'published', germanSentence: sentenceText, grammarTopic: topic.id, kind: 'learner-sentence', order: 99 },
+  })
+  expect(madeExample.ok()).toBe(true)
+  const example = (await madeExample.json()).doc as { id: number }
+
+  const hideOption = page.getByRole('checkbox', { name: /^Hide vulgar and offensive words/ })
+  const saveSettings = async () => {
+    await page.getByTestId('learning-options-save').click()
+    await expect(page.getByTestId('learning-options-saved')).toBeVisible()
+  }
+  const sentence = page.locator('p[lang="de"]', { hasText: sentenceText })
+
+  try {
+    await page.goto('/en/grammar/possessives')
+    await expect(sentence.getByRole('link', { name: 'Derbgrammatikprobewort' })).toHaveAttribute(
+      'href',
+      `/en/words/${vulgar.slug}`,
+    )
+
+    await page.goto('/en/settings')
+    await hideOption.check()
+    await saveSettings()
+    await page.goto('/en/grammar/possessives')
+    await expect(page.getByTestId('grammar-hidden-examples')).toContainText('1 example is hidden')
+    await expect(sentence).toHaveCount(0)
+
+    await page.goto('/en/settings')
+    await hideOption.uncheck()
+    await saveSettings()
+    await page.goto('/en/grammar/possessives')
+    await expect(sentence).toBeVisible()
+  } finally {
+    await request.delete(`/api/examples/${example.id}`)
+    await request.delete(`/api/words/${vulgar.id}`)
+  }
+})
