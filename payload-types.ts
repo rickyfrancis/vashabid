@@ -1347,7 +1347,7 @@ export interface GrammarExercise {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * German sentences that show a word in use, with their English translation and recording, in Wörter’s order per word.
+ * German sentences that show a word or a grammar topic in use, with their English translation and recording, in Wörter’s order per word or topic.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "examples".
@@ -1365,13 +1365,21 @@ export interface Example {
     translation?: string | null;
   };
   /**
-   * The word the example shows.
+   * The word the example shows. An example has a word or a grammar topic.
    */
-  word: number | Word;
+  word?: (number | null) | Word;
   /**
    * The meaning of the word the example shows, picked from the word’s meanings.
    */
   meaningId?: string | null;
+  /**
+   * The grammar topic the example shows, for a grammar topic’s own examples. An example has a word or a grammar topic.
+   */
+  grammarTopic?: (number | null) | GrammarTopic;
+  /**
+   * The grammar topics the sentence uses, shown as “Grammar in this sentence”. A grammar topic’s own examples carry their topic.
+   */
+  grammarTopics?: (number | GrammarTopic)[] | null;
   /**
    * Where the sentence comes from.
    */
@@ -1403,6 +1411,10 @@ export interface Example {
    * How comprehensible the sentence is for a learner of the word. Measured by Wörter.
    */
   scores?: {
+    /**
+     * The highest batch of all the sentence’s words: from this batch on, a learner knows every word. Measured by Wörter for grammar examples.
+     */
+    allWordsMaxBatch?: number | null;
     /**
      * The highest batch of the sentence’s other words.
      */
@@ -2508,6 +2520,8 @@ export interface ExamplesSelect<T extends boolean = true> {
       };
   word?: T;
   meaningId?: T;
+  grammarTopic?: T;
+  grammarTopics?: T;
   kind?: T;
   order?: T;
   recordingUrl?: T;
@@ -2522,6 +2536,7 @@ export interface ExamplesSelect<T extends boolean = true> {
   scores?:
     | T
     | {
+        allWordsMaxBatch?: T;
         otherWordsMaxBatch?: T;
         unknownWords?: T;
       };

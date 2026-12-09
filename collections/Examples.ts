@@ -12,6 +12,12 @@ import { exampleKindNames, exampleKinds, importedExamples } from '../src/lib/wor
 import { enforceEditorDrafts } from './hooks/content'
 import { setHasRecording, validateExampleMeaning } from './hooks/examples'
 import { createEditedFlagHook } from './hooks/imported'
+import {
+  allWordsMaxBatchField,
+  exampleGrammarTopicField,
+  exampleGrammarTopicsField,
+  validateExampleOwner,
+} from './examples/grammar-fields'
 
 /** Measured figures and the import key: written only by the Wörter import (`overrideAccess`). */
 const writtenByWorterImport: FieldAccess = () => false
@@ -22,11 +28,12 @@ const isNewsSentence = (data: Partial<Record<string, unknown>>): boolean =>
   data.kind === 'news-sentence'
 
 /**
- * Examples: German sentences that show a word in use, with their English
- * translation and recording. Imported from Wörter's `examples`, keyed by the
- * word's import key and the German sentence. Bangla translations and
- * explanations, the grammar topic an example belongs to (#31) and its token
- * links (#24) are later fields.
+ * Examples: German sentences that show a word or a grammar topic in use, with
+ * their English translation and recording, and the grammar topics found in
+ * them (#31). Imported from Wörter's `examples` (keyed by the word's import
+ * key, the kind and the German sentence) and `grammar_examples` (keyed by the
+ * topic id and the German sentence). Bangla translations and explanations and
+ * token links (#24) are later fields.
  */
 export const Examples: CollectionConfig = {
   slug: 'examples',
@@ -39,9 +46,18 @@ export const Examples: CollectionConfig = {
     update: isAdminOrEditor,
   },
   admin: {
-    defaultColumns: ['germanSentence', 'word', 'kind', 'order', 'hasRecording', 'lifecycleStatus', '_status'],
+    defaultColumns: [
+      'germanSentence',
+      'word',
+      'grammarTopic',
+      'kind',
+      'order',
+      'hasRecording',
+      'lifecycleStatus',
+      '_status',
+    ],
     description:
-      'German sentences that show a word in use, with their English translation and recording, in Wörter’s order per word.',
+      'German sentences that show a word or a grammar topic in use, with their English translation and recording, in Wörter’s order per word or topic.',
     listSearchableFields: ['germanSentence'],
     useAsTitle: 'germanSentence',
   },
@@ -75,12 +91,15 @@ export const Examples: CollectionConfig = {
         {
           name: 'word',
           type: 'relationship',
-          admin: { description: 'The word the example shows.', width: '50%' },
+          admin: {
+            description: 'The word the example shows. An example has a word or a grammar topic.',
+            width: '50%',
+          },
           index: true,
           label: 'Word',
           maxDepth: 0,
           relationTo: 'words',
-          required: true,
+          validate: validateExampleOwner,
         },
         {
           name: 'meaningId',
@@ -97,6 +116,10 @@ export const Examples: CollectionConfig = {
           validate: validateExampleMeaning,
         },
       ],
+    },
+    {
+      type: 'row',
+      fields: [exampleGrammarTopicField, exampleGrammarTopicsField],
     },
     {
       type: 'row',
@@ -192,6 +215,7 @@ export const Examples: CollectionConfig = {
             description: 'How comprehensible the sentence is for a learner of the word. Measured by Wörter.',
           },
           fields: [
+            allWordsMaxBatchField,
             {
               name: 'otherWordsMaxBatch',
               type: 'number',

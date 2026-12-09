@@ -76,7 +76,8 @@ describe('examples collection', () => {
     expect(namedField('germanSentence')).toMatchObject({ required: true, type: 'textarea' })
     expect(namedField('english.translation')).toMatchObject({ type: 'textarea' })
     expect(namedField('recordingUrl')).toMatchObject({ type: 'text' })
-    expect(namedField('word')).toMatchObject({ relationTo: 'words', required: true, type: 'relationship' })
+    // A word or a grammar topic (#31): see examples-grammar-collection.test.ts.
+    expect(namedField('word')).toMatchObject({ relationTo: 'words', type: 'relationship' })
     expect(namedField('meaningId')).toMatchObject({ type: 'text' })
     expect(namedField('kind')).toMatchObject({ required: true, type: 'select' })
     expect(
