@@ -32,7 +32,8 @@
 - **A search index of forms, derived, on the word** (the brief's choice
   between a field on the word and a collection of form → word rows): a hidden
   group `searchIndex` with three arrays of keys, `headwords` (headword and
-  lemma), `forms` (case forms, plural, genitive, declension, comparison,
+  lemma, and a headword with alternatives whole as well as each part:
+  *der / die / das*, *der*, *die*, *das*), `forms` (case forms, plural, genitive, declension, comparison,
   principal parts, every conjugation cell, the derived separable forms) and
   `meanings` (English terms and approved Bangla ones, each whole and word by
   word). Each `key` is indexed. Chosen over a collection because it is
@@ -99,7 +100,9 @@
   (*sein* lists both, headword before form before English, English by rank);
   the old word tests ported (headword and lemma, umlaut spellings, part of a
   headword, approved Bangla only, *A2 verbs*, archived words left out,
-  paging, paging across the tiers).
+  paging, paging across the tiers); a headword with alternatives found by
+  its full spelling (*der / die / das*, *ein / eine*, *alle / alles*,
+  *kein / keine*; review round 1).
 - `lib/payload/words-search-index-collection.test.ts` (new): the save hook
   (new word, an editor's changed form, a partial update, a typed index
   replaced), hidden with indexed keys, not fingerprinted.
@@ -116,7 +119,8 @@
   `cli-args.test.ts`; the fake Payload's `db.updateOne` refuses array rows
   without an id, as Postgres does.
 - E2E `search-by-form.spec.ts` (new): *ging*, *Frauen*, *besser*, *fängt an*,
-  *fängt … an*, *anzufangen* first in the results, an English term, *sein*'s
+  *fängt … an*, *anzufangen* and the four headwords with alternatives
+  first in the results, an English term, *sein*'s
   two words, in the English and the Bangla UI; the result opens the word page.
 
 ## Verification
@@ -163,6 +167,9 @@
   1,532 unit tests in 130 files, build, seed; e2e against `pnpm start` with
   one worker: 167 passed (the first run failed one, `word-browse.spec.ts`,
   which counted 105 catalogue words; *anfangen* makes 106).
+- **After review round 1** (headwords with alternatives), again on a
+  recreated database: lint clean, 1,536 unit tests in 130 files, build, seed
+  (106 words created), e2e with one worker: 175 passed.
 
 ## What can be learned
 
@@ -179,6 +186,9 @@
 - `payload migrate` reads the migrations folder, not `index.ts`; to check a
   migration's `down` as a batch of its own, move its file out for the first
   `migrate`.
+- Splitting a value into its alternatives loses the value as a learner may
+  type it: keep the whole too (review round 1: *der / die / das* had become
+  unfindable by its full spelling).
 - A derived field added to stored content needs filling at deploy, not only
   at the next import: the migration calls the same refresh.
 

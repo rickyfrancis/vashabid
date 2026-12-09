@@ -699,7 +699,8 @@ are capped secondary sections rendered only alongside the first page, which keep
 the existing pagination contract unchanged.
 
 Since #29 a word is found by any form, through its **search index**: a hidden
-`searchIndex` group of three arrays of keys (`headwords`: the headword and
+`searchIndex` group of three arrays of keys (`headwords`: the headword, whole
+and each of its alternatives (*der / die / das*, *der*, *die*, *das*), and the
 lemma; `forms`: case forms, declension, comparison, every conjugation cell,
 and for a separable verb the joined and *zu* forms; `meanings`: English terms
 and approved Bangla ones, whole and word by word), each key folded by
