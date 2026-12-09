@@ -117,11 +117,13 @@
   milestones 1) in 29.9 s (32.7 s wall).
 - **Seed fixture** regenerated: 867 exercises of its 32 topics, every type and
   both gradings. A second seed leaves all 867 untouched.
-- **Migration** `20261128_172038_issue_32_grammar_exercises`, generated last on
-  top of #61's and #35's, was checked on a recreated database: main's
-  migrations as batch 1 and this one as batch 2, then seed (867 exercises),
-  down (the exercises table and their import links go; runs, words and topics
-  stay), up and seed again (words and topics untouched, 867 exercises created).
+- **Migration** `20261209_154955_issue_32_grammar_exercises`, generated last
+  on top of #23's (before that on #61's and #35's; the down step's hand edits
+  re-applied each time, `migration-issue-32.test.ts` red on the generated one),
+  was checked on a recreated database: main's migrations as batch 1 and this
+  one as batch 2, then seed (867 exercises), down (the exercises table and
+  their import links go; runs, words and topics stay), up and seed again
+  (words and topics untouched, 867 exercises created).
 - **Checks**, on the final commit (after the round 1 fixes): `pnpm lint`
   clean; `pnpm test:unit` 137 files, 1,557 tests passed; `pnpm build` and
   `pnpm seed` (105 words, 32 topics, 867 exercises) passed; e2e against
