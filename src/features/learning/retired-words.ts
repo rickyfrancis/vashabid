@@ -1,3 +1,4 @@
+import { cardTypesFor } from './review-cards'
 import type { CardFactsPort, ReviewCardRepositoryPort, ReviewCardType } from './review-types'
 import type { SchedulerProvider } from './scheduler'
 import type { LearnerId, VocabularyEntry, WordId } from './types'
@@ -39,7 +40,21 @@ export interface RetiredWordsRepositoryPort {
    * cards and review log stay. Resolves to whether an entry was removed.
    */
   removeRetired(learnerId: LearnerId, wordId: WordId): Promise<boolean>
+  /**
+   * All at once, only if the learner's entry for `from` is retired: puts `to`
+   * into the vocabulary as `from` was (added how, added at, known) unless it
+   * is there already; moves the learner's cards of `from` whose type is in
+   * `cardTypes` to `to`, except a type the learner has for `to` already; and
+   * deletes the retired entry. The review log is not touched. Resolves to
+   * whether it moved.
+   */
+  moveToSuccessor(learnerId: LearnerId, move: RetiredWordMove): Promise<boolean>
 }
+
+export type MoveOutcome =
+  | { status: 'moved'; successor: WordIdentity }
+  | { status: 'no-successor' }
+  | { status: 'not-retired' }
 
 /** A retired word in the learner's vocabulary, with the word it became where that can be told. */
 export interface RetiredWord {
@@ -99,5 +114,51 @@ export class RetiredWords {
    */
   async remove(learnerId: LearnerId, wordId: WordId): Promise<'not-retired' | 'removed'> {
     return (await this.ports.retired.removeRetired(learnerId, wordId)) ? 'removed' : 'not-retired'
+  }
+
+  /**
+   * Moves a retired word to its successor: its cards go to the successor
+   * where the successor can have their card type (a card type it can't have,
+   * such as gender and plural on a verb, stays with the retired word, out of
+   * review); where the learner already has the successor's card of that type,
+   * theirs is kept and the moved word's stays behind. The successor enters the
+   * vocabulary as the retired word was (or keeps its own entry), and the
+   * retired word leaves it. A successor in review gets the card types it was
+   * missing, new. Each review log entry keeps the word it was answered for.
+   * The successor is told again here, never taken from the request.
+   */
+  async move(learnerId: LearnerId, wordId: WordId, now: Date): Promise<MoveOutcome> {
+    const entries = await this.ports.retired.findRetired(learnerId)
+    if (!entries.some((entry) => String(entry.wordId) === String(wordId))) return { status: 'not-retired' }
+
+    const [word] = await this.ports.words.findWords([wordId])
+    if (!word) return { status: 'no-successor' }
+    const successor = successorOf(word, await this.ports.words.findActiveByLemma([word.lemma]))
+    if (!successor) return { status: 'no-successor' }
+
+    const [facts] = await this.ports.facts.findCardFacts([successor.id])
+    const cardTypes: ReviewCardType[] = facts ? cardTypesFor(facts) : ['meaning']
+    const moved = await this.ports.retired.moveToSuccessor(learnerId, {
+      cardTypes,
+      from: wordId,
+      to: successor.id,
+    })
+    if (!moved) return { status: 'not-retired' }
+
+    const inReview = (await this.ports.cards.findByLearner(learnerId)).some(
+      (state) => String(state.wordId) === String(successor.id),
+    )
+    if (inReview) {
+      await this.ports.cards.addMany(
+        learnerId,
+        cardTypes.map((cardType) => ({
+          cardType,
+          createdAt: now,
+          scheduling: this.ports.scheduler.initialState(now),
+          wordId: successor.id,
+        })),
+      )
+    }
+    return { status: 'moved', successor }
   }
 }

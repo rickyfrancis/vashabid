@@ -17,6 +17,7 @@ import type {
   ReviewCard,
   ReviewCardId,
   ReviewCardRepositoryPort,
+  ReviewCardType,
   ReviewLogEntry,
 } from './review-types'
 
@@ -166,6 +167,19 @@ export class InMemoryReviewCards implements ReviewCardRepositoryPort {
     const key = String(learnerId)
     this.log.set(key, [...(this.log.get(key) ?? []), structuredClone({ ...answer, wordId: card.wordId })])
     return 'recorded'
+  }
+
+  /**
+   * Moves the learner's cards of `from` with one of these types to `to`,
+   * except a type the learner has for `to` already (#41).
+   */
+  repoint(learnerId: LearnerId, from: WordId, to: WordId, cardTypes: readonly ReviewCardType[]): void {
+    const list = this.of(learnerId)
+    for (const card of list) {
+      if (String(card.wordId) !== String(from) || !cardTypes.includes(card.cardType)) continue
+      const taken = list.some((other) => String(other.wordId) === String(to) && other.cardType === card.cardType)
+      if (!taken) card.wordId = to
+    }
   }
 
   /** The learner's review log, oldest first (tests only). */

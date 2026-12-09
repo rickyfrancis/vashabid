@@ -87,18 +87,20 @@ const plainFacts = (wordId: number, wordType: string): CardFacts => ({
   wordType,
 })
 
-function retiredSetup() {
+const defaultWords = [
+  { ...erfahrenAdjective, active: false },
+  { ...erfahrenVerb, active: true },
+  { ...hundertNumeral, active: false },
+  { ...hundertNoun, active: true },
+  { ...hundertAdjective, active: true },
+  { ...ohWeh, active: false },
+  { ...dannAdverb, active: true },
+]
+
+function retiredSetup(lookup: (WordIdentity & { active: boolean })[] = defaultWords) {
   const vocabulary = new InMemoryVocabularyRepository()
   const cards = new InMemoryReviewCards()
-  const words = new InMemoryWordLookup([
-    { ...erfahrenAdjective, active: false },
-    { ...erfahrenVerb, active: true },
-    { ...hundertNumeral, active: false },
-    { ...hundertNoun, active: true },
-    { ...hundertAdjective, active: true },
-    { ...ohWeh, active: false },
-    { ...dannAdverb, active: true },
-  ])
+  const words = new InMemoryWordLookup(lookup)
   const facts = new InMemoryCardFacts([
     plainFacts(101, 'adjective'),
     { ...plainFacts(102, 'verb'), irregular: true, partizip2: 'erfahren', praeteritum: 'erfuhr', verbType: 'strong' },
@@ -152,6 +154,9 @@ async function reviewed(
 }
 
 const LATER = new Date('2026-12-30T09:00:00.000Z')
+
+/** The learner without the batch path: a session brings only the cards they have. */
+const withoutBatchPath: Learner = { ...learner, options: { ...learner.options, batchPath: false } }
 
 describe("a learner's retired words", () => {
   test('lists each retired word with its successor: the one active word with the same lemma and another part of speech', async () => {
@@ -234,5 +239,107 @@ describe('removing a retired word', () => {
 
     expect(await setup.vocabulary.findEntry(LEARNER_ID, 401)).not.toBeNull()
     expect(await setup.vocabulary.findEntry(8, 101)).toMatchObject({ retired: true })
+  })
+})
+
+describe('moving a retired word to its successor', () => {
+  test("moves its cards to the successor, which enters the vocabulary as the retired word was; the review log stays", async () => {
+    const setup = retiredSetup()
+    const added = new Date('2026-11-01T08:00:00.000Z')
+    await setup.vocabulary.add(LEARNER_ID, entry(101, { addedAt: added, addedHow: 'added-from-page', retired: true }))
+    await reviewed(setup, LEARNER_ID, 101)
+    const [card] = await setup.cards.findDue(LEARNER_ID, LATER)
+    const log = setup.cards.logOf(LEARNER_ID)
+
+    expect(await setup.retired.move(LEARNER_ID, 101, LATER)).toEqual({ status: 'moved', successor: erfahrenVerb })
+
+    expect(await setup.vocabulary.findEntry(LEARNER_ID, 101)).toBeNull()
+    expect(await setup.vocabulary.findEntry(LEARNER_ID, 102)).toEqual({
+      addedAt: added,
+      addedHow: 'added-from-page',
+      known: false,
+      retired: false,
+      wordId: 102,
+    })
+    // The answered card moved with its FSRS state; the verb's principal-parts card is made new.
+    expect(await setup.cards.findCard(LEARNER_ID, card.id)).toEqual({ ...card, wordId: 102 })
+    const due = await setup.cards.findDue(LEARNER_ID, LATER)
+    expect(due.map(({ cardType, wordId }) => ({ cardType, wordId }))).toEqual([
+      { cardType: 'meaning', wordId: 102 },
+      { cardType: 'principal-parts', wordId: 102 },
+    ])
+    // The log is untouched: it still says the answer was for the retired word.
+    expect(setup.cards.logOf(LEARNER_ID)).toEqual(log)
+    expect(log[0]).toMatchObject({ cardId: card.id, wordId: 101 })
+    expect(await setup.retired.list(LEARNER_ID)).toEqual([])
+    expect((await setup.review.start(withoutBatchPath, LATER)).cards.map((due) => due.wordId)).toEqual([102, 102])
+  })
+
+  test("a card type the successor can't have stays with the retired word, which leaves the vocabulary", async () => {
+    // das Hundert (a noun) retired; hundert, the numeral, is the one active word with that lemma.
+    const setup = retiredSetup([
+      { ...hundertNumeral, active: true },
+      { ...hundertNoun, active: false },
+    ])
+    await setup.vocabulary.add(LEARNER_ID, entry(202, { retired: true }))
+    await reviewed(setup, LEARNER_ID, 202, ['meaning', 'gender-and-plural'])
+    const log = setup.cards.logOf(LEARNER_ID)
+
+    expect(await setup.retired.move(LEARNER_ID, 202, LATER)).toEqual({ status: 'moved', successor: hundertNumeral })
+
+    const cards = [await setup.cards.findCard(LEARNER_ID, 1), await setup.cards.findCard(LEARNER_ID, 2)]
+    expect(cards.map((card) => ({ cardType: card?.cardType, wordId: card?.wordId }))).toEqual([
+      { cardType: 'meaning', wordId: 201 },
+      { cardType: 'gender-and-plural', wordId: 202 },
+    ])
+    expect(await setup.vocabulary.findEntry(LEARNER_ID, 202)).toBeNull()
+    expect(setup.cards.logOf(LEARNER_ID)).toEqual(log)
+    expect((await setup.review.start(withoutBatchPath, LATER)).cards.map((due) => due.wordId)).toEqual([])
+  })
+
+  test("a successor already in the vocabulary keeps its entry and its own card of the same type", async () => {
+    const setup = retiredSetup()
+    await setup.vocabulary.add(LEARNER_ID, entry(101, { retired: true }))
+    await reviewed(setup, LEARNER_ID, 101)
+    await setup.vocabulary.add(LEARNER_ID, entry(102, { addedHow: 'added-from-page' }))
+    await setup.cards.addMany(LEARNER_ID, [
+      { cardType: 'meaning', createdAt: NOW, scheduling: setup.scheduler.initialState(NOW), wordId: 102 },
+    ])
+    const successorCard = await setup.cards.findCard(LEARNER_ID, 2)
+
+    expect((await setup.retired.move(LEARNER_ID, 101, LATER)).status).toBe('moved')
+
+    expect(await setup.cards.findCard(LEARNER_ID, 2)).toEqual(successorCard)
+    // The moved word's own meaning card stays with it, out of review.
+    expect(await setup.cards.findCard(LEARNER_ID, 1)).toMatchObject({ cardType: 'meaning', wordId: 101 })
+    expect(await setup.vocabulary.findEntry(LEARNER_ID, 102)).toMatchObject({ addedHow: 'added-from-page', addedAt: NOW })
+    expect(await setup.vocabulary.findEntry(LEARNER_ID, 101)).toBeNull()
+  })
+
+  test('twice (a double submit) moves once', async () => {
+    const setup = retiredSetup()
+    await setup.vocabulary.add(LEARNER_ID, entry(101, { retired: true }))
+    await reviewed(setup, LEARNER_ID, 101)
+
+    await setup.retired.move(LEARNER_ID, 101, LATER)
+    const after = await setup.cards.findDue(LEARNER_ID, LATER)
+
+    expect(await setup.retired.move(LEARNER_ID, 101, LATER)).toEqual({ status: 'not-retired' })
+    expect(await setup.cards.findDue(LEARNER_ID, LATER)).toEqual(after)
+  })
+
+  test('is refused without a successor, for a word that is not retired, and for another learner', async () => {
+    const setup = retiredSetup()
+    await setup.vocabulary.add(LEARNER_ID, entry(201, { retired: true }))
+    await setup.vocabulary.add(LEARNER_ID, entry(401))
+    await setup.vocabulary.add(8, entry(101, { retired: true }))
+
+    expect(await setup.retired.move(LEARNER_ID, 201, LATER)).toEqual({ status: 'no-successor' })
+    expect(await setup.retired.move(LEARNER_ID, 401, LATER)).toEqual({ status: 'not-retired' })
+    expect(await setup.retired.move(LEARNER_ID, 101, LATER)).toEqual({ status: 'not-retired' })
+
+    expect(await setup.vocabulary.findEntry(LEARNER_ID, 201)).toMatchObject({ retired: true })
+    expect(await setup.vocabulary.findEntry(8, 101)).toMatchObject({ retired: true })
+    expect(await setup.vocabulary.findEntry(8, 102)).toBeNull()
   })
 })
