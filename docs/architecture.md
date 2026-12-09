@@ -420,7 +420,8 @@ blank (fill-in, drag text) with its alternatives (Wörter's `a|b`), one row for 
 multiple choice (the right option, other right options as alternatives), each
 word to mark in the prompt's order. An unknown type or grading, or an exercise
 that cannot be played (blanks and answers that don't pair up, a right option
-missing from the options, words to mark not in the prompt in order), stops
+missing from the options, words to mark not in the prompt in order, a model
+answer on anything but a fill-in), stops
 prepare; the collection refuses the same on save (`exerciseProblems`, shared by
 prepare, the collection and the player in `src/features/grammar/exercises/model.ts`).
 The seed fixture has the exercises of its 32 topics (867, every type).

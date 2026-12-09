@@ -41,7 +41,9 @@
   exercises. Answers: one row per blank, alternatives split from Wörter's
   `a|b`; a multiple choice is one row (Wörter lists several right options for
   three exercises: the first is the answer, the others alternatives). An
-  unknown type or grading, an unplayable exercise or an unknown topic stops
+  unknown type or grading, an unplayable exercise (a model answer on anything
+  but a fill-in included: Wörter has them only on fill-ins, and the player
+  grades the other types exactly) or an unknown topic stops
   prepare. Empty options (Wörter has 21, word banks ending in `""`) are left
   out. With a grammar subset only the kept topics' exercises come along.
 - **load** (`grammar-exercises.ts`): an `ImportedCollection` loaded by
@@ -63,14 +65,18 @@
   stays a server component): `ExerciseFrame` holds what the types share
   (instructions, hint, check or show-the-model, try again, a live region that
   announces the result). German text is marked `lang="de"`. Moving to another
-  exercise moves focus to its progress line. UI text in English and Bangla
+  exercise moves focus to its progress line. Once checked, an exercise's
+  answers stay as checked (a fill-in's inputs are read-only, the other types'
+  controls disabled) until try again, so the verdict is always for what is
+  shown. UI text in English and Bangla
   (`ExercisePlayer` messages).
 - **Mark words**: Wörter lists the words to mark in the prompt's order but not
   where they are, and some occur more often than they are listed
   (*geht ins Bad* and *geht … los*). Grading takes the alignment of the list
   to the prompt's words that keeps most of the learner's marks: a word in a
   place the order rules out is wrong, and where the order cannot tell two
-  places apart, either counts.
+  places apart, either counts. Each word to mark is any of its accepted
+  words (the answer or an alternative), in its place in that order.
 
 ## Tests added or updated
 
@@ -127,6 +133,20 @@
   3), `/en/grammar/separable-verbs` (mark words, the last exercise),
   `/bn/grammar/imperative` (Bangla UI).
 
+## Round 1 review fixes
+
+- **A fill-in stayed editable after Check**: changing a checked answer kept
+  the old verdict. Its inputs are now read-only until try again (component
+  test, and the e2e checks the checked blank is not editable).
+- **Mark words ignored alternatives**: the alignment used only the first
+  accepted word. It now matches each word to mark against all its accepted
+  words, order kept (component tests for an alternative and for an accepted
+  word out of order).
+- **A model answer was allowed on types the player grades exactly**: Wörter
+  has model answers only on fill-ins, so `exerciseProblems` now refuses a
+  model answer on any other type; prepare stops, the collection refuses the
+  save and the view model leaves it out (prepare and collection tests).
+
 ## What can be learned
 
 - The fake Payload accepts what Postgres refuses: an empty option row passed
@@ -137,6 +157,11 @@
   data says less than the UI needs, grade by what the data does say.
 - A test that passes at once deserves a second look: two did here because the
   data happened not to tell the cases apart.
+- Each control that a verdict refers to has to hold still while the verdict
+  is shown; three types did, the one with free text did not.
+- A field that allows a value has to mean something for every type it
+  allows: `grading` was free on all four types but only the fill-in honoured
+  it.
 
 ## Known follow-ups
 

@@ -175,7 +175,8 @@ Wörter lists for it.
 _Avoid_: fuzzy matching, auto-correct
 
 **Model answer**:
-The answer an open exercise shows after the learner has answered, to compare with; it is not graded.
+The answer an open fill-in shows after the learner has answered, to compare with; it is not graded. Only a fill-in
+can have one.
 _Avoid_: solution, sample answer
 
 **Estimated CEFR level**:
