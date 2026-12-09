@@ -1,6 +1,6 @@
 import {
   AuthenticationError,
-  type CollectionAfterDeleteHook,
+  type CollectionBeforeDeleteHook,
   type CollectionBeforeLoginHook,
   type CollectionBeforeOperationHook,
   type CollectionBeforeValidateHook,
@@ -196,21 +196,27 @@ export const forceLearnerDefaults: CollectionBeforeValidateHook = ({
 }
 
 /**
- * Removes a learner's profile when their account is deleted.
+ * Removes what belongs to an account (its vocabulary entries and its learner
+ * profile) before the account itself is deleted.
  *
- * The generated foreign key is `ON DELETE set null` against a `NOT NULL`
- * column, so without this a delete would fail on the constraint rather than
- * cascade. Doing it in a hook rather than by hand-editing the migration means
- * the behaviour is identical on the schema-push path used in development and
- * the migration path used in production.
+ * The generated foreign keys are `ON DELETE set null` against `NOT NULL`
+ * columns, so a delete would fail on the constraint rather than cascade. It
+ * must run before the user row goes: in `afterDelete` Postgres has already
+ * refused the delete. Admins can own vocabulary too (anyone signed in can add
+ * a word). Doing it in a hook rather than by hand-editing the migration keeps
+ * the behaviour identical on the schema-push path used in development and the
+ * migration path used in production.
  *
- * The nested delete is passed `req` so it shares the outer transaction: if the
- * user delete is rolled back, the profile comes back with it.
+ * The nested deletes are passed `req` so they share the outer transaction: if
+ * the user delete is rolled back, the rows come back with it.
  */
-export const removeLearnerProfile: CollectionAfterDeleteHook = async ({
-  id,
-  req,
-}) => {
+export const removeLearnerData: CollectionBeforeDeleteHook = async ({ id, req }) => {
+  await req.payload.delete({
+    collection: 'vocabulary',
+    overrideAccess: true,
+    req,
+    where: { learner: { equals: id } },
+  })
   await req.payload.delete({
     collection: 'learner-profiles',
     overrideAccess: true,

@@ -148,8 +148,10 @@ describe('PayloadContentIndex', () => {
       }),
     )
   })
+
   test('includes published words without a rank or batch (made by hand), after the ranked ones and outside every batch', async () => {
-    const execute = vi.fn(async () => ({
+    type Rows = { rows: { batch: number | null; id: number; rank: number | null }[] }
+    const execute = vi.fn<(query: unknown) => Promise<Rows>>(async () => ({
       rows: [
         { batch: 1, id: 1, rank: 1 },
         { batch: null, id: 9, rank: null },

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 
 // The seed fixture holds batch 1 of Wörter (100 words, ranks 1–100).
 
@@ -8,15 +8,17 @@ function uniqueEmail(label: string) {
   return `${label}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`
 }
 
-async function signUpAndOnboard(page: Page, label: string) {
+async function signUpAndOnboard(page: Page, label: string): Promise<string> {
+  const email = uniqueEmail(label)
   await page.goto('/en/signup')
   await page.getByRole('textbox', { name: 'Display name' }).fill('Vocabulary Learner')
-  await page.getByRole('textbox', { name: 'Email' }).fill(uniqueEmail(label))
+  await page.getByRole('textbox', { name: 'Email' }).fill(email)
   await page.getByLabel('Password').fill(PASSWORD)
   await page.getByTestId('signup-submit').click()
   await expect(page.getByTestId('onboarding-form')).toBeVisible()
   await page.getByTestId('onboarding-submit').click()
   await expect(page).toHaveURL(/\/en$/)
+  return email
 }
 
 test('a visitor is asked to sign up on a word page, and the page stays open', async ({ page }) => {
@@ -114,4 +116,75 @@ test('the word page controls speak Bangla', async ({ page }) => {
 
   await page.goto('/bn/words/sein')
   await expect(page.getByRole('button', { name: 'আমার শব্দভান্ডারে যোগ করুন' })).toBeVisible()
+})
+
+const ADMIN = { email: 'admin@vashabid.local', password: 'change-me-in-development' }
+
+async function signInAsAdmin(request: APIRequestContext) {
+  expect((await request.post('/api/users/login', { data: ADMIN })).ok()).toBe(true)
+}
+
+async function totalDocs(request: APIRequestContext, path: string): Promise<number> {
+  const response = await request.get(path)
+  expect(response.status()).toBe(200)
+  return (await response.json()).totalDocs as number
+}
+
+test.describe('deleting an account with a vocabulary', () => {
+  test('a learner with vocabulary entries can be deleted, and their entries go with them', async ({
+    page,
+    request,
+  }) => {
+    const email = await signUpAndOnboard(page, 'delete-learner')
+    await page.goto('/en/words/sein')
+    await page.getByRole('button', { name: 'Add to my vocabulary' }).click()
+    await expect(page.getByTestId('vocabulary-status')).toHaveText('In your vocabulary')
+
+    await signInAsAdmin(request)
+    const users = await (
+      await request.get(`/api/users?where[email][equals]=${encodeURIComponent(email)}&depth=0`)
+    ).json()
+    const learnerId = users.docs[0].id as number
+    const entries = `/api/vocabulary?where[learner][equals]=${learnerId}&depth=0`
+    expect(await totalDocs(request, entries)).toBe(1)
+
+    const deleted = await request.delete(`/api/users/${learnerId}`)
+    expect(deleted.status()).toBe(200)
+    expect(await totalDocs(request, entries)).toBe(0)
+    expect(
+      await totalDocs(request, `/api/learner-profiles?where[user][equals]=${learnerId}&depth=0`),
+    ).toBe(0)
+  })
+
+  test('an admin who added a word to their own vocabulary can be deleted', async ({
+    baseURL,
+    playwright,
+    request,
+  }) => {
+    await signInAsAdmin(request)
+    const email = uniqueEmail('delete-admin')
+    const created = await request.post('/api/users', {
+      data: { accountStatus: 'active', displayName: 'Second Admin', email, password: PASSWORD, role: 'admin' },
+    })
+    expect(created.ok()).toBe(true)
+    const adminId = (await created.json()).doc.id as number
+
+    const secondAdmin = await playwright.request.newContext({ baseURL })
+    expect((await secondAdmin.post('/api/users/login', { data: { email, password: PASSWORD } })).ok()).toBe(true)
+    const [sein] = (
+      await (await secondAdmin.get('/api/words?where[slug][equals]=sein&limit=1&depth=0')).json()
+    ).docs as { id: number }[]
+    const added = await secondAdmin.post('/api/vocabulary', {
+      data: { addedHow: 'added-from-page', known: false, word: sein.id },
+    })
+    expect(added.ok()).toBe(true)
+    await secondAdmin.dispose()
+
+    const entries = `/api/vocabulary?where[learner][equals]=${adminId}&depth=0`
+    expect(await totalDocs(request, entries)).toBe(1)
+
+    const deleted = await request.delete(`/api/users/${adminId}`)
+    expect(deleted.status()).toBe(200)
+    expect(await totalDocs(request, entries)).toBe(0)
+  })
 })

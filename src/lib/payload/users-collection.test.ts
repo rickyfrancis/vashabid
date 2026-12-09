@@ -12,6 +12,7 @@ import {
   enforceSignupSubmission,
   forceLearnerDefaults,
   rejectSuspendedLogin,
+  removeLearnerData,
   SEED_CONTEXT_FLAG,
 } from '../../../collections/hooks/users'
 import { PASSWORD_MIN_LENGTH } from '../../features/auth/constants'
@@ -349,5 +350,34 @@ describe('users collection hooks', () => {
         user: { id: 7 },
       } as Parameters<CollectionBeforeLoginHook>[0]),
     ).toThrow(AuthenticationError)
+  })
+})
+
+describe('deleting a user', () => {
+  test("removes the user's vocabulary and learner profile before the user row goes, in the same transaction", async () => {
+    // Both foreign keys are `ON DELETE SET NULL` on `NOT NULL` columns, so the
+    // rows must be gone before Postgres deletes the user (afterDelete is too late).
+    expect((Users.hooks?.beforeDelete ?? []).map((hook) => hook.name)).toEqual([
+      'removeLearnerData',
+    ])
+    expect(Users.hooks?.afterDelete ?? []).toEqual([])
+
+    const remove = vi.fn(async () => ({ docs: [], errors: [] }))
+    const req = { payload: { delete: remove } } as unknown as PayloadRequest
+
+    await removeLearnerData({ collection: Users as never, context: {}, id: 17, req })
+
+    expect(remove).toHaveBeenCalledWith({
+      collection: 'vocabulary',
+      overrideAccess: true,
+      req,
+      where: { learner: { equals: 17 } },
+    })
+    expect(remove).toHaveBeenCalledWith({
+      collection: 'learner-profiles',
+      overrideAccess: true,
+      req,
+      where: { user: { equals: 17 } },
+    })
   })
 })
