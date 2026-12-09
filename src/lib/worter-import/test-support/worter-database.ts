@@ -39,6 +39,15 @@ const MEANING_TABLES = [
 )`,
 ]
 
+/** Wörter's `examples` table (#23), copied from the snapshot's schema. */
+const EXAMPLES_TABLE = `CREATE TABLE examples (
+  id INTEGER PRIMARY KEY, word_id INTEGER NOT NULL REFERENCES words(id),
+  sort INTEGER NOT NULL, de TEXT NOT NULL, en TEXT, source TEXT NOT NULL,
+  source_id INTEGER, source_url TEXT, date TEXT,
+  audio_url TEXT, audio_license TEXT, audio_by TEXT, audio_attribution_url TEXT,
+  sense_id INTEGER REFERENCES senses(id), max_batch INTEGER, unknown INTEGER
+)`
+
 /** Tables prepare must never copy (spec #15: left out of the bundle). */
 const SOURCES_TABLE = `CREATE TABLE sources (id INTEGER PRIMARY KEY, name TEXT, license TEXT, url TEXT)`
 const OVERRIDES_TABLE = `CREATE TABLE overrides (id INTEGER PRIMARY KEY, word_id INTEGER, field TEXT, value TEXT)`
@@ -155,9 +164,31 @@ export interface WorterSynonymRow {
   word_id: number
 }
 
-/** Rows of the form and meaning tables, inserted after the words. */
+/** A row of Wörter's `examples`: one example sentence of a word. */
+export interface WorterExampleRow {
+  audio_attribution_url?: null | string
+  audio_by?: null | string
+  audio_license?: null | string
+  audio_url?: null | string
+  date?: null | string
+  de: string
+  en?: null | string
+  id: number
+  max_batch?: null | number
+  sense_id?: null | number
+  sort: number
+  /** Default `tatoeba`. */
+  source?: string
+  source_id?: null | number
+  source_url?: null | string
+  unknown?: null | number
+  word_id: number
+}
+
+/** Rows of the form, meaning and example tables, inserted after the words. */
 export interface WorterFormTables {
   adjective_declension?: readonly WorterAdjectiveDeclensionRow[]
+  examples?: readonly WorterExampleRow[]
   conjugations?: readonly WorterConjugationRow[]
   gender_rules?: readonly WorterGenderRuleRow[]
   noun_cases?: readonly WorterNounCaseRow[]
@@ -168,6 +199,7 @@ export interface WorterFormTables {
 
 /** Wörter's NOT NULL columns of the meaning tables, filled when a test leaves them out. */
 const rowDefaults: Record<string, object> = {
+  examples: { source: 'tatoeba' },
   senses: { source: 'wiktionary-de' },
   synonyms: { flagged: 0, sources: '["openthesaurus"]', usage: '[]' },
 }
@@ -243,6 +275,7 @@ export function createWorterDatabase(
   database.exec(OVERRIDES_TABLE)
   for (const table of FORM_TABLES) database.exec(table)
   for (const table of MEANING_TABLES) database.exec(table)
+  database.exec(EXAMPLES_TABLE)
   database.exec(BATCH_TABLES)
   for (const table of GRAMMAR_TABLES) database.exec(table)
   database.exec(

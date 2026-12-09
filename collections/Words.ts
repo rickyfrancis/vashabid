@@ -8,7 +8,6 @@ import {
   publishedActiveOrEditorial,
 } from '../src/lib/payload/access'
 import {
-  canReadBanglaLearnerContent,
   contentVersions,
   createBanglaLearnerFields,
   createCefrField,
@@ -320,46 +319,6 @@ export const Words: CollectionConfig = {
                 label: 'Romanized Bangla helper',
               },
             ]),
-          ],
-        },
-        {
-          label: 'Examples',
-          admin: {
-            description:
-              'Keep every German sentence aligned with its learner-language explanations.',
-          },
-          fields: [
-            {
-              name: 'examples',
-              type: 'array',
-              admin: {
-                description:
-                  'English is required for each example. Bangla is optional and follows the word-level Bangla review gate.',
-              },
-              fields: [
-                {
-                  name: 'germanSentence',
-                  type: 'textarea',
-                  label: 'German sentence',
-                  required: true,
-                },
-                {
-                  name: 'englishExplanation',
-                  type: 'textarea',
-                  label: 'English explanation',
-                  required: true,
-                },
-                {
-                  name: 'banglaExplanation',
-                  type: 'textarea',
-                  access: {
-                    read: canReadBanglaLearnerContent,
-                  },
-                  label: 'Bangla explanation',
-                },
-              ],
-              label: 'Example sentences',
-            },
           ],
         },
         wordMeasuresTab,

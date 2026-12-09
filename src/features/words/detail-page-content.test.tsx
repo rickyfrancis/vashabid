@@ -30,13 +30,15 @@ const detail: WordDetailPageViewModel = {
   ],
   examples: [
     {
+      englishTranslation: 'I have an appointment tomorrow.',
       germanSentence: 'Ich habe morgen einen Termin.',
-      support: {
-        bangla: 'আগামীকাল আমার একটি অ্যাপয়েন্টমেন্ট আছে।',
-        english: 'I have an appointment tomorrow.',
-      },
+      kind: 'learner-sentence',
+      meaningNumber: null,
+      recordingUrl: null,
     },
   ],
+  hiddenExamples: 0,
+  newsSentences: [],
   frequency: { batch: 14, rank: 1323 },
   headword: 'Termin',
   ipa: '/tɛʁˈmiːn/',
@@ -195,9 +197,6 @@ describe('WordDetailPageContent', () => {
     expect(
       screen.getByText('অ্যাপয়েন্টমেন্ট').closest('div[lang="bn"]'),
     ).not.toBeNull()
-    expect(
-      screen.getByText('আগামীকাল আমার একটি অ্যাপয়েন্টমেন্ট আছে।'),
-    ).toHaveAttribute('lang', 'bn')
     expect(screen.getByText('আর্টিকেল বাদ দেবেন না।')).toBeInTheDocument()
     expect(screen.getByText('শেষ অংশে দীর্ঘ “ই” ধ্বনি দিন।')).toBeInTheDocument()
   })
@@ -206,12 +205,6 @@ describe('WordDetailPageContent', () => {
     renderDetail(
       {
         ...detail,
-        examples: [
-          {
-            ...detail.examples[0],
-            support: { ...detail.examples[0].support, bangla: null },
-          },
-        ],
         support: { ...detail.support, bangla: null },
       },
       'bn',
