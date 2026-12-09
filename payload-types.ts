@@ -81,6 +81,7 @@ export interface Config {
     'grammar-exercises': GrammarExercise;
     examples: Example;
     'reading-pool': ReadingPool;
+    'graded-input-links': GradedInputLink;
     scenarios: Scenario;
     feedback: Feedback;
     'import-runs': ImportRun;
@@ -106,6 +107,7 @@ export interface Config {
     'grammar-exercises': GrammarExercisesSelect<false> | GrammarExercisesSelect<true>;
     examples: ExamplesSelect<false> | ExamplesSelect<true>;
     'reading-pool': ReadingPoolSelect<false> | ReadingPoolSelect<true>;
+    'graded-input-links': GradedInputLinksSelect<false> | GradedInputLinksSelect<true>;
     scenarios: ScenariosSelect<false> | ScenariosSelect<true>;
     feedback: FeedbackSelect<false> | FeedbackSelect<true>;
     'import-runs': ImportRunsSelect<false> | ImportRunsSelect<true>;
@@ -1687,6 +1689,92 @@ export interface ReadingPool {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Free graded input (slow news, learner videos, podcasts, easy readers) with the batch from which each fits, in Wörter’s order.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "graded-input-links".
+ */
+export interface GradedInputLink {
+  id: number;
+  name: string;
+  publisher: string;
+  /**
+   * The source’s page. It opens in a new tab.
+   */
+  url: string;
+  /**
+   * What the source offers, in English.
+   */
+  description: string;
+  /**
+   * What the source offers, main kind first.
+   */
+  kinds: ('video' | 'audio' | 'podcast' | 'text')[];
+  /**
+   * The batches the source fits: from the first, until it gets too easy.
+   */
+  batches: {
+    from: number;
+    /**
+     * Empty for the hardest sources.
+     */
+    until?: number | null;
+  };
+  cefr: {
+    min: 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+    max: 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+  };
+  /**
+   * Who rated the CEFR range.
+   */
+  levelBy: 'publisher' | 'estimate';
+  transcript: 'full' | 'subtitles' | 'paid' | 'none';
+  free?: boolean | null;
+  account: 'none' | 'optional';
+  maintained: 'active' | 'complete';
+  /**
+   * Who owns the content and on what terms it may be used or linked.
+   */
+  licenseNote: string;
+  termsUrl?: string | null;
+  /**
+   * When the link was last checked.
+   */
+  checkedDate?: string | null;
+  /**
+   * Position in the list; the graded-input page follows it.
+   */
+  order?: number | null;
+  /**
+   * Archive instead of deleting: archived links disappear from the graded-input page.
+   */
+  lifecycleStatus: 'active' | 'archived';
+  /**
+   * Wörter’s id of the link: how the Wörter import recognises it. Empty for links added in Vashabid.
+   */
+  importKey?: string | null;
+  /**
+   * A hash of the values the last Wörter import wrote.
+   */
+  importFingerprint?: string | null;
+  importFingerprintFields?: string[];
+  /**
+   * Changed in Vashabid since the last Wörter import (or an unpublished draft is waiting). The next import leaves it as it is.
+   */
+  edited?: boolean | null;
+  /**
+   * A newer Wörter import brings other values for this edited document. See Import conflicts.
+   */
+  openImportConflict?: boolean | null;
+  /**
+   * Archived because the Wörter version no longer has it; restored if a later version brings it back.
+   */
+  archivedByImport?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
  * Build real-world German dialogues with independent English and Bangla learner support.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1933,6 +2021,7 @@ export interface ImportRun {
           | 'grammar-exercises'
           | 'examples'
           | 'reading-pool'
+          | 'graded-input-links'
           | 'cefr-milestones';
         /**
          * Rows in the prepared bundle.
@@ -1973,7 +2062,8 @@ export interface ImportRun {
       | 'grammar-topics'
       | 'grammar-exercises'
       | 'examples'
-      | 'reading-pool';
+      | 'reading-pool'
+      | 'graded-input-links';
     document: {
       relationTo:
         | 'gender-rules'
@@ -1982,7 +2072,8 @@ export interface ImportRun {
         | 'grammar-topics'
         | 'grammar-exercises'
         | 'examples'
-        | 'reading-pool';
+        | 'reading-pool'
+        | 'graded-input-links';
       value: number;
     };
     importKey: string;
@@ -1997,7 +2088,8 @@ export interface ImportRun {
       | 'grammar-topics'
       | 'grammar-exercises'
       | 'examples'
-      | 'reading-pool';
+      | 'reading-pool'
+      | 'graded-input-links';
     document: {
       relationTo:
         | 'gender-rules'
@@ -2006,7 +2098,8 @@ export interface ImportRun {
         | 'grammar-topics'
         | 'grammar-exercises'
         | 'examples'
-        | 'reading-pool';
+        | 'reading-pool'
+        | 'graded-input-links';
       value: number;
     };
     importKey: string;
@@ -2045,7 +2138,8 @@ export interface ImportConflict {
     | 'grammar-topics'
     | 'grammar-exercises'
     | 'examples'
-    | 'reading-pool';
+    | 'reading-pool'
+    | 'graded-input-links';
   importKey: string;
   /**
    * The edited document, left as it is.
@@ -2078,6 +2172,10 @@ export interface ImportConflict {
     | {
         relationTo: 'reading-pool';
         value: number | ReadingPool;
+      }
+    | {
+        relationTo: 'graded-input-links';
+        value: number | GradedInputLink;
       };
   /**
    * The values the Wörter version brings, as the import would write them.
@@ -2181,6 +2279,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'reading-pool';
         value: number | ReadingPool;
+      } | null)
+    | ({
+        relationTo: 'graded-input-links';
+        value: number | GradedInputLink;
       } | null)
     | ({
         relationTo: 'scenarios';
@@ -2928,6 +3030,48 @@ export interface ReadingPoolSelect<T extends boolean = true> {
         unknownWords?: T;
       };
   tokenLinks?: T;
+  importKey?: T;
+  importFingerprint?: T;
+  importFingerprintFields?: T;
+  edited?: T;
+  openImportConflict?: T;
+  archivedByImport?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "graded-input-links_select".
+ */
+export interface GradedInputLinksSelect<T extends boolean = true> {
+  name?: T;
+  publisher?: T;
+  url?: T;
+  description?: T;
+  kinds?: T;
+  batches?:
+    | T
+    | {
+        from?: T;
+        until?: T;
+      };
+  cefr?:
+    | T
+    | {
+        min?: T;
+        max?: T;
+      };
+  levelBy?: T;
+  transcript?: T;
+  free?: T;
+  account?: T;
+  maintained?: T;
+  licenseNote?: T;
+  termsUrl?: T;
+  checkedDate?: T;
+  order?: T;
+  lifecycleStatus?: T;
   importKey?: T;
   importFingerprint?: T;
   importFingerprintFields?: T;
