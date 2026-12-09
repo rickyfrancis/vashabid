@@ -35,6 +35,9 @@
   a sentence is hidden when the page's word or any word it links to carries
   *vulgar* or *offensive*, on the word or on any meaning; the page says how
   many are hidden. Examples and news sentences alike.
+- **Review cards (#37, merged in)**: a card's example follows the same rule:
+  with the option on, a sentence that contains a vulgar or offensive word
+  is not a card's example (one more query, only with the option on).
 - **Keyboard and screen readers**: each sentence is one tab stop (a roving
   tab index), the arrow keys, Home and End move between its words, a
   visually hidden hint (the links' description) says so, German is marked
@@ -115,6 +118,8 @@
   `linked-sentence.test.tsx` (4); older view-model and component tests gain
   `segments`.
 - `src/lib/payload/migration-issue-24.test.ts` (3).
+- `src/features/learning/review-hidden-examples.test.ts` (2): a review card's
+  examples with the hide option on and off.
 - E2E `tests/e2e/token-links.spec.ts` (4): tap *ging* on *um* → *gehen*; one
   tab stop and arrows; the hide rule on another word's page, on and off; an
   admin edit relinks.
@@ -163,6 +168,10 @@
   `pnpm seed`; `pnpm test:e2e --workers=1` against `pnpm start`: 198 passed.
   The word pages the issue names, checked in Playwright: *um* (tap *ging* →
   *gehen*, arrows between its words) and *gehen*.
+- **After merging #37** (review cards): the migration regenerated on top of
+  #37's and applied after the whole chain; on a recreated database `pnpm
+  lint`, `pnpm test:unit` (176 files, 1,894 tests), `pnpm build`, `pnpm seed`,
+  and `pnpm test:e2e --workers=1` against `pnpm start`: 202 passed.
 - `prepare-examples.test.ts`'s import key test (four prepares) timed out at
   5 s three times while the machine's load average was 25–35; linking adds
   about 1 ms to a prepare there (2.7 s with and without), so it got a 30 s
