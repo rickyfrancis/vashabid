@@ -86,6 +86,7 @@ const topic = (
   exerciseSets: [],
   firstBatch: 4,
   grammarExamples: [],
+  hiddenGrammarExamples: 0,
   links: [{ title: 'Das Perfekt', url: 'https://example.org/perfekt' }],
   name: 'Perfekt mit haben und sein',
   order: 24,

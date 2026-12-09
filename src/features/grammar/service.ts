@@ -14,7 +14,12 @@ import {
 import type { RichTextValue } from '@/lib/payload/fields'
 import { GrammarExerciseRepository } from './exercises/repository'
 import { toGrammarExerciseSets } from './exercises/view-model'
+import { linkedWordIDs } from '@/features/words/sentence-links-view-model'
+import { SentenceWordRepository, type SentenceWord } from '@/features/words/sentence-word-repository'
+import type { LearningOptions } from '@/features/learning-options/options'
 import { GrammarExampleRepository } from './examples/repository'
+
+type HideOption = Pick<LearningOptions, 'hideVulgarAndOffensiveWords'>
 import { toGrammarTopicExamples } from './examples/view-model'
 import { GrammarRepository } from './repository'
 import type {
@@ -235,6 +240,10 @@ export class GrammarService {
       GrammarExampleRepository,
       'findPublishedByGrammarTopicID'
     > = new GrammarExampleRepository(),
+    private readonly sentenceWordRepository: Pick<
+      SentenceWordRepository,
+      'findPublishedByIDs'
+    > = new SentenceWordRepository(),
   ) {}
 
   toScenarioLink(scenario: Scenario): GrammarDetailScenarioViewModel | null {
@@ -303,7 +312,10 @@ export class GrammarService {
     prerequisites: GrammarTopic[] = [],
     exercises: GrammarExercise[] = [],
     grammarExamples: Example[] = [],
+    options: HideOption = { hideVulgarAndOffensiveWords: false },
+    sentenceWords: SentenceWord[] = [],
   ): GrammarDetailPageViewModel | null {
+    const shownExamples = toGrammarTopicExamples(grammarExamples, options, sentenceWords)
     const english = toEnglishSupport(topic)
     const name = cleanText(topic.name)
     const englishTitle = cleanText(topic.englishTitle)
@@ -349,7 +361,8 @@ export class GrammarService {
       englishTitle,
       examples,
       exerciseSets: toGrammarExerciseSets(exercises),
-      grammarExamples: toGrammarTopicExamples(grammarExamples),
+      grammarExamples: shownExamples.examples,
+      hiddenGrammarExamples: shownExamples.hidden,
       firstBatch: topic.firstBatch ?? null,
       links: toOutsideLinks(topic),
       name,
@@ -372,6 +385,7 @@ export class GrammarService {
 
   async getDetailPage(
     slug: string,
+    options: HideOption = { hideVulgarAndOffensiveWords: false },
   ): Promise<GrammarDetailPageViewModel | null> {
     const topic = await this.grammarRepository.findPublishedBySlug(slug)
     if (!topic) return null
@@ -391,6 +405,8 @@ export class GrammarService {
         this.exerciseRepository.findPublishedByTopicID(topic.id),
         this.exampleRepository.findPublishedByGrammarTopicID(topic.id),
       ])
+    // The words the topic's examples link to (#24): one read for the page.
+    const sentenceWords = await this.sentenceWordRepository.findPublishedByIDs(linkedWordIDs(grammarExamples))
 
     return this.toDetailPage(
       topic,
@@ -400,6 +416,8 @@ export class GrammarService {
       prerequisites,
       exercises,
       grammarExamples,
+      options,
+      sentenceWords,
     )
   }
 

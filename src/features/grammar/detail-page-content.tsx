@@ -362,7 +362,7 @@ export function GrammarDetailPageContent({
         <div className="min-w-0 space-y-12">
           <Prerequisites topic={topic} />
           <Explanation support={topic.support} />
-          <GrammarTopicExamples examples={topic.grammarExamples} />
+          <GrammarTopicExamples examples={topic.grammarExamples} hidden={topic.hiddenGrammarExamples} />
           <Examples topic={topic} />
           <Mistakes support={topic.support} />
           {topic.exerciseSets.length > 0 ? <ExercisePlayer sets={topic.exerciseSets} /> : null}

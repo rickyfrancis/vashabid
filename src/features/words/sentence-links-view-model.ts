@@ -59,7 +59,8 @@ export function sentenceSegments(
   sentence: string,
   tokenLinks: Example['tokenLinks'],
   wordsByID: ReadonlyMap<number, SentenceWord>,
-  currentWordID: number,
+  /** The page's own word, marked rather than linked; null on a page that isn't a word's (a grammar topic's). */
+  currentWordID: null | number,
 ): SentenceSegment[] {
   const segments: SentenceSegment[] = []
   const pushText = (text: string) => {
