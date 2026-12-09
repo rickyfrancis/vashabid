@@ -43,6 +43,9 @@ export function usesOnlyKnownWords(
 
 const key = (id: TopicId) => String(id)
 
+/** A topic's mark on the grammar path page. */
+export type GrammarTopicMark = 'done' | 'not-yet' | 'ready'
+
 /** What the grammar path knows about one learner (or visitor), loaded once. */
 export class GrammarPathState {
   private readonly topics: Map<string, GrammarIndexTopic>
@@ -112,6 +115,12 @@ export class GrammarPathState {
   /** Whether the sentence uses only words within the learner's vocabulary. */
   readsSentence(sentence: { wordIds: readonly (WordId | null)[] }): boolean {
     return usesOnlyKnownWords(sentence.wordIds, (wordId) => this.learnerState.isWithinVocabulary(wordId))
+  }
+
+  /** A topic's mark: done (whatever its readiness), else ready, else not yet. */
+  markOf(topicId: TopicId): GrammarTopicMark {
+    if (this.isDone(topicId)) return 'done'
+    return this.isReady(topicId) ? 'ready' : 'not-yet'
   }
 
   /**

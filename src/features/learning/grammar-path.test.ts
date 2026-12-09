@@ -283,3 +283,21 @@ describe('sorting a topic’s sentences and exercises', () => {
     expect(sorted.map((item) => item.name)).toEqual(['b', 'd', 'a', 'c'])
   })
 })
+
+describe('a topic’s mark on the grammar path', () => {
+  test('is done, ready or not yet, done first', async () => {
+    const { grammar, load } = await setup(
+      [
+        topic({ id: 1, sentences: sentences(10, [1]) }),
+        topic({ id: 2, sentences: sentences(10, [1]) }),
+        topic({ id: 3, sentences: sentences(10, [250]) }),
+      ],
+      [1],
+    )
+    await grammar.setDoneMark(LEARNER_ID, 1, true)
+
+    const state = await load()
+
+    expect([1, 2, 3].map((id) => state.markOf(id))).toEqual(['done', 'ready', 'not-yet'])
+  })
+})
