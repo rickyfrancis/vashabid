@@ -5,7 +5,6 @@ import type {
   GrammarIndexPort,
   GrammarIndexTopic,
   GrammarProgressPort,
-  IndexSentence,
   StoredExerciseResult,
   TopicId,
 } from './grammar-path-types'
@@ -111,8 +110,21 @@ export class GrammarPathState {
   }
 
   /** Whether the sentence uses only words within the learner's vocabulary. */
-  readsSentence(sentence: Pick<IndexSentence, 'wordIds'>): boolean {
+  readsSentence(sentence: { wordIds: readonly (WordId | null)[] }): boolean {
     return usesOnlyKnownWords(sentence.wordIds, (wordId) => this.learnerState.isWithinVocabulary(wordId))
+  }
+
+  /**
+   * The items (a topic's sentences or exercises) with those that use only
+   * words within the vocabulary first; otherwise in the order given.
+   */
+  withinVocabularyFirst<T>(items: readonly T[], wordIdsOf: (item: T) => readonly (WordId | null)[]): T[] {
+    const within: T[] = []
+    const beyond: T[] = []
+    for (const item of items) {
+      ;(this.readsSentence({ wordIds: wordIdsOf(item) }) ? within : beyond).push(item)
+    }
+    return [...within, ...beyond]
   }
 
   /**

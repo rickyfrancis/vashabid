@@ -267,3 +267,19 @@ describe('a done topic', () => {
     expect((await load(visitor(3))).progressOf(1)).toBeNull()
   })
 })
+
+describe('sorting a topic’s sentences and exercises', () => {
+  test('puts those within the vocabulary first, otherwise keeping their order', async () => {
+    const { load } = await setup([], [1, 2])
+    const items = [
+      { name: 'a', wordIds: [1, 250] },
+      { name: 'b', wordIds: [2] },
+      { name: 'c', wordIds: [251] },
+      { name: 'd', wordIds: [1, 2] },
+    ]
+
+    const sorted = (await load()).withinVocabularyFirst(items, (item) => item.wordIds)
+
+    expect(sorted.map((item) => item.name)).toEqual(['b', 'd', 'a', 'c'])
+  })
+})
