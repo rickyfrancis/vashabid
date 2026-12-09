@@ -170,6 +170,11 @@ describe('prepare: token links', () => {
         'unknown words more': 1,
       },
       examples: 4,
+      grammarExamples: {
+        allWordsMaxBatchMatch: 0,
+        disagreements: { 'all words’ highest batch higher': 0, 'all words’ highest batch lower': 0 },
+        examples: 0,
+      },
       otherWordsMaxBatchMatch: 3,
       unknownWordsMatch: 3,
     })
@@ -185,9 +190,22 @@ describe('prepare: token links', () => {
       report.disagreements,
     )
 
-    expect(report.examples).toBe(collections.examples.length)
+    const grammar = report.grammarExamples!
+    console.info(
+      `… and on its grammar examples (${grammar.examples}): all words' highest batch as Wörter's ` +
+        `${((100 * grammar.allWordsMaxBatchMatch) / grammar.examples).toFixed(1)} %`,
+      grammar.disagreements,
+    )
+
+    const grammarExamples = collections.examples.filter((example) => example.grammarTopic)
+    expect(report.examples).toBe(collections.examples.length - grammarExamples.length)
+    expect(grammar.examples).toBe(grammarExamples.length)
+    expect(grammarExamples.length).toBeGreaterThan(0)
     expect(collections.examples.every((example) => (example.tokens ?? []).length > 0)).toBe(true)
     // Prepared on every Wörter word; Wörter's lemmatiser and names list explain the rest (see the log).
     expect(report.bothMatch / report.examples).toBeGreaterThan(0.9)
+    // Grammar examples agree less (85.6 %): Wörter's min_batch counts a name (Tom) as batch 3 and a
+    // split separable verb as its simple verb (gibst … auf: geben, 1; the linker: aufgeben, 7).
+    expect(grammar.allWordsMaxBatchMatch / grammar.examples).toBeGreaterThan(0.8)
   })
 })

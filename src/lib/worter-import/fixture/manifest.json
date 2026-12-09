@@ -11,14 +11,22 @@
   "scoreAgreement": {
     "bothMatch": 1265,
     "disagreements": {
-      "other words’ highest batch higher": 334,
+      "other words’ highest batch higher": 14,
       "other words’ highest batch lower": 9,
       "unknown words fewer": 3,
-      "unknown words more": 81
+      "unknown words more": 42
     },
-    "examples": 1647,
+    "examples": 1327,
+    "grammarExamples": {
+      "allWordsMaxBatchMatch": 274,
+      "disagreements": {
+        "all words’ highest batch higher": 31,
+        "all words’ highest batch lower": 15
+      },
+      "examples": 320
+    },
     "otherWordsMaxBatchMatch": 1304,
-    "unknownWordsMatch": 1563
+    "unknownWordsMatch": 1282
   },
   "sourceSha256": "a151e66cb0d6e5eed2bdf863cccea5214e02c5f9e7dd7a5ff0b022c0d128f116",
   "subset": true,

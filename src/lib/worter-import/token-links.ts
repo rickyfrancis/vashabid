@@ -64,7 +64,18 @@ export interface ScoreAgreement {
     'unknown words fewer': number
     'unknown words more': number
   }
+  /** A word's examples, scored for the word: its other words' highest batch and the unknown words. */
   examples: number
+  /**
+   * A grammar topic's examples (#31), apart: they have no own word, so
+   * Wörter gives the highest batch of all their words (`allWordsMaxBatch`)
+   * and no unknown count. Absent in bundles prepared before #31.
+   */
+  grammarExamples?: {
+    allWordsMaxBatchMatch: number
+    disagreements: { 'all words’ highest batch higher': number; 'all words’ highest batch lower': number }
+    examples: number
+  }
   otherWordsMaxBatchMatch: number
   unknownWordsMatch: number
 }
@@ -79,11 +90,28 @@ export function scoreAgreement(examples: readonly PreparedExample[], lookup: For
       'unknown words fewer': 0,
       'unknown words more': 0,
     },
-    examples: examples.length,
+    examples: 0,
+    grammarExamples: {
+      allWordsMaxBatchMatch: 0,
+      disagreements: { 'all words’ highest batch higher': 0, 'all words’ highest batch lower': 0 },
+      examples: 0,
+    },
     otherWordsMaxBatchMatch: 0,
     unknownWordsMatch: 0,
   }
   for (const example of examples) {
+    if (example.word === null && example.grammarTopic) {
+      const grammar = agreement.grammarExamples!
+      // No own word: every linked word counts.
+      const batch =
+        iPlusOneScores(linkSentence(example.germanSentence, lookup), null).otherWordsMaxBatch -
+        (example.allWordsMaxBatch ?? 0)
+      grammar.examples++
+      if (batch === 0) grammar.allWordsMaxBatchMatch++
+      else grammar.disagreements[batch > 0 ? 'all words’ highest batch higher' : 'all words’ highest batch lower']++
+      continue
+    }
+    agreement.examples++
     const linked = iPlusOneScores(linkSentence(example.germanSentence, lookup), example.word)
     const batch = linked.otherWordsMaxBatch - (example.otherWordsMaxBatch ?? 0)
     const unknown = linked.unknownWords - (example.unknownWords ?? 0)
