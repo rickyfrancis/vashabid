@@ -70,6 +70,8 @@ export interface Config {
     users: User;
     'learner-profiles': LearnerProfile;
     vocabulary: Vocabulary;
+    'review-cards': ReviewCard;
+    'review-logs': ReviewLog;
     media: Media;
     'topic-tags': TopicTag;
     words: Word;
@@ -92,6 +94,8 @@ export interface Config {
     users: UsersSelect<false> | UsersSelect<true>;
     'learner-profiles': LearnerProfilesSelect<false> | LearnerProfilesSelect<true>;
     vocabulary: VocabularySelect<false> | VocabularySelect<true>;
+    'review-cards': ReviewCardsSelect<false> | ReviewCardsSelect<true>;
+    'review-logs': ReviewLogsSelect<false> | ReviewLogsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     'topic-tags': TopicTagsSelect<false> | TopicTagsSelect<true>;
     words: WordsSelect<false> | WordsSelect<true>;
@@ -991,6 +995,146 @@ export interface TopicTag {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * What each learner is asked to recall about a word, with its FSRS state.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "review-cards".
+ */
+export interface ReviewCard {
+  id: number;
+  /**
+   * The learner whose card this is. Set from the request.
+   */
+  learner: number | User;
+  word: number | Word;
+  /**
+   * What the card asks.
+   */
+  cardType: 'meaning' | 'gender-and-plural' | 'principal-parts';
+  due: string;
+  state: 'new' | 'learning' | 'review' | 'relearning';
+  lastReview?: string | null;
+  /**
+   * Days until recall drops to 90 %.
+   */
+  stability: number;
+  /**
+   * FSRS difficulty, 1–10.
+   */
+  difficulty: number;
+  /**
+   * Days between the two latest reviews.
+   */
+  elapsedDays: number;
+  /**
+   * Days from the latest review to the due date.
+   */
+  scheduledDays: number;
+  /**
+   * How many times the card was answered.
+   */
+  reps: number;
+  /**
+   * How many times a card in review was forgotten.
+   */
+  lapses: number;
+  /**
+   * The current (re)learning step.
+   */
+  learningStep: number;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Every review answer with the FSRS state before and after it. Read-only.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "review-logs".
+ */
+export interface ReviewLog {
+  id: number;
+  learner: number | User;
+  card: number | ReviewCard;
+  /**
+   * The card's word.
+   */
+  word: number | Word;
+  rating: 'again' | 'hard' | 'good' | 'easy';
+  reviewedAt: string;
+  /**
+   * Which of the card's reviews this was (1 for the first).
+   */
+  reviewNumber: number;
+  before: {
+    due: string;
+    state: 'new' | 'learning' | 'review' | 'relearning';
+    lastReview?: string | null;
+    /**
+     * Days until recall drops to 90 %.
+     */
+    stability: number;
+    /**
+     * FSRS difficulty, 1–10.
+     */
+    difficulty: number;
+    /**
+     * Days between the two latest reviews.
+     */
+    elapsedDays: number;
+    /**
+     * Days from the latest review to the due date.
+     */
+    scheduledDays: number;
+    /**
+     * How many times the card was answered.
+     */
+    reps: number;
+    /**
+     * How many times a card in review was forgotten.
+     */
+    lapses: number;
+    /**
+     * The current (re)learning step.
+     */
+    learningStep: number;
+  };
+  after: {
+    due: string;
+    state: 'new' | 'learning' | 'review' | 'relearning';
+    lastReview?: string | null;
+    /**
+     * Days until recall drops to 90 %.
+     */
+    stability: number;
+    /**
+     * FSRS difficulty, 1–10.
+     */
+    difficulty: number;
+    /**
+     * Days between the two latest reviews.
+     */
+    elapsedDays: number;
+    /**
+     * Days from the latest review to the due date.
+     */
+    scheduledDays: number;
+    /**
+     * How many times the card was answered.
+     */
+    reps: number;
+    /**
+     * How many times a card in review was forgotten.
+     */
+    lapses: number;
+    /**
+     * The current (re)learning step.
+     */
+    learningStep: number;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
  */
@@ -1850,6 +1994,14 @@ export interface PayloadLockedDocument {
         value: number | Vocabulary;
       } | null)
     | ({
+        relationTo: 'review-cards';
+        value: number | ReviewCard;
+      } | null)
+    | ({
+        relationTo: 'review-logs';
+        value: number | ReviewLog;
+      } | null)
+    | ({
         relationTo: 'media';
         value: number | Media;
       } | null)
@@ -2004,6 +2156,69 @@ export interface VocabularySelect<T extends boolean = true> {
   known?: T;
   retired?: T;
   addedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "review-cards_select".
+ */
+export interface ReviewCardsSelect<T extends boolean = true> {
+  learner?: T;
+  word?: T;
+  cardType?: T;
+  due?: T;
+  state?: T;
+  lastReview?: T;
+  stability?: T;
+  difficulty?: T;
+  elapsedDays?: T;
+  scheduledDays?: T;
+  reps?: T;
+  lapses?: T;
+  learningStep?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "review-logs_select".
+ */
+export interface ReviewLogsSelect<T extends boolean = true> {
+  learner?: T;
+  card?: T;
+  word?: T;
+  rating?: T;
+  reviewedAt?: T;
+  reviewNumber?: T;
+  before?:
+    | T
+    | {
+        due?: T;
+        state?: T;
+        lastReview?: T;
+        stability?: T;
+        difficulty?: T;
+        elapsedDays?: T;
+        scheduledDays?: T;
+        reps?: T;
+        lapses?: T;
+        learningStep?: T;
+      };
+  after?:
+    | T
+    | {
+        due?: T;
+        state?: T;
+        lastReview?: T;
+        stability?: T;
+        difficulty?: T;
+        elapsedDays?: T;
+        scheduledDays?: T;
+        reps?: T;
+        lapses?: T;
+        learningStep?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }
