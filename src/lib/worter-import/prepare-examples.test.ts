@@ -121,6 +121,11 @@ describe('prepare: examples', () => {
       order: 0,
       otherWordsMaxBatch: 1,
       recordingUrl: 'https://tatoeba.org/audio/download/745993',
+      tokens: [
+        { end: 3, start: 0, word: null },
+        { end: 8, start: 4, word: null },
+        { end: 14, start: 9, word: null },
+      ],
       unknownWords: 0,
       word: 'gehen|verb',
     })

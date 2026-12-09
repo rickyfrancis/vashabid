@@ -244,6 +244,8 @@ export interface WorterWordRow extends WorterVerbColumns {
   cefr_source?: null | string
   display: string
   english?: null | string
+  /** Wörter's forms seen in its corpora: a JSON list of lower-case forms (#24). */
+  forms_seen?: null | string
   gender?: null | string
   id?: number
   ipa?: null | string

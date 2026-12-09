@@ -10,6 +10,7 @@ import type { PreparedWordMeasures } from './word-measures'
 import type { PreparedGrammarTopic } from './grammar-topics'
 import type { PreparedGrammarExercise } from './grammar-exercises'
 import type { PreparedExample } from './examples'
+import type { ScoreAgreement } from './token-links'
 
 /**
  * A prepared bundle: what prepare writes and load reads. One list per target
@@ -61,6 +62,8 @@ export const bundleTargets = [...bundleCollections, ...bundleGlobals] as const
 export interface BundleManifest {
   /** Rows per target collection (one per global), checked against what load stored. */
   counts: Record<BundleTarget, number>
+  /** The token linker's agreement with Wörter's stored i+1 scores (#24); absent in earlier bundles. */
+  scoreAgreement?: ScoreAgreement
   /** SHA-256 of the Wörter file the bundle was prepared from. */
   sourceSha256: string
   /**
@@ -82,6 +85,8 @@ export interface PreparedWord extends PreparedWordForms, PreparedWordMeanings {
   cefrLevel: CefrLevel
   /** English terms, most common first. */
   englishTerms: string[]
+  /** The forms Wörter saw the word in (lower-case, a measured figure): the token linker reads them (#24). */
+  formsSeen: string[]
   gender: 'das' | 'der' | 'die' | null
   headword: string
   /** Lemma and part of speech: the word's identity across Wörter imports. */

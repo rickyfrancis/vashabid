@@ -1,4 +1,5 @@
 import type { ImportedCollection, ImportReferences } from './imported-collection'
+import type { PreparedTokenLink } from './token-links'
 
 /**
  * What kind of sentence an example is, derived from the Wörter source it came
@@ -24,7 +25,7 @@ export const exampleKindNames: Record<ExampleKind, string> = {
 export interface PreparedExample {
   /** Null where Wörter has none (most news sentences). */
   englishTranslation: null | string
-  /** The single source of the sentence's text (#24 tokenises it). */
+  /** The single source of the sentence's text; its token links are made from it. */
   germanSentence: string
   /** The word's import key, the kind and the German sentence: the example's identity across imports. */
   importKey: string
@@ -40,6 +41,8 @@ export interface PreparedExample {
   /** i+1 score: the highest batch of the sentence's other words (a measured figure). */
   otherWordsMaxBatch: null | number
   recordingUrl: null | string
+  /** Each word of the sentence linked to its list word (#24). */
+  tokens: PreparedTokenLink[]
   /** i+1 score: how many of the sentence's words are unknown (a measured figure). */
   unknownWords: null | number
   /** The import key of the word the example belongs to. */
