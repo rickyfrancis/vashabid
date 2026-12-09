@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from 'vitest'
 
+import type { SentenceWord } from '@/features/words/sentence-word-repository'
 import { PayloadReviewContent } from './review-content'
 
 // "Hide vulgar and offensive words" applies to every sentence shown (#24,
@@ -42,19 +43,19 @@ const examples = [
   // Imported before token links: nothing to judge it by, so it stays.
   { germanSentence: 'Ein Mann.', kind: 'learner-sentence', order: 3, word: 81 },
 ]
-const linkedWords = [
-  { id: 7000, meanings: [{ usageLabels: ['vulgar'] }] },
-  { id: 7001, usageLabels: ['offensive'] },
-  { id: 15, usageLabels: [] },
+const linkedWords: SentenceWord[] = [
+  { headword: 'der Scheißmann', id: 7000, linkable: true, meanings: [{ usageLabels: ['vulgar'] }], slug: 'der-scheissmann' },
+  { headword: 'der Idiot', id: 7001, linkable: true, slug: 'der-idiot', usageLabels: ['offensive'] },
+  { headword: 'er', id: 15, linkable: true, slug: 'er', usageLabels: [] },
 ]
 
 function contentFor() {
-  const find = vi.fn(async (collection: string, query: { select?: Record<string, unknown> }) => {
-    if (collection === 'examples') return { docs: examples }
-    // The cards' words are read with their headwords; the linked words only for their labels.
-    return { docs: query.select?.headword ? [mann] : linkedWords }
-  })
-  return { content: new PayloadReviewContent(find as never), find }
+  const find = vi.fn(async (collection: string) => ({ docs: collection === 'examples' ? examples : [mann] }))
+  // The words the examples link to, with their labels: read once, whatever the option.
+  const sentenceWords = {
+    findByIDs: vi.fn(async (ids: number[]) => linkedWords.filter((word) => ids.includes(word.id))),
+  }
+  return { content: new PayloadReviewContent(find as never, sentenceWords), find }
 }
 
 describe('review cards: "hide vulgar and offensive words"', () => {
@@ -66,7 +67,7 @@ describe('review cards: "hide vulgar and offensive words"', () => {
     expect(word.examples.map((example) => example.germanSentence)).toEqual(['Er ist ein Mann.', 'Ein Mann.'])
   })
 
-  test('with the option off, every example is kept, read in the two queries as before', async () => {
+  test('with the option off, every example is kept', async () => {
     const { content, find } = contentFor()
 
     const [word] = await content.findWords([81], { hideVulgarAndOffensiveWords: false })

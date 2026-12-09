@@ -47,7 +47,7 @@ describe('PayloadReviewContent', () => {
           },
     )
 
-    const words = await new PayloadReviewContent(find as never).findWords([81, 34])
+    const words = await new PayloadReviewContent(find as never, { findByIDs: async () => [] }).findWords([81, 34])
 
     expect(words).toEqual([
       {
@@ -60,6 +60,8 @@ describe('PayloadReviewContent', () => {
             meaningId: 'm1',
             order: 2,
             otherWordsMaxBatch: 1,
+            // Imported before token links: the plain sentence.
+            segments: [{ text: 'Er ist ein Mann.' }],
           },
         ],
         gender: 'der',
@@ -108,7 +110,7 @@ describe('PayloadReviewContent', () => {
 
   test('reads nothing for no words', async () => {
     const find = vi.fn()
-    expect(await new PayloadReviewContent(find as never).findWords([])).toEqual([])
+    expect(await new PayloadReviewContent(find as never, { findByIDs: async () => [] }).findWords([])).toEqual([])
     expect(find).not.toHaveBeenCalled()
   })
 })

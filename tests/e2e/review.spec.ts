@@ -136,3 +136,25 @@ test("deleting a learner who has reviewed removes their review cards and review 
   expect(await count('review-cards')).toBe(0)
   expect(await count('review-logs')).toBe(0)
 })
+
+test("tapping a linked word in a meaning card's example opens its word page (#24)", async ({ page }) => {
+  await signUpAndOnboard(page, 'review-links')
+  await setDailyLimit(page, 1)
+
+  await page.goto('/en/review')
+  await page.getByRole('button', { name: 'Start review' }).click()
+  const card = page.getByTestId('review-card')
+  await expect(card.getByText('What does it mean?')).toBeVisible()
+  // The example: its words link to their word pages; the card's own word is marked, not linked.
+  const example = card.locator('p[lang="de"]').filter({ has: page.getByRole('link') })
+  await expect(example).toHaveCount(1)
+  await expect(example.locator('strong')).not.toHaveCount(0)
+  const word = example.getByRole('link').first()
+  const href = await word.getAttribute('href')
+  expect(href).toMatch(/^\/en\/words\/[^/]+$/)
+
+  await word.click()
+
+  await expect(page).toHaveURL(new RegExp(`${href}$`))
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+})

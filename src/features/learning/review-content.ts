@@ -1,10 +1,11 @@
 import type { Example, Word } from '@payload-types'
 
-import { hidesExample, type LabelledWord } from '@/features/learning-options/hidden-words'
+import { hidesExample } from '@/features/learning-options/hidden-words'
 import type { LearningOptions } from '@/features/learning-options/options'
+import { linkedWordIDs, sentenceSegments, wordsInSentence } from '@/features/words/sentence-links-view-model'
+import { SentenceWordRepository, type SentenceWord } from '@/features/words/sentence-word-repository'
 import { findPublished } from '@/lib/payload'
-import type { CandidateExample } from './meaning-card-example'
-import type { ReviewWordContent } from './review-view-model'
+import type { ReviewExample, ReviewWordContent } from './review-view-model'
 import type { WordId } from './types'
 
 /** What the review screen reads of the cards' words. */
@@ -37,7 +38,7 @@ type ExampleDocument = Pick<
 const text = (value: null | string | undefined) => (value && value.trim() !== '' ? value.trim() : null)
 const idOf = (value: number | { id: number }) => (typeof value === 'object' ? value.id : value)
 
-function toExample(example: ExampleDocument): CandidateExample {
+function toExample(example: ExampleDocument, wordsByID: ReadonlyMap<number, SentenceWord>): ReviewExample {
   return {
     englishTranslation: text(example.english?.translation),
     germanSentence: example.germanSentence,
@@ -45,10 +46,16 @@ function toExample(example: ExampleDocument): CandidateExample {
     meaningId: text(example.meaningId),
     order: example.order ?? null,
     otherWordsMaxBatch: example.scores?.otherWordsMaxBatch ?? null,
+    segments: sentenceSegments(
+      example.germanSentence,
+      example.tokenLinks,
+      wordsByID,
+      example.word === null || example.word === undefined ? null : idOf(example.word),
+    ),
   }
 }
 
-function toContent(word: WordDocument, examples: CandidateExample[]): ReviewWordContent {
+function toContent(word: WordDocument, examples: ReviewExample[]): ReviewWordContent {
   const verb = word.wordType === 'verb' && word.verb ? word.verb : null
   return {
     englishMeanings: (word.english?.meanings ?? [])
@@ -84,15 +91,19 @@ function toContent(word: WordDocument, examples: CandidateExample[]): ReviewWord
 
 /**
  * The review screen's content: the cards' published, active words and their
- * active examples, as the public sees them, in two queries for a whole
- * session.
+ * active examples, as the public sees them, and the words those examples link
+ * to, in three queries for a whole session.
  */
 export class PayloadReviewContent implements ReviewContentPort {
-  constructor(private readonly find = findPublished) {}
+  constructor(
+    private readonly find = findPublished,
+    private readonly sentenceWords: Pick<SentenceWordRepository, 'findByIDs'> = new SentenceWordRepository(),
+  ) {}
 
   /**
-   * With "hide vulgar and offensive words" on, an example that contains such
-   * a word (by its token links, #24) is left out, read in one more query.
+   * Each example's words link to their word pages (#24), the card's own word
+   * marked. With "hide vulgar and offensive words" on, an example that
+   * contains such a word, archived or not, is left out.
    */
   async findWords(
     wordIds: readonly WordId[],
@@ -137,11 +148,15 @@ export class PayloadReviewContent implements ReviewContentPort {
       }),
     ])
 
-    const examplesOf = new Map<string, CandidateExample[]>()
-    for (const example of await this.shownExamples(examples.docs as ExampleDocument[], options)) {
+    const exampleDocs = examples.docs as ExampleDocument[]
+    const linkedWords = await this.sentenceWords.findByIDs(linkedWordIDs(exampleDocs))
+    const wordsByID = new Map(linkedWords.map((word) => [word.id, word] as const))
+    const examplesOf = new Map<string, ReviewExample[]>()
+    for (const example of exampleDocs) {
       if (example.word === null || example.word === undefined) continue
+      if (hidesExample(wordsInSentence(example.tokenLinks, wordsByID), options)) continue
       const key = String(idOf(example.word as number))
-      examplesOf.set(key, [...(examplesOf.get(key) ?? []), toExample(example)])
+      examplesOf.set(key, [...(examplesOf.get(key) ?? []), toExample(example, wordsByID)])
     }
 
     const byId = new Map(
@@ -151,28 +166,5 @@ export class PayloadReviewContent implements ReviewContentPort {
       ]),
     )
     return ids.flatMap((id) => byId.get(String(id)) ?? [])
-  }
-
-  /** The examples the learner's options let a card show. */
-  private async shownExamples(examples: ExampleDocument[], options: ExampleHideOption): Promise<ExampleDocument[]> {
-    if (!options.hideVulgarAndOffensiveWords) return examples
-    const linkedIds = [
-      ...new Set(examples.flatMap((example) => (example.tokenLinks ?? []).flatMap((token) => token.word ?? []))),
-    ]
-    if (linkedIds.length === 0) return examples
-    const linked = await this.find('words', {
-      depth: 0,
-      pagination: false,
-      select: { meanings: { usageLabels: true }, usageLabels: true },
-      where: { id: { in: linkedIds } },
-    })
-    const byId = new Map((linked.docs as (LabelledWord & { id: number })[]).map((word) => [word.id, word]))
-    return examples.filter(
-      (example) =>
-        !hidesExample(
-          (example.tokenLinks ?? []).flatMap((token) => (token.word === null ? [] : (byId.get(token.word) ?? []))),
-          options,
-        ),
-    )
   }
 }

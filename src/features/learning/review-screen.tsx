@@ -2,11 +2,12 @@
 
 import { CircleCheck, Eye, UserPlus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 
 import { PageContainer } from '@/components/layout/page-container'
 import { Button, buttonStyles, Card } from '@/components/ui'
 import { Link } from '@/features/i18n/navigation'
+import { LinkedSentence } from '@/features/words/linked-sentence'
 import { answerReviewCard, startReview } from './review-actions'
 import type { ReviewCardView } from './review-view-model'
 import { reviewRatings, type ReviewRating } from './scheduler'
@@ -44,6 +45,8 @@ function German({ children, className }: { children: React.ReactNode; className?
 
 function Prompt({ card }: { card: ReviewCardView }) {
   const t = useTranslations('Review')
+  const words = useTranslations('WordExamples')
+  const hintID = useId()
 
   if (card.cardType === 'meaning') {
     return (
@@ -53,9 +56,17 @@ function Prompt({ card }: { card: ReviewCardView }) {
           <German>{card.headword}</German>
         </p>
         {card.example ? (
-          <p className="mt-4 text-lg leading-8 text-foreground">
-            <German>{card.example.german}</German>
-          </p>
+          <>
+            <p className="sr-only" id={hintID}>
+              {words('linksHint')}
+            </p>
+            {/* Its words link to their word pages (#24); the card's own word is marked. */}
+            <LinkedSentence
+              className="mt-4 text-lg leading-8 text-foreground"
+              describedBy={hintID}
+              segments={card.example.segments}
+            />
+          </>
         ) : null}
       </>
     )

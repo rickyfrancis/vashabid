@@ -25,7 +25,18 @@ import { ReviewPageContent } from './review-screen'
 
 const mann: ReviewCardView = {
   cardType: 'meaning',
-  example: { english: 'He is a clever man.', german: 'Er ist ein kluger Mann.' },
+  example: {
+    english: 'He is a clever man.',
+    german: 'Er ist ein kluger Mann.',
+    segments: [
+      { headword: 'er', slug: 'er', text: 'Er' },
+      { text: ' ' },
+      { headword: 'sein', slug: 'sein', text: 'ist' },
+      { text: ' ein kluger ' },
+      { current: true, text: 'Mann' },
+      { text: '.' },
+    ],
+  },
   headword: 'der Mann',
   id: 11,
   meanings: ['man, male human being', 'husband'],
@@ -105,7 +116,9 @@ describe('the review page', () => {
     const card = screen.getByTestId('review-card')
     expect(within(card).getByText('What does it mean?')).toBeInTheDocument()
     expect(within(card).getByText('der Mann')).toHaveAttribute('lang', 'de')
-    expect(within(card).getByText('Er ist ein kluger Mann.')).toHaveAttribute('lang', 'de')
+    expect(
+      within(card).getByText((_, node) => node?.tagName === 'P' && node.textContent === 'Er ist ein kluger Mann.'),
+    ).toHaveAttribute('lang', 'de')
     expect(within(card).queryByText('husband')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Good' })).not.toBeInTheDocument()
 
@@ -154,6 +167,23 @@ describe('the review page', () => {
     await startWith([{ ...mannGender, plural: null }])
 
     expect(screen.getByText('Which article?')).toBeInTheDocument()
+  })
+
+  test("a meaning card's example links its words to their word pages, the card's own word marked; one tab stop", async () => {
+    await startWith([mann, gehen])
+
+    const sentence = within(screen.getByTestId('review-card')).getByText(
+      (_, node) => node?.tagName === 'P' && node.textContent === 'Er ist ein kluger Mann.',
+    )
+    const links = within(sentence).getAllByRole('link')
+    expect(links.map((link) => [link.textContent, link.getAttribute('href'), link.tabIndex])).toEqual([
+      ['Er', '/words/er', 0],
+      ['ist', '/words/sein', -1],
+    ])
+    expect(within(sentence).getByText('Mann').tagName).toBe('STRONG')
+    expect(links[0]).toHaveAccessibleDescription(
+      'Each word links to its word page. Use the left and right arrow keys to move between the words of a sentence.',
+    )
   })
 
   test('works from the keyboard: Space shows the answer, 1–4 rate it', async () => {

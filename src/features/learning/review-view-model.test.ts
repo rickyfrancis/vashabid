@@ -50,6 +50,7 @@ const mann = content({
       meaningId: 'man',
       order: 0,
       otherWordsMaxBatch: 11,
+      segments: [{ text: 'Er ist ein kluger Mann.' }],
     },
   ],
   gender: 'der',
@@ -66,7 +67,11 @@ describe('a review card as the review screen shows it', () => {
   test('a meaning card: the headword and an example; then up to three meanings in English and the translation', () => {
     expect(toReviewCardView(card('meaning'), mann, 0)).toEqual({
       cardType: 'meaning',
-      example: { english: 'He is a clever man.', german: 'Er ist ein kluger Mann.' },
+      example: {
+        english: 'He is a clever man.',
+        german: 'Er ist ein kluger Mann.',
+        segments: [{ text: 'Er ist ein kluger Mann.' }],
+      },
       headword: 'der Mann',
       id: 3,
       meanings: ['man, male human being', 'husband', 'a gloss only'],
@@ -86,6 +91,7 @@ describe('a review card as the review screen shows it', () => {
           meaningId: 'the',
           order: 9,
           otherWordsMaxBatch: 3,
+          segments: [{ text: 'Die Frau hält das Kind an der Hand.' }],
         },
       ],
       headword: 'der / die / das',
