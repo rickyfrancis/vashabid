@@ -1,6 +1,6 @@
 import type { InMemoryReviewCards, InMemoryVocabularyRepository } from './in-memory'
 import type { RetiredWordsRepositoryPort, WordIdentity, WordLookupPort } from './retired-words'
-import type { LearnerId, VocabularyEntry } from './types'
+import type { LearnerId, VocabularyEntry, WordId } from './types'
 
 /** The words of the retired-words tests, each active or archived. */
 export class InMemoryWordLookup implements WordLookupPort {
@@ -31,5 +31,9 @@ export class InMemoryRetiredWords implements RetiredWordsRepositoryPort {
 
   async findRetired(learnerId: LearnerId): Promise<VocabularyEntry[]> {
     return (await this.vocabulary.findByLearner(learnerId)).filter((entry) => entry.retired)
+  }
+
+  async removeRetired(learnerId: LearnerId, wordId: WordId): Promise<boolean> {
+    return this.vocabulary.removeWhere(learnerId, wordId, (entry) => entry.retired)
   }
 }

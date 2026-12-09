@@ -34,6 +34,11 @@ export interface RetiredWordMove {
 export interface RetiredWordsRepositoryPort {
   /** The learner's retired vocabulary entries. */
   findRetired(learnerId: LearnerId): Promise<VocabularyEntry[]>
+  /**
+   * Deletes the learner's entry for the word if it is retired; the word's
+   * cards and review log stay. Resolves to whether an entry was removed.
+   */
+  removeRetired(learnerId: LearnerId, wordId: WordId): Promise<boolean>
 }
 
 /** A retired word in the learner's vocabulary, with the word it became where that can be told. */
@@ -83,5 +88,16 @@ export class RetiredWords {
     return words
       .map((word) => ({ successor: successorOf(word, active), word }))
       .sort((a, b) => a.word.headword.localeCompare(b.word.headword, 'de'))
+  }
+
+  /**
+   * Removes a retired word: it leaves the vocabulary, so its cards no longer
+   * come up or count. The cards stay with the word, so every review log entry
+   * still points at its card (the log is append-only). A word that is not
+   * (or no longer) a retired word of this learner is left alone, so a double
+   * submit removes it once.
+   */
+  async remove(learnerId: LearnerId, wordId: WordId): Promise<'not-retired' | 'removed'> {
+    return (await this.ports.retired.removeRetired(learnerId, wordId)) ? 'removed' : 'not-retired'
   }
 }

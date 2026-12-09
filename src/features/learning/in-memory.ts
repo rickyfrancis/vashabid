@@ -66,6 +66,15 @@ export class InMemoryVocabularyRepository implements VocabularyRepositoryPort {
     const entry = this.of(learnerId).find((existing) => existing.wordId === wordId)
     if (entry) entry.known = true
   }
+
+  /** Deletes the learner's entry for the word when it matches; whether one was deleted (#41). */
+  removeWhere(learnerId: LearnerId, wordId: WordId, matches: (entry: VocabularyEntry) => boolean): boolean {
+    const list = this.of(learnerId)
+    const index = list.findIndex((existing) => String(existing.wordId) === String(wordId) && matches(existing))
+    if (index < 0) return false
+    list.splice(index, 1)
+    return true
+  }
 }
 
 export class InMemoryContentIndex implements ContentIndexPort {

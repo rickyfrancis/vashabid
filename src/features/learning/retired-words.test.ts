@@ -10,6 +10,7 @@ import {
   InMemoryReviewStates,
   InMemoryVocabularyRepository,
 } from './in-memory'
+import { ReviewEngine } from './review-engine'
 import { RetiredWords, type WordIdentity } from './retired-words'
 import { InMemoryRetiredWords, InMemoryWordLookup } from './retired-words-in-memory'
 import type { CardFacts } from './review-types'
@@ -98,19 +99,59 @@ function retiredSetup() {
     { ...ohWeh, active: false },
     { ...dannAdverb, active: true },
   ])
+  const facts = new InMemoryCardFacts([
+    plainFacts(101, 'adjective'),
+    { ...plainFacts(102, 'verb'), irregular: true, partizip2: 'erfahren', praeteritum: 'erfuhr', verbType: 'strong' },
+    { ...plainFacts(201, 'numeral') },
+    { ...plainFacts(202, 'noun'), gender: 'das', plural: 'Hunderte' },
+    plainFacts(401, 'adverb'),
+  ])
+  const scheduler = new FakeScheduler()
   const retired = new RetiredWords({
     cards,
-    facts: new InMemoryCardFacts([
-      plainFacts(101, 'adjective'),
-      { ...plainFacts(102, 'verb'), irregular: true, partizip2: 'erfahren', praeteritum: 'erfuhr', verbType: 'strong' },
-      plainFacts(401, 'adverb'),
-    ]),
+    facts,
     retired: new InMemoryRetiredWords(vocabulary, cards),
-    scheduler: new FakeScheduler(),
+    scheduler,
     words,
   })
-  return { cards, retired, vocabulary }
+  // The content index holds the active words only, as the import leaves it.
+  const review = new ReviewEngine({
+    cards,
+    content: new InMemoryContentIndex([
+      { batch: 1, id: 102, rank: 1 },
+      { batch: 1, id: 202, rank: 2 },
+      { batch: 1, id: 203, rank: 3 },
+      { batch: 1, id: 401, rank: 4 },
+    ]),
+    facts,
+    scheduler,
+    vocabulary,
+  })
+  return { cards, retired, review, scheduler, vocabulary }
 }
+
+/** Gives the learner cards for a word (as review did before the word retired) and answers the first one Good. */
+async function reviewed(
+  { cards, scheduler }: { cards: InMemoryReviewCards; scheduler: FakeScheduler },
+  learnerId: number,
+  wordId: number,
+  types: ('gender-and-plural' | 'meaning' | 'principal-parts')[] = ['meaning'],
+) {
+  await cards.addMany(
+    learnerId,
+    types.map((cardType) => ({ cardType, createdAt: NOW, scheduling: scheduler.initialState(NOW), wordId })),
+  )
+  const [first] = (await cards.findDue(learnerId, NOW)).filter((card) => card.wordId === wordId)
+  await cards.recordAnswer(learnerId, {
+    after: scheduler.next(first.scheduling, 'good', NOW),
+    before: first.scheduling,
+    cardId: first.id,
+    rating: 'good',
+    reviewedAt: NOW,
+  })
+}
+
+const LATER = new Date('2026-12-30T09:00:00.000Z')
 
 describe("a learner's retired words", () => {
   test('lists each retired word with its successor: the one active word with the same lemma and another part of speech', async () => {
@@ -135,5 +176,63 @@ describe("a learner's retired words", () => {
     await vocabulary.add(8, entry(101, { retired: true }))
 
     expect(await retired.list(LEARNER_ID)).toEqual([])
+  })
+})
+
+describe('removing a retired word', () => {
+  test('takes it out of the vocabulary; its cards stay but never come up, and the review log stays whole', async () => {
+    const setup = retiredSetup()
+    await setup.vocabulary.add(LEARNER_ID, entry(101, { retired: true }))
+    await reviewed(setup, LEARNER_ID, 101)
+    const log = setup.cards.logOf(LEARNER_ID)
+
+    expect(await setup.retired.remove(LEARNER_ID, 101)).toBe('removed')
+
+    expect(await setup.vocabulary.findEntry(LEARNER_ID, 101)).toBeNull()
+    expect(await setup.retired.list(LEARNER_ID)).toEqual([])
+    expect(setup.cards.logOf(LEARNER_ID)).toEqual(log)
+    // The answered card still exists for the log to point at.
+    expect(await setup.cards.findCard(LEARNER_ID, log[0].cardId)).toMatchObject({ wordId: 101 })
+    expect((await setup.review.preview(learner, LATER)).dueCards).toBe(0)
+    expect((await setup.review.start(learner, LATER)).cards.filter((card) => card.wordId === 101)).toEqual([])
+  })
+
+  test('its cards stop counting: introduced today, it gives its slot back even if the word comes back', async () => {
+    const setup = retiredSetup()
+    await setup.vocabulary.add(LEARNER_ID, entry(401, { retired: true }))
+    await reviewed(setup, LEARNER_ID, 401)
+    await setup.retired.remove(LEARNER_ID, 401)
+
+    // Word 401 is active again (back in a later import); one new word a day.
+    const state = await new LearningEngine({
+      content: new InMemoryContentIndex([
+        { batch: 1, id: 401, rank: 1 },
+        { batch: 1, id: 402, rank: 2 },
+      ]),
+      reviews: setup.cards,
+      vocabulary: setup.vocabulary,
+    }).load({ ...learner, dailyNewWordLimit: 1 })
+
+    expect(state.todaysNewWords(NOW).map(({ word }) => word.id)).toEqual([402])
+  })
+
+  test('twice (a double submit) removes it once', async () => {
+    const setup = retiredSetup()
+    await setup.vocabulary.add(LEARNER_ID, entry(101, { retired: true }))
+
+    expect(await setup.retired.remove(LEARNER_ID, 101)).toBe('removed')
+    expect(await setup.retired.remove(LEARNER_ID, 101)).toBe('not-retired')
+  })
+
+  test('refuses a word that is not retired, and never touches another learner', async () => {
+    const setup = retiredSetup()
+    await setup.vocabulary.add(LEARNER_ID, entry(401))
+    await setup.vocabulary.add(8, entry(101, { retired: true }))
+
+    expect(await setup.retired.remove(LEARNER_ID, 401)).toBe('not-retired')
+    expect(await setup.retired.remove(LEARNER_ID, 101)).toBe('not-retired')
+
+    expect(await setup.vocabulary.findEntry(LEARNER_ID, 401)).not.toBeNull()
+    expect(await setup.vocabulary.findEntry(8, 101)).toMatchObject({ retired: true })
   })
 })

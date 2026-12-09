@@ -112,13 +112,14 @@ export class LearnerState {
     const sourceOf = (wordId: WordId): NewWord['source'] =>
       this.entries.get(key(wordId))?.addedHow === 'batch-path' ? 'batch-path' : 'vocabulary'
 
-    // A word introduced today and since marked known (or retired), or hidden
-    // since the learner turned hiding on, gives its slot back.
+    // A word introduced today and since marked known, retired or removed from
+    // the vocabulary (#41), or hidden since the learner turned hiding on,
+    // gives its slot back.
     const today: NewWord[] = [...this.reviews.values()]
       .filter((review) => {
         const at = review.introducedAt.getTime()
         const entry = this.entries.get(key(review.wordId))
-        return at >= dayStart && at < dayEnd && !entry?.known && !entry?.retired
+        return at >= dayStart && at < dayEnd && entry !== undefined && !entry.known && !entry.retired
       })
       .sort((a, b) => a.introducedAt.getTime() - b.introducedAt.getTime())
       .flatMap((review) => {
@@ -154,7 +155,9 @@ export class LearnerState {
       if (batch < current) continue
       for (const word of words) {
         if (slots === 0) return today
-        if (this.has(word.id) || this.hides(word)) continue
+        // A word with review cards but no entry was removed (#41): the batch
+        // path doesn't bring it back; added from its page, its cards resume.
+        if (this.has(word.id) || this.reviews.has(key(word.id)) || this.hides(word)) continue
         today.push({ source: 'batch-path', word })
         slots -= 1
       }
