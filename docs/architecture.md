@@ -389,9 +389,10 @@ word's card types) and `SchedulerProvider` (`scheduler.ts`).
   / Good / Easy (1–4), a summary. German is marked `lang="de"`. The meaning
   card's example comes from `meaningCardExample` (#38 replaces it): the main
   meaning's first example whose other words' highest batch is below the
-  current batch, else the word's, else the one reaching the lowest batch.
-  The answer lists the example's own meaning first, so it always says what
-  the example shows.
+  current batch, else the word's, else the one reaching the lowest batch,
+  preferring at each step an example whose meaning has English. The answer
+  lists the example's own meaning first (the word's English when Wörter
+  gives that meaning none), so it always says what the example shows.
 
 ## i18n approach
 

@@ -91,11 +91,15 @@
   public's access. `noReviewCards` is gone: `learningEngineFor` and the
   starting batch use `PayloadReviewCards`.
 - **Meaning card example** (`meaning-card-example.ts`, the one function #38
-  replaces): the main (first) meaning's first example in Wörter's order whose
-  other words' highest batch is within the batches the learner knows; else
-  the word's first such example; else the meaning's example reaching the
-  lowest batch (the word's when the meaning has none). News sentences are
-  left out. Hidden words don't come up at all, so the hide rule needs nothing
+  replaces). An example is readable when its other words' highest batch is
+  within the batches the learner knows, and named when its meaning has
+  English. In order: the main (first) meaning's first readable example in
+  Wörter's order, when that meaning has English; else the word's first
+  readable named example; else the main meaning's first readable example,
+  then the word's; else the example reaching the lowest batch, among the
+  main meaning's (when it has English), else the named ones, else the main
+  meaning's, else the word's. News sentences are left out (round 3 added the
+  English preference). Hidden words don't come up at all, so the hide rule needs nothing
   more here until #24's token links.
 - **Screen**: `review-content.ts` (the cards' words and examples, two
   queries), `review-view-model.ts` (per card type: prompt and answer; up to
@@ -133,9 +137,9 @@
   cards under the learner's access, bulk cards, the answer's transaction
   (commit; rollback on a logged review, on a moved card, on a card update
   reported in `errors` and on other failures), refusing another learner, card facts.
-- `learning/meaning-card-example.test.ts` (5), `review-view-model.test.ts`
-  (6), `review-content.test.ts` (2), `review-service.test.ts` (5, with the
-  *wie* pairing), `review-screen.test.tsx` (14: visitor, preview, nothing
+- `learning/meaning-card-example.test.ts` (10), `review-view-model.test.ts`
+  (7), `review-content.test.ts` (2), `review-service.test.ts` (6, with the
+  *wie* pairing and the article's first session), `review-screen.test.tsx` (14: visitor, preview, nothing
   due, each card type, rating, keyboard, a failed save and its retry, an
   answer saved elsewhere, the summary, a failed start, Bangla).
 - `lib/payload/review-collections.test.ts` (12), `review-hooks.test.ts` (4),
@@ -193,6 +197,34 @@
   `{ docs: [], errors: ["The following field is invalid: State"] }` without
   throwing. With the card update made to fail, `recordAnswer` threw, left no
   log entry and the card's reps at 0; the retry recorded it once.
+
+## Review round 3
+
+- **The example's meaning could still be left out when it had no English.**
+  Round 1 put the example's meaning first, but a meaning Wörter gives no
+  English terms or gloss was filtered out of the answer. In the seed
+  fixture, a first session's article card (*der / die / das*, where no batch
+  is known yet) fell back to the first meaning's lowest-batch example, "Die
+  Frau hält das Kind an der Hand.". That meaning has no English, so the
+  answer listed "he, him", "who, which, that", "that one" and never "the".
+- **Fix**, in two parts:
+  - The example rule takes `hasEnglish` and prefers named examples. It
+    applies that preference while the batch rules still hold, before falling
+    back to the lowest batch: a readable named example first, then a readable
+    one without English, then the lowest batch among named examples. The
+    article's first-session card now shows "Das ist sie." and answers "the
+    one, him" first.
+  - When the chosen example's meaning still has no English, the word-level
+    English (up to three entries, joined) answers for it, first.
+- **Tests**:
+  - The rule: 5 unit tests modelled on the article; red on the two
+    preference cases.
+  - The service: the article's first session, with the fixture's 9 meanings
+    and 11 examples; red with the old card.
+  - The view model: the word-English fallback; red.
+- **Real data**: the 106 seeded words at known batches 0, 1, 2, 5 and all
+  (530 meaning cards, 525 with an example). Every answer starts with the
+  example's meaning, and none needed the word-English fallback.
 
 ## What can be learned
 
