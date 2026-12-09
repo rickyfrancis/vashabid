@@ -144,8 +144,8 @@ then the batch path. Known words take no slot. A day is a UTC day.
 _Avoid_: quota, cap, new cards per day
 
 **Learning stage**:
-Where a word in a learner's vocabulary stands: learning, or learnt once it is solidly remembered. A known word
-counts as learnt.
+Where a word in a learner's vocabulary stands: learning, or learnt once it is solidly remembered (every one of its
+review cards at an FSRS stability of at least 21 days). A known word counts as learnt.
 _Avoid_: status, level, maturity
 
 **Comprehensible sentence**:
@@ -164,6 +164,15 @@ _Avoid_: skipped word, ignored word
 One thing a learner is asked to recall about a word: its meaning, a noun's gender and plural, or a verb's principal
 parts. A word can have several.
 _Avoid_: flashcard, item, note
+
+**Review log**:
+Every answer a learner gives to a review card, with its rating, its time and the card's FSRS state before and after.
+Nothing in it is changed or removed.
+_Avoid_: history, answers table
+
+**Rating**:
+How well the learner remembered a review card: again, hard, good or easy.
+_Avoid_: grade, score
 
 **Ready topic**:
 A grammar topic the learner's vocabulary is now large enough for. Every topic stays readable; ready only says

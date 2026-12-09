@@ -1,0 +1,340 @@
+import type { ReviewCard as StoredReviewCard, Word } from '@payload-types'
+import type { PayloadRequest } from 'payload'
+import { sql } from '@payloadcms/db-postgres/drizzle'
+
+import { findPublished } from '@/lib/payload'
+import { getPayloadClient } from '@/lib/payload/getPayload'
+import type { ActingLearner } from './repository'
+import type {
+  CardFacts,
+  CardFactsPort,
+  NewReviewCard,
+  RecordedAnswer,
+  ReviewCard,
+  ReviewCardId,
+  ReviewCardRepositoryPort,
+  ReviewCardType,
+} from './review-types'
+import type { SchedulerCardState, SchedulerState } from './scheduler'
+import type { LearnerId, WordId, WordReviewState } from './types'
+
+interface DrizzleExecutor {
+  execute(query: unknown): Promise<{ rowCount?: number | null; rows?: unknown[] }>
+}
+
+interface TransactionalDatabase {
+  beginTransaction(): Promise<null | number | string>
+  commitTransaction(id: number | string): Promise<void>
+  drizzle: DrizzleExecutor
+  rollbackTransaction(id: number | string): Promise<void>
+}
+
+type StoredCard = Pick<
+  StoredReviewCard,
+  | 'cardType'
+  | 'createdAt'
+  | 'difficulty'
+  | 'due'
+  | 'elapsedDays'
+  | 'id'
+  | 'lapses'
+  | 'lastReview'
+  | 'learningStep'
+  | 'reps'
+  | 'scheduledDays'
+  | 'stability'
+  | 'state'
+  | 'word'
+>
+
+const cardFields = {
+  cardType: true,
+  createdAt: true,
+  difficulty: true,
+  due: true,
+  elapsedDays: true,
+  lapses: true,
+  lastReview: true,
+  learningStep: true,
+  reps: true,
+  scheduledDays: true,
+  stability: true,
+  state: true,
+  word: true,
+} as const
+
+const idOf = (value: number | string | { id: number | string }) =>
+  typeof value === 'object' ? value.id : value
+
+function toCard(document: StoredCard): ReviewCard {
+  return {
+    cardType: document.cardType as ReviewCardType,
+    createdAt: new Date(document.createdAt),
+    id: document.id,
+    scheduling: {
+      difficulty: Number(document.difficulty),
+      due: new Date(document.due),
+      elapsedDays: Number(document.elapsedDays),
+      lapses: Number(document.lapses),
+      lastReview: document.lastReview ? new Date(document.lastReview) : null,
+      learningStep: Number(document.learningStep),
+      reps: Number(document.reps),
+      scheduledDays: Number(document.scheduledDays),
+      stability: Number(document.stability),
+      state: document.state as SchedulerCardState,
+    },
+    wordId: idOf(document.word as number),
+  }
+}
+
+/** A scheduling state as the collections store it (dates as ISO strings). */
+function stored(state: SchedulerState) {
+  return {
+    difficulty: state.difficulty,
+    due: state.due.toISOString(),
+    elapsedDays: state.elapsedDays,
+    lapses: state.lapses,
+    lastReview: state.lastReview ? state.lastReview.toISOString() : null,
+    learningStep: state.learningStep,
+    reps: state.reps,
+    scheduledDays: state.scheduledDays,
+    stability: state.stability,
+    state: state.state,
+  }
+}
+
+/** Thrown inside the answer's transaction to roll it back when the card moved on. */
+class CardMovedOn extends Error {}
+
+/**
+ * The review cards and review log in Payload, for one signed-in learner, like
+ * `PayloadVocabularyRepository`. Reads and the answer go through the Local
+ * API under the learner's own access (the collections stamp the owner); the
+ * per-word review state and the bulk making of cards are one SQL statement
+ * each, for the same learner only.
+ */
+export class PayloadReviewCards implements ReviewCardRepositoryPort {
+  constructor(
+    private readonly user: ActingLearner,
+    private readonly payload = getPayloadClient,
+  ) {}
+
+  private own(learnerId: LearnerId): void {
+    if (String(learnerId) !== String(this.user.id)) {
+      throw new Error("Refusing to touch another learner's review cards")
+    }
+  }
+
+  private async database(): Promise<TransactionalDatabase> {
+    const payload = await this.payload()
+    return payload.db as unknown as TransactionalDatabase
+  }
+
+  /** Each word's review state: introduced with its first card, at the lowest stability of its cards. */
+  async findByLearner(learnerId: LearnerId): Promise<WordReviewState[]> {
+    this.own(learnerId)
+    const { drizzle } = await this.database()
+    const result = await drizzle.execute(sql`
+      SELECT "word_id", min("created_at") AS introduced_at, min("stability") AS stability
+      FROM "review_cards"
+      WHERE "learner_id" = ${Number(learnerId)}
+      GROUP BY "word_id"
+    `)
+    type Row = { introduced_at: Date | string; stability: number | string; word_id: number }
+    return ((result.rows ?? []) as Row[]).map((row) => ({
+      introducedAt: new Date(row.introduced_at),
+      stabilityDays: Number(row.stability),
+      wordId: Number(row.word_id),
+    }))
+  }
+
+  async findDue(learnerId: LearnerId, now: Date): Promise<ReviewCard[]> {
+    this.own(learnerId)
+    const payload = await this.payload()
+    const { docs } = await payload.find({
+      collection: 'review-cards',
+      depth: 0,
+      overrideAccess: false,
+      pagination: false,
+      select: cardFields,
+      sort: ['due', 'id'],
+      user: this.user as never,
+      where: { and: [{ learner: { equals: learnerId } }, { due: { less_than_equal: now.toISOString() } }] },
+    })
+    return (docs as StoredCard[]).map(toCard)
+  }
+
+  async findCard(learnerId: LearnerId, cardId: ReviewCardId): Promise<ReviewCard | null> {
+    this.own(learnerId)
+    const payload = await this.payload()
+    const { docs } = await payload.find({
+      collection: 'review-cards',
+      depth: 0,
+      limit: 1,
+      overrideAccess: false,
+      select: cardFields,
+      user: this.user as never,
+      where: { and: [{ id: { equals: cardId } }, { learner: { equals: learnerId } }] },
+    })
+    const document = docs[0] as StoredCard | undefined
+    return document ? toCard(document) : null
+  }
+
+  /**
+   * One `INSERT … SELECT … ON CONFLICT DO NOTHING`: the unique index on
+   * learner, word and card type skips the cards the learner has, so two
+   * sessions started at once never make a card twice.
+   */
+  async addMany(learnerId: LearnerId, cards: NewReviewCard[]): Promise<number> {
+    this.own(learnerId)
+    if (cards.length === 0) return 0
+
+    const { drizzle } = await this.database()
+    // One JSON parameter: drizzle would expand a JS array into one parameter per element.
+    const rows = JSON.stringify(
+      cards.map((card) => ({
+        card_type: card.cardType,
+        created_at: card.createdAt.toISOString(),
+        difficulty: card.scheduling.difficulty,
+        due: card.scheduling.due.toISOString(),
+        elapsed_days: card.scheduling.elapsedDays,
+        lapses: card.scheduling.lapses,
+        last_review: card.scheduling.lastReview?.toISOString() ?? null,
+        learning_step: card.scheduling.learningStep,
+        reps: card.scheduling.reps,
+        scheduled_days: card.scheduling.scheduledDays,
+        stability: card.scheduling.stability,
+        state: card.scheduling.state,
+        word_id: Number(card.wordId),
+      })),
+    )
+
+    const result = await drizzle.execute(sql`
+      INSERT INTO "review_cards" (
+        "learner_id", "word_id", "card_type", "due", "state", "last_review", "stability",
+        "difficulty", "elapsed_days", "scheduled_days", "reps", "lapses", "learning_step",
+        "created_at", "updated_at"
+      )
+      SELECT ${Number(learnerId)}, card.word_id, card.card_type::"enum_review_cards_card_type",
+        card.due, card.state::"enum_review_cards_state", card.last_review, card.stability,
+        card.difficulty, card.elapsed_days, card.scheduled_days, card.reps, card.lapses,
+        card.learning_step, card.created_at, card.created_at
+      FROM jsonb_to_recordset(${rows}::jsonb) AS card(
+        word_id integer, card_type text, due timestamptz, state text, last_review timestamptz,
+        stability numeric, difficulty numeric, elapsed_days numeric, scheduled_days numeric,
+        reps numeric, lapses numeric, learning_step numeric, created_at timestamptz
+      )
+      ON CONFLICT ("learner_id", "word_id", "card_type") DO NOTHING
+    `)
+    return result.rowCount ?? 0
+  }
+
+  /**
+   * The log entry first, then the card's new state, in one transaction. The
+   * log's unique card + review number index makes a second submit of the
+   * same answer wait for the first and then fail, so it rolls back whole; the
+   * card is only moved on from the state the answer was given in.
+   */
+  async recordAnswer(
+    learnerId: LearnerId,
+    answer: RecordedAnswer,
+  ): Promise<'already-recorded' | 'recorded'> {
+    this.own(learnerId)
+    const payload = await this.payload()
+    const db = payload.db as unknown as TransactionalDatabase
+    const transactionID = await db.beginTransaction()
+    const req = { transactionID, user: this.user } as unknown as Partial<PayloadRequest>
+    const reviewNumber = answer.before.reps + 1
+
+    try {
+      await payload.create({
+        collection: 'review-logs',
+        data: {
+          after: stored(answer.after),
+          before: stored(answer.before),
+          card: answer.cardId,
+          rating: answer.rating,
+          reviewNumber,
+          reviewedAt: answer.reviewedAt.toISOString(),
+          // Set from the card by `requireOwnCard`; the learner is stamped by `forceReviewOwner`.
+          word: 0,
+        } as never,
+        overrideAccess: false,
+        req,
+        user: this.user as never,
+      })
+      const { docs, errors } = await payload.update({
+        collection: 'review-cards',
+        data: stored(answer.after),
+        overrideAccess: false,
+        req,
+        user: this.user as never,
+        where: { and: [{ id: { equals: answer.cardId } }, { reps: { equals: answer.before.reps } }] },
+      })
+      // A bulk update reports a failed row in `errors` rather than throwing;
+      // only an empty result without errors means the card moved on.
+      if (errors.length > 0) {
+        throw new Error(`The review card could not be updated: ${errors.map((error) => error.message).join('; ')}`)
+      }
+      if (docs.length === 0) throw new CardMovedOn()
+      if (transactionID !== null) await db.commitTransaction(transactionID)
+      return 'recorded'
+    } catch (error) {
+      if (transactionID !== null) await db.rollbackTransaction(transactionID)
+      if (error instanceof CardMovedOn) return 'already-recorded'
+      if (await this.logged(answer.cardId, reviewNumber)) return 'already-recorded'
+      throw error
+    }
+  }
+
+  private async logged(cardId: ReviewCardId, reviewNumber: number): Promise<boolean> {
+    const payload = await this.payload()
+    const { docs } = await payload.find({
+      collection: 'review-logs',
+      depth: 0,
+      limit: 1,
+      overrideAccess: false,
+      select: { reviewNumber: true },
+      user: this.user as never,
+      where: { and: [{ card: { equals: cardId } }, { reviewNumber: { equals: reviewNumber } }] },
+    })
+    return docs.length > 0
+  }
+}
+
+type FactsDocument = Pick<Word, 'gender' | 'id' | 'noun' | 'pluralForm' | 'verb' | 'wordType'>
+
+/** What decides a word's card types, read as the public sees the word. */
+export class PayloadCardFacts implements CardFactsPort {
+  constructor(private readonly find = findPublished) {}
+
+  async findCardFacts(wordIds: readonly WordId[]): Promise<CardFacts[]> {
+    if (wordIds.length === 0) return []
+    const { docs } = await this.find('words', {
+      depth: 0,
+      pagination: false,
+      select: {
+        gender: true,
+        noun: { pluralOnly: true, singularOnly: true },
+        pluralForm: true,
+        verb: { irregular: true, partizip2: true, praeteritum: true, verbType: true },
+        wordType: true,
+      },
+      where: { id: { in: [...wordIds] } },
+    })
+
+    const text = (value: null | string | undefined) => (value && value.trim() !== '' ? value.trim() : null)
+    return (docs as FactsDocument[]).map((word) => ({
+      gender: word.gender ?? null,
+      irregular: word.verb?.irregular === true,
+      partizip2: text(word.verb?.partizip2),
+      plural: text(word.pluralForm),
+      pluralOnly: word.noun?.pluralOnly === true,
+      praeteritum: text(word.verb?.praeteritum),
+      singularOnly: word.noun?.singularOnly === true,
+      verbType: word.verb?.verbType ?? null,
+      wordId: word.id,
+      wordType: word.wordType,
+    }))
+  }
+}

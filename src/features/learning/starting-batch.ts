@@ -9,14 +9,15 @@ export interface StartingBatchPort {
  */
 export const payloadStartingBatch: StartingBatchPort = {
   async apply(user, startingBatch) {
-    const [{ LearningEngine }, repositories] = await Promise.all([
+    const [{ LearningEngine }, repositories, { PayloadReviewCards }] = await Promise.all([
       import('./engine'),
       import('./repository'),
+      import('./review-repository'),
     ])
     const learner = user as { id: number | string }
     const engine = new LearningEngine({
       content: new repositories.PayloadContentIndex(),
-      reviews: repositories.noReviewCards,
+      reviews: new PayloadReviewCards(learner),
       vocabulary: new repositories.PayloadVocabularyRepository(learner),
     })
     await engine.applyStartingBatch(learner.id, startingBatch, new Date())

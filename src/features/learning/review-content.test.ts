@@ -1,0 +1,114 @@
+import { describe, expect, test, vi } from 'vitest'
+
+import { PayloadReviewContent } from './review-content'
+
+describe('PayloadReviewContent', () => {
+  test("reads the cards' published, active words and their examples, two queries for any number of words", async () => {
+    const find = vi.fn(async (collection: string) =>
+      collection === 'words'
+        ? {
+            docs: [
+              {
+                english: { meanings: [{ meaning: 'man' }] },
+                gender: 'der',
+                headword: 'der Mann',
+                id: 81,
+                lemma: 'Mann',
+                meanings: [
+                  { englishGloss: 'man, male human being', englishTerms: [{ term: 'man' }, { term: null }], meaningId: 'm1' },
+                ],
+                noun: { pluralOnly: null, singularOnly: true },
+                pluralForm: 'Männer',
+                slug: 'der-mann',
+                wordType: 'noun',
+              },
+              {
+                headword: 'gehen',
+                id: 34,
+                lemma: 'gehen',
+                slug: 'gehen',
+                verb: { auxiliaries: ['sein'], partizip2: 'gegangen', praeteritum: 'ging', present3sg: 'geht' },
+                wordType: 'verb',
+              },
+            ],
+          }
+        : {
+            docs: [
+              {
+                english: { translation: 'He is a man.' },
+                germanSentence: 'Er ist ein Mann.',
+                kind: 'learner-sentence',
+                meaningId: 'm1',
+                order: 2,
+                scores: { otherWordsMaxBatch: 1 },
+                word: 81,
+              },
+            ],
+          },
+    )
+
+    const words = await new PayloadReviewContent(find as never).findWords([81, 34])
+
+    expect(words).toEqual([
+      {
+        englishMeanings: ['man'],
+        examples: [
+          {
+            englishTranslation: 'He is a man.',
+            germanSentence: 'Er ist ein Mann.',
+            kind: 'learner-sentence',
+            meaningId: 'm1',
+            order: 2,
+            otherWordsMaxBatch: 1,
+          },
+        ],
+        gender: 'der',
+        headword: 'der Mann',
+        id: 81,
+        lemma: 'Mann',
+        meanings: [{ englishGloss: 'man, male human being', englishTerms: ['man'], meaningId: 'm1' }],
+        plural: 'Männer',
+        pluralOnly: false,
+        singularOnly: true,
+        slug: 'der-mann',
+        verb: null,
+        wordType: 'noun',
+      },
+      {
+        englishMeanings: [],
+        examples: [],
+        gender: null,
+        headword: 'gehen',
+        id: 34,
+        lemma: 'gehen',
+        meanings: [],
+        plural: null,
+        pluralOnly: false,
+        singularOnly: false,
+        slug: 'gehen',
+        verb: { auxiliaries: ['sein'], partizip2: 'gegangen', praeteritum: 'ging', present3sg: 'geht' },
+        wordType: 'verb',
+      },
+    ])
+    expect(find).toHaveBeenCalledTimes(2)
+    expect(find).toHaveBeenCalledWith(
+      'words',
+      expect.objectContaining({
+        where: { and: [{ id: { in: [81, 34] } }, { lifecycleStatus: { equals: 'active' } }] },
+      }),
+    )
+    expect(find).toHaveBeenCalledWith(
+      'examples',
+      expect.objectContaining({
+        pagination: false,
+        where: { and: [{ word: { in: [81, 34] } }, { lifecycleStatus: { equals: 'active' } }] },
+      }),
+    )
+  })
+
+  test('reads nothing for no words', async () => {
+    const find = vi.fn()
+    expect(await new PayloadReviewContent(find as never).findWords([])).toEqual([])
+    expect(find).not.toHaveBeenCalled()
+  })
+})

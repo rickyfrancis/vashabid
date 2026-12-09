@@ -196,8 +196,9 @@ export const forceLearnerDefaults: CollectionBeforeValidateHook = ({
 }
 
 /**
- * Removes what belongs to an account (its vocabulary entries and its learner
- * profile) before the account itself is deleted.
+ * Removes what belongs to an account (its review log, review cards,
+ * vocabulary entries and learner profile) before the account itself is
+ * deleted.
  *
  * The generated foreign keys are `ON DELETE set null` against `NOT NULL`
  * columns, so a delete would fail on the constraint rather than cascade. It
@@ -211,12 +212,15 @@ export const forceLearnerDefaults: CollectionBeforeValidateHook = ({
  * the user delete is rolled back, the rows come back with it.
  */
 export const removeLearnerData: CollectionBeforeDeleteHook = async ({ id, req }) => {
-  await req.payload.delete({
-    collection: 'vocabulary',
-    overrideAccess: true,
-    req,
-    where: { learner: { equals: id } },
-  })
+  // The review log points at the review cards, so it goes first.
+  for (const collection of ['review-logs', 'review-cards', 'vocabulary'] as const) {
+    await req.payload.delete({
+      collection,
+      overrideAccess: true,
+      req,
+      where: { learner: { equals: id } },
+    })
+  }
   await req.payload.delete({
     collection: 'learner-profiles',
     overrideAccess: true,
