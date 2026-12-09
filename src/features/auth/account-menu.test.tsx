@@ -75,6 +75,14 @@ describe('AccountMenu', () => {
     ).toEqual(['/settings', '/settings'])
   })
 
+  test('links a signed-in learner to their review; a visitor gets no review link', () => {
+    renderMenu(null)
+    expect(screen.queryByRole('link', { name: 'Review' })).not.toBeInTheDocument()
+
+    renderMenu(session)
+    expect(screen.getByRole('link', { name: 'Review' })).toHaveAttribute('href', '/review')
+  })
+
   test('greets a signed-in learner by display name', () => {
     renderMenu(session)
 

@@ -4,7 +4,6 @@ import type {
   ReviewRating,
   SchedulerCardState,
   SchedulerProvider,
-  SchedulerState,
 } from './scheduler'
 
 const DAY = 24 * 60 * 60 * 1000

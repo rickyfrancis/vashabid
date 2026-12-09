@@ -51,7 +51,7 @@ function payloadWith(overrides: Record<string, unknown> = {}) {
     db: {
       beginTransaction: vi.fn(async () => 'tx-1'),
       commitTransaction: vi.fn(async () => undefined),
-      drizzle: { execute: vi.fn(async (_query: unknown) => ({ rowCount: 2, rows: [] as unknown[] })) },
+      drizzle: { execute: vi.fn<(query: unknown) => Promise<{ rowCount: number; rows: unknown[] }>>(async () => ({ rowCount: 2, rows: [] })) },
       rollbackTransaction: vi.fn(async () => undefined),
     },
     find: vi.fn(async () => ({ docs: [] })),
