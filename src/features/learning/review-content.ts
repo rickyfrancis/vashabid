@@ -1,5 +1,7 @@
 import type { Example, Word } from '@payload-types'
 
+import { hidesExample, type LabelledWord } from '@/features/learning-options/hidden-words'
+import type { LearningOptions } from '@/features/learning-options/options'
 import { findPublished } from '@/lib/payload'
 import type { CandidateExample } from './meaning-card-example'
 import type { ReviewWordContent } from './review-view-model'
@@ -7,7 +9,7 @@ import type { WordId } from './types'
 
 /** What the review screen reads of the cards' words. */
 export interface ReviewContentPort {
-  findWords(wordIds: readonly WordId[]): Promise<ReviewWordContent[]>
+  findWords(wordIds: readonly WordId[], options?: ExampleHideOption): Promise<ReviewWordContent[]>
 }
 
 type WordDocument = Pick<
@@ -25,9 +27,11 @@ type WordDocument = Pick<
   | 'wordType'
 >
 
+type ExampleHideOption = Pick<LearningOptions, 'hideVulgarAndOffensiveWords'>
+
 type ExampleDocument = Pick<
   Example,
-  'english' | 'germanSentence' | 'kind' | 'meaningId' | 'order' | 'scores' | 'word'
+  'english' | 'germanSentence' | 'kind' | 'meaningId' | 'order' | 'scores' | 'tokenLinks' | 'word'
 >
 
 const text = (value: null | string | undefined) => (value && value.trim() !== '' ? value.trim() : null)
@@ -86,7 +90,14 @@ function toContent(word: WordDocument, examples: CandidateExample[]): ReviewWord
 export class PayloadReviewContent implements ReviewContentPort {
   constructor(private readonly find = findPublished) {}
 
-  async findWords(wordIds: readonly WordId[]): Promise<ReviewWordContent[]> {
+  /**
+   * With "hide vulgar and offensive words" on, an example that contains such
+   * a word (by its token links, #24) is left out, read in one more query.
+   */
+  async findWords(
+    wordIds: readonly WordId[],
+    options: ExampleHideOption = { hideVulgarAndOffensiveWords: false },
+  ): Promise<ReviewWordContent[]> {
     if (wordIds.length === 0) return []
     const ids = [...wordIds]
 
@@ -118,6 +129,7 @@ export class PayloadReviewContent implements ReviewContentPort {
           meaningId: true,
           order: true,
           scores: { otherWordsMaxBatch: true },
+          tokenLinks: true,
           word: true,
         },
         sort: ['order', 'id'],
@@ -126,7 +138,7 @@ export class PayloadReviewContent implements ReviewContentPort {
     ])
 
     const examplesOf = new Map<string, CandidateExample[]>()
-    for (const example of examples.docs as ExampleDocument[]) {
+    for (const example of await this.shownExamples(examples.docs as ExampleDocument[], options)) {
       if (example.word === null || example.word === undefined) continue
       const key = String(idOf(example.word as number))
       examplesOf.set(key, [...(examplesOf.get(key) ?? []), toExample(example)])
@@ -139,5 +151,28 @@ export class PayloadReviewContent implements ReviewContentPort {
       ]),
     )
     return ids.flatMap((id) => byId.get(String(id)) ?? [])
+  }
+
+  /** The examples the learner's options let a card show. */
+  private async shownExamples(examples: ExampleDocument[], options: ExampleHideOption): Promise<ExampleDocument[]> {
+    if (!options.hideVulgarAndOffensiveWords) return examples
+    const linkedIds = [
+      ...new Set(examples.flatMap((example) => (example.tokenLinks ?? []).flatMap((token) => token.word ?? []))),
+    ]
+    if (linkedIds.length === 0) return examples
+    const linked = await this.find('words', {
+      depth: 0,
+      pagination: false,
+      select: { meanings: { usageLabels: true }, usageLabels: true },
+      where: { id: { in: linkedIds } },
+    })
+    const byId = new Map((linked.docs as (LabelledWord & { id: number })[]).map((word) => [word.id, word]))
+    return examples.filter(
+      (example) =>
+        !hidesExample(
+          (example.tokenLinks ?? []).flatMap((token) => (token.word === null ? [] : (byId.get(token.word) ?? []))),
+          options,
+        ),
+    )
   }
 }
