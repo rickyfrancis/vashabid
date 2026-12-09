@@ -7,7 +7,8 @@ import type { PreparedWord } from '../../worter-import/bundle'
 import { seedFixtureDirectory, seedFixtureWords } from './seedFixtureWords'
 import { createFakePayload } from './test-support/fake-payload'
 
-describe('seeding the words from the seed fixture', () => {
+// Each test loads the whole checked-in fixture (words, grammar topics, examples) through the load, some twice.
+describe('seeding the words from the seed fixture', { timeout: 20_000 }, () => {
   test("loads batch 1's words and das Okay from the checked-in fixture through the Wörter import's load", async () => {
     const fake = createFakePayload()
 

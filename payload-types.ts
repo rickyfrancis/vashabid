@@ -75,6 +75,7 @@ export interface Config {
     'gender-rules': GenderRule;
     batches: Batch;
     'grammar-topics': GrammarTopic;
+    examples: Example;
     scenarios: Scenario;
     feedback: Feedback;
     'import-runs': ImportRun;
@@ -94,6 +95,7 @@ export interface Config {
     'gender-rules': GenderRulesSelect<false> | GenderRulesSelect<true>;
     batches: BatchesSelect<false> | BatchesSelect<true>;
     'grammar-topics': GrammarTopicsSelect<false> | GrammarTopicsSelect<true>;
+    examples: ExamplesSelect<false> | ExamplesSelect<true>;
     scenarios: ScenariosSelect<false> | ScenariosSelect<true>;
     feedback: FeedbackSelect<false> | FeedbackSelect<true>;
     'import-runs': ImportRunsSelect<false> | ImportRunsSelect<true>;
@@ -745,17 +747,6 @@ export interface Word {
      */
     romanizedHelper?: string | null;
   };
-  /**
-   * English is required for each example. Bangla is optional and follows the word-level Bangla review gate.
-   */
-  examples?:
-    | {
-        germanSentence: string;
-        englishExplanation: string;
-        banglaExplanation?: string | null;
-        id?: string | null;
-      }[]
-    | null;
   measures?: {
     /**
      * Occurrences in the spoken corpus.
@@ -1225,6 +1216,97 @@ export interface GrammarTopic {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * German sentences that show a word in use, with their English translation and recording, in Wörter’s order per word.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "examples".
+ */
+export interface Example {
+  id: number;
+  /**
+   * The German sentence as learners read it. Word links (#24) are made from this text.
+   */
+  germanSentence: string;
+  english?: {
+    /**
+     * The sentence in English, sentence for sentence. News sentences often have none.
+     */
+    translation?: string | null;
+  };
+  /**
+   * The word the example shows.
+   */
+  word: number | Word;
+  /**
+   * The meaning of the word the example shows, picked from the word’s meanings.
+   */
+  meaningId?: string | null;
+  /**
+   * Where the sentence comes from.
+   */
+  kind: 'learner-sentence' | 'dictionary-example' | 'film-tv-line' | 'news-sentence';
+  /**
+   * Position among the word’s examples; the word page follows it.
+   */
+  order?: number | null;
+  /**
+   * A link to a recording of the sentence. Vashabid stores no audio.
+   */
+  recordingUrl?: string | null;
+  /**
+   * Set from the recording link on every save.
+   */
+  hasRecording?: boolean | null;
+  news?: {
+    /**
+     * The news article the sentence appeared in.
+     */
+    articleUrl?: string | null;
+    date?: string | null;
+  };
+  /**
+   * Archive instead of deleting: archived examples disappear from public pages while versions remain intact.
+   */
+  lifecycleStatus: 'active' | 'archived';
+  /**
+   * How comprehensible the sentence is for a learner of the word. Measured by Wörter.
+   */
+  scores?: {
+    /**
+     * The highest batch of the sentence’s other words.
+     */
+    otherWordsMaxBatch?: number | null;
+    /**
+     * How many of the sentence’s words are not list words.
+     */
+    unknownWords?: number | null;
+  };
+  /**
+   * The word’s import key and the German sentence: how the Wörter import recognises this example. Empty for examples written in Vashabid.
+   */
+  importKey?: string | null;
+  /**
+   * A hash of the values the last Wörter import wrote.
+   */
+  importFingerprint?: string | null;
+  importFingerprintFields?: string[];
+  /**
+   * Changed in Vashabid since the last Wörter import (or an unpublished draft is waiting). The next import leaves it as it is.
+   */
+  edited?: boolean | null;
+  /**
+   * A newer Wörter import brings other values for this edited document. See Import conflicts.
+   */
+  openImportConflict?: boolean | null;
+  /**
+   * Archived because the Wörter version no longer has it; restored if a later version brings it back.
+   */
+  archivedByImport?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
  * Build real-world German dialogues with independent English and Bangla learner support.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1463,7 +1545,7 @@ export interface ImportRun {
   subset?: boolean | null;
   counts?:
     | {
-        collection: 'gender-rules' | 'words' | 'batches' | 'grammar-topics' | 'cefr-milestones';
+        collection: 'gender-rules' | 'words' | 'batches' | 'grammar-topics' | 'examples' | 'cefr-milestones';
         /**
          * Rows in the prepared bundle.
          */
@@ -1496,9 +1578,9 @@ export interface ImportRun {
       }[]
     | null;
   conflicts?: {
-    collection: 'gender-rules' | 'words' | 'batches' | 'grammar-topics';
+    collection: 'gender-rules' | 'words' | 'batches' | 'grammar-topics' | 'examples';
     document: {
-      relationTo: 'gender-rules' | 'words' | 'batches' | 'grammar-topics';
+      relationTo: 'gender-rules' | 'words' | 'batches' | 'grammar-topics' | 'examples';
       value: number;
     };
     importKey: string;
@@ -1506,9 +1588,9 @@ export interface ImportRun {
     conflict: number;
   }[];
   archived?: {
-    collection: 'gender-rules' | 'words' | 'batches' | 'grammar-topics';
+    collection: 'gender-rules' | 'words' | 'batches' | 'grammar-topics' | 'examples';
     document: {
-      relationTo: 'gender-rules' | 'words' | 'batches' | 'grammar-topics';
+      relationTo: 'gender-rules' | 'words' | 'batches' | 'grammar-topics' | 'examples';
       value: number;
     };
     importKey: string;
@@ -1540,7 +1622,7 @@ export interface ImportConflict {
    */
   title: string;
   status: 'open' | 'taken' | 'kept' | 'withdrawn';
-  collection: 'gender-rules' | 'words' | 'batches' | 'grammar-topics';
+  collection: 'gender-rules' | 'words' | 'batches' | 'grammar-topics' | 'examples';
   importKey: string;
   /**
    * The edited document, left as it is.
@@ -1561,6 +1643,10 @@ export interface ImportConflict {
     | {
         relationTo: 'grammar-topics';
         value: number | GrammarTopic;
+      }
+    | {
+        relationTo: 'examples';
+        value: number | Example;
       };
   /**
    * The values the Wörter version brings, as the import would write them.
@@ -1640,6 +1726,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'grammar-topics';
         value: number | GrammarTopic;
+      } | null)
+    | ({
+        relationTo: 'examples';
+        value: number | Example;
       } | null)
     | ({
         relationTo: 'scenarios';
@@ -1990,14 +2080,6 @@ export interface WordsSelect<T extends boolean = true> {
             };
         romanizedHelper?: T;
       };
-  examples?:
-    | T
-    | {
-        germanSentence?: T;
-        englishExplanation?: T;
-        banglaExplanation?: T;
-        id?: T;
-      };
   measures?:
     | T
     | {
@@ -2201,6 +2283,46 @@ export interface GrammarTopicsSelect<T extends boolean = true> {
         englishReviewed?: T;
         banglaReviewed?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "examples_select".
+ */
+export interface ExamplesSelect<T extends boolean = true> {
+  germanSentence?: T;
+  english?:
+    | T
+    | {
+        translation?: T;
+      };
+  word?: T;
+  meaningId?: T;
+  kind?: T;
+  order?: T;
+  recordingUrl?: T;
+  hasRecording?: T;
+  news?:
+    | T
+    | {
+        articleUrl?: T;
+        date?: T;
+      };
+  lifecycleStatus?: T;
+  scores?:
+    | T
+    | {
+        otherWordsMaxBatch?: T;
+        unknownWords?: T;
+      };
+  importKey?: T;
+  importFingerprint?: T;
+  importFingerprintFields?: T;
+  edited?: T;
+  openImportConflict?: T;
+  archivedByImport?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
