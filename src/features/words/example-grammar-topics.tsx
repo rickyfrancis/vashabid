@@ -9,7 +9,8 @@ import type { ExampleGrammarTopicViewModel } from './example-grammar-view-model'
 
 /**
  * "Grammar in this sentence" (#31): the grammar topics found in an example,
- * as links to the topic pages. Nothing when the example has none.
+ * as links to the topic pages, in a labelled group (not a nested list, so
+ * each example stays one list item). Nothing when the example has none.
  */
 export function ExampleGrammarTopics({ topics }: { topics: readonly ExampleGrammarTopicViewModel[] }) {
   const t = useTranslations('WordExamples')
@@ -23,18 +24,17 @@ export function ExampleGrammarTopics({ topics }: { topics: readonly ExampleGramm
         <BookOpen aria-hidden="true" size={12} />
         {t('grammarTitle')}
       </span>
-      <ul aria-labelledby={labelID} className="flex flex-wrap gap-1.5">
+      <div aria-labelledby={labelID} className="flex flex-wrap gap-1.5" role="group">
         {topics.map((topic) => (
-          <li key={topic.slug}>
-            <Link
-              className="inline-flex rounded-full border border-border px-2.5 py-0.5 font-semibold text-brand-800 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus dark:text-brand-200"
-              href={`/grammar/${topic.slug}`}
-            >
-              {topic.title}
-            </Link>
-          </li>
+          <Link
+            className="inline-flex rounded-full border border-border px-2.5 py-0.5 font-semibold text-brand-800 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus dark:text-brand-200"
+            href={`/grammar/${topic.slug}`}
+            key={topic.slug}
+          >
+            {topic.title}
+          </Link>
         ))}
-      </ul>
+      </div>
     </div>
   )
 }

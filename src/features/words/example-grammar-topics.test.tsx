@@ -63,24 +63,24 @@ describe('word examples: grammar in this sentence', () => {
   test('an example lists its grammar topics as links to the topic pages', () => {
     renderExamples()
 
+    // The topics are a labelled group, not a nested list: each example stays one list item.
     const [withGrammar, without] = within(screen.getByRole('region', { name: 'German examples' })).getAllByRole(
       'listitem',
-      { name: (_, element) => element.parentElement?.tagName === 'OL' },
     )
-    const grammar = within(withGrammar).getByRole('list', { name: 'Grammar in this sentence' })
+    const grammar = within(withGrammar).getByRole('group', { name: 'Grammar in this sentence' })
     const links = within(grammar).getAllByRole('link')
     expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
       ['Noun gender', '/grammar/noun-gender'],
       ['The accusative case', '/grammar/accusative'],
     ])
-    expect(within(without).queryByRole('list', { name: 'Grammar in this sentence' })).not.toBeInTheDocument()
+    expect(within(without).queryByRole('group', { name: 'Grammar in this sentence' })).not.toBeInTheDocument()
   })
 
   test('a news sentence lists its grammar topics too', () => {
     renderExamples()
 
     const news = screen.getByRole('region', { name: 'Seen in the news' })
-    const grammar = within(news).getByRole('list', { name: 'Grammar in this sentence' })
+    const grammar = within(news).getByRole('group', { name: 'Grammar in this sentence' })
     expect(within(grammar).getByRole('link', { name: 'The accusative case' })).toHaveAttribute(
       'href',
       '/grammar/accusative',
@@ -90,7 +90,7 @@ describe('word examples: grammar in this sentence', () => {
   test('the Bangla UI names the list in Bangla', () => {
     renderExamples('bn')
 
-    expect(screen.getAllByRole('list', { name: bnMessages.WordExamples.grammarTitle })).toHaveLength(2)
+    expect(screen.getAllByRole('group', { name: bnMessages.WordExamples.grammarTitle })).toHaveLength(2)
     expect(bnMessages.WordExamples.grammarTitle).not.toBe(enMessages.WordExamples.grammarTitle)
   })
 })
