@@ -103,7 +103,7 @@ function prepare(options: { batches?: number[] } = {}) {
 /** An example's tokens as `text→import key` (`text→?` for none). */
 function tokensOf(bundle: ReturnType<typeof prepare>, sentence: string): string[] {
   const example = bundle.collections.examples.find((candidate) => candidate.germanSentence === sentence)!
-  return example.tokens.map((token) => `${sentence.slice(token.start, token.end)}→${token.word ?? '?'}`)
+  return (example.tokens ?? []).map((token) => `${sentence.slice(token.start, token.end)}→${token.word ?? '?'}`)
 }
 
 describe('prepare: token links', () => {
@@ -137,7 +137,7 @@ describe('prepare: token links', () => {
       'nach→nach|preposition',
       'Süden→Süden|noun',
     ])
-    expect(bundle.collections.examples[0].tokens[1]).toEqual({ end: 8, start: 4, word: 'gehen|verb' })
+    expect(bundle.collections.examples[0].tokens?.[1]).toEqual({ end: 8, start: 4, word: 'gehen|verb' })
   })
 
   test('a subset links to every Wörter word, not only to the words it keeps', () => {
@@ -186,7 +186,7 @@ describe('prepare: token links', () => {
     )
 
     expect(report.examples).toBe(collections.examples.length)
-    expect(collections.examples.every((example) => example.tokens.length > 0)).toBe(true)
+    expect(collections.examples.every((example) => (example.tokens ?? []).length > 0)).toBe(true)
     // Prepared on every Wörter word; Wörter's lemmatiser and names list explain the rest (see the log).
     expect(report.bothMatch / report.examples).toBeGreaterThan(0.9)
   })

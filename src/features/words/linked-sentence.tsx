@@ -1,0 +1,83 @@
+'use client'
+
+import { Fragment, useRef, useState } from 'react'
+
+import { Link } from '@/features/i18n/navigation'
+import { cn } from '@/lib/cn'
+import type { SentenceSegment } from './sentence-links-view-model'
+
+/**
+ * A German sentence whose words link to their word pages (#24). The
+ * sentence is one tab stop (a roving tab index): the arrow keys, Home and
+ * End move between its words, so a page of examples is not a hundred tab
+ * stops; screen readers still list every link. `describedBy` names the hint
+ * that says so. The page's own word is marked, not linked.
+ */
+export function LinkedSentence({
+  className,
+  describedBy,
+  segments,
+}: {
+  className?: string
+  describedBy?: string
+  segments: SentenceSegment[]
+}) {
+  const links = useRef<(HTMLAnchorElement | null)[]>([])
+  const [active, setActive] = useState(0)
+  let linkIndex = 0
+
+  const moveTo = (index: number) => {
+    const count = links.current.filter(Boolean).length
+    const next = Math.min(Math.max(index, 0), count - 1)
+    setActive(next)
+    links.current[next]?.focus()
+  }
+
+  const onKeyDown = (index: number) => (event: React.KeyboardEvent<HTMLAnchorElement>) => {
+    const targets: Record<string, number> = {
+      ArrowLeft: index - 1,
+      ArrowRight: index + 1,
+      End: Number.MAX_SAFE_INTEGER,
+      Home: 0,
+    }
+    if (!(event.key in targets)) return
+    event.preventDefault()
+    moveTo(targets[event.key])
+  }
+
+  return (
+    <p className={className} lang="de">
+      {segments.map((segment, position) => {
+        if (segment.current) {
+          return (
+            <strong className="font-[inherit] text-accent-700 dark:text-accent-300" key={position}>
+              {segment.text}
+            </strong>
+          )
+        }
+        if (!segment.slug) return <Fragment key={position}>{segment.text}</Fragment>
+        const index = linkIndex++
+        return (
+          <Link
+            aria-describedby={describedBy}
+            className={cn(
+              'rounded-sm decoration-border decoration-2 underline-offset-[0.2em] hover:underline hover:decoration-accent-500',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus',
+            )}
+            href={`/words/${segment.slug}`}
+            key={position}
+            onFocus={() => setActive(index)}
+            onKeyDown={onKeyDown(index)}
+            ref={(element: HTMLAnchorElement | null) => {
+              links.current[index] = element
+            }}
+            tabIndex={index === active ? 0 : -1}
+            title={segment.headword}
+          >
+            {segment.text}
+          </Link>
+        )
+      })}
+    </p>
+  )
+}

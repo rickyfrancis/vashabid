@@ -115,6 +115,8 @@ describe('word page: examples', () => {
         kind: 'learner-sentence',
         meaningNumber: 1,
         recordingUrl: 'https://tatoeba.org/audio/download/745993',
+        // Imported before token links: the plain sentence.
+        segments: [{ text: 'Ich gehe nicht.' }],
       },
       {
         englishTranslation: "The coffee dispenser doesn't work.",
@@ -122,6 +124,7 @@ describe('word page: examples', () => {
         kind: 'dictionary-example',
         meaningNumber: 2,
         recordingUrl: null,
+        segments: [{ text: 'Der Kaffeeautomat geht nicht.' }],
       },
       {
         // Its meaning id names no meaning of the word (an editor removed it): shown without one.
@@ -130,6 +133,7 @@ describe('word page: examples', () => {
         kind: 'film-tv-line',
         meaningNumber: null,
         recordingUrl: null,
+        segments: [{ text: 'Ich geh nach Hause.' }],
       },
     ])
   })
@@ -146,6 +150,7 @@ describe('word page: examples', () => {
         englishTranslation: null,
         germanSentence: 'Warum ist das so, und wie geht das?',
         recordingUrl: null,
+        segments: [{ text: 'Warum ist das so, und wie geht das?' }],
         source: 'derstandard.at',
       },
     ])

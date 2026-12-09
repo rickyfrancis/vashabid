@@ -41,8 +41,8 @@ export interface PreparedExample {
   /** i+1 score: the highest batch of the sentence's other words (a measured figure). */
   otherWordsMaxBatch: null | number
   recordingUrl: null | string
-  /** Each word of the sentence linked to its list word (#24). */
-  tokens: PreparedTokenLink[]
+  /** Each word of the sentence linked to its list word (#24); absent in bundles prepared before. */
+  tokens?: PreparedTokenLink[]
   /** i+1 score: how many of the sentence's words are unknown (a measured figure). */
   unknownWords: null | number
   /** The import key of the word the example belongs to. */

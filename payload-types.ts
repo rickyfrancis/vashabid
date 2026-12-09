@@ -771,6 +771,7 @@ export interface Word {
      */
     coverageShareWritten?: number | null;
   };
+  formsSeen?: string[];
   /**
    * Choose every topic under which learners should be able to discover this word.
    */
@@ -1400,11 +1401,11 @@ export interface Example {
    */
   lifecycleStatus: 'active' | 'archived';
   /**
-   * How comprehensible the sentence is for a learner of the word. Measured by Wörter.
+   * How comprehensible the sentence is for a learner of the word. Measured by Wörter; recomputed from the token links when an editor changes the sentence.
    */
   scores?: {
     /**
-     * The highest batch of the sentence’s other words.
+     * The highest batch of the sentence’s other words (0 when it has none).
      */
     otherWordsMaxBatch?: number | null;
     /**
@@ -1412,6 +1413,11 @@ export interface Example {
      */
     unknownWords?: number | null;
   };
+  tokenLinks?: {
+    end: number;
+    start: number;
+    word: number | null;
+  }[];
   /**
    * The word’s import key and the German sentence: how the Wörter import recognises this example. Empty for examples written in Vashabid.
    */
@@ -2259,6 +2265,7 @@ export interface WordsSelect<T extends boolean = true> {
         coverageShareSpoken?: T;
         coverageShareWritten?: T;
       };
+  formsSeen?: T;
   topicTags?: T;
   relatedWords?: T;
   source?:
@@ -2525,6 +2532,7 @@ export interface ExamplesSelect<T extends boolean = true> {
         otherWordsMaxBatch?: T;
         unknownWords?: T;
       };
+  tokenLinks?: T;
   importKey?: T;
   importFingerprint?: T;
   importFingerprintFields?: T;

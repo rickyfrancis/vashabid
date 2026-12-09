@@ -85,8 +85,11 @@ export interface PreparedWord extends PreparedWordForms, PreparedWordMeanings {
   cefrLevel: CefrLevel
   /** English terms, most common first. */
   englishTerms: string[]
-  /** The forms Wörter saw the word in (lower-case, a measured figure): the token linker reads them (#24). */
-  formsSeen: string[]
+  /**
+   * The forms Wörter saw the word in (lower-case, a measured figure): the
+   * token linker reads them (#24). Absent in bundles prepared before.
+   */
+  formsSeen?: string[]
   gender: 'das' | 'der' | 'die' | null
   headword: string
   /** Lemma and part of speech: the word's identity across Wörter imports. */
