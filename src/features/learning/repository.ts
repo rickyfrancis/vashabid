@@ -165,7 +165,7 @@ type LabelledDocument = Pick<Word, 'id' | 'meanings' | 'usageLabels'>
  * batch (made by hand in the CMS) come last, outside every batch, so a learner
  * who adds one from its page still gets it among today's new words.
  *
- * Rank and batch of all ~15,000 words come from one plain query (through
+ * Rank, batch and coverage shares of all ~15,000 words come from one plain query (through
  * Payload's find they take about 3 s, by SQL milliseconds); the labels only
  * for the few words that carry one the hide rule hides, through Payload's
  * find with the public's access. Every other word is labelled with nothing,
@@ -182,7 +182,10 @@ export class PayloadContentIndex implements ContentIndexPort {
     const db = (payload.db as unknown as { drizzle: DrizzleExecutor }).drizzle
     const [ordered, labelled] = await Promise.all([
       db.execute(sql`
-        SELECT "id", "rank", "batch" FROM "words"
+        SELECT "id", "rank", "batch",
+          "measures_coverage_share_spoken" AS "coverage_share_spoken",
+          "measures_coverage_share_written" AS "coverage_share_written"
+        FROM "words"
         WHERE "_status" = 'published' AND "lifecycle_status" = 'active'
         ORDER BY "rank" NULLS LAST, "id"
       `),
@@ -207,12 +210,21 @@ export class PayloadContentIndex implements ContentIndexPort {
     const labels = new Map(
       (labelled.docs as LabelledDocument[]).map((word) => [String(word.id), word]),
     )
-    const numberOrNull = (value: number | null) => (value === null ? null : Number(value))
-    type Row = { batch: number | null; id: number; rank: number | null }
+    const numberOrNull = (value: number | string | null | undefined) =>
+      value === null || value === undefined ? null : Number(value)
+    type Row = {
+      batch: number | null
+      coverage_share_spoken?: number | string | null
+      coverage_share_written?: number | string | null
+      id: number
+      rank: number | null
+    }
     return ((ordered.rows ?? []) as Row[]).map((row) => {
       const word = labels.get(String(row.id))
       return {
         batch: numberOrNull(row.batch),
+        coverageShareSpoken: numberOrNull(row.coverage_share_spoken),
+        coverageShareWritten: numberOrNull(row.coverage_share_written),
         id: Number(row.id),
         meanings: (word?.meanings ?? []).map((meaning) => ({
           usageLabels: meaning.usageLabels ?? [],

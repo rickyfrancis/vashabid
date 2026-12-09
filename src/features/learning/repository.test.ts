@@ -125,8 +125,16 @@ describe('PayloadContentIndex', () => {
     ).findWords()
 
     expect(words).toEqual([
-      { batch: 1, id: 1, meanings: [], rank: 1, usageLabels: [] },
-      { batch: 1, id: 2, meanings: [{ usageLabels: ['vulgar'] }], rank: 2, usageLabels: ['colloquial'] },
+      { batch: 1, coverageShareSpoken: null, coverageShareWritten: null, id: 1, meanings: [], rank: 1, usageLabels: [] },
+      {
+        batch: 1,
+        coverageShareSpoken: null,
+        coverageShareWritten: null,
+        id: 2,
+        meanings: [{ usageLabels: ['vulgar'] }],
+        rank: 2,
+        usageLabels: ['colloquial'],
+      },
     ])
     expect(execute).toHaveBeenCalledTimes(1)
     // Only the words carrying a label the hide rule hides, through Payload (access applies).
@@ -165,11 +173,31 @@ describe('PayloadContentIndex', () => {
     ).findWords()
 
     expect(words).toEqual([
-      { batch: 1, id: 1, meanings: [], rank: 1, usageLabels: [] },
-      { batch: null, id: 9, meanings: [], rank: null, usageLabels: [] },
+      { batch: 1, coverageShareSpoken: null, coverageShareWritten: null, id: 1, meanings: [], rank: 1, usageLabels: [] },
+      { batch: null, coverageShareSpoken: null, coverageShareWritten: null, id: 9, meanings: [], rank: null, usageLabels: [] },
     ])
     const query = JSON.stringify(execute.mock.calls[0]?.[0])
     expect(query).not.toMatch(/IS NOT NULL/)
     expect(query).toMatch(/NULLS LAST/)
+  })
+
+  test("reads each word's coverage shares (Postgres numerics come back as text); a word not measured has none", async () => {
+    const execute = vi.fn(async () => ({
+      rows: [
+        { batch: 1, coverage_share_spoken: '3.25', coverage_share_written: '1.5', id: 1, rank: 1 },
+        { batch: 1, coverage_share_spoken: null, coverage_share_written: null, id: 2, rank: 2 },
+      ],
+    }))
+
+    const words = await new PayloadContentIndex(
+      async () => ({ db: { drizzle: { execute } } }) as never,
+      vi.fn(async () => ({ docs: [] })) as never,
+    ).findWords()
+
+    expect(words.map(({ coverageShareSpoken, coverageShareWritten, id }) => ({ coverageShareSpoken, coverageShareWritten, id }))).toEqual([
+      { coverageShareSpoken: 3.25, coverageShareWritten: 1.5, id: 1 },
+      { coverageShareSpoken: null, coverageShareWritten: null, id: 2 },
+    ])
+    expect(JSON.stringify(execute.mock.calls[0])).toMatch(/measures_coverage_share_spoken/)
   })
 })

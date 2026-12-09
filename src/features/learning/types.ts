@@ -28,6 +28,10 @@ export type NewVocabularyEntry = VocabularyEntry
  */
 export interface IndexWord extends LabelledWord {
   batch: number | null
+  /** The word's own share of all spoken tokens, in % (coverage, #41); none when not measured. */
+  coverageShareSpoken?: number | null
+  /** The word's own share of all news tokens, in %. */
+  coverageShareWritten?: number | null
   id: WordId
   rank: number | null
 }

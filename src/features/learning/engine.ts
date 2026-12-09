@@ -1,4 +1,5 @@
 import { isHiddenWord } from '@/features/learning-options/hidden-words'
+import { coverageOf, type Coverage } from './coverage'
 import type {
   AddedHow,
   BatchProgress,
@@ -187,6 +188,18 @@ export class LearnerState {
       if (this.countedWords(batch).some((word) => !this.has(word.id))) return batch
     }
     return null
+  }
+
+  /** Coverage seen and learnt (#41); retired words are left out. Null for a visitor (#40 decides theirs). */
+  coverage(): Coverage | null {
+    if (this.learner.kind === 'visitor') return null
+    return coverageOf(
+      [...this.entries.values()].map((entry) => ({
+        entry,
+        stage: learningStageOf(entry, this.reviews.get(key(entry.wordId))),
+        word: this.words.get(key(entry.wordId)),
+      })),
+    )
   }
 
   /** Whether the word has been introduced into review (it has review cards). */
