@@ -314,7 +314,8 @@ repositories (`in-memory.ts`).
   an FSRS stability of 21 days (`learningStageOf`). Review state comes from
   #37's cards through `ReviewStatePort`; until then `noReviewCards`.
 - **Today's new words** (a UTC day, at most the profile's
-  `dailyNewWordLimit`, default 20): words introduced today keep their slots;
+  `dailyNewWordLimit`, default 20): words introduced today keep their slots
+  (unless since marked known);
   then words the learner added themselves, in the order added; then, on the
   batch path, the current batch in rank order (on into the next batch).
   Known words take no slot; hidden words are left out.
@@ -322,11 +323,17 @@ repositories (`in-memory.ts`).
   go through the Local API as the learner; a starting batch is one
   `INSERT … SELECT … ON CONFLICT DO NOTHING` for that learner only. The
   content index reads rank and batch of all words in one query and the usage
-  labels only of the words the hide rule could hide.
+  labels only of the words the hide rule could hide. Words without a rank or
+  batch (made by hand in the CMS) are in it too, outside every batch: a
+  learner can add one from its page, and it then counts among today's new
+  words but in no batch's progress.
 - **Pages**: `getLearnerState()` (server, per-request) feeds the batch list
   ("64/100", current batch) and batch pages; word pages show "Add to my
   vocabulary" / "I know this word" (`addToVocabulary` server action) for a
-  signed-in learner and a sign-up prompt for visitors. Onboarding and the
+  signed-in learner and a sign-up prompt for visitors. After a change the
+  action calls `revalidatePath('/(frontend)/[locale]/batches', 'layout')`
+  (the list and every batch page, both locales; it also drops the browser's
+  cached copies, so Back shows the new progress). Onboarding and the
   settings page apply the starting batch after writing the profile.
 
 ## i18n approach

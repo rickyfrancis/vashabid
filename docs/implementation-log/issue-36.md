@@ -25,7 +25,8 @@
 - **Daily new-word limit** on the learner profile (default 20, 1–200),
   settable in settings ("Daily new words"; learners only).
 - **Today's new words** (engine only until #37's review shows them), within a
-  UTC day: words already introduced today keep their slots; then words the
+  UTC day: words already introduced today keep their slots (unless since
+  marked known); then words the
   learner added themselves, in the order added; then, on the batch path, the
   current batch in rank order, carrying on into the next batch when it runs
   out. Words already in the vocabulary are skipped; known words take no
@@ -165,6 +166,35 @@
   (`scenario-browse.spec.ts` › pagination: the URL had not moved to
   `?page=2` within 5 s after the click; untouched by this issue; 27/27 on
   `--repeat-each=3`), second full run **155 passed**.
+- **After the round 1 fixes**, again on a fresh database: `pnpm lint`
+  clean; **unit 134 files / 1,554 tests passed**; `pnpm build` and
+  `pnpm seed` passed; e2e against `pnpm start`, one worker: **156 passed**
+  (the new Back test included; `vocabulary.spec.ts` also 18/18 with
+  `--repeat-each=3`).
+
+## Round 1 fixes (Codex review)
+
+1. **Stale batch pages after Back.** Adding a word changed batch progress,
+   but Back showed the browser's cached batch page. `addToVocabulary` now
+   calls `revalidatePath('/(frontend)/[locale]/batches', 'layout')` after a
+   successful change (not for visitors or failed saves). Next derives a
+   page's layout tags from its route pattern, route group included, so this
+   one call covers the list and every batch page in both locales, and a
+   server action's revalidation also drops the client router cache.
+   Tests: `vocabulary-actions.test.ts`; e2e "after adding a word, Back shows
+   the new progress…" (batch list → batch 1 → *sein* → add → Back → Back,
+   with no `page.goto` for the return). Red against a production build of
+   the old action: "Expected 1/100 … Received 0/100".
+2. **A word introduced today and then marked known kept its slot.**
+   `todaysNewWords` now leaves known (and retired) entries out of the words
+   introduced today before counting the remaining slots. Engine test.
+3. **Hand-added words without a rank or batch were missing.** The content
+   index left out words with no rank or batch, so a word made by hand in the
+   CMS could be added from its page but never came up among today's new
+   words. `IndexWord.rank` and `batch` may now be null; the index reads every
+   active, published word (`ORDER BY "rank" NULLS LAST, "id"`), and the
+   engine builds batches, progress, the current batch and the starting batch
+   from ranked words only. Engine and repository tests.
 
 ## What can be learned
 
