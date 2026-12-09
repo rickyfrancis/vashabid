@@ -19,7 +19,7 @@ const idOf = (value: unknown): Id | undefined => {
  * It reconciles the entries with the words as they are stored, not with this
  * run's archived list, so a run that stopped between archiving and marking is
  * made good by the next one. A word an admin archived is not retired. On a
- * re-import that changes nothing it costs two reads and writes nothing.
+ * re-import that changes nothing it costs at most three reads and writes nothing.
  */
 export async function markRetiredWords(payload: Payload): Promise<{ restored: number; retired: number }> {
   const archived = await payload.find({
@@ -27,7 +27,7 @@ export async function markRetiredWords(payload: Payload): Promise<{ restored: nu
     depth: 0,
     overrideAccess: true,
     pagination: false,
-    select: { id: true },
+    select: { archivedByImport: true },
     where: { and: [{ archivedByImport: { equals: true } }, { lifecycleStatus: { equals: 'archived' } }] },
   })
   const archivedIds = new Set(archived.docs.map((word) => String(word.id)))
@@ -41,7 +41,7 @@ export async function markRetiredWords(payload: Payload): Promise<{ restored: nu
             depth: 0,
             overrideAccess: true,
             pagination: false,
-            select: { id: true },
+            select: { retired: true },
             where: {
               and: [
                 { word: { in: archived.docs.map((word) => word.id) } },

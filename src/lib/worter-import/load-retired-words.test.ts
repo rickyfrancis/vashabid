@@ -7,7 +7,7 @@ import { loadBundle } from './load'
 import { preparedBundle } from './test-support/prepared-bundle'
 import { noWordMeasures } from './word-measures'
 
-const word = (lemma: string, wordType: string, rank: number): PreparedWord => ({
+const word = (lemma: string, wordType: PreparedWord['wordType'], rank: number): PreparedWord => ({
   batch: 1,
   cefrEstimated: false,
   cefrLevel: 'A1',

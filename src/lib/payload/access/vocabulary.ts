@@ -1,4 +1,4 @@
-import type { Access } from 'payload'
+import type { Access, Where } from 'payload'
 
 import { getActivePayloadUser } from './values'
 
@@ -31,5 +31,6 @@ export const canDeleteVocabulary: Access = ({ req }) => {
   if (!user) return false
   if (user.role === 'admin') return true
 
-  return { and: [{ learner: { equals: user.id } }, { retired: { equals: true } }] }
+  const ownRetired: Where = { and: [{ learner: { equals: user.id } }, { retired: { equals: true } }] }
+  return ownRetired
 }
