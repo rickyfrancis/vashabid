@@ -252,6 +252,9 @@
   (268,070: the refresh derives what it stored), in **2 min 13 s** (2 min
   26 s wall, peak RSS 2.36 GB). The snapshot's SHA-256 was the same
   afterwards.
+- **Final checks** after round 1 and #31, on a recreated database: `pnpm
+  lint`, `pnpm test:unit` (190 files, 1,953 tests), `pnpm build`, `pnpm seed`,
+  and `pnpm test:e2e --workers=1` against `pnpm start`: 208 passed.
 
 ## What can be learned
 
