@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, test } from 'vitest'
 
-import { formLookupOf, linkSentence, type LinkableWordSource } from '.'
+import { formLookupOf, iPlusOneScores, linkSentence, type LinkableWordSource } from '.'
 
 /** Words as Vashabid and the Wörter import hold them: identity, rank, batch and forms. */
 const gehen: LinkableWordSource = {
@@ -284,5 +284,21 @@ describe('token linker', () => {
       { end: 16, start: 12, word: { batch: 1, rank: 34, ref: 'gehen', wordType: 'verb' } },
       { end: 19, start: 17, word: null },
     ])
+  })
+})
+
+describe('i+1 scores', () => {
+  const words = [gehen, er, nach, haus]
+  const lookup = formLookupOf(words.map((word) => ({ ...word, ref: word.lemma })))
+
+  test('the highest batch of the other linked words, and how many words link to none', () => {
+    const tokens = linkSentence('Er ging nach Hause, glaube ich, ins Haus.', lookup)
+    expect(iPlusOneScores(tokens, 'gehen')).toEqual({ otherWordsMaxBatch: 2, unknownWords: 3 })
+    expect(iPlusOneScores(tokens, 'Haus')).toEqual({ otherWordsMaxBatch: 1, unknownWords: 3 })
+  })
+
+  test('a sentence with no other list word scores batch 0; without a word of its own every word counts', () => {
+    expect(iPlusOneScores(linkSentence('Ging!', lookup), 'gehen')).toEqual({ otherWordsMaxBatch: 0, unknownWords: 0 })
+    expect(iPlusOneScores(linkSentence('Ging!', lookup), null)).toEqual({ otherWordsMaxBatch: 1, unknownWords: 0 })
   })
 })
