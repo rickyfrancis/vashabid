@@ -71,6 +71,22 @@ const words = [
     wordType: 'noun',
   }),
   storedWord(4900, { batch: 50, headword: 'der Stift', lemma: 'Stift', rank: 4900, wordType: 'noun' }),
+  storedWord(295, {
+    batch: 3,
+    headword: 'anfangen',
+    lemma: 'anfangen',
+    rank: 295,
+    verb: { conjugation: [{ form: 'fängt an', person: 'third-singular', tense: 'present' }], separablePrefix: 'an' },
+    wordType: 'verb',
+  }),
+  storedWord(1990, {
+    batch: 20,
+    headword: 'angehen',
+    lemma: 'angehen',
+    rank: 1990,
+    verb: { conjugation: [{ form: 'geht an', person: 'third-singular', tense: 'present' }], separablePrefix: 'an' },
+    wordType: 'verb',
+  }),
   // Archived words are not linked.
   { ...storedWord(9999, { batch: 9, headword: 'heim', lemma: 'heim', rank: 900, wordType: 'adverb' }), lifecycleStatus: 'archived' },
 ]
@@ -167,6 +183,13 @@ describe('token links in the admin', () => {
 
     expect(linked(saved)).toEqual(['Er→?', 'geht→34', 'nach→60', 'Hause→120'])
     expect(saved.scores).toEqual({ otherWordsMaxBatch: 2, unknownWords: 1 })
+  })
+
+  test("a particle after und is the second verb's: the relink doesn't join it to the first", async () => {
+    const saved = await save({ germanSentence: 'Er geht und fängt an.' })
+
+    expect(linked(saved)).toEqual(['Er→?', 'geht→34', 'und→?', 'fängt→295', 'an→295'])
+    expect(saved.scores).toEqual({ otherWordsMaxBatch: 3, unknownWords: 2 })
   })
 
   test("the Wörter import's own links and scores are kept as it writes them", async () => {

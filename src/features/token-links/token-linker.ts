@@ -75,14 +75,21 @@ function candidatesOf<Ref>(word: Word, lookup: FormLookup<Ref>): readonly LinkCa
 /** What ends a clause between two words. */
 const CLAUSE_END = /[.,!?:;„“”"«»‹›()–—‒]/u
 
-/** Coordinating conjunctions: a clause ends before them (*fängt an und hört auf*). */
-const COORDINATING = new Set(['und', 'oder', 'aber', 'denn', 'sondern', 'doch'])
+/**
+ * Conjunctions that start a new clause without a comma: a finite verb's
+ * particle is never looked for past one (*er geht und fängt an*: *an* is
+ * *anfangen*'s). A comma ends the search too. *Aber* and *denn* join
+ * clauses after a comma; without one they are particles inside the clause
+ * (*Wer ruft denn an?*, *Das sieht aber gut aus.*): stopping at them
+ * changed 27 of the snapshot's 132,577 sentences, every one for the worse.
+ */
+const CLAUSE_BOUNDARY = new Set(['und', 'oder', 'sondern'])
 
 /** Whether a clause ends right after word `index`: the sentence ends, punctuation or *und* follows. */
 function endsClause(sentence: string, words: readonly Word[], index: number): boolean {
   const next = words[index + 1]
   if (!next) return true
-  return CLAUSE_END.test(sentence.slice(words[index].end, next.start)) || COORDINATING.has(next.text)
+  return CLAUSE_END.test(sentence.slice(words[index].end, next.start)) || CLAUSE_BOUNDARY.has(next.text)
 }
 
 /** Whether punctuation stands between two words, so they are in different clauses. */
@@ -102,7 +109,7 @@ function splitVerb<Ref>(
   lookup: FormLookup<Ref>,
 ): { particle: number; verb: LinkCandidate<Ref> } | null {
   for (let particle = index + 1; particle < words.length; particle++) {
-    if (crossesClause(sentence, words, particle)) return null
+    if (crossesClause(sentence, words, particle) || CLAUSE_BOUNDARY.has(words[particle].text)) return null
     if (!endsClause(sentence, words, particle)) continue
     const particleText = words[particle].text
     if (lookup.wordsWithForm(particleText).some((candidate) => candidate.wordType === 'adjective')) return null

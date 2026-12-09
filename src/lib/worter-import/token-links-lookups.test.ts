@@ -43,4 +43,46 @@ describe('the two form lookups', { timeout: 30_000 }, () => {
     expect(linkedTokens).toBeGreaterThan(5000)
     expect(differences).toEqual([])
   })
+
+  test('link a particle after a clause boundary to the second verb, both ways (Er geht und fängt an)', async () => {
+    const bundle = readBundle(seedFixtureDirectory)
+    const anfangen = bundle.collections.words.find((word) => word.lemma === 'anfangen')
+    if (!anfangen?.verb) throw new Error('The fixture has anfangen')
+    // A verb whose split form *geht … an* the particle search could reach past *und*.
+    const angehen = {
+      ...anfangen,
+      formsSeen: [],
+      headword: 'angehen',
+      importKey: 'angehen|verb',
+      lemma: 'angehen',
+      rank: 1990,
+      slug: 'angehen',
+      verb: {
+        ...anfangen.verb,
+        conjugation: [{ form: 'geht an', person: 'third-singular' as const, tense: 'present' as const }],
+        partizip2: 'angegangen',
+        praeteritum: 'ging an',
+        present3sg: 'geht an',
+      },
+    }
+    const words = [...bundle.collections.words, angehen]
+    const fake = createFakePayload({}, { versioned: ['words', 'examples'] })
+    await loadBundle(fake.payload, { ...bundle, collections: { ...bundle.collections, examples: [], words } })
+    const importKeyOf = new Map(fake.docs('words').map((word) => [word.id, word.importKey as string]))
+    const find = createInMemoryFind({ words: fake.docs('words') as never[] })
+    const req = {
+      context: {},
+      payload: { find: (options: Record<string, unknown>) => find('words', options) },
+    } as unknown as PayloadRequest
+    const prepared = preparedFormLookup(words)
+
+    for (const sentence of ['Er geht und fängt an.', 'Er geht heute oder fängt morgen an.', 'Er geht, er fängt an.']) {
+      const fromWorter = linkSentence(sentence, prepared).map((token) => token.word?.ref ?? null)
+      const fromStored = linkSentence(sentence, await storedFormLookup(req, sentence)).map((token) =>
+        token.word ? (importKeyOf.get(token.word.ref) ?? null) : null,
+      )
+      expect(fromStored).toEqual(fromWorter)
+      expect(fromWorter.filter((ref) => ref?.endsWith('|verb'))).toEqual(['gehen|verb', 'anfangen|verb', 'anfangen|verb'])
+    }
+  })
 })

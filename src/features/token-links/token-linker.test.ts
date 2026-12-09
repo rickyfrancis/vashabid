@@ -202,6 +202,41 @@ describe('token linker', () => {
       ])
     })
 
+    test('a particle is not looked for past a coordinating conjunction or a comma, one right after the verb too', () => {
+      // The particle at the end belongs to the second clause's verb, not the first's (*geht … an* is not *angehen*).
+      expect(linked('Er geht und fängt an.', words)).toEqual(['Er→?', 'geht→gehen', 'und→?', 'fängt→anfangen', 'an→anfangen'])
+      expect(linked('Er geht heute oder fängt morgen an.', words)).toEqual([
+        'Er→?',
+        'geht→gehen',
+        'heute→?',
+        'oder→?',
+        'fängt→anfangen',
+        'morgen→?',
+        'an→anfangen',
+      ])
+      expect(linked('Er geht nicht sondern fängt an.', words)).toEqual([
+        'Er→?',
+        'geht→gehen',
+        'nicht→?',
+        'sondern→?',
+        'fängt→anfangen',
+        'an→anfangen',
+      ])
+      expect(linked('Er geht, er fängt an.', words)).toEqual(['Er→?', 'geht→gehen', 'er→?', 'fängt→anfangen', 'an→anfangen'])
+    })
+
+    test('aber and denn inside the clause are particles: the search goes on past them', () => {
+      expect(linked('Das fängt aber erst morgen an.', words)).toEqual([
+        'Das→?',
+        'fängt→anfangen',
+        'aber→?',
+        'erst→?',
+        'morgen→?',
+        'an→anfangen',
+      ])
+      expect(linked('Wann fängt er denn an?', words)).toEqual(['Wann→?', 'fängt→anfangen', 'er→?', 'denn→?', 'an→anfangen'])
+    })
+
     test('a particle that is an adjective is linked as the adjective (es geht mir gut)', () => {
       expect(linked('Es geht mir gut.', words)).toEqual(['Es→?', 'geht→gehen', 'mir→?', 'gut→gut'])
     })
