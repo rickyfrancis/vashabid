@@ -85,7 +85,22 @@ test("a learner's retired words: removing one and moving another keep the review
   const adjective = await createWord(request, `stillx${suffix}`, 'adjective')
   const verb = await createWord(request, `stillx${suffix}`, 'verb')
   const interjection = await createWord(request, `achx${suffix}`, 'interjection')
+  try {
+    await learnRetireRemoveAndMove(page, request, suffix, { adjective, interjection, verb })
+  } finally {
+    // The words of this run leave the public catalogue, whose count other specs check.
+    for (const word of [adjective, verb, interjection]) {
+      await request.patch(`/api/words/${word.id}?depth=0`, { data: { lifecycleStatus: 'archived' } })
+    }
+  }
+})
 
+async function learnRetireRemoveAndMove(
+  page: Page,
+  request: APIRequestContext,
+  suffix: string,
+  { adjective, interjection, verb }: { adjective: Doc; interjection: Doc; verb: Doc },
+) {
   await signUpAndOnboard(page)
   await addFromPage(page, String(adjective.slug))
   await addFromPage(page, String(interjection.slug))
@@ -143,4 +158,4 @@ test("a learner's retired words: removing one and moving another keep the review
   // The review log is whole and still says which word each answer was for.
   const logAfter = await own(page, 'review-logs')
   expect(logAfter).toEqual(logBefore)
-})
+}
