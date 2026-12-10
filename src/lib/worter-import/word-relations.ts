@@ -76,7 +76,40 @@ export interface PreparedCollocation {
   weak: boolean
 }
 
+/** How sure Wörter is of a fixed preposition: from a dictionary, measured as the object, or co-occurring. */
+export const fixedPrepositionConfidences = ['dictionary', 'object', 'co-occurrence'] as const
+
+export type FixedPrepositionConfidence = (typeof fixedPrepositionConfidences)[number]
+
+/** Measured figures of a fixed preposition (read-only in the admin). */
+export interface PreparedFixedPrepositionMeasures {
+  /** Share of the sentences with the preposition's case, 0 to 1. */
+  caseShare: null | number
+  /** Sentences with the word and the preposition. */
+  count: number
+  /** How much more often the preposition goes with the word than with any word. */
+  lift: null | number
+  /** Sentences in which the preposition's phrase is the word's object. */
+  objectCount: number
+  /** Share of the word's sentences that have the preposition, 0 to 1. */
+  share: null | number
+}
+
+/** The preposition an adjective or noun takes (stolz auf + Akk). */
+export interface PreparedFixedPreposition {
+  confidence: FixedPrepositionConfidence
+  /** The word with its preposition and case (die Angst vor + Dat). */
+  display: string
+  english: null | string
+  example: null | PreparedRelationExample
+  grammaticalCase: GrammaticalCase | null
+  measures: PreparedFixedPrepositionMeasures
+  note: null | string
+  preposition: string
+}
+
 /** A word's relations: each list only where Wörter has one. */
 export interface PreparedWordRelations {
   collocations?: PreparedCollocation[]
+  fixedPrepositions?: PreparedFixedPreposition[]
 }

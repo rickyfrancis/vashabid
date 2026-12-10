@@ -8,9 +8,11 @@ import { kebab } from './prepare'
 import { worterShortCases } from './verb-forms'
 import {
   collocationPatterns,
+  fixedPrepositionConfidences,
   type CollocationFixedList,
   type CollocationPattern,
   type PreparedCollocation,
+  type PreparedFixedPreposition,
   type PreparedRelationExample,
   type PreparedWordRelations,
 } from './word-relations'
@@ -39,6 +41,28 @@ interface CollocationRow {
   prep: null | string
   score: number
   weak: number
+  word_id: number
+}
+
+/**
+ * The columns prepare reads from Wörter's `fixed_prepositions`. Left out
+ * (spec #15): `sources` and `example_id` (provenance, a source sentence id).
+ */
+interface FixedPrepositionRow {
+  case: null | string
+  case_share: null | number
+  confidence: string
+  count: number
+  display: string
+  english: null | string
+  example_de: null | string
+  example_en: null | string
+  example_source: null | string
+  lift: null | number
+  note: null | string
+  object_count: number
+  preposition: string
+  share: null | number
   word_id: number
 }
 
@@ -119,6 +143,35 @@ function toCollocation(row: CollocationRow, words: WordsByWorterID): PreparedCol
   }
 }
 
+function toFixedPreposition(row: FixedPrepositionRow, words: WordsByWorterID): PreparedFixedPreposition {
+  const what = `the fixed preposition ${row.display}`
+  const germanSentence = cleanText(row.example_de)
+  return {
+    confidence: known(fixedPrepositionConfidences, row.confidence, `confidence "${row.confidence}" of ${what}`),
+    display: row.display.trim(),
+    english: cleanText(row.english),
+    example:
+      germanSentence === null
+        ? null
+        : {
+            englishTranslation: cleanText(row.example_en),
+            germanSentence,
+            kind: toExampleKind(row.example_source ?? '', `${what} of ${words.get(row.word_id)?.headword ?? row.word_id}`),
+            link: null,
+          },
+    grammaticalCase: toCase(row.case, what),
+    measures: {
+      caseShare: row.case_share,
+      count: row.count,
+      lift: row.lift,
+      objectCount: row.object_count,
+      share: row.share,
+    },
+    note: cleanText(row.note),
+    preposition: row.preposition.trim(),
+  }
+}
+
 /** Rows grouped by Wörter's word id, in the order read. */
 function byWord<TRow extends { word_id: number }, TValue>(
   rows: readonly TRow[],
@@ -156,8 +209,28 @@ export function readWordRelations(
       (row) => toCollocation(row, words),
     )
 
+    const fixedPrepositions = byWord(
+      database
+        .prepare(
+          `SELECT word_id, preposition, "case", case_share, display, confidence, count, object_count, share, lift,
+                  english, example_source, example_de, example_en, note
+           FROM fixed_prepositions ORDER BY word_id, sort`,
+        )
+        .all() as unknown as FixedPrepositionRow[],
+      (row) => toFixedPreposition(row, words),
+    )
+
     const relations = new Map<number, PreparedWordRelations>()
-    for (const [worterID, list] of collocations) relations.set(worterID, { collocations: list })
+    const add = <TKey extends keyof PreparedWordRelations>(
+      key: TKey,
+      lists: Map<number, NonNullable<PreparedWordRelations[TKey]>>,
+    ) => {
+      for (const [worterID, list] of lists) {
+        relations.set(worterID, { ...relations.get(worterID), [key]: list })
+      }
+    }
+    add('collocations', collocations)
+    add('fixedPrepositions', fixedPrepositions)
     return relations
   } finally {
     database.close()

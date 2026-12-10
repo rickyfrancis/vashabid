@@ -190,3 +190,68 @@ describe('prepare: collocation details', () => {
     expect(JSON.stringify(prepared.collocations)).not.toMatch(/783576|tatoeba/)
   })
 })
+
+describe('prepare: fixed prepositions', () => {
+  test("lists an adjective's or noun's fixed prepositions with case, display, English, confidence, example and note", () => {
+    const prepared = preparedWord([angst], {
+      fixed_prepositions: [
+        {
+          case: 'Dat',
+          confidence: 'dictionary',
+          count: 842,
+          display: 'die Angst vor + Dat',
+          english: 'fear of',
+          example_de: 'Sie hat vor nichts Angst.',
+          example_en: 'She is not afraid of anything.',
+          example_id: 533740,
+          example_source: 'tatoeba',
+          lift: 209,
+          object_count: 378,
+          preposition: 'vor',
+          share: 0.482,
+          sort: 0,
+          sources: '["worter", "tatoeba", "leipzig"]',
+          word_id: 232,
+        },
+        {
+          case: 'Akk',
+          confidence: 'co-occurrence',
+          display: 'die Angst um + Akk',
+          note: 'seen 1x in Tatoeba, below the corpus bar',
+          preposition: 'um',
+          sort: 1,
+          word_id: 232,
+        },
+      ],
+    }, 'Angst|noun')
+
+    expect(prepared.fixedPrepositions).toEqual([
+      {
+        confidence: 'dictionary',
+        display: 'die Angst vor + Dat',
+        english: 'fear of',
+        example: {
+          englishTranslation: 'She is not afraid of anything.',
+          germanSentence: 'Sie hat vor nichts Angst.',
+          kind: 'learner-sentence',
+          link: null,
+        },
+        grammaticalCase: 'dative',
+        measures: { caseShare: null, count: 842, lift: 209, objectCount: 378, share: 0.482 },
+        note: null,
+        preposition: 'vor',
+      },
+      {
+        confidence: 'co-occurrence',
+        display: 'die Angst um + Akk',
+        english: null,
+        example: null,
+        grammaticalCase: 'accusative',
+        measures: { caseShare: null, count: 1, lift: null, objectCount: 0, share: null },
+        note: 'seen 1x in Tatoeba, below the corpus bar',
+        preposition: 'um',
+      },
+    ])
+    expect(JSON.stringify(prepared.fixedPrepositions)).not.toMatch(/533740|"worter"/)
+  })
+})
