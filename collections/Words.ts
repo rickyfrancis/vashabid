@@ -30,6 +30,7 @@ import { adjectiveFormFields, nounFormFields, prepositionFormFields } from './wo
 import { createEditedFlagHook } from './hooks/imported'
 import { keepMeaningIDs, meaningsTab } from './words/meanings'
 import { wordMeasuresTab } from './words/measures'
+import { mainPhraseTab } from './words/main-phrase'
 import { formsSeenField } from './words/forms-seen'
 import { keepSearchIndex, searchIndexField } from './words/search-index'
 import { verbFormFields } from './words/verb-fields'
@@ -325,6 +326,7 @@ export const Words: CollectionConfig = {
           ],
         },
         { ...wordMeasuresTab, fields: [...wordMeasuresTab.fields, formsSeenField] },
+        mainPhraseTab,
         {
           label: 'Relationships',
           admin: {

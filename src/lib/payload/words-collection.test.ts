@@ -145,6 +145,7 @@ describe('words collection schema', () => {
       'English support',
       'Bangla support',
       'Frequency and coverage',
+      'Main phrase',
       'Relationships',
     ])
     expect(tabs.tabs.every((tab) => !('name' in tab))).toBe(true)

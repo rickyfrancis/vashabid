@@ -18,6 +18,17 @@ export const phraseTypes = [
 
 export type PhraseType = (typeof phraseTypes)[number]
 
+/** The phrase types as the admin shows them. */
+export const phraseTypeNames: Record<PhraseType, string> = {
+  expression: 'Expression',
+  'fixed-phrase': 'Fixed phrase',
+  greeting: 'Greeting',
+  idiom: 'Idiom',
+  phrase: 'Phrase',
+  proverb: 'Proverb',
+  saying: 'Saying',
+}
+
 /** How Wörter matched the phrase in its corpora (a measured figure). */
 export const phraseMatches = ['sequence', 'tight', 'window'] as const
 
