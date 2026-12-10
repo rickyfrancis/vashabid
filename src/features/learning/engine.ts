@@ -227,6 +227,23 @@ export class LearnerState {
     return Boolean(entry && !entry.retired)
   }
 
+  private known: ReadonlySet<number> | null = null
+
+  /**
+   * The ids of the words this learner knows, as comprehensible input (#38)
+   * judges sentences: the words `isWithinVocabulary` counts (a learner's
+   * vocabulary at any learning stage, known words too, retired words not; a
+   * visitor's batches 1 to their current batch).
+   */
+  knownWordIds(): ReadonlySet<number> {
+    this.known ??= new Set(
+      this.learner.kind === 'visitor'
+        ? [...this.words.values()].filter((word) => this.isWithinVocabulary(word.id)).map((word) => Number(word.id))
+        : [...this.entries.values()].filter((entry) => !entry.retired).map((entry) => Number(entry.wordId)),
+    )
+    return this.known
+  }
+
   /** Coverage seen and learnt (#41); retired words are left out. Null for a visitor (#40 decides theirs). */
   coverage(): Coverage | null {
     if (this.learner.kind === 'visitor') return null
