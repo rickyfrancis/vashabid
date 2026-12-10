@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
+import { expect, request as requests, test, type APIRequestContext, type Page } from '@playwright/test'
 
 // The seed fixture's 32 grammar topics, their 320 grammar examples, the word
 // examples labelled with them and 867 exercises. personal-pronouns builds on
@@ -54,8 +54,18 @@ async function seedVocabulary(request: APIRequestContext, slugs: string[]) {
   }
 }
 
-/** Stores results for the given exercises as the signed-in learner, as if answered earlier. */
-async function seedResults(request: APIRequestContext, results: { correct: boolean; exercise: number }[]) {
+/**
+ * Stores results for the given exercises for the signed-in learner, as if
+ * answered earlier. Learners cannot write results through the API (the server
+ * grades every answer), so an admin files them for the learner.
+ */
+async function seedResults(learner: APIRequestContext, results: { correct: boolean; exercise: number }[]) {
+  const me = (await (await learner.get('/api/users/me')).json()) as { user: { id: number } }
+  const admin = await requests.newContext({ baseURL: test.info().project.use.baseURL })
+  const login = await admin.post('/api/users/login', {
+    data: { email: 'admin@vashabid.local', password: 'change-me-in-development' },
+  })
+  expect(login.ok()).toBe(true)
   for (const { correct, exercise } of results) {
     const outcome = {
       answeredAt: new Date().toISOString(),
@@ -63,11 +73,12 @@ async function seedResults(request: APIRequestContext, results: { correct: boole
       itemsRight: correct ? 1 : 0,
       itemsTotal: 1,
     }
-    const response = await request.post('/api/exercise-results', {
-      data: { ...outcome, attempts: [outcome], exercise, grading: 'exact' },
+    const response = await admin.post('/api/exercise-results', {
+      data: { ...outcome, attempts: [outcome], exercise, grading: 'exact', learner: me.user.id },
     })
     expect(response.ok()).toBe(true)
   }
+  await admin.dispose()
 }
 
 /** A mark as read: a screen-reader prefix ("On your grammar path: "), then the word shown. */
@@ -128,6 +139,11 @@ test('a learner does a ready topic’s exercises, retries one, and the topic is 
   const [topic] = await idsOf(page.request, '/api/grammar-topics?where[slug][equals]=personal-pronouns&depth=0')
   const exercises = await idsOf(page.request, `/api/grammar-exercises?where[topic][equals]=${topic}&sort=order&depth=0&limit=50`)
   expect(exercises).toHaveLength(12)
+  // A learner cannot file a result of their own making through the API, nor a done mark.
+  const forged = { answeredAt: new Date().toISOString(), correct: true, exercise: exercises[0], grading: 'exact' }
+  expect((await page.request.post('/api/exercise-results', { data: forged })).status()).toBe(403)
+  expect((await page.request.post('/api/grammar-done-marks', { data: { done: true, topic } })).status()).toBe(403)
+
   // The first two are done on the page; of the other ten, eight were right and two not.
   await seedResults(
     page.request,

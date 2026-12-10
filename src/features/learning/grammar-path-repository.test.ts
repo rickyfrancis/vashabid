@@ -231,14 +231,19 @@ describe('PayloadGrammarProgress', () => {
       }),
     )
 
+    // Learners have no write access through the API: the server writes for the learner it checked.
     await progress.setDoneMark(7, 4, true)
     expect(payload.create).toHaveBeenCalledWith(
-      expect.objectContaining({ collection: 'grammar-done-marks', data: { done: true, topic: 4 }, user: learner }),
+      expect.objectContaining({
+        collection: 'grammar-done-marks',
+        data: { done: true, learner: 7, topic: 4 },
+        overrideAccess: true,
+      }),
     )
 
     await progress.setDoneMark(7, 4, false)
     expect(payload.update).toHaveBeenCalledWith(
-      expect.objectContaining({ collection: 'grammar-done-marks', data: { done: false }, id: 8, user: learner }),
+      expect.objectContaining({ collection: 'grammar-done-marks', data: { done: false }, id: 8, overrideAccess: true }),
     )
   })
 

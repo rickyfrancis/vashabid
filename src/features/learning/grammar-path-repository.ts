@@ -160,8 +160,9 @@ function outcomeOf(attempt: ExerciseAttempt, at: Date) {
 
 /**
  * A learner's exercise results and done marks in Payload, for one signed-in
- * learner, through the Local API under their own access. The owner is left
- * out of every write: the collections stamp the requester.
+ * learner. Reads go through the Local API under their own access; writes are
+ * the server's (learners have no write access through the API), for this
+ * learner only (`own`).
  */
 export class PayloadGrammarProgress implements GrammarProgressPort {
   constructor(
@@ -282,14 +283,14 @@ export class PayloadGrammarProgress implements GrammarProgressPort {
       ...this.access(),
     })
     const existing = docs[0] as { id: number } | undefined
+    // Learners cannot write done marks through the API: the server writes for the learner `own` checked.
     if (existing) {
-      await payload.update({ collection: 'grammar-done-marks', data: { done }, id: existing.id, ...this.access() })
+      await payload.update({ collection: 'grammar-done-marks', data: { done }, id: existing.id, overrideAccess: true })
     } else if (done) {
       await payload.create({
         collection: 'grammar-done-marks',
-        // `learner` is left out on purpose: the collection stamps the requester.
-        data: { done, topic: Number(topicId) } as never,
-        ...this.access(),
+        data: { done, learner: Number(learnerId), topic: Number(topicId) } as never,
+        overrideAccess: true,
       })
     }
   }

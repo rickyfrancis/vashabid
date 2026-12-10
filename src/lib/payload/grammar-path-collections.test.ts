@@ -59,15 +59,15 @@ describe.each(owned)('%s collection', (slug, collection, subject, relationTo) =>
     }
   })
 
-  test('a learner reads and updates only their own; admins read everyone’s; anonymous requests get nothing', async () => {
+  test('a learner only reads their own: they write through the server, never the API; admins do everything', async () => {
     const access = collection.access ?? {}
 
     expect(await access.read?.(accessArgs(user('learner', 7)))).toEqual({ learner: { equals: 7 } })
-    expect(await access.update?.(accessArgs(user('learner', 7)))).toEqual({ learner: { equals: 7 } })
+    for (const operation of ['create', 'update', 'delete'] as const) {
+      expect(await access[operation]?.(accessArgs(user('learner', 7)))).toBe(false)
+      expect(await access[operation]?.(accessArgs(user('admin')))).toBe(true)
+    }
     expect(await access.read?.(accessArgs(user('admin')))).toBe(true)
-    expect(await access.create?.(accessArgs(user('learner')))).toBe(true)
-    expect(await access.delete?.(accessArgs(user('learner')))).toBe(false)
-    expect(await access.delete?.(accessArgs(user('admin')))).toBe(true)
 
     for (const operation of ['create', 'read', 'update', 'delete'] as const) {
       expect(await access[operation]?.(accessArgs(null))).toBe(false)
