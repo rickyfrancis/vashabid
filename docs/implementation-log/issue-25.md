@@ -103,6 +103,22 @@
 - **Light lists** (word browse and lists, search, the translator's index) leave the
   relation fields out of their queries, as they leave out the meanings
   (`withoutRelationFields` in `withoutMeaningFields`).
+- **A relation without an example is written as an empty group** (every
+  value null): Payload's Postgres adapter cannot write a group that is null.
+  The fingerprint treats an example without a German sentence as none, so the
+  read-back matches.
+- **The update rules read the stored documents a page at a time** (shared
+  `update-rules.ts`, every imported collection): an index of every document
+  (id, import key, lifecycle status) for the run, then the documents in full
+  for 250 bundle rows at a time. The re-import of the full snapshot ran out of
+  memory without it (below).
+- **Migration** generated after merging main (#38), as the next batch on top
+  of #38's: purely additive in `up` (the five relation tables and their
+  version twins, the topic tags' new columns, `topic-tags` in the import run
+  and conflict enums). `lifecycle_status` defaults to `active`, so the
+  hand-made tags stay public. The generated `down` was patched as #23 and #30
+  patched theirs: the import run counts and conflicts that name topic tags
+  are deleted before the enums shrink.
 
 ## Tests added or updated
 
@@ -138,10 +154,59 @@
   `cli-args.test.ts`, `bundle-files.test.ts`, `repository.test.ts` (light
   lists), `words-collection.test.ts` (tab list) and the TopicTag literals of
   the service tests (`lifecycleStatus`).
+- `load.test.ts`: a re-import of 600 words reads them in full at most 250 at
+  a time; `load-search-index.test.ts` now expects the index read and the page
+  read; `load-word-relations.test.ts`: an absent example is an empty group.
+- `migration-issue-25.test.ts`: the tables, the topic tags' columns (active
+  by default) and enum values, nothing dropped in `up`; `down` deletes the
+  rows that name topic tags before the enums shrink.
 
 ## Verification
 
-VERIFICATION
+- **Full import** of the coordination snapshot (`WORTER_DB_PATH`, SHA-256
+  `589528229615…`) into a fresh database (push on): **58 min 22 s** wall,
+  2.21 GB peak. Per collection: gender rules 0.3 s, topic tags 0.3 s (27
+  created), **words 1,495.4 s** (15,033; #23's run took 834.8 s for them
+  without relations, other workers sharing the machine both times), batches
+  1.2 s, grammar topics 3.3 s, grammar exercises 21.8 s, examples 1,742.1 s
+  (133,417), reading pool 205.0 s, graded input links 0.4 s. Stored: 50,937
+  collocations (12,603 weak), 543 fixed prepositions, 53,740 family members,
+  14,124 compounds, 16,324 parts, 8,647 word topics; one version row per word
+  (15,033). 0 conflicts, 0 edited.
+- **Size.** The database is 1,009 MB. The relation tables take 29 MB, their
+  version twins 26 MB (all version tables together: 490 MB). The versions'
+  cost of the relations is about 2.6 % of the database, far from doubling it.
+- **Re-import** of the same snapshot: the first try ran out of memory (Node's
+  heap, about 2 GB) reading every stored word in full; #23's re-import had
+  already peaked at 2.18 GB. After the update rules read a page at a time:
+  every document untouched, **3 min 8 s** wall (words 126.5 s, examples
+  38.5 s, the rest under 3 s), 2.21 GB peak. No new version row (words 15,033,
+  examples 133,417 before and after), 27 topic tags, 0 conflicts, 0 edited.
+- **Seed fixture** regenerated (109 words, 27 topic tags, 1,679 examples).
+  Prepared from the snapshot it is the same as from the pinned release
+  `db-2026-11-28-examples-cefr` (same database); the manifest keeps main's
+  release provenance. A fresh `pnpm seed` adopts the hand-made *Essen und
+  Trinken* as `food` (edited, one open conflict), creates 26 tags and leaves
+  the other four hand-made tags as they are; a second `pnpm seed` leaves every
+  document untouched and creates no tag.
+- **Migration** on my database, recreated: main's migrations as batch
+  1, a hand-made published tag inserted (active after `up`), this one as
+  batch 2; `pnpm seed` with push off (one topic tags conflict and count rows);
+  `down` (the conflict and counts removed, the 31 tags kept), `up` again and
+  `pnpm seed` with push off. After that round trip the import adopts the 27
+  tags again by name (27 conflicts: `down` dropped their English names), and
+  the words stay untouched with no relations: their fingerprint still holds
+  the relations, so only a Wörter change writes them again. A rollback drops
+  that data; restoring it needs a fresh import.
+- **Checks** after merging main (#38), on a recreated database: `pnpm lint`
+  clean, `pnpm test:unit` **2,284 passed** (242 files), `pnpm build`,
+  `pnpm seed`; the e2e suite against the production build on port 3102 with
+  one worker: **233 passed** (3.6 min). A first full run had 6 failures: three
+  word browse counts and the home page's topic (updated: the fixture has 109
+  words, and the home page's six topics are now Wörter's first six by order,
+  *Menschen & Beziehungen* first, instead of the hand-made *Alltag*), and two
+  that passed on their own (#38's read mark, which takes about 5.4 s against a
+  5 s wait, and a token links test); the clean rerun passed them all.
 
 ## What can be learned
 
@@ -153,6 +218,10 @@ VERIFICATION
 - The fake Payload runs no hooks and keeps versions separately: a test of an
   editor's change must go through `payload.update`, not change the stored
   documents.
+- The fake Payload accepts a null group; Postgres does not. The seed fixture
+  had no relation without an example, so only the full import found it.
+- The words are close to the import's memory limit: any word field that adds
+  rows should be checked with a re-import of the full snapshot.
 
 ## Known follow-ups
 
