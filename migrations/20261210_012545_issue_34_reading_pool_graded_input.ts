@@ -229,8 +229,22 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
 }
 
 export async function down({ db }: MigrateDownArgs): Promise<void> {
+  // Rolling back removes the reading pool and the graded-input links with
+  // their content, so their import history goes too: the count rows and
+  // conflicts of the two collections (a conflict's rels go with it), and
+  // admin locks on their documents. The collection enums cannot be narrowed
+  // while rows still name them. The foreign keys to the two tables are
+  // dropped before the tables (Payload generated them after the
+  // `DROP TABLE ... CASCADE`, which had already removed them).
   await db.execute(sql`
-   ALTER TABLE "reading_pool" DISABLE ROW LEVEL SECURITY;
+   DELETE FROM "import_runs_counts" WHERE "collection" IN ('reading-pool', 'graded-input-links');
+  DELETE FROM "import_conflicts" WHERE "collection" IN ('reading-pool', 'graded-input-links');
+  DELETE FROM "payload_locked_documents_rels" WHERE "reading_pool_id" IS NOT NULL OR "graded_input_links_id" IS NOT NULL;
+  ALTER TABLE "import_conflicts_rels" DROP CONSTRAINT "import_conflicts_rels_reading_pool_fk";
+  ALTER TABLE "import_conflicts_rels" DROP CONSTRAINT "import_conflicts_rels_graded_input_links_fk";
+  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_reading_pool_fk";
+  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_graded_input_links_fk";
+  ALTER TABLE "reading_pool" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "_reading_pool_v" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "graded_input_links_kinds" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "graded_input_links" DISABLE ROW LEVEL SECURITY;
@@ -242,14 +256,6 @@ export async function down({ db }: MigrateDownArgs): Promise<void> {
   DROP TABLE "graded_input_links" CASCADE;
   DROP TABLE "_graded_input_links_v_version_kinds" CASCADE;
   DROP TABLE "_graded_input_links_v" CASCADE;
-  ALTER TABLE "import_conflicts_rels" DROP CONSTRAINT "import_conflicts_rels_reading_pool_fk";
-  
-  ALTER TABLE "import_conflicts_rels" DROP CONSTRAINT "import_conflicts_rels_graded_input_links_fk";
-  
-  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_reading_pool_fk";
-  
-  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_graded_input_links_fk";
-  
   ALTER TABLE "import_runs_counts" ALTER COLUMN "collection" SET DATA TYPE text;
   DROP TYPE "public"."enum_import_runs_counts_collection";
   CREATE TYPE "public"."enum_import_runs_counts_collection" AS ENUM('gender-rules', 'words', 'batches', 'grammar-topics', 'grammar-exercises', 'examples', 'cefr-milestones');
