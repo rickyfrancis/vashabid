@@ -52,8 +52,13 @@
     its topics and `jsonb_path_query_array` of its token links' words;
     exercises). `CachedGrammarIndex` keeps it for 5 minutes per process
     (concurrent requests share one read; a failed read is not kept).
-    `PayloadGrammarProgress` goes through the Local API as the learner and
-    refuses any other learner id.
+    `PayloadGrammarProgress` refuses any other learner id; it reads and keeps
+    done marks through the Local API as the learner, and saves an attempt in
+    one transaction of plain SQL (review round 1): the latest result upserted
+    (`ON CONFLICT` on learner + exercise, updated only by an answer at least
+    as new), the row held `FOR UPDATE`, the attempt appended after the
+    others. Two answers at once (two tabs, two first attempts) both land in
+    the history, and an older write never replaces a newer latest result.
 - **Collections**: `ExerciseResults` (learner, exercise, grading, correct,
   items right, items, answered at, and an `attempts` array with the same
   outcome fields) and `GrammarDoneMarks` (learner, topic, done). Unique index
@@ -63,10 +68,17 @@
   only admins delete, and `learner` and the subject are repointed only by an
   admin. `removeLearnerData` deletes both before a user is deleted.
 - **Keeping a result**: the player's `onResult` calls the server action
-  `recordExerciseResult({ exerciseId, items })`; `GrammarProgressService`
-  takes the learner from the session and the grading from the stored,
-  published exercise (never from the browser), refuses an exact result
-  without items, and keeps nothing for a visitor. `setGrammarTopicDone` is
+  `recordExerciseResult({ exerciseId, given })` with the answer as given
+  (the blanks, the choice, or the places of the marked words).
+  `GrammarProgressService` takes the learner from the session, checks the
+  answer's shape and size (`parseGivenAnswer`) and grades it against the
+  stored, published exercise with `gradeExercise`, the function every player
+  uses: the browser's verdict is never kept (review round 1: a mark-words
+  answer with an extra wrong mark had been kept as right). A visitor's
+  result is not kept. The topic page awaits each save
+  (`useKeptResults`): an answer that did not save (an error, a lost
+  connection, a session that ended) is shown with **Save again**, and a
+  signed-out learner is asked to sign in, in a new tab, first. `setGrammarTopicDone` is
   the toggle's form action (the topic named by its page's slug). Both
   revalidate `/(frontend)/[locale]/grammar` as a layout, so the page's
   progress and the list's marks update at once.
@@ -115,11 +127,14 @@
 - **Attempt history as an array on the result**, not an append-only table:
   one document per learner and exercise holds the latest result and its
   history, so a topic's results are one read, and there is no second owned
-  collection with its own access, cleanup and migration. A learner can
+  collection with its own access, cleanup and migration. Its writes are
+  plain SQL in a transaction (no Payload hooks or access run there: the
+  learner is the session's, always an active account, and the exercise one
+  the service found published). A learner can
   rewrite their own history, which only concerns themselves.
-- **Results are the browser's report**: the player grades in the browser,
-  so a learner could post a "right" result for themselves. They can mark a
-  topic done anyway; the server checks the exercise and its grading.
+- **The server grades**: the browser sends what the learner answered, not
+  whether it was right. A learner could still send the right answer without
+  working it out, as they could mark the topic done.
 - **The plain view**: with the grammar path off there are no marks, no
   panel, no toggle and no sorting; a signed-in learner's results are still
   kept (silently), so turning the option on later loses nothing.
@@ -178,6 +193,16 @@
   sentence (the fixture's topic words are all linked), so nothing is ready
   by accident. No fixture change was needed.
 
+- Review round 1: `learning/kept-exercise-result.test.tsx` (the mark-words
+  player through the progress service to the stored attempt: an extra wrong
+  mark is kept as not right); `grammar-path-repository.test.ts` (each attempt
+  in a transaction of its own: upsert, row lock, append; never reading the
+  attempts first); `detail-page-content.test.tsx` (an answer not saved: Save
+  again; a failed request; a session that ended; Bangla). The atomic append
+  was also run against Postgres with a throwaway test (not kept): 20
+  concurrent saves of one learner's exercise at shuffled times, three runs,
+  each left one result holding the newest answer and attempts 1–20.
+
 ## Verification
 
 - **Migration** with push off on a fresh database: main's migrations as
@@ -197,6 +222,13 @@
   when run alone.
 
 ## What can be learned
+
+- A verdict computed in the browser is a claim. Send what the learner did
+  and grade it again where it is kept; the same pure grading function in
+  both places keeps the two from disagreeing.
+- A read-modify-write of a Payload array field loses writes under
+  concurrency; an append that must not be lost needs one transaction with a
+  row lock (or a table of its own).
 
 - `pnpm start` doesn't push the schema: after adding collections, a seed
   (or `pnpm dev`) must run once, or every signed-in page fails on the

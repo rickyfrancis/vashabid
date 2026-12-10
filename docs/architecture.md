@@ -373,8 +373,11 @@ repositories in `grammar-path-in-memory.ts` and the Payload adapters in
   topic page shows its mark, the learner's progress and the mark done / not
   done toggle, and sorts its examples and exercises within the vocabulary
   first (exercises are linked by the token linker when the page is read,
-  `exerciseWordsOf`). The player's `onResult` calls `recordExerciseResult`
-  for signed-in learners (the grading comes from the stored exercise); both
+  `exerciseWordsOf`). The player's `onResult` sends the answer given to
+  `recordExerciseResult` for signed-in learners; the server grades it with
+  the players' own `gradeExercise` against the stored exercise, and saves
+  the latest result and the attempt in one transaction (upsert, row lock,
+  append). An answer that did not save is shown with Save again. Both
   actions revalidate `/(frontend)/[locale]/grammar` as a layout.
 
 ### Review cards and FSRS
