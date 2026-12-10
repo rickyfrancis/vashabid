@@ -145,7 +145,8 @@ export class PhraseService {
       phrase: card.phrase,
       slug: card.slug,
       type: phrase.type,
-      types: phrase.types?.length ? [...phrase.types] : [phrase.type],
+      // The current type first: an editor may change it without touching the others.
+      types: [phrase.type, ...(phrase.types ?? []).filter((type) => type !== phrase.type)],
       usageLabels: card.usageLabels,
       variants: cleanRows(phrase.variants, 'variant'),
       words: rows.flatMap((row) => {

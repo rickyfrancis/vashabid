@@ -195,6 +195,21 @@ describe('PhraseService: a phrase page', () => {
     })
   })
 
+  test("an editor's primary type comes first; the other types follow without repeating it", async () => {
+    const edited = { ...sorry, type: 'proverb' as const, types: ['fixed-phrase', 'expression', 'proverb'] as Phrase['types'] }
+    const retyped = { ...sorry, type: 'proverb' as const }
+
+    expect((await service([edited]).service.getDetailPage('es-tut-mir-leid'))?.types).toEqual([
+      'proverb',
+      'fixed-phrase',
+      'expression',
+    ])
+    expect(await service([retyped]).service.getDetailPage('es-tut-mir-leid')).toMatchObject({
+      type: 'proverb',
+      types: ['proverb', 'fixed-phrase', 'expression'],
+    })
+  })
+
   test('a phrase without an example or types has none; an unknown slug has no page', async () => {
     expect(await service().service.getDetailPage('mir-nichts-dir-nichts')).toMatchObject({
       english: [],
