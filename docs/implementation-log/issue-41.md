@@ -127,13 +127,14 @@
   archives nothing writes no entry; a word back in a later import is
   un-retired; an admin-archived word is not retired.
 - `payload/vocabulary-collection.test.ts`: the new delete access.
-- E2E `retired-words.spec.ts`: an admin makes three words (an adjective and a
-  verb sharing a lemma, an interjection), the learner adds two, reviews them,
-  the admin archives them and marks the entries retired (as the import does);
-  the notice lists both, Move only for the adjective; Remove takes the
-  interjection out (its card stays); Move puts the verb into the vocabulary
-  with the card; the review log is unchanged. The spec archives its own words
-  afterwards.
+- E2E `retired-words.spec.ts` (as rewritten in round 1): an admin makes two
+  already archived words (*gut* as an adverb, an interjection) and, for a new
+  learner, a retired entry, a meaning card answered once and its review log
+  entry for each (what past reviews and the import would have left); the
+  notice lists both, Move (to the fixture's *gut*) only for the adverb;
+  Remove takes the interjection out (its card stays); Move puts *gut* into
+  the vocabulary with the card, which then comes up; the review log is
+  unchanged. It publishes nothing other specs count.
 
 ## Verification
 
