@@ -100,6 +100,15 @@ const defaultWords = [
 /** Review cards whose bulk making fails while `failing` is set. */
 class FlakyReviewCards extends InMemoryReviewCards {
   failing = false
+  /** Runs once, just before the next answer is recorded: a move landing between the engine's check and the write. */
+  beforeRecording: (() => Promise<void>) | null = null
+
+  override async recordAnswer(...args: Parameters<InMemoryReviewCards['recordAnswer']>) {
+    const interleaved = this.beforeRecording
+    this.beforeRecording = null
+    if (interleaved) await interleaved()
+    return super.recordAnswer(...args)
+  }
 
   override async addMany(...args: Parameters<InMemoryReviewCards['addMany']>): Promise<number> {
     if (this.failing) throw new Error('database gone')
@@ -160,6 +169,7 @@ async function reviewed(
     cardId: first.id,
     rating: 'good',
     reviewedAt: NOW,
+    wordId,
   })
 }
 
@@ -427,5 +437,27 @@ describe('complete card sets (fix round 1)', () => {
       { cardType: 'meaning', wordId: 102 },
       { cardType: 'principal-parts', wordId: 102 },
     ])
+  })
+})
+
+describe('a move landing while an answer is recorded (fix round 2)', () => {
+  test('the answer is not logged for the successor, and the moved card keeps its state', async () => {
+    const setup = retiredSetup()
+    await setup.vocabulary.add(LEARNER_ID, entry(401))
+    await reviewed(setup, LEARNER_ID, 401)
+    const [shown] = await setup.cards.findDue(LEARNER_ID, LATER)
+    const log = setup.cards.logOf(LEARNER_ID)
+    // After the engine has checked the card, its word is moved to word 402.
+    setup.cards.beforeRecording = async () => setup.cards.repoint(LEARNER_ID, 401, 402, ['meaning'])
+
+    const outcome = await setup.review.answer(
+      learner,
+      { cardId: shown.id, rating: 'good', reps: shown.scheduling.reps, wordId: 401 },
+      LATER,
+    )
+
+    expect(outcome.status).not.toBe('answered')
+    expect(setup.cards.logOf(LEARNER_ID)).toEqual(log)
+    expect(await setup.cards.findCard(LEARNER_ID, shown.id)).toEqual({ ...shown, wordId: 402 })
   })
 })

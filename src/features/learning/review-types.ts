@@ -30,11 +30,11 @@ export interface RecordedAnswer {
   cardId: ReviewCardId
   rating: ReviewRating
   reviewedAt: Date
-}
-
-export interface ReviewLogEntry extends RecordedAnswer {
+  /** The word the card was shown for: nothing is written if the card is on another word by now (#41). */
   wordId: WordId
 }
+
+export type ReviewLogEntry = RecordedAnswer
 
 /**
  * A learner's review cards. As a `ReviewStatePort` it gives each word's
@@ -51,8 +51,9 @@ export interface ReviewCardRepositoryPort extends ReviewStatePort {
   addMany(learnerId: LearnerId, cards: NewReviewCard[]): Promise<number>
   /**
    * Writes the card's new state and its review log entry together, only if
-   * the card is still in the `before` state (counted by its reviews); else
-   * nothing is written and it resolves to `already-recorded`.
+   * the card is still in the `before` state (counted by its reviews) and
+   * still on the answer's word; else nothing is written and it resolves to
+   * `already-recorded`.
    */
   recordAnswer(learnerId: LearnerId, answer: RecordedAnswer): Promise<'already-recorded' | 'recorded'>
 }

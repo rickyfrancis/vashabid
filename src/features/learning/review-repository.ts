@@ -291,7 +291,16 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
         overrideAccess: false,
         req,
         user: this.user as never,
-        where: { and: [{ id: { equals: answer.cardId } }, { reps: { equals: answer.before.reps } }] },
+        // Still in the state the answer was given in, and still on the word it
+        // was shown for: a move since (#41) matches nothing, and the log entry
+        // made above rolls back with it.
+        where: {
+          and: [
+            { id: { equals: answer.cardId } },
+            { reps: { equals: answer.before.reps } },
+            { word: { equals: answer.wordId } },
+          ],
+        },
       })
       // A bulk update reports a failed row in `errors` rather than throwing;
       // only an empty result without errors means the card moved on.

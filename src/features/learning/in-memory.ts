@@ -176,6 +176,7 @@ export class InMemoryReviewCards implements ReviewCardRepositoryPort {
   ): Promise<'already-recorded' | 'recorded'> {
     const card = this.of(learnerId).find((existing) => String(existing.id) === String(answer.cardId))
     if (!card || card.scheduling.reps !== answer.before.reps) return 'already-recorded'
+    if (String(card.wordId) !== String(answer.wordId)) return 'already-recorded'
 
     card.scheduling = structuredClone(answer.after)
     const key = String(learnerId)

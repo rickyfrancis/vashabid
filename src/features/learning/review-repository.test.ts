@@ -64,7 +64,14 @@ function payloadWith(overrides: Record<string, unknown> = {}) {
 /** The SQL a drizzle `sql` template holds, as text. */
 const queryText = (query: unknown) => JSON.stringify(query).replace(/\\"/g, '"')
 
-const answer = { after, before, cardId: 3, rating: 'good' as const, reviewedAt: new Date('2026-12-01T09:00:00.000Z') }
+const answer = {
+  after,
+  before,
+  cardId: 3,
+  rating: 'good' as const,
+  reviewedAt: new Date('2026-12-01T09:00:00.000Z'),
+  wordId: 40,
+}
 
 describe('PayloadReviewCards', () => {
   test("reads each word's review state in one query: introduced with its first card, at its lowest stability", async () => {
@@ -151,7 +158,7 @@ describe('PayloadReviewCards', () => {
         data: expect.objectContaining({ due: '2026-12-01T09:10:00.000Z', reps: 1, stability: 2.3 }),
         overrideAccess: false,
         req: expect.objectContaining({ transactionID: 'tx-1' }),
-        where: { and: [{ id: { equals: 3 } }, { reps: { equals: 0 } }] },
+        where: { and: [{ id: { equals: 3 } }, { reps: { equals: 0 } }, { word: { equals: 40 } }] },
       }),
     )
     expect(payload.db.commitTransaction).toHaveBeenCalledWith('tx-1')
@@ -178,6 +185,21 @@ describe('PayloadReviewCards', () => {
 
     expect(await new PayloadReviewCards(learner, client).recordAnswer(7, answer)).toBe('already-recorded')
 
+    expect(payload.db.rollbackTransaction).toHaveBeenCalledWith('tx-1')
+    expect(payload.db.commitTransaction).not.toHaveBeenCalled()
+  })
+
+  test('rolls back the log entry too when the card moved to another word since it was shown (#41)', async () => {
+    // A move committed between the engine's check and this transaction: the
+    // card is on the successor now, so the update guarded by the shown word
+    // matches nothing, and the log entry made before it is rolled back.
+    const { client, payload } = payloadWith({ update: vi.fn(async () => ({ docs: [], errors: [] })) })
+
+    expect(await new PayloadReviewCards(learner, client).recordAnswer(7, answer)).toBe('already-recorded')
+
+    expect(payload.update).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ and: expect.arrayContaining([{ word: { equals: 40 } }]) }) }),
+    )
     expect(payload.db.rollbackTransaction).toHaveBeenCalledWith('tx-1')
     expect(payload.db.commitTransaction).not.toHaveBeenCalled()
   })

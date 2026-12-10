@@ -175,6 +175,7 @@ export class ReviewEngine {
       cardId: card.id,
       rating: answer.rating,
       reviewedAt: now,
+      wordId: card.wordId,
     })
     return recorded === 'recorded' ? { scheduling: after, status: 'answered' } : { status: 'already-answered' }
   }
