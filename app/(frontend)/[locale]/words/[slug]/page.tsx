@@ -15,6 +15,7 @@ import { getLearningSetup } from '@/features/learning-options/learning-setup.ser
 import { getWordDetail } from '@/features/words/detail'
 import { WordDetailPageContent } from '@/features/words/detail-page-content'
 import { createWordDetailMetadata } from '@/features/words/metadata'
+import { PhraseService } from '@/features/phrases/service'
 
 type WordDetailPageProps = {
   params: Promise<{ locale: Locale; slug: string }>
@@ -43,10 +44,14 @@ export default async function WordDetailPage({ params }: WordDetailPageProps) {
 
   if (!word) notFound()
 
-  const vocabularyStatus = await new VocabularyService(
-    (actor) => learningEngineFor(actor),
-    findPublishedWordId,
-  ).statusOf(slug, session ? actingUser(session) : null)
+  const [vocabularyStatus, phrases] = await Promise.all([
+    new VocabularyService(
+      (actor) => learningEngineFor(actor),
+      findPublishedWordId,
+    ).statusOf(slug, session ? actingUser(session) : null),
+    // Its main phrase and the phrases with it (#26).
+    new PhraseService().getWordPhrases(slug),
+  ])
 
-  return <WordDetailPageContent vocabularyStatus={vocabularyStatus} word={word} />
+  return <WordDetailPageContent phrases={phrases} vocabularyStatus={vocabularyStatus} word={word} />
 }

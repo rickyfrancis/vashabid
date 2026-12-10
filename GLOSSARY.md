@@ -112,6 +112,18 @@ Longer German made for learners (slow news, learner videos, podcasts, easy reade
 with the batch from which it fits. Vashabid links to it; it stores none of it.
 _Avoid_: resources, external content, comprehensible input (a learning option)
 
+### Phrases
+
+**Phrase**:
+An idiom, fixed phrase, proverb, greeting or saying from Wörter, with its own page: its English, an example and the
+words it contains. Wörter ranks phrases by frequency; its import key is the phrase text.
+_Avoid_: idiom (one type of phrase), expression, collocation, word type
+
+**Main phrase**:
+The phrase a word is mostly learnt in (*es tut mir leid* for *leid*), shown as the word page's headline with its
+English. Few words have one.
+_Avoid_: key phrase, headline phrase, example
+
 ### Learning order
 
 **Rank**:

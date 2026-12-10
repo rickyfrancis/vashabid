@@ -30,6 +30,7 @@ export function preparedBundle(
     'reading-pool': [],
     'graded-input-links': [],
     'topic-tags': [],
+    phrases: [],
     words: [],
     ...collections,
   }

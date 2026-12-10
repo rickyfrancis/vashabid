@@ -5,6 +5,7 @@ import {
   LibraryBig,
   MessagesSquare,
   NotebookPen,
+  Quote,
   Search,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -73,6 +74,13 @@ export function Header({ session }: { session: Session | null }) {
               >
                 <Layers aria-hidden="true" size={17} strokeWidth={1.8} />
                 {navigation('batches')}
+              </Link>
+              <Link
+                className={navLinkStyles}
+                href="/phrases"
+              >
+                <Quote aria-hidden="true" size={17} strokeWidth={1.8} />
+                {navigation('phrases')}
               </Link>
               <Link
                 className={navLinkStyles}

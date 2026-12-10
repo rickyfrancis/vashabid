@@ -85,6 +85,7 @@ export interface Config {
     examples: Example;
     'reading-pool': ReadingSentence;
     'graded-input-links': GradedInputLink;
+    phrases: Phrase;
     scenarios: Scenario;
     feedback: Feedback;
     'import-runs': ImportRun;
@@ -114,6 +115,7 @@ export interface Config {
     examples: ExamplesSelect<false> | ExamplesSelect<true>;
     'reading-pool': ReadingPoolSelect<false> | ReadingPoolSelect<true>;
     'graded-input-links': GradedInputLinksSelect<false> | GradedInputLinksSelect<true>;
+    phrases: PhrasesSelect<false> | PhrasesSelect<true>;
     scenarios: ScenariosSelect<false> | ScenariosSelect<true>;
     feedback: FeedbackSelect<false> | FeedbackSelect<true>;
     'import-runs': ImportRunsSelect<false> | ImportRunsSelect<true>;
@@ -1047,6 +1049,16 @@ export interface Word {
         id?: string | null;
       }[]
     | null;
+  mainPhrase?: {
+    /**
+     * The German phrase, as written on its phrase page.
+     */
+    phrase?: string | null;
+    /**
+     * What the phrase means in English.
+     */
+    english?: string | null;
+  };
   /**
    * The word's topics: the Wörter import fills Wörter's topics. A tag added here makes the word an edited document, which later imports leave as it is.
    */
@@ -2146,6 +2158,154 @@ export interface GradedInputLink {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Idioms, fixed phrases, proverbs and sayings from Wörter, most frequent first.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "phrases".
+ */
+export interface Phrase {
+  id: number;
+  /**
+   * The phrase as learners see it, for example "es tut mir leid".
+   */
+  phrase: string;
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  /**
+   * Other ways the phrase is said or written.
+   */
+  variants?:
+    | {
+        variant: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * What kind of phrase it is.
+   */
+  type: 'expression' | 'fixed-phrase' | 'idiom' | 'proverb' | 'greeting' | 'saying' | 'phrase';
+  /**
+   * Every type the phrase has, main type first.
+   */
+  types?: ('expression' | 'fixed-phrase' | 'idiom' | 'proverb' | 'greeting' | 'saying' | 'phrase')[] | null;
+  /**
+   * Labels that warn how the phrase is used (outdated, regional…).
+   */
+  usageLabels?:
+    | (
+        | 'vulgar'
+        | 'offensive'
+        | 'derogatory'
+        | 'impolite'
+        | 'slang'
+        | 'colloquial'
+        | 'euphemistic'
+        | 'humorous'
+        | 'formal'
+        | 'literary'
+        | 'outdated'
+        | 'archaic'
+        | 'historical'
+        | 'rare'
+        | 'figurative'
+        | 'austrian'
+        | 'swiss'
+        | 'regional'
+        | 'regional-gdr'
+      )[]
+    | null;
+  /**
+   * A short German note: a synonym or what the phrase is used for.
+   */
+  germanNote?: string | null;
+  english?: {
+    /**
+     * What the phrase means in English, most common first.
+     */
+    terms?:
+      | {
+          term: string;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  /**
+   * One sentence that shows the phrase in use, with its English.
+   */
+  example?: {
+    germanSentence?: string | null;
+    englishTranslation?: string | null;
+    kind?: ('learner-sentence' | 'dictionary-example' | 'film-tv-line' | 'news-sentence') | null;
+    /**
+     * The sentence’s id at its source (a Tatoeba sentence).
+     */
+    sourceId?: number | null;
+  };
+  /**
+   * The words the phrase contains. The headword is the word Wörter files the phrase under.
+   */
+  words?:
+    | {
+        word: number | Word;
+        headword?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  measures?: {
+    /**
+     * Wörter's frequency rank: 0 is the most frequent phrase.
+     */
+    sort?: number | null;
+    /**
+     * Tatoeba sentences that contain the phrase.
+     */
+    tatoebaCount?: number | null;
+    /**
+     * Occurrences in the Leipzig news corpus.
+     */
+    leipzigFrequency?: number | null;
+    /**
+     * What Wörter counted in the news.
+     */
+    leipzigUnit?: string | null;
+    /**
+     * How Wörter found the phrase in its corpora.
+     */
+    match?: ('sequence' | 'tight' | 'window') | null;
+  };
+  /**
+   * Archive instead of deleting: archived phrases disappear from public pages.
+   */
+  lifecycleStatus: 'active' | 'archived';
+  /**
+   * The phrase text Wörter has: how the Wörter import recognises it. Empty for phrases added in Vashabid.
+   */
+  importKey?: string | null;
+  /**
+   * A hash of the values the last Wörter import wrote.
+   */
+  importFingerprint?: string | null;
+  importFingerprintFields?: string[];
+  /**
+   * Changed in Vashabid since the last Wörter import (or an unpublished draft is waiting). The next import leaves it as it is.
+   */
+  edited?: boolean | null;
+  /**
+   * A newer Wörter import brings other values for this edited document. See Import conflicts.
+   */
+  openImportConflict?: boolean | null;
+  /**
+   * Archived because the Wörter version no longer has it; restored if a later version brings it back.
+   */
+  archivedByImport?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
  * Build real-world German dialogues with independent English and Bangla learner support.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2394,6 +2554,7 @@ export interface ImportRun {
           | 'examples'
           | 'reading-pool'
           | 'graded-input-links'
+          | 'phrases'
           | 'cefr-milestones';
         /**
          * Rows in the prepared bundle.
@@ -2436,7 +2597,8 @@ export interface ImportRun {
       | 'grammar-exercises'
       | 'examples'
       | 'reading-pool'
-      | 'graded-input-links';
+      | 'graded-input-links'
+      | 'phrases';
     document: {
       relationTo:
         | 'gender-rules'
@@ -2447,7 +2609,8 @@ export interface ImportRun {
         | 'grammar-exercises'
         | 'examples'
         | 'reading-pool'
-        | 'graded-input-links';
+        | 'graded-input-links'
+        | 'phrases';
       value: number;
     };
     importKey: string;
@@ -2464,7 +2627,8 @@ export interface ImportRun {
       | 'grammar-exercises'
       | 'examples'
       | 'reading-pool'
-      | 'graded-input-links';
+      | 'graded-input-links'
+      | 'phrases';
     document: {
       relationTo:
         | 'gender-rules'
@@ -2475,7 +2639,8 @@ export interface ImportRun {
         | 'grammar-exercises'
         | 'examples'
         | 'reading-pool'
-        | 'graded-input-links';
+        | 'graded-input-links'
+        | 'phrases';
       value: number;
     };
     importKey: string;
@@ -2516,7 +2681,8 @@ export interface ImportConflict {
     | 'grammar-exercises'
     | 'examples'
     | 'reading-pool'
-    | 'graded-input-links';
+    | 'graded-input-links'
+    | 'phrases';
   importKey: string;
   /**
    * The edited document, left as it is.
@@ -2557,6 +2723,10 @@ export interface ImportConflict {
     | {
         relationTo: 'graded-input-links';
         value: number | GradedInputLink;
+      }
+    | {
+        relationTo: 'phrases';
+        value: number | Phrase;
       };
   /**
    * The values the Wörter version brings, as the import would write them.
@@ -2676,6 +2846,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'graded-input-links';
         value: number | GradedInputLink;
+      } | null)
+    | ({
+        relationTo: 'phrases';
+        value: number | Phrase;
       } | null)
     | ({
         relationTo: 'scenarios';
@@ -3265,6 +3439,12 @@ export interface WordsSelect<T extends boolean = true> {
         partWord?: T;
         id?: T;
       };
+  mainPhrase?:
+    | T
+    | {
+        phrase?: T;
+        english?: T;
+      };
   topicTags?: T;
   relatedWords?: T;
   source?:
@@ -3610,6 +3790,69 @@ export interface GradedInputLinksSelect<T extends boolean = true> {
   termsUrl?: T;
   checkedDate?: T;
   order?: T;
+  lifecycleStatus?: T;
+  importKey?: T;
+  importFingerprint?: T;
+  importFingerprintFields?: T;
+  edited?: T;
+  openImportConflict?: T;
+  archivedByImport?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "phrases_select".
+ */
+export interface PhrasesSelect<T extends boolean = true> {
+  phrase?: T;
+  generateSlug?: T;
+  slug?: T;
+  variants?:
+    | T
+    | {
+        variant?: T;
+        id?: T;
+      };
+  type?: T;
+  types?: T;
+  usageLabels?: T;
+  germanNote?: T;
+  english?:
+    | T
+    | {
+        terms?:
+          | T
+          | {
+              term?: T;
+              id?: T;
+            };
+      };
+  example?:
+    | T
+    | {
+        germanSentence?: T;
+        englishTranslation?: T;
+        kind?: T;
+        sourceId?: T;
+      };
+  words?:
+    | T
+    | {
+        word?: T;
+        headword?: T;
+        id?: T;
+      };
+  measures?:
+    | T
+    | {
+        sort?: T;
+        tatoebaCount?: T;
+        leipzigFrequency?: T;
+        leipzigUnit?: T;
+        match?: T;
+      };
   lifecycleStatus?: T;
   importKey?: T;
   importFingerprint?: T;

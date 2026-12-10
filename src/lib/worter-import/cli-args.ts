@@ -17,7 +17,7 @@ export const SEED_FIXTURE_BATCHES = [1] as const
  * the separable verb search finds by fängt an; die Angst (rank 232) shows a
  * fixed preposition (vor + Dat) and collocations, and links to ängstlich (a
  * member of its family) and der Angsthase (a compound, built from Angst +
- * Hase) (#25).
+ * Hase) (#25); leid (rank 145) has a main phrase, es tut mir leid (#26).
  */
 export const SEED_FIXTURE_EXTRA_WORDS = [
   'Okay|noun',
@@ -29,7 +29,14 @@ export const SEED_FIXTURE_EXTRA_WORDS = [
   'Angst|noun',
   'ängstlich|adjective',
   'Angsthase|noun',
+  'leid|adjective',
 ] as const
+
+/**
+ * Phrases added to those whose words the fixture all holds (#26): leid's
+ * main phrase, whose leidtun is not in the fixture.
+ */
+export const SEED_FIXTURE_EXTRA_PHRASES = ['es tut mir leid'] as const
 /**
  * The fixture's grammar topics: every A1 topic, and relative clauses (B1),
  * which a seed scenario practises, each with the topics it builds on.
@@ -46,6 +53,7 @@ export type ImportCommand =
   | {
       batches: number[]
       extraImportKeys: string[]
+      extraPhrases: string[]
       grammarSubset: GrammarSubset
       kind: 'fixture'
       out: string
@@ -59,7 +67,7 @@ const USAGE = `Usage:
   import:worter                       prepare and load
   import:worter:prepare [--out <dir>] prepare a bundle only
   import:worter:load <bundle>         load a prepared bundle
-  import:worter:fixture               prepare the seed fixture (batch 1 + a few words, A1 grammar + relative clauses, reading batches 1 and 10)`
+  import:worter:fixture               prepare the seed fixture (batch 1 + a few words and their phrases, A1 grammar + relative clauses, reading batches 1 and 10)`
 
 function readOut(options: string[]): string {
   if (options.length === 0) return DEFAULT_BUNDLE_DIRECTORY
@@ -81,6 +89,7 @@ export function parseCommand(argv: readonly string[]): ImportCommand {
       return {
         batches: [...SEED_FIXTURE_BATCHES],
         extraImportKeys: [...SEED_FIXTURE_EXTRA_WORDS],
+        extraPhrases: [...SEED_FIXTURE_EXTRA_PHRASES],
         grammarSubset: {
           cefrLevels: [...SEED_FIXTURE_GRAMMAR.cefrLevels],
           extraTopics: [...SEED_FIXTURE_GRAMMAR.extraTopics],

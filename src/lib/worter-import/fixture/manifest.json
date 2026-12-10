@@ -2,24 +2,25 @@
   "counts": {
     "gender-rules": 30,
     "topic-tags": 27,
-    "words": 109,
+    "words": 110,
     "batches": 1,
     "grammar-topics": 32,
     "grammar-exercises": 867,
-    "examples": 1679,
+    "examples": 1689,
     "reading-pool": 200,
     "graded-input-links": 23,
+    "phrases": 858,
     "cefr-milestones": 1
   },
   "scoreAgreement": {
-    "bothMatch": 1296,
+    "bothMatch": 1306,
     "disagreements": {
       "other words’ highest batch higher": 14,
       "other words’ highest batch lower": 9,
       "unknown words fewer": 3,
       "unknown words more": 43
     },
-    "examples": 1359,
+    "examples": 1369,
     "grammarExamples": {
       "allWordsMaxBatchMatch": 274,
       "disagreements": {
@@ -28,8 +29,8 @@
       },
       "examples": 320
     },
-    "otherWordsMaxBatchMatch": 1336,
-    "unknownWordsMatch": 1313
+    "otherWordsMaxBatchMatch": 1346,
+    "unknownWordsMatch": 1323
   },
   "sourceSha256": "a151e66cb0d6e5eed2bdf863cccea5214e02c5f9e7dd7a5ff0b022c0d128f116",
   "subset": true,

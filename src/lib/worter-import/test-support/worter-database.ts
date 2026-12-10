@@ -9,6 +9,7 @@ import { GRAMMAR_EXERCISES_TABLE } from './worter-grammar-exercises'
 import { GRAMMAR_EXAMPLE_TABLES } from './worter-grammar-examples'
 import { READING_TABLES } from './worter-reading'
 import { RELATION_TABLES, relationRowDefaults, type WorterRelationTables } from './worter-relations'
+import { PHRASE_TABLES } from './worter-phrases'
 
 /**
  * Wörter's `words` table, copied from the Wörter snapshot's schema
@@ -255,6 +256,9 @@ export interface WorterWordRow extends WorterVerbColumns {
   ipa?: null | string
   ipa_source?: null | string
   lemma: string
+  /** The word's main phrase and its English (#26). */
+  main_phrase?: null | string
+  main_phrase_en?: null | string
   pos: string
   rank: number
   review_note?: null | string
@@ -289,6 +293,7 @@ export function createWorterDatabase(
   for (const table of GRAMMAR_EXAMPLE_TABLES) database.exec(table)
   for (const table of READING_TABLES) database.exec(table)
   for (const table of RELATION_TABLES) database.exec(table)
+  for (const table of PHRASE_TABLES) database.exec(table)
   database.exec(
     `INSERT INTO sources (name, license, url) VALUES ('wiktionary-de', 'CC BY-SA 4.0', 'https://de.wiktionary.org')`,
   )
