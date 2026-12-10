@@ -1,6 +1,6 @@
 import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
 
-export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
+export async function up({ db }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
    CREATE TYPE "public"."enum_exercise_results_grading" AS ENUM('exact', 'model-answer');
   CREATE TABLE "exercise_results_attempts" (
@@ -60,7 +60,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "payload_locked_documents_rels_grammar_done_marks_id_idx" ON "payload_locked_documents_rels" USING btree ("grammar_done_marks_id");`)
 }
 
-export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
+export async function down({ db }: MigrateDownArgs): Promise<void> {
   // The links from locked documents go first: `DROP TABLE … CASCADE` would
   // remove their constraints itself, and dropping them afterwards would fail.
   await db.execute(sql`
