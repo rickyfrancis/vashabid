@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 import bnMessages from '../../../messages/bn.json'
 import enMessages from '../../../messages/en.json'
 import { fireEvent, render, screen, waitFor, within } from '@/test/render'
+import type { RetiredWordView } from './retired-words-service'
 import type { ReviewCardView } from './review-view-model'
 
 const { answerReviewCard, startReview } = vi.hoisted(() => ({
@@ -12,6 +13,7 @@ const { answerReviewCard, startReview } = vi.hoisted(() => ({
 }))
 
 vi.mock('./review-actions', () => ({ answerReviewCard, startReview }))
+vi.mock('./retired-words-actions', () => ({ moveRetiredWord: vi.fn(), removeRetiredWord: vi.fn() }))
 
 vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => (
@@ -66,13 +68,29 @@ const gehen: ReviewCardView = {
 function renderPage(
   preview: { dueCards: number; newWords: number } | null = { dueCards: 2, newWords: 1 },
   locale: 'bn' | 'en' = 'en',
+  retiredWords: RetiredWordView[] = [],
 ) {
   return render(
     <NextIntlClientProvider locale={locale} messages={locale === 'bn' ? bnMessages : enMessages}>
-      <ReviewPageContent preview={preview} />
+      <ReviewPageContent preview={preview} retiredWords={retiredWords} />
     </NextIntlClientProvider>,
   )
 }
+
+describe('retired words on the review page (#41)', () => {
+  test("a learner with retired words sees the notice above the review", () => {
+    renderPage({ dueCards: 0, newWords: 0 }, 'en', [{ headword: 'oh weh', successor: null, wordId: 301 }])
+
+    expect(screen.getByRole('region', { name: 'Retired words' })).toBeInTheDocument()
+    expect(screen.getByText('oh weh')).toHaveAttribute('lang', 'de')
+  })
+
+  test('none without retired words', () => {
+    renderPage()
+
+    expect(screen.queryByRole('region', { name: 'Retired words' })).not.toBeInTheDocument()
+  })
+})
 
 async function startWith(cards: ReviewCardView[]) {
   startReview.mockResolvedValueOnce({ cards, status: 'started' })

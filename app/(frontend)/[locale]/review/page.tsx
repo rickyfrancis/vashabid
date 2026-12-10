@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 
 import type { Locale } from '@/features/i18n/types'
+import { retiredWordsForSession } from '@/features/learning/retired-words.server'
 import { reviewForSession } from '@/features/learning/review.server'
 import { ReviewPageContent } from '@/features/learning/review-screen'
 
@@ -16,12 +17,15 @@ export async function generateMetadata({ params }: ReviewPageProps): Promise<Met
 }
 
 /**
- * The review screen. A learner sees what waits (nothing is introduced until
- * they start); a visitor is asked to sign up.
+ * The review screen. A learner sees their retired words (#41) and what waits
+ * (nothing is introduced until they start); a visitor is asked to sign up.
  */
 export default async function ReviewPage() {
-  const review = await reviewForSession()
-  const preview = review ? await review.service.preview(review.learner) : null
+  const [review, retired] = await Promise.all([reviewForSession(), retiredWordsForSession()])
+  const [preview, retiredWords] = await Promise.all([
+    review ? review.service.preview(review.learner) : null,
+    retired ? retired.service.list(retired.learner) : [],
+  ])
 
-  return <ReviewPageContent preview={preview} />
+  return <ReviewPageContent preview={preview} retiredWords={retiredWords} />
 }
