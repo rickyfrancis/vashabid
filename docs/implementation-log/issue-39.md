@@ -62,14 +62,18 @@
 - **Collections**: `ExerciseResults` (learner, exercise, grading, correct,
   items right, items, answered at, and an `attempts` array with the same
   outcome fields) and `GrammarDoneMarks` (learner, topic, done). Unique index
-  on learner + exercise / learner + topic. Owned like the vocabulary:
-  `forceLearnerOwner` stamps the requester (an admin may file for someone
-  else), reads and updates are scoped to `learner = me`, admins read all,
-  only admins delete, and `learner` and the subject are repointed only by an
-  admin. `removeLearnerData` deletes both before a user is deleted.
+  on learner + exercise / learner + topic. A learner reads only their own
+  (`learner = me`) and writes neither through the API (review round 2: a
+  learner could post a result with any verdict); the server actions write
+  for the learner they checked. Admins read and write all, and file for a
+  learner by naming them (`forceLearnerOwner` stamps the requester
+  otherwise). `removeLearnerData` deletes both before a user is deleted.
 - **Keeping a result**: the player's `onResult` calls the server action
-  `recordExerciseResult({ exerciseId, given })` with the answer as given
-  (the blanks, the choice, or the places of the marked words).
+  `recordExerciseResult({ answeredAt, exerciseId, given })` with the answer
+  as given (the blanks, the choice, or the places of the marked words) and
+  when. Of two answers to one exercise the newest by that time stays the
+  latest result, whichever arrives last (never later than the server's
+  now; review round 2).
   `GrammarProgressService` takes the learner from the session, checks the
   answer's shape and size (`parseGivenAnswer`) and grades it against the
   stored, published exercise with `gradeExercise`, the function every player
@@ -78,7 +82,12 @@
   result is not kept. The topic page awaits each save
   (`useKeptResults`): an answer that did not save (an error, a lost
   connection, a session that ended) is shown with **Save again**, and a
-  signed-out learner is asked to sign in, in a new tab, first. `setGrammarTopicDone` is
+  signed-out learner is asked to sign in, in a new tab, first. An answer a
+  newer one to the same exercise has replaced is never sent again. An
+  answer the server refuses for good (`invalid`: the wrong shape, longer
+  than `MAX_ANSWER_LENGTH`, an exercise gone) is said once, without Save
+  again; the player's blanks stop at that same limit, and a model answer
+  shows its count. `setGrammarTopicDone` is
   the toggle's form action (the topic named by its page's slug). Both
   revalidate `/(frontend)/[locale]/grammar` as a layout, so the page's
   progress and the list's marks update at once.

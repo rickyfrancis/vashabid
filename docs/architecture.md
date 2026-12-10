@@ -365,9 +365,10 @@ repositories in `grammar-path-in-memory.ts` and the Payload adapters in
 - **Exercise Results** (`collections/ExerciseResults.ts`): one document per
   learner and exercise (unique index), the latest result and an `attempts`
   array. **Grammar Done Marks**: one per learner and topic, `done` true or
-  false. Both owned like the vocabulary (`forceLearnerOwner`, reads and
-  updates scoped to `learner = me`, only admins delete) and removed with the
-  user (`removeLearnerData`).
+  false. A learner reads only their own (`learner = me`) and writes neither
+  through the API: the server actions write for the learner they checked.
+  Admins read and write all. Both are removed with the user
+  (`removeLearnerData`).
 - **Pages**: `getGrammarPath()` (server, per request) is null with the option
   off (the plain view). With it on the grammar list marks each topic, and a
   topic page shows its mark, the learner's progress and the mark done / not
@@ -377,7 +378,9 @@ repositories in `grammar-path-in-memory.ts` and the Payload adapters in
   `recordExerciseResult` for signed-in learners; the server grades it with
   the players' own `gradeExercise` against the stored exercise, and saves
   the latest result and the attempt in one transaction (upsert, row lock,
-  append). An answer that did not save is shown with Save again. Both
+  append), keeping the newest answer by when it was given. An answer that
+  did not save is shown with Save again; one the server refuses for good
+  (`invalid`) is said once, without it. Both
   actions revalidate `/(frontend)/[locale]/grammar` as a layout.
 
 ### Review cards and FSRS
