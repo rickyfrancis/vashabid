@@ -48,6 +48,15 @@ const list: BatchListPageViewModel = {
 }
 
 describe('BatchListPageContent', () => {
+  test('links to the graded-input page (#34)', () => {
+    renderWithIntl(<BatchListPageContent page={list} />)
+
+    expect(screen.getByRole('link', { name: /Graded input: free news, videos and podcasts by batch/ })).toHaveAttribute(
+      'href',
+      '/graded-input',
+    )
+  })
+
   test('lists each batch with its coverage and links to its page', () => {
     renderWithIntl(<BatchListPageContent page={list} />)
 

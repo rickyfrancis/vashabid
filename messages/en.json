@@ -16,8 +16,7 @@
     "signup": "Sign up",
     "account": "Account",
     "learningOptions": "Learning options",
-    "review": "Review",
-    "gradedInput": "Graded input"
+    "review": "Review"
   },
   "Shell": {
     "skipToContent": "Skip to content",
@@ -794,5 +793,39 @@
     "gradedInputLink": "Ready for longer input? Free graded news, videos and podcasts",
     "metadataTitle": "Reading after batch {batch}",
     "metadataDescription": "Sentences to read and listen to after batch {batch}, each word linked to its word page."
+  },
+  "GradedInput": {
+    "eyebrow": "Beyond single sentences",
+    "title": "Graded input",
+    "description": "Free slow news, learner videos, podcasts and easy readers, each with the batch from which it fits. Start with a source once you reach its batch.",
+    "fitsFrom": "From batch {from}",
+    "fitsFromUntil": "Batches {from}–{until}",
+    "cefrRange": "CEFR {range}",
+    "levelByEstimate": "level estimated",
+    "kinds": {
+      "video": "Video",
+      "audio": "Audio",
+      "podcast": "Podcast",
+      "text": "Text"
+    },
+    "transcripts": {
+      "full": "Full transcript",
+      "subtitles": "Subtitles",
+      "paid": "Transcript for paying members",
+      "none": "No transcript"
+    },
+    "accounts": {
+      "none": "No account needed",
+      "optional": "Account optional"
+    },
+    "free": "Free",
+    "complete": "Complete",
+    "licenseNote": "License",
+    "terms": "Terms",
+    "opensInNewTab": "(opens in a new tab)",
+    "empty": "The graded-input links arrive with the Wörter import.",
+    "listLink": "Graded input: free news, videos and podcasts by batch",
+    "metadataTitle": "Graded input",
+    "metadataDescription": "Free graded German: slow news, learner videos, podcasts and easy readers, with the batch from which each fits."
   }
 }
