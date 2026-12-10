@@ -7,6 +7,7 @@ import { verbFormsData, verbFormsValues } from './verb-forms'
 import { wordFormsData, wordFormsValues } from './word-forms'
 import { wordMeasuresValues } from './word-measures'
 import { formsSeenValues } from './token-links'
+import { wordRelationsData, wordRelationsValues } from './word-relations'
 import { mainPhraseData, mainPhraseValues } from './main-phrases'
 
 type Data = Record<string, unknown>
@@ -36,6 +37,7 @@ function importedWordFields(word: PreparedWord, references: ImportReferences) {
     usageLabels: [...word.usageLabels],
     wordType: word.wordType,
     ...meaningFieldsData(word),
+    ...wordRelationsData(word, references),
     ...mainPhraseData(word),
   }
 }
@@ -109,6 +111,7 @@ export const importedWords: ImportedCollection<PreparedWord> = {
     ...wordFormsValues(source),
     ...verbFormsValues(source),
     ...formsSeenValues(source),
+    ...wordRelationsValues(source),
     ...mainPhraseValues(source),
   }),
   title: (doc) => String(doc.headword ?? ''),

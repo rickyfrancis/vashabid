@@ -15,6 +15,8 @@ import {
 import { prepareBatches } from './batches'
 import { prepareCefrMilestones } from './cefr-milestones'
 import { readWordMeanings } from './meanings-prepare'
+import { linkRelationExamples, readWordRelations } from './word-relations-prepare'
+import { readTopicTags } from './topic-tags'
 import { readGenderRules } from './gender-rules'
 import { readExamples } from './examples-prepare'
 import { readReadingPool } from './reading-pool'
@@ -293,8 +295,12 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
     databasePath,
     new Map(rows.map((row, index) => [row.id, allWords[index]])),
   )
+  const relations = readWordRelations(
+    databasePath,
+    new Map(rows.map((row, index) => [row.id, allWords[index]])),
+  )
   for (const [index, word] of allWords.entries()) {
-    Object.assign(word, meanings.get(rows[index].id))
+    Object.assign(word, meanings.get(rows[index].id), relations.get(rows[index].id))
   }
 
   // Slugs over every word first, so a subset gets the full import's slugs.
@@ -324,6 +330,8 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
   // Token links (#24) over every Wörter word, so a subset links as the full
   // import does: a word's examples and a grammar topic's (#31) alike.
   const formLookup = wrapFormLookup(preparedFormLookup(allWords))
+  // A word's collocation and fixed preposition examples are linked the same way (#25).
+  linkRelationExamples(words, formLookup)
   const examples = [
     ...readExamples(
       databasePath,
@@ -340,6 +348,7 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
 
   const collections = {
     'gender-rules': readGenderRules(databasePath),
+    'topic-tags': readTopicTags(databasePath),
     words,
     batches: prepareBatches(databasePath, { batches }),
     'grammar-topics': grammarTopics,
@@ -365,6 +374,7 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
     manifest: {
       counts: {
         'gender-rules': collections['gender-rules'].length,
+        'topic-tags': collections['topic-tags'].length,
         words: words.length,
         batches: collections.batches.length,
         'grammar-topics': grammarTopics.length,

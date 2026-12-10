@@ -30,6 +30,7 @@ import { CefrBadge } from './word-figures'
 import { WordExamples } from './word-examples'
 import { VerbFormsSection } from './verb-forms-section'
 import { WordMeanings } from './word-meanings'
+import { WordRelations } from './word-relations'
 import { WordFormsSections } from './word-forms-sections'
 import { WordFrequencyFacts } from './word-frequency-facts'
 import { WordSummaryCard } from './word-summary-card'
@@ -380,6 +381,7 @@ export function WordDetailPageContent({
             <WordMeanings word={word} />
             <WordFormsSections forms={word} headword={word.headword} />
             {word.verb ? <VerbFormsSection verb={word.verb} /> : null}
+            <WordRelations word={word} />
 
             <WordExamples
               examples={word.examples}

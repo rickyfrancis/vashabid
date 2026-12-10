@@ -161,7 +161,13 @@ describe('load: the search index', () => {
     const storedReads = fake.spies.find.mock.calls
       .map(([options]) => options as { collection: string; draft?: boolean; limit?: number; select?: unknown })
       .filter((options) => options.collection === 'words' && options.draft === true && options.limit === undefined)
-    expect(storedReads).toEqual([expect.objectContaining({ select: { searchIndex: false } })])
+    // The index of every stored word (import key and lifecycle only), then the words in full a page at a
+    // time, then the count check (import keys only).
+    expect(storedReads).toEqual([
+      expect.objectContaining({ select: { importKey: true, lifecycleStatus: true } }),
+      expect.objectContaining({ select: { searchIndex: false } }),
+      expect.objectContaining({ select: { importKey: true } }),
+    ])
   })
 
   test("the import's refresh keeps the forms Wörter saw the word in (#24)", async () => {

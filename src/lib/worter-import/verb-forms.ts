@@ -159,7 +159,7 @@ const worterTransitivities: Record<string, VerbTransitivity> = {
 }
 
 /** Wörter's short case names (`Akk`, `Dat`, `Gen`). */
-const worterShortCases: Record<string, GrammaticalCase> = {
+export const worterShortCases: Record<string, GrammaticalCase> = {
   Akk: 'accusative',
   Dat: 'dative',
   Gen: 'genitive',

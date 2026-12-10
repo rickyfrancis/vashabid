@@ -29,6 +29,7 @@ import { enforceEditorDrafts } from './hooks/content'
 import { adjectiveFormFields, nounFormFields, prepositionFormFields } from './words/form-fields'
 import { createEditedFlagHook } from './hooks/imported'
 import { keepMeaningIDs, meaningsTab } from './words/meanings'
+import { wordRelationsTab } from './words/relations'
 import { wordMeasuresTab } from './words/measures'
 import { mainPhraseTab } from './words/main-phrase'
 import { formsSeenField } from './words/forms-seen'
@@ -326,6 +327,7 @@ export const Words: CollectionConfig = {
           ],
         },
         { ...wordMeasuresTab, fields: [...wordMeasuresTab.fields, formsSeenField] },
+        wordRelationsTab,
         mainPhraseTab,
         {
           label: 'Relationships',
@@ -339,7 +341,7 @@ export const Words: CollectionConfig = {
               type: 'relationship',
               admin: {
                 description:
-                  'Choose every topic under which learners should be able to discover this word.',
+                  "The word's topics: the Wörter import fills Wörter's topics. A tag added here makes the word an edited document, which later imports leave as it is.",
               },
               hasMany: true,
               label: 'Topic tags',

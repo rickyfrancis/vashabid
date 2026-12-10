@@ -11,6 +11,7 @@ interface StoredTag {
   english: { description: string }
   generateSlug?: boolean | null
   id: number
+  importKey?: null | string
   name: string
   parent?: number | null
   review?: {
@@ -134,6 +135,43 @@ describe('topic tag seeding', () => {
       'Vocabulary for daily life and everyday activities.',
     )
     expect(fixture.spies.update).toHaveBeenCalledTimes(1)
+  })
+
+  test("leaves a tag the Wörter import adopted alone: an editor's resolved values stay, every deploy's seed included", async () => {
+    const fixture = createPayloadFixture()
+    await seedTopicTags(fixture.payload)
+    const food = fixture.docs.get('essen-und-trinken')
+    if (!food) throw new Error('Missing seeded Essen und Trinken tag')
+    // The import adopted it (#25) and an editor took Wörter's values.
+    Object.assign(food, {
+      english: { description: 'food, drinks, meals, cooking, tableware' },
+      importKey: 'food',
+      name: 'Essen & Trinken',
+      sortOrder: 4,
+    })
+    fixture.spies.update.mockClear()
+    fixture.spies.create.mockClear()
+
+    expect(await seedTopicTags(fixture.payload)).toEqual({ created: 0, unchanged: 5, updated: 0 })
+    expect(fixture.spies.update).not.toHaveBeenCalled()
+    expect(fixture.docs.get('essen-und-trinken')).toMatchObject({
+      english: { description: 'food, drinks, meals, cooking, tableware' },
+      importKey: 'food',
+      name: 'Essen & Trinken',
+      sortOrder: 4,
+    })
+  })
+
+  test('still creates a missing seed tag beside an adopted one', async () => {
+    const fixture = createPayloadFixture()
+    await seedTopicTags(fixture.payload)
+    const food = fixture.docs.get('essen-und-trinken')
+    if (!food) throw new Error('Missing seeded Essen und Trinken tag')
+    food.importKey = 'food'
+    fixture.docs.delete('reisen')
+
+    expect(await seedTopicTags(fixture.payload)).toEqual({ created: 1, unchanged: 4, updated: 0 })
+    expect(fixture.docs.get('reisen')?.name).toBe('Reisen')
   })
 
   test('fails instead of choosing between duplicate canonical slugs', async () => {

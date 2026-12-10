@@ -28,6 +28,7 @@ function canonicalData(
       description: seed.englishDescription,
     },
     generateSlug: false,
+    lifecycleStatus: 'active',
     name: seed.name,
     parent,
     review: {
@@ -93,7 +94,9 @@ async function seedTag(
     })
   }
 
-  if (matchesCanonicalData(existing, data)) {
+  // A tag the Wörter import adopted (#25) is Wörter's and its editors' now:
+  // rewriting it on every deploy would undo a resolved import conflict.
+  if (existing.importKey || matchesCanonicalData(existing, data)) {
     summary.unchanged += 1
     return existing
   }

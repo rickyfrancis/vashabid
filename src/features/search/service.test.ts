@@ -5,6 +5,7 @@ import { SearchService } from './service'
 
 const topic = (overrides: Partial<TopicTag> = {}): TopicTag => ({
   _status: 'published',
+  lifecycleStatus: 'active',
   bangla: { description: 'ভ্রমণ ও গন্তব্য' },
   createdAt: '2026-01-01T00:00:00.000Z',
   english: { description: 'Travel and destinations' },

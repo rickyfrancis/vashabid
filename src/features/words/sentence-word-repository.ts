@@ -1,5 +1,6 @@
 import type { Word } from '@payload-types'
 
+import { isHiddenWord } from '@/features/learning-options/hidden-words'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 
 type Labels = {
@@ -66,5 +67,46 @@ export class SentenceWordRepository {
         usageLabels: word.usageLabels,
       }
     })
+  }
+}
+
+/** A stored word as "hide vulgar and offensive words" reads it by import key. */
+export type StoredLabelledWord = Pick<Word, 'importKey'> & Labels
+
+/**
+ * Every stored word with these import keys, whatever its state, with its
+ * labels: as for the sentence words, an archived or unpublished word's labels
+ * still count. Server-side only.
+ */
+export async function findStoredLabelledWords(importKeys: string[]): Promise<StoredLabelledWord[]> {
+  const payload = await getPayloadClient()
+  const { docs } = await payload.find({
+    collection: 'words',
+    depth: 0,
+    overrideAccess: true,
+    pagination: false,
+    select: { importKey: true, meanings: { usageLabels: true }, usageLabels: true },
+    where: { importKey: { in: importKeys } },
+  })
+  return docs as StoredLabelledWord[]
+}
+
+export class HiddenWordRepository {
+  constructor(
+    private readonly findWords: (importKeys: string[]) => Promise<StoredLabelledWord[]> = findStoredLabelledWords,
+  ) {}
+
+  /**
+   * Which of these import keys are words "hide vulgar and offensive words"
+   * hides (the word or any of its meanings vulgar or offensive): a word
+   * page's relations and the list words in their examples (#25), read once
+   * per page.
+   */
+  async findHiddenImportKeys(importKeys: string[]): Promise<string[]> {
+    if (importKeys.length === 0) return []
+
+    return (await this.findWords(importKeys))
+      .filter((word) => isHiddenWord(word))
+      .flatMap((word) => (word.importKey ? [word.importKey] : []))
   }
 }

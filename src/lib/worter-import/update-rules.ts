@@ -128,17 +128,53 @@ async function openConflicts(
   )
 }
 
+/** How many stored documents the import reads in full at once. */
+const STORED_DOCS_PAGE = 250
+
+/** What the import keeps of every stored document for the whole run. */
+type StoredIndexEntry = Pick<StoredImportedDoc, 'id' | 'importKey' | 'lifecycleStatus'>
+
 /**
- * The latest version of every imported document (`draft: true`), so an
- * editor's unpublished draft counts as the document's current state. The
- * collection's derived fields are left out: the rules never read them, and
- * over the whole vocabulary they would not fit in memory.
+ * Every imported document's id, import key and lifecycle status (latest
+ * version, `draft: true`): enough to find a bundle row's document and to
+ * archive the ones Wörter dropped. The documents themselves are read a page
+ * at a time (`storedImportedDocs`): over the whole vocabulary they would not
+ * fit in memory at once.
+ */
+async function storedImportedIndex(
+  payload: Payload,
+  collection: BundleCollection,
+): Promise<Map<string, StoredIndexEntry>> {
+  const result = await payload.find({
+    collection: collection as CollectionSlug,
+    depth: 0,
+    draft: true,
+    overrideAccess: true,
+    pagination: false,
+    select: { importKey: true, lifecycleStatus: true },
+    where: { importKey: { exists: true } },
+  })
+  const index = new Map<string, StoredIndexEntry>()
+  for (const doc of result.docs as unknown as StoredIndexEntry[]) {
+    if (doc.importKey) index.set(doc.importKey, doc)
+  }
+  return index
+}
+
+/**
+ * The latest version (`draft: true`) of the imported documents with these
+ * import keys, so an editor's unpublished draft counts as the document's
+ * current state. The collection's derived fields are left out: the rules
+ * never read them.
  */
 async function storedImportedDocs(
   payload: Payload,
   collection: BundleCollection,
+  importKeys: readonly string[],
   derivedFields: readonly string[] = [],
 ): Promise<Map<string, StoredImportedDoc>> {
+  const docs = new Map<string, StoredImportedDoc>()
+  if (importKeys.length === 0) return docs
   const result = await payload.find({
     collection: collection as CollectionSlug,
     depth: 0,
@@ -148,9 +184,8 @@ async function storedImportedDocs(
     ...(derivedFields.length > 0
       ? { select: Object.fromEntries(derivedFields.map((field) => [field, false])) }
       : {}),
-    where: { importKey: { exists: true } },
+    where: { importKey: { in: [...importKeys] } },
   })
-  const docs = new Map<string, StoredImportedDoc>()
   for (const doc of result.docs as unknown as StoredImportedDoc[]) {
     if (doc.importKey) docs.set(doc.importKey, doc)
   }
@@ -194,11 +229,19 @@ export async function loadImportedCollection<TRow extends { importKey: string }>
     updated: 0,
   }
   const conflicts: ConflictEntry[] = []
-  const stored = await storedImportedDocs(payload, rules.collection, rules.derivedFields)
+  const stored = await storedImportedIndex(payload, rules.collection)
   const open = await openConflicts(payload, rules.collection)
 
-  for (const row of rows) {
-    const doc = stored.get(row.importKey)
+  for (let start = 0; start < rows.length; start += STORED_DOCS_PAGE) {
+    const page = rows.slice(start, start + STORED_DOCS_PAGE)
+    const pageDocs = await storedImportedDocs(
+      payload,
+      rules.collection,
+      page.map((row) => row.importKey).filter((importKey) => stored.has(importKey)),
+      rules.derivedFields,
+    )
+    for (const row of page) {
+    const doc = pageDocs.get(row.importKey)
     if (!doc) {
       const data = rules.createData(row, importKeyIDs)
       const created = await payload.create({
@@ -262,6 +305,7 @@ export async function loadImportedCollection<TRow extends { importKey: string }>
       })
     }
     counts[decision.outcome === 'conflict' ? 'conflicts' : decision.outcome] += 1
+    }
   }
 
   const archived = archiving ? await archiveMissing(payload, rules, stored, ids, open) : []
@@ -406,7 +450,7 @@ async function recordConflict(
 async function archiveMissing<TRow extends { importKey: string }>(
   payload: Payload,
   rules: ImportedCollection<TRow>,
-  stored: Map<string, StoredImportedDoc>,
+  stored: Map<string, StoredIndexEntry>,
   inBundle: Map<string, number>,
   open: Map<string, StoredConflict>,
 ): Promise<ArchivedEntry[]> {

@@ -788,6 +788,267 @@ export interface Word {
     coverageShareWritten?: number | null;
   };
   formsSeen?: string[];
+  /**
+   * The prepositions this adjective or noun takes (die Angst vor + Dat), in Wörter's order. A verb's prepositions are on its verb fields.
+   */
+  fixedPrepositions?:
+    | {
+        preposition: string;
+        grammaticalCase?: ('nominative' | 'accusative' | 'dative' | 'genitive') | null;
+        /**
+         * From a dictionary, measured as the object, or found together in sentences.
+         */
+        confidence: 'dictionary' | 'object' | 'co-occurrence';
+        /**
+         * As learners see it: die Angst vor + Dat.
+         */
+        display: string;
+        english?: string | null;
+        example?: {
+          germanSentence?: string | null;
+          englishTranslation?: string | null;
+          kind?: ('learner-sentence' | 'dictionary-example' | 'film-tv-line' | 'news-sentence') | null;
+          /**
+           * The news article, for a news sentence.
+           */
+          link?: string | null;
+          /**
+           * The list words in the sentence (import keys), as the Wörter import links it. With "hide vulgar and offensive words" on, the word page leaves the example out when one of them is vulgar or offensive. Read-only.
+           */
+          words?:
+            | {
+                [k: string]: unknown;
+              }
+            | unknown[]
+            | string
+            | number
+            | boolean
+            | null;
+        };
+        note?: string | null;
+        /**
+         * Measured by Wörter. Read-only.
+         */
+        measures?: {
+          /**
+           * Sentences with the word and the preposition.
+           */
+          count?: number | null;
+          /**
+           * Sentences in which the preposition’s phrase is the word’s object.
+           */
+          objectCount?: number | null;
+          /**
+           * Share of the word's sentences with the preposition, 0 to 1.
+           */
+          share?: number | null;
+          /**
+           * How much more often the preposition goes with this word than with any word.
+           */
+          lift?: number | null;
+          /**
+           * Share of those sentences with the case, 0 to 1.
+           */
+          caseShare?: number | null;
+        };
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Words this word goes with, in Wörter's order: the pattern, the preposition and case, and an example with English. Weak ones are kept but not shown.
+   */
+  collocations?:
+    | {
+        partner: string;
+        partnerWordType:
+          | 'noun'
+          | 'verb'
+          | 'adjective'
+          | 'adverb'
+          | 'preposition'
+          | 'conjunction'
+          | 'interjection'
+          | 'pronoun'
+          | 'numeral'
+          | 'article-determiner'
+          | 'preposition-contraction'
+          | 'particle';
+        pattern:
+          | 'verb-object'
+          | 'adjective-noun'
+          | 'verb-prep-noun'
+          | 'verb-preposition'
+          | 'verb-adverb'
+          | 'noun-preposition'
+          | 'adjective-preposition';
+        /**
+         * The import key (lemma|part of speech, e.g. Angsthase|noun) of the list word the partner is. The word page links to it while that word is published; otherwise it shows the plain partner.
+         */
+        partnerWord?: string | null;
+        preposition?: string | null;
+        grammaticalCase?: ('nominative' | 'accusative' | 'dative' | 'genitive') | null;
+        /**
+         * The collocation as a phrase (vor Angst zittern).
+         */
+        phrase?: string | null;
+        example?: {
+          germanSentence?: string | null;
+          englishTranslation?: string | null;
+          kind?: ('learner-sentence' | 'dictionary-example' | 'film-tv-line' | 'news-sentence') | null;
+          /**
+           * The news article, for a news sentence.
+           */
+          link?: string | null;
+          /**
+           * The list words in the sentence (import keys), as the Wörter import links it. With "hide vulgar and offensive words" on, the word page leaves the example out when one of them is vulgar or offensive. Read-only.
+           */
+          words?:
+            | {
+                [k: string]: unknown;
+              }
+            | unknown[]
+            | string
+            | number
+            | boolean
+            | null;
+        };
+        /**
+         * Also one of the fixed prepositions of this word (or of the verb).
+         */
+        fixed?: ('verb-prepositions' | 'fixed-prepositions') | null;
+        fixedCase?: ('nominative' | 'accusative' | 'dative' | 'genitive') | null;
+        /**
+         * Weak: found in only a few sentences or with a low association score, below the bar for the word's shown collocations; Wörter lists weak ones after all the others, and about 1,000 words have only weak ones. Imported, but not shown on the word page.
+         */
+        weak?: boolean | null;
+        /**
+         * Measured by Wörter. Read-only.
+         */
+        measures?: {
+          /**
+           * How strongly the two words go together (association score).
+           */
+          score?: number | null;
+          /**
+           * Sentences the two words occur in together.
+           */
+          count?: number | null;
+          /**
+           * Share of those sentences with the case, 0 to 1.
+           */
+          caseShare?: number | null;
+          /**
+           * Association score in the Leipzig news corpus.
+           */
+          leipzigScore?: number | null;
+        };
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * The word's family members Wörter shows, in its order: how each is related, and through which word.
+   */
+  wordFamily?:
+    | {
+        lemma: string;
+        wordType:
+          | 'noun'
+          | 'verb'
+          | 'adjective'
+          | 'adverb'
+          | 'preposition'
+          | 'conjunction'
+          | 'interjection'
+          | 'pronoun'
+          | 'numeral'
+          | 'article-determiner'
+          | 'preposition-contraction'
+          | 'particle';
+        relation: 'base' | 'base-of-base' | 'derived' | 'derived-of-derived' | 'sibling' | 'related';
+        /**
+         * Steps from the word: 1, or 2 through another member.
+         */
+        distance?: number | null;
+        /**
+         * The member in between, two steps away.
+         */
+        via?: string | null;
+        /**
+         * The import key (lemma|part of speech, e.g. Angsthase|noun) of the list word the member is. The word page links to it while that word is published; otherwise it shows the plain member.
+         */
+        memberWord?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Common compounds that contain this word, in Wörter's order.
+   */
+  compounds?:
+    | {
+        lemma: string;
+        wordType:
+          | 'noun'
+          | 'verb'
+          | 'adjective'
+          | 'adverb'
+          | 'preposition'
+          | 'conjunction'
+          | 'interjection'
+          | 'pronoun'
+          | 'numeral'
+          | 'article-determiner'
+          | 'preposition-contraction'
+          | 'particle';
+        /**
+         * Where this word stands in the compound.
+         */
+        position?: ('first' | 'middle' | 'last') | null;
+        /**
+         * Todesangst: es.
+         */
+        linking?: string | null;
+        /**
+         * The import key (lemma|part of speech, e.g. Angsthase|noun) of the list word the compound is. The word page links to it while that word is published; otherwise it shows the plain compound.
+         */
+        compoundWord?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * How this word is built, part by part: a compound, a derivation with prefixes and suffixes, or a conversion.
+   */
+  wordParts?:
+    | {
+        /**
+         * As written in the word.
+         */
+        form?: string | null;
+        lemma?: string | null;
+        wordType?:
+          | (
+              | 'noun'
+              | 'verb'
+              | 'adjective'
+              | 'adverb'
+              | 'preposition'
+              | 'conjunction'
+              | 'interjection'
+              | 'pronoun'
+              | 'numeral'
+              | 'article-determiner'
+              | 'preposition-contraction'
+              | 'particle'
+            )
+          | null;
+        kind: 'compound' | 'derivation' | 'conversion';
+        role: 'part' | 'prefix' | 'suffix' | 'linking';
+        /**
+         * The import key (lemma|part of speech, e.g. Angsthase|noun) of the list word the part is. The word page links to it while that word is published; otherwise it shows the plain part.
+         */
+        partWord?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   mainPhrase?: {
     /**
      * The German phrase, as written on its phrase page.
@@ -799,7 +1060,7 @@ export interface Word {
     english?: string | null;
   };
   /**
-   * Choose every topic under which learners should be able to discover this word.
+   * The word's topics: the Wörter import fills Wörter's topics. A tag added here makes the word an edited document, which later imports leave as it is.
    */
   topicTags?: (number | TopicTag)[] | null;
   /**
@@ -995,12 +1256,41 @@ export interface TopicTag {
   slug: string;
   english: {
     description: string;
+    /**
+     * The topic’s English name (Food & drink).
+     */
+    name?: string | null;
   };
   bangla?: {
     description?: string | null;
   };
   parent?: (number | null) | TopicTag;
   sortOrder: number;
+  /**
+   * Archive instead of deleting: archived tags disappear from public pages; words keep them.
+   */
+  lifecycleStatus: 'active' | 'archived';
+  /**
+   * Wörter’s topic id: how the Wörter import recognises this tag. A tag written in Vashabid takes it when a Wörter topic has its German name. Empty for tags only Vashabid has.
+   */
+  importKey?: string | null;
+  /**
+   * A hash of the values the last Wörter import wrote.
+   */
+  importFingerprint?: string | null;
+  importFingerprintFields?: string[];
+  /**
+   * Changed in Vashabid since the last Wörter import (or an unpublished draft is waiting). The next import leaves it as it is.
+   */
+  edited?: boolean | null;
+  /**
+   * A newer Wörter import brings other values for this edited document. See Import conflicts.
+   */
+  openImportConflict?: boolean | null;
+  /**
+   * Archived because the Wörter version no longer has it; restored if a later version brings it back.
+   */
+  archivedByImport?: boolean | null;
   review?: {
     germanReviewed?: boolean | null;
     englishReviewed?: boolean | null;
@@ -2256,6 +2546,7 @@ export interface ImportRun {
     | {
         collection:
           | 'gender-rules'
+          | 'topic-tags'
           | 'words'
           | 'batches'
           | 'grammar-topics'
@@ -2299,6 +2590,7 @@ export interface ImportRun {
   conflicts?: {
     collection:
       | 'gender-rules'
+      | 'topic-tags'
       | 'words'
       | 'batches'
       | 'grammar-topics'
@@ -2310,6 +2602,7 @@ export interface ImportRun {
     document: {
       relationTo:
         | 'gender-rules'
+        | 'topic-tags'
         | 'words'
         | 'batches'
         | 'grammar-topics'
@@ -2327,6 +2620,7 @@ export interface ImportRun {
   archived?: {
     collection:
       | 'gender-rules'
+      | 'topic-tags'
       | 'words'
       | 'batches'
       | 'grammar-topics'
@@ -2338,6 +2632,7 @@ export interface ImportRun {
     document: {
       relationTo:
         | 'gender-rules'
+        | 'topic-tags'
         | 'words'
         | 'batches'
         | 'grammar-topics'
@@ -2379,6 +2674,7 @@ export interface ImportConflict {
   status: 'open' | 'taken' | 'kept' | 'withdrawn';
   collection:
     | 'gender-rules'
+    | 'topic-tags'
     | 'words'
     | 'batches'
     | 'grammar-topics'
@@ -2395,6 +2691,10 @@ export interface ImportConflict {
     | {
         relationTo: 'gender-rules';
         value: number | GenderRule;
+      }
+    | {
+        relationTo: 'topic-tags';
+        value: number | TopicTag;
       }
     | {
         relationTo: 'words';
@@ -2815,6 +3115,7 @@ export interface TopicTagsSelect<T extends boolean = true> {
     | T
     | {
         description?: T;
+        name?: T;
       };
   bangla?:
     | T
@@ -2823,6 +3124,13 @@ export interface TopicTagsSelect<T extends boolean = true> {
       };
   parent?: T;
   sortOrder?: T;
+  lifecycleStatus?: T;
+  importKey?: T;
+  importFingerprint?: T;
+  importFingerprintFields?: T;
+  edited?: T;
+  openImportConflict?: T;
+  archivedByImport?: T;
   review?:
     | T
     | {
@@ -3038,6 +3346,99 @@ export interface WordsSelect<T extends boolean = true> {
         coverageShareWritten?: T;
       };
   formsSeen?: T;
+  fixedPrepositions?:
+    | T
+    | {
+        preposition?: T;
+        grammaticalCase?: T;
+        confidence?: T;
+        display?: T;
+        english?: T;
+        example?:
+          | T
+          | {
+              germanSentence?: T;
+              englishTranslation?: T;
+              kind?: T;
+              link?: T;
+              words?: T;
+            };
+        note?: T;
+        measures?:
+          | T
+          | {
+              count?: T;
+              objectCount?: T;
+              share?: T;
+              lift?: T;
+              caseShare?: T;
+            };
+        id?: T;
+      };
+  collocations?:
+    | T
+    | {
+        partner?: T;
+        partnerWordType?: T;
+        pattern?: T;
+        partnerWord?: T;
+        preposition?: T;
+        grammaticalCase?: T;
+        phrase?: T;
+        example?:
+          | T
+          | {
+              germanSentence?: T;
+              englishTranslation?: T;
+              kind?: T;
+              link?: T;
+              words?: T;
+            };
+        fixed?: T;
+        fixedCase?: T;
+        weak?: T;
+        measures?:
+          | T
+          | {
+              score?: T;
+              count?: T;
+              caseShare?: T;
+              leipzigScore?: T;
+            };
+        id?: T;
+      };
+  wordFamily?:
+    | T
+    | {
+        lemma?: T;
+        wordType?: T;
+        relation?: T;
+        distance?: T;
+        via?: T;
+        memberWord?: T;
+        id?: T;
+      };
+  compounds?:
+    | T
+    | {
+        lemma?: T;
+        wordType?: T;
+        position?: T;
+        linking?: T;
+        compoundWord?: T;
+        id?: T;
+      };
+  wordParts?:
+    | T
+    | {
+        form?: T;
+        lemma?: T;
+        wordType?: T;
+        kind?: T;
+        role?: T;
+        partWord?: T;
+        id?: T;
+      };
   mainPhrase?:
     | T
     | {

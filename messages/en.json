@@ -257,6 +257,38 @@
     "moreSynonymsLabel": "More synonyms",
     "moreAntonymsLabel": "More antonyms"
   },
+  "WordRelations": {
+    "fixedPrepositionsTitle": "Fixed prepositions",
+    "collocationsTitle": "Collocations",
+    "familyTitle": "Word family",
+    "compoundsTitle": "Compounds",
+    "partsTitle": "How the word is built",
+    "newsArticle": "News article",
+    "via": "via {word}",
+    "patterns": {
+      "verb-object": "Verb + object",
+      "adjective-noun": "Adjective + noun",
+      "verb-prep-noun": "Verb + preposition + noun",
+      "verb-preposition": "Verb + preposition",
+      "verb-adverb": "Verb + adverb",
+      "noun-preposition": "Noun + preposition",
+      "adjective-preposition": "Adjective + preposition"
+    },
+    "relations": {
+      "base": "Base",
+      "base-of-base": "Base of the base",
+      "derived": "Derived",
+      "derived-of-derived": "Derived from a derived word",
+      "sibling": "Sibling",
+      "related": "Related"
+    },
+    "roles": {
+      "part": "Part",
+      "prefix": "Prefix",
+      "suffix": "Suffix",
+      "linking": "Linking element"
+    }
+  },
   "WordExamples": {
     "eyebrow": "See it in motion",
     "title": "German examples",

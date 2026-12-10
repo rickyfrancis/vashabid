@@ -1,6 +1,7 @@
 import type { WordType, WordUsageLabel } from '@/features/words/constants'
 import type { CefrLevel } from '@/lib/content/cefr'
 import type { PreparedWordMeanings } from './meanings'
+import type { PreparedWordRelations } from './word-relations'
 import type { PreparedBatch } from './batches'
 import type { PreparedCefrMilestones } from './cefr-milestones'
 import type { PreparedGenderRule } from './gender-rules'
@@ -12,6 +13,7 @@ import type { PreparedGrammarExercise } from './grammar-exercises'
 import type { PreparedExample } from './examples'
 import type { PreparedReadingSentence } from './reading-pool'
 import type { PreparedGradedInputLink } from './graded-input-links'
+import type { PreparedTopicTag } from './topic-tags'
 import type { PreparedPhrase } from './phrases'
 import type { PreparedWordMainPhrase } from './main-phrases'
 import type { ScoreAgreement } from './token-links'
@@ -30,6 +32,7 @@ export interface PreparedBundle {
 
 export interface PreparedCollections {
   'gender-rules': PreparedGenderRule[]
+  'topic-tags': PreparedTopicTag[]
   words: PreparedWord[]
   batches: PreparedBatch[]
   'grammar-topics': PreparedGrammarTopic[]
@@ -45,6 +48,7 @@ export type BundleCollection = keyof PreparedCollections
 /** In load order: a collection comes after the ones its relations point at. */
 export const bundleCollections = [
   'gender-rules',
+  'topic-tags',
   'words',
   'batches',
   'grammar-topics',
@@ -87,7 +91,11 @@ export interface BundleManifest {
 }
 
 /** A word's fields as the Wörter import writes them; its forms (#20) and meanings (#22) in their own modules. */
-export interface PreparedWord extends PreparedWordForms, PreparedWordMeanings, PreparedWordMainPhrase {
+export interface PreparedWord
+  extends PreparedWordForms,
+    PreparedWordMeanings,
+    PreparedWordRelations,
+    PreparedWordMainPhrase {
   /** A verb's forms and valency (#21), in their own module. */
   verb?: PreparedVerbForms
   batch: number

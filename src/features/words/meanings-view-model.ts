@@ -2,6 +2,7 @@ import type { Word } from '@payload-types'
 
 import { cleanText } from '@/lib/content'
 import type { WordUsageLabel } from './constants'
+import { withoutRelationFields } from './relations-view-model'
 
 /** A synonym or antonym as the word page shows it. */
 export interface WordDetailSynonymViewModel {
@@ -166,4 +167,6 @@ export const withoutMeaningFields = {
   meanings: false,
   synonyms: false,
   topSynonyms: false,
+  // A word's relations (#25): only its page shows them too.
+  ...withoutRelationFields,
 } as const

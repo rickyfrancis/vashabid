@@ -4488,6 +4488,38 @@
   {
     "englishTerms": [],
     "example": {
+      "englishTranslation": "Is that supposed to frighten me?",
+      "germanSentence": "Soll mir das Angst einjagen?",
+      "kind": "learner-sentence",
+      "sourceId": 7291789
+    },
+    "germanNote": null,
+    "importKey": "jemandem Angst einjagen",
+    "measures": {
+      "leipzigFrequency": 0,
+      "leipzigUnit": null,
+      "match": "window",
+      "sort": 1224,
+      "tatoebaCount": 10
+    },
+    "phrase": "jemandem Angst einjagen",
+    "slug": "jemandem-angst-einjagen",
+    "type": "expression",
+    "types": [
+      "expression"
+    ],
+    "usageLabels": [],
+    "variants": [],
+    "words": [
+      {
+        "headword": true,
+        "word": "Angst|noun"
+      }
+    ]
+  },
+  {
+    "englishTerms": [],
+    "example": {
       "englishTranslation": "You are never too old to learn.",
       "germanSentence": "Man ist nie zu alt, um nicht doch noch etwas zu lernen.",
       "kind": "learner-sentence",

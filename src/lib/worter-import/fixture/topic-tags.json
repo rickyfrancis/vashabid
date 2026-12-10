@@ -1,0 +1,218 @@
+[
+  {
+    "englishDescription": "persons, friends, roles, social life",
+    "englishName": "People & relationships",
+    "importKey": "people",
+    "name": "Menschen & Beziehungen",
+    "slug": "menschen-beziehungen",
+    "sortOrder": 0
+  },
+  {
+    "englishDescription": "relatives, marriage, children",
+    "englishName": "Family",
+    "importKey": "family",
+    "name": "Familie",
+    "slug": "familie",
+    "sortOrder": 1
+  },
+  {
+    "englishDescription": "body parts, illness, doctors, medicine, sleep, death",
+    "englishName": "Body & health",
+    "importKey": "body",
+    "name": "Körper & Gesundheit",
+    "slug": "koerper-gesundheit",
+    "sortOrder": 2
+  },
+  {
+    "englishDescription": "emotions, moods, personality",
+    "englishName": "Feelings & character",
+    "importKey": "feelings",
+    "name": "Gefühle & Charakter",
+    "slug": "gefuehle-charakter",
+    "sortOrder": 3
+  },
+  {
+    "englishDescription": "food, drinks, meals, cooking, tableware",
+    "englishName": "Food & drink",
+    "importKey": "food",
+    "name": "Essen & Trinken",
+    "slug": "essen-trinken",
+    "sortOrder": 4
+  },
+  {
+    "englishDescription": "clothes, shoes, jewellery, bags, cosmetics",
+    "englishName": "Clothes & appearance",
+    "importKey": "clothing",
+    "name": "Kleidung & Aussehen",
+    "slug": "kleidung-aussehen",
+    "sortOrder": 5
+  },
+  {
+    "englishDescription": "rooms, furniture, appliances, containers, cleaning",
+    "englishName": "Home & household",
+    "importKey": "home",
+    "name": "Wohnen & Haushalt",
+    "slug": "wohnen-haushalt",
+    "sortOrder": 6
+  },
+  {
+    "englishDescription": "buildings, streets, shops, places",
+    "englishName": "Town & places",
+    "importKey": "town",
+    "name": "Stadt & Orte",
+    "slug": "stadt-orte",
+    "sortOrder": 7
+  },
+  {
+    "englishDescription": "vehicles, traffic, journeys, hotels",
+    "englishName": "Travel & transport",
+    "importKey": "travel",
+    "name": "Reisen & Verkehr",
+    "slug": "reisen-verkehr",
+    "sortOrder": 8
+  },
+  {
+    "englishDescription": "going, coming, running, falling (mostly verbs)",
+    "englishName": "Movement",
+    "importKey": "movement",
+    "name": "Bewegung",
+    "slug": "bewegung",
+    "sortOrder": 9
+  },
+  {
+    "englishDescription": "occupations, office, companies, business",
+    "englishName": "Work & jobs",
+    "importKey": "work",
+    "name": "Arbeit & Beruf",
+    "slug": "arbeit-beruf",
+    "sortOrder": 10
+  },
+  {
+    "englishDescription": "school, university, learning, subjects, science",
+    "englishName": "School & science",
+    "importKey": "school",
+    "name": "Schule & Wissenschaft",
+    "slug": "schule-wissenschaft",
+    "sortOrder": 11
+  },
+  {
+    "englishDescription": "money, prices, banks, buying and selling",
+    "englishName": "Money & shopping",
+    "importKey": "money",
+    "name": "Geld & Einkaufen",
+    "slug": "geld-einkaufen",
+    "sortOrder": 12
+  },
+  {
+    "englishDescription": "music, film, TV, books, art, games, parties, holidays",
+    "englishName": "Free time & culture",
+    "importKey": "leisure",
+    "name": "Freizeit & Kultur",
+    "slug": "freizeit-kultur",
+    "sortOrder": 13
+  },
+  {
+    "englishDescription": "sports, players, competitions",
+    "englishName": "Sport",
+    "importKey": "sport",
+    "name": "Sport",
+    "slug": "sport",
+    "sortOrder": 14
+  },
+  {
+    "englishDescription": "speaking, writing, phone, post, internet, news",
+    "englishName": "Communication & media",
+    "importKey": "communication",
+    "name": "Kommunikation & Medien",
+    "slug": "kommunikation-medien",
+    "sortOrder": 15
+  },
+  {
+    "englishDescription": "thinking, knowing, memory, seeing, hearing, sounds",
+    "englishName": "Thinking & senses",
+    "importKey": "mind",
+    "name": "Denken & Wahrnehmen",
+    "slug": "denken-wahrnehmen",
+    "sortOrder": 16
+  },
+  {
+    "englishDescription": "landscape, plants, weather, sky, materials of nature",
+    "englishName": "Nature & weather",
+    "importKey": "nature",
+    "name": "Natur & Wetter",
+    "slug": "natur-wetter",
+    "sortOrder": 17
+  },
+  {
+    "englishDescription": "animals and their parts and sounds",
+    "englishName": "Animals",
+    "importKey": "animals",
+    "name": "Tiere",
+    "slug": "tiere",
+    "sortOrder": 18
+  },
+  {
+    "englishDescription": "times of day, days, months, seasons, clocks",
+    "englishName": "Time & calendar",
+    "importKey": "time",
+    "name": "Zeit & Kalender",
+    "slug": "zeit-kalender",
+    "sortOrder": 19
+  },
+  {
+    "englishDescription": "numbers, units, quantities",
+    "englishName": "Numbers & measures",
+    "importKey": "numbers",
+    "name": "Zahlen & Maße",
+    "slug": "zahlen-masse",
+    "sortOrder": 20
+  },
+  {
+    "englishDescription": "colours, shapes",
+    "englishName": "Colours & shapes",
+    "importKey": "colours",
+    "name": "Farben & Formen",
+    "slug": "farben-formen",
+    "sortOrder": 21
+  },
+  {
+    "englishDescription": "countries, nationalities, languages",
+    "englishName": "Countries & languages",
+    "importKey": "countries",
+    "name": "Länder & Sprachen",
+    "slug": "laender-sprachen",
+    "sortOrder": 22
+  },
+  {
+    "englishDescription": "police, crime, courts, prison, weapons, drugs",
+    "englishName": "Crime & law",
+    "importKey": "crime",
+    "name": "Recht & Verbrechen",
+    "slug": "recht-verbrechen",
+    "sortOrder": 23
+  },
+  {
+    "englishDescription": "state, politics, military, war, religion, the supernatural",
+    "englishName": "Politics, war & religion",
+    "importKey": "society",
+    "name": "Politik, Militär & Religion",
+    "slug": "politik-militaer-religion",
+    "sortOrder": 24
+  },
+  {
+    "englishDescription": "machines, devices, computers, tools",
+    "englishName": "Technology & tools",
+    "importKey": "technology",
+    "name": "Technik & Werkzeug",
+    "slug": "technik-werkzeug",
+    "sortOrder": 25
+  },
+  {
+    "englishDescription": "giving, taking, holding, opening, making, changing (verbs only)",
+    "englishName": "Everyday actions",
+    "importKey": "actions",
+    "name": "Alltägliche Handlungen",
+    "slug": "alltaegliche-handlungen",
+    "sortOrder": 26
+  }
+]

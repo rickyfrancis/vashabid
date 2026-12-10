@@ -22,6 +22,7 @@ import {
   type ImportWarning,
 } from './update-rules'
 import { importedGenderRules } from './gender-rules'
+import { loadTopicTags } from './topic-tags'
 import { importedWords } from './words'
 import { importedBatches } from './batches'
 import { importedCefrMilestones } from './cefr-milestones'
@@ -72,6 +73,9 @@ async function storedImportKeys(
   const result = await payload.find({
     collection,
     depth: 0,
+    // The latest versions: an import key written onto an editor's unpublished
+    // draft (a hand-made topic tag the import adopted) counts as stored.
+    draft: true,
     overrideAccess: true,
     pagination: false,
     select: { importKey: true },
@@ -106,6 +110,7 @@ async function checkStoredCount(
 const loaders: { [TCollection in BundleCollection]: CollectionLoader<TCollection> } = {
   'gender-rules': (payload, rows, context) =>
     loadImportedCollection(payload, importedGenderRules, rows, context),
+  'topic-tags': (payload, rows, context) => loadTopicTags(payload, rows, context),
   words: async (payload, rows, context) => {
     const result = await loadImportedCollection(payload, importedWords, rows, context)
     await refreshSearchIndex(payload)
@@ -164,6 +169,8 @@ async function refuseEmptyCollections(payload: Payload, bundle: PreparedBundle):
     const { totalDocs } = await payload.find({
       collection,
       depth: 0,
+      // The latest versions, as the count check reads them.
+      draft: true,
       limit: 1,
       overrideAccess: true,
       where: { and: [{ importKey: { exists: true } }, { lifecycleStatus: { equals: 'active' } }] },

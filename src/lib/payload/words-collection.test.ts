@@ -145,6 +145,7 @@ describe('words collection schema', () => {
       'English support',
       'Bangla support',
       'Frequency and coverage',
+      'Word relations',
       'Main phrase',
       'Relationships',
     ])

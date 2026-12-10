@@ -2,6 +2,7 @@ import type { TopicTag, Word } from '@payload-types'
 
 import { GenderRuleRepository } from '@/features/gender-rules/repository'
 import { GrammarRepository } from '@/features/grammar/repository'
+import { isHiddenWord } from '@/features/learning-options/hidden-words'
 import { ScenarioRepository } from '@/features/scenarios/repository'
 import { TopicTagRepository } from '@/features/topics/repository'
 import { cleanRows, cleanText, firstRow } from '@/lib/content'
@@ -13,9 +14,15 @@ import {
   type LinkedWord,
 } from './meanings-view-model'
 import { wordCoverage } from './coverage'
+import {
+  relationHideKeys,
+  relationImportKeys,
+  toRelationsViewModel,
+  type RelationHiding,
+} from './relations-view-model'
 import { ExampleRepository } from './example-repository'
 import { linkedWordIDs } from './sentence-links-view-model'
-import { SentenceWordRepository, type SentenceWord } from './sentence-word-repository'
+import { HiddenWordRepository, SentenceWordRepository, type SentenceWord } from './sentence-word-repository'
 import { toExamplesViewModel, type ExampleHideOption } from './examples-view-model'
 import { WordRepository } from './repository'
 import type { HomeWordViewModel } from './types'
@@ -225,6 +232,10 @@ export class WordService {
       SentenceWordRepository,
       'findByIDs'
     > = new SentenceWordRepository(),
+    private readonly hiddenWordRepository: Pick<
+      HiddenWordRepository,
+      'findHiddenImportKeys'
+    > = new HiddenWordRepository(),
   ) {}
 
   toGrammarLink(topic: GrammarTopic): WordDetailGrammarViewModel | null {
@@ -345,6 +356,7 @@ export class WordService {
     options: ExampleHideOption = { hideVulgarAndOffensiveWords: false },
     sentenceWords: SentenceWord[] = [],
     knownWords: null | ReadonlySet<number> = null,
+    relationHiding: null | RelationHiding = null,
   ): WordDetailPageViewModel | null {
     const english = toEnglishDetail(word)
     const lemma = word.lemma.trim()
@@ -375,6 +387,7 @@ export class WordService {
 
     return {
       ...toMeaningsViewModel(word, linkedWords),
+      ...toRelationsViewModel(word, linkedWords, relationHiding),
       ...toExamplesViewModel(word, examples, options, sentenceWords, knownWords),
       article,
       audioAvailable: false,
@@ -419,7 +432,7 @@ export class WordService {
     if (!word) return null
 
     const relatedIDs = [...new Set((word.relatedWords ?? []).map(relationshipID))]
-    const importKeys = linkedImportKeys(word)
+    const importKeys = [...new Set([...linkedImportKeys(word), ...relationImportKeys(word)])]
     const genderRuleID = nounGenderRuleID(word)
     const [
       publishedTopics,
@@ -443,8 +456,17 @@ export class WordService {
           : Promise.resolve([]),
         this.exampleRepository.findPublishedByWordID(word.id),
       ])
-    // The words the examples link to (#24): one read for the page.
-    const sentenceWords = await this.sentenceWordRepository.findByIDs(linkedWordIDs(examples))
+    // The words the examples link to (#24), and with "hide vulgar and
+    // offensive words" on, which words the relations name are hidden (#25):
+    // one read each for the page.
+    const relationKeys = options.hideVulgarAndOffensiveWords ? relationHideKeys(word) : []
+    const [sentenceWords, hiddenRelationWords] = await Promise.all([
+      this.sentenceWordRepository.findByIDs(linkedWordIDs(examples)),
+      relationKeys.length > 0 ? this.hiddenWordRepository.findHiddenImportKeys(relationKeys) : Promise.resolve([]),
+    ])
+    const relationHiding: null | RelationHiding = options.hideVulgarAndOffensiveWords
+      ? { hiddenWords: new Set(hiddenRelationWords), wordHidden: isHiddenWord(word) }
+      : null
 
     return this.toDetailPage(
       word,
@@ -458,6 +480,7 @@ export class WordService {
       options,
       sentenceWords,
       knownWords,
+      relationHiding,
     )
   }
 

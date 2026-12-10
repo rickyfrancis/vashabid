@@ -20,6 +20,7 @@ const baseTopic = {
   createdAt: '2026-01-01T00:00:00.000Z',
   english: { description: 'Daily life vocabulary.' },
   id: 1,
+  lifecycleStatus: 'active',
   name: 'Alltag',
   review: { banglaReviewed: true },
   slug: 'alltag',

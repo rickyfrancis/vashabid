@@ -30,6 +30,7 @@ const bundle: PreparedBundle = {
     ],
     'grammar-topics': [],
     'grammar-exercises': [],
+    'topic-tags': [],
     'reading-pool': [],
     'graded-input-links': [],
     phrases: [],
@@ -88,7 +89,7 @@ const bundle: PreparedBundle = {
     },
   },
   manifest: {
-    counts: { 'gender-rules': 1, words: 1, batches: 1, 'grammar-topics': 0, 'grammar-exercises': 0, examples: 1, 'reading-pool': 0, 'graded-input-links': 0, phrases: 0, 'cefr-milestones': 1 },
+    counts: { 'gender-rules': 1, 'topic-tags': 0, words: 1, batches: 1, 'grammar-topics': 0, 'grammar-exercises': 0, examples: 1, 'reading-pool': 0, 'graded-input-links': 0, phrases: 0, 'cefr-milestones': 1 },
     sourceSha256: 'b'.repeat(64),
     worterVersion: 'db-test',
   },
@@ -115,6 +116,7 @@ describe('prepared bundle files', () => {
       'manifest.json',
       'phrases.json',
       'reading-pool.json',
+      'topic-tags.json',
       'words.json',
     ])
     expect(JSON.parse(readFileSync(path.join(directory, 'manifest.json'), 'utf8'))).toEqual(

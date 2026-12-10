@@ -21,6 +21,9 @@ describe('Wörter import commands', () => {
         'Moment|noun',
         'freuen|verb',
         'anfangen|verb',
+        'Angst|noun',
+        'ängstlich|adjective',
+        'Angsthase|noun',
         'leid|adjective',
       ],
       // The phrases whose words the fixture all holds, and leid's main phrase (#26).

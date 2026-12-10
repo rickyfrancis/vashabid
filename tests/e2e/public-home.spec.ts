@@ -71,7 +71,8 @@ test('localized home pages render published Payload words and topics', async ({
   await expect(
     page.getByRole('heading', { name: 'Beginner words for A1 and A2' }),
   ).toBeVisible()
-  await expect(page.getByText('Alltag', { exact: true })).toBeVisible()
+  // Wörter's topics come first by their order (#25).
+  await expect(page.getByText('Menschen & Beziehungen', { exact: true })).toBeVisible()
   await expect(
     page.getByRole('searchbox', { name: 'Search German vocabulary' }),
   ).toBeEnabled()

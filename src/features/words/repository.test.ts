@@ -6,6 +6,18 @@ vi.mock('@/lib/payload', () => ({ findPublished }))
 
 import { WordRepository } from './repository'
 
+/** Lists leave out a word's meaning fields (#22) and its relations (#25): only its page shows them. */
+const lightWordFields = {
+  collocations: false,
+  compounds: false,
+  fixedPrepositions: false,
+  meanings: false,
+  synonyms: false,
+  topSynonyms: false,
+  wordFamily: false,
+  wordParts: false,
+}
+
 describe('WordRepository', () => {
   beforeEach(() => {
     findPublished.mockReset()
@@ -17,7 +29,7 @@ describe('WordRepository', () => {
 
     expect(findPublished).toHaveBeenCalledWith('words', {
       depth: 0,
-      select: { meanings: false, synonyms: false, topSynonyms: false },
+      select: lightWordFields,
       limit: 1,
       sort: '-createdAt',
       where: { lifecycleStatus: { equals: 'active' } },
@@ -29,7 +41,7 @@ describe('WordRepository', () => {
 
     expect(findPublished).toHaveBeenCalledWith('words', {
       depth: 0,
-      select: { meanings: false, synonyms: false, topSynonyms: false },
+      select: lightWordFields,
       limit: 7,
       sort: ['cefrLevel', 'headword'],
       where: {
@@ -49,7 +61,7 @@ describe('WordRepository', () => {
     ).resolves.toEqual([{ id: 1, slug: 'essen' }])
     expect(findPublished).toHaveBeenCalledWith('words', {
       depth: 0,
-      select: { meanings: false, synonyms: false, topSynonyms: false },
+      select: lightWordFields,
       pagination: false,
       sort: ['headword', 'slug'],
       where: { lifecycleStatus: { equals: 'active' } },
@@ -79,7 +91,7 @@ describe('WordRepository', () => {
 
     expect(findPublished).toHaveBeenCalledWith('words', {
       depth: 0,
-      select: { meanings: false, synonyms: false, topSynonyms: false },
+      select: lightWordFields,
       limit: 2,
       where: {
         and: [
@@ -107,7 +119,7 @@ describe('WordRepository', () => {
 
     expect(findPublished).toHaveBeenCalledWith('words', {
       depth: 0,
-      select: { meanings: false, synonyms: false, topSynonyms: false },
+      select: lightWordFields,
       limit: 6,
       page: 2,
       sort: ['rank', 'headword', 'slug'],
@@ -127,7 +139,7 @@ describe('WordRepository', () => {
 
     expect(findPublished).toHaveBeenCalledWith('words', {
       depth: 0,
-      select: { meanings: false, synonyms: false, topSynonyms: false },
+      select: lightWordFields,
       limit: 6,
       page: 1,
       sort: ['rank', 'headword', 'slug'],
