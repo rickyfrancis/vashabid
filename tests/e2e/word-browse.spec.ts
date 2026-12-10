@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test'
 
 // The words are the seed fixture: batch 1 of Wörter (ranks 1–100) plus die Frau,
-// das Mädchen, der Moment (ranks 112, 218, 244), freuen (rank 387) and das Okay
-// (rank 529, no English terms), six per page: 18 pages, the last with Moment,
-// freuen and Okay.
+// das Mädchen, die Angst, der Moment, anfangen (ranks 112, 218, 232, 244, 295),
+// freuen (rank 387), das Okay (rank 529, no English terms), ängstlich (3897) and
+// der Angsthase (7379): 109 words, six per page, 19 pages; Okay is on page 18,
+// der Angsthase alone on page 19.
 
 test('English and Bangla routes render the published word catalogue', async ({
   page,
@@ -17,7 +18,7 @@ test('English and Bangla routes render the published word catalogue', async ({
   ).toBeVisible()
   await expect(page.getByTestId('word-browse-grid')).toBeVisible()
   await expect(page.locator('[data-testid^="browse-word-"]')).toHaveCount(6)
-  await expect(page.getByText('106 published words')).toBeVisible()
+  await expect(page.getByText('109 published words')).toBeVisible()
 
   await page.goto('/bn/words')
   await expect(page.locator('html')).toHaveAttribute('lang', 'bn')
@@ -59,7 +60,7 @@ test('pagination preserves filter state and traverses all seeded words', async (
 
   await expect(page).toHaveURL(/\/en\/words\?page=2$/)
   await expect(page.locator('[data-testid^="browse-word-"]')).toHaveCount(6)
-  await expect(page.getByText('Page 2 of 18')).toBeVisible()
+  await expect(page.getByText('Page 2 of 19')).toBeVisible()
   await expect(page.getByRole('link', { name: 'Previous' })).toHaveAttribute(
     'href',
     '/en/words',
@@ -123,8 +124,8 @@ test('invalid and out-of-range query state redirects to canonical URLs', async (
   await expect(page).toHaveURL(/\/en\/words$/)
 
   await page.goto('/en/words?page=99')
-  await expect(page).toHaveURL(/\/en\/words\?page=18$/)
-  await expect(page.getByText('Page 18 of 18')).toBeVisible()
+  await expect(page).toHaveURL(/\/en\/words\?page=19$/)
+  await expect(page.getByText('Page 19 of 19')).toBeVisible()
 })
 
 test('support switching falls back to English where no Bangla is published', async ({
