@@ -147,6 +147,52 @@
   spec's words in a `finally`) and `token-links` (a visitor's second settings
   save not confirmed within 5 s; passed on the rerun, untouched here).
 
+## Round 1 fixes (Codex review)
+
+1. **An answer after a move was logged for the successor.** A tab opened
+   before a move could still answer the moved card (same id and review
+   count), and the log named the successor though the learner saw the
+   retired word. The card view now carries `wordId`, the screen sends it with
+   the answer (`ReviewService` requires it), and `ReviewEngine.answer(learner,
+   …)` refuses a card now on another word. It also refuses a card whose word
+   no longer comes up (removed, retired, known, hidden), the hole the first
+   report listed: `LearningEngine.comesUpForReview(learner, wordId)` reads
+   one entry and one word (`ContentIndexPort.findWord`: one SQL row, labels
+   through Payload's find) instead of the whole learner state, since it runs
+   on every answer. Refused answers return `not-found`, which the screen
+   already treats as "move on". Engine tests in `retired-words.test.ts` and
+   `review-engine.test.ts`; red: `{ status: 'answered' }` instead of
+   `not-found` (the first attempt passed for the wrong reason while `answer`
+   still took a learner id, so the signature changed first).
+2. **The successor's missing cards were not made atomically.** The move
+   committed, then making the successor's other card types could fail, and a
+   retry said `not-retired`. Making them is now best effort after the move
+   (a failure doesn't fail the move), and fix 3's reconcile makes them at the
+   successor's next session. Red: `Error: database gone` from the move.
+3. **Partial card sets.** Review treated "has any card" as introduced, so a
+   word back after a move, holding only the cards that stayed behind, never
+   got the rest. `completeCardSets` (`card-sets.ts`), on the new port method
+   `ReviewCardRepositoryPort.findCardTypes`, gives every word whose cards come
+   up in a session each card type it lacks; idempotent (the unique index
+   skips a card made meanwhile). Regression test: move a noun to a numeral,
+   restore it, add it again, start: both card types come up. Red:
+   `['gender-and-plural']` instead of both. A word whose remaining cards are
+   not due yet gets its missing types when one comes due (cost follows the
+   session, not the vocabulary).
+4. **The e2e changed what other specs count.** It published three words
+   while `word-browse.spec.ts` counts published words, which breaks under
+   parallel workers. The retired words are now made already archived (never
+   in the public catalogue, batches or search), the successor is the seed
+   fixture's *gut* (the one active word with that lemma), and an admin sets
+   up the learner's entries, cards and review log through the API as the
+   import and past reviews would have. Nothing it creates is counted by
+   another spec; checked with `word-browse.spec.ts` in parallel (`--workers=2
+   --repeat-each=2`, 18 passed).
+
+After the fixes, on a fresh database: `pnpm lint` clean; **unit 201 files /
+2,019 tests passed**; `pnpm build` and `pnpm seed` passed; e2e against
+`pnpm start`, one worker: **211 passed**.
+
 ## What can be learned
 
 - A reconcile from stored state is simpler and sturdier than acting on a
@@ -155,8 +201,11 @@
 - Postgres data-modifying CTEs make a multi-table change one statement, so
   idempotence on a double submit comes from the `DELETE … WHERE retired`
   returning nothing, with no transaction bookkeeping.
-- E2E specs that create published content must clean it up: other specs
-  count the catalogue.
+- E2E specs must not publish content while others count the catalogue:
+  cleaning up afterwards only protects the specs that run later. Archived
+  content and fixture words keep a spec out of the counts.
+- An answer has to name what was shown, not only which card: a card's id and
+  review count survive a move.
 
 ## Known follow-ups
 
@@ -164,9 +213,6 @@
 - #39 (grammar path): whoever merges second makes sure retired words don't
   count towards readiness (the engine's vocabulary there should skip
   `retired` entries the way batch progress now does).
-- Answering a card of a removed or retired word by a forged request is not
-  refused (`ReviewEngine.answer` checks only ownership and the review count,
-  as before for known and hidden words).
 - Retired-word marking writes entries one by one; fine for the handful of
   words a Wörter version drops, slow if one ever drops thousands that many
   learners have.

@@ -430,8 +430,20 @@ vocabulary as a **retired word**, with its review cards and review log.
   have (`cardTypesFor`). A card type it can't have (gender and plural on a
   verb), or one the learner already has for the successor (theirs is kept),
   stays with the retired word, out of review. A successor in review then gets
-  the card types it was missing, new. The review log is never touched: each
-  entry keeps the word it was answered for and points at its (moved) card.
+  the card types it was missing, new (best effort: should that fail, the next
+  session makes them). The review log is never touched: each entry keeps the
+  word it was answered for and points at its (moved) card.
+- **Complete card sets** (`card-sets.ts`, `completeCardSets`): starting a
+  session gives every word whose cards come up each card type it should have
+  and lacks, new. A word back after a move (with only the cards that stayed
+  behind) or a successor whose missing cards were not made gets its full set
+  the next time one of its cards is due. Only the session's words are
+  checked, so the cost follows the session, not the vocabulary.
+- **Answers** name the word the card was shown for. `ReviewEngine.answer`
+  refuses (as not found, nothing logged) a card now on another word (moved
+  since a tab showed it) and a card whose word no longer comes up (removed,
+  retired, known, hidden), checked for that one word
+  (`LearningEngine.comesUpForReview`, `ContentIndexPort.findWord`).
 - **Review screen**: the notice `RetiredWordsNotice` above the session lists
   the retired words (German as `lang="de"`) with Remove and, with a successor,
   Move to *successor*. Both are server actions for the session's learner; the
