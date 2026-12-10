@@ -189,7 +189,27 @@ the reading pool kept), up and seed.
 - The reading page takes about 0.9 s on the fixture with 100 sentences,
   whatever the options (the option-off path adds two cached calls); worth a
   look on its own.
-- Deleting a reading sentence outright (not archiving it, which the import
-  does) would fail on the read marks' foreign key (`ON DELETE set null` on
-  a `NOT NULL` column), as for grammar topics and their done marks.
+- Grammar topics with done marks (#39) have the shape round 1 fixed here
+  for reading sentences: deleting a marked topic would fail on the foreign
+  key.
 - #40 can read the read marks for its progress view.
+
+## Round 1 fixes (Codex review)
+
+1. **Deleting a read-marked reading sentence failed.** `read_marks.sentence_id`
+   is `NOT NULL` with `ON DELETE SET NULL`, so Postgres refused an editor's
+   delete once anyone had marked the sentence read (500, not-null
+   violation, seen in the new e2e before the fix). Reading Pool now has a
+   `beforeDelete` hook, `removeSentenceReadMarks`
+   (`collections/hooks/read-marks.ts`), that deletes the sentence's read
+   marks through the Local API with the request's `req`, so they share the
+   delete's transaction, as `removeLearnerData` does for a learner. No
+   schema change, so the migration stays as it is.
+   - Tests: `read-marks-collection.test.ts` (+1: the hook is registered and
+     deletes the sentence's marks with `req`); e2e
+     `comprehensible-input.spec.ts` (+1: an admin creates a sentence in
+     batch 99, a learner marks it read on its reading page, the admin's
+     delete returns 200 and no mark is left).   - Checks on a recreated database (main had nothing new): `pnpm lint`
+     clean; unit **235 files / 2,240 tests passed**; `pnpm build` and
+     `pnpm seed` passed; e2e against `pnpm start` with one worker: **229
+     passed**.
