@@ -213,6 +213,22 @@ All on the coordination machine, whose load average stayed between 9 and 23
   (default workers); build; seed; E2E against `pnpm start`, one worker:
   **235 passed** (4.8 min).
 
+### Fix round 2 (review r2)
+
+- **An editor's main-phrase English was lost.** The words' fingerprint
+  projection left the main phrase out whenever its phrase was empty, so
+  English an editor gave a word without a main phrase didn't make it edited,
+  and Wörter's next change overwrote it. The group is now left out only when
+  both fields are empty (words stored before #26 keep their hash). Load-seam
+  test: an editor sets English only → Wörter changes the word → a conflict,
+  the English kept.
+- **An edited primary type.** Changing `type` leaves `types` as Wörter gave
+  them, so the list showed the new type and the phrase page the old ones.
+  The page now shows the current `type` first, then the other `types` once.
+- Checks on a recreated database: lint clean; unit 242 files, 2,305 tests;
+  build; seed; E2E against `pnpm start`, one worker:
+  **235 passed** (4.3 min).
+
 ## What can be learned
 
 - Wörter's tables reuse its source names with variations (`wiktionary`,
