@@ -8,6 +8,7 @@ import { GRAMMAR_TABLES } from './worter-grammar'
 import { GRAMMAR_EXERCISES_TABLE } from './worter-grammar-exercises'
 import { GRAMMAR_EXAMPLE_TABLES } from './worter-grammar-examples'
 import { READING_TABLES } from './worter-reading'
+import { RELATION_TABLES, relationRowDefaults, type WorterRelationTables } from './worter-relations'
 
 /**
  * Wörter's `words` table, copied from the Wörter snapshot's schema
@@ -189,7 +190,7 @@ export interface WorterExampleRow {
 }
 
 /** Rows of the form, meaning and example tables, inserted after the words. */
-export interface WorterFormTables {
+export interface WorterFormTables extends WorterRelationTables {
   adjective_declension?: readonly WorterAdjectiveDeclensionRow[]
   examples?: readonly WorterExampleRow[]
   conjugations?: readonly WorterConjugationRow[]
@@ -202,6 +203,7 @@ export interface WorterFormTables {
 
 /** Wörter's NOT NULL columns of the meaning tables, filled when a test leaves them out. */
 const rowDefaults: Record<string, object> = {
+  ...relationRowDefaults,
   examples: { source: 'tatoeba' },
   senses: { source: 'wiktionary-de' },
   synonyms: { flagged: 0, sources: '["openthesaurus"]', usage: '[]' },
@@ -286,6 +288,7 @@ export function createWorterDatabase(
   database.exec(GRAMMAR_EXERCISES_TABLE)
   for (const table of GRAMMAR_EXAMPLE_TABLES) database.exec(table)
   for (const table of READING_TABLES) database.exec(table)
+  for (const table of RELATION_TABLES) database.exec(table)
   database.exec(
     `INSERT INTO sources (name, license, url) VALUES ('wiktionary-de', 'CC BY-SA 4.0', 'https://de.wiktionary.org')`,
   )

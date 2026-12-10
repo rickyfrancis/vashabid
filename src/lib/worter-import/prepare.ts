@@ -15,6 +15,7 @@ import {
 import { prepareBatches } from './batches'
 import { prepareCefrMilestones } from './cefr-milestones'
 import { readWordMeanings } from './meanings-prepare'
+import { readWordRelations } from './word-relations-prepare'
 import { readGenderRules } from './gender-rules'
 import { readExamples } from './examples-prepare'
 import { readReadingPool } from './reading-pool'
@@ -286,8 +287,12 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
     databasePath,
     new Map(rows.map((row, index) => [row.id, allWords[index]])),
   )
+  const relations = readWordRelations(
+    databasePath,
+    new Map(rows.map((row, index) => [row.id, allWords[index]])),
+  )
   for (const [index, word] of allWords.entries()) {
-    Object.assign(word, meanings.get(rows[index].id))
+    Object.assign(word, meanings.get(rows[index].id), relations.get(rows[index].id))
   }
 
   // Slugs over every word first, so a subset gets the full import's slugs.
