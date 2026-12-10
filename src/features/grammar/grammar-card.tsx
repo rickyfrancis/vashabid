@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl'
 import { Badge, Card } from '@/components/ui'
 import { Link } from '@/features/i18n/navigation'
 import { SupportSnippet } from '@/features/words/support-snippet'
+import { GrammarMark } from './grammar-mark'
 import type { GrammarBrowseCardViewModel } from './types'
 
 export function GrammarCard({
@@ -28,6 +29,7 @@ export function GrammarCard({
         <div className="flex items-start justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone="brand">{topic.cefrLevel}</Badge>
+            {topic.mark ? <GrammarMark mark={topic.mark} /> : null}
             {topic.order !== null ? (
               <span className="text-xs font-bold uppercase tracking-[0.14em] text-muted">
                 {t('orderLabel', { order: topic.order })}

@@ -28,11 +28,12 @@ export function toGrammarTopicExamples(
   examples: readonly Example[],
   options: HideOption = { hideVulgarAndOffensiveWords: false },
   sentenceWords: readonly SentenceWord[] = [],
+  /** Rearranges the examples after Wörter's order (the grammar path: within the vocabulary first). */
+  arrange: (ordered: Example[]) => Example[] = (ordered) => ordered,
 ): { examples: GrammarTopicExampleViewModel[]; hidden: number } {
   const wordsByID = new Map(sentenceWords.map((word) => [word.id, word] as const))
   let hidden = 0
-  const shown = [...examples]
-    .sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity))
+  const shown = arrange([...examples].sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity)))
     .flatMap((example) => {
       const germanSentence = cleanText(example.germanSentence)
       if (!germanSentence) return []

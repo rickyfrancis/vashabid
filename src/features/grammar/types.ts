@@ -1,5 +1,7 @@
 import type { SituationType } from '@/features/scenarios/constants'
 import type { GrammarExerciseSetViewModel } from './exercises/view-model'
+import type { GrammarPathTopicViewModel } from './grammar-path-view'
+import type { GrammarTopicMark } from '@/features/learning/grammar-path'
 import type { GrammarTopicExampleViewModel } from './examples/view-model'
 import type { CefrLevel } from '@/lib/payload/fields'
 import type { RichTextValue } from '@/lib/payload/fields'
@@ -45,6 +47,8 @@ export interface GrammarBrowseCardViewModel {
   category: null | string
   cefrLevel: CefrLevel
   englishTitle: string
+  /** With the grammar path on: done, ready or not yet; null otherwise (the plain view). */
+  mark: GrammarTopicMark | null
   /** The German title. */
   name: string
   /** Position in the learning order. */
@@ -97,6 +101,8 @@ export interface GrammarDetailPageViewModel {
   exerciseSets: GrammarExerciseSetViewModel[]
   /** Measured by Wörter: the first batch whose words cover the topic's sentences. */
   firstBatch: null | number
+  /** With the grammar path on: how the learner stands on the topic; null otherwise. */
+  grammarPath: GrammarPathTopicViewModel | null
   links: GrammarOutsideLinkViewModel[]
   name: string
   order: null | number

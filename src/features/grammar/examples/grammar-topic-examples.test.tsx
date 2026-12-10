@@ -24,6 +24,7 @@ const nounGender: GrammarDetailPageViewModel = {
   examples: [],
   exerciseSets: [],
   firstBatch: 1,
+  grammarPath: null,
   grammarExamples: [
     {
       englishTranslation: "Who's that girl?",

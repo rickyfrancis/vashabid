@@ -1,61 +1,25 @@
 import type { CollectionBeforeChangeHook, PayloadRequest } from 'payload'
 
 import {
-  formLookupOf,
   iPlusOneScores,
   linkSentence,
   searchKeysOfSentence,
   type FormLookup,
-  type LinkableWord,
   type LinkedToken,
 } from '../../src/features/token-links'
+import { storedFormLookupForKeys } from '../../src/features/token-links/stored-form-lookup'
 import { isWorterImport } from '../../src/lib/worter-import/context'
 import { valueFromUpdate } from './content'
 
-/** What the token linker reads of a stored word. */
-const linkableWordFields = {
-  adjective: { comparative: true, declension: true, superlative: true },
-  batch: true,
-  formsSeen: true,
-  headword: true,
-  lemma: true,
-  noun: { cases: true, genitive: true },
-  pluralForm: true,
-  rank: true,
-  verb: { conjugation: true, partizip2: true, praeteritum: true, present3sg: true, separablePrefix: true },
-  wordType: true,
-} as const
-
 /**
- * The form lookup over what Vashabid stores: every word the search index
- * (#29) finds for the sentence's words, by stored id, archived and
- * unpublished ones too, as prepare links to every Wörter word. A token keeps
- * its word when that word leaves the public pages, so "hide vulgar and
- * offensive words" still reads its labels; whether it is a link on a page is
- * `SentenceWordRepository`'s decision. Two queries, one array each (a
- * `where` over both arrays joins their tables).
+ * The form lookup over what Vashabid stores, for one sentence: every word the
+ * search index (#29) finds for its words. A token keeps its word when that
+ * word leaves the public pages, so "hide vulgar and offensive words" still
+ * reads its labels; whether it is a link on a page is
+ * `SentenceWordRepository`'s decision.
  */
 export async function storedFormLookup(req: PayloadRequest, sentence: string): Promise<FormLookup<number>> {
-  const keys = searchKeysOfSentence(sentence)
-  if (keys.length === 0) return formLookupOf([])
-  const wordsByKey = (path: string) =>
-    req.payload.find({
-      collection: 'words',
-      depth: 0,
-      overrideAccess: true,
-      pagination: false,
-      req,
-      select: linkableWordFields,
-      where: { [path]: { in: keys } },
-    })
-  const results = await Promise.all([wordsByKey('searchIndex.headwords.key'), wordsByKey('searchIndex.forms.key')])
-  const words = new Map<number, LinkableWord<number>>()
-  for (const { docs } of results) {
-    for (const doc of docs as unknown as (LinkableWord<number> & { id: number })[]) {
-      words.set(doc.id, { ...doc, ref: doc.id })
-    }
-  }
-  return formLookupOf(words.values())
+  return storedFormLookupForKeys(req.payload, searchKeysOfSentence(sentence), req)
 }
 
 function relationshipID(value: unknown): null | number {

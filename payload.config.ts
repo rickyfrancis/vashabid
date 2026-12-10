@@ -19,6 +19,8 @@ import { LearnerProfiles } from './collections/LearnerProfiles'
 import { Vocabulary } from './collections/Vocabulary'
 import { ReviewCards } from './collections/ReviewCards'
 import { ReviewLogs } from './collections/ReviewLogs'
+import { ExerciseResults } from './collections/ExerciseResults'
+import { GrammarDoneMarks } from './collections/GrammarDoneMarks'
 import { Media } from './collections/Media'
 import { Scenarios } from './collections/Scenarios'
 import { TopicTags } from './collections/TopicTags'
@@ -45,6 +47,8 @@ export default buildConfig({
     Vocabulary,
     ReviewCards,
     ReviewLogs,
+    ExerciseResults,
+    GrammarDoneMarks,
     Media,
     TopicTags,
     Words,

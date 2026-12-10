@@ -86,6 +86,44 @@ describe('ExercisePlayer', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Blank 1' }), { target: { value: 'den' } })
     fireEvent.click(screen.getByRole('button', { name: 'Check' }))
 
-    expect(onResult).toHaveBeenCalledWith({ correct: true, exerciseId: 1, grading: 'exact', items: [true] })
+    expect(onResult).toHaveBeenCalledWith({ correct: true, exerciseId: 1, given: { blanks: ['den'] }, grading: 'exact', items: [true] })
+  })
+})
+
+describe('ExercisePlayer on the grammar path', () => {
+  test("shows each exercise's last result", () => {
+    renderExercise(<ExercisePlayer lastResults={{ 1: 'wrong', 2: 'right' }} sets={sets} />)
+
+    expect(screen.getByText('Last time: not right')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Next exercise' }))
+    expect(screen.getByText('Last time: right')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Next exercise' }))
+    expect(screen.queryByText(/Last time/)).not.toBeInTheDocument()
+  })
+
+  test('can be played again from the first exercise once the last is reached', () => {
+    renderExercise(<ExercisePlayer sets={sets} />)
+    expect(screen.queryByRole('button', { name: 'Start again' })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next exercise' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Next exercise' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Start again' }))
+
+    expect(screen.getByText('Set 1 of 2 · Exercise 1 of 2')).toHaveFocus()
+  })
+
+  test('says so when results are not kept', () => {
+    renderExercise(<ExercisePlayer notice="Your results are not kept." sets={sets} />)
+
+    expect(screen.getByText('Your results are not kept.')).toBeInTheDocument()
+  })
+
+  test('hands each result on', () => {
+    const onResult = vi.fn()
+    renderExercise(<ExercisePlayer onResult={onResult} sets={sets} />)
+    fireEvent.change(screen.getByRole('textbox', { name: 'Blank 1' }), { target: { value: 'den' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }))
+
+    expect(onResult).toHaveBeenCalledWith({ correct: true, exerciseId: 1, given: { blanks: ['den'] }, grading: 'exact', items: [true] })
   })
 })

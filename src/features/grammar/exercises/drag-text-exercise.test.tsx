@@ -74,7 +74,13 @@ describe('DragTextExercise', () => {
 
     expect(screen.getByRole('status')).toHaveTextContent('1 of 2 right')
     expect(screen.getByText('Answer: darfst')).toBeInTheDocument()
-    expect(onResult).toHaveBeenCalledWith({ correct: false, exerciseId: 31, grading: 'exact', items: [false, true] })
+    expect(onResult).toHaveBeenCalledWith({
+      correct: false,
+      exerciseId: 31,
+      given: { blanks: ['darf', 'darf'] },
+      grading: 'exact',
+      items: [false, true],
+    })
   })
 
   test('all blanks right is all right', () => {
@@ -88,6 +94,12 @@ describe('DragTextExercise', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Check' }))
 
     expect(screen.getByRole('status')).toHaveTextContent('All right!')
-    expect(onResult).toHaveBeenCalledWith({ correct: true, exerciseId: 31, grading: 'exact', items: [true, true] })
+    expect(onResult).toHaveBeenCalledWith({
+      correct: true,
+      exerciseId: 31,
+      given: { blanks: ['darfst', 'dürft'] },
+      grading: 'exact',
+      items: [true, true],
+    })
   })
 })

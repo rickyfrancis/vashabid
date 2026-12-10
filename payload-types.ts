@@ -72,6 +72,8 @@ export interface Config {
     vocabulary: Vocabulary;
     'review-cards': ReviewCard;
     'review-logs': ReviewLog;
+    'exercise-results': ExerciseResult;
+    'grammar-done-marks': GrammarDoneMark;
     media: Media;
     'topic-tags': TopicTag;
     words: Word;
@@ -98,6 +100,8 @@ export interface Config {
     vocabulary: VocabularySelect<false> | VocabularySelect<true>;
     'review-cards': ReviewCardsSelect<false> | ReviewCardsSelect<true>;
     'review-logs': ReviewLogsSelect<false> | ReviewLogsSelect<true>;
+    'exercise-results': ExerciseResultsSelect<false> | ExerciseResultsSelect<true>;
+    'grammar-done-marks': GrammarDoneMarksSelect<false> | GrammarDoneMarksSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     'topic-tags': TopicTagsSelect<false> | TopicTagsSelect<true>;
     words: WordsSelect<false> | WordsSelect<true>;
@@ -1140,62 +1144,115 @@ export interface ReviewLog {
   createdAt: string;
 }
 /**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media".
- */
-export interface Media {
-  id: number;
-  alt: string;
-  updatedAt: string;
-  createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
-}
-/**
- * Groups of 100 words by rank, with the share of film and TV German (spoken) and of the news (written) the words up to each batch cover. Measured by Wörter, written only by the Wörter import.
+ * Each learner’s latest result on a grammar exercise, with every attempt.
  *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "batches".
+ * via the `definition` "exercise-results".
  */
-export interface Batch {
+export interface ExerciseResult {
   id: number;
   /**
-   * The batch number: batch 1 holds ranks 1–100.
+   * The learner this belongs to. Set from the request.
    */
-  batch: number;
+  learner: number | User;
+  exercise: number | GrammarExercise;
+  grading: 'exact' | 'model-answer';
+  answeredAt: string;
   /**
-   * How many words the batch holds (the last batch holds fewer).
+   * Exact grading: every item right. A model answer is not graded.
    */
-  words: number;
+  correct?: boolean | null;
+  itemsRight?: number | null;
+  itemsTotal?: number | null;
   /**
-   * The share of film and TV German the words up to this batch cover.
+   * Every answer, oldest first; the latest is the result above.
    */
-  coverageSpoken: number;
+  attempts?:
+    | {
+        answeredAt: string;
+        /**
+         * Exact grading: every item right. A model answer is not graded.
+         */
+        correct?: boolean | null;
+        itemsRight?: number | null;
+        itemsTotal?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Exercises learners practise a grammar topic with: fill-in, multiple choice, drag text and mark words.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "grammar-exercises".
+ */
+export interface GrammarExercise {
+  id: number;
   /**
-   * What this batch adds to the spoken coverage.
+   * The grammar topic the exercise practises.
    */
-  gainSpoken: number;
+  topic: number | GrammarTopic;
   /**
-   * The share of the news the words up to this batch cover.
+   * Exercises in one set are practised together.
    */
-  coverageWritten: number;
+  set: string;
   /**
-   * What this batch adds to the written coverage.
+   * Place among the topic’s exercises.
    */
-  gainWritten: number;
+  order: number;
+  exerciseType: 'fill-in' | 'multiple-choice' | 'drag-text' | 'mark-words';
   /**
-   * Archived when the Wörter version no longer has the batch; never deleted.
+   * Exact: graded against the answers. Model answer: shown to compare, not graded.
+   */
+  grading: 'exact' | 'model-answer';
+  /**
+   * What the learner is asked to do.
+   */
+  instructions?: string | null;
+  /**
+   * The German text. Mark each blank with three underscores or more (___). For mark words, the text whose words the learner marks.
+   */
+  prompt: string;
+  /**
+   * Fill in and drag text: one row per blank, in order. Multiple choice: one row with the right option (other right options as alternatives). Model answer: the model to compare. Mark words: each word to mark, in the prompt’s order. Graded exactly as written: case and umlauts matter.
+   */
+  answers?:
+    | {
+        answer: string;
+        /**
+         * Other answers accepted as right.
+         */
+        alternatives?:
+          | {
+              alternative: string;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Multiple choice: the choices, in order. Drag text: the words to drag. Fill in: a word bank, if any.
+   */
+  options?:
+    | {
+        option: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Shown when the learner asks for a hint.
+   */
+  hint?: string | null;
+  cefrLevel?: ('A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2') | null;
+  /**
+   * Archive instead of deleting: an archived exercise disappears from the player.
    */
   lifecycleStatus: 'active' | 'archived';
   /**
-   * The batch number: how the Wörter import recognises this batch.
+   * Wörter’s set id and position: how the Wörter import recognises this exercise.
    */
   importKey?: string | null;
   /**
@@ -1217,6 +1274,7 @@ export interface Batch {
   archivedByImport?: boolean | null;
   updatedAt: string;
   createdAt: string;
+  _status?: ('draft' | 'published') | null;
 }
 /**
  * German grammar topics in Wörter's learning order, with independent English and Bangla learner support.
@@ -1402,76 +1460,82 @@ export interface GrammarTopic {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * Exercises learners practise a grammar topic with: fill-in, multiple choice, drag text and mark words.
+ * Grammar topics learners have marked done.
  *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "grammar-exercises".
+ * via the `definition` "grammar-done-marks".
  */
-export interface GrammarExercise {
+export interface GrammarDoneMark {
   id: number;
   /**
-   * The grammar topic the exercise practises.
+   * The learner this belongs to. Set from the request.
    */
+  learner: number | User;
   topic: number | GrammarTopic;
   /**
-   * Exercises in one set are practised together.
+   * Marked done; cleared when the learner marks it not done.
    */
-  set: string;
+  done?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media".
+ */
+export interface Media {
+  id: number;
+  alt: string;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * Groups of 100 words by rank, with the share of film and TV German (spoken) and of the news (written) the words up to each batch cover. Measured by Wörter, written only by the Wörter import.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "batches".
+ */
+export interface Batch {
+  id: number;
   /**
-   * Place among the topic’s exercises.
+   * The batch number: batch 1 holds ranks 1–100.
    */
-  order: number;
-  exerciseType: 'fill-in' | 'multiple-choice' | 'drag-text' | 'mark-words';
+  batch: number;
   /**
-   * Exact: graded against the answers. Model answer: shown to compare, not graded.
+   * How many words the batch holds (the last batch holds fewer).
    */
-  grading: 'exact' | 'model-answer';
+  words: number;
   /**
-   * What the learner is asked to do.
+   * The share of film and TV German the words up to this batch cover.
    */
-  instructions?: string | null;
+  coverageSpoken: number;
   /**
-   * The German text. Mark each blank with three underscores or more (___). For mark words, the text whose words the learner marks.
+   * What this batch adds to the spoken coverage.
    */
-  prompt: string;
+  gainSpoken: number;
   /**
-   * Fill in and drag text: one row per blank, in order. Multiple choice: one row with the right option (other right options as alternatives). Model answer: the model to compare. Mark words: each word to mark, in the prompt’s order. Graded exactly as written: case and umlauts matter.
+   * The share of the news the words up to this batch cover.
    */
-  answers?:
-    | {
-        answer: string;
-        /**
-         * Other answers accepted as right.
-         */
-        alternatives?:
-          | {
-              alternative: string;
-              id?: string | null;
-            }[]
-          | null;
-        id?: string | null;
-      }[]
-    | null;
+  coverageWritten: number;
   /**
-   * Multiple choice: the choices, in order. Drag text: the words to drag. Fill in: a word bank, if any.
+   * What this batch adds to the written coverage.
    */
-  options?:
-    | {
-        option: string;
-        id?: string | null;
-      }[]
-    | null;
+  gainWritten: number;
   /**
-   * Shown when the learner asks for a hint.
-   */
-  hint?: string | null;
-  cefrLevel?: ('A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2') | null;
-  /**
-   * Archive instead of deleting: an archived exercise disappears from the player.
+   * Archived when the Wörter version no longer has the batch; never deleted.
    */
   lifecycleStatus: 'active' | 'archived';
   /**
-   * Wörter’s set id and position: how the Wörter import recognises this exercise.
+   * The batch number: how the Wörter import recognises this batch.
    */
   importKey?: string | null;
   /**
@@ -1493,7 +1557,6 @@ export interface GrammarExercise {
   archivedByImport?: boolean | null;
   updatedAt: string;
   createdAt: string;
-  _status?: ('draft' | 'published') | null;
 }
 /**
  * German sentences that show a word or a grammar topic in use, with their English translation and recording, in Wörter’s order per word or topic.
@@ -2245,6 +2308,14 @@ export interface PayloadLockedDocument {
         value: number | ReviewLog;
       } | null)
     | ({
+        relationTo: 'exercise-results';
+        value: number | ExerciseResult;
+      } | null)
+    | ({
+        relationTo: 'grammar-done-marks';
+        value: number | GrammarDoneMark;
+      } | null)
+    | ({
         relationTo: 'media';
         value: number | Media;
       } | null)
@@ -2470,6 +2541,41 @@ export interface ReviewLogsSelect<T extends boolean = true> {
         lapses?: T;
         learningStep?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exercise-results_select".
+ */
+export interface ExerciseResultsSelect<T extends boolean = true> {
+  learner?: T;
+  exercise?: T;
+  grading?: T;
+  answeredAt?: T;
+  correct?: T;
+  itemsRight?: T;
+  itemsTotal?: T;
+  attempts?:
+    | T
+    | {
+        answeredAt?: T;
+        correct?: T;
+        itemsRight?: T;
+        itemsTotal?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "grammar-done-marks_select".
+ */
+export interface GrammarDoneMarksSelect<T extends boolean = true> {
+  learner?: T;
+  topic?: T;
+  done?: T;
   updatedAt?: T;
   createdAt?: T;
 }

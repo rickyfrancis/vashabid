@@ -1,13 +1,17 @@
 import { NextIntlClientProvider } from 'next-intl'
 import { describe, expect, test, vi } from 'vitest'
 
+import bnMessages from '../../../messages/bn.json'
 import enMessages from '../../../messages/en.json'
 import type { SupportMode } from '@/features/i18n/support-mode'
 import { SupportModeProvider } from '@/features/i18n/support-mode-provider'
 import { richTextParagraphs } from '@/lib/payload/fields'
-import { render, screen, within } from '@/test/render'
+import { act, fireEvent, render, screen, within } from '@/test/render'
 import { GrammarDetailPageContent } from './detail-page-content'
 import type { GrammarDetailPageViewModel } from './types'
+
+const { recordExerciseResult } = vi.hoisted(() => ({ recordExerciseResult: vi.fn(async () => 'kept') }))
+vi.mock('@/features/learning/grammar-path-actions', () => ({ recordExerciseResult, setGrammarTopicDone: vi.fn() }))
 
 vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => (
@@ -85,6 +89,7 @@ const topic = (
   ],
   exerciseSets: [],
   firstBatch: 4,
+  grammarPath: null,
   grammarExamples: [],
   hiddenGrammarExamples: 0,
   links: [{ title: 'Das Perfekt', url: 'https://example.org/perfekt' }],
@@ -135,11 +140,12 @@ const topic = (
 function renderDetail(
   value: GrammarDetailPageViewModel,
   supportMode: SupportMode = 'en',
+  keepsResults = false,
 ) {
   return render(
     <NextIntlClientProvider locale="en" messages={enMessages}>
       <SupportModeProvider initialMode={supportMode}>
-        <GrammarDetailPageContent topic={value} />
+        <GrammarDetailPageContent keepsResults={keepsResults} topic={value} />
       </SupportModeProvider>
     </NextIntlClientProvider>,
   )
@@ -386,5 +392,192 @@ describe('GrammarDetailPageContent scenario links', () => {
         name: 'Conversations that use this pattern',
       }),
     ).not.toBeInTheDocument()
+  })
+
+  test("keeps a learner's exercise results, and shows each exercise's last result", () => {
+    renderDetail(
+      topic({ exerciseSets: [{ exercises: [fillIn], set: 'vcp_01_01_fib' }], grammarPath: pathOf({ lastResults: { 7: 'wrong' } }) }),
+      'en',
+      true,
+    )
+
+    expect(screen.getByText('Last time: not right')).toBeInTheDocument()
+    fireEvent.change(screen.getByRole('textbox', { name: 'Blank 1' }), { target: { value: 'habe' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }))
+
+    expect(recordExerciseResult).toHaveBeenCalledWith(expect.objectContaining({ exerciseId: 7, given: { blanks: ['habe'] } }))
+    expect(screen.queryByText(/not kept without an account/)).not.toBeInTheDocument()
+  })
+
+  test("says a visitor's results are not kept, and keeps none", () => {
+    recordExerciseResult.mockClear()
+    renderDetail(topic({ exerciseSets: [{ exercises: [fillIn], set: 'vcp_01_01_fib' }] }))
+
+    expect(screen.getByText(/not kept without an account/)).toBeInTheDocument()
+    fireEvent.change(screen.getByRole('textbox', { name: 'Blank 1' }), { target: { value: 'habe' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }))
+    expect(recordExerciseResult).not.toHaveBeenCalled()
+  })
+
+  test('shows how the learner stands on the topic with the grammar path on, and nothing in the plain view', () => {
+    const { unmount } = renderDetail(topic({ grammarPath: pathOf() }), 'en', true)
+    expect(screen.getByRole('region', { name: 'Your grammar path' })).toHaveTextContent('Ready')
+    unmount()
+
+    renderDetail(topic(), 'en', true)
+    expect(screen.queryByRole('region', { name: 'Your grammar path' })).not.toBeInTheDocument()
+  })
+})
+
+const fillIn = {
+  answers: [{ accepted: ['habe'] }],
+  cefrLevel: null,
+  exerciseType: 'fill-in' as const,
+  grading: 'exact' as const,
+  hint: null,
+  id: 7,
+  instructions: null,
+  options: [],
+  prompt: 'Ich ___ gegessen.',
+}
+
+function pathOf(overrides: Partial<NonNullable<GrammarDetailPageViewModel['grammarPath']>> = {}) {
+  return {
+    doneByExercises: false,
+    lastResults: {},
+    mark: 'ready' as const,
+    markedDone: false,
+    progress: { answered: 0, exactGraded: 1, exactRight: 0, exercises: 1 },
+    ready: true,
+    ...overrides,
+  }
+}
+
+describe('GrammarDetailPageContent when an answer is not saved', () => {
+  const withExercise = () => topic({ exerciseSets: [{ exercises: [fillIn], set: 'vcp_01_01_fib' }], grammarPath: pathOf() })
+
+  async function answer() {
+    fireEvent.change(screen.getByRole('textbox', { name: 'Blank 1' }), { target: { value: 'habe' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Check' }))
+    })
+  }
+
+  test('says so, and saving again keeps it', async () => {
+    recordExerciseResult.mockReset()
+    recordExerciseResult.mockResolvedValueOnce('error').mockResolvedValueOnce('kept')
+    renderDetail(withExercise(), 'en', true)
+
+    await answer()
+    expect(screen.getByTestId('exercise-results-unsaved')).toHaveTextContent("Your last answer wasn't saved.")
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save again' }))
+    })
+    expect(recordExerciseResult).toHaveBeenCalledTimes(2)
+    expect(recordExerciseResult).toHaveBeenLastCalledWith(
+      expect.objectContaining({ exerciseId: 7, given: { blanks: ['habe'] } }),
+    )
+    expect(screen.queryByTestId('exercise-results-unsaved')).not.toBeInTheDocument()
+  })
+
+  test('never saves again an answer a newer one to the same exercise has replaced', async () => {
+    recordExerciseResult.mockReset()
+    let keepNewer: (outcome: string) => void = () => {}
+    recordExerciseResult
+      .mockResolvedValueOnce('error')
+      .mockImplementationOnce(() => new Promise((resolve) => (keepNewer = resolve)))
+    renderDetail(withExercise(), 'en', true)
+
+    // An older answer does not save; a newer one to the same exercise is on its way.
+    fireEvent.change(screen.getByRole('textbox', { name: 'Blank 1' }), { target: { value: 'hast' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Check' }))
+    })
+    expect(screen.getByTestId('exercise-results-unsaved')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await answer()
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save again' }))
+    })
+    expect(recordExerciseResult).toHaveBeenCalledTimes(2)
+    expect(recordExerciseResult).toHaveBeenLastCalledWith(expect.objectContaining({ given: { blanks: ['habe'] } }))
+
+    await act(async () => keepNewer('kept'))
+    expect(screen.queryByTestId('exercise-results-unsaved')).not.toBeInTheDocument()
+  })
+
+  test('sends each answer with one attempt id, the same when it is saved again; a new answer gets a new one', async () => {
+    recordExerciseResult.mockReset()
+    recordExerciseResult.mockResolvedValueOnce('error').mockResolvedValue('kept')
+    renderDetail(withExercise(), 'en', true)
+
+    await answer()
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save again' }))
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await answer()
+
+    const sent = (recordExerciseResult.mock.calls as unknown as [{ attemptId: string }][]).map(([call]) => call.attemptId)
+    expect(sent).toHaveLength(3)
+    expect(sent[0]).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+    expect(sent[1]).toBe(sent[0])
+    expect(sent[2]).not.toBe(sent[0])
+  })
+
+  test('says, for good, when the server refuses an answer, without saving it again', async () => {
+    recordExerciseResult.mockReset()
+    recordExerciseResult.mockResolvedValueOnce('invalid')
+    renderDetail(withExercise(), 'en', true)
+
+    await answer()
+    expect(screen.getByTestId('exercise-results-refused')).toHaveTextContent(
+      "Your last answer couldn't be kept: the exercise may have changed. Reload the page to answer it again.",
+    )
+    expect(screen.queryByRole('button', { name: 'Save again' })).not.toBeInTheDocument()
+    expect(recordExerciseResult).toHaveBeenCalledTimes(1)
+  })
+
+  test('says so when the save fails on the way', async () => {
+    recordExerciseResult.mockReset()
+    recordExerciseResult.mockRejectedValueOnce(new Error('offline'))
+    renderDetail(withExercise(), 'en', true)
+
+    await answer()
+    expect(screen.getByTestId('exercise-results-unsaved')).toHaveTextContent("Your last answer wasn't saved.")
+    expect(screen.getByRole('button', { name: 'Save again' })).toBeInTheDocument()
+  })
+
+  test('asks a learner whose session ended to sign in, then save again', async () => {
+    recordExerciseResult.mockReset()
+    recordExerciseResult.mockResolvedValueOnce('visitor')
+    renderDetail(withExercise(), 'en', true)
+
+    await answer()
+    const unsaved = screen.getByTestId('exercise-results-unsaved')
+    expect(unsaved).toHaveTextContent('You seem to be signed out')
+    expect(within(unsaved).getByRole('link', { name: /Sign in/ })).toHaveAttribute('href', '/login')
+    expect(within(unsaved).getByRole('button', { name: 'Save again' })).toBeInTheDocument()
+  })
+
+  test('in Bangla', async () => {
+    recordExerciseResult.mockReset()
+    recordExerciseResult.mockResolvedValueOnce('error')
+    render(
+      <NextIntlClientProvider locale="bn" messages={bnMessages}>
+        <SupportModeProvider initialMode="en">
+          <GrammarDetailPageContent keepsResults topic={withExercise()} />
+        </SupportModeProvider>
+      </NextIntlClientProvider>,
+    )
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'ফাঁকা ঘর ১' }), { target: { value: 'habe' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'মিলিয়ে দেখুন' }))
+    })
+    expect(screen.getByTestId('exercise-results-unsaved')).toHaveTextContent('আপনার শেষ উত্তরটি সংরক্ষণ হয়নি।')
+    expect(screen.getByRole('button', { name: 'আবার সংরক্ষণ করুন' })).toBeInTheDocument()
   })
 })

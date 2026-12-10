@@ -47,3 +47,9 @@ export {
   canUpdateReviewCards,
   nobody,
 } from './review'
+export {
+  canCreateGrammarProgress,
+  canDeleteGrammarProgress,
+  canReadGrammarProgress,
+  canUpdateGrammarProgress,
+} from './grammar-path'

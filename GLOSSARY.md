@@ -201,9 +201,22 @@ more than one, no successor can be told.
 _Avoid_: replacement, new version
 
 **Ready topic**:
-A grammar topic the learner's vocabulary is now large enough for. Every topic stays readable; ready only says
-when it is a good time.
+A grammar topic the learner's vocabulary is now large enough for: at least 10 sentences labelled with it use only
+words in the vocabulary, and every topic it builds on is ready. For a visitor, a topic whose first batch is at most
+their current batch, its prerequisites ready the same way. Every topic stays readable; ready only says when it is a
+good time.
 _Avoid_: unlocked topic, available topic
+
+**Done topic**:
+A grammar topic the learner has finished: every exercise answered and at least 80% of the exact-graded ones right
+(an exercise is right when every blank, choice or word in it is), or marked done by the learner. A topic without
+exercises is done only when marked.
+_Avoid_: completed topic, passed topic
+
+**Exercise result**:
+A learner's latest answer to one grammar exercise, right or not (exact grading) or answered (model answer), with
+every earlier attempt. A retry replaces the latest result. A visitor's results are not kept.
+_Avoid_: score, submission
 
 **Grammar exercise**:
 A task that practises a grammar topic: a fill-in, a multiple choice, a drag text or a mark-words exercise.

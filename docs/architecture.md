@@ -339,6 +339,51 @@ repositories (`in-memory.ts`).
   cached copies, so Back shows the new progress). Onboarding and the
   settings page apply the starting batch after writing the profile.
 
+### Grammar path
+
+The grammar path (#39) is part of the learning engine, in files of its own:
+`grammar-path.ts` (`GrammarPathEngine`, `GrammarPathState`,
+`usesOnlyKnownWords`), its ports in `grammar-path-types.ts`, in-memory
+repositories in `grammar-path-in-memory.ts` and the Payload adapters in
+`grammar-path-repository.ts`.
+
+- **Grammar index** (`PayloadGrammarIndex`, three plain queries): every
+  published, active topic with its first batch, its prerequisites, the
+  sentences labelled with it (its own grammar examples and the word examples
+  whose "grammar topics in it" name it, #31) as the word ids of their token
+  links (#24; unlinked tokens left out) and its exercises' ids and gradings.
+- **Ready**: `LearnerState.isWithinVocabulary(wordId)` (in the vocabulary,
+  known words too, not retired; for a visitor, a word of a batch up to their
+  current batch) feeds `usesOnlyKnownWords`, the one "does this sentence use
+  only known words" question (#38 can reuse it). A topic is ready with 10
+  such sentences (a visitor: first batch ≤ current batch) and every known
+  prerequisite ready, transitively; a topic in a prerequisite cycle is never
+  ready (Wörter has none).
+- **Done**: by the latest exercise results (every exercise answered, 80% of
+  the exact-graded ones right, compared in integers) or the learner's done
+  mark. `markOf` gives done, ready or not yet.
+- **Exercise Results** (`collections/ExerciseResults.ts`): one document per
+  learner and exercise (unique index), the latest result and an `attempts`
+  array. **Grammar Done Marks**: one per learner and topic, `done` true or
+  false. A learner reads only their own (`learner = me`) and writes neither
+  through the API: the server actions write for the learner they checked.
+  Admins read and write all. Both are removed with the user
+  (`removeLearnerData`).
+- **Pages**: `getGrammarPath()` (server, per request) is null with the option
+  off (the plain view). With it on the grammar list marks each topic, and a
+  topic page shows its mark, the learner's progress and the mark done / not
+  done toggle, and sorts its examples and exercises within the vocabulary
+  first (exercises are linked by the token linker when the page is read,
+  `exerciseWordsOf`). The player's `onResult` sends the answer given to
+  `recordExerciseResult` for signed-in learners; the server grades it with
+  the players' own `gradeExercise` against the stored exercise, and saves
+  the attempt and the latest result in one transaction (row made if
+  missing, row lock, append by attempt id, latest updated): each attempt id
+  is kept once, in the order the server first receives it. An answer that
+  did not save is shown with Save again; one the server refuses for good
+  (`invalid`) is said once, without it. Both
+  actions revalidate `/(frontend)/[locale]/grammar` as a layout.
+
 ### Review cards and FSRS
 
 Review (#37) sits in the same module, behind `ReviewEngine`

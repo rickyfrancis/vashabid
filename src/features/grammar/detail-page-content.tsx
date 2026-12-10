@@ -24,6 +24,8 @@ import { ScenarioSummaryCard } from '@/features/scenarios/scenario-summary-card'
 import { SupportSnippet } from '@/features/words/support-snippet'
 import { WordSummaryCard } from '@/features/words/word-summary-card'
 import { ExercisePlayer } from './exercises/exercise-player'
+import { UnsavedResults, useKeptResults } from './exercises/kept-results'
+import { GrammarPathStatus } from './grammar-path-status'
 import { cn } from '@/lib/cn'
 import type {
   GrammarDetailLanguageViewModel,
@@ -319,12 +321,33 @@ function Examples({ topic }: { topic: GrammarDetailPageViewModel }) {
   )
 }
 
+/** The exercise player of a signed-in learner: each result kept, and any that did not save shown, to save again. */
+function KeptExercisePlayer({ topic }: { topic: GrammarDetailPageViewModel }) {
+  const kept = useKeptResults()
+  return (
+    <div>
+      <ExercisePlayer lastResults={topic.grammarPath?.lastResults} onResult={kept.keep} sets={topic.exerciseSets} />
+      <UnsavedResults
+        count={kept.unsaved}
+        onSaveAgain={kept.saveAgain}
+        refused={kept.refused}
+        saving={kept.saving}
+        signedOut={kept.signedOut}
+      />
+    </div>
+  )
+}
+
 export function GrammarDetailPageContent({
+  keepsResults = false,
   topic,
 }: {
+  /** A signed-in learner's exercise results are kept; a visitor's are not. */
+  keepsResults?: boolean
   topic: GrammarDetailPageViewModel
 }) {
   const t = useTranslations('GrammarDetail')
+  const tPath = useTranslations('GrammarPath')
 
   return (
     <PageContainer
@@ -360,12 +383,21 @@ export function GrammarDetailPageContent({
 
       <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-12">
         <div className="min-w-0 space-y-12">
+          {topic.grammarPath ? <GrammarPathStatus path={topic.grammarPath} slug={topic.slug} /> : null}
           <Prerequisites topic={topic} />
           <Explanation support={topic.support} />
           <GrammarTopicExamples examples={topic.grammarExamples} hidden={topic.hiddenGrammarExamples} />
           <Examples topic={topic} />
           <Mistakes support={topic.support} />
-          {topic.exerciseSets.length > 0 ? <ExercisePlayer sets={topic.exerciseSets} /> : null}
+          {topic.exerciseSets.length === 0 ? null : keepsResults ? (
+            <KeptExercisePlayer topic={topic} />
+          ) : (
+            <ExercisePlayer
+              lastResults={topic.grammarPath?.lastResults}
+              notice={tPath('visitorResults')}
+              sets={topic.exerciseSets}
+            />
+          )}
           <OutsideLinks topic={topic} />
 
           {topic.relatedWords.length > 0 ? (

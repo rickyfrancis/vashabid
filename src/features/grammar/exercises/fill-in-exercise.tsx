@@ -1,11 +1,11 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 
 import { cn } from '@/lib/cn'
 import { ExactFeedback, ExerciseFrame, verdictStyles } from './exercise-frame'
-import { gradeBlanks, type ExerciseResult } from './grading'
+import { gradeExercise, MAX_ANSWER_LENGTH, type ExerciseResult } from './grading'
 import { promptParts } from './model'
 import type { GrammarExerciseViewModel } from './view-model'
 
@@ -37,6 +37,7 @@ export function FillInExercise({
   onResult?: (result: ExerciseResult) => void
 }) {
   const t = useTranslations('ExercisePlayer')
+  const countIdPrefix = useId()
   const [values, setValues] = useState<string[]>(() => exercise.answers.map(() => ''))
   const [items, setItems] = useState<boolean[] | null>(null)
   const modelAnswer = exercise.grading === 'model-answer'
@@ -44,14 +45,10 @@ export function FillInExercise({
   const longest = Math.max(...exercise.answers.flatMap((answer) => answer.accepted.map((entry) => entry.length)), 4)
 
   const check = () => {
-    if (modelAnswer) {
-      setItems([])
-      onResult?.({ exerciseId: exercise.id, grading: 'model-answer' })
-      return
-    }
-    const graded = gradeBlanks(values, exercise.answers)
-    setItems(graded)
-    onResult?.({ correct: graded.every(Boolean), exerciseId: exercise.id, grading: 'exact', items: graded })
+    const result = gradeExercise(exercise, { blanks: values })
+    if (!result) return
+    setItems(result.grading === 'exact' ? result.items : [])
+    onResult?.(result)
   }
 
   return (
@@ -67,9 +64,11 @@ export function FillInExercise({
         {promptParts(exercise.prompt).map((part, position) => {
           if (part.kind === 'text') return <span key={position}>{part.text}</span>
           const graded = checked && !modelAnswer ? items[part.index] : undefined
+          const countId = `${countIdPrefix}-${part.index}`
           return (
             <span className="inline-flex flex-wrap items-baseline gap-x-2" key={position}>
               <input
+                aria-describedby={modelAnswer ? countId : undefined}
                 aria-invalid={graded === undefined ? undefined : !graded}
                 aria-label={t('blankLabel', { number: part.index + 1 })}
                 autoCapitalize="off"
@@ -81,6 +80,7 @@ export function FillInExercise({
                   graded === false && verdictStyles.wrong,
                 )}
                 lang="de"
+                maxLength={MAX_ANSWER_LENGTH}
                 // Frozen once checked, so the verdict is always for what is written; try again unfreezes.
                 readOnly={checked}
                 onChange={(event) => {
@@ -92,6 +92,11 @@ export function FillInExercise({
                 type="text"
                 value={values[part.index] ?? ''}
               />
+              {modelAnswer ? (
+                <span className="text-xs text-muted" id={countId}>
+                  {t('answerLength', { count: (values[part.index] ?? '').length, max: MAX_ANSWER_LENGTH })}
+                </span>
+              ) : null}
               {graded === false ? (
                 <span className="text-sm font-semibold text-error">
                   {t('answerIs', { answer: exercise.answers[part.index].accepted[0] })}

@@ -1,19 +1,31 @@
 import { promptTokens } from './model'
-import type { GrammarExerciseAnswerViewModel } from './view-model'
+import type { GrammarExerciseAnswerViewModel, GrammarExerciseViewModel } from './view-model'
+
+/**
+ * The learner's answer as given: what was written or placed in each blank
+ * (fill-in, drag text), the option chosen (multiple choice), or the places of
+ * the prompt's words marked (mark words).
+ */
+export type GivenAnswer = { blanks: (null | string)[] } | { choice: string } | { marked: number[] }
 
 /**
  * What the player reports once a learner has answered an exercise, for the
- * grammar path (#39) to keep: per-learner results are not stored yet.
+ * grammar path (#39) to keep. The answer given goes with it: the server grades
+ * it again with `gradeExercise` and keeps its own verdict, never the browser's.
  */
 export type ExerciseResult =
   | {
       correct: boolean
       exerciseId: number
+      given: GivenAnswer
       grading: 'exact'
       /** Each blank, the choice, or each word to mark (marked or not); a wrong mark makes `correct` false. */
       items: boolean[]
     }
-  | { exerciseId: number; grading: 'model-answer' }
+  | { exerciseId: number; given: GivenAnswer; grading: 'model-answer' }
+
+/** What grading an exercise needs. */
+export type GradableExercise = Pick<GrammarExerciseViewModel, 'answers' | 'exerciseType' | 'grading' | 'id' | 'prompt'>
 
 /** Exact grading: trimmed, then exactly as written (case and umlauts matter), against every accepted answer. */
 export function isAccepted(given: null | string | undefined, answer: GrammarExerciseAnswerViewModel): boolean {
@@ -87,4 +99,66 @@ export function gradeMarkedWords(
   const items = targets.map((index) => marked.has(index))
   const correct = items.length > 0 && items.every(Boolean) && ![...verdicts.values()].includes('wrong')
   return { correct, items, verdicts }
+}
+
+/**
+ * An exercise graded from the answer given, in the player and again on the
+ * server: the same verdicts the player shows. Null when the answer does not
+ * fit the exercise (another kind of answer, or another number of blanks).
+ */
+export function gradeExercise(exercise: GradableExercise, given: GivenAnswer): ExerciseResult | null {
+  const exerciseId = exercise.id
+  switch (exercise.exerciseType) {
+    case 'fill-in':
+    case 'drag-text': {
+      if (!('blanks' in given) || given.blanks.length !== exercise.answers.length) return null
+      if (exercise.grading === 'model-answer') return { exerciseId, given, grading: 'model-answer' }
+      const items = gradeBlanks(given.blanks, exercise.answers)
+      return { correct: items.every(Boolean), exerciseId, given, grading: 'exact', items }
+    }
+    case 'multiple-choice': {
+      if (!('choice' in given)) return null
+      const right = exercise.answers.length > 0 && isAccepted(given.choice, exercise.answers[0])
+      return { correct: right, exerciseId, given, grading: 'exact', items: [right] }
+    }
+    case 'mark-words': {
+      if (!('marked' in given)) return null
+      const { correct, items } = gradeMarkedWords(exercise.prompt, exercise.answers, new Set(given.marked))
+      return { correct, exerciseId, given, grading: 'exact', items }
+    }
+  }
+}
+
+/**
+ * The most characters a blank takes: the player's inputs stop there, and the
+ * server keeps nothing longer (one limit for both, so an answer the player
+ * takes is never refused).
+ */
+export const MAX_ANSWER_LENGTH = 200
+
+/** No exercise has more blanks or words to mark than this. */
+const MAX_PARTS = 500
+
+const isText = (value: unknown): value is string => typeof value === 'string' && value.length <= MAX_ANSWER_LENGTH
+
+/** An answer as the browser sent it, checked for shape and size; null when it is not one. */
+export function parseGivenAnswer(value: unknown): GivenAnswer | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const keys = Object.keys(value)
+  if (keys.length !== 1) return null
+  const record = value as Record<string, unknown>
+
+  if ('blanks' in record) {
+    const blanks = record.blanks
+    if (!Array.isArray(blanks) || blanks.length > MAX_PARTS) return null
+    return blanks.every((blank) => blank === null || isText(blank)) ? { blanks: [...blanks] as (null | string)[] } : null
+  }
+  if ('choice' in record) return isText(record.choice) ? { choice: record.choice } : null
+  if ('marked' in record) {
+    const marked = record.marked
+    if (!Array.isArray(marked) || marked.length > MAX_PARTS) return null
+    if (!marked.every((index) => Number.isInteger(index) && index >= 0 && index < 10_000)) return null
+    return { marked: [...new Set(marked as number[])] }
+  }
+  return null
 }

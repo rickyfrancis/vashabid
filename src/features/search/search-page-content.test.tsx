@@ -180,6 +180,7 @@ describe('SearchPageContent', () => {
           category: 'Verbs: present',
           cefrLevel: 'A1',
           englishTitle: 'Modal verbs',
+          mark: null,
           name: 'Modalverben im Präsens',
           order: 19,
           prerequisites: null,

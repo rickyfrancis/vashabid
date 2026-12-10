@@ -2,6 +2,7 @@ import { describe, expect, test, vi } from 'vitest'
 
 import { fireEvent, screen } from '@/test/render'
 import { FillInExercise } from './fill-in-exercise'
+import { MAX_ANSWER_LENGTH } from './grading'
 import { exerciseOf, renderExercise } from './test-support'
 
 const articles = exerciseOf({
@@ -36,7 +37,13 @@ describe('FillInExercise', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Check' }))
 
     expect(screen.getByRole('status')).toHaveTextContent('All right!')
-    expect(onResult).toHaveBeenCalledWith({ correct: true, exerciseId: 11, grading: 'exact', items: [true, true] })
+    expect(onResult).toHaveBeenCalledWith({
+      correct: true,
+      exerciseId: 11,
+      given: { blanks: [' den ', 'keinen'] },
+      grading: 'exact',
+      items: [true, true],
+    })
   })
 
   test('rejects anything else, case and umlauts included, and shows the answer for each wrong blank', () => {
@@ -51,7 +58,13 @@ describe('FillInExercise', () => {
     expect(screen.getByRole('textbox', { name: 'Blank 1' })).toHaveAttribute('aria-invalid', 'true')
     expect(screen.getByRole('textbox', { name: 'Blank 2' })).toHaveAttribute('aria-invalid', 'false')
     expect(screen.getByText('Answer: den')).toBeInTheDocument()
-    expect(onResult).toHaveBeenCalledWith({ correct: false, exerciseId: 11, grading: 'exact', items: [false, true] })
+    expect(onResult).toHaveBeenCalledWith({
+      correct: false,
+      exerciseId: 11,
+      given: { blanks: ['Den', 'einen'] },
+      grading: 'exact',
+      items: [false, true],
+    })
   })
 
   test('grades German as written: a missing umlaut is wrong', () => {
@@ -120,6 +133,26 @@ describe('FillInExercise', () => {
     expect(screen.getByRole('list', { name: 'Word bank' })).toHaveTextContent(/klein.*groß/)
   })
 
+  test('a blank takes at most as many characters as the server keeps; a model answer shows how many are used', () => {
+    renderExercise(
+      <FillInExercise
+        exercise={exerciseOf({ answers: [{ accepted: ['Ich werde morgen kommen.'] }], grading: 'model-answer', prompt: '___' })}
+      />,
+    )
+    const blank = screen.getByRole('textbox', { name: 'Blank 1' })
+
+    expect(blank).toHaveAttribute('maxLength', String(MAX_ANSWER_LENGTH))
+    fireEvent.change(blank, { target: { value: 'Ich komme morgen.' } })
+    expect(blank).toHaveAccessibleDescription('17 / 200 characters')
+  })
+
+  test('an exactly graded blank takes the same number of characters, without a count', () => {
+    renderExercise(<FillInExercise exercise={articles} />)
+
+    expect(screen.getByRole('textbox', { name: 'Blank 1' })).toHaveAttribute('maxLength', String(MAX_ANSWER_LENGTH))
+    expect(screen.queryByText(/characters/)).not.toBeInTheDocument()
+  })
+
   test('a model-answer exercise shows the model to compare after answering, without a grade', () => {
     const onResult = vi.fn()
     renderExercise(
@@ -143,7 +176,7 @@ describe('FillInExercise', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Compare your answer with the model answer.')
     expect(screen.queryByText(/right/)).not.toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: 'Blank 1' })).not.toHaveAttribute('aria-invalid')
-    expect(onResult).toHaveBeenCalledWith({ exerciseId: 12, grading: 'model-answer' })
+    expect(onResult).toHaveBeenCalledWith({ exerciseId: 12, given: { blanks: ['Ich komme morgen.'] }, grading: 'model-answer' })
   })
 
   test('has Bangla UI text', () => {

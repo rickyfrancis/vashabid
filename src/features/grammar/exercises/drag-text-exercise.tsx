@@ -5,7 +5,7 @@ import { useState, type DragEvent } from 'react'
 
 import { cn } from '@/lib/cn'
 import { ExactFeedback, ExerciseFrame, verdictStyles } from './exercise-frame'
-import { gradeBlanks, type ExerciseResult } from './grading'
+import { gradeExercise, type ExerciseResult } from './grading'
 import { promptParts } from './model'
 import type { GrammarExerciseViewModel } from './view-model'
 
@@ -52,10 +52,11 @@ export function DragTextExercise({
   }
 
   const check = () => {
-    const graded = gradeBlanks(placed, exercise.answers)
-    setItems(graded)
+    const result = gradeExercise(exercise, { blanks: placed })
+    if (!result) return
+    setItems(result.grading === 'exact' ? result.items : [])
     setSelected(null)
-    onResult?.({ correct: graded.every(Boolean), exerciseId: exercise.id, grading: 'exact', items: graded })
+    onResult?.(result)
   }
 
   return (
