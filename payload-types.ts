@@ -80,7 +80,7 @@ export interface Config {
     'grammar-topics': GrammarTopic;
     'grammar-exercises': GrammarExercise;
     examples: Example;
-    'reading-pool': ReadingPool;
+    'reading-pool': ReadingSentence;
     'graded-input-links': GradedInputLink;
     scenarios: Scenario;
     feedback: Feedback;
@@ -1609,7 +1609,7 @@ export interface Example {
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "reading-pool".
  */
-export interface ReadingPool {
+export interface ReadingSentence {
   id: number;
   /**
    * The German sentence as learners read it. Word links are made from this text.
@@ -2171,7 +2171,7 @@ export interface ImportConflict {
       }
     | {
         relationTo: 'reading-pool';
-        value: number | ReadingPool;
+        value: number | ReadingSentence;
       }
     | {
         relationTo: 'graded-input-links';
@@ -2278,7 +2278,7 @@ export interface PayloadLockedDocument {
       } | null)
     | ({
         relationTo: 'reading-pool';
-        value: number | ReadingPool;
+        value: number | ReadingSentence;
       } | null)
     | ({
         relationTo: 'graded-input-links';

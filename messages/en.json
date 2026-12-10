@@ -16,7 +16,8 @@
     "signup": "Sign up",
     "account": "Account",
     "learningOptions": "Learning options",
-    "review": "Review"
+    "review": "Review",
+    "gradedInput": "Graded input"
   },
   "Shell": {
     "skipToContent": "Skip to content",
@@ -686,7 +687,8 @@
     "progressColumn": "Your progress",
     "progressFraction": "{inVocabulary}/{total}",
     "progressInVocabulary": "{inVocabulary}/{total} words in your vocabulary",
-    "currentBatch": "Current batch"
+    "currentBatch": "Current batch",
+    "readingLink": "Read and listen: sentences for batch {batch}"
   },
   "LearningOptions": {
     "legend": "Learning options",
@@ -771,5 +773,26 @@
     "visitorTitle": "Review needs an account",
     "visitorPrompt": "Sign up to review the words you learn, each scheduled to come back at the right time.",
     "signup": "Sign up"
+  },
+  "Reading": {
+    "eyebrow": "Read and listen",
+    "title": "Reading after batch {batch}",
+    "description": "Sentences to read and listen to once you know the words of batch {batch}, in Wörter's order. Each word links to its word page.",
+    "kinds": {
+      "learner-sentence": "Learner sentence",
+      "dictionary-example": "Dictionary",
+      "film-tv-line": "Film and TV",
+      "news-sentence": "News"
+    },
+    "recordingLabel": "Recording of “{sentence}”",
+    "sentenceCount": "{count, plural, one {# sentence} other {# sentences}}",
+    "hiddenSentences": "{count, plural, one {# sentence is hidden} other {# sentences are hidden}}: they contain a vulgar or offensive word, and your learning options hide such words.",
+    "changeLearningOptions": "Change learning options",
+    "empty": "This batch has no reading sentences yet.",
+    "backToBatch": "Batch {batch}",
+    "allBatches": "All batches",
+    "gradedInputLink": "Ready for longer input? Free graded news, videos and podcasts",
+    "metadataTitle": "Reading after batch {batch}",
+    "metadataDescription": "Sentences to read and listen to after batch {batch}, each word linked to its word page."
   }
 }

@@ -194,5 +194,6 @@ export const ReadingPool: CollectionConfig = {
   // A batch's sentences in order: one indexed query per reading page.
   indexes: [{ fields: ['batch', 'order'] }],
   labels: { plural: 'Reading pool', singular: 'Reading sentence' },
+  typescript: { interface: 'ReadingSentence' },
   versions: contentVersions,
 }
