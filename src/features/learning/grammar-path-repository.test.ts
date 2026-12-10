@@ -1,3 +1,4 @@
+import { PgDialect } from '@payloadcms/db-postgres/drizzle/pg-core'
 import { describe, expect, test, vi } from 'vitest'
 
 import { CachedGrammarIndex, PayloadGrammarIndex, PayloadGrammarProgress } from './grammar-path-repository'
@@ -98,6 +99,38 @@ function payloadWith(overrides: Record<string, unknown> = {}) {
   return { client: async () => payload as never, payload }
 }
 
+const FIRST = new Date('2026-12-10T10:00:00.000Z')
+const SECOND = new Date('2026-12-10T10:05:00.000Z')
+
+/**
+ * A database whose transactions run one at a time, as two writes to the same
+ * row do under its lock; each transaction's statements are kept as SQL text.
+ */
+function transactionalPayloadWith() {
+  const dialect = new PgDialect()
+  const transactions: { params: unknown[]; sql: string }[][] = []
+  let queue: Promise<unknown> = Promise.resolve()
+  const drizzle = {
+    transaction: vi.fn(<T,>(work: (tx: unknown) => Promise<T>) => {
+      const run = queue.then(async () => {
+        const statements: { params: unknown[]; sql: string }[] = []
+        transactions.push(statements)
+        // Yield between statements, so a second transaction would interleave if it were not queued.
+        const execute = async (query: never) => {
+          await Promise.resolve()
+          statements.push(dialect.sqlToQuery(query))
+          return { rows: [{ id: 5 }] }
+        }
+        return work({ execute })
+      })
+      queue = run.catch(() => {})
+      return run
+    }),
+  }
+  const { client, payload } = payloadWith({ db: { drizzle } })
+  return { client, payload, transactions }
+}
+
 describe('PayloadGrammarProgress', () => {
   test("reads the learner's latest results under their access", async () => {
     const { client, payload } = payloadWith({
@@ -133,63 +166,50 @@ describe('PayloadGrammarProgress', () => {
     )
   })
 
-  test('a first attempt creates the result as the learner, who the collection stamps as its owner', async () => {
-    const { client, payload } = payloadWith()
-    const at = new Date('2026-12-10T10:00:00.000Z')
+  test('a first attempt and a retry each append in one transaction, never reading the attempts first', async () => {
+    const { client, payload, transactions } = transactionalPayloadWith()
+    const progress = new PayloadGrammarProgress(learner, client)
 
-    await new PayloadGrammarProgress(learner, client).saveAttempt(
-      7,
-      { correct: false, exerciseId: 30, grading: 'exact', items: [true, false] },
-      at,
-    )
+    await progress.saveAttempt(7, { correct: false, exerciseId: 30, grading: 'exact', items: [true, false] }, FIRST)
+    await progress.saveAttempt(7, { exerciseId: 31, grading: 'model-answer' }, SECOND)
 
-    const outcome = { answeredAt: at.toISOString(), correct: false, itemsRight: 1, itemsTotal: 2 }
-    expect(payload.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        collection: 'exercise-results',
-        data: { ...outcome, attempts: [outcome], exercise: 30, grading: 'exact' },
-        overrideAccess: false,
-        user: learner,
-      }),
-    )
-  })
-
-  test('a retry replaces the latest result and adds to the attempts', async () => {
-    const earlier = { answeredAt: '2026-12-10T10:00:00.000Z', correct: false, itemsRight: 0, itemsTotal: 1 }
-    const { client, payload } = payloadWith({
-      find: vi.fn(async () => ({ docs: [{ attempts: [{ ...earlier, id: 'row1' }], id: 5 }] })),
-    })
-    const at = new Date('2026-12-10T10:05:00.000Z')
-
-    await new PayloadGrammarProgress(learner, client).saveAttempt(
-      7,
-      { correct: true, exerciseId: 30, grading: 'exact', items: [true] },
-      at,
-    )
-
-    const outcome = { answeredAt: at.toISOString(), correct: true, itemsRight: 1, itemsTotal: 1 }
+    expect(payload.find).not.toHaveBeenCalled()
     expect(payload.create).not.toHaveBeenCalled()
-    expect(payload.update).toHaveBeenCalledWith(
-      expect.objectContaining({
-        collection: 'exercise-results',
-        data: { ...outcome, attempts: [{ ...earlier, id: 'row1' }, outcome], grading: 'exact' },
-        id: 5,
-        overrideAccess: false,
-        user: learner,
-      }),
-    )
+    expect(payload.update).not.toHaveBeenCalled()
+    expect(transactions).toHaveLength(2)
+    const [first, second] = transactions
+    // The latest result is inserted, or updated when the learner already has one (two first
+    // attempts at once: the second waits on the unique index, then updates)...
+    expect(first[0].sql).toMatch(/INSERT INTO "exercise_results"[\s\S]*ON CONFLICT \("learner_id", "exercise_id"\) DO UPDATE/)
+    expect(first[0].params).toEqual(expect.arrayContaining([7, 30, 'exact', FIRST.toISOString(), false, 1, 2]))
+    // ... but only by an answer as new as the one it holds.
+    expect(first[0].sql).toMatch(/WHERE "exercise_results"\."answered_at" <= EXCLUDED\."answered_at"/)
+    // Then the attempt is appended under the row's lock, after the others.
+    expect(first[1].sql).toMatch(/FOR UPDATE/)
+    expect(first[2].sql).toMatch(/INSERT INTO "exercise_results_attempts"[\s\S]*MAX\("_order"\)/)
+    expect(first[2].params).toEqual(expect.arrayContaining([FIRST.toISOString(), false, 1, 2]))
+    expect(second[0].params).toEqual(expect.arrayContaining([7, 31, 'model-answer', SECOND.toISOString(), false, null, null]))
   })
 
-  test('a model answer is answered, not graded', async () => {
-    const { client, payload } = payloadWith()
-    const at = new Date('2026-12-10T10:00:00.000Z')
+  test('two attempts at once each run in a transaction of their own, and both are kept', async () => {
+    const { client, transactions } = transactionalPayloadWith()
+    const progress = new PayloadGrammarProgress(learner, client)
 
-    await new PayloadGrammarProgress(learner, client).saveAttempt(7, { exerciseId: 31, grading: 'model-answer' }, at)
+    await Promise.all([
+      progress.saveAttempt(7, { correct: false, exerciseId: 30, grading: 'exact', items: [false] }, FIRST),
+      progress.saveAttempt(7, { correct: true, exerciseId: 30, grading: 'exact', items: [true] }, SECOND),
+    ])
 
-    const outcome = { answeredAt: at.toISOString(), correct: false, itemsRight: null, itemsTotal: null }
-    expect(payload.create).toHaveBeenCalledWith(
-      expect.objectContaining({ data: { ...outcome, attempts: [outcome], exercise: 31, grading: 'model-answer' } }),
-    )
+    expect(transactions).toHaveLength(2)
+    const appended = transactions.map((statements) => statements.at(-1)!)
+    expect(appended.map(({ sql }) => sql)).toEqual([
+      expect.stringContaining('INSERT INTO "exercise_results_attempts"'),
+      expect.stringContaining('INSERT INTO "exercise_results_attempts"'),
+    ])
+    expect(appended.map(({ params }) => params.includes(FIRST.toISOString()) || params.includes(SECOND.toISOString()))).toEqual([
+      true,
+      true,
+    ])
   })
 
   test('reads the topics marked done, and marks or unmarks one', async () => {

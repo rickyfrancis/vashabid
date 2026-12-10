@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import type { ExerciseResult as StoredResultDocument } from '@payload-types'
 import { sql } from '@payloadcms/db-postgres/drizzle'
 
@@ -137,6 +138,15 @@ type ResultDocument = Pick<StoredResultDocument, 'answeredAt' | 'attempts' | 'co
 const idOf = (value: number | { id: number }) => (typeof value === 'object' ? value.id : value)
 
 /** One answer as the collection stores it. */
+interface TransactionalDrizzle {
+  transaction<T>(work: (tx: { execute(query: unknown): Promise<{ rows?: unknown[] }> }) => Promise<T>): Promise<T>
+}
+
+/** An array row's id, as Payload makes them: 24 hexadecimal digits. */
+function arrayRowId(): string {
+  return randomBytes(12).toString('hex')
+}
+
 function outcomeOf(attempt: ExerciseAttempt, at: Date) {
   return attempt.grading === 'exact'
     ? {
@@ -189,34 +199,60 @@ export class PayloadGrammarProgress implements GrammarProgressPort {
     }))
   }
 
+  /**
+   * The latest result and the new attempt, in one transaction of plain SQL,
+   * so two answers at once (two tabs) both land in the history:
+   *
+   * 1. `INSERT … ON CONFLICT DO UPDATE` writes the latest result. Of two
+   *    first attempts at once, the second waits on the unique learner +
+   *    exercise index and then updates. The update only takes an answer at
+   *    least as new as the one stored, so a slower, older write never
+   *    replaces a newer latest result.
+   * 2. `SELECT … FOR UPDATE` holds the result's row (already locked by the
+   *    upsert), so the next statement sees every attempt committed before.
+   * 3. The attempt is appended after the others.
+   *
+   * The learner is the signed-in one (`own`; a session is only ever an
+   * active account), and the exercise a published one the service graded.
+   */
   async saveAttempt(learnerId: LearnerId, attempt: ExerciseAttempt, at: Date): Promise<void> {
     this.own(learnerId)
     const payload = await this.payload()
-    const { docs } = await payload.find({
-      collection: 'exercise-results',
-      depth: 0,
-      limit: 1,
-      select: { attempts: true },
-      where: { and: [{ learner: { equals: learnerId } }, { exercise: { equals: attempt.exerciseId } }] },
-      ...this.access(),
-    })
-    const existing = docs[0] as Pick<ResultDocument, 'attempts' | 'id'> | undefined
+    const drizzle = (payload.db as unknown as { drizzle: TransactionalDrizzle }).drizzle
     const outcome = outcomeOf(attempt, at)
+    const learner = Number(learnerId)
+    const exercise = Number(attempt.exerciseId)
 
-    if (!existing) {
-      await payload.create({
-        collection: 'exercise-results',
-        // `learner` is left out on purpose: the collection stamps the requester.
-        data: { ...outcome, attempts: [outcome], exercise: Number(attempt.exerciseId), grading: attempt.grading } as never,
-        ...this.access(),
-      })
-      return
-    }
-    await payload.update({
-      collection: 'exercise-results',
-      data: { ...outcome, attempts: [...(existing.attempts ?? []), outcome], grading: attempt.grading } as never,
-      id: existing.id,
-      ...this.access(),
+    await drizzle.transaction(async (tx) => {
+      await tx.execute(sql`
+        INSERT INTO "exercise_results"
+          ("learner_id", "exercise_id", "grading", "answered_at", "correct", "items_right", "items_total")
+        VALUES (${learner}, ${exercise}, ${attempt.grading}::"enum_exercise_results_grading",
+          ${outcome.answeredAt}, ${outcome.correct}, ${outcome.itemsRight}, ${outcome.itemsTotal})
+        ON CONFLICT ("learner_id", "exercise_id") DO UPDATE SET
+          "grading" = EXCLUDED."grading",
+          "answered_at" = EXCLUDED."answered_at",
+          "correct" = EXCLUDED."correct",
+          "items_right" = EXCLUDED."items_right",
+          "items_total" = EXCLUDED."items_total",
+          "updated_at" = now()
+        WHERE "exercise_results"."answered_at" <= EXCLUDED."answered_at"
+      `)
+      const { rows } = await tx.execute(sql`
+        SELECT "id" FROM "exercise_results"
+        WHERE "learner_id" = ${learner} AND "exercise_id" = ${exercise}
+        FOR UPDATE
+      `)
+      const resultId = Number((rows?.[0] as { id: number | string } | undefined)?.id)
+      if (!Number.isInteger(resultId)) throw new Error('The exercise result was not stored')
+
+      await tx.execute(sql`
+        INSERT INTO "exercise_results_attempts"
+          ("_order", "_parent_id", "id", "answered_at", "correct", "items_right", "items_total")
+        SELECT COALESCE(MAX("_order"), 0) + 1, ${resultId}, ${arrayRowId()},
+          ${outcome.answeredAt}, ${outcome.correct}, ${outcome.itemsRight}, ${outcome.itemsTotal}
+        FROM "exercise_results_attempts" WHERE "_parent_id" = ${resultId}
+      `)
     })
   }
 
