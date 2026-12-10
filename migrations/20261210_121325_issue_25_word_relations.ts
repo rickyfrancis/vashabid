@@ -1,6 +1,6 @@
 import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
 
-export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
+export async function up({ db }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
    CREATE TYPE "public"."enum_topic_tags_lifecycle_status" AS ENUM('active', 'archived');
   CREATE TYPE "public"."enum__topic_tags_v_version_lifecycle_status" AS ENUM('active', 'archived');
@@ -262,7 +262,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "import_conflicts_rels_topic_tags_id_idx" ON "import_conflicts_rels" USING btree ("topic_tags_id");`)
 }
 
-export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
+export async function down({ db }: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
    ALTER TABLE "words_fixed_prepositions" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "words_collocations" DISABLE ROW LEVEL SECURITY;
