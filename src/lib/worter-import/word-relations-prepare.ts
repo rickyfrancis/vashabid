@@ -1,10 +1,12 @@
 import { DatabaseSync } from 'node:sqlite'
 
+import type { FormLookup } from '@/features/token-links'
 import { wordTypes, type WordType } from '@/features/words/constants'
 import type { GrammaticalCase } from '@/features/words/forms'
 import type { PreparedWord } from './bundle'
 import { exampleKindOfSource } from './examples'
 import { kebab } from './prepare'
+import { preparedTokenLinks } from './token-links'
 import { worterShortCases } from './verb-forms'
 import {
   collocationPatterns,
@@ -162,6 +164,8 @@ function toCollocation(row: CollocationRow, words: WordsByWorterID): PreparedCol
     germanSentence: row.example_de.trim(),
     kind,
     link: kind === 'news-sentence' ? cleanText(row.example_url) : null,
+    // Linked once every word is known (`linkRelationExamples`).
+    words: [],
   }
   const fixed = cleanText(row.fixed)
   if (fixed !== null && !fixedLists[fixed]) throw new Error(`Unknown Wörter fixed list "${fixed}" of ${what}`)
@@ -201,6 +205,7 @@ function toFixedPreposition(row: FixedPrepositionRow, words: WordsByWorterID): P
             germanSentence,
             kind: toExampleKind(row.example_source ?? '', `${what} of ${words.get(row.word_id)?.headword ?? row.word_id}`),
             link: null,
+            words: [],
           },
     grammaticalCase: toCase(row.case, what),
     measures: {
@@ -357,5 +362,26 @@ export function readWordRelations(
     return relations
   } finally {
     database.close()
+  }
+}
+
+/**
+ * Links each collocation and fixed preposition example of these words as #24
+ * links a sentence (the same form lookup over every Wörter word), keeping the
+ * list words in it by import key, in order and each once, the word itself
+ * left out.
+ */
+export function linkRelationExamples(words: readonly PreparedWord[], lookup: FormLookup<string>): void {
+  const link = (example: PreparedRelationExample, own: string) => {
+    const keys = preparedTokenLinks(example.germanSentence, lookup)
+      .map((token) => token.word)
+      .filter((key): key is string => key !== null && key !== own)
+    example.words = [...new Set(keys)]
+  }
+  for (const word of words) {
+    for (const collocation of word.collocations ?? []) link(collocation.example, word.importKey)
+    for (const preposition of word.fixedPrepositions ?? []) {
+      if (preposition.example) link(preposition.example, word.importKey)
+    }
   }
 }

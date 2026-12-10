@@ -71,6 +71,17 @@ export const relationExampleField: Field = {
         textField('link', 'Article link', { description: 'The news article, for a news sentence.', width: '67%' }),
       ],
     },
+    {
+      name: 'words',
+      type: 'json',
+      access: { create: writtenByWorterImport, update: writtenByWorterImport },
+      admin: {
+        description:
+          'The list words in the sentence (import keys), as the Wörter import links it. With "hide vulgar and offensive words" on, the word page leaves the example out when one of them is vulgar or offensive. Read-only.',
+        readOnly: true,
+      },
+      label: 'Words in the sentence',
+    },
   ],
   label: 'Example',
 }

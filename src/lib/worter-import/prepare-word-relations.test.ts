@@ -91,6 +91,7 @@ describe('prepare: collocations', () => {
           germanSentence: 'Ich habe Angst.',
           kind: 'learner-sentence',
           link: null,
+          words: [],
         },
         fixed: null,
         fixedCase: null,
@@ -110,6 +111,7 @@ describe('prepare: collocations', () => {
           germanSentence: 'Sie zitterte vor Angst.',
           kind: 'learner-sentence',
           link: null,
+          words: ['vor|preposition'],
         },
         fixed: null,
         fixedCase: null,
@@ -129,6 +131,7 @@ describe('prepare: collocations', () => {
           germanSentence: 'Sie hat vor nichts Angst.',
           kind: 'learner-sentence',
           link: null,
+          words: ['vor|preposition'],
         },
         fixed: 'fixed-prepositions',
         fixedCase: 'dative',
@@ -173,8 +176,8 @@ describe('prepare: collocation details', () => {
     }, 'Angst|noun')
 
     expect(prepared.collocations?.map((collocation) => [collocation.partner, collocation.weak, collocation.partnerWord, collocation.example])).toEqual([
-      ['haben', true, 'haben|verb', { englishTranslation: null, germanSentence: 'Ich habe Angst.', kind: 'learner-sentence', link: null }],
-      ['wachsen', false, null, { englishTranslation: null, germanSentence: 'Die Angst wächst.', kind: 'news-sentence', link: 'https://example.org/artikel' }],
+      ['haben', true, 'haben|verb', { englishTranslation: null, germanSentence: 'Ich habe Angst.', kind: 'learner-sentence', link: null, words: [] }],
+      ['wachsen', false, null, { englishTranslation: null, germanSentence: 'Die Angst wächst.', kind: 'news-sentence', link: 'https://example.org/artikel', words: [] }],
     ])
   })
 
@@ -188,6 +191,45 @@ describe('prepare: collocation details', () => {
     const prepared = preparedWord([angst], { collocations: [{ ...base, example_id: 783576, source: 'tatoeba+leipzig' }] }, 'Angst|noun')
 
     expect(JSON.stringify(prepared.collocations)).not.toMatch(/783576|tatoeba/)
+  })
+})
+
+describe('prepare: the list words in a relation example', () => {
+  const arsch = word({ article: 'der', display: 'der Arsch', gender: 'm', id: 4040, lemma: 'Arsch', pos: 'noun', rank: 4040 })
+  const bewegung = word({ article: 'die', display: 'die Bewegung', gender: 'f', id: 1206, lemma: 'Bewegung', pos: 'noun', rank: 1206 })
+  const setzen = word({ display: 'setzen', id: 420, lemma: 'setzen', pos: 'verb', rank: 420 })
+
+  test("links each collocation and fixed preposition example as #24 links a sentence: the list words in it, in order, the word itself left out", () => {
+    const prepared = preparedWord([haben, vor, angst, arsch, bewegung, setzen], {
+      collocations: [
+        {
+          example_de: 'Setz deinen Arsch in Bewegung!',
+          example_en: 'Get your ass moving!',
+          partner: 'setzen',
+          partner_pos: 'verb',
+          partner_word_id: 420,
+          pattern: 'verb_prep_noun',
+          prep: 'in',
+          sort: 0,
+          word_id: 1206,
+        },
+      ],
+      fixed_prepositions: [
+        {
+          case: 'Akk',
+          confidence: 'dictionary',
+          display: 'die Bewegung in + Akk',
+          example_de: 'Bewegung in die Sache bringen, Arsch und Angst.',
+          example_source: 'tatoeba',
+          preposition: 'in',
+          sort: 0,
+          word_id: 1206,
+        },
+      ],
+    }, 'Bewegung|noun')
+
+    expect(prepared.collocations?.[0].example.words).toEqual(['Arsch|noun'])
+    expect(prepared.fixedPrepositions?.[0].example?.words).toEqual(['Arsch|noun', 'Angst|noun'])
   })
 })
 
@@ -235,6 +277,7 @@ describe('prepare: fixed prepositions', () => {
           germanSentence: 'Sie hat vor nichts Angst.',
           kind: 'learner-sentence',
           link: null,
+          words: [],
         },
         grammaticalCase: 'dative',
         measures: { caseShare: null, count: 842, lift: 209, objectCount: 378, share: 0.482 },

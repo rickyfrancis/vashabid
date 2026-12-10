@@ -19,6 +19,7 @@ const relations: Required<Omit<PreparedWordRelations, 'topics'>> = {
         germanSentence: 'Sie hat vor nichts Angst.',
         kind: 'learner-sentence',
         link: null,
+        words: ['haben|verb', 'vor|preposition'],
       },
       fixed: 'fixed-prepositions',
       fixedCase: 'dative',
@@ -38,6 +39,7 @@ const relations: Required<Omit<PreparedWordRelations, 'topics'>> = {
         germanSentence: 'Die Angst wächst.',
         kind: 'news-sentence',
         link: 'https://example.org/artikel',
+        words: ['wachsen|verb'],
       },
       fixed: null,
       fixedCase: null,
@@ -63,6 +65,7 @@ const relations: Required<Omit<PreparedWordRelations, 'topics'>> = {
         germanSentence: 'Sie hat vor nichts Angst.',
         kind: 'learner-sentence',
         link: null,
+        words: ['haben|verb', 'vor|preposition'],
       },
       grammaticalCase: 'dative',
       measures: { caseShare: null, count: 842, lift: 209, objectCount: 378, share: 0.482 },
@@ -136,7 +139,7 @@ function asPostgresReturns(rows: unknown, prefix: string): Row[] {
     for (const [key, value] of Object.entries(row).reverse()) {
       result[key] =
         key === 'example' && value === null
-          ? { englishTranslation: null, germanSentence: null, kind: null, link: null }
+          ? { englishTranslation: null, germanSentence: null, kind: null, link: null, words: null }
           : value
     }
     return result
@@ -200,6 +203,7 @@ describe('load: word relations', () => {
       germanSentence: null,
       kind: null,
       link: null,
+      words: null,
     })
     expect(stored(fake, 'Angsthase|noun').wordParts).toEqual([
       { form: 'Angst', kind: 'compound', lemma: 'Angst', partWord: 'Angst|noun', role: 'part', wordType: 'noun' },
@@ -231,6 +235,7 @@ describe('load: word relations', () => {
       germanSentence: null,
       kind: null,
       link: null,
+      words: null,
     })
 
     const { importRun } = await loadBundle(fake.payload, bundle, { now })
@@ -293,5 +298,32 @@ describe('load: word relations', () => {
 
     expect(wordCounts(importRun)).toMatchObject({ conflicts: 0, updated: 1 })
     expect(stored(fake, 'Angst|noun').collocations).toHaveLength(2)
+  })
+
+  test("stores a relation example's list words, and a Wörter change to them updates an unedited word", async () => {
+    const fake = createFakePayload({}, { versioned: ['words'] })
+    await loadBundle(fake.payload, preparedBundle({ words: [angst] }), { now })
+
+    const collocations = stored(fake, 'Angst|noun').collocations as Row[]
+    expect((collocations[0].example as Row).words).toEqual(['haben|verb', 'vor|preposition'])
+    expect(((stored(fake, 'Angst|noun').fixedPrepositions as Row[])[0].example as Row).words).toEqual([
+      'haben|verb',
+      'vor|preposition',
+    ])
+
+    const relinked: PreparedWord = {
+      ...angst,
+      collocations: angst.collocations?.map((row, index) =>
+        index === 0 ? { ...row, example: { ...row.example, words: ['haben|verb', 'vor|preposition', 'nichts|pronoun'] } } : row,
+      ),
+    }
+    const { importRun } = await loadBundle(fake.payload, preparedBundle({ words: [relinked] }), { now })
+
+    expect(wordCounts(importRun)).toMatchObject({ conflicts: 0, updated: 1 })
+    expect(((stored(fake, 'Angst|noun').collocations as Row[])[0].example as Row).words).toEqual([
+      'haben|verb',
+      'vor|preposition',
+      'nichts|pronoun',
+    ])
   })
 })

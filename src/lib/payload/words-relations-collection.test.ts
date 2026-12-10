@@ -54,6 +54,19 @@ describe("words collection: a word's relations (#25)", () => {
     }
   })
 
+  test("a relation example's list words are read-only: the Wörter import finds them, for hiding vulgar words", () => {
+    for (const name of ['collocations', 'fixedPrepositions']) {
+      const example = named(arrayField(name).fields, 'example')
+      if (example?.type !== 'group') throw new Error(`${name} has no example group`)
+      const words = named(example.fields, 'words')
+      expect(words).toMatchObject({ admin: { readOnly: true }, type: 'json' })
+      if (!words || !('access' in words)) throw new Error(`${name} example has no words field with access`)
+      expect(words.access?.create?.({} as never)).toBe(false)
+      expect(words.access?.update?.({} as never)).toBe(false)
+      expect(words.admin?.description).toMatch(/vulgar/)
+    }
+  })
+
   test("a collocation's pattern is one of Wörter's, and weak ones are explained as not shown", () => {
     const pattern = named(arrayField('collocations').fields, 'pattern')
     if (pattern?.type !== 'select') throw new Error('pattern must be a select')

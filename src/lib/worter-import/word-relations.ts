@@ -40,6 +40,12 @@ export interface PreparedRelationExample {
   kind: ExampleKind
   /** The news article's page, for a news sentence. */
   link: null | string
+  /**
+   * The list words in the sentence, by import key, in order and each once,
+   * the relation's own word left out: #24's token links as prepare finds
+   * them. The word page judges them for "hide vulgar and offensive words".
+   */
+  words: string[]
 }
 
 /** Measured figures of a collocation (read-only in the admin). */
@@ -191,7 +197,7 @@ function topicTagID(word: { importKey: string }, topic: string, references: Impo
 }
 
 /** No example is an empty group: Payload's Postgres adapter cannot write a group that is null. */
-const noExample = { englishTranslation: null, germanSentence: null, kind: null, link: null }
+const noExample = { englishTranslation: null, germanSentence: null, kind: null, link: null, words: null }
 const exampleData = (example: null | PreparedRelationExample) => (example ? { ...example } : { ...noExample })
 
 /** The relation fields of a word as the Wörter import writes them. */
@@ -238,6 +244,7 @@ function exampleValues(value: unknown): Data | null {
     germanSentence: example.germanSentence,
     kind: example.kind ?? null,
     link: example.link ?? null,
+    words: Array.isArray(example.words) ? example.words : [],
   }
 }
 
