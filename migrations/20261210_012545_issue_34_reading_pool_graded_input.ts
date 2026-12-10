@@ -1,6 +1,6 @@
 import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
 
-export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
+export async function up({ db }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
    CREATE TYPE "public"."enum_reading_pool_kind" AS ENUM('learner-sentence', 'dictionary-example', 'film-tv-line', 'news-sentence');
   CREATE TYPE "public"."enum_reading_pool_lifecycle_status" AS ENUM('active', 'archived');
@@ -228,7 +228,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "payload_locked_documents_rels_graded_input_links_id_idx" ON "payload_locked_documents_rels" USING btree ("graded_input_links_id");`)
 }
 
-export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
+export async function down({ db }: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
    ALTER TABLE "reading_pool" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "_reading_pool_v" DISABLE ROW LEVEL SECURITY;
