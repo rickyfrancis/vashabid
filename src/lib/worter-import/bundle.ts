@@ -13,6 +13,7 @@ import type { PreparedGrammarExercise } from './grammar-exercises'
 import type { PreparedExample } from './examples'
 import type { PreparedReadingSentence } from './reading-pool'
 import type { PreparedGradedInputLink } from './graded-input-links'
+import type { PreparedTopicTag } from './topic-tags'
 import type { ScoreAgreement } from './token-links'
 
 /**
@@ -29,6 +30,7 @@ export interface PreparedBundle {
 
 export interface PreparedCollections {
   'gender-rules': PreparedGenderRule[]
+  'topic-tags': PreparedTopicTag[]
   words: PreparedWord[]
   batches: PreparedBatch[]
   'grammar-topics': PreparedGrammarTopic[]
@@ -43,6 +45,7 @@ export type BundleCollection = keyof PreparedCollections
 /** In load order: a collection comes after the ones its relations point at. */
 export const bundleCollections = [
   'gender-rules',
+  'topic-tags',
   'words',
   'batches',
   'grammar-topics',

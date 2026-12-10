@@ -271,7 +271,7 @@ describe('prepare: word family', () => {
       ],
     }, 'Angst|noun')
 
-    expect(prepared.family).toEqual([
+    expect(prepared.wordFamily).toEqual([
       { distance: 1, lemma: 'ängstlich', memberWord: 'ängstlich|adjective', relation: 'derived', via: null, wordType: 'adjective' },
       { distance: 1, lemma: 'ängstigen', memberWord: null, relation: 'derived', via: null, wordType: 'verb' },
       { distance: 2, lemma: 'verängstigen', memberWord: null, relation: 'derived-of-derived', via: 'ängstigen', wordType: 'verb' },
@@ -319,13 +319,57 @@ describe('prepare: compounds and how the word is built', () => {
       'Abfahrt|noun',
     )
 
-    expect(prepared.parts).toEqual([
+    expect(prepared.wordParts).toEqual([
       { form: 'Angst', kind: 'compound', lemma: 'Angst', partWord: 'Angst|noun', role: 'part', wordType: 'noun' },
       { form: 'hase', kind: 'compound', lemma: 'Hase', partWord: 'Hase|noun', role: 'part', wordType: 'noun' },
     ])
-    expect(abfahrt.parts).toEqual([
+    expect(abfahrt.wordParts).toEqual([
       { form: 'Ab', kind: 'derivation', lemma: 'ab', partWord: null, role: 'prefix', wordType: null },
       { form: 'fahrt', kind: 'derivation', lemma: 'Fahrt', partWord: null, role: 'part', wordType: 'noun' },
     ])
+  })
+})
+
+describe('prepare: topics', () => {
+  const topics = [
+    { about: 'emotions, moods, personality', id: 'feelings', name: 'Feelings & character', name_de: 'Gefühle & Charakter', sort: 3 },
+    { about: 'food, drinks, meals, cooking, tableware', id: 'food', name: 'Food & drink', name_de: 'Essen & Trinken', sort: 4 },
+    { about: null, id: 'family', name: 'Family', name_de: 'Familie', sort: 1 },
+  ]
+
+  test("prepares Wörter's topics as topic tags in Wörter's order, keyed by Wörter's topic id", () => {
+    const databasePath = createWorterDatabase([angst], { topics })
+
+    expect(prepareBundle({ databasePath, source }).collections['topic-tags']).toEqual([
+      { englishDescription: 'Family', englishName: 'Family', importKey: 'family', name: 'Familie', slug: 'familie', sortOrder: 1 },
+      {
+        englishDescription: 'emotions, moods, personality',
+        englishName: 'Feelings & character',
+        importKey: 'feelings',
+        name: 'Gefühle & Charakter',
+        slug: 'gefuehle-charakter',
+        sortOrder: 3,
+      },
+      {
+        englishDescription: 'food, drinks, meals, cooking, tableware',
+        englishName: 'Food & drink',
+        importKey: 'food',
+        name: 'Essen & Trinken',
+        slug: 'essen-trinken',
+        sortOrder: 4,
+      },
+    ])
+  })
+
+  test("gives each word its topics in Wörter's order, by topic id", () => {
+    const prepared = preparedWord([angst], {
+      topics,
+      word_topics: [
+        { sort: 1, topic_id: 'family', word_id: 232 },
+        { sort: 0, topic_id: 'feelings', word_id: 232 },
+      ],
+    }, 'Angst|noun')
+
+    expect(prepared.topics).toEqual(['feelings', 'family'])
   })
 })

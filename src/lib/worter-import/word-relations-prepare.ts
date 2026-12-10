@@ -332,6 +332,13 @@ export function readWordRelations(
       (row) => toWordPart(row, words),
     )
 
+    const topics = byWord(
+      database
+        .prepare('SELECT word_id, topic_id FROM word_topics ORDER BY word_id, sort')
+        .all() as unknown as { topic_id: string; word_id: number }[],
+      (row) => row.topic_id,
+    )
+
     const relations = new Map<number, PreparedWordRelations>()
     const add = <TKey extends keyof PreparedWordRelations>(
       key: TKey,
@@ -343,9 +350,10 @@ export function readWordRelations(
     }
     add('collocations', collocations)
     add('fixedPrepositions', fixedPrepositions)
-    add('family', family)
+    add('wordFamily', family)
     add('compounds', compounds)
-    add('parts', parts)
+    add('wordParts', parts)
+    add('topics', topics)
     return relations
   } finally {
     database.close()

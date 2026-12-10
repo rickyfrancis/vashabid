@@ -14,7 +14,8 @@ export const SEED_FIXTURE_BATCHES = [1] as const
  * cases in both numbers), das Mädchen (follows the -chen gender rule) and der
  * Moment (an exception to the -ment rule) show noun forms; sich freuen (rank
  * 387) shows a reflexive verb with its prepositions; anfangen (rank 295) is
- * the separable verb search finds by fängt an.
+ * the separable verb search finds by fängt an; die Angst (rank 232) shows a
+ * fixed preposition (vor + Dat) and collocations (#25).
  */
 export const SEED_FIXTURE_EXTRA_WORDS = [
   'Okay|noun',
@@ -23,6 +24,7 @@ export const SEED_FIXTURE_EXTRA_WORDS = [
   'Moment|noun',
   'freuen|verb',
   'anfangen|verb',
+  'Angst|noun',
 ] as const
 /**
  * The fixture's grammar topics: every A1 topic, and relative clauses (B1),

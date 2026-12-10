@@ -29,6 +29,7 @@ export function preparedBundle(
     'grammar-exercises': [],
     'reading-pool': [],
     'graded-input-links': [],
+    'topic-tags': [],
     words: [],
     ...collections,
   }

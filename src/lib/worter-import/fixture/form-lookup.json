@@ -552,6 +552,7 @@
     "Hast": [],
     "Hat": [],
     "Hatten": [],
+    "Hattest": [],
     "Haus": [
       "Haus|noun"
     ],
@@ -588,6 +589,9 @@
       "Hotel|noun"
     ],
     "Hund": [
+      "Hund|noun"
+    ],
+    "Hunden": [
       "Hund|noun"
     ],
     "Hunger": [
@@ -2726,6 +2730,9 @@
     "geh": [
       "gehen|verb"
     ],
+    "gehabt": [
+      "haben|verb"
+    ],
     "gehe": [
       "gehen|verb"
     ],
@@ -3051,6 +3058,9 @@
     "hatten": [
       "haben|verb"
     ],
+    "hattest": [
+      "haben|verb"
+    ],
     "haus": [
       "hausen|verb"
     ],
@@ -3131,6 +3141,7 @@
     "hose": [],
     "hotel": [],
     "hund": [],
+    "hunden": [],
     "hundert": [
       "hundert|numeral"
     ],
@@ -4553,6 +4564,9 @@
     "stelle": [
       "stellen|verb"
     ],
+    "stellen": [
+      "stellen|verb"
+    ],
     "stellt": [
       "stellen|verb"
     ],
@@ -4614,6 +4628,9 @@
     "tatsache": [],
     "tau": [],
     "taufpate": [],
+    "tausend": [
+      "tausend|numeral"
+    ],
     "teil": [
       "teilen|verb"
     ],
@@ -5203,6 +5220,9 @@
     ],
     "zähnen": [],
     "Ägypten": [],
+    "Ängsten": [
+      "Angst|noun"
+    ],
     "Äpfel": [
       "Apfel|noun"
     ],
@@ -5222,6 +5242,7 @@
       "Übung|noun"
     ],
     "ägypten": [],
+    "ängsten": [],
     "äpfel": [],
     "ärger": [
       "ärgern|verb",
@@ -5287,7 +5308,11 @@
     "An immer": [],
     "Andere wissen": [],
     "Andrea Tag": [],
+    "Angst Hunden": [],
+    "Angst Leben": [],
     "Angst euch": [],
+    "Angst gehabt": [],
+    "Angst habe": [],
     "Anwalt beantworten": [],
     "Anwalt sprechen": [],
     "April Anemonen": [],
@@ -5561,6 +5586,7 @@
     "Dieser fragte": [],
     "Dieses Euro": [],
     "Diesmal klappen": [],
+    "Doch Angst": [],
     "Doch Problem": [],
     "Doch bringen": [],
     "Doch gehen": [],
@@ -5575,6 +5601,7 @@
     "Dort Baum": [],
     "Dort entdeckt": [],
     "Dort machen": [],
+    "Du Angst": [],
     "Du Bruder": [],
     "Du Frau": [],
     "Du Geld": [],
@@ -5652,6 +5679,7 @@
     "Er Hause": [],
     "Er Jacke": [],
     "Er Krebs": [],
+    "Er Leben": [],
     "Er Mann": [],
     "Er Musik": [],
     "Er Taufpate": [],
@@ -5877,6 +5905,7 @@
     "Hast betrogen": [],
     "Hast du": [],
     "Hast gefunden": [],
+    "Hast gehabt": [],
     "Hast gekannt": [],
     "Hast gesagt": [],
     "Hast gesehen": [],
@@ -5888,6 +5917,7 @@
     "Hat angefangen": [],
     "Hat gesagt": [],
     "Hatten das": [],
+    "Hattest Angst": [],
     "Haus Baum": [],
     "Haus Haus": [],
     "Haus Kirche": [],
@@ -5933,6 +5963,7 @@
     "Hören das": [],
     "Hörst nicht": [],
     "Hörst zu": [],
+    "Ich Angst": [],
     "Ich Arbeit": [],
     "Ich Aufgabe": [],
     "Ich Auto": [],
@@ -5952,6 +5983,7 @@
     "Ich Gläser": [],
     "Ich Haus": [],
     "Ich Hause": [],
+    "Ich Hunden": [],
     "Ich Hunger": [],
     "Ich Ihnen": [],
     "Ich Individuum": [],
@@ -6502,6 +6534,7 @@
     "Sei so": [],
     "Seit habe": [],
     "Sie Alles": [],
+    "Sie Angst": [],
     "Sie August": [],
     "Sie Baby": [],
     "Sie Bauch": [],
@@ -6580,6 +6613,7 @@
     "Sie so": [],
     "Sie sollen": [],
     "Sie sollten": [],
+    "Sie stellen": [],
     "Sie tun": [],
     "Sie uns": [],
     "Sie vor": [],
@@ -6590,6 +6624,7 @@
     "Sie wollen": [],
     "Sie wollten": [],
     "Sie zu": [],
+    "Sie Ängsten": [],
     "Siehst Mädchens": [],
     "Siehst Straßenseite": [],
     "Siehst du": [],
@@ -6930,6 +6965,7 @@
     "Willst ausgehen": [],
     "Willst nicht": [],
     "Wir Abend": [],
+    "Wir Angst": [],
     "Wir Frauen": [],
     "Wir Geburtstag": [],
     "Wir Gebäude": [],
@@ -8149,6 +8185,7 @@
     "dir will": [],
     "dir würde": [],
     "dir’s gesagt": [],
+    "doch Angst": [],
     "doch Hunger": [],
     "doch Problem": [],
     "doch alles": [],
@@ -8182,6 +8219,7 @@
     "dort machen": [],
     "draußen sein": [],
     "drei gegessen": [],
+    "du Angst": [],
     "du Bruder": [],
     "du Computer": [],
     "du Essen": [],
@@ -8239,6 +8277,7 @@
     "du gefeiert": [],
     "du gefunden": [],
     "du gegeben": [],
+    "du gehabt": [],
     "du gehen": [],
     "du gehst": [],
     "du gekannt": [],
@@ -8460,6 +8499,7 @@
     "er Hause": [],
     "er Jacke": [],
     "er Krebs": [],
+    "er Leben": [],
     "er Mann": [],
     "er Musik": [],
     "er Reifen": [],
@@ -9053,9 +9093,11 @@
     "groß Haus": [],
     "groß du": [],
     "groß gefeiert": [],
+    "große Angst": [],
     "große Augen": [],
     "große Geschenke": [],
     "großen Baum": [],
+    "großen Hunden": [],
     "großen Hunger": [],
     "großer Freund": [],
     "großer Spaß": [],
@@ -9100,9 +9142,11 @@
     "hab erschrocken": [],
     "hab gesagt": [],
     "hab was": [],
+    "habe Angst": [],
     "habe Auto": [],
     "habe Freunde": [],
     "habe Haus": [],
+    "habe Hunden": [],
     "habe Mann": [],
     "habe Tom": [],
     "habe Zeit": [],
@@ -9137,6 +9181,7 @@
     "habe noch": [],
     "habe sehen": [],
     "habe tun": [],
+    "haben Angst": [],
     "haben Dächer": [],
     "haben Feuer": [],
     "haben Frauen": [],
@@ -9180,6 +9225,7 @@
     "halten auf": [
       "aufhalten|verb"
     ],
+    "hast Angst": [],
     "hast Frau": [],
     "hast Geld": [],
     "hast Vater": [],
@@ -9193,6 +9239,7 @@
     "hast gefeiert": [],
     "hast gefunden": [],
     "hast gegeben": [],
+    "hast gehabt": [],
     "hast gekannt": [],
     "hast gesagt": [],
     "hast geschenkt": [],
@@ -9203,6 +9250,7 @@
     "hast noch": [],
     "hast sie": [],
     "hast telefoniert": [],
+    "hat Angst": [],
     "hat Freundin": [],
     "hat Krebs": [],
     "hat Schöne": [],
@@ -9251,6 +9299,7 @@
     "hatte Angst": [],
     "hatte Augen": [],
     "hatte Hunger": [],
+    "hatte Leben": [],
     "hatte bestellt": [],
     "hatte gesehen": [],
     "hatte ihm": [],
@@ -9263,6 +9312,7 @@
     "hatten das": [],
     "hatten gegeben": [],
     "hatten mal": [],
+    "hattest Angst": [],
     "heftig ab": [],
     "heißt Deutsch": [],
     "heißt Waldi": [],
@@ -9389,6 +9439,7 @@
     "ich Gläser": [],
     "ich Haus": [],
     "ich Hause": [],
+    "ich Hunden": [],
     "ich Hunger": [],
     "ich Ihnen": [],
     "ich Individuum": [],
@@ -9660,6 +9711,7 @@
     "ihre sich": [],
     "ihrem Namen": [],
     "ihren abladen": [],
+    "ihren stellen": [],
     "ihren werden": [],
     "ihrer Ende": [],
     "ihrer Mann": [],
@@ -9756,6 +9808,7 @@
     "in worden": [],
     "in wurde": [],
     "in wäre": [],
+    "in Ängsten": [],
     "ins Altersheim": [],
     "ins Bad": [],
     "ins eingegeben": [],
@@ -10005,11 +10058,13 @@
     "kein Mensch": [],
     "kein ab": [],
     "kein hat": [],
+    "keine Angst": [],
     "keine Geräusche": [],
     "keine Probleme": [],
     "keine Worte": [],
     "keine Zeit": [],
     "keine dafür": [],
+    "keine habe": [],
     "keine mehr": [],
     "keine mich": [],
     "keinem gesagt": [],
@@ -10137,6 +10192,7 @@
     "lasst gehen": [],
     "lasst machen": [],
     "leben Tiere": [],
+    "lebt Ängsten": [],
     "lebte Haus": [],
     "lebten Ende": [],
     "lebten Mann": [],
@@ -10909,6 +10965,7 @@
     "sage Wahrheit": [],
     "sage das": [],
     "sage mir": [],
+    "sage nicht": [],
     "sagen etwas": [],
     "sagen haben": [],
     "sagen hast": [],
@@ -11053,6 +11110,7 @@
     "sein Auto": [],
     "sein Bruder": [],
     "sein Fahrrad": [],
+    "sein Leben": [],
     "sein Name": [],
     "sein Schulzeugnis": [],
     "sein Tisch": [],
@@ -11128,11 +11186,13 @@
     "sich sagen": [],
     "sich sehen": [],
     "sich sich": [],
+    "sich stellen": [],
     "sich tut": [],
     "sich uns": [],
     "sich vor": [],
     "sich würde": [],
     "sie Alles": [],
+    "sie Angst": [],
     "sie Baby": [],
     "sie Bauch": [],
     "sie Ein": [],
@@ -11223,6 +11283,7 @@
     "sie solle": [],
     "sie sollen": [],
     "sie sollte": [],
+    "sie stellen": [],
     "sie tun": [],
     "sie uns": [],
     "sie untergegangen": [],
@@ -11238,6 +11299,7 @@
     "sie wüssten": [],
     "sie zu": [],
     "sie zuhause": [],
+    "sie Ängsten": [],
     "sieben auf": [],
     "sieh ihm": [],
     "siehst Mädchens": [],
@@ -11404,7 +11466,9 @@
     "takeshi gekommen": [],
     "tangiert peripher": [],
     "tanzt mir": [],
+    "tat auch": [],
     "tat sich": [],
+    "tausend Ängsten": [],
     "tolle Jungs": [],
     "tom Französisch": [],
     "tom Hause": [],
@@ -11469,6 +11533,7 @@
     "um Euro": [],
     "um Karl": [],
     "um Kuchen": [],
+    "um Leben": [],
     "um Sicherheit": [],
     "um Uhr": [],
     "um anderes": [],
@@ -11706,6 +11771,7 @@
     "von will": [],
     "von wolle": [],
     "vor Angst": [],
+    "vor Hunden": [],
     "vor Hände": [],
     "vor Toten": [],
     "vor allem": [],
@@ -12122,6 +12188,7 @@
     "willst uns": [],
     "willst werden": [],
     "wir Abend": [],
+    "wir Angst": [],
     "wir Dänemark": [],
     "wir Fernbedienung": [],
     "wir Frauen": [],
@@ -12300,6 +12367,7 @@
     "wollte nicht": [],
     "wollte sagen": [],
     "wollte sehen": [],
+    "wollte stellen": [],
     "wollten gehen": [],
     "wolltest frites": [],
     "wolltest hören": [],
@@ -12450,6 +12518,7 @@
     "zwei Wochen": [],
     "zweihundert Euro": [],
     "Ägypten fahren": [],
+    "Ängsten stellen": [],
     "Äpfel mehr": [],
     "Äpfel sind": [],
     "Überraschung an": [],
@@ -17095,6 +17164,11 @@
       "batch": 7,
       "rank": 656,
       "wordType": "verb"
+    },
+    "tausend|numeral": {
+      "batch": 19,
+      "rank": 1826,
+      "wordType": "numeral"
     },
     "teilen|verb": {
       "batch": 10,

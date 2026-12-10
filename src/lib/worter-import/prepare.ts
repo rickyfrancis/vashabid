@@ -16,6 +16,7 @@ import { prepareBatches } from './batches'
 import { prepareCefrMilestones } from './cefr-milestones'
 import { readWordMeanings } from './meanings-prepare'
 import { readWordRelations } from './word-relations-prepare'
+import { readTopicTags } from './topic-tags'
 import { readGenderRules } from './gender-rules'
 import { readExamples } from './examples-prepare'
 import { readReadingPool } from './reading-pool'
@@ -338,6 +339,7 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
 
   const collections = {
     'gender-rules': readGenderRules(databasePath),
+    'topic-tags': readTopicTags(databasePath),
     words,
     batches: prepareBatches(databasePath, { batches }),
     'grammar-topics': grammarTopics,
@@ -357,6 +359,7 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
     manifest: {
       counts: {
         'gender-rules': collections['gender-rules'].length,
+        'topic-tags': collections['topic-tags'].length,
         words: words.length,
         batches: collections.batches.length,
         'grammar-topics': grammarTopics.length,

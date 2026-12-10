@@ -15,7 +15,7 @@ describe('seeding the words from the seed fixture', { timeout: 20_000 }, () => {
     const summary = await seedFixtureWords(fake.payload)
 
     const words = fake.docs('words')
-    expect(words).toHaveLength(106)
+    expect(words).toHaveLength(107)
     expect(words.filter((word) => word.batch === 1)).toHaveLength(100)
     // A word without English terms, like 379 Wörter words.
     expect(words.find((word) => word.slug === 'das-okay')).toMatchObject({
@@ -72,13 +72,19 @@ describe('seeding the words from the seed fixture', { timeout: 20_000 }, () => {
     expect(formKeys('die-frau')).toContain('frauen')
     expect(formKeys('gut')).toContain('besser')
     expect(fake.docs('gender-rules')).toHaveLength(30)
+    // Wörter's 27 topics as topic tags (#25); die Angst (rank 232) with its fixed preposition.
+    expect(fake.docs('topic-tags')).toHaveLength(27)
+    expect(words.find((word) => word.slug === 'die-angst')).toMatchObject({
+      batch: 3,
+      topicTags: [fake.docs('topic-tags').find((tag) => tag.importKey === 'feelings')?.id],
+    })
     expect(fake.docs('import-runs')).toEqual([
       expect.objectContaining({
         worterVersion: readBundle(seedFixtureDirectory).manifest.worterVersion,
       }),
     ])
     expect(summary).toMatchObject({
-      created: 106,
+      created: 107,
       grammarTopics: { created: 32, untouched: 0 },
       removedSeedWords: [],
       untouched: 0,
@@ -161,9 +167,9 @@ describe('seeding the words from the seed fixture', { timeout: 20_000 }, () => {
       grammarExercises: { created: 0, untouched: 867 },
       grammarTopics: { created: 0, untouched: 32 },
       removedSeedWords: [],
-      untouched: 106,
+      untouched: 107,
     })
-    expect(fake.docs('words')).toHaveLength(106)
+    expect(fake.docs('words')).toHaveLength(107)
   })
 
   test('over a database that holds the full import, archives nothing and leaves every word as it is', async () => {

@@ -22,6 +22,7 @@ import {
   type ImportWarning,
 } from './update-rules'
 import { importedGenderRules } from './gender-rules'
+import { loadTopicTags } from './topic-tags'
 import { importedWords } from './words'
 import { importedBatches } from './batches'
 import { importedCefrMilestones } from './cefr-milestones'
@@ -105,6 +106,7 @@ async function checkStoredCount(
 const loaders: { [TCollection in BundleCollection]: CollectionLoader<TCollection> } = {
   'gender-rules': (payload, rows, context) =>
     loadImportedCollection(payload, importedGenderRules, rows, context),
+  'topic-tags': (payload, rows, context) => loadTopicTags(payload, rows, context),
   words: async (payload, rows, context) => {
     const result = await loadImportedCollection(payload, importedWords, rows, context)
     await refreshSearchIndex(payload)

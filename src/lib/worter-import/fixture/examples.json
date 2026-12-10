@@ -65472,6 +65472,598 @@
   },
   {
     "allWordsMaxBatch": null,
+    "englishTranslation": "Were you afraid?",
+    "germanSentence": "Hast du Angst gehabt?",
+    "grammarTopic": null,
+    "grammarTopics": [
+      "yes-no-questions",
+      "accusative"
+    ],
+    "importKey": "Angst|noun|learner-sentence|Hast du Angst gehabt?",
+    "kind": "learner-sentence",
+    "meaningId": "d9f9d5169cdd0bfb",
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 0,
+    "otherWordsMaxBatch": 1,
+    "recordingUrl": "https://tatoeba.org/audio/download/699083",
+    "unknownWords": 0,
+    "word": "Angst|noun",
+    "tokens": [
+      {
+        "end": 4,
+        "start": 0,
+        "word": "haben|verb"
+      },
+      {
+        "end": 7,
+        "start": 5,
+        "word": "du|pronoun"
+      },
+      {
+        "end": 13,
+        "start": 8,
+        "word": "Angst|noun"
+      },
+      {
+        "end": 20,
+        "start": 14,
+        "word": "haben|verb"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": "She is scared.",
+    "germanSentence": "Sie hat Angst.",
+    "grammarTopic": null,
+    "grammarTopics": [
+      "sein-haben",
+      "accusative"
+    ],
+    "importKey": "Angst|noun|learner-sentence|Sie hat Angst.",
+    "kind": "learner-sentence",
+    "meaningId": "d9f9d5169cdd0bfb",
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 1,
+    "otherWordsMaxBatch": 1,
+    "recordingUrl": "https://tatoeba.org/audio/download/690629",
+    "unknownWords": 0,
+    "word": "Angst|noun",
+    "tokens": [
+      {
+        "end": 3,
+        "start": 0,
+        "word": "sie|pronoun"
+      },
+      {
+        "end": 7,
+        "start": 4,
+        "word": "haben|verb"
+      },
+      {
+        "end": 13,
+        "start": 8,
+        "word": "Angst|noun"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": "I am afraid.",
+    "germanSentence": "Ich habe Angst.",
+    "grammarTopic": null,
+    "grammarTopics": [
+      "sein-haben",
+      "accusative"
+    ],
+    "importKey": "Angst|noun|learner-sentence|Ich habe Angst.",
+    "kind": "learner-sentence",
+    "meaningId": "d9f9d5169cdd0bfb",
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 2,
+    "otherWordsMaxBatch": 1,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "Angst|noun",
+    "tokens": [
+      {
+        "end": 3,
+        "start": 0,
+        "word": "ich|pronoun"
+      },
+      {
+        "end": 8,
+        "start": 4,
+        "word": "haben|verb"
+      },
+      {
+        "end": 14,
+        "start": 9,
+        "word": "Angst|noun"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": "We are afraid.",
+    "germanSentence": "Wir haben Angst.",
+    "grammarTopic": null,
+    "grammarTopics": [
+      "sein-haben",
+      "accusative"
+    ],
+    "importKey": "Angst|noun|learner-sentence|Wir haben Angst.",
+    "kind": "learner-sentence",
+    "meaningId": "d9f9d5169cdd0bfb",
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 3,
+    "otherWordsMaxBatch": 1,
+    "recordingUrl": "https://tatoeba.org/audio/download/240764",
+    "unknownWords": 0,
+    "word": "Angst|noun",
+    "tokens": [
+      {
+        "end": 3,
+        "start": 0,
+        "word": "wir|pronoun"
+      },
+      {
+        "end": 9,
+        "start": 4,
+        "word": "haben|verb"
+      },
+      {
+        "end": 15,
+        "start": 10,
+        "word": "Angst|noun"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": "Were you scared?",
+    "germanSentence": "Hattest du Angst?",
+    "grammarTopic": null,
+    "grammarTopics": [
+      "yes-no-questions",
+      "accusative"
+    ],
+    "importKey": "Angst|noun|learner-sentence|Hattest du Angst?",
+    "kind": "learner-sentence",
+    "meaningId": "d9f9d5169cdd0bfb",
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 4,
+    "otherWordsMaxBatch": 1,
+    "recordingUrl": "https://tatoeba.org/audio/download/215175",
+    "unknownWords": 0,
+    "word": "Angst|noun",
+    "tokens": [
+      {
+        "end": 7,
+        "start": 0,
+        "word": "haben|verb"
+      },
+      {
+        "end": 10,
+        "start": 8,
+        "word": "du|pronoun"
+      },
+      {
+        "end": 16,
+        "start": 11,
+        "word": "Angst|noun"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": "You are afraid.",
+    "germanSentence": "Du hast Angst.",
+    "grammarTopic": null,
+    "grammarTopics": [],
+    "importKey": "Angst|noun|dictionary-example|Du hast Angst.",
+    "kind": "dictionary-example",
+    "meaningId": "d9f9d5169cdd0bfb",
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 5,
+    "otherWordsMaxBatch": 1,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "Angst|noun",
+    "tokens": [
+      {
+        "end": 2,
+        "start": 0,
+        "word": "du|pronoun"
+      },
+      {
+        "end": 7,
+        "start": 3,
+        "word": "haben|verb"
+      },
+      {
+        "end": 13,
+        "start": 8,
+        "word": "Angst|noun"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": "I'm really scared.",
+    "germanSentence": "Ich habe große Angst.",
+    "grammarTopic": null,
+    "grammarTopics": [],
+    "importKey": "Angst|noun|dictionary-example|Ich habe große Angst.",
+    "kind": "dictionary-example",
+    "meaningId": "d9f9d5169cdd0bfb",
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 6,
+    "otherWordsMaxBatch": 2,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "Angst|noun",
+    "tokens": [
+      {
+        "end": 3,
+        "start": 0,
+        "word": "ich|pronoun"
+      },
+      {
+        "end": 8,
+        "start": 4,
+        "word": "haben|verb"
+      },
+      {
+        "end": 14,
+        "start": 9,
+        "word": "groß|adjective"
+      },
+      {
+        "end": 20,
+        "start": 15,
+        "word": "Angst|noun"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": "She lives in a thousand fears.",
+    "germanSentence": "Sie lebt in tausend Ängsten.",
+    "grammarTopic": null,
+    "grammarTopics": [],
+    "importKey": "Angst|noun|dictionary-example|Sie lebt in tausend Ängsten.",
+    "kind": "dictionary-example",
+    "meaningId": "d9f9d5169cdd0bfb",
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 7,
+    "otherWordsMaxBatch": 19,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "Angst|noun",
+    "tokens": [
+      {
+        "end": 3,
+        "start": 0,
+        "word": "sie|pronoun"
+      },
+      {
+        "end": 8,
+        "start": 4,
+        "word": "leben|verb"
+      },
+      {
+        "end": 11,
+        "start": 9,
+        "word": "in|preposition"
+      },
+      {
+        "end": 19,
+        "start": 12,
+        "word": "tausend|numeral"
+      },
+      {
+        "end": 27,
+        "start": 20,
+        "word": "Angst|noun"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": null,
+    "germanSentence": "Ich habe Angst vor großen Hunden.",
+    "grammarTopic": null,
+    "grammarTopics": [],
+    "importKey": "Angst|noun|dictionary-example|Ich habe Angst vor großen Hunden.",
+    "kind": "dictionary-example",
+    "meaningId": "d9f9d5169cdd0bfb",
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 8,
+    "otherWordsMaxBatch": 5,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "Angst|noun",
+    "tokens": [
+      {
+        "end": 3,
+        "start": 0,
+        "word": "ich|pronoun"
+      },
+      {
+        "end": 8,
+        "start": 4,
+        "word": "haben|verb"
+      },
+      {
+        "end": 14,
+        "start": 9,
+        "word": "Angst|noun"
+      },
+      {
+        "end": 18,
+        "start": 15,
+        "word": "vor|preposition"
+      },
+      {
+        "end": 25,
+        "start": 19,
+        "word": "groß|adjective"
+      },
+      {
+        "end": 32,
+        "start": 26,
+        "word": "Hund|noun"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": null,
+    "germanSentence": "Er hatte Angst um sein Leben.",
+    "grammarTopic": null,
+    "grammarTopics": [],
+    "importKey": "Angst|noun|dictionary-example|Er hatte Angst um sein Leben.",
+    "kind": "dictionary-example",
+    "meaningId": "d9f9d5169cdd0bfb",
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 9,
+    "otherWordsMaxBatch": 2,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "Angst|noun",
+    "tokens": [
+      {
+        "end": 2,
+        "start": 0,
+        "word": "er|pronoun"
+      },
+      {
+        "end": 8,
+        "start": 3,
+        "word": "haben|verb"
+      },
+      {
+        "end": 14,
+        "start": 9,
+        "word": "Angst|noun"
+      },
+      {
+        "end": 17,
+        "start": 15,
+        "word": "um|preposition"
+      },
+      {
+        "end": 22,
+        "start": 18,
+        "word": "sein|verb"
+      },
+      {
+        "end": 28,
+        "start": 23,
+        "word": "Leben|noun"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": null,
+    "germanSentence": "Ich sage nicht, dass ich keine Angst habe.",
+    "grammarTopic": null,
+    "grammarTopics": [],
+    "importKey": "Angst|noun|news-sentence|Ich sage nicht, dass ich keine Angst habe.",
+    "kind": "news-sentence",
+    "meaningId": "d9f9d5169cdd0bfb",
+    "newsArticleUrl": "https://www.n-tv.de/politik/Einige-Bilder-sind-an-einem-geheimen-Ort-entstanden-article24909215.html",
+    "newsDate": "2024-05-01",
+    "order": 10,
+    "otherWordsMaxBatch": 1,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "Angst|noun",
+    "tokens": [
+      {
+        "end": 3,
+        "start": 0,
+        "word": "ich|pronoun"
+      },
+      {
+        "end": 8,
+        "start": 4,
+        "word": "sagen|verb"
+      },
+      {
+        "end": 14,
+        "start": 9,
+        "word": "nicht|particle"
+      },
+      {
+        "end": 20,
+        "start": 16,
+        "word": "dass|conjunction"
+      },
+      {
+        "end": 24,
+        "start": 21,
+        "word": "ich|pronoun"
+      },
+      {
+        "end": 30,
+        "start": 25,
+        "word": "kein|article-determiner"
+      },
+      {
+        "end": 36,
+        "start": 31,
+        "word": "Angst|noun"
+      },
+      {
+        "end": 41,
+        "start": 37,
+        "word": "haben|verb"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": null,
+    "germanSentence": "Doch keine Angst, es wird schon alles gut.",
+    "grammarTopic": null,
+    "grammarTopics": [],
+    "importKey": "Angst|noun|news-sentence|Doch keine Angst, es wird schon alles gut.",
+    "kind": "news-sentence",
+    "meaningId": "d9f9d5169cdd0bfb",
+    "newsArticleUrl": "https://www.saechsische.de/familie/familientipps-fuer-samstag-und-sonntag-6038676.html",
+    "newsDate": "2024-08-30",
+    "order": 11,
+    "otherWordsMaxBatch": 1,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "Angst|noun",
+    "tokens": [
+      {
+        "end": 4,
+        "start": 0,
+        "word": "doch|adverb"
+      },
+      {
+        "end": 10,
+        "start": 5,
+        "word": "kein|article-determiner"
+      },
+      {
+        "end": 16,
+        "start": 11,
+        "word": "Angst|noun"
+      },
+      {
+        "end": 20,
+        "start": 18,
+        "word": "es|pronoun"
+      },
+      {
+        "end": 25,
+        "start": 21,
+        "word": "werden|verb"
+      },
+      {
+        "end": 31,
+        "start": 26,
+        "word": "schon|adverb"
+      },
+      {
+        "end": 37,
+        "start": 32,
+        "word": "alle|pronoun"
+      },
+      {
+        "end": 41,
+        "start": 38,
+        "word": "gut|adjective"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": null,
+    "germanSentence": "Sie wollte sich ihren Ängsten stellen – und tat das auch.",
+    "grammarTopic": null,
+    "grammarTopics": [],
+    "importKey": "Angst|noun|news-sentence|Sie wollte sich ihren Ängsten stellen – und tat das auch.",
+    "kind": "news-sentence",
+    "meaningId": "d9f9d5169cdd0bfb",
+    "newsArticleUrl": "https://www.saarbruecker-zeitung.de/nachrichten/panorama/so-isoliert-lebte-hanka-rackwitz-seit-dem-dschungelcamp-2017_aid-117401709",
+    "newsDate": "2024-08-11",
+    "order": 12,
+    "otherWordsMaxBatch": 3,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "Angst|noun",
+    "tokens": [
+      {
+        "end": 3,
+        "start": 0,
+        "word": "sie|pronoun"
+      },
+      {
+        "end": 10,
+        "start": 4,
+        "word": "wollen|verb"
+      },
+      {
+        "end": 15,
+        "start": 11,
+        "word": "sich|pronoun"
+      },
+      {
+        "end": 21,
+        "start": 16,
+        "word": "ihr|pronoun"
+      },
+      {
+        "end": 29,
+        "start": 22,
+        "word": "Angst|noun"
+      },
+      {
+        "end": 37,
+        "start": 30,
+        "word": "stellen|verb"
+      },
+      {
+        "end": 43,
+        "start": 40,
+        "word": "und|conjunction"
+      },
+      {
+        "end": 47,
+        "start": 44,
+        "word": "tun|verb"
+      },
+      {
+        "end": 51,
+        "start": 48,
+        "word": "der|article-determiner"
+      },
+      {
+        "end": 56,
+        "start": 52,
+        "word": "auch|adverb"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
     "englishTranslation": "I knew this moment would come.",
     "germanSentence": "Ich wusste, dass dieser Moment kommt.",
     "grammarTopic": null,

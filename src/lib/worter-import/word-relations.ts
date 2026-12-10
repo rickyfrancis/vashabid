@@ -1,6 +1,7 @@
 import type { WordType } from '@/features/words/constants'
 import type { GrammaticalCase } from '@/features/words/forms'
 import type { ExampleKind } from './examples'
+import type { ImportReferences } from './imported-collection'
 
 /**
  * A word's relations as the Wörter import writes them (#25): its
@@ -174,7 +175,48 @@ export interface PreparedWordPart {
 export interface PreparedWordRelations {
   collocations?: PreparedCollocation[]
   compounds?: PreparedCompound[]
-  family?: PreparedFamilyMember[]
+  wordFamily?: PreparedFamilyMember[]
   fixedPrepositions?: PreparedFixedPreposition[]
-  parts?: PreparedWordPart[]
+  wordParts?: PreparedWordPart[]
+  /** Import keys (Wörter's topic ids) of the word's topic tags, in Wörter's order. */
+  topics?: string[]
+}
+
+type Data = Record<string, unknown>
+
+function topicTagID(word: { importKey: string }, topic: string, references: ImportReferences): number {
+  const id = references['topic-tags']?.get(topic)
+  if (id === undefined) throw new Error(`${word.importKey} has the topic ${topic}, which is not loaded`)
+  return id
+}
+
+/** The relation fields of a word as the Wörter import writes them. */
+export function wordRelationsData(
+  word: PreparedWordRelations & { importKey: string },
+  references: ImportReferences,
+): Data {
+  return {
+    topicTags: (word.topics ?? []).map((topic) => topicTagID(word, topic, references)),
+  }
+}
+
+function relationshipID(value: unknown): unknown {
+  return value !== null && typeof value === 'object' ? (value as { id?: unknown }).id : value
+}
+
+function rows(value: unknown): Data[] {
+  return Array.isArray(value) ? (value as Data[]) : []
+}
+
+/**
+ * The relation fields of a stored word (or of the import's own data) as
+ * plain values for the fingerprint: no row ids, absent as `null`. Empty ones
+ * are left out, so a fingerprint stored before #25 still matches a word that
+ * has none.
+ */
+export function wordRelationsValues(source: Data): Data {
+  const values: Record<string, unknown[]> = {
+    topicTags: rows(source.topicTags).map(relationshipID),
+  }
+  return Object.fromEntries(Object.entries(values).filter(([, list]) => list.length > 0))
 }
