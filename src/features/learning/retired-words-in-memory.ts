@@ -6,8 +6,8 @@ import type { LearnerId, VocabularyEntry, WordId } from './types'
 export class InMemoryWordLookup implements WordLookupPort {
   constructor(private readonly words: (WordIdentity & { active: boolean })[]) {}
 
-  private static identity({ active: _active, ...word }: WordIdentity & { active: boolean }): WordIdentity {
-    return word
+  private static identity({ headword, id, lemma, slug, wordType }: WordIdentity & { active: boolean }): WordIdentity {
+    return { headword, id, lemma, slug, wordType }
   }
 
   async findWords(ids: readonly (number | string)[]): Promise<WordIdentity[]> {
