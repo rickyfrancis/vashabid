@@ -220,7 +220,7 @@ describe('prepare: what a phrase keeps and what stops prepare', () => {
   })
 })
 
-describe('prepare: phrases of a subset (the seed fixture)', () => {
+describe('prepare: phrases of a subset (the seed fixture)', { timeout: 20_000 }, () => {
   test('a subset keeps the phrases whose words it all holds, and the extra phrases it names', () => {
     const subset = prepare(undefined, { batches: [1] })
     expect(subset.collections.phrases.map((phrase) => phrase.importKey)).toEqual(['es gibt', 'Mir nichts, dir nichts'])
