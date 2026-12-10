@@ -16,7 +16,7 @@ import type { LearnerContext } from './types'
 let scheduler: Promise<SchedulerProvider> | undefined
 
 /** The FSRS provider, made once per server process. */
-function fsrs(): Promise<SchedulerProvider> {
+export function fsrs(): Promise<SchedulerProvider> {
   scheduler ??= createFsrsScheduler()
   return scheduler
 }

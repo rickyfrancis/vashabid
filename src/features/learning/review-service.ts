@@ -14,6 +14,7 @@ const answerSchema = z.object({
   cardId: z.union([z.number().int().positive(), z.string().min(1)]),
   rating: z.enum(reviewRatings),
   reps: z.number().int().min(0),
+  wordId: z.union([z.number().int().positive(), z.string().min(1)]),
 })
 
 /**
@@ -52,7 +53,7 @@ export class ReviewService {
     const parsed = answerSchema.safeParse(input)
     if (!parsed.success) return { status: 'error' }
 
-    const outcome = await this.engine.answer(learner.id, parsed.data, this.now())
+    const outcome = await this.engine.answer(learner, parsed.data, this.now())
     return { status: outcome.status }
   }
 }

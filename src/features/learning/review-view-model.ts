@@ -40,6 +40,8 @@ interface CardBase {
   reps: number
   /** The word page's slug. */
   slug: string
+  /** The word the card is shown for: the answer names it, so a card moved since (#41) is not answered. */
+  wordId: WordId
 }
 
 /** A meaning card: German → English, with an example. */
@@ -108,7 +110,7 @@ export function toReviewCardView(
   word: ReviewWordContent,
   knownUpToBatch: number,
 ): ReviewCardView {
-  const base: CardBase = { id: card.id, reps: card.scheduling.reps, slug: word.slug }
+  const base: CardBase = { id: card.id, reps: card.scheduling.reps, slug: word.slug, wordId: card.wordId }
 
   if (card.cardType === 'gender-and-plural') {
     const asked = nounPartsAsked({

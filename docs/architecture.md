@@ -394,6 +394,74 @@ word's card types) and `SchedulerProvider` (`scheduler.ts`).
   lists the example's own meaning first (the word's English when Wörter
   gives that meaning none), so it always says what the example shows.
 
+### Retired words and coverage
+
+A word a later Wörter import archives (#41) stays in every learner's
+vocabulary as a **retired word**, with its review cards and review log.
+
+- **Marking** (`src/lib/worter-import/retired-words.ts`, run by the words
+  loader after the words are loaded, in every run): reconciles the
+  vocabulary with the words as stored. An entry whose word an import archived
+  (`archivedByImport` and `lifecycleStatus: archived`) becomes retired; a
+  retired entry whose word is active again (restored by a later import, or by
+  an admin) is no longer retired, and its kept cards come up again. It reads
+  the stored words rather than the run's archived list, so a run that stopped
+  between archiving and marking is made good by the next. A word an admin
+  archived is not retired. A run that changes nothing costs at most three
+  reads and writes nothing. Only published words count: a word with an
+  editor's unpublished draft is archived (or restored) on the draft and stays
+  live as it was, so publishing a word runs the same reconcile for that one
+  word, in the publishing transaction (Words `afterChange`,
+  `retireOnPublish`; the import's own writes are left to its run's reconcile).
+- **Engine** (`retired-words.ts`, `RetiredWords`, on the review ports plus
+  `RetiredWordsRepositoryPort` and `WordLookupPort`): a retired word's cards
+  don't come up, it counts for no batch progress, current batch, today's new
+  words or coverage. `list` gives each retired word its **successor**: the
+  active word with the same lemma (exact, case included) and another part of
+  speech, when there is exactly one. It is computed when asked rather than
+  stored, so it follows the words as they are now and needs no field.
+- **Remove**: the entry is deleted (learners may delete only their own
+  retired entries: `canDeleteVocabulary`); its cards stay, attached to the
+  retired word, so every review log entry still points at its card. Cards
+  without a vocabulary entry never come up, take no slot among today's new
+  words, and the batch path doesn't bring their word back; added again from
+  its page (once the word is active), its cards resume.
+- **Move**: one SQL statement (`PayloadRetiredWords.moveToSuccessor`), whole
+  or nothing: deletes the retired entry (only if still retired, so a double
+  submit changes nothing), inserts the successor as the retired entry was
+  (added how, added at, known) unless the learner has it, and repoints the
+  retired word's cards to the successor for the card types the successor can
+  have (`cardTypesFor`). A card type it can't have (gender and plural on a
+  verb), or one the learner already has for the successor (theirs is kept),
+  stays with the retired word, out of review. A successor in review then gets
+  the card types it was missing, new (best effort: should that fail, the next
+  session makes them). The review log is never touched: each entry keeps the
+  word it was answered for and points at its (moved) card.
+- **Complete card sets** (`card-sets.ts`, `completeCardSets`): starting a
+  session gives every word whose cards come up each card type it should have
+  and lacks, new. A word back after a move (with only the cards that stayed
+  behind) or a successor whose missing cards were not made gets its full set
+  the next time one of its cards is due. Only the session's words are
+  checked, so the cost follows the session, not the vocabulary.
+- **Answers** name the word the card was shown for. `ReviewEngine.answer`
+  refuses (as not found, nothing logged) a card now on another word (moved
+  since a tab showed it) and a card whose word no longer comes up (removed,
+  retired, known, hidden), checked for that one word
+  (`LearningEngine.comesUpForReview`, `ContentIndexPort.findWord`). The shown
+  word is checked again where the answer is written: the card's update
+  requires it next to the review count, so a move landing between the check
+  and the write leaves the update matching nothing, and the log entry rolls
+  back with it.
+- **Review screen**: the notice `RetiredWordsNotice` above the session lists
+  the retired words (German as `lang="de"`) with Remove and, with a successor,
+  Move to *successor*. Both are server actions for the session's learner; the
+  successor is told again on the server.
+- **Coverage** (`coverage.ts`, `LearnerState.coverage()`): the sums of the
+  vocabulary words' `coverageShareSpoken` and `coverageShareWritten` (in %,
+  from the content index), **seen** (every vocabulary word) and **learnt**
+  (learnt words: known, or every card at 21 days), retired words left out of
+  both. Null for a visitor until #40's progress view decides theirs.
+
 ## i18n approach
 
 The public UI is bilingual from the first public UI phase.
