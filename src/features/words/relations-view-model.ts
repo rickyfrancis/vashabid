@@ -124,7 +124,8 @@ export function toRelationsViewModel(
       return [
         {
           example: { ...example, link: cleanText(row.example?.link) },
-          grammaticalCase: row.grammaticalCase ?? null,
+          // The measured case, else the case of Wörter's fixed list (Aufnahme in + Akk).
+          grammaticalCase: row.grammaticalCase ?? row.fixedCase ?? null,
           partner: (row.partner ?? '').trim(),
           pattern: row.pattern,
           phrase: cleanText(row.phrase),

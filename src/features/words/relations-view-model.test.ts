@@ -241,6 +241,50 @@ describe('word page: relations', () => {
     ])
   })
 
+  test("a collocation with only Wörter's fixed case shows that case (die Aufnahme in + Akk)", async () => {
+    const aufnahme = word({
+      collocations: [
+        {
+          example: example('Die Aufnahme in die Partei wurde abgelehnt.'),
+          fixed: 'fixed-prepositions',
+          fixedCase: 'accusative',
+          grammaticalCase: null,
+          id: 'c1',
+          partner: 'in',
+          partnerWord: null,
+          partnerWordType: 'preposition',
+          pattern: 'noun-preposition',
+          weak: false,
+        },
+        // A measured case wins over the fixed one.
+        {
+          example: example('Die Aufnahme bei der Firma war schnell.'),
+          fixedCase: 'accusative',
+          grammaticalCase: 'dative',
+          id: 'c2',
+          partner: 'bei',
+          partnerWord: null,
+          partnerWordType: 'preposition',
+          pattern: 'noun-preposition',
+          weak: false,
+        },
+      ],
+      headword: 'die Aufnahme',
+      id: 1882,
+      importKey: 'Aufnahme|noun',
+      lemma: 'Aufnahme',
+      slug: 'die-aufnahme',
+    })
+    const { service } = serviceFor(aufnahme, [])
+
+    const page = await service.getDetailPage('die-aufnahme')
+
+    expect(page?.collocations.map((row) => [row.partner, row.grammaticalCase])).toEqual([
+      ['in', 'accusative'],
+      ['bei', 'dative'],
+    ])
+  })
+
   test('a word without relations has none, and needs no lookup', async () => {
     const plain = word({ id: 1, importKey: 'ja|particle', slug: 'ja', wordType: 'particle' })
     const { linkedWords, service } = serviceFor(plain, [])
