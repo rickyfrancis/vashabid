@@ -5,7 +5,7 @@ import { useId, useState } from 'react'
 
 import { cn } from '@/lib/cn'
 import { ExerciseFrame, verdictStyles } from './exercise-frame'
-import { isAccepted, type ExerciseResult } from './grading'
+import { gradeExercise, type ExerciseResult } from './grading'
 import { promptParts } from './model'
 import type { GrammarExerciseViewModel } from './view-model'
 
@@ -45,9 +45,10 @@ export function MultipleChoiceExercise({
       setNotice(t('chooseFirst'))
       return
     }
-    const right = isAccepted(choice, answer)
-    setVerdict(right)
-    onResult?.({ correct: right, exerciseId: exercise.id, grading: 'exact', items: [right] })
+    const result = gradeExercise(exercise, { choice })
+    if (!result) return
+    setVerdict(result.grading === 'exact' && result.correct)
+    onResult?.(result)
   }
 
   return (

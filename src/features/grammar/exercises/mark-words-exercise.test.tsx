@@ -50,6 +50,7 @@ describe('MarkWordsExercise', () => {
     expect(onResult).toHaveBeenCalledWith({
       correct: true,
       exerciseId: 41,
+      given: { marked: [1, 2, 4, 6] },
       grading: 'exact',
       items: [true, true, true, true],
     })
@@ -72,6 +73,7 @@ describe('MarkWordsExercise', () => {
     expect(onResult).toHaveBeenCalledWith({
       correct: false,
       exerciseId: 41,
+      given: { marked: [1, 2, 8] },
       grading: 'exact',
       items: [true, true, false, false],
     })
@@ -135,7 +137,7 @@ describe('MarkWordsExercise', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Check' }))
 
     expect(screen.getByRole('status')).toHaveTextContent('All right!')
-    expect(onResult).toHaveBeenCalledWith({ correct: true, exerciseId: 43, grading: 'exact', items: [true, true] })
+    expect(onResult).toHaveBeenCalledWith({ correct: true, exerciseId: 43, given: { marked: [3, 4] }, grading: 'exact', items: [true, true] })
   })
 
   test('an accepted word out of the prompt\'s order still does not count', () => {

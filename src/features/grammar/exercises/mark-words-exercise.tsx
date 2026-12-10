@@ -5,7 +5,7 @@ import { useState } from 'react'
 
 import { cn } from '@/lib/cn'
 import { ExerciseFrame, verdictStyles } from './exercise-frame'
-import { gradeMarkedWords, type ExerciseResult, type MarkedWordVerdict } from './grading'
+import { gradeExercise, gradeMarkedWords, type ExerciseResult, type MarkedWordVerdict } from './grading'
 import { promptTokens } from './model'
 import type { GrammarExerciseViewModel } from './view-model'
 
@@ -41,9 +41,9 @@ export function MarkWordsExercise({
     })
 
   const check = () => {
-    const result = gradeMarkedWords(exercise.prompt, exercise.answers, marked)
-    setGraded(result)
-    onResult?.({ correct: result.correct, exerciseId: exercise.id, grading: 'exact', items: result.items })
+    setGraded(gradeMarkedWords(exercise.prompt, exercise.answers, marked))
+    const result = gradeExercise(exercise, { marked: [...marked].sort((a, b) => a - b) })
+    if (result) onResult?.(result)
   }
 
   const wrongMarks = graded ? [...graded.verdicts.values()].filter((verdict) => verdict === 'wrong').length : 0

@@ -36,7 +36,13 @@ describe('FillInExercise', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Check' }))
 
     expect(screen.getByRole('status')).toHaveTextContent('All right!')
-    expect(onResult).toHaveBeenCalledWith({ correct: true, exerciseId: 11, grading: 'exact', items: [true, true] })
+    expect(onResult).toHaveBeenCalledWith({
+      correct: true,
+      exerciseId: 11,
+      given: { blanks: [' den ', 'keinen'] },
+      grading: 'exact',
+      items: [true, true],
+    })
   })
 
   test('rejects anything else, case and umlauts included, and shows the answer for each wrong blank', () => {
@@ -51,7 +57,13 @@ describe('FillInExercise', () => {
     expect(screen.getByRole('textbox', { name: 'Blank 1' })).toHaveAttribute('aria-invalid', 'true')
     expect(screen.getByRole('textbox', { name: 'Blank 2' })).toHaveAttribute('aria-invalid', 'false')
     expect(screen.getByText('Answer: den')).toBeInTheDocument()
-    expect(onResult).toHaveBeenCalledWith({ correct: false, exerciseId: 11, grading: 'exact', items: [false, true] })
+    expect(onResult).toHaveBeenCalledWith({
+      correct: false,
+      exerciseId: 11,
+      given: { blanks: ['Den', 'einen'] },
+      grading: 'exact',
+      items: [false, true],
+    })
   })
 
   test('grades German as written: a missing umlaut is wrong', () => {
@@ -143,7 +155,7 @@ describe('FillInExercise', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Compare your answer with the model answer.')
     expect(screen.queryByText(/right/)).not.toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: 'Blank 1' })).not.toHaveAttribute('aria-invalid')
-    expect(onResult).toHaveBeenCalledWith({ exerciseId: 12, grading: 'model-answer' })
+    expect(onResult).toHaveBeenCalledWith({ exerciseId: 12, given: { blanks: ['Ich komme morgen.'] }, grading: 'model-answer' })
   })
 
   test('has Bangla UI text', () => {

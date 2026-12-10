@@ -25,6 +25,7 @@ import { SupportSnippet } from '@/features/words/support-snippet'
 import { WordSummaryCard } from '@/features/words/word-summary-card'
 import { ExercisePlayer } from './exercises/exercise-player'
 import type { ExerciseResult } from './exercises/grading'
+import { reportedResultOf } from './exercises/reported-result'
 import { GrammarPathStatus } from './grammar-path-status'
 import { recordExerciseResult } from '@/features/learning/grammar-path-actions'
 import { cn } from '@/lib/cn'
@@ -324,7 +325,7 @@ function Examples({ topic }: { topic: GrammarDetailPageViewModel }) {
 
 /** Hands a result to the grammar path to keep for the signed-in learner. */
 function keepResult(result: ExerciseResult) {
-  void recordExerciseResult({ exerciseId: result.exerciseId, items: result.grading === 'exact' ? result.items : [] })
+  void recordExerciseResult(reportedResultOf(result))
 }
 
 export function GrammarDetailPageContent({

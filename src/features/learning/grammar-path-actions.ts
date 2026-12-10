@@ -14,15 +14,16 @@ function revalidateGrammarPages() {
 }
 
 /**
- * Keeps the result the exercise player reports, for the signed-in learner
- * (from the session, never the request). A visitor's result is not kept.
+ * Keeps the answer the exercise player reports, graded again on the server,
+ * for the signed-in learner (from the session, never the request). A
+ * visitor's result is not kept.
  */
 export async function recordExerciseResult(result: ReportedResult): Promise<RecordResultOutcome> {
   const session = await getSession()
   let outcome: RecordResultOutcome
   try {
     outcome = await grammarProgressService().recordResult(
-      { exerciseId: Number(result?.exerciseId), items: Array.isArray(result?.items) ? result.items : [] },
+      { exerciseId: Number(result?.exerciseId), given: result?.given },
       session ? actingUser(session) : null,
     )
   } catch {

@@ -1,4 +1,4 @@
-import type { ExerciseGrading } from '@/features/grammar/exercises/model'
+import { gradeExercise, parseGivenAnswer, type GradableExercise } from '@/features/grammar/exercises/grading'
 import type { GrammarPathEngine } from './grammar-path'
 import type { ExerciseAttempt } from './grammar-path-types'
 
@@ -7,28 +7,26 @@ export interface GrammarActor {
   id: number | string
 }
 
-/** What the exercise player reports: the exercise and, for exact grading, each item right or not. */
+/** What the topic page sends: the exercise and the answer given, as the browser sent them (checked here). */
 export interface ReportedResult {
   exerciseId: number
-  items: readonly boolean[]
+  given: unknown
 }
 
 export type RecordResultOutcome = 'error' | 'kept' | 'visitor'
 export type SetDoneOutcome = 'done' | 'error' | 'not-done' | 'visitor'
 
-/** At most this many items in one result: a mark-words text or a long fill-in has dozens, not hundreds. */
-const MAX_ITEMS = 500
-
 /**
  * Keeps a learner's exercise results and done marks (the grammar path). The
- * learner comes from the session; the grading from the stored exercise, never
- * from the browser. Visitors' results are not kept.
+ * learner comes from the session. The answer given is graded here, against
+ * the stored exercise, with the player's own grading (`gradeExercise`): the
+ * browser's verdict is never kept. Visitors' results are not kept.
  */
 export class GrammarProgressService {
   constructor(
     private readonly engineFor: (actor: GrammarActor) => GrammarPathEngine,
-    /** A published, active exercise's grading, or null. */
-    private readonly findExercise: (id: number) => Promise<{ grading: ExerciseGrading } | null>,
+    /** A published, active, playable exercise, or null. */
+    private readonly findExercise: (id: number) => Promise<GradableExercise | null>,
     /** A published, active topic's id by its page's slug, or null. */
     private readonly findTopicId: (slug: string) => Promise<number | null>,
     private readonly now: () => Date = () => new Date(),
@@ -38,18 +36,17 @@ export class GrammarProgressService {
     if (!actor) return 'visitor'
     if (!Number.isInteger(result.exerciseId)) return 'error'
 
+    const given = parseGivenAnswer(result.given)
+    if (!given) return 'error'
     const exercise = await this.findExercise(result.exerciseId)
     if (!exercise) return 'error'
 
-    let attempt: ExerciseAttempt
-    if (exercise.grading === 'model-answer') {
-      attempt = { exerciseId: result.exerciseId, grading: 'model-answer' }
-    } else {
-      const items = result.items
-      if (!Array.isArray(items) || items.length === 0 || items.length > MAX_ITEMS) return 'error'
-      if (!items.every((item) => typeof item === 'boolean')) return 'error'
-      attempt = { correct: items.every(Boolean), exerciseId: result.exerciseId, grading: 'exact', items: [...items] }
-    }
+    const graded = gradeExercise(exercise, given)
+    if (!graded) return 'error'
+    const attempt: ExerciseAttempt =
+      graded.grading === 'model-answer'
+        ? { exerciseId: exercise.id, grading: 'model-answer' }
+        : { correct: graded.correct, exerciseId: exercise.id, grading: 'exact', items: graded.items }
 
     await this.engineFor(actor).recordAttempt(actor.id, attempt, this.now())
     return 'kept'

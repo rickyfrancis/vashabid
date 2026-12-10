@@ -1,8 +1,10 @@
 import 'server-only'
 
+import type { GrammarExercise } from '@payload-types'
 import { cache } from 'react'
 
 import { getSession } from '@/features/auth/session.server'
+import { toPlayableExercise } from '@/features/grammar/exercises/view-model'
 import { getLearningSetup } from '@/features/learning-options/learning-setup.server'
 import { findBySlug, findPublished } from '@/lib/payload'
 import { LearningEngine } from './engine'
@@ -65,16 +67,15 @@ export const getGrammarPath = cache(async (): Promise<GrammarPathState | null> =
   }).load(visitorState)
 })
 
-/** A published, active exercise's grading, as the public sees it. */
+/** A published, active exercise as the player plays it (the public's view), to grade an answer against. */
 async function findPublishedExercise(id: number) {
   const { docs } = await findPublished('grammar-exercises', {
     depth: 0,
     limit: 1,
-    select: { grading: true },
     where: { and: [{ id: { equals: id } }, { lifecycleStatus: { equals: 'active' } }] },
   })
-  const exercise = docs[0] as { grading: 'exact' | 'model-answer' } | undefined
-  return exercise ? { grading: exercise.grading } : null
+  const exercise = docs[0] as GrammarExercise | undefined
+  return exercise ? toPlayableExercise(exercise) : null
 }
 
 /** A published, active topic's id by its page's slug. */

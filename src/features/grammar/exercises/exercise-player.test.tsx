@@ -86,7 +86,7 @@ describe('ExercisePlayer', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Blank 1' }), { target: { value: 'den' } })
     fireEvent.click(screen.getByRole('button', { name: 'Check' }))
 
-    expect(onResult).toHaveBeenCalledWith({ correct: true, exerciseId: 1, grading: 'exact', items: [true] })
+    expect(onResult).toHaveBeenCalledWith({ correct: true, exerciseId: 1, given: { blanks: ['den'] }, grading: 'exact', items: [true] })
   })
 })
 
@@ -124,6 +124,6 @@ describe('ExercisePlayer on the grammar path', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Blank 1' }), { target: { value: 'den' } })
     fireEvent.click(screen.getByRole('button', { name: 'Check' }))
 
-    expect(onResult).toHaveBeenCalledWith({ correct: true, exerciseId: 1, grading: 'exact', items: [true] })
+    expect(onResult).toHaveBeenCalledWith({ correct: true, exerciseId: 1, given: { blanks: ['den'] }, grading: 'exact', items: [true] })
   })
 })

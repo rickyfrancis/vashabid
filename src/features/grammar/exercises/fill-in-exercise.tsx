@@ -5,7 +5,7 @@ import { useState } from 'react'
 
 import { cn } from '@/lib/cn'
 import { ExactFeedback, ExerciseFrame, verdictStyles } from './exercise-frame'
-import { gradeBlanks, type ExerciseResult } from './grading'
+import { gradeExercise, type ExerciseResult } from './grading'
 import { promptParts } from './model'
 import type { GrammarExerciseViewModel } from './view-model'
 
@@ -44,14 +44,10 @@ export function FillInExercise({
   const longest = Math.max(...exercise.answers.flatMap((answer) => answer.accepted.map((entry) => entry.length)), 4)
 
   const check = () => {
-    if (modelAnswer) {
-      setItems([])
-      onResult?.({ exerciseId: exercise.id, grading: 'model-answer' })
-      return
-    }
-    const graded = gradeBlanks(values, exercise.answers)
-    setItems(graded)
-    onResult?.({ correct: graded.every(Boolean), exerciseId: exercise.id, grading: 'exact', items: graded })
+    const result = gradeExercise(exercise, { blanks: values })
+    if (!result) return
+    setItems(result.grading === 'exact' ? result.items : [])
+    onResult?.(result)
   }
 
   return (

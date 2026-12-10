@@ -31,7 +31,8 @@ function text(value: null | string | undefined): string {
   return value?.trim() ?? ''
 }
 
-function toExercise(exercise: GrammarExercise): GrammarExerciseViewModel | null {
+/** A stored exercise as the player plays it; null when it cannot be played. */
+export function toPlayableExercise(exercise: GrammarExercise): GrammarExerciseViewModel | null {
   const answers = (exercise.answers ?? []).map((row) => ({
     alternatives: (row.alternatives ?? []).map((entry) => text(entry.alternative)).filter(Boolean),
     answer: text(row.answer),
@@ -62,7 +63,7 @@ function toExercise(exercise: GrammarExercise): GrammarExerciseViewModel | null 
 export function toGrammarExerciseSets(exercises: readonly GrammarExercise[]): GrammarExerciseSetViewModel[] {
   const sets: GrammarExerciseSetViewModel[] = []
   for (const exercise of [...exercises].sort((a, b) => a.order - b.order)) {
-    const playable = toExercise(exercise)
+    const playable = toPlayableExercise(exercise)
     if (!playable) continue
     const last = sets.at(-1)
     if (last?.set === exercise.set) last.exercises.push(playable)

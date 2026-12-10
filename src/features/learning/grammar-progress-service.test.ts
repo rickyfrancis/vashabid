@@ -4,6 +4,7 @@ import { defaultLearningSetup } from '@/features/learning-options/options'
 import { LearningEngine } from './engine'
 import { GrammarPathEngine } from './grammar-path'
 import { InMemoryGrammarIndex, InMemoryGrammarProgress } from './grammar-path-in-memory'
+import { exerciseOf } from '@/features/grammar/exercises/test-support'
 import { GrammarProgressService } from './grammar-progress-service'
 import { InMemoryContentIndex, InMemoryReviewStates, InMemoryVocabularyRepository } from './in-memory'
 
@@ -27,10 +28,13 @@ function setup() {
     ]),
     progress,
   })
-  const exercises: Record<number, 'exact' | 'model-answer'> = { 11: 'exact', 12: 'model-answer' }
+  const exercises = {
+    11: exerciseOf({ answers: [{ accepted: ['den'] }, { accepted: ['dem', 'diesem'] }], id: 11, prompt: 'Ich sehe ___ Wolf mit ___ Hut.' }),
+    12: exerciseOf({ grading: 'model-answer', id: 12 }),
+  } as const
   const service = new GrammarProgressService(
     () => grammar,
-    async (id) => (exercises[id] ? { grading: exercises[id] } : null),
+    async (id) => exercises[id as keyof typeof exercises] ?? null,
     async (slug) => (slug === 'personal-pronouns' ? 1 : null),
     () => NOW,
   )
@@ -46,11 +50,11 @@ function setup() {
 }
 
 describe('keeping an exercise result', () => {
-  test("keeps a learner's result, graded as the exercise is graded", async () => {
+  test("keeps a learner's answer, graded here as the exercise is graded", async () => {
     const { load, progress, service } = setup()
 
-    expect(await service.recordResult({ exerciseId: 11, items: [true, false] }, learner)).toBe('kept')
-    expect(await service.recordResult({ exerciseId: 12, items: [] }, learner)).toBe('kept')
+    expect(await service.recordResult({ exerciseId: 11, given: { blanks: ['den', 'der'] } }, learner)).toBe('kept')
+    expect(await service.recordResult({ exerciseId: 12, given: { blanks: ['irgendwas'] } }, learner)).toBe('kept')
 
     expect(progress.attemptsOf(7).map(({ attempt }) => attempt)).toEqual([
       { correct: false, exerciseId: 11, grading: 'exact', items: [true, false] },
@@ -62,16 +66,26 @@ describe('keeping an exercise result', () => {
   test('keeps nothing for a visitor', async () => {
     const { progress, service } = setup()
 
-    expect(await service.recordResult({ exerciseId: 11, items: [true] }, null)).toBe('visitor')
+    expect(await service.recordResult({ exerciseId: 11, given: { blanks: ['den', 'dem'] } }, null)).toBe('visitor')
     expect(progress.attemptsOf(7)).toEqual([])
   })
 
-  test('refuses an exercise that is not published, and an exact result without items', async () => {
+  test("never keeps the browser's verdict: a verdict without an answer is refused", async () => {
     const { progress, service } = setup()
 
-    expect(await service.recordResult({ exerciseId: 99, items: [true] }, learner)).toBe('error')
-    expect(await service.recordResult({ exerciseId: 11, items: [] }, learner)).toBe('error')
-    expect(await service.recordResult({ exerciseId: 11, items: ['yes'] as never }, learner)).toBe('error')
+    expect(await service.recordResult({ exerciseId: 11, given: { correct: true } }, learner)).toBe('error')
+    expect(await service.recordResult({ exerciseId: 11, given: undefined }, learner)).toBe('error')
+    expect(progress.attemptsOf(7)).toEqual([])
+  })
+
+  test('refuses an exercise that is not published, and an answer that does not fit the exercise', async () => {
+    const { progress, service } = setup()
+
+    expect(await service.recordResult({ exerciseId: 99, given: { blanks: ['den'] } }, learner)).toBe('error')
+    expect(await service.recordResult({ exerciseId: 11, given: { blanks: ['den'] } }, learner)).toBe('error')
+    expect(await service.recordResult({ exerciseId: 11, given: { choice: 'den' } }, learner)).toBe('error')
+    expect(await service.recordResult({ exerciseId: 11, given: { blanks: ['den', 7] } }, learner)).toBe('error')
+    expect(await service.recordResult({ exerciseId: 11, given: { blanks: ['den', 'x'.repeat(201)] } }, learner)).toBe('error')
     expect(progress.attemptsOf(7)).toEqual([])
   })
 })

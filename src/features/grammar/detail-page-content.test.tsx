@@ -404,7 +404,7 @@ describe('GrammarDetailPageContent scenario links', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Blank 1' }), { target: { value: 'habe' } })
     fireEvent.click(screen.getByRole('button', { name: 'Check' }))
 
-    expect(recordExerciseResult).toHaveBeenCalledWith({ exerciseId: 7, items: [true] })
+    expect(recordExerciseResult).toHaveBeenCalledWith({ exerciseId: 7, given: { blanks: ['habe'] } })
     expect(screen.queryByText(/not kept without an account/)).not.toBeInTheDocument()
   })
 

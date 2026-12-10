@@ -33,19 +33,19 @@ describe('recordExerciseResult', () => {
   test("keeps the learner's result (the learner from the session) and revalidates the grammar pages", async () => {
     mocks.recordResult.mockResolvedValue('kept')
 
-    expect(await recordExerciseResult({ exerciseId: 11, items: [true] })).toBe('kept')
-    expect(mocks.recordResult).toHaveBeenCalledWith({ exerciseId: 11, items: [true] }, { collection: 'users', id: 7 })
+    expect(await recordExerciseResult({ exerciseId: 11, given: { blanks: ["den"] } })).toBe('kept')
+    expect(mocks.recordResult).toHaveBeenCalledWith({ exerciseId: 11, given: { blanks: ["den"] } }, { collection: 'users', id: 7 })
     expect(mocks.revalidatePath).toHaveBeenCalledWith('/(frontend)/[locale]/grammar', 'layout')
   })
 
   test('a visitor, or a failed save, revalidates nothing', async () => {
     mocks.getSession.mockResolvedValueOnce(null)
     mocks.recordResult.mockResolvedValueOnce('visitor')
-    expect(await recordExerciseResult({ exerciseId: 11, items: [true] })).toBe('visitor')
-    expect(mocks.recordResult).toHaveBeenLastCalledWith({ exerciseId: 11, items: [true] }, null)
+    expect(await recordExerciseResult({ exerciseId: 11, given: { blanks: ["den"] } })).toBe('visitor')
+    expect(mocks.recordResult).toHaveBeenLastCalledWith({ exerciseId: 11, given: { blanks: ["den"] } }, null)
 
     mocks.recordResult.mockRejectedValueOnce(new Error('database down'))
-    expect(await recordExerciseResult({ exerciseId: 11, items: [true] })).toBe('error')
+    expect(await recordExerciseResult({ exerciseId: 11, given: { blanks: ["den"] } })).toBe('error')
 
     expect(mocks.revalidatePath).not.toHaveBeenCalled()
   })

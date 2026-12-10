@@ -35,7 +35,7 @@ describe('MultipleChoiceExercise', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Check' }))
 
     expect(screen.getByRole('status')).toHaveTextContent('Right! dürften')
-    expect(onResult).toHaveBeenCalledWith({ correct: true, exerciseId: 21, grading: 'exact', items: [true] })
+    expect(onResult).toHaveBeenCalledWith({ correct: true, exerciseId: 21, given: { choice: 'dürften' }, grading: 'exact', items: [true] })
   })
 
   test('rejects another option and names the answer', () => {
@@ -46,7 +46,7 @@ describe('MultipleChoiceExercise', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Check' }))
 
     expect(screen.getByRole('status')).toHaveTextContent('Not right. The answer is sollten.')
-    expect(onResult).toHaveBeenCalledWith({ correct: false, exerciseId: 21, grading: 'exact', items: [false] })
+    expect(onResult).toHaveBeenCalledWith({ correct: false, exerciseId: 21, given: { choice: 'müssen' }, grading: 'exact', items: [false] })
   })
 
   test('asks for a choice before checking', () => {
