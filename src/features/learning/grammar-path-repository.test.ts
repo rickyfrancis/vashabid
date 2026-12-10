@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest'
 
-import { PayloadGrammarIndex, PayloadGrammarProgress } from './grammar-path-repository'
+import { CachedGrammarIndex, PayloadGrammarIndex, PayloadGrammarProgress } from './grammar-path-repository'
 
 const learner = { accountStatus: 'active', collection: 'users', id: 7, role: 'learner' }
 
@@ -16,8 +16,10 @@ describe('PayloadGrammarIndex', () => {
       })
       .mockResolvedValueOnce({
         rows: [
-          { id: 100, topic_ids: [1, 2], word_ids: [4, 5] },
-          { id: 101, topic_ids: [1], word_ids: null },
+          // A word example labelled with topics 1 and 2; a word linked twice counts once.
+          { grammar_topic_id: null, id: 100, topic_ids: [1, 2], word_ids: [4, 5, 4] },
+          // Topic 1's own grammar example, with no linked word.
+          { grammar_topic_id: 1, id: 101, topic_ids: null, word_ids: null },
         ],
       })
       .mockResolvedValueOnce({
@@ -54,6 +56,34 @@ describe('PayloadGrammarIndex', () => {
     // A topic's own grammar examples and the word examples labelled with it.
     expect(sentenceQuery).toMatch(/grammar_topic_id/)
     expect(sentenceQuery).toMatch(/grammarTopics/)
+  })
+})
+
+describe('CachedGrammarIndex', () => {
+  test('reads the index once for every request within its time to live, then again', async () => {
+    let now = 0
+    const topics = [{ exercises: [], firstBatch: 1, id: 1, prerequisites: [], sentences: [] }]
+    const inner = { findTopics: vi.fn(async () => topics) }
+    const index = new CachedGrammarIndex(inner, 60_000, () => now)
+
+    await Promise.all([index.findTopics(), index.findTopics()])
+    now = 59_999
+    expect(await index.findTopics()).toEqual(topics)
+    expect(inner.findTopics).toHaveBeenCalledTimes(1)
+
+    now = 60_000
+    await index.findTopics()
+    expect(inner.findTopics).toHaveBeenCalledTimes(2)
+  })
+
+  test('does not keep a failed read', async () => {
+    const inner = {
+      findTopics: vi.fn().mockRejectedValueOnce(new Error('database down')).mockResolvedValueOnce([]),
+    }
+    const index = new CachedGrammarIndex(inner, 60_000, () => 0)
+
+    await expect(index.findTopics()).rejects.toThrow('database down')
+    expect(await index.findTopics()).toEqual([])
   })
 })
 

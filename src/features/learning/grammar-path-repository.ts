@@ -21,7 +21,7 @@ interface DrizzleExecutor {
 }
 
 type TopicRow = { first_batch: null | number | string; id: number; prerequisites: null | number[] }
-type SentenceRow = { id: number; topic_ids: number[]; word_ids: null | number[] }
+type SentenceRow = { grammar_topic_id: null | number; id: number; topic_ids: null | number[]; word_ids: null | number[] }
 type ExerciseRow = { grading: ExerciseGrading; id: number; topic_id: number }
 
 /**
@@ -50,24 +50,19 @@ export class PayloadGrammarIndex implements GrammarIndexPort {
       WHERE t."_status" = 'published' AND t."lifecycle_status" = 'active'
       ORDER BY t."order" NULLS LAST, t."id"
     `)
+    // A grammar example carries its own topic among "grammar topics in it" (#31); its owner topic is read too.
     const sentenceRows = await db.execute(sql`
-      WITH "labelled" AS (
-        SELECT r."parent_id" AS "example_id", r."grammar_topics_id" AS "topic_id"
-          FROM "examples_rels" r
-          WHERE r."path" = 'grammarTopics' AND r."grammar_topics_id" IS NOT NULL
-        UNION
-        SELECT e."id", e."grammar_topic_id" FROM "examples" e WHERE e."grammar_topic_id" IS NOT NULL
-      )
-      SELECT e."id",
-        array_agg(DISTINCT l."topic_id") AS "topic_ids",
-        (SELECT array_agg(DISTINCT (token->>'word')::integer)
-          FROM jsonb_array_elements(COALESCE(e."token_links", '[]'::jsonb)) AS token
-          WHERE jsonb_typeof(token->'word') = 'number'
-        ) AS "word_ids"
-      FROM "labelled" l
-      JOIN "examples" e ON e."id" = l."example_id"
+      SELECT e."id", e."grammar_topic_id",
+        (SELECT array_agg(r."grammar_topics_id") FROM "examples_rels" r
+          WHERE r."parent_id" = e."id" AND r."path" = 'grammarTopics' AND r."grammar_topics_id" IS NOT NULL
+        ) AS "topic_ids",
+        jsonb_path_query_array(COALESCE(e."token_links", '[]'::jsonb), '$[*].word ? (@.type() == "number")') AS "word_ids"
+      FROM "examples" e
       WHERE e."_status" = 'published' AND e."lifecycle_status" = 'active'
-      GROUP BY e."id"
+        AND (
+          e."grammar_topic_id" IS NOT NULL
+          OR EXISTS (SELECT 1 FROM "examples_rels" r WHERE r."parent_id" = e."id" AND r."path" = 'grammarTopics')
+        )
       ORDER BY e."id"
     `)
     const exerciseRows = await db.execute(sql`
@@ -78,15 +73,21 @@ export class PayloadGrammarIndex implements GrammarIndexPort {
 
     const sentencesOf = new Map<number, IndexSentence[]>()
     for (const row of (sentenceRows.rows ?? []) as SentenceRow[]) {
-      const sentence: IndexSentence = { id: Number(row.id), wordIds: (row.word_ids ?? []).map(Number) }
-      for (const topicId of row.topic_ids ?? []) {
-        sentencesOf.set(Number(topicId), [...(sentencesOf.get(Number(topicId)) ?? []), sentence])
+      const sentence: IndexSentence = { id: Number(row.id), wordIds: [...new Set((row.word_ids ?? []).map(Number))] }
+      const topicIds = new Set([...(row.topic_ids ?? []), ...(row.grammar_topic_id === null ? [] : [row.grammar_topic_id])])
+      for (const topicId of [...topicIds].map(Number)) {
+        const list = sentencesOf.get(topicId)
+        if (list) list.push(sentence)
+        else sentencesOf.set(topicId, [sentence])
       }
     }
     const exercisesOf = new Map<number, IndexExercise[]>()
     for (const row of (exerciseRows.rows ?? []) as ExerciseRow[]) {
       const topicId = Number(row.topic_id)
-      exercisesOf.set(topicId, [...(exercisesOf.get(topicId) ?? []), { grading: row.grading, id: Number(row.id) }])
+      const list = exercisesOf.get(topicId)
+      const exercise = { grading: row.grading, id: Number(row.id) }
+      if (list) list.push(exercise)
+      else exercisesOf.set(topicId, [exercise])
     }
 
     return ((topicRows.rows ?? []) as TopicRow[]).map((row) => ({
@@ -96,6 +97,36 @@ export class PayloadGrammarIndex implements GrammarIndexPort {
       prerequisites: (row.prerequisites ?? []).map(Number),
       sentences: sentencesOf.get(Number(row.id)) ?? [],
     }))
+  }
+}
+
+/**
+ * The grammar index, read once per time to live and shared by every request
+ * of the process: it is the same for every learner and changes only with a
+ * Wörter import or an editor's save, while reading it takes about a second
+ * on the full import (55,000 labelled sentences). Concurrent requests share
+ * one read; a failed read is not kept.
+ */
+export class CachedGrammarIndex implements GrammarIndexPort {
+  private cached: { at: number; topics: Promise<GrammarIndexTopic[]> } | null = null
+
+  constructor(
+    private readonly inner: GrammarIndexPort,
+    private readonly ttlMs: number,
+    private readonly now: () => number = Date.now,
+  ) {}
+
+  findTopics(): Promise<GrammarIndexTopic[]> {
+    const now = this.now()
+    if (this.cached && now - this.cached.at < this.ttlMs) return this.cached.topics
+
+    const topics = this.inner.findTopics()
+    const entry = { at: now, topics }
+    this.cached = entry
+    topics.catch(() => {
+      if (this.cached === entry) this.cached = null
+    })
+    return topics
   }
 }
 

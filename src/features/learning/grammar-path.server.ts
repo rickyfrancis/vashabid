@@ -7,14 +7,21 @@ import { getLearningSetup } from '@/features/learning-options/learning-setup.ser
 import { findBySlug, findPublished } from '@/lib/payload'
 import { LearningEngine } from './engine'
 import { GrammarPathEngine, type GrammarPathState } from './grammar-path'
-import { PayloadGrammarIndex, PayloadGrammarProgress } from './grammar-path-repository'
+import { CachedGrammarIndex, PayloadGrammarIndex, PayloadGrammarProgress } from './grammar-path-repository'
 import { GrammarProgressService, type GrammarActor } from './grammar-progress-service'
 import { actingUser, getLearnerState } from './learner-state.server'
 import { PayloadContentIndex } from './repository'
 
+/**
+ * The grammar index, shared by every request of the process for 5 minutes: an
+ * editor's change to a topic's sentences or exercises shows in readiness
+ * within that time.
+ */
+const grammarIndex = new CachedGrammarIndex(new PayloadGrammarIndex(), 5 * 60_000)
+
 /** The grammar path acting for the signed-in learner (their own access applies). */
 export function grammarPathEngineFor(user: GrammarActor): GrammarPathEngine {
-  return new GrammarPathEngine({ grammar: new PayloadGrammarIndex(), progress: new PayloadGrammarProgress(user) })
+  return new GrammarPathEngine({ grammar: grammarIndex, progress: new PayloadGrammarProgress(user) })
 }
 
 /** A visitor has no vocabulary and no review: only the content index is read. */
@@ -48,7 +55,7 @@ export const getGrammarPath = cache(async (): Promise<GrammarPathState | null> =
     vocabulary: nothingStored,
   }).load({ currentBatch: setup.batch, kind: 'visitor', options: setup.options })
   return new GrammarPathEngine({
-    grammar: new PayloadGrammarIndex(),
+    grammar: grammarIndex,
     progress: {
       findDoneMarks: async () => [],
       findResults: async () => [],
