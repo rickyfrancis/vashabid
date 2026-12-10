@@ -19,10 +19,13 @@ import type { SentenceSegment } from './sentence-links-view-model'
 export function LinkedSentence({
   className,
   describedBy,
+  id,
   segments,
 }: {
   className?: string
   describedBy?: string
+  /** The sentence's id, for a control it describes (a reading sentence's read toggle). */
+  id?: string
   segments: SentenceSegment[]
 }) {
   const links = useRef<(HTMLAnchorElement | null)[]>([])
@@ -54,7 +57,7 @@ export function LinkedSentence({
   }
 
   return (
-    <p className={className} lang="de">
+    <p className={className} id={id} lang="de">
       {segments.map((segment, position) => {
         const mark = segment.mark
         if (segment.current) {

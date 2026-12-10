@@ -840,7 +840,13 @@
     "allBatches": "All batches",
     "gradedInputLink": "Ready for longer input? Free graded news, videos and podcasts",
     "metadataTitle": "Reading after batch {batch}",
-    "metadataDescription": "Sentences to read and listen to after batch {batch}, each word linked to its word page."
+    "metadataDescription": "Sentences to read and listen to after batch {batch}, each word linked to its word page.",
+    "readToggle": "Read",
+    "readCount": "{read} of {total, plural, one {# sentence} other {# sentences}} read",
+    "signInToMarkRead": "Sign in to mark sentences as read and keep track of what you have read.",
+    "signIn": "Sign in",
+    "readSaveFailed": "Your read mark could not be saved. Try again.",
+    "readSignedOut": "Your session has ended. Sign in to mark sentences as read."
   },
   "GradedInput": {
     "eyebrow": "Beyond single sentences",

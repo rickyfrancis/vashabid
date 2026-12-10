@@ -94,9 +94,10 @@ describe('comprehensible input on the word page', () => {
   test('with the option off: no note, no badges, no marks', () => {
     const plain: WordDetailExamplesViewModel = {
       ...judged,
-      examples: judged.examples.map(({ comprehension: _, ...entry }) => ({
+      examples: judged.examples.map((entry) => ({
         ...entry,
-        segments: entry.segments.map(({ mark: __, ...segment }) => segment),
+        comprehension: undefined,
+        segments: entry.segments.map((segment) => ({ ...segment, mark: undefined })),
       })),
     }
     const { container } = renderExamples(plain)
