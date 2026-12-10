@@ -33,6 +33,8 @@ import { WordMeanings } from './word-meanings'
 import { WordFormsSections } from './word-forms-sections'
 import { WordFrequencyFacts } from './word-frequency-facts'
 import { WordSummaryCard } from './word-summary-card'
+import { WordMainPhrase, WordPhrases } from '@/features/phrases/word-phrases'
+import type { WordPhrasesViewModel } from '@/features/phrases/types'
 import type {
   WordDetailLanguageViewModel,
   WordDetailPageViewModel,
@@ -196,9 +198,12 @@ function Mistakes({ support }: { support: WordDetailPageViewModel['support'] }) 
 }
 
 export function WordDetailPageContent({
+  phrases = null,
   vocabularyStatus = null,
   word,
 }: {
+  /** Its main phrase and the phrases with it (#26); null leaves them out. */
+  phrases?: null | WordPhrasesViewModel
   /** Where the word stands in the reader's vocabulary; null leaves the controls out. */
   vocabularyStatus?: VocabularyStatus | null
   word: WordDetailPageViewModel
@@ -232,17 +237,25 @@ export function WordDetailPageContent({
                 <span className="h-px w-8 bg-accent-500" />
                 {t('eyebrow')}
               </p>
-              <h1
-                className="mt-8 flex flex-wrap items-baseline gap-x-4 gap-y-2 font-display text-5xl font-semibold leading-none tracking-[-0.04em] text-foreground sm:text-6xl lg:text-7xl"
-                lang="de"
-              >
-                {word.article ? (
-                  <span className="text-2xl font-medium italic text-accent-700 sm:text-3xl dark:text-accent-300">
-                    {word.article}
-                  </span>
-                ) : null}
-                <span>{word.headword}</span>
-              </h1>
+              {phrases?.mainPhrase ? (
+                // A word mostly learnt in a phrase (#26): the phrase is the headline.
+                <WordMainPhrase
+                  headword={[word.article, word.headword].filter(Boolean).join(' ')}
+                  mainPhrase={phrases.mainPhrase}
+                />
+              ) : (
+                <h1
+                  className="mt-8 flex flex-wrap items-baseline gap-x-4 gap-y-2 font-display text-5xl font-semibold leading-none tracking-[-0.04em] text-foreground sm:text-6xl lg:text-7xl"
+                  lang="de"
+                >
+                  {word.article ? (
+                    <span className="text-2xl font-medium italic text-accent-700 sm:text-3xl dark:text-accent-300">
+                      {word.article}
+                    </span>
+                  ) : null}
+                  <span>{word.headword}</span>
+                </h1>
+              )}
               <div className="mt-7 flex flex-wrap gap-2">
                 <CefrBadge estimated={word.cefrEstimated} level={word.cefrLevel} />
                 <Badge>{wordType(word.wordType)}</Badge>
@@ -373,6 +386,12 @@ export function WordDetailPageContent({
               hiddenExamples={word.hiddenExamples}
               newsSentences={word.newsSentences}
             />
+            {phrases ? (
+              <WordPhrases
+                headword={word.article ? `${word.article} ${word.headword}` : word.headword}
+                phrases={phrases}
+              />
+            ) : null}
             <Mistakes support={word.support} />
 
             {word.grammar.length > 0 ? (

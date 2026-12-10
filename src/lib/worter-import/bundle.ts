@@ -12,6 +12,8 @@ import type { PreparedGrammarExercise } from './grammar-exercises'
 import type { PreparedExample } from './examples'
 import type { PreparedReadingSentence } from './reading-pool'
 import type { PreparedGradedInputLink } from './graded-input-links'
+import type { PreparedPhrase } from './phrases'
+import type { PreparedWordMainPhrase } from './main-phrases'
 import type { ScoreAgreement } from './token-links'
 
 /**
@@ -35,6 +37,7 @@ export interface PreparedCollections {
   examples: PreparedExample[]
   'reading-pool': PreparedReadingSentence[]
   'graded-input-links': PreparedGradedInputLink[]
+  phrases: PreparedPhrase[]
 }
 
 export type BundleCollection = keyof PreparedCollections
@@ -49,6 +52,7 @@ export const bundleCollections = [
   'examples',
   'reading-pool',
   'graded-input-links',
+  'phrases',
 ] as const satisfies readonly BundleCollection[]
 
 /** Globals the import writes: each is one imported document. */
@@ -83,7 +87,7 @@ export interface BundleManifest {
 }
 
 /** A word's fields as the Wörter import writes them; its forms (#20) and meanings (#22) in their own modules. */
-export interface PreparedWord extends PreparedWordForms, PreparedWordMeanings {
+export interface PreparedWord extends PreparedWordForms, PreparedWordMeanings, PreparedWordMainPhrase {
   /** A verb's forms and valency (#21), in their own module. */
   verb?: PreparedVerbForms
   batch: number

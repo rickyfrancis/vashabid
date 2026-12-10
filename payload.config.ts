@@ -9,6 +9,7 @@ import { Batches } from './collections/Batches'
 import { Examples } from './collections/Examples'
 import { ReadingPool } from './collections/ReadingPool'
 import { GradedInputLinks } from './collections/GradedInputLinks'
+import { Phrases } from './collections/Phrases'
 import { Feedback } from './collections/Feedback'
 import { GenderRules } from './collections/GenderRules'
 import { GrammarTopics } from './collections/GrammarTopics'
@@ -61,6 +62,7 @@ export default buildConfig({
     Examples,
     ReadingPool,
     GradedInputLinks,
+    Phrases,
     Scenarios,
     Feedback,
     ImportRuns,

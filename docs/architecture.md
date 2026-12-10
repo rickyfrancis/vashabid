@@ -675,6 +675,38 @@ outside Wörter's known sets stops prepare. Links and terms links must be web
 links (`http:`/`https:`), on save and again on the page. Every link is in the
 seed fixture.
 
+**Phrases** (#26; `phrases.ts`, `collections/Phrases.ts`). Import key: the
+phrase text (unique in Wörter; a duplicate stops prepare). Imported fields:
+phrase, variants, English terms, German note, type and all types (Wörter's
+values in kebab-case: expression, fixed phrase, idiom, proverb, greeting,
+saying, phrase), usage labels (Vashabid's word labels; Wörter uses outdated,
+regional and historical), the example (German, English, kind as examples map
+sources, with `wiktionary-de` a dictionary example, and the source's sentence
+id), the words it contains (`phrase_words`, in the words' rank order, each
+with Wörter's headword flag: the word the phrase is filed under) and the
+measured figures, read-only: Wörter's frequency rank (`sort`, indexed: the
+phrase list's order), the Tatoeba count, the Leipzig news frequency and the
+unit counted, and the match kind. An unknown type, match or usage label stops
+prepare. Wörter's `sources` (the dictionaries) and id stay out. The slug is
+the phrase text with German letters spelt out and other accents dropped, cut
+at a hyphen past 80 characters; the more frequent of two phrases keeps the
+plain slug, the next gets `-2`. Load links the words the bundle holds by
+stored id and leaves the others out (a subset), so a word a later import
+brings updates the phrases that contain it. A word page's phrases are one
+query on the indexed array column `phrases_words.word_id`
+(`'words.word': { equals: id }`), sorted by the rank, 10 shown; the phrase
+list takes the same query for `?word=<slug>`. The seed fixture holds the
+phrases whose words it all holds (856) and the extra phrases it names
+(`extraPhrases`: *es tut mir leid*, whose *leidtun* it lacks).
+
+**Main phrase** (#26; `main-phrases.ts`, `collections/words/main-phrase.ts`).
+Wörter's `words.main_phrase` / `main_phrase_en` (18 words) as the word's
+`mainPhrase` group (phrase, English), an imported field. A word without one
+projects to nothing in `importedValues`, so the fingerprints stored before
+#26 hold; the 18 words with one are updated by the next import. The word page
+shows it as its headline, linked to the phrase page when a published phrase
+has that text (11 of the 18 do).
+
 **Seed content replacement** (`seed-replacement.ts`, `loadReplacingSeedContent`,
 used by the import commands and the seed). Before the load it reads every
 scenario's links to the old seed words and grammar topics by slug (deleting the
@@ -782,7 +814,7 @@ changes (an update, archiving, restoring, raising a conflict's flag).
 pnpm import:worter                        # prepare + load
 pnpm import:worter:prepare [--out <dir>]  # prepare only
 pnpm import:worter:load <bundle>          # load a prepared bundle
-pnpm import:worter:fixture                # regenerate the seed fixture (batch 1 + a few words, A1 grammar + relative clauses)
+pnpm import:worter:fixture                # regenerate the seed fixture (batch 1 + a few words and their phrases, A1 grammar + relative clauses)
 ```
 
 The full import of the pinned release (15,033 words) loads in about 6.5

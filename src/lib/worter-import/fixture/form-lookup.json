@@ -478,6 +478,9 @@
     "Geschichte": [
       "Geschichte|noun"
     ],
+    "Geschwätz": [
+      "Geschwätz|noun"
+    ],
     "Gesetz": [
       "Gesetz|noun"
     ],
@@ -617,6 +620,7 @@
     "Ich": [
       "Ich|noun"
     ],
+    "Ihm": [],
     "Ihnen": [],
     "Ihr": [],
     "Ihrer": [],
@@ -1985,6 +1989,10 @@
       "blitzen|verb"
     ],
     "blumen": [],
+    "blödes": [
+      "blöd|adjective",
+      "blöde|adjective"
+    ],
     "blühen": [
       "blühen|verb"
     ],
@@ -2851,6 +2859,7 @@
     "geschmeckt": [
       "schmecken|verb"
     ],
+    "geschwätz": [],
     "gesehen": [
       "sehen|verb"
     ],
@@ -2887,6 +2896,9 @@
     ],
     "getan": [
       "tun|verb"
+    ],
+    "getragen": [
+      "tragen|verb"
     ],
     "getroffen": [
       "treffen|verb"
@@ -4671,6 +4683,9 @@
     "tu": [
       "tun|verb"
     ],
+    "tue": [
+      "tun|verb"
+    ],
     "tun": [
       "tun|verb",
       "tunen|verb"
@@ -5311,6 +5326,7 @@
     "Australien wollt": [],
     "Auto Euro": [],
     "Auto ausgeliehen": [],
+    "Auto habe": [],
     "Autobahn gesperrt": [],
     "Baby gesehen": [],
     "Baum fliegen": [],
@@ -5731,6 +5747,7 @@
     "Es etwas": [],
     "Es gehen": [],
     "Es haben": [],
+    "Es ihn": [],
     "Es ihnen": [],
     "Es kommen": [],
     "Es können": [],
@@ -6573,6 +6590,7 @@
     "Sie nicht": [],
     "Sie nichts": [],
     "Sie sagen": [],
+    "Sie sagte": [],
     "Sie sehen": [],
     "Sie sehr": [],
     "Sie sich": [],
@@ -6637,6 +6655,7 @@
     "Tag geblieben": [],
     "Tag hier": [],
     "Tag machen": [],
+    "Tag noch": [],
     "Tag sagt": [],
     "Tag wird": [],
     "Tage gegessen": [],
@@ -7952,6 +7971,7 @@
     "dich gedacht": [],
     "dich gehört": [],
     "dich gäbe": [],
+    "dich habe": [],
     "dich haben": [],
     "dich holen": [],
     "dich ist": [],
@@ -8637,6 +8657,7 @@
     "es hast": [],
     "es heute": [],
     "es ihm": [],
+    "es ihn": [],
     "es ihnen": [],
     "es ist": [],
     "es jetzt": [],
@@ -8987,6 +9008,7 @@
     "getan habe": [],
     "getan hast": [],
     "getan werden": [],
+    "getragen habe": [],
     "getrunken hab": [],
     "gewartet habt": [],
     "gewesen ist": [],
@@ -10145,6 +10167,7 @@
     "leeren Blick": [],
     "leeres Tisch": [],
     "legte Bauch": [],
+    "leid ihn": [],
     "leider nicht": [],
     "lerne Deutsch": [],
     "lesen gelernt": [],
@@ -10423,6 +10446,7 @@
     "mir hast": [],
     "mir hat": [],
     "mir helfen": [],
+    "mir ihn": [],
     "mir kannst": [],
     "mir kommst": [],
     "mir können": [],
@@ -10591,6 +10615,7 @@
     "nahmen Stadt": [],
     "nass werden": [],
     "natürlich Frage": [],
+    "natürlich ihn": [],
     "ne da": [],
     "neben Baum": [],
     "neben Flugzeug": [],
@@ -11016,6 +11041,7 @@
     "schrieb sie": [],
     "schön sein": [],
     "schönen aus": [],
+    "schönen noch": [],
     "schöner Mann": [],
     "schönste Tages": [],
     "sehe Schiff": [],
@@ -11212,6 +11238,7 @@
     "sie nur": [],
     "sie sagen": [],
     "sie sagt": [],
+    "sie sagte": [],
     "sie schaffen": [],
     "sie schlug": [],
     "sie schläft": [],
@@ -11404,6 +11431,7 @@
     "takeshi gekommen": [],
     "tangiert peripher": [],
     "tanzt mir": [],
+    "tat ihn": [],
     "tat sich": [],
     "tolle Jungs": [],
     "tom Französisch": [],
@@ -12436,6 +12464,7 @@
     "zum geschenkt": [],
     "zum geschlagen": [],
     "zum gesehen": [],
+    "zum habe": [],
     "zum passiert": [],
     "zum schenken": [],
     "zum was": [],
@@ -13019,6 +13048,11 @@
     "Geschichte|noun": {
       "batch": 4,
       "rank": 356,
+      "wordType": "noun"
+    },
+    "Geschwätz|noun": {
+      "batch": 69,
+      "rank": 6877,
       "wordType": "noun"
     },
     "Gesetz|noun": {
@@ -14865,6 +14899,16 @@
       "batch": 127,
       "rank": 12612,
       "wordType": "verb"
+    },
+    "blöde|adjective": {
+      "batch": 17,
+      "rank": 1622,
+      "wordType": "adjective"
+    },
+    "blöd|adjective": {
+      "batch": 8,
+      "rank": 800,
+      "wordType": "adjective"
     },
     "blühen|verb": {
       "batch": 44,
@@ -17130,6 +17174,11 @@
       "batch": 3,
       "rank": 223,
       "wordType": "adjective"
+    },
+    "tragen|verb": {
+      "batch": 4,
+      "rank": 334,
+      "wordType": "verb"
     },
     "trauen|verb": {
       "batch": 10,
