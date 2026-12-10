@@ -1,4 +1,4 @@
-import type { Access } from 'payload'
+import type { Access, Where } from 'payload'
 
 import { getActivePayloadUser } from './values'
 
@@ -21,6 +21,16 @@ export const canUpdateVocabulary = ownOrAll
 /** Who owns the entry is not the caller's choice: `forceVocabularyOwner` stamps it. */
 export const canCreateVocabulary: Access = ({ req }) => Boolean(getActivePayloadUser(req.user))
 
-/** Words leave a vocabulary only through an admin for now (#41 offers learners a removal). */
-export const canDeleteVocabulary: Access = ({ req }) =>
-  getActivePayloadUser(req.user)?.role === 'admin'
+/**
+ * A learner removes only their own retired words (#41: the review offers it);
+ * any other entry leaves a vocabulary only through an admin.
+ */
+export const canDeleteVocabulary: Access = ({ req }) => {
+  const user = getActivePayloadUser(req.user)
+
+  if (!user) return false
+  if (user.role === 'admin') return true
+
+  const ownRetired: Where = { and: [{ learner: { equals: user.id } }, { retired: { equals: true } }] }
+  return ownRetired
+}

@@ -81,13 +81,23 @@ describe('vocabulary collection', () => {
     expect(await access.read?.(accessArgs(user('editor', 8)))).toEqual({ learner: { equals: 8 } })
     expect(await access.read?.(accessArgs(user('admin')))).toBe(true)
     expect(await access.create?.(accessArgs(user('learner')))).toBe(true)
-    expect(await access.delete?.(accessArgs(user('learner')))).toBe(false)
     expect(await access.delete?.(accessArgs(user('admin')))).toBe(true)
 
     for (const operation of ['create', 'read', 'update', 'delete'] as const) {
       expect(await access[operation]?.(accessArgs(null))).toBe(false)
       expect(await access[operation]?.(accessArgs(user('learner', 7, 'suspended')))).toBe(false)
     }
+  })
+
+  test('a learner deletes only their own retired words (#41); everything else leaves only through an admin', async () => {
+    const access = Vocabulary.access ?? {}
+
+    expect(await access.delete?.(accessArgs(user('learner', 7)))).toEqual({
+      and: [{ learner: { equals: 7 } }, { retired: { equals: true } }],
+    })
+    expect(await access.delete?.(accessArgs(user('editor', 8)))).toEqual({
+      and: [{ learner: { equals: 8 } }, { retired: { equals: true } }],
+    })
   })
 
   test('stamps the owner and the time it was added before validation', () => {

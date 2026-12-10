@@ -1,4 +1,5 @@
 import { isHiddenWord } from '@/features/learning-options/hidden-words'
+import { coverageOf, type Coverage } from './coverage'
 import type {
   AddedHow,
   BatchProgress,
@@ -39,6 +40,19 @@ export type AddWordOutcome = 'added' | 'already-in-vocabulary' | 'marked-known'
 const key = (id: WordId) => String(id)
 
 /**
+ * A word's review cards come up when it is active and published, in the
+ * vocabulary, neither known nor retired, and not hidden from this learner.
+ */
+function comesUp(
+  learner: LearnerContext,
+  entry: VocabularyEntry | null | undefined,
+  word: IndexWord | null | undefined,
+): boolean {
+  if (!entry || !word || entry.known || entry.retired) return false
+  return !(learner.options.hideVulgarAndOffensiveWords && isHiddenWord(word))
+}
+
+/**
  * What the engine knows about one learner (or visitor), loaded once; every
  * question after that is answered from memory.
  */
@@ -75,6 +89,12 @@ export class LearnerState {
     return this.entries.has(key(wordId))
   }
 
+  /** In the vocabulary and counting for batch progress: a retired word (#41) no longer counts. */
+  private counts(wordId: WordId): boolean {
+    const entry = this.entries.get(key(wordId))
+    return Boolean(entry && !entry.retired)
+  }
+
   private hides(word: IndexWord): boolean {
     return this.learner.options.hideVulgarAndOffensiveWords && isHiddenWord(word)
   }
@@ -105,13 +125,14 @@ export class LearnerState {
     const sourceOf = (wordId: WordId): NewWord['source'] =>
       this.entries.get(key(wordId))?.addedHow === 'batch-path' ? 'batch-path' : 'vocabulary'
 
-    // A word introduced today and since marked known (or retired), or hidden
-    // since the learner turned hiding on, gives its slot back.
+    // A word introduced today and since marked known, retired or removed from
+    // the vocabulary (#41), or hidden since the learner turned hiding on,
+    // gives its slot back.
     const today: NewWord[] = [...this.reviews.values()]
       .filter((review) => {
         const at = review.introducedAt.getTime()
         const entry = this.entries.get(key(review.wordId))
-        return at >= dayStart && at < dayEnd && !entry?.known && !entry?.retired
+        return at >= dayStart && at < dayEnd && entry !== undefined && !entry.known && !entry.retired
       })
       .sort((a, b) => a.introducedAt.getTime() - b.introducedAt.getTime())
       .flatMap((review) => {
@@ -147,7 +168,9 @@ export class LearnerState {
       if (batch < current) continue
       for (const word of words) {
         if (slots === 0) return today
-        if (this.has(word.id) || this.hides(word)) continue
+        // A word with review cards but no entry was removed (#41): the batch
+        // path doesn't bring it back; added from its page, its cards resume.
+        if (this.has(word.id) || this.reviews.has(key(word.id)) || this.hides(word)) continue
         today.push({ source: 'batch-path', word })
         slots -= 1
       }
@@ -171,20 +194,21 @@ export class LearnerState {
     const words = this.countedWords(batch)
     return {
       batch,
-      inVocabulary: words.filter((word) => this.has(word.id)).length,
+      inVocabulary: words.filter((word) => this.counts(word.id)).length,
       total: words.length,
     }
   }
 
   /**
-   * The first batch whose words are not all in the vocabulary; a visitor's is
-   * the one they set. Null once every batch is in the vocabulary.
+   * The first batch whose words are not all in the vocabulary (retired words
+   * don't count); a visitor's is the one they set. Null once every batch is
+   * in the vocabulary.
    */
   currentBatch(): number | null {
     if (this.learner.kind === 'visitor') return this.learner.currentBatch
 
     for (const batch of this.batches.keys()) {
-      if (this.countedWords(batch).some((word) => !this.has(word.id))) return batch
+      if (this.countedWords(batch).some((word) => !this.counts(word.id))) return batch
     }
     return null
   }
@@ -203,6 +227,18 @@ export class LearnerState {
     return Boolean(entry && !entry.retired)
   }
 
+  /** Coverage seen and learnt (#41); retired words are left out. Null for a visitor (#40 decides theirs). */
+  coverage(): Coverage | null {
+    if (this.learner.kind === 'visitor') return null
+    return coverageOf(
+      [...this.entries.values()].map((entry) => ({
+        entry,
+        stage: learningStageOf(entry, this.reviews.get(key(entry.wordId))),
+        word: this.words.get(key(entry.wordId)),
+      })),
+    )
+  }
+
   /** Whether the word has been introduced into review (it has review cards). */
   hasReviewCards(wordId: WordId): boolean {
     return this.reviews.has(key(wordId))
@@ -213,9 +249,7 @@ export class LearnerState {
    * known nor retired, and not hidden from this learner.
    */
   comesUpForReview(wordId: WordId): boolean {
-    const entry = this.entries.get(key(wordId))
-    const word = this.words.get(key(wordId))
-    return Boolean(entry && word && !entry.known && !entry.retired && !this.hides(word))
+    return comesUp(this.learner, this.entries.get(key(wordId)), this.words.get(key(wordId)))
   }
 
   /** The word's place in the vocabulary, or null when it is not in it. */
@@ -253,6 +287,18 @@ export class LearningEngine {
       this.ports.reviews.findByLearner(learner.id),
     ])
     return new LearnerState(learner, words, entries, reviews)
+  }
+
+  /**
+   * Whether one word's review cards come up for a learner (an answer, #41),
+   * without loading the whole learner state.
+   */
+  async comesUpForReview(learner: Extract<LearnerContext, { kind: 'learner' }>, wordId: WordId): Promise<boolean> {
+    const [entry, word] = await Promise.all([
+      this.ports.vocabulary.findEntry(learner.id, wordId),
+      this.ports.content.findWord(wordId),
+    ])
+    return comesUp(learner, entry, word)
   }
 
   /** One word's place in a learner's vocabulary (a word page), without loading the content index. */

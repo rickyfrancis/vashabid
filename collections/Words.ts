@@ -23,6 +23,7 @@ import {
   wordUsageLabelNames,
   wordUsageLabels,
 } from '../src/features/words/constants'
+import { retireOnPublish } from '../src/lib/worter-import/retired-words'
 import { importedWords } from '../src/lib/worter-import/words'
 import { enforceEditorDrafts } from './hooks/content'
 import { adjectiveFormFields, nounFormFields, prepositionFormFields } from './words/form-fields'
@@ -462,6 +463,7 @@ export const Words: CollectionConfig = {
     searchIndexField,
   ],
   hooks: {
+    afterChange: [retireOnPublish],
     beforeOperation: [enforceEditorDrafts, markWordPublicationIntent],
     beforeChange: [keepMeaningIDs, createEditedFlagHook(importedWords), keepSearchIndex],
     beforeValidate: [enforceWordPublication],
