@@ -18,9 +18,11 @@
   first 10, and a link to the phrase list filtered by the word for the rest
   (*der / die / das* has 171 in the seed fixture, 4,688 in Wörter).
 - **Main phrase**: the 18 words Wörter learns in one phrase carry it and its
-  English as an imported field group; the word page shows it as its headline,
-  linked to the phrase page when a phrase with that text exists (*leid* →
-  *es tut mir leid*, *I'm sorry*).
+  English as an imported field group; the word page has it as its H1, with
+  its English, linked to the phrase page when a phrase with that text exists
+  (*leid* → *es tut mir leid*, *I'm sorry*). The word follows as secondary
+  information (*leid — mostly learnt in this phrase*); the page's title stays
+  the word.
 - **Re-import rules apply** to phrases and to the main phrase like to every
   imported collection (fingerprint, edited documents, import conflicts,
   archiving).
@@ -186,6 +188,30 @@ All on the coordination machine, whose load average stayed between 9 and 23
   at a load average of 16–22); `pnpm build`; `pnpm seed`. E2E against
   `pnpm start` with one worker: **235 passed** (4.1 min), 6 of them the new
   phrases spec.
+
+### Fix round 1 (review r1)
+
+- **Slug clash on re-import.** Prepare made slugs unique within a bundle
+  only: a new import key whose slug a stored phrase had (Wörter renaming
+  *es tut mir leid* to *Es tut mir leid*; the archived phrase keeps its slug)
+  failed on the unique slug and stopped the import. The phrases loader now
+  reads every stored phrase's import key and slug once (`storedPhraseSlugs`)
+  and gives a new phrase whose slug is taken the first free `-n`
+  (`withFreeSlugs`), never one a later new phrase of the bundle plans. A
+  stored phrase keeps its slug: updates never write it. Tests at the load
+  seam over two imports (a renamed phrase; a new, more frequent phrase given
+  a stored phrase's slug by prepare; a third clash → `-3`).
+- **A deleted word crashed its phrases' pages.** `ON DELETE SET NULL` leaves
+  a null word in the phrase's rows; the phrase page now skips it. The word
+  page's list and the filtered list query the indexed column and select no
+  word rows, so a null row can't reach them; a service test keeps both. The
+  import's projection already read a null word as null: such a phrase counts
+  as edited, so Wörter's next change to it is an import conflict, not an
+  overwrite.
+- **The main phrase as the H1** (above).
+- Checks on a recreated database: lint clean; unit 242 files, 2,303 tests
+  (default workers); build; seed; E2E against `pnpm start`, one worker:
+  **235 passed** (4.8 min).
 
 ## What can be learned
 
