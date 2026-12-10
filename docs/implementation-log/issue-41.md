@@ -222,6 +222,10 @@ After the fixes, on a fresh database: `pnpm lint` clean; **unit 201 files /
    Red: `expected 'answered' not to be 'answered'`, and the update's `where`
    lacking the word.
 
+After the fixes, on a fresh database: `pnpm lint` clean; **unit 201 files /
+2,023 tests passed**; `pnpm build` and `pnpm seed` passed; e2e against
+`pnpm start`, one worker: **211 passed**.
+
 ## What can be learned
 
 - A reconcile from stored state is simpler and sturdier than acting on a
