@@ -166,7 +166,11 @@
 
 ## Verification
 
-See the report's counts; the option-off HTML of *sein*, *gehen* and
+- **Checks** on a recreated database (main had nothing new to merge):
+  `pnpm lint` clean; `pnpm test:unit` **235 files / 2,239 tests passed**;
+  `pnpm build` and `pnpm seed` passed; `pnpm test:e2e --workers=1` against
+  `pnpm start`: **228 passed** (4.5 min).
+- The option-off HTML of *sein*, *gehen* and
 *kommen* was compared with a build of main before the change: `<main>`
 identical with and without a cookie. The migration ran on a fresh database
 with push off as its own batch after main's, a mark inserted (a second
