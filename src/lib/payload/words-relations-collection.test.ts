@@ -63,7 +63,7 @@ describe("words collection: a word's relations (#25)", () => {
       if (!words || !('access' in words)) throw new Error(`${name} example has no words field with access`)
       expect(words.access?.create?.({} as never)).toBe(false)
       expect(words.access?.update?.({} as never)).toBe(false)
-      expect(words.admin?.description).toMatch(/vulgar/)
+      expect((words as { admin?: { description?: unknown } }).admin?.description).toMatch(/vulgar/)
     }
   })
 

@@ -295,3 +295,170 @@ describe('word page: relations', () => {
     expect(linkedWords.findLinkedWords).not.toHaveBeenCalled()
   })
 })
+
+describe('word page: relations with "hide vulgar and offensive words"', () => {
+  const linked = (germanSentence: string, words: string[], englishTranslation: null | string = null) => ({
+    ...example(germanSentence, englishTranslation),
+    words,
+  })
+  const bewegung = word({
+    collocations: [
+      {
+        example: linked('Setz deinen Arsch in Bewegung!', ['setzen|verb', 'Arsch|noun'], 'Get your ass moving!'),
+        id: 'c1',
+        partner: 'setzen',
+        partnerWord: 'setzen|verb',
+        partnerWordType: 'verb',
+        pattern: 'verb-prep-noun',
+        preposition: 'in',
+        weak: false,
+      },
+      {
+        example: linked('Er bringt Bewegung in die Sache.', ['bringen|verb', 'Sache|noun']),
+        id: 'c2',
+        partner: 'bringen',
+        partnerWord: 'bringen|verb',
+        partnerWordType: 'verb',
+        pattern: 'verb-prep-noun',
+        preposition: 'in',
+        weak: false,
+      },
+      // The partner itself is vulgar.
+      {
+        example: linked('Eine geile Bewegung.', []),
+        id: 'c3',
+        partner: 'geil',
+        partnerWord: 'geil|adjective',
+        partnerWordType: 'adjective',
+        pattern: 'adjective-noun',
+        weak: false,
+      },
+    ],
+    compounds: [
+      { compoundWord: 'Handbewegung|noun', id: 'k1', lemma: 'Handbewegung', position: 'last', wordType: 'noun' },
+      { compoundWord: 'Arschbewegung|noun', id: 'k2', lemma: 'Arschbewegung', position: 'last', wordType: 'noun' },
+    ],
+    fixedPrepositions: [
+      {
+        confidence: 'dictionary',
+        display: 'die Bewegung in + Akk',
+        example: linked('Kommt endlich Bewegung in deinen Arsch?', ['kommen|verb', 'Arsch|noun']),
+        grammaticalCase: 'accusative',
+        id: 'f1',
+        preposition: 'in',
+      },
+    ],
+    headword: 'die Bewegung',
+    id: 1206,
+    importKey: 'Bewegung|noun',
+    lemma: 'Bewegung',
+    slug: 'die-bewegung',
+    wordFamily: [
+      { distance: 1, id: 'm1', lemma: 'bewegen', memberWord: 'bewegen|verb', relation: 'base', wordType: 'verb' },
+      { distance: 1, id: 'm2', lemma: 'Scheißbewegung', memberWord: 'Scheißbewegung|noun', relation: 'derived', wordType: 'noun' },
+    ],
+    wordParts: [
+      { form: 'Be', id: 'p1', kind: 'derivation', lemma: 'be', partWord: null, role: 'prefix', wordType: null },
+      { form: 'wegung', id: 'p2', kind: 'derivation', lemma: 'Wegung', partWord: 'Wegung|noun', role: 'part', wordType: 'noun' },
+    ],
+  })
+  const vulgar = new Set(['Arsch|noun', 'geil|adjective', 'Scheißbewegung|noun', 'Arschbewegung|noun', 'Wegung|noun'])
+
+  function hidingService(found: Word) {
+    const hiddenWords = {
+      findHiddenImportKeys: vi.fn(async (keys: string[]) => keys.filter((key) => vulgar.has(key))),
+    }
+    const service = new WordService(
+      {
+        findPublishedByIDs: vi.fn().mockResolvedValue([]),
+        findPublishedBySlug: vi.fn().mockResolvedValue(found),
+        findPublishedPage: vi.fn(),
+      },
+      { findForBrowse: vi.fn().mockResolvedValue([]) },
+      { findPublishedByRelatedWordID: vi.fn().mockResolvedValue([]) } as never,
+      { findPublishedByKeyWordID: vi.fn().mockResolvedValue([]) } as never,
+      { findPublishedByIDs: vi.fn().mockResolvedValue([]) },
+      { findLinkedWords: vi.fn().mockResolvedValue([]) },
+      { findPublishedByWordID: vi.fn().mockResolvedValue([]) },
+      { findByIDs: vi.fn().mockResolvedValue([]) },
+      hiddenWords,
+    )
+    return { hiddenWords, service }
+  }
+
+  test('with the option on, leaves out the relations whose example or related word is vulgar or offensive', async () => {
+    const { hiddenWords, service } = hidingService(bewegung)
+
+    const page = await service.getDetailPage('die-bewegung', { hideVulgarAndOffensiveWords: true })
+
+    expect(page?.collocations.map((row) => row.partner)).toEqual(['bringen'])
+    // The fixed preposition stays; only its example goes.
+    expect(page?.fixedPrepositions).toEqual([
+      expect.objectContaining({ display: 'die Bewegung in + Akk', example: null }),
+    ])
+    expect(page?.wordFamily.map((member) => member.lemma)).toEqual(['bewegen'])
+    expect(page?.compounds.map((compound) => compound.lemma)).toEqual(['Handbewegung'])
+    expect(page?.wordParts.map((part) => part.form)).toEqual(['Be'])
+    // One read for the page: the related words and the words in the examples.
+    expect(hiddenWords.findHiddenImportKeys).toHaveBeenCalledTimes(1)
+    expect(hiddenWords.findHiddenImportKeys.mock.calls[0][0]).toEqual(
+      expect.arrayContaining(['Arsch|noun', 'geil|adjective', 'Scheißbewegung|noun', 'Arschbewegung|noun', 'Wegung|noun', 'Sache|noun']),
+    )
+  })
+
+  test('with the option off, shows every relation and reads no labels', async () => {
+    const { hiddenWords, service } = hidingService(bewegung)
+
+    const page = await service.getDetailPage('die-bewegung', { hideVulgarAndOffensiveWords: false })
+
+    expect(page?.collocations.map((row) => row.partner)).toEqual(['setzen', 'bringen', 'geil'])
+    expect(page?.fixedPrepositions[0].example).toEqual({
+      englishTranslation: null,
+      germanSentence: 'Kommt endlich Bewegung in deinen Arsch?',
+    })
+    expect(page?.wordFamily).toHaveLength(2)
+    expect(page?.compounds).toHaveLength(2)
+    expect(page?.wordParts).toHaveLength(2)
+    expect(hiddenWords.findHiddenImportKeys).not.toHaveBeenCalled()
+  })
+
+  test("on a vulgar word's own page, the option leaves out every relation example, as it does the word's examples", async () => {
+    const arsch = word({
+      collocations: [
+        {
+          example: linked('Er hat keinen Arsch in der Hose.', ['haben|verb', 'Hose|noun']),
+          id: 'c1',
+          partner: 'Hose',
+          partnerWord: 'Hose|noun',
+          partnerWordType: 'noun',
+          pattern: 'verb-prep-noun',
+          weak: false,
+        },
+      ],
+      fixedPrepositions: [
+        {
+          confidence: 'dictionary',
+          display: 'der Arsch in + Dat',
+          example: linked('Er sitzt auf dem Arsch.', ['sitzen|verb']),
+          grammaticalCase: 'dative',
+          id: 'f1',
+          preposition: 'auf',
+        },
+      ],
+      headword: 'der Arsch',
+      id: 4040,
+      importKey: 'Arsch|noun',
+      lemma: 'Arsch',
+      slug: 'der-arsch',
+      usageLabels: ['vulgar'],
+      wordFamily: [{ distance: 1, id: 'm1', lemma: 'Hose', memberWord: 'Hose|noun', relation: 'related', wordType: 'noun' }],
+    })
+    const { service } = hidingService(arsch)
+
+    const page = await service.getDetailPage('der-arsch', { hideVulgarAndOffensiveWords: true })
+
+    expect(page?.collocations).toEqual([])
+    expect(page?.fixedPrepositions).toEqual([expect.objectContaining({ display: 'der Arsch in + Dat', example: null })])
+    expect(page?.wordFamily.map((member) => member.lemma)).toEqual(['Hose'])
+  })
+})

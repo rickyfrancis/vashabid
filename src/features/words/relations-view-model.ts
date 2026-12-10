@@ -77,6 +77,36 @@ function shownCollocations(word: RelationWord) {
   return (word.collocations ?? []).filter((row) => row.weak !== true && cleanText(row.partner) !== null)
 }
 
+/** A relation example's list words (import keys), as prepare linked them. */
+function exampleWords(example: null | undefined | { words?: unknown }): string[] {
+  const words = example?.words
+  return Array.isArray(words) ? words.filter((key): key is string => typeof key === 'string') : []
+}
+
+/**
+ * The import keys "hide vulgar and offensive words" judges on a word's page,
+ * each once: the related words the relations name and the list words in
+ * their examples.
+ */
+export function relationHideKeys(word: RelationWord): string[] {
+  const examples = [
+    ...shownCollocations(word).map((row) => row.example),
+    ...(word.fixedPrepositions ?? []).map((row) => row.example),
+  ]
+  return [...new Set([...relationImportKeys(word), ...examples.flatMap(exampleWords)])]
+}
+
+/**
+ * What "hide vulgar and offensive words" hides of a word's relations (#24's
+ * rule, as for the word's examples): `wordHidden` when the page's word is
+ * itself vulgar or offensive; `hiddenWords` the import keys among
+ * `relationHideKeys` that are.
+ */
+export interface RelationHiding {
+  hiddenWords: ReadonlySet<string>
+  wordHidden: boolean
+}
+
 /** The import keys of the list words a word's relations name, each once. */
 export function relationImportKeys(word: RelationWord): string[] {
   const keys = [
@@ -106,7 +136,18 @@ function toExample(example: { englishTranslation?: null | string; germanSentence
 export function toRelationsViewModel(
   word: RelationWord & Pick<Word, 'id'>,
   linkedWords: readonly LinkedWord[],
+  hiding: null | RelationHiding = null,
 ): WordDetailRelationsViewModel {
+  // With the option on: a related word that is vulgar or offensive is left
+  // out; an example is hidden as the word's examples are (the page's word or
+  // a word in it), and a collocation goes with its example.
+  const isHidden = (key: null | string | undefined) => {
+    const importKey = cleanText(key)
+    return hiding !== null && importKey !== null && hiding.hiddenWords.has(importKey)
+  }
+  const hidesExample = (example: null | undefined | { words?: unknown }) =>
+    hiding !== null && (hiding.wordHidden || exampleWords(example).some(isHidden))
+
   const slugs = new Map(
     linkedWords
       .filter((linked) => linked.id !== word.id && linked.importKey)
@@ -119,6 +160,7 @@ export function toRelationsViewModel(
 
   return {
     collocations: shownCollocations(word).flatMap((row) => {
+      if (isHidden(row.partnerWord) || hidesExample(row.example)) return []
       const example = toExample(row.example)
       if (!example) return []
       return [
@@ -135,6 +177,7 @@ export function toRelationsViewModel(
       ]
     }),
     compounds: (word.compounds ?? []).flatMap((row) => {
+      if (isHidden(row.compoundWord)) return []
       const lemma = cleanText(row.lemma)
       return lemma === null ? [] : [{ lemma, slug: slugOf(row.compoundWord), wordType: row.wordType }]
     }),
@@ -146,18 +189,21 @@ export function toRelationsViewModel(
         {
           display,
           english: cleanText(row.english),
-          example: toExample(row.example),
+          // The fixed preposition stays; a hidden example goes.
+          example: hidesExample(row.example) ? null : toExample(row.example),
           grammaticalCase: row.grammaticalCase ?? null,
           preposition,
         },
       ]
     }),
     wordFamily: (word.wordFamily ?? []).flatMap((row) => {
+      if (isHidden(row.memberWord)) return []
       const lemma = cleanText(row.lemma)
       if (lemma === null) return []
       return [{ lemma, relation: row.relation, slug: slugOf(row.memberWord), via: cleanText(row.via), wordType: row.wordType }]
     }),
     wordParts: (word.wordParts ?? []).flatMap((row) => {
+      if (isHidden(row.partWord)) return []
       const form = cleanText(row.form)
       const lemma = cleanText(row.lemma)
       if (form === null && lemma === null) return []

@@ -810,6 +810,18 @@ export interface Word {
            * The news article, for a news sentence.
            */
           link?: string | null;
+          /**
+           * The list words in the sentence (import keys), as the Wörter import links it. With "hide vulgar and offensive words" on, the word page leaves the example out when one of them is vulgar or offensive. Read-only.
+           */
+          words?:
+            | {
+                [k: string]: unknown;
+              }
+            | unknown[]
+            | string
+            | number
+            | boolean
+            | null;
         };
         note?: string | null;
         /**
@@ -885,6 +897,18 @@ export interface Word {
            * The news article, for a news sentence.
            */
           link?: string | null;
+          /**
+           * The list words in the sentence (import keys), as the Wörter import links it. With "hide vulgar and offensive words" on, the word page leaves the example out when one of them is vulgar or offensive. Read-only.
+           */
+          words?:
+            | {
+                [k: string]: unknown;
+              }
+            | unknown[]
+            | string
+            | number
+            | boolean
+            | null;
         };
         /**
          * Also one of the fixed prepositions of this word (or of the verb).
@@ -3163,6 +3187,7 @@ export interface WordsSelect<T extends boolean = true> {
               englishTranslation?: T;
               kind?: T;
               link?: T;
+              words?: T;
             };
         note?: T;
         measures?:
@@ -3193,6 +3218,7 @@ export interface WordsSelect<T extends boolean = true> {
               englishTranslation?: T;
               kind?: T;
               link?: T;
+              words?: T;
             };
         fixed?: T;
         fixedCase?: T;

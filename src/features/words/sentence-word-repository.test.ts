@@ -1,6 +1,11 @@
 import { describe, expect, test, vi } from 'vitest'
 
-import { SentenceWordRepository, type StoredSentenceWord } from './sentence-word-repository'
+import {
+  HiddenWordRepository,
+  SentenceWordRepository,
+  type StoredLabelledWord,
+  type StoredSentenceWord,
+} from './sentence-word-repository'
 
 const stored: StoredSentenceWord[] = [
   { _status: 'published', headword: 'gehen', id: 34, lifecycleStatus: 'active', slug: 'gehen' },
@@ -34,6 +39,29 @@ describe('the words a page’s sentences link to', () => {
     const findWords = vi.fn()
 
     expect(await new SentenceWordRepository(findWords).findByIDs([])).toEqual([])
+    expect(findWords).not.toHaveBeenCalled()
+  })
+})
+
+describe('the hidden words among a page’s relations (#25)', () => {
+  test('the import keys of words vulgar or offensive, themselves or in a meaning, whatever their state', async () => {
+    const findWords = vi.fn(async (): Promise<StoredLabelledWord[]> => [
+      { importKey: 'Arsch|noun', usageLabels: ['vulgar'] },
+      { importKey: 'Schwanz|noun', meanings: [{ usageLabels: [] }, { usageLabels: ['vulgar'] }], usageLabels: [] },
+      { importKey: 'Kanake|noun', usageLabels: ['offensive', 'colloquial'] },
+      { importKey: 'geil|adjective', usageLabels: ['colloquial'] },
+      { importKey: 'Bewegung|noun', meanings: [{ usageLabels: null }], usageLabels: null },
+    ])
+    const repository = new HiddenWordRepository(findWords)
+
+    const keys = ['Arsch|noun', 'Schwanz|noun', 'Kanake|noun', 'geil|adjective', 'Bewegung|noun']
+    expect(await repository.findHiddenImportKeys(keys)).toEqual(['Arsch|noun', 'Schwanz|noun', 'Kanake|noun'])
+    expect(findWords).toHaveBeenCalledWith(keys)
+  })
+
+  test('no import keys, no query', async () => {
+    const findWords = vi.fn()
+    expect(await new HiddenWordRepository(findWords).findHiddenImportKeys([])).toEqual([])
     expect(findWords).not.toHaveBeenCalled()
   })
 })
