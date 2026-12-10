@@ -20,6 +20,7 @@ export function GrammarBrowsePageContent({
   browse: GrammarBrowsePageViewModel
 }) {
   const t = useTranslations('Grammar')
+  const tPath = useTranslations('GrammarPath')
 
   return (
     <PageContainer className="flex-1 py-12 sm:py-16 lg:py-20">
@@ -42,6 +43,9 @@ export function GrammarBrowsePageContent({
             </Badge>
             <span className="text-sm text-muted">{t('supportHint')}</span>
           </div>
+          {browse.topics.some((topic) => topic.mark) ? (
+            <p className="mt-4 max-w-2xl text-sm leading-6 text-muted">{tPath('listNote')}</p>
+          ) : null}
         </header>
 
         <aside className="lg:sticky lg:top-8 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-start">

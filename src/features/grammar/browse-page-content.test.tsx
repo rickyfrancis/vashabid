@@ -151,6 +151,29 @@ describe('GrammarBrowsePageContent', () => {
     ).toBeInTheDocument()
   })
 
+  test('marks each topic ready, not yet or done with the grammar path on, in words as well as colour', () => {
+    renderBrowse({
+      ...populated,
+      topics: [
+        { ...populated.topics[0], mark: 'ready' },
+        { ...populated.topics[1], mark: 'done' },
+        { ...populated.topics[1], mark: 'not-yet', slug: 'articles' },
+      ],
+    })
+
+    expect(within(screen.getByTestId('browse-grammar-modal-verbs')).getByTestId('grammar-mark')).toHaveTextContent('Ready')
+    expect(within(screen.getByTestId('browse-grammar-noun-gender')).getByTestId('grammar-mark')).toHaveTextContent('Done')
+    expect(within(screen.getByTestId('browse-grammar-articles')).getByTestId('grammar-mark')).toHaveTextContent('Not yet')
+    expect(screen.getByText(/Every topic stays open/)).toBeInTheDocument()
+  })
+
+  test('shows no marks in the plain view', () => {
+    renderBrowse(populated)
+
+    expect(screen.queryByTestId('grammar-mark')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Every topic stays open/)).not.toBeInTheDocument()
+  })
+
   test('offers a way back to the full list when nothing matches', () => {
     renderBrowse(empty)
 

@@ -771,5 +771,28 @@
     "visitorTitle": "Review needs an account",
     "visitorPrompt": "Sign up to review the words you learn, each scheduled to come back at the right time.",
     "signup": "Sign up"
+  },
+  "GrammarPath": {
+    "markLabel": "On your grammar path",
+    "markReady": "Ready",
+    "markNotYet": "Not yet",
+    "markDone": "Done",
+    "listNote": "Your grammar path is on. Ready: your vocabulary now reads at least 10 of the topic's sentences and its prerequisites are ready. Every topic stays open.",
+    "statusTitle": "Your grammar path",
+    "readyExplained": "Your vocabulary now reads at least 10 of this topic's sentences, and the topics it builds on are ready.",
+    "notYetExplained": "Not yet: your vocabulary doesn't read 10 of this topic's sentences yet, or a topic it builds on isn't ready. You can still read and practise it.",
+    "doneExplained": "Done.",
+    "doneByExercises": "You answered every exercise and got at least 80% of the graded ones right.",
+    "markedDoneNote": "You marked this topic done.",
+    "progress": "{answered, number} of {exercises, number} exercises answered · {right, number} of {graded, number} graded exercises right",
+    "markDoneButton": "Mark as done",
+    "markNotDoneButton": "Mark as not done",
+    "saveFailed": "That didn't save. Please try again.",
+    "sortedNote": "Sentences and exercises within your vocabulary come first.",
+    "visitorResults": "Your results are not kept without an account. Sign up to keep them and track your topics.",
+    "lastRight": "Last time: right",
+    "lastWrong": "Last time: not right",
+    "lastAnswered": "Last time: answered",
+    "startAgain": "Start again"
   }
 }
