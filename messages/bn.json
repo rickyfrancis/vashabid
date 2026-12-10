@@ -916,7 +916,7 @@
     "headwordMark": "মূল শব্দ",
     "mainPhraseLabel": "সাধারণত শেখা হয়",
     "wordPhrasesTitle": "<de>{word}</de> আছে এমন বাক্যাংশ",
-    "allWordPhrases": "<de>{word}</de> আছে এমন সব {count}টি বাক্যাংশ",
+    "allWordPhrases": "<de>{word}</de> আছে এমন সব {count, number}টি বাক্যাংশ",
     "metadataTitle": "বাগধারা ও বাক্যাংশ",
     "metadataTitleForWord": "{word} আছে এমন বাক্যাংশ",
     "metadataDescription": "জার্মান বাগধারা, নির্দিষ্ট বাক্যাংশ, প্রবাদ ও প্রবচন, সবচেয়ে বেশি ব্যবহৃতগুলো আগে।",

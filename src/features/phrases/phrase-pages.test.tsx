@@ -173,6 +173,12 @@ describe("A word page's phrases", () => {
     )
   })
 
+  test('the count is formatted as a number', () => {
+    renderIn(<WordPhrases headword="der / die / das" phrases={{ ...leidPhrases, total: 4688, wordSlug: 'der-die-das' }} />)
+
+    expect(screen.getByRole('link', { name: 'All 4,688 phrases with der / die / das' })).toBeInTheDocument()
+  })
+
   test('no link to more when the list holds every phrase; nothing without phrases', () => {
     const { unmount } = renderIn(<WordPhrases headword="leid" phrases={{ ...leidPhrases, total: 1 }} />)
     expect(screen.queryByRole('link', { name: /All 1 phrase/ })).not.toBeInTheDocument()

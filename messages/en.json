@@ -916,7 +916,7 @@
     "headwordMark": "Headword",
     "mainPhraseLabel": "Mostly learnt in",
     "wordPhrasesTitle": "Phrases with <de>{word}</de>",
-    "allWordPhrases": "All {count} phrases with <de>{word}</de>",
+    "allWordPhrases": "All {count, number} phrases with <de>{word}</de>",
     "metadataTitle": "Phrases",
     "metadataTitleForWord": "Phrases with {word}",
     "metadataDescription": "German idioms, fixed phrases, proverbs and sayings, the most frequent first.",
