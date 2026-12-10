@@ -699,16 +699,6 @@ export interface Word {
         id?: string | null;
       }[]
     | null;
-  mainPhrase?: {
-    /**
-     * The German phrase, as written on its phrase page.
-     */
-    phrase?: string | null;
-    /**
-     * What the phrase means in English.
-     */
-    english?: string | null;
-  };
   english?: {
     /**
      * Add at least one concise, non-empty English meaning before publishing.
@@ -798,6 +788,16 @@ export interface Word {
     coverageShareWritten?: number | null;
   };
   formsSeen?: string[];
+  mainPhrase?: {
+    /**
+     * The German phrase, as written on its phrase page.
+     */
+    phrase?: string | null;
+    /**
+     * What the phrase means in English.
+     */
+    english?: string | null;
+  };
   /**
    * Choose every topic under which learners should be able to discover this word.
    */
@@ -2982,12 +2982,6 @@ export interface WordsSelect<T extends boolean = true> {
         linkedWord?: T;
         id?: T;
       };
-  mainPhrase?:
-    | T
-    | {
-        phrase?: T;
-        english?: T;
-      };
   english?:
     | T
     | {
@@ -3044,6 +3038,12 @@ export interface WordsSelect<T extends boolean = true> {
         coverageShareWritten?: T;
       };
   formsSeen?: T;
+  mainPhrase?:
+    | T
+    | {
+        phrase?: T;
+        english?: T;
+      };
   topicTags?: T;
   relatedWords?: T;
   source?:
