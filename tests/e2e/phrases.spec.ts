@@ -45,9 +45,12 @@ test('a phrase page links to its words, and those word pages link back', async (
 test('leid shows es tut mir leid as its main phrase, linked to the phrase page', async ({ page }) => {
   await page.goto('/en/words/leid')
 
+  // The main phrase is the headline; the word stays on the page and in its title.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('es tut mir leid')
+  await expect(page).toHaveTitle('leid — German word | Vashabid')
   const mainPhrase = page.getByTestId('word-main-phrase')
-  await expect(mainPhrase).toContainText('Mostly learnt in')
   await expect(mainPhrase).toContainText("I'm sorry")
+  await expect(page.getByTestId('word-main-phrase-headword')).toHaveText('leid — mostly learnt in this phrase')
   await expect(page.getByRole('region', { name: 'Phrases with leid' }).getByRole('listitem')).toHaveCount(2)
 
   await mainPhrase.getByRole('link', { name: 'es tut mir leid' }).click()
@@ -85,6 +88,6 @@ test('the phrase pages in the Bangla UI keep the German German', async ({ page }
   await expect(page.getByRole('heading', { level: 1, name: 'বাগধারা ও বাক্যাংশ' })).toBeVisible()
 
   await page.goto('/bn/words/leid')
-  await expect(page.getByTestId('word-main-phrase')).toContainText('সাধারণত শেখা হয়')
-  await expect(page.getByTestId('word-main-phrase').locator('a[lang="de"]')).toHaveText('es tut mir leid')
+  await expect(page.locator('h1[lang="de"]')).toHaveText('es tut mir leid')
+  await expect(page.getByTestId('word-main-phrase-headword')).toContainText('সাধারণত এই বাক্যাংশে শেখা হয়')
 })

@@ -144,22 +144,29 @@ const leidPhrases: WordPhrasesViewModel = {
 }
 
 describe("A word page's phrases", () => {
-  test('the main phrase as a headline with its English, linked to its phrase page', () => {
-    renderIn(<WordMainPhrase mainPhrase={leidPhrases.mainPhrase!} />)
+  test('the main phrase as the H1 with its English, linked to its phrase page; the word after it', () => {
+    renderIn(<WordMainPhrase headword="leid" mainPhrase={leidPhrases.mainPhrase!} />)
 
-    const main = screen.getByTestId('word-main-phrase')
-    expect(within(main).getByText('Mostly learnt in')).toBeInTheDocument()
-    const link = within(main).getByRole('link', { name: 'es tut mir leid' })
-    expect(link).toHaveAttribute('href', '/phrases/es-tut-mir-leid')
-    expect(link).toHaveAttribute('lang', 'de')
-    expect(within(main).getByText("I'm sorry")).toBeInTheDocument()
+    const heading = screen.getByRole('heading', { level: 1 })
+    expect(heading).toHaveAttribute('lang', 'de')
+    expect(within(heading).getByRole('link', { name: 'es tut mir leid' })).toHaveAttribute('href', '/phrases/es-tut-mir-leid')
+    expect(screen.getByText("I'm sorry")).toBeInTheDocument()
+    expect(screen.getByTestId('word-main-phrase-headword')).toHaveTextContent('leid — mostly learnt in this phrase')
   })
 
   test('a main phrase without a phrase page is not a link', () => {
-    renderIn(<WordMainPhrase mainPhrase={{ english: null, phrase: 'in Ordnung', slug: null }} />)
+    renderIn(<WordMainPhrase headword="die Ordnung" mainPhrase={{ english: null, phrase: 'in Ordnung', slug: null }} />)
 
-    expect(screen.getByText('in Ordnung')).toHaveAttribute('lang', 'de')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('in Ordnung')
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
+  })
+
+  test('in the Bangla UI the word stays German', () => {
+    renderIn(<WordMainPhrase headword="leid" mainPhrase={leidPhrases.mainPhrase!} />, 'bn')
+
+    const line = screen.getByTestId('word-main-phrase-headword')
+    expect(line).toHaveTextContent('leid — সাধারণত এই বাক্যাংশে শেখা হয়')
+    expect(within(line).getByText('leid')).toHaveAttribute('lang', 'de')
   })
 
   test('lists the first phrases and links to all phrases with the word', () => {

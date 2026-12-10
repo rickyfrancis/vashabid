@@ -12,43 +12,43 @@ import type { WordPhrasesViewModel } from './types'
 type MainPhrase = NonNullable<WordPhrasesViewModel['mainPhrase']>
 
 /**
- * A word's main phrase (#26) as the word page's headline: the phrase it is
- * mostly learnt in, with its English, linked to the phrase page when one
- * exists.
+ * A word's main phrase (#26) as the word page's H1: the phrase it is mostly
+ * learnt in, linked to the phrase page when one exists, with its English;
+ * the word itself (`headword`, with its article) follows as secondary
+ * information. The page's title stays the word.
  */
-export function WordMainPhrase({ mainPhrase }: { mainPhrase: MainPhrase }) {
+export function WordMainPhrase({ headword, mainPhrase }: { headword: string; mainPhrase: MainPhrase }) {
   const t = useTranslations('Phrases')
-  const phraseClass = 'font-display text-2xl font-semibold text-foreground sm:text-3xl'
 
   return (
-    <div
-      className="mt-6 rounded-2xl border border-accent-300/80 bg-accent-50/60 px-5 py-4 dark:border-accent-800 dark:bg-accent-950/30"
-      data-testid="word-main-phrase"
-    >
-      <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-accent-800 dark:text-accent-200">
-        <Quote aria-hidden="true" size={14} />
-        {t('mainPhraseLabel')}
-      </p>
-      <p className="mt-2">
+    <div data-testid="word-main-phrase">
+      <h1
+        className="mt-8 font-display text-4xl font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-5xl lg:text-6xl"
+        lang="de"
+      >
         {mainPhrase.slug ? (
           <Link
-            className={`${phraseClass} underline-offset-4 hover:underline focus-visible:rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus`}
+            className="underline-offset-8 hover:underline focus-visible:rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             href={`/phrases/${mainPhrase.slug}`}
-            lang="de"
           >
             {mainPhrase.phrase}
           </Link>
         ) : (
-          <span className={phraseClass} lang="de">
-            {mainPhrase.phrase}
-          </span>
+          mainPhrase.phrase
         )}
-      </p>
+      </h1>
       {mainPhrase.english ? (
-        <p className="mt-1 text-base text-muted" lang="en">
+        <p className="mt-3 text-xl text-muted" lang="en">
           {mainPhrase.english}
         </p>
       ) : null}
+      <p
+        className="mt-5 flex flex-wrap items-center gap-2 text-sm font-semibold text-accent-800 dark:text-accent-200"
+        data-testid="word-main-phrase-headword"
+      >
+        <Quote aria-hidden="true" size={14} />
+        <span>{t.rich('mainPhraseOf', { de: german, word: headword })}</span>
+      </p>
     </div>
   )
 }

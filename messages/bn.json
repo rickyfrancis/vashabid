@@ -914,7 +914,7 @@
     "exampleTitle": "উদাহরণ",
     "wordsTitle": "এই বাক্যাংশের শব্দ",
     "headwordMark": "মূল শব্দ",
-    "mainPhraseLabel": "সাধারণত শেখা হয়",
+    "mainPhraseOf": "<de>{word}</de> — সাধারণত এই বাক্যাংশে শেখা হয়",
     "wordPhrasesTitle": "<de>{word}</de> আছে এমন বাক্যাংশ",
     "allWordPhrases": "<de>{word}</de> আছে এমন সব {count, number}টি বাক্যাংশ",
     "metadataTitle": "বাগধারা ও বাক্যাংশ",

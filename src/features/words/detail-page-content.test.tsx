@@ -392,3 +392,47 @@ describe('WordDetailPageContent scenario links', () => {
     expect(screen.queryByTestId('verb-forms')).not.toBeInTheDocument()
   })
 })
+
+describe('WordDetailPageContent with a main phrase (#26)', () => {
+  function renderWithMainPhrase(slug: null | string) {
+    return render(
+      <NextIntlClientProvider locale="en" messages={enMessages}>
+        <SupportModeProvider initialMode="en">
+          <WordDetailPageContent
+            phrases={{
+              mainPhrase: { english: 'to make an appointment', phrase: 'einen Termin machen', slug },
+              phrases: [],
+              total: 0,
+              wordSlug: 'der-termin',
+            }}
+            word={detail}
+          />
+        </SupportModeProvider>
+      </NextIntlClientProvider>,
+    )
+  }
+
+  test('the main phrase is the H1, with its English, linked to its phrase page', () => {
+    renderWithMainPhrase('einen-termin-machen')
+
+    const [heading, ...others] = screen.getAllByRole('heading', { level: 1 })
+    expect(others).toEqual([])
+    expect(heading).toHaveTextContent(/^einen Termin machen$/)
+    expect(heading).toHaveAttribute('lang', 'de')
+    expect(within(heading).getByRole('link', { name: 'einen Termin machen' })).toHaveAttribute(
+      'href',
+      '/phrases/einen-termin-machen',
+    )
+    expect(screen.getByText('to make an appointment')).toHaveAttribute('lang', 'en')
+  })
+
+  test('the headword stays on the page as secondary information', () => {
+    renderWithMainPhrase(null)
+
+    const line = screen.getByTestId('word-main-phrase-headword')
+    expect(line).toHaveTextContent('der Termin — mostly learnt in this phrase')
+    expect(within(line).getByText('der Termin')).toHaveAttribute('lang', 'de')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^einen Termin machen$/)
+    expect(within(screen.getByRole('heading', { level: 1 })).queryByRole('link')).not.toBeInTheDocument()
+  })
+})
