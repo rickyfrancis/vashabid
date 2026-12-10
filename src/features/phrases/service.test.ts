@@ -90,7 +90,7 @@ function phraseRepository(stored: Phrase[] = [esGibt, sorry, saying]): PhraseRep
       const matching = stored.filter(
         (entry) =>
           query.wordID === undefined ||
-          (entry.words ?? []).some(({ word }) => (typeof word === 'number' ? word : word.id) === query.wordID),
+          (entry.words ?? []).some(({ word }) => (typeof word === 'number' ? word : word?.id) === query.wordID),
       )
       const totalPages = Math.max(1, Math.ceil(matching.length / query.limit))
       const docs = matching.slice((query.page - 1) * query.limit, query.page * query.limit)
@@ -206,6 +206,34 @@ describe('PhraseService: a phrase page', () => {
       words: [],
     })
     expect(await service().service.getDetailPage('nowhere')).toBeNull()
+  })
+})
+
+/**
+ * A word deleted from the database: its rows in phrases' words keep a null
+ * word (`ON DELETE SET NULL`), which the generated type doesn't allow for.
+ */
+const deletedWord = null as unknown as number
+const sorryAfterDeletion: Phrase = {
+  ...sorry,
+  words: [{ headword: false, word: deletedWord }, ...(sorry.words ?? [])],
+}
+
+describe('PhraseService: a phrase holding a deleted word', () => {
+  test('its page lists its other words', async () => {
+    const page = await service([esGibt, sorryAfterDeletion, saying]).service.getDetailPage('es-tut-mir-leid')
+
+    expect(page?.words.map((word) => word.slug)).toEqual(['es', 'mir', 'leid'])
+  })
+
+  test("it stays in the word page's list and the filtered list", async () => {
+    const { service: phrases } = service([esGibt, sorryAfterDeletion, saying])
+
+    expect((await phrases.getWordPhrases('leid'))?.phrases.map((card) => card.slug)).toEqual(['es-tut-mir-leid'])
+    expect(await phrases.getListPage({ word: 'leid' })).toMatchObject({
+      kind: 'page',
+      page: { phrases: [{ slug: 'es-tut-mir-leid' }] },
+    })
   })
 })
 

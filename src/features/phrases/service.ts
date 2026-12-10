@@ -24,7 +24,12 @@ export const PHRASE_LIST_PAGE_SIZE = 50
 /** Phrases a word page lists; the rest are on the phrase list filtered by the word. */
 export const WORD_PAGE_PHRASES = 10
 
-function relationshipID(value: number | { id: number }): number {
+/**
+ * A word row's word id; null when the word was deleted (the row keeps a
+ * null word: `ON DELETE SET NULL`), whatever the generated type says.
+ */
+function relationshipID(value: null | number | { id: number } | undefined): null | number {
+  if (value === null || value === undefined) return null
   return typeof value === 'number' ? value : value.id
 }
 
@@ -122,7 +127,10 @@ export class PhraseService {
     const card = phrase ? toCard(phrase) : null
     if (!phrase || !card) return null
 
-    const rows = (phrase.words ?? []).map((row) => ({ headword: row.headword === true, id: relationshipID(row.word) }))
+    const rows = (phrase.words ?? []).flatMap((row) => {
+      const id = relationshipID(row.word)
+      return id === null ? [] : [{ headword: row.headword === true, id }]
+    })
     const linked = new Map(
       (await this.words.findByIDs([...new Set(rows.map((row) => row.id))]))
         .filter((word) => word.linkable)
