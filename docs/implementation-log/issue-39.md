@@ -106,8 +106,9 @@
   token linker over one stored form lookup for all of the page's exercises
   (`exerciseWordsOf`). The stored form lookup moved from the token-links
   hook to `src/features/token-links/stored-form-lookup.ts`, shared by both.
-- **Migration** `20261210_001411_issue_39_grammar_path`: the three tables,
-  the enum, the unique indexes and the locked-documents links. The generated
+- **Migration** `20261210_021209_issue_39_grammar_path` (made again after
+  #34 merged, so it runs after #34's): the three tables, the enum, the
+  unique indexes and the locked-documents links. The generated
   `down` dropped the locked-documents constraints after `DROP TABLE …
   CASCADE` had removed them (the #27 / #36 problem); reordered, and
   `migration-issue-39.test.ts` covers the order.
@@ -219,8 +220,10 @@
 
 - **Migration** with push off on a fresh database: main's migrations as
   batch 1, this one as batch 2, seed; a result and a done mark inserted;
-  down (the three tables, the enum and the links go), up, seed (32 topics
-  and 867 exercises untouched): all clean.
+  down (the three tables, the enum and the links go; #34's reading pool
+  stays), up, seed (32 topics and 867 exercises untouched): all clean,
+  before and again after #34 merged. The `down` narrows no enum (it drops
+  only its own), so no import history needs deleting first.
 - **Grammar index at full scale** (synthetic: 132,577 examples, 223,000
   labels on 55,691 of them, 10 tokens each): the sentence query takes
   0.9–1.2 s in the shared container (1.1 s in its first, `DISTINCT`/`GROUP
