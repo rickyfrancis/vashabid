@@ -8,11 +8,11 @@ import {
   type PhraseRepositoryPort,
   type PhraseWordRepositoryPort,
 } from './repository'
+import { toPhraseListQuery } from './query'
 import type {
   PhraseCardViewModel,
   PhraseDetailViewModel,
   PhraseListFilters,
-  PhraseListQuery,
   PhraseListResult,
   PhraseListSearchParams,
   WordPhrasesViewModel,
@@ -43,13 +43,6 @@ function toCard(phrase: Phrase): null | PhraseCardViewModel {
 
 function toCards(phrases: Phrase[]): PhraseCardViewModel[] {
   return phrases.map(toCard).filter((card) => card !== null)
-}
-
-export function toPhraseListQuery(filters: PhraseListFilters): PhraseListQuery {
-  return {
-    ...(filters.word ? { word: filters.word } : {}),
-    ...(filters.page > 1 ? { page: String(filters.page) } : {}),
-  }
 }
 
 function readSingle(value: string | string[] | undefined): { canonical: boolean; value?: string } {

@@ -33,6 +33,8 @@ import { WordMeanings } from './word-meanings'
 import { WordFormsSections } from './word-forms-sections'
 import { WordFrequencyFacts } from './word-frequency-facts'
 import { WordSummaryCard } from './word-summary-card'
+import { WordMainPhrase, WordPhrases } from '@/features/phrases/word-phrases'
+import type { WordPhrasesViewModel } from '@/features/phrases/types'
 import type {
   WordDetailLanguageViewModel,
   WordDetailPageViewModel,
@@ -196,9 +198,12 @@ function Mistakes({ support }: { support: WordDetailPageViewModel['support'] }) 
 }
 
 export function WordDetailPageContent({
+  phrases = null,
   vocabularyStatus = null,
   word,
 }: {
+  /** Its main phrase and the phrases with it (#26); null leaves them out. */
+  phrases?: null | WordPhrasesViewModel
   /** Where the word stands in the reader's vocabulary; null leaves the controls out. */
   vocabularyStatus?: VocabularyStatus | null
   word: WordDetailPageViewModel
@@ -243,6 +248,7 @@ export function WordDetailPageContent({
                 ) : null}
                 <span>{word.headword}</span>
               </h1>
+              {phrases?.mainPhrase ? <WordMainPhrase mainPhrase={phrases.mainPhrase} /> : null}
               <div className="mt-7 flex flex-wrap gap-2">
                 <CefrBadge estimated={word.cefrEstimated} level={word.cefrLevel} />
                 <Badge>{wordType(word.wordType)}</Badge>
@@ -373,6 +379,12 @@ export function WordDetailPageContent({
               hiddenExamples={word.hiddenExamples}
               newsSentences={word.newsSentences}
             />
+            {phrases ? (
+              <WordPhrases
+                headword={word.article ? `${word.article} ${word.headword}` : word.headword}
+                phrases={phrases}
+              />
+            ) : null}
             <Mistakes support={word.support} />
 
             {word.grammar.length > 0 ? (

@@ -63,9 +63,9 @@ const saying = phrase({
 })
 
 const words: (PhraseWord & { linkable?: boolean })[] = [
-  { headword: 'es', id: 6, mainPhrase: null, slug: 'es' },
-  { headword: 'mir', id: 40, mainPhrase: null, slug: 'mir' },
-  { headword: 'geben', id: 50, mainPhrase: null, slug: 'geben' },
+  { headword: 'es', id: 6, mainPhrase: {}, slug: 'es' },
+  { headword: 'mir', id: 40, mainPhrase: {}, slug: 'mir' },
+  { headword: 'geben', id: 50, mainPhrase: {}, slug: 'geben' },
   { headword: 'leid', id: 145, mainPhrase: { english: "I'm sorry", phrase: 'es tut mir leid' }, slug: 'leid' },
   { headword: 'die Ordnung', id: 212, mainPhrase: { english: null, phrase: 'in Ordnung' }, slug: 'die-ordnung' },
 ]
