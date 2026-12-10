@@ -327,7 +327,13 @@ function KeptExercisePlayer({ topic }: { topic: GrammarDetailPageViewModel }) {
   return (
     <div>
       <ExercisePlayer lastResults={topic.grammarPath?.lastResults} onResult={kept.keep} sets={topic.exerciseSets} />
-      <UnsavedResults count={kept.unsaved} onSaveAgain={kept.saveAgain} saving={kept.saving} signedOut={kept.signedOut} />
+      <UnsavedResults
+        count={kept.unsaved}
+        onSaveAgain={kept.saveAgain}
+        refused={kept.refused}
+        saving={kept.saving}
+        signedOut={kept.signedOut}
+      />
     </div>
   )
 }

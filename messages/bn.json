@@ -466,7 +466,8 @@
     "markedWrong": "চিহ্নিত, কিন্তু হওয়ার কথা নয়",
     "missedWord": "চিহ্নিত হওয়ার কথা",
     "markSummary": "{total, number}টির মধ্যে {right, number}টি শব্দ পাওয়া গেছে",
-    "wrongMarks": "{count, plural, other {#টি শব্দ ভুল করে চিহ্নিত}}"
+    "wrongMarks": "{count, plural, other {#টি শব্দ ভুল করে চিহ্নিত}}",
+    "answerLength": "{count, number} / {max, number} অক্ষর"
   },
   "Scenarios": {
     "eyebrow": "কথোপকথন ওয়ার্কবুক",
@@ -799,6 +800,7 @@
     "saveAgain": "আবার সংরক্ষণ করুন",
     "savingAgain": "সংরক্ষণ হচ্ছে…",
     "signInToSave": "সাইন ইন করুন",
-    "opensInNewTab": "(নতুন ট্যাবে খোলে)"
+    "opensInNewTab": "(নতুন ট্যাবে খোলে)",
+    "resultsRefused": "{count, plural, one {আপনার শেষ উত্তরটি রাখা যায়নি} other {#টি উত্তর রাখা যায়নি}}: অনুশীলনীটি হয়তো বদলেছে। আবার উত্তর দিতে পাতাটি আবার লোড করুন।"
   }
 }

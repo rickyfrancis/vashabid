@@ -2,6 +2,7 @@ import { describe, expect, test, vi } from 'vitest'
 
 import { fireEvent, screen } from '@/test/render'
 import { FillInExercise } from './fill-in-exercise'
+import { MAX_ANSWER_LENGTH } from './grading'
 import { exerciseOf, renderExercise } from './test-support'
 
 const articles = exerciseOf({
@@ -130,6 +131,26 @@ describe('FillInExercise', () => {
     renderExercise(<FillInExercise exercise={{ ...articles, options: ['klein', 'groß'] }} />)
 
     expect(screen.getByRole('list', { name: 'Word bank' })).toHaveTextContent(/klein.*groß/)
+  })
+
+  test('a blank takes at most as many characters as the server keeps; a model answer shows how many are used', () => {
+    renderExercise(
+      <FillInExercise
+        exercise={exerciseOf({ answers: [{ accepted: ['Ich werde morgen kommen.'] }], grading: 'model-answer', prompt: '___' })}
+      />,
+    )
+    const blank = screen.getByRole('textbox', { name: 'Blank 1' })
+
+    expect(blank).toHaveAttribute('maxLength', String(MAX_ANSWER_LENGTH))
+    fireEvent.change(blank, { target: { value: 'Ich komme morgen.' } })
+    expect(blank).toHaveAccessibleDescription('17 / 200 characters')
+  })
+
+  test('an exactly graded blank takes the same number of characters, without a count', () => {
+    renderExercise(<FillInExercise exercise={articles} />)
+
+    expect(screen.getByRole('textbox', { name: 'Blank 1' })).toHaveAttribute('maxLength', String(MAX_ANSWER_LENGTH))
+    expect(screen.queryByText(/characters/)).not.toBeInTheDocument()
   })
 
   test('a model-answer exercise shows the model to compare after answering, without a grade', () => {

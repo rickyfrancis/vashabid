@@ -520,6 +520,19 @@ describe('GrammarDetailPageContent when an answer is not saved', () => {
     expect(Date.parse(sent.answeredAt)).toBeLessThanOrEqual(Date.now())
   })
 
+  test('says, for good, when the server refuses an answer, without saving it again', async () => {
+    recordExerciseResult.mockReset()
+    recordExerciseResult.mockResolvedValueOnce('invalid')
+    renderDetail(withExercise(), 'en', true)
+
+    await answer()
+    expect(screen.getByTestId('exercise-results-refused')).toHaveTextContent(
+      "Your last answer couldn't be kept: the exercise may have changed. Reload the page to answer it again.",
+    )
+    expect(screen.queryByRole('button', { name: 'Save again' })).not.toBeInTheDocument()
+    expect(recordExerciseResult).toHaveBeenCalledTimes(1)
+  })
+
   test('says so when the save fails on the way', async () => {
     recordExerciseResult.mockReset()
     recordExerciseResult.mockRejectedValueOnce(new Error('offline'))

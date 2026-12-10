@@ -11,7 +11,7 @@ import { recordExerciseResult } from '@/features/learning/grammar-path-actions'
 import type { ExerciseResult } from './grading'
 import { reportedResultOf } from './reported-result'
 
-type SaveOutcome = 'error' | 'kept' | 'visitor'
+type SaveOutcome = 'error' | 'invalid' | 'kept' | 'visitor'
 
 /** An answer to keep, with when it was given: the server keeps the newest by that, not by when it arrives. */
 interface GivenResult {
@@ -36,6 +36,7 @@ async function save({ answeredAt, result }: GivenResult): Promise<SaveOutcome> {
  */
 export function useKeptResults() {
   const [unsaved, setUnsaved] = useState<ReadonlyMap<number, GivenResult>>(() => new Map())
+  const [refused, setRefused] = useState<ReadonlySet<number>>(() => new Set())
   const [signedOut, setSignedOut] = useState(false)
   const [saving, setSaving] = useState(false)
   const latest = useRef(new Map<number, GivenResult>())
@@ -53,10 +54,19 @@ export function useKeptResults() {
   const settle = useCallback((given: GivenResult, outcome: SaveOutcome) => {
     // An older answer settling after a newer one to the same exercise changes nothing.
     if (latest.current.get(given.result.exerciseId) !== given) return
+    const id = given.result.exerciseId
+    // Only an answer that did not save this time waits to be saved again; a refused one is final.
     setUnsaved((current) => {
       const next = new Map(current)
-      if (outcome === 'kept') next.delete(given.result.exerciseId)
-      else next.set(given.result.exerciseId, given)
+      if (outcome === 'kept' || outcome === 'invalid') next.delete(id)
+      else next.set(id, given)
+      return next
+    })
+    setRefused((current) => {
+      if ((outcome === 'invalid') === current.has(id)) return current
+      const next = new Set(current)
+      if (outcome === 'invalid') next.add(id)
+      else next.delete(id)
       return next
     })
     if (outcome === 'visitor') setSignedOut(true)
@@ -82,11 +92,42 @@ export function useKeptResults() {
     setSaving(false)
   }, [forget, settle, unsaved])
 
-  return { keep, saveAgain, saving, signedOut, unsaved: unsaved.size }
+  return { keep, refused: refused.size, saveAgain, saving, signedOut, unsaved: unsaved.size }
 }
 
-/** "Your last answer wasn't saved", with Save again; a learner whose session ended is asked to sign in first. */
+/**
+ * "Your last answer wasn't saved", with Save again; a learner whose session
+ * ended is asked to sign in first. Answers the server refused for good are
+ * said apart, without Save again.
+ */
 export function UnsavedResults({
+  count,
+  onSaveAgain,
+  refused,
+  saving,
+  signedOut,
+}: {
+  count: number
+  onSaveAgain: () => void
+  refused: number
+  saving: boolean
+  signedOut: boolean
+}) {
+  const t = useTranslations('GrammarPath')
+
+  return (
+    <>
+      {refused > 0 ? (
+        <div className="mt-4" data-testid="exercise-results-refused">
+          <FormAlert testId="exercise-results-refused-alert">{t('resultsRefused', { count: refused })}</FormAlert>
+        </div>
+      ) : null}
+      {count > 0 ? <Unsaved count={count} onSaveAgain={onSaveAgain} saving={saving} signedOut={signedOut} /> : null}
+    </>
+  )
+}
+
+function Unsaved({
   count,
   onSaveAgain,
   saving,
@@ -98,7 +139,6 @@ export function UnsavedResults({
   signedOut: boolean
 }) {
   const t = useTranslations('GrammarPath')
-  if (count === 0) return null
 
   return (
     <div className="mt-4 space-y-3" data-testid="exercise-results-unsaved">

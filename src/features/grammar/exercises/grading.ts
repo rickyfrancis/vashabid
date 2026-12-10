@@ -129,11 +129,17 @@ export function gradeExercise(exercise: GradableExercise, given: GivenAnswer): E
   }
 }
 
-/** Bounds on an answer sent to be kept: no exercise has more blanks or words than this, nor answers this long. */
-const MAX_PARTS = 500
-const MAX_TEXT = 200
+/**
+ * The most characters a blank takes: the player's inputs stop there, and the
+ * server keeps nothing longer (one limit for both, so an answer the player
+ * takes is never refused).
+ */
+export const MAX_ANSWER_LENGTH = 200
 
-const isText = (value: unknown): value is string => typeof value === 'string' && value.length <= MAX_TEXT
+/** No exercise has more blanks or words to mark than this. */
+const MAX_PARTS = 500
+
+const isText = (value: unknown): value is string => typeof value === 'string' && value.length <= MAX_ANSWER_LENGTH
 
 /** An answer as the browser sent it, checked for shape and size; null when it is not one. */
 export function parseGivenAnswer(value: unknown): GivenAnswer | null {

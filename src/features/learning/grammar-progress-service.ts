@@ -24,7 +24,12 @@ function answeredAtOf(value: unknown, now: Date): Date {
   return at && !Number.isNaN(at.getTime()) && at <= now ? at : now
 }
 
-export type RecordResultOutcome = 'error' | 'kept' | 'visitor'
+/**
+ * `invalid`: refused for good (an answer of the wrong shape or too long, an
+ * exercise no longer published); saving it again would not help. `error`:
+ * it did not save this time.
+ */
+export type RecordResultOutcome = 'error' | 'invalid' | 'kept' | 'visitor'
 export type SetDoneOutcome = 'done' | 'error' | 'not-done' | 'visitor'
 
 /**
@@ -45,15 +50,15 @@ export class GrammarProgressService {
 
   async recordResult(result: ReportedResult, actor: GrammarActor | null): Promise<RecordResultOutcome> {
     if (!actor) return 'visitor'
-    if (!Number.isInteger(result.exerciseId)) return 'error'
+    if (!Number.isInteger(result.exerciseId)) return 'invalid'
 
     const given = parseGivenAnswer(result.given)
-    if (!given) return 'error'
+    if (!given) return 'invalid'
     const exercise = await this.findExercise(result.exerciseId)
-    if (!exercise) return 'error'
+    if (!exercise) return 'invalid'
 
     const graded = gradeExercise(exercise, given)
-    if (!graded) return 'error'
+    if (!graded) return 'invalid'
     const attempt: ExerciseAttempt =
       graded.grading === 'model-answer'
         ? { exerciseId: exercise.id, grading: 'model-answer' }

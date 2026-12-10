@@ -466,7 +466,8 @@
     "markedWrong": "marked, should not be",
     "missedWord": "should be marked",
     "markSummary": "{right, number} of {total, number} words found",
-    "wrongMarks": "{count, plural, one {# word marked that should not be} other {# words marked that should not be}}"
+    "wrongMarks": "{count, plural, one {# word marked that should not be} other {# words marked that should not be}}",
+    "answerLength": "{count, number} / {max, number} characters"
   },
   "Scenarios": {
     "eyebrow": "The conversation workbook",
@@ -799,6 +800,7 @@
     "saveAgain": "Save again",
     "savingAgain": "Saving…",
     "signInToSave": "Sign in",
-    "opensInNewTab": "(opens in a new tab)"
+    "opensInNewTab": "(opens in a new tab)",
+    "resultsRefused": "{count, plural, one {Your last answer couldn't be kept} other {# answers couldn't be kept}}: the exercise may have changed. Reload the page to answer it again."
   }
 }

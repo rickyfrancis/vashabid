@@ -4,6 +4,7 @@ import { defaultLearningSetup } from '@/features/learning-options/options'
 import { LearningEngine } from './engine'
 import { GrammarPathEngine } from './grammar-path'
 import { InMemoryGrammarIndex, InMemoryGrammarProgress } from './grammar-path-in-memory'
+import { MAX_ANSWER_LENGTH } from '@/features/grammar/exercises/grading'
 import { exerciseOf } from '@/features/grammar/exercises/test-support'
 import { GrammarProgressService } from './grammar-progress-service'
 import { InMemoryContentIndex, InMemoryReviewStates, InMemoryVocabularyRepository } from './in-memory'
@@ -96,23 +97,31 @@ describe('keeping an exercise result', () => {
     expect(progress.attemptsOf(7)).toEqual([])
   })
 
-  test("never keeps the browser's verdict: a verdict without an answer is refused", async () => {
+  test("never keeps the browser's verdict: a verdict without an answer is refused, for good", async () => {
     const { progress, service } = setup()
 
-    expect(await service.recordResult({ exerciseId: 11, given: { correct: true } }, learner)).toBe('error')
-    expect(await service.recordResult({ exerciseId: 11, given: undefined }, learner)).toBe('error')
+    expect(await service.recordResult({ exerciseId: 11, given: { correct: true } }, learner)).toBe('invalid')
+    expect(await service.recordResult({ exerciseId: 11, given: undefined }, learner)).toBe('invalid')
     expect(progress.attemptsOf(7)).toEqual([])
   })
 
-  test('refuses an exercise that is not published, and an answer that does not fit the exercise', async () => {
+  test('refuses, for good, an exercise that is not published and an answer that does not fit the exercise', async () => {
     const { progress, service } = setup()
 
-    expect(await service.recordResult({ exerciseId: 99, given: { blanks: ['den'] } }, learner)).toBe('error')
-    expect(await service.recordResult({ exerciseId: 11, given: { blanks: ['den'] } }, learner)).toBe('error')
-    expect(await service.recordResult({ exerciseId: 11, given: { choice: 'den' } }, learner)).toBe('error')
-    expect(await service.recordResult({ exerciseId: 11, given: { blanks: ['den', 7] } }, learner)).toBe('error')
-    expect(await service.recordResult({ exerciseId: 11, given: { blanks: ['den', 'x'.repeat(201)] } }, learner)).toBe('error')
+    expect(await service.recordResult({ exerciseId: 99, given: { blanks: ['den'] } }, learner)).toBe('invalid')
+    expect(await service.recordResult({ exerciseId: 11, given: { blanks: ['den'] } }, learner)).toBe('invalid')
+    expect(await service.recordResult({ exerciseId: 11, given: { choice: 'den' } }, learner)).toBe('invalid')
+    expect(await service.recordResult({ exerciseId: 11, given: { blanks: ['den', 7] } }, learner)).toBe('invalid')
     expect(progress.attemptsOf(7)).toEqual([])
+  })
+
+  test('keeps an answer as long as a blank takes, and refuses a longer one for good', async () => {
+    const { progress, service } = setup()
+    const longest = 'x'.repeat(MAX_ANSWER_LENGTH)
+
+    expect(await service.recordResult({ exerciseId: 12, given: { blanks: [longest] } }, learner)).toBe('kept')
+    expect(await service.recordResult({ exerciseId: 12, given: { blanks: [`${longest}x`] } }, learner)).toBe('invalid')
+    expect(progress.attemptsOf(7)).toHaveLength(1)
   })
 })
 
