@@ -53,7 +53,7 @@ export interface WordDetailCompoundViewModel {
   wordType: WordType
 }
 
-/** One part of how the word is built: Abfahrt = ab + Fahrt. */
+/** One part of how the word is built, as written in the word (Krank + en + haus) with its lemma (Kranker, Haus). */
 export interface WordDetailWordPartViewModel {
   form: null | string
   kind: WordPartKind

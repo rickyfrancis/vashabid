@@ -6,7 +6,12 @@ import { useTranslations } from 'next-intl'
 import { RelatedWord, RelationSection } from './relation-section'
 import type { WordDetailWordPartViewModel } from './relations-view-model'
 
-/** How the word is built, part by part (die Abfahrt = ab + Fahrt), parts linked when list words. */
+/**
+ * How the word is built, part by part as Wörter splits it (das Krankenhaus =
+ * Krank + en + haus): each part as written in the word, its lemma beside it
+ * where they differ (Kranker, Haus), linked to the part's page when it is a
+ * list word.
+ */
 export function WordParts({
   headword,
   wordParts,
@@ -34,7 +39,15 @@ export function WordParts({
               </span>
             ) : null}
             <span className="flex flex-col">
-              <RelatedWord slug={part.slug} word={part.lemma ?? part.form ?? ''} />
+              <span className="flex flex-wrap items-baseline gap-x-1">
+                {/* The part as written in the word (Krank + en + haus), linked to its word. */}
+                <RelatedWord slug={part.slug} word={part.form ?? part.lemma ?? ''} />
+                {part.form && part.lemma && part.lemma !== part.form ? (
+                  <span className="text-sm text-muted" lang="de">
+                    {`(${part.lemma})`}
+                  </span>
+                ) : null}
+              </span>
               {part.role !== 'part' ? (
                 <span className="text-xs text-muted">{t(`roles.${part.role}`)}</span>
               ) : null}

@@ -132,7 +132,49 @@ describe('the word page sections of a word relations (#25)', () => {
     expect(within(list).getByText('Flugangst')).toHaveAttribute('lang', 'de')
   })
 
-  test('how the word is built: its parts joined with +, linked when list words', () => {
+  test('how the word is built: the parts as written in the word, each lemma beside a differing form, linked when list words', () => {
+    inEnglish(
+      <WordParts
+        headword="das Krankenhaus"
+        wordParts={[
+          { form: 'Krank', kind: 'compound', lemma: 'Kranker', role: 'part', slug: null },
+          { form: 'en', kind: 'compound', lemma: null, role: 'linking', slug: null },
+          { form: 'haus', kind: 'compound', lemma: 'Haus', role: 'part', slug: 'das-haus' },
+        ]}
+      />,
+    )
+
+    const section = screen.getByRole('region', { name: 'How the word is built' })
+    // Krank + en + haus, as Wörter splits the word; the link keeps leading to the part's word.
+    expect(within(section).getByText('Krank')).toHaveAttribute('lang', 'de')
+    expect(within(section).getByText('en')).toHaveAttribute('lang', 'de')
+    expect(within(section).getByRole('link', { name: 'haus' })).toHaveAttribute('href', '/words/das-haus')
+    // The lemma where it differs from the written form.
+    expect(within(section).getByText('(Kranker)')).toHaveAttribute('lang', 'de')
+    expect(within(section).getByText('(Haus)')).toHaveAttribute('lang', 'de')
+    expect(within(section).queryByText('Kranker')).not.toBeInTheDocument()
+    expect(within(section).getByText('Linking element')).toBeVisible()
+  })
+
+  test('how the word is built: no lemma beside a part written as its lemma', () => {
+    inEnglish(
+      <WordParts
+        headword="der Angsthase"
+        wordParts={[
+          { form: 'Angst', kind: 'compound', lemma: 'Angst', role: 'part', slug: 'die-angst' },
+          { form: 'hase', kind: 'compound', lemma: 'Hase', role: 'part', slug: null },
+        ]}
+      />,
+    )
+
+    const section = screen.getByRole('region', { name: 'How the word is built' })
+    expect(within(section).getByRole('link', { name: 'Angst' })).toHaveAttribute('href', '/words/die-angst')
+    expect(within(section).queryByText('(Angst)')).not.toBeInTheDocument()
+    expect(within(section).getByText('hase')).toBeVisible()
+    expect(within(section).getByText('(Hase)')).toBeVisible()
+  })
+
+  test('how the word is built: a prefix is named by its role', () => {
     inEnglish(
       <WordParts
         headword="die Abfahrt"
@@ -144,8 +186,8 @@ describe('the word page sections of a word relations (#25)', () => {
     )
 
     const section = screen.getByRole('region', { name: 'How the word is built' })
-    expect(within(section).getByRole('link', { name: 'Fahrt' })).toHaveAttribute('href', '/words/die-fahrt')
-    expect(within(section).getByText('ab')).toHaveAttribute('lang', 'de')
+    expect(within(section).getByText('Ab')).toHaveAttribute('lang', 'de')
+    expect(within(section).getByRole('link', { name: 'fahrt' })).toHaveAttribute('href', '/words/die-fahrt')
     expect(within(section).getByText('Prefix')).toBeVisible()
   })
 
