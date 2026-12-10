@@ -33,6 +33,9 @@ export const SEED_FIXTURE_GRAMMAR: GrammarSubset = {
   extraTopics: ['relative-clauses'],
 }
 
+/** The batches whose reading sentences the fixture holds: batch 1's, and batch 10's for its reading page (#34). */
+export const SEED_FIXTURE_READING_BATCHES = [1, 10] as const
+
 export type ImportCommand =
   | {
       batches: number[]
@@ -40,6 +43,7 @@ export type ImportCommand =
       grammarSubset: GrammarSubset
       kind: 'fixture'
       out: string
+      readingBatches: number[]
     }
   | { bundle: string; kind: 'load' }
   | { kind: 'import'; out: string }
@@ -49,7 +53,7 @@ const USAGE = `Usage:
   import:worter                       prepare and load
   import:worter:prepare [--out <dir>] prepare a bundle only
   import:worter:load <bundle>         load a prepared bundle
-  import:worter:fixture               prepare the seed fixture (batch 1 + a few words, A1 grammar + relative clauses)`
+  import:worter:fixture               prepare the seed fixture (batch 1 + a few words, A1 grammar + relative clauses, reading batches 1 and 10)`
 
 function readOut(options: string[]): string {
   if (options.length === 0) return DEFAULT_BUNDLE_DIRECTORY
@@ -77,6 +81,7 @@ export function parseCommand(argv: readonly string[]): ImportCommand {
         },
         kind,
         out: SEED_FIXTURE_DIRECTORY,
+        readingBatches: [...SEED_FIXTURE_READING_BATCHES],
       }
     default:
       throw new Error(USAGE)

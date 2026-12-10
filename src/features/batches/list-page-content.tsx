@@ -1,8 +1,8 @@
-import { Flag, Layers } from 'lucide-react'
+import { Flag, Layers, Radio } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 
 import { PageContainer } from '@/components/layout'
-import { Badge, Card, EmptyState } from '@/components/ui'
+import { Badge, Card, EmptyState, buttonStyles } from '@/components/ui'
 import { Link } from '@/features/i18n/navigation'
 import { usePercent } from './coverage-format'
 import type {
@@ -56,6 +56,7 @@ export function BatchListPageContent({
   progress?: BatchListProgressViewModel | null
 }) {
   const t = useTranslations('Batches')
+  const gradedInput = useTranslations('GradedInput')
   const percent = usePercent()
   const progressOf = new Map((progress?.batches ?? []).map((entry) => [entry.batch, entry]))
 
@@ -70,10 +71,16 @@ export function BatchListPageContent({
           {t('title')}
         </h1>
         <p className="mt-5 max-w-2xl text-pretty text-lg leading-8 text-muted">{t('description')}</p>
-        <Badge className="mt-7 gap-2" tone="accent">
-          <Layers aria-hidden="true" size={14} />
-          {t('batchCount', { count: page.batches.length })}
-        </Badge>
+        <div className="mt-7 flex flex-wrap items-center gap-4">
+          <Badge className="gap-2" tone="accent">
+            <Layers aria-hidden="true" size={14} />
+            {t('batchCount', { count: page.batches.length })}
+          </Badge>
+          <Link className={buttonStyles({ variant: 'secondary' })} href="/graded-input">
+            <Radio aria-hidden="true" size={17} />
+            {gradedInput('listLink')}
+          </Link>
+        </div>
       </header>
 
       <section aria-labelledby="cefr-milestones-title" className="mt-10" data-testid="cefr-milestones">

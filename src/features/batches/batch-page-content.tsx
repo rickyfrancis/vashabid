@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, ListOrdered } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BookOpenText, ListOrdered } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { PageContainer } from '@/components/layout'
@@ -94,6 +94,13 @@ export function BatchPageContent({
                 {t('levelsReached', { levels: page.cefrLevelsReached.join(', ') })}
               </p>
             ) : null}
+            <Link
+              className={buttonStyles({ className: 'mt-6', variant: 'secondary' })}
+              href={`/batches/${page.batch}/reading`}
+            >
+              <BookOpenText aria-hidden="true" size={18} />
+              {t('readingLink', { batch: page.batch })}
+            </Link>
           </Card>
           <Coverage coverage={page.coverage} gain={page.gain} />
         </header>

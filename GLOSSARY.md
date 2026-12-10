@@ -97,6 +97,21 @@ The fixed internal id of a meaning, which examples and synonyms point at. It sta
 or rewrites the meaning, and across Wörter versions.
 _Avoid_: sense id, position, row id
 
+**Reading pool**:
+Sentences to read and listen to after learning a batch, in Wörter's order per batch; one of them is a
+**reading sentence**. Its words link to their word pages like an example's.
+_Avoid_: reading list, reader, texts
+
+**New words** (of a reading sentence):
+How many of a reading sentence's words belong to the batch it is read after; a measured figure, like its other i+1
+scores.
+_Avoid_: unknown words (those are words the list lacks)
+
+**Graded input**:
+Longer German made for learners (slow news, learner videos, podcasts, easy readers) outside Vashabid, each source
+with the batch from which it fits. Vashabid links to it; it stores none of it.
+_Avoid_: resources, external content, comprehensible input (a learning option)
+
 ### Learning order
 
 **Rank**:

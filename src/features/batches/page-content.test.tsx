@@ -48,6 +48,15 @@ const list: BatchListPageViewModel = {
 }
 
 describe('BatchListPageContent', () => {
+  test('links to the graded-input page (#34)', () => {
+    renderWithIntl(<BatchListPageContent page={list} />)
+
+    expect(screen.getByRole('link', { name: /Graded input: free news, videos and podcasts by batch/ })).toHaveAttribute(
+      'href',
+      '/graded-input',
+    )
+  })
+
   test('lists each batch with its coverage and links to its page', () => {
     renderWithIntl(<BatchListPageContent page={list} />)
 
@@ -104,6 +113,15 @@ const batchPage: BatchPageViewModel = {
 }
 
 describe('BatchPageContent', () => {
+  test("links to the batch's reading page (#34)", () => {
+    renderWithIntl(<BatchPageContent page={batchPage} />)
+
+    expect(screen.getByRole('link', { name: /Read and listen: sentences for batch 1/ })).toHaveAttribute(
+      'href',
+      '/batches/1/reading',
+    )
+  })
+
   test('says how many words the learning options hide, and where to change that', () => {
     renderWithIntl(<BatchPageContent page={{ ...batchPage, hiddenWords: 2 }} />)
 

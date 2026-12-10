@@ -82,6 +82,8 @@ export interface Config {
     'grammar-topics': GrammarTopic;
     'grammar-exercises': GrammarExercise;
     examples: Example;
+    'reading-pool': ReadingSentence;
+    'graded-input-links': GradedInputLink;
     scenarios: Scenario;
     feedback: Feedback;
     'import-runs': ImportRun;
@@ -108,6 +110,8 @@ export interface Config {
     'grammar-topics': GrammarTopicsSelect<false> | GrammarTopicsSelect<true>;
     'grammar-exercises': GrammarExercisesSelect<false> | GrammarExercisesSelect<true>;
     examples: ExamplesSelect<false> | ExamplesSelect<true>;
+    'reading-pool': ReadingPoolSelect<false> | ReadingPoolSelect<true>;
+    'graded-input-links': GradedInputLinksSelect<false> | GradedInputLinksSelect<true>;
     scenarios: ScenariosSelect<false> | ScenariosSelect<true>;
     feedback: FeedbackSelect<false> | FeedbackSelect<true>;
     'import-runs': ImportRunsSelect<false> | ImportRunsSelect<true>;
@@ -1663,6 +1667,177 @@ export interface Example {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Sentences to read and listen to after learning a batch, in Wörter’s order per batch, with their translation and recording.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reading-pool".
+ */
+export interface ReadingSentence {
+  id: number;
+  /**
+   * The German sentence as learners read it. Word links are made from this text.
+   */
+  germanSentence: string;
+  english?: {
+    /**
+     * The sentence in English, sentence for sentence.
+     */
+    translation?: string | null;
+  };
+  /**
+   * The batch after which the sentence is read.
+   */
+  batch: number;
+  /**
+   * Position among the batch’s reading sentences; the reading page follows it.
+   */
+  order?: number | null;
+  /**
+   * Where the sentence comes from.
+   */
+  kind: 'learner-sentence' | 'dictionary-example' | 'film-tv-line' | 'news-sentence';
+  /**
+   * A link to a recording of the sentence. Vashabid stores no audio.
+   */
+  recordingUrl?: string | null;
+  /**
+   * Archive instead of deleting: archived sentences disappear from public pages while versions remain intact.
+   */
+  lifecycleStatus: 'active' | 'archived';
+  /**
+   * How comprehensible the sentence is after its batch. Measured by Wörter; recomputed from the token links when an editor changes the sentence or its batch.
+   */
+  scores?: {
+    /**
+     * The highest batch of all the sentence’s words: from this batch on, a learner knows every word.
+     */
+    allWordsMaxBatch?: number | null;
+    /**
+     * How many of the sentence’s words are new in its batch.
+     */
+    newWords?: number | null;
+    /**
+     * How many of the sentence’s words are not list words.
+     */
+    unknownWords?: number | null;
+  };
+  tokenLinks?: {
+    end: number;
+    start: number;
+    word: number | null;
+  }[];
+  /**
+   * Wörter’s id of the sentence: how the Wörter import recognises it. Empty for sentences written in Vashabid.
+   */
+  importKey?: string | null;
+  /**
+   * A hash of the values the last Wörter import wrote.
+   */
+  importFingerprint?: string | null;
+  importFingerprintFields?: string[];
+  /**
+   * Changed in Vashabid since the last Wörter import (or an unpublished draft is waiting). The next import leaves it as it is.
+   */
+  edited?: boolean | null;
+  /**
+   * A newer Wörter import brings other values for this edited document. See Import conflicts.
+   */
+  openImportConflict?: boolean | null;
+  /**
+   * Archived because the Wörter version no longer has it; restored if a later version brings it back.
+   */
+  archivedByImport?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Free graded input (slow news, learner videos, podcasts, easy readers) with the batch from which each fits, in Wörter’s order.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "graded-input-links".
+ */
+export interface GradedInputLink {
+  id: number;
+  name: string;
+  publisher: string;
+  /**
+   * The source’s page. It opens in a new tab.
+   */
+  url: string;
+  /**
+   * What the source offers, in English.
+   */
+  description: string;
+  /**
+   * What the source offers, main kind first.
+   */
+  kinds: ('video' | 'audio' | 'podcast' | 'text')[];
+  /**
+   * The batches the source fits: from the first, until it gets too easy.
+   */
+  batches: {
+    from: number;
+    /**
+     * Empty for the hardest sources.
+     */
+    until?: number | null;
+  };
+  cefr: {
+    min: 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+    max: 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+  };
+  /**
+   * Who rated the CEFR range.
+   */
+  levelBy: 'publisher' | 'estimate';
+  transcript: 'full' | 'subtitles' | 'paid' | 'none';
+  free?: boolean | null;
+  account: 'none' | 'optional';
+  maintained: 'active' | 'complete';
+  /**
+   * Who owns the content and on what terms it may be used or linked.
+   */
+  licenseNote: string;
+  termsUrl?: string | null;
+  /**
+   * When the link was last checked.
+   */
+  checkedDate?: string | null;
+  /**
+   * Position in the list; the graded-input page follows it.
+   */
+  order?: number | null;
+  /**
+   * Archive instead of deleting: archived links disappear from the graded-input page.
+   */
+  lifecycleStatus: 'active' | 'archived';
+  /**
+   * Wörter’s id of the link: how the Wörter import recognises it. Empty for links added in Vashabid.
+   */
+  importKey?: string | null;
+  /**
+   * A hash of the values the last Wörter import wrote.
+   */
+  importFingerprint?: string | null;
+  importFingerprintFields?: string[];
+  /**
+   * Changed in Vashabid since the last Wörter import (or an unpublished draft is waiting). The next import leaves it as it is.
+   */
+  edited?: boolean | null;
+  /**
+   * A newer Wörter import brings other values for this edited document. See Import conflicts.
+   */
+  openImportConflict?: boolean | null;
+  /**
+   * Archived because the Wörter version no longer has it; restored if a later version brings it back.
+   */
+  archivedByImport?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
  * Build real-world German dialogues with independent English and Bangla learner support.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1908,6 +2083,8 @@ export interface ImportRun {
           | 'grammar-topics'
           | 'grammar-exercises'
           | 'examples'
+          | 'reading-pool'
+          | 'graded-input-links'
           | 'cefr-milestones';
         /**
          * Rows in the prepared bundle.
@@ -1941,9 +2118,25 @@ export interface ImportRun {
       }[]
     | null;
   conflicts?: {
-    collection: 'gender-rules' | 'words' | 'batches' | 'grammar-topics' | 'grammar-exercises' | 'examples';
+    collection:
+      | 'gender-rules'
+      | 'words'
+      | 'batches'
+      | 'grammar-topics'
+      | 'grammar-exercises'
+      | 'examples'
+      | 'reading-pool'
+      | 'graded-input-links';
     document: {
-      relationTo: 'gender-rules' | 'words' | 'batches' | 'grammar-topics' | 'grammar-exercises' | 'examples';
+      relationTo:
+        | 'gender-rules'
+        | 'words'
+        | 'batches'
+        | 'grammar-topics'
+        | 'grammar-exercises'
+        | 'examples'
+        | 'reading-pool'
+        | 'graded-input-links';
       value: number;
     };
     importKey: string;
@@ -1951,9 +2144,25 @@ export interface ImportRun {
     conflict: number;
   }[];
   archived?: {
-    collection: 'gender-rules' | 'words' | 'batches' | 'grammar-topics' | 'grammar-exercises' | 'examples';
+    collection:
+      | 'gender-rules'
+      | 'words'
+      | 'batches'
+      | 'grammar-topics'
+      | 'grammar-exercises'
+      | 'examples'
+      | 'reading-pool'
+      | 'graded-input-links';
     document: {
-      relationTo: 'gender-rules' | 'words' | 'batches' | 'grammar-topics' | 'grammar-exercises' | 'examples';
+      relationTo:
+        | 'gender-rules'
+        | 'words'
+        | 'batches'
+        | 'grammar-topics'
+        | 'grammar-exercises'
+        | 'examples'
+        | 'reading-pool'
+        | 'graded-input-links';
       value: number;
     };
     importKey: string;
@@ -1985,7 +2194,15 @@ export interface ImportConflict {
    */
   title: string;
   status: 'open' | 'taken' | 'kept' | 'withdrawn';
-  collection: 'gender-rules' | 'words' | 'batches' | 'grammar-topics' | 'grammar-exercises' | 'examples';
+  collection:
+    | 'gender-rules'
+    | 'words'
+    | 'batches'
+    | 'grammar-topics'
+    | 'grammar-exercises'
+    | 'examples'
+    | 'reading-pool'
+    | 'graded-input-links';
   importKey: string;
   /**
    * The edited document, left as it is.
@@ -2014,6 +2231,14 @@ export interface ImportConflict {
     | {
         relationTo: 'examples';
         value: number | Example;
+      }
+    | {
+        relationTo: 'reading-pool';
+        value: number | ReadingSentence;
+      }
+    | {
+        relationTo: 'graded-input-links';
+        value: number | GradedInputLink;
       };
   /**
    * The values the Wörter version brings, as the import would write them.
@@ -2121,6 +2346,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'examples';
         value: number | Example;
+      } | null)
+    | ({
+        relationTo: 'reading-pool';
+        value: number | ReadingSentence;
+      } | null)
+    | ({
+        relationTo: 'graded-input-links';
+        value: number | GradedInputLink;
       } | null)
     | ({
         relationTo: 'scenarios';
@@ -2869,6 +3102,82 @@ export interface ExamplesSelect<T extends boolean = true> {
         unknownWords?: T;
       };
   tokenLinks?: T;
+  importKey?: T;
+  importFingerprint?: T;
+  importFingerprintFields?: T;
+  edited?: T;
+  openImportConflict?: T;
+  archivedByImport?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reading-pool_select".
+ */
+export interface ReadingPoolSelect<T extends boolean = true> {
+  germanSentence?: T;
+  english?:
+    | T
+    | {
+        translation?: T;
+      };
+  batch?: T;
+  order?: T;
+  kind?: T;
+  recordingUrl?: T;
+  lifecycleStatus?: T;
+  scores?:
+    | T
+    | {
+        allWordsMaxBatch?: T;
+        newWords?: T;
+        unknownWords?: T;
+      };
+  tokenLinks?: T;
+  importKey?: T;
+  importFingerprint?: T;
+  importFingerprintFields?: T;
+  edited?: T;
+  openImportConflict?: T;
+  archivedByImport?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "graded-input-links_select".
+ */
+export interface GradedInputLinksSelect<T extends boolean = true> {
+  name?: T;
+  publisher?: T;
+  url?: T;
+  description?: T;
+  kinds?: T;
+  batches?:
+    | T
+    | {
+        from?: T;
+        until?: T;
+      };
+  cefr?:
+    | T
+    | {
+        min?: T;
+        max?: T;
+      };
+  levelBy?: T;
+  transcript?: T;
+  free?: T;
+  account?: T;
+  maintained?: T;
+  licenseNote?: T;
+  termsUrl?: T;
+  checkedDate?: T;
+  order?: T;
+  lifecycleStatus?: T;
   importKey?: T;
   importFingerprint?: T;
   importFingerprintFields?: T;
