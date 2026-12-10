@@ -27,6 +27,7 @@ function word(overrides: Partial<Word> = {}): Word {
 function topic(overrides: Partial<TopicTag> = {}): TopicTag {
   return {
     createdAt: '2026-01-01T00:00:00.000Z',
+    lifecycleStatus: 'active',
     english: { description: 'Daily life vocabulary.' },
     id: 10,
     name: 'Alltag',

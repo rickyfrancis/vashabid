@@ -159,7 +159,10 @@ describe('topic tags access', () => {
   test('shows drafts only to active editorial users', async () => {
     const read = TopicTags.access?.read
     const readVersions = TopicTags.access?.readVersions
-    const published = { _status: { equals: 'published' } }
+    // Archived tags (a Wörter topic the import archived) disappear too.
+    const published = {
+      and: [{ _status: { equals: 'published' } }, { lifecycleStatus: { equals: 'active' } }],
+    }
 
     if (!read || !readVersions) throw new Error('Missing topic tag read access')
 
@@ -250,5 +253,44 @@ describe('topic tag parent validation', () => {
         req,
       }),
     )
+  })
+})
+
+function allFields(fields = TopicTags.fields): { name?: string; type: string }[] {
+  return fields.flatMap((field) => [
+    field as { name?: string; type: string },
+    ...('fields' in field && field.type !== 'group' ? allFields(field.fields) : []),
+  ])
+}
+
+function fieldNamed(name: string) {
+  const field = allFields().find((candidate) => candidate.name === name)
+  if (!field) throw new Error(`Missing field: ${name}`)
+  return field as Record<string, unknown> & { type: string }
+}
+
+describe('topic tags in the Wörter import (#25)', () => {
+  test('keep an import key only the import writes, and the import bookkeeping', () => {
+    const importKey = fieldNamed('importKey')
+    expect(importKey).toMatchObject({ index: true, type: 'text', unique: true })
+    const access = importKey.access as { create: () => boolean; update: () => boolean }
+    expect(access.create()).toBe(false)
+    expect(access.update()).toBe(false)
+    for (const name of ['importFingerprint', 'edited', 'openImportConflict', 'archivedByImport']) {
+      expect(fieldNamed(name)).toBeDefined()
+    }
+    expect(TopicTags.hooks?.beforeChange?.length).toBeGreaterThan(0)
+  })
+
+  test('are archived, not deleted, through a lifecycle status', () => {
+    expect(fieldNamed('lifecycleStatus')).toMatchObject({ defaultValue: 'active', required: true, type: 'select' })
+  })
+
+  test('have an optional English name next to the English description', () => {
+    const english = namedField('english')
+    if (english.type !== 'group') throw new Error('english must be a group')
+    const name = english.fields.find((field) => 'name' in field && field.name === 'name')
+    expect(name).toMatchObject({ type: 'text' })
+    expect(name && 'required' in name ? name.required : undefined).toBeFalsy()
   })
 })

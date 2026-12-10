@@ -149,6 +149,7 @@ const reisen = topic({ id: 4, name: 'Reisen', slug: 'reisen' })
 function topic(overrides: Partial<TopicTag>): TopicTag {
   return {
     _status: 'published',
+    lifecycleStatus: 'active',
     createdAt: '2026-01-01T00:00:00.000Z',
     english: { description: 'Travel and destinations' },
     id: 1,

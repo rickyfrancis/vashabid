@@ -28,6 +28,7 @@ function canonicalData(
       description: seed.englishDescription,
     },
     generateSlug: false,
+    lifecycleStatus: 'active',
     name: seed.name,
     parent,
     review: {
