@@ -68649,6 +68649,1045 @@
     ]
   },
   {
+    "allWordsMaxBatch": null,
+    "englishTranslation": "I feel frightened.",
+    "germanSentence": "Ich bin ängstlich.",
+    "grammarTopic": null,
+    "grammarTopics": [
+      "sein-haben"
+    ],
+    "importKey": "ängstlich|adjective|learner-sentence|Ich bin ängstlich.",
+    "kind": "learner-sentence",
+    "meaningId": null,
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 0,
+    "otherWordsMaxBatch": 1,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "ängstlich|adjective",
+    "tokens": [
+      {
+        "end": 3,
+        "start": 0,
+        "word": "ich|pronoun"
+      },
+      {
+        "end": 7,
+        "start": 4,
+        "word": "sein|verb"
+      },
+      {
+        "end": 17,
+        "start": 8,
+        "word": "ängstlich|adjective"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": "She was afraid.",
+    "germanSentence": "Sie war ängstlich.",
+    "grammarTopic": null,
+    "grammarTopics": [
+      "war-hatte"
+    ],
+    "importKey": "ängstlich|adjective|learner-sentence|Sie war ängstlich.",
+    "kind": "learner-sentence",
+    "meaningId": null,
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 1,
+    "otherWordsMaxBatch": 1,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "ängstlich|adjective",
+    "tokens": [
+      {
+        "end": 3,
+        "start": 0,
+        "word": "sie|pronoun"
+      },
+      {
+        "end": 7,
+        "start": 4,
+        "word": "sein|verb"
+      },
+      {
+        "end": 17,
+        "start": 8,
+        "word": "ängstlich|adjective"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": "Don't be so anxious!",
+    "germanSentence": "Sei nicht so ängstlich!",
+    "grammarTopic": null,
+    "grammarTopics": [
+      "negation",
+      "imperative"
+    ],
+    "importKey": "ängstlich|adjective|learner-sentence|Sei nicht so ängstlich!",
+    "kind": "learner-sentence",
+    "meaningId": "954851be03e8ed1f",
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 2,
+    "otherWordsMaxBatch": 1,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "ängstlich|adjective",
+    "tokens": [
+      {
+        "end": 3,
+        "start": 0,
+        "word": "sein|verb"
+      },
+      {
+        "end": 9,
+        "start": 4,
+        "word": "nicht|particle"
+      },
+      {
+        "end": 12,
+        "start": 10,
+        "word": "so|adverb"
+      },
+      {
+        "end": 22,
+        "start": 13,
+        "word": "ängstlich|adjective"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": "I wasn't scared.",
+    "germanSentence": "Ich war nicht ängstlich.",
+    "grammarTopic": null,
+    "grammarTopics": [
+      "negation",
+      "war-hatte"
+    ],
+    "importKey": "ängstlich|adjective|learner-sentence|Ich war nicht ängstlich.",
+    "kind": "learner-sentence",
+    "meaningId": null,
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 3,
+    "otherWordsMaxBatch": 1,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "ängstlich|adjective",
+    "tokens": [
+      {
+        "end": 3,
+        "start": 0,
+        "word": "ich|pronoun"
+      },
+      {
+        "end": 7,
+        "start": 4,
+        "word": "sein|verb"
+      },
+      {
+        "end": 13,
+        "start": 8,
+        "word": "nicht|particle"
+      },
+      {
+        "end": 23,
+        "start": 14,
+        "word": "ängstlich|adjective"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": "She's a very timid girl.",
+    "germanSentence": "Sie ist ein sehr ängstliches Mädchen.",
+    "grammarTopic": null,
+    "grammarTopics": [
+      "sein-haben"
+    ],
+    "importKey": "ängstlich|adjective|learner-sentence|Sie ist ein sehr ängstliches Mädchen.",
+    "kind": "learner-sentence",
+    "meaningId": null,
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 4,
+    "otherWordsMaxBatch": 3,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "ängstlich|adjective",
+    "tokens": [
+      {
+        "end": 3,
+        "start": 0,
+        "word": "sie|pronoun"
+      },
+      {
+        "end": 7,
+        "start": 4,
+        "word": "sein|verb"
+      },
+      {
+        "end": 11,
+        "start": 8,
+        "word": "ein|article-determiner"
+      },
+      {
+        "end": 16,
+        "start": 12,
+        "word": "sehr|adverb"
+      },
+      {
+        "end": 28,
+        "start": 17,
+        "word": "ängstlich|adjective"
+      },
+      {
+        "end": 36,
+        "start": 29,
+        "word": "Mädchen|noun"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": null,
+    "germanSentence": "Nun sei doch nicht so ängstlich, der Hund tut dir nichts!",
+    "grammarTopic": null,
+    "grammarTopics": [],
+    "importKey": "ängstlich|adjective|dictionary-example|Nun sei doch nicht so ängstlich, der Hund tut dir nichts!",
+    "kind": "dictionary-example",
+    "meaningId": "954851be03e8ed1f",
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 5,
+    "otherWordsMaxBatch": 5,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "ängstlich|adjective",
+    "tokens": [
+      {
+        "end": 3,
+        "start": 0,
+        "word": "nun|adverb"
+      },
+      {
+        "end": 7,
+        "start": 4,
+        "word": "sein|verb"
+      },
+      {
+        "end": 12,
+        "start": 8,
+        "word": "doch|adverb"
+      },
+      {
+        "end": 18,
+        "start": 13,
+        "word": "nicht|particle"
+      },
+      {
+        "end": 21,
+        "start": 19,
+        "word": "so|adverb"
+      },
+      {
+        "end": 31,
+        "start": 22,
+        "word": "ängstlich|adjective"
+      },
+      {
+        "end": 36,
+        "start": 33,
+        "word": "der|article-determiner"
+      },
+      {
+        "end": 41,
+        "start": 37,
+        "word": "Hund|noun"
+      },
+      {
+        "end": 45,
+        "start": 42,
+        "word": "tun|verb"
+      },
+      {
+        "end": 49,
+        "start": 46,
+        "word": "dir|pronoun"
+      },
+      {
+        "end": 56,
+        "start": 50,
+        "word": "nichts|pronoun"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": null,
+    "germanSentence": "Sie warf ihrem Vater einen ängstlichen Blick zu.",
+    "grammarTopic": null,
+    "grammarTopics": [],
+    "importKey": "ängstlich|adjective|dictionary-example|Sie warf ihrem Vater einen ängstlichen Blick zu.",
+    "kind": "dictionary-example",
+    "meaningId": "954851be03e8ed1f",
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 6,
+    "otherWordsMaxBatch": 54,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "ängstlich|adjective",
+    "tokens": [
+      {
+        "end": 3,
+        "start": 0,
+        "word": "sie|pronoun"
+      },
+      {
+        "end": 8,
+        "start": 4,
+        "word": "zuwerfen|verb"
+      },
+      {
+        "end": 14,
+        "start": 9,
+        "word": "ihr|pronoun"
+      },
+      {
+        "end": 20,
+        "start": 15,
+        "word": "Vater|noun"
+      },
+      {
+        "end": 26,
+        "start": 21,
+        "word": "ein|article-determiner"
+      },
+      {
+        "end": 38,
+        "start": 27,
+        "word": "ängstlich|adjective"
+      },
+      {
+        "end": 44,
+        "start": 39,
+        "word": "Blick|noun"
+      },
+      {
+        "end": 47,
+        "start": 45,
+        "word": "zuwerfen|verb"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": null,
+    "germanSentence": "Peter ist immer so ängstlich bemüht, ja kein Frage zu verpassen.",
+    "grammarTopic": null,
+    "grammarTopics": [],
+    "importKey": "ängstlich|adjective|dictionary-example|Peter ist immer so ängstlich bemüht, ja kein Frage zu verpassen.",
+    "kind": "dictionary-example",
+    "meaningId": "a5fb6a146d35ec33",
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 7,
+    "otherWordsMaxBatch": 26,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "ängstlich|adjective",
+    "tokens": [
+      {
+        "end": 5,
+        "start": 0,
+        "word": null
+      },
+      {
+        "end": 9,
+        "start": 6,
+        "word": "sein|verb"
+      },
+      {
+        "end": 15,
+        "start": 10,
+        "word": "immer|adverb"
+      },
+      {
+        "end": 18,
+        "start": 16,
+        "word": "so|adverb"
+      },
+      {
+        "end": 28,
+        "start": 19,
+        "word": "ängstlich|adjective"
+      },
+      {
+        "end": 35,
+        "start": 29,
+        "word": "bemühen|verb"
+      },
+      {
+        "end": 39,
+        "start": 37,
+        "word": "ja|adverb"
+      },
+      {
+        "end": 44,
+        "start": 40,
+        "word": "kein|article-determiner"
+      },
+      {
+        "end": 50,
+        "start": 45,
+        "word": "Frage|noun"
+      },
+      {
+        "end": 53,
+        "start": 51,
+        "word": "zu|preposition"
+      },
+      {
+        "end": 63,
+        "start": 54,
+        "word": "verpassen|verb"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": null,
+    "germanSentence": "Und dann ängstlich fragen: Wie geht es denen, die ich seit ein paar Tagen nicht mehr gesehen habe?",
+    "grammarTopic": null,
+    "grammarTopics": [],
+    "importKey": "ängstlich|adjective|news-sentence|Und dann ängstlich fragen: Wie geht es denen, die ich seit ein paar Tagen nicht mehr gesehen habe?",
+    "kind": "news-sentence",
+    "meaningId": null,
+    "newsArticleUrl": "https://www.kn-online.de/panorama/zahlreiche-tote-nach-unwetter-in-spanien-der-staat-hat-uns-verlassen-JRBS5ROF6NE4NKHHEAAIQCWEUA.html",
+    "newsDate": "2024-11-01",
+    "order": 8,
+    "otherWordsMaxBatch": 3,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "ängstlich|adjective",
+    "tokens": [
+      {
+        "end": 3,
+        "start": 0,
+        "word": "und|conjunction"
+      },
+      {
+        "end": 8,
+        "start": 4,
+        "word": "dann|adverb"
+      },
+      {
+        "end": 18,
+        "start": 9,
+        "word": "ängstlich|adjective"
+      },
+      {
+        "end": 25,
+        "start": 19,
+        "word": "fragen|verb"
+      },
+      {
+        "end": 30,
+        "start": 27,
+        "word": "wie|adverb"
+      },
+      {
+        "end": 35,
+        "start": 31,
+        "word": "gehen|verb"
+      },
+      {
+        "end": 38,
+        "start": 36,
+        "word": "es|pronoun"
+      },
+      {
+        "end": 44,
+        "start": 39,
+        "word": "der|article-determiner"
+      },
+      {
+        "end": 49,
+        "start": 46,
+        "word": "der|article-determiner"
+      },
+      {
+        "end": 53,
+        "start": 50,
+        "word": "ich|pronoun"
+      },
+      {
+        "end": 58,
+        "start": 54,
+        "word": "seit|preposition"
+      },
+      {
+        "end": 62,
+        "start": 59,
+        "word": "ein|article-determiner"
+      },
+      {
+        "end": 67,
+        "start": 63,
+        "word": "paar|article-determiner"
+      },
+      {
+        "end": 73,
+        "start": 68,
+        "word": "Tag|noun"
+      },
+      {
+        "end": 79,
+        "start": 74,
+        "word": "nicht|particle"
+      },
+      {
+        "end": 84,
+        "start": 80,
+        "word": "mehr|adverb"
+      },
+      {
+        "end": 92,
+        "start": 85,
+        "word": "sehen|verb"
+      },
+      {
+        "end": 97,
+        "start": 93,
+        "word": "haben|verb"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": null,
+    "germanSentence": "Jeder einzelne Spieler hat ängstlich gespielt.",
+    "grammarTopic": null,
+    "grammarTopics": [],
+    "importKey": "ängstlich|adjective|news-sentence|Jeder einzelne Spieler hat ängstlich gespielt.",
+    "kind": "news-sentence",
+    "meaningId": null,
+    "newsArticleUrl": "https://www.n-tv.de/sport/fussball/Das-naechste-grosse-Duell-zwischen-Rot-Weiss-Essen-und-Preussen-Muenster-article24907546.html",
+    "newsDate": "2024-04-29",
+    "order": 9,
+    "otherWordsMaxBatch": 24,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "ängstlich|adjective",
+    "tokens": [
+      {
+        "end": 5,
+        "start": 0,
+        "word": "jeder|article-determiner"
+      },
+      {
+        "end": 14,
+        "start": 6,
+        "word": "einzeln|adjective"
+      },
+      {
+        "end": 22,
+        "start": 15,
+        "word": "Spieler|noun"
+      },
+      {
+        "end": 26,
+        "start": 23,
+        "word": "haben|verb"
+      },
+      {
+        "end": 36,
+        "start": 27,
+        "word": "ängstlich|adjective"
+      },
+      {
+        "end": 45,
+        "start": 37,
+        "word": "spielen|verb"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": null,
+    "germanSentence": "Dabei wird er weder aggressiv noch ängstlich.",
+    "grammarTopic": null,
+    "grammarTopics": [],
+    "importKey": "ängstlich|adjective|news-sentence|Dabei wird er weder aggressiv noch ängstlich.",
+    "kind": "news-sentence",
+    "meaningId": null,
+    "newsArticleUrl": "https://www.hna.de/leben/tiere/zehn-hunderassen-beschuetzer-beschuetzt-mich-am-besten-loyal-treu-hunde-bindung-zr-93121011.html",
+    "newsDate": "2024-06-11",
+    "order": 10,
+    "otherWordsMaxBatch": 35,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "ängstlich|adjective",
+    "tokens": [
+      {
+        "end": 5,
+        "start": 0,
+        "word": "dabei|adverb"
+      },
+      {
+        "end": 10,
+        "start": 6,
+        "word": "werden|verb"
+      },
+      {
+        "end": 13,
+        "start": 11,
+        "word": "er|pronoun"
+      },
+      {
+        "end": 19,
+        "start": 14,
+        "word": "weder|conjunction"
+      },
+      {
+        "end": 29,
+        "start": 20,
+        "word": "aggressiv|adjective"
+      },
+      {
+        "end": 34,
+        "start": 30,
+        "word": "noch|adverb"
+      },
+      {
+        "end": 44,
+        "start": 35,
+        "word": "ängstlich|adjective"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": "I'm a coward.",
+    "germanSentence": "Ich bin ein Angsthase.",
+    "grammarTopic": null,
+    "grammarTopics": [
+      "sein-haben"
+    ],
+    "importKey": "Angsthase|noun|learner-sentence|Ich bin ein Angsthase.",
+    "kind": "learner-sentence",
+    "meaningId": "f317b176b78fd149",
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 0,
+    "otherWordsMaxBatch": 1,
+    "recordingUrl": "https://tatoeba.org/audio/download/745196",
+    "unknownWords": 0,
+    "word": "Angsthase|noun",
+    "tokens": [
+      {
+        "end": 3,
+        "start": 0,
+        "word": "ich|pronoun"
+      },
+      {
+        "end": 7,
+        "start": 4,
+        "word": "sein|verb"
+      },
+      {
+        "end": 11,
+        "start": 8,
+        "word": "ein|article-determiner"
+      },
+      {
+        "end": 21,
+        "start": 12,
+        "word": "Angsthase|noun"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": "We're not scaredy-cats.",
+    "germanSentence": "Wir sind keine Angsthasen.",
+    "grammarTopic": null,
+    "grammarTopics": [
+      "noun-plural",
+      "sein-haben",
+      "negation"
+    ],
+    "importKey": "Angsthase|noun|learner-sentence|Wir sind keine Angsthasen.",
+    "kind": "learner-sentence",
+    "meaningId": "ca84ea674232e790",
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 1,
+    "otherWordsMaxBatch": 1,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "Angsthase|noun",
+    "tokens": [
+      {
+        "end": 3,
+        "start": 0,
+        "word": "wir|pronoun"
+      },
+      {
+        "end": 8,
+        "start": 4,
+        "word": "sein|verb"
+      },
+      {
+        "end": 14,
+        "start": 9,
+        "word": "kein|article-determiner"
+      },
+      {
+        "end": 25,
+        "start": 15,
+        "word": "Angsthase|noun"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": "Don't be a chicken.",
+    "germanSentence": "Sei kein Angsthase!",
+    "grammarTopic": null,
+    "grammarTopics": [
+      "negation"
+    ],
+    "importKey": "Angsthase|noun|learner-sentence|Sei kein Angsthase!",
+    "kind": "learner-sentence",
+    "meaningId": null,
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 2,
+    "otherWordsMaxBatch": 1,
+    "recordingUrl": "https://tatoeba.org/audio/download/239048",
+    "unknownWords": 0,
+    "word": "Angsthase|noun",
+    "tokens": [
+      {
+        "end": 3,
+        "start": 0,
+        "word": "sein|verb"
+      },
+      {
+        "end": 8,
+        "start": 4,
+        "word": "kein|article-determiner"
+      },
+      {
+        "end": 18,
+        "start": 9,
+        "word": "Angsthase|noun"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": "I told you he was a coward.",
+    "germanSentence": "Ich sagte dir doch, dass er ein Angsthase ist.",
+    "grammarTopic": null,
+    "grammarTopics": [
+      "personal-pronouns",
+      "sein-haben",
+      "dative",
+      "dative-pronouns",
+      "subordinate-clauses"
+    ],
+    "importKey": "Angsthase|noun|learner-sentence|Ich sagte dir doch, dass er ein Angsthase ist.",
+    "kind": "learner-sentence",
+    "meaningId": "f317b176b78fd149",
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 3,
+    "otherWordsMaxBatch": 1,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "Angsthase|noun",
+    "tokens": [
+      {
+        "end": 3,
+        "start": 0,
+        "word": "ich|pronoun"
+      },
+      {
+        "end": 9,
+        "start": 4,
+        "word": "sagen|verb"
+      },
+      {
+        "end": 13,
+        "start": 10,
+        "word": "dir|pronoun"
+      },
+      {
+        "end": 18,
+        "start": 14,
+        "word": "doch|adverb"
+      },
+      {
+        "end": 24,
+        "start": 20,
+        "word": "dass|conjunction"
+      },
+      {
+        "end": 27,
+        "start": 25,
+        "word": "er|pronoun"
+      },
+      {
+        "end": 31,
+        "start": 28,
+        "word": "ein|article-determiner"
+      },
+      {
+        "end": 41,
+        "start": 32,
+        "word": "Angsthase|noun"
+      },
+      {
+        "end": 45,
+        "start": 42,
+        "word": "sein|verb"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": "You are as easily scared as a wild goose.",
+    "germanSentence": "Du bist ein richtiger Angsthase.",
+    "grammarTopic": null,
+    "grammarTopics": [
+      "sein-haben"
+    ],
+    "importKey": "Angsthase|noun|learner-sentence|Du bist ein richtiger Angsthase.",
+    "kind": "learner-sentence",
+    "meaningId": null,
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 4,
+    "otherWordsMaxBatch": 2,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "Angsthase|noun",
+    "tokens": [
+      {
+        "end": 2,
+        "start": 0,
+        "word": "du|pronoun"
+      },
+      {
+        "end": 7,
+        "start": 3,
+        "word": "sein|verb"
+      },
+      {
+        "end": 11,
+        "start": 8,
+        "word": "ein|article-determiner"
+      },
+      {
+        "end": 21,
+        "start": 12,
+        "word": "richtig|adjective"
+      },
+      {
+        "end": 31,
+        "start": 22,
+        "word": "Angsthase|noun"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": "Cowards wait, talents start.",
+    "germanSentence": "Angsthasen warten, Talente starten.",
+    "grammarTopic": null,
+    "grammarTopics": [],
+    "importKey": "Angsthase|noun|dictionary-example|Angsthasen warten, Talente starten.",
+    "kind": "dictionary-example",
+    "meaningId": "f317b176b78fd149",
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 5,
+    "otherWordsMaxBatch": 17,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "Angsthase|noun",
+    "tokens": [
+      {
+        "end": 10,
+        "start": 0,
+        "word": "Angsthase|noun"
+      },
+      {
+        "end": 17,
+        "start": 11,
+        "word": "warten|verb"
+      },
+      {
+        "end": 26,
+        "start": 19,
+        "word": "Talent|noun"
+      },
+      {
+        "end": 34,
+        "start": 27,
+        "word": "starten|verb"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": "The biggest cowards hid behind the counter.",
+    "germanSentence": "Die größten Angsthasen versteckten sich hinter der Theke.",
+    "grammarTopic": null,
+    "grammarTopics": [],
+    "importKey": "Angsthase|noun|dictionary-example|Die größten Angsthasen versteckten sich hinter der Theke.",
+    "kind": "dictionary-example",
+    "meaningId": "f317b176b78fd149",
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 6,
+    "otherWordsMaxBatch": 91,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "Angsthase|noun",
+    "tokens": [
+      {
+        "end": 3,
+        "start": 0,
+        "word": "der|article-determiner"
+      },
+      {
+        "end": 11,
+        "start": 4,
+        "word": "groß|adjective"
+      },
+      {
+        "end": 22,
+        "start": 12,
+        "word": "Angsthase|noun"
+      },
+      {
+        "end": 34,
+        "start": 23,
+        "word": "verstecken|verb"
+      },
+      {
+        "end": 39,
+        "start": 35,
+        "word": "sich|pronoun"
+      },
+      {
+        "end": 46,
+        "start": 40,
+        "word": "hinter|preposition"
+      },
+      {
+        "end": 50,
+        "start": 47,
+        "word": "der|article-determiner"
+      },
+      {
+        "end": 56,
+        "start": 51,
+        "word": "Theke|noun"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": "Are you coming with me into the cave now or are you a scaredy-cat?",
+    "germanSentence": "Kommst du jetzt mit in die Höhle oder bist du ein Angsthase?",
+    "grammarTopic": null,
+    "grammarTopics": [],
+    "importKey": "Angsthase|noun|dictionary-example|Kommst du jetzt mit in die Höhle oder bist du ein Angsthase?",
+    "kind": "dictionary-example",
+    "meaningId": "ca84ea674232e790",
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 7,
+    "otherWordsMaxBatch": 23,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "Angsthase|noun",
+    "tokens": [
+      {
+        "end": 6,
+        "start": 0,
+        "word": "kommen|verb"
+      },
+      {
+        "end": 9,
+        "start": 7,
+        "word": "du|pronoun"
+      },
+      {
+        "end": 15,
+        "start": 10,
+        "word": "jetzt|adverb"
+      },
+      {
+        "end": 19,
+        "start": 16,
+        "word": "mit|preposition"
+      },
+      {
+        "end": 22,
+        "start": 20,
+        "word": "in|preposition"
+      },
+      {
+        "end": 26,
+        "start": 23,
+        "word": "der|article-determiner"
+      },
+      {
+        "end": 32,
+        "start": 27,
+        "word": "Höhle|noun"
+      },
+      {
+        "end": 37,
+        "start": 33,
+        "word": "oder|conjunction"
+      },
+      {
+        "end": 42,
+        "start": 38,
+        "word": "sein|verb"
+      },
+      {
+        "end": 45,
+        "start": 43,
+        "word": "du|pronoun"
+      },
+      {
+        "end": 49,
+        "start": 46,
+        "word": "ein|article-determiner"
+      },
+      {
+        "end": 59,
+        "start": 50,
+        "word": "Angsthase|noun"
+      }
+    ]
+  },
+  {
     "allWordsMaxBatch": 3,
     "englishTranslation": "Who's that girl?",
     "germanSentence": "Wer ist das Mädchen da?",

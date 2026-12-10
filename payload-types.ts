@@ -695,6 +695,95 @@ export interface Word {
         id?: string | null;
       }[]
     | null;
+  english?: {
+    /**
+     * Add at least one concise, non-empty English meaning before publishing.
+     */
+    meanings?:
+      | {
+          meaning: string;
+          id?: string | null;
+        }[]
+      | null;
+    /**
+     * Explain usage in clear language appropriate for the selected CEFR level.
+     */
+    explanation?: string | null;
+    commonMistakes?:
+      | {
+          mistake: string;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  bangla?: {
+    meanings?:
+      | {
+          meaning: string;
+          id?: string | null;
+        }[]
+      | null;
+    explanation?: string | null;
+    pronunciationHints?:
+      | {
+          hint: string;
+          id?: string | null;
+        }[]
+      | null;
+    commonMistakes?:
+      | {
+          mistake: string;
+          id?: string | null;
+        }[]
+      | null;
+    /**
+     * Optional search or onboarding aid; Bangla script remains the primary learner content.
+     */
+    romanizedHelper?: string | null;
+  };
+  measures?: {
+    /**
+     * Occurrences in the spoken corpus.
+     */
+    frequency?: number | null;
+    /**
+     * Occurrences per million spoken tokens.
+     */
+    perMillion?: number | null;
+    /**
+     * Spoken occurrences per million tokens.
+     */
+    spokenPerMillion?: number | null;
+    /**
+     * News occurrences per million tokens.
+     */
+    writtenPerMillion?: number | null;
+    /**
+     * The word's rank in the news.
+     */
+    writtenRank?: number | null;
+    /**
+     * Where the word is notably more frequent: spoken, written, or neither.
+     */
+    registerFlag?: ('spoken' | 'written' | 'neutral') | null;
+    /**
+     * The share of film and TV German the words up to and including this one cover.
+     */
+    coverageSpoken?: number | null;
+    /**
+     * The share of the news the words up to and including this one cover.
+     */
+    coverageWritten?: number | null;
+    /**
+     * This word's own share of all spoken tokens: a learner's coverage is the sum over their words.
+     */
+    coverageShareSpoken?: number | null;
+    /**
+     * This word's own share of all news tokens.
+     */
+    coverageShareWritten?: number | null;
+  };
+  formsSeen?: string[];
   /**
    * The prepositions this adjective or noun takes (die Angst vor + Dat), in Wörter's order. A verb's prepositions are on its verb fields.
    */
@@ -932,95 +1021,6 @@ export interface Word {
         id?: string | null;
       }[]
     | null;
-  english?: {
-    /**
-     * Add at least one concise, non-empty English meaning before publishing.
-     */
-    meanings?:
-      | {
-          meaning: string;
-          id?: string | null;
-        }[]
-      | null;
-    /**
-     * Explain usage in clear language appropriate for the selected CEFR level.
-     */
-    explanation?: string | null;
-    commonMistakes?:
-      | {
-          mistake: string;
-          id?: string | null;
-        }[]
-      | null;
-  };
-  bangla?: {
-    meanings?:
-      | {
-          meaning: string;
-          id?: string | null;
-        }[]
-      | null;
-    explanation?: string | null;
-    pronunciationHints?:
-      | {
-          hint: string;
-          id?: string | null;
-        }[]
-      | null;
-    commonMistakes?:
-      | {
-          mistake: string;
-          id?: string | null;
-        }[]
-      | null;
-    /**
-     * Optional search or onboarding aid; Bangla script remains the primary learner content.
-     */
-    romanizedHelper?: string | null;
-  };
-  measures?: {
-    /**
-     * Occurrences in the spoken corpus.
-     */
-    frequency?: number | null;
-    /**
-     * Occurrences per million spoken tokens.
-     */
-    perMillion?: number | null;
-    /**
-     * Spoken occurrences per million tokens.
-     */
-    spokenPerMillion?: number | null;
-    /**
-     * News occurrences per million tokens.
-     */
-    writtenPerMillion?: number | null;
-    /**
-     * The word's rank in the news.
-     */
-    writtenRank?: number | null;
-    /**
-     * Where the word is notably more frequent: spoken, written, or neither.
-     */
-    registerFlag?: ('spoken' | 'written' | 'neutral') | null;
-    /**
-     * The share of film and TV German the words up to and including this one cover.
-     */
-    coverageSpoken?: number | null;
-    /**
-     * The share of the news the words up to and including this one cover.
-     */
-    coverageWritten?: number | null;
-    /**
-     * This word's own share of all spoken tokens: a learner's coverage is the sum over their words.
-     */
-    coverageShareSpoken?: number | null;
-    /**
-     * This word's own share of all news tokens.
-     */
-    coverageShareWritten?: number | null;
-  };
-  formsSeen?: string[];
   /**
    * The word's topics: the Wörter import fills Wörter's topics. A tag added here makes the word an edited document, which later imports leave as it is.
    */
@@ -3060,6 +3060,62 @@ export interface WordsSelect<T extends boolean = true> {
         linkedWord?: T;
         id?: T;
       };
+  english?:
+    | T
+    | {
+        meanings?:
+          | T
+          | {
+              meaning?: T;
+              id?: T;
+            };
+        explanation?: T;
+        commonMistakes?:
+          | T
+          | {
+              mistake?: T;
+              id?: T;
+            };
+      };
+  bangla?:
+    | T
+    | {
+        meanings?:
+          | T
+          | {
+              meaning?: T;
+              id?: T;
+            };
+        explanation?: T;
+        pronunciationHints?:
+          | T
+          | {
+              hint?: T;
+              id?: T;
+            };
+        commonMistakes?:
+          | T
+          | {
+              mistake?: T;
+              id?: T;
+            };
+        romanizedHelper?: T;
+      };
+  measures?:
+    | T
+    | {
+        frequency?: T;
+        perMillion?: T;
+        spokenPerMillion?: T;
+        writtenPerMillion?: T;
+        writtenRank?: T;
+        registerFlag?: T;
+        coverageSpoken?: T;
+        coverageWritten?: T;
+        coverageShareSpoken?: T;
+        coverageShareWritten?: T;
+      };
+  formsSeen?: T;
   fixedPrepositions?:
     | T
     | {
@@ -3151,62 +3207,6 @@ export interface WordsSelect<T extends boolean = true> {
         partWord?: T;
         id?: T;
       };
-  english?:
-    | T
-    | {
-        meanings?:
-          | T
-          | {
-              meaning?: T;
-              id?: T;
-            };
-        explanation?: T;
-        commonMistakes?:
-          | T
-          | {
-              mistake?: T;
-              id?: T;
-            };
-      };
-  bangla?:
-    | T
-    | {
-        meanings?:
-          | T
-          | {
-              meaning?: T;
-              id?: T;
-            };
-        explanation?: T;
-        pronunciationHints?:
-          | T
-          | {
-              hint?: T;
-              id?: T;
-            };
-        commonMistakes?:
-          | T
-          | {
-              mistake?: T;
-              id?: T;
-            };
-        romanizedHelper?: T;
-      };
-  measures?:
-    | T
-    | {
-        frequency?: T;
-        perMillion?: T;
-        spokenPerMillion?: T;
-        writtenPerMillion?: T;
-        writtenRank?: T;
-        registerFlag?: T;
-        coverageSpoken?: T;
-        coverageWritten?: T;
-        coverageShareSpoken?: T;
-        coverageShareWritten?: T;
-      };
-  formsSeen?: T;
   topicTags?: T;
   relatedWords?: T;
   source?:

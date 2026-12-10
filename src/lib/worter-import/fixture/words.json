@@ -70985,5 +70985,1070 @@
         "usageLabels": []
       }
     ]
+  },
+  {
+    "adjective": {
+      "comparative": "ängstlicher",
+      "declension": [
+        {
+          "declension": "strong",
+          "form": "ängstlicher",
+          "gender": "masculine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "strong",
+          "form": "ängstliche",
+          "gender": "feminine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "strong",
+          "form": "ängstliches",
+          "gender": "neuter",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "strong",
+          "form": "ängstliche",
+          "gender": "plural",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "strong",
+          "form": "ängstlichen",
+          "gender": "masculine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "strong",
+          "form": "ängstlicher",
+          "gender": "feminine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "strong",
+          "form": "ängstlichen",
+          "gender": "neuter",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "strong",
+          "form": "ängstlicher",
+          "gender": "plural",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "strong",
+          "form": "ängstlichem",
+          "gender": "masculine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "strong",
+          "form": "ängstlicher",
+          "gender": "feminine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "strong",
+          "form": "ängstlichem",
+          "gender": "neuter",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "strong",
+          "form": "ängstlichen",
+          "gender": "plural",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "strong",
+          "form": "ängstlichen",
+          "gender": "masculine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "strong",
+          "form": "ängstliche",
+          "gender": "feminine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "strong",
+          "form": "ängstliches",
+          "gender": "neuter",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "strong",
+          "form": "ängstliche",
+          "gender": "plural",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "weak",
+          "form": "der ängstliche",
+          "gender": "masculine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "weak",
+          "form": "die ängstliche",
+          "gender": "feminine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "weak",
+          "form": "das ängstliche",
+          "gender": "neuter",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "weak",
+          "form": "die ängstlichen",
+          "gender": "plural",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "weak",
+          "form": "des ängstlichen",
+          "gender": "masculine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "weak",
+          "form": "der ängstlichen",
+          "gender": "feminine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "weak",
+          "form": "des ängstlichen",
+          "gender": "neuter",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "weak",
+          "form": "der ängstlichen",
+          "gender": "plural",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "weak",
+          "form": "dem ängstlichen",
+          "gender": "masculine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "weak",
+          "form": "der ängstlichen",
+          "gender": "feminine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "weak",
+          "form": "dem ängstlichen",
+          "gender": "neuter",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "weak",
+          "form": "den ängstlichen",
+          "gender": "plural",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "weak",
+          "form": "den ängstlichen",
+          "gender": "masculine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "weak",
+          "form": "die ängstliche",
+          "gender": "feminine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "weak",
+          "form": "das ängstliche",
+          "gender": "neuter",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "weak",
+          "form": "die ängstlichen",
+          "gender": "plural",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "mixed",
+          "form": "ein ängstlicher",
+          "gender": "masculine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "mixed",
+          "form": "eine ängstliche",
+          "gender": "feminine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "mixed",
+          "form": "ein ängstliches",
+          "gender": "neuter",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "mixed",
+          "form": "keine ängstlichen",
+          "gender": "plural",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "mixed",
+          "form": "eines ängstlichen",
+          "gender": "masculine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "mixed",
+          "form": "einer ängstlichen",
+          "gender": "feminine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "mixed",
+          "form": "eines ängstlichen",
+          "gender": "neuter",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "mixed",
+          "form": "keiner ängstlichen",
+          "gender": "plural",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "mixed",
+          "form": "einem ängstlichen",
+          "gender": "masculine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "mixed",
+          "form": "einer ängstlichen",
+          "gender": "feminine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "mixed",
+          "form": "einem ängstlichen",
+          "gender": "neuter",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "mixed",
+          "form": "keinen ängstlichen",
+          "gender": "plural",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "mixed",
+          "form": "einen ängstlichen",
+          "gender": "masculine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "mixed",
+          "form": "eine ängstliche",
+          "gender": "feminine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "mixed",
+          "form": "ein ängstliches",
+          "gender": "neuter",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "mixed",
+          "form": "keine ängstlichen",
+          "gender": "plural",
+          "grammaticalCase": "accusative"
+        }
+      ],
+      "superlative": "am ängstlichsten"
+    },
+    "batch": 39,
+    "cefrEstimated": false,
+    "cefrLevel": "A2",
+    "englishTerms": [
+      "anxious",
+      "fearful"
+    ],
+    "formsSeen": [
+      "ängstlich",
+      "ängstliche",
+      "ängstliches",
+      "ängstlicher",
+      "ängstlichen"
+    ],
+    "gender": null,
+    "headword": "ängstlich",
+    "importKey": "ängstlich|adjective",
+    "lemma": "ängstlich",
+    "measures": {
+      "coverageShareSpoken": 0.000989,
+      "coverageShareWritten": 0.00035265924837851596,
+      "coverageSpoken": 90.859,
+      "coverageWritten": 72.0765,
+      "frequency": 1500,
+      "perMillion": 9.89,
+      "registerFlag": "neutral",
+      "spokenPerMillion": 9.89,
+      "writtenPerMillion": 3.588,
+      "writtenRank": 11158
+    },
+    "rank": 3897,
+    "slug": "aengstlich",
+    "usageLabels": [],
+    "wordType": "adjective",
+    "meanings": [
+      {
+        "definitionGerman": "von Angst ergriffen, erfüllt",
+        "englishGloss": "fearful, anxious",
+        "englishTerms": [
+          "anxious",
+          "fearful"
+        ],
+        "homograph": null,
+        "meaningId": "954851be03e8ed1f",
+        "qualifier": null,
+        "usageLabels": []
+      },
+      {
+        "definitionGerman": "peinlich genau, akkurat",
+        "englishGloss": null,
+        "englishTerms": [],
+        "homograph": null,
+        "meaningId": "a5fb6a146d35ec33",
+        "qualifier": null,
+        "usageLabels": []
+      },
+      {
+        "definitionGerman": "nicht so eilig, nicht so genau",
+        "englishGloss": null,
+        "englishTerms": [],
+        "homograph": null,
+        "meaningId": "27982bd24b8ebf82",
+        "qualifier": null,
+        "usageLabels": [
+          "colloquial"
+        ]
+      }
+    ],
+    "synonyms": [
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "bang|adjective",
+        "meaningId": "954851be03e8ed1f",
+        "term": "bang",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "bange|adjective",
+        "meaningId": "954851be03e8ed1f",
+        "term": "bange",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "954851be03e8ed1f",
+        "term": "angsterfüllt",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "954851be03e8ed1f",
+        "term": "angstvoll",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "954851be03e8ed1f",
+        "term": "furchtsam",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "schüchtern|adjective",
+        "meaningId": "954851be03e8ed1f",
+        "term": "schüchtern",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "feige|adjective",
+        "meaningId": "954851be03e8ed1f",
+        "term": "feige",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "954851be03e8ed1f",
+        "term": "bekümmert",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "954851be03e8ed1f",
+        "term": "zitternd",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "954851be03e8ed1f",
+        "term": "apprehensiv",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "954851be03e8ed1f",
+        "term": "bebend",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "954851be03e8ed1f",
+        "term": "furchtsam vor",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "954851be03e8ed1f",
+        "term": "klammern an",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "954851be03e8ed1f",
+        "term": "kleinmütig",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "954851be03e8ed1f",
+        "term": "mit Zittern und Zagen",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "954851be03e8ed1f",
+        "term": "mutlos",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "954851be03e8ed1f",
+        "term": "phobisch",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "954851be03e8ed1f",
+        "term": "duckmäuserisch",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "954851be03e8ed1f",
+        "term": "feig",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "954851be03e8ed1f",
+        "term": "hasenfüßig",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "954851be03e8ed1f",
+        "term": "hasenherzig",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "954851be03e8ed1f",
+        "term": "keine Eier in der Hose haben",
+        "usageLabels": [
+          "vulgar",
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "954851be03e8ed1f",
+        "term": "keinen Arsch in der Hose haben",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "954851be03e8ed1f",
+        "term": "memmenhaft",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": true,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "954851be03e8ed1f",
+        "term": "mit flatterndem Herzen",
+        "usageLabels": [
+          "formal",
+          "literary"
+        ]
+      },
+      {
+        "flagged": true,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "954851be03e8ed1f",
+        "term": "nichts trauen",
+        "usageLabels": [
+          "colloquial"
+        ]
+      }
+    ],
+    "topSynonyms": [
+      {
+        "kind": "synonym",
+        "linkedWord": "bang|adjective",
+        "term": "bang",
+        "usageLabels": []
+      },
+      {
+        "kind": "synonym",
+        "linkedWord": "bange|adjective",
+        "term": "bange",
+        "usageLabels": []
+      },
+      {
+        "kind": "synonym",
+        "linkedWord": null,
+        "term": "angsterfüllt",
+        "usageLabels": []
+      },
+      {
+        "kind": "synonym",
+        "linkedWord": null,
+        "term": "angstvoll",
+        "usageLabels": []
+      },
+      {
+        "kind": "synonym",
+        "linkedWord": null,
+        "term": "furchtsam",
+        "usageLabels": []
+      }
+    ],
+    "collocations": [
+      {
+        "example": {
+          "englishTranslation": null,
+          "germanSentence": "Beim ängstlichen Menschen wird der Entschluss nie reifen, einmal die Initiative zu ergreifen.",
+          "kind": "learner-sentence",
+          "link": null
+        },
+        "fixed": null,
+        "fixedCase": null,
+        "grammaticalCase": null,
+        "measures": {
+          "caseShare": null,
+          "count": 3,
+          "leipzigScore": null,
+          "score": 12.1
+        },
+        "partner": "Mensch",
+        "partnerWord": "Mensch|noun",
+        "partnerWordType": "noun",
+        "pattern": "adjective-noun",
+        "phrase": null,
+        "preposition": null,
+        "weak": true
+      }
+    ],
+    "wordFamily": [
+      {
+        "distance": 1,
+        "lemma": "Angst",
+        "memberWord": "Angst|noun",
+        "relation": "base",
+        "via": null,
+        "wordType": "noun"
+      },
+      {
+        "distance": 2,
+        "lemma": "ängstigen",
+        "memberWord": "ängstigen|verb",
+        "relation": "sibling",
+        "via": "Angst",
+        "wordType": "verb"
+      },
+      {
+        "distance": 2,
+        "lemma": "Scheißangst",
+        "memberWord": "Scheißangst|noun",
+        "relation": "sibling",
+        "via": "Angst",
+        "wordType": "noun"
+      }
+    ],
+    "wordParts": [
+      {
+        "form": "ängst",
+        "kind": "derivation",
+        "lemma": "Angst",
+        "partWord": "Angst|noun",
+        "role": "part",
+        "wordType": "noun"
+      },
+      {
+        "form": "lich",
+        "kind": "derivation",
+        "lemma": "lich",
+        "partWord": null,
+        "role": "suffix",
+        "wordType": null
+      }
+    ]
+  },
+  {
+    "noun": {
+      "allArticles": [
+        "der"
+      ],
+      "article": "der",
+      "cases": [
+        {
+          "form": "der Angsthase",
+          "grammaticalCase": "nominative",
+          "number": "singular"
+        },
+        {
+          "form": "die Angsthasen",
+          "grammaticalCase": "nominative",
+          "number": "plural"
+        },
+        {
+          "form": "den Angsthasen",
+          "grammaticalCase": "accusative",
+          "number": "singular"
+        },
+        {
+          "form": "die Angsthasen",
+          "grammaticalCase": "accusative",
+          "number": "plural"
+        },
+        {
+          "form": "dem Angsthasen",
+          "grammaticalCase": "dative",
+          "number": "singular"
+        },
+        {
+          "form": "den Angsthasen",
+          "grammaticalCase": "dative",
+          "number": "plural"
+        },
+        {
+          "form": "des Angsthasen",
+          "grammaticalCase": "genitive",
+          "number": "singular"
+        },
+        {
+          "form": "der Angsthasen",
+          "grammaticalCase": "genitive",
+          "number": "plural"
+        }
+      ],
+      "genderException": false,
+      "genderRule": null,
+      "genitive": "Angsthasen",
+      "plural": "Angsthasen",
+      "pluralIssue": null,
+      "pluralOnly": false,
+      "pluralPattern": "-(e)n",
+      "singularOnly": false
+    },
+    "batch": 74,
+    "cefrEstimated": true,
+    "cefrLevel": "C1",
+    "englishTerms": [
+      "coward",
+      "scaredy-cat",
+      "Caspar Milquetoast",
+      "fraidy-cat",
+      "funk",
+      "milquetoast"
+    ],
+    "formsSeen": [
+      "angsthase",
+      "angsthasen"
+    ],
+    "gender": "der",
+    "headword": "der Angsthase",
+    "importKey": "Angsthase|noun",
+    "lemma": "Angsthase",
+    "measures": {
+      "coverageShareSpoken": 0.000352,
+      "coverageShareWritten": 0,
+      "coverageSpoken": 92.9085,
+      "coverageWritten": 76.8355,
+      "frequency": 534,
+      "perMillion": 3.52,
+      "registerFlag": "spoken",
+      "spokenPerMillion": 3.52,
+      "writtenPerMillion": 0,
+      "writtenRank": null
+    },
+    "rank": 7379,
+    "slug": "der-angsthase",
+    "usageLabels": [
+      "colloquial"
+    ],
+    "wordType": "noun",
+    "meanings": [
+      {
+        "definitionGerman": null,
+        "englishGloss": "coward",
+        "englishTerms": [
+          "coward"
+        ],
+        "homograph": null,
+        "meaningId": "f317b176b78fd149",
+        "qualifier": null,
+        "usageLabels": []
+      },
+      {
+        "definitionGerman": "jemand, der sich oft ängstigt oder feige ist",
+        "englishGloss": null,
+        "englishTerms": [
+          "scaredy-cat"
+        ],
+        "homograph": null,
+        "meaningId": "ca84ea674232e790",
+        "qualifier": null,
+        "usageLabels": [
+          "colloquial"
+        ]
+      }
+    ],
+    "synonyms": [
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "Feigling|noun",
+        "meaningId": "f317b176b78fd149",
+        "term": "Feigling",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "Hosenscheißer|noun",
+        "meaningId": "f317b176b78fd149",
+        "term": "Hosenscheißer",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "f317b176b78fd149",
+        "term": "Hasenfuß",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "f317b176b78fd149",
+        "term": "Hasenherz",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "f317b176b78fd149",
+        "term": "Kneifer",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "Memme|noun",
+        "meaningId": "f317b176b78fd149",
+        "term": "Memme",
+        "usageLabels": [
+          "derogatory"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "Jammerlappen|noun",
+        "meaningId": "f317b176b78fd149",
+        "term": "Jammerlappen",
+        "usageLabels": [
+          "derogatory",
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "f317b176b78fd149",
+        "term": "Bangbüx",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "Feigling|noun",
+        "meaningId": "ca84ea674232e790",
+        "term": "Feigling",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "Hosenscheißer|noun",
+        "meaningId": "ca84ea674232e790",
+        "term": "Hosenscheißer",
+        "usageLabels": [
+          "vulgar"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "Memme|noun",
+        "meaningId": "ca84ea674232e790",
+        "term": "Memme",
+        "usageLabels": [
+          "derogatory",
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "ca84ea674232e790",
+        "term": "Schisser",
+        "usageLabels": [
+          "vulgar",
+          "derogatory"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "ca84ea674232e790",
+        "term": "Hasenfuß",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "ca84ea674232e790",
+        "term": "Bangbüx",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "ca84ea674232e790",
+        "term": "Duckmäuser",
+        "usageLabels": [
+          "derogatory"
+        ]
+      },
+      {
+        "flagged": true,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "ca84ea674232e790",
+        "term": "Trauminet",
+        "usageLabels": [
+          "colloquial",
+          "austrian"
+        ]
+      },
+      {
+        "flagged": true,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "ca84ea674232e790",
+        "term": "Seicherl",
+        "usageLabels": [
+          "colloquial",
+          "austrian"
+        ]
+      }
+    ],
+    "topSynonyms": [
+      {
+        "kind": "synonym",
+        "linkedWord": "Feigling|noun",
+        "term": "Feigling",
+        "usageLabels": []
+      },
+      {
+        "kind": "synonym",
+        "linkedWord": null,
+        "term": "Hasenherz",
+        "usageLabels": []
+      },
+      {
+        "kind": "synonym",
+        "linkedWord": null,
+        "term": "Kneifer",
+        "usageLabels": []
+      },
+      {
+        "kind": "synonym",
+        "linkedWord": "Hosenscheißer|noun",
+        "term": "Hosenscheißer",
+        "usageLabels": [
+          "vulgar"
+        ]
+      },
+      {
+        "kind": "synonym",
+        "linkedWord": null,
+        "term": "Hasenfuß",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "kind": "synonym",
+        "linkedWord": "Memme|noun",
+        "term": "Memme",
+        "usageLabels": [
+          "derogatory",
+          "colloquial"
+        ]
+      },
+      {
+        "kind": "synonym",
+        "linkedWord": "Jammerlappen|noun",
+        "term": "Jammerlappen",
+        "usageLabels": [
+          "derogatory",
+          "colloquial"
+        ]
+      },
+      {
+        "kind": "synonym",
+        "linkedWord": null,
+        "term": "Bangbüx",
+        "usageLabels": [
+          "colloquial"
+        ]
+      }
+    ],
+    "wordParts": [
+      {
+        "form": "Angst",
+        "kind": "compound",
+        "lemma": "Angst",
+        "partWord": "Angst|noun",
+        "role": "part",
+        "wordType": "noun"
+      },
+      {
+        "form": "hase",
+        "kind": "compound",
+        "lemma": "Hase",
+        "partWord": "Hase|noun",
+        "role": "part",
+        "wordType": "noun"
+      }
+    ],
+    "topics": [
+      "people"
+    ]
   }
 ]

@@ -15,7 +15,7 @@ describe('seeding the words from the seed fixture', { timeout: 20_000 }, () => {
     const summary = await seedFixtureWords(fake.payload)
 
     const words = fake.docs('words')
-    expect(words).toHaveLength(107)
+    expect(words).toHaveLength(109)
     expect(words.filter((word) => word.batch === 1)).toHaveLength(100)
     // A word without English terms, like 379 Wörter words.
     expect(words.find((word) => word.slug === 'das-okay')).toMatchObject({
@@ -84,7 +84,7 @@ describe('seeding the words from the seed fixture', { timeout: 20_000 }, () => {
       }),
     ])
     expect(summary).toMatchObject({
-      created: 107,
+      created: 109,
       grammarTopics: { created: 32, untouched: 0 },
       removedSeedWords: [],
       untouched: 0,
@@ -167,9 +167,9 @@ describe('seeding the words from the seed fixture', { timeout: 20_000 }, () => {
       grammarExercises: { created: 0, untouched: 867 },
       grammarTopics: { created: 0, untouched: 32 },
       removedSeedWords: [],
-      untouched: 107,
+      untouched: 109,
     })
-    expect(fake.docs('words')).toHaveLength(107)
+    expect(fake.docs('words')).toHaveLength(109)
   })
 
   test('over a database that holds the full import, archives nothing and leaves every word as it is', async () => {
