@@ -7,22 +7,19 @@ export interface GrammarActor {
   id: number | string
 }
 
-/** What the topic page sends: the exercise, the answer given and when, as the browser sent them (checked here). */
+/**
+ * What the topic page sends, as the browser sent it (checked here): the
+ * exercise, the answer given and the attempt id the player gave that answer.
+ * Anything else (a time, a verdict) is ignored.
+ */
 export interface ReportedResult {
-  answeredAt?: unknown
+  attemptId?: unknown
   exerciseId: number
   given: unknown
 }
 
-/**
- * When an answer was given, as the browser says, so that of two answers the
- * newest stays the latest result whichever arrives last (a failed one saved
- * again later is older). Never later than now; now when missing or not a time.
- */
-function answeredAtOf(value: unknown, now: Date): Date {
-  const at = typeof value === 'string' ? new Date(value) : null
-  return at && !Number.isNaN(at.getTime()) && at <= now ? at : now
-}
+/** An attempt id as the player makes them: a UUID. */
+const ATTEMPT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 /**
  * `invalid`: refused for good (an answer of the wrong shape or too long, an
@@ -51,6 +48,8 @@ export class GrammarProgressService {
   async recordResult(result: ReportedResult, actor: GrammarActor | null): Promise<RecordResultOutcome> {
     if (!actor) return 'visitor'
     if (!Number.isInteger(result.exerciseId)) return 'invalid'
+    if (typeof result.attemptId !== 'string' || !ATTEMPT_ID.test(result.attemptId)) return 'invalid'
+    const attemptId = result.attemptId
 
     const given = parseGivenAnswer(result.given)
     if (!given) return 'invalid'
@@ -61,11 +60,11 @@ export class GrammarProgressService {
     if (!graded) return 'invalid'
     const attempt: ExerciseAttempt =
       graded.grading === 'model-answer'
-        ? { exerciseId: exercise.id, grading: 'model-answer' }
-        : { correct: graded.correct, exerciseId: exercise.id, grading: 'exact', items: graded.items }
+        ? { attemptId, exerciseId: exercise.id, grading: 'model-answer' }
+        : { attemptId, correct: graded.correct, exerciseId: exercise.id, grading: 'exact', items: graded.items }
 
-    const now = this.now()
-    await this.engineFor(actor).recordAttempt(actor.id, attempt, answeredAtOf(result.answeredAt, now))
+    // Attempts are ordered by when the server first received them, never by the browser's clock.
+    await this.engineFor(actor).recordAttempt(actor.id, attempt, this.now())
     return 'kept'
   }
 

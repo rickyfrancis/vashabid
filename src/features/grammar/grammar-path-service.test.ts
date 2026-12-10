@@ -74,7 +74,7 @@ async function harness() {
   const progress = new InMemoryGrammarProgress()
   const grammar = new GrammarPathEngine({ grammar: new InMemoryGrammarIndex(index), progress })
   await grammar.setDoneMark(LEARNER_ID, 2, true)
-  await grammar.recordAttempt(LEARNER_ID, { correct: false, exerciseId: 12, grading: 'exact', items: [false] }, NOW)
+  await grammar.recordAttempt(LEARNER_ID, { attemptId: '00000000-0000-4000-8000-000000000001', correct: false, exerciseId: 12, grading: 'exact', items: [false] }, NOW)
   const learnerState = await new LearningEngine({
     content: new InMemoryContentIndex([1, 2, 3].map((id) => ({ batch: 1, id, rank: id }))),
     reviews: new InMemoryReviewStates(),

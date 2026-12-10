@@ -9,19 +9,19 @@ import { FormAlert } from '@/features/auth/auth-form-parts'
 import { Link } from '@/features/i18n/navigation'
 import { recordExerciseResult } from '@/features/learning/grammar-path-actions'
 import type { ExerciseResult } from './grading'
-import { reportedResultOf } from './reported-result'
+import { newAttemptId, reportedResultOf } from './reported-result'
 
 type SaveOutcome = 'error' | 'invalid' | 'kept' | 'visitor'
 
-/** An answer to keep, with when it was given: the server keeps the newest by that, not by when it arrives. */
+/** An answer to keep, with the attempt id made when it was checked: every save of it sends the same id. */
 interface GivenResult {
-  answeredAt: string
+  attemptId: string
   result: ExerciseResult
 }
 
-async function save({ answeredAt, result }: GivenResult): Promise<SaveOutcome> {
+async function save({ attemptId, result }: GivenResult): Promise<SaveOutcome> {
   try {
-    return await recordExerciseResult(reportedResultOf(result, answeredAt))
+    return await recordExerciseResult(reportedResultOf(result, attemptId))
   } catch {
     return 'error'
   }
@@ -75,7 +75,7 @@ export function useKeptResults() {
 
   const keep = useCallback(
     async (result: ExerciseResult) => {
-      const given = { answeredAt: new Date().toISOString(), result }
+      const given = { attemptId: newAttemptId(), result }
       latest.current.set(result.exerciseId, given)
       settle(given, await save(given))
     },

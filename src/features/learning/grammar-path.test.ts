@@ -178,8 +178,12 @@ function practised(id: number, exact: number, modelAnswers = 0): GrammarIndexTop
   })
 }
 
+let attempts = 0
+/** A new attempt id for every answer, as the player makes them. */
+const attemptId = () => `00000000-0000-4000-8000-${String(++attempts).padStart(12, '0')}`
+
 function right(exerciseId: number, correct = true) {
-  return { correct, exerciseId, grading: 'exact' as const, items: [correct] }
+  return { attemptId: attemptId(), correct, exerciseId, grading: 'exact' as const, items: [correct] }
 }
 
 describe('a done topic', () => {
@@ -189,7 +193,7 @@ describe('a done topic', () => {
     await grammar.recordAttempt(LEARNER_ID, right(15, false), NOW)
     expect((await load()).isDone(1)).toBe(false)
 
-    await grammar.recordAttempt(LEARNER_ID, { exerciseId: 16, grading: 'model-answer' }, NOW)
+    await grammar.recordAttempt(LEARNER_ID, { attemptId: attemptId(), exerciseId: 16, grading: 'model-answer' }, NOW)
     expect((await load()).isDone(1)).toBe(true)
   })
 
@@ -210,7 +214,7 @@ describe('a done topic', () => {
 
   test('counts an exercise right only when every item is right', async () => {
     const { grammar, load } = await setup([practised(1, 1)])
-    await grammar.recordAttempt(LEARNER_ID, { correct: false, exerciseId: 11, grading: 'exact', items: [true, true, false] }, NOW)
+    await grammar.recordAttempt(LEARNER_ID, { attemptId: attemptId(), correct: false, exerciseId: 11, grading: 'exact', items: [true, true, false] }, NOW)
 
     expect((await load()).isDone(1)).toBe(false)
   })
@@ -255,7 +259,7 @@ describe('a done topic', () => {
     const { grammar, load } = await setup([practised(1, 3, 1)])
     await grammar.recordAttempt(LEARNER_ID, right(11), NOW)
     await grammar.recordAttempt(LEARNER_ID, right(12, false), NOW)
-    await grammar.recordAttempt(LEARNER_ID, { exerciseId: 14, grading: 'model-answer' }, NOW)
+    await grammar.recordAttempt(LEARNER_ID, { attemptId: attemptId(), exerciseId: 14, grading: 'model-answer' }, NOW)
 
     expect((await load()).progressOf(1)).toEqual({ answered: 3, exactGraded: 3, exactRight: 1, exercises: 4 })
   })

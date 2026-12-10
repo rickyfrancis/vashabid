@@ -50,16 +50,26 @@ export interface StoredExerciseResult {
 }
 
 /** One attempt at an exercise, as the player reports it. */
-export type ExerciseAttempt =
+/**
+ * One answer to an exercise, with the id the player gave it when the learner
+ * checked it: the same id with every save of that answer (Save again too),
+ * so it is kept once.
+ */
+export type ExerciseAttempt = (
   | { correct: boolean; exerciseId: ExerciseId; grading: 'exact'; items: readonly boolean[] }
   | { exerciseId: ExerciseId; grading: 'model-answer' }
+) & { attemptId: string }
 
 /** A learner's grammar progress: exercise results and done marks, per learner. */
 export interface GrammarProgressPort {
   findResults(learnerId: LearnerId): Promise<StoredExerciseResult[]>
   /** The topics the learner has marked done. */
   findDoneMarks(learnerId: LearnerId): Promise<TopicId[]>
-  /** Keeps the attempt: it becomes the exercise's latest result, and joins its history. */
+  /**
+   * Keeps the attempt once per attempt id, at `at` (the server's time of its
+   * first receipt): it joins the history and becomes the exercise's latest
+   * result. An attempt id already kept changes nothing, its time included.
+   */
   saveAttempt(learnerId: LearnerId, attempt: ExerciseAttempt, at: Date): Promise<void>
   setDoneMark(learnerId: LearnerId, topicId: TopicId, done: boolean): Promise<void>
 }

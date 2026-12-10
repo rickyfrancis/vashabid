@@ -1,4 +1,3 @@
-import { randomBytes } from 'node:crypto'
 import type { ExerciseResult as StoredResultDocument } from '@payload-types'
 import { sql } from '@payloadcms/db-postgres/drizzle'
 
@@ -142,11 +141,6 @@ interface TransactionalDrizzle {
   transaction<T>(work: (tx: { execute(query: unknown): Promise<{ rows?: unknown[] }> }) => Promise<T>): Promise<T>
 }
 
-/** An array row's id, as Payload makes them: 24 hexadecimal digits. */
-function arrayRowId(): string {
-  return randomBytes(12).toString('hex')
-}
-
 function outcomeOf(attempt: ExerciseAttempt, at: Date) {
   return attempt.grading === 'exact'
     ? {
@@ -201,17 +195,17 @@ export class PayloadGrammarProgress implements GrammarProgressPort {
   }
 
   /**
-   * The latest result and the new attempt, in one transaction of plain SQL,
-   * so two answers at once (two tabs) both land in the history:
+   * The attempt and the latest result, in one transaction of plain SQL:
    *
-   * 1. `INSERT … ON CONFLICT DO UPDATE` writes the latest result. Of two
-   *    first attempts at once, the second waits on the unique learner +
-   *    exercise index and then updates. The update only takes an answer at
-   *    least as new as the one stored, so a slower, older write never
-   *    replaces a newer latest result.
-   * 2. `SELECT … FOR UPDATE` holds the result's row (already locked by the
-   *    upsert), so the next statement sees every attempt committed before.
-   * 3. The attempt is appended after the others.
+   * 1. The result's row is made if the learner has none for this exercise
+   *    (of two first attempts at once, the second waits on the unique
+   *    learner + exercise index, then finds it).
+   * 2. `SELECT … FOR UPDATE` holds it, so attempts are numbered in the order
+   *    the server first receives them (`at`).
+   * 3. The attempt is appended with its attempt id as its row id; an id
+   *    already kept (a save sent again after it was kept) inserts nothing.
+   * 4. Only a newly kept attempt becomes the latest result: a resent one never
+   *    replaces a newer answer, nor moves its time.
    *
    * The learner is the signed-in one (`own`; a session is only ever an
    * active account), and the exercise a published one the service graded.
@@ -230,14 +224,7 @@ export class PayloadGrammarProgress implements GrammarProgressPort {
           ("learner_id", "exercise_id", "grading", "answered_at", "correct", "items_right", "items_total")
         VALUES (${learner}, ${exercise}, ${attempt.grading}::"enum_exercise_results_grading",
           ${outcome.answeredAt}, ${outcome.correct}, ${outcome.itemsRight}, ${outcome.itemsTotal})
-        ON CONFLICT ("learner_id", "exercise_id") DO UPDATE SET
-          "grading" = EXCLUDED."grading",
-          "answered_at" = EXCLUDED."answered_at",
-          "correct" = EXCLUDED."correct",
-          "items_right" = EXCLUDED."items_right",
-          "items_total" = EXCLUDED."items_total",
-          "updated_at" = now()
-        WHERE "exercise_results"."answered_at" <= EXCLUDED."answered_at"
+        ON CONFLICT ("learner_id", "exercise_id") DO NOTHING
       `)
       const { rows } = await tx.execute(sql`
         SELECT "id" FROM "exercise_results"
@@ -247,12 +234,26 @@ export class PayloadGrammarProgress implements GrammarProgressPort {
       const resultId = Number((rows?.[0] as { id: number | string } | undefined)?.id)
       if (!Number.isInteger(resultId)) throw new Error('The exercise result was not stored')
 
-      await tx.execute(sql`
+      const appended = await tx.execute(sql`
         INSERT INTO "exercise_results_attempts"
           ("_order", "_parent_id", "id", "answered_at", "correct", "items_right", "items_total")
-        SELECT COALESCE(MAX("_order"), 0) + 1, ${resultId}, ${arrayRowId()},
+        SELECT COALESCE(MAX("_order"), 0) + 1, ${resultId}, ${attempt.attemptId},
           ${outcome.answeredAt}, ${outcome.correct}, ${outcome.itemsRight}, ${outcome.itemsTotal}
         FROM "exercise_results_attempts" WHERE "_parent_id" = ${resultId}
+        ON CONFLICT ("id") DO NOTHING
+        RETURNING "id"
+      `)
+      if ((appended.rows ?? []).length === 0) return
+
+      await tx.execute(sql`
+        UPDATE "exercise_results" SET
+          "grading" = ${attempt.grading}::"enum_exercise_results_grading",
+          "answered_at" = ${outcome.answeredAt},
+          "correct" = ${outcome.correct},
+          "items_right" = ${outcome.itemsRight},
+          "items_total" = ${outcome.itemsTotal},
+          "updated_at" = now()
+        WHERE "id" = ${resultId}
       `)
     })
   }

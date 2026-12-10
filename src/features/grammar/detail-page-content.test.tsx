@@ -508,16 +508,23 @@ describe('GrammarDetailPageContent when an answer is not saved', () => {
     expect(screen.queryByTestId('exercise-results-unsaved')).not.toBeInTheDocument()
   })
 
-  test('sends when each answer was given', async () => {
+  test('sends each answer with one attempt id, the same when it is saved again; a new answer gets a new one', async () => {
     recordExerciseResult.mockReset()
-    recordExerciseResult.mockResolvedValue('kept')
+    recordExerciseResult.mockResolvedValueOnce('error').mockResolvedValue('kept')
     renderDetail(withExercise(), 'en', true)
 
-    const before = Date.now()
     await answer()
-    const [[sent]] = recordExerciseResult.mock.calls as unknown as [[{ answeredAt: string }]]
-    expect(Date.parse(sent.answeredAt)).toBeGreaterThanOrEqual(before)
-    expect(Date.parse(sent.answeredAt)).toBeLessThanOrEqual(Date.now())
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save again' }))
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await answer()
+
+    const sent = (recordExerciseResult.mock.calls as unknown as [{ attemptId: string }][]).map(([call]) => call.attemptId)
+    expect(sent).toHaveLength(3)
+    expect(sent[0]).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+    expect(sent[1]).toBe(sent[0])
+    expect(sent[2]).not.toBe(sent[0])
   })
 
   test('says, for good, when the server refuses an answer, without saving it again', async () => {

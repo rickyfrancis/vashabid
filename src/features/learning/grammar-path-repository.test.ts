@@ -101,13 +101,16 @@ function payloadWith(overrides: Record<string, unknown> = {}) {
 
 const FIRST = new Date('2026-12-10T10:00:00.000Z')
 const SECOND = new Date('2026-12-10T10:05:00.000Z')
+const A = '6f1c2b0e-8a4d-4c1e-9f3a-0b7d5e2a1c90'
+const B = '0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f60'
 
 /**
  * A database whose transactions run one at a time, as two writes to the same
  * row do under its lock; each transaction's statements are kept as SQL text.
  */
-function transactionalPayloadWith() {
+function transactionalPayloadWith({ keptAttemptIds = [] as string[] } = {}) {
   const dialect = new PgDialect()
+  const kept = new Set(keptAttemptIds)
   const transactions: { params: unknown[]; sql: string }[][] = []
   let queue: Promise<unknown> = Promise.resolve()
   const drizzle = {
@@ -118,7 +121,15 @@ function transactionalPayloadWith() {
         // Yield between statements, so a second transaction would interleave if it were not queued.
         const execute = async (query: never) => {
           await Promise.resolve()
-          statements.push(dialect.sqlToQuery(query))
+          const statement = dialect.sqlToQuery(query)
+          statements.push(statement)
+          // The attempts' primary key is the attempt id: one already kept is not inserted again.
+          if (statement.sql.includes('INSERT INTO "exercise_results_attempts"')) {
+            const attemptId = statement.params.find((param) => typeof param === 'string' && param.includes('-')) as string
+            if (kept.has(attemptId)) return { rows: [] }
+            kept.add(attemptId)
+            return { rows: [{ id: attemptId }] }
+          }
           return { rows: [{ id: 5 }] }
         }
         return work({ execute })
@@ -166,29 +177,34 @@ describe('PayloadGrammarProgress', () => {
     )
   })
 
-  test('a first attempt and a retry each append in one transaction, never reading the attempts first', async () => {
+  test('an attempt is appended once, under the result row\'s lock, and becomes the latest result', async () => {
     const { client, payload, transactions } = transactionalPayloadWith()
     const progress = new PayloadGrammarProgress(learner, client)
 
-    await progress.saveAttempt(7, { correct: false, exerciseId: 30, grading: 'exact', items: [true, false] }, FIRST)
-    await progress.saveAttempt(7, { exerciseId: 31, grading: 'model-answer' }, SECOND)
+    await progress.saveAttempt(7, { attemptId: A, correct: false, exerciseId: 30, grading: 'exact', items: [true, false] }, FIRST)
 
     expect(payload.find).not.toHaveBeenCalled()
     expect(payload.create).not.toHaveBeenCalled()
     expect(payload.update).not.toHaveBeenCalled()
-    expect(transactions).toHaveLength(2)
-    const [first, second] = transactions
-    // The latest result is inserted, or updated when the learner already has one (two first
-    // attempts at once: the second waits on the unique index, then updates)...
-    expect(first[0].sql).toMatch(/INSERT INTO "exercise_results"[\s\S]*ON CONFLICT \("learner_id", "exercise_id"\) DO UPDATE/)
-    expect(first[0].params).toEqual(expect.arrayContaining([7, 30, 'exact', FIRST.toISOString(), false, 1, 2]))
-    // ... but only by an answer as new as the one it holds.
-    expect(first[0].sql).toMatch(/WHERE "exercise_results"\."answered_at" <= EXCLUDED\."answered_at"/)
-    // Then the attempt is appended under the row's lock, after the others.
-    expect(first[1].sql).toMatch(/FOR UPDATE/)
-    expect(first[2].sql).toMatch(/INSERT INTO "exercise_results_attempts"[\s\S]*MAX\("_order"\)/)
-    expect(first[2].params).toEqual(expect.arrayContaining([FIRST.toISOString(), false, 1, 2]))
-    expect(second[0].params).toEqual(expect.arrayContaining([7, 31, 'model-answer', SECOND.toISOString(), false, null, null]))
+    const [[result, lock, append, latest]] = transactions
+    // The result's row exists (two first attempts at once: the second waits on the unique index)...
+    expect(result.sql).toMatch(/INSERT INTO "exercise_results"[\s\S]*ON CONFLICT \("learner_id", "exercise_id"\) DO NOTHING/)
+    // ... and is held, so attempts are numbered in the order the server first receives them.
+    expect(lock.sql).toMatch(/FOR UPDATE/)
+    expect(append.sql).toMatch(/INSERT INTO "exercise_results_attempts"[\s\S]*MAX\("_order"\)[\s\S]*ON CONFLICT \("id"\) DO NOTHING/)
+    expect(append.params).toEqual(expect.arrayContaining([A, FIRST.toISOString(), false, 1, 2]))
+    expect(latest.sql).toMatch(/UPDATE "exercise_results" SET/)
+    expect(latest.params).toEqual(expect.arrayContaining(['exact', FIRST.toISOString(), false, 1, 2, 5]))
+  })
+
+  test('an attempt id already kept (a save sent again) changes nothing: no second attempt, no new latest result', async () => {
+    const { client, transactions } = transactionalPayloadWith({ keptAttemptIds: [A] })
+    const progress = new PayloadGrammarProgress(learner, client)
+
+    await progress.saveAttempt(7, { attemptId: A, correct: true, exerciseId: 30, grading: 'exact', items: [true] }, SECOND)
+
+    const [statements] = transactions
+    expect(statements.map(({ sql }) => sql)).not.toContainEqual(expect.stringMatching(/^\s*UPDATE "exercise_results"/))
   })
 
   test('two attempts at once each run in a transaction of their own, and both are kept', async () => {
@@ -196,20 +212,12 @@ describe('PayloadGrammarProgress', () => {
     const progress = new PayloadGrammarProgress(learner, client)
 
     await Promise.all([
-      progress.saveAttempt(7, { correct: false, exerciseId: 30, grading: 'exact', items: [false] }, FIRST),
-      progress.saveAttempt(7, { correct: true, exerciseId: 30, grading: 'exact', items: [true] }, SECOND),
+      progress.saveAttempt(7, { attemptId: A, correct: false, exerciseId: 30, grading: 'exact', items: [false] }, FIRST),
+      progress.saveAttempt(7, { attemptId: B, correct: true, exerciseId: 30, grading: 'exact', items: [true] }, SECOND),
     ])
 
     expect(transactions).toHaveLength(2)
-    const appended = transactions.map((statements) => statements.at(-1)!)
-    expect(appended.map(({ sql }) => sql)).toEqual([
-      expect.stringContaining('INSERT INTO "exercise_results_attempts"'),
-      expect.stringContaining('INSERT INTO "exercise_results_attempts"'),
-    ])
-    expect(appended.map(({ params }) => params.includes(FIRST.toISOString()) || params.includes(SECOND.toISOString()))).toEqual([
-      true,
-      true,
-    ])
+    expect(transactions.map((statements) => statements.length)).toEqual([4, 4])
   })
 
   test('reads the topics marked done, and marks or unmarks one', async () => {
@@ -253,7 +261,7 @@ describe('PayloadGrammarProgress', () => {
 
     await expect(progress.findResults(99)).rejects.toThrow(/another learner/)
     await expect(progress.findDoneMarks(99)).rejects.toThrow(/another learner/)
-    await expect(progress.saveAttempt(99, { exerciseId: 1, grading: 'model-answer' }, new Date())).rejects.toThrow(
+    await expect(progress.saveAttempt(99, { attemptId: A, exerciseId: 1, grading: 'model-answer' }, new Date())).rejects.toThrow(
       /another learner/,
     )
     await expect(progress.setDoneMark(99, 1, true)).rejects.toThrow(/another learner/)
