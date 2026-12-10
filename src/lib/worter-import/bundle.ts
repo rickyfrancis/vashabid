@@ -12,6 +12,7 @@ import type { PreparedGrammarExercise } from './grammar-exercises'
 import type { PreparedExample } from './examples'
 import type { PreparedReadingSentence } from './reading-pool'
 import type { PreparedGradedInputLink } from './graded-input-links'
+import type { PreparedPhrase } from './phrases'
 import type { ScoreAgreement } from './token-links'
 
 /**
@@ -35,6 +36,7 @@ export interface PreparedCollections {
   examples: PreparedExample[]
   'reading-pool': PreparedReadingSentence[]
   'graded-input-links': PreparedGradedInputLink[]
+  phrases: PreparedPhrase[]
 }
 
 export type BundleCollection = keyof PreparedCollections
@@ -49,6 +51,7 @@ export const bundleCollections = [
   'examples',
   'reading-pool',
   'graded-input-links',
+  'phrases',
 ] as const satisfies readonly BundleCollection[]
 
 /** Globals the import writes: each is one imported document. */

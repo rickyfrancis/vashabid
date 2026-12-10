@@ -19,6 +19,7 @@ import { readGenderRules } from './gender-rules'
 import { readExamples } from './examples-prepare'
 import { readReadingPool } from './reading-pool'
 import { readGradedInputLinks } from './graded-input-links'
+import { readPhrases } from './phrases'
 import { readVerbForms } from './verb-forms'
 import { readWordForms } from './word-forms'
 import { noWordMeasures, prepareWordMeasures } from './word-measures'
@@ -340,6 +341,7 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
     examples,
     'reading-pool': readingPool,
     'graded-input-links': readGradedInputLinks(databasePath),
+    phrases: readPhrases(databasePath, new Map(rows.map((row, index) => [row.id, allWords[index]]))),
   }
 
   const globals = {
@@ -359,6 +361,7 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
         examples: collections.examples.length,
         'reading-pool': readingPool.length,
         'graded-input-links': collections['graded-input-links'].length,
+        phrases: collections.phrases.length,
         'cefr-milestones': 1,
       },
       scoreAgreement: scoreAgreement(examples, formLookup),
