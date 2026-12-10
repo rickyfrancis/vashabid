@@ -63,7 +63,7 @@ describe('ReviewService', () => {
     const session = await service.start(learner)
 
     expect(session.cards).toEqual([
-      { cardType: 'meaning', example: null, headword: 'ja', id: 1, meanings: ['ja (en)'], reps: 0, slug: 'ja' },
+      { cardType: 'meaning', example: null, headword: 'ja', id: 1, meanings: ['ja (en)'], reps: 0, slug: 'ja', wordId: 1 },
     ])
   })
 
@@ -176,8 +176,10 @@ describe('ReviewService', () => {
     const { cards, service } = setup()
     const [card] = (await service.start(learner)).cards
 
-    expect(await service.answer(learner, { cardId: card.id, rating: 'good', reps: 0 })).toEqual({ status: 'answered' })
-    expect(await service.answer(learner, { cardId: card.id, rating: 'good', reps: 0 })).toEqual({
+    expect(card.wordId).toBe(1)
+    const answer = { cardId: card.id, rating: 'good', reps: 0, wordId: card.wordId }
+    expect(await service.answer(learner, answer)).toEqual({ status: 'answered' })
+    expect(await service.answer(learner, answer)).toEqual({
       status: 'already-answered',
     })
     expect(cards.logOf(7)).toHaveLength(1)
@@ -193,6 +195,8 @@ describe('ReviewService', () => {
       { cardId: 1, rating: 'good', reps: -1 },
       { cardId: 1, rating: 'good', reps: 0.5 },
       { cardId: '', rating: 'good', reps: 0 },
+      // The word the card was shown for is part of an answer (#41).
+      { cardId: 1, rating: 'good', reps: 0 },
     ]) {
       expect(await service.answer(learner, input)).toEqual({ status: 'error' })
     }

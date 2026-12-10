@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 import bnMessages from '../../../messages/bn.json'
 import enMessages from '../../../messages/en.json'
 import { fireEvent, render, screen, waitFor, within } from '@/test/render'
+import type { RetiredWordView } from './retired-words-service'
 import type { ReviewCardView } from './review-view-model'
 
 const { answerReviewCard, startReview } = vi.hoisted(() => ({
@@ -12,6 +13,7 @@ const { answerReviewCard, startReview } = vi.hoisted(() => ({
 }))
 
 vi.mock('./review-actions', () => ({ answerReviewCard, startReview }))
+vi.mock('./retired-words-actions', () => ({ moveRetiredWord: vi.fn(), removeRetiredWord: vi.fn() }))
 
 vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => (
@@ -42,6 +44,7 @@ const mann: ReviewCardView = {
   meanings: ['man, male human being', 'husband'],
   reps: 0,
   slug: 'der-mann',
+  wordId: 40,
 }
 const mannGender: ReviewCardView = {
   cardType: 'gender-and-plural',
@@ -51,6 +54,7 @@ const mannGender: ReviewCardView = {
   plural: 'die Männer',
   reps: 3,
   slug: 'der-mann',
+  wordId: 40,
 }
 const gehen: ReviewCardView = {
   cardType: 'principal-parts',
@@ -61,18 +65,35 @@ const gehen: ReviewCardView = {
   present3sg: 'geht',
   reps: 1,
   slug: 'gehen',
+  wordId: 41,
 }
 
 function renderPage(
   preview: { dueCards: number; newWords: number } | null = { dueCards: 2, newWords: 1 },
   locale: 'bn' | 'en' = 'en',
+  retiredWords: RetiredWordView[] = [],
 ) {
   return render(
     <NextIntlClientProvider locale={locale} messages={locale === 'bn' ? bnMessages : enMessages}>
-      <ReviewPageContent preview={preview} />
+      <ReviewPageContent preview={preview} retiredWords={retiredWords} />
     </NextIntlClientProvider>,
   )
 }
+
+describe('retired words on the review page (#41)', () => {
+  test("a learner with retired words sees the notice above the review", () => {
+    renderPage({ dueCards: 0, newWords: 0 }, 'en', [{ headword: 'oh weh', successor: null, wordId: 301 }])
+
+    expect(screen.getByRole('region', { name: 'Retired words' })).toBeInTheDocument()
+    expect(screen.getByText('oh weh')).toHaveAttribute('lang', 'de')
+  })
+
+  test('none without retired words', () => {
+    renderPage()
+
+    expect(screen.queryByRole('region', { name: 'Retired words' })).not.toBeInTheDocument()
+  })
+})
 
 async function startWith(cards: ReviewCardView[]) {
   startReview.mockResolvedValueOnce({ cards, status: 'started' })
@@ -139,7 +160,7 @@ describe('the review page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Good' }))
 
     expect(await screen.findByText('Card 2 of 2')).toBeInTheDocument()
-    expect(answerReviewCard).toHaveBeenCalledWith({ cardId: 11, rating: 'good', reps: 0 })
+    expect(answerReviewCard).toHaveBeenCalledWith({ cardId: 11, rating: 'good', reps: 0, wordId: 40 })
   })
 
   test('a gender-and-plural card and a principal-parts card', async () => {
@@ -196,7 +217,7 @@ describe('the review page', () => {
     fireEvent.keyDown(window, { key: '4' })
 
     expect(await screen.findByText('Card 2 of 2')).toBeInTheDocument()
-    expect(answerReviewCard).toHaveBeenCalledWith({ cardId: 11, rating: 'easy', reps: 0 })
+    expect(answerReviewCard).toHaveBeenCalledWith({ cardId: 11, rating: 'easy', reps: 0, wordId: 40 })
   })
 
   test('keeps the card when the answer could not be saved', async () => {
@@ -226,8 +247,8 @@ describe('the review page', () => {
     expect(await screen.findByText('Card 2 of 2')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(answerReviewCard.mock.calls).toEqual([
-      [{ cardId: 11, rating: 'good', reps: 0 }],
-      [{ cardId: 11, rating: 'good', reps: 0 }],
+      [{ cardId: 11, rating: 'good', reps: 0, wordId: 40 }],
+      [{ cardId: 11, rating: 'good', reps: 0, wordId: 40 }],
     ])
   })
 

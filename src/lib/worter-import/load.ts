@@ -30,6 +30,7 @@ import { loadGrammarTopics } from './grammar-topics'
 import { importedGrammarExercises } from './grammar-exercises'
 import { importedExamples } from './examples'
 import { refreshSearchIndex } from './search-index'
+import { markRetiredWords } from './retired-words'
 
 export { toWordData } from './words'
 
@@ -105,6 +106,8 @@ const loaders: { [TCollection in BundleCollection]: CollectionLoader<TCollection
   words: async (payload, rows, context) => {
     const result = await loadImportedCollection(payload, importedWords, rows, context)
     await refreshSearchIndex(payload)
+    // Learners' entries for archived words become retired words (#41).
+    await markRetiredWords(payload)
     return result
   },
   batches: (payload, rows, context) => loadImportedCollection(payload, importedBatches, rows, context),

@@ -174,6 +174,17 @@ _Avoid_: history, answers table
 How well the learner remembered a review card: again, hard, good or easy.
 _Avoid_: grade, score
 
+**Retired word**:
+A word in a learner's vocabulary that a later Wörter import archived. Its review cards and review log are kept, but
+its cards no longer come up and it counts for no coverage or batch progress; the learner can remove it, or move its
+cards to its successor.
+_Avoid_: deleted word, dead word, obsolete word
+
+**Successor**:
+The word a retired word became: the one active word with the same lemma and another part of speech. With none, or
+more than one, no successor can be told.
+_Avoid_: replacement, new version
+
 **Ready topic**:
 A grammar topic the learner's vocabulary is now large enough for. Every topic stays readable; ready only says
 when it is a good time.

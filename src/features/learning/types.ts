@@ -28,6 +28,10 @@ export type NewVocabularyEntry = VocabularyEntry
  */
 export interface IndexWord extends LabelledWord {
   batch: number | null
+  /** The word's own share of all spoken tokens, in % (coverage, #41); none when not measured. */
+  coverageShareSpoken?: number | null
+  /** The word's own share of all news tokens, in %. */
+  coverageShareWritten?: number | null
   id: WordId
   rank: number | null
 }
@@ -60,7 +64,7 @@ export type LearnerContext =
 
 export interface BatchProgress {
   batch: number
-  /** The batch's words in the vocabulary (hidden words left out when the learner hides them). */
+  /** The batch's words in the vocabulary (hidden words left out when the learner hides them; retired words never count). */
   inVocabulary: number
   /** The batch's words (hidden words left out when the learner hides them). */
   total: number
@@ -90,6 +94,8 @@ export interface VocabularyRepositoryPort {
 export interface ContentIndexPort {
   /** Every active, published word: ranked words in rank order, then those without a rank. */
   findWords(): Promise<IndexWord[]>
+  /** One word as `findWords` gives it, or null when it is not active and published (#41). */
+  findWord(wordId: WordId): Promise<IndexWord | null>
 }
 
 /** Each word's review state, from the learner's review cards (`PayloadReviewCards`). */

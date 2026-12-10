@@ -17,6 +17,7 @@ import type {
   ReviewCard,
   ReviewCardId,
   ReviewCardRepositoryPort,
+  ReviewCardType,
   ReviewLogEntry,
 } from './review-types'
 
@@ -66,6 +67,15 @@ export class InMemoryVocabularyRepository implements VocabularyRepositoryPort {
     const entry = this.of(learnerId).find((existing) => existing.wordId === wordId)
     if (entry) entry.known = true
   }
+
+  /** Deletes the learner's entry for the word when it matches; whether one was deleted (#41). */
+  removeWhere(learnerId: LearnerId, wordId: WordId, matches: (entry: VocabularyEntry) => boolean): boolean {
+    const list = this.of(learnerId)
+    const index = list.findIndex((existing) => String(existing.wordId) === String(wordId) && matches(existing))
+    if (index < 0) return false
+    list.splice(index, 1)
+    return true
+  }
 }
 
 export class InMemoryContentIndex implements ContentIndexPort {
@@ -73,6 +83,10 @@ export class InMemoryContentIndex implements ContentIndexPort {
 
   async findWords(): Promise<IndexWord[]> {
     return [...this.words].sort((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity))
+  }
+
+  async findWord(wordId: WordId): Promise<IndexWord | null> {
+    return this.words.find((word) => String(word.id) === String(wordId)) ?? null
   }
 }
 
@@ -131,6 +145,16 @@ export class InMemoryReviewCards implements ReviewCardRepositoryPort {
     return card ? this.copy(card) : null
   }
 
+  async findCardTypes(
+    learnerId: LearnerId,
+    wordIds: readonly WordId[],
+  ): Promise<{ cardType: ReviewCardType; wordId: WordId }[]> {
+    const wanted = new Set(wordIds.map(String))
+    return this.of(learnerId)
+      .filter((card) => wanted.has(String(card.wordId)))
+      .map(({ cardType, wordId }) => ({ cardType, wordId }))
+  }
+
   async addMany(learnerId: LearnerId, cards: NewReviewCard[]): Promise<number> {
     const list = this.of(learnerId)
     let added = 0
@@ -152,11 +176,25 @@ export class InMemoryReviewCards implements ReviewCardRepositoryPort {
   ): Promise<'already-recorded' | 'recorded'> {
     const card = this.of(learnerId).find((existing) => String(existing.id) === String(answer.cardId))
     if (!card || card.scheduling.reps !== answer.before.reps) return 'already-recorded'
+    if (String(card.wordId) !== String(answer.wordId)) return 'already-recorded'
 
     card.scheduling = structuredClone(answer.after)
     const key = String(learnerId)
     this.log.set(key, [...(this.log.get(key) ?? []), structuredClone({ ...answer, wordId: card.wordId })])
     return 'recorded'
+  }
+
+  /**
+   * Moves the learner's cards of `from` with one of these types to `to`,
+   * except a type the learner has for `to` already (#41).
+   */
+  repoint(learnerId: LearnerId, from: WordId, to: WordId, cardTypes: readonly ReviewCardType[]): void {
+    const list = this.of(learnerId)
+    for (const card of list) {
+      if (String(card.wordId) !== String(from) || !cardTypes.includes(card.cardType)) continue
+      const taken = list.some((other) => String(other.wordId) === String(to) && other.cardType === card.cardType)
+      if (!taken) card.wordId = to
+    }
   }
 
   /** The learner's review log, oldest first (tests only). */

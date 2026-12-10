@@ -8,6 +8,8 @@ import { PageContainer } from '@/components/layout/page-container'
 import { Button, buttonStyles, Card } from '@/components/ui'
 import { Link } from '@/features/i18n/navigation'
 import { LinkedSentence } from '@/features/words/linked-sentence'
+import { RetiredWordsNotice } from './retired-words-notice'
+import type { RetiredWordView } from './retired-words-service'
 import { answerReviewCard, startReview } from './review-actions'
 import type { ReviewCardView } from './review-view-model'
 import { reviewRatings, type ReviewRating } from './scheduler'
@@ -189,7 +191,7 @@ function ReviewScreen({ preview }: { preview: ReviewPreviewCounts }) {
 
       let saved = false
       try {
-        const result = await answerReviewCard({ cardId: card.id, rating, reps: card.reps })
+        const result = await answerReviewCard({ cardId: card.id, rating, reps: card.reps, wordId: card.wordId })
         saved = result.status === 'answered' || result.status === 'already-answered' || result.status === 'not-found'
       } catch {
         saved = false
@@ -343,8 +345,17 @@ function ReviewScreen({ preview }: { preview: ReviewPreviewCounts }) {
   )
 }
 
-/** The review page: the review screen for a learner, a sign-up prompt for a visitor (`preview` null). */
-export function ReviewPageContent({ preview }: { preview: ReviewPreviewCounts | null }) {
+/**
+ * The review page: the review screen for a learner, with the notice of their
+ * retired words (#41) above it; a sign-up prompt for a visitor (`preview` null).
+ */
+export function ReviewPageContent({
+  preview,
+  retiredWords = [],
+}: {
+  preview: ReviewPreviewCounts | null
+  retiredWords?: RetiredWordView[]
+}) {
   const t = useTranslations('Review')
 
   return (
@@ -356,6 +367,7 @@ export function ReviewPageContent({ preview }: { preview: ReviewPreviewCounts | 
               {t('title')}
             </h1>
             <p className="mt-3 text-base leading-7 text-muted">{t('intro')}</p>
+            <RetiredWordsNotice words={retiredWords} />
             <ReviewScreen preview={preview} />
           </>
         ) : (

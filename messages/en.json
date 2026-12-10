@@ -771,5 +771,14 @@
     "visitorTitle": "Review needs an account",
     "visitorPrompt": "Sign up to review the words you learn, each scheduled to come back at the right time.",
     "signup": "Sign up"
+  },
+  "RetiredWords": {
+    "title": "Retired words",
+    "intro": "Wörter no longer has these words in this form, so their cards don't come up any more. Your answers so far are kept. Remove a word from your vocabulary, or move its cards to the word it became.",
+    "remove": "Remove",
+    "move": "Move to <de>{successor}</de>",
+    "removed": "<de>{headword}</de> was removed from your vocabulary.",
+    "moved": "Your cards for <de>{headword}</de> now review <de>{successor}</de>.",
+    "saveError": "This change could not be saved. Please try again."
   }
 }
