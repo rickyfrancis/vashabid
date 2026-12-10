@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, test } from 'vitest'
 
+import { Words } from '../../../collections/Words'
 import { createFakePayload } from '../payload/seed/test-support/fake-payload'
 import type { PreparedBundle, PreparedWord } from './bundle'
 import { loadBundle } from './load'
@@ -116,6 +117,69 @@ describe('load: retired words (#41)', () => {
     await fake.payload.update({ collection: 'words', data: { lifecycleStatus: 'archived' }, id: adjective })
 
     await loadBundle(fake.payload, bundleOf([sein]))
+
+    expect(retiredOf(fake, LEARNER)).toEqual([{ retired: false, word: adjective }])
+  })
+})
+
+/** An editor's unpublished change to a word: a draft over the published word. */
+async function editDraft(fake: ReturnType<typeof fakeWithWords>, wordId: number) {
+  await fake.payload.update({ collection: 'words', data: { headword: 'erfahren (edited)' }, draft: true, id: wordId })
+}
+
+/**
+ * An editor publishes the word's latest version, and Payload runs the Words
+ * collection's afterChange hooks on the result (the fake runs no hooks).
+ */
+async function publish(fake: ReturnType<typeof fakeWithWords>, wordId: number) {
+  const previousDoc = (
+    await fake.payload.find({ collection: 'words', depth: 0, draft: true, where: { id: { equals: wordId } } })
+  ).docs[0]
+  const doc = await fake.payload.update({ collection: 'words', data: { _status: 'published' }, id: wordId })
+  let result = doc
+  for (const hook of Words.hooks?.afterChange ?? []) {
+    result = await hook({
+      collection: Words as never,
+      context: {},
+      data: { _status: 'published' },
+      doc: result,
+      operation: 'update',
+      previousDoc,
+      req: { context: {}, payload: fake.payload } as never,
+    })
+  }
+}
+
+describe('import-archived drafts (#41, fix round 2)', () => {
+  test("a dropped word with an editor's draft retires no one until the draft is published", async () => {
+    const fake = fakeWithWords()
+    await loadBundle(fake.payload, bundleOf([sein, erfahrenAdjective]))
+    const adjective = idOf(fake, 'erfahren|adjective')
+    await addToVocabulary(fake, LEARNER, adjective)
+    await editDraft(fake, adjective)
+
+    // The import archives the draft only: the published word is still live.
+    await loadBundle(fake.payload, bundleOf([sein]))
+    expect(retiredOf(fake, LEARNER)).toEqual([{ retired: false, word: adjective }])
+
+    await publish(fake, adjective)
+
+    expect(retiredOf(fake, LEARNER)).toEqual([{ retired: true, word: adjective }])
+  })
+
+  test("a retired word restored on an editor's draft is retired until the draft is published", async () => {
+    const fake = fakeWithWords()
+    await loadBundle(fake.payload, bundleOf([sein, erfahrenAdjective]))
+    const adjective = idOf(fake, 'erfahren|adjective')
+    await addToVocabulary(fake, LEARNER, adjective)
+    await loadBundle(fake.payload, bundleOf([sein]))
+    await editDraft(fake, adjective)
+
+    // The word is back in Wörter; the import restores it on the draft.
+    await loadBundle(fake.payload, bundleOf([sein, erfahrenAdjective]))
+    expect(retiredOf(fake, LEARNER)).toEqual([{ retired: true, word: adjective }])
+
+    await publish(fake, adjective)
 
     expect(retiredOf(fake, LEARNER)).toEqual([{ retired: false, word: adjective }])
   })

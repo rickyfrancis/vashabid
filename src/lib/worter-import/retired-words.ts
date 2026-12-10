@@ -1,5 +1,6 @@
-import type { Payload } from 'payload'
+import type { CollectionAfterChangeHook, Payload, PayloadRequest, Where } from 'payload'
 
+import { WORTER_IMPORT_CONTEXT } from './context'
 import { importWrite } from './update-rules'
 
 type Id = number | string
@@ -20,15 +21,30 @@ const idOf = (value: unknown): Id | undefined => {
  * run's archived list, so a run that stopped between archiving and marking is
  * made good by the next one. A word an admin archived is not retired. On a
  * re-import that changes nothing it costs at most three reads and writes nothing.
+ *
+ * Only the published words count: an import that finds an editor's
+ * unpublished draft archives (or restores) the draft, and the word stays as
+ * it is live until the draft is published. `wordIds` narrows the reconcile to
+ * those words, and `req` runs it in the caller's transaction: publishing a
+ * word does both (`retireOnPublish`).
  */
-export async function markRetiredWords(payload: Payload): Promise<{ restored: number; retired: number }> {
+export async function markRetiredWords(
+  payload: Payload,
+  { req, wordIds }: { req?: PayloadRequest; wordIds?: readonly Id[] } = {},
+): Promise<{ restored: number; retired: number }> {
+  const scoped = (where: Where, field: string): Where =>
+    wordIds ? { and: [where, { [field]: { in: [...wordIds] } }] } : where
   const archived = await payload.find({
     collection: 'words',
     depth: 0,
     overrideAccess: true,
     pagination: false,
+    req,
     select: { archivedByImport: true },
-    where: { and: [{ archivedByImport: { equals: true } }, { lifecycleStatus: { equals: 'archived' } }] },
+    where: scoped(
+      { and: [{ archivedByImport: { equals: true } }, { lifecycleStatus: { equals: 'archived' } }] },
+      'id',
+    ),
   })
   const archivedIds = new Set(archived.docs.map((word) => String(word.id)))
 
@@ -41,6 +57,7 @@ export async function markRetiredWords(payload: Payload): Promise<{ restored: nu
             depth: 0,
             overrideAccess: true,
             pagination: false,
+            req,
             select: { retired: true },
             where: {
               and: [
@@ -56,8 +73,9 @@ export async function markRetiredWords(payload: Payload): Promise<{ restored: nu
     depth: 0,
     overrideAccess: true,
     pagination: false,
+    req,
     select: { word: true },
-    where: { retired: { equals: true } },
+    where: scoped({ retired: { equals: true } }, 'word'),
   })
   const toRestore = stillRetired.docs.filter((entry) => {
     const word = idOf(entry.word)
@@ -65,10 +83,23 @@ export async function markRetiredWords(payload: Payload): Promise<{ restored: nu
   })
 
   for (const entry of toRetire) {
-    await payload.update({ ...importWrite, collection: 'vocabulary', data: { retired: true }, depth: 0, id: entry.id })
+    await payload.update({ ...importWrite, collection: 'vocabulary', data: { retired: true }, depth: 0, id: entry.id, req })
   }
   for (const entry of toRestore) {
-    await payload.update({ ...importWrite, collection: 'vocabulary', data: { retired: false }, depth: 0, id: entry.id })
+    await payload.update({ ...importWrite, collection: 'vocabulary', data: { retired: false }, depth: 0, id: entry.id, req })
   }
   return { restored: toRestore.length, retired: toRetire.length }
+}
+
+/**
+ * Words `afterChange`: publishing a word reconciles its learners' entries
+ * with it as it is now live, in the same transaction. That is how an
+ * import-archived (or restored) draft retires (or restores) the word once an
+ * editor publishes it. A draft save changes nothing live, and the import's
+ * own writes are left to the reconcile it runs when the words are loaded.
+ */
+export const retireOnPublish: CollectionAfterChangeHook = async ({ context, doc, req }) => {
+  if (context?.[WORTER_IMPORT_CONTEXT] || doc?._status !== 'published') return doc
+  await markRetiredWords(req.payload, { req, wordIds: [doc.id] })
+  return doc
 }
