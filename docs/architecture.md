@@ -377,8 +377,9 @@ repositories in `grammar-path-in-memory.ts` and the Payload adapters in
   `exerciseWordsOf`). The player's `onResult` sends the answer given to
   `recordExerciseResult` for signed-in learners; the server grades it with
   the players' own `gradeExercise` against the stored exercise, and saves
-  the latest result and the attempt in one transaction (upsert, row lock,
-  append), keeping the newest answer by when it was given. An answer that
+  the attempt and the latest result in one transaction (row made if
+  missing, row lock, append by attempt id, latest updated): each attempt id
+  is kept once, in the order the server first receives it. An answer that
   did not save is shown with Save again; one the server refuses for good
   (`invalid`) is said once, without it. Both
   actions revalidate `/(frontend)/[locale]/grammar` as a layout.

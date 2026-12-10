@@ -69,11 +69,14 @@
   learner by naming them (`forceLearnerOwner` stamps the requester
   otherwise). `removeLearnerData` deletes both before a user is deleted.
 - **Keeping a result**: the player's `onResult` calls the server action
-  `recordExerciseResult({ answeredAt, exerciseId, given })` with the answer
+  `recordExerciseResult({ attemptId, exerciseId, given })` with the answer
   as given (the blanks, the choice, or the places of the marked words) and
-  when. Of two answers to one exercise the newest by that time stays the
-  latest result, whichever arrives last (never later than the server's
-  now; review round 2).
+  the attempt id the player gave it when the learner checked it (a UUID; the
+  same with Save again). The server keeps each attempt id once, as the
+  attempt's row id: a save sent again after it was kept changes nothing.
+  Attempts are numbered, and the latest result chosen, in the order the
+  server first receives them, at the server's time, never the browser's
+  (review round 3; round 2 had used the browser's answer time).
   `GrammarProgressService` takes the learner from the session, checks the
   answer's shape and size (`parseGivenAnswer`) and grades it against the
   stored, published exercise with `gradeExercise`, the function every player
