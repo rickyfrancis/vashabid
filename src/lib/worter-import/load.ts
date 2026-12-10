@@ -31,6 +31,7 @@ import { importedGrammarExercises } from './grammar-exercises'
 import { importedExamples } from './examples'
 import { importedReadingPool } from './reading-pool'
 import { importedGradedInputLinks } from './graded-input-links'
+import { importedPhrases } from './phrases'
 import { refreshSearchIndex } from './search-index'
 import { markRetiredWords } from './retired-words'
 
@@ -120,6 +121,7 @@ const loaders: { [TCollection in BundleCollection]: CollectionLoader<TCollection
   'reading-pool': (payload, rows, context) => loadImportedCollection(payload, importedReadingPool, rows, context),
   'graded-input-links': (payload, rows, context) =>
     loadImportedCollection(payload, importedGradedInputLinks, rows, context),
+  phrases: (payload, rows, context) => loadImportedCollection(payload, importedPhrases, rows, context),
 }
 
 const globalLoaders: {

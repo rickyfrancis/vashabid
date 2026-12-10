@@ -15,7 +15,7 @@ describe('seeding the words from the seed fixture', { timeout: 20_000 }, () => {
     const summary = await seedFixtureWords(fake.payload)
 
     const words = fake.docs('words')
-    expect(words).toHaveLength(106)
+    expect(words).toHaveLength(107)
     expect(words.filter((word) => word.batch === 1)).toHaveLength(100)
     // A word without English terms, like 379 Wörter words.
     expect(words.find((word) => word.slug === 'das-okay')).toMatchObject({
@@ -78,10 +78,33 @@ describe('seeding the words from the seed fixture', { timeout: 20_000 }, () => {
       }),
     ])
     expect(summary).toMatchObject({
-      created: 106,
+      created: 107,
       grammarTopics: { created: 32, untouched: 0 },
       removedSeedWords: [],
       untouched: 0,
+    })
+  })
+
+  test("loads the fixture's phrases: those whose words it all holds, and leid's main phrase with its words linked", async () => {
+    const fake = createFakePayload()
+
+    await seedFixtureWords(fake.payload)
+
+    const phrases = fake.docs('phrases')
+    expect(phrases).toHaveLength(857)
+    const idOf = (slug: string) => fake.docs('words').find((word) => word.slug === slug)?.id
+    expect(phrases.find((phrase) => phrase.importKey === 'es tut mir leid')).toMatchObject({
+      _status: 'published',
+      slug: 'es-tut-mir-leid',
+      // leidtun is not in the fixture.
+      words: [
+        { headword: false, word: idOf('es') },
+        { headword: false, word: idOf('mir') },
+        { headword: false, word: idOf('leid') },
+      ],
+    })
+    expect(fake.docs('words').find((word) => word.slug === 'leid')).toMatchObject({
+      mainPhrase: { english: "I'm sorry", phrase: 'es tut mir leid' },
     })
   })
 
@@ -161,9 +184,9 @@ describe('seeding the words from the seed fixture', { timeout: 20_000 }, () => {
       grammarExercises: { created: 0, untouched: 867 },
       grammarTopics: { created: 0, untouched: 32 },
       removedSeedWords: [],
-      untouched: 106,
+      untouched: 107,
     })
-    expect(fake.docs('words')).toHaveLength(106)
+    expect(fake.docs('words')).toHaveLength(107)
   })
 
   test('over a database that holds the full import, archives nothing and leaves every word as it is', async () => {

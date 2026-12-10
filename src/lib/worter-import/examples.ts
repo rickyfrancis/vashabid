@@ -29,6 +29,7 @@ const kindsBySource: Record<string, ExampleKind> = {
   tatoeba: 'learner-sentence',
   verbformen: 'dictionary-example',
   wiktionary: 'dictionary-example',
+  'wiktionary-de': 'dictionary-example',
   'wiktionary-en': 'dictionary-example',
 }
 

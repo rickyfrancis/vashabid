@@ -3,6 +3,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { wordUsageLabels, type WordUsageLabel } from '@/features/words/constants'
 import { exampleKindOfSource, type ExampleKind } from './examples'
 import type { PreparedWord } from './bundle'
+import type { ImportedCollection, ImportReferences } from './imported-collection'
 
 /** Wörter's phrase types, in Vashabid's kebab-case. */
 export const phraseTypes = [
@@ -265,4 +266,119 @@ export function readPhrases(
   } finally {
     database.close()
   }
+}
+
+/**
+ * The phrases a bundle holds: those whose words it all holds (every phrase
+ * when it holds every word), and the extra phrases named (the seed fixture's
+ * *es tut mir leid*), in Wörter's order. An extra phrase Wörter does not
+ * have stops prepare.
+ */
+export function selectPhrases(
+  phrases: readonly PreparedPhrase[],
+  words: readonly Pick<PreparedWord, 'importKey'>[],
+  extraPhrases: readonly string[] = [],
+): PreparedPhrase[] {
+  for (const extra of extraPhrases) {
+    if (!phrases.some((phrase) => phrase.importKey === extra)) {
+      throw new Error(`Extra phrase "${extra}" is not in the Wörter database`)
+    }
+  }
+  const held = new Set(words.map((word) => word.importKey))
+  return phrases.filter(
+    (phrase) => extraPhrases.includes(phrase.importKey) || phrase.words.every(({ word }) => held.has(word)),
+  )
+}
+
+type Data = Record<string, unknown>
+
+function relationshipID(value: unknown): unknown {
+  return value !== null && typeof value === 'object' ? (value as { id?: unknown }).id : value
+}
+
+/**
+ * The words load writes: each import key resolved to the stored word's id,
+ * from the words loaded before. A word the bundle does not hold (a subset)
+ * is left out.
+ */
+function storedPhraseWords(words: readonly PreparedPhraseWord[], references: ImportReferences) {
+  return words.flatMap(({ headword, word }) => {
+    const id = references.words?.get(word)
+    return id === undefined ? [] : [{ headword, word: id }]
+  })
+}
+
+/** A phrase's imported fields, as the import writes them (create and update). */
+function importedPhraseFields(phrase: PreparedPhrase, references: ImportReferences) {
+  return {
+    english: { terms: phrase.englishTerms.map((term) => ({ term })) },
+    example: {
+      englishTranslation: phrase.example?.englishTranslation ?? null,
+      germanSentence: phrase.example?.germanSentence ?? null,
+      kind: phrase.example?.kind ?? null,
+      sourceId: phrase.example?.sourceId ?? null,
+    },
+    germanNote: phrase.germanNote,
+    measures: { ...phrase.measures },
+    phrase: phrase.phrase,
+    type: phrase.type,
+    types: [...phrase.types],
+    usageLabels: [...phrase.usageLabels],
+    variants: phrase.variants.map((variant) => ({ variant })),
+    words: storedPhraseWords(phrase.words, references),
+  }
+}
+
+function rowsOf(value: unknown): Data[] {
+  return Array.isArray(value) ? (value as Data[]) : []
+}
+
+/**
+ * Phrases take part in re-imports by their text. Their words point at the
+ * words loaded before, by stored id. Published as reviewed (ADR 0005).
+ */
+export const importedPhrases: ImportedCollection<PreparedPhrase> = {
+  collection: 'phrases',
+  createData: (phrase, references) => ({
+    ...importedPhraseFields(phrase, references),
+    _status: 'published',
+    generateSlug: false,
+    importKey: phrase.importKey,
+    lifecycleStatus: 'active',
+    // Locked once assigned: an update never rewrites it.
+    slug: phrase.slug,
+  }),
+  importedValues: (source: Data) => {
+    const english = (source.english as Data | null | undefined) ?? {}
+    const example = (source.example as Data | null | undefined) ?? {}
+    const measures = (source.measures as Data | null | undefined) ?? {}
+    return {
+      englishTerms: rowsOf(english.terms).map((row) => String(row.term ?? '')),
+      example: {
+        englishTranslation: example.englishTranslation ?? null,
+        germanSentence: example.germanSentence ?? null,
+        kind: example.kind ?? null,
+        sourceId: example.sourceId ?? null,
+      },
+      germanNote: source.germanNote ?? null,
+      measures: {
+        leipzigFrequency: measures.leipzigFrequency ?? null,
+        leipzigUnit: measures.leipzigUnit ?? null,
+        match: measures.match ?? null,
+        sort: measures.sort ?? null,
+        tatoebaCount: measures.tatoebaCount ?? null,
+      },
+      phrase: source.phrase ?? null,
+      type: source.type ?? null,
+      types: (source.types as unknown[] | null | undefined) ?? [],
+      usageLabels: (source.usageLabels as unknown[] | null | undefined) ?? [],
+      variants: rowsOf(source.variants).map((row) => String(row.variant ?? '')),
+      words: rowsOf(source.words).map((row) => ({
+        headword: row.headword === true,
+        word: (relationshipID(row.word) as null | number | undefined) ?? null,
+      })),
+    }
+  },
+  title: (doc) => String(doc.phrase ?? ''),
+  updateData: importedPhraseFields,
 }

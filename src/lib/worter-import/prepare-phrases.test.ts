@@ -169,25 +169,34 @@ describe('prepare: what a phrase keeps and what stops prepare', () => {
     expect(Object.keys(saying)).not.toContain('id')
   })
 
+  test("an example from Wörter's dictionaries is a dictionary example", () => {
+    const [phrase] = prepare({
+      phrases: [
+        { example_de: 'Er leistete Erste Hilfe.', example_source: 'wiktionary-de', id: 1, phrase: 'Erste Hilfe', sort: 0 },
+      ],
+    }).collections.phrases
+
+    expect(phrase.example).toEqual({
+      englishTranslation: null,
+      germanSentence: 'Er leistete Erste Hilfe.',
+      kind: 'dictionary-example',
+      sourceId: null,
+    })
+  })
+
   test('the same phrase twice stops prepare', () => {
     expect(() =>
       prepare({ phrases: [{ id: 1, phrase: 'es gibt', sort: 0 }, { id: 2, phrase: ' es gibt', sort: 1 }] }),
     ).toThrow(/Wörter has the phrase "es gibt" twice/)
   })
 
-  test('an unknown type, match or usage label stops prepare', () => {
-    expect(() => prepare({ phrases: [{ id: 1, phrase: 'es gibt', sort: 0, type: 'slogan' }] })).toThrow(
-      /Unknown Wörter phrase type "slogan" for the phrase "es gibt"/,
-    )
-    expect(() =>
-      prepare({ phrases: [{ id: 1, phrase: 'es gibt', sort: 0, types: '["idiom", "motto"]', type: 'idiom' }] }),
-    ).toThrow(/Unknown Wörter phrase type "motto"/)
-    expect(() => prepare({ phrases: [{ id: 1, match: 'fuzzy', phrase: 'es gibt', sort: 0 }] })).toThrow(
-      /Unknown Wörter phrase match "fuzzy"/,
-    )
-    expect(() => prepare({ phrases: [{ id: 1, phrase: 'es gibt', sort: 0, usage: '["poetic"]' }] })).toThrow(
-      /Unknown Wörter usage label "poetic" for the phrase "es gibt"/,
-    )
+  test.each<[string, WorterPhraseRow, RegExp]>([
+    ['type', { id: 1, phrase: 'es gibt', sort: 0, type: 'slogan' }, /Unknown Wörter phrase type "slogan" for the phrase "es gibt"/],
+    ['further type', { id: 1, phrase: 'es gibt', sort: 0, type: 'idiom', types: '["idiom", "motto"]' }, /Unknown Wörter phrase type "motto"/],
+    ['match', { id: 1, match: 'fuzzy', phrase: 'es gibt', sort: 0 }, /Unknown Wörter phrase match "fuzzy"/],
+    ['usage label', { id: 1, phrase: 'es gibt', sort: 0, usage: '["poetic"]' }, /Unknown Wörter usage label "poetic" for the phrase "es gibt"/],
+  ])('an unknown %s stops prepare', (_what, row, error) => {
+    expect(() => prepare({ phrases: [row] })).toThrow(error)
   })
 
   test('slugs spell out German letters and drop other accents; the more frequent of two phrases keeps the plain slug', () => {
@@ -208,5 +217,43 @@ describe('prepare: what a phrase keeps and what stops prepare', () => {
       'gruess-gott',
       'recht-haben-2',
     ])
+  })
+})
+
+describe('prepare: phrases of a subset (the seed fixture)', () => {
+  test('a subset keeps the phrases whose words it all holds, and the extra phrases it names', () => {
+    const subset = prepare(undefined, { batches: [1] })
+    expect(subset.collections.phrases.map((phrase) => phrase.importKey)).toEqual(['es gibt', 'Mir nichts, dir nichts'])
+
+    const withExtras = prepare(undefined, {
+      batches: [1],
+      extraImportKeys: ['leid|adjective'],
+      extraPhrases: ['es tut mir leid'],
+    })
+    expect(withExtras.collections.phrases.map((phrase) => phrase.importKey)).toEqual([
+      'es gibt',
+      'es tut mir leid',
+      'Mir nichts, dir nichts',
+    ])
+    // Its words as Wörter has them: load links those the subset holds.
+    expect(withExtras.collections.phrases[1].words).toHaveLength(4)
+    expect(withExtras.manifest.counts.phrases).toBe(3)
+  })
+
+  test('an extra phrase Wörter does not have stops prepare', () => {
+    expect(() => prepare(undefined, { batches: [1], extraPhrases: ['es tut mir nicht leid'] })).toThrow(
+      /Extra phrase "es tut mir nicht leid" is not in the Wörter database/,
+    )
+  })
+})
+
+describe("prepare: a word's main phrase", () => {
+  test("a word learnt in one phrase carries Wörter's main phrase and its English; other words none", () => {
+    const prepared = prepare().collections.words
+    const byKey = (importKey: string) => prepared.find((word) => word.importKey === importKey)
+
+    expect(byKey('leid|adjective')?.mainPhrase).toEqual({ english: "I'm sorry", phrase: 'es tut mir leid' })
+    expect(byKey('Ordnung|noun')?.mainPhrase).toEqual({ english: null, phrase: 'in Ordnung' })
+    expect(byKey('mir|pronoun')?.mainPhrase).toBeNull()
   })
 })

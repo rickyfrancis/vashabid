@@ -19,7 +19,8 @@ import { readGenderRules } from './gender-rules'
 import { readExamples } from './examples-prepare'
 import { readReadingPool } from './reading-pool'
 import { readGradedInputLinks } from './graded-input-links'
-import { readPhrases } from './phrases'
+import { readPhrases, selectPhrases } from './phrases'
+import { mainPhraseOf, readMainPhrases } from './main-phrases'
 import { readVerbForms } from './verb-forms'
 import { readWordForms } from './word-forms'
 import { noWordMeasures, prepareWordMeasures } from './word-measures'
@@ -44,6 +45,8 @@ export interface PrepareOptions {
   databasePath: string
   /** Words added to the chosen batches by import key (the seed fixture). */
   extraImportKeys?: readonly string[]
+  /** Phrases added by their text to those whose words the bundle all holds (the seed fixture). */
+  extraPhrases?: readonly string[]
   /** Only these grammar topics and their prerequisites (the seed fixture); every topic when left out. */
   grammarSubset?: GrammarSubset
   /** Only these batches' reading sentences (the seed fixture); `batches`' when left out. */
@@ -250,6 +253,7 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
     batches,
     databasePath,
     extraImportKeys = [],
+    extraPhrases,
     grammarSubset,
     readingBatches = batches,
     source,
@@ -259,12 +263,14 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
   const verbForms = readVerbForms(databasePath)
   const measures = prepareWordMeasures(databasePath)
   const formsSeen = readFormsSeen(databasePath)
+  const mainPhrases = readMainPhrases(databasePath)
   const rows = readWords(databasePath)
   const allWords: PreparedWord[] = rows.map((row) => {
     const wordType = toWordType(row)
     return {
       ...forms.get(row.rank),
       ...verbFormsOf(verbForms, row.rank),
+      ...mainPhraseOf(mainPhrases, row.rank),
       batch: row.batch,
       // Wörter's provenance column is left out; only "estimated" survives.
       cefrEstimated: row.cefr_source === 'estimated_from_rank',
@@ -341,7 +347,12 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
     examples,
     'reading-pool': readingPool,
     'graded-input-links': readGradedInputLinks(databasePath),
-    phrases: readPhrases(databasePath, new Map(rows.map((row, index) => [row.id, allWords[index]]))),
+    // Phrases (#26) whose words the bundle all holds, and the extra ones.
+    phrases: selectPhrases(
+      readPhrases(databasePath, new Map(rows.map((row, index) => [row.id, allWords[index]]))),
+      words,
+      extraPhrases,
+    ),
   }
 
   const globals = {

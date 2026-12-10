@@ -64839,6 +64839,550 @@
   },
   {
     "allWordsMaxBatch": null,
+    "englishTranslation": "I'm so sorry.",
+    "germanSentence": "Das tut mir so leid.",
+    "grammarTopic": null,
+    "grammarTopics": [
+      "dative",
+      "dative-pronouns"
+    ],
+    "importKey": "leid|adjective|learner-sentence|Das tut mir so leid.",
+    "kind": "learner-sentence",
+    "meaningId": null,
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 0,
+    "otherWordsMaxBatch": 1,
+    "recordingUrl": "https://tatoeba.org/audio/download/77840",
+    "unknownWords": 0,
+    "word": "leid|adjective",
+    "tokens": [
+      {
+        "end": 3,
+        "start": 0,
+        "word": "der|article-determiner"
+      },
+      {
+        "end": 7,
+        "start": 4,
+        "word": "tun|verb"
+      },
+      {
+        "end": 11,
+        "start": 8,
+        "word": "mir|pronoun"
+      },
+      {
+        "end": 14,
+        "start": 12,
+        "word": "so|adverb"
+      },
+      {
+        "end": 19,
+        "start": 15,
+        "word": "leid|adjective"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": "She said she was sorry.",
+    "germanSentence": "Sie sagte, es tue ihr leid.",
+    "grammarTopic": null,
+    "grammarTopics": [
+      "accusative",
+      "dative",
+      "dative-pronouns"
+    ],
+    "importKey": "leid|adjective|learner-sentence|Sie sagte, es tue ihr leid.",
+    "kind": "learner-sentence",
+    "meaningId": null,
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 1,
+    "otherWordsMaxBatch": 1,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "leid|adjective",
+    "tokens": [
+      {
+        "end": 3,
+        "start": 0,
+        "word": "sie|pronoun"
+      },
+      {
+        "end": 9,
+        "start": 4,
+        "word": "sagen|verb"
+      },
+      {
+        "end": 13,
+        "start": 11,
+        "word": "es|pronoun"
+      },
+      {
+        "end": 17,
+        "start": 14,
+        "word": "tun|verb"
+      },
+      {
+        "end": 21,
+        "start": 18,
+        "word": "ihr|pronoun"
+      },
+      {
+        "end": 26,
+        "start": 22,
+        "word": "leid|adjective"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": "I'm sorry I cannot go with you.",
+    "germanSentence": "Es tut mir leid, ich kann nicht mit dir gehen.",
+    "grammarTopic": null,
+    "grammarTopics": [
+      "negation",
+      "modal-verbs",
+      "dative",
+      "dative-pronouns",
+      "dative-verbs"
+    ],
+    "importKey": "leid|adjective|learner-sentence|Es tut mir leid, ich kann nicht mit dir gehen.",
+    "kind": "learner-sentence",
+    "meaningId": null,
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 2,
+    "otherWordsMaxBatch": 1,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "leid|adjective",
+    "tokens": [
+      {
+        "end": 2,
+        "start": 0,
+        "word": "es|pronoun"
+      },
+      {
+        "end": 6,
+        "start": 3,
+        "word": "tun|verb"
+      },
+      {
+        "end": 10,
+        "start": 7,
+        "word": "mir|pronoun"
+      },
+      {
+        "end": 15,
+        "start": 11,
+        "word": "leid|adjective"
+      },
+      {
+        "end": 20,
+        "start": 17,
+        "word": "ich|pronoun"
+      },
+      {
+        "end": 25,
+        "start": 21,
+        "word": "können|verb"
+      },
+      {
+        "end": 31,
+        "start": 26,
+        "word": "nicht|particle"
+      },
+      {
+        "end": 35,
+        "start": 32,
+        "word": "mit|preposition"
+      },
+      {
+        "end": 39,
+        "start": 36,
+        "word": "dir|pronoun"
+      },
+      {
+        "end": 45,
+        "start": 40,
+        "word": "gehen|verb"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": "He didn't feel sorry for himself.",
+    "germanSentence": "Er tat sich nicht leid.",
+    "grammarTopic": null,
+    "grammarTopics": [
+      "negation"
+    ],
+    "importKey": "leid|adjective|learner-sentence|Er tat sich nicht leid.",
+    "kind": "learner-sentence",
+    "meaningId": null,
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 3,
+    "otherWordsMaxBatch": 1,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "leid|adjective",
+    "tokens": [
+      {
+        "end": 2,
+        "start": 0,
+        "word": "er|pronoun"
+      },
+      {
+        "end": 6,
+        "start": 3,
+        "word": "tun|verb"
+      },
+      {
+        "end": 11,
+        "start": 7,
+        "word": "sich|pronoun"
+      },
+      {
+        "end": 17,
+        "start": 12,
+        "word": "nicht|particle"
+      },
+      {
+        "end": 22,
+        "start": 18,
+        "word": "leid|adjective"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": "They feel sorry for us.",
+    "germanSentence": "Wir tun denen leid.",
+    "grammarTopic": null,
+    "grammarTopics": [
+      "separable-verbs",
+      "dative",
+      "dative-verbs"
+    ],
+    "importKey": "leid|adjective|learner-sentence|Wir tun denen leid.",
+    "kind": "learner-sentence",
+    "meaningId": null,
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 4,
+    "otherWordsMaxBatch": 1,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "leid|adjective",
+    "tokens": [
+      {
+        "end": 3,
+        "start": 0,
+        "word": "wir|pronoun"
+      },
+      {
+        "end": 7,
+        "start": 4,
+        "word": "tun|verb"
+      },
+      {
+        "end": 13,
+        "start": 8,
+        "word": "der|article-determiner"
+      },
+      {
+        "end": 18,
+        "start": 14,
+        "word": "leid|adjective"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": null,
+    "germanSentence": "Ich bin dein blödes Geschwätz so leid.",
+    "grammarTopic": null,
+    "grammarTopics": [],
+    "importKey": "leid|adjective|dictionary-example|Ich bin dein blödes Geschwätz so leid.",
+    "kind": "dictionary-example",
+    "meaningId": "3f49b30bae1c8f01",
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 5,
+    "otherWordsMaxBatch": 69,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "leid|adjective",
+    "tokens": [
+      {
+        "end": 3,
+        "start": 0,
+        "word": "ich|pronoun"
+      },
+      {
+        "end": 7,
+        "start": 4,
+        "word": "sein|verb"
+      },
+      {
+        "end": 12,
+        "start": 8,
+        "word": "dein|article-determiner"
+      },
+      {
+        "end": 19,
+        "start": 13,
+        "word": "blöd|adjective"
+      },
+      {
+        "end": 29,
+        "start": 20,
+        "word": "Geschwätz|noun"
+      },
+      {
+        "end": 32,
+        "start": 30,
+        "word": "so|adverb"
+      },
+      {
+        "end": 37,
+        "start": 33,
+        "word": "leid|adjective"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": null,
+    "germanSentence": "Ich bin diese Sache leid.",
+    "grammarTopic": null,
+    "grammarTopics": [],
+    "importKey": "leid|adjective|dictionary-example|Ich bin diese Sache leid.",
+    "kind": "dictionary-example",
+    "meaningId": "3f49b30bae1c8f01",
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 6,
+    "otherWordsMaxBatch": 2,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "leid|adjective",
+    "tokens": [
+      {
+        "end": 3,
+        "start": 0,
+        "word": "ich|pronoun"
+      },
+      {
+        "end": 7,
+        "start": 4,
+        "word": "sein|verb"
+      },
+      {
+        "end": 13,
+        "start": 8,
+        "word": "dieser|article-determiner"
+      },
+      {
+        "end": 19,
+        "start": 14,
+        "word": "Sache|noun"
+      },
+      {
+        "end": 24,
+        "start": 20,
+        "word": "leid|adjective"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": null,
+    "germanSentence": "Es tat mir natürlich leid für ihn.",
+    "grammarTopic": null,
+    "grammarTopics": [],
+    "importKey": "leid|adjective|news-sentence|Es tat mir natürlich leid für ihn.",
+    "kind": "news-sentence",
+    "meaningId": null,
+    "newsArticleUrl": "https://www.fr.de/sport/letztes-mal-olympia-fuer-timo-boll-ich-werde-da-alles-reinopfern-93204858.html",
+    "newsDate": "2024-07-24",
+    "order": 7,
+    "otherWordsMaxBatch": 2,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "leid|adjective",
+    "tokens": [
+      {
+        "end": 2,
+        "start": 0,
+        "word": "es|pronoun"
+      },
+      {
+        "end": 6,
+        "start": 3,
+        "word": "tun|verb"
+      },
+      {
+        "end": 10,
+        "start": 7,
+        "word": "mir|pronoun"
+      },
+      {
+        "end": 20,
+        "start": 11,
+        "word": "natürlich|adjective"
+      },
+      {
+        "end": 25,
+        "start": 21,
+        "word": "leid|adjective"
+      },
+      {
+        "end": 29,
+        "start": 26,
+        "word": "für|preposition"
+      },
+      {
+        "end": 33,
+        "start": 30,
+        "word": "ihn|pronoun"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": null,
+    "germanSentence": "Es tut mir leid, dass ich dich zum Auto getragen habe.",
+    "grammarTopic": null,
+    "grammarTopics": [],
+    "importKey": "leid|adjective|news-sentence|Es tut mir leid, dass ich dich zum Auto getragen habe.",
+    "kind": "news-sentence",
+    "meaningId": null,
+    "newsArticleUrl": "https://www.berliner-kurier.de/kriminalitaet/nach-wasserbomben-attacke-ehepaar-soll-jagd-auf-kinder-gemacht-haben-li.2205077",
+    "newsDate": "2024-04-11",
+    "order": 8,
+    "otherWordsMaxBatch": 4,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "leid|adjective",
+    "tokens": [
+      {
+        "end": 2,
+        "start": 0,
+        "word": "es|pronoun"
+      },
+      {
+        "end": 6,
+        "start": 3,
+        "word": "tun|verb"
+      },
+      {
+        "end": 10,
+        "start": 7,
+        "word": "mir|pronoun"
+      },
+      {
+        "end": 15,
+        "start": 11,
+        "word": "leid|adjective"
+      },
+      {
+        "end": 21,
+        "start": 17,
+        "word": "dass|conjunction"
+      },
+      {
+        "end": 25,
+        "start": 22,
+        "word": "ich|pronoun"
+      },
+      {
+        "end": 30,
+        "start": 26,
+        "word": "dich|pronoun"
+      },
+      {
+        "end": 34,
+        "start": 31,
+        "word": "zum|preposition-contraction"
+      },
+      {
+        "end": 39,
+        "start": 35,
+        "word": "Auto|noun"
+      },
+      {
+        "end": 48,
+        "start": 40,
+        "word": "tragen|verb"
+      },
+      {
+        "end": 53,
+        "start": 49,
+        "word": "haben|verb"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": null,
+    "germanSentence": "Ihm tue es leid, schönen Tag noch.",
+    "grammarTopic": null,
+    "grammarTopics": [],
+    "importKey": "leid|adjective|news-sentence|Ihm tue es leid, schönen Tag noch.",
+    "kind": "news-sentence",
+    "meaningId": null,
+    "newsArticleUrl": "https://www.onetz.de/oberpfalz/weiden-oberpfalz/bewie-bauer-begeistert-stand-programm-parapluie-id4964238.html",
+    "newsDate": "2024-11-13",
+    "order": 9,
+    "otherWordsMaxBatch": 2,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "leid|adjective",
+    "tokens": [
+      {
+        "end": 3,
+        "start": 0,
+        "word": "ihm|pronoun"
+      },
+      {
+        "end": 7,
+        "start": 4,
+        "word": "tun|verb"
+      },
+      {
+        "end": 10,
+        "start": 8,
+        "word": "es|pronoun"
+      },
+      {
+        "end": 15,
+        "start": 11,
+        "word": "leid|adjective"
+      },
+      {
+        "end": 24,
+        "start": 17,
+        "word": "schön|adjective"
+      },
+      {
+        "end": 28,
+        "start": 25,
+        "word": "Tag|noun"
+      },
+      {
+        "end": 33,
+        "start": 29,
+        "word": "noch|adverb"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
     "englishTranslation": "She's a girl.",
     "germanSentence": "Sie ist ein Mädchen.",
     "grammarTopic": null,

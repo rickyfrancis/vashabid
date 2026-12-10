@@ -14,7 +14,17 @@ describe('Wörter import commands', () => {
     // anfangen, the separable verb search finds by fängt an (#29).
     expect(parseCommand(['fixture'])).toEqual({
       batches: [1],
-      extraImportKeys: ['Okay|noun', 'Frau|noun', 'Mädchen|noun', 'Moment|noun', 'freuen|verb', 'anfangen|verb'],
+      extraImportKeys: [
+        'Okay|noun',
+        'Frau|noun',
+        'Mädchen|noun',
+        'Moment|noun',
+        'freuen|verb',
+        'anfangen|verb',
+        'leid|adjective',
+      ],
+      // The phrases whose words the fixture all holds, and leid's main phrase (#26).
+      extraPhrases: ['es tut mir leid'],
       // A1's topics, and the B1 topic a seed scenario practises, each with
       // the topics it builds on.
       grammarSubset: { cefrLevels: ['A1'], extraTopics: ['relative-clauses'] },

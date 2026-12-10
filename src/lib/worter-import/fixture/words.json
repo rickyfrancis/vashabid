@@ -1,5 +1,6 @@
 [
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -467,6 +468,7 @@
       "transitivity": "intransitive",
       "verbType": "strong"
     },
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -1057,6 +1059,7 @@
     ]
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -1107,6 +1110,7 @@
     "topSynonyms": []
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -1532,6 +1536,7 @@
       "transitivity": null,
       "verbType": "mixed"
     },
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -2040,6 +2045,7 @@
     ]
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -2164,6 +2170,7 @@
     "topSynonyms": []
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -2210,6 +2217,7 @@
     "topSynonyms": []
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -2323,6 +2331,7 @@
     ]
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -2442,6 +2451,7 @@
     "topSynonyms": []
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -3035,6 +3045,7 @@
     ]
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -3081,6 +3092,7 @@
     "topSynonyms": []
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -3488,6 +3500,7 @@
       "transitivity": "unknown",
       "verbType": "strong"
     },
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -3710,6 +3723,7 @@
         "dative"
       ]
     },
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -4030,6 +4044,7 @@
     "topSynonyms": []
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -4131,6 +4146,7 @@
         "dative"
       ]
     },
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -4532,6 +4548,7 @@
       "transitivity": null,
       "verbType": "mixed"
     },
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -4941,6 +4958,7 @@
     ]
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -4993,6 +5011,7 @@
     "topSynonyms": []
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": true,
     "cefrLevel": "A1",
@@ -5084,6 +5103,7 @@
     "topSynonyms": []
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -5839,6 +5859,7 @@
     ]
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": true,
     "cefrLevel": "A1",
@@ -5927,6 +5948,7 @@
         "dative"
       ]
     },
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -6095,6 +6117,7 @@
     "topSynonyms": []
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -6647,6 +6670,7 @@
     ]
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A2",
@@ -6831,6 +6855,7 @@
     ]
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -6877,6 +6902,7 @@
     "topSynonyms": []
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -7885,6 +7911,7 @@
       "transitivity": null,
       "verbType": "mixed"
     },
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -8281,6 +8308,7 @@
     ]
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -9235,6 +9263,7 @@
       "transitivity": null,
       "verbType": "mixed"
     },
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -9542,6 +9571,7 @@
         "dative"
       ]
     },
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -9809,6 +9839,7 @@
     "topSynonyms": []
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -10541,6 +10572,7 @@
       "transitivity": null,
       "verbType": "regular"
     },
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -10747,6 +10779,7 @@
         "accusative"
       ]
     },
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -11286,6 +11319,7 @@
       "transitivity": "intransitive",
       "verbType": "strong"
     },
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -13348,6 +13382,7 @@
       ],
       "superlative": "am besten"
     },
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -14586,6 +14621,7 @@
         "dative"
       ]
     },
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -14683,6 +14719,7 @@
     "topSynonyms": []
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -14763,6 +14800,7 @@
     "topSynonyms": []
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -14964,6 +15002,7 @@
     ]
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -15317,6 +15356,7 @@
       "transitivity": "clause",
       "verbType": "mixed"
     },
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -15803,6 +15843,7 @@
       "transitivity": null,
       "verbType": "regular"
     },
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -17273,6 +17314,7 @@
       "transitivity": "intransitive",
       "verbType": "strong"
     },
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -17998,6 +18040,7 @@
     ]
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -18073,6 +18116,7 @@
     "topSynonyms": []
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -18426,6 +18470,7 @@
     ]
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": true,
     "cefrLevel": "A1",
@@ -18501,6 +18546,7 @@
     "topSynonyms": []
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -18791,6 +18837,7 @@
     ]
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -19565,6 +19612,7 @@
     ]
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": true,
     "cefrLevel": "A1",
@@ -19934,6 +19982,7 @@
       "transitivity": null,
       "verbType": "strong"
     },
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -20738,6 +20787,7 @@
     ]
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -20825,6 +20875,7 @@
     "topSynonyms": []
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -20878,6 +20929,7 @@
     "topSynonyms": []
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": true,
     "cefrLevel": "A1",
@@ -20953,6 +21005,7 @@
     "topSynonyms": []
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -22071,6 +22124,7 @@
       "transitivity": "clause",
       "verbType": "mixed"
     },
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -22859,6 +22913,7 @@
       "transitivity": null,
       "verbType": "strong"
     },
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -23283,6 +23338,7 @@
     ]
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -23874,6 +23930,7 @@
     ]
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -24205,6 +24262,7 @@
     ]
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -24487,6 +24545,7 @@
     ]
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -24862,6 +24921,7 @@
     ]
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": true,
     "cefrLevel": "A1",
@@ -24908,6 +24968,7 @@
     "topSynonyms": []
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -25781,6 +25842,7 @@
       "transitivity": null,
       "verbType": "strong"
     },
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -26585,6 +26647,7 @@
         "dative"
       ]
     },
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -26735,6 +26798,7 @@
         "dative"
       ]
     },
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -26800,6 +26864,7 @@
     "topSynonyms": []
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -26894,6 +26959,7 @@
         "accusative"
       ]
     },
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -27029,6 +27095,7 @@
     "topSynonyms": []
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -27708,6 +27775,7 @@
       "transitivity": null,
       "verbType": "strong"
     },
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A2",
@@ -28193,6 +28261,7 @@
     ]
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -28464,6 +28533,7 @@
     ]
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -28700,6 +28770,7 @@
     ]
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -29074,6 +29145,7 @@
       ],
       "superlative": null
     },
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -29376,6 +29448,7 @@
         "dative"
       ]
     },
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -29534,6 +29607,7 @@
     "topSynonyms": []
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": true,
     "cefrLevel": "A1",
@@ -29907,6 +29981,7 @@
       "transitivity": null,
       "verbType": "mixed"
     },
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -30284,6 +30359,7 @@
     ]
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -30392,6 +30468,7 @@
     "topSynonyms": []
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": true,
     "cefrLevel": "A1",
@@ -30439,6 +30516,7 @@
     "topSynonyms": []
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -30848,6 +30926,7 @@
     ]
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -30919,6 +30998,7 @@
     "topSynonyms": []
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": true,
     "cefrLevel": "A1",
@@ -31051,6 +31131,7 @@
       "pluralPattern": "-¨er",
       "singularOnly": false
     },
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -31549,6 +31630,7 @@
     ]
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -31736,6 +31818,7 @@
     ]
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -32305,6 +32388,7 @@
         "dative"
       ]
     },
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -32477,6 +32561,7 @@
         "dative"
       ]
     },
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -32618,6 +32703,7 @@
     "topSynonyms": []
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -33523,6 +33609,7 @@
       ],
       "superlative": null
     },
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -34684,6 +34771,7 @@
     ]
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -34749,6 +34837,7 @@
     "topSynonyms": []
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -35236,6 +35325,7 @@
       "transitivity": null,
       "verbType": "regular"
     },
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -35693,6 +35783,7 @@
     ]
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -36132,6 +36223,7 @@
       "transitivity": null,
       "verbType": "regular"
     },
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -36897,6 +36989,7 @@
       "transitivity": null,
       "verbType": "strong"
     },
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -37283,6 +37376,7 @@
     ]
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -37835,6 +37929,7 @@
     ]
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -38310,6 +38405,7 @@
     ]
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -38693,6 +38789,7 @@
     ]
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": true,
     "cefrLevel": "A1",
@@ -38759,6 +38856,7 @@
         "dative"
       ]
     },
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -38837,6 +38935,7 @@
     "topSynonyms": []
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -39375,6 +39474,7 @@
     ]
   },
   {
+    "mainPhrase": null,
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -39569,6 +39669,7 @@
       "pluralPattern": "-(e)n",
       "singularOnly": false
     },
+    "mainPhrase": null,
     "batch": 2,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -40166,6 +40267,378 @@
     ]
   },
   {
+    "adjective": {
+      "comparative": null,
+      "declension": [
+        {
+          "declension": "strong",
+          "form": "leider",
+          "gender": "masculine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "strong",
+          "form": "leide",
+          "gender": "feminine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "strong",
+          "form": "leides",
+          "gender": "neuter",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "strong",
+          "form": "leide",
+          "gender": "plural",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "strong",
+          "form": "leiden",
+          "gender": "masculine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "strong",
+          "form": "leider",
+          "gender": "feminine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "strong",
+          "form": "leiden",
+          "gender": "neuter",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "strong",
+          "form": "leider",
+          "gender": "plural",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "strong",
+          "form": "leidem",
+          "gender": "masculine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "strong",
+          "form": "leider",
+          "gender": "feminine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "strong",
+          "form": "leidem",
+          "gender": "neuter",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "strong",
+          "form": "leiden",
+          "gender": "plural",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "strong",
+          "form": "leiden",
+          "gender": "masculine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "strong",
+          "form": "leide",
+          "gender": "feminine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "strong",
+          "form": "leides",
+          "gender": "neuter",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "strong",
+          "form": "leide",
+          "gender": "plural",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "weak",
+          "form": "der leide",
+          "gender": "masculine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "weak",
+          "form": "die leide",
+          "gender": "feminine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "weak",
+          "form": "das leide",
+          "gender": "neuter",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "weak",
+          "form": "die leiden",
+          "gender": "plural",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "weak",
+          "form": "des leiden",
+          "gender": "masculine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "weak",
+          "form": "der leiden",
+          "gender": "feminine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "weak",
+          "form": "des leiden",
+          "gender": "neuter",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "weak",
+          "form": "der leiden",
+          "gender": "plural",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "weak",
+          "form": "dem leiden",
+          "gender": "masculine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "weak",
+          "form": "der leiden",
+          "gender": "feminine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "weak",
+          "form": "dem leiden",
+          "gender": "neuter",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "weak",
+          "form": "den leiden",
+          "gender": "plural",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "weak",
+          "form": "den leiden",
+          "gender": "masculine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "weak",
+          "form": "die leide",
+          "gender": "feminine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "weak",
+          "form": "das leide",
+          "gender": "neuter",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "weak",
+          "form": "die leiden",
+          "gender": "plural",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "mixed",
+          "form": "ein leider",
+          "gender": "masculine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "mixed",
+          "form": "eine leide",
+          "gender": "feminine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "mixed",
+          "form": "ein leides",
+          "gender": "neuter",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "mixed",
+          "form": "keine leiden",
+          "gender": "plural",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "mixed",
+          "form": "eines leiden",
+          "gender": "masculine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "mixed",
+          "form": "einer leiden",
+          "gender": "feminine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "mixed",
+          "form": "eines leiden",
+          "gender": "neuter",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "mixed",
+          "form": "keiner leiden",
+          "gender": "plural",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "mixed",
+          "form": "einem leiden",
+          "gender": "masculine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "mixed",
+          "form": "einer leiden",
+          "gender": "feminine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "mixed",
+          "form": "einem leiden",
+          "gender": "neuter",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "mixed",
+          "form": "keinen leiden",
+          "gender": "plural",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "mixed",
+          "form": "einen leiden",
+          "gender": "masculine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "mixed",
+          "form": "eine leide",
+          "gender": "feminine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "mixed",
+          "form": "ein leides",
+          "gender": "neuter",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "mixed",
+          "form": "keine leiden",
+          "gender": "plural",
+          "grammaticalCase": "accusative"
+        }
+      ],
+      "superlative": null
+    },
+    "mainPhrase": {
+      "english": "I'm sorry",
+      "phrase": "es tut mir leid"
+    },
+    "batch": 2,
+    "cefrEstimated": false,
+    "cefrLevel": "A1",
+    "englishTerms": [
+      "sorry",
+      "fed up",
+      "tired of"
+    ],
+    "formsSeen": [
+      "leid"
+    ],
+    "gender": null,
+    "headword": "leid",
+    "importKey": "leid|adjective",
+    "lemma": "leid",
+    "measures": {
+      "coverageShareSpoken": 0.083037,
+      "coverageShareWritten": 0.0007373190581839714,
+      "coverageSpoken": 66.4313,
+      "coverageWritten": 46.7371,
+      "frequency": 125971,
+      "perMillion": 830.37,
+      "registerFlag": "spoken",
+      "spokenPerMillion": 830.37,
+      "writtenPerMillion": 7.503,
+      "writtenRank": 6877
+    },
+    "rank": 145,
+    "slug": "leid",
+    "usageLabels": [],
+    "wordType": "adjective",
+    "meanings": [
+      {
+        "definitionGerman": "überdrüssig",
+        "englishGloss": null,
+        "englishTerms": [
+          "fed up"
+        ],
+        "homograph": null,
+        "meaningId": "3f49b30bae1c8f01",
+        "qualifier": null,
+        "usageLabels": []
+      },
+      {
+        "definitionGerman": "hässlich, unangenehm",
+        "englishGloss": null,
+        "englishTerms": [
+          "hideous",
+          "unpleasant"
+        ],
+        "homograph": null,
+        "meaningId": "3728dee07ca007ca",
+        "qualifier": null,
+        "usageLabels": [
+          "swiss"
+        ]
+      },
+      {
+        "definitionGerman": null,
+        "englishGloss": "distressing, uncomfortable",
+        "englishTerms": [
+          "distressing",
+          "uncomfortable"
+        ],
+        "homograph": null,
+        "meaningId": "f6e74c4c4824c3d5",
+        "qualifier": null,
+        "usageLabels": []
+      }
+    ],
+    "synonyms": [],
+    "topSynonyms": []
+  },
+  {
     "noun": {
       "allArticles": [
         "das"
@@ -40222,6 +40695,7 @@
       "pluralPattern": "-",
       "singularOnly": false
     },
+    "mainPhrase": null,
     "batch": 3,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -40667,6 +41141,7 @@
       "pluralPattern": "-e",
       "singularOnly": false
     },
+    "mainPhrase": null,
     "batch": 3,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -41201,6 +41676,7 @@
       "transitivity": null,
       "verbType": "strong"
     },
+    "mainPhrase": null,
     "batch": 3,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -41887,6 +42363,7 @@
       "transitivity": null,
       "verbType": "regular"
     },
+    "mainPhrase": null,
     "batch": 4,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -42122,6 +42599,7 @@
       "pluralPattern": "-s",
       "singularOnly": false
     },
+    "mainPhrase": null,
     "batch": 6,
     "cefrEstimated": false,
     "cefrLevel": "A1",

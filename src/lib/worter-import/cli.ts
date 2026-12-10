@@ -13,7 +13,7 @@ import type { PreparedBundle } from './bundle'
 async function prepareFromSource(
   subset: Pick<
     Parameters<typeof prepareBundle>[0],
-    'batches' | 'extraImportKeys' | 'grammarSubset' | 'readingBatches' | 'wrapFormLookup'
+    'batches' | 'extraImportKeys' | 'extraPhrases' | 'grammarSubset' | 'readingBatches' | 'wrapFormLookup'
   > = {},
 ): Promise<PreparedBundle> {
   const { databasePath, source } = await resolveWorterDatabase({
@@ -45,6 +45,7 @@ async function run(command: ImportCommand): Promise<void> {
           ? await prepareFromSource({
               batches: command.batches,
               extraImportKeys: command.extraImportKeys,
+              extraPhrases: command.extraPhrases,
               grammarSubset: command.grammarSubset,
               readingBatches: command.readingBatches,
               wrapFormLookup: (lookup) => (recording = recordingFormLookup(lookup)).lookup,

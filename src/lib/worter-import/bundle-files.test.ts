@@ -32,6 +32,7 @@ const bundle: PreparedBundle = {
     'grammar-exercises': [],
     'reading-pool': [],
     'graded-input-links': [],
+    phrases: [],
     examples: [
       {
         allWordsMaxBatch: null,
@@ -87,7 +88,7 @@ const bundle: PreparedBundle = {
     },
   },
   manifest: {
-    counts: { 'gender-rules': 1, words: 1, batches: 1, 'grammar-topics': 0, 'grammar-exercises': 0, examples: 1, 'reading-pool': 0, 'graded-input-links': 0, 'cefr-milestones': 1 },
+    counts: { 'gender-rules': 1, words: 1, batches: 1, 'grammar-topics': 0, 'grammar-exercises': 0, examples: 1, 'reading-pool': 0, 'graded-input-links': 0, phrases: 0, 'cefr-milestones': 1 },
     sourceSha256: 'b'.repeat(64),
     worterVersion: 'db-test',
   },
@@ -112,6 +113,7 @@ describe('prepared bundle files', () => {
       'grammar-exercises.json',
       'grammar-topics.json',
       'manifest.json',
+      'phrases.json',
       'reading-pool.json',
       'words.json',
     ])
