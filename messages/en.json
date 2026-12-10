@@ -306,6 +306,13 @@
     "changeLearningOptions": "Change learning options",
     "linksHint": "Each word links to its word page. Use the left and right arrow keys to move between the words of a sentence."
   },
+  "ComprehensibleInput": {
+    "note": "Comprehensible input is on: sentences you can understand come first. The new word is highlighted, and words you don't know yet are underlined with dots.",
+    "comprehensible": "Comprehensible",
+    "unknownWords": "{count, plural, one {# unknown word} other {# unknown words}}",
+    "newWordLabel": "new word",
+    "unknownWordLabel": "unknown word"
+  },
   "WordForms": {
     "nounTitle": "How the noun changes",
     "articleLabel": "Article",
@@ -729,7 +736,7 @@
     "option_batchPath": "Batch path",
     "option_batchPath_description": "New words in rank order, one batch after another, so the most frequent words come first.",
     "option_comprehensibleInput": "Comprehensible input",
-    "option_comprehensibleInput_description": "Sentences in which every word but the new one is in your vocabulary come first.",
+    "option_comprehensibleInput_description": "Sentences in which every word but the new one is in your vocabulary come first; the new word is highlighted and unknown words are marked.",
     "option_grammarPath": "Grammar path",
     "option_grammarPath_description": "Grammar topics in learning order, each marked ready once your vocabulary is large enough for it.",
     "option_coverageTracking": "Coverage tracking",
@@ -865,7 +872,13 @@
     "allBatches": "All batches",
     "gradedInputLink": "Ready for longer input? Free graded news, videos and podcasts",
     "metadataTitle": "Reading after batch {batch}",
-    "metadataDescription": "Sentences to read and listen to after batch {batch}, each word linked to its word page."
+    "metadataDescription": "Sentences to read and listen to after batch {batch}, each word linked to its word page.",
+    "readToggle": "Read",
+    "readCount": "{read} of {total, plural, one {# sentence} other {# sentences}} read",
+    "signInToMarkRead": "Sign in to mark sentences as read and keep track of what you have read.",
+    "signIn": "Sign in",
+    "readSaveFailed": "Your read mark could not be saved. Try again.",
+    "readSignedOut": "Your session has ended. Sign in to mark sentences as read."
   },
   "GradedInput": {
     "eyebrow": "Beyond single sentences",

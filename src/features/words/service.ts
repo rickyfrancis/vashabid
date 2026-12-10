@@ -345,6 +345,7 @@ export class WordService {
     examples: Example[] = [],
     options: ExampleHideOption = { hideVulgarAndOffensiveWords: false },
     sentenceWords: SentenceWord[] = [],
+    knownWords: null | ReadonlySet<number> = null,
   ): WordDetailPageViewModel | null {
     const english = toEnglishDetail(word)
     const lemma = word.lemma.trim()
@@ -376,7 +377,7 @@ export class WordService {
     return {
       ...toMeaningsViewModel(word, linkedWords),
       ...toRelationsViewModel(word, linkedWords),
-      ...toExamplesViewModel(word, examples, options, sentenceWords),
+      ...toExamplesViewModel(word, examples, options, sentenceWords, knownWords),
       article,
       audioAvailable: false,
       cefrEstimated: word.cefrEstimated === true,
@@ -407,9 +408,14 @@ export class WordService {
   }
 
   /** With the visitor's or learner's learning options: "hide vulgar and offensive words" hides examples. */
+  /**
+   * A word's page. `knownWords`, the words the learner knows, turns on
+   * comprehensible input's order and marks on the examples (#38).
+   */
   async getDetailPage(
     slug: string,
     options: ExampleHideOption = { hideVulgarAndOffensiveWords: false },
+    knownWords: null | ReadonlySet<number> = null,
   ): Promise<WordDetailPageViewModel | null> {
     const word = await this.wordRepository.findPublishedBySlug(slug)
     if (!word) return null
@@ -453,6 +459,7 @@ export class WordService {
       examples,
       options,
       sentenceWords,
+      knownWords,
     )
   }
 
