@@ -24,6 +24,9 @@ import { ScenarioSummaryCard } from '@/features/scenarios/scenario-summary-card'
 import { SupportSnippet } from '@/features/words/support-snippet'
 import { WordSummaryCard } from '@/features/words/word-summary-card'
 import { ExercisePlayer } from './exercises/exercise-player'
+import type { ExerciseResult } from './exercises/grading'
+import { GrammarPathStatus } from './grammar-path-status'
+import { recordExerciseResult } from '@/features/learning/grammar-path-actions'
 import { cn } from '@/lib/cn'
 import type {
   GrammarDetailLanguageViewModel,
@@ -319,12 +322,21 @@ function Examples({ topic }: { topic: GrammarDetailPageViewModel }) {
   )
 }
 
+/** Hands a result to the grammar path to keep for the signed-in learner. */
+function keepResult(result: ExerciseResult) {
+  void recordExerciseResult({ exerciseId: result.exerciseId, items: result.grading === 'exact' ? result.items : [] })
+}
+
 export function GrammarDetailPageContent({
+  keepsResults = false,
   topic,
 }: {
+  /** A signed-in learner's exercise results are kept; a visitor's are not. */
+  keepsResults?: boolean
   topic: GrammarDetailPageViewModel
 }) {
   const t = useTranslations('GrammarDetail')
+  const tPath = useTranslations('GrammarPath')
 
   return (
     <PageContainer
@@ -360,12 +372,20 @@ export function GrammarDetailPageContent({
 
       <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-12">
         <div className="min-w-0 space-y-12">
+          {topic.grammarPath ? <GrammarPathStatus path={topic.grammarPath} slug={topic.slug} /> : null}
           <Prerequisites topic={topic} />
           <Explanation support={topic.support} />
           <GrammarTopicExamples examples={topic.grammarExamples} hidden={topic.hiddenGrammarExamples} />
           <Examples topic={topic} />
           <Mistakes support={topic.support} />
-          {topic.exerciseSets.length > 0 ? <ExercisePlayer sets={topic.exerciseSets} /> : null}
+          {topic.exerciseSets.length > 0 ? (
+            <ExercisePlayer
+              lastResults={topic.grammarPath?.lastResults}
+              notice={keepsResults ? undefined : tPath('visitorResults')}
+              onResult={keepsResults ? keepResult : undefined}
+              sets={topic.exerciseSets}
+            />
+          ) : null}
           <OutsideLinks topic={topic} />
 
           {topic.relatedWords.length > 0 ? (

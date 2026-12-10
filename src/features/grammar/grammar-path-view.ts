@@ -6,7 +6,7 @@ import type { GrammarExerciseSetViewModel, GrammarExerciseViewModel } from './ex
 /** What a grammar page asks the grammar path (the learner's or visitor's `GrammarPathState`). */
 export type GrammarPathLens = Pick<
   GrammarPathState,
-  'isDoneByExercises' | 'isMarkedDone' | 'markOf' | 'progressOf' | 'resultOf' | 'withinVocabularyFirst'
+  'isDoneByExercises' | 'isMarkedDone' | 'isReady' | 'markOf' | 'progressOf' | 'resultOf' | 'withinVocabularyFirst'
 >
 
 /** An exercise's latest result, as the player shows it. */
@@ -23,6 +23,8 @@ export interface GrammarPathTopicViewModel {
   markedDone: boolean
   /** Null for a visitor, whose results are not kept. */
   progress: TopicProgress | null
+  /** A ready topic, whether or not it is done. */
+  ready: boolean
 }
 
 export function toGrammarPathTopic(
@@ -41,6 +43,7 @@ export function toGrammarPathTopic(
     mark: path.markOf(topicId),
     markedDone: path.isMarkedDone(topicId),
     progress: path.progressOf(topicId),
+    ready: path.isReady(topicId),
   }
 }
 

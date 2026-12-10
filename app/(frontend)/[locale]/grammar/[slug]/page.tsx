@@ -6,6 +6,7 @@ import { getGrammarDetail } from '@/features/grammar/detail'
 import { GrammarDetailPageContent } from '@/features/grammar/detail-page-content'
 import { createGrammarDetailMetadata } from '@/features/grammar/metadata'
 import type { Locale } from '@/features/i18n/types'
+import { getSession } from '@/features/auth/session.server'
 import { getLearningSetup } from '@/features/learning-options/learning-setup.server'
 
 type GrammarDetailPageProps = {
@@ -31,10 +32,11 @@ export default async function GrammarDetailPage({
   params,
 }: GrammarDetailPageProps) {
   const { slug } = await params
-  const { options } = await getLearningSetup()
+  const [{ options }, session] = await Promise.all([getLearningSetup(), getSession()])
   const topic = await getGrammarDetail(slug, options.hideVulgarAndOffensiveWords)
 
   if (!topic) notFound()
 
-  return <GrammarDetailPageContent topic={topic} />
+  // A signed-in learner's exercise results are kept; a visitor's are not.
+  return <GrammarDetailPageContent keepsResults={session !== null} topic={topic} />
 }

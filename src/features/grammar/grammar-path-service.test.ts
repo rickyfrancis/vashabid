@@ -175,6 +175,7 @@ describe('a topic page on the grammar path', () => {
       mark: 'ready',
       markedDone: false,
       progress: { answered: 1, exactGraded: 2, exactRight: 0, exercises: 2 },
+      ready: true,
     })
   })
 

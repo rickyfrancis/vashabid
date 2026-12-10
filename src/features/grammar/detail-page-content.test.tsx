@@ -5,9 +5,12 @@ import enMessages from '../../../messages/en.json'
 import type { SupportMode } from '@/features/i18n/support-mode'
 import { SupportModeProvider } from '@/features/i18n/support-mode-provider'
 import { richTextParagraphs } from '@/lib/payload/fields'
-import { render, screen, within } from '@/test/render'
+import { fireEvent, render, screen, within } from '@/test/render'
 import { GrammarDetailPageContent } from './detail-page-content'
 import type { GrammarDetailPageViewModel } from './types'
+
+const { recordExerciseResult } = vi.hoisted(() => ({ recordExerciseResult: vi.fn(async () => 'kept') }))
+vi.mock('@/features/learning/grammar-path-actions', () => ({ recordExerciseResult, setGrammarTopicDone: vi.fn() }))
 
 vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => (
@@ -136,11 +139,12 @@ const topic = (
 function renderDetail(
   value: GrammarDetailPageViewModel,
   supportMode: SupportMode = 'en',
+  keepsResults = false,
 ) {
   return render(
     <NextIntlClientProvider locale="en" messages={enMessages}>
       <SupportModeProvider initialMode={supportMode}>
-        <GrammarDetailPageContent topic={value} />
+        <GrammarDetailPageContent keepsResults={keepsResults} topic={value} />
       </SupportModeProvider>
     </NextIntlClientProvider>,
   )
@@ -388,4 +392,62 @@ describe('GrammarDetailPageContent scenario links', () => {
       }),
     ).not.toBeInTheDocument()
   })
+
+  test("keeps a learner's exercise results, and shows each exercise's last result", () => {
+    renderDetail(
+      topic({ exerciseSets: [{ exercises: [fillIn], set: 'vcp_01_01_fib' }], grammarPath: pathOf({ lastResults: { 7: 'wrong' } }) }),
+      'en',
+      true,
+    )
+
+    expect(screen.getByText('Last time: not right')).toBeInTheDocument()
+    fireEvent.change(screen.getByRole('textbox', { name: 'Blank 1' }), { target: { value: 'habe' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }))
+
+    expect(recordExerciseResult).toHaveBeenCalledWith({ exerciseId: 7, items: [true] })
+    expect(screen.queryByText(/not kept without an account/)).not.toBeInTheDocument()
+  })
+
+  test("says a visitor's results are not kept, and keeps none", () => {
+    recordExerciseResult.mockClear()
+    renderDetail(topic({ exerciseSets: [{ exercises: [fillIn], set: 'vcp_01_01_fib' }] }))
+
+    expect(screen.getByText(/not kept without an account/)).toBeInTheDocument()
+    fireEvent.change(screen.getByRole('textbox', { name: 'Blank 1' }), { target: { value: 'habe' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }))
+    expect(recordExerciseResult).not.toHaveBeenCalled()
+  })
+
+  test('shows how the learner stands on the topic with the grammar path on, and nothing in the plain view', () => {
+    const { unmount } = renderDetail(topic({ grammarPath: pathOf() }), 'en', true)
+    expect(screen.getByRole('region', { name: 'Your grammar path' })).toHaveTextContent('Ready')
+    unmount()
+
+    renderDetail(topic(), 'en', true)
+    expect(screen.queryByRole('region', { name: 'Your grammar path' })).not.toBeInTheDocument()
+  })
 })
+
+const fillIn = {
+  answers: [{ accepted: ['habe'] }],
+  cefrLevel: null,
+  exerciseType: 'fill-in' as const,
+  grading: 'exact' as const,
+  hint: null,
+  id: 7,
+  instructions: null,
+  options: [],
+  prompt: 'Ich ___ gegessen.',
+}
+
+function pathOf(overrides: Partial<NonNullable<GrammarDetailPageViewModel['grammarPath']>> = {}) {
+  return {
+    doneByExercises: false,
+    lastResults: {},
+    mark: 'ready' as const,
+    markedDone: false,
+    progress: { answered: 0, exactGraded: 1, exactRight: 0, exercises: 1 },
+    ready: true,
+    ...overrides,
+  }
+}
