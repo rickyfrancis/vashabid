@@ -229,6 +229,67 @@
   with one worker: **233 passed** (3.4 min). On the live page *der
   Angsthase* reads *Angst + hase (Hase)*.
 
+## Fix round 2 (review r2) and the merge of #26
+
+- **A tag adopted on an editor's draft no longer stops the import.**
+  Adopting a hand-made tag with an unpublished draft writes the import key
+  onto the draft only (the draft stays a draft, nothing is published). The
+  count check read the published rows, missed the key and stopped every
+  import before the words. It now reads the latest versions (`draft: true`),
+  and so does the guard that refuses a full bundle without a collection the
+  database holds. Tests (`load-topic-tags.test.ts`): a hand-made tag with a
+  pending draft is adopted on the draft, the import completes, the published
+  tag is unchanged, a second import writes nothing; a full bundle without
+  topics is refused while that tag is the only imported one.
+- **"Hide vulgar and offensive words" covers the relations.**
+  - *How relation examples are judged:* prepare links each collocation and
+    fixed preposition example with #24's linker (the same form lookup over
+    every Wörter word that links the word examples) and keeps the import keys
+    of the list words in it, in order and each once, the word itself left
+    out (`example.words`, a read-only JSON value: imported, in the
+    fingerprint, so a Wörter change updates an unedited word and an
+    editor's word stays edited). The word page judges those words by their
+    current labels, as it judges the words a word example links to: a word
+    is hidden when it or any of its meanings is vulgar or offensive, whatever
+    its state (`HiddenWordRepository.findHiddenImportKeys`, past the public
+    read, like the sentence words).
+  - *What is hidden, with the option on:* a collocation whose partner or
+    example holds a hidden word, or on a hidden word's own page (as the
+    word's examples are); a fixed preposition's example on the same terms,
+    the fixed preposition itself staying; a family member, compound or part
+    that is itself hidden. With the option off, everything shows and no
+    labels are read.
+  - *Cost:* one read of labels per word page, only with the option on (the
+    related words and the words in the examples, by import key: 74 keys for
+    *Angst*, 141 for *machen* in the fixture). Storage: one `jsonb` column per relation example row and
+    its version twin. The keys are fixed at import: an editor's rewritten
+    example sentence keeps the old keys until it is re-linked by a Wörter
+    change. The page shows no count of hidden relations (the word examples'
+    "hidden" count is unchanged).
+  - Tests: prepare links *Setz deinen Arsch in Bewegung!* to `Arsch|noun`;
+    the field is read-only and a change to its keys updates an unedited word;
+    through `WordService` with the option on (Bewegung: the Arsch example,
+    the vulgar partner, family member, compound and part go, the fixed
+    preposition loses its example, one lookup) and off (all shown, no
+    lookup), and on *der Arsch*'s own page; `HiddenWordRepository` (word and
+    meaning labels, no keys no query).
+- **Merged main (#26, phrases).** My migration deleted, main merged (the
+  phrase loader runs on the paged update rules; its own slug read is
+  separate), types, import map and fixture regenerated (110 words with
+  *leid*; 858 phrases: *die Angst* completes *jemandem Angst einjagen*, on
+  the third phrase page; main's release provenance kept in the manifest),
+  the migration generated again on top of #26's and patched as before
+  (unused arguments; the down deletes the rows that name topic tags). On
+  Postgres: main's migrations as batch 1, this one as batch 2, `pnpm seed`
+  with push off, down, up, `pnpm seed`.
+- **Checks** after the merge of #26, on a recreated database: `pnpm lint`
+  clean, `pnpm test:unit` **2,362 passed** (249 files), `pnpm build`,
+  `pnpm seed` (110 words); e2e against the production build on port 3102
+  with one worker: **239 passed** (3.4 min). The seed fixture holds no vulgar
+  or offensive word, so the hiding is proven by the `WordService` tests, not
+  end to end. The full snapshot import was not re-run after these changes
+  (see the report).
+
 ## What can be learned
 
 - A field a hand-made document gains from the import (an import key by name)
