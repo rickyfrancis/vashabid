@@ -125,6 +125,7 @@ interface StoredTag extends Data {
   id: number
   importKey?: null | string
   name?: null | string
+  slug?: null | string
 }
 
 /**
@@ -137,7 +138,7 @@ interface StoredTag extends Data {
  * holding Wörter's values is adopted unedited. Tags without a match stay as
  * they are.
  */
-async function adoptTopicTags(payload: Payload, rows: readonly PreparedTopicTag[]): Promise<void> {
+async function adoptTopicTags(payload: Payload, rows: readonly PreparedTopicTag[]): Promise<StoredTag[]> {
   const { docs } = await payload.find({
     collection: 'topic-tags',
     depth: 0,
@@ -154,6 +155,7 @@ async function adoptTopicTags(payload: Payload, rows: readonly PreparedTopicTag[
     const match = unkeyed.find((tag) => topicNameKey(tag.name) === topicNameKey(row.name))
     if (!match) continue
     unkeyed.splice(unkeyed.indexOf(match), 1)
+    match.importKey = row.importKey
     await payload.update({
       ...importWrite,
       collection: 'topic-tags',
@@ -164,14 +166,38 @@ async function adoptTopicTags(payload: Payload, rows: readonly PreparedTopicTag[
       id: match.id,
     })
   }
+  return tags
 }
 
-/** Loads Wörter's topics into the topic tags: the merge by name, then every re-import rule. */
+/**
+ * The bundle's topics with slugs free among the stored tags (every tag's
+ * latest version, an editor's unpublished draft and an archived tag
+ * included): a topic no tag holds yet keeps the slug prepare gave it unless
+ * a stored tag or an earlier new topic has it; then it gets the first free
+ * `-n`, as phrases do. A stored tag's slug never changes: the import doesn't
+ * write slugs on update.
+ */
+export function withFreeTagSlugs(
+  rows: readonly PreparedTopicTag[],
+  stored: readonly Pick<StoredTag, 'importKey' | 'slug'>[],
+): PreparedTopicTag[] {
+  const storedKeys = new Set(stored.flatMap((tag) => (tag.importKey ? [tag.importKey] : [])))
+  const taken = new Set(stored.flatMap((tag) => (tag.slug ? [tag.slug] : [])))
+  return rows.map((row) => {
+    if (storedKeys.has(row.importKey)) return row
+    let slug = row.slug
+    for (let n = 2; taken.has(slug); n++) slug = `${row.slug}-${n}`
+    taken.add(slug)
+    return slug === row.slug ? row : { ...row, slug }
+  })
+}
+
+/** Loads Wörter's topics into the topic tags: the merge by name, free slugs for new tags, then every re-import rule. */
 export async function loadTopicTags(
   payload: Payload,
   rows: readonly PreparedTopicTag[],
   context: LoadCollectionOptions,
 ): Promise<CollectionLoadResult> {
-  await adoptTopicTags(payload, rows)
-  return loadImportedCollection(payload, importedTopicTags, rows, context)
+  const stored = await adoptTopicTags(payload, rows)
+  return loadImportedCollection(payload, importedTopicTags, withFreeTagSlugs(rows, stored), context)
 }

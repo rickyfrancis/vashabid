@@ -209,6 +209,56 @@ describe('load: topic tags', () => {
     expect(fake.docs('topic-tags')).toHaveLength(3)
   })
 
+  test("a new topic whose slug an editor's tag of another name already holds (published or only on a draft) gets a free slug", async () => {
+    const fake = createFakePayload(
+      {
+        'topic-tags': [
+          ...handMadeTags(),
+          { _status: 'published', id: 3, lifecycleStatus: 'active', name: 'Gefühle', slug: 'gefuehle-charakter' },
+        ],
+      },
+      { versioned: ['topic-tags', 'words'] },
+    )
+    // An editor's new tag, never published: its slug lives only on the draft.
+    await fake.payload.create({
+      collection: 'topic-tags',
+      data: { lifecycleStatus: 'active', name: 'Verwandtschaft', slug: 'familie-verwandte' },
+      draft: true,
+      overrideAccess: true,
+    })
+    const family: PreparedTopicTag = {
+      englishDescription: 'family members and relatives',
+      englishName: 'Family & relatives',
+      importKey: 'family',
+      name: 'Familie & Verwandte',
+      slug: 'familie-verwandte',
+      sortOrder: 5,
+    }
+
+    const { importRun } = await loadBundle(fake.payload, preparedBundle({ 'topic-tags': [food, feelings, family] }), {
+      now,
+    })
+
+    expect(importRun.status).toBe('succeeded')
+    const created = await fake.payload.find({
+      collection: 'topic-tags',
+      draft: true,
+      overrideAccess: true,
+      pagination: false,
+      where: { importKey: { in: ['feelings', 'family'] } },
+    })
+    expect(Object.fromEntries(created.docs.map((tag) => [tag.importKey, tag.slug]))).toEqual({
+      family: 'familie-verwandte-2',
+      feelings: 'gefuehle-charakter-2',
+    })
+    // The editor's tags keep theirs.
+    const slugs = (
+      await fake.payload.find({ collection: 'topic-tags', draft: true, overrideAccess: true, pagination: false })
+    ).docs.map((tag) => tag.slug)
+    expect(new Set(slugs).size).toBe(slugs.length)
+    expect(slugs).toEqual(expect.arrayContaining(['gefuehle-charakter', 'familie-verwandte']))
+  })
+
   test('a full bundle without topics is refused while a tag adopted on a draft is the only imported one', async () => {
     const fake = fakeWithHandMadeTags()
     await fake.payload.update({
