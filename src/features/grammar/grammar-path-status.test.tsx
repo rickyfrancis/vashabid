@@ -4,11 +4,18 @@ import { describe, expect, test, vi } from 'vitest'
 import bnMessages from '../../../messages/bn.json'
 import enMessages from '../../../messages/en.json'
 import type { GrammarDoneFormState } from '@/features/learning/grammar-done-form-state'
-import { render, screen } from '@/test/render'
+import { render, screen, within } from '@/test/render'
 import type { GrammarPathTopicViewModel } from './grammar-path-view'
 
 const { setGrammarTopicDone } = vi.hoisted(() => ({ setGrammarTopicDone: vi.fn() }))
 vi.mock('@/features/learning/grammar-path-actions', () => ({ recordExerciseResult: vi.fn(), setGrammarTopicDone }))
+vi.mock('@/features/i18n/navigation', () => ({
+  Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => (
+    <a href={String(href)} {...props}>
+      {children}
+    </a>
+  ),
+}))
 
 const { actionState } = vi.hoisted(() => ({ actionState: { current: null as GrammarDoneFormState | null } }))
 vi.mock('react', async () => {
@@ -91,6 +98,22 @@ describe('GrammarPathStatus', () => {
   test('a failed save says so', () => {
     renderStatus(learner, { after: { status: 'error' } })
     expect(screen.getByRole('alert')).toHaveTextContent("That didn't save")
+  })
+
+  test('a learner whose session ended is asked to sign in, then mark it again', () => {
+    renderStatus(learner, { after: { status: 'visitor' } })
+
+    const alert = screen.getByTestId('grammar-done-signed-out')
+    expect(alert).toHaveTextContent("You seem to be signed out, so this wasn't saved. Sign in, then try again.")
+    expect(within(alert).getByRole('link', { name: /Sign in/ })).toHaveAttribute('href', '/login')
+    expect(screen.getByRole('button', { name: 'Mark as done' })).toBeInTheDocument()
+  })
+
+  test('a learner whose session ended is asked to sign in, in Bangla', () => {
+    renderStatus(learner, { after: { status: 'visitor' }, locale: 'bn' })
+
+    expect(screen.getByTestId('grammar-done-signed-out')).toHaveTextContent('মনে হচ্ছে আপনি সাইন আউট হয়ে গেছেন')
+    expect(screen.getByRole('link', { name: /সাইন ইন করুন/ })).toBeInTheDocument()
   })
 
   test('in Bangla', () => {

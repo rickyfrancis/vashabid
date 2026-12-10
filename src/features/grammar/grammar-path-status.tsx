@@ -11,6 +11,7 @@ import type { GrammarDoneFormState } from '@/features/learning/grammar-done-form
 import { setGrammarTopicDone } from '@/features/learning/grammar-path-actions'
 import { GrammarMark } from './grammar-mark'
 import type { GrammarPathTopicViewModel } from './grammar-path-view'
+import { SignInToSave } from './exercises/kept-results'
 
 const explanations = {
   done: 'doneExplained',
@@ -87,6 +88,12 @@ export function GrammarPathStatus({ path, slug }: { path: GrammarPathTopicViewMo
         {state.status === 'error' ? (
           <div className="mt-3">
             <FormAlert testId="grammar-done-error">{t('saveFailed')}</FormAlert>
+          </div>
+        ) : null}
+        {state.status === 'visitor' ? (
+          <div className="mt-3 space-y-3" data-testid="grammar-done-signed-out">
+            <FormAlert testId="grammar-done-signed-out-alert">{t('doneSignedOut')}</FormAlert>
+            <SignInToSave />
           </div>
         ) : null}
       </Card>

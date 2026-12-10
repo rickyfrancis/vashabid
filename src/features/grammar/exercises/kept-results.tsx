@@ -95,6 +95,23 @@ export function useKeptResults() {
   return { keep, refused: refused.size, saveAgain, saving, signedOut, unsaved: unsaved.size }
 }
 
+/** Sign in, in a new tab, so what is on the page stays to be saved again. */
+export function SignInToSave() {
+  const t = useTranslations('GrammarPath')
+  return (
+    <Link
+      className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-800 underline underline-offset-4 dark:text-brand-200"
+      href="/login"
+      rel="noopener"
+      target="_blank"
+    >
+      {t('signInToSave')}
+      <ExternalLink aria-hidden="true" size={14} />
+      <span className="sr-only"> {t('opensInNewTab')}</span>
+    </Link>
+  )
+}
+
 /**
  * "Your last answer wasn't saved", with Save again; a learner whose session
  * ended is asked to sign in first. Answers the server refused for good are
@@ -154,18 +171,7 @@ function Unsaved({
         >
           {saving ? t('savingAgain') : t('saveAgain')}
         </button>
-        {signedOut ? (
-          <Link
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-800 underline underline-offset-4 dark:text-brand-200"
-            href="/login"
-            rel="noopener"
-            target="_blank"
-          >
-            {t('signInToSave')}
-            <ExternalLink aria-hidden="true" size={14} />
-            <span className="sr-only"> {t('opensInNewTab')}</span>
-          </Link>
-        ) : null}
+        {signedOut ? <SignInToSave /> : null}
       </div>
     </div>
   )

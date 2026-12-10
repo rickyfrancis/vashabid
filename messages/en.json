@@ -801,7 +801,8 @@
     "savingAgain": "Saving…",
     "signInToSave": "Sign in",
     "opensInNewTab": "(opens in a new tab)",
-    "resultsRefused": "{count, plural, one {Your last answer couldn't be kept} other {# answers couldn't be kept}}: the exercise may have changed. Reload the page to answer it again."
+    "resultsRefused": "{count, plural, one {Your last answer couldn't be kept} other {# answers couldn't be kept}}: the exercise may have changed. Reload the page to answer it again.",
+    "doneSignedOut": "You seem to be signed out, so this wasn't saved. Sign in, then try again."
   },
   "RetiredWords": {
     "title": "Retired words",
