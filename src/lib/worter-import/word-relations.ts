@@ -190,13 +190,28 @@ function topicTagID(word: { importKey: string }, topic: string, references: Impo
   return id
 }
 
+const exampleData = (example: null | PreparedRelationExample) => (example ? { ...example } : null)
+
 /** The relation fields of a word as the Wörter import writes them. */
 export function wordRelationsData(
   word: PreparedWordRelations & { importKey: string },
   references: ImportReferences,
 ): Data {
   return {
+    collocations: (word.collocations ?? []).map((collocation) => ({
+      ...collocation,
+      example: exampleData(collocation.example),
+      measures: { ...collocation.measures },
+    })),
+    compounds: (word.compounds ?? []).map((compound) => ({ ...compound })),
+    fixedPrepositions: (word.fixedPrepositions ?? []).map((preposition) => ({
+      ...preposition,
+      example: exampleData(preposition.example),
+      measures: { ...preposition.measures },
+    })),
     topicTags: (word.topics ?? []).map((topic) => topicTagID(word, topic, references)),
+    wordFamily: (word.wordFamily ?? []).map((member) => ({ ...member })),
+    wordParts: (word.wordParts ?? []).map((part) => ({ ...part })),
   }
 }
 
@@ -208,6 +223,22 @@ function rows(value: unknown): Data[] {
   return Array.isArray(value) ? (value as Data[]) : []
 }
 
+function group(value: unknown): Data {
+  return value !== null && typeof value === 'object' ? (value as Data) : {}
+}
+
+/** An example as plain values: a group Postgres returns with nothing in it is no example. */
+function exampleValues(value: unknown): Data | null {
+  const example = group(value)
+  if (example.germanSentence === null || example.germanSentence === undefined) return null
+  return {
+    englishTranslation: example.englishTranslation ?? null,
+    germanSentence: example.germanSentence,
+    kind: example.kind ?? null,
+    link: example.link ?? null,
+  }
+}
+
 /**
  * The relation fields of a stored word (or of the import's own data) as
  * plain values for the fingerprint: no row ids, absent as `null`. Empty ones
@@ -216,7 +247,71 @@ function rows(value: unknown): Data[] {
  */
 export function wordRelationsValues(source: Data): Data {
   const values: Record<string, unknown[]> = {
+    collocations: rows(source.collocations).map((row) => {
+      const measures = group(row.measures)
+      return {
+        example: exampleValues(row.example),
+        fixed: row.fixed ?? null,
+        fixedCase: row.fixedCase ?? null,
+        grammaticalCase: row.grammaticalCase ?? null,
+        measures: {
+          caseShare: measures.caseShare ?? null,
+          count: measures.count ?? null,
+          leipzigScore: measures.leipzigScore ?? null,
+          score: measures.score ?? null,
+        },
+        partner: row.partner ?? null,
+        partnerWord: row.partnerWord ?? null,
+        partnerWordType: row.partnerWordType ?? null,
+        pattern: row.pattern ?? null,
+        phrase: row.phrase ?? null,
+        preposition: row.preposition ?? null,
+        weak: row.weak === true,
+      }
+    }),
+    compounds: rows(source.compounds).map((row) => ({
+      compoundWord: row.compoundWord ?? null,
+      lemma: row.lemma ?? null,
+      linking: row.linking ?? null,
+      position: row.position ?? null,
+      wordType: row.wordType ?? null,
+    })),
+    fixedPrepositions: rows(source.fixedPrepositions).map((row) => {
+      const measures = group(row.measures)
+      return {
+        confidence: row.confidence ?? null,
+        display: row.display ?? null,
+        english: row.english ?? null,
+        example: exampleValues(row.example),
+        grammaticalCase: row.grammaticalCase ?? null,
+        measures: {
+          caseShare: measures.caseShare ?? null,
+          count: measures.count ?? null,
+          lift: measures.lift ?? null,
+          objectCount: measures.objectCount ?? null,
+          share: measures.share ?? null,
+        },
+        note: row.note ?? null,
+        preposition: row.preposition ?? null,
+      }
+    }),
     topicTags: rows(source.topicTags).map(relationshipID),
+    wordFamily: rows(source.wordFamily).map((row) => ({
+      distance: row.distance ?? null,
+      lemma: row.lemma ?? null,
+      memberWord: row.memberWord ?? null,
+      relation: row.relation ?? null,
+      via: row.via ?? null,
+      wordType: row.wordType ?? null,
+    })),
+    wordParts: rows(source.wordParts).map((row) => ({
+      form: row.form ?? null,
+      kind: row.kind ?? null,
+      lemma: row.lemma ?? null,
+      partWord: row.partWord ?? null,
+      role: row.role ?? null,
+      wordType: row.wordType ?? null,
+    })),
   }
   return Object.fromEntries(Object.entries(values).filter(([, list]) => list.length > 0))
 }
