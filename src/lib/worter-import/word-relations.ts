@@ -108,8 +108,73 @@ export interface PreparedFixedPreposition {
   preposition: string
 }
 
+/** How a family member is related to the word. */
+export const familyRelations = [
+  'base',
+  'base-of-base',
+  'derived',
+  'derived-of-derived',
+  'sibling',
+  'related',
+] as const
+
+export type FamilyRelation = (typeof familyRelations)[number]
+
+/** A member of the word's family (Angst → ängstlich). */
+export interface PreparedFamilyMember {
+  /** Steps from the word: 1, or 2 through `via`. */
+  distance: number
+  lemma: string
+  /** Import key of the list word the member is, if it is one. */
+  memberWord: null | string
+  relation: FamilyRelation
+  /** The member between the word and this one, two steps away. */
+  via: null | string
+  wordType: WordType
+}
+
+/** Where the word stands in a compound. */
+export const compoundPositions = ['first', 'middle', 'last'] as const
+
+export type CompoundPosition = (typeof compoundPositions)[number]
+
+/** A common compound that contains the word (Angst → Angsthase). */
+export interface PreparedCompound {
+  /** Import key of the list word the compound is, if it is one. */
+  compoundWord: null | string
+  lemma: string
+  /** The linking element after the word (Todesangst: es). */
+  linking: null | string
+  position: CompoundPosition | null
+  wordType: WordType
+}
+
+/** How a word is built: from words, with prefixes and suffixes, or by conversion. */
+export const wordPartKinds = ['compound', 'derivation', 'conversion'] as const
+
+export type WordPartKind = (typeof wordPartKinds)[number]
+
+export const wordPartRoles = ['part', 'prefix', 'suffix', 'linking'] as const
+
+export type WordPartRole = (typeof wordPartRoles)[number]
+
+/** One part of how the word is built (Abfahrt = ab + Fahrt). */
+export interface PreparedWordPart {
+  /** The part as it is written in the word. */
+  form: null | string
+  kind: WordPartKind
+  lemma: null | string
+  /** Import key of the list word the part is, if it is one. */
+  partWord: null | string
+  role: WordPartRole
+  wordType: WordType | null
+}
+
 /** A word's relations: each list only where Wörter has one. */
 export interface PreparedWordRelations {
   collocations?: PreparedCollocation[]
+  compounds?: PreparedCompound[]
+  family?: PreparedFamilyMember[]
   fixedPrepositions?: PreparedFixedPreposition[]
+  parts?: PreparedWordPart[]
 }

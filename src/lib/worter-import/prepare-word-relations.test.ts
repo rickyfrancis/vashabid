@@ -255,3 +255,77 @@ describe('prepare: fixed prepositions', () => {
     expect(JSON.stringify(prepared.fixedPrepositions)).not.toMatch(/533740|"worter"/)
   })
 })
+
+const aengstlich = word({ display: 'ängstlich', id: 3897, lemma: 'ängstlich', pos: 'adjective', rank: 3897 })
+const angsthase = word({ article: 'der', display: 'der Angsthase', gender: 'm', id: 7379, lemma: 'Angsthase', pos: 'noun', rank: 7379 })
+const hase = word({ article: 'der', display: 'der Hase', gender: 'm', id: 3073, lemma: 'Hase', pos: 'noun', rank: 3073 })
+
+describe('prepare: word family', () => {
+  test("lists only the family members Wörter shows, in its order, with relation, distance, via and the member's list word", () => {
+    const prepared = preparedWord([angst, aengstlich], {
+      word_family: [
+        { member_lemma: 'ängstigen', member_pos: 'verb', relation: 'derived', sort: 1, word_id: 232 },
+        { member_lemma: 'ängstlich', member_pos: 'adjective', member_word_id: 3897, relation: 'derived', sort: 0, word_id: 232 },
+        { distance: 2, member_lemma: 'verängstigen', member_pos: 'verb', relation: 'derived-of-derived', sort: 3, via: 'ängstigen', word_id: 232 },
+        { member_lemma: 'angstfrei', member_pos: 'adjective', relation: 'derived', shown: 0, sort: 4, word_id: 232 },
+      ],
+    }, 'Angst|noun')
+
+    expect(prepared.family).toEqual([
+      { distance: 1, lemma: 'ängstlich', memberWord: 'ängstlich|adjective', relation: 'derived', via: null, wordType: 'adjective' },
+      { distance: 1, lemma: 'ängstigen', memberWord: null, relation: 'derived', via: null, wordType: 'verb' },
+      { distance: 2, lemma: 'verängstigen', memberWord: null, relation: 'derived-of-derived', via: 'ängstigen', wordType: 'verb' },
+    ])
+  })
+
+  test('stops on an unknown family relation', () => {
+    expect(() =>
+      preparedWord([angst], { word_family: [{ member_lemma: 'x', member_pos: 'noun', relation: 'cousin', sort: 0, word_id: 232 }] }, 'Angst|noun'),
+    ).toThrow(/Unknown Wörter family relation "cousin"/)
+  })
+})
+
+describe('prepare: compounds and how the word is built', () => {
+  test('lists only the common compounds that contain the word, with position, linking element and list word', () => {
+    const prepared = preparedWord([angst, angsthase], {
+      word_compounds: [
+        { compound_lemma: 'Angsthase', compound_pos: 'noun', compound_word_id: 7379, position: 'first', sort: 0, word_id: 232 },
+        { compound_lemma: 'Todesangst', compound_pos: 'noun', linking: 'es', position: 'last', sort: 1, word_id: 232 },
+        { common: 0, compound_lemma: 'Kriegsangst', compound_pos: 'noun', linking: 's', position: 'last', sort: 7, word_id: 232 },
+      ],
+    }, 'Angst|noun')
+
+    expect(prepared.compounds).toEqual([
+      { compoundWord: 'Angsthase|noun', lemma: 'Angsthase', linking: null, position: 'first', wordType: 'noun' },
+      { compoundWord: null, lemma: 'Todesangst', linking: 'es', position: 'last', wordType: 'noun' },
+    ])
+  })
+
+  test("lists the word's parts in order: compound parts, prefixes, suffixes and linking elements, with the part's list word", () => {
+    const prepared = preparedWord([angst, hase, angsthase], {
+      compound_parts: [
+        { form: 'hase', kind: 'compound', lemma: 'Hase', part_word_id: 3073, pos: 'noun', role: 'part', sort: 1, word_id: 7379 },
+        { form: 'Angst', kind: 'compound', lemma: 'Angst', part_word_id: 232, pos: 'noun', role: 'part', sort: 0, word_id: 7379 },
+      ],
+    }, 'Angsthase|noun')
+    const abfahrt = preparedWord(
+      [word({ article: 'die', display: 'die Abfahrt', gender: 'f', id: 6257, lemma: 'Abfahrt', pos: 'noun', rank: 6257 })],
+      {
+        compound_parts: [
+          { form: 'Ab', kind: 'derivation', lemma: 'ab', role: 'prefix', sort: 0, word_id: 6257 },
+          { form: 'fahrt', kind: 'derivation', lemma: 'Fahrt', pos: 'noun', role: 'part', sort: 1, word_id: 6257 },
+        ],
+      },
+      'Abfahrt|noun',
+    )
+
+    expect(prepared.parts).toEqual([
+      { form: 'Angst', kind: 'compound', lemma: 'Angst', partWord: 'Angst|noun', role: 'part', wordType: 'noun' },
+      { form: 'hase', kind: 'compound', lemma: 'Hase', partWord: 'Hase|noun', role: 'part', wordType: 'noun' },
+    ])
+    expect(abfahrt.parts).toEqual([
+      { form: 'Ab', kind: 'derivation', lemma: 'ab', partWord: null, role: 'prefix', wordType: null },
+      { form: 'fahrt', kind: 'derivation', lemma: 'Fahrt', partWord: null, role: 'part', wordType: 'noun' },
+    ])
+  })
+})

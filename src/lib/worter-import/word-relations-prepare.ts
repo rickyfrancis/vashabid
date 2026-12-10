@@ -8,11 +8,18 @@ import { kebab } from './prepare'
 import { worterShortCases } from './verb-forms'
 import {
   collocationPatterns,
+  compoundPositions,
+  familyRelations,
   fixedPrepositionConfidences,
+  wordPartKinds,
+  wordPartRoles,
   type CollocationFixedList,
   type CollocationPattern,
   type PreparedCollocation,
+  type PreparedCompound,
+  type PreparedFamilyMember,
   type PreparedFixedPreposition,
+  type PreparedWordPart,
   type PreparedRelationExample,
   type PreparedWordRelations,
 } from './word-relations'
@@ -63,6 +70,42 @@ interface FixedPrepositionRow {
   object_count: number
   preposition: string
   share: null | number
+  word_id: number
+}
+
+/**
+ * The columns prepare reads from Wörter's `word_family`, only for the members
+ * Wörter shows (`shown = 1`). Left out: provenance (`support`, `sources`),
+ * the clustering bookkeeping and the members' frequencies.
+ */
+interface FamilyRow {
+  distance: number
+  member_lemma: string
+  member_pos: string
+  member_word_id: null | number
+  relation: string
+  via: null | string
+  word_id: number
+}
+
+/** The columns prepare reads from Wörter's `word_compounds`, only the common ones (`common = 1`). */
+interface CompoundRow {
+  compound_lemma: string
+  compound_pos: string
+  compound_word_id: null | number
+  linking: null | string
+  position: null | string
+  word_id: number
+}
+
+/** The columns prepare reads from Wörter's `compound_parts`. Left out: `aligned` and `sources`. */
+interface WordPartRow {
+  form: null | string
+  kind: string
+  lemma: null | string
+  part_word_id: null | number
+  pos: null | string
+  role: string
   word_id: number
 }
 
@@ -172,6 +215,47 @@ function toFixedPreposition(row: FixedPrepositionRow, words: WordsByWorterID): P
   }
 }
 
+function headwordOf(words: WordsByWorterID, worterID: number): number | string {
+  return words.get(worterID)?.headword ?? worterID
+}
+
+function toFamilyMember(row: FamilyRow, words: WordsByWorterID): PreparedFamilyMember {
+  const what = `the family member ${row.member_lemma} of ${headwordOf(words, row.word_id)}`
+  return {
+    distance: row.distance,
+    lemma: row.member_lemma.trim(),
+    memberWord: linkedWord(words, row.member_word_id),
+    relation: known(familyRelations, row.relation, `family relation "${row.relation}" of ${what}`),
+    via: cleanText(row.via),
+    wordType: toWordType(row.member_pos, what),
+  }
+}
+
+function toCompound(row: CompoundRow, words: WordsByWorterID): PreparedCompound {
+  const what = `the compound ${row.compound_lemma} of ${headwordOf(words, row.word_id)}`
+  const position = cleanText(row.position)
+  return {
+    compoundWord: linkedWord(words, row.compound_word_id),
+    lemma: row.compound_lemma.trim(),
+    linking: cleanText(row.linking),
+    position: position === null ? null : known(compoundPositions, position, `compound position "${position}" of ${what}`),
+    wordType: toWordType(row.compound_pos, what),
+  }
+}
+
+function toWordPart(row: WordPartRow, words: WordsByWorterID): PreparedWordPart {
+  const what = `the part ${row.form ?? row.lemma ?? ''} of ${headwordOf(words, row.word_id)}`
+  const pos = cleanText(row.pos)
+  return {
+    form: cleanText(row.form),
+    kind: known(wordPartKinds, row.kind, `word part kind "${row.kind}" of ${what}`),
+    lemma: cleanText(row.lemma),
+    partWord: linkedWord(words, row.part_word_id),
+    role: known(wordPartRoles, row.role, `word part role "${row.role}" of ${what}`),
+    wordType: pos === null ? null : toWordType(pos, what),
+  }
+}
+
 /** Rows grouped by Wörter's word id, in the order read. */
 function byWord<TRow extends { word_id: number }, TValue>(
   rows: readonly TRow[],
@@ -220,6 +304,34 @@ export function readWordRelations(
       (row) => toFixedPreposition(row, words),
     )
 
+    const family = byWord(
+      database
+        .prepare(
+          `SELECT word_id, member_lemma, member_pos, member_word_id, relation, distance, via
+           FROM word_family WHERE shown = 1 ORDER BY word_id, sort`,
+        )
+        .all() as unknown as FamilyRow[],
+      (row) => toFamilyMember(row, words),
+    )
+    const compounds = byWord(
+      database
+        .prepare(
+          `SELECT word_id, compound_lemma, compound_pos, compound_word_id, position, linking
+           FROM word_compounds WHERE common = 1 ORDER BY word_id, sort`,
+        )
+        .all() as unknown as CompoundRow[],
+      (row) => toCompound(row, words),
+    )
+    const parts = byWord(
+      database
+        .prepare(
+          `SELECT word_id, kind, role, form, lemma, pos, part_word_id
+           FROM compound_parts ORDER BY word_id, sort`,
+        )
+        .all() as unknown as WordPartRow[],
+      (row) => toWordPart(row, words),
+    )
+
     const relations = new Map<number, PreparedWordRelations>()
     const add = <TKey extends keyof PreparedWordRelations>(
       key: TKey,
@@ -231,6 +343,9 @@ export function readWordRelations(
     }
     add('collocations', collocations)
     add('fixedPrepositions', fixedPrepositions)
+    add('family', family)
+    add('compounds', compounds)
+    add('parts', parts)
     return relations
   } finally {
     database.close()
