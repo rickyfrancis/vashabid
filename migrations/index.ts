@@ -23,6 +23,7 @@ import * as migration_20261209_191802_issue_31_grammar_examples from './20261209
 import * as migration_20261209_200624_issue_24_token_links from './20261209_200624_issue_24_token_links';
 import * as migration_20261210_012545_issue_34_reading_pool_graded_input from './20261210_012545_issue_34_reading_pool_graded_input';
 import * as migration_20261210_021209_issue_39_grammar_path from './20261210_021209_issue_39_grammar_path';
+import * as migration_20261210_105005_issue_38_read_marks from './20261210_105005_issue_38_read_marks';
 
 export const migrations = [
   {
@@ -148,6 +149,11 @@ export const migrations = [
   {
     up: migration_20261210_021209_issue_39_grammar_path.up,
     down: migration_20261210_021209_issue_39_grammar_path.down,
-    name: '20261210_021209_issue_39_grammar_path'
+    name: '20261210_021209_issue_39_grammar_path',
+  },
+  {
+    up: migration_20261210_105005_issue_38_read_marks.up,
+    down: migration_20261210_105005_issue_38_read_marks.down,
+    name: '20261210_105005_issue_38_read_marks'
   },
 ];

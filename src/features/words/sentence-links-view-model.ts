@@ -11,9 +11,22 @@ export interface SentenceSegment {
   current?: true
   /** The linked word's headword (the link's title). */
   headword?: string
+  /**
+   * Comprehensible input's mark (#38), only with the option on: the word
+   * being learnt (`new-word`), or a word the learner doesn't know.
+   */
+  mark?: SentenceMark
   /** The linked word's page. */
   slug?: string
   text: string
+}
+
+export type SentenceMark = 'new-word' | 'unknown'
+
+/** The tokens comprehensible input marks, by their start in the sentence. */
+export interface SentenceMarks {
+  newWord: readonly { start: number }[]
+  unknown: readonly { start: number }[]
 }
 
 type TokenLinks = NonNullable<Example['tokenLinks']>
@@ -61,21 +74,33 @@ export function sentenceSegments(
   wordsByID: ReadonlyMap<number, SentenceWord>,
   /** The page's own word, marked rather than linked; null on a page that isn't a word's (a grammar topic's). */
   currentWordID: null | number,
+  /** Comprehensible input's marks (#38); none with the option off. */
+  marks?: SentenceMarks,
 ): SentenceSegment[] {
   const segments: SentenceSegment[] = []
   const pushText = (text: string) => {
     if (!text) return
     const last = segments.at(-1)
-    if (last && !last.slug && !last.current) last.text += text
+    if (last && !last.slug && !last.current && !last.mark) last.text += text
     else segments.push({ text })
   }
+  const markAt = new Map<number, SentenceMark>([
+    ...(marks?.newWord ?? []).map((token) => [token.start, 'new-word'] as const),
+    ...(marks?.unknown ?? []).map((token) => [token.start, 'unknown'] as const),
+  ])
   let position = 0
   for (const token of validTokens(sentence, tokenLinks)) {
     const word = typeof token.word === 'number' ? wordsByID.get(token.word) : undefined
-    if (!word?.linkable) continue
+    const mark = markAt.get(token.start)
+    if (!word?.linkable && !mark) continue
     pushText(sentence.slice(position, token.start))
     const text = sentence.slice(token.start, token.end)
-    segments.push(word.id === currentWordID ? { current: true, text } : { headword: word.headword, slug: word.slug, text })
+    const segment: SentenceSegment = !word?.linkable
+      ? { text }
+      : word.id === currentWordID
+        ? { current: true, text }
+        : { headword: word.headword, slug: word.slug, text }
+    segments.push(mark ? { ...segment, mark } : segment)
     position = token.end
   }
   pushText(sentence.slice(position))

@@ -13,6 +13,7 @@ import { exampleKindNames, exampleKinds } from '../src/lib/worter-import/example
 import { importedReadingPool } from '../src/lib/worter-import/reading-pool'
 import { enforceEditorDrafts } from './hooks/content'
 import { createEditedFlagHook } from './hooks/imported'
+import { removeSentenceReadMarks } from './hooks/read-marks'
 import { createRelinkHook } from './hooks/token-links'
 import { allWordsMaxBatchField } from './examples/grammar-fields'
 import { unknownWordsField } from './examples/i-plus-one-fields'
@@ -189,6 +190,7 @@ export const ReadingPool: CollectionConfig = {
   ],
   hooks: {
     beforeChange: [relinkReadingSentence, createEditedFlagHook(importedReadingPool)],
+    beforeDelete: [removeSentenceReadMarks],
     beforeOperation: [enforceEditorDrafts],
   },
   // A batch's sentences in order: one indexed query per reading page.

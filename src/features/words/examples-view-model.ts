@@ -1,5 +1,6 @@
 import type { Example, Word } from '@payload-types'
 
+import { judgeSentence, sortSentences, type SentenceJudgement } from '@/features/learning/comprehensible'
 import { hidesExample } from '@/features/learning-options/hidden-words'
 import type { LearningOptions } from '@/features/learning-options/options'
 import { cleanText } from '@/lib/content'
@@ -10,8 +11,13 @@ import { shownMeanings } from './meanings-view-model'
 import { sentenceSegments, wordsInSentence, type SentenceSegment } from './sentence-links-view-model'
 import type { SentenceWord } from './sentence-word-repository'
 
+/** How a sentence reads for the learner, with comprehensible input on (#38). */
+export type SentenceComprehension = Pick<SentenceJudgement, 'comprehensible' | 'unknownWords'>
+
 /** An example on the word page (every kind but news sentences). */
 export interface WordDetailExampleViewModel {
+  /** With comprehensible input on and token links to judge by: how it reads for the learner. */
+  comprehension?: SentenceComprehension
   englishTranslation: null | string
   germanSentence: string
   /** "Grammar in this sentence" (#31). */
@@ -27,6 +33,8 @@ export interface WordDetailExampleViewModel {
 /** A news sentence in the word page's "seen in the news" section. */
 export interface WordDetailNewsSentenceViewModel {
   articleUrl: null | string
+  /** With comprehensible input on and token links to judge by: how it reads for the learner. */
+  comprehension?: SentenceComprehension
   /** `YYYY-MM-DD`. */
   date: null | string
   englishTranslation: null | string
@@ -79,12 +87,19 @@ function dayOf(value: null | string | undefined): null | string {
  * With "hide vulgar and offensive words" on, a sentence is hidden when the
  * word or any word it contains is vulgar or offensive, itself or in any
  * meaning (#35's rule), and the page counts the hidden ones.
+ * With comprehensible input on (`knownWords`: the words the learner knows,
+ * #38), each sentence with token links is judged with the page's word as
+ * the one being learnt: comprehensible sentences come first, then by unknown
+ * words, the page's word is marked as the new word and unknown words are
+ * marked. A sentence without token links keeps its place, unmarked. With it
+ * off (`null`), the plain view.
  */
 export function toExamplesViewModel(
   word: Word,
   examples: readonly Example[],
   options: ExampleHideOption = { hideVulgarAndOffensiveWords: false },
   sentenceWords: readonly SentenceWord[] = [],
+  knownWords: null | ReadonlySet<number> = null,
 ): WordDetailExamplesViewModel {
   const wordsByID = new Map(sentenceWords.map((entry) => [entry.id, entry] as const))
   // Numbered as the meanings section numbers them: empty meanings don't count.
@@ -100,11 +115,24 @@ export function toExamplesViewModel(
       continue
     }
     const englishTranslation = cleanText(example.english?.translation)
-    const segments = sentenceSegments(example.germanSentence.trim(), trimmedLinks(example), wordsByID, word.id)
+    const tokenLinks = trimmedLinks(example)
+    const judgement =
+      knownWords && tokenLinks && tokenLinks.length > 0 ? judgeSentence(tokenLinks, knownWords, word.id) : null
+    const segments = sentenceSegments(
+      example.germanSentence.trim(),
+      tokenLinks,
+      wordsByID,
+      word.id,
+      judgement ? { newWord: judgement.newWordTokens, unknown: judgement.unknownTokens } : undefined,
+    )
+    const comprehension = judgement
+      ? { comprehension: { comprehensible: judgement.comprehensible, unknownWords: judgement.unknownWords } }
+      : {}
     if (example.kind === 'news-sentence') {
       const articleUrl = cleanText(example.news?.articleUrl)
       view.newsSentences.push({
         articleUrl,
+        ...comprehension,
         date: dayOf(example.news?.date),
         englishTranslation,
         germanSentence,
@@ -116,6 +144,7 @@ export function toExamplesViewModel(
       continue
     }
     view.examples.push({
+      ...comprehension,
       englishTranslation,
       germanSentence,
       grammarTopics: toExampleGrammarTopics(example),
@@ -125,5 +154,14 @@ export function toExamplesViewModel(
       segments,
     })
   }
-  return view
+  if (!knownWords) return view
+  return { ...view, examples: sortedByComprehension(view.examples), newsSentences: sortedByComprehension(view.newsSentences) }
+}
+
+function sortedByComprehension<Sentence extends { comprehension?: SentenceComprehension }>(
+  sentences: readonly Sentence[],
+): Sentence[] {
+  return sortSentences(sentences.map((sentence) => ({ judgement: sentence.comprehension ?? null, sentence }))).map(
+    (entry) => entry.sentence,
+  )
 }

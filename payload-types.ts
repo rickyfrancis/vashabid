@@ -74,6 +74,7 @@ export interface Config {
     'review-logs': ReviewLog;
     'exercise-results': ExerciseResult;
     'grammar-done-marks': GrammarDoneMark;
+    'read-marks': ReadMark;
     media: Media;
     'topic-tags': TopicTag;
     words: Word;
@@ -103,6 +104,7 @@ export interface Config {
     'review-logs': ReviewLogsSelect<false> | ReviewLogsSelect<true>;
     'exercise-results': ExerciseResultsSelect<false> | ExerciseResultsSelect<true>;
     'grammar-done-marks': GrammarDoneMarksSelect<false> | GrammarDoneMarksSelect<true>;
+    'read-marks': ReadMarksSelect<false> | ReadMarksSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     'topic-tags': TopicTagsSelect<false> | TopicTagsSelect<true>;
     words: WordsSelect<false> | WordsSelect<true>;
@@ -1492,6 +1494,107 @@ export interface GrammarDoneMark {
   createdAt: string;
 }
 /**
+ * Reading sentences learners have marked read.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "read-marks".
+ */
+export interface ReadMark {
+  id: number;
+  /**
+   * The learner this belongs to. Set from the request.
+   */
+  learner: number | User;
+  sentence: number | ReadingSentence;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Sentences to read and listen to after learning a batch, in Wörter’s order per batch, with their translation and recording.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reading-pool".
+ */
+export interface ReadingSentence {
+  id: number;
+  /**
+   * The German sentence as learners read it. Word links are made from this text.
+   */
+  germanSentence: string;
+  english?: {
+    /**
+     * The sentence in English, sentence for sentence.
+     */
+    translation?: string | null;
+  };
+  /**
+   * The batch after which the sentence is read.
+   */
+  batch: number;
+  /**
+   * Position among the batch’s reading sentences; the reading page follows it.
+   */
+  order?: number | null;
+  /**
+   * Where the sentence comes from.
+   */
+  kind: 'learner-sentence' | 'dictionary-example' | 'film-tv-line' | 'news-sentence';
+  /**
+   * A link to a recording of the sentence. Vashabid stores no audio.
+   */
+  recordingUrl?: string | null;
+  /**
+   * Archive instead of deleting: archived sentences disappear from public pages while versions remain intact.
+   */
+  lifecycleStatus: 'active' | 'archived';
+  /**
+   * How comprehensible the sentence is after its batch. Measured by Wörter; recomputed from the token links when an editor changes the sentence or its batch.
+   */
+  scores?: {
+    /**
+     * The highest batch of all the sentence’s words: from this batch on, a learner knows every word.
+     */
+    allWordsMaxBatch?: number | null;
+    /**
+     * How many of the sentence’s words are new in its batch.
+     */
+    newWords?: number | null;
+    /**
+     * How many of the sentence’s words are not list words.
+     */
+    unknownWords?: number | null;
+  };
+  tokenLinks?: {
+    end: number;
+    start: number;
+    word: number | null;
+  }[];
+  /**
+   * Wörter’s id of the sentence: how the Wörter import recognises it. Empty for sentences written in Vashabid.
+   */
+  importKey?: string | null;
+  /**
+   * A hash of the values the last Wörter import wrote.
+   */
+  importFingerprint?: string | null;
+  importFingerprintFields?: string[];
+  /**
+   * Changed in Vashabid since the last Wörter import (or an unpublished draft is waiting). The next import leaves it as it is.
+   */
+  edited?: boolean | null;
+  /**
+   * A newer Wörter import brings other values for this edited document. See Import conflicts.
+   */
+  openImportConflict?: boolean | null;
+  /**
+   * Archived because the Wörter version no longer has it; restored if a later version brings it back.
+   */
+  archivedByImport?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
  */
@@ -1655,91 +1758,6 @@ export interface Example {
   }[];
   /**
    * The word’s import key and the German sentence: how the Wörter import recognises this example. Empty for examples written in Vashabid.
-   */
-  importKey?: string | null;
-  /**
-   * A hash of the values the last Wörter import wrote.
-   */
-  importFingerprint?: string | null;
-  importFingerprintFields?: string[];
-  /**
-   * Changed in Vashabid since the last Wörter import (or an unpublished draft is waiting). The next import leaves it as it is.
-   */
-  edited?: boolean | null;
-  /**
-   * A newer Wörter import brings other values for this edited document. See Import conflicts.
-   */
-  openImportConflict?: boolean | null;
-  /**
-   * Archived because the Wörter version no longer has it; restored if a later version brings it back.
-   */
-  archivedByImport?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
-}
-/**
- * Sentences to read and listen to after learning a batch, in Wörter’s order per batch, with their translation and recording.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "reading-pool".
- */
-export interface ReadingSentence {
-  id: number;
-  /**
-   * The German sentence as learners read it. Word links are made from this text.
-   */
-  germanSentence: string;
-  english?: {
-    /**
-     * The sentence in English, sentence for sentence.
-     */
-    translation?: string | null;
-  };
-  /**
-   * The batch after which the sentence is read.
-   */
-  batch: number;
-  /**
-   * Position among the batch’s reading sentences; the reading page follows it.
-   */
-  order?: number | null;
-  /**
-   * Where the sentence comes from.
-   */
-  kind: 'learner-sentence' | 'dictionary-example' | 'film-tv-line' | 'news-sentence';
-  /**
-   * A link to a recording of the sentence. Vashabid stores no audio.
-   */
-  recordingUrl?: string | null;
-  /**
-   * Archive instead of deleting: archived sentences disappear from public pages while versions remain intact.
-   */
-  lifecycleStatus: 'active' | 'archived';
-  /**
-   * How comprehensible the sentence is after its batch. Measured by Wörter; recomputed from the token links when an editor changes the sentence or its batch.
-   */
-  scores?: {
-    /**
-     * The highest batch of all the sentence’s words: from this batch on, a learner knows every word.
-     */
-    allWordsMaxBatch?: number | null;
-    /**
-     * How many of the sentence’s words are new in its batch.
-     */
-    newWords?: number | null;
-    /**
-     * How many of the sentence’s words are not list words.
-     */
-    unknownWords?: number | null;
-  };
-  tokenLinks?: {
-    end: number;
-    start: number;
-    word: number | null;
-  }[];
-  /**
-   * Wörter’s id of the sentence: how the Wörter import recognises it. Empty for sentences written in Vashabid.
    */
   importKey?: string | null;
   /**
@@ -2486,6 +2504,10 @@ export interface PayloadLockedDocument {
         value: number | GrammarDoneMark;
       } | null)
     | ({
+        relationTo: 'read-marks';
+        value: number | ReadMark;
+      } | null)
+    | ({
         relationTo: 'media';
         value: number | Media;
       } | null)
@@ -2750,6 +2772,16 @@ export interface GrammarDoneMarksSelect<T extends boolean = true> {
   learner?: T;
   topic?: T;
   done?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "read-marks_select".
+ */
+export interface ReadMarksSelect<T extends boolean = true> {
+  learner?: T;
+  sentence?: T;
   updatedAt?: T;
   createdAt?: T;
 }
