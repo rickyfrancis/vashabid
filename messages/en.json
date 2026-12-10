@@ -704,7 +704,7 @@
     "option_batchPath": "Batch path",
     "option_batchPath_description": "New words in rank order, one batch after another, so the most frequent words come first.",
     "option_comprehensibleInput": "Comprehensible input",
-    "option_comprehensibleInput_description": "Sentences in which every word but the new one is in your vocabulary come first.",
+    "option_comprehensibleInput_description": "Sentences in which every word but the new one is in your vocabulary come first; the new word is highlighted and unknown words are marked.",
     "option_grammarPath": "Grammar path",
     "option_grammarPath_description": "Grammar topics in learning order, each marked ready once your vocabulary is large enough for it.",
     "option_coverageTracking": "Coverage tracking",

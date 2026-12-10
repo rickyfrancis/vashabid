@@ -704,7 +704,7 @@
     "option_batchPath": "ব্যাচ পথ",
     "option_batchPath_description": "র‍্যাঙ্ক অনুযায়ী নতুন শব্দ, একটির পর একটি ব্যাচ, যাতে সবচেয়ে বেশি ব্যবহৃত শব্দগুলো আগে আসে।",
     "option_comprehensibleInput": "বোধগম্য ইনপুট",
-    "option_comprehensibleInput_description": "যে বাক্যে নতুন শব্দটি ছাড়া বাকি সব শব্দ আপনার শব্দভান্ডারে আছে, সেগুলো আগে আসে।",
+    "option_comprehensibleInput_description": "যে বাক্যে নতুন শব্দটি ছাড়া বাকি সব শব্দ আপনার শব্দভান্ডারে আছে, সেগুলো আগে আসে; নতুন শব্দটি হাইলাইট করা থাকে আর অজানা শব্দ চিহ্নিত থাকে।",
     "option_grammarPath": "ব্যাকরণ পথ",
     "option_grammarPath_description": "শেখার ক্রমে ব্যাকরণের বিষয়, আপনার শব্দভান্ডার যথেষ্ট বড় হলে প্রতিটি প্রস্তুত হিসেবে চিহ্নিত হয়।",
     "option_coverageTracking": "কভারেজ ট্র্যাকিং",
