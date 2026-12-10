@@ -1,4 +1,5 @@
 import { DatabaseSync } from 'node:sqlite'
+import type { Payload } from 'payload'
 
 import { wordUsageLabels, type WordUsageLabel } from '@/features/words/constants'
 import { exampleKindOfSource, type ExampleKind } from './examples'
@@ -204,6 +205,58 @@ function assignSlugs(phrases: PreparedPhrase[]): void {
     taken.add(slug)
     phrase.slug = slug
   }
+}
+
+/** A stored phrase as the load reads it to keep slugs unique. */
+export interface StoredPhraseSlug {
+  importKey?: null | string
+  slug?: null | string
+}
+
+/**
+ * The bundle's phrases with slugs free in the database: a phrase the
+ * database doesn't hold yet (a new import key) keeps the slug prepare gave
+ * it unless a stored phrase (an archived one too: it keeps its page, ADR
+ * 0001) or an earlier new phrase has it; then it gets the first free `-n`.
+ * A stored phrase's slug never changes: the import doesn't write slugs on
+ * update.
+ */
+export function withFreeSlugs(
+  phrases: readonly PreparedPhrase[],
+  stored: readonly StoredPhraseSlug[],
+): PreparedPhrase[] {
+  const storedKeys = new Set(stored.flatMap((doc) => (doc.importKey ? [doc.importKey] : [])))
+  const taken = new Set(stored.flatMap((doc) => (doc.slug ? [doc.slug] : [])))
+  const fresh = phrases.filter((phrase) => !storedKeys.has(phrase.importKey))
+  const planned = new Set(fresh.map((phrase) => phrase.slug))
+  const resolved = new Map<string, string>()
+  for (const phrase of fresh) {
+    planned.delete(phrase.slug)
+    let slug = phrase.slug
+    if (taken.has(slug)) {
+      const base = phraseSlug(phrase.phrase)
+      slug = base
+      for (let n = 2; taken.has(slug) || planned.has(slug); n++) slug = `${base}-${n}`
+    }
+    taken.add(slug)
+    if (slug !== phrase.slug) resolved.set(phrase.importKey, slug)
+  }
+  return phrases.map((phrase) => {
+    const slug = resolved.get(phrase.importKey)
+    return slug ? { ...phrase, slug } : phrase
+  })
+}
+
+/** Every stored phrase's import key and slug, in one read. */
+export async function storedPhraseSlugs(payload: Payload): Promise<StoredPhraseSlug[]> {
+  const result = await payload.find({
+    collection: 'phrases',
+    depth: 0,
+    overrideAccess: true,
+    pagination: false,
+    select: { importKey: true, slug: true },
+  })
+  return result.docs as StoredPhraseSlug[]
 }
 
 /**

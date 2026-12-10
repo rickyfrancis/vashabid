@@ -220,6 +220,52 @@ describe('load: phrases', () => {
   })
 })
 
+describe('load: phrase slugs across imports', () => {
+  const slugs = (fake: Fake) => fake.docs('phrases').map((doc) => doc.slug)
+
+  test("Wörter renames a phrase (a new import key): the new one gets a free slug, the archived one keeps its own", async () => {
+    const fake = versionedFake()
+    await loadBundle(fake.payload, bundleOf([sorry]), { now })
+    const renamed: PreparedPhrase = { ...sorry, importKey: 'Es tut mir leid', phrase: 'Es tut mir leid' }
+
+    const { importRun } = await loadBundle(fake.payload, bundleOf([renamed]), { now })
+
+    expect(phraseCounts(importRun)).toMatchObject({ archived: 1, conflicts: 0, created: 1 })
+    expect(stored(fake, 'es tut mir leid').slug).toBe('es-tut-mir-leid')
+    expect(stored(fake, 'Es tut mir leid').slug).toBe('es-tut-mir-leid-2')
+    expect(new Set(slugs(fake)).size).toBe(slugs(fake).length)
+  })
+
+  test('a stored phrase keeps its slug when the bundle gives it to a new, more frequent phrase', async () => {
+    const fake = versionedFake()
+    await loadBundle(fake.payload, bundleOf([sorry]), { now })
+    const newer: PreparedPhrase = {
+      ...sorry,
+      importKey: 'Es tut mir leid!',
+      measures: { ...sorry.measures, sort: 10 },
+      phrase: 'Es tut mir leid!',
+    }
+
+    await loadBundle(fake.payload, bundleOf([newer, { ...sorry, slug: 'es-tut-mir-leid-2' }]), { now })
+
+    expect(stored(fake, 'es tut mir leid').slug).toBe('es-tut-mir-leid')
+    expect(stored(fake, 'Es tut mir leid!').slug).toBe('es-tut-mir-leid-2')
+    expect(new Set(slugs(fake)).size).toBe(slugs(fake).length)
+  })
+
+  test("a new phrase's slug skips every stored slug, the archived ones' too", async () => {
+    const fake = versionedFake()
+    const second: PreparedPhrase = { ...saying, importKey: 'Es tut mir Leid', phrase: 'Es tut mir Leid', slug: 'es-tut-mir-leid-2' }
+    await loadBundle(fake.payload, bundleOf([sorry, second]), { now })
+    const third: PreparedPhrase = { ...sorry, importKey: 'ES TUT MIR LEID', phrase: 'ES TUT MIR LEID' }
+
+    await loadBundle(fake.payload, bundleOf([third]), { now })
+
+    expect(stored(fake, 'ES TUT MIR LEID').slug).toBe('es-tut-mir-leid-3')
+    expect(new Set(slugs(fake)).size).toBe(slugs(fake).length)
+  })
+})
+
 describe("load: a word's main phrase", () => {
   test('is stored on the word, and a repeat import leaves the word untouched', async () => {
     const fake = versionedFake()
