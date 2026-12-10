@@ -290,6 +290,67 @@
   end to end. The full snapshot import was not re-run after these changes
   (see the report).
 
+## The import as live runs it, and fix round 3
+
+- **Import check, like the live deploy.** `vashabid_t25` recreated; main's
+  migrations (push off), main's seed and main's full import with main's code
+  (34 min 45 s, 1.93 GiB peak RSS: 15,033 words, 133,417 examples, 14,979
+  phrases, 5 hand-made topic tags, 1,005 MB). Then this branch in place:
+  migrate (3 s), seed (1 min 45 s, 1.56 GiB: the fixture's 26 new topics,
+  *Essen und Trinken* adopted for `food` with a conflict), full import with
+  `NODE_OPTIONS=--max-old-space-size=4096`: **27 min 38 s, 2.82 GiB peak RSS**;
+  words 1,596.4 s: 14,048 updated, 985 untouched (no relations), 0
+  conflicts. Stored: 50,937 collocations (12,603 weak), 543 fixed
+  prepositions, 53,740 family members, 14,124 compounds, 16,324 parts, as on
+  a fresh database; one open conflict (`food`); 1,349 MB. **Re-import: 2 min
+  16 s, 2.73 GiB peak, every document untouched**, counts unchanged. On the
+  production build against that database: *die Bewegung* shows *Setz deinen
+  Arsch in Bewegung!* with the option off and not with it on (the only item
+  it hides there); *die Angst* with the option on loses the family member
+  *Scheißangst* (and two word examples, #24's rule); *leid* shows its main
+  phrase. The peak (2.82 GiB) is past Node's default heap, so the deploy's
+  4 GB heap is needed.
+- **A new topic tag gets a free slug.** A Wörter topic no tag holds takes
+  `headwordSlug(name)`; an editor's tag of another name holding that slug
+  (published or only on a draft) made the unique index fail the import. The
+  merge by name already reads every tag's latest version; a new topic now
+  gets the first free `-n` against those slugs, as phrases do. A stored
+  tag's slug never changes. Test at the load seam.
+- **The seed leaves an adopted tag alone.** The deploy seeds every time;
+  the seed rewrote a seed-listed tag's name, description and order, so once
+  an editor resolved the `food` conflict, the next deploy put the seed's
+  values back and reopened it. A tag with an import key is now left as it is;
+  a missing seed tag is still created.
+- **The migration's `down` rolls back what the import wrote on words.**
+  - A word's fingerprint taken with the relations covers fields the import
+    before #25 doesn't know: kept, that import counts every such word
+    edited. `down` clears the fingerprints (words and their versions), so it
+    adopts each word that matches Wörter again, as it does a document imported before fingerprints.
+  - Found on Postgres while checking that: a topic link the import wrote
+    survives `down` (the words' topic tags are older than #25), and the
+    earlier import's fingerprint doesn't cover it, so when the migration
+    runs again every word with Wörter topics looked edited (20 conflicts in
+    the fixture). `down` now first deletes the links from a word whose
+    fingerprint covers its topic tags to a tag with a Wörter import key;
+    links to hand-made tags, and every link on a word the import never
+    gave topics, stay.
+  - Proven on Postgres with the seed fixture: main's migrations as batch 1,
+    this one as batch 2, seed, down (20 links and every fingerprint gone),
+    main's seed (107 words untouched, 0 conflicts, each with a fingerprint
+    again), up, seed: 66 words updated with their relations and topics, 41
+    untouched, 3 conflicts. Those three (*Angst*, *ängstlich*, *Angsthase*)
+    are not in main's fixture, so main's seed never adopted them; main's
+    full import holds every word.
+  - Not rolled back: the topic tags stay with their import fields dropped,
+    so when the migration runs again the merge adopts each by name as an
+    edited tag and its English name (dropped too) makes an import conflict:
+    27 to accept in the fixture. Going back up after a rollback without that
+    review needs a fresh import.
+- **Checks** after fix round 3, on a recreated database: `pnpm lint` clean,
+  `pnpm test:unit` **2,367 passed** (249 files), `pnpm build`, `pnpm seed`
+  (110 words); e2e against the production build on port 3102 with one
+  worker: **239 passed** (3.4 min).
+
 ## What can be learned
 
 - A field a hand-made document gains from the import (an import key by name)
