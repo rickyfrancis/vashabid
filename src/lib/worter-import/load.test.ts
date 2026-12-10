@@ -183,6 +183,42 @@ describe('load: repeat import and history', () => {
   })
 })
 
+describe('load: memory over a whole vocabulary', () => {
+  test('reads the stored words in full only a page at a time (250), so the whole vocabulary fits in memory', async () => {
+    const words = Array.from({ length: 600 }, (_, index): PreparedWord => ({
+      ...mann,
+      headword: `der Mann${index}`,
+      importKey: `Mann${index}|noun`,
+      lemma: `Mann${index}`,
+      rank: 1000 + index,
+      slug: `der-mann${index}`,
+    }))
+    const fake = createFakePayload()
+    await loadBundle(fake.payload, bundleOf(words), { now: steppingClock() })
+    fake.spies.find.mockClear()
+
+    const { importRun } = await loadBundle(fake.payload, bundleOf(words), { now: steppingClock() })
+
+    expect(wordCounts(importRun.counts)).toEqual([expect.objectContaining({ inBundle: 600, untouched: 600 })])
+    const reads = await Promise.all(
+      fake.spies.find.mock.calls
+        .map(
+          (call, index) =>
+            [
+              call[0] as { collection: string; draft?: boolean; limit?: number },
+              fake.spies.find.mock.results[index].value,
+            ] as const,
+        )
+        // The update rules' reads: the latest versions, unpaginated (the search index has its own pages).
+        .filter(([args]) => args.collection === 'words' && args.draft === true && args.limit === undefined)
+        .map(([, result]) => result as Promise<{ docs: Record<string, unknown>[] }>),
+    )
+    const fullReads = reads.filter((result) => result.docs.some((doc) => 'headword' in doc))
+    expect(fullReads.length).toBeGreaterThan(0)
+    for (const result of fullReads) expect(result.docs.length).toBeLessThanOrEqual(250)
+  })
+})
+
 describe('load: count check', () => {
   test('the run records how many of the bundle rows are stored, next to the bundle count', async () => {
     const fake = versionedFake()
