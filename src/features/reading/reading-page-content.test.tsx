@@ -18,7 +18,10 @@ vi.mock('@/features/i18n/navigation', () => ({
 const page: ReadingPageViewModel = {
   batch: 10,
   batchListed: true,
+  comprehensibleInput: false,
   hidden: 0,
+  learner: false,
+  readCount: null,
   sentences: [
     {
       englishTranslation: 'I gave myself a book.',

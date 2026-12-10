@@ -6,6 +6,7 @@ import { useId } from 'react'
 
 import { Badge, Card } from '@/components/ui'
 import { Link } from '@/features/i18n/navigation'
+import { ComprehensibleInputNote, ComprehensionBadge } from './comprehension'
 import { ExampleGrammarTopics } from './example-grammar-topics'
 import type {
   WordDetailExampleViewModel,
@@ -62,6 +63,7 @@ function ExampleItem({
           {example.meaningNumber !== null ? (
             <Badge tone="brand">{t('meaningLabel', { number: example.meaningNumber })}</Badge>
           ) : null}
+          {example.comprehension ? <ComprehensionBadge comprehension={example.comprehension} /> : null}
         </div>
         <LinkedSentence
           className="mt-3 max-w-3xl pr-12 font-display text-2xl font-semibold leading-snug text-foreground sm:text-3xl"
@@ -108,6 +110,11 @@ function NewsItem({ hintID, sentence }: { hintID: string; sentence: WordDetailNe
 
   return (
     <li className="border-b border-border py-4 last:border-b-0">
+      {sentence.comprehension ? (
+        <div className="mb-2">
+          <ComprehensionBadge comprehension={sentence.comprehension} />
+        </div>
+      ) : null}
       <LinkedSentence
         className="font-display text-lg font-semibold leading-snug text-foreground"
         describedBy={hintID}
@@ -189,6 +196,7 @@ export function WordExamples({ examples, hiddenExamples, newsSentences }: WordDe
           ) : null}
           {examples.length > 0 ? (
             <>
+              {examples.some((example) => example.comprehension) ? <ComprehensibleInputNote /> : null}
               <LinksHint id={examplesHintID} />
               <ol className="mt-6 space-y-4">
                 {examples.map((example, index) => (

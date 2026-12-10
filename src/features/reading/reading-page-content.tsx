@@ -7,7 +7,9 @@ import { useId } from 'react'
 import { PageContainer } from '@/components/layout'
 import { Badge, Card, buttonStyles } from '@/components/ui'
 import { Link } from '@/features/i18n/navigation'
+import { ComprehensibleInputNote, ComprehensionBadge } from '@/features/words/comprehension'
 import { LinkedSentence } from '@/features/words/linked-sentence'
+import { ReadToggle } from './read-toggle'
 import type { ReadingPageViewModel } from './types'
 
 /**
@@ -15,6 +17,9 @@ import type { ReadingPageViewModel } from './types'
  * each in German (marked `lang="de"`) with its translation, its kind and an
  * audio element for its recording link (Vashabid stores no audio). Every
  * linked word opens its word page, a sentence being one tab stop.
+ * With comprehensible input on (#38) the list comes sorted, each sentence
+ * says whether it is comprehensible and its new and unknown words are
+ * marked. A learner marks sentences read; a visitor is asked to sign in.
  */
 export function ReadingPageContent({ page }: { page: ReadingPageViewModel }) {
   const t = useTranslations('Reading')
@@ -44,6 +49,20 @@ export function ReadingPageContent({ page }: { page: ReadingPageViewModel }) {
           {page.sentences.length > 0 ? (
             <p className="mt-4 text-sm font-semibold tabular-nums text-foreground">
               {t('sentenceCount', { count: page.sentences.length })}
+            </p>
+          ) : null}
+          {page.readCount !== null && page.sentences.length > 0 ? (
+            <p className="mt-1 text-sm tabular-nums text-muted" data-testid="reading-read-count">
+              {t('readCount', { read: page.readCount, total: page.sentences.length })}
+            </p>
+          ) : null}
+          {page.comprehensibleInput && page.sentences.length > 0 ? <ComprehensibleInputNote /> : null}
+          {!page.learner && page.sentences.length > 0 ? (
+            <p className="mt-4 text-sm text-muted" data-testid="reading-sign-in">
+              {t('signInToMarkRead')}{' '}
+              <Link className="font-semibold text-foreground underline underline-offset-4" href="/login">
+                {t('signIn')}
+              </Link>
             </p>
           ) : null}
         </Card>
@@ -77,9 +96,15 @@ export function ReadingPageContent({ page }: { page: ReadingPageViewModel }) {
                     >
                       {index + 1}
                     </span>
+                    {sentence.comprehension ? (
+                      <div className="mb-2">
+                        <ComprehensionBadge comprehension={sentence.comprehension} />
+                      </div>
+                    ) : null}
                     <LinkedSentence
                       className="font-display text-xl font-medium leading-8 text-foreground"
                       describedBy={hintID}
+                      id={`reading-sentence-${sentence.id}`}
                       segments={sentence.segments}
                     />
                     {sentence.englishTranslation ? (
@@ -99,6 +124,15 @@ export function ReadingPageContent({ page }: { page: ReadingPageViewModel }) {
                         />
                       ) : null}
                     </div>
+                    {sentence.read !== undefined ? (
+                      <div className="mt-4">
+                        <ReadToggle
+                          describedBy={`reading-sentence-${sentence.id}`}
+                          read={sentence.read}
+                          sentenceId={sentence.id}
+                        />
+                      </div>
+                    ) : null}
                   </li>
                 ))}
               </ol>

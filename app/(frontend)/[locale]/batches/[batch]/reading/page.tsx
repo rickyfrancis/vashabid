@@ -3,8 +3,10 @@ import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 
 import type { Locale } from '@/features/i18n/types'
+import { getKnownWordIds } from '@/features/learning/comprehensible.server'
 import { getLearningSetup } from '@/features/learning-options/learning-setup.server'
 import { getReadingPage } from '@/features/reading/detail'
+import { getReader } from '@/features/reading/read-marks.server'
 import { ReadingPageContent } from '@/features/reading/reading-page-content'
 
 type ReadingPageProps = {
@@ -24,8 +26,8 @@ export async function generateMetadata({ params }: ReadingPageProps): Promise<Me
 
 export default async function ReadingPage({ params }: ReadingPageProps) {
   const { batch } = await params
-  const { options } = await getLearningSetup()
-  const page = await getReadingPage(batch, options.hideVulgarAndOffensiveWords)
+  const [{ options }, knownWords, reader] = await Promise.all([getLearningSetup(), getKnownWordIds(), getReader()])
+  const page = await getReadingPage(batch, options.hideVulgarAndOffensiveWords, knownWords, reader?.findRead ?? null)
 
   if (!page) notFound()
 

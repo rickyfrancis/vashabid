@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server'
 
 import { getSession } from '@/features/auth/session.server'
 import type { Locale } from '@/features/i18n/types'
+import { getKnownWordIds } from '@/features/learning/comprehensible.server'
 import {
   actingUser,
   findPublishedWordId,
@@ -23,9 +24,9 @@ export async function generateMetadata({
   params,
 }: WordDetailPageProps): Promise<Metadata> {
   const { locale, slug } = await params
-  const { options } = await getLearningSetup()
+  const [{ options }, knownWords] = await Promise.all([getLearningSetup(), getKnownWordIds()])
   const [word, t] = await Promise.all([
-    getWordDetail(slug, options.hideVulgarAndOffensiveWords),
+    getWordDetail(slug, options.hideVulgarAndOffensiveWords, knownWords),
     getTranslations({ locale, namespace: 'WordDetail' }),
   ])
 
@@ -36,8 +37,9 @@ export async function generateMetadata({
 
 export default async function WordDetailPage({ params }: WordDetailPageProps) {
   const { slug } = await params
-  const [{ options }, session] = await Promise.all([getLearningSetup(), getSession()])
-  const word = await getWordDetail(slug, options.hideVulgarAndOffensiveWords)
+  const [{ options }, session, knownWords] = await Promise.all([getLearningSetup(), getSession(), getKnownWordIds()])
+  // The same arguments as the metadata's, so the request reads the word once.
+  const word = await getWordDetail(slug, options.hideVulgarAndOffensiveWords, knownWords)
 
   if (!word) notFound()
 
