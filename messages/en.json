@@ -274,6 +274,13 @@
     "changeLearningOptions": "Change learning options",
     "linksHint": "Each word links to its word page. Use the left and right arrow keys to move between the words of a sentence."
   },
+  "ComprehensibleInput": {
+    "note": "Comprehensible input is on: sentences you can understand come first. The new word is highlighted, and words you don't know yet are underlined with dots.",
+    "comprehensible": "Comprehensible",
+    "unknownWords": "{count, plural, one {# unknown word} other {# unknown words}}",
+    "newWordLabel": "new word",
+    "unknownWordLabel": "unknown word"
+  },
   "WordForms": {
     "nounTitle": "How the noun changes",
     "articleLabel": "Article",

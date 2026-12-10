@@ -4,6 +4,7 @@ import { Fragment, useRef, useState } from 'react'
 
 import { Link } from '@/features/i18n/navigation'
 import { cn } from '@/lib/cn'
+import { MarkLabel, markStyles } from './comprehension'
 import type { SentenceSegment } from './sentence-links-view-model'
 
 /**
@@ -11,7 +12,9 @@ import type { SentenceSegment } from './sentence-links-view-model'
  * sentence is one tab stop (a roving tab index): the arrow keys, Home and
  * End move between its words, so a page of examples is not a hundred tab
  * stops; screen readers still list every link. `describedBy` names the hint
- * that says so. The page's own word is marked, not linked.
+ * that says so. The page's own word is marked, not linked. With
+ * comprehensible input on, the new word is highlighted and unknown words
+ * are underlined, each mark also said in words for screen readers.
  */
 export function LinkedSentence({
   className,
@@ -53,22 +56,39 @@ export function LinkedSentence({
   return (
     <p className={className} lang="de">
       {segments.map((segment, position) => {
+        const mark = segment.mark
         if (segment.current) {
           return (
-            <strong className="font-[inherit] text-accent-700 dark:text-accent-300" key={position}>
+            <strong
+              className={cn('font-[inherit] text-accent-700 dark:text-accent-300', mark && markStyles[mark])}
+              data-mark={mark}
+              key={position}
+            >
               {segment.text}
+              {mark ? <MarkLabel mark={mark} /> : null}
             </strong>
           )
         }
-        if (!segment.slug) return <Fragment key={position}>{segment.text}</Fragment>
+        if (!segment.slug) {
+          if (!mark) return <Fragment key={position}>{segment.text}</Fragment>
+          return (
+            <span className={markStyles[mark]} data-mark={mark} key={position}>
+              {segment.text}
+              <MarkLabel mark={mark} />
+            </span>
+          )
+        }
         const index = linkIndex++
         return (
           <Link
             aria-describedby={describedBy}
             className={cn(
-              'rounded-sm decoration-border decoration-2 underline-offset-[0.2em] hover:underline hover:decoration-accent-500',
+              mark
+                ? cn('rounded-sm decoration-2 hover:decoration-accent-500', markStyles[mark])
+                : 'rounded-sm decoration-border decoration-2 underline-offset-[0.2em] hover:underline hover:decoration-accent-500',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus',
             )}
+            data-mark={mark}
             href={`/words/${segment.slug}`}
             key={position}
             onFocus={() => setActive(index)}
@@ -80,6 +100,7 @@ export function LinkedSentence({
             title={segment.headword}
           >
             {segment.text}
+            {mark ? <MarkLabel mark={mark} /> : null}
           </Link>
         )
       })}
