@@ -31,6 +31,7 @@ const populated: GrammarBrowsePageViewModel = {
       category: 'Verbs: present',
       cefrLevel: 'A1',
       englishTitle: 'Modal verbs',
+      mark: null,
       name: 'Modalverben im Präsens',
       order: 19,
       prerequisites: [
@@ -44,6 +45,7 @@ const populated: GrammarBrowsePageViewModel = {
       category: 'Nouns and articles',
       cefrLevel: 'A1',
       englishTitle: 'Noun gender: der, die, das',
+      mark: null,
       name: 'Genus der Substantive',
       order: 1,
       prerequisites: [],

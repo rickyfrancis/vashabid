@@ -208,6 +208,7 @@ describe('GrammarService.toBrowseCard', () => {
       category: 'Verbs: past',
       cefrLevel: 'A2',
       englishTitle: 'Perfekt with haben and sein',
+      mark: null,
       name: 'Perfekt mit haben und sein',
       order: 24,
       prerequisites: [

@@ -21,6 +21,13 @@ import { GrammarExampleRepository } from './examples/repository'
 
 type HideOption = Pick<LearningOptions, 'hideVulgarAndOffensiveWords'>
 import { toGrammarTopicExamples } from './examples/view-model'
+import { exerciseWordsOf, type ExerciseWordsPort } from './exercises/stored-exercise-words'
+import {
+  arrangeExerciseSets,
+  sentenceWordIds,
+  toGrammarPathTopic,
+  type GrammarPathLens,
+} from './grammar-path-view'
 import { GrammarRepository } from './repository'
 import type {
   GrammarBrowseCanonicalQuery,
@@ -244,6 +251,8 @@ export class GrammarService {
       SentenceWordRepository,
       'findByIDs'
     > = new SentenceWordRepository(),
+    /** The words each exercise uses, for the grammar path's sorting (linked when the page is read). */
+    private readonly exerciseWords: ExerciseWordsPort = exerciseWordsOf,
   ) {}
 
   toScenarioLink(scenario: Scenario): GrammarDetailScenarioViewModel | null {
@@ -274,6 +283,8 @@ export class GrammarService {
     publishedTopics: TopicTag[],
     /** The published topics' titles; without them, prerequisites are not resolved. */
     publishedGrammarTopics?: GrammarTopic[],
+    /** The grammar path, when the option is on: each card gets its mark. */
+    path?: GrammarPathLens | null,
   ): GrammarBrowseCardViewModel | null {
     const name = cleanText(topic.name)
     const englishTitle = cleanText(topic.englishTitle)
@@ -290,6 +301,7 @@ export class GrammarService {
       category: cleanText(topic.category) || null,
       cefrLevel: topic.cefrLevel,
       englishTitle,
+      mark: path ? path.markOf(topic.id) : null,
       name,
       order: topic.order ?? null,
       prerequisites: publishedGrammarTopics
@@ -314,8 +326,18 @@ export class GrammarService {
     grammarExamples: Example[] = [],
     options: HideOption = { hideVulgarAndOffensiveWords: false },
     sentenceWords: SentenceWord[] = [],
+    path: GrammarPathLens | null = null,
+    /** The words each exercise uses; only read with the grammar path. */
+    exerciseWordIds: ReadonlyMap<number, readonly number[]> = new Map(),
   ): GrammarDetailPageViewModel | null {
-    const shownExamples = toGrammarTopicExamples(grammarExamples, options, sentenceWords)
+    const shownExamples = toGrammarTopicExamples(
+      grammarExamples,
+      options,
+      sentenceWords,
+      path ? (ordered) => path.withinVocabularyFirst(ordered, sentenceWordIds) : undefined,
+    )
+    const sets = toGrammarExerciseSets(exercises)
+    const exerciseSets = path ? arrangeExerciseSets(path, sets, exerciseWordIds) : sets
     const english = toEnglishSupport(topic)
     const name = cleanText(topic.name)
     const englishTitle = cleanText(topic.englishTitle)
@@ -360,10 +382,11 @@ export class GrammarService {
       cefrLevel: topic.cefrLevel,
       englishTitle,
       examples,
-      exerciseSets: toGrammarExerciseSets(exercises),
+      exerciseSets,
       grammarExamples: shownExamples.examples,
       hiddenGrammarExamples: shownExamples.hidden,
       firstBatch: topic.firstBatch ?? null,
+      grammarPath: path ? toGrammarPathTopic(path, topic.id, sets) : null,
       links: toOutsideLinks(topic),
       name,
       order: topic.order ?? null,
@@ -386,6 +409,8 @@ export class GrammarService {
   async getDetailPage(
     slug: string,
     options: HideOption = { hideVulgarAndOffensiveWords: false },
+    /** The grammar path, when the option is on: marks and sorting. */
+    path: GrammarPathLens | null = null,
   ): Promise<GrammarDetailPageViewModel | null> {
     const topic = await this.grammarRepository.findPublishedBySlug(slug)
     if (!topic) return null
@@ -406,7 +431,13 @@ export class GrammarService {
         this.exampleRepository.findPublishedByGrammarTopicID(topic.id),
       ])
     // The words the topic's examples link to (#24): one read for the page.
-    const sentenceWords = await this.sentenceWordRepository.findByIDs(linkedWordIDs(grammarExamples))
+    // With the grammar path on, the exercises' words too (sorting): the two reads run together.
+    const [sentenceWords, exerciseWordIds] = await Promise.all([
+      this.sentenceWordRepository.findByIDs(linkedWordIDs(grammarExamples)),
+      path
+        ? this.exerciseWords(toGrammarExerciseSets(exercises).flatMap((set) => set.exercises))
+        : Promise.resolve(new Map<number, number[]>()),
+    ])
 
     return this.toDetailPage(
       topic,
@@ -418,11 +449,15 @@ export class GrammarService {
       grammarExamples,
       options,
       sentenceWords,
+      path,
+      exerciseWordIds,
     )
   }
 
   async getBrowsePage(
     searchParams: GrammarBrowseSearchParams,
+    /** The grammar path, when the option is on: each topic gets its mark. */
+    path: GrammarPathLens | null = null,
   ): Promise<GrammarBrowseResult> {
     const normalized = normalizeGrammarBrowseSearchParams(searchParams)
     const publishedTopics = await this.topicRepository.findForBrowse()
@@ -455,7 +490,7 @@ export class GrammarService {
       this.grammarRepository.findPublishedTitles(),
     ])
     const topics = docs
-      .map((topic) => this.toBrowseCard(topic, publishedTopics, titles))
+      .map((topic) => this.toBrowseCard(topic, publishedTopics, titles, path))
       .filter((topic) => topic !== null)
 
     return {

@@ -38,7 +38,7 @@ function visitor(currentBatch: number): LearnerContext {
 }
 
 /** `count` sentences, each using the given words (null: an unlinked token). */
-function sentences(count: number, wordIds: (WordId | null)[], from = 1) {
+function sentences(count: number, wordIds: WordId[], from = 1) {
   return Array.from({ length: count }, (_, index) => ({ id: from + index, wordIds }))
 }
 

@@ -15,6 +15,7 @@ const topic = (
   hiddenGrammarExamples: 0,
   exerciseSets: [],
   firstBatch: null,
+  grammarPath: null,
   links: [],
   name: 'Perfekt mit haben',
   order: 24,

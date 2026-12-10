@@ -85,6 +85,7 @@ const topic = (
   ],
   exerciseSets: [],
   firstBatch: 4,
+  grammarPath: null,
   grammarExamples: [],
   hiddenGrammarExamples: 0,
   links: [{ title: 'Das Perfekt', url: 'https://example.org/perfekt' }],
