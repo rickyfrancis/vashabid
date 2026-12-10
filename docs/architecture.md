@@ -537,6 +537,31 @@ prepare; the collection refuses the same on save (`exerciseProblems`, shared by
 prepare, the collection and the player in `src/features/grammar/exercises/model.ts`).
 The seed fixture has the exercises of its 32 topics (867, every type).
 
+**Reading pool** (#34; `reading-pool.ts`, `collections/ReadingPool.ts`). Import
+key: Wörter's id of the sentence. Imported fields: batch, order, German
+sentence, English translation, kind (from Wörter's source, as examples map it:
+Tatoeba → learner sentence, OpenSubtitles → film and TV line; an unknown source
+stops prepare), recording link, token links (made in prepare with the same
+linker and form lookup as examples) and the i+1 figures, read-only: all the
+words' highest batch (`max_batch`, the grammar examples' figure: a reading
+sentence has no own word), the new words (how many of its words are its
+batch's) and the unknown words. `source_id`, `source_url` and the recording's
+license, author and attribution stay in Wörter. An editor's save relinks the
+sentence and rescores it when the sentence or its batch changes, with #24's
+hook (`createRelinkHook`, shared with examples). Batch → sentences is one query
+on the `(batch, order)` index. The seed fixture holds batch 1's and batch 10's
+sentences (`readingBatches`).
+
+**Graded-input links** (#34; `graded-input-links.ts`,
+`collections/GradedInputLinks.ts`). Import key: Wörter's text id
+(`dw-nicos-weg-a1`). Imported fields: name, publisher, link, CEFR range, level
+by, kinds (several, Wörter's comma list), transcript, free, account,
+maintained, description, license note, terms link, checked date (stored at noon
+UTC, fingerprinted by the day) and the batches it fits (from, until). A value
+outside Wörter's known sets stops prepare. Links and terms links must be web
+links (`http:`/`https:`), on save and again on the page. Every link is in the
+seed fixture.
+
 **Seed content replacement** (`seed-replacement.ts`, `loadReplacingSeedContent`,
 used by the import commands and the seed). Before the load it reads every
 scenario's links to the old seed words and grammar topics by slug (deleting the
