@@ -24,6 +24,7 @@ import * as migration_20261209_200624_issue_24_token_links from './20261209_2006
 import * as migration_20261210_012545_issue_34_reading_pool_graded_input from './20261210_012545_issue_34_reading_pool_graded_input';
 import * as migration_20261210_021209_issue_39_grammar_path from './20261210_021209_issue_39_grammar_path';
 import * as migration_20261210_105005_issue_38_read_marks from './20261210_105005_issue_38_read_marks';
+import * as migration_20261210_121325_issue_25_word_relations from './20261210_121325_issue_25_word_relations';
 
 export const migrations = [
   {
@@ -154,6 +155,11 @@ export const migrations = [
   {
     up: migration_20261210_105005_issue_38_read_marks.up,
     down: migration_20261210_105005_issue_38_read_marks.down,
-    name: '20261210_105005_issue_38_read_marks'
+    name: '20261210_105005_issue_38_read_marks',
+  },
+  {
+    up: migration_20261210_121325_issue_25_word_relations.up,
+    down: migration_20261210_121325_issue_25_word_relations.down,
+    name: '20261210_121325_issue_25_word_relations'
   },
 ];
