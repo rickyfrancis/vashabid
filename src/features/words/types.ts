@@ -3,6 +3,7 @@ import type { CefrLevel } from '@/lib/payload/fields'
 import type { SituationType } from '@/features/scenarios/constants'
 import type { WordType, WordUsageLabel } from './constants'
 import type { WordDetailMeaningsViewModel } from './meanings-view-model'
+import type { WordDetailRelationsViewModel } from './relations-view-model'
 import type { WordDetailFormsViewModel } from './forms-view-model'
 import type { WordDetailExamplesViewModel } from './examples-view-model'
 import type { WordDetailVerbViewModel } from './verb-view-model'
@@ -122,6 +123,7 @@ export interface WordDetailRelatedWordViewModel {
 export interface WordDetailPageViewModel
   extends WordDetailFormsViewModel,
     WordDetailMeaningsViewModel,
+    WordDetailRelationsViewModel,
     WordDetailExamplesViewModel {
   /** The verb section (#21) of `verb-view-model`; null for other words. */
   verb: null | WordDetailVerbViewModel

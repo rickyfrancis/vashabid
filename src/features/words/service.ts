@@ -13,6 +13,7 @@ import {
   type LinkedWord,
 } from './meanings-view-model'
 import { wordCoverage } from './coverage'
+import { relationImportKeys, toRelationsViewModel } from './relations-view-model'
 import { ExampleRepository } from './example-repository'
 import { linkedWordIDs } from './sentence-links-view-model'
 import { SentenceWordRepository, type SentenceWord } from './sentence-word-repository'
@@ -374,6 +375,7 @@ export class WordService {
 
     return {
       ...toMeaningsViewModel(word, linkedWords),
+      ...toRelationsViewModel(word, linkedWords),
       ...toExamplesViewModel(word, examples, options, sentenceWords),
       article,
       audioAvailable: false,
@@ -413,7 +415,7 @@ export class WordService {
     if (!word) return null
 
     const relatedIDs = [...new Set((word.relatedWords ?? []).map(relationshipID))]
-    const importKeys = linkedImportKeys(word)
+    const importKeys = [...new Set([...linkedImportKeys(word), ...relationImportKeys(word)])]
     const genderRuleID = nounGenderRuleID(word)
     const [
       publishedTopics,
