@@ -208,6 +208,27 @@
   that passed on their own (#38's read mark, which takes about 5.4 s against a
   5 s wait, and a token links test); the clean rerun passed them all.
 
+## Fix round 1 (review r1)
+
+- **A word's parts show the forms written in the word.** Wörter splits
+  *Krankenhaus* into *Krank* + *en* + *haus* (lemmas *Kranker*, *en*, *Haus*);
+  the page showed the lemmas. It now shows each part as written (falling back
+  to the lemma), keeps the link to the part's word on it, and puts the lemma in
+  brackets beside a form that differs from it: *Krank (Kranker) + en +
+  haus (Haus)*. Tests: three rendering tests in
+  `word-relations-sections.test.tsx` (forms and lemmas differing, the same,
+  a prefix).
+- **A collocation keeps its case when Wörter measured none.** 16 non-weak
+  collocations on the snapshot have no `case` but a `fixed_case` (*Aufnahme*
+  + *in*, Akkusativ); the view model now falls back to the fixed case, and a
+  measured case still wins. Test: `relations-view-model.test.ts` through
+  `WordService`.
+- **Checks** on a recreated database (main unchanged since the merge of #38):
+  `pnpm lint` clean, `pnpm test:unit` **2,287 passed** (242 files),
+  `pnpm build`, `pnpm seed`; e2e against the production build on port 3102
+  with one worker: **233 passed** (3.4 min). On the live page *der
+  Angsthase* reads *Angst + hase (Hase)*.
+
 ## What can be learned
 
 - A field a hand-made document gains from the import (an import key by name)
