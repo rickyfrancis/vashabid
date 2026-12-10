@@ -408,7 +408,11 @@ vocabulary as a **retired word**, with its review cards and review log.
   the stored words rather than the run's archived list, so a run that stopped
   between archiving and marking is made good by the next. A word an admin
   archived is not retired. A run that changes nothing costs at most three
-  reads and writes nothing.
+  reads and writes nothing. Only published words count: a word with an
+  editor's unpublished draft is archived (or restored) on the draft and stays
+  live as it was, so publishing a word runs the same reconcile for that one
+  word, in the publishing transaction (Words `afterChange`,
+  `retireOnPublish`; the import's own writes are left to its run's reconcile).
 - **Engine** (`retired-words.ts`, `RetiredWords`, on the review ports plus
   `RetiredWordsRepositoryPort` and `WordLookupPort`): a retired word's cards
   don't come up, it counts for no batch progress, current batch, today's new
@@ -443,7 +447,11 @@ vocabulary as a **retired word**, with its review cards and review log.
   refuses (as not found, nothing logged) a card now on another word (moved
   since a tab showed it) and a card whose word no longer comes up (removed,
   retired, known, hidden), checked for that one word
-  (`LearningEngine.comesUpForReview`, `ContentIndexPort.findWord`).
+  (`LearningEngine.comesUpForReview`, `ContentIndexPort.findWord`). The shown
+  word is checked again where the answer is written: the card's update
+  requires it next to the review count, so a move landing between the check
+  and the write leaves the update matching nothing, and the log entry rolls
+  back with it.
 - **Review screen**: the notice `RetiredWordsNotice` above the session lists
   the retired words (German as `lang="de"`) with Remove and, with a successor,
   Move to *successor*. Both are server actions for the session's learner; the

@@ -194,6 +194,34 @@ After the fixes, on a fresh database: `pnpm lint` clean; **unit 201 files /
 2,019 tests passed**; `pnpm build` and `pnpm seed` passed; e2e against
 `pnpm start`, one worker: **211 passed**.
 
+## Round 2 fixes (Codex review)
+
+1. **Import-archived drafts.** When a dropped word has an editor's
+   unpublished draft, the import archives only the draft: the published word
+   stays live, so no one is retired, and publishing the archived draft later
+   retired no one either until the next import (likewise for a word restored
+   on a draft). `markRetiredWords` now takes an optional scope (`wordIds`)
+   and `req`, and a Words `afterChange` hook, `retireOnPublish`, runs it for
+   the one word on every published, non-import write, in the publishing
+   transaction. It runs on any publish of a word, not only on a change of
+   its import-archived state: with drafts, Payload's `previousDoc` is the
+   latest draft, not the previously published word, so a change can't be
+   told reliably; the cost is two indexed reads per publish. Load-seam tests
+   in `load-retired-words.test.ts` play both sequences (draft edited → import
+   archives the draft → no one retired → publish → retired; and the
+   restore). Red: the last step, `retired: false` instead of `true` (and the
+   reverse); the steps before it already passed.
+2. **Expected word checked atomically.** A move between the engine's check
+   and `recordAnswer` still logged the answer against the successor.
+   `RecordedAnswer` carries `wordId`, and the card's guarded update requires
+   `word = wordId` next to `reps`, inside the transaction that also creates
+   the log entry: a moved card matches nothing, the answer is
+   `already-recorded`, and the log entry rolls back. The in-memory repository
+   does the same. Repository test (the update's `where`, and the rollback)
+   and an engine test that lands a move between the check and the write.
+   Red: `expected 'answered' not to be 'answered'`, and the update's `where`
+   lacking the word.
+
 ## What can be learned
 
 - A reconcile from stored state is simpler and sturdier than acting on a
@@ -206,7 +234,10 @@ After the fixes, on a fresh database: `pnpm lint` clean; **unit 201 files /
   cleaning up afterwards only protects the specs that run later. Archived
   content and fixture words keep a spec out of the counts.
 - An answer has to name what was shown, not only which card: a card's id and
-  review count survive a move.
+  review count survive a move. And a check before a write is only a hint; the
+  guarantee is the condition on the write itself.
+- Anything derived from content must follow what is published, not what an
+  import wrote: with drafts, the two differ until an editor publishes.
 
 ## Known follow-ups
 
