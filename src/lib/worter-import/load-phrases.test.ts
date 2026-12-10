@@ -284,6 +284,27 @@ describe("load: a word's main phrase", () => {
     expect(fake.spies.update).not.toHaveBeenCalled()
   })
 
+  test("an editor's English alone on a word without a main phrase marks it edited: Wörter's next change is a conflict", async () => {
+    const fake = versionedFake()
+    await loadBundle(fake.payload, bundleOf([], [es]), { now })
+    await fake.payload.update({
+      collection: 'words',
+      data: { mainPhrase: { english: 'it is', phrase: null } },
+      id: fake.docs('words').find((doc) => doc.importKey === 'es|pronoun')?.id,
+    } as never)
+
+    const { importRun } = await loadBundle(fake.payload, bundleOf([], [{ ...es, englishTerms: ['it'] }]), { now })
+
+    expect(importRun.counts?.find((counts) => counts.collection === 'words')).toMatchObject({
+      conflicts: 1,
+      updated: 0,
+    })
+    expect(fake.docs('words').find((doc) => doc.importKey === 'es|pronoun')).toMatchObject({
+      mainPhrase: { english: 'it is', phrase: null },
+      openImportConflict: true,
+    })
+  })
+
   test("a word imported before main phrases gets Wörter's as an update; one without keeps its fingerprint", async () => {
     const fake = versionedFake()
     const before = (prepared: PreparedWord): PreparedWord => {

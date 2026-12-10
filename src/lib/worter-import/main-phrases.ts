@@ -52,14 +52,15 @@ export function mainPhraseData(word: PreparedWordMainPhrase) {
 }
 
 /**
- * A word's main phrase as plain values for the fingerprint. A word without
- * one projects to nothing, so the fingerprints of words stored before #26
- * keep their hash.
+ * A word's main phrase as plain values for the fingerprint. A word with
+ * neither a phrase nor English projects to nothing, so the fingerprints of
+ * words stored before #26 keep their hash; either one alone (an editor's
+ * English) counts, so an editor's value marks the word edited.
  */
 export function mainPhraseValues(source: Record<string, unknown>): {
   mainPhrase?: { english: unknown; phrase: unknown }
 } {
   const group = source.mainPhrase as null | Record<string, unknown> | undefined
-  if (!group?.phrase) return {}
-  return { mainPhrase: { english: group.english ?? null, phrase: group.phrase } }
+  if (!group?.phrase && !group?.english) return {}
+  return { mainPhrase: { english: group.english ?? null, phrase: group.phrase ?? null } }
 }
