@@ -75,28 +75,54 @@ function scoresOf(tokens: LinkedToken<number>[], word: null | number) {
   return { allWordsMaxBatch: scores.otherWordsMaxBatch, otherWordsMaxBatch: null, unknownWords: scores.unknownWords }
 }
 
-/**
- * An editor's save relinks the sentence and recomputes its i+1 scores when
- * the sentence (or the word it shows) changed, from the words Vashabid
- * stores. A save that leaves both alone keeps the links and Wörter's figures;
- * the Wörter import writes its own (prepared from Wörter's tables).
- */
-export const relinkExample: CollectionBeforeChangeHook = async ({ data, operation, originalDoc, req }) => {
-  if (isWorterImport(req.context)) return data
-  const stored = originalDoc ?? {}
-  const sentence = valueFromUpdate(data, stored, 'germanSentence')
-  const word = relationshipID(valueFromUpdate(data, stored, 'word'))
-  const changed =
-    operation === 'create' ||
-    !originalDoc ||
-    sentence !== stored.germanSentence ||
-    word !== relationshipID(stored.word)
-  if (!changed || typeof sentence !== 'string') return data
+/** A field a score depends on, compared by value: a relationship by its id. */
+function scoredValue(value: unknown): unknown {
+  return value !== null && typeof value === 'object' ? (value as { id?: unknown }).id : (value ?? null)
+}
 
-  const tokens = linkSentence(sentence, await storedFormLookup(req, sentence))
-  return {
-    ...data,
-    scores: scoresOf(tokens, word),
-    tokenLinks: tokens.map((token) => ({ end: token.end, start: token.start, word: token.word?.ref ?? null })),
+/** What a relink needs to score a sentence: its tokens and the document's values after the save. */
+type SentenceScorer = (tokens: LinkedToken<number>[], valueOf: (field: string) => unknown) => object
+
+/**
+ * A save hook that relinks a sentence and rescores it when the sentence, or
+ * a field its scores depend on (`scoredBy`), changed, from the words Vashabid
+ * stores. A save that leaves them alone keeps the links and Wörter's figures;
+ * the Wörter import writes its own (prepared from Wörter's tables). Examples
+ * and reading sentences (#34) share it; each scores its own figures.
+ */
+export function createRelinkHook({
+  score,
+  scoredBy,
+}: {
+  score: SentenceScorer
+  scoredBy: readonly string[]
+}): CollectionBeforeChangeHook {
+  return async ({ data, operation, originalDoc, req }) => {
+    if (isWorterImport(req.context)) return data
+    const stored = originalDoc ?? {}
+    const valueOf = (field: string) => valueFromUpdate(data, stored, field)
+    const sentence = valueOf('germanSentence')
+    const changed =
+      operation === 'create' ||
+      !originalDoc ||
+      sentence !== stored.germanSentence ||
+      scoredBy.some((field) => scoredValue(valueOf(field)) !== scoredValue(stored[field]))
+    if (!changed || typeof sentence !== 'string') return data
+
+    const tokens = linkSentence(sentence, await storedFormLookup(req, sentence))
+    return {
+      ...data,
+      scores: score(tokens, valueOf),
+      tokenLinks: tokens.map((token) => ({ end: token.end, start: token.start, word: token.word?.ref ?? null })),
+    }
   }
 }
+
+/**
+ * An editor's save relinks an example and recomputes its i+1 scores when the
+ * sentence (or the word it shows) changed.
+ */
+export const relinkExample = createRelinkHook({
+  score: (tokens, valueOf) => scoresOf(tokens, relationshipID(valueOf('word'))),
+  scoredBy: ['word'],
+})

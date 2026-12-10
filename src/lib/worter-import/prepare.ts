@@ -17,6 +17,8 @@ import { prepareCefrMilestones } from './cefr-milestones'
 import { readWordMeanings } from './meanings-prepare'
 import { readGenderRules } from './gender-rules'
 import { readExamples } from './examples-prepare'
+import { readReadingPool } from './reading-pool'
+import { readGradedInputLinks } from './graded-input-links'
 import { readVerbForms } from './verb-forms'
 import { readWordForms } from './word-forms'
 import { noWordMeasures, prepareWordMeasures } from './word-measures'
@@ -43,6 +45,8 @@ export interface PrepareOptions {
   extraImportKeys?: readonly string[]
   /** Only these grammar topics and their prerequisites (the seed fixture); every topic when left out. */
   grammarSubset?: GrammarSubset
+  /** Only these batches' reading sentences (the seed fixture); `batches`' when left out. */
+  readingBatches?: readonly number[]
   /**
    * Wraps the form lookup the token links are made with: the seed fixture
    * records what its sentences ask for (`recordingFormLookup`).
@@ -241,7 +245,15 @@ function verbFormsOf(verbForms: ReturnType<typeof readVerbForms>, rank: number) 
  */
 export function prepareBundle(options: PrepareOptions): PreparedBundle {
   checkNarrowingOptions(options)
-  const { batches, databasePath, extraImportKeys = [], grammarSubset, source, wrapFormLookup = (lookup) => lookup } = options
+  const {
+    batches,
+    databasePath,
+    extraImportKeys = [],
+    grammarSubset,
+    readingBatches = batches,
+    source,
+    wrapFormLookup = (lookup) => lookup,
+  } = options
   const forms = readWordForms(databasePath)
   const verbForms = readVerbForms(databasePath)
   const measures = prepareWordMeasures(databasePath)
@@ -313,6 +325,11 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
     ),
     ...readDatabase(databasePath, (database) => readGrammarExamples(database, allGrammarTopics, grammarTopics)),
   ].map((example) => ({ ...example, tokens: preparedTokenLinks(example.germanSentence, formLookup) }))
+  // Reading sentences (#34) are linked the same way.
+  const readingPool = readReadingPool(databasePath, readingBatches).map((sentence) => ({
+    ...sentence,
+    tokens: preparedTokenLinks(sentence.germanSentence, formLookup),
+  }))
 
   const collections = {
     'gender-rules': readGenderRules(databasePath),
@@ -321,6 +338,8 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
     'grammar-topics': grammarTopics,
     'grammar-exercises': grammarExercises,
     examples,
+    'reading-pool': readingPool,
+    'graded-input-links': readGradedInputLinks(databasePath),
   }
 
   const globals = {
@@ -338,6 +357,8 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
         'grammar-topics': grammarTopics.length,
         'grammar-exercises': grammarExercises.length,
         examples: collections.examples.length,
+        'reading-pool': readingPool.length,
+        'graded-input-links': collections['graded-input-links'].length,
         'cefr-milestones': 1,
       },
       scoreAgreement: scoreAgreement(examples, formLookup),

@@ -18,6 +18,7 @@ import {
   exampleGrammarTopicsField,
   validateExampleOwner,
 } from './examples/grammar-fields'
+import { unknownWordsField } from './examples/i-plus-one-fields'
 import { tokenLinksField } from './examples/token-links'
 import { relinkExample } from './hooks/token-links'
 
@@ -229,13 +230,7 @@ export const Examples: CollectionConfig = {
               },
               label: 'Other words’ highest batch',
             },
-            {
-              name: 'unknownWords',
-              type: 'number',
-              access: { create: writtenByWorterImport, update: writtenByWorterImport },
-              admin: { description: 'How many of the sentence’s words are not list words.', readOnly: true },
-              label: 'Unknown words',
-            },
+            unknownWordsField,
           ],
           label: 'i+1 scores',
         },

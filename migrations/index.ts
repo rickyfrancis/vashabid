@@ -21,6 +21,7 @@ import * as migration_20261209_162510_issue_36_vocabulary from './20261209_16251
 import * as migration_20261209_175139_issue_37_review_cards from './20261209_175139_issue_37_review_cards';
 import * as migration_20261209_191802_issue_31_grammar_examples from './20261209_191802_issue_31_grammar_examples';
 import * as migration_20261209_200624_issue_24_token_links from './20261209_200624_issue_24_token_links';
+import * as migration_20261210_012545_issue_34_reading_pool_graded_input from './20261210_012545_issue_34_reading_pool_graded_input';
 
 export const migrations = [
   {
@@ -136,6 +137,11 @@ export const migrations = [
   {
     up: migration_20261209_200624_issue_24_token_links.up,
     down: migration_20261209_200624_issue_24_token_links.down,
-    name: '20261209_200624_issue_24_token_links'
+    name: '20261209_200624_issue_24_token_links',
+  },
+  {
+    up: migration_20261210_012545_issue_34_reading_pool_graded_input.up,
+    down: migration_20261210_012545_issue_34_reading_pool_graded_input.down,
+    name: '20261210_012545_issue_34_reading_pool_graded_input'
   },
 ];
