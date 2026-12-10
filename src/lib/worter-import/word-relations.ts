@@ -190,7 +190,9 @@ function topicTagID(word: { importKey: string }, topic: string, references: Impo
   return id
 }
 
-const exampleData = (example: null | PreparedRelationExample) => (example ? { ...example } : null)
+/** No example is an empty group: Payload's Postgres adapter cannot write a group that is null. */
+const noExample = { englishTranslation: null, germanSentence: null, kind: null, link: null }
+const exampleData = (example: null | PreparedRelationExample) => (example ? { ...example } : { ...noExample })
 
 /** The relation fields of a word as the Wörter import writes them. */
 export function wordRelationsData(

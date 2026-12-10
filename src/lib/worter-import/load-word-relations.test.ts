@@ -194,6 +194,13 @@ describe('load: word relations', () => {
         { distance: 2, lemma: 'verängstigen', memberWord: null, relation: 'derived-of-derived', via: 'ängstigen' },
       ],
     })
+    // Payload's Postgres adapter cannot write a group that is null: an absent example is an empty group.
+    expect((stored(fake, 'Angst|noun').fixedPrepositions as Row[])[1].example).toEqual({
+      englishTranslation: null,
+      germanSentence: null,
+      kind: null,
+      link: null,
+    })
     expect(stored(fake, 'Angsthase|noun').wordParts).toEqual([
       { form: 'Angst', kind: 'compound', lemma: 'Angst', partWord: 'Angst|noun', role: 'part', wordType: 'noun' },
       { form: 'hase', kind: 'compound', lemma: 'Hase', partWord: 'Hase|noun', role: 'part', wordType: 'noun' },
