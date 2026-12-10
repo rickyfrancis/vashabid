@@ -190,7 +190,11 @@
   BY` form), hence the cache.
 - **Checks** on a fresh database: `pnpm lint` clean; unit **203 files /
   2,050 tests passed**; `pnpm build` and `pnpm seed` passed; e2e against
-  `pnpm start` with one worker: see the report.
+  `pnpm start` with one worker: **216 passed**. Three earlier full runs, with
+  the machine at a load average of 15–24, each failed one or two different
+  tests outside the grammar path (a 5-second wait in `token-links`,
+  `word-browse`, `word-examples`, `learning-options`); each passed 3 of 3
+  when run alone.
 
 ## What can be learned
 
