@@ -793,6 +793,12 @@
     "lastRight": "Last time: right",
     "lastWrong": "Last time: not right",
     "lastAnswered": "Last time: answered",
-    "startAgain": "Start again"
+    "startAgain": "Start again",
+    "resultsNotSaved": "{count, plural, one {Your last answer wasn't saved.} other {# answers weren't saved.}}",
+    "resultsSignedOut": "You seem to be signed out, so {count, plural, one {your last answer wasn't} other {# answers weren't}} saved. Sign in, then save again.",
+    "saveAgain": "Save again",
+    "savingAgain": "Saving…",
+    "signInToSave": "Sign in",
+    "opensInNewTab": "(opens in a new tab)"
   }
 }

@@ -1,11 +1,12 @@
 import { NextIntlClientProvider } from 'next-intl'
 import { describe, expect, test, vi } from 'vitest'
 
+import bnMessages from '../../../messages/bn.json'
 import enMessages from '../../../messages/en.json'
 import type { SupportMode } from '@/features/i18n/support-mode'
 import { SupportModeProvider } from '@/features/i18n/support-mode-provider'
 import { richTextParagraphs } from '@/lib/payload/fields'
-import { fireEvent, render, screen, within } from '@/test/render'
+import { act, fireEvent, render, screen, within } from '@/test/render'
 import { GrammarDetailPageContent } from './detail-page-content'
 import type { GrammarDetailPageViewModel } from './types'
 
@@ -451,3 +452,71 @@ function pathOf(overrides: Partial<NonNullable<GrammarDetailPageViewModel['gramm
     ...overrides,
   }
 }
+
+describe('GrammarDetailPageContent when an answer is not saved', () => {
+  const withExercise = () => topic({ exerciseSets: [{ exercises: [fillIn], set: 'vcp_01_01_fib' }], grammarPath: pathOf() })
+
+  async function answer() {
+    fireEvent.change(screen.getByRole('textbox', { name: 'Blank 1' }), { target: { value: 'habe' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Check' }))
+    })
+  }
+
+  test('says so, and saving again keeps it', async () => {
+    recordExerciseResult.mockReset()
+    recordExerciseResult.mockResolvedValueOnce('error').mockResolvedValueOnce('kept')
+    renderDetail(withExercise(), 'en', true)
+
+    await answer()
+    expect(screen.getByTestId('exercise-results-unsaved')).toHaveTextContent("Your last answer wasn't saved.")
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save again' }))
+    })
+    expect(recordExerciseResult).toHaveBeenCalledTimes(2)
+    expect(recordExerciseResult).toHaveBeenLastCalledWith({ exerciseId: 7, given: { blanks: ['habe'] } })
+    expect(screen.queryByTestId('exercise-results-unsaved')).not.toBeInTheDocument()
+  })
+
+  test('says so when the save fails on the way', async () => {
+    recordExerciseResult.mockReset()
+    recordExerciseResult.mockRejectedValueOnce(new Error('offline'))
+    renderDetail(withExercise(), 'en', true)
+
+    await answer()
+    expect(screen.getByTestId('exercise-results-unsaved')).toHaveTextContent("Your last answer wasn't saved.")
+    expect(screen.getByRole('button', { name: 'Save again' })).toBeInTheDocument()
+  })
+
+  test('asks a learner whose session ended to sign in, then save again', async () => {
+    recordExerciseResult.mockReset()
+    recordExerciseResult.mockResolvedValueOnce('visitor')
+    renderDetail(withExercise(), 'en', true)
+
+    await answer()
+    const unsaved = screen.getByTestId('exercise-results-unsaved')
+    expect(unsaved).toHaveTextContent('You seem to be signed out')
+    expect(within(unsaved).getByRole('link', { name: /Sign in/ })).toHaveAttribute('href', '/login')
+    expect(within(unsaved).getByRole('button', { name: 'Save again' })).toBeInTheDocument()
+  })
+
+  test('in Bangla', async () => {
+    recordExerciseResult.mockReset()
+    recordExerciseResult.mockResolvedValueOnce('error')
+    render(
+      <NextIntlClientProvider locale="bn" messages={bnMessages}>
+        <SupportModeProvider initialMode="en">
+          <GrammarDetailPageContent keepsResults topic={withExercise()} />
+        </SupportModeProvider>
+      </NextIntlClientProvider>,
+    )
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'ফাঁকা ঘর ১' }), { target: { value: 'habe' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'মিলিয়ে দেখুন' }))
+    })
+    expect(screen.getByTestId('exercise-results-unsaved')).toHaveTextContent('আপনার শেষ উত্তরটি সংরক্ষণ হয়নি।')
+    expect(screen.getByRole('button', { name: 'আবার সংরক্ষণ করুন' })).toBeInTheDocument()
+  })
+})

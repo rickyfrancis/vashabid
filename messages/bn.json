@@ -793,6 +793,12 @@
     "lastRight": "গতবার: সঠিক",
     "lastWrong": "গতবার: সঠিক নয়",
     "lastAnswered": "গতবার: উত্তর দেওয়া হয়েছে",
-    "startAgain": "আবার শুরু করুন"
+    "startAgain": "আবার শুরু করুন",
+    "resultsNotSaved": "{count, plural, one {আপনার শেষ উত্তরটি সংরক্ষণ হয়নি।} other {#টি উত্তর সংরক্ষণ হয়নি।}}",
+    "resultsSignedOut": "মনে হচ্ছে আপনি সাইন আউট হয়ে গেছেন, তাই {count, plural, one {আপনার শেষ উত্তরটি} other {#টি উত্তর}} সংরক্ষণ হয়নি। সাইন ইন করে আবার সংরক্ষণ করুন।",
+    "saveAgain": "আবার সংরক্ষণ করুন",
+    "savingAgain": "সংরক্ষণ হচ্ছে…",
+    "signInToSave": "সাইন ইন করুন",
+    "opensInNewTab": "(নতুন ট্যাবে খোলে)"
   }
 }

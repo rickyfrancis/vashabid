@@ -24,10 +24,8 @@ import { ScenarioSummaryCard } from '@/features/scenarios/scenario-summary-card'
 import { SupportSnippet } from '@/features/words/support-snippet'
 import { WordSummaryCard } from '@/features/words/word-summary-card'
 import { ExercisePlayer } from './exercises/exercise-player'
-import type { ExerciseResult } from './exercises/grading'
-import { reportedResultOf } from './exercises/reported-result'
+import { UnsavedResults, useKeptResults } from './exercises/kept-results'
 import { GrammarPathStatus } from './grammar-path-status'
-import { recordExerciseResult } from '@/features/learning/grammar-path-actions'
 import { cn } from '@/lib/cn'
 import type {
   GrammarDetailLanguageViewModel,
@@ -323,9 +321,15 @@ function Examples({ topic }: { topic: GrammarDetailPageViewModel }) {
   )
 }
 
-/** Hands a result to the grammar path to keep for the signed-in learner. */
-function keepResult(result: ExerciseResult) {
-  void recordExerciseResult(reportedResultOf(result))
+/** The exercise player of a signed-in learner: each result kept, and any that did not save shown, to save again. */
+function KeptExercisePlayer({ topic }: { topic: GrammarDetailPageViewModel }) {
+  const kept = useKeptResults()
+  return (
+    <div>
+      <ExercisePlayer lastResults={topic.grammarPath?.lastResults} onResult={kept.keep} sets={topic.exerciseSets} />
+      <UnsavedResults count={kept.unsaved} onSaveAgain={kept.saveAgain} saving={kept.saving} signedOut={kept.signedOut} />
+    </div>
+  )
 }
 
 export function GrammarDetailPageContent({
@@ -379,14 +383,15 @@ export function GrammarDetailPageContent({
           <GrammarTopicExamples examples={topic.grammarExamples} hidden={topic.hiddenGrammarExamples} />
           <Examples topic={topic} />
           <Mistakes support={topic.support} />
-          {topic.exerciseSets.length > 0 ? (
+          {topic.exerciseSets.length === 0 ? null : keepsResults ? (
+            <KeptExercisePlayer topic={topic} />
+          ) : (
             <ExercisePlayer
               lastResults={topic.grammarPath?.lastResults}
-              notice={keepsResults ? undefined : tPath('visitorResults')}
-              onResult={keepsResults ? keepResult : undefined}
+              notice={tPath('visitorResults')}
               sets={topic.exerciseSets}
             />
-          ) : null}
+          )}
           <OutsideLinks topic={topic} />
 
           {topic.relatedWords.length > 0 ? (
