@@ -170,6 +170,14 @@ throughout (other worktrees' imports and tests), so the times are upper bounds.
 - **Migration** `20261210_012545_issue_34_reading_pool_graded_input`,
   generated last, after merging main; applied to a fresh database with
   `pnpm migrate` (0.76 s).
+- **Rollback** (fix round 1): Payload's generated `down` dropped the foreign
+  keys to the new tables after `DROP TABLE … CASCADE` had removed them, and
+  narrowed the import-history enums while rows still named the new
+  collections. `down` now clears the two collections' import counts,
+  conflicts and admin locks first and drops the keys before the tables
+  (`src/lib/payload/issue-34-migration.test.ts`). On Postgres with push off:
+  main's migrations, then #34's as its own batch, `pnpm seed`,
+  `migrate:down` (0.22 s), `migrate`, `pnpm seed` again, all passing.
 - **Checks** on a recreated database: `pnpm lint` (0 errors; the 4 warnings
   in the generated migration removed afterwards), `pnpm test:unit` 213 files,
   2,083 tests passed, `pnpm build`, `pnpm seed`. `pnpm test:e2e --workers=1`
@@ -183,6 +191,10 @@ throughout (other worktrees' imports and tests), so the times are upper bounds.
 - Wörter's `max_batch` means different things in its tables: a word example's
   other words, a grammar example's and a reading sentence's all words. Check
   each table's figure against the linker before reusing a field.
+- Roll a generated migration down after a seed before reporting it: Payload's
+  `down` can fail on rows (enum values) and on its own statement order.
+- Payload's migration CLI runs every migration file in the folder, not
+  `migrations/index.ts`; to roll one back alone, apply it as its own batch.
 - Next's streamed not-found page answers 200 once a `loading.tsx` boundary has
   started the response; check the not-found text, not the status.
 
