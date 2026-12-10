@@ -99,6 +99,11 @@ const detail: WordDetailPageViewModel = {
   topics: [{ name: 'Alltag', slug: 'alltag' }],
   topSynonyms: { antonyms: [], synonyms: [] },
   wordSynonyms: { antonyms: [], synonyms: [] },
+  collocations: [],
+  compounds: [],
+  fixedPrepositions: [],
+  wordFamily: [],
+  wordParts: [],
   wordType: 'noun',
 }
 
@@ -390,5 +395,29 @@ describe('WordDetailPageContent scenario links', () => {
     renderDetail()
 
     expect(screen.queryByTestId('verb-forms')).not.toBeInTheDocument()
+  })
+
+  test('shows the fixed prepositions above the collocations (#25)', () => {
+    renderDetail({
+      ...detail,
+      collocations: [
+        {
+          example: { englishTranslation: 'I am afraid.', germanSentence: 'Ich habe Angst.', link: null },
+          grammaticalCase: null,
+          partner: 'haben',
+          pattern: 'verb-object',
+          phrase: null,
+          preposition: null,
+          slug: 'haben',
+        },
+      ],
+      fixedPrepositions: [
+        { display: 'die Angst vor + Dat', english: 'fear of', example: null, grammaticalCase: 'dative', preposition: 'vor' },
+      ],
+    })
+
+    const headings = screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)
+    expect(headings.indexOf('Fixed prepositions')).toBeGreaterThan(-1)
+    expect(headings.indexOf('Fixed prepositions')).toBeLessThan(headings.indexOf('Collocations'))
   })
 })

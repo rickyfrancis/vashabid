@@ -256,6 +256,38 @@
     "moreSynonymsLabel": "আরও সমার্থক শব্দ",
     "moreAntonymsLabel": "আরও বিপরীত শব্দ"
   },
+  "WordRelations": {
+    "fixedPrepositionsTitle": "নির্দিষ্ট পদান্বয়ী অব্যয়",
+    "collocationsTitle": "শব্দজোট",
+    "familyTitle": "শব্দ পরিবার",
+    "compoundsTitle": "যৌগিক শব্দ",
+    "partsTitle": "শব্দটি কীভাবে গঠিত",
+    "newsArticle": "সংবাদ নিবন্ধ",
+    "via": "{word}-এর মাধ্যমে",
+    "patterns": {
+      "verb-object": "ক্রিয়া + কর্ম",
+      "adjective-noun": "বিশেষণ + বিশেষ্য",
+      "verb-prep-noun": "ক্রিয়া + অব্যয় + বিশেষ্য",
+      "verb-preposition": "ক্রিয়া + অব্যয়",
+      "verb-adverb": "ক্রিয়া + ক্রিয়াবিশেষণ",
+      "noun-preposition": "বিশেষ্য + অব্যয়",
+      "adjective-preposition": "বিশেষণ + অব্যয়"
+    },
+    "relations": {
+      "base": "মূল শব্দ",
+      "base-of-base": "মূলের মূল",
+      "derived": "উৎপন্ন",
+      "derived-of-derived": "উৎপন্ন শব্দ থেকে উৎপন্ন",
+      "sibling": "সহোদর শব্দ",
+      "related": "সম্পর্কিত"
+    },
+    "roles": {
+      "part": "অংশ",
+      "prefix": "উপসর্গ",
+      "suffix": "প্রত্যয়",
+      "linking": "সংযোগ অংশ"
+    }
+  },
   "WordExamples": {
     "eyebrow": "বাক্যে ব্যবহার দেখুন",
     "title": "জার্মান উদাহরণ",
