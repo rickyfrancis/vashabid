@@ -343,3 +343,37 @@ describe('moving a retired word to its successor', () => {
     expect(await setup.vocabulary.findEntry(8, 102)).toBeNull()
   })
 })
+
+describe('answering after a word retired (fix round 1)', () => {
+  test('an answer from a session opened before a move is refused: it is never logged for the successor', async () => {
+    const setup = retiredSetup()
+    await setup.vocabulary.add(LEARNER_ID, entry(101, { retired: true }))
+    await reviewed(setup, LEARNER_ID, 101)
+    const [shown] = await setup.cards.findDue(LEARNER_ID, LATER)
+    const log = setup.cards.logOf(LEARNER_ID)
+    await setup.retired.move(LEARNER_ID, 101, LATER)
+
+    const outcome = await setup.review.answer(
+      learner,
+      { cardId: shown.id, rating: 'good', reps: shown.scheduling.reps, wordId: 101 },
+      LATER,
+    )
+
+    expect(outcome).toEqual({ status: 'not-found' })
+    expect(setup.cards.logOf(LEARNER_ID)).toEqual(log)
+    expect((await setup.cards.findCard(LEARNER_ID, shown.id))?.scheduling).toEqual(shown.scheduling)
+  })
+
+  test('a card of a retired or removed word is not answered', async () => {
+    const setup = retiredSetup()
+    await setup.vocabulary.add(LEARNER_ID, entry(401, { retired: true }))
+    await reviewed(setup, LEARNER_ID, 401)
+    const [card] = await setup.cards.findDue(LEARNER_ID, LATER)
+    const answer = { cardId: card.id, rating: 'good' as const, reps: card.scheduling.reps, wordId: 401 }
+
+    expect(await setup.review.answer(learner, answer, LATER)).toEqual({ status: 'not-found' })
+    await setup.retired.remove(LEARNER_ID, 401)
+    expect(await setup.review.answer(learner, answer, LATER)).toEqual({ status: 'not-found' })
+    expect(setup.cards.logOf(LEARNER_ID)).toHaveLength(1)
+  })
+})

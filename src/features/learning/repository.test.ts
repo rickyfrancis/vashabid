@@ -200,4 +200,32 @@ describe('PayloadContentIndex', () => {
     ])
     expect(JSON.stringify(execute.mock.calls[0])).toMatch(/measures_coverage_share_spoken/)
   })
+
+  test('reads one active, published word with its labels, or null (an answer, #41)', async () => {
+    const execute = vi
+      .fn()
+      .mockResolvedValueOnce({
+        rows: [{ batch: 1, coverage_share_spoken: '2', coverage_share_written: null, id: 4, rank: 4 }],
+      })
+      .mockResolvedValueOnce({ rows: [] })
+    const find = vi.fn(async () => ({ docs: [{ id: 4, meanings: [{ usageLabels: ['vulgar'] }], usageLabels: [] }] }))
+    const index = new PayloadContentIndex(async () => ({ db: { drizzle: { execute } } }) as never, find as never)
+
+    expect(await index.findWord(4)).toEqual({
+      batch: 1,
+      coverageShareSpoken: 2,
+      coverageShareWritten: null,
+      id: 4,
+      meanings: [{ usageLabels: ['vulgar'] }],
+      rank: 4,
+      usageLabels: [],
+    })
+    const query = JSON.stringify(execute.mock.calls[0]?.[0])
+    expect(query).toMatch(/_status/)
+    expect(query).toMatch(/lifecycle_status/)
+    expect(find).toHaveBeenCalledWith('words', expect.objectContaining({ where: { id: { equals: 4 } } }))
+
+    expect(await index.findWord(5)).toBeNull()
+    expect(find).toHaveBeenCalledTimes(1)
+  })
 })

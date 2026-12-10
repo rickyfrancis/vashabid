@@ -8,7 +8,7 @@ import type {
   ReviewCardRepositoryPort,
 } from './review-types'
 import type { ReviewRating, SchedulerProvider, SchedulerState } from './scheduler'
-import type { ContentIndexPort, LearnerContext, LearnerId, VocabularyRepositoryPort } from './types'
+import type { ContentIndexPort, LearnerContext, VocabularyRepositoryPort, WordId } from './types'
 
 type Learner = Extract<LearnerContext, { kind: 'learner' }>
 
@@ -44,11 +44,15 @@ export type AnswerOutcome =
   | { status: 'already-answered' }
   | { status: 'not-found' }
 
-/** An answer as the review screen sends it: the card, how many reviews it had when shown, the rating. */
+/**
+ * An answer as the review screen sends it: the card, how many reviews it had
+ * when shown, the word it was shown for, and the rating.
+ */
 export interface Answer {
   cardId: ReviewCardId
   rating: ReviewRating
   reps: number
+  wordId: WordId
 }
 
 export class ReviewEngine {
@@ -143,11 +147,19 @@ export class ReviewEngine {
    * Answers a card: the scheduler gives its next state, and the card's new
    * state and its review log entry are written together. An answer to a card
    * no longer in the state it was shown in (a double submit, or a second tab)
-   * changes nothing and is reported as already answered.
+   * changes nothing and is reported as already answered. A card that moved to
+   * another word since it was shown, or whose word no longer comes up, is not
+   * found.
    */
-  async answer(learnerId: LearnerId, answer: Answer, now: Date): Promise<AnswerOutcome> {
+  async answer(learner: Learner, answer: Answer, now: Date): Promise<AnswerOutcome> {
+    const learnerId = learner.id
     const card = await this.ports.cards.findCard(learnerId, answer.cardId)
     if (!card) return { status: 'not-found' }
+    // The card moved to another word since it was shown (#41), or its word no
+    // longer comes up (removed, retired, known, hidden): the answer is not for
+    // this card as it is now, so it is not logged.
+    if (String(card.wordId) !== String(answer.wordId)) return { status: 'not-found' }
+    if (!(await this.learning.comesUpForReview(learner, card.wordId))) return { status: 'not-found' }
     if (card.scheduling.reps !== answer.reps) return { status: 'already-answered' }
 
     const after = this.ports.scheduler.next(card.scheduling, answer.rating, now)

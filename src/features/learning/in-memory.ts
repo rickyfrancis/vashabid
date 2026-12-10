@@ -84,6 +84,10 @@ export class InMemoryContentIndex implements ContentIndexPort {
   async findWords(): Promise<IndexWord[]> {
     return [...this.words].sort((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity))
   }
+
+  async findWord(wordId: WordId): Promise<IndexWord | null> {
+    return this.words.find((word) => String(word.id) === String(wordId)) ?? null
+  }
 }
 
 export class InMemoryReviewStates implements ReviewStatePort {

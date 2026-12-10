@@ -77,6 +77,7 @@ describe('a review card as the review screen shows it', () => {
       meanings: ['man, male human being', 'husband', 'a gloss only'],
       reps: 2,
       slug: 'der-mann',
+      wordId: 81,
     })
   })
 
@@ -123,6 +124,7 @@ describe('a review card as the review screen shows it', () => {
       plural: 'die Männer',
       reps: 2,
       slug: 'der-mann',
+      wordId: 81,
     })
   })
 
@@ -150,6 +152,7 @@ describe('a review card as the review screen shows it', () => {
       present3sg: 'geht',
       reps: 2,
       slug: 'gehen',
+      wordId: 81,
     })
   })
 

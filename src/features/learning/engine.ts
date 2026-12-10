@@ -40,6 +40,19 @@ export type AddWordOutcome = 'added' | 'already-in-vocabulary' | 'marked-known'
 const key = (id: WordId) => String(id)
 
 /**
+ * A word's review cards come up when it is active and published, in the
+ * vocabulary, neither known nor retired, and not hidden from this learner.
+ */
+function comesUp(
+  learner: LearnerContext,
+  entry: VocabularyEntry | null | undefined,
+  word: IndexWord | null | undefined,
+): boolean {
+  if (!entry || !word || entry.known || entry.retired) return false
+  return !(learner.options.hideVulgarAndOffensiveWords && isHiddenWord(word))
+}
+
+/**
  * What the engine knows about one learner (or visitor), loaded once; every
  * question after that is answered from memory.
  */
@@ -222,9 +235,7 @@ export class LearnerState {
    * known nor retired, and not hidden from this learner.
    */
   comesUpForReview(wordId: WordId): boolean {
-    const entry = this.entries.get(key(wordId))
-    const word = this.words.get(key(wordId))
-    return Boolean(entry && word && !entry.known && !entry.retired && !this.hides(word))
+    return comesUp(this.learner, this.entries.get(key(wordId)), this.words.get(key(wordId)))
   }
 
   /** The word's place in the vocabulary, or null when it is not in it. */
@@ -262,6 +273,18 @@ export class LearningEngine {
       this.ports.reviews.findByLearner(learner.id),
     ])
     return new LearnerState(learner, words, entries, reviews)
+  }
+
+  /**
+   * Whether one word's review cards come up for a learner (an answer, #41),
+   * without loading the whole learner state.
+   */
+  async comesUpForReview(learner: Extract<LearnerContext, { kind: 'learner' }>, wordId: WordId): Promise<boolean> {
+    const [entry, word] = await Promise.all([
+      this.ports.vocabulary.findEntry(learner.id, wordId),
+      this.ports.content.findWord(wordId),
+    ])
+    return comesUp(learner, entry, word)
   }
 
   /** One word's place in a learner's vocabulary (a word page), without loading the content index. */

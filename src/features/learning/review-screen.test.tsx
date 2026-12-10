@@ -44,6 +44,7 @@ const mann: ReviewCardView = {
   meanings: ['man, male human being', 'husband'],
   reps: 0,
   slug: 'der-mann',
+  wordId: 40,
 }
 const mannGender: ReviewCardView = {
   cardType: 'gender-and-plural',
@@ -53,6 +54,7 @@ const mannGender: ReviewCardView = {
   plural: 'die Männer',
   reps: 3,
   slug: 'der-mann',
+  wordId: 40,
 }
 const gehen: ReviewCardView = {
   cardType: 'principal-parts',
@@ -63,6 +65,7 @@ const gehen: ReviewCardView = {
   present3sg: 'geht',
   reps: 1,
   slug: 'gehen',
+  wordId: 41,
 }
 
 function renderPage(
@@ -157,7 +160,7 @@ describe('the review page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Good' }))
 
     expect(await screen.findByText('Card 2 of 2')).toBeInTheDocument()
-    expect(answerReviewCard).toHaveBeenCalledWith({ cardId: 11, rating: 'good', reps: 0 })
+    expect(answerReviewCard).toHaveBeenCalledWith({ cardId: 11, rating: 'good', reps: 0, wordId: 40 })
   })
 
   test('a gender-and-plural card and a principal-parts card', async () => {
@@ -214,7 +217,7 @@ describe('the review page', () => {
     fireEvent.keyDown(window, { key: '4' })
 
     expect(await screen.findByText('Card 2 of 2')).toBeInTheDocument()
-    expect(answerReviewCard).toHaveBeenCalledWith({ cardId: 11, rating: 'easy', reps: 0 })
+    expect(answerReviewCard).toHaveBeenCalledWith({ cardId: 11, rating: 'easy', reps: 0, wordId: 40 })
   })
 
   test('keeps the card when the answer could not be saved', async () => {
@@ -244,8 +247,8 @@ describe('the review page', () => {
     expect(await screen.findByText('Card 2 of 2')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(answerReviewCard.mock.calls).toEqual([
-      [{ cardId: 11, rating: 'good', reps: 0 }],
-      [{ cardId: 11, rating: 'good', reps: 0 }],
+      [{ cardId: 11, rating: 'good', reps: 0, wordId: 40 }],
+      [{ cardId: 11, rating: 'good', reps: 0, wordId: 40 }],
     ])
   })
 

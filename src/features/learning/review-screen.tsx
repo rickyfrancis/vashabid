@@ -191,7 +191,7 @@ function ReviewScreen({ preview }: { preview: ReviewPreviewCounts }) {
 
       let saved = false
       try {
-        const result = await answerReviewCard({ cardId: card.id, rating, reps: card.reps })
+        const result = await answerReviewCard({ cardId: card.id, rating, reps: card.reps, wordId: card.wordId })
         saved = result.status === 'answered' || result.status === 'already-answered' || result.status === 'not-found'
       } catch {
         saved = false

@@ -210,28 +210,58 @@ export class PayloadContentIndex implements ContentIndexPort {
     const labels = new Map(
       (labelled.docs as LabelledDocument[]).map((word) => [String(word.id), word]),
     )
-    const numberOrNull = (value: number | string | null | undefined) =>
-      value === null || value === undefined ? null : Number(value)
-    type Row = {
-      batch: number | null
-      coverage_share_spoken?: number | string | null
-      coverage_share_written?: number | string | null
-      id: number
-      rank: number | null
-    }
-    return ((ordered.rows ?? []) as Row[]).map((row) => {
-      const word = labels.get(String(row.id))
-      return {
-        batch: numberOrNull(row.batch),
-        coverageShareSpoken: numberOrNull(row.coverage_share_spoken),
-        coverageShareWritten: numberOrNull(row.coverage_share_written),
-        id: Number(row.id),
-        meanings: (word?.meanings ?? []).map((meaning) => ({
-          usageLabels: meaning.usageLabels ?? [],
-        })),
-        rank: numberOrNull(row.rank),
-        usageLabels: word?.usageLabels ?? [],
-      }
+    return ((ordered.rows ?? []) as IndexRow[]).map((row) => toIndexWord(row, labels.get(String(row.id))))
+  }
+
+  /**
+   * One word, as `findWords` gives it: one row by SQL, and its labels through
+   * Payload's find with the public's access. Null when it is not active and
+   * published. An answer asks it, so it must not load the whole index.
+   */
+  async findWord(wordId: WordId): Promise<IndexWord | null> {
+    const payload = await this.payload()
+    const db = (payload.db as unknown as { drizzle: DrizzleExecutor }).drizzle
+    const result = await db.execute(sql`
+      SELECT "id", "rank", "batch",
+        "measures_coverage_share_spoken" AS "coverage_share_spoken",
+        "measures_coverage_share_written" AS "coverage_share_written"
+      FROM "words"
+      WHERE "id" = ${Number(wordId)} AND "_status" = 'published' AND "lifecycle_status" = 'active'
+    `)
+    const [row] = (result.rows ?? []) as IndexRow[]
+    if (!row) return null
+
+    const { docs } = await this.find('words', {
+      depth: 0,
+      limit: 1,
+      select: { meanings: { usageLabels: true }, usageLabels: true },
+      where: { id: { equals: Number(wordId) } },
     })
+    return toIndexWord(row, docs[0] as LabelledDocument | undefined)
+  }
+}
+
+type IndexRow = {
+  batch: number | null
+  coverage_share_spoken?: number | string | null
+  coverage_share_written?: number | string | null
+  id: number
+  rank: number | null
+}
+
+const numberOrNull = (value: number | string | null | undefined) =>
+  value === null || value === undefined ? null : Number(value)
+
+function toIndexWord(row: IndexRow, word: LabelledDocument | undefined): IndexWord {
+  return {
+    batch: numberOrNull(row.batch),
+    coverageShareSpoken: numberOrNull(row.coverage_share_spoken),
+    coverageShareWritten: numberOrNull(row.coverage_share_written),
+    id: Number(row.id),
+    meanings: (word?.meanings ?? []).map((meaning) => ({
+      usageLabels: meaning.usageLabels ?? [],
+    })),
+    rank: numberOrNull(row.rank),
+    usageLabels: word?.usageLabels ?? [],
   }
 }

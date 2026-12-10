@@ -176,9 +176,9 @@ describe('the cards of a session', () => {
     // Answered yesterday: der Mann's meaning "good" (due in 2 days), denken's meaning "hard" (due in 1 day).
     const card = (wordId: number, type = 'meaning') =>
       first.cards.find((entry) => entry.wordId === wordId && entry.cardType === type)!
-    await review.answer(LEARNER_ID, { cardId: card(1).id, rating: 'good', reps: 0 }, yesterday)
-    await review.answer(LEARNER_ID, { cardId: card(4).id, rating: 'hard', reps: 0 }, yesterday)
-    await review.answer(LEARNER_ID, { cardId: card(2).id, rating: 'again', reps: 0 }, yesterday)
+    await review.answer(learner(), { wordId: card(1).wordId, cardId: card(1).id, rating: 'good', reps: 0 }, yesterday)
+    await review.answer(learner(), { wordId: card(4).wordId, cardId: card(4).id, rating: 'hard', reps: 0 }, yesterday)
+    await review.answer(learner(), { wordId: card(2).wordId, cardId: card(2).id, rating: 'again', reps: 0 }, yesterday)
     await learning.addWord(LEARNER_ID, 3, { known: true }, yesterday)
 
     const session = await review.start(
@@ -203,13 +203,35 @@ describe('the cards of a session', () => {
   })
 })
 
+describe('answering a card whose word no longer comes up', () => {
+  test('a known word, or one the learner now hides, is not answered', async () => {
+    const words: IndexWord[] = wordsIn(2).map((word) =>
+      word.id === 2 ? { ...word, usageLabels: ['vulgar'] } : word,
+    )
+    const { cards, learning, review } = setup(words)
+    const shown = (await review.start(learner({ dailyNewWordLimit: 2 }), NOW)).cards
+    const first = shown.find((card) => card.wordId === 1)!
+    const second = shown.find((card) => card.wordId === 2)!
+    await learning.addWord(LEARNER_ID, 1, { known: true }, NOW)
+    const hiding = learner({ options: options({ batchPath: true, hideVulgarAndOffensiveWords: true }) })
+
+    expect(
+      await review.answer(hiding, { cardId: first.id, rating: 'good', reps: 0, wordId: 1 }, NOW),
+    ).toEqual({ status: 'not-found' })
+    expect(
+      await review.answer(hiding, { cardId: second.id, rating: 'good', reps: 0, wordId: 2 }, NOW),
+    ).toEqual({ status: 'not-found' })
+    expect(cards.logOf(LEARNER_ID)).toEqual([])
+  })
+})
+
 describe('answering a card', () => {
   test('reschedules it with the scheduler and logs the answer with the state before and after', async () => {
     const { cards, review } = setup()
     const [card] = (await review.start(learner({ dailyNewWordLimit: 1 }), NOW)).cards
     const at = new Date(NOW.getTime() + 5 * MINUTE)
 
-    const outcome = await review.answer(LEARNER_ID, { cardId: card.id, rating: 'good', reps: 0 }, at)
+    const outcome = await review.answer(learner(), { wordId: card.wordId, cardId: card.id, rating: 'good', reps: 0 }, at)
 
     // The fake scheduler: "good" on a new card → review, 2 days' stability, due in 2 days.
     const after = {
@@ -235,8 +257,8 @@ describe('answering a card', () => {
     const { cards, review } = setup()
     const [card] = (await review.start(learner({ dailyNewWordLimit: 1 }), NOW)).cards
 
-    await review.answer(LEARNER_ID, { cardId: card.id, rating: 'good', reps: 0 }, NOW)
-    const second = await review.answer(LEARNER_ID, { cardId: card.id, rating: 'easy', reps: 0 }, NOW)
+    await review.answer(learner(), { wordId: card.wordId, cardId: card.id, rating: 'good', reps: 0 }, NOW)
+    const second = await review.answer(learner(), { wordId: card.wordId, cardId: card.id, rating: 'easy', reps: 0 }, NOW)
 
     expect(second).toEqual({ status: 'already-answered' })
     expect(cards.logOf(LEARNER_ID)).toHaveLength(1)
@@ -247,7 +269,7 @@ describe('answering a card', () => {
     const { review } = setup()
     const [card] = (await review.start(learner({ dailyNewWordLimit: 1 }), NOW)).cards
 
-    expect(await review.answer(8, { cardId: card.id, rating: 'good', reps: 0 }, NOW)).toEqual({
+    expect(await review.answer(learner({ id: 8 }), { wordId: card.wordId, cardId: card.id, rating: 'good', reps: 0 }, NOW)).toEqual({
       status: 'not-found',
     })
   })
@@ -259,7 +281,7 @@ describe('learning stage', () => {
     for (let time = 0; time < times; time += 1) {
       const card = (await cards.findCard(LEARNER_ID, cardId))!
       const at = card.scheduling.reps === 0 ? NOW : card.scheduling.due
-      await review.answer(LEARNER_ID, { cardId, rating: 'good', reps: card.scheduling.reps }, at)
+      await review.answer(learner(), { cardId, rating: 'good', reps: card.scheduling.reps, wordId: card.wordId }, at)
     }
   }
 
@@ -279,7 +301,7 @@ describe('learning stage', () => {
     expect((await learning.entryOf(LEARNER_ID, 1))?.stage).toBe('learnt')
 
     const lapsed = (await cards.findCard(LEARNER_ID, meaning.id))!
-    await review.answer(LEARNER_ID, { cardId: lapsed.id, rating: 'again', reps: lapsed.scheduling.reps }, lapsed.scheduling.due)
+    await review.answer(learner(), { wordId: lapsed.wordId, cardId: lapsed.id, rating: 'again', reps: lapsed.scheduling.reps }, lapsed.scheduling.due)
     expect((await learning.load(learner())).entryOf(1)?.stage).toBe('learning')
   })
 })
@@ -289,7 +311,7 @@ describe('before a session', () => {
     const { learning, review } = setup()
     const yesterday = new Date(NOW.getTime() - DAY)
     const first = await review.start(learner({ dailyNewWordLimit: 2 }), yesterday)
-    await review.answer(LEARNER_ID, { cardId: first.cards[0].id, rating: 'hard', reps: 0 }, yesterday)
+    await review.answer(learner(), { wordId: first.cards[0].wordId, cardId: first.cards[0].id, rating: 'hard', reps: 0 }, yesterday)
 
     // Yesterday's four cards are due (one answered "hard", due now); two new words wait today.
     expect(await review.preview(learner({ dailyNewWordLimit: 2 }), NOW)).toEqual({ dueCards: 4, newWords: 2 })
