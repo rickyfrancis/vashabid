@@ -33,4 +33,32 @@ describe('issue 25 migration: word relations and topic tags in the Wörter impor
       expect(deleteRows).toBeLessThan(shrink)
     }
   })
+
+  test("rolls back the words' fingerprints too: the import before #25 adopts each unedited word again instead of counting it edited", () => {
+    // A fingerprint taken with the relations covers fields the earlier import
+    // doesn't know; cleared, the word is a document imported without one.
+    expect(down).toContain('UPDATE "words" SET "import_fingerprint" = NULL, "import_fingerprint_fields" = NULL;')
+    expect(down).toContain(
+      'UPDATE "_words_v" SET "version_import_fingerprint" = NULL, "version_import_fingerprint_fields" = NULL;',
+    )
+    expect(up).not.toContain('UPDATE "words"')
+  })
+
+  test("rolls back the topic links the import wrote, before it clears the fingerprints that say so: back up, those words take Wörter's topics again instead of looking edited", () => {
+    const links = down.indexOf(
+      `DELETE FROM "words_rels" WHERE "path" = 'topicTags' AND "topic_tags_id" IN (SELECT "id" FROM "topic_tags" WHERE "import_key" IS NOT NULL) AND "parent_id" IN (SELECT "id" FROM "words" WHERE "import_fingerprint_fields" @> '["topicTags"]'::jsonb);`,
+    )
+    const versionLinks = down.indexOf(
+      `DELETE FROM "_words_v_rels" WHERE "path" = 'version.topicTags' AND "topic_tags_id" IN (SELECT "id" FROM "topic_tags" WHERE "import_key" IS NOT NULL) AND "parent_id" IN (SELECT "id" FROM "_words_v" WHERE "version_import_fingerprint_fields" @> '["topicTags"]'::jsonb);`,
+    )
+    const fingerprints = down.indexOf('UPDATE "words" SET "import_fingerprint" = NULL')
+    const importKeys = down.indexOf('ALTER TABLE "topic_tags" DROP COLUMN "import_key"')
+
+    expect(links).toBeGreaterThan(-1)
+    expect(versionLinks).toBeGreaterThan(-1)
+    for (const statement of [links, versionLinks]) {
+      expect(statement).toBeLessThan(fingerprints)
+      expect(statement).toBeLessThan(importKeys)
+    }
+  })
 })

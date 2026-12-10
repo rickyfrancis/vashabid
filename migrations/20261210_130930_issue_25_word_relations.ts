@@ -290,6 +290,12 @@ export async function down({ db }: MigrateDownArgs): Promise<void> {
   DROP TABLE "_words_v_version_word_parts" CASCADE;
   ALTER TABLE "import_conflicts_rels" DROP CONSTRAINT "import_conflicts_rels_topic_tags_fk";
   
+  -- The topic links the import wrote (a word whose fingerprint covers them, to a Wörter topic): a topic link isn't the earlier import's, so kept they would make the word look edited when the migration runs again.
+  DELETE FROM "words_rels" WHERE "path" = 'topicTags' AND "topic_tags_id" IN (SELECT "id" FROM "topic_tags" WHERE "import_key" IS NOT NULL) AND "parent_id" IN (SELECT "id" FROM "words" WHERE "import_fingerprint_fields" @> '["topicTags"]'::jsonb);
+  DELETE FROM "_words_v_rels" WHERE "path" = 'version.topicTags' AND "topic_tags_id" IN (SELECT "id" FROM "topic_tags" WHERE "import_key" IS NOT NULL) AND "parent_id" IN (SELECT "id" FROM "_words_v" WHERE "version_import_fingerprint_fields" @> '["topicTags"]'::jsonb);
+  -- A word's fingerprint covers its relations: cleared, the import before #25 adopts each unedited word again (it matches Wörter) instead of counting it edited.
+  UPDATE "words" SET "import_fingerprint" = NULL, "import_fingerprint_fields" = NULL;
+  UPDATE "_words_v" SET "version_import_fingerprint" = NULL, "version_import_fingerprint_fields" = NULL;
   -- Rows that name topic tags go before the enums shrink (the tags themselves stay, without their import fields).
   DELETE FROM "import_runs_counts" WHERE "collection"::text = 'topic-tags';
   DELETE FROM "import_conflicts" WHERE "collection"::text = 'topic-tags';
