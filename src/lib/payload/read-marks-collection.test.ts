@@ -4,6 +4,8 @@ import { describe, expect, test, vi } from 'vitest'
 import { ReadMarks } from '../../../collections/ReadMarks'
 import { forceLearnerOwner } from '../../../collections/hooks/grammar-path'
 import { removeLearnerData } from '../../../collections/hooks/users'
+import { removeSentenceReadMarks } from '../../../collections/hooks/read-marks'
+import { ReadingPool } from '../../../collections/ReadingPool'
 import { Users } from '../../../collections/Users'
 import type { AccountStatus, UserRole } from './access'
 
@@ -83,6 +85,22 @@ describe('read marks', () => {
       overrideAccess: true,
       req,
       where: { learner: { equals: 17 } },
+    })
+  })
+
+  test("go with their reading sentence when an editor deletes it, in the delete's transaction", async () => {
+    expect(ReadingPool.hooks?.beforeDelete).toContain(removeSentenceReadMarks)
+    const remove = vi.fn(async () => ({ docs: [], errors: [] }))
+    const req = { payload: { delete: remove } } as unknown as PayloadRequest
+
+    await removeSentenceReadMarks({ collection: ReadingPool as never, context: {}, id: 21, req })
+
+    expect(remove).toHaveBeenCalledTimes(1)
+    expect(remove).toHaveBeenCalledWith({
+      collection: 'read-marks',
+      overrideAccess: true,
+      req,
+      where: { sentence: { equals: 21 } },
     })
   })
 })

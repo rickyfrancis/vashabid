@@ -165,3 +165,34 @@ test('a visitor on a reading page is asked to sign in instead of marking sentenc
   await expect(page.getByTestId('reading-sign-in')).toContainText('Sign in to mark sentences as read')
   await expect(page.getByRole('button', { name: 'Read' })).toHaveCount(0)
 })
+
+test('an editor deletes a reading sentence a learner marked read: the sentence and its mark go', async ({
+  page,
+  playwright,
+}) => {
+  const admin = await playwright.request.newContext({ baseURL: test.info().project.use.baseURL })
+  const login = await admin.post('/api/users/login', {
+    data: { email: 'admin@vashabid.local', password: 'change-me-in-development' },
+  })
+  expect(login.ok()).toBe(true)
+  // Its own batch, so no other test's reading page changes.
+  const created = await admin.post('/api/reading-pool?depth=0', {
+    data: { _status: 'published', batch: 99, germanSentence: 'Ich lese.', kind: 'learner-sentence', order: 0 },
+  })
+  expect(created.ok()).toBe(true)
+  const { doc } = (await created.json()) as { doc: { id: number } }
+
+  await signUpAndOnboard(page, 'read-mark-delete')
+  await page.goto('/en/batches/99/reading')
+  const sentence = page.locator(`[data-reading-sentence="${doc.id}"]`)
+  await sentence.getByRole('button', { name: 'Read' }).click()
+  await expect(sentence.getByRole('button', { name: 'Read' })).toHaveAttribute('aria-pressed', 'true')
+
+  const deleted = await admin.delete(`/api/reading-pool/${doc.id}`)
+  expect(deleted.status()).toBe(200)
+  const marks = (await (await admin.get(`/api/read-marks?where[sentence][equals]=${doc.id}&depth=0`)).json()) as {
+    totalDocs: number
+  }
+  expect(marks.totalDocs).toBe(0)
+  await admin.dispose()
+})
