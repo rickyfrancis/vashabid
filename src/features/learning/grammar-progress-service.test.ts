@@ -63,6 +63,32 @@ describe('keeping an exercise result', () => {
     expect((await load()).progressOf(1)).toEqual({ answered: 2, exactGraded: 1, exactRight: 0, exercises: 2 })
   })
 
+  test('keeps the newest answer as the latest result, whichever arrives last, and every attempt', async () => {
+    const { load, progress, service } = setup()
+    const earlier = '2026-12-10T09:58:00.000Z'
+    const later = '2026-12-10T09:59:00.000Z'
+
+    // The newer, right answer arrives first; the older, wrong one (saved again later) after it.
+    await service.recordResult({ answeredAt: later, exerciseId: 11, given: { blanks: ['den', 'dem'] } }, learner)
+    await service.recordResult({ answeredAt: earlier, exerciseId: 11, given: { blanks: ['der', 'dem'] } }, learner)
+
+    const path = await load()
+    expect(path.resultOf(11)).toEqual(
+      expect.objectContaining({ answeredAt: new Date(later), attempts: 2, correct: true }),
+    )
+    expect(progress.attemptsOf(7).map(({ at }) => at.toISOString())).toEqual([later, earlier])
+  })
+
+  test('takes the time an answer was given from the browser, but never later than now', async () => {
+    const { progress, service } = setup()
+
+    await service.recordResult({ answeredAt: '2027-01-01T00:00:00.000Z', exerciseId: 11, given: { blanks: ['den', 'dem'] } }, learner)
+    await service.recordResult({ answeredAt: 'yesterday', exerciseId: 11, given: { blanks: ['den', 'dem'] } }, learner)
+    await service.recordResult({ exerciseId: 11, given: { blanks: ['den', 'dem'] } }, learner)
+
+    expect(progress.attemptsOf(7).map(({ at }) => at)).toEqual([NOW, NOW, NOW])
+  })
+
   test('keeps nothing for a visitor', async () => {
     const { progress, service } = setup()
 

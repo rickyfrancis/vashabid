@@ -13,9 +13,15 @@ import { reportedResultOf } from './reported-result'
 
 type SaveOutcome = 'error' | 'kept' | 'visitor'
 
-async function save(result: ExerciseResult): Promise<SaveOutcome> {
+/** An answer to keep, with when it was given: the server keeps the newest by that, not by when it arrives. */
+interface GivenResult {
+  answeredAt: string
+  result: ExerciseResult
+}
+
+async function save({ answeredAt, result }: GivenResult): Promise<SaveOutcome> {
   try {
-    return await recordExerciseResult(reportedResultOf(result))
+    return await recordExerciseResult(reportedResultOf(result, answeredAt))
   } catch {
     return 'error'
   }
@@ -25,21 +31,32 @@ async function save(result: ExerciseResult): Promise<SaveOutcome> {
  * Keeps a signed-in learner's exercise results and remembers the ones that
  * did not save (an error, a lost connection, a session that ended): the
  * latest unsaved answer of each exercise, to save again. A newer answer to an
- * exercise that saves replaces an older one that did not.
+ * exercise replaces an older one that did not save: the older is never sent
+ * again.
  */
 export function useKeptResults() {
-  const [unsaved, setUnsaved] = useState<ReadonlyMap<number, ExerciseResult>>(() => new Map())
+  const [unsaved, setUnsaved] = useState<ReadonlyMap<number, GivenResult>>(() => new Map())
   const [signedOut, setSignedOut] = useState(false)
   const [saving, setSaving] = useState(false)
-  const latest = useRef(new Map<number, ExerciseResult>())
+  const latest = useRef(new Map<number, GivenResult>())
+  const isLatest = (given: GivenResult) => latest.current.get(given.result.exerciseId) === given
 
-  const settle = useCallback((result: ExerciseResult, outcome: SaveOutcome) => {
+  const forget = useCallback((given: GivenResult) => {
+    setUnsaved((current) => {
+      if (current.get(given.result.exerciseId) !== given) return current
+      const next = new Map(current)
+      next.delete(given.result.exerciseId)
+      return next
+    })
+  }, [])
+
+  const settle = useCallback((given: GivenResult, outcome: SaveOutcome) => {
     // An older answer settling after a newer one to the same exercise changes nothing.
-    if (latest.current.get(result.exerciseId) !== result) return
+    if (latest.current.get(given.result.exerciseId) !== given) return
     setUnsaved((current) => {
       const next = new Map(current)
-      if (outcome === 'kept') next.delete(result.exerciseId)
-      else next.set(result.exerciseId, result)
+      if (outcome === 'kept') next.delete(given.result.exerciseId)
+      else next.set(given.result.exerciseId, given)
       return next
     })
     if (outcome === 'visitor') setSignedOut(true)
@@ -48,17 +65,22 @@ export function useKeptResults() {
 
   const keep = useCallback(
     async (result: ExerciseResult) => {
-      latest.current.set(result.exerciseId, result)
-      settle(result, await save(result))
+      const given = { answeredAt: new Date().toISOString(), result }
+      latest.current.set(result.exerciseId, given)
+      settle(given, await save(given))
     },
     [settle],
   )
 
   const saveAgain = useCallback(async () => {
     setSaving(true)
-    for (const result of unsaved.values()) settle(result, await save(result))
+    for (const given of unsaved.values()) {
+      // A newer answer to the same exercise has been given since: this one is never sent again.
+      if (!isLatest(given)) forget(given)
+      else settle(given, await save(given))
+    }
     setSaving(false)
-  }, [settle, unsaved])
+  }, [forget, settle, unsaved])
 
   return { keep, saveAgain, saving, signedOut, unsaved: unsaved.size }
 }

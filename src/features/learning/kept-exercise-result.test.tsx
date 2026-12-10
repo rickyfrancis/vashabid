@@ -36,7 +36,7 @@ async function playAndKeep(words: [string, number][]) {
     async () => null,
     () => NOW,
   )
-  expect(await service.recordResult(reportedResultOf(reported[0]), { id: 7 })).toBe('kept')
+  expect(await service.recordResult(reportedResultOf(reported[0], NOW.toISOString()), { id: 7 })).toBe('kept')
   return progress.attemptsOf(7).map(({ attempt }) => attempt)
 }
 

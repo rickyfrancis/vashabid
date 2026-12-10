@@ -7,10 +7,21 @@ export interface GrammarActor {
   id: number | string
 }
 
-/** What the topic page sends: the exercise and the answer given, as the browser sent them (checked here). */
+/** What the topic page sends: the exercise, the answer given and when, as the browser sent them (checked here). */
 export interface ReportedResult {
+  answeredAt?: unknown
   exerciseId: number
   given: unknown
+}
+
+/**
+ * When an answer was given, as the browser says, so that of two answers the
+ * newest stays the latest result whichever arrives last (a failed one saved
+ * again later is older). Never later than now; now when missing or not a time.
+ */
+function answeredAtOf(value: unknown, now: Date): Date {
+  const at = typeof value === 'string' ? new Date(value) : null
+  return at && !Number.isNaN(at.getTime()) && at <= now ? at : now
 }
 
 export type RecordResultOutcome = 'error' | 'kept' | 'visitor'
@@ -48,7 +59,8 @@ export class GrammarProgressService {
         ? { exerciseId: exercise.id, grading: 'model-answer' }
         : { correct: graded.correct, exerciseId: exercise.id, grading: 'exact', items: graded.items }
 
-    await this.engineFor(actor).recordAttempt(actor.id, attempt, this.now())
+    const now = this.now()
+    await this.engineFor(actor).recordAttempt(actor.id, attempt, answeredAtOf(result.answeredAt, now))
     return 'kept'
   }
 

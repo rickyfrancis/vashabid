@@ -35,12 +35,14 @@ export class InMemoryGrammarProgress implements GrammarProgressPort {
     const key = String(learnerId)
     const list = this.results.get(key) ?? []
     const previous = list.find((result) => String(result.exerciseId) === String(attempt.exerciseId))
+    // As the database does: only an answer at least as new as the stored one becomes the latest result.
+    const newer = !previous || previous.answeredAt <= at
     const latest: StoredExerciseResult = {
-      answeredAt: at,
+      ...(newer
+        ? { answeredAt: at, correct: attempt.grading === 'exact' ? attempt.correct : null, grading: attempt.grading }
+        : { answeredAt: previous.answeredAt, correct: previous.correct, grading: previous.grading }),
       attempts: (previous?.attempts ?? 0) + 1,
-      correct: attempt.grading === 'exact' ? attempt.correct : null,
       exerciseId: attempt.exerciseId,
-      grading: attempt.grading,
     }
     this.results.set(key, [...list.filter((result) => result !== previous), latest])
     this.attempts.set(key, [...(this.attempts.get(key) ?? []), structuredClone({ at, attempt })])

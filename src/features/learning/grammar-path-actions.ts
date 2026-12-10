@@ -23,7 +23,7 @@ export async function recordExerciseResult(result: ReportedResult): Promise<Reco
   let outcome: RecordResultOutcome
   try {
     outcome = await grammarProgressService().recordResult(
-      { exerciseId: Number(result?.exerciseId), given: result?.given },
+      { answeredAt: result?.answeredAt, exerciseId: Number(result?.exerciseId), given: result?.given },
       session ? actingUser(session) : null,
     )
   } catch {

@@ -405,7 +405,7 @@ describe('GrammarDetailPageContent scenario links', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Blank 1' }), { target: { value: 'habe' } })
     fireEvent.click(screen.getByRole('button', { name: 'Check' }))
 
-    expect(recordExerciseResult).toHaveBeenCalledWith({ exerciseId: 7, given: { blanks: ['habe'] } })
+    expect(recordExerciseResult).toHaveBeenCalledWith(expect.objectContaining({ exerciseId: 7, given: { blanks: ['habe'] } }))
     expect(screen.queryByText(/not kept without an account/)).not.toBeInTheDocument()
   })
 
@@ -475,8 +475,49 @@ describe('GrammarDetailPageContent when an answer is not saved', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Save again' }))
     })
     expect(recordExerciseResult).toHaveBeenCalledTimes(2)
-    expect(recordExerciseResult).toHaveBeenLastCalledWith({ exerciseId: 7, given: { blanks: ['habe'] } })
+    expect(recordExerciseResult).toHaveBeenLastCalledWith(
+      expect.objectContaining({ exerciseId: 7, given: { blanks: ['habe'] } }),
+    )
     expect(screen.queryByTestId('exercise-results-unsaved')).not.toBeInTheDocument()
+  })
+
+  test('never saves again an answer a newer one to the same exercise has replaced', async () => {
+    recordExerciseResult.mockReset()
+    let keepNewer: (outcome: string) => void = () => {}
+    recordExerciseResult
+      .mockResolvedValueOnce('error')
+      .mockImplementationOnce(() => new Promise((resolve) => (keepNewer = resolve)))
+    renderDetail(withExercise(), 'en', true)
+
+    // An older answer does not save; a newer one to the same exercise is on its way.
+    fireEvent.change(screen.getByRole('textbox', { name: 'Blank 1' }), { target: { value: 'hast' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Check' }))
+    })
+    expect(screen.getByTestId('exercise-results-unsaved')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await answer()
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save again' }))
+    })
+    expect(recordExerciseResult).toHaveBeenCalledTimes(2)
+    expect(recordExerciseResult).toHaveBeenLastCalledWith(expect.objectContaining({ given: { blanks: ['habe'] } }))
+
+    await act(async () => keepNewer('kept'))
+    expect(screen.queryByTestId('exercise-results-unsaved')).not.toBeInTheDocument()
+  })
+
+  test('sends when each answer was given', async () => {
+    recordExerciseResult.mockReset()
+    recordExerciseResult.mockResolvedValue('kept')
+    renderDetail(withExercise(), 'en', true)
+
+    const before = Date.now()
+    await answer()
+    const [[sent]] = recordExerciseResult.mock.calls as unknown as [[{ answeredAt: string }]]
+    expect(Date.parse(sent.answeredAt)).toBeGreaterThanOrEqual(before)
+    expect(Date.parse(sent.answeredAt)).toBeLessThanOrEqual(Date.now())
   })
 
   test('says so when the save fails on the way', async () => {
