@@ -72,6 +72,9 @@ async function storedImportKeys(
   const result = await payload.find({
     collection,
     depth: 0,
+    // The latest versions: an import key written onto an editor's unpublished
+    // draft (a hand-made topic tag the import adopted) counts as stored.
+    draft: true,
     overrideAccess: true,
     pagination: false,
     select: { importKey: true },
@@ -162,6 +165,8 @@ async function refuseEmptyCollections(payload: Payload, bundle: PreparedBundle):
     const { totalDocs } = await payload.find({
       collection,
       depth: 0,
+      // The latest versions, as the count check reads them.
+      draft: true,
       limit: 1,
       overrideAccess: true,
       where: { and: [{ importKey: { exists: true } }, { lifecycleStatus: { equals: 'active' } }] },

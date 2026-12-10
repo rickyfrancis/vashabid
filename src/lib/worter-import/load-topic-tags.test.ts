@@ -27,13 +27,14 @@ const feelings: PreparedTopicTag = {
   sortOrder: 3,
 }
 
-/** The hand-made tags live has: none of them carries an import key. */
+/** The hand-made tags live has: none of them carries an import key; the migration made them active. */
 function handMadeTags() {
   return [
     {
       _status: 'published',
       english: { description: 'Vocabulary for daily life and everyday activities.' },
       id: 1,
+      lifecycleStatus: 'active',
       name: 'Alltag',
       slug: 'alltag',
       sortOrder: 10,
@@ -43,6 +44,7 @@ function handMadeTags() {
       bangla: { description: 'খাবার, পানীয় ও খাওয়াদাওয়া সম্পর্কিত শব্দভাণ্ডার।' },
       english: { description: 'Vocabulary for food, drinks, and eating.' },
       id: 2,
+      lifecycleStatus: 'active',
       name: '  essen  UND trinken ',
       parent: 1,
       slug: 'essen-und-trinken',
@@ -168,5 +170,57 @@ describe('load: topic tags', () => {
 
     const feelingsID = fake.docs('topic-tags').find((tag) => tag.importKey === 'feelings')?.id
     expect(fake.docs('words')[0].topicTags).toEqual([feelingsID, 2])
+  })
+
+  test("a hand-made tag with an editor's unpublished draft is adopted on the draft: the import completes, the draft stays unpublished, a second import writes nothing", async () => {
+    const fake = fakeWithHandMadeTags()
+    // An editor's pending change to Essen und Trinken, not published yet.
+    await fake.payload.update({
+      collection: 'topic-tags',
+      data: { english: { description: 'Food, drink and meals.' } },
+      draft: true,
+      id: 2,
+    })
+    const bundle = preparedBundle({ 'topic-tags': [food, feelings], words: [angst] })
+
+    const { importRun } = await loadBundle(fake.payload, bundle, { now })
+
+    expect(importRun.status).toBe('succeeded')
+    expect(fake.docs('words')).toHaveLength(1)
+    // The published tag is as the editor last published it: the import published nothing.
+    expect(fake.docs('topic-tags').find((tag) => tag.id === 2)).toMatchObject({
+      english: { description: 'Vocabulary for food, drinks, and eating.' },
+    })
+    const { docs: latest } = await fake.payload.find({ collection: 'topic-tags', draft: true, pagination: false })
+    expect(latest.find((tag) => tag.id === 2)).toMatchObject({
+      _status: 'draft',
+      edited: true,
+      english: { description: 'Food, drink and meals.' },
+      importKey: 'food',
+    })
+
+    fake.spies.create.mockClear()
+    fake.spies.update.mockClear()
+    const second = await loadBundle(fake.payload, bundle, { now })
+
+    expect(second.importRun.status).toBe('succeeded')
+    expect(tagCounts(second.importRun)).toMatchObject({ created: 0, updated: 0 })
+    expect(fake.spies.update.mock.calls.filter(([args]) => (args as { collection: string }).collection === 'topic-tags')).toEqual([])
+    expect(fake.docs('topic-tags')).toHaveLength(3)
+  })
+
+  test('a full bundle without topics is refused while a tag adopted on a draft is the only imported one', async () => {
+    const fake = fakeWithHandMadeTags()
+    await fake.payload.update({
+      collection: 'topic-tags',
+      data: { english: { description: 'Food, drink and meals.' } },
+      draft: true,
+      id: 2,
+    })
+    await loadBundle(fake.payload, preparedBundle({ 'topic-tags': [food] }), { now })
+
+    await expect(loadBundle(fake.payload, preparedBundle({}), { now })).rejects.toThrow(
+      'topic-tags: the bundle is not a subset of Wörter but holds no topic-tags, and the database holds 1 imported topic-tags',
+    )
   })
 })
