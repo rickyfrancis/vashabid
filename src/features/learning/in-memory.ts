@@ -145,6 +145,16 @@ export class InMemoryReviewCards implements ReviewCardRepositoryPort {
     return card ? this.copy(card) : null
   }
 
+  async findCardTypes(
+    learnerId: LearnerId,
+    wordIds: readonly WordId[],
+  ): Promise<{ cardType: ReviewCardType; wordId: WordId }[]> {
+    const wanted = new Set(wordIds.map(String))
+    return this.of(learnerId)
+      .filter((card) => wanted.has(String(card.wordId)))
+      .map(({ cardType, wordId }) => ({ cardType, wordId }))
+  }
+
   async addMany(learnerId: LearnerId, cards: NewReviewCard[]): Promise<number> {
     const list = this.of(learnerId)
     let added = 0

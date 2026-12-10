@@ -45,6 +45,8 @@ export interface ReviewCardRepositoryPort extends ReviewStatePort {
   /** The learner's cards due by `now`, by due time, then in the order they were made. */
   findDue(learnerId: LearnerId, now: Date): Promise<ReviewCard[]>
   findCard(learnerId: LearnerId, cardId: ReviewCardId): Promise<ReviewCard | null>
+  /** The card types the learner has for each of these words (#41: complete card sets). */
+  findCardTypes(learnerId: LearnerId, wordIds: readonly WordId[]): Promise<{ cardType: ReviewCardType; wordId: WordId }[]>
   /** Makes cards; a card the learner already has for that word and type is skipped. Resolves to how many were made. */
   addMany(learnerId: LearnerId, cards: NewReviewCard[]): Promise<number>
   /**

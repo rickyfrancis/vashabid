@@ -1,3 +1,4 @@
+import { completeCardSets } from './card-sets'
 import { cardTypesFor } from './review-cards'
 import type { CardFactsPort, ReviewCardRepositoryPort, ReviewCardType } from './review-types'
 import type { SchedulerProvider } from './scheduler'
@@ -124,8 +125,9 @@ export class RetiredWords {
    * theirs is kept and the moved word's stays behind. The successor enters the
    * vocabulary as the retired word was (or keeps its own entry), and the
    * retired word leaves it. A successor in review gets the card types it was
-   * missing, new. Each review log entry keeps the word it was answered for.
-   * The successor is told again here, never taken from the request.
+   * missing, new (or, should that fail, at its next review session). Each
+   * review log entry keeps the word it was answered for. The successor is told
+   * again here, never taken from the request.
    */
   async move(learnerId: LearnerId, wordId: WordId, now: Date): Promise<MoveOutcome> {
     const entries = await this.ports.retired.findRetired(learnerId)
@@ -145,19 +147,14 @@ export class RetiredWords {
     })
     if (!moved) return { status: 'not-retired' }
 
-    const inReview = (await this.ports.cards.findByLearner(learnerId)).some(
-      (state) => String(state.wordId) === String(successor.id),
-    )
-    if (inReview) {
-      await this.ports.cards.addMany(
-        learnerId,
-        cardTypes.map((cardType) => ({
-          cardType,
-          createdAt: now,
-          scheduling: this.ports.scheduler.initialState(now),
-          wordId: successor.id,
-        })),
-      )
+    // The move is done. Making the successor's missing card types is a
+    // follow-up: if it fails, review makes them the next time the successor's
+    // cards come up (`completeCardSets`), so the move still counts as done.
+    try {
+      const inReview = (await this.ports.cards.findCardTypes(learnerId, [successor.id])).length > 0
+      if (inReview) await completeCardSets(this.ports, learnerId, [successor.id], now)
+    } catch {
+      // Left to the next review session.
     }
     return { status: 'moved', successor }
   }

@@ -208,6 +208,30 @@ describe('PayloadReviewCards', () => {
     expect(payload.db.rollbackTransaction).toHaveBeenCalledWith('tx-1')
   })
 
+  test("reads the card types the learner has for some words, under their own access (#41)", async () => {
+    const { client, payload } = payloadWith({
+      find: vi.fn(async () => ({ docs: [{ cardType: 'meaning', id: 3, word: 40 }, { cardType: 'principal-parts', id: 4, word: { id: 40 } }] })),
+    })
+    const cards = new PayloadReviewCards(learner, client)
+
+    expect(await cards.findCardTypes(7, [40, 41])).toEqual([
+      { cardType: 'meaning', wordId: 40 },
+      { cardType: 'principal-parts', wordId: 40 },
+    ])
+    expect(payload.find).toHaveBeenCalledWith(
+      expect.objectContaining({
+        collection: 'review-cards',
+        overrideAccess: false,
+        pagination: false,
+        user: learner,
+        where: { and: [{ learner: { equals: 7 } }, { word: { in: [40, 41] } }] },
+      }),
+    )
+    expect(await cards.findCardTypes(7, [])).toEqual([])
+    expect(payload.find).toHaveBeenCalledTimes(1)
+    await expect(cards.findCardTypes(99, [40])).rejects.toThrow(/another learner/)
+  })
+
   test("never reads or writes another learner's cards", async () => {
     const { client, payload } = payloadWith()
     const cards = new PayloadReviewCards(learner, client)

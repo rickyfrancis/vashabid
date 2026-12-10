@@ -97,9 +97,19 @@ const defaultWords = [
   { ...dannAdverb, active: true },
 ]
 
+/** Review cards whose bulk making fails while `failing` is set. */
+class FlakyReviewCards extends InMemoryReviewCards {
+  failing = false
+
+  override async addMany(...args: Parameters<InMemoryReviewCards['addMany']>): Promise<number> {
+    if (this.failing) throw new Error('database gone')
+    return super.addMany(...args)
+  }
+}
+
 function retiredSetup(lookup: (WordIdentity & { active: boolean })[] = defaultWords) {
   const vocabulary = new InMemoryVocabularyRepository()
-  const cards = new InMemoryReviewCards()
+  const cards = new FlakyReviewCards()
   const words = new InMemoryWordLookup(lookup)
   const facts = new InMemoryCardFacts([
     plainFacts(101, 'adjective'),
@@ -375,5 +385,47 @@ describe('answering after a word retired (fix round 1)', () => {
     await setup.retired.remove(LEARNER_ID, 401)
     expect(await setup.review.answer(learner, answer, LATER)).toEqual({ status: 'not-found' })
     expect(setup.cards.logOf(LEARNER_ID)).toHaveLength(1)
+  })
+})
+
+describe('complete card sets (fix round 1)', () => {
+  test('a word that comes back after a move gets its full card set when it comes up again', async () => {
+    // das Hundert (noun) retired and moved to hundert (numeral): its gender-and-plural card stayed behind.
+    const setup = retiredSetup([
+      { ...hundertNumeral, active: true },
+      { ...hundertNoun, active: false },
+    ])
+    await setup.vocabulary.add(LEARNER_ID, entry(202, { retired: true }))
+    await reviewed(setup, LEARNER_ID, 202, ['meaning', 'gender-and-plural'])
+    await setup.retired.move(LEARNER_ID, 202, LATER)
+
+    // A later import brings das Hundert back, and the learner adds it again from its page.
+    await new LearningEngine({
+      content: new InMemoryContentIndex([{ batch: 1, id: 202, rank: 2 }]),
+      reviews: setup.cards,
+      vocabulary: setup.vocabulary,
+    }).addWord(LEARNER_ID, 202, { known: false }, LATER)
+    const session = await setup.review.start(withoutBatchPath, LATER)
+
+    expect(
+      session.cards.filter((card) => card.wordId === 202).map((card) => card.cardType).sort(),
+    ).toEqual(['gender-and-plural', 'meaning'])
+  })
+
+  test("a successor whose missing card could not be made at the move gets it at its next session", async () => {
+    const setup = retiredSetup()
+    await setup.vocabulary.add(LEARNER_ID, entry(101, { retired: true }))
+    await reviewed(setup, LEARNER_ID, 101)
+    setup.cards.failing = true
+
+    // The move itself happened; only the verb's principal-parts card is missing.
+    expect(await setup.retired.move(LEARNER_ID, 101, LATER)).toEqual({ status: 'moved', successor: erfahrenVerb })
+    setup.cards.failing = false
+    const session = await setup.review.start(withoutBatchPath, LATER)
+
+    expect(session.cards.map(({ cardType, wordId }) => ({ cardType, wordId }))).toEqual([
+      { cardType: 'meaning', wordId: 102 },
+      { cardType: 'principal-parts', wordId: 102 },
+    ])
   })
 })

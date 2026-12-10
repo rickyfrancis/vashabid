@@ -1,3 +1,4 @@
+import { completeCardSets } from './card-sets'
 import { LearningEngine, type LearnerState } from './engine'
 import { cardTypesFor } from './review-cards'
 import type {
@@ -80,7 +81,8 @@ export class ReviewEngine {
    * (added how: batch path), and every introduced word gets its cards. Then
    * the cards due by now: those already reviewed first, by due time; then the
    * new ones, in the order they were made. Cards of known, retired or hidden
-   * words don't come up.
+   * words don't come up. A word whose cards come up and lacks a card type it
+   * should have gets it, new.
    */
   async start(learner: Learner, now: Date): Promise<ReviewSession> {
     const before = await this.learning.load(learner)
@@ -121,9 +123,13 @@ export class ReviewEngine {
     }
 
     const state = introducing.length > 0 ? await this.learning.load(learner) : before
-    const due = (await this.ports.cards.findDue(learner.id, now)).filter((card) =>
-      state.comesUpForReview(card.wordId),
-    )
+    const findDue = async () =>
+      (await this.ports.cards.findDue(learner.id, now)).filter((card) => state.comesUpForReview(card.wordId))
+    let due = await findDue()
+    // A word whose cards come up gets every card type it lacks (#41: a word
+    // back after a move, or a successor whose cards were not all made).
+    const dueWords = [...new Map(due.map((card) => [String(card.wordId), card.wordId])).values()]
+    if ((await completeCardSets(this.ports, learner.id, dueWords, now)) > 0) due = await findDue()
     return {
       cards: [
         ...due.filter((card) => card.scheduling.reps > 0),

@@ -180,6 +180,28 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
     return document ? toCard(document) : null
   }
 
+  async findCardTypes(
+    learnerId: LearnerId,
+    wordIds: readonly WordId[],
+  ): Promise<{ cardType: ReviewCardType; wordId: WordId }[]> {
+    this.own(learnerId)
+    if (wordIds.length === 0) return []
+    const payload = await this.payload()
+    const { docs } = await payload.find({
+      collection: 'review-cards',
+      depth: 0,
+      overrideAccess: false,
+      pagination: false,
+      select: { cardType: true, word: true },
+      user: this.user as never,
+      where: { and: [{ learner: { equals: learnerId } }, { word: { in: [...wordIds] } }] },
+    })
+    return (docs as Pick<StoredCard, 'cardType' | 'word'>[]).map((document) => ({
+      cardType: document.cardType as ReviewCardType,
+      wordId: idOf(document.word as number),
+    }))
+  }
+
   /**
    * One `INSERT … SELECT … ON CONFLICT DO NOTHING`: the unique index on
    * learner, word and card type skips the cards the learner has, so two
