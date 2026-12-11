@@ -22,8 +22,9 @@ test("the phrase list shows Wörter's phrases, most frequent first, 50 a page", 
 
   await page.getByRole('navigation', { name: 'Phrase pages' }).getByRole('link', { name: /Next/ }).click()
   await expect(page).toHaveURL(/\/en\/phrases\?page=2$/)
+  // ganz schön (#33) is among the first 50, so page 2 starts with zu sich kommen.
   await expect(page.getByTestId('phrase-list').getByRole('listitem').first().locator('a[lang="de"]')).toHaveText(
-    'auch so',
+    'zu sich kommen',
   )
 })
 
