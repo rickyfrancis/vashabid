@@ -10,6 +10,7 @@ import { GRAMMAR_EXAMPLE_TABLES } from './worter-grammar-examples'
 import { READING_TABLES } from './worter-reading'
 import { RELATION_TABLES, relationRowDefaults, type WorterRelationTables } from './worter-relations'
 import { PHRASE_TABLES } from './worter-phrases'
+import { LINK_TEMPLATES_TABLE } from './worter-outside-links'
 import { MISTAKE_TABLES } from './worter-mistakes'
 
 /**
@@ -235,6 +236,10 @@ export interface WorterVerbColumns {
 
 export interface WorterWordRow extends WorterVerbColumns {
   article?: null | string
+  /** The pronunciation recording, hyphenation and DWDS link (#28). */
+  audio_url?: null | string
+  dwds_url?: null | string
+  hyphenation?: null | string
   articles_all?: null | string
   case_note?: null | string
   comparative?: null | string
@@ -295,6 +300,7 @@ export function createWorterDatabase(
   for (const table of READING_TABLES) database.exec(table)
   for (const table of RELATION_TABLES) database.exec(table)
   for (const table of PHRASE_TABLES) database.exec(table)
+  database.exec(LINK_TEMPLATES_TABLE)
   for (const table of MISTAKE_TABLES) database.exec(table)
   database.exec(
     `INSERT INTO sources (name, license, url) VALUES ('wiktionary-de', 'CC BY-SA 4.0', 'https://de.wiktionary.org')`,

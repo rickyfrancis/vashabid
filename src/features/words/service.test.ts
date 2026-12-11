@@ -289,9 +289,8 @@ describe('WordService', () => {
 
     expect(result).toMatchObject({
       article: 'das',
-      audioAvailable: false,
       headword: 'Brot',
-      ipa: '/bʁoːt/',
+      pronunciation: { ipa: '/bʁoːt/', recordingUrl: null },
       noun: { gender: 'das', pluralForm: 'die Brote' },
       relatedWords: [
         {
@@ -359,8 +358,8 @@ describe('WordService', () => {
     expect(result).toMatchObject({
       article: null,
       headword: 'arbeiten',
-      ipa: null,
       noun: null,
+      pronunciation: { ipa: null },
       relatedWords: [],
       support: { bangla: null },
       topics: [],

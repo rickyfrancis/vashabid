@@ -7,6 +7,7 @@ import type { WordDetailRelationsViewModel } from './relations-view-model'
 import type { WordDetailFormsViewModel } from './forms-view-model'
 import type { WordDetailExamplesViewModel } from './examples-view-model'
 import type { WordDetailVerbViewModel } from './verb-view-model'
+import type { WordDetailPronunciationViewModel } from './pronunciation-view-model'
 import type { CoverageViewModel } from '@/features/batches/types'
 
 export interface LearnerSupportViewModel {
@@ -124,11 +125,11 @@ export interface WordDetailPageViewModel
   extends WordDetailFormsViewModel,
     WordDetailMeaningsViewModel,
     WordDetailRelationsViewModel,
-    WordDetailExamplesViewModel {
+    WordDetailExamplesViewModel,
+    WordDetailPronunciationViewModel {
   /** The verb section (#21) of `verb-view-model`; null for other words. */
   verb: null | WordDetailVerbViewModel
   article: 'das' | 'der' | 'die' | null
-  audioAvailable: false
   cefrEstimated: boolean
   cefrLevel: CefrLevel
   /** Coverage up to the word (percent); null without Wörter figures. */
@@ -137,7 +138,6 @@ export interface WordDetailPageViewModel
   frequency: WordFrequencyViewModel | null
   grammar: WordDetailGrammarViewModel[]
   headword: string
-  ipa: string | null
   lemma: string
   relatedWords: WordDetailRelatedWordViewModel[]
   scenarios: WordDetailScenarioViewModel[]

@@ -33,6 +33,7 @@ import { TopicTags } from './collections/TopicTags'
 import { Users } from './collections/Users'
 import { Words } from './collections/Words'
 import { CefrMilestones } from './globals/CefrMilestones'
+import { OutsideLinks } from './globals/OutsideLinks'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -76,7 +77,7 @@ export default buildConfig({
     ImportRuns,
     ImportConflicts,
   ],
-  globals: [CefrMilestones],
+  globals: [CefrMilestones, OutsideLinks],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {

@@ -22,7 +22,11 @@ test('English word detail renders an imported word with its rank, batch and CEFR
   await expect(facts.getByText('Batch')).toBeVisible()
   await expect(page.getByTestId('word-detail-der-mann').getByText('A1').first()).toBeVisible()
   await expect(page.getByTitle('Estimated CEFR level')).toHaveCount(0)
-  await expect(page.getByText('Audio not available yet')).toBeVisible()
+  // Its pronunciation recording (#28) plays in a plain audio element.
+  await expect(page.getByLabel('Pronunciation of der Mann')).toHaveAttribute(
+    'src',
+    'https://upload.wikimedia.org/wikipedia/commons/transcoded/4/46/De-Mann.ogg/De-Mann.ogg.mp3',
+  )
 })
 
 test('a word without English terms opens with its identity and an empty meaning state', async ({

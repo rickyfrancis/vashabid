@@ -13,6 +13,7 @@ import {
   toMeaningsViewModel,
   type LinkedWord,
 } from './meanings-view-model'
+import { toPronunciationViewModel } from './pronunciation-view-model'
 import { wordCoverage } from './coverage'
 import {
   relationHideKeys,
@@ -390,7 +391,6 @@ export class WordService {
       ...toRelationsViewModel(word, linkedWords, relationHiding),
       ...toExamplesViewModel(word, examples, options, sentenceWords, knownWords),
       article,
-      audioAvailable: false,
       cefrEstimated: word.cefrEstimated === true,
       cefrLevel: word.cefrLevel,
       coverage: wordCoverage(word),
@@ -402,7 +402,7 @@ export class WordService {
         .map((topic) => this.toGrammarLink(topic))
         .filter((topic) => topic !== null),
       headword,
-      ipa: cleanText(word.ipa),
+      ...toPronunciationViewModel(word),
       lemma,
       ...toWordForms(word, genderRules),
       verb: toVerbDetail(word),

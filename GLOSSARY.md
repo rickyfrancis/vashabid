@@ -68,6 +68,20 @@ A noun ending that predicts a noun's gender (*-ung* → *die*), with Wörter's m
 A noun that has the ending but another gender (*der Moment*) is an exception to the rule.
 _Avoid_: suffix rule, gender pattern
 
+**Pronunciation recording**:
+A recording of a word said aloud, from Wikimedia Commons. Vashabid stores only its link; the word page plays it.
+_Avoid_: audio file, sound
+
+**Outside link template**:
+A link to a dictionary, corpus, video, translation or pronunciation site with `{w}` where the word goes. The Wörter
+import fills the templates once; after that editors own them.
+_Avoid_: external link, resource link
+
+**Outside link**:
+An outside link template filled for one word: `{w}` becomes the word's lemma, URL-encoded (*schön* →
+`sch%C3%B6n`); the DWDS entry is the word's own DWDS link where it has one.
+_Avoid_: external link, reference
+
 ### Examples
 
 **Example**:

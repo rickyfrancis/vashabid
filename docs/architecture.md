@@ -877,6 +877,10 @@ the public API) and the save hook `createEditedFlagHook`.
   the new values as an ordinary update instead of a conflict.
 - **A run lists only collections with something to report**: nothing in the
   bundle and nothing stored gives no counts row.
+- **Content Wörter only seeds** (#28): the outside link templates global
+  (`outside-links`) takes no part in the rules. The import fills it from
+  Wörter's `link_templates` only while it holds no template (counted created)
+  and otherwise leaves it (counted untouched); editors own it from then on.
 - **Fresh copy before each write**: the rules are a pure `decide` step; before
   any write the loader re-reads the document's latest version and decides
   again, so an edit or draft saved during a run is never overwritten or

@@ -13,7 +13,8 @@
     "reading-pool": 200,
     "graded-input-links": 23,
     "phrases": 865,
-    "cefr-milestones": 1
+    "cefr-milestones": 1,
+    "outside-links": 1
   },
   "scoreAgreement": {
     "bothMatch": 1317,

@@ -1,0 +1,93 @@
+{
+  "importKey": "outside-links",
+  "templates": [
+    {
+      "kind": "dictionary",
+      "licenseNote": "Not open (free to view)",
+      "name": "DWDS",
+      "note": "Definitions, collocations, corpus examples, frequency curve. Homographs: use words.dwds_url instead",
+      "shown": true,
+      "urlPattern": "https://www.dwds.de/wb/{w}"
+    },
+    {
+      "kind": "corpus",
+      "licenseNote": "Not open (free to view)",
+      "name": "DWDS corpus",
+      "note": "Sentences from books and newspapers with source and date. Blocks scripts (403)",
+      "shown": true,
+      "urlPattern": "https://www.dwds.de/r/?q={w}&corpus=kern"
+    },
+    {
+      "kind": "corpus",
+      "licenseNote": "CC BY 4.0 (API)",
+      "name": "Leipzig Wortschatz",
+      "note": "News sentences, co-occurrences, word graph",
+      "shown": true,
+      "urlPattern": "https://corpora.uni-leipzig.de/de/res?corpusId=deu_news_2023&word={w}"
+    },
+    {
+      "kind": "video",
+      "licenseNote": "Not open (free to use)",
+      "name": "YouGlish",
+      "note": "YouTube clips where people say the word",
+      "shown": true,
+      "urlPattern": "https://youglish.com/pronounce/{w}/german"
+    },
+    {
+      "kind": "corpus",
+      "licenseNote": "CC BY-SA",
+      "name": "Wikipedia",
+      "note": "Full-text search: encyclopedia sentences",
+      "shown": true,
+      "urlPattern": "https://de.wikipedia.org/w/index.php?search=%22{w}%22&fulltext=1&ns0=1"
+    },
+    {
+      "kind": "corpus",
+      "licenseNote": "Public domain / CC BY-SA",
+      "name": "Wikisource",
+      "note": "Full-text search: public-domain literature (old spelling)",
+      "shown": true,
+      "urlPattern": "https://de.wikisource.org/w/index.php?search={w}&fulltext=1&ns0=1"
+    },
+    {
+      "kind": "corpus",
+      "licenseNote": "Unclear (CC BY-SA or CC BY-NC)",
+      "name": "Deutsches Textarchiv",
+      "note": "Historical texts, 1600-1900",
+      "shown": true,
+      "urlPattern": "https://www.deutschestextarchiv.de/search?q={w}&in=text"
+    },
+    {
+      "kind": "dictionary",
+      "licenseNote": "CC BY-SA",
+      "name": "Wiktionary (German)",
+      "note": "Full German dictionary entry",
+      "shown": true,
+      "urlPattern": "https://de.wiktionary.org/wiki/{w}"
+    },
+    {
+      "kind": "dictionary",
+      "licenseNote": "CC BY-SA",
+      "name": "Wiktionary (English)",
+      "note": "English dictionary entry, German section",
+      "shown": true,
+      "urlPattern": "https://en.wiktionary.org/wiki/{w}#German"
+    },
+    {
+      "kind": "translation",
+      "licenseNote": "Not open (free to view)",
+      "name": "Reverso Context",
+      "note": "Bilingual DE/EN sentence pairs. Blocks scripts (403)",
+      "shown": true,
+      "urlPattern": "https://context.reverso.net/%C3%BCbersetzung/deutsch-englisch/{w}"
+    },
+    {
+      "kind": "audio",
+      "licenseNote": "Not open (free to listen)",
+      "name": "Forvo",
+      "note": "Native speakers saying the single word. Blocks scripts (403)",
+      "shown": true,
+      "urlPattern": "https://forvo.com/word/{w}/#de"
+    }
+  ]
+}

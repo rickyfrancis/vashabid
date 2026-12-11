@@ -14,6 +14,7 @@ import {
 } from './bundle'
 import { prepareBatches } from './batches'
 import { prepareCefrMilestones } from './cefr-milestones'
+import { prepareOutsideLinks } from './outside-links'
 import { readWordMeanings } from './meanings-prepare'
 import { linkRelationExamples, readWordRelations } from './word-relations-prepare'
 import { readTopicTags } from './topic-tags'
@@ -23,6 +24,7 @@ import { readReadingPool } from './reading-pool'
 import { readGradedInputLinks } from './graded-input-links'
 import { readPhrases, selectPhrases } from './phrases'
 import { mainPhraseOf, readMainPhrases } from './main-phrases'
+import { pronunciationOf, readPronunciations } from './pronunciation'
 import { readVerbForms } from './verb-forms'
 import { readWordForms } from './word-forms'
 import { noWordMeasures, prepareWordMeasures } from './word-measures'
@@ -269,6 +271,7 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
   const measures = prepareWordMeasures(databasePath)
   const formsSeen = readFormsSeen(databasePath)
   const mainPhrases = readMainPhrases(databasePath)
+  const pronunciations = readPronunciations(databasePath)
   const rows = readWords(databasePath)
   const allWords: PreparedWord[] = rows.map((row) => {
     const wordType = toWordType(row)
@@ -276,6 +279,7 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
       ...forms.get(row.rank),
       ...verbFormsOf(verbForms, row.rank),
       ...mainPhraseOf(mainPhrases, row.rank),
+      ...pronunciationOf(pronunciations, row.rank),
       batch: row.batch,
       // Wörter's provenance column is left out; only "estimated" survives.
       cefrEstimated: row.cefr_source === 'estimated_from_rank',
@@ -386,6 +390,7 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
 
   const globals = {
     'cefr-milestones': prepareCefrMilestones(databasePath),
+    'outside-links': prepareOutsideLinks(databasePath),
   }
 
   return {
@@ -407,6 +412,7 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
         'graded-input-links': collections['graded-input-links'].length,
         phrases: collections.phrases.length,
         'cefr-milestones': 1,
+        'outside-links': 1,
       },
       scoreAgreement: scoreAgreement(examples, formLookup),
       sourceSha256: source.sha256,

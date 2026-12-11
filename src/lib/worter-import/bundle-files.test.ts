@@ -90,9 +90,22 @@ const bundle: PreparedBundle = {
       importKey: 'cefr-milestones',
       milestones: [{ batch: 15, cefrLevel: 'A1', learntWords: 754, ratedWords: 1467, share: 0.514 }],
     },
+    'outside-links': {
+      importKey: 'outside-links',
+      templates: [
+        {
+          kind: 'dictionary',
+          licenseNote: 'Not open (free to view)',
+          name: 'DWDS',
+          note: null,
+          shown: true,
+          urlPattern: 'https://www.dwds.de/wb/{w}',
+        },
+      ],
+    },
   },
   manifest: {
-    counts: { 'gender-rules': 1, 'topic-tags': 0, words: 1, batches: 1, 'grammar-topics': 0, 'grammar-exercises': 0, 'grammar-mistakes': 0, 'learner-errors': 0, 'false-friends': 0, examples: 1, 'reading-pool': 0, 'graded-input-links': 0, phrases: 0, 'cefr-milestones': 1 },
+    counts: { 'gender-rules': 1, 'topic-tags': 0, words: 1, batches: 1, 'grammar-topics': 0, 'grammar-exercises': 0, 'grammar-mistakes': 0, 'learner-errors': 0, 'false-friends': 0, examples: 1, 'reading-pool': 0, 'graded-input-links': 0, phrases: 0, 'cefr-milestones': 1, 'outside-links': 1 },
     sourceSha256: 'b'.repeat(64),
     worterVersion: 'db-test',
   },
@@ -120,6 +133,7 @@ describe('prepared bundle files', () => {
       'grammar-topics.json',
       'learner-errors.json',
       'manifest.json',
+      'outside-links.json',
       'phrases.json',
       'reading-pool.json',
       'topic-tags.json',

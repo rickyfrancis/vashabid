@@ -139,9 +139,11 @@ export interface Config {
   fallbackLocale: null;
   globals: {
     'cefr-milestones': CefrMilestone;
+    'outside-links': OutsideLink;
   };
   globalsSelect: {
     'cefr-milestones': CefrMilestonesSelect<false> | CefrMilestonesSelect<true>;
+    'outside-links': OutsideLinksSelect<false> | OutsideLinksSelect<true>;
   };
   locale: null;
   widgets: {
@@ -533,9 +535,21 @@ export interface Word {
     reflexiveShare?: number | null;
   };
   /**
-   * Use a standard German IPA transcription, including slashes when appropriate.
+   * A standard German IPA transcription in square brackets, such as [ʃøːn].
    */
   ipa?: string | null;
+  /**
+   * Where the word breaks into syllables, with middle dots: al·le.
+   */
+  hyphenation?: string | null;
+  /**
+   * A link to a recording of the word (Wikimedia Commons). The word page plays it; Vashabid stores no audio.
+   */
+  recordingUrl?: string | null;
+  /**
+   * The word's own DWDS page, right for homographs. The word page's DWDS outside link uses it instead of the template.
+   */
+  dwdsUrl?: string | null;
   /**
    * Choose every label that warns how the word is used (vulgar, colloquial, formal, Austrian…). Leave empty for neutral words.
    */
@@ -2847,7 +2861,8 @@ export interface ImportRun {
           | 'reading-pool'
           | 'graded-input-links'
           | 'phrases'
-          | 'cefr-milestones';
+          | 'cefr-milestones'
+          | 'outside-links';
         /**
          * Rows in the prepared bundle.
          */
@@ -3604,6 +3619,9 @@ export interface WordsSelect<T extends boolean = true> {
         reflexiveShare?: T;
       };
   ipa?: T;
+  hyphenation?: T;
+  recordingUrl?: T;
+  dwdsUrl?: T;
   usageLabels?: T;
   meanings?:
     | T
@@ -4531,6 +4549,46 @@ export interface CefrMilestone {
   createdAt?: string | null;
 }
 /**
+ * The outside links every word page lists under "Look further", in this order, grouped by kind. In a URL pattern, {w} stands for the word's lemma (without the article); the DWDS dictionary link uses the word's own DWDS link where it has one. The Wörter import fills this list only while it is empty; after that it is yours, and later imports never change it.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "outside-links".
+ */
+export interface OutsideLink {
+  id: number;
+  templates?:
+    | {
+        /**
+         * The site, as learners see it.
+         */
+        name: string;
+        /**
+         * The group the link is listed in.
+         */
+        kind: 'dictionary' | 'corpus' | 'video' | 'translation' | 'audio';
+        /**
+         * An https link with {w} once where the word goes, such as https://www.dwds.de/wb/{w}. The word is URL-encoded (schön → sch%C3%B6n).
+         */
+        urlPattern: string;
+        /**
+         * The site's license, shown next to the link.
+         */
+        licenseNote?: string | null;
+        /**
+         * What learners find there.
+         */
+        note?: string | null;
+        /**
+         * Untick to keep the template without listing it on word pages.
+         */
+        shown?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "cefr-milestones_select".
  */
@@ -4549,6 +4607,26 @@ export interface CefrMilestonesSelect<T extends boolean = true> {
   importFingerprintFields?: T;
   edited?: T;
   openImportConflict?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "outside-links_select".
+ */
+export interface OutsideLinksSelect<T extends boolean = true> {
+  templates?:
+    | T
+    | {
+        name?: T;
+        kind?: T;
+        urlPattern?: T;
+        licenseNote?: T;
+        note?: T;
+        shown?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
