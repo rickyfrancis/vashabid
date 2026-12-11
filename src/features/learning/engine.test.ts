@@ -220,11 +220,11 @@ describe('batch progress', () => {
     const state = await engine.load(learner())
 
     expect(state.batchProgress()).toEqual([
-      { batch: 1, inVocabulary: 10, total: 10 },
-      { batch: 2, inVocabulary: 2, total: 10 },
-      { batch: 3, inVocabulary: 0, total: 10 },
+      { batch: 1, inVocabulary: 10, learnt: 10, total: 10 },
+      { batch: 2, inVocabulary: 2, learnt: 1, total: 10 },
+      { batch: 3, inVocabulary: 0, learnt: 0, total: 10 },
     ])
-    expect(state.progressOf(2)).toEqual({ batch: 2, inVocabulary: 2, total: 10 })
+    expect(state.progressOf(2)).toEqual({ batch: 2, inVocabulary: 2, learnt: 1, total: 10 })
     expect(state.progressOf(9)).toBeNull()
   })
 
@@ -241,8 +241,8 @@ describe('batch progress', () => {
     )
     const plain = await engine.load(learner())
 
-    expect(hiding.progressOf(1)).toEqual({ batch: 1, inVocabulary: 1, total: 8 })
-    expect(plain.progressOf(1)).toEqual({ batch: 1, inVocabulary: 2, total: 10 })
+    expect(hiding.progressOf(1)).toEqual({ batch: 1, inVocabulary: 1, learnt: 1, total: 8 })
+    expect(plain.progressOf(1)).toEqual({ batch: 1, inVocabulary: 2, learnt: 2, total: 10 })
   })
 
   test('is nothing for a visitor', async () => {
@@ -416,8 +416,8 @@ describe('words outside every batch (no rank)', () => {
     const state = await engine.load(learner())
 
     expect(state.batchProgress()).toEqual([
-      { batch: 1, inVocabulary: 10, total: 10 },
-      { batch: 2, inVocabulary: 10, total: 10 },
+      { batch: 1, inVocabulary: 10, learnt: 10, total: 10 },
+      { batch: 2, inVocabulary: 10, learnt: 10, total: 10 },
     ])
     expect(state.currentBatch()).toBeNull()
     expect(state.entryOf(100)).toMatchObject({ known: true, stage: 'learnt' })

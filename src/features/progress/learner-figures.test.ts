@@ -74,3 +74,61 @@ describe('vocabulary size by learning stage', () => {
     expect(state.vocabularyByStage()).toEqual({ known: 0, learning: 0, learnt: 0, retired: 0 })
   })
 })
+
+describe('progress per batch', () => {
+  test("gives each batch's words in the vocabulary and those learnt, out of the batch's words", async () => {
+    const state = await stateWith(
+      [entry(1, { known: true }), entry(2), entry(3), entry(4, { retired: true }), entry(12)],
+      [solid(2), shaky(3), solid(12)],
+    )
+
+    expect(state.batchProgress()).toEqual([
+      { batch: 1, inVocabulary: 3, learnt: 2, total: 10 },
+      { batch: 2, inVocabulary: 1, learnt: 1, total: 10 },
+    ])
+  })
+})
+
+describe('CEFR level shares', () => {
+  const leveled: IndexWord[] = [
+    { batch: 1, cefrLevel: 'A1', id: 1, rank: 1 },
+    { batch: 1, cefrLevel: 'A1', id: 2, rank: 2 },
+    { batch: 1, cefrLevel: 'A1', id: 3, rank: 3 },
+    { batch: 1, cefrLevel: 'A1', id: 4, rank: 4 },
+    { batch: 1, cefrLevel: 'A2', id: 5, rank: 5 },
+    { batch: 1, cefrLevel: 'A2', id: 6, rank: 6 },
+    { batch: 1, cefrLevel: 'B1', id: 7, rank: 7 },
+    { batch: 1, cefrLevel: null, id: 8, rank: 8 },
+    {
+      batch: 1,
+      cefrLevel: 'B1',
+      id: 9,
+      meanings: [],
+      rank: 9,
+      usageLabels: ['vulgar'],
+    },
+  ]
+
+  test('gives, per level in CEFR order, how many of its words are in the vocabulary', async () => {
+    const state = await stateWith(
+      [entry(1, { known: true }), entry(2), entry(3, { retired: true }), entry(5), entry(8), entry(9)],
+      [],
+      { words: leveled },
+    )
+
+    expect(state.cefrLevelShares()).toEqual([
+      { inVocabulary: 2, level: 'A1', total: 4 },
+      { inVocabulary: 1, level: 'A2', total: 2 },
+      { inVocabulary: 1, level: 'B1', total: 2 },
+    ])
+  })
+
+  test('leaves hidden words out when the learner hides them, as batch progress does', async () => {
+    const state = await stateWith([entry(9)], [], {
+      options: { hideVulgarAndOffensiveWords: true },
+      words: leveled,
+    })
+
+    expect(state.cefrLevelShares()).toContainEqual({ inVocabulary: 0, level: 'B1', total: 1 })
+  })
+})
