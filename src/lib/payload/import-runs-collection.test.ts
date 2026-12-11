@@ -25,6 +25,8 @@ describe('import runs collection', () => {
       'startedAt',
       'finishedAt',
       'durationMs',
+      'prepareDurationMs',
+      'bundleDurationMs',
       'status',
       'error',
       'subset',
@@ -51,6 +53,13 @@ describe('import runs collection', () => {
       'conflicts',
       'durationMs',
     ])
+  })
+
+  test('shows how long preparing the bundle and writing or reading it took, in milliseconds', () => {
+    const field = (name: string) => ImportRuns.fields.find((candidate) => 'name' in candidate && candidate.name === name)
+    expect(field('prepareDurationMs')).toMatchObject({ type: 'number', label: 'Prepare (ms)', min: 0 })
+    expect(field('bundleDurationMs')).toMatchObject({ type: 'number', label: 'Bundle files (ms)', min: 0 })
+    expect(field('durationMs')).toMatchObject({ type: 'number', label: 'Load (ms)' })
   })
 
   test('shows how long each collection took to load, in milliseconds', () => {

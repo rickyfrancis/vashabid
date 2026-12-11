@@ -59,6 +59,18 @@ export interface LoadOptions {
   /** Milliseconds from a fixed point, for each collection's duration (default `performance.now`). */
   clock?: () => number
   now?: () => Date
+  /** How long the phases before the load took, recorded on the run. */
+  phases?: ImportPhases
+}
+
+/**
+ * The phases before the load, in milliseconds: preparing the bundle from
+ * Wörter (none when a prepared bundle is loaded) and writing or reading
+ * the bundle files.
+ */
+export interface ImportPhases {
+  bundleDurationMs?: number
+  prepareDurationMs?: number
 }
 
 /** A run's counts row: what one collection or global did and how long it took. */
@@ -198,6 +210,10 @@ async function refuseEmptyCollections(payload: Payload, bundle: PreparedBundle):
   }
 }
 
+function roundedOrNull(ms: number | undefined): null | number {
+  return ms === undefined ? null : Math.round(ms)
+}
+
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
@@ -210,7 +226,7 @@ function errorMessage(error: unknown): string {
 export async function loadBundle(
   payload: Payload,
   bundle: PreparedBundle,
-  { afterLoad, clock = () => performance.now(), now = () => new Date() }: LoadOptions = {},
+  { afterLoad, clock = () => performance.now(), now = () => new Date(), phases = {} }: LoadOptions = {},
 ): Promise<LoadResult> {
   const startedAt = now()
   // Filled collection by collection, in bundle order.
@@ -229,6 +245,7 @@ export async function loadBundle(
       collection: 'import-runs',
       data: {
         archived,
+        bundleDurationMs: roundedOrNull(phases.bundleDurationMs),
         conflicts,
         counts,
         durationMs: finishedAt.getTime() - startedAt.getTime(),
@@ -236,6 +253,7 @@ export async function loadBundle(
           ? {}
           : { error: `${target ? `${target}: ` : ''}${errorMessage(failure)}` }),
         finishedAt: finishedAt.toISOString(),
+        prepareDurationMs: roundedOrNull(phases.prepareDurationMs),
         sourceSha256: bundle.manifest.sourceSha256,
         startedAt: startedAt.toISOString(),
         status: failure === undefined ? 'succeeded' : 'failed',

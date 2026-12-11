@@ -127,11 +127,22 @@ const warningKinds: Record<string, string> = {
   'scenario-link': 'seed scenario link',
 }
 
+/** What happened before the load: preparing (none for a prepared bundle) and the bundle files. */
+function phasesLine(run: { bundleDurationMs?: null | number; prepareDurationMs?: null | number }): string[] {
+  const phases = [
+    ...(run.prepareDurationMs == null ? [] : [`prepare ${formatDuration(run.prepareDurationMs)}`]),
+    ...(run.bundleDurationMs == null ? [] : [`bundle files ${formatDuration(run.bundleDurationMs)}`]),
+  ]
+  return phases.length > 0 ? [`Before the load: ${phases.join(', ')}.`] : []
+}
+
 export function formatImportRun(run: {
   archived?: null | ListedDocument[]
+  bundleDurationMs?: null | number
   conflicts?: null | ListedDocument[]
-  counts?: null | (CollectionCounts & { collection: string; loaded: number })[]
+  counts?: null | (CollectionCounts & { collection: string; durationMs?: null | number; loaded: number })[]
   durationMs: number
+  prepareDurationMs?: null | number
   warnings?: null | { kind: string; message: string; title: string }[]
   worterVersion: string
 }): string {
@@ -140,9 +151,11 @@ export function formatImportRun(run: {
   const warnings = run.warnings ?? []
   return [
     `Wörter import of ${run.worterVersion} finished in ${formatDuration(run.durationMs)}.`,
+    ...phasesLine(run),
     ...(run.counts ?? []).map(
       (c) =>
-        `${c.collection}: ${c.inBundle} in bundle, ${c.loaded} loaded, ${c.created} created, ${c.updated} updated, ${c.archived} archived, ${c.untouched} untouched, ${c.conflicts} conflicts`,
+        `${c.collection}: ${c.inBundle} in bundle, ${c.loaded} loaded, ${c.created} created, ${c.updated} updated, ${c.archived} archived, ${c.untouched} untouched, ${c.conflicts} conflicts` +
+        (c.durationMs == null ? '' : `, in ${formatDuration(c.durationMs)}`),
     ),
     ...(conflicts.length > 0
       ? [
