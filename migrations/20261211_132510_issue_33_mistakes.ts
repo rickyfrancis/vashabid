@@ -1,6 +1,6 @@
 import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
 
-export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
+export async function up({ db }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
    CREATE TYPE "public"."enum_grammar_mistakes_relevance" AS ENUM('learner', 'vocabulary', 'typo', 'spelling-rule', 'idiom', 'loanword', 'rare-word', 'abbreviation', 'advanced', 'style', 'proper-name');
   CREATE TYPE "public"."enum_grammar_mistakes_source" AS ENUM('languagetool', 'worter');
@@ -353,7 +353,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "payload_locked_documents_rels_false_friends_id_idx" ON "payload_locked_documents_rels" USING btree ("false_friends_id");`)
 }
 
-export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
+export async function down({ db }: MigrateDownArgs): Promise<void> {
   // Before the tables go: the rows naming the three collections (the enums
   // below cannot narrow while they exist) and the constraints on them (the
   // generated statements dropped those after the `DROP TABLE ... CASCADE`,
