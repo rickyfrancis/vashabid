@@ -75,6 +75,7 @@ export interface Config {
     'exercise-results': ExerciseResult;
     'grammar-done-marks': GrammarDoneMark;
     'read-marks': ReadMark;
+    'progress-snapshots': ProgressSnapshot;
     media: Media;
     'topic-tags': TopicTag;
     words: Word;
@@ -105,6 +106,7 @@ export interface Config {
     'exercise-results': ExerciseResultsSelect<false> | ExerciseResultsSelect<true>;
     'grammar-done-marks': GrammarDoneMarksSelect<false> | GrammarDoneMarksSelect<true>;
     'read-marks': ReadMarksSelect<false> | ReadMarksSelect<true>;
+    'progress-snapshots': ProgressSnapshotsSelect<false> | ProgressSnapshotsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     'topic-tags': TopicTagsSelect<false> | TopicTagsSelect<true>;
     words: WordsSelect<false> | WordsSelect<true>;
@@ -1885,6 +1887,53 @@ export interface ReadingSentence {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Each learner's daily coverage and vocabulary, for the coverage history. Written by the server.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "progress-snapshots".
+ */
+export interface ProgressSnapshot {
+  id: number;
+  /**
+   * The learner this belongs to. Set from the request.
+   */
+  learner: number | User;
+  /**
+   * The UTC day, stored at midnight UTC.
+   */
+  day: string;
+  /**
+   * Film and TV German: every vocabulary word.
+   */
+  coverageSeenSpoken: number;
+  /**
+   * The news: every vocabulary word.
+   */
+  coverageSeenWritten: number;
+  /**
+   * Film and TV German: learnt words.
+   */
+  coverageLearntSpoken: number;
+  /**
+   * The news: learnt words.
+   */
+  coverageLearntWritten: number;
+  /**
+   * Vocabulary words still being learnt.
+   */
+  wordsLearning: number;
+  /**
+   * Learnt in review (every card solidly remembered).
+   */
+  wordsLearnt: number;
+  /**
+   * Marked known.
+   */
+  wordsKnown: number;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
  */
@@ -2808,6 +2857,10 @@ export interface PayloadLockedDocument {
         value: number | ReadMark;
       } | null)
     | ({
+        relationTo: 'progress-snapshots';
+        value: number | ProgressSnapshot;
+      } | null)
+    | ({
         relationTo: 'media';
         value: number | Media;
       } | null)
@@ -3082,6 +3135,23 @@ export interface GrammarDoneMarksSelect<T extends boolean = true> {
 export interface ReadMarksSelect<T extends boolean = true> {
   learner?: T;
   sentence?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "progress-snapshots_select".
+ */
+export interface ProgressSnapshotsSelect<T extends boolean = true> {
+  learner?: T;
+  day?: T;
+  coverageSeenSpoken?: T;
+  coverageSeenWritten?: T;
+  coverageLearntSpoken?: T;
+  coverageLearntWritten?: T;
+  wordsLearning?: T;
+  wordsLearnt?: T;
+  wordsKnown?: T;
   updatedAt?: T;
   createdAt?: T;
 }

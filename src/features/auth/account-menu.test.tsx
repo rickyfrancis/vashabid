@@ -83,6 +83,14 @@ describe('AccountMenu', () => {
     expect(screen.getByRole('link', { name: 'Review' })).toHaveAttribute('href', '/review')
   })
 
+  test('links a signed-in learner to their progress; a visitor gets no progress link', () => {
+    renderMenu(null)
+    expect(screen.queryByRole('link', { name: 'Progress' })).not.toBeInTheDocument()
+
+    renderMenu(session)
+    expect(screen.getByRole('link', { name: 'Progress' })).toHaveAttribute('href', '/progress')
+  })
+
   test('greets a signed-in learner by display name', () => {
     renderMenu(session)
 
