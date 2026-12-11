@@ -27,6 +27,7 @@ import { importedWords } from './words'
 import { importedBatches } from './batches'
 import { importedCefrMilestones } from './cefr-milestones'
 import { loadImportedGlobal } from './imported-global'
+import { loadOutsideLinks } from './outside-links'
 import { loadGrammarTopics } from './grammar-topics'
 import { importedGrammarExercises } from './grammar-exercises'
 import { importedExamples } from './examples'
@@ -138,6 +139,8 @@ const globalLoaders: {
   ) => ReturnType<typeof loadImportedGlobal>
 } = {
   'cefr-milestones': (payload, doc) => loadImportedGlobal(payload, importedCefrMilestones, doc),
+  // Filled only while empty; after that editors own it (#28).
+  'outside-links': (payload, doc) => loadOutsideLinks(payload, doc),
 }
 
 /**
@@ -260,7 +263,9 @@ export async function loadBundle(
 
     for (const global of bundleGlobals) {
       target = global
-      const result = await globalLoaders[global](payload, bundle.globals[global])
+      // Each loader takes its own global's document; TypeScript can't pair them in a loop.
+      const loader = globalLoaders[global] as (payload: Payload, doc: unknown) => ReturnType<typeof loadImportedGlobal>
+      const result = await loader(payload, bundle.globals[global])
       counts.push({ collection: global, ...result.counts, loaded: result.loaded })
     }
     target = undefined

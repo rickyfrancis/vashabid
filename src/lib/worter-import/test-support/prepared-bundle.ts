@@ -10,6 +10,7 @@ import {
 function emptyGlobals(): PreparedGlobals {
   return {
     'cefr-milestones': { importKey: 'cefr-milestones', milestones: [] },
+    'outside-links': { importKey: 'outside-links', templates: [] },
   }
 }
 

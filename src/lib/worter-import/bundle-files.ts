@@ -63,7 +63,8 @@ export function readBundle(directory: string): PreparedBundle {
     if (document === null || typeof document !== 'object' || Array.isArray(document)) {
       throw new Error(`${collectionFile(global)} is not one document`)
     }
-    globals[global] = document as PreparedGlobals[typeof global]
+    // Each global takes its own document; TypeScript can't pair them in a loop.
+    ;(globals as unknown as Record<string, unknown>)[global] = document
   }
 
   return { collections, globals, manifest }

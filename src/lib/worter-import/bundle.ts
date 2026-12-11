@@ -4,6 +4,7 @@ import type { PreparedWordMeanings } from './meanings'
 import type { PreparedWordRelations } from './word-relations'
 import type { PreparedBatch } from './batches'
 import type { PreparedCefrMilestones } from './cefr-milestones'
+import type { PreparedOutsideLinks } from './outside-links'
 import type { PreparedGenderRule } from './gender-rules'
 import type { PreparedVerbForms } from './verb-forms'
 import type { PreparedWordForms } from './word-forms'
@@ -63,11 +64,12 @@ export const bundleCollections = [
 /** Globals the import writes: each is one imported document. */
 export interface PreparedGlobals {
   'cefr-milestones': PreparedCefrMilestones
+  'outside-links': PreparedOutsideLinks
 }
 
 export type BundleGlobal = keyof PreparedGlobals
 
-export const bundleGlobals = ['cefr-milestones'] as const satisfies readonly BundleGlobal[]
+export const bundleGlobals = ['cefr-milestones', 'outside-links'] as const satisfies readonly BundleGlobal[]
 
 /** What an import run counts: every target collection and global. */
 export type BundleTarget = BundleCollection | BundleGlobal

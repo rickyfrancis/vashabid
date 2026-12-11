@@ -14,6 +14,7 @@ import {
 } from './bundle'
 import { prepareBatches } from './batches'
 import { prepareCefrMilestones } from './cefr-milestones'
+import { prepareOutsideLinks } from './outside-links'
 import { readWordMeanings } from './meanings-prepare'
 import { linkRelationExamples, readWordRelations } from './word-relations-prepare'
 import { readTopicTags } from './topic-tags'
@@ -369,6 +370,7 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
 
   const globals = {
     'cefr-milestones': prepareCefrMilestones(databasePath),
+    'outside-links': prepareOutsideLinks(databasePath),
   }
 
   return {
@@ -387,6 +389,7 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
         'graded-input-links': collections['graded-input-links'].length,
         phrases: collections.phrases.length,
         'cefr-milestones': 1,
+        'outside-links': 1,
       },
       scoreAgreement: scoreAgreement(examples, formLookup),
       sourceSha256: source.sha256,

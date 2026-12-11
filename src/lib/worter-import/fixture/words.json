@@ -1,6 +1,12 @@
 [
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/der#1",
+      "hyphenation": "der",
+      "ipa": "[deːɐ̯]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/5/53/De-der.ogg/De-der.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -485,6 +491,12 @@
       "verbType": "strong"
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/sein#3",
+      "hyphenation": "sein",
+      "ipa": "[zaɪ̯n]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c7/De-sein.ogg/De-sein.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -2039,6 +2051,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/ich",
+      "hyphenation": "ich",
+      "ipa": "[ɪç]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/4/43/De-ich.ogg/De-ich.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -2090,6 +2108,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/sie#1",
+      "hyphenation": "sie",
+      "ipa": "[ziː]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a9/De-sie.ogg/De-sie.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -2516,6 +2540,12 @@
       "verbType": "mixed"
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/haben",
+      "hyphenation": "ha·ben",
+      "ipa": "[ˈhaːbn̩]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/f/fc/De-haben.ogg/De-haben.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -4041,6 +4071,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/ein#1",
+      "hyphenation": "ein",
+      "ipa": "[aɪ̯n]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/d/d8/De-ein.ogg/De-ein.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -4175,6 +4211,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/du",
+      "hyphenation": "du",
+      "ipa": "[duː]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/f/ff/De-du.ogg/De-du.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -4222,6 +4264,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/nicht",
+      "hyphenation": "nicht",
+      "ipa": "[nɪçt]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/69/De-nicht.ogg/De-nicht.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -4345,6 +4393,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/es#1",
+      "hyphenation": "es",
+      "ipa": "[ɛs]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/3/31/De-es.ogg/De-es.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -4465,6 +4519,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/und",
+      "hyphenation": "und",
+      "ipa": "[ʊnt]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/0/08/De-und.ogg/De-und.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -5075,6 +5135,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/wir",
+      "hyphenation": "wir",
+      "ipa": "[viːɐ̯]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/8/8a/De-wir.ogg/De-wir.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -5122,6 +5188,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/was#1",
+      "hyphenation": "was",
+      "ipa": "[vas]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/4/4f/De-Was.OGG/De-Was.OGG.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -5530,6 +5602,12 @@
       "verbType": "strong"
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/werden",
+      "hyphenation": "wer·den",
+      "ipa": "[ˈveːɐ̯dn̩]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/b/b4/De-werden.ogg/De-werden.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -5861,6 +5939,12 @@
       ]
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/zu#1",
+      "hyphenation": "zu",
+      "ipa": "[t͡suː]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/6b/DE-zu.OGG/DE-zu.OGG.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -6191,6 +6275,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/er",
+      "hyphenation": "er",
+      "ipa": "[eːɐ̯]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/8/86/De-er.ogg/De-er.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -6293,6 +6383,12 @@
       ]
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/in#1",
+      "hyphenation": "in",
+      "ipa": "[ɪn]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/e/e0/De-in.ogg/De-in.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -6695,6 +6791,12 @@
       "verbType": "mixed"
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/k%C3%B6nnen",
+      "hyphenation": "kön·nen",
+      "ipa": "[ˈkœnən]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/2/24/De-können.ogg/De-können.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -7587,6 +7689,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/mein#1",
+      "hyphenation": "mein",
+      "ipa": "[maɪ̯n]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/0/01/De-mein.ogg/De-mein.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -7640,6 +7748,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/ihr#1",
+      "hyphenation": "ihr",
+      "ipa": "[iːɐ̯]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a9/De-ihr.ogg/De-ihr.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": true,
     "cefrLevel": "A1",
@@ -7732,6 +7846,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/ja",
+      "hyphenation": "ja",
+      "ipa": "[jaː]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/f/f1/CPIDL_German_-_Ja.ogg/CPIDL_German_-_Ja.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -8497,6 +8617,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/mir",
+      "hyphenation": "mir",
+      "ipa": "[miːɐ̯]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/d/d1/De-mir.ogg/De-mir.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": true,
     "cefrLevel": "A1",
@@ -8586,6 +8712,12 @@
       ]
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/mit#1",
+      "hyphenation": "mit",
+      "ipa": "[mɪt]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/0/00/De-mit.ogg/De-mit.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -8792,6 +8924,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/wie",
+      "hyphenation": "wie",
+      "ipa": "[viː]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/f/f4/De-wie.ogg/De-wie.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -9389,6 +9527,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/dass",
+      "hyphenation": "dass",
+      "ipa": "[das]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/7/74/De-dass.ogg/De-dass.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A2",
@@ -9574,6 +9718,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/mich",
+      "hyphenation": "mich",
+      "ipa": "[mɪç]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/6c/De-mich.ogg/De-mich.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -9621,6 +9771,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/aber#1",
+      "hyphenation": "aber",
+      "ipa": "[ˈaːbɐ]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/9/9d/De-aber.ogg/De-aber.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -10639,6 +10795,12 @@
       "verbType": "mixed"
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/wollen#2",
+      "hyphenation": "wol·len",
+      "ipa": "[ˈvɔlən]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/5/5d/De-wollen.ogg/De-wollen.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -11355,6 +11517,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/so",
+      "hyphenation": "so",
+      "ipa": "[zoː]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/5/53/De-so.ogg/De-so.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -12459,6 +12627,12 @@
       "verbType": "mixed"
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/wissen",
+      "hyphenation": "wis·sen",
+      "ipa": "[ˈvɪsn̩]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/d/d6/De-wissen.ogg/De-wissen.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -14391,6 +14565,12 @@
       ]
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/auf#1",
+      "hyphenation": "auf",
+      "ipa": "[aʊ̯f]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/1/1c/De-auf.ogg/De-auf.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -14696,6 +14876,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/hier",
+      "hyphenation": "hier",
+      "ipa": "[hiːɐ̯]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/b/b1/De-hier.ogg/De-hier.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -15501,6 +15687,12 @@
       "verbType": "regular"
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/sagen",
+      "hyphenation": "sa·gen",
+      "ipa": "[ˈzaːɡn̩]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c3/De-sagen.ogg/De-sagen.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -17373,6 +17565,12 @@
       ]
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/f%C3%BCr#1",
+      "hyphenation": "für",
+      "ipa": "[fyːɐ̯]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/6a/De-für.ogg/De-für.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -17936,6 +18134,12 @@
       "verbType": "strong"
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/gehen",
+      "hyphenation": "ge·hen",
+      "ipa": "[ˈɡeːən]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/2/23/De-gehen.ogg/De-gehen.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -21372,6 +21576,12 @@
       "superlative": "am besten"
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/gut",
+      "hyphenation": "gut",
+      "ipa": "[ɡuːt]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/4/49/De-gut.ogg/De-gut.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -23697,6 +23907,12 @@
       ]
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/von#1",
+      "hyphenation": "von",
+      "ipa": "[fɔn]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/b/ba/De-von.ogg/De-von.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -23811,6 +24027,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/alle#2",
+      "hyphenation": "al·le",
+      "ipa": "[ˈalə]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/8/82/De-alle.ogg/De-alle.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -23901,6 +24123,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/wenn",
+      "hyphenation": "wenn",
+      "ipa": "[vɛn]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/2/22/De-wenn.ogg/De-wenn.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -24112,6 +24340,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/dich",
+      "hyphenation": "dich",
+      "ipa": "[dɪç]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/b/b6/De-dich.ogg/De-dich.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -24466,6 +24700,12 @@
       "verbType": "mixed"
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/m%C3%BCssen",
+      "hyphenation": "müs·sen",
+      "ipa": "[ˈmʏsn̩]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/2/23/De-müssen.ogg/De-müssen.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -25151,6 +25391,12 @@
       "verbType": "regular"
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/machen",
+      "hyphenation": "ma·chen",
+      "ipa": "[ˈmaxn̩]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/f/fe/De-machen.ogg/De-machen.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -28471,6 +28717,12 @@
       "verbType": "strong"
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/kommen",
+      "hyphenation": "kom·men",
+      "ipa": "[ˈkɔmən]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/2/2e/De-kommen.ogg/De-kommen.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -30464,6 +30716,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/kein",
+      "hyphenation": "kein",
+      "ipa": "[kaɪ̯n]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/67/De-kein.ogg/De-kein.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -30540,6 +30798,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/nein",
+      "hyphenation": "nein",
+      "ipa": "[naɪ̯n]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/5/5f/CPIDL_German_-_Nein.ogg/CPIDL_German_-_Nein.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -30894,6 +31158,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/dieser",
+      "hyphenation": "die·ser",
+      "ipa": "[ˈdiːzɐ]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/9/9e/De-dieser.ogg/De-dieser.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": true,
     "cefrLevel": "A1",
@@ -30970,6 +31240,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/noch#1",
+      "hyphenation": "noch",
+      "ipa": "[nɔx]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/2/2d/De-noch.ogg/De-noch.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -31277,6 +31553,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/nur",
+      "hyphenation": "nur",
+      "ipa": "[nuːɐ̯]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/60/De-nur_fcm.ogg/De-nur_fcm.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -32052,6 +32334,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/dir",
+      "hyphenation": "dir",
+      "ipa": "[diːɐ̯]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/6e/De-dir.ogg/De-dir.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": true,
     "cefrLevel": "A1",
@@ -32422,6 +32710,12 @@
       "verbType": "strong"
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/tun",
+      "hyphenation": "tun",
+      "ipa": "[tuːn]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/60/De-tun.ogg/De-tun.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -34830,6 +35124,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/sich",
+      "hyphenation": "sich",
+      "ipa": "[zɪç]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/e/ea/De-sich.ogg/De-sich.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -34918,6 +35218,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/dein#1",
+      "hyphenation": "dein",
+      "ipa": "[daɪ̯n]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/1/1f/De-dein.ogg/De-dein.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -34972,6 +35278,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/uns",
+      "hyphenation": "uns",
+      "ipa": "[ʊns]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/5/58/De-uns.ogg/De-uns.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": true,
     "cefrLevel": "A1",
@@ -35048,6 +35360,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/da#1",
+      "hyphenation": "da",
+      "ipa": "[daː]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/7/74/De-da.ogg/De-da.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -36288,6 +36606,12 @@
       "verbType": "mixed"
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/sollen",
+      "hyphenation": "sol·len",
+      "ipa": "[ˈzɔlən]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/f/fb/De-sollen.ogg/De-sollen.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -37087,6 +37411,12 @@
       "verbType": "strong"
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/sehen",
+      "hyphenation": "se·hen",
+      "ipa": "[ˈzeːən]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/b/b3/De-sehen.ogg/De-sehen.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -39284,6 +39614,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/auch",
+      "hyphenation": "auch",
+      "ipa": "[aʊ̯x]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/f/f8/De-auch.ogg/De-auch.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -39876,6 +40212,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/schon",
+      "hyphenation": "schon",
+      "ipa": "[ʃoːn]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c0/De-schon.ogg/De-schon.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -40208,6 +40550,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/als",
+      "hyphenation": "als",
+      "ipa": "[als]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/7/70/De-als.ogg/De-als.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -40491,6 +40839,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/jetzt",
+      "hyphenation": "jetzt",
+      "ipa": "[jɛt͡st]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/5/5a/De-jetzt.ogg/De-jetzt.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -40877,6 +41231,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/ihn",
+      "hyphenation": "ihn",
+      "ipa": "[iːn]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/9/98/De-ihn.ogg/De-ihn.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": true,
     "cefrLevel": "A1",
@@ -40924,6 +41284,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/dann",
+      "hyphenation": "dann",
+      "ipa": "[dan]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/d/d0/De-dann.ogg/De-dann.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -41807,6 +42173,12 @@
       "verbType": "strong"
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/geben",
+      "hyphenation": "ge·ben",
+      "ipa": "[ˈɡeːbn̩]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a1/De-geben.ogg/De-geben.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -44584,6 +44956,12 @@
       ]
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/an#1",
+      "hyphenation": "an",
+      "ipa": "[an]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/e/ec/De-an.ogg/De-an.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -44751,6 +45129,12 @@
       ]
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/im",
+      "hyphenation": "im",
+      "ipa": "[ɪm]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/7/71/De-im.ogg/De-im.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -44817,6 +45201,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/sein#1",
+      "hyphenation": "sein",
+      "ipa": "[zaɪ̯n]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c7/De-sein.ogg/De-sein.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -44912,6 +45302,12 @@
       ]
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/um#1",
+      "hyphenation": "um",
+      "ipa": "[ʊm]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/0/05/De-um.ogg/De-um.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -45048,6 +45444,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/doch#2",
+      "hyphenation": "doch",
+      "ipa": "[dɔx]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/ac/De-doch.ogg/De-doch.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -45744,6 +46146,12 @@
       "verbType": "strong"
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/lassen",
+      "hyphenation": "las·sen",
+      "ipa": "[ˈlasn̩]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/2/2b/De-lassen.ogg/De-lassen.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A2",
@@ -47994,6 +48402,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/oder",
+      "hyphenation": "oder",
+      "ipa": "[ˈoːdɐ]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/af/De-oder.ogg/De-oder.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -48266,6 +48680,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/mal",
+      "hyphenation": "mal",
+      "ipa": "[maːl]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/9/91/De-mal.ogg/De-mal.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -48551,6 +48971,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/viel",
+      "hyphenation": "viel",
+      "ipa": "[fiːl]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/b/bb/De-viel.ogg/De-viel.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -48949,6 +49375,12 @@
       "superlative": null
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/okay#1",
+      "hyphenation": "okay",
+      "ipa": "[oˈkeː]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/2/21/De-okay.ogg/De-okay.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -49252,6 +49684,12 @@
       ]
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/nach#1",
+      "hyphenation": "nach",
+      "ipa": "[naːx]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/f/f5/De-nach.ogg/De-nach.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -49420,6 +49858,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/nichts",
+      "hyphenation": "nichts",
+      "ipa": "[nɪçt͡s]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/6d/De-nichts.ogg/De-nichts.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": true,
     "cefrLevel": "A1",
@@ -49817,6 +50261,12 @@
       "verbType": "mixed"
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/denken",
+      "hyphenation": "den·ken",
+      "ipa": "[ˈdɛŋkn̩]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/af/De-denken.ogg/De-denken.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -51472,6 +51922,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/man#1",
+      "hyphenation": "man",
+      "ipa": "[man]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/b/b8/De-man2.ogg/De-man2.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -51590,6 +52046,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/ihnen",
+      "hyphenation": "ih·nen",
+      "ipa": "[ˈiːnən]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/9/9c/De-ihnen.ogg/De-ihnen.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": true,
     "cefrLevel": "A1",
@@ -51638,6 +52100,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/wo",
+      "hyphenation": "wo",
+      "ipa": "[voː]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/b/b8/De-Wo.OGG/De-Wo.OGG.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -52127,6 +52595,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/etwas",
+      "hyphenation": "et·was",
+      "ipa": "[ˈɛtvas]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/1/1c/De-etwas.ogg/De-etwas.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -52208,6 +52682,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/oh",
+      "hyphenation": "oh",
+      "ipa": "[oː]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/3/33/De-oh.ogg/De-oh.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": true,
     "cefrLevel": "A1",
@@ -52341,6 +52821,12 @@
       "singularOnly": false
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/Mann",
+      "hyphenation": "Mann",
+      "ipa": "[man]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/4/46/De-Mann.ogg/De-Mann.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -54841,6 +55327,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/mehr",
+      "hyphenation": "mehr",
+      "ipa": "[meːɐ̯]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/4/45/De-mehr.ogg/De-mehr.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -55131,6 +55623,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/also#2",
+      "hyphenation": "al·so",
+      "ipa": "[ˈalzo]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/8/82/De-also.ogg/De-also.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -55701,6 +56199,12 @@
       ]
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/bei#1",
+      "hyphenation": "bei",
+      "ipa": "[baɪ̯]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/7/75/De-bei.ogg/De-bei.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -55890,6 +56394,12 @@
       ]
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/aus#1",
+      "hyphenation": "aus",
+      "ipa": "[aʊ̯s]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/7/78/De-aus.ogg/De-aus.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -56048,6 +56558,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/immer",
+      "hyphenation": "im·mer",
+      "ipa": "[ˈɪmɐ]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/5/5a/De-immer.ogg/De-immer.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -56964,6 +57480,12 @@
       "superlative": null
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/ganz",
+      "hyphenation": "ganz",
+      "ipa": "[ɡant͡s]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/f/f0/De-ganz.ogg/De-ganz.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -58650,6 +59172,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/unser#1",
+      "hyphenation": "un·ser",
+      "ipa": "[ˈʊnzɐ]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/61/De-unser.ogg/De-unser.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -58725,6 +59253,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/warum",
+      "hyphenation": "wa·r·um",
+      "ipa": "[vaˈʁʊm]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/1/13/De-warum.ogg/De-warum.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -59213,6 +59747,12 @@
       "verbType": "regular"
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/h%C3%B6ren",
+      "hyphenation": "hö·ren",
+      "ipa": "[ˈhøːʁən]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/8/8e/De-hören.ogg/De-hören.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -61171,6 +61711,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/bitte",
+      "hyphenation": "bit·te",
+      "ipa": "[ˈbɪtə]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/f/f4/De-bitte-2.ogg/De-bitte-2.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -61611,6 +62157,12 @@
       "verbType": "regular"
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/glauben",
+      "hyphenation": "glau·ben",
+      "ipa": "[ˈɡlaʊ̯bn̩]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/0/0c/De-glauben.ogg/De-glauben.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -63329,6 +63881,12 @@
       "verbType": "strong"
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/finden",
+      "hyphenation": "fin·den",
+      "ipa": "[ˈfɪndn̩]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/f/ff/De-finden.ogg/De-finden.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -65466,6 +66024,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/sehr",
+      "hyphenation": "sehr",
+      "ipa": "[zeːɐ̯]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/4/4a/De-sehr.ogg/De-sehr.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -66019,6 +66583,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/denn#2",
+      "hyphenation": "denn",
+      "ipa": "[dɛn]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/9/91/De-denn.ogg/De-denn.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -66504,6 +67074,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/wieder",
+      "hyphenation": "wie·der",
+      "ipa": "[ˈviːdɐ]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/8/84/De-wieder.ogg/De-wieder.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -66888,6 +67464,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/ihm",
+      "hyphenation": "ihm",
+      "ipa": "[iːm]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a0/De-ihm.ogg/De-ihm.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": true,
     "cefrLevel": "A1",
@@ -66955,6 +67537,12 @@
       ]
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/zum",
+      "hyphenation": "zum",
+      "ipa": "[t͡sʊm]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/b/b3/De-zum.ogg/De-zum.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -67034,6 +67622,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/vielleicht",
+      "hyphenation": "viel·leicht",
+      "ipa": "[fiˈlaɪ̯çt]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/d/d1/De-vielleicht.ogg/De-vielleicht.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -67591,6 +68185,12 @@
   },
   {
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/wer",
+      "hyphenation": "wer",
+      "ipa": "[veːɐ̯]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/3/3e/De-wer.ogg/De-wer.ogg.mp3"
+    },
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -67795,6 +68395,12 @@
       "singularOnly": false
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/Frau",
+      "hyphenation": "Frau",
+      "ipa": "[fʁaʊ̯]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/b/b3/De-Frau.ogg/De-Frau.ogg.mp3"
+    },
     "batch": 2,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -70414,6 +71020,12 @@
       "english": "I'm sorry",
       "phrase": "es tut mir leid"
     },
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/leid",
+      "hyphenation": "leid",
+      "ipa": "[laɪ̯t]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/9/9f/De-leid.ogg/De-leid.ogg.mp3"
+    },
     "batch": 2,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -70628,6 +71240,12 @@
       "singularOnly": false
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/M%C3%A4dchen",
+      "hyphenation": "Mäd·chen",
+      "ipa": "[ˈmɛːtçən]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/5/5e/De-Mädchen.ogg/De-Mädchen.ogg.mp3"
+    },
     "batch": 3,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -72538,6 +73156,12 @@
       "singularOnly": false
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/Angst",
+      "hyphenation": "Angst",
+      "ipa": "[aŋst]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/1/17/De-Angst.ogg/De-Angst.ogg.mp3"
+    },
     "batch": 3,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -73608,6 +74232,12 @@
       "singularOnly": false
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/Moment#1",
+      "hyphenation": "Mo·ment",
+      "ipa": "[moˈmɛnt]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/8/81/De-Moment.ogg/De-Moment.ogg.mp3"
+    },
     "batch": 3,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -74849,6 +75479,12 @@
       "verbType": "strong"
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/anfangen",
+      "hyphenation": "an·fan·gen",
+      "ipa": "[ˈanˌfaŋən]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/7/76/De-anfangen.ogg/De-anfangen.ogg.mp3"
+    },
     "batch": 3,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -76787,6 +77423,12 @@
       "verbType": "regular"
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/freuen",
+      "hyphenation": "freu·en",
+      "ipa": "[ˈfʁɔɪ̯ən]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/e/ef/De-freuen.ogg/De-freuen.ogg.mp3"
+    },
     "batch": 4,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -77764,6 +78406,12 @@
       "singularOnly": false
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/Okay",
+      "hyphenation": "Okay",
+      "ipa": "[oˈkeː]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/1/19/De-Okay.ogg/De-Okay.ogg.mp3"
+    },
     "batch": 6,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -78282,6 +78930,12 @@
       "superlative": "am ängstlichsten"
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/%C3%A4ngstlich",
+      "hyphenation": "ängst·lich",
+      "ipa": "[ˈɛŋstlɪç]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/5/5e/De-ängstlich.ogg/De-ängstlich.ogg.mp3"
+    },
     "batch": 39,
     "cefrEstimated": false,
     "cefrLevel": "A2",
@@ -78754,6 +79408,12 @@
       "singularOnly": false
     },
     "mainPhrase": null,
+    "pronunciation": {
+      "dwdsUrl": "https://www.dwds.de/wb/Angsthase",
+      "hyphenation": "Angst·ha·se",
+      "ipa": "[ˈaŋstˌhaːzə]",
+      "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a5/De-Angsthase.ogg/De-Angsthase.ogg.mp3"
+    },
     "batch": 74,
     "cefrEstimated": true,
     "cefrLevel": "C1",
