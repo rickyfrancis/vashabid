@@ -1,5 +1,6 @@
 import { isHiddenWord } from '@/features/learning-options/hidden-words'
 import { coverageOf, type Coverage } from './coverage'
+import { vocabularyByStage, type VocabularyByStage } from './vocabulary-stages'
 import type {
   AddedHow,
   BatchProgress,
@@ -253,6 +254,15 @@ export class LearnerState {
         stage: learningStageOf(entry, this.reviews.get(key(entry.wordId))),
         word: this.words.get(key(entry.wordId)),
       })),
+    )
+  }
+
+  /** The vocabulary by learning stage (the progress view, #40); retired words apart. */
+  vocabularyByStage(): VocabularyByStage {
+    return vocabularyByStage(
+      this.entries.values(),
+      (entry) => this.reviews.get(key(entry.wordId)),
+      learningStageOf,
     )
   }
 
