@@ -1,4 +1,5 @@
 import type { LabelledWord } from '@/features/learning-options/hidden-words'
+import type { CefrLevel } from '@/lib/content/cefr'
 import type { LearningOptions } from '@/features/learning-options/options'
 
 export type WordId = number | string
@@ -28,6 +29,8 @@ export type NewVocabularyEntry = VocabularyEntry
  */
 export interface IndexWord extends LabelledWord {
   batch: number | null
+  /** The word's CEFR level, curated or estimated from its rank (the progress view, #40); none when unset. */
+  cefrLevel?: CefrLevel | null
   /** The word's own share of all spoken tokens, in % (coverage, #41); none when not measured. */
   coverageShareSpoken?: number | null
   /** The word's own share of all news tokens, in %. */
@@ -66,6 +69,8 @@ export interface BatchProgress {
   batch: number
   /** The batch's words in the vocabulary (hidden words left out when the learner hides them; retired words never count). */
   inVocabulary: number
+  /** Of those, the words learnt (known words too) (the progress view, #40). */
+  learnt: number
   /** The batch's words (hidden words left out when the learner hides them). */
   total: number
 }

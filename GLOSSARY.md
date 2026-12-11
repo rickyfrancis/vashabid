@@ -197,6 +197,17 @@ _Avoid_: easy sentence, readable sentence
 The share of all words in film and TV German (spoken) or in the news (written) that a set of words accounts for.
 _Avoid_: comprehension, understanding rate
 
+**Progress snapshot**:
+A learner's coverage and vocabulary by learning stage as they stood on one day (a UTC day). The first time their
+state is loaded on a day it is kept, and later loads that day update it; a day without activity has none. The
+coverage history is drawn from them.
+_Avoid_: daily stats, history row
+
+**Streak**:
+Consecutive days (UTC days) on which the learner answered at least one review card, ending today, or yesterday while
+today has no review yet.
+_Avoid_: chain, run
+
 **Known word**:
 A word the learner has marked as already known: it counts as learnt but never comes up for review.
 _Avoid_: skipped word, ignored word

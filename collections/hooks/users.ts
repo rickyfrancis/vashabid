@@ -197,7 +197,7 @@ export const forceLearnerDefaults: CollectionBeforeValidateHook = ({
 
 /**
  * Removes what belongs to an account (its exercise results, done marks and
- * read marks, review log, review cards, vocabulary entries and learner profile) before the account itself is
+ * read marks, progress snapshots, review log, review cards, vocabulary entries and learner profile) before the account itself is
  * deleted.
  *
  * The generated foreign keys are `ON DELETE set null` against `NOT NULL`
@@ -217,6 +217,7 @@ export const removeLearnerData: CollectionBeforeDeleteHook = async ({ id, req })
     'exercise-results',
     'grammar-done-marks',
     'read-marks',
+    'progress-snapshots',
     'review-logs',
     'review-cards',
     'vocabulary',

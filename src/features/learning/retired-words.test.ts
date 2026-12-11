@@ -52,7 +52,7 @@ describe("retired words leave the engine's answers", () => {
 
     const state = await engine.load(learner)
 
-    expect(state.progressOf(1)).toEqual({ batch: 1, inVocabulary: 9, total: 10 })
+    expect(state.progressOf(1)).toEqual({ batch: 1, inVocabulary: 9, learnt: 9, total: 10 })
     expect(state.currentBatch()).toBe(1)
     // Its entry is still there, so the batch path does not offer the word again.
     expect(state.todaysNewWords(NOW).map(({ word }) => word.id)).toEqual(

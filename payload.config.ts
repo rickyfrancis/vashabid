@@ -23,6 +23,7 @@ import { ReviewLogs } from './collections/ReviewLogs'
 import { ExerciseResults } from './collections/ExerciseResults'
 import { GrammarDoneMarks } from './collections/GrammarDoneMarks'
 import { ReadMarks } from './collections/ReadMarks'
+import { ProgressSnapshots } from './collections/ProgressSnapshots'
 import { Media } from './collections/Media'
 import { Scenarios } from './collections/Scenarios'
 import { TopicTags } from './collections/TopicTags'
@@ -53,6 +54,7 @@ export default buildConfig({
     ExerciseResults,
     GrammarDoneMarks,
     ReadMarks,
+    ProgressSnapshots,
     Media,
     TopicTags,
     Words,
