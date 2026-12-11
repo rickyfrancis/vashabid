@@ -1,0 +1,36 @@
+import type { Coverage } from '@/features/learning/coverage'
+import type { LearnerId } from '@/features/learning/types'
+import type { VocabularyByStage } from '@/features/learning/vocabulary-stages'
+import type { JudgedSentence } from './comprehensible-count'
+import type { Day, ReviewDay } from './review-days'
+
+/** Every example and reading sentence that can be judged (it has token links). */
+export interface SentenceIndexPort {
+  findSentences(): Promise<JudgedSentence[]>
+}
+
+/** A learner's review log (#37), counted per UTC day. */
+export interface ReviewDaysPort {
+  /** The days on which the learner answered at least one review card, with how many, from `since` on. */
+  findReviewDays(learnerId: LearnerId, since: Day): Promise<ReviewDay[]>
+}
+
+/**
+ * A learner's progress snapshot of one day (the coverage history, #40): the
+ * latest coverage and vocabulary of that day.
+ */
+export interface ProgressSnapshot {
+  coverage: Coverage
+  day: Day
+  vocabulary: Omit<VocabularyByStage, 'retired'>
+}
+
+/** The learner's daily progress snapshots. */
+export interface ProgressSnapshotPort {
+  /** Keeps the snapshot as the learner's one row of its day: made the first time, replaced after. */
+  save(learnerId: LearnerId, snapshot: ProgressSnapshot): Promise<void>
+  /** The learner's snapshots from `since` on, oldest first. */
+  findSince(learnerId: LearnerId, since: Day): Promise<ProgressSnapshot[]>
+  /** The learner's latest snapshot before `day`, or null (carried forward into the history). */
+  findLatestBefore(learnerId: LearnerId, day: Day): Promise<null | ProgressSnapshot>
+}
