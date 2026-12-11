@@ -11,6 +11,7 @@ describe('issue 40 migration: progress snapshots', () => {
 
   test('adds the progress snapshots, one per learner and day, keeping stored data', () => {
     expect(up).toContain('CREATE TABLE "progress_snapshots"')
+    expect(up).toContain('"captured_at" timestamp(3) with time zone NOT NULL')
     expect(up).toContain('CREATE UNIQUE INDEX "learner_day_idx" ON "progress_snapshots" USING btree ("learner_id","day")')
     expect(up).not.toMatch(/DROP TABLE|DROP COLUMN|DELETE FROM|RENAME/)
   })

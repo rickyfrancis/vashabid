@@ -65,13 +65,13 @@
   - `PayloadReviewDays`: one grouped query over the learner's review log,
     `to_char(reviewed_at AT TIME ZONE 'UTC', 'YYYY-MM-DD')`.
   - `PayloadProgressSnapshots`: `save` is one `INSERT … ON CONFLICT
-    (learner_id, day) DO UPDATE … WHERE (…) IS DISTINCT FROM (…)`, so two
-    requests at once leave one row with the latest values and a load that
-    changes nothing writes nothing; `findSince` and `findLatestBefore` read
+    (learner_id, day) DO UPDATE … WHERE EXCLUDED.captured_at >=
+    progress_snapshots.captured_at` (round 1), so two requests at once leave
+    one row, the latest capture's; `findSince` and `findLatestBefore` read
     the history window and the row that starts it. All three refuse any
     learner but the signed-in one.
 - **Collection `progress-snapshots`** (`collections/ProgressSnapshots.ts`):
-  learner, day (a date at midnight UTC), coverage seen and learnt (spoken,
+  learner, day (a date at midnight UTC), captured at (round 1), coverage seen and learnt (spoken,
   written), words learning, learnt and known; unique index learner + day.
   Owned like read marks: a learner reads only their own and writes none
   through the API; `removeLearnerData` deletes them with the learner.
@@ -84,7 +84,7 @@
 - **Page**: `app/(frontend)/[locale]/progress/page.tsx` and
   `progress-page-content.tsx` (server-rendered); messages `Progress` and
   `Navigation.progress` in English and Bangla.
-- **Migration** `20261211_122950_issue_40_progress_view`: the table, its
+- **Migration** `20261211_133222_issue_40_progress_view`: the table, its
   indexes and the locked-documents link. The generated `down` dropped the
   locked-documents constraint after `DROP TABLE … CASCADE` had removed it
   (the #27 / #36 / #39 problem); reordered, and `migration-issue-40.test.ts`
@@ -98,9 +98,9 @@
   about 0.8 s on a process's first request (reading the sentence index) and
   about 0.2 s after, the same as the review page (0.19 s) on that database.
   So the figure is always current and the snapshot leaves it out.
-- **Snapshots are upserted on every load**, latest values of the day winning,
-  rather than written on each review: the review answer path stays as it is,
-  and a load that changes nothing writes nothing. A day on which the learner
+- **Snapshots are upserted on every load**, the latest capture of the day
+  winning, rather than written on each review: the review answer path stays
+  as it is. A day on which the learner
   only reviews, without loading any of the pages above afterwards, keeps the
   values from that day's first load; the next load (any later day) is right
   again.
@@ -170,6 +170,29 @@
   load 12–17) made eight Wörter import tests time out at 5 s; `origin/main`
   fails the same eight in the same conditions, and each passes alone.
 
+## Round 1 fixes (Codex review)
+
+1. **A stale snapshot could overwrite a newer one.** `keepProgressSnapshot`
+   defers its write with `after()`; with overlapping requests, an older
+   request's write could land after a newer one's, and the upsert (which only
+   checked that the values differed) took the coverage history back. Each
+   snapshot now carries `capturedAt`, taken before the learner state is read
+   (`getLearnerState`; `getProgress`'s `now`, taken by the page before the
+   load), stored as `captured_at`. The upsert replaces the day's row only
+   with a capture at the same time or later. It no longer skips unchanged
+   values: a newer capture must always move `captured_at` forward, or an
+   older capture with different values could still win afterwards; the cost
+   is one row update per load. The in-memory port keeps the same rule.
+   - Red: `service.test.ts` "a snapshot of an older state, saved after a
+     newer one…": `expected { known: 2, … } to deeply equal { known: 3, … }`;
+     `repository.test.ts` "never replaces a snapshot with one captured
+     earlier…": the query lacked the capture time; the collection test:
+     `Missing field: capturedAt`.
+   - The migration was made again (`20261211_133222_issue_40_progress_view`,
+     with `captured_at`; main had no newer migration); its `down` reordered
+     again, caught by `migration-issue-40.test.ts`; up, down, up checked on a
+     scratch database.
+
 ## What can be learned
 
 - A per-process cache of only what a figure needs (each token's word, one
@@ -177,8 +200,9 @@
   enough that no precomputation is needed.
 - `after()` lets a page that already loaded a learner's state keep derived
   history without making the page wait.
-- An `ON CONFLICT … DO UPDATE … WHERE … IS DISTINCT FROM` upsert makes a
-  write on every load cost nothing when nothing changed.
+- A write deferred with `after()` can land after a newer request's: a
+  last-writer-wins upsert needs the time the data was read, not the time it
+  is written, to decide who wins.
 
 ## Known follow-ups
 
