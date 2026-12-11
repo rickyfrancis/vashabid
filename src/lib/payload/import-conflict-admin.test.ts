@@ -23,7 +23,9 @@ describe('the import conflict in the admin of every imported collection', () => 
       type: 'ui',
     })
     expect(withAdmin.fields.slice(1)).toEqual(collection.fields)
-    expect(withAdmin.admin?.defaultColumns).toEqual([...(collection.admin?.defaultColumns ?? []), 'openImportConflict'])
+    // Right after the title column, where a wide list never hides it.
+    const [title, ...rest] = collection.admin?.defaultColumns ?? []
+    expect(withAdmin.admin?.defaultColumns).toEqual([title, 'openImportConflict', ...rest])
   })
 
   test('a collection the import does not write is left as it is', () => {

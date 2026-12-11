@@ -19,7 +19,7 @@ const imported = new Set<string>(bundleCollections)
 
 /**
  * Every collection the Wörter import writes gets the conflict banner as its
- * first field and the open-conflict mark as a list column; other
+ * first field and the open-conflict mark as a list column (after the title); other
  * collections are left as they are. Applied once, where the config lists
  * the collections.
  */
@@ -31,7 +31,8 @@ export function withImportConflictAdmin(collections: CollectionConfig[]): Collec
       ...collection,
       admin: {
         ...collection.admin,
-        ...(columns ? { defaultColumns: [...columns, 'openImportConflict'] } : {}),
+        // Right after the title column, where a wide list never hides it.
+        ...(columns ? { defaultColumns: [columns[0], 'openImportConflict', ...columns.slice(1)] } : {}),
       },
       fields: [importConflictBannerField, ...collection.fields],
     }

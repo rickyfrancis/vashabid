@@ -104,6 +104,8 @@
 
       table {
         width: 100%;
+        // Narrow screens scroll the table instead of squeezing its columns.
+        min-width: 32rem;
         border-collapse: collapse;
         background: var(--theme-elevation-0);
       }
@@ -121,9 +123,13 @@
         background: var(--theme-elevation-50);
       }
 
+      td {
+        min-width: 9rem;
+      }
+
       tbody th {
+        min-width: 8rem;
         font-weight: 600;
-        white-space: nowrap;
       }
     }
 
@@ -147,6 +153,7 @@
 
   .import-mark {
     display: inline-block;
+    width: max-content;
     padding: 0 calc(var(--base) * 0.35);
     border: 1px solid var(--theme-elevation-300);
     border-radius: var(--style-radius-s);
