@@ -731,17 +731,20 @@ describe('edited flag', () => {
   }
   const fingerprint = importFingerprint(importedWords.importedValues(imported))
 
-  async function editedAfterSave(data: Record<string, unknown>): Promise<unknown> {
+  async function editedAfterSave(
+    data: Record<string, unknown>,
+    req: Partial<PayloadRequest> = { context: {} },
+  ): Promise<unknown> {
     const hooks = Words.hooks?.beforeChange ?? []
     let result = data
     for (const hook of hooks as BeforeChange[]) {
       result = await hook({
         collection: Words,
-        context: {},
+        context: req.context ?? {},
         data: result,
         operation: 'update',
         originalDoc: { ...imported, id: 1, importFingerprint: fingerprint },
-        req: { context: {} } as PayloadRequest,
+        req: req as PayloadRequest,
       } as unknown as Parameters<BeforeChange>[0])
     }
     return result.edited
@@ -762,6 +765,18 @@ describe('edited flag', () => {
 
   test('is on for an unpublished draft, which the import must not publish', async () => {
     expect(await editedAfterSave({ ...imported, _status: 'draft', importFingerprint: fingerprint })).toBe(true)
+  })
+
+  // Payload's restoreVersion runs the hooks on the old version's data (a
+  // published version) and only then sets `_status: 'draft'`; the admin's
+  // "restore as draft" asks for it with `?draft=true`.
+  test('is on for a version restored as a draft, which the import must not publish', async () => {
+    const restoredVersion = { ...imported, _status: 'published', importFingerprint: fingerprint }
+    const restoring = (draft: unknown) =>
+      ({ context: { isRestoringVersion: true }, query: { draft } }) as unknown as Partial<PayloadRequest>
+
+    expect(await editedAfterSave(restoredVersion, restoring('true'))).toBe(true)
+    expect(await editedAfterSave(restoredVersion, restoring('false'))).toBe(false)
   })
 
   test('is on for a word imported before fingerprints: nobody can tell whether it was edited', async () => {
