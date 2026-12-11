@@ -196,6 +196,17 @@ describe('seeding the words from the seed fixture', { timeout: 20_000 }, () => {
     expect(fake.docs('words')).toHaveLength(111)
   })
 
+  test('records on its import run how long reading the fixture and loading each collection took, as the import command does', async () => {
+    const fake = createFakePayload()
+
+    await seedFixtureWords(fake.payload)
+
+    const [run] = fake.docs('import-runs')
+    expect(run.bundleDurationMs).toEqual(expect.any(Number))
+    expect(run.prepareDurationMs ?? null).toBeNull()
+    expect((run.counts as { durationMs: unknown }[]).every((count) => typeof count.durationMs === 'number')).toBe(true)
+  })
+
   test('over a database that holds the full import, archives nothing and leaves every word as it is', async () => {
     const fake = createFakePayload({}, { versioned: ['words'] })
     // The full import: the fixture's words and the rest of Wörter.
