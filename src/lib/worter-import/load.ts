@@ -34,6 +34,7 @@ import { importedGrammarMistakes } from './grammar-mistakes'
 import { importedLearnerErrors } from './learner-errors'
 import { importedFalseFriends } from './false-friends'
 import { importedExamples } from './examples'
+import { withStoredGrammarTopics } from './example-grammar'
 import { importedReadingPool } from './reading-pool'
 import { importedGradedInputLinks } from './graded-input-links'
 import { importedPhrases, storedPhraseSlugs, withFreeSlugs } from './phrases'
@@ -83,7 +84,11 @@ type RunCounts = CollectionCounts & { collection: BundleTarget; durationMs: numb
 type CollectionLoader<TCollection extends BundleCollection> = (
   payload: Payload,
   rows: PreparedCollections[TCollection],
-  context: LoadCollectionOptions & { importKeyIDs: LoadResult['importKeyIDs'] },
+  context: LoadCollectionOptions & {
+    importKeyIDs: LoadResult['importKeyIDs']
+    /** A subset of Wörter (the seed fixture). */
+    subset: boolean
+  },
 ) => Promise<CollectionLoadResult>
 
 async function storedImportKeys(
@@ -148,7 +153,14 @@ const loaders: { [TCollection in BundleCollection]: CollectionLoader<TCollection
     loadImportedCollection(payload, importedGrammarMistakes, rows, context),
   'learner-errors': (payload, rows, context) => loadImportedCollection(payload, importedLearnerErrors, rows, context),
   'false-friends': (payload, rows, context) => loadImportedCollection(payload, importedFalseFriends, rows, context),
-  examples: (payload, rows, context) => loadImportedCollection(payload, importedExamples, rows, context),
+  // A subset's examples name grammar topics it may not hold (#42).
+  examples: (payload, rows, context) =>
+    loadImportedCollection(
+      payload,
+      importedExamples,
+      context.subset ? withStoredGrammarTopics(rows, context.importKeyIDs) : rows,
+      context,
+    ),
   'reading-pool': (payload, rows, context) => loadImportedCollection(payload, importedReadingPool, rows, context),
   'graded-input-links': (payload, rows, context) =>
     loadImportedCollection(payload, importedGradedInputLinks, rows, context),
@@ -278,6 +290,7 @@ export async function loadBundle(
         // A subset of Wörter says nothing about the content it leaves out.
         archiveMissing: bundle.manifest.subset !== true,
         importKeyIDs,
+        subset: bundle.manifest.subset === true,
         worterVersion,
       })
       const { loaded, stored } = await checkStoredCount(payload, collection, rows)

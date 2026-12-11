@@ -343,7 +343,7 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
     ...readExamples(
       databasePath,
       wordsByWorterID(rows, allWords, words),
-      readDatabase(databasePath, (database) => readExampleGrammar(database, allGrammarTopics, grammarTopics)),
+      readDatabase(databasePath, (database) => readExampleGrammar(database, allGrammarTopics)),
     ),
     ...readDatabase(databasePath, (database) => readGrammarExamples(database, allGrammarTopics, grammarTopics)),
   ].map((example) => ({ ...example, tokens: preparedTokenLinks(example.germanSentence, formLookup) }))

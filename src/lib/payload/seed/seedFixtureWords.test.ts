@@ -209,11 +209,27 @@ describe('seeding the words from the seed fixture', { timeout: 20_000 }, () => {
       rank: 15_033,
       slug: 'der-zusammenhalt',
     }
+    // The grammar topics Wörter finds in the fixture's examples that the fixture does not hold (#42).
+    const fixtureTopics = new Set(fixture.collections['grammar-topics'].map((topic) => topic.importKey))
+    const otherTopics = [
+      ...new Set(fixture.collections.examples.flatMap((example) => example.grammarTopics ?? [])),
+    ].filter((topic) => !fixtureTopics.has(topic))
+    expect(otherTopics.length).toBeGreaterThan(0)
     const fullImport = {
       ...fixture,
       collections: {
         ...fixture.collections,
         batches: [...fixture.collections.batches, { ...fixture.collections.batches[0], batch: 151, importKey: '151' }],
+        'grammar-topics': [
+          ...fixture.collections['grammar-topics'],
+          ...otherTopics.map((topic, index) => ({
+            ...fixture.collections['grammar-topics'][0],
+            importKey: topic,
+            order: 100 + index,
+            prerequisites: [],
+            slug: topic,
+          })),
+        ],
         words: [...fixture.collections.words, rest],
       },
       manifest: { ...fixture.manifest, subset: false },
@@ -221,6 +237,7 @@ describe('seeding the words from the seed fixture', { timeout: 20_000 }, () => {
     await loadBundle(fake.payload, fullImport)
     const words = fake.docs('words').map((word) => structuredClone(word))
     const batches = fake.docs('batches').map((batch) => structuredClone(batch))
+    const examples = fake.docs('examples').map((example) => structuredClone(example))
     fake.spies.update.mockClear()
 
     const summary = await seedFixtureWords(fake.payload)
@@ -228,6 +245,11 @@ describe('seeding the words from the seed fixture', { timeout: 20_000 }, () => {
     expect(fake.spies.update).not.toHaveBeenCalled()
     expect(fake.docs('words')).toEqual(words)
     expect(fake.docs('batches')).toEqual(batches)
+    // The examples keep the grammar topics the full import found in them, beyond the fixture's (#42).
+    expect(fake.docs('examples')).toEqual(examples)
+    expect(fake.docs('import-runs').at(-1)?.counts).toEqual(
+      expect.arrayContaining([expect.objectContaining({ collection: 'examples', updated: 0 })]),
+    )
     expect(fake.docs('import-runs').at(-1)).toMatchObject({ archived: [] })
     expect(summary).toMatchObject({ created: 0, removedSeedWords: [], untouched: fixture.collections.words.length })
   })
