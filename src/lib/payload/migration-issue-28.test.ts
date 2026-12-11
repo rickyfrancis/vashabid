@@ -1,7 +1,7 @@
 import type { MigrateDownArgs } from '@payloadcms/db-postgres'
 import { describe, expect, test } from 'vitest'
 
-import { down } from '../../../migrations/20261211_122918_issue_28_recordings_outside_links'
+import { down } from '../../../migrations/20261211_145411_issue_28_recordings_outside_links'
 
 /** The statements `down` sends to Postgres, in order. */
 async function downStatements(): Promise<string[]> {
