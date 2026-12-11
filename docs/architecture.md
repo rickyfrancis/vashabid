@@ -916,6 +916,13 @@ the public API) and the save hook `createEditedFlagHook`.
   Payload's `restoreVersion` strips them from the old version's data, so the
   restored version had lost its import key and the next import no longer
   found it. A version restored as a draft counts as edited (`?draft=true`).
+- **Import-only fields in groups and rows** (`collections/nested-fields-kept.ts`,
+  applied to every collection and global in `payload.config.ts`): an update
+  that leaves out an array gets Payload's stored rows only shallowly copied,
+  so field access deleted an import-only field in a row's group (an
+  example's `words`) from the stored document too and the update saved it
+  empty. Every array or group holding such a nested field deep-copies its
+  value in a field `beforeValidate` hook first.
 
 **Source.** `release.ts` pins the Wörter `db-*` release and the SHA-256 of its
 `worter.db.gz`. `resolveWorterDatabase` downloads it once through the GitHub API
