@@ -106,13 +106,11 @@ function Share({ label, testId, value }: { label: string; testId?: string; value
 }
 
 /** One line of the coverage history chart, as SVG points (x: days, y: percent up to the chart's top). */
-function line(days: CoverageHistory['days'], pick: (coverage: Coverage) => number, top: number) {
+function line(days: CoverageHistory['days'], pick: (coverage: Coverage) => number, top: number): [number, number][] {
   const step = days.length > 1 ? 100 / (days.length - 1) : 0
-  return days
-    .flatMap((point, index) =>
-      point.coverage ? [`${(index * step).toFixed(2)},${(40 - (pick(point.coverage) / top) * 40).toFixed(2)}`] : [],
-    )
-    .join(' ')
+  return days.flatMap((point, index): [number, number][] =>
+    point.coverage ? [[index * step, 40 - (pick(point.coverage) / top) * 40]] : [],
+  )
 }
 
 /** The coverage history drawn as lines (decorative: the table below says the same). */
@@ -134,18 +132,35 @@ function HistoryChart({ history }: { history: CoverageHistory }) {
         preserveAspectRatio="none"
         viewBox="0 -2 100 44"
       >
-        {series.map(([color, dash, pick, label]) => (
-          <polyline
-            className={color}
-            fill="none"
-            key={label}
-            points={line(history.days, pick, top)}
-            stroke="currentColor"
-            strokeDasharray={dash || undefined}
-            strokeWidth="1.5"
-            vectorEffect="non-scaling-stroke"
-          />
-        ))}
+        {series.map(([color, dash, pick, label]) => {
+          const points = line(history.days, pick, top)
+          const last = points.at(-1)
+          return (
+            <g className={color} key={label}>
+              <polyline
+                fill="none"
+                points={points.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ')}
+                stroke="currentColor"
+                strokeDasharray={dash || undefined}
+                strokeWidth="1.5"
+                vectorEffect="non-scaling-stroke"
+              />
+              {/* The latest value as a dot: a zero-length round-capped line stays round however the chart stretches. */}
+              {last ? (
+                <line
+                  stroke="currentColor"
+                  strokeLinecap="round"
+                  strokeWidth="6"
+                  vectorEffect="non-scaling-stroke"
+                  x1={last[0]}
+                  x2={last[0]}
+                  y1={last[1]}
+                  y2={last[1]}
+                />
+              ) : null}
+            </g>
+          )
+        })}
       </svg>
       <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
         {series.map(([color, dash, , label]) => (
