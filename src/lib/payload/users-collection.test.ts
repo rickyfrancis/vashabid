@@ -372,12 +372,13 @@ describe('deleting a user', () => {
       'exercise-results',
       'grammar-done-marks',
       'read-marks',
+      'progress-snapshots',
       'review-logs',
       'review-cards',
       'vocabulary',
       'learner-profiles',
     ])
-    for (const collection of ['exercise-results', 'grammar-done-marks', 'read-marks', 'review-logs', 'review-cards', 'vocabulary']) {
+    for (const collection of ['exercise-results', 'grammar-done-marks', 'read-marks', 'progress-snapshots', 'review-logs', 'review-cards', 'vocabulary']) {
       expect(remove).toHaveBeenCalledWith({
         collection,
         overrideAccess: true,
