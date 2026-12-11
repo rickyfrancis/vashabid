@@ -287,4 +287,34 @@ describe.skipIf(!url)('races around one imported document (real Postgres)', () =
     expect(await latest(id)).toMatchObject({ _status: 'draft', openImportConflict: false })
     expect(await conflictsOf('Draftrace|noun')).toEqual([expect.objectContaining({ status: 'taken' })])
   }, 60_000)
+
+  test('a save that read the word before take wrote: the last writer wins, and the word is saved as edited', async () => {
+    const { conflict, id } = await conflicted('Lastwriter')
+    const before = await latest(id)
+
+    // Take has read the word under its lock ...
+    const take = await action('take', conflict)
+    const pause = pauseAfterFind((args) => args.collection === 'words' && args.draft === true && args.req === take.req)
+    const taking = take.run()
+    await pause.reached
+    // ... when an unrelated save starts from the word as it was, and waits for the lock.
+    const saving = payload.update({
+      collection: 'words',
+      data: { bangla: { meanings: [{ meaning: 'পুরুষ (later)' }] } } as never,
+      id,
+      overrideAccess: true,
+    })
+    await waitingOrDone(saving)
+    pause.release()
+    expect((await taking).status).toBe(200)
+    await saving
+
+    // The save carries the content it read, as a form opened before the take would.
+    // Its bookkeeping is the take's, so the word does not hold the accepted values:
+    // it is edited, the import leaves it alone, and the editors' filter shows it.
+    const after = await latest(id)
+    expect(after).toMatchObject({ edited: true, importFingerprint: conflict.incomingFingerprint, openImportConflict: false })
+    expect(after.importFingerprint).not.toBe(before.importFingerprint)
+    expect(await conflictsOf('Lastwriter|noun')).toEqual([expect.objectContaining({ status: 'taken' })])
+  }, 60_000)
 })

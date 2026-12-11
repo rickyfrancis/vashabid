@@ -139,4 +139,11 @@ describe('the document column of the import conflicts list', () => {
 
     expect(screen.getByRole('link', { name: 'cefr-milestones' })).toHaveAttribute('href', '/admin/globals/cefr-milestones')
   })
+
+  test('shows a deleted document without a link when its conflict is on a collection', () => {
+    render(<ConflictDocumentCell cellData={null} rowData={{ collection: 'words' }} />)
+
+    expect(screen.getByText('Words (deleted)')).toBeVisible()
+    expect(screen.queryByRole('link')).toBeNull()
+  })
 })

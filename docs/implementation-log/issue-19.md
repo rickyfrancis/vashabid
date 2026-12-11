@@ -36,6 +36,11 @@
   on what it finds (a kept conflict stays kept, a newer change is a new
   conflict with the word flagged, a taken word gets the normal update), and
   an editor's draft saved while *Take* writes is never published.
+  A save that read the document before *Take* wrote waits for the lock and
+  then writes the content it read: last writer wins, by design, as with a
+  form opened before the take. Its bookkeeping is the take's, so the
+  document is saved as edited; the import leaves it alone and the editors'
+  filter shows it.
 - **An action answers the values the editor saw.** The buttons send the
   fingerprint of the incoming values shown; when an import has replaced them
   since the page was loaded, the action is refused (409, "Wörter brought
@@ -236,6 +241,8 @@
 - An editor's *Take* lands on their draft and waits for an admin to
   publish, like their other work.
 - Global conflicts are not listed on an import run (the run counts them).
+- The import conflicts list shows a conflict whose document was deleted as
+  "Words (deleted)", without a link (fix round 3).
 - `load-examples.test.ts` "Wörter drops the learner sentence…" takes
   2.5 s alone and over the 5 s timeout when the whole unit suite runs in
   parallel on a loaded machine (also on main's code).
