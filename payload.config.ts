@@ -15,6 +15,7 @@ import { GenderRules } from './collections/GenderRules'
 import { GrammarTopics } from './collections/GrammarTopics'
 import { GrammarExercises } from './collections/GrammarExercises'
 import { GrammarMistakes } from './collections/GrammarMistakes'
+import { LearnerErrors } from './collections/LearnerErrors'
 import { ImportConflicts } from './collections/ImportConflicts'
 import { ImportRuns } from './collections/ImportRuns'
 import { LearnerProfiles } from './collections/LearnerProfiles'
@@ -61,6 +62,7 @@ export default buildConfig({
     GrammarTopics,
     GrammarExercises,
     GrammarMistakes,
+    LearnerErrors,
     Examples,
     ReadingPool,
     GradedInputLinks,

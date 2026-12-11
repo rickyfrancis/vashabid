@@ -1,13 +1,12 @@
-import type { CollectionConfig, FieldAccess, TextFieldSingleValidation } from 'payload'
+import type { CollectionConfig, TextFieldSingleValidation } from 'payload'
 
 import {
   canAccessAdminPanel,
   isAdmin,
-  isAdminField,
   isAdminOrEditor,
   publishedActiveOrEditorial,
 } from '../src/lib/payload/access'
-import { contentVersions, createImportBookkeepingFields } from '../src/lib/payload/fields'
+import { contentVersions } from '../src/lib/payload/fields'
 import {
   grammarMistakeRelevances,
   grammarMistakeSources,
@@ -15,9 +14,7 @@ import {
 } from '../src/lib/worter-import/grammar-mistakes'
 import { enforceEditorDrafts } from './hooks/content'
 import { createEditedFlagHook } from './hooks/imported'
-
-/** The import key: written only by the Wörter import (`overrideAccess`). */
-const writtenByWorterImport: FieldAccess = () => false
+import { importedSidebar } from './imported-sidebar'
 
 /** The pages render the link: only https links. */
 export const validateHttpsLink: TextFieldSingleValidation = (value) => {
@@ -195,40 +192,10 @@ export const GrammarMistakes: CollectionConfig = {
         },
       ],
     },
-    {
-      type: 'collapsible',
-      admin: { initCollapsed: false, position: 'sidebar' },
-      fields: [
-        {
-          name: 'lifecycleStatus',
-          type: 'select',
-          access: { create: isAdminField, update: isAdminField },
-          admin: { description: 'Archive instead of deleting: an archived mistake disappears from the pages.' },
-          defaultValue: 'active',
-          index: true,
-          label: 'Public lifecycle',
-          options: [
-            { label: 'Active', value: 'active' },
-            { label: 'Archived', value: 'archived' },
-          ],
-          required: true,
-        },
-        {
-          name: 'importKey',
-          type: 'text',
-          access: { create: writtenByWorterImport, update: writtenByWorterImport },
-          admin: {
-            description: 'Wörter’s id of the mistake: how the Wörter import recognises it. Empty for mistakes added in Vashabid.',
-            readOnly: true,
-          },
-          index: true,
-          label: 'Import key',
-          unique: true,
-        },
-        ...createImportBookkeepingFields(),
-      ],
-      label: 'Review and publishing',
-    },
+    importedSidebar({
+      archived: 'an archived mistake disappears from the pages.',
+      importKey: 'Wörter’s id of the mistake: how the Wörter import recognises it. Empty for mistakes added in Vashabid.',
+    }),
   ],
   hooks: {
     beforeChange: [createEditedFlagHook(importedGrammarMistakes)],

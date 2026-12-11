@@ -33,6 +33,7 @@ import {
 } from './prepare-grammar-topics'
 import { exercisesOfTopics, readGrammarExercises } from './prepare-grammar-exercises'
 import { readGrammarMistakes, selectGrammarMistakes } from './grammar-mistakes'
+import { readLearnerErrors } from './learner-errors'
 import { readExampleGrammar, readGrammarExamples } from './grammar-examples-prepare'
 import type { FormLookup } from '@/features/token-links'
 import { preparedFormLookup, preparedTokenLinks, readFormsSeen, scoreAgreement } from './token-links'
@@ -365,6 +366,10 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
       ),
       { narrowed: narrowsWorter(options), topics: grammarTopics, words },
     ),
+    // Every learner error (#33), also in a subset: they are few.
+    'learner-errors': readDatabase(databasePath, (database) =>
+      readLearnerErrors(database, new Set(allGrammarTopics.map((topic) => topic.importKey))),
+    ),
     examples,
     'reading-pool': readingPool,
     'graded-input-links': readGradedInputLinks(databasePath),
@@ -392,6 +397,7 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
         'grammar-topics': grammarTopics.length,
         'grammar-exercises': grammarExercises.length,
         'grammar-mistakes': collections['grammar-mistakes'].length,
+        'learner-errors': collections['learner-errors'].length,
         examples: collections.examples.length,
         'reading-pool': readingPool.length,
         'graded-input-links': collections['graded-input-links'].length,

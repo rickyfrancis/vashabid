@@ -11,6 +11,7 @@ import type { PreparedWordMeasures } from './word-measures'
 import type { PreparedGrammarTopic } from './grammar-topics'
 import type { PreparedGrammarExercise } from './grammar-exercises'
 import type { PreparedGrammarMistake } from './grammar-mistakes'
+import type { PreparedLearnerError } from './learner-errors'
 import type { PreparedExample } from './examples'
 import type { PreparedReadingSentence } from './reading-pool'
 import type { PreparedGradedInputLink } from './graded-input-links'
@@ -39,6 +40,7 @@ export interface PreparedCollections {
   'grammar-topics': PreparedGrammarTopic[]
   'grammar-exercises': PreparedGrammarExercise[]
   'grammar-mistakes': PreparedGrammarMistake[]
+  'learner-errors': PreparedLearnerError[]
   examples: PreparedExample[]
   'reading-pool': PreparedReadingSentence[]
   'graded-input-links': PreparedGradedInputLink[]
@@ -56,6 +58,7 @@ export const bundleCollections = [
   'grammar-topics',
   'grammar-exercises',
   'grammar-mistakes',
+  'learner-errors',
   'examples',
   'reading-pool',
   'graded-input-links',

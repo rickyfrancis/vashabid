@@ -2,8 +2,10 @@ import type { CollectionConfig, Field, PayloadRequest } from 'payload'
 import { describe, expect, test } from 'vitest'
 
 import { GrammarMistakes } from '../../../collections/GrammarMistakes'
+import { LearnerErrors } from '../../../collections/LearnerErrors'
 import { enforceEditorDrafts } from '../../../collections/hooks/content'
 import { importedGrammarMistakes } from '../worter-import/grammar-mistakes'
+import { importedLearnerErrors } from '../worter-import/learner-errors'
 import { importFingerprintOf, type ImportedCollection } from '../worter-import/imported-collection'
 
 type Row = Record<string, unknown>
@@ -167,5 +169,62 @@ describe('grammar mistakes collection', () => {
     expect((await save(GrammarMistakes, importedGrammarMistakes, mistake, { words: { confused: [], right: [120] } })).edited).toBe(
       true,
     )
+  })
+})
+
+const learnerError: Row = {
+  description: 'Articles: missing, extra or wrong article',
+  errorType: 'G_Art',
+  examples: [{ correctedSentence: 'Ich habe einen Hund.', learnerSentence: 'Ich habe [ein] Hund.', level: 'A1', textId: null, topic: 3 }],
+  importKey: 'G_Art',
+  levels: [{ errors: 49, level: 'A1', per100Words: 2.22, texts: 57, words: 2212 }],
+  topic: 3,
+}
+
+describe('learner errors collection', () => {
+  test('holds an error type with its topic, its figures per CEFR level and its learner sentences', () => {
+    expect(LearnerErrors.slug).toBe('learner-errors')
+    expect(namedField(LearnerErrors, 'errorType')).toMatchObject({ required: true, type: 'text' })
+    expect(namedField(LearnerErrors, 'description')).toMatchObject({ type: 'textarea' })
+    expect(namedField(LearnerErrors, 'topic')).toMatchObject({ relationTo: 'grammar-topics', type: 'relationship' })
+    expect(namedField(LearnerErrors, 'levels')).toMatchObject({ type: 'array' })
+    expect(optionValues(LearnerErrors, 'levels.level')).toEqual(['A1', 'A2', 'B1', 'B2', 'C1', 'C2'])
+    for (const path of ['texts', 'words', 'errors', 'per100Words']) {
+      expect(namedField(LearnerErrors, `levels.${path}`)).toMatchObject({ type: 'number' })
+    }
+    expect(namedField(LearnerErrors, 'examples')).toMatchObject({ type: 'array' })
+    for (const path of ['learnerSentence', 'correctedSentence']) {
+      expect(namedField(LearnerErrors, `examples.${path}`)).toMatchObject({ required: true, type: 'textarea' })
+    }
+    expect(optionValues(LearnerErrors, 'examples.level')).toEqual(['A1', 'A2', 'B1', 'B2', 'C1', 'C2'])
+    expect(namedField(LearnerErrors, 'examples.textId')).toMatchObject({ type: 'text' })
+    // A topic page finds its learner sentences by this column.
+    expect(namedField(LearnerErrors, 'examples.topic')).toMatchObject({
+      index: true,
+      relationTo: 'grammar-topics',
+      type: 'relationship',
+    })
+  })
+
+  test("Wörter's figures per level are measured figures: read-only, written only by the import", async () => {
+    const levels = namedField(LearnerErrors, 'levels')
+    if (!('access' in levels) || !('admin' in levels)) throw new Error('Unexpected levels')
+    expect(levels.admin).toMatchObject({ readOnly: true })
+    expect(await levels.access?.update?.(accessArgs(user('admin')))).toBe(false)
+    expect(await levels.access?.create?.(accessArgs(user('admin')))).toBe(false)
+  })
+
+  importedCollectionChecks(LearnerErrors)
+
+  test('a save that changes an imported field marks the error type edited', async () => {
+    expect((await save(LearnerErrors, importedLearnerErrors, learnerError, { description: learnerError.description })).edited).toBe(
+      false,
+    )
+    const examples = learnerError.examples as Row[]
+    expect(
+      (await save(LearnerErrors, importedLearnerErrors, learnerError, {
+        examples: [{ ...examples[0], correctedSentence: 'Ich habe einen kleinen Hund.' }],
+      })).edited,
+    ).toBe(true)
   })
 })

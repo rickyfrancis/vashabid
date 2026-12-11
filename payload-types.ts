@@ -83,6 +83,7 @@ export interface Config {
     'grammar-topics': GrammarTopic;
     'grammar-exercises': GrammarExercise;
     'grammar-mistakes': GrammarMistake;
+    'learner-errors': LearnerError;
     examples: Example;
     'reading-pool': ReadingSentence;
     'graded-input-links': GradedInputLink;
@@ -114,6 +115,7 @@ export interface Config {
     'grammar-topics': GrammarTopicsSelect<false> | GrammarTopicsSelect<true>;
     'grammar-exercises': GrammarExercisesSelect<false> | GrammarExercisesSelect<true>;
     'grammar-mistakes': GrammarMistakesSelect<false> | GrammarMistakesSelect<true>;
+    'learner-errors': LearnerErrorsSelect<false> | LearnerErrorsSelect<true>;
     examples: ExamplesSelect<false> | ExamplesSelect<true>;
     'reading-pool': ReadingPoolSelect<false> | ReadingPoolSelect<true>;
     'graded-input-links': GradedInputLinksSelect<false> | GradedInputLinksSelect<true>;
@@ -2061,6 +2063,90 @@ export interface GrammarMistake {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Errors real learners make, per error type: how often at each CEFR level, and learner sentences with their corrections for the grammar topic pages.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "learner-errors".
+ */
+export interface LearnerError {
+  id: number;
+  /**
+   * Wörter’s code for the error type (G_Art).
+   */
+  errorType: string;
+  /**
+   * The grammar topic the error type belongs to.
+   */
+  topic?: (number | null) | GrammarTopic;
+  /**
+   * What the error is, in English.
+   */
+  description?: string | null;
+  /**
+   * Measured in learner texts per CEFR level; written only by the Wörter import.
+   */
+  levels?:
+    | {
+        level: 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+        texts?: number | null;
+        words?: number | null;
+        errors?: number | null;
+        /**
+         * Errors per 100 words learners wrote.
+         */
+        per100Words?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Real learner sentences: the grammar topic’s page shows those labelled with it.
+   */
+  examples?:
+    | {
+        /**
+         * As the learner wrote it, the wrong part in [brackets].
+         */
+        learnerSentence: string;
+        correctedSentence: string;
+        level: 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+        topic?: (number | null) | GrammarTopic;
+        /**
+         * The learner text it comes from.
+         */
+        textId?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Archive instead of deleting: an archived error type disappears from the grammar topic pages.
+   */
+  lifecycleStatus: 'active' | 'archived';
+  /**
+   * The error type: how the Wörter import recognises it. Empty for error types added in Vashabid.
+   */
+  importKey?: string | null;
+  /**
+   * A hash of the values the last Wörter import wrote.
+   */
+  importFingerprint?: string | null;
+  importFingerprintFields?: string[];
+  /**
+   * Changed in Vashabid since the last Wörter import (or an unpublished draft is waiting). The next import leaves it as it is.
+   */
+  edited?: boolean | null;
+  /**
+   * A newer Wörter import brings other values for this edited document. See Import conflicts.
+   */
+  openImportConflict?: boolean | null;
+  /**
+   * Archived because the Wörter version no longer has it; restored if a later version brings it back.
+   */
+  archivedByImport?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
  * German sentences that show a word or a grammar topic in use, with their English translation and recording, in Wörter’s order per word or topic.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2649,6 +2735,7 @@ export interface ImportRun {
           | 'grammar-topics'
           | 'grammar-exercises'
           | 'grammar-mistakes'
+          | 'learner-errors'
           | 'examples'
           | 'reading-pool'
           | 'graded-input-links'
@@ -2694,6 +2781,7 @@ export interface ImportRun {
       | 'grammar-topics'
       | 'grammar-exercises'
       | 'grammar-mistakes'
+      | 'learner-errors'
       | 'examples'
       | 'reading-pool'
       | 'graded-input-links'
@@ -2707,6 +2795,7 @@ export interface ImportRun {
         | 'grammar-topics'
         | 'grammar-exercises'
         | 'grammar-mistakes'
+        | 'learner-errors'
         | 'examples'
         | 'reading-pool'
         | 'graded-input-links'
@@ -2726,6 +2815,7 @@ export interface ImportRun {
       | 'grammar-topics'
       | 'grammar-exercises'
       | 'grammar-mistakes'
+      | 'learner-errors'
       | 'examples'
       | 'reading-pool'
       | 'graded-input-links'
@@ -2739,6 +2829,7 @@ export interface ImportRun {
         | 'grammar-topics'
         | 'grammar-exercises'
         | 'grammar-mistakes'
+        | 'learner-errors'
         | 'examples'
         | 'reading-pool'
         | 'graded-input-links'
@@ -2782,6 +2873,7 @@ export interface ImportConflict {
     | 'grammar-topics'
     | 'grammar-exercises'
     | 'grammar-mistakes'
+    | 'learner-errors'
     | 'examples'
     | 'reading-pool'
     | 'graded-input-links'
@@ -2818,6 +2910,10 @@ export interface ImportConflict {
     | {
         relationTo: 'grammar-mistakes';
         value: number | GrammarMistake;
+      }
+    | {
+        relationTo: 'learner-errors';
+        value: number | LearnerError;
       }
     | {
         relationTo: 'examples';
@@ -2945,6 +3041,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'grammar-mistakes';
         value: number | GrammarMistake;
+      } | null)
+    | ({
+        relationTo: 'learner-errors';
+        value: number | LearnerError;
       } | null)
     | ({
         relationTo: 'examples';
@@ -3816,6 +3916,45 @@ export interface GrammarMistakesSelect<T extends boolean = true> {
   ruleId?: T;
   category?: T;
   link?: T;
+  lifecycleStatus?: T;
+  importKey?: T;
+  importFingerprint?: T;
+  importFingerprintFields?: T;
+  edited?: T;
+  openImportConflict?: T;
+  archivedByImport?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "learner-errors_select".
+ */
+export interface LearnerErrorsSelect<T extends boolean = true> {
+  errorType?: T;
+  topic?: T;
+  description?: T;
+  levels?:
+    | T
+    | {
+        level?: T;
+        texts?: T;
+        words?: T;
+        errors?: T;
+        per100Words?: T;
+        id?: T;
+      };
+  examples?:
+    | T
+    | {
+        learnerSentence?: T;
+        correctedSentence?: T;
+        level?: T;
+        topic?: T;
+        textId?: T;
+        id?: T;
+      };
   lifecycleStatus?: T;
   importKey?: T;
   importFingerprint?: T;

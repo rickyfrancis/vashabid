@@ -30,6 +30,7 @@ import { loadImportedGlobal } from './imported-global'
 import { loadGrammarTopics } from './grammar-topics'
 import { importedGrammarExercises } from './grammar-exercises'
 import { importedGrammarMistakes } from './grammar-mistakes'
+import { importedLearnerErrors } from './learner-errors'
 import { importedExamples } from './examples'
 import { importedReadingPool } from './reading-pool'
 import { importedGradedInputLinks } from './graded-input-links'
@@ -125,6 +126,7 @@ const loaders: { [TCollection in BundleCollection]: CollectionLoader<TCollection
     loadImportedCollection(payload, importedGrammarExercises, rows, context),
   'grammar-mistakes': (payload, rows, context) =>
     loadImportedCollection(payload, importedGrammarMistakes, rows, context),
+  'learner-errors': (payload, rows, context) => loadImportedCollection(payload, importedLearnerErrors, rows, context),
   examples: (payload, rows, context) => loadImportedCollection(payload, importedExamples, rows, context),
   'reading-pool': (payload, rows, context) => loadImportedCollection(payload, importedReadingPool, rows, context),
   'graded-input-links': (payload, rows, context) =>
