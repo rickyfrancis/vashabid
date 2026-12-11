@@ -6,7 +6,6 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
   	"id" serial PRIMARY KEY NOT NULL,
   	"learner_id" integer NOT NULL,
   	"day" timestamp(3) with time zone NOT NULL,
-  	"captured_at" timestamp(3) with time zone NOT NULL,
   	"coverage_seen_spoken" numeric DEFAULT 0 NOT NULL,
   	"coverage_seen_written" numeric DEFAULT 0 NOT NULL,
   	"coverage_learnt_spoken" numeric DEFAULT 0 NOT NULL,

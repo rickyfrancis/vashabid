@@ -1853,12 +1853,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "captured_at": {
-          "name": "captured_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
         "coverage_seen_spoken": {
           "name": "coverage_seen_spoken",
           "type": "numeric",
@@ -26820,6 +26814,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "4ac786fb-feb7-41e0-8a5a-5fe741f0dc77",
+  "id": "c2cd8e8b-edbb-461c-b1a0-55c8f4513573",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

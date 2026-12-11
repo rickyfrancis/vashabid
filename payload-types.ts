@@ -1903,10 +1903,6 @@ export interface ProgressSnapshot {
    */
   day: string;
   /**
-   * When the learner's state this snapshot was taken from was read. A snapshot captured earlier never replaces it.
-   */
-  capturedAt: string;
-  /**
    * Film and TV German: every vocabulary word.
    */
   coverageSeenSpoken: number;
@@ -3149,7 +3145,6 @@ export interface ReadMarksSelect<T extends boolean = true> {
 export interface ProgressSnapshotsSelect<T extends boolean = true> {
   learner?: T;
   day?: T;
-  capturedAt?: T;
   coverageSeenSpoken?: T;
   coverageSeenWritten?: T;
   coverageLearntSpoken?: T;
