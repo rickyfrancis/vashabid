@@ -64,27 +64,31 @@
     keeps it per process for 5 minutes, like the grammar index.
   - `PayloadReviewDays`: one grouped query over the learner's review log,
     `to_char(reviewed_at AT TIME ZONE 'UTC', 'YYYY-MM-DD')`.
-  - `PayloadProgressSnapshots`: `save` is one `INSERT … ON CONFLICT
-    (learner_id, day) DO UPDATE … WHERE EXCLUDED.captured_at >=
-    progress_snapshots.captured_at` (round 1), so two requests at once leave
-    one row, the latest capture's; `findSince` and `findLatestBefore` read
+  - `PayloadProgressSnapshots` (round 2): `revisionOf` reads the day's row
+    version (`xmin`); `saveIfUnchanged` writes only while the row is still
+    at it (`INSERT … ON CONFLICT DO NOTHING` for a new day, `UPDATE … WHERE
+    xmin = <revision>` after) and says whether it wrote; `findSince` and `findLatestBefore` read
     the history window and the row that starts it. All three refuse any
     learner but the signed-in one.
 - **Collection `progress-snapshots`** (`collections/ProgressSnapshots.ts`):
-  learner, day (a date at midnight UTC), captured at (round 1), coverage seen and learnt (spoken,
+  learner, day (a date at midnight UTC), coverage seen and learnt (spoken,
   written), words learning, learnt and known; unique index learner + day.
   Owned like read marks: a learner reads only their own and writes none
   through the API; `removeLearnerData` deletes them with the learner.
-- **Writing snapshots lazily** (no scheduler): `getProgress` saves today's
-  row before reading the history; `getLearnerState` (used by word pages with
+- **Writing snapshots lazily** (no scheduler), through `SnapshotKeeper`
+  (`snapshot-keeper.ts`, round 2): `begin` reads the day's row revision
+  before the learner state is read; `keep` writes only if the row is still at
+  it, otherwise reads the revision and the state again and retries (at most
+  five attempts). `getProgress` keeps today's row before reading the history
+  and shows the state it kept; `getLearnerState` (used by word pages with
   comprehensible input on, batch and grammar pages, and now the review page)
-  saves it after the response (`after()` from `next/server`,
-  `keepProgressSnapshot` in `progress.server.ts`), so it costs those pages
-  nothing. A failed write is logged, never shown.
+  begins before loading and keeps it after the response (`after()` from
+  `next/server`, `beginProgressSnapshot` in `progress.server.ts`), so it
+  costs those pages one indexed read. A failed write is logged, never shown.
 - **Page**: `app/(frontend)/[locale]/progress/page.tsx` and
   `progress-page-content.tsx` (server-rendered); messages `Progress` and
   `Navigation.progress` in English and Bangla.
-- **Migration** `20261211_133222_issue_40_progress_view`: the table, its
+- **Migration** `20261211_135552_issue_40_progress_view`: the table, its
   indexes and the locked-documents link. The generated `down` dropped the
   locked-documents constraint after `DROP TABLE … CASCADE` had removed it
   (the #27 / #36 / #39 problem); reordered, and `migration-issue-40.test.ts`
@@ -98,8 +102,8 @@
   about 0.8 s on a process's first request (reading the sentence index) and
   about 0.2 s after, the same as the review page (0.19 s) on that database.
   So the figure is always current and the snapshot leaves it out.
-- **Snapshots are upserted on every load**, the latest capture of the day
-  winning, rather than written on each review: the review answer path stays
+- **Snapshots are written on every load**, the latest state read winning,
+  rather than written on each review: the review answer path stays
   as it is. A day on which the learner
   only reviews, without loading any of the pages above afterwards, keeps the
   values from that day's first load; the next load (any later day) is right
@@ -193,6 +197,38 @@
      again, caught by `migration-issue-40.test.ts`; up, down, up checked on a
      scratch database.
 
+## Round 2 fixes (Codex review)
+
+1. **Ordering by request start still lost newer progress.** Request A
+   started first and stalled before reading the vocabulary; B started later,
+   read the old vocabulary and saved; a word was added; A then read it, and
+   its write was rejected because its capture time was earlier. Writes are
+   now ordered by the row's own version instead of a clock:
+   `SnapshotKeeper.begin` reads the day's row revision (Postgres `xmin`)
+   before the state is read; `keep` writes only while the row is still at
+   that revision, and otherwise reads the revision and the state again and
+   retries. A write that lands was made from a state read after the write
+   before it, so the stored row is always from the latest state read, whoever
+   started first or saves last. It covers every input of the snapshot
+   (vocabulary, review cards, the content index, options) without a revision
+   per input. `captured_at` is gone (migration made again:
+   `20261211_135552_issue_40_progress_view`).
+   - Why not an advisory lock around read and write: the lock's transaction
+     would hold a pool connection while the state reads need others, so
+     enough concurrent loads could exhaust the pool and deadlock.
+   - Cost: one indexed read before a page loads the state; a retry (one more
+     state load) only when another request wrote in between.
+   - Red: `service.test.ts` "requests overlapping: one that started first but
+     read the vocabulary last keeps its newer state" (Codex's reproduction:
+     `expected { known: 2, … } to deeply equal { known: 3, … }`); "a page's
+     deferred snapshot of an older state, saved after a newer one…" (the
+     round-1 case); `repository.test.ts` revision and conditional-write
+     tests (`revisionOf is not a function`); the collection test without
+     `capturedAt`; the migration test without `captured_at`.
+2. **tsc errors in the page test's fixtures** (TS2741, `capturedAt`
+   missing): gone with the field; `tsc --noEmit` reports no error in any
+   file this branch touches.
+
 ## What can be learned
 
 - A per-process cache of only what a figure needs (each token's word, one
@@ -200,9 +236,10 @@
   enough that no precomputation is needed.
 - `after()` lets a page that already loaded a learner's state keep derived
   history without making the page wait.
-- A write deferred with `after()` can land after a newer request's: a
-  last-writer-wins upsert needs the time the data was read, not the time it
-  is written, to decide who wins.
+- A write deferred with `after()` can land after a newer request's. Neither
+  the time of writing nor a time taken around the read orders such writes
+  correctly; an optimistic write on the row's own version does: read the
+  version before the data, write only if it is unchanged, else read again.
 
 ## Known follow-ups
 

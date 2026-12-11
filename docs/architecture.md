@@ -539,12 +539,15 @@ the page's data from one view-model function, `ProgressService.getProgress`
   lazily: `getProgress` keeps today's row before reading the history, and
   `getLearnerState` (word pages with comprehensible input on, batch and
   grammar pages, the review page) keeps it after the response (`after()`),
-  so it costs the page nothing. Each snapshot carries `capturedAt`, when its
-  learner state was read (taken before the read). `PayloadProgressSnapshots.save`
-  is one `INSERT … ON CONFLICT (learner_id, day) DO UPDATE … WHERE
-  EXCLUDED.captured_at >= progress_snapshots.captured_at`: the latest capture
-  of the day wins, so a request's deferred write that lands after a newer
-  request's changes nothing and the history never goes back. Days without activity have no row; the coverage history (last 90
+  so it costs the page nothing. Writes are optimistic, ordered by the row's
+  own version (`SnapshotKeeper`): the day's row revision (Postgres `xmin`) is
+  read before the learner state, and the write (`INSERT … ON CONFLICT DO
+  NOTHING` for a new day, else `UPDATE … WHERE xmin = <revision>`) lands only
+  if no other request wrote in between; otherwise the state is read again and
+  the write retried (at most five attempts). Every write that lands was made
+  from a state read after the write before it, so overlapping requests and
+  deferred writes never take the history back. No lock: a lock would hold a
+  pool connection while the state reads need others. Days without activity have no row; the coverage history (last 90
   days) carries the last value forward, starting from the latest row before
   the window. A learner reads only their own rows and writes none through the
   API; `removeLearnerData` deletes them with the learner.
