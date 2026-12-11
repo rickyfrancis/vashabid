@@ -111,13 +111,14 @@ async function storedImportKeys(
 /**
  * The count check: every import key of the bundle must now be stored, so a
  * partial load is caught before it is recorded as a run. Returns the number
- * loaded, which the run shows next to the bundle's count.
+ * loaded, which the run shows next to the bundle's count, and every stored
+ * import key with its id.
  */
 async function checkStoredCount(
   payload: Payload,
   collection: BundleCollection,
   rows: readonly { importKey: string }[],
-): Promise<number> {
+): Promise<{ loaded: number; stored: Map<string, number> }> {
   const stored = await storedImportKeys(payload, collection)
   const loaded = rows.filter((row) => stored.has(row.importKey)).length
   if (loaded !== rows.length) {
@@ -125,7 +126,7 @@ async function checkStoredCount(
       `Count check failed for ${collection}: ${rows.length} in the bundle, ${loaded} stored`,
     )
   }
-  return loaded
+  return { loaded, stored }
 }
 
 const loaders: { [TCollection in BundleCollection]: CollectionLoader<TCollection> } = {
@@ -279,8 +280,12 @@ export async function loadBundle(
         importKeyIDs,
         worterVersion,
       })
-      importKeyIDs[collection] = result.ids
-      const loaded = await checkStoredCount(payload, collection, rows)
+      const { loaded, stored } = await checkStoredCount(payload, collection, rows)
+      // A subset (the seed fixture) links to every stored document, not only
+      // to its own: over a full import its examples, reading sentences and
+      // phrases then link the words the fixture leaves out as the full
+      // import did, and are untouched instead of rewritten on every seed.
+      importKeyIDs[collection] = bundle.manifest.subset === true ? stored : result.ids
       const durationMs = Math.round(clock() - collectionStartedAt)
       logCollectionLoad(payload, collection, durationMs, result.counts)
       // A collection with nothing in the bundle and nothing stored has nothing to report.
