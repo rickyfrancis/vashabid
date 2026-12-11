@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest'
 
-import { PayloadProgressSnapshots, PayloadReviewDays, PayloadSentenceIndex } from './repository'
+import { CachedSentenceIndex, PayloadProgressSnapshots, PayloadReviewDays, PayloadSentenceIndex } from './repository'
 
 const payloadWith = (execute: ReturnType<typeof vi.fn>) => async () => ({ db: { drizzle: { execute } } }) as never
 
@@ -103,5 +103,33 @@ describe('review days in Payload', () => {
     await expect(new PayloadReviewDays({ id: 7 }, payloadWith(vi.fn())).findReviewDays(8)).rejects.toThrow(
       /another learner/,
     )
+  })
+})
+
+describe('the cached sentence index', () => {
+  test('reads the sentences once for every request within its time to live, then again', async () => {
+    let now = 0
+    const sentences = [{ kind: 'example' as const, tokens: [] }]
+    const inner = { findSentences: vi.fn(async () => sentences) }
+    const index = new CachedSentenceIndex(inner, 60_000, () => now)
+
+    await Promise.all([index.findSentences(), index.findSentences()])
+    now = 59_999
+    expect(await index.findSentences()).toBe(sentences)
+    expect(inner.findSentences).toHaveBeenCalledTimes(1)
+
+    now = 60_000
+    await index.findSentences()
+    expect(inner.findSentences).toHaveBeenCalledTimes(2)
+  })
+
+  test('does not keep a failed read', async () => {
+    const inner = {
+      findSentences: vi.fn().mockRejectedValueOnce(new Error('database gone')).mockResolvedValueOnce([]),
+    }
+    const index = new CachedSentenceIndex(inner, 60_000, () => 0)
+
+    await expect(index.findSentences()).rejects.toThrow('database gone')
+    expect(await index.findSentences()).toEqual([])
   })
 })
