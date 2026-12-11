@@ -125,9 +125,10 @@ describe('PayloadContentIndex', () => {
     ).findWords()
 
     expect(words).toEqual([
-      { batch: 1, coverageShareSpoken: null, coverageShareWritten: null, id: 1, meanings: [], rank: 1, usageLabels: [] },
+      { batch: 1, cefrLevel: null, coverageShareSpoken: null, coverageShareWritten: null, id: 1, meanings: [], rank: 1, usageLabels: [] },
       {
         batch: 1,
+        cefrLevel: null,
         coverageShareSpoken: null,
         coverageShareWritten: null,
         id: 2,
@@ -173,8 +174,8 @@ describe('PayloadContentIndex', () => {
     ).findWords()
 
     expect(words).toEqual([
-      { batch: 1, coverageShareSpoken: null, coverageShareWritten: null, id: 1, meanings: [], rank: 1, usageLabels: [] },
-      { batch: null, coverageShareSpoken: null, coverageShareWritten: null, id: 9, meanings: [], rank: null, usageLabels: [] },
+      { batch: 1, cefrLevel: null, coverageShareSpoken: null, coverageShareWritten: null, id: 1, meanings: [], rank: 1, usageLabels: [] },
+      { batch: null, cefrLevel: null, coverageShareSpoken: null, coverageShareWritten: null, id: 9, meanings: [], rank: null, usageLabels: [] },
     ])
     const query = JSON.stringify(execute.mock.calls[0]?.[0])
     expect(query).not.toMatch(/IS NOT NULL/)
@@ -201,6 +202,26 @@ describe('PayloadContentIndex', () => {
     expect(JSON.stringify(execute.mock.calls[0])).toMatch(/measures_coverage_share_spoken/)
   })
 
+  test("reads each word's CEFR level (the progress view, #40); a word without one has none", async () => {
+    const execute = vi.fn(async () => ({
+      rows: [
+        { batch: 1, cefr_level: 'A1', id: 1, rank: 1 },
+        { batch: 1, cefr_level: null, id: 2, rank: 2 },
+      ],
+    }))
+
+    const words = await new PayloadContentIndex(
+      async () => ({ db: { drizzle: { execute } } }) as never,
+      vi.fn(async () => ({ docs: [] })) as never,
+    ).findWords()
+
+    expect(words.map(({ cefrLevel, id }) => ({ cefrLevel, id }))).toEqual([
+      { cefrLevel: 'A1', id: 1 },
+      { cefrLevel: null, id: 2 },
+    ])
+    expect(JSON.stringify(execute.mock.calls[0])).toMatch(/cefr_level/)
+  })
+
   test('reads one active, published word with its labels, or null (an answer, #41)', async () => {
     const execute = vi
       .fn()
@@ -213,6 +234,7 @@ describe('PayloadContentIndex', () => {
 
     expect(await index.findWord(4)).toEqual({
       batch: 1,
+      cefrLevel: null,
       coverageShareSpoken: 2,
       coverageShareWritten: null,
       id: 4,

@@ -1,5 +1,7 @@
 import { isHiddenWord } from '@/features/learning-options/hidden-words'
+import { cefrLevelShares, type CefrLevelShare } from './cefr-shares'
 import { coverageOf, type Coverage } from './coverage'
+import { vocabularyByStage, type VocabularyByStage } from './vocabulary-stages'
 import type {
   AddedHow,
   BatchProgress,
@@ -192,9 +194,11 @@ export class LearnerState {
 
   private progress(batch: number): BatchProgress {
     const words = this.countedWords(batch)
+    const inVocabulary = words.filter((word) => this.counts(word.id))
     return {
       batch,
-      inVocabulary: words.filter((word) => this.counts(word.id)).length,
+      inVocabulary: inVocabulary.length,
+      learnt: inVocabulary.filter((word) => this.entryOf(word.id)?.stage === 'learnt').length,
       total: words.length,
     }
   }
@@ -253,6 +257,23 @@ export class LearnerState {
         stage: learningStageOf(entry, this.reviews.get(key(entry.wordId))),
         word: this.words.get(key(entry.wordId)),
       })),
+    )
+  }
+
+  /**
+   * Per CEFR level, how many of its words are in the vocabulary (the progress
+   * view, #40); hidden words left out when the learner hides them, retired
+   * words never counting, as batch progress counts.
+   */
+  cefrLevelShares(): CefrLevelShare[] {
+    const words = [...this.words.values()].filter((word) => !this.hides(word))
+    return cefrLevelShares(words, (word) => this.counts(word.id))
+  }
+
+  /** The vocabulary by learning stage (the progress view, #40); retired words apart. */
+  vocabularyByStage(): VocabularyByStage {
+    return vocabularyByStage(this.entries.values(), (entry) =>
+      learningStageOf(entry, this.reviews.get(key(entry.wordId))),
     )
   }
 

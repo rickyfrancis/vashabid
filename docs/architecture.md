@@ -505,7 +505,56 @@ vocabulary as a **retired word**, with its review cards and review log.
   vocabulary words' `coverageShareSpoken` and `coverageShareWritten` (in %,
   from the content index), **seen** (every vocabulary word) and **learnt**
   (learnt words: known, or every card at 21 days), retired words left out of
-  both. Null for a visitor until #40's progress view decides theirs.
+  both. Null for a visitor: the progress view (#40) is for signed-in
+  learners only.
+
+### Progress view
+
+`/[locale]/progress` (#40), linked from the header's account controls, shows a
+signed-in learner how far they have come; a visitor gets a sign-in prompt.
+Every figure comes from one function of the learning engine or its ports, and
+the page's data from one view-model function, `ProgressService.getProgress`
+(`src/features/progress/service.ts`), tested with in-memory repositories.
+
+- **Figures**: the vocabulary by learning stage (`LearnerState.vocabularyByStage`:
+  learning, learnt in review, known; retired words counted apart and only
+  mentioned); coverage seen and learnt (`LearnerState.coverage`, #41) while
+  coverage tracking is on, otherwise a note linking to the learning options;
+  progress per batch (`batchProgress`, now with `learnt`) for the batches with
+  words in the vocabulary and the current batch; per CEFR level the share of
+  its words in the vocabulary (`LearnerState.cefrLevelShares`, from the
+  content index's `cefr_level`; estimated levels count); grammar topics ready
+  and done (`GrammarPathState.topicCounts`, #39's rules, whichever options are
+  on); the example and reading sentences now comprehensible
+  (`countComprehensibleSentences`: #38's `judgeSentence` with no word fixed,
+  over the learner's `knownWordIds`); reviews per day for the last 30 days and
+  the streak (`review-days.ts`, UTC days like the daily new-word limit).
+- **Sentence index** (`PayloadSentenceIndex`): one plain query over every
+  published, active example and reading sentence with token links, keeping
+  only each token's word, one shared token object per word; cached per
+  process for 5 minutes (`CachedSentenceIndex`), like the grammar index.
+- **Progress snapshots** (collection `progress-snapshots`): one row per
+  learner and UTC day with the day's coverage (seen and learnt, spoken and
+  written) and vocabulary by stage. No scheduler exists, so rows are written
+  lazily: `getProgress` keeps today's row before reading the history, and
+  `getLearnerState` (word pages with comprehensible input on, batch and
+  grammar pages, the review page) keeps it after the response (`after()`),
+  so it costs the page nothing. Writes are optimistic, ordered by the row's
+  own version (`SnapshotKeeper`): the day's row revision (Postgres `xmin`) is
+  read before the learner state, and the write (`INSERT … ON CONFLICT DO
+  NOTHING` for a new day, else `UPDATE … WHERE xmin = <revision>`) lands only
+  if no other request wrote in between; otherwise the state is read again and
+  the write retried (at most five attempts). Every write that lands was made
+  from a state read after the write before it, so overlapping requests and
+  deferred writes never take the history back. No lock: a lock would hold a
+  pool connection while the state reads need others. Days without activity have no row; the coverage history (last 90
+  days) carries the last value forward, starting from the latest row before
+  the window. A learner reads only their own rows and writes none through the
+  API; `removeLearnerData` deletes them with the learner.
+- **Page** (`progress-page-content.tsx`): server-rendered; each chart (the
+  coverage history's lines, the reviews' bars) is decorative and repeated as
+  a table in a `<details>`, so the page reads without the charts and without
+  JavaScript.
 
 ## i18n approach
 
