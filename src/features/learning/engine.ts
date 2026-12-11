@@ -272,10 +272,8 @@ export class LearnerState {
 
   /** The vocabulary by learning stage (the progress view, #40); retired words apart. */
   vocabularyByStage(): VocabularyByStage {
-    return vocabularyByStage(
-      this.entries.values(),
-      (entry) => this.reviews.get(key(entry.wordId)),
-      learningStageOf,
+    return vocabularyByStage(this.entries.values(), (entry) =>
+      learningStageOf(entry, this.reviews.get(key(entry.wordId))),
     )
   }
 
