@@ -64839,6 +64839,559 @@
   },
   {
     "allWordsMaxBatch": null,
+    "englishTranslation": "It's beautiful.",
+    "germanSentence": "Das ist schön.",
+    "grammarTopic": null,
+    "grammarTopics": [
+      "sein-haben"
+    ],
+    "importKey": "schön|adjective|learner-sentence|Das ist schön.",
+    "kind": "learner-sentence",
+    "meaningId": "4ffa6ac0dbcae561",
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 0,
+    "otherWordsMaxBatch": 1,
+    "recordingUrl": "https://tatoeba.org/audio/download/87516",
+    "unknownWords": 0,
+    "word": "schön|adjective",
+    "tokens": [
+      {
+        "end": 3,
+        "start": 0,
+        "word": "der|article-determiner"
+      },
+      {
+        "end": 7,
+        "start": 4,
+        "word": "sein|verb"
+      },
+      {
+        "end": 13,
+        "start": 8,
+        "word": "schön|adjective"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": "Just look at those good-looking men!",
+    "germanSentence": "Da sieh nur diese schönen Männer!",
+    "grammarTopic": null,
+    "grammarTopics": [
+      "noun-plural",
+      "accusative",
+      "imperative"
+    ],
+    "importKey": "schön|adjective|learner-sentence|Da sieh nur diese schönen Männer!",
+    "kind": "learner-sentence",
+    "meaningId": null,
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 1,
+    "otherWordsMaxBatch": 1,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "schön|adjective",
+    "tokens": [
+      {
+        "end": 2,
+        "start": 0,
+        "word": "da|adverb"
+      },
+      {
+        "end": 7,
+        "start": 3,
+        "word": "sehen|verb"
+      },
+      {
+        "end": 11,
+        "start": 8,
+        "word": "nur|adverb"
+      },
+      {
+        "end": 17,
+        "start": 12,
+        "word": "dieser|article-determiner"
+      },
+      {
+        "end": 25,
+        "start": 18,
+        "word": "schön|adjective"
+      },
+      {
+        "end": 32,
+        "start": 26,
+        "word": "Mann|noun"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": "They're beautiful.",
+    "germanSentence": "Sie sind schön.",
+    "grammarTopic": null,
+    "grammarTopics": [
+      "sein-haben"
+    ],
+    "importKey": "schön|adjective|learner-sentence|Sie sind schön.",
+    "kind": "learner-sentence",
+    "meaningId": "4ffa6ac0dbcae561",
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 2,
+    "otherWordsMaxBatch": 1,
+    "recordingUrl": "https://tatoeba.org/audio/download/564359",
+    "unknownWords": 0,
+    "word": "schön|adjective",
+    "tokens": [
+      {
+        "end": 3,
+        "start": 0,
+        "word": "sie|pronoun"
+      },
+      {
+        "end": 8,
+        "start": 4,
+        "word": "sein|verb"
+      },
+      {
+        "end": 14,
+        "start": 9,
+        "word": "schön|adjective"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": "I am more beautiful than you.",
+    "germanSentence": "Ich bin schöner als ihr.",
+    "grammarTopic": null,
+    "grammarTopics": [
+      "sein-haben",
+      "dative-pronouns"
+    ],
+    "importKey": "schön|adjective|learner-sentence|Ich bin schöner als ihr.",
+    "kind": "learner-sentence",
+    "meaningId": "4ffa6ac0dbcae561",
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 3,
+    "otherWordsMaxBatch": 1,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "schön|adjective",
+    "tokens": [
+      {
+        "end": 3,
+        "start": 0,
+        "word": "ich|pronoun"
+      },
+      {
+        "end": 7,
+        "start": 4,
+        "word": "sein|verb"
+      },
+      {
+        "end": 15,
+        "start": 8,
+        "word": "schön|adjective"
+      },
+      {
+        "end": 19,
+        "start": 16,
+        "word": "als|conjunction"
+      },
+      {
+        "end": 23,
+        "start": 20,
+        "word": "ihr|pronoun"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": "You're not pretty.",
+    "germanSentence": "Du bist nicht schön.",
+    "grammarTopic": null,
+    "grammarTopics": [
+      "sein-haben",
+      "negation"
+    ],
+    "importKey": "schön|adjective|learner-sentence|Du bist nicht schön.",
+    "kind": "learner-sentence",
+    "meaningId": "4ffa6ac0dbcae561",
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 4,
+    "otherWordsMaxBatch": 1,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "schön|adjective",
+    "tokens": [
+      {
+        "end": 2,
+        "start": 0,
+        "word": "du|pronoun"
+      },
+      {
+        "end": 7,
+        "start": 3,
+        "word": "sein|verb"
+      },
+      {
+        "end": 13,
+        "start": 8,
+        "word": "nicht|particle"
+      },
+      {
+        "end": 19,
+        "start": 14,
+        "word": "schön|adjective"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": null,
+    "germanSentence": "Sie hat schönes Haar. Das Musikstück ist schön.",
+    "grammarTopic": null,
+    "grammarTopics": [],
+    "importKey": "schön|adjective|dictionary-example|Sie hat schönes Haar. Das Musikstück ist schön.",
+    "kind": "dictionary-example",
+    "meaningId": "4ffa6ac0dbcae561",
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 5,
+    "otherWordsMaxBatch": 7,
+    "recordingUrl": null,
+    "unknownWords": 1,
+    "word": "schön|adjective",
+    "tokens": [
+      {
+        "end": 3,
+        "start": 0,
+        "word": "sie|pronoun"
+      },
+      {
+        "end": 7,
+        "start": 4,
+        "word": "haben|verb"
+      },
+      {
+        "end": 15,
+        "start": 8,
+        "word": "schön|adjective"
+      },
+      {
+        "end": 20,
+        "start": 16,
+        "word": "Haar|noun"
+      },
+      {
+        "end": 25,
+        "start": 22,
+        "word": "der|article-determiner"
+      },
+      {
+        "end": 36,
+        "start": 26,
+        "word": null
+      },
+      {
+        "end": 40,
+        "start": 37,
+        "word": "sein|verb"
+      },
+      {
+        "end": 46,
+        "start": 41,
+        "word": "schön|adjective"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": null,
+    "germanSentence": "Sille ist schön.",
+    "grammarTopic": null,
+    "grammarTopics": [],
+    "importKey": "schön|adjective|dictionary-example|Sille ist schön.",
+    "kind": "dictionary-example",
+    "meaningId": "4ffa6ac0dbcae561",
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 6,
+    "otherWordsMaxBatch": 1,
+    "recordingUrl": null,
+    "unknownWords": 1,
+    "word": "schön|adjective",
+    "tokens": [
+      {
+        "end": 5,
+        "start": 0,
+        "word": null
+      },
+      {
+        "end": 9,
+        "start": 6,
+        "word": "sein|verb"
+      },
+      {
+        "end": 15,
+        "start": 10,
+        "word": "schön|adjective"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": null,
+    "germanSentence": "Das ist ja eine schöne Geschichte! Oder anders gesagt: Das ist aber wirklich schlimm!",
+    "grammarTopic": null,
+    "grammarTopics": [],
+    "importKey": "schön|adjective|dictionary-example|Das ist ja eine schöne Geschichte! Oder anders gesagt: Das ist aber wirklich schlimm!",
+    "kind": "dictionary-example",
+    "meaningId": "a84c58dae6d7798e",
+    "newsArticleUrl": null,
+    "newsDate": null,
+    "order": 7,
+    "otherWordsMaxBatch": 4,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "schön|adjective",
+    "tokens": [
+      {
+        "end": 3,
+        "start": 0,
+        "word": "der|article-determiner"
+      },
+      {
+        "end": 7,
+        "start": 4,
+        "word": "sein|verb"
+      },
+      {
+        "end": 10,
+        "start": 8,
+        "word": "ja|adverb"
+      },
+      {
+        "end": 15,
+        "start": 11,
+        "word": "ein|article-determiner"
+      },
+      {
+        "end": 22,
+        "start": 16,
+        "word": "schön|adjective"
+      },
+      {
+        "end": 33,
+        "start": 23,
+        "word": "Geschichte|noun"
+      },
+      {
+        "end": 39,
+        "start": 35,
+        "word": "oder|conjunction"
+      },
+      {
+        "end": 46,
+        "start": 40,
+        "word": "anders|adverb"
+      },
+      {
+        "end": 53,
+        "start": 47,
+        "word": "sagen|verb"
+      },
+      {
+        "end": 58,
+        "start": 55,
+        "word": "der|article-determiner"
+      },
+      {
+        "end": 62,
+        "start": 59,
+        "word": "sein|verb"
+      },
+      {
+        "end": 67,
+        "start": 63,
+        "word": "aber|conjunction"
+      },
+      {
+        "end": 76,
+        "start": 68,
+        "word": "wirklich|adjective"
+      },
+      {
+        "end": 84,
+        "start": 77,
+        "word": "schlimm|adjective"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": null,
+    "germanSentence": "Schön, dass Sie noch da sind.",
+    "grammarTopic": null,
+    "grammarTopics": [],
+    "importKey": "schön|adjective|news-sentence|Schön, dass Sie noch da sind.",
+    "kind": "news-sentence",
+    "meaningId": null,
+    "newsArticleUrl": "https://www.t-online.de/nachrichten/kolumne-uwe-vorkoetter/id_100380522/gendern-eine-unnoetige-diskussion.html",
+    "newsDate": "2024-04-09",
+    "order": 8,
+    "otherWordsMaxBatch": 1,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "schön|adjective",
+    "tokens": [
+      {
+        "end": 5,
+        "start": 0,
+        "word": "schön|adjective"
+      },
+      {
+        "end": 11,
+        "start": 7,
+        "word": "dass|conjunction"
+      },
+      {
+        "end": 15,
+        "start": 12,
+        "word": "sie|pronoun"
+      },
+      {
+        "end": 20,
+        "start": 16,
+        "word": "noch|adverb"
+      },
+      {
+        "end": 23,
+        "start": 21,
+        "word": "da|adverb"
+      },
+      {
+        "end": 28,
+        "start": 24,
+        "word": "sein|verb"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": null,
+    "germanSentence": "Man kann schon sagen, ein schöner Mann.",
+    "grammarTopic": null,
+    "grammarTopics": [],
+    "importKey": "schön|adjective|news-sentence|Man kann schon sagen, ein schöner Mann.",
+    "kind": "news-sentence",
+    "meaningId": null,
+    "newsArticleUrl": "https://www.merkur.de/lokales/garmisch-partenkirchen/kreisbote/die-kaulbach-villa-in-ohlstadt-ein-schatzkaestchen-muenchner-malerei-93347311.html",
+    "newsDate": "2024-10-13",
+    "order": 9,
+    "otherWordsMaxBatch": 1,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "schön|adjective",
+    "tokens": [
+      {
+        "end": 3,
+        "start": 0,
+        "word": "man|pronoun"
+      },
+      {
+        "end": 8,
+        "start": 4,
+        "word": "können|verb"
+      },
+      {
+        "end": 14,
+        "start": 9,
+        "word": "schon|adverb"
+      },
+      {
+        "end": 20,
+        "start": 15,
+        "word": "sagen|verb"
+      },
+      {
+        "end": 25,
+        "start": 22,
+        "word": "ein|article-determiner"
+      },
+      {
+        "end": 33,
+        "start": 26,
+        "word": "schön|adjective"
+      },
+      {
+        "end": 38,
+        "start": 34,
+        "word": "Mann|noun"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
+    "englishTranslation": null,
+    "germanSentence": "Das sieht nach einer schönen Zeit aus.",
+    "grammarTopic": null,
+    "grammarTopics": [],
+    "importKey": "schön|adjective|news-sentence|Das sieht nach einer schönen Zeit aus.",
+    "kind": "news-sentence",
+    "meaningId": null,
+    "newsArticleUrl": "https://www.promiflash.de/news/2024/07/29/seltene-einblicke-thomas-gottschalk-kuendigt-nachwuchs-an.html",
+    "newsDate": "2024-07-29",
+    "order": 10,
+    "otherWordsMaxBatch": 2,
+    "recordingUrl": null,
+    "unknownWords": 0,
+    "word": "schön|adjective",
+    "tokens": [
+      {
+        "end": 3,
+        "start": 0,
+        "word": "der|article-determiner"
+      },
+      {
+        "end": 9,
+        "start": 4,
+        "word": "aussehen|verb"
+      },
+      {
+        "end": 14,
+        "start": 10,
+        "word": "nach|preposition"
+      },
+      {
+        "end": 20,
+        "start": 15,
+        "word": "ein|article-determiner"
+      },
+      {
+        "end": 28,
+        "start": 21,
+        "word": "schön|adjective"
+      },
+      {
+        "end": 33,
+        "start": 29,
+        "word": "Zeit|noun"
+      },
+      {
+        "end": 37,
+        "start": 34,
+        "word": "aussehen|verb"
+      }
+    ]
+  },
+  {
+    "allWordsMaxBatch": null,
     "englishTranslation": "I'm so sorry.",
     "germanSentence": "Das tut mir so leid.",
     "grammarTopic": null,

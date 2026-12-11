@@ -17,7 +17,9 @@ export const SEED_FIXTURE_BATCHES = [1] as const
  * the separable verb search finds by fängt an; die Angst (rank 232) shows a
  * fixed preposition (vor + Dat) and collocations, and links to ängstlich (a
  * member of its family) and der Angsthase (a compound, built from Angst +
- * Hase) (#25); leid (rank 145) has a main phrase, es tut mir leid (#26).
+ * Hase) (#25); leid (rank 145) has a main phrase, es tut mir leid (#26);
+ * schön (rank 120) is easily confused with batch 1's schon, through their
+ * grammar mistakes (#33).
  */
 export const SEED_FIXTURE_EXTRA_WORDS = [
   'Okay|noun',
@@ -30,6 +32,7 @@ export const SEED_FIXTURE_EXTRA_WORDS = [
   'ängstlich|adjective',
   'Angsthase|noun',
   'leid|adjective',
+  'schön|adjective',
 ] as const
 
 /**
