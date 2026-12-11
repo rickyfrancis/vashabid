@@ -779,6 +779,47 @@ describe('edited flag', () => {
     expect(await editedAfterSave(restoredVersion, restoring('false'))).toBe(false)
   })
 
+  // Payload's restoreVersion strips the fields the user may not write from
+  // the old version's data (field access), and a draft restore saves only a
+  // version: the import key, the fingerprint and the measured figures were
+  // lost, so the next import no longer found the word.
+  test('a restore keeps the fields the user may not write as the word has them now', async () => {
+    const hooks = Words.hooks?.beforeChange ?? []
+    const current = {
+      ...imported,
+      _status: 'published',
+      id: 1,
+      importFingerprint: fingerprint,
+      importFingerprintFields: ['headword'],
+      importKey: 'Mann|noun',
+      measures: { frequency: 120, perMillion: 3 },
+      openImportConflict: true,
+    }
+    // The old version as Payload hands it to the hooks: access-denied fields gone.
+    const { importKey: _key, importFingerprint: _fp, importFingerprintFields: _fields, openImportConflict: _open, ...old } = current
+    let result: Record<string, unknown> = { ...old, headword: 'der Mann (old)', measures: { perMillion: 2 } }
+    for (const hook of hooks as BeforeChange[]) {
+      result = await hook({
+        collection: Words,
+        context: { isRestoringVersion: true },
+        data: result,
+        operation: 'update',
+        originalDoc: current,
+        req: { context: { isRestoringVersion: true }, query: { draft: 'true' } } as unknown as PayloadRequest,
+      } as unknown as Parameters<BeforeChange>[0])
+    }
+
+    expect(result).toMatchObject({
+      edited: true,
+      headword: 'der Mann (old)',
+      importFingerprint: fingerprint,
+      importFingerprintFields: ['headword'],
+      importKey: 'Mann|noun',
+      measures: { frequency: 120, perMillion: 2 },
+      openImportConflict: true,
+    })
+  })
+
   test('is on for a word imported before fingerprints: nobody can tell whether it was edited', async () => {
     expect(await editedAfterSave({ ...imported, _status: 'published', importFingerprint: null })).toBe(true)
   })
