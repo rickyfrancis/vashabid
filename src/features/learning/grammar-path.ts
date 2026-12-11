@@ -112,6 +112,20 @@ export class GrammarPathState {
     return this.isMarkedDone(topicId) || this.isDoneByExercises(topicId)
   }
 
+  /**
+   * How many topics there are, how many are ready and how many are done (the
+   * progress view, #40), by the same rules as each topic's mark. A done topic
+   * counts as ready only if it is ready too.
+   */
+  topicCounts(): { done: number; ready: number; topics: number } {
+    const ids = [...this.topics.values()].map((topic) => topic.id)
+    return {
+      done: ids.filter((id) => this.isDone(id)).length,
+      ready: ids.filter((id) => this.isReady(id)).length,
+      topics: ids.length,
+    }
+  }
+
   /** Whether the sentence uses only words within the learner's vocabulary. */
   readsSentence(sentence: { wordIds: readonly (WordId | null)[] }): boolean {
     return usesOnlyKnownWords(sentence.wordIds, (wordId) => this.learnerState.isWithinVocabulary(wordId))
