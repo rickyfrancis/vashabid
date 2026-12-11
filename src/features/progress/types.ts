@@ -11,8 +11,8 @@ export interface SentenceIndexPort {
 
 /** A learner's review log (#37), counted per UTC day. */
 export interface ReviewDaysPort {
-  /** The days on which the learner answered at least one review card, with how many, from `since` on. */
-  findReviewDays(learnerId: LearnerId, since: Day): Promise<ReviewDay[]>
+  /** Every day on which the learner answered at least one review card, with how many. */
+  findReviewDays(learnerId: LearnerId): Promise<ReviewDay[]>
 }
 
 /**
