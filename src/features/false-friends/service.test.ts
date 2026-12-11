@@ -24,6 +24,13 @@ const also = friend({
   notMeans: 'also',
   word: 31,
 })
+const aktualisieren = friend({
+  englishWordGerman: 'verwirklichen; realistisch darstellen',
+  german: 'aktualisieren',
+  means: 'update',
+  notMeans: 'actualise|actualize',
+})
+const paragraph = friend({ german: 'Paragraph|Paragraf', means: 'section (of a law)', notMeans: 'paragraph' })
 const aktuell = friend({ englishWordGerman: 'eigentlich', german: 'aktuell', means: 'current', notMeans: 'actual', word: 900 })
 const ueberhaupt = friend({ german: 'überhaupt', means: 'at all', notMeans: 'overhaul' })
 const advokat = friend({ german: 'Advokat', means: 'attorney; lawyer', notMeans: 'advocate', word: 7000 })
@@ -36,7 +43,7 @@ const words: SentenceWord[] = [
   { headword: '', id: 7000, linkable: false, slug: '' },
 ]
 
-function service(stored: FalseFriend[] = [umsatz, also, ueberhaupt, advokat, aktuell]) {
+function service(stored: FalseFriend[] = [umsatz, also, ueberhaupt, advokat, aktuell, aktualisieren, paragraph]) {
   return new FalseFriendService(
     { findPublished: async () => stored },
     { findByIDs: async (ids) => words.filter((word) => ids.includes(word.id)) },
@@ -47,7 +54,7 @@ describe('FalseFriendService', () => {
   test('lists every false friend in German alphabetical order (umlauts with their vowel, case ignored)', async () => {
     const page = await service().getPage()
 
-    expect(page.falseFriends.map((entry) => entry.german)).toEqual(['Advokat', 'aktuell', 'also', 'überhaupt', 'Umsatz'])
+    expect(page.falseFriends.map((entry) => entry.german)).toEqual(['Advokat', 'aktualisieren', 'aktuell', 'also', 'Paragraph / Paragraf', 'überhaupt', 'Umsatz'])
   })
 
   test('each with what it means and does not mean, the English word’s German, an example and its word page', async () => {
@@ -67,6 +74,15 @@ describe('FalseFriendService', () => {
       example: null,
       wordSlug: null,
     })
+  })
+
+  test("Wörter's alternatives (actualise|actualize) read as alternatives", async () => {
+    const page = await service().getPage()
+
+    expect(page.falseFriends.find((entry) => entry.german === 'aktualisieren')).toMatchObject({
+      notMeans: 'actualise / actualize',
+    })
+    expect(page.falseFriends.map((entry) => entry.german)).toContain('Paragraph / Paragraf')
   })
 
   test('a word without a page (archived) is not linked', async () => {

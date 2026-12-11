@@ -961,7 +961,7 @@
     "wrongPart": "wrong:",
     "wrongLabel": "Wrong",
     "correctionLabel": "Right",
-    "correctSentenceLabel": "Corrected sentence",
+    "correctSentenceLabel": "Correct example",
     "learnerErrorsEyebrow": "From real learner texts",
     "learnerErrorsTitle": "Real learner errors",
     "learnerErrorsDescription": "Sentences real learners wrote, by level, with their correction, and how often learners at that level make that kind of error.",

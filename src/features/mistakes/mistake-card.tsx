@@ -52,8 +52,8 @@ export function MistakeCard({ mistake }: { mistake: MistakeViewModel }) {
         </p>
       ) : null}
       {mistake.correct ? (
-        <p className="mt-2 text-base text-foreground">
-          <span className="sr-only">{t('correctSentenceLabel')}: </span>
+        <p className="mt-2 text-base text-foreground" data-testid="mistake-correct">
+          <span className="text-sm font-semibold uppercase tracking-wide text-muted">{t('correctSentenceLabel')}</span>{' '}
           <span lang="de">{mistake.correct}</span>
         </p>
       ) : null}

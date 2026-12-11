@@ -78,6 +78,8 @@ describe('TopicTraps', () => {
     expect(marked.closest('mark')).toHaveClass('underline', 'decoration-wavy')
     expect(within(items[0]).getByTestId('mistake-correction')).toHaveTextContent('Er')
     expect(within(items[0]).getByTestId('mistake-correction')).toHaveAttribute('lang', 'de')
+    // For LanguageTool's rules Wörter's correct sentence is a correct example of the rule, not this one corrected.
+    expect(within(items[0]).getByTestId('mistake-correct')).toHaveTextContent('Correct example Ich finde den Tisch schön. Er ist neu.')
     expect(within(items[0]).getByText('Ich finde den Tisch schön. Er ist neu.')).toHaveAttribute('lang', 'de')
     expect(within(items[0]).getByText("er, sie, es follow the noun's grammatical gender.")).toHaveAttribute('lang', 'en')
   })

@@ -8,6 +8,18 @@ import type { FalseFriendsPageViewModel } from './types'
 /** German alphabetical order: umlauts sort with their vowel, case only breaks ties. */
 const germanOrder = new Intl.Collator('de', { sensitivity: 'base' })
 
+/** Wörter separates alternatives with a bar (`actualise|actualize`). */
+function alternatives(value: null | string | undefined): null | string {
+  const text = cleanText(value)
+  return text === null
+    ? null
+    : text
+        .split('|')
+        .map((alternative) => alternative.trim())
+        .filter(Boolean)
+        .join(' / ')
+}
+
 function wordID(value: FalseFriend['word']): null | number {
   if (value === null || value === undefined) return null
   return typeof value === 'number' ? value : value.id
@@ -30,17 +42,17 @@ export class FalseFriendService {
     return {
       falseFriends: stored
         .flatMap((entry) => {
-          const german = cleanText(entry.german)
+          const german = alternatives(entry.german)
           if (!german) return []
           const id = wordID(entry.word)
           return [
             {
-              englishWordGerman: cleanText(entry.englishWordGerman),
+              englishWordGerman: alternatives(entry.englishWordGerman),
               example: cleanText(entry.example),
               german,
               id: entry.id,
-              means: cleanText(entry.means),
-              notMeans: cleanText(entry.notMeans),
+              means: alternatives(entry.means),
+              notMeans: alternatives(entry.notMeans),
               wordSlug: id === null ? null : (slugs.get(id) ?? null),
             },
           ]
