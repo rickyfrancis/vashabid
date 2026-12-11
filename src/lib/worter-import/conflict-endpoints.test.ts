@@ -97,7 +97,7 @@ describe('conflict action endpoints: POST /api/import-conflicts/:id/take and /ke
     const { conflict, fake, transactions } = await conflictedMann()
     fake.spies.update.mockImplementation(async ({ collection }: { collection: string }) => {
       if (collection === 'import-conflicts') throw new Error('database gone')
-      return {}
+      return { id: 0 }
     })
 
     const response = await endpoint('take').handler(request(fake, conflict.id, editor))

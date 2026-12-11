@@ -57,7 +57,7 @@ async function latest(payload: Payload, collection: BundleCollection, id: number
     overrideAccess: true,
     where: { id: { equals: id } },
   })
-  return docs[0] as Data | undefined
+  return docs[0] as unknown as Data | undefined
 }
 
 /** The imported fields of the conflicted document (or global) as it is now, else null. */

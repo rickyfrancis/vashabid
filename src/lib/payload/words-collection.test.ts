@@ -796,7 +796,9 @@ describe('edited flag', () => {
       openImportConflict: true,
     }
     // The old version as Payload hands it to the hooks: access-denied fields gone.
-    const { importKey: _key, importFingerprint: _fp, importFingerprintFields: _fields, openImportConflict: _open, ...old } = current
+    const writable = (key: string) =>
+      !['importFingerprint', 'importFingerprintFields', 'importKey', 'openImportConflict'].includes(key)
+    const old = Object.fromEntries(Object.entries(current).filter(([key]) => writable(key)))
     let result: Record<string, unknown> = { ...old, headword: 'der Mann (old)', measures: { perMillion: 2 } }
     for (const hook of hooks as BeforeChange[]) {
       result = await hook({
