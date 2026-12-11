@@ -16,6 +16,7 @@ import { GrammarTopics } from './collections/GrammarTopics'
 import { GrammarExercises } from './collections/GrammarExercises'
 import { GrammarMistakes } from './collections/GrammarMistakes'
 import { LearnerErrors } from './collections/LearnerErrors'
+import { FalseFriends } from './collections/FalseFriends'
 import { ImportConflicts } from './collections/ImportConflicts'
 import { ImportRuns } from './collections/ImportRuns'
 import { LearnerProfiles } from './collections/LearnerProfiles'
@@ -63,6 +64,7 @@ export default buildConfig({
     GrammarExercises,
     GrammarMistakes,
     LearnerErrors,
+    FalseFriends,
     Examples,
     ReadingPool,
     GradedInputLinks,

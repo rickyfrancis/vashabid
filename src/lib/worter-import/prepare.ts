@@ -34,6 +34,7 @@ import {
 import { exercisesOfTopics, readGrammarExercises } from './prepare-grammar-exercises'
 import { readGrammarMistakes, selectGrammarMistakes } from './grammar-mistakes'
 import { readLearnerErrors } from './learner-errors'
+import { readFalseFriends } from './false-friends'
 import { readExampleGrammar, readGrammarExamples } from './grammar-examples-prepare'
 import type { FormLookup } from '@/features/token-links'
 import { preparedFormLookup, preparedTokenLinks, readFormsSeen, scoreAgreement } from './token-links'
@@ -370,6 +371,8 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
     'learner-errors': readDatabase(databasePath, (database) =>
       readLearnerErrors(database, new Set(allGrammarTopics.map((topic) => topic.importKey))),
     ),
+    // Every false friend (#33), linked to its list word by lemma.
+    'false-friends': readDatabase(databasePath, (database) => readFalseFriends(database, allWords)),
     examples,
     'reading-pool': readingPool,
     'graded-input-links': readGradedInputLinks(databasePath),
@@ -398,6 +401,7 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
         'grammar-exercises': grammarExercises.length,
         'grammar-mistakes': collections['grammar-mistakes'].length,
         'learner-errors': collections['learner-errors'].length,
+        'false-friends': collections['false-friends'].length,
         examples: collections.examples.length,
         'reading-pool': readingPool.length,
         'graded-input-links': collections['graded-input-links'].length,

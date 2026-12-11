@@ -3,9 +3,11 @@ import { describe, expect, test } from 'vitest'
 
 import { GrammarMistakes } from '../../../collections/GrammarMistakes'
 import { LearnerErrors } from '../../../collections/LearnerErrors'
+import { FalseFriends } from '../../../collections/FalseFriends'
 import { enforceEditorDrafts } from '../../../collections/hooks/content'
 import { importedGrammarMistakes } from '../worter-import/grammar-mistakes'
 import { importedLearnerErrors } from '../worter-import/learner-errors'
+import { importedFalseFriends } from '../worter-import/false-friends'
 import { importFingerprintOf, type ImportedCollection } from '../worter-import/imported-collection'
 
 type Row = Record<string, unknown>
@@ -226,5 +228,34 @@ describe('learner errors collection', () => {
         examples: [{ ...examples[0], correctedSentence: 'Ich habe einen kleinen Hund.' }],
       })).edited,
     ).toBe(true)
+  })
+})
+
+const falseFriend: Row = {
+  englishWordGerman: 'auch',
+  example: 'Also haben wir uns für die Alternative entschieden.',
+  german: 'also',
+  importKey: 'also',
+  means: 'thus; therefore; so',
+  notMeans: 'also',
+  word: 31,
+}
+
+describe('false friends collection', () => {
+  test('holds the German, what it means and does not mean, the English word’s German, an example and its word', () => {
+    expect(FalseFriends.slug).toBe('false-friends')
+    expect(namedField(FalseFriends, 'german')).toMatchObject({ index: true, required: true, type: 'text' })
+    for (const path of ['means', 'notMeans', 'englishWordGerman']) {
+      expect(namedField(FalseFriends, path)).toMatchObject({ type: 'text' })
+    }
+    expect(namedField(FalseFriends, 'example')).toMatchObject({ type: 'textarea' })
+    expect(namedField(FalseFriends, 'word')).toMatchObject({ relationTo: 'words', type: 'relationship' })
+  })
+
+  importedCollectionChecks(FalseFriends)
+
+  test('a save that changes an imported field marks the false friend edited', async () => {
+    expect((await save(FalseFriends, importedFalseFriends, falseFriend, { german: 'also' })).edited).toBe(false)
+    expect((await save(FalseFriends, importedFalseFriends, falseFriend, { means: 'so' })).edited).toBe(true)
   })
 })

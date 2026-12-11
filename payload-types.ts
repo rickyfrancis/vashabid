@@ -84,6 +84,7 @@ export interface Config {
     'grammar-exercises': GrammarExercise;
     'grammar-mistakes': GrammarMistake;
     'learner-errors': LearnerError;
+    'false-friends': FalseFriend;
     examples: Example;
     'reading-pool': ReadingSentence;
     'graded-input-links': GradedInputLink;
@@ -116,6 +117,7 @@ export interface Config {
     'grammar-exercises': GrammarExercisesSelect<false> | GrammarExercisesSelect<true>;
     'grammar-mistakes': GrammarMistakesSelect<false> | GrammarMistakesSelect<true>;
     'learner-errors': LearnerErrorsSelect<false> | LearnerErrorsSelect<true>;
+    'false-friends': FalseFriendsSelect<false> | FalseFriendsSelect<true>;
     examples: ExamplesSelect<false> | ExamplesSelect<true>;
     'reading-pool': ReadingPoolSelect<false> | ReadingPoolSelect<true>;
     'graded-input-links': GradedInputLinksSelect<false> | GradedInputLinksSelect<true>;
@@ -2147,6 +2149,61 @@ export interface LearnerError {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * German words that look like English ones but mean something else, on the false friends page.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "false-friends".
+ */
+export interface FalseFriend {
+  id: number;
+  german: string;
+  /**
+   * The list word it is, linked from the false friends page.
+   */
+  word?: (number | null) | Word;
+  /**
+   * What it means, in English.
+   */
+  means?: string | null;
+  /**
+   * The English look-alike it does not mean.
+   */
+  notMeans?: string | null;
+  /**
+   * The German for what the English look-alike means (also → auch).
+   */
+  englishWordGerman?: string | null;
+  example?: string | null;
+  /**
+   * Archive instead of deleting: an archived false friend disappears from the false friends page.
+   */
+  lifecycleStatus: 'active' | 'archived';
+  /**
+   * The German word: how the Wörter import recognises it. Empty for false friends added in Vashabid.
+   */
+  importKey?: string | null;
+  /**
+   * A hash of the values the last Wörter import wrote.
+   */
+  importFingerprint?: string | null;
+  importFingerprintFields?: string[];
+  /**
+   * Changed in Vashabid since the last Wörter import (or an unpublished draft is waiting). The next import leaves it as it is.
+   */
+  edited?: boolean | null;
+  /**
+   * A newer Wörter import brings other values for this edited document. See Import conflicts.
+   */
+  openImportConflict?: boolean | null;
+  /**
+   * Archived because the Wörter version no longer has it; restored if a later version brings it back.
+   */
+  archivedByImport?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
  * German sentences that show a word or a grammar topic in use, with their English translation and recording, in Wörter’s order per word or topic.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2736,6 +2793,7 @@ export interface ImportRun {
           | 'grammar-exercises'
           | 'grammar-mistakes'
           | 'learner-errors'
+          | 'false-friends'
           | 'examples'
           | 'reading-pool'
           | 'graded-input-links'
@@ -2782,6 +2840,7 @@ export interface ImportRun {
       | 'grammar-exercises'
       | 'grammar-mistakes'
       | 'learner-errors'
+      | 'false-friends'
       | 'examples'
       | 'reading-pool'
       | 'graded-input-links'
@@ -2796,6 +2855,7 @@ export interface ImportRun {
         | 'grammar-exercises'
         | 'grammar-mistakes'
         | 'learner-errors'
+        | 'false-friends'
         | 'examples'
         | 'reading-pool'
         | 'graded-input-links'
@@ -2816,6 +2876,7 @@ export interface ImportRun {
       | 'grammar-exercises'
       | 'grammar-mistakes'
       | 'learner-errors'
+      | 'false-friends'
       | 'examples'
       | 'reading-pool'
       | 'graded-input-links'
@@ -2830,6 +2891,7 @@ export interface ImportRun {
         | 'grammar-exercises'
         | 'grammar-mistakes'
         | 'learner-errors'
+        | 'false-friends'
         | 'examples'
         | 'reading-pool'
         | 'graded-input-links'
@@ -2874,6 +2936,7 @@ export interface ImportConflict {
     | 'grammar-exercises'
     | 'grammar-mistakes'
     | 'learner-errors'
+    | 'false-friends'
     | 'examples'
     | 'reading-pool'
     | 'graded-input-links'
@@ -2914,6 +2977,10 @@ export interface ImportConflict {
     | {
         relationTo: 'learner-errors';
         value: number | LearnerError;
+      }
+    | {
+        relationTo: 'false-friends';
+        value: number | FalseFriend;
       }
     | {
         relationTo: 'examples';
@@ -3045,6 +3112,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'learner-errors';
         value: number | LearnerError;
+      } | null)
+    | ({
+        relationTo: 'false-friends';
+        value: number | FalseFriend;
       } | null)
     | ({
         relationTo: 'examples';
@@ -3955,6 +4026,28 @@ export interface LearnerErrorsSelect<T extends boolean = true> {
         textId?: T;
         id?: T;
       };
+  lifecycleStatus?: T;
+  importKey?: T;
+  importFingerprint?: T;
+  importFingerprintFields?: T;
+  edited?: T;
+  openImportConflict?: T;
+  archivedByImport?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "false-friends_select".
+ */
+export interface FalseFriendsSelect<T extends boolean = true> {
+  german?: T;
+  word?: T;
+  means?: T;
+  notMeans?: T;
+  englishWordGerman?: T;
+  example?: T;
   lifecycleStatus?: T;
   importKey?: T;
   importFingerprint?: T;
