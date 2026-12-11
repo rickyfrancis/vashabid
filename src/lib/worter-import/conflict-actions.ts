@@ -1,8 +1,9 @@
 import type { CollectionSlug, Payload, PayloadRequest } from 'payload'
 
 import { getActivePayloadUser } from '../payload/access/values'
-import type { BundleCollection } from './bundle'
-import { rulesOf } from './imported-rules'
+import type { BundleCollection, BundleTarget } from './bundle'
+import { globalIncoming, globalIncomingWrite } from './imported-global'
+import { importedGlobalRules, isConflictedGlobal, rulesOf, type ConflictedGlobal } from './imported-rules'
 import { importWrite, incomingOf, incomingWrite } from './update-rules'
 
 type Data = Record<string, unknown>
@@ -38,7 +39,7 @@ export interface ResolveConflictOptions {
 }
 
 interface StoredConflict extends Data {
-  collection: BundleCollection
+  collection: BundleTarget
   document: { relationTo: BundleCollection; value: number | Data } | null
   id: number
   incomingFingerprint: string
@@ -113,31 +114,11 @@ export async function resolveImportConflict(
     )
   }
 
-  const rules = rulesOf(conflict.collection)
-  const collection = conflict.collection as CollectionSlug
-  const id = documentID(conflict.document)
-  const doc = id === null ? undefined : await findOne<StoredDoc>(payload, collection, id, req, true)
-  if (!doc) throw new ConflictActionError('The document of this import conflict no longer exists.', 404)
-
-  const incoming = incomingOf(rules, conflict.incomingValues)
-  const write: Data =
-    action === 'take'
-      ? { ...incomingWrite(incoming), openImportConflict: false }
-      : {
-          importFingerprint: incoming.importFingerprint,
-          importFingerprintFields: incoming.importFingerprintFields,
-          openImportConflict: false,
-        }
-  await payload.update({
-    ...importWrite,
-    collection,
-    data: write as never,
-    depth: 0,
-    // An editor's unpublished draft stays a draft: the write goes onto it.
-    draft: doc._status === 'draft',
-    id: doc.id,
-    req,
-  })
+  if (isConflictedGlobal(conflict.collection)) {
+    await resolveOnGlobal(payload, conflict.collection, conflict, action, req)
+  } else {
+    await resolveOnDocument(payload, conflict, action, req)
+  }
 
   const status = statusFor[action]
   await payload.update({
@@ -149,4 +130,55 @@ export async function resolveImportConflict(
     req,
   })
   return { status }
+}
+
+/** What keep mine writes: the incoming fingerprint as the one answered, and the flag cleared. */
+function keepWrite(incoming: { importFingerprint: string; importFingerprintFields: string[] }): Data {
+  return {
+    importFingerprint: incoming.importFingerprint,
+    importFingerprintFields: incoming.importFingerprintFields,
+    openImportConflict: false,
+  }
+}
+
+async function resolveOnDocument(
+  payload: Payload,
+  conflict: StoredConflict,
+  action: ConflictAction,
+  req: ResolveConflictOptions['req'],
+): Promise<void> {
+  const rules = rulesOf(conflict.collection as BundleCollection)
+  const collection = conflict.collection as CollectionSlug
+  const id = documentID(conflict.document)
+  const doc = id === null ? undefined : await findOne<StoredDoc>(payload, collection, id, req, true)
+  if (!doc) throw new ConflictActionError('The document of this import conflict no longer exists.', 404)
+
+  const incoming = incomingOf(rules, conflict.incomingValues)
+  await payload.update({
+    ...importWrite,
+    collection,
+    data: (action === 'take' ? { ...incomingWrite(incoming), openImportConflict: false } : keepWrite(incoming)) as never,
+    depth: 0,
+    // An editor's unpublished draft stays a draft: the write goes onto it.
+    draft: doc._status === 'draft',
+    id: doc.id,
+    req,
+  })
+}
+
+async function resolveOnGlobal(
+  payload: Payload,
+  global: ConflictedGlobal,
+  conflict: StoredConflict,
+  action: ConflictAction,
+  req: ResolveConflictOptions['req'],
+): Promise<void> {
+  const incoming = globalIncoming(importedGlobalRules[global], conflict.incomingValues)
+  await payload.updateGlobal({
+    ...importWrite,
+    data: (action === 'take' ? globalIncomingWrite(incoming) : keepWrite(incoming)) as never,
+    depth: 0,
+    req,
+    slug: global,
+  })
 }

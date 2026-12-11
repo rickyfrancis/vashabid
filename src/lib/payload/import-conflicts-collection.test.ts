@@ -31,10 +31,21 @@ describe('import conflicts collection', () => {
       'resolvedBy',
       'resolvedAt',
     ])
-    expect(field('document')).toMatchObject({ relationTo: expect.arrayContaining(['words']), required: true, type: 'relationship' })
+    expect(field('document')).toMatchObject({ relationTo: expect.arrayContaining(['words']), type: 'relationship' })
     expect(field('incomingValues')).toMatchObject({ required: true, type: 'json' })
     expect(field('incomingFingerprint')).toMatchObject({ required: true, type: 'text' })
     expect(field('importKey')).toMatchObject({ index: true })
+  })
+
+  test('names an imported collection and links its document, or names an imported global and links none', async () => {
+    const collectionOptions = (field('collection') as { options: string[] }).options
+    expect(collectionOptions).toEqual(expect.arrayContaining(['words', 'topic-tags', 'cefr-milestones']))
+    const validate = (field('document') as { validate: (value: unknown, options: unknown) => unknown }).validate
+    const check = (collection: string, value: unknown) =>
+      validate(value, { siblingData: { collection } } as never)
+    expect(await check('words', { relationTo: 'words', value: 3 })).toBe(true)
+    expect(await check('words', null)).toEqual(expect.any(String))
+    expect(await check('cefr-milestones', null)).toBe(true)
   })
 
   test('records who resolved it and when, read-only', () => {

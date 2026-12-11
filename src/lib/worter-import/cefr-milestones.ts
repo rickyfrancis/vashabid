@@ -86,6 +86,7 @@ export const importedCefrMilestones: ImportedGlobal<PreparedCefrMilestones> = {
   // Stored fingerprints from before #61 cover the milestones as of #27.
   fieldsBeforeRecording: [['milestones']],
   global: 'cefr-milestones',
+  title: 'CEFR milestones',
   importedValues: (source) => ({
     milestones: ((source.milestones as Record<string, unknown>[] | null | undefined) ?? []).map(
       milestoneValues,

@@ -1,4 +1,5 @@
-import type { BundleCollection } from './bundle'
+import type { BundleCollection, BundleGlobal } from './bundle'
+import { importedCefrMilestones } from './cefr-milestones'
 import { importedBatches } from './batches'
 import { importedExamples } from './examples'
 import { importedFalseFriends } from './false-friends'
@@ -40,4 +41,19 @@ export const importedCollectionRules = {
 
 export function rulesOf(collection: BundleCollection): AnyImportedCollection {
   return importedCollectionRules[collection] as unknown as AnyImportedCollection
+}
+
+/**
+ * The imported globals that take part in the re-import rules, so can have an
+ * import conflict. The outside link templates don't: editors own them once
+ * filled.
+ */
+export const importedGlobalRules = {
+  'cefr-milestones': importedCefrMilestones,
+} satisfies Partial<Record<BundleGlobal, { global: BundleGlobal }>>
+
+export type ConflictedGlobal = keyof typeof importedGlobalRules
+
+export function isConflictedGlobal(target: string): target is ConflictedGlobal {
+  return Object.hasOwn(importedGlobalRules, target)
 }

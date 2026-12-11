@@ -143,9 +143,10 @@ const globalLoaders: {
   [TGlobal in BundleGlobal]: (
     payload: Payload,
     doc: PreparedGlobals[TGlobal],
+    context: { worterVersion: string },
   ) => ReturnType<typeof loadImportedGlobal>
 } = {
-  'cefr-milestones': (payload, doc) => loadImportedGlobal(payload, importedCefrMilestones, doc),
+  'cefr-milestones': (payload, doc, context) => loadImportedGlobal(payload, importedCefrMilestones, doc, context),
   // Filled only while empty; after that editors own it (#28).
   'outside-links': (payload, doc) => loadOutsideLinks(payload, doc),
 }
@@ -271,8 +272,12 @@ export async function loadBundle(
     for (const global of bundleGlobals) {
       target = global
       // Each loader takes its own global's document; TypeScript can't pair them in a loop.
-      const loader = globalLoaders[global] as (payload: Payload, doc: unknown) => ReturnType<typeof loadImportedGlobal>
-      const result = await loader(payload, bundle.globals[global])
+      const loader = globalLoaders[global] as (
+        payload: Payload,
+        doc: unknown,
+        context: { worterVersion: string },
+      ) => ReturnType<typeof loadImportedGlobal>
+      const result = await loader(payload, bundle.globals[global], { worterVersion })
       counts.push({ collection: global, ...result.counts, loaded: result.loaded })
     }
     target = undefined

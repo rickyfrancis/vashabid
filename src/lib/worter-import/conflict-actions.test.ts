@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest'
 
 import { createFakePayload } from '../payload/seed/test-support/fake-payload'
 import type { PreparedWord } from './bundle'
+import type { PreparedCefrMilestones } from './cefr-milestones'
 import { resolveImportConflict } from './conflict-actions'
 import { loadBundle } from './load'
 import { preparedBundle } from './test-support/prepared-bundle'
@@ -174,7 +175,7 @@ describe('conflict actions: who and when they are refused', () => {
 
   test.each(['taken', 'kept', 'withdrawn'])('a conflict already %s is refused (409) with a clear message', async (status) => {
     const { conflict, fake } = await conflictedMann()
-    await fake.payload.update({ collection: 'import-conflicts', data: { status }, id: conflict.id })
+    await fake.payload.update({ collection: 'import-conflicts', data: { status: status as 'taken' }, id: conflict.id })
     fake.spies.update.mockClear()
 
     await expect(
@@ -293,5 +294,89 @@ describe('conflict actions: a topic tag adopted by name (live: Essen und Trinken
       expect.arrayContaining([expect.objectContaining({ collection: 'topic-tags', conflicts: 1 })]),
     )
     expect(fake.docs('import-conflicts').map((doc) => doc.status).sort()).toEqual(['kept', 'open'])
+  })
+})
+
+describe('conflict actions: an imported global (the CEFR milestones)', () => {
+  const milestones: PreparedCefrMilestones = {
+    importKey: 'cefr-milestones',
+    milestones: [
+      { batch: 15, cefrLevel: 'A1', learntWords: 754, ratedWords: 1467, share: 0.514 },
+      { batch: 20, cefrLevel: 'A2', learntWords: 1234, ratedWords: 2405, share: 0.5131 },
+    ],
+  }
+  const moved: PreparedCefrMilestones = {
+    ...milestones,
+    milestones: [{ ...milestones.milestones[0], batch: 16 }, milestones.milestones[1]],
+  }
+  const bundleOf = (doc: PreparedCefrMilestones) => preparedBundle({}, { 'cefr-milestones': doc })
+  const milestoneCounts = (counts: unknown) =>
+    ((counts ?? []) as { collection: string }[]).find((count) => count.collection === 'cefr-milestones')
+
+  /** Imported, edited outside the import (its figures are read-only in the admin), then moved by Wörter. */
+  async function conflictedMilestones() {
+    const fake = createFakePayload()
+    await loadBundle(fake.payload, bundleOf(milestones))
+    const stored = fake.global('cefr-milestones') as { milestones: object[] }
+    const edited = [{ ...stored.milestones[0], batch: 14 }, stored.milestones[1]]
+    fake.setGlobal('cefr-milestones', { ...stored, milestones: edited })
+    await loadBundle(fake.payload, bundleOf(moved))
+    return { edited, fake }
+  }
+
+  test('a conflict on a global keeps its incoming values like a document’s, once per import', async () => {
+    const { fake } = await conflictedMilestones()
+    await loadBundle(fake.payload, bundleOf(moved))
+
+    expect(fake.docs('import-conflicts')).toEqual([
+      expect.objectContaining({
+        collection: 'cefr-milestones',
+        importKey: 'cefr-milestones',
+        incomingValues: { milestones: moved.milestones },
+        status: 'open',
+        title: 'CEFR milestones',
+        worterVersion: 'db-test',
+      }),
+    ])
+    expect(fake.docs('import-conflicts')[0]).not.toHaveProperty('document')
+  })
+
+  test("take: the global gets Wörter's milestones; the same import leaves it untouched", async () => {
+    const { fake } = await conflictedMilestones()
+    const [conflict] = fake.docs('import-conflicts')
+
+    await resolveImportConflict(fake.payload, { action: 'take', conflict: conflict.id, now, user: editor })
+
+    expect(fake.global('cefr-milestones')).toMatchObject({
+      edited: false,
+      importFingerprint: conflict.incomingFingerprint,
+      milestones: moved.milestones,
+      openImportConflict: false,
+    })
+    expect(fake.docs('import-conflicts')[0]).toMatchObject({ status: 'taken' })
+    const { importRun } = await loadBundle(fake.payload, bundleOf(moved))
+    expect(milestoneCounts(importRun.counts)).toMatchObject({ conflicts: 0, untouched: 1 })
+  })
+
+  test('keep: the global stays; the same import raises nothing, a later change raises a new conflict', async () => {
+    const { edited, fake } = await conflictedMilestones()
+    const [conflict] = fake.docs('import-conflicts')
+
+    await resolveImportConflict(fake.payload, { action: 'keep', conflict: conflict.id, now, user: editor })
+
+    expect(fake.global('cefr-milestones')).toMatchObject({ milestones: edited, openImportConflict: false })
+    const again = await loadBundle(fake.payload, bundleOf(moved))
+    expect(milestoneCounts(again.importRun.counts)).toMatchObject({ conflicts: 0, untouched: 1 })
+    const later = await loadBundle(fake.payload, bundleOf({ ...moved, milestones: [moved.milestones[0]] }))
+    expect(milestoneCounts(later.importRun.counts)).toMatchObject({ conflicts: 1 })
+    expect(fake.docs('import-conflicts').map((doc) => doc.status).sort()).toEqual(['kept', 'open'])
+  })
+
+  test('a conflict that no longer applies is withdrawn', async () => {
+    const { fake } = await conflictedMilestones()
+
+    await loadBundle(fake.payload, bundleOf(milestones))
+
+    expect(fake.docs('import-conflicts')).toEqual([expect.objectContaining({ status: 'withdrawn' })])
   })
 })

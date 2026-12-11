@@ -1,6 +1,6 @@
 import type { CollectionSlug, Payload } from 'payload'
 
-import type { BundleCollection } from './bundle'
+import type { BundleCollection, BundleTarget } from './bundle'
 import { WORTER_IMPORT_CONTEXT } from './context'
 import {
   fingerprintOf,
@@ -105,16 +105,16 @@ interface StoredImportedDoc extends Data {
   openImportConflict?: boolean | null
 }
 
-interface StoredConflict {
+export interface StoredConflict {
   id: number
   importKey: string
   incomingFingerprint: string
 }
 
-/** Open import conflicts of a collection, by import key. */
-async function openConflicts(
+/** Open import conflicts of a collection (or global), by import key. */
+export async function openConflicts(
   payload: Payload,
-  collection: BundleCollection,
+  collection: BundleTarget,
 ): Promise<Map<string, StoredConflict>> {
   const result = await payload.find({
     collection: 'import-conflicts',
@@ -420,7 +420,7 @@ async function latestVersion(
   return result.docs[0] as unknown as StoredImportedDoc | undefined
 }
 
-async function withdrawConflict(payload: Payload, conflict: StoredConflict): Promise<void> {
+export async function withdrawConflict(payload: Payload, conflict: StoredConflict): Promise<void> {
   await payload.update({
     ...importWrite,
     collection: 'import-conflicts',
@@ -435,7 +435,7 @@ async function withdrawConflict(payload: Payload, conflict: StoredConflict): Pro
  * when Wörter brings yet other values. The same incoming values write nothing,
  * so a repeat import doesn't duplicate an open conflict.
  */
-async function recordConflict(
+export async function recordConflict(
   payload: Payload,
   existing: StoredConflict | undefined,
   data: Data & { incomingFingerprint: string },
