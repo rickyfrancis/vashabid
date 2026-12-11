@@ -6,6 +6,7 @@ import type { BatchProgress, LearnerContext } from '@/features/learning/types'
 import type { VocabularyByStage } from '@/features/learning/vocabulary-stages'
 import { countComprehensibleSentences, type ComprehensibleCounts } from './comprehensible-count'
 import { daysBefore, lastDays, reviewsPerDay, streakOf, utcDay, type Day, type ReviewDay } from './review-days'
+import { SnapshotKeeper } from './snapshot-keeper'
 import type { ProgressSnapshot, ProgressSnapshotPort, ReviewDaysPort, SentenceIndexPort } from './types'
 
 /** Days of reviews the progress view shows. */
@@ -35,17 +36,6 @@ export interface ProgressView {
   reviews: { days: ReviewDay[]; streak: number; total: number }
   today: Day
   vocabulary: VocabularyByStage & { total: number }
-}
-
-/** The day's progress snapshot of a learner's state, read at `capturedAt` (its day is that time's UTC day). */
-export function snapshotOf(state: LearnerState, capturedAt: Date): ProgressSnapshot {
-  const { known, learning, learnt } = state.vocabularyByStage()
-  return {
-    capturedAt,
-    coverage: state.coverage() ?? { learnt: { spoken: 0, written: 0 }, seen: { spoken: 0, written: 0 } },
-    day: utcDay(capturedAt),
-    vocabulary: { known, learning, learnt },
-  }
 }
 
 /**
@@ -80,7 +70,8 @@ function coverageHistoryOf(
 
 /**
  * The progress view (#40) for one signed-in learner. Loading it keeps the
- * day's progress snapshot, so today is always in the history.
+ * day's progress snapshot (`SnapshotKeeper`), so today is always in the
+ * history, and shows the state that snapshot was made from.
  */
 export class ProgressService {
   constructor(
@@ -93,20 +84,10 @@ export class ProgressService {
     },
   ) {}
 
-  /**
-   * Keeps the learner's snapshot of the day from a state read at
-   * `capturedAt`: made the first time, replaced by later captures, never by
-   * an earlier one saved late.
-   */
-  async recordSnapshot(state: LearnerState, capturedAt: Date): Promise<void> {
-    if (state.learner.kind !== 'learner') return
-    await this.ports.snapshots.save(state.learner.id, snapshotOf(state, capturedAt))
-  }
-
-  /** The progress view; `now` is taken before the learner's state is read, so it is the snapshot's capture time. */
   async getProgress(learner: Learner, now: Date): Promise<ProgressView> {
-    const state = await this.ports.engine.load(learner)
-    await this.recordSnapshot(state, now)
+    const keeper = new SnapshotKeeper(this.ports)
+    const pending = await keeper.begin(learner, now)
+    const state = await keeper.keep(pending, await this.ports.engine.load(learner))
 
     const firstDay = daysBefore(utcDay(now), HISTORY_DAYS - 1)
     const [grammar, sentences, reviewDays, snapshots, carried] = await Promise.all([

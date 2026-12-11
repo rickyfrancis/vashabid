@@ -30,39 +30,58 @@ describe('the sentence index', () => {
 
 describe('progress snapshots in Payload', () => {
   const snapshot = {
-    capturedAt: new Date('2026-12-11T10:00:05.000Z'),
     coverage: { learnt: { spoken: 7.5, written: 6.5 }, seen: { spoken: 8, written: 6.75 } },
     day: '2026-12-11',
     vocabulary: { known: 2, learning: 2, learnt: 1 },
   }
 
-  test("keeps the day's snapshot in one upsert on learner and day: made the first time, replaced after", async () => {
-    const execute = vi.fn(async () => ({ rowCount: 1, rows: [] }))
+  test("reads the day's row revision: the row's version, which every write changes; null with no row", async () => {
+    const execute = vi.fn(async () => ({ rows: [{ revision: '4711' }] }))
+    const snapshots = new PayloadProgressSnapshots({ id: 7 }, payloadWith(execute))
 
-    await new PayloadProgressSnapshots({ id: 7 }, payloadWith(execute)).save(7, snapshot)
-
-    expect(execute).toHaveBeenCalledTimes(1)
+    expect(await snapshots.revisionOf(7, '2026-12-11')).toBe('4711')
     const query = JSON.stringify(execute.mock.calls[0])
-    expect(query).toMatch(/INSERT INTO \\"progress_snapshots\\"/)
-    expect(query).toMatch(/ON CONFLICT \(\\"learner_id\\", \\"day\\"\) DO UPDATE/)
+    expect(query).toMatch(/SELECT \\"xmin\\"::text AS revision FROM \\"progress_snapshots\\"/)
     expect(query).toContain('2026-12-11T00:00:00.000Z')
-    for (const value of [7, 7.5, 6.5, 8, 6.75, 2, 1]) expect(query).toContain(`${value}`)
+
+    execute.mockResolvedValueOnce({ rows: [] })
+    expect(await snapshots.revisionOf(7, '2026-12-11')).toBeNull()
   })
 
-  test('never replaces a snapshot with one captured earlier, however late it is saved', async () => {
-    const execute = vi.fn(async () => ({ rowCount: 0, rows: [] }))
+  test('makes the day\'s row only if there is none yet', async () => {
+    const execute = vi.fn(async () => ({ rowCount: 1, rows: [] }))
+    const snapshots = new PayloadProgressSnapshots({ id: 7 }, payloadWith(execute))
 
-    await new PayloadProgressSnapshots({ id: 7 }, payloadWith(execute)).save(7, snapshot)
-
+    expect(await snapshots.saveIfUnchanged(7, snapshot, null)).toBe(true)
     const query = JSON.stringify(execute.mock.calls[0])
-    expect(query).toContain('2026-12-11T10:00:05.000Z')
-    expect(query).toMatch(/\\"captured_at\\" = EXCLUDED\.\\"captured_at\\"/)
-    expect(query).toMatch(/WHERE EXCLUDED\.\\"captured_at\\" >= \\"progress_snapshots\\"\.\\"captured_at\\"/)
+    expect(query).toMatch(/INSERT INTO \\"progress_snapshots\\"/)
+    expect(query).toMatch(/ON CONFLICT \(\\"learner_id\\", \\"day\\"\) DO NOTHING/)
+    expect(query).toContain('2026-12-11T00:00:00.000Z')
+    for (const value of [7, 7.5, 6.5, 8, 6.75, 2, 1]) expect(query).toContain(`${value}`)
+
+    // Another request made it first.
+    execute.mockResolvedValueOnce({ rowCount: 0, rows: [] })
+    expect(await snapshots.saveIfUnchanged(7, snapshot, null)).toBe(false)
+  })
+
+  test("replaces the day's row only while it is still at the revision read", async () => {
+    const execute = vi.fn(async () => ({ rowCount: 1, rows: [] }))
+    const snapshots = new PayloadProgressSnapshots({ id: 7 }, payloadWith(execute))
+
+    expect(await snapshots.saveIfUnchanged(7, snapshot, '4711')).toBe(true)
+    const query = JSON.stringify(execute.mock.calls[0])
+    expect(query).toMatch(/UPDATE \\"progress_snapshots\\" SET/)
+    expect(query).toMatch(/AND \\"xmin\\" = /)
+    expect(query).toContain('4711')
+    for (const value of [7, 7.5, 6.5, 8, 6.75, 2, 1]) expect(query).toContain(`${value}`)
+
+    // Another request wrote it after the revision was read.
+    execute.mockResolvedValueOnce({ rowCount: 0, rows: [] })
+    expect(await snapshots.saveIfUnchanged(7, snapshot, '4711')).toBe(false)
   })
 
   test("reads the learner's snapshots from a day on, and the latest before a day", async () => {
     const row = {
-      captured_at: new Date('2026-12-11T10:00:05.000Z'),
       coverage_learnt_spoken: '7.5',
       coverage_learnt_written: '6.5',
       coverage_seen_spoken: '8',
@@ -86,7 +105,8 @@ describe('progress snapshots in Payload', () => {
   test("refuses another learner's snapshots", async () => {
     const snapshots = new PayloadProgressSnapshots({ id: 7 }, payloadWith(vi.fn()))
 
-    await expect(snapshots.save(8, snapshot)).rejects.toThrow(/another learner/)
+    await expect(snapshots.revisionOf(8, '2026-12-11')).rejects.toThrow(/another learner/)
+    await expect(snapshots.saveIfUnchanged(8, snapshot, null)).rejects.toThrow(/another learner/)
     await expect(snapshots.findSince(8, '2026-09-13')).rejects.toThrow(/another learner/)
     await expect(snapshots.findLatestBefore(8, '2026-09-13')).rejects.toThrow(/another learner/)
   })

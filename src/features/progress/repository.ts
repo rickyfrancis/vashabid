@@ -6,7 +6,7 @@ import type { LearnerId } from '@/features/learning/types'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import type { JudgedSentence } from './comprehensible-count'
 import { utcDay, type Day, type ReviewDay } from './review-days'
-import type { ProgressSnapshot, ProgressSnapshotPort, ReviewDaysPort, SentenceIndexPort } from './types'
+import type { ProgressSnapshot, ProgressSnapshotPort, SnapshotRevision, ReviewDaysPort, SentenceIndexPort } from './types'
 
 interface DrizzleExecutor {
   execute(query: unknown): Promise<{ rowCount?: null | number; rows?: unknown[] }>
@@ -99,7 +99,6 @@ function ownedBy(user: ActingLearner, learnerId: LearnerId): number {
 const midnight = (day: Day) => `${day}T00:00:00.000Z`
 
 type SnapshotRow = {
-  captured_at: Date | string
   coverage_learnt_spoken: number | string
   coverage_learnt_written: number | string
   coverage_seen_spoken: number | string
@@ -112,7 +111,6 @@ type SnapshotRow = {
 
 function toSnapshot(row: SnapshotRow): ProgressSnapshot {
   return {
-    capturedAt: new Date(row.captured_at),
     coverage: {
       learnt: { spoken: Number(row.coverage_learnt_spoken), written: Number(row.coverage_learnt_written) },
       seen: { spoken: Number(row.coverage_seen_spoken), written: Number(row.coverage_seen_written) },
@@ -126,16 +124,16 @@ function toSnapshot(row: SnapshotRow): ProgressSnapshot {
   }
 }
 
-const snapshotColumns = sql`"day", "captured_at", "coverage_seen_spoken", "coverage_seen_written",
+const snapshotColumns = sql`"day", "coverage_seen_spoken", "coverage_seen_written",
   "coverage_learnt_spoken", "coverage_learnt_written", "words_learning", "words_learnt", "words_known"`
 
 /**
  * A learner's progress snapshots in Payload, for the signed-in learner only.
- * Plain SQL: the day's snapshot is one `INSERT … ON CONFLICT DO UPDATE` on
- * the unique learner + day index, so two requests at once still leave one
- * row. The row is replaced only by a snapshot captured at the same time or
- * later: a request's deferred write (`after()`) that lands after a newer
- * request's never takes the history back.
+ * Plain SQL. A row's revision is its Postgres row version (`xmin`), which
+ * every write changes: the first write of a day is an `INSERT … ON CONFLICT
+ * DO NOTHING` on the unique learner + day index, a later one an `UPDATE …
+ * WHERE xmin = <revision read>`, so a write after another request's changes
+ * nothing and reports it (the `SnapshotKeeper` then reads again).
  */
 export class PayloadProgressSnapshots implements ProgressSnapshotPort {
   constructor(
@@ -143,26 +141,44 @@ export class PayloadProgressSnapshots implements ProgressSnapshotPort {
     private readonly payload = getPayloadClient,
   ) {}
 
-  async save(learnerId: LearnerId, snapshot: ProgressSnapshot): Promise<void> {
+  async revisionOf(learnerId: LearnerId, day: Day): Promise<SnapshotRevision> {
+    const learner = ownedBy(this.user, learnerId)
+    const result = await drizzleOf(await this.payload()).execute(sql`
+      SELECT "xmin"::text AS revision FROM "progress_snapshots"
+      WHERE "learner_id" = ${learner} AND "day" = ${midnight(day)}::timestamptz
+    `)
+    const [row] = (result.rows ?? []) as { revision: string }[]
+    return row?.revision ?? null
+  }
+
+  async saveIfUnchanged(learnerId: LearnerId, snapshot: ProgressSnapshot, revision: SnapshotRevision): Promise<boolean> {
     const learner = ownedBy(this.user, learnerId)
     const { coverage, vocabulary } = snapshot
-    await drizzleOf(await this.payload()).execute(sql`
-      INSERT INTO "progress_snapshots" ("learner_id", ${snapshotColumns}, "created_at", "updated_at")
-      VALUES (${learner}, ${midnight(snapshot.day)}::timestamptz, ${snapshot.capturedAt.toISOString()}::timestamptz,
-        ${coverage.seen.spoken}, ${coverage.seen.written}, ${coverage.learnt.spoken}, ${coverage.learnt.written},
-        ${vocabulary.learning}, ${vocabulary.learnt}, ${vocabulary.known}, now(), now())
-      ON CONFLICT ("learner_id", "day") DO UPDATE SET
-        "captured_at" = EXCLUDED."captured_at",
-        "coverage_seen_spoken" = EXCLUDED."coverage_seen_spoken",
-        "coverage_seen_written" = EXCLUDED."coverage_seen_written",
-        "coverage_learnt_spoken" = EXCLUDED."coverage_learnt_spoken",
-        "coverage_learnt_written" = EXCLUDED."coverage_learnt_written",
-        "words_learning" = EXCLUDED."words_learning",
-        "words_learnt" = EXCLUDED."words_learnt",
-        "words_known" = EXCLUDED."words_known",
-        "updated_at" = now()
-      WHERE EXCLUDED."captured_at" >= "progress_snapshots"."captured_at"
-    `)
+    const day = midnight(snapshot.day)
+    const result = await drizzleOf(await this.payload()).execute(
+      revision === null
+        ? sql`
+            INSERT INTO "progress_snapshots" ("learner_id", ${snapshotColumns}, "created_at", "updated_at")
+            VALUES (${learner}, ${day}::timestamptz,
+              ${coverage.seen.spoken}, ${coverage.seen.written}, ${coverage.learnt.spoken}, ${coverage.learnt.written},
+              ${vocabulary.learning}, ${vocabulary.learnt}, ${vocabulary.known}, now(), now())
+            ON CONFLICT ("learner_id", "day") DO NOTHING
+          `
+        : sql`
+            UPDATE "progress_snapshots" SET
+              "coverage_seen_spoken" = ${coverage.seen.spoken},
+              "coverage_seen_written" = ${coverage.seen.written},
+              "coverage_learnt_spoken" = ${coverage.learnt.spoken},
+              "coverage_learnt_written" = ${coverage.learnt.written},
+              "words_learning" = ${vocabulary.learning},
+              "words_learnt" = ${vocabulary.learnt},
+              "words_known" = ${vocabulary.known},
+              "updated_at" = now()
+            WHERE "learner_id" = ${learner} AND "day" = ${day}::timestamptz
+              AND "xmin" = ${revision}::xid
+          `,
+    )
+    return (result.rowCount ?? 0) > 0
   }
 
   async findSince(learnerId: LearnerId, since: Day): Promise<ProgressSnapshot[]> {

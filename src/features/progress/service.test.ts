@@ -9,11 +9,19 @@ import {
   InMemoryReviewStates,
   InMemoryVocabularyRepository,
 } from '@/features/learning/in-memory'
-import type { IndexWord, LearnerContext, VocabularyEntry, WordReviewState } from '@/features/learning/types'
+import type {
+  IndexWord,
+  LearnerContext,
+  LearnerId,
+  VocabularyEntry,
+  VocabularyRepositoryPort,
+  WordReviewState,
+} from '@/features/learning/types'
 import type { JudgedSentence } from './comprehensible-count'
 import { InMemoryProgressSnapshots, InMemoryReviewDays, InMemorySentenceIndex } from './in-memory'
 import type { ReviewDay } from './review-days'
 import { ProgressService } from './service'
+import { SnapshotKeeper } from './snapshot-keeper'
 
 const NOW = new Date('2026-12-11T10:00:00.000Z')
 const LEARNER_ID = 7
@@ -61,6 +69,36 @@ const sentence = (kind: JudgedSentence['kind'], words: number[]): JudgedSentence
   tokens: words.map((word, index) => ({ end: index + 1, start: index, word })),
 })
 
+/** The vocabulary, whose next read can be held until released: one request stalling while another runs. */
+class HeldVocabulary implements VocabularyRepositoryPort {
+  private held: null | { release: Promise<void>; reached: () => void } = null
+
+  constructor(private readonly inner: InMemoryVocabularyRepository) {}
+
+  holdNextRead(): { reached: Promise<void>; release: () => void } {
+    let reached!: () => void
+    let release!: () => void
+    const reachedPromise = new Promise<void>((resolve) => (reached = resolve))
+    this.held = { reached, release: new Promise<void>((resolve) => (release = resolve)) }
+    return { reached: reachedPromise, release }
+  }
+
+  async findByLearner(learnerId: LearnerId): Promise<VocabularyEntry[]> {
+    const held = this.held
+    this.held = null
+    if (held) {
+      held.reached()
+      await held.release
+    }
+    return this.inner.findByLearner(learnerId)
+  }
+
+  findEntry: VocabularyRepositoryPort['findEntry'] = (...args) => this.inner.findEntry(...args)
+  add: VocabularyRepositoryPort['add'] = (...args) => this.inner.add(...args)
+  addMany: VocabularyRepositoryPort['addMany'] = (...args) => this.inner.addMany(...args)
+  markKnown: VocabularyRepositoryPort['markKnown'] = (...args) => this.inner.markKnown(...args)
+}
+
 /**
  * A learner who knows words 1 and 2, has learnt word 3 in review, is
  * learning words 4 and 12, and had word 5 retired.
@@ -74,10 +112,11 @@ async function setup({
   for (const item of entries) await vocabulary.add(LEARNER_ID, item)
   const grammarProgress = new InMemoryGrammarProgress()
   const snapshots = new InMemoryProgressSnapshots()
+  const heldVocabulary = new HeldVocabulary(vocabulary)
   const engine = new LearningEngine({
     content: new InMemoryContentIndex(WORDS),
     reviews: new InMemoryReviewStates({ [LEARNER_ID]: reviews }),
-    vocabulary,
+    vocabulary: heldVocabulary,
   })
   const service = new ProgressService({
     engine,
@@ -104,7 +143,7 @@ async function setup({
     ]),
     snapshots,
   })
-  return { engine, grammarProgress, service, snapshots, vocabulary }
+  return { engine, grammarProgress, heldVocabulary, keeper: new SnapshotKeeper({ engine, snapshots }), service, snapshots, vocabulary }
 }
 
 describe('the progress view', () => {
@@ -200,7 +239,6 @@ describe('daily snapshots', () => {
 
     expect(snapshots.all(LEARNER_ID)).toEqual([
       {
-        capturedAt: NOW,
         coverage: { learnt: { spoken: 7.5, written: 6.5 }, seen: { spoken: 8, written: 6.75 } },
         day: '2026-12-11',
         vocabulary: { known: 2, learning: 2, learnt: 1 },
@@ -219,22 +257,41 @@ describe('daily snapshots', () => {
     expect(snapshots.all(LEARNER_ID)[0].vocabulary).toEqual({ known: 3, learning: 2, learnt: 1 })
   })
 
-  test('a snapshot of an older state, saved after a newer one (requests overlapping), leaves the newer one', async () => {
-    const { engine, service, snapshots, vocabulary } = await setup()
-    const earlier = new Date('2026-12-11T10:00:00.000Z')
-    const later = new Date('2026-12-11T10:00:05.000Z')
-    // Request A reads the learner's state; then a word is added and request B reads it.
-    const older = await engine.load(learner())
-    await vocabulary.add(LEARNER_ID, entry(6, { known: true }))
-    const newer = await engine.load(learner())
+  test('requests overlapping: one that started first but read the vocabulary last keeps its newer state', async () => {
+    const { heldVocabulary, service, snapshots, vocabulary } = await setup()
+    const later = new Date(NOW.getTime() + 5_000)
 
-    // B's snapshot is kept first; A's deferred write lands after it.
-    await service.recordSnapshot(newer, later)
-    await service.recordSnapshot(older, earlier)
+    // A starts first and stalls before reading the vocabulary.
+    const hold = heldVocabulary.holdNextRead()
+    const a = service.getProgress(learner(), NOW)
+    await hold.reached
+    // B starts later, reads the old vocabulary and saves it.
+    await service.getProgress(learner(), later)
+    expect(snapshots.all(LEARNER_ID)[0].vocabulary.known).toBe(2)
+    // A word is added; then A reads the vocabulary and saves.
+    await vocabulary.add(LEARNER_ID, entry(6, { known: true }))
+    hold.release()
+    const view = await a
+
+    expect(view.vocabulary.known).toBe(3)
+    expect(snapshots.all(LEARNER_ID)).toHaveLength(1)
+    expect(snapshots.all(LEARNER_ID)[0].vocabulary).toEqual({ known: 3, learning: 2, learnt: 1 })
+  })
+
+  test("a page's deferred snapshot of an older state, saved after a newer one, leaves the newer state", async () => {
+    const { engine, keeper, service, snapshots, vocabulary } = await setup()
+    // Request A begins its snapshot and reads the state for its page.
+    const pending = await keeper.begin(learner(), NOW)
+    const older = await engine.load(learner())
+    // A word is added, and request B keeps the newer state.
+    await vocabulary.add(LEARNER_ID, entry(6, { known: true }))
+    await service.getProgress(learner(), new Date(NOW.getTime() + 5_000))
+
+    // A's write, deferred until after its response, lands last.
+    await keeper.keep(pending, older)
 
     expect(snapshots.all(LEARNER_ID)).toHaveLength(1)
     expect(snapshots.all(LEARNER_ID)[0].vocabulary).toEqual({ known: 3, learning: 2, learnt: 1 })
-    expect(snapshots.all(LEARNER_ID)[0].capturedAt).toEqual(later)
   })
 
   test('build the coverage history: each of the last 90 days, the last value carried over days without one', async () => {
@@ -242,10 +299,9 @@ describe('daily snapshots', () => {
     const coverage = (spoken: number) => ({ learnt: { spoken: 0, written: 0 }, seen: { spoken, written: 0 } })
     const vocabulary = { known: 0, learning: 1, learnt: 0 }
     // Before the 90 days: carried into the first of them.
-    const at = (day: string) => new Date(`${day}T12:00:00.000Z`)
-    await snapshots.save(LEARNER_ID, { capturedAt: at('2026-08-01'), coverage: coverage(1), day: '2026-08-01', vocabulary })
-    await snapshots.save(LEARNER_ID, { capturedAt: at('2026-12-01'), coverage: coverage(3), day: '2026-12-01', vocabulary })
-    await snapshots.save(LEARNER_ID, { capturedAt: at('2026-12-08'), coverage: coverage(5), day: '2026-12-08', vocabulary })
+    await snapshots.saveIfUnchanged(LEARNER_ID, { coverage: coverage(1), day: '2026-08-01', vocabulary }, null)
+    await snapshots.saveIfUnchanged(LEARNER_ID, { coverage: coverage(3), day: '2026-12-01', vocabulary }, null)
+    await snapshots.saveIfUnchanged(LEARNER_ID, { coverage: coverage(5), day: '2026-12-08', vocabulary }, null)
 
     const view = await service.getProgress(learner(), NOW)
     const history = view.coverageHistory!

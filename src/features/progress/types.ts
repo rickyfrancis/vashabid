@@ -20,25 +20,27 @@ export interface ReviewDaysPort {
  * latest coverage and vocabulary of that day.
  */
 export interface ProgressSnapshot {
-  /**
-   * When the learner's state it was taken from was read. Of two snapshots of
-   * a day, the one captured later is kept, whichever is saved last: a
-   * request's deferred write must not replace a newer one.
-   */
-  capturedAt: Date
   coverage: Coverage
   day: Day
   vocabulary: Omit<VocabularyByStage, 'retired'>
 }
 
 /** The learner's daily progress snapshots. */
+/**
+ * The version of a learner's snapshot row of a day, as the port reads it;
+ * every write changes it. Null while the day has no row.
+ */
+export type SnapshotRevision = null | string
+
 export interface ProgressSnapshotPort {
+  /** The revision of the learner's row of `day` now. */
+  revisionOf(learnerId: LearnerId, day: Day): Promise<SnapshotRevision>
   /**
-   * Keeps the snapshot as the learner's one row of its day: made the first
-   * time, replaced by a snapshot captured at the same time or later, never
-   * by an older one.
+   * Writes the snapshot as the learner's one row of its day, only if that
+   * row is still at `revision` (made only if there is none, for null): true
+   * if written, false if another write came first.
    */
-  save(learnerId: LearnerId, snapshot: ProgressSnapshot): Promise<void>
+  saveIfUnchanged(learnerId: LearnerId, snapshot: ProgressSnapshot, revision: SnapshotRevision): Promise<boolean>
   /** The learner's snapshots from `since` on, oldest first. */
   findSince(learnerId: LearnerId, since: Day): Promise<ProgressSnapshot[]>
   /** The learner's latest snapshot before `day`, or null (carried forward into the history). */

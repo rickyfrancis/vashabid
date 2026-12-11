@@ -25,7 +25,8 @@ const figure = (name: string, label: string, description: string): NumberField =
  * and vocabulary by learning stage, from which the progress view draws the
  * coverage history. One row per learner and day, written by the server the
  * first time a learner's state is loaded on a day and replaced by later loads
- * that day, never by a state read earlier (`capturedAt`); a day without
+ * that day, never by a state read before another request's write (an
+ * optimistic write on the row's version, `SnapshotKeeper`); a day without
  * activity has no row. Owned like read marks: a
  * learner reads only their own and writes none through the API; deleted with
  * the learner (`removeLearnerData`).
@@ -56,18 +57,6 @@ export const ProgressSnapshots: CollectionConfig = {
       },
       index: true,
       label: 'Day',
-      required: true,
-    },
-    {
-      name: 'capturedAt',
-      type: 'date',
-      admin: {
-        date: { pickerAppearance: 'dayAndTime' },
-        description:
-          "When the learner's state this snapshot was taken from was read. A snapshot captured earlier never replaces it.",
-        readOnly: true,
-      },
-      label: 'Captured at',
       required: true,
     },
     {
