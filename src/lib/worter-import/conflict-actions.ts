@@ -105,7 +105,10 @@ export async function resolveImportConflict(
     throw new ConflictActionError('Only editors and admins can resolve import conflicts.', 403)
   }
 
-  const conflict = await findOne<StoredConflict>(payload, 'import-conflicts', conflictID, req)
+  const id = Number(conflictID)
+  const conflict = Number.isInteger(id)
+    ? await findOne<StoredConflict>(payload, 'import-conflicts', id, req)
+    : undefined
   if (!conflict) throw new ConflictActionError('This import conflict does not exist.', 404)
   if (conflict.status !== 'open') {
     throw new ConflictActionError(

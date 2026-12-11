@@ -2,6 +2,7 @@ import type { Access, CollectionConfig } from 'payload'
 
 import { canAccessAdminPanel, isAdminOrEditor } from '../src/lib/payload/access'
 import { bundleCollections } from '../src/lib/worter-import/bundle'
+import { conflictActionEndpoints } from '../src/lib/worter-import/conflict-endpoints'
 import { importedGlobalRules } from '../src/lib/worter-import/imported-rules'
 
 /**
@@ -38,6 +39,9 @@ export const ImportConflicts: CollectionConfig = {
     useAsTitle: 'title',
   },
   defaultSort: '-updatedAt',
+  // "Take Wörter's version" and "keep mine": the only way a conflict closes
+  // outside an import. Each checks who asks itself.
+  endpoints: conflictActionEndpoints,
   fields: [
     {
       name: 'title',

@@ -48,6 +48,15 @@ describe('import conflicts collection', () => {
     expect(await check('cefr-milestones', null)).toBe(true)
   })
 
+  test('offers the conflict actions over REST: POST /:id/take and /:id/keep', () => {
+    expect(ImportConflicts.endpoints).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ method: 'post', path: '/:id/take' }),
+        expect.objectContaining({ method: 'post', path: '/:id/keep' }),
+      ]),
+    )
+  })
+
   test('records who resolved it and when, read-only', () => {
     expect(field('resolvedBy')).toMatchObject({ admin: { readOnly: true }, relationTo: 'users', type: 'relationship' })
     expect(field('resolvedAt')).toMatchObject({ admin: { readOnly: true }, type: 'date' })
