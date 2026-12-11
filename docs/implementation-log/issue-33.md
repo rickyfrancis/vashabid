@@ -139,7 +139,8 @@
 - Adapted: `bundle-files.test.ts` (three new files), `cli-args.test.ts`
   (*schön*), `seedFixtureWords.test.ts` (111 words, 865 phrases),
   `word-browse.spec.ts` (111 words, das Okay on page 19), `phrases.spec.ts`
-  (865 phrases; page 2 starts with *zu sich kommen*).
+  (865 phrases; page 2 starts with *zu sich kommen*), `progress.spec.ts`
+  (107 A1 words, after merging #40).
 - `migration-issue-33.test.ts` (3): the tables and indexes, and a `down`
   that runs after an import.
 - E2E `tests/e2e/mistakes.spec.ts` (4): *noun plural*'s 18 mistakes (the
@@ -150,17 +151,35 @@
 
 ## Verification
 
-- **Migration** `20261211_132510_issue_33_mistakes`, generated last, on top
-  of main's latest (`20261210_130930_issue_25_word_relations`; main had not
-  moved). Its generated `down` dropped the constraints on the three
-  collections after `DROP TABLE ... CASCADE` had already removed them, and
-  narrowed the import's collection enums while rows still named the
-  collections: both fixed by hand, as in #26 (`migration-issue-33.test.ts`,
-  red first). On Postgres with push off: main's 28 migrations as batch 1, this
-  one as batch 2 (1.2 s), `pnpm seed`, an import conflict on a mistake
-  inserted, `migrate:down` (0.18 s: the conflict and the three collections'
-  counts removed, the other data kept), `migrate` (0.67 s), `pnpm seed`: all
-  pass.
+- **Migration** `20261211_143718_issue_33_mistakes`, generated last, on top
+  of main's latest (#40's `20261211_135552_issue_40_progress_view`; the first
+  one, on top of #25's, was deleted and generated again after merging #40).
+  Its generated `down` dropped the constraints on the three collections after
+  `DROP TABLE ... CASCADE` had already removed them, and narrowed the import's
+  collection enums while rows still named the collections: both fixed by hand,
+  as in #26 (`migration-issue-33.test.ts`, red first, and red again on the
+  regenerated file before the patch). On Postgres with push off: main's 29
+  migrations as batch 1, this one as batch 2 (0.73 s), `pnpm seed`, an import
+  conflict on a mistake inserted, `migrate:down` (0.19 s: the conflict and the
+  three collections' counts removed, #40's tables and the other data kept),
+  `migrate` (0.73 s), `pnpm seed`: all pass.
+- **Import check as the live deploy runs it** (before the merge of #40):
+  my database recreated, main's 28 migrations (push off), main's seed and
+  main's full import with main's code (`f8b7169`, from `git archive`): 40 min
+  2 s, peak RSS 2.24 GiB, one open conflict (the *Essen und Trinken* topic
+  tag) and one edited document (that tag). Then my branch: `migrate` (1.05 s),
+  `pnpm seed`, and the full import with
+  `NODE_OPTIONS=--max-old-space-size=4096`: 2 min 36 s, peak RSS 2.71 GiB.
+  Grammar mistakes 1,262 (1,037 created, the seed's 225 untouched), learner
+  errors 11 (8 updated, 3 untouched), false friends 88 (71 updated, 17
+  untouched); the same counts in Postgres as below; no new conflict, no
+  document edited but that tag. Re-import: 2 min 9 s, peak RSS 2.66 GiB,
+  every document untouched. On the production build against that database:
+  *noun plural* shows 18 mistakes and 11 learner sentences (A2–C1);
+  `/en/words/schoen` 12 mistakes, "schön or schon?" with the explanation,
+  linked to *schon* (3, "schon or schön?"); `/en/false-friends` 88 entries
+  with 72 word links, all answering 200; the Bangla pages too; 56–294 ms a
+  page.
 - **Full import** of the snapshot into my database (seeded first), with
   `NODE_OPTIONS=--max-old-space-size=4096`: 48 min 47 s, peak RSS 2.19 GiB.
   Grammar mistakes 1,262 (1,037 created, the fixture's 225 untouched);
@@ -185,6 +204,11 @@
   sits among the first 50 phrases, so page 2 starts with *zu sich kommen*
   (`phrases.spec.ts` updated, the database recreated and the whole suite run
   again).
+- **After merging main (#40)**, again from a recreated database: `pnpm lint`
+  (clean), `pnpm test:unit` (271 files, 2,494 tests), `pnpm build`,
+  `pnpm seed`, e2e with one worker: 246 passed. The first run had one failure
+  from the merge: #40's progress spec counts the fixture's A1 words (106;
+  *schön* makes 107); updated, the database recreated, the suite run again.
 
 ## What can be learned
 
