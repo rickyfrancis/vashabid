@@ -18,6 +18,7 @@ import { GrammarMistakes } from './collections/GrammarMistakes'
 import { LearnerErrors } from './collections/LearnerErrors'
 import { FalseFriends } from './collections/FalseFriends'
 import { ImportConflicts } from './collections/ImportConflicts'
+import { withImportConflictAdmin } from './collections/import-conflict-admin'
 import { ImportRuns } from './collections/ImportRuns'
 import { LearnerProfiles } from './collections/LearnerProfiles'
 import { Vocabulary } from './collections/Vocabulary'
@@ -48,7 +49,8 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [
+  // Every imported collection shows its open import conflict (#19).
+  collections: withImportConflictAdmin([
     Users,
     LearnerProfiles,
     Vocabulary,
@@ -76,7 +78,7 @@ export default buildConfig({
     Feedback,
     ImportRuns,
     ImportConflicts,
-  ],
+  ]),
   globals: [CefrMilestones, OutsideLinks],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',

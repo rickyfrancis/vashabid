@@ -1125,7 +1125,7 @@ export interface Word {
    */
   edited?: boolean | null;
   /**
-   * A newer Wörter import brings other values for this edited document. See Import conflicts.
+   * A newer Wörter import brings other values for this edited document: see the conflict above the fields.
    */
   openImportConflict?: boolean | null;
   /**
@@ -1253,7 +1253,7 @@ export interface GenderRule {
    */
   edited?: boolean | null;
   /**
-   * A newer Wörter import brings other values for this edited document. See Import conflicts.
+   * A newer Wörter import brings other values for this edited document: see the conflict above the fields.
    */
   openImportConflict?: boolean | null;
   /**
@@ -1306,7 +1306,7 @@ export interface TopicTag {
    */
   edited?: boolean | null;
   /**
-   * A newer Wörter import brings other values for this edited document. See Import conflicts.
+   * A newer Wörter import brings other values for this edited document: see the conflict above the fields.
    */
   openImportConflict?: boolean | null;
   /**
@@ -1591,7 +1591,7 @@ export interface GrammarExercise {
    */
   edited?: boolean | null;
   /**
-   * A newer Wörter import brings other values for this edited document. See Import conflicts.
+   * A newer Wörter import brings other values for this edited document: see the conflict above the fields.
    */
   openImportConflict?: boolean | null;
   /**
@@ -1766,7 +1766,7 @@ export interface GrammarTopic {
    */
   edited?: boolean | null;
   /**
-   * A newer Wörter import brings other values for this edited document. See Import conflicts.
+   * A newer Wörter import brings other values for this edited document: see the conflict above the fields.
    */
   openImportConflict?: boolean | null;
   /**
@@ -1895,7 +1895,7 @@ export interface ReadingSentence {
    */
   edited?: boolean | null;
   /**
-   * A newer Wörter import brings other values for this edited document. See Import conflicts.
+   * A newer Wörter import brings other values for this edited document: see the conflict above the fields.
    */
   openImportConflict?: boolean | null;
   /**
@@ -2022,7 +2022,7 @@ export interface Batch {
    */
   edited?: boolean | null;
   /**
-   * A newer Wörter import brings other values for this edited document. See Import conflicts.
+   * A newer Wörter import brings other values for this edited document: see the conflict above the fields.
    */
   openImportConflict?: boolean | null;
   /**
@@ -2116,7 +2116,7 @@ export interface GrammarMistake {
    */
   edited?: boolean | null;
   /**
-   * A newer Wörter import brings other values for this edited document. See Import conflicts.
+   * A newer Wörter import brings other values for this edited document: see the conflict above the fields.
    */
   openImportConflict?: boolean | null;
   /**
@@ -2200,7 +2200,7 @@ export interface LearnerError {
    */
   edited?: boolean | null;
   /**
-   * A newer Wörter import brings other values for this edited document. See Import conflicts.
+   * A newer Wörter import brings other values for this edited document: see the conflict above the fields.
    */
   openImportConflict?: boolean | null;
   /**
@@ -2255,7 +2255,7 @@ export interface FalseFriend {
    */
   edited?: boolean | null;
   /**
-   * A newer Wörter import brings other values for this edited document. See Import conflicts.
+   * A newer Wörter import brings other values for this edited document: see the conflict above the fields.
    */
   openImportConflict?: boolean | null;
   /**
@@ -2363,7 +2363,7 @@ export interface Example {
    */
   edited?: boolean | null;
   /**
-   * A newer Wörter import brings other values for this edited document. See Import conflicts.
+   * A newer Wörter import brings other values for this edited document: see the conflict above the fields.
    */
   openImportConflict?: boolean | null;
   /**
@@ -2449,7 +2449,7 @@ export interface GradedInputLink {
    */
   edited?: boolean | null;
   /**
-   * A newer Wörter import brings other values for this edited document. See Import conflicts.
+   * A newer Wörter import brings other values for this edited document: see the conflict above the fields.
    */
   openImportConflict?: boolean | null;
   /**
@@ -2597,7 +2597,7 @@ export interface Phrase {
    */
   edited?: boolean | null;
   /**
-   * A newer Wörter import brings other values for this edited document. See Import conflicts.
+   * A newer Wörter import brings other values for this edited document: see the conflict above the fields.
    */
   openImportConflict?: boolean | null;
   /**
@@ -2991,6 +2991,9 @@ export interface ImportConflict {
    */
   title: string;
   status: 'open' | 'taken' | 'kept' | 'withdrawn';
+  /**
+   * The imported collection, or the imported global, the conflict is on.
+   */
   collection:
     | 'gender-rules'
     | 'topic-tags'
@@ -3004,64 +3007,65 @@ export interface ImportConflict {
     | 'examples'
     | 'reading-pool'
     | 'graded-input-links'
-    | 'phrases';
+    | 'phrases'
+    | 'cefr-milestones';
   importKey: string;
   /**
-   * The edited document, left as it is.
+   * The edited document, left as it is (none for a global).
    */
-  document:
-    | {
+  document?:
+    | ({
         relationTo: 'gender-rules';
         value: number | GenderRule;
-      }
-    | {
+      } | null)
+    | ({
         relationTo: 'topic-tags';
         value: number | TopicTag;
-      }
-    | {
+      } | null)
+    | ({
         relationTo: 'words';
         value: number | Word;
-      }
-    | {
+      } | null)
+    | ({
         relationTo: 'batches';
         value: number | Batch;
-      }
-    | {
+      } | null)
+    | ({
         relationTo: 'grammar-topics';
         value: number | GrammarTopic;
-      }
-    | {
+      } | null)
+    | ({
         relationTo: 'grammar-exercises';
         value: number | GrammarExercise;
-      }
-    | {
+      } | null)
+    | ({
         relationTo: 'grammar-mistakes';
         value: number | GrammarMistake;
-      }
-    | {
+      } | null)
+    | ({
         relationTo: 'learner-errors';
         value: number | LearnerError;
-      }
-    | {
+      } | null)
+    | ({
         relationTo: 'false-friends';
         value: number | FalseFriend;
-      }
-    | {
+      } | null)
+    | ({
         relationTo: 'examples';
         value: number | Example;
-      }
-    | {
+      } | null)
+    | ({
         relationTo: 'reading-pool';
         value: number | ReadingSentence;
-      }
-    | {
+      } | null)
+    | ({
         relationTo: 'graded-input-links';
         value: number | GradedInputLink;
-      }
-    | {
+      } | null)
+    | ({
         relationTo: 'phrases';
         value: number | Phrase;
-      };
+      } | null);
   /**
    * The values the Wörter version brings, as the import would write them.
    */
@@ -3082,6 +3086,11 @@ export interface ImportConflict {
    * The Wörter version that brought the incoming values.
    */
   worterVersion: string;
+  /**
+   * The editor who took Wörter’s version or kept theirs.
+   */
+  resolvedBy?: (number | null) | User;
+  resolvedAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -4459,6 +4468,8 @@ export interface ImportConflictsSelect<T extends boolean = true> {
   incomingValues?: T;
   incomingFingerprint?: T;
   worterVersion?: T;
+  resolvedBy?: T;
+  resolvedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -4542,7 +4553,7 @@ export interface CefrMilestone {
    */
   edited?: boolean | null;
   /**
-   * A newer Wörter import brings other values for this edited document. See Import conflicts.
+   * A newer Wörter import brings other values for this edited document: see the conflict above the fields.
    */
   openImportConflict?: boolean | null;
   updatedAt?: string | null;

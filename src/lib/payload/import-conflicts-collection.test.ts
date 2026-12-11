@@ -20,6 +20,7 @@ describe('import conflicts collection', () => {
   test('keeps per document the incoming values and fingerprint the conflict actions need', () => {
     expect(ImportConflicts.slug).toBe('import-conflicts')
     expect(ImportConflicts.fields.map((entry) => ('name' in entry ? entry.name : null))).toEqual([
+      'conflict',
       'title',
       'status',
       'collection',
@@ -46,6 +47,17 @@ describe('import conflicts collection', () => {
     expect(await check('words', { relationTo: 'words', value: 3 })).toBe(true)
     expect(await check('words', null)).toEqual(expect.any(String))
     expect(await check('cefr-milestones', null)).toBe(true)
+  })
+
+  test('its page shows the conflict with the actions, and its list links each document', () => {
+    expect(ImportConflicts.fields[0]).toMatchObject({
+      admin: { components: { Field: '/src/components/admin/import-conflicts/conflict-page#ImportConflictPage' } },
+      type: 'ui',
+    })
+    expect(field('document')).toMatchObject({
+      admin: { components: { Cell: '/src/components/admin/import-conflicts/conflict-document-cell#ConflictDocumentCell' } },
+    })
+    expect(ImportConflicts.admin?.defaultColumns).toEqual(expect.arrayContaining(['title', 'document', 'status']))
   })
 
   test('offers the conflict actions over REST: POST /:id/take and /:id/keep', () => {

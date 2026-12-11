@@ -1,8 +1,9 @@
-import type { Access, FieldAccess, GlobalConfig } from 'payload'
+import type { Access, Field, FieldAccess, GlobalConfig } from 'payload'
 
 import { cefrLevels } from '../src/lib/content/cefr'
 import { getActivePayloadUser } from '../src/lib/payload/access/values'
 import { createImportBookkeepingFields } from '../src/lib/payload/fields'
+import { importConflictBannerField } from '../collections/import-conflict-admin'
 
 /** Measured figures: written only by the Wörter import (`overrideAccess`). */
 const writtenByWorterImport: Access = () => false
@@ -38,6 +39,17 @@ export const CefrMilestones: GlobalConfig = {
     group: 'Wörter import',
   },
   fields: [
+    {
+      ...importConflictBannerField,
+      admin: {
+        components: {
+          Field: {
+            path: '/src/components/admin/import-conflicts/conflict-banner#ImportConflictBanner',
+            serverProps: { global: 'cefr-milestones' },
+          },
+        },
+      },
+    } as Field,
     {
       name: 'milestones',
       type: 'array',
