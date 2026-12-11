@@ -267,6 +267,33 @@ describe('load: grammar examples', () => {
     )
   })
 
+  test('a subset (the seed fixture) leaves out a grammar topic found in an example that the database does not hold', async () => {
+    const fake = versionedFake()
+    const subset = bundleOf([wordExample], [accusative])
+    subset.manifest.subset = true
+
+    await loadBundle(fake.payload, subset, { now })
+
+    expect(storedExample(fake, wordExample.importKey)).toMatchObject({
+      grammarTopics: [topicID(fake, 'accusative')],
+    })
+  })
+
+  test('a subset over a full import keeps the grammar topics the full import found: the example is untouched', async () => {
+    const fake = versionedFake()
+    await loadBundle(fake.payload, bundleOf([wordExample]), { now })
+    fake.spies.update.mockClear()
+    const subset = bundleOf([wordExample], [accusative])
+    subset.manifest.subset = true
+
+    const { importRun } = await loadBundle(fake.payload, subset, { now })
+
+    expect(exampleCounts(importRun)).toMatchObject({ untouched: 1, updated: 0 })
+    expect(storedExample(fake, wordExample.importKey)).toMatchObject({
+      grammarTopics: [topicID(fake, 'noun-gender'), topicID(fake, 'accusative')],
+    })
+  })
+
   test("a bundle prepared before #31 (examples without the grammar fields) loads them as having none", async () => {
     const { allWordsMaxBatch, grammarTopic, grammarTopics, ...before31 } = { ...wordExample, grammarTopics: [] }
     void [allWordsMaxBatch, grammarTopic, grammarTopics]

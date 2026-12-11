@@ -91,29 +91,27 @@ interface ExampleGrammarRow {
 /**
  * prepare: Wörter's `example_grammar` → the grammar topics found in each word
  * example (by Wörter's example id), in learning order and each once, read in
- * one query (223k rows in the snapshot). Only the bundle's topics are kept,
- * so a subset's examples point at topics it loads; a label naming a topic
- * Wörter has no topic for stops prepare.
+ * one query (223k rows in the snapshot). Every Wörter topic is kept, also in
+ * a subset (#42): its load leaves out the topics it has not stored, so over a
+ * full import the seed fixture's examples carry the labels the full import
+ * gave them. A label naming a topic Wörter has no topic for stops prepare.
  */
 export function readExampleGrammar(
   database: DatabaseSync,
   allTopics: readonly { importKey: string }[],
-  bundleTopics: readonly { importKey: string }[],
 ): Map<number, string[]> {
-  const known = new Set(allTopics.map((topic) => topic.importKey))
-  const learningOrder = new Map(bundleTopics.map((topic, index) => [topic.importKey, index]))
+  const learningOrder = new Map(allTopics.map((topic, index) => [topic.importKey, index]))
   const rows = database
     .prepare(`SELECT example_id, topic_id FROM example_grammar`)
     .all() as unknown as ExampleGrammarRow[]
 
   const byExample = new Map<number, Set<string>>()
   for (const row of rows) {
-    if (!known.has(row.topic_id)) {
+    if (!learningOrder.has(row.topic_id)) {
       throw new Error(
         `An example (Wörter id ${row.example_id}) is labelled with ${row.topic_id}, which Wörter has no topic for`,
       )
     }
-    if (!learningOrder.has(row.topic_id)) continue
     const topics = byExample.get(row.example_id) ?? new Set<string>()
     topics.add(row.topic_id)
     byExample.set(row.example_id, topics)

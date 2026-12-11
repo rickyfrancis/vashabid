@@ -633,7 +633,10 @@ ADR 0002, 0003, 0005) behind two interfaces:
   derived here from the headword (`der-mann`, German letters spelt out); of two
   words with one headword the more frequent keeps the plain slug and the other
   gets its word type appended (`sein-article-determiner`).
-- **load** (`loadBundle`): bundle + Payload → an **import run**. It writes
+- **load** (`loadBundle`): bundle + Payload → an **import run**. The commands
+  go through `importWorter` (prepare, write the bundle, load) and
+  `loadPreparedBundle` (read a bundle, load) in `import-worter.ts`, which time
+  the phases before the load and record them on the run. It writes
   through the Local API with `overrideAccess: true` and
   `context: { worterImport: true }`; the publication check skips that flag,
   because imported content counts as reviewed (ADR 0005). Each collection has
@@ -642,8 +645,9 @@ ADR 0002, 0003, 0005) behind two interfaces:
   After each collection a count check compares the bundle with what is stored.
   Every run is recorded in the read-only `import-runs` collection: its status
   (a load that throws part-way records a `failed` run with the error, then
-  rethrows), counts per collection (in bundle, loaded, created, updated,
-  archived, untouched, conflicts), every import conflict with its document and
+  rethrows), how long each phase took (prepare, writing or reading the bundle
+  files, the load), counts per collection (in bundle, loaded, created, updated,
+  archived, untouched, conflicts, and how long the collection took), every import conflict with its document and
   the conflict, the archived documents (edited ones marked) and the warnings
   (what did not come in cleanly). The three lists are JSON fields: an array field writes all its rows in one INSERT, which
   fails past Postgres's 65,535 bind parameters (about 9,000 entries); a JSON
@@ -655,6 +659,11 @@ ADR 0002, 0003, 0005) behind two interfaces:
   Two guards keep a broken bundle from archiving a whole collection: prepare
   refuses an empty narrowing option, and load refuses a full bundle that holds
   nothing for a collection the database has active imported documents of.
+  A subset's links (token links, a phrase's words, a mistake's words, a false
+  friend's word) resolve against every stored imported document, not only the
+  subset's own (#42): over a full import the seed then links the words the
+  fixture leaves out as the full import did, and leaves those documents
+  untouched instead of rewriting them on every deploy.
 
 A later content issue adds a collection by adding one key to
 `PreparedCollections`, one reader in prepare and one `ImportedCollection`
@@ -740,8 +749,8 @@ prepare. Wörter's `sources` (the dictionaries) and id stay out. The slug is
 the phrase text with German letters spelt out and other accents dropped, cut
 at a hyphen past 80 characters; the more frequent of two phrases keeps the
 plain slug, the next gets `-2`. Load links the words the bundle holds by
-stored id and leaves the others out (a subset), so a word a later import
-brings updates the phrases that contain it. A word page's phrases are one
+stored id and leaves the others out (a subset over a database without
+them), so a word a later import brings updates the phrases that contain it. A word page's phrases are one
 query on the indexed array column `phrases_words.word_id`
 (`'words.word': { equals: id }`), sorted by the rank, 10 shown; the phrase
 list takes the same query for `?word=<slug>`. The seed fixture holds the
@@ -909,9 +918,10 @@ pnpm import:worter:load <bundle>          # load a prepared bundle
 pnpm import:worter:fixture                # regenerate the seed fixture (batch 1 + a few words and their phrases, A1 grammar + relative clauses with their mistakes, schon/schön, all learner errors and false friends)
 ```
 
-The full import of the pinned release (15,033 words) loads in about 6.5
-minutes on a development machine; a repeat load changes nothing and takes a few
-seconds.
+Running the import on staging and production (backup, order, expected
+durations, verifying the run, re-running after a failure) is in the runbook
+[`docs/runbooks/worter-import.md`](runbooks/worter-import.md), with the measured
+durations of a full and a repeat import.
 
 Rich text is stored as `jsonb`, which does not preserve key order. Seed
 comparisons must therefore serialize rich-text values with sorted keys;

@@ -1,8 +1,7 @@
 import path from 'node:path'
 import type { Payload } from 'payload'
 
-import { readBundle } from '../../worter-import/bundle-files'
-import { loadReplacingSeedContent } from '../../worter-import/seed-replacement'
+import { loadPreparedBundle } from '../../worter-import/import-worter'
 
 /**
  * The checked-in seed fixture: batch 1 of the pinned Wörter release and a few
@@ -25,14 +24,15 @@ export interface FixtureWordsSummary {
 
 /**
  * The seed's words, grammar topics and their exercises: the seed fixture, loaded through the
- * Wörter import's own load, so development and CI never need the Wörter
- * database. Old seed content is replaced as in a real import.
+ * Wörter import's own load (as `pnpm import:worter:load` runs it), so
+ * development and CI never need the Wörter database. Old seed content is
+ * replaced as in a real import.
  */
 export async function seedFixtureWords(payload: Payload): Promise<FixtureWordsSummary> {
-  const { importRun, removedSeedWords } = await loadReplacingSeedContent(
-    payload,
-    readBundle(seedFixtureDirectory),
-  )
+  const { importRun, removedSeedWords } = await loadPreparedBundle({
+    directory: seedFixtureDirectory,
+    payload: async () => payload,
+  })
   const counts = (collection: string) =>
     importRun.counts?.find((count) => count.collection === collection)
   const words = counts('words')

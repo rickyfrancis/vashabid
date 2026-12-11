@@ -31,6 +31,24 @@ export function importedExampleGrammar(example: PreparedExample, references: Imp
   }
 }
 
+/**
+ * A subset's examples (the seed fixture, #42) carry every grammar topic Wörter
+ * finds in them, as the full import does; the topics the database does not
+ * hold are left out here, so a subset loads on its own, and over a full
+ * import its examples keep the labels the full import gave them.
+ */
+export function withStoredGrammarTopics(
+  examples: readonly PreparedExample[],
+  references: ImportReferences,
+): PreparedExample[] {
+  const stored = references['grammar-topics'] ?? new Map<string, number>()
+  return examples.map((example) =>
+    example.grammarTopics?.some((topic) => !stored.has(topic))
+      ? { ...example, grammarTopics: example.grammarTopics.filter((topic) => stored.has(topic)) }
+      : example,
+  )
+}
+
 /** The grammar fields of a stored document (or the import's data) as plain values, for the fingerprint. */
 export function exampleGrammarValues(source: Data) {
   const topics = (source.grammarTopics as unknown[] | null | undefined) ?? []

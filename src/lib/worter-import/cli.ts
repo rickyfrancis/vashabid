@@ -1,14 +1,24 @@
-import { writeBundle, readBundle } from './bundle-files'
+import { writeBundle } from './bundle-files'
 import {
   DOWNLOAD_CACHE_DIRECTORY,
   formatImportRun,
   parseCommand,
   type ImportCommand,
 } from './cli-args'
-import { prepareBundle } from './prepare'
+import { importWorter, loadPreparedBundle } from './import-worter'
+import { prepareBundle, type WorterSource } from './prepare'
 import { recordingFormLookup, writeFixtureFormLookup } from './recorded-form-lookup'
 import { resolveWorterDatabase } from './source'
 import type { PreparedBundle } from './bundle'
+
+async function resolveSource(): Promise<{ databasePath: string; source: WorterSource }> {
+  const { databasePath, source } = await resolveWorterDatabase({
+    cacheDirectory: DOWNLOAD_CACHE_DIRECTORY,
+    env: process.env,
+  })
+  console.info(`Preparing Wörter ${source.version} from ${databasePath}`)
+  return { databasePath, source }
+}
 
 async function prepareFromSource(
   subset: Pick<
@@ -16,20 +26,16 @@ async function prepareFromSource(
     'batches' | 'extraImportKeys' | 'extraPhrases' | 'grammarSubset' | 'readingBatches' | 'wrapFormLookup'
   > = {},
 ): Promise<PreparedBundle> {
-  const { databasePath, source } = await resolveWorterDatabase({
-    cacheDirectory: DOWNLOAD_CACHE_DIRECTORY,
-    env: process.env,
-  })
-  console.info(`Preparing Wörter ${source.version} from ${databasePath}`)
-  return prepareBundle({ ...subset, databasePath, source })
+  return prepareBundle({ ...subset, ...(await resolveSource()) })
 }
 
-async function load(bundle: PreparedBundle): Promise<void> {
-  // Imported late: preparing needs no Payload, its config or a database.
+/** Imported late: preparing needs no Payload, its config or a database. */
+async function payloadClient() {
   const { getPayloadClient } = await import('../payload/getPayload')
-  const { loadReplacingSeedContent } = await import('./seed-replacement')
-  const payload = await getPayloadClient()
-  const { importRun } = await loadReplacingSeedContent(payload, bundle)
+  return getPayloadClient()
+}
+
+function report({ importRun }: Awaited<ReturnType<typeof importWorter>>): void {
   console.info(formatImportRun(importRun as Parameters<typeof formatImportRun>[0]))
 }
 
@@ -59,11 +65,10 @@ async function run(command: ImportCommand): Promise<void> {
       return
     }
     case 'load':
-      return load(readBundle(command.bundle))
+      return report(await loadPreparedBundle({ directory: command.bundle, payload: payloadClient }))
     case 'import': {
-      const bundle = await prepareFromSource()
-      writeBundle(command.out, bundle)
-      return load(bundle)
+      const { databasePath, source } = await resolveSource()
+      return report(await importWorter({ databasePath, out: command.out, payload: payloadClient, source }))
     }
   }
 }

@@ -72,6 +72,42 @@ describe('Wörter import commands', () => {
     )
   })
 
+  test('prints how long preparing, the bundle files and each collection took', () => {
+    expect(
+      formatImportRun({
+        bundleDurationMs: 12_340,
+        counts: [
+          {
+            archived: 0,
+            collection: 'words',
+            conflicts: 0,
+            created: 15033,
+            durationMs: 481_000,
+            inBundle: 15033,
+            loaded: 15033,
+            untouched: 0,
+            updated: 0,
+          },
+        ],
+        durationMs: 754_300,
+        prepareDurationMs: 65_000,
+        worterVersion: 'db-2026-11-28-examples-cefr',
+      }),
+    ).toBe(
+      [
+        'Wörter import of db-2026-11-28-examples-cefr finished in 12 min 34 s.',
+        'Before the load: prepare 1 min 5 s, bundle files 12.3 s.',
+        'words: 15033 in bundle, 15033 loaded, 15033 created, 0 updated, 0 archived, 0 untouched, 0 conflicts, in 8 min 1 s',
+      ].join('\n'),
+    )
+  })
+
+  test('a load of a prepared bundle prints only reading the bundle files before the load', () => {
+    expect(
+      formatImportRun({ bundleDurationMs: 900, durationMs: 1_500, prepareDurationMs: null, worterVersion: 'db-test' }),
+    ).toBe(['Wörter import of db-test finished in 1.5 s.', 'Before the load: bundle files 0.9 s.'].join('\n'))
+  })
+
   test('lists the import conflicts and the archived documents, marking edited ones', () => {
     expect(
       formatImportRun({

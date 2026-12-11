@@ -108,10 +108,33 @@ export const ImportRuns: CollectionConfig = {
     {
       name: 'durationMs',
       type: 'number',
-      admin: { description: 'How long the load took, in milliseconds.' },
-      label: 'Duration (ms)',
+      admin: {
+        description:
+          'How long the load took, in milliseconds: every collection (see Counts per collection) and the seed scenario relink.',
+      },
+      label: 'Load (ms)',
       min: 0,
       required: true,
+    },
+    {
+      // Not required: a load of a prepared bundle has no prepare, and runs recorded before #42 have neither.
+      name: 'prepareDurationMs',
+      type: 'number',
+      admin: {
+        description:
+          'How long preparing the bundle from the Wörter database took, in milliseconds. Empty when a prepared bundle was loaded.',
+      },
+      label: 'Prepare (ms)',
+      min: 0,
+    },
+    {
+      name: 'bundleDurationMs',
+      type: 'number',
+      admin: {
+        description: 'How long writing the prepared bundle (or reading it, for a load of a prepared bundle) took, in milliseconds.',
+      },
+      label: 'Bundle files (ms)',
+      min: 0,
     },
     {
       name: 'status',
@@ -169,6 +192,17 @@ export const ImportRuns: CollectionConfig = {
         count('archived', 'Archived', 'Documents the Wörter version no longer has.'),
         count('untouched', 'Untouched', 'Documents already as Wörter has them.'),
         count('conflicts', 'Import conflicts', 'Edited documents Wörter changed; left as they are.'),
+        {
+          // Not required: runs recorded before #42 have none.
+          name: 'durationMs',
+          type: 'number',
+          admin: {
+            description:
+              'How long this collection took to load, its count check included (the words: the search index and retired words too).',
+          },
+          label: 'Duration (ms)',
+          min: 0,
+        },
       ],
       label: 'Counts per collection',
     },

@@ -204,7 +204,7 @@ describe('prepare: grammar in this sentence', () => {
     })
   })
 
-  test("a subset keeps only the labels of the topics it holds", () => {
+  test("a subset keeps every label, as the full import does (load leaves out the topics it has not stored)", () => {
     const examples = prepareExamples(
       labelledDatabase([
         { example_id: 502, topic_id: 'accusative' },
@@ -215,9 +215,9 @@ describe('prepare: grammar in this sentence', () => {
     )
 
     expect(topicsOf(examples)).toEqual({
-      'Der Stift ist leer.': [],
+      'Der Stift ist leer.': ['genitive'],
       'Ich gehe nicht.': [],
-      'Ich sehe den Stift.': ['noun-gender'],
+      'Ich sehe den Stift.': ['noun-gender', 'accusative'],
     })
   })
 
