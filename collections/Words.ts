@@ -32,6 +32,7 @@ import { keepMeaningIDs, meaningsTab } from './words/meanings'
 import { wordRelationsTab } from './words/relations'
 import { wordMeasuresTab } from './words/measures'
 import { mainPhraseTab } from './words/main-phrase'
+import { pronunciationFields } from './words/pronunciation'
 import { formsSeenField } from './words/forms-seen'
 import { keepSearchIndex, searchIndexField } from './words/search-index'
 import { verbFormFields } from './words/verb-fields'
@@ -193,15 +194,7 @@ export const Words: CollectionConfig = {
             adjectiveFormFields,
             prepositionFormFields,
             verbFormFields,
-            {
-              name: 'ipa',
-              type: 'text',
-              admin: {
-                description:
-                  'Use a standard German IPA transcription, including slashes when appropriate.',
-              },
-              label: 'IPA pronunciation',
-            },
+            pronunciationFields,
             {
               name: 'usageLabels',
               type: 'select',

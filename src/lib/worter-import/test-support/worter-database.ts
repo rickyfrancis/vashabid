@@ -234,6 +234,10 @@ export interface WorterVerbColumns {
 
 export interface WorterWordRow extends WorterVerbColumns {
   article?: null | string
+  /** The pronunciation recording, hyphenation and DWDS link (#28). */
+  audio_url?: null | string
+  dwds_url?: null | string
+  hyphenation?: null | string
   articles_all?: null | string
   case_note?: null | string
   comparative?: null | string

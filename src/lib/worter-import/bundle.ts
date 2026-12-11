@@ -16,6 +16,7 @@ import type { PreparedGradedInputLink } from './graded-input-links'
 import type { PreparedTopicTag } from './topic-tags'
 import type { PreparedPhrase } from './phrases'
 import type { PreparedWordMainPhrase } from './main-phrases'
+import type { PreparedWordPronunciation } from './pronunciation'
 import type { ScoreAgreement } from './token-links'
 
 /**
@@ -95,7 +96,8 @@ export interface PreparedWord
   extends PreparedWordForms,
     PreparedWordMeanings,
     PreparedWordRelations,
-    PreparedWordMainPhrase {
+    PreparedWordMainPhrase,
+    PreparedWordPronunciation {
   /** A verb's forms and valency (#21), in their own module. */
   verb?: PreparedVerbForms
   batch: number

@@ -23,6 +23,7 @@ import { readReadingPool } from './reading-pool'
 import { readGradedInputLinks } from './graded-input-links'
 import { readPhrases, selectPhrases } from './phrases'
 import { mainPhraseOf, readMainPhrases } from './main-phrases'
+import { pronunciationOf, readPronunciations } from './pronunciation'
 import { readVerbForms } from './verb-forms'
 import { readWordForms } from './word-forms'
 import { noWordMeasures, prepareWordMeasures } from './word-measures'
@@ -266,6 +267,7 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
   const measures = prepareWordMeasures(databasePath)
   const formsSeen = readFormsSeen(databasePath)
   const mainPhrases = readMainPhrases(databasePath)
+  const pronunciations = readPronunciations(databasePath)
   const rows = readWords(databasePath)
   const allWords: PreparedWord[] = rows.map((row) => {
     const wordType = toWordType(row)
@@ -273,6 +275,7 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
       ...forms.get(row.rank),
       ...verbFormsOf(verbForms, row.rank),
       ...mainPhraseOf(mainPhrases, row.rank),
+      ...pronunciationOf(pronunciations, row.rank),
       batch: row.batch,
       // Wörter's provenance column is left out; only "estimated" survives.
       cefrEstimated: row.cefr_source === 'estimated_from_rank',
