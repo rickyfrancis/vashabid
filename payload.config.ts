@@ -19,6 +19,7 @@ import { LearnerErrors } from './collections/LearnerErrors'
 import { FalseFriends } from './collections/FalseFriends'
 import { ImportConflicts } from './collections/ImportConflicts'
 import { withImportConflictAdmin } from './collections/import-conflict-admin'
+import { withNestedFieldsKept } from './collections/nested-fields-kept'
 import { ImportRuns } from './collections/ImportRuns'
 import { LearnerProfiles } from './collections/LearnerProfiles'
 import { Vocabulary } from './collections/Vocabulary'
@@ -49,7 +50,8 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  // Every imported collection shows its open import conflict (#19).
+  // Every imported collection shows its open import conflict (#19), and an
+  // update keeps the import-only fields nested in groups and rows.
   collections: withImportConflictAdmin([
     Users,
     LearnerProfiles,
@@ -78,8 +80,8 @@ export default buildConfig({
     Feedback,
     ImportRuns,
     ImportConflicts,
-  ]),
-  globals: [CefrMilestones, OutsideLinks],
+  ]).map(withNestedFieldsKept),
+  globals: [CefrMilestones, OutsideLinks].map(withNestedFieldsKept),
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {
