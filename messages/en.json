@@ -953,5 +953,39 @@
     "metadataTitleForWord": "Phrases with {word}",
     "metadataDescription": "German idioms, fixed phrases, proverbs and sayings, the most frequent first.",
     "detailMetadataDescription": "{phrase}: what the German phrase means, an example and the words it contains."
+  },
+  "Mistakes": {
+    "commonMistakesEyebrow": "Traps to avoid",
+    "commonMistakesTitle": "Common mistakes",
+    "commonMistakesDescription": "Mistakes learners often make with this topic, and how to put them right.",
+    "wrongPart": "wrong:",
+    "wrongLabel": "Wrong",
+    "correctionLabel": "Right",
+    "correctSentenceLabel": "Corrected sentence",
+    "learnerErrorsEyebrow": "From real learner texts",
+    "learnerErrorsTitle": "Real learner errors",
+    "learnerErrorsDescription": "Sentences real learners wrote, by level, with their correction, and how often learners at that level make that kind of error.",
+    "learnerSentenceLabel": "A learner wrote",
+    "correctedLabel": "Corrected",
+    "errorRate": "{errorType}: {rate, number} per 100 words at {level}",
+    "confusablesEyebrow": "Mixed up with other words",
+    "confusablesTitle": "Easily confused",
+    "confusablesDescription": "Mistakes in which <de>{word}</de> gets mixed up with another word, with what tells them apart.",
+    "confusedWith": "<de>{word}</de> or <link></link>?",
+    "otherMistakes": "Other mistakes with <de>{word}</de>"
+  },
+  "FalseFriends": {
+    "eyebrow": "English–German traps",
+    "title": "False friends",
+    "description": "German words that look like English ones but mean something else, in German alphabetical order.",
+    "count": "{count, plural, one {# false friend} other {# false friends}}",
+    "meansLabel": "Means",
+    "notMeansLabel": "Does not mean",
+    "englishWordGermanLabel": "For “{english}”, say",
+    "exampleLabel": "Example",
+    "empty": "No false friends yet.",
+    "linkFromWords": "False friends: German words that look English",
+    "metadataTitle": "False friends: German words that look English | Vashabid",
+    "metadataDescription": "German words that look like English ones but mean something else, such as also (so, not “also”)."
   }
 }

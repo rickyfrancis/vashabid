@@ -36,6 +36,8 @@ import { WordFrequencyFacts } from './word-frequency-facts'
 import { WordSummaryCard } from './word-summary-card'
 import { WordMainPhrase, WordPhrases } from '@/features/phrases/word-phrases'
 import type { WordPhrasesViewModel } from '@/features/phrases/types'
+import { WordConfusables } from '@/features/mistakes/word-confusables'
+import type { WordConfusablesViewModel } from '@/features/mistakes/types'
 import type {
   WordDetailLanguageViewModel,
   WordDetailPageViewModel,
@@ -199,10 +201,13 @@ function Mistakes({ support }: { support: WordDetailPageViewModel['support'] }) 
 }
 
 export function WordDetailPageContent({
+  confusables = null,
   phrases = null,
   vocabularyStatus = null,
   word,
 }: {
+  /** The words it is easily confused with, through mistakes (#33); null leaves them out. */
+  confusables?: null | WordConfusablesViewModel
   /** Its main phrase and the phrases with it (#26); null leaves them out. */
   phrases?: null | WordPhrasesViewModel
   /** Where the word stands in the reader's vocabulary; null leaves the controls out. */
@@ -395,6 +400,7 @@ export function WordDetailPageContent({
               />
             ) : null}
             <Mistakes support={word.support} />
+            {confusables ? <WordConfusables confusables={confusables} /> : null}
 
             {word.grammar.length > 0 ? (
               <section aria-labelledby="related-grammar-title">
