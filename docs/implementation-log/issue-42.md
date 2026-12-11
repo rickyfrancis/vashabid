@@ -110,7 +110,20 @@ ADR 0003's fallback (direct writes for the bulk examples) is not needed and was 
 
 ## Verification
 
-VERIFICATION
+- **Full import and repeat** (`vashabid_t42`, migrate with push off → seed → `pnpm import:worter` twice): see
+  Measurements; every counts row's Loaded equal to In bundle, the repeat all untouched.
+- **Seed/import flip-flop gone on Postgres**: after the fixes, seed → import → seed → seed over the full import:
+  every imported document untouched in each, the import created, updated and archived nothing.
+- **Idempotent after a kill** (`vashabid_t42_k`): a first import killed 25 min in (15,033 words and 23,245 examples
+  stored, no run recorded) re-ran to success in 29 min 35 s, Loaded = In bundle everywhere.
+- **Backup and restore**: `pg_dump -Fc` of the seeded database (2.9 MB, 0.5 s) and of the fully imported one
+  (105 MB, 11 s); `pg_restore --clean --if-exists` of the first over the second in 19 s, exit 0, back to the seeded
+  counts.
+- **Migration**: main's 31 migrations as batch 1, this one as batch 2; seed records the durations (15 of 15 count
+  rows); `migrate:down` drops the three columns; up again and seed.
+- **Checks on a fresh `vashabid_t42`**: `pnpm lint` clean, `pnpm test:unit` 285 files / 2,543 tests passed,
+  `pnpm build` passed, `pnpm seed` passed; e2e against the production build (`pnpm start` on 3101, one worker):
+  251 passed (5.2 min), the new `import-runs.spec.ts` included.
 
 ## What can be learned
 
@@ -125,4 +138,18 @@ VERIFICATION
 
 ## Known follow-ups
 
-FOLLOWUPS
+- **The topic tag *food*** (not touched, as briefed): seeding before a full import gives one import conflict on
+  every full import (the import adopts the seed's edited *Essen und Trinken*); seeding after gives a second tag
+  beside Wörter's *Essen & Trinken*. #19's conflict actions resolve the first; the seed's tag itself could go.
+- **The container steps of the runbook are untested on a real Coolify container** (there is no staging yet):
+  whether the Nixpacks image keeps `tsx` (a devDependency) decides between the one-off command in the app container
+  and the checkout fallback the runbook describes.
+- **Version rows accumulate**: every content import that updates documents adds a version row per document (the
+  live database is 2 GB against 1.1 GB for a fresh full import). A `maxPerDoc` on the imported collections'
+  versions would bound it.
+- **A repeat import peaks higher than a first one** (3.0 GB against 2.2–2.9 GB): it reads an index of every stored
+  document. Keep the 4 GB heap for repeats too.
+- **Rolling back across many migrations at once fails in #31's `down`** (it reads examples through Payload with
+  the current config, which names columns later migrations' `down` already removed). One migration at a time
+  works; this issue's `down` is fine on its own.
+- The pinned release's download (no `WORTER_DB_PATH`) was not timed: all runs here used the local snapshot.
