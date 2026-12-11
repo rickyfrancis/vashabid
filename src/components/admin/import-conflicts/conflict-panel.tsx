@@ -19,7 +19,16 @@ function when(iso: null | string): string {
  * fields, and on the conflict's own page (`showDocument`). While open it
  * lists what Wörter would change, field by field, with the conflict actions.
  */
-export function ConflictPanel({ showDocument = false, view }: { showDocument?: boolean; view: ConflictView }) {
+export function ConflictPanel({
+  onDone,
+  showDocument = false,
+  view,
+}: {
+  /** After an action; the buttons reload the page by default. */
+  onDone?: () => void
+  showDocument?: boolean
+  view: ConflictView
+}) {
   const open = view.status === 'open'
   const shown = view.changes.slice(0, SHOWN_CHANGES)
   const more = view.changes.length - shown.length
@@ -69,7 +78,13 @@ export function ConflictPanel({ showDocument = false, view }: { showDocument?: b
           {more > 0 ? <p>… and {more} more changed fields.</p> : null}
         </div>
       ) : null}
-      {open ? <ConflictActionButtons conflictID={view.conflictID} /> : null}
+      {open ? (
+        <ConflictActionButtons
+          conflictID={view.conflictID}
+          incomingFingerprint={view.incomingFingerprint}
+          onDone={onDone}
+        />
+      ) : null}
     </section>
   )
 }

@@ -49,15 +49,28 @@ function endpoint(action: 'keep' | 'take') {
   return found
 }
 
-function request(fake: Awaited<ReturnType<typeof conflictedMann>>['fake'], id: number, user: unknown) {
-  return { payload: fake.payload, routeParams: { id: String(id) }, user } as unknown as PayloadRequest
+type Conflict = Awaited<ReturnType<typeof conflictedMann>>['conflict']
+
+/** The request the buttons send: the conflict's id and the fingerprint of the incoming values shown. */
+function request(
+  fake: Awaited<ReturnType<typeof conflictedMann>>['fake'],
+  conflict: Conflict,
+  user: unknown,
+  body: unknown = { incomingFingerprint: conflict.incomingFingerprint },
+) {
+  return {
+    json: async () => body,
+    payload: fake.payload,
+    routeParams: { id: String(conflict.id) },
+    user,
+  } as unknown as PayloadRequest
 }
 
 describe('conflict action endpoints: POST /api/import-conflicts/:id/take and /keep', () => {
   test('an editor takes Wörter’s version in one transaction', async () => {
     const { conflict, fake, transactions } = await conflictedMann()
 
-    const req = request(fake, conflict.id, editor)
+    const req = request(fake, conflict, editor)
     const response = await endpoint('take').handler(req)
 
     expect(response.status).toBe(200)
@@ -76,7 +89,7 @@ describe('conflict action endpoints: POST /api/import-conflicts/:id/take and /ke
     fake.spies.update.mockClear()
 
     for (const user of [{ ...editor, role: 'learner' }, null]) {
-      const response = await endpoint('keep').handler(request(fake, conflict.id, user))
+      const response = await endpoint('keep').handler(request(fake, conflict, user))
       expect(response.status).toBe(403)
       expect(await response.json()).toEqual({ error: expect.stringContaining('editors and admins') })
     }
@@ -85,12 +98,23 @@ describe('conflict action endpoints: POST /api/import-conflicts/:id/take and /ke
 
   test('a conflict no longer open is refused with 409 and a clear message', async () => {
     const { conflict, fake } = await conflictedMann()
-    await endpoint('keep').handler(request(fake, conflict.id, editor))
+    await endpoint('keep').handler(request(fake, conflict, editor))
 
-    const response = await endpoint('take').handler(request(fake, conflict.id, editor))
+    const response = await endpoint('take').handler(request(fake, conflict, editor))
 
     expect(response.status).toBe(409)
     expect(await response.json()).toEqual({ error: expect.stringContaining('kept, no longer open') })
+  })
+
+  test('a request without the incoming fingerprint is refused (400) and nothing changes', async () => {
+    const { conflict, fake, transactions } = await conflictedMann()
+
+    const response = await endpoint('keep').handler(request(fake, conflict, editor, {}))
+
+    expect(response.status).toBe(400)
+    expect(await response.json()).toEqual({ error: expect.stringContaining('reload the page') })
+    expect(transactions.rollbackTransaction).toHaveBeenCalled()
+    expect(fake.docs('import-conflicts')[0]).toMatchObject({ status: 'open' })
   })
 
   test('a write that fails rolls the whole action back', async () => {
@@ -100,7 +124,7 @@ describe('conflict action endpoints: POST /api/import-conflicts/:id/take and /ke
       return { id: 0 }
     })
 
-    const response = await endpoint('take').handler(request(fake, conflict.id, editor))
+    const response = await endpoint('take').handler(request(fake, conflict, editor))
 
     expect(response.status).toBe(500)
     expect(transactions.rollbackTransaction).toHaveBeenCalledWith('transaction-1')

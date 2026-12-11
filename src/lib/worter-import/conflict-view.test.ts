@@ -49,6 +49,7 @@ describe('conflict view: what the admin shows of an open import conflict', () =>
 
     expect(view).toMatchObject({
       conflictID: conflict.id,
+      incomingFingerprint: conflict.incomingFingerprint,
       status: 'open',
       title: 'der Mann',
       worterVersion: 'db-test',
@@ -66,7 +67,8 @@ describe('conflict view: what the admin shows of an open import conflict', () =>
     const frau = fake.docs('words').find((word) => word.importKey === 'Frau|noun')
 
     expect(await openConflictOfDocument(fake.payload, 'words', frau!.id)).toBeNull()
-    await resolveImportConflict(fake.payload, { action: 'keep', conflict: conflict.id, user: editor })
+    await resolveImportConflict(fake.payload, { action: 'keep', conflict: conflict.id,
+      incomingFingerprint: conflict.incomingFingerprint as string, user: editor })
     expect(await openConflictOfDocument(fake.payload, 'words', id)).toBeNull()
   })
 
@@ -82,6 +84,7 @@ describe('conflict view: what the admin shows of an open import conflict', () =>
     await resolveImportConflict(fake.payload, {
       action: 'take',
       conflict: conflict.id,
+      incomingFingerprint: conflict.incomingFingerprint as string,
       now: () => new Date('2026-12-11T09:00:00.000Z'),
       user: editor,
     })

@@ -888,8 +888,13 @@ the public API) and the save hook `createEditedFlagHook`.
 - **Conflict actions** (#19, `conflict-actions.ts`): on an open import
   conflict, an active editor or admin can **take Wörter's version** or **keep
   mine**, from the conflicted document's form or the conflict's own page
-  (`POST /api/import-conflicts/:id/take|keep`, one transaction; 403 for
-  anyone else, 409 for a conflict no longer open). Take writes the incoming
+  (`POST /api/import-conflicts/:id/take|keep` with the body
+  `{ incomingFingerprint }` of the values shown, one transaction; 403 for
+  anyone else, 409 for a conflict no longer open or whose incoming values an
+  import replaced since the page was loaded). The conflict's row is locked
+  first (`SELECT … FOR UPDATE`, `conflict-lock.ts`) in the request's
+  transaction, so two actions on one conflict run one after the other and
+  the second is refused. Take writes the incoming
   values exactly as the import writes them on an unedited document
   (`incomingWrite`, shared with `decide`): a new version, a fresh
   fingerprint, not edited; the same import then leaves it untouched. Keep

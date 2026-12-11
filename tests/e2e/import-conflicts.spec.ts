@@ -1,7 +1,8 @@
-import { execFileSync } from 'node:child_process'
+import { execFile } from 'node:child_process'
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { promisify } from 'node:util'
 
 import { expect, request as playwrightRequest, test, type APIRequestContext, type Page } from '@playwright/test'
 
@@ -12,14 +13,20 @@ import { expect, request as playwrightRequest, test, type APIRequestContext, typ
  * is the real `import:worter:load` on a copy of the fixture.
  */
 
+const execFileAsync = promisify(execFile)
 const FIXTURE = path.resolve('src/lib/worter-import/fixture')
 const ADMIN = { email: 'admin@vashabid.local', password: 'change-me-in-development' }
 const stamp = Date.now().toString(36)
 
 type Row = Record<string, unknown> & { importKey: string }
 
-/** Loads the seed fixture with some of Wörter's values changed, as a later Wörter version would bring them. */
-function reimportFixture(change: (collections: Record<string, Row[]>) => void): void {
+/**
+ * Loads the seed fixture with some of Wörter's values changed, as a later
+ * Wörter version would bring them. Asynchronously: a blocked event loop
+ * would miss the server closing idle keep-alive sockets meanwhile, and the
+ * next API request would go out on a closed one ("socket hang up").
+ */
+async function reimportFixture(change: (collections: Record<string, Row[]>) => void): Promise<void> {
   const directory = mkdtempSync(path.join(tmpdir(), 'vashabid-fixture-'))
   try {
     cpSync(FIXTURE, directory, { recursive: true })
@@ -31,7 +38,7 @@ function reimportFixture(change: (collections: Record<string, Row[]>) => void): 
     for (const [name, rows] of Object.entries(collections)) {
       writeFileSync(path.join(directory, `${name}.json`), JSON.stringify(rows))
     }
-    execFileSync('pnpm', ['import:worter:load', directory], { stdio: 'pipe', timeout: 180_000 })
+    await execFileAsync('pnpm', ['import:worter:load', directory], { maxBuffer: 64 * 1024 * 1024, timeout: 180_000 })
   } finally {
     rmSync(directory, { force: true, recursive: true })
   }
@@ -57,6 +64,7 @@ async function json<T>(context: APIRequestContext, url: string): Promise<T> {
 interface Word {
   english: { meanings: { meaning: string }[] }
   id: number
+  importKey: string
   openImportConflict: boolean
 }
 
@@ -69,6 +77,7 @@ interface Conflict {
   collection: string
   id: number
   importKey: string
+  incomingFingerprint: string
   resolvedBy: null | number
   status: string
 }
@@ -83,6 +92,12 @@ async function conflictsOf(context: APIRequestContext, importKey: string): Promi
 
 const openConflict = async (context: APIRequestContext, importKey: string) =>
   (await conflictsOf(context, importKey)).find((conflict) => conflict.status === 'open')
+
+/** A conflict action over REST, as the buttons send it: for the incoming values shown. */
+const act = (context: APIRequestContext, conflict: Conflict, action: 'keep' | 'take') =>
+  context.post(`/api/import-conflicts/${conflict.id}/${action}`, {
+    data: { incomingFingerprint: conflict.incomingFingerprint },
+  })
 
 /** An editor's edit: editors save drafts only. */
 async function editEnglish(context: APIRequestContext, word: Word, meaning: string) {
@@ -132,7 +147,7 @@ test.describe.serial('import conflicts: the conflict actions in the admin', () =
     const tag = tags[0]
     expect((await admin.patch(`/api/topic-tags/${tag.id}`, { data: { english: { description: `Food (${stamp})` } } })).ok()).toBe(true)
 
-    reimportFixture(({ words, 'topic-tags': topicTags }) => {
+    await reimportFixture(({ words, 'topic-tags': topicTags }) => {
       withEnglishTerm(words, 'nein|particle', `nope ${stamp}`)
       withEnglishTerm(words, 'jetzt|adverb', `at present ${stamp}`)
       const food = topicTags.find((row) => row.importKey === 'food') as Row
@@ -208,13 +223,13 @@ test.describe.serial('import conflicts: the conflict actions in the admin', () =
       const food = topicTags.find((row) => row.importKey === 'food') as Row
       food.englishDescription = `food, drinks, meals (${stamp})`
     }
-    reimportFixture(sameValues)
+    await reimportFixture(sameValues)
 
     for (const importKey of ['nein|particle', 'jetzt|adverb', 'food']) {
       expect(await openConflict(editor, importKey), importKey).toBeUndefined()
     }
 
-    reimportFixture((collections) => {
+    await reimportFixture((collections) => {
       sameValues(collections)
       withEnglishTerm(collections.words, 'jetzt|adverb', `presently ${stamp}`)
     })
@@ -224,7 +239,7 @@ test.describe.serial('import conflicts: the conflict actions in the admin', () =
     expect((await wordBySlug(editor, 'jetzt')).openImportConflict).toBe(true)
 
     // Leave the fixture's words as an import leaves them: take Wörter's version, publish the drafts.
-    expect((await editor.post(`/api/import-conflicts/${raised?.id}/take`)).ok()).toBe(true)
+    expect((await act(editor, raised!, 'take')).ok()).toBe(true)
     for (const slug of ['nein', 'jetzt']) {
       const word = await wordBySlug(admin, slug)
       expect((await admin.patch(`/api/words/${word.id}`, { data: { _status: 'published' } })).ok()).toBe(true)
@@ -248,11 +263,84 @@ test.describe.serial('import conflicts: the conflict actions in the admin', () =
       }
     }
     // A closed conflict refuses the action with a clear message.
-    const closed = await editor.post(`/api/import-conflicts/${conflict.id}/keep`)
+    const closed = await act(editor, conflict, 'keep')
     expect(closed.status()).toBe(409)
     expect((await closed.json()).error).toContain('no longer open')
     await visitor.dispose()
     await learner.dispose()
+  })
+
+  /** Leave the fixture's words as an import leaves them: Wörter's version taken, the drafts published. */
+  async function settle(slugs: string[]) {
+    for (const slug of slugs) {
+      const open = await openConflict(admin, (await wordBySlug(admin, slug)).importKey)
+      if (open) expect((await act(admin, open, 'take')).ok()).toBe(true)
+      const word = await wordBySlug(admin, slug)
+      expect((await admin.patch(`/api/words/${word.id}`, { data: { _status: 'published' } })).ok()).toBe(true)
+    }
+    const { totalDocs } = await json<{ totalDocs: number }>(
+      admin,
+      `/api/words?where[edited][equals]=true&where[slug][in]=${slugs.join(',')}&draft=true&limit=1`,
+    )
+    expect(totalDocs).toBe(0)
+  }
+
+  test('two editors resolving one conflict at once: one action wins, the other is refused', async () => {
+    const jetzt = await wordBySlug(editor, 'jetzt')
+    await editEnglish(editor, jetzt, `now (race ${stamp})`)
+    await reimportFixture(({ words }) => withEnglishTerm(words, 'jetzt|adverb', `this instant ${stamp}`))
+    const conflict = (await openConflict(editor, 'jetzt|adverb'))!
+    expect(conflict).toBeDefined()
+
+    const [take, keep] = await Promise.all([act(editor, conflict, 'take'), act(admin, conflict, 'keep')])
+
+    expect([take.status(), keep.status()].sort()).toEqual([200, 409])
+    const loser = take.status() === 409 ? take : keep
+    expect((await loser.json()).error).toContain('no longer open')
+    // The document is what the winning action left, and the conflict says which one it was.
+    const [closed] = (await conflictsOf(admin, 'jetzt|adverb')).filter((row) => row.id === conflict.id)
+    const word = await wordBySlug(admin, 'jetzt')
+    const meanings = word.english.meanings.map((row) => row.meaning)
+    if (take.status() === 200) {
+      expect(closed.status).toBe('taken')
+      expect(meanings).toContain(`this instant ${stamp}`)
+    } else {
+      expect(closed.status).toBe('kept')
+      expect(meanings).toEqual([`now (race ${stamp})`])
+    }
+    await settle(['jetzt'])
+  })
+
+  test('Wörter brings newer values while the conflict is open: the action is refused until the editor sees them', async ({
+    page,
+  }) => {
+    const nein = await wordBySlug(editor, 'nein')
+    await editEnglish(editor, nein, `no (seen ${stamp})`)
+    await reimportFixture(({ words }) => withEnglishTerm(words, 'nein|particle', `nah ${stamp}`))
+
+    await signIn(page, editorAccount)
+    await page.goto(`/admin/collections/words/${nein.id}`)
+    const banner = page.getByRole('region', { name: 'Import conflict' })
+    await expect(banner.getByRole('row').filter({ hasText: 'English terms' })).toContainText(`nah ${stamp}`)
+
+    // Another import replaces the incoming values on the same conflict.
+    await reimportFixture(({ words }) => withEnglishTerm(words, 'nein|particle', `nay ${stamp}`))
+    await banner.getByRole('button', { name: "Take Wörter's version" }).click()
+    await expect(banner.getByRole('alert')).toContainText('Wörter brought newer values')
+    const unchanged = await wordBySlug(editor, 'nein')
+    expect(unchanged.english.meanings.map((row) => row.meaning)).toEqual([`no (seen ${stamp})`])
+    expect(unchanged.openImportConflict).toBe(true)
+
+    // After a reload the editor sees the newer values and answers them.
+    await page.reload()
+    await expect(banner.getByRole('row').filter({ hasText: 'English terms' })).toContainText(`nay ${stamp}`)
+    await banner.getByRole('button', { name: "Take Wörter's version" }).click()
+    await expect(page.getByRole('region', { name: 'Import conflict' })).toHaveCount(0)
+    expect(await openConflict(editor, 'nein|particle')).toBeUndefined()
+    const taken = (await wordBySlug(editor, 'nein')).english.meanings.map((row) => row.meaning)
+    expect(taken).toContain(`nay ${stamp}`)
+    expect(taken).not.toContain(`nah ${stamp}`)
+    await settle(['nein'])
   })
 
   test('a version an admin restores as a draft counts as edited (carried over from #18)', async () => {
@@ -275,7 +363,7 @@ test.describe.serial('import conflicts: the conflict actions in the admin', () =
       `/api/words?where[importKey][equals]=${encodeURIComponent('dann|adverb')}&draft=true&depth=0`,
     )
     expect(restored.docs).toEqual([expect.objectContaining({ id: dann.id, importFingerprint: expect.stringMatching(/^[0-9a-f]{64}$/) })])
-    reimportFixture(() => {})
+    await reimportFixture(() => {})
     const slugs = await json<{ totalDocs: number }>(admin, '/api/words?where[lemma][equals]=dann&draft=true&limit=1')
     expect(slugs.totalDocs).toBe(1)
 

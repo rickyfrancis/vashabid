@@ -14,6 +14,7 @@ const openView: ConflictView = {
   ],
   conflictID: 12,
   document: { adminURL: '/admin/collections/words/5', label: 'Words' },
+  incomingFingerprint: 'f1',
   raisedAt: '2026-12-11T08:00:00.000Z',
   resolvedAt: null,
   resolvedBy: null,
@@ -75,17 +76,22 @@ describe('the conflict panel', () => {
 })
 
 describe('the conflict action buttons', () => {
-  test("take Wörter's version posts to the conflict's take action and reloads the page", async () => {
+  test.each([
+    ["Take Wörter's version", 'take'],
+    ['Keep mine', 'keep'],
+  ])("%s posts the incoming values' fingerprint the panel shows, then reloads the page", async (label, action) => {
     const fetchMock = vi.fn(async () => Response.json({ status: 'taken' }))
     const reload = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
-    render(<ConflictActionButtons conflictID={12} onDone={reload} />)
+    render(<ConflictPanel onDone={reload} view={openView} />)
 
-    fireEvent.click(screen.getByRole('button', { name: "Take Wörter's version" }))
+    fireEvent.click(screen.getByRole('button', { name: label }))
 
     await waitFor(() => expect(reload).toHaveBeenCalled())
-    expect(fetchMock).toHaveBeenCalledWith('/api/import-conflicts/12/take', {
+    expect(fetchMock).toHaveBeenCalledWith(`/api/import-conflicts/12/${action}`, {
+      body: JSON.stringify({ incomingFingerprint: 'f1' }),
       credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
       method: 'POST',
     })
   })
@@ -98,7 +104,7 @@ describe('the conflict action buttons', () => {
       ),
     )
     const reload = vi.fn()
-    render(<ConflictActionButtons conflictID={12} onDone={reload} />)
+    render(<ConflictActionButtons conflictID={12} incomingFingerprint="f1" onDone={reload} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Keep mine' }))
 

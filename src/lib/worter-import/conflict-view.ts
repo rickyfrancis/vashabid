@@ -13,6 +13,8 @@ export interface ConflictView {
   conflictID: number
   /** The conflicted document (or global) in the admin. */
   document: { adminURL: string; label: string } | null
+  /** The fingerprint of the incoming values shown: an action answers these and no newer ones. */
+  incomingFingerprint: string
   /** When the import raised (or last refreshed) the conflict. */
   raisedAt: null | string
   resolvedAt: null | string
@@ -27,6 +29,7 @@ interface StoredConflict extends Data {
   document?: { relationTo: BundleCollection; value: Data | number } | null
   id: number
   importKey: string
+  incomingFingerprint: string
   incomingValues: Data
   resolvedAt?: null | string
   resolvedBy?: Data | null | number
@@ -97,6 +100,7 @@ async function toView(payload: Payload, conflict: StoredConflict): Promise<Confl
     changes: current ? conflictChanges(current, incomingValues(conflict)) : [],
     conflictID: conflict.id,
     document: documentLink(conflict),
+    incomingFingerprint: conflict.incomingFingerprint,
     raisedAt: conflict.updatedAt ?? null,
     resolvedAt: conflict.resolvedAt ?? null,
     resolvedBy: relationID(conflict.resolvedBy),

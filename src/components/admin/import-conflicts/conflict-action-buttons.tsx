@@ -7,16 +7,19 @@ type Action = 'keep' | 'take'
 const labels: Record<Action, string> = { keep: 'Keep mine', take: "Take Wörter's version" }
 
 /**
- * "Take Wörter's version" and "keep mine" on an open import conflict. The
- * server checks who asks; a refused action (the conflict closed meanwhile)
- * shows why. Afterwards the page is loaded again, so the form shows the
- * document as it now is.
+ * "Take Wörter's version" and "keep mine" on an open import conflict, for
+ * the incoming values shown (their fingerprint goes with the request). The
+ * server checks who asks; a refused action (the conflict closed meanwhile,
+ * or Wörter brought newer values) shows why. Afterwards the page is loaded
+ * again, so the form shows the document as it now is.
  */
 export function ConflictActionButtons({
   conflictID,
+  incomingFingerprint,
   onDone = () => window.location.reload(),
 }: {
   conflictID: number
+  incomingFingerprint: string
   onDone?: () => void
 }) {
   const [busy, setBusy] = useState<Action | null>(null)
@@ -27,7 +30,9 @@ export function ConflictActionButtons({
     setError(null)
     try {
       const response = await fetch(`/api/import-conflicts/${conflictID}/${action}`, {
+        body: JSON.stringify({ incomingFingerprint }),
         credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
         method: 'POST',
       })
       if (!response.ok) {

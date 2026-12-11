@@ -3,6 +3,7 @@ import type { CollectionSlug, Payload, PayloadRequest } from 'payload'
 import { getActivePayloadUser } from '../payload/access/values'
 import type { BundleCollection, BundleTarget } from './bundle'
 import { globalIncoming, globalIncomingWrite } from './imported-global'
+import { lockImportConflict, transactionOf } from './conflict-lock'
 import { importedGlobalRules, isConflictedGlobal, rulesOf, type ConflictedGlobal } from './imported-rules'
 import { importWrite, incomingOf, incomingWrite } from './update-rules'
 
@@ -17,7 +18,7 @@ export const conflictActions = ['take', 'keep'] as const satisfies readonly Conf
 export class ConflictActionError extends Error {
   constructor(
     message: string,
-    readonly status: 403 | 404 | 409,
+    readonly status: 400 | 403 | 404 | 409,
   ) {
     super(message)
     this.name = 'ConflictActionError'
@@ -28,6 +29,12 @@ export interface ResolveConflictOptions {
   action: ConflictAction
   /** The import conflict's id. */
   conflict: number | string
+  /**
+   * The fingerprint of the incoming values the editor was shown: the action
+   * answers those values only. An import that replaced them meanwhile (on
+   * the same conflict) makes the action refused, never applied unseen.
+   */
+  incomingFingerprint: string
   now?: () => Date
   /**
    * The request the action runs in: its transaction holds every write, so
@@ -94,25 +101,43 @@ async function findOne<T>(
  * Either way the flag is cleared and the conflict closed with who and when.
  * A document with an unpublished draft gets the write on its draft, as the
  * import's own writes: nothing is published for the editor. Only active
- * editors and admins may act; a conflict no longer open is refused.
+ * editors and admins may act; a conflict no longer open, or whose incoming
+ * values are not the ones the editor saw, is refused. On Postgres the
+ * conflict's row is locked first, in the request's transaction, so two
+ * actions on one conflict run one after the other and the second sees the
+ * first's outcome.
  */
 export async function resolveImportConflict(
   payload: Payload,
-  { action, conflict: conflictID, now = () => new Date(), req, user }: ResolveConflictOptions,
+  { action, conflict: conflictID, incomingFingerprint, now = () => new Date(), req, user }: ResolveConflictOptions,
 ): Promise<{ status: 'kept' | 'taken' }> {
   const actor = getActivePayloadUser(user)
   if (!actor || (actor.role !== 'admin' && actor.role !== 'editor')) {
     throw new ConflictActionError('Only editors and admins can resolve import conflicts.', 403)
   }
 
+  if (!incomingFingerprint) {
+    throw new ConflictActionError('Say which incoming values the action answers: reload the page and try again.', 400)
+  }
+
   const id = Number(conflictID)
-  const conflict = Number.isInteger(id)
-    ? await findOne<StoredConflict>(payload, 'import-conflicts', id, req)
-    : undefined
+  if (!Number.isInteger(id)) throw new ConflictActionError('This import conflict does not exist.', 404)
+  // Lock before reading, so what is checked below is what the writes answer.
+  const transaction = await transactionOf(payload, req)
+  if (transaction && !(await lockImportConflict(transaction, id))) {
+    throw new ConflictActionError('This import conflict does not exist.', 404)
+  }
+  const conflict = await findOne<StoredConflict>(payload, 'import-conflicts', id, req)
   if (!conflict) throw new ConflictActionError('This import conflict does not exist.', 404)
   if (conflict.status !== 'open') {
     throw new ConflictActionError(
       `This import conflict is ${conflict.status}, no longer open: reload the page to see the document as it is now.`,
+      409,
+    )
+  }
+  if (conflict.incomingFingerprint !== incomingFingerprint) {
+    throw new ConflictActionError(
+      'Wörter brought newer values since this page was loaded: reload the page to see them, then choose again.',
       409,
     )
   }

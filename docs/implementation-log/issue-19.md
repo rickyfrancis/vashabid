@@ -27,7 +27,13 @@
 - **Only active editors and admins act**, checked on the server: learners
   and visitors get 403; a conflict no longer open (taken, kept or withdrawn
   meanwhile) is refused with 409 and a message saying so. Both writes run in
-  one transaction.
+  one transaction, after the conflict's row is locked: two editors acting on
+  one conflict at once get one success and one 409.
+- **An action answers the values the editor saw.** The buttons send the
+  fingerprint of the incoming values shown; when an import has replaced them
+  since the page was loaded, the action is refused (409, "Wörter brought
+  newer values…: reload") instead of applying or dismissing values nobody
+  saw (fix round 1).
 - **Restoring a version works with the import** (carried over from #18's
   review, and a second problem found on the way): a version restored as a
   draft counts as edited, and a restore keeps the import key, fingerprint
@@ -116,6 +122,9 @@
 - `conflict-view.test.ts`: a word's open conflict and its changes, nothing
   without one or once resolved, the conflict page's document link and
   resolution, a global's conflict.
+- `conflict-lock.test.ts` (real Postgres where `DATABASE_URL` is set, as in
+  CI; a schema of its own): two transactions interleaved, the second waits
+  for the first and sees the conflict closed, or its newer incoming values.
 - `conflict-endpoints.test.ts`: one transaction committed, 403 with nothing
   written, 409 with the message, rollback on a failed write.
 - `import-conflicts.test.tsx`, `conflict-banner.test.tsx` (React Testing
@@ -142,7 +151,10 @@
   applies them and the editor's version is in the history; on *jetzt* *Keep
   mine*; the tag's conflict is taken from the Import Conflicts list; the same
   import raises nothing, a later change to *jetzt* raises a new conflict;
-  learners and visitors get 403, a closed conflict 409; a version restored
+  learners and visitors get 403, a closed conflict 409; take and keep sent
+  at once give one 200 and one 409 and the document matches the winner; a
+  re-import while the form is open makes *Take* refused until a reload
+  shows the newer values; a version restored
   as a draft is edited, keeps its import key, and a re-import finds it.
 
 ## Verification
@@ -181,6 +193,10 @@
 - Sharing the apply step (`incomingWrite`) between the import and the take
   action is what makes "take, then re-import → untouched" hold by
   construction rather than by testing every field.
+- In Playwright Test, API requests run in the test worker's own event loop:
+  a synchronous child process longer than the server's keep-alive timeout
+  makes the next request reuse a socket the server closed ("socket hang
+  up"). Run such commands asynchronously.
 - A UI field rendered as a server component gets `payload`, `user`, `id` and
   `collectionSlug`, enough for a read-only panel without client fetching; a
   config-level transform puts it on every imported collection without

@@ -64,7 +64,8 @@ describe("conflict actions: take Wörter's version", () => {
     const { conflict, fake, id } = await conflictedMann()
     const editorsVersions = fake.versions('words').filter((version) => version.parent === id).length
 
-    await resolveImportConflict(fake.payload, { action: 'take', conflict: conflict.id, now, user: editor })
+    await resolveImportConflict(fake.payload, { action: 'take', conflict: conflict.id,
+      incomingFingerprint: conflict.incomingFingerprint as string, now, user: editor })
 
     const word = storedWord(fake, 'Mann|noun')
     expect(word).toMatchObject({
@@ -93,7 +94,8 @@ describe("conflict actions: take Wörter's version", () => {
 
   test('leaves the document as a fresh import would: the same import again leaves it untouched', async () => {
     const { conflict, fake } = await conflictedMann()
-    await resolveImportConflict(fake.payload, { action: 'take', conflict: conflict.id, now, user: editor })
+    await resolveImportConflict(fake.payload, { action: 'take', conflict: conflict.id,
+      incomingFingerprint: conflict.incomingFingerprint as string, now, user: editor })
     fake.spies.update.mockClear()
 
     const { importRun } = await loadBundle(fake.payload, wordsBundle([changedMann]))
@@ -107,7 +109,8 @@ describe('conflict actions: keep mine', () => {
   test("keeps the editor's document, still edited, and closes the conflict", async () => {
     const { conflict, fake } = await conflictedMann()
 
-    await resolveImportConflict(fake.payload, { action: 'keep', conflict: conflict.id, now, user: editor })
+    await resolveImportConflict(fake.payload, { action: 'keep', conflict: conflict.id,
+      incomingFingerprint: conflict.incomingFingerprint as string, now, user: editor })
 
     expect(storedWord(fake, 'Mann|noun')).toMatchObject({
       edited: true,
@@ -123,7 +126,8 @@ describe('conflict actions: keep mine', () => {
 
   test('the same import again raises no conflict; a later Wörter change raises a new one', async () => {
     const { conflict, fake } = await conflictedMann()
-    await resolveImportConflict(fake.payload, { action: 'keep', conflict: conflict.id, now, user: editor })
+    await resolveImportConflict(fake.payload, { action: 'keep', conflict: conflict.id,
+      incomingFingerprint: conflict.incomingFingerprint as string, now, user: editor })
     fake.spies.update.mockClear()
 
     const again = await loadBundle(fake.payload, wordsBundle([changedMann]))
@@ -155,7 +159,8 @@ describe('conflict actions: who and when they are refused', () => {
     fake.spies.update.mockClear()
 
     await expect(
-      resolveImportConflict(fake.payload, { action: 'take', conflict: conflict.id, now, user }),
+      resolveImportConflict(fake.payload, { action: 'take', conflict: conflict.id,
+      incomingFingerprint: conflict.incomingFingerprint as string, now, user }),
     ).rejects.toMatchObject({ status: 403 })
     expect(fake.spies.update).not.toHaveBeenCalled()
   })
@@ -166,6 +171,7 @@ describe('conflict actions: who and when they are refused', () => {
     await resolveImportConflict(fake.payload, {
       action: 'keep',
       conflict: conflict.id,
+      incomingFingerprint: conflict.incomingFingerprint as string,
       now,
       user: { ...editor, role: 'admin' },
     })
@@ -179,17 +185,47 @@ describe('conflict actions: who and when they are refused', () => {
     fake.spies.update.mockClear()
 
     await expect(
-      resolveImportConflict(fake.payload, { action: 'take', conflict: conflict.id, now, user: editor }),
+      resolveImportConflict(fake.payload, { action: 'take', conflict: conflict.id,
+      incomingFingerprint: conflict.incomingFingerprint as string, now, user: editor }),
     ).rejects.toMatchObject({ message: expect.stringContaining(`${status}, no longer open`), status: 409 })
     expect(fake.spies.update).not.toHaveBeenCalled()
     expect(storedWord(fake, 'Mann|noun')).toMatchObject({ openImportConflict: true, rank: 81 })
+  })
+
+  test.each(['take', 'keep'] as const)(
+    '%s on incoming values a later import replaced is refused (409): the editor did not see them',
+    async (action) => {
+      const { conflict, fake } = await conflictedMann()
+      const seen = conflict.incomingFingerprint as string
+      // Wörter changes Mann again while the editor has the conflict open.
+      await loadBundle(fake.payload, wordsBundle([{ ...changedMann, rank: 83 }]))
+      expect(fake.docs('import-conflicts')).toEqual([expect.objectContaining({ id: conflict.id, status: 'open' })])
+      fake.spies.update.mockClear()
+
+      await expect(
+        resolveImportConflict(fake.payload, { action, conflict: conflict.id, incomingFingerprint: seen, now, user: editor }),
+      ).rejects.toMatchObject({ message: expect.stringContaining('Wörter brought newer values'), status: 409 })
+      expect(fake.spies.update).not.toHaveBeenCalled()
+      expect(storedWord(fake, 'Mann|noun')).toMatchObject({ edited: true, openImportConflict: true, rank: 81 })
+    },
+  )
+
+  test('an action that does not say which incoming values it answers is refused (400)', async () => {
+    const { conflict, fake } = await conflictedMann()
+    fake.spies.update.mockClear()
+
+    await expect(
+      resolveImportConflict(fake.payload, { action: 'take', conflict: conflict.id, incomingFingerprint: '', now, user: editor }),
+    ).rejects.toMatchObject({ status: 400 })
+    expect(fake.spies.update).not.toHaveBeenCalled()
   })
 
   test('an unknown conflict is refused (404)', async () => {
     const { fake } = await conflictedMann()
 
     await expect(
-      resolveImportConflict(fake.payload, { action: 'keep', conflict: 999_999, now, user: editor }),
+      resolveImportConflict(fake.payload, { action: 'keep', conflict: 999_999,
+        incomingFingerprint: 'f', now, user: editor }),
     ).rejects.toMatchObject({ status: 404 })
   })
 })
@@ -208,7 +244,8 @@ describe('conflict actions: a document with an unpublished draft', () => {
     await loadBundle(fake.payload, wordsBundle([changedMann]))
     const [conflict] = fake.docs('import-conflicts')
 
-    await resolveImportConflict(fake.payload, { action: 'take', conflict: conflict.id, now, user: editor })
+    await resolveImportConflict(fake.payload, { action: 'take', conflict: conflict.id,
+      incomingFingerprint: conflict.incomingFingerprint as string, now, user: editor })
 
     expect(storedWord(fake, 'Mann|noun')).toMatchObject({ _status: 'published', rank: 81 })
     const latest = fake.versions('words').filter((version) => version.parent === id).at(-1)?.version
@@ -260,7 +297,8 @@ describe('conflict actions: a topic tag adopted by name (live: Essen und Trinken
   test("take: the tag gets Wörter's names, description and order, keeps its slug and Bangla, and a re-import leaves it", async () => {
     const { conflict, fake } = await conflictedTag()
 
-    await resolveImportConflict(fake.payload, { action: 'take', conflict: conflict.id, now, user: editor })
+    await resolveImportConflict(fake.payload, { action: 'take', conflict: conflict.id,
+      incomingFingerprint: conflict.incomingFingerprint as string, now, user: editor })
 
     expect(fake.docs('topic-tags')[0]).toMatchObject({
       bangla: { description: 'খাবার, পানীয় ও খাওয়াদাওয়া সম্পর্কিত শব্দভাণ্ডার।' },
@@ -282,7 +320,8 @@ describe('conflict actions: a topic tag adopted by name (live: Essen und Trinken
   test('keep: the tag stays hand-made; the same import raises nothing, a later change raises a new conflict', async () => {
     const { conflict, fake } = await conflictedTag()
 
-    await resolveImportConflict(fake.payload, { action: 'keep', conflict: conflict.id, now, user: editor })
+    await resolveImportConflict(fake.payload, { action: 'keep', conflict: conflict.id,
+      incomingFingerprint: conflict.incomingFingerprint as string, now, user: editor })
 
     expect(fake.docs('topic-tags')[0]).toMatchObject({ name: 'Essen und Trinken', sortOrder: 20 })
     const again = await loadBundle(fake.payload, preparedBundle({ 'topic-tags': [food] }))
@@ -345,7 +384,8 @@ describe('conflict actions: an imported global (the CEFR milestones)', () => {
     const { fake } = await conflictedMilestones()
     const [conflict] = fake.docs('import-conflicts')
 
-    await resolveImportConflict(fake.payload, { action: 'take', conflict: conflict.id, now, user: editor })
+    await resolveImportConflict(fake.payload, { action: 'take', conflict: conflict.id,
+      incomingFingerprint: conflict.incomingFingerprint as string, now, user: editor })
 
     expect(fake.global('cefr-milestones')).toMatchObject({
       edited: false,
@@ -362,7 +402,8 @@ describe('conflict actions: an imported global (the CEFR milestones)', () => {
     const { edited, fake } = await conflictedMilestones()
     const [conflict] = fake.docs('import-conflicts')
 
-    await resolveImportConflict(fake.payload, { action: 'keep', conflict: conflict.id, now, user: editor })
+    await resolveImportConflict(fake.payload, { action: 'keep', conflict: conflict.id,
+      incomingFingerprint: conflict.incomingFingerprint as string, now, user: editor })
 
     expect(fake.global('cefr-milestones')).toMatchObject({ milestones: edited, openImportConflict: false })
     const again = await loadBundle(fake.payload, bundleOf(moved))
