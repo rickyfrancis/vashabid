@@ -82,6 +82,7 @@ export interface Config {
     batches: Batch;
     'grammar-topics': GrammarTopic;
     'grammar-exercises': GrammarExercise;
+    'grammar-mistakes': GrammarMistake;
     examples: Example;
     'reading-pool': ReadingSentence;
     'graded-input-links': GradedInputLink;
@@ -112,6 +113,7 @@ export interface Config {
     batches: BatchesSelect<false> | BatchesSelect<true>;
     'grammar-topics': GrammarTopicsSelect<false> | GrammarTopicsSelect<true>;
     'grammar-exercises': GrammarExercisesSelect<false> | GrammarExercisesSelect<true>;
+    'grammar-mistakes': GrammarMistakesSelect<false> | GrammarMistakesSelect<true>;
     examples: ExamplesSelect<false> | ExamplesSelect<true>;
     'reading-pool': ReadingPoolSelect<false> | ReadingPoolSelect<true>;
     'graded-input-links': GradedInputLinksSelect<false> | GradedInputLinksSelect<true>;
@@ -1964,6 +1966,101 @@ export interface Batch {
   createdAt: string;
 }
 /**
+ * Common mistakes: the wrong sentence, its correction and an English message, on their grammar topic and on the pages of the words a learner confuses.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "grammar-mistakes".
+ */
+export interface GrammarMistake {
+  id: number;
+  title?: string | null;
+  /**
+   * The grammar topic whose page shows the mistake.
+   */
+  topic?: (number | null) | GrammarTopic;
+  /**
+   * The wrong sentence, the wrong part in [brackets].
+   */
+  wrong?: string | null;
+  /**
+   * What replaces the bracketed part.
+   */
+  correction?: string | null;
+  /**
+   * The whole sentence corrected, if given.
+   */
+  correct?: string | null;
+  /**
+   * What learners read: why it is wrong, in English.
+   */
+  englishMessage?: string | null;
+  germanMessage?: string | null;
+  /**
+   * A vocabulary mistake’s words: each word page lists the mistake, linked to the other word (schon ↔ schön).
+   */
+  words?: {
+    /**
+     * The words that are right in it.
+     */
+    right?: (number | Word)[] | null;
+    /**
+     * The words learners use by mistake.
+     */
+    confused?: (number | Word)[] | null;
+  };
+  /**
+   * Shown on its grammar topic’s page.
+   */
+  learnerRelevant?: boolean | null;
+  relevance:
+    | 'learner'
+    | 'vocabulary'
+    | 'typo'
+    | 'spelling-rule'
+    | 'idiom'
+    | 'loanword'
+    | 'rare-word'
+    | 'abbreviation'
+    | 'advanced'
+    | 'style'
+    | 'proper-name';
+  source: 'languagetool' | 'worter';
+  ruleId?: string | null;
+  category?: string | null;
+  /**
+   * The rule’s page (https).
+   */
+  link?: string | null;
+  /**
+   * Archive instead of deleting: an archived mistake disappears from the pages.
+   */
+  lifecycleStatus: 'active' | 'archived';
+  /**
+   * Wörter’s id of the mistake: how the Wörter import recognises it. Empty for mistakes added in Vashabid.
+   */
+  importKey?: string | null;
+  /**
+   * A hash of the values the last Wörter import wrote.
+   */
+  importFingerprint?: string | null;
+  importFingerprintFields?: string[];
+  /**
+   * Changed in Vashabid since the last Wörter import (or an unpublished draft is waiting). The next import leaves it as it is.
+   */
+  edited?: boolean | null;
+  /**
+   * A newer Wörter import brings other values for this edited document. See Import conflicts.
+   */
+  openImportConflict?: boolean | null;
+  /**
+   * Archived because the Wörter version no longer has it; restored if a later version brings it back.
+   */
+  archivedByImport?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
  * German sentences that show a word or a grammar topic in use, with their English translation and recording, in Wörter’s order per word or topic.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2551,6 +2648,7 @@ export interface ImportRun {
           | 'batches'
           | 'grammar-topics'
           | 'grammar-exercises'
+          | 'grammar-mistakes'
           | 'examples'
           | 'reading-pool'
           | 'graded-input-links'
@@ -2595,6 +2693,7 @@ export interface ImportRun {
       | 'batches'
       | 'grammar-topics'
       | 'grammar-exercises'
+      | 'grammar-mistakes'
       | 'examples'
       | 'reading-pool'
       | 'graded-input-links'
@@ -2607,6 +2706,7 @@ export interface ImportRun {
         | 'batches'
         | 'grammar-topics'
         | 'grammar-exercises'
+        | 'grammar-mistakes'
         | 'examples'
         | 'reading-pool'
         | 'graded-input-links'
@@ -2625,6 +2725,7 @@ export interface ImportRun {
       | 'batches'
       | 'grammar-topics'
       | 'grammar-exercises'
+      | 'grammar-mistakes'
       | 'examples'
       | 'reading-pool'
       | 'graded-input-links'
@@ -2637,6 +2738,7 @@ export interface ImportRun {
         | 'batches'
         | 'grammar-topics'
         | 'grammar-exercises'
+        | 'grammar-mistakes'
         | 'examples'
         | 'reading-pool'
         | 'graded-input-links'
@@ -2679,6 +2781,7 @@ export interface ImportConflict {
     | 'batches'
     | 'grammar-topics'
     | 'grammar-exercises'
+    | 'grammar-mistakes'
     | 'examples'
     | 'reading-pool'
     | 'graded-input-links'
@@ -2711,6 +2814,10 @@ export interface ImportConflict {
     | {
         relationTo: 'grammar-exercises';
         value: number | GrammarExercise;
+      }
+    | {
+        relationTo: 'grammar-mistakes';
+        value: number | GrammarMistake;
       }
     | {
         relationTo: 'examples';
@@ -2834,6 +2941,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'grammar-exercises';
         value: number | GrammarExercise;
+      } | null)
+    | ({
+        relationTo: 'grammar-mistakes';
+        value: number | GrammarMistake;
       } | null)
     | ({
         relationTo: 'examples';
@@ -3670,6 +3781,41 @@ export interface GrammarExercisesSelect<T extends boolean = true> {
       };
   hint?: T;
   cefrLevel?: T;
+  lifecycleStatus?: T;
+  importKey?: T;
+  importFingerprint?: T;
+  importFingerprintFields?: T;
+  edited?: T;
+  openImportConflict?: T;
+  archivedByImport?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "grammar-mistakes_select".
+ */
+export interface GrammarMistakesSelect<T extends boolean = true> {
+  title?: T;
+  topic?: T;
+  wrong?: T;
+  correction?: T;
+  correct?: T;
+  englishMessage?: T;
+  germanMessage?: T;
+  words?:
+    | T
+    | {
+        right?: T;
+        confused?: T;
+      };
+  learnerRelevant?: T;
+  relevance?: T;
+  source?: T;
+  ruleId?: T;
+  category?: T;
+  link?: T;
   lifecycleStatus?: T;
   importKey?: T;
   importFingerprint?: T;

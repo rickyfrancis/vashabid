@@ -32,6 +32,7 @@ import {
   type GrammarSubset,
 } from './prepare-grammar-topics'
 import { exercisesOfTopics, readGrammarExercises } from './prepare-grammar-exercises'
+import { readGrammarMistakes, selectGrammarMistakes } from './grammar-mistakes'
 import { readExampleGrammar, readGrammarExamples } from './grammar-examples-prepare'
 import type { FormLookup } from '@/features/token-links'
 import { preparedFormLookup, preparedTokenLinks, readFormsSeen, scoreAgreement } from './token-links'
@@ -353,6 +354,17 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
     batches: prepareBatches(databasePath, { batches }),
     'grammar-topics': grammarTopics,
     'grammar-exercises': grammarExercises,
+    // Mistakes (#33) of the bundle's topics and words.
+    'grammar-mistakes': selectGrammarMistakes(
+      readDatabase(databasePath, (database) =>
+        readGrammarMistakes(
+          database,
+          new Map(rows.map((row, index) => [row.id, allWords[index].importKey])),
+          new Set(allGrammarTopics.map((topic) => topic.importKey)),
+        ),
+      ),
+      { narrowed: narrowsWorter(options), topics: grammarTopics, words },
+    ),
     examples,
     'reading-pool': readingPool,
     'graded-input-links': readGradedInputLinks(databasePath),
@@ -379,6 +391,7 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
         batches: collections.batches.length,
         'grammar-topics': grammarTopics.length,
         'grammar-exercises': grammarExercises.length,
+        'grammar-mistakes': collections['grammar-mistakes'].length,
         examples: collections.examples.length,
         'reading-pool': readingPool.length,
         'graded-input-links': collections['graded-input-links'].length,
