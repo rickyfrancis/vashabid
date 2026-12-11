@@ -2,26 +2,28 @@
   "counts": {
     "gender-rules": 30,
     "topic-tags": 27,
-    "words": 110,
+    "words": 111,
     "batches": 1,
     "grammar-topics": 32,
     "grammar-exercises": 867,
-    "examples": 1689,
+    "grammar-mistakes": 225,
+    "learner-errors": 11,
+    "false-friends": 88,
+    "examples": 1700,
     "reading-pool": 200,
     "graded-input-links": 23,
-    "phrases": 858,
-    "cefr-milestones": 1,
-    "outside-links": 1
+    "phrases": 865,
+    "cefr-milestones": 1
   },
   "scoreAgreement": {
-    "bothMatch": 1306,
+    "bothMatch": 1317,
     "disagreements": {
       "other words’ highest batch higher": 14,
       "other words’ highest batch lower": 9,
       "unknown words fewer": 3,
       "unknown words more": 43
     },
-    "examples": 1369,
+    "examples": 1380,
     "grammarExamples": {
       "allWordsMaxBatchMatch": 274,
       "disagreements": {
@@ -30,10 +32,10 @@
       },
       "examples": 320
     },
-    "otherWordsMaxBatchMatch": 1346,
-    "unknownWordsMatch": 1323
+    "otherWordsMaxBatchMatch": 1357,
+    "unknownWordsMatch": 1334
   },
-  "sourceSha256": "a151e66cb0d6e5eed2bdf863cccea5214e02c5f9e7dd7a5ff0b022c0d128f116",
+  "sourceSha256": "58952822961599777dde677c75789a8301811ddfa2e736ad38519329bc4ec1b4",
   "subset": true,
-  "worterVersion": "db-2026-11-28-examples-cefr"
+  "worterVersion": "local:589528229615"
 }

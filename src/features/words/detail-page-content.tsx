@@ -38,6 +38,8 @@ import { WordOutsideLinks } from '@/features/outside-links/word-outside-links'
 import type { OutsideLinkGroup } from '@/features/outside-links/fill'
 import { WordMainPhrase, WordPhrases } from '@/features/phrases/word-phrases'
 import type { WordPhrasesViewModel } from '@/features/phrases/types'
+import { WordConfusables } from '@/features/mistakes/word-confusables'
+import type { WordConfusablesViewModel } from '@/features/mistakes/types'
 import type {
   WordDetailLanguageViewModel,
   WordDetailPageViewModel,
@@ -201,11 +203,14 @@ function Mistakes({ support }: { support: WordDetailPageViewModel['support'] }) 
 }
 
 export function WordDetailPageContent({
+  confusables = null,
   outsideLinks = [],
   phrases = null,
   vocabularyStatus = null,
   word,
 }: {
+  /** The words it is easily confused with, through mistakes (#33); null leaves them out. */
+  confusables?: null | WordConfusablesViewModel
   /** Its outside links (#28), filled from the templates; none leaves the section out. */
   outsideLinks?: readonly OutsideLinkGroup[]
   /** Its main phrase and the phrases with it (#26); null leaves them out. */
@@ -383,6 +388,7 @@ export function WordDetailPageContent({
               />
             ) : null}
             <Mistakes support={word.support} />
+            {confusables ? <WordConfusables confusables={confusables} /> : null}
 
             {word.grammar.length > 0 ? (
               <section aria-labelledby="related-grammar-title">

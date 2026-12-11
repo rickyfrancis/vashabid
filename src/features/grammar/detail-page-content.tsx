@@ -32,6 +32,8 @@ import type {
   GrammarDetailPageViewModel,
 } from './types'
 import { GrammarTopicExamples } from './examples/grammar-topic-examples'
+import { TopicTraps } from '@/features/mistakes/topic-traps'
+import type { TopicTrapsViewModel } from '@/features/mistakes/types'
 
 function LanguagePanel({
   children,
@@ -341,10 +343,13 @@ function KeptExercisePlayer({ topic }: { topic: GrammarDetailPageViewModel }) {
 export function GrammarDetailPageContent({
   keepsResults = false,
   topic,
+  traps = null,
 }: {
   /** A signed-in learner's exercise results are kept; a visitor's are not. */
   keepsResults?: boolean
   topic: GrammarDetailPageViewModel
+  /** Its common mistakes and real learner errors (#33); null leaves them out. */
+  traps?: null | TopicTrapsViewModel
 }) {
   const t = useTranslations('GrammarDetail')
   const tPath = useTranslations('GrammarPath')
@@ -389,6 +394,7 @@ export function GrammarDetailPageContent({
           <GrammarTopicExamples examples={topic.grammarExamples} hidden={topic.hiddenGrammarExamples} />
           <Examples topic={topic} />
           <Mistakes support={topic.support} />
+          {traps ? <TopicTraps traps={traps} /> : null}
           {topic.exerciseSets.length === 0 ? null : keepsResults ? (
             <KeptExercisePlayer topic={topic} />
           ) : (

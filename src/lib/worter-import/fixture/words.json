@@ -70723,6 +70723,2528 @@
   },
   {
     "adjective": {
+      "comparative": "schöner",
+      "declension": [
+        {
+          "declension": "strong",
+          "form": "schöner",
+          "gender": "masculine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "strong",
+          "form": "schöne",
+          "gender": "feminine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "strong",
+          "form": "schönes",
+          "gender": "neuter",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "strong",
+          "form": "schöne",
+          "gender": "plural",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "strong",
+          "form": "schönen",
+          "gender": "masculine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "strong",
+          "form": "schöner",
+          "gender": "feminine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "strong",
+          "form": "schönen",
+          "gender": "neuter",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "strong",
+          "form": "schöner",
+          "gender": "plural",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "strong",
+          "form": "schönem",
+          "gender": "masculine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "strong",
+          "form": "schöner",
+          "gender": "feminine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "strong",
+          "form": "schönem",
+          "gender": "neuter",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "strong",
+          "form": "schönen",
+          "gender": "plural",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "strong",
+          "form": "schönen",
+          "gender": "masculine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "strong",
+          "form": "schöne",
+          "gender": "feminine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "strong",
+          "form": "schönes",
+          "gender": "neuter",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "strong",
+          "form": "schöne",
+          "gender": "plural",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "weak",
+          "form": "der schöne",
+          "gender": "masculine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "weak",
+          "form": "die schöne",
+          "gender": "feminine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "weak",
+          "form": "das schöne",
+          "gender": "neuter",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "weak",
+          "form": "die schönen",
+          "gender": "plural",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "weak",
+          "form": "des schönen",
+          "gender": "masculine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "weak",
+          "form": "der schönen",
+          "gender": "feminine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "weak",
+          "form": "des schönen",
+          "gender": "neuter",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "weak",
+          "form": "der schönen",
+          "gender": "plural",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "weak",
+          "form": "dem schönen",
+          "gender": "masculine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "weak",
+          "form": "der schönen",
+          "gender": "feminine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "weak",
+          "form": "dem schönen",
+          "gender": "neuter",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "weak",
+          "form": "den schönen",
+          "gender": "plural",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "weak",
+          "form": "den schönen",
+          "gender": "masculine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "weak",
+          "form": "die schöne",
+          "gender": "feminine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "weak",
+          "form": "das schöne",
+          "gender": "neuter",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "weak",
+          "form": "die schönen",
+          "gender": "plural",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "mixed",
+          "form": "ein schöner",
+          "gender": "masculine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "mixed",
+          "form": "eine schöne",
+          "gender": "feminine",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "mixed",
+          "form": "ein schönes",
+          "gender": "neuter",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "mixed",
+          "form": "keine schönen",
+          "gender": "plural",
+          "grammaticalCase": "nominative"
+        },
+        {
+          "declension": "mixed",
+          "form": "eines schönen",
+          "gender": "masculine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "mixed",
+          "form": "einer schönen",
+          "gender": "feminine",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "mixed",
+          "form": "eines schönen",
+          "gender": "neuter",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "mixed",
+          "form": "keiner schönen",
+          "gender": "plural",
+          "grammaticalCase": "genitive"
+        },
+        {
+          "declension": "mixed",
+          "form": "einem schönen",
+          "gender": "masculine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "mixed",
+          "form": "einer schönen",
+          "gender": "feminine",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "mixed",
+          "form": "einem schönen",
+          "gender": "neuter",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "mixed",
+          "form": "keinen schönen",
+          "gender": "plural",
+          "grammaticalCase": "dative"
+        },
+        {
+          "declension": "mixed",
+          "form": "einen schönen",
+          "gender": "masculine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "mixed",
+          "form": "eine schöne",
+          "gender": "feminine",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "mixed",
+          "form": "ein schönes",
+          "gender": "neuter",
+          "grammaticalCase": "accusative"
+        },
+        {
+          "declension": "mixed",
+          "form": "keine schönen",
+          "gender": "plural",
+          "grammaticalCase": "accusative"
+        }
+      ],
+      "superlative": "am schönsten"
+    },
+    "mainPhrase": null,
+    "batch": 2,
+    "cefrEstimated": false,
+    "cefrLevel": "A1",
+    "englishTerms": [
+      "beautiful",
+      "nice",
+      "good",
+      "great",
+      "well",
+      "beautifully",
+      "really",
+      "nicely"
+    ],
+    "formsSeen": [
+      "schön",
+      "schöne",
+      "schönen",
+      "schöner",
+      "schönes",
+      "schönste",
+      "schönsten",
+      "schöneres"
+    ],
+    "gender": null,
+    "headword": "schön",
+    "importKey": "schön|adjective",
+    "lemma": "schön",
+    "measures": {
+      "coverageShareSpoken": 0.103024,
+      "coverageShareWritten": 0.02127514876745725,
+      "coverageSpoken": 64.1051,
+      "coverageWritten": 45.0266,
+      "frequency": 156292,
+      "perMillion": 1030.24,
+      "registerFlag": "spoken",
+      "spokenPerMillion": 1030.24,
+      "writtenPerMillion": 216.45,
+      "writtenRank": 407
+    },
+    "rank": 120,
+    "slug": "schoen",
+    "usageLabels": [],
+    "wordType": "adjective",
+    "meanings": [
+      {
+        "definitionGerman": "ästhetisch, eine angenehme Wirkung auf die Sinne habend: zum Beispiel ein gutes Aussehen habend, sich gut anhörend",
+        "englishGloss": "beautiful, lovely, pretty, handsome",
+        "englishTerms": [
+          "beautiful",
+          "nice",
+          "pretty",
+          "lovely",
+          "handsome"
+        ],
+        "homograph": null,
+        "meaningId": "4ffa6ac0dbcae561",
+        "qualifier": null,
+        "usageLabels": []
+      },
+      {
+        "definitionGerman": null,
+        "englishGloss": "good, great, splendid",
+        "englishTerms": [
+          "good",
+          "great",
+          "splendid"
+        ],
+        "homograph": null,
+        "meaningId": "61d8ca7d8f0a3e9d",
+        "qualifier": null,
+        "usageLabels": []
+      },
+      {
+        "definitionGerman": "angenehm, gut, anständig",
+        "englishGloss": null,
+        "englishTerms": [],
+        "homograph": null,
+        "meaningId": "a84c58dae6d7798e",
+        "qualifier": null,
+        "usageLabels": []
+      },
+      {
+        "definitionGerman": "verstärkend im Sinne von beträchtlich",
+        "englishGloss": null,
+        "englishTerms": [],
+        "homograph": null,
+        "meaningId": "f9eff65ed1353057",
+        "qualifier": null,
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "definitionGerman": "zustimmende Antwort auf eine Frage",
+        "englishGloss": null,
+        "englishTerms": [],
+        "homograph": null,
+        "meaningId": "bed33ce71a56e187",
+        "qualifier": null,
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "definitionGerman": "so, wie es sich gehört",
+        "englishGloss": null,
+        "englishTerms": [],
+        "homograph": null,
+        "meaningId": "9197a133a70f019d",
+        "qualifier": null,
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "definitionGerman": "in festen Wendungen mit verschwommener Bedeutung",
+        "englishGloss": null,
+        "englishTerms": [],
+        "homograph": null,
+        "meaningId": "33afd9803538cd73",
+        "qualifier": null,
+        "usageLabels": []
+      },
+      {
+        "definitionGerman": null,
+        "englishGloss": "well, beautifully",
+        "englishTerms": [
+          "well",
+          "beautifully"
+        ],
+        "homograph": null,
+        "meaningId": "117ee7d497a5a97d",
+        "qualifier": null,
+        "usageLabels": []
+      },
+      {
+        "definitionGerman": null,
+        "englishGloss": "really",
+        "englishTerms": [
+          "really"
+        ],
+        "homograph": null,
+        "meaningId": "ca9e648f9dd8d68c",
+        "qualifier": null,
+        "usageLabels": []
+      },
+      {
+        "definitionGerman": null,
+        "englishGloss": "nicely",
+        "englishTerms": [
+          "nicely"
+        ],
+        "homograph": null,
+        "meaningId": "1eecd0c340bf02f5",
+        "qualifier": null,
+        "usageLabels": []
+      }
+    ],
+    "synonyms": [
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "hübsch|adjective",
+        "meaningId": "4ffa6ac0dbcae561",
+        "term": "hübsch",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "attraktiv|adjective",
+        "meaningId": "4ffa6ac0dbcae561",
+        "term": "attraktiv",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "anziehend|adjective",
+        "meaningId": "4ffa6ac0dbcae561",
+        "term": "anziehend",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "4ffa6ac0dbcae561",
+        "term": "ästhetisch",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "4ffa6ac0dbcae561",
+        "term": "ansprechend",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "4ffa6ac0dbcae561",
+        "term": "dekorativ",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "reizend|adjective",
+        "meaningId": "4ffa6ac0dbcae561",
+        "term": "reizend",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "4ffa6ac0dbcae561",
+        "term": "schmuck",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "herrlich|adjective",
+        "meaningId": "4ffa6ac0dbcae561",
+        "term": "herrlich",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "entzückend|adjective",
+        "meaningId": "4ffa6ac0dbcae561",
+        "term": "entzückend",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "hinreißend|adjective",
+        "meaningId": "4ffa6ac0dbcae561",
+        "term": "hinreißend",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "gutaussehend|adjective",
+        "meaningId": "4ffa6ac0dbcae561",
+        "term": "gutaussehend",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "edel|adjective",
+        "meaningId": "4ffa6ac0dbcae561",
+        "term": "edel",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "4ffa6ac0dbcae561",
+        "term": "kultiviert",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "stilvoll|adjective",
+        "meaningId": "4ffa6ac0dbcae561",
+        "term": "stilvoll",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "lieblich|adjective",
+        "meaningId": "4ffa6ac0dbcae561",
+        "term": "lieblich",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "geschmackvoll|adjective",
+        "meaningId": "4ffa6ac0dbcae561",
+        "term": "geschmackvoll",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "4ffa6ac0dbcae561",
+        "term": "allerliebst",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "4ffa6ac0dbcae561",
+        "term": "formvollendet",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "4ffa6ac0dbcae561",
+        "term": "gut aussehend",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "4ffa6ac0dbcae561",
+        "term": "hübsch anzusehen",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "4ffa6ac0dbcae561",
+        "term": "liebreizend",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "4ffa6ac0dbcae561",
+        "term": "schön anzusehen",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "4ffa6ac0dbcae561",
+        "term": "wahre Pracht",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "4ffa6ac0dbcae561",
+        "term": "wie gemalt",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "4ffa6ac0dbcae561",
+        "term": "stylisch",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "4ffa6ac0dbcae561",
+        "term": "stylish",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "4ffa6ac0dbcae561",
+        "term": "was fürs Auge",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": true,
+        "kind": "synonym",
+        "linkedWord": "hold|adjective",
+        "meaningId": "4ffa6ac0dbcae561",
+        "term": "hold",
+        "usageLabels": [
+          "literary",
+          "outdated"
+        ]
+      },
+      {
+        "flagged": true,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "4ffa6ac0dbcae561",
+        "term": "fesch",
+        "usageLabels": [
+          "colloquial",
+          "austrian"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "gut|adjective",
+        "meaningId": "a84c58dae6d7798e",
+        "term": "gut",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "angenehm|adjective",
+        "meaningId": "a84c58dae6d7798e",
+        "term": "angenehm",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "glücklich|adjective",
+        "meaningId": "a84c58dae6d7798e",
+        "term": "glücklich",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "willkommen|adjective",
+        "meaningId": "a84c58dae6d7798e",
+        "term": "willkommen",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "einverstanden|adjective",
+        "meaningId": "a84c58dae6d7798e",
+        "term": "einverstanden",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "fein|adjective",
+        "meaningId": "a84c58dae6d7798e",
+        "term": "fein",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "abgemacht|adjective",
+        "meaningId": "a84c58dae6d7798e",
+        "term": "abgemacht",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "positiv|adjective",
+        "meaningId": "a84c58dae6d7798e",
+        "term": "positiv",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "a84c58dae6d7798e",
+        "term": "akzeptiert",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "günstig|adjective",
+        "meaningId": "a84c58dae6d7798e",
+        "term": "günstig",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "sympathisch|adjective",
+        "meaningId": "a84c58dae6d7798e",
+        "term": "sympathisch",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "erfreulich|adjective",
+        "meaningId": "a84c58dae6d7798e",
+        "term": "erfreulich",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "a84c58dae6d7798e",
+        "term": "vorteilhaft",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "a84c58dae6d7798e",
+        "term": "Stattgegeben!",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "a84c58dae6d7798e",
+        "term": "begrüßenswert",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "a84c58dae6d7798e",
+        "term": "bereichernd",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "a84c58dae6d7798e",
+        "term": "da sage ich nicht nein",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "a84c58dae6d7798e",
+        "term": "ergötzlich",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "a84c58dae6d7798e",
+        "term": "erhebend",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "a84c58dae6d7798e",
+        "term": "genehmigt!",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "a84c58dae6d7798e",
+        "term": "herzerfrischend",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "a84c58dae6d7798e",
+        "term": "ich nehme dich beim Wort!",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "a84c58dae6d7798e",
+        "term": "machen wir!",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "a84c58dae6d7798e",
+        "term": "manierlich",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "a84c58dae6d7798e",
+        "term": "wohltuend",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "charmant|adjective",
+        "meaningId": "a84c58dae6d7798e",
+        "term": "charmant",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "a84c58dae6d7798e",
+        "term": "okey-dokey",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "a84c58dae6d7798e",
+        "term": "alles klar!",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "a84c58dae6d7798e",
+        "term": "alles paletti!",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "a84c58dae6d7798e",
+        "term": "d'accord",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "a84c58dae6d7798e",
+        "term": "das ist ein Wort!",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "a84c58dae6d7798e",
+        "term": "geht klar",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "a84c58dae6d7798e",
+        "term": "ist gut!",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "a84c58dae6d7798e",
+        "term": "okidoki",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "a84c58dae6d7798e",
+        "term": "roger!",
+        "usageLabels": [
+          "colloquial",
+          "rare"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "a84c58dae6d7798e",
+        "term": "schon überredet!",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "a84c58dae6d7798e",
+        "term": "so machen wir das!",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "a84c58dae6d7798e",
+        "term": "so machen wir's!",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "a84c58dae6d7798e",
+        "term": "warum nicht?!",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": true,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "a84c58dae6d7798e",
+        "term": "gefreut",
+        "usageLabels": [
+          "swiss"
+        ]
+      },
+      {
+        "flagged": true,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "a84c58dae6d7798e",
+        "term": "dein Wille geschehe",
+        "usageLabels": [
+          "formal",
+          "outdated"
+        ]
+      },
+      {
+        "flagged": true,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "a84c58dae6d7798e",
+        "term": "erbaulich",
+        "usageLabels": [
+          "outdated"
+        ]
+      },
+      {
+        "flagged": true,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "a84c58dae6d7798e",
+        "term": "erquicklich",
+        "usageLabels": [
+          "formal"
+        ]
+      },
+      {
+        "flagged": true,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "a84c58dae6d7798e",
+        "term": "ersprießlich",
+        "usageLabels": [
+          "formal"
+        ]
+      },
+      {
+        "flagged": true,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "a84c58dae6d7798e",
+        "term": "es sei!",
+        "usageLabels": [
+          "formal",
+          "outdated"
+        ]
+      },
+      {
+        "flagged": true,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "a84c58dae6d7798e",
+        "term": "herzerquicklich",
+        "usageLabels": [
+          "formal"
+        ]
+      },
+      {
+        "flagged": true,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "a84c58dae6d7798e",
+        "term": "ist recht!",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": true,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "a84c58dae6d7798e",
+        "term": "pläsierlich",
+        "usageLabels": [
+          "outdated"
+        ]
+      },
+      {
+        "flagged": true,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": "a84c58dae6d7798e",
+        "term": "so sei es!",
+        "usageLabels": [
+          "formal",
+          "outdated"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "sehr|adverb",
+        "meaningId": "f9eff65ed1353057",
+        "term": "sehr",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "besonders|adverb",
+        "meaningId": "f9eff65ed1353057",
+        "term": "besonders",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "überaus|adverb",
+        "meaningId": "f9eff65ed1353057",
+        "term": "überaus",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "beträchtlich|adjective",
+        "meaningId": "f9eff65ed1353057",
+        "term": "beträchtlich",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "einverstanden|adjective",
+        "meaningId": "bed33ce71a56e187",
+        "term": "einverstanden",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "okay|adjective",
+        "meaningId": "bed33ce71a56e187",
+        "term": "okay",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "ordnungsgemäß|adjective",
+        "meaningId": "9197a133a70f019d",
+        "term": "ordnungsgemäß",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": null,
+        "term": "nach allen Regeln der Kunst",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "großartig|adjective",
+        "meaningId": null,
+        "term": "großartig",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "gründlich|adjective",
+        "meaningId": null,
+        "term": "gründlich",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "heiter|adjective",
+        "meaningId": null,
+        "term": "heiter",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "sonnig|adjective",
+        "meaningId": null,
+        "term": "sonnig",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": null,
+        "term": "gehörig",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": null,
+        "term": "sehr gut",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": null,
+        "term": "von vorne bis hinten",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "nice|adjective",
+        "meaningId": null,
+        "term": "nice",
+        "usageLabels": [
+          "slang",
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "gefälligst|adverb",
+        "meaningId": null,
+        "term": "gefälligst",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": null,
+        "term": "nach Strich und Faden",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": "cool|adjective",
+        "meaningId": null,
+        "term": "cool",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": null,
+        "term": "ganz schön",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": null,
+        "term": "wo man dabeisteht",
+        "usageLabels": [
+          "colloquial"
+        ]
+      },
+      {
+        "flagged": true,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": null,
+        "term": "wacker",
+        "usageLabels": [
+          "colloquial",
+          "outdated"
+        ]
+      },
+      {
+        "flagged": true,
+        "kind": "synonym",
+        "linkedWord": null,
+        "meaningId": null,
+        "term": "weidlich",
+        "usageLabels": [
+          "formal",
+          "outdated"
+        ]
+      },
+      {
+        "flagged": false,
+        "kind": "antonym",
+        "linkedWord": "hässlich|adjective",
+        "meaningId": "4ffa6ac0dbcae561",
+        "term": "hässlich",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "antonym",
+        "linkedWord": "unschön|adjective",
+        "meaningId": "4ffa6ac0dbcae561",
+        "term": "unschön",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "antonym",
+        "linkedWord": "schlecht|adjective",
+        "meaningId": "a84c58dae6d7798e",
+        "term": "schlecht",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "antonym",
+        "linkedWord": "unangenehm|adjective",
+        "meaningId": "a84c58dae6d7798e",
+        "term": "unangenehm",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "antonym",
+        "linkedWord": "nicht|particle",
+        "meaningId": "f9eff65ed1353057",
+        "term": "nicht",
+        "usageLabels": []
+      },
+      {
+        "flagged": false,
+        "kind": "antonym",
+        "linkedWord": "nein|particle",
+        "meaningId": "bed33ce71a56e187",
+        "term": "nein",
+        "usageLabels": []
+      },
+      {
+        "flagged": true,
+        "kind": "antonym",
+        "linkedWord": null,
+        "meaningId": "9197a133a70f019d",
+        "term": "schirch",
+        "usageLabels": [
+          "austrian"
+        ]
+      }
+    ],
+    "topSynonyms": [
+      {
+        "kind": "synonym",
+        "linkedWord": "hübsch|adjective",
+        "term": "hübsch",
+        "usageLabels": []
+      },
+      {
+        "kind": "synonym",
+        "linkedWord": "attraktiv|adjective",
+        "term": "attraktiv",
+        "usageLabels": []
+      },
+      {
+        "kind": "synonym",
+        "linkedWord": "anziehend|adjective",
+        "term": "anziehend",
+        "usageLabels": []
+      },
+      {
+        "kind": "synonym",
+        "linkedWord": null,
+        "term": "ästhetisch",
+        "usageLabels": []
+      },
+      {
+        "kind": "synonym",
+        "linkedWord": "gut|adjective",
+        "term": "gut",
+        "usageLabels": []
+      },
+      {
+        "kind": "synonym",
+        "linkedWord": "angenehm|adjective",
+        "term": "angenehm",
+        "usageLabels": []
+      },
+      {
+        "kind": "synonym",
+        "linkedWord": "sehr|adverb",
+        "term": "sehr",
+        "usageLabels": []
+      },
+      {
+        "kind": "synonym",
+        "linkedWord": "besonders|adverb",
+        "term": "besonders",
+        "usageLabels": []
+      },
+      {
+        "kind": "antonym",
+        "linkedWord": "hässlich|adjective",
+        "term": "hässlich",
+        "usageLabels": []
+      },
+      {
+        "kind": "antonym",
+        "linkedWord": "unschön|adjective",
+        "term": "unschön",
+        "usageLabels": []
+      },
+      {
+        "kind": "antonym",
+        "linkedWord": "schlecht|adjective",
+        "term": "schlecht",
+        "usageLabels": []
+      },
+      {
+        "kind": "antonym",
+        "linkedWord": "unangenehm|adjective",
+        "term": "unangenehm",
+        "usageLabels": []
+      },
+      {
+        "kind": "antonym",
+        "linkedWord": "nicht|particle",
+        "term": "nicht",
+        "usageLabels": []
+      },
+      {
+        "kind": "antonym",
+        "linkedWord": "nein|particle",
+        "term": "nein",
+        "usageLabels": []
+      },
+      {
+        "kind": "antonym",
+        "linkedWord": null,
+        "term": "schirch",
+        "usageLabels": []
+      }
+    ],
+    "collocations": [
+      {
+        "example": {
+          "englishTranslation": "It's fine today.",
+          "germanSentence": "Heute ist schönes Wetter.",
+          "kind": "learner-sentence",
+          "link": null,
+          "words": [
+            "heute|adverb",
+            "sein|verb",
+            "Wetter|noun"
+          ]
+        },
+        "fixed": null,
+        "fixedCase": null,
+        "grammaticalCase": null,
+        "measures": {
+          "caseShare": null,
+          "count": 129,
+          "leipzigScore": 472.2,
+          "score": 473
+        },
+        "partner": "Wetter",
+        "partnerWord": "Wetter|noun",
+        "partnerWordType": "noun",
+        "pattern": "adjective-noun",
+        "phrase": null,
+        "preposition": null,
+        "weak": false
+      },
+      {
+        "example": {
+          "englishTranslation": "What a beautiful woman!",
+          "germanSentence": "Was für eine schöne Frau!",
+          "kind": "learner-sentence",
+          "link": null,
+          "words": [
+            "was|pronoun",
+            "für|preposition",
+            "ein|article-determiner",
+            "Frau|noun"
+          ]
+        },
+        "fixed": null,
+        "fixedCase": null,
+        "grammaticalCase": null,
+        "measures": {
+          "caseShare": null,
+          "count": 180,
+          "leipzigScore": 37,
+          "score": 444.7
+        },
+        "partner": "Frau",
+        "partnerWord": "Frau|noun",
+        "partnerWordType": "noun",
+        "pattern": "adjective-noun",
+        "phrase": null,
+        "preposition": null,
+        "weak": false
+      },
+      {
+        "example": {
+          "englishTranslation": "What pretty flowers!",
+          "germanSentence": "Was für schöne Blumen!",
+          "kind": "learner-sentence",
+          "link": null,
+          "words": [
+            "was|pronoun",
+            "für|preposition",
+            "Blume|noun"
+          ]
+        },
+        "fixed": null,
+        "fixedCase": null,
+        "grammaticalCase": null,
+        "measures": {
+          "caseShare": null,
+          "count": 56,
+          "leipzigScore": null,
+          "score": 241.1
+        },
+        "partner": "Blume",
+        "partnerWord": "Blume|noun",
+        "partnerWordType": "noun",
+        "pattern": "adjective-noun",
+        "phrase": null,
+        "preposition": null,
+        "weak": false
+      },
+      {
+        "example": {
+          "englishTranslation": "Thanks for the lovely present!",
+          "germanSentence": "Danke für das schöne Geschenk!",
+          "kind": "learner-sentence",
+          "link": null,
+          "words": [
+            "danke|interjection",
+            "für|preposition",
+            "der|article-determiner",
+            "Geschenk|noun"
+          ]
+        },
+        "fixed": null,
+        "fixedCase": null,
+        "grammaticalCase": null,
+        "measures": {
+          "caseShare": null,
+          "count": 42,
+          "leipzigScore": 82.2,
+          "score": 151.2
+        },
+        "partner": "Geschenk",
+        "partnerWord": "Geschenk|noun",
+        "partnerWordType": "noun",
+        "pattern": "adjective-noun",
+        "phrase": null,
+        "preposition": null,
+        "weak": false
+      },
+      {
+        "example": {
+          "englishTranslation": "You're a beautiful girl.",
+          "germanSentence": "Du bist ein schönes Mädchen.",
+          "kind": "learner-sentence",
+          "link": null,
+          "words": [
+            "du|pronoun",
+            "sein|verb",
+            "ein|article-determiner",
+            "Mädchen|noun"
+          ]
+        },
+        "fixed": null,
+        "fixedCase": null,
+        "grammaticalCase": null,
+        "measures": {
+          "caseShare": null,
+          "count": 87,
+          "leipzigScore": null,
+          "score": 150.3
+        },
+        "partner": "Mädchen",
+        "partnerWord": "Mädchen|noun",
+        "partnerWordType": "noun",
+        "pattern": "adjective-noun",
+        "phrase": null,
+        "preposition": null,
+        "weak": false
+      },
+      {
+        "example": {
+          "englishTranslation": "What a beautiful town!",
+          "germanSentence": "Was für eine schöne Stadt!",
+          "kind": "learner-sentence",
+          "link": null,
+          "words": [
+            "was|pronoun",
+            "für|preposition",
+            "ein|article-determiner",
+            "Stadt|noun"
+          ]
+        },
+        "fixed": null,
+        "fixedCase": null,
+        "grammaticalCase": null,
+        "measures": {
+          "caseShare": null,
+          "count": 70,
+          "leipzigScore": 25.3,
+          "score": 131.1
+        },
+        "partner": "Stadt",
+        "partnerWord": "Stadt|noun",
+        "partnerWordType": "noun",
+        "pattern": "adjective-noun",
+        "phrase": null,
+        "preposition": null,
+        "weak": false
+      },
+      {
+        "example": {
+          "englishTranslation": "Have a nice day.",
+          "germanSentence": "Schönen Tag!",
+          "kind": "learner-sentence",
+          "link": null,
+          "words": [
+            "Tag|noun"
+          ]
+        },
+        "fixed": null,
+        "fixedCase": null,
+        "grammaticalCase": null,
+        "measures": {
+          "caseShare": null,
+          "count": 150,
+          "leipzigScore": 59.9,
+          "score": 122.3
+        },
+        "partner": "Tag",
+        "partnerWord": "Tag|noun",
+        "partnerWordType": "noun",
+        "pattern": "adjective-noun",
+        "phrase": null,
+        "preposition": null,
+        "weak": false
+      },
+      {
+        "example": {
+          "englishTranslation": "She has beautiful eyes.",
+          "germanSentence": "Sie hat schöne Augen.",
+          "kind": "learner-sentence",
+          "link": null,
+          "words": [
+            "sie|pronoun",
+            "haben|verb",
+            "Auge|noun"
+          ]
+        },
+        "fixed": null,
+        "fixedCase": null,
+        "grammaticalCase": null,
+        "measures": {
+          "caseShare": null,
+          "count": 66,
+          "leipzigScore": null,
+          "score": 120.8
+        },
+        "partner": "Auge",
+        "partnerWord": "Auge|noun",
+        "partnerWordType": "noun",
+        "pattern": "adjective-noun",
+        "phrase": null,
+        "preposition": null,
+        "weak": false
+      },
+      {
+        "example": {
+          "englishTranslation": "Those are beautiful pictures.",
+          "germanSentence": "Das sind schöne Bilder.",
+          "kind": "learner-sentence",
+          "link": null,
+          "words": [
+            "der|article-determiner",
+            "sein|verb",
+            "Bild|noun"
+          ]
+        },
+        "fixed": null,
+        "fixedCase": null,
+        "grammaticalCase": null,
+        "measures": {
+          "caseShare": null,
+          "count": 33,
+          "leipzigScore": 208.4,
+          "score": 117
+        },
+        "partner": "Bild",
+        "partnerWord": "Bild|noun",
+        "partnerWordType": "noun",
+        "pattern": "adjective-noun",
+        "phrase": null,
+        "preposition": null,
+        "weak": false
+      },
+      {
+        "example": {
+          "englishTranslation": "Thank you for the beautiful roses.",
+          "germanSentence": "Danke für die schönen Rosen!",
+          "kind": "learner-sentence",
+          "link": null,
+          "words": [
+            "danke|interjection",
+            "für|preposition",
+            "der|article-determiner",
+            "Rose|noun"
+          ]
+        },
+        "fixed": null,
+        "fixedCase": null,
+        "grammaticalCase": null,
+        "measures": {
+          "caseShare": null,
+          "count": 28,
+          "leipzigScore": null,
+          "score": 117
+        },
+        "partner": "Rose",
+        "partnerWord": "Rose|noun",
+        "partnerWordType": "noun",
+        "pattern": "adjective-noun",
+        "phrase": null,
+        "preposition": null,
+        "weak": false
+      },
+      {
+        "example": {
+          "englishTranslation": "This is a pretty view, isn't it?",
+          "germanSentence": "Schöne Aussicht, was?",
+          "kind": "learner-sentence",
+          "link": null,
+          "words": [
+            "Aussicht|noun",
+            "was|pronoun"
+          ]
+        },
+        "fixed": null,
+        "fixedCase": null,
+        "grammaticalCase": null,
+        "measures": {
+          "caseShare": null,
+          "count": 26,
+          "leipzigScore": 46.9,
+          "score": 104
+        },
+        "partner": "Aussicht",
+        "partnerWord": "Aussicht|noun",
+        "partnerWordType": "noun",
+        "pattern": "adjective-noun",
+        "phrase": null,
+        "preposition": null,
+        "weak": false
+      },
+      {
+        "example": {
+          "englishTranslation": "Goodnight.",
+          "germanSentence": "Schönen Abend.",
+          "kind": "learner-sentence",
+          "link": null,
+          "words": [
+            "Abend|noun"
+          ]
+        },
+        "fixed": null,
+        "fixedCase": null,
+        "grammaticalCase": null,
+        "measures": {
+          "caseShare": null,
+          "count": 33,
+          "leipzigScore": 179.2,
+          "score": 77.4
+        },
+        "partner": "Abend",
+        "partnerWord": "Abend|noun",
+        "partnerWordType": "noun",
+        "pattern": "adjective-noun",
+        "phrase": null,
+        "preposition": null,
+        "weak": false
+      },
+      {
+        "example": {
+          "englishTranslation": "There is a beautiful park near my home.",
+          "germanSentence": "Bei mir in der Nähe gibt es einen schönen Park.",
+          "kind": "learner-sentence",
+          "link": null,
+          "words": [
+            "bei|preposition",
+            "mir|pronoun",
+            "in|preposition",
+            "der|article-determiner",
+            "Nähe|noun",
+            "geben|verb",
+            "es|pronoun",
+            "ein|article-determiner",
+            "Park|noun"
+          ]
+        },
+        "fixed": null,
+        "fixedCase": null,
+        "grammaticalCase": null,
+        "measures": {
+          "caseShare": null,
+          "count": 18,
+          "leipzigScore": null,
+          "score": 74.7
+        },
+        "partner": "Park",
+        "partnerWord": "Park|noun",
+        "partnerWordType": "noun",
+        "pattern": "adjective-noun",
+        "phrase": null,
+        "preposition": null,
+        "weak": false
+      },
+      {
+        "example": {
+          "englishTranslation": "She sang with a beautiful voice.",
+          "germanSentence": "Sie sang mit schöner Stimme.",
+          "kind": "learner-sentence",
+          "link": null,
+          "words": [
+            "sie|pronoun",
+            "singen|verb",
+            "mit|preposition",
+            "Stimme|noun"
+          ]
+        },
+        "fixed": null,
+        "fixedCase": null,
+        "grammaticalCase": null,
+        "measures": {
+          "caseShare": null,
+          "count": 33,
+          "leipzigScore": null,
+          "score": 70.1
+        },
+        "partner": "Stimme",
+        "partnerWord": "Stimme|noun",
+        "partnerWordType": "noun",
+        "pattern": "adjective-noun",
+        "phrase": null,
+        "preposition": null,
+        "weak": false
+      },
+      {
+        "example": {
+          "englishTranslation": "You are a beautiful butterfly.",
+          "germanSentence": "Du bist ein schöner Schmetterling.",
+          "kind": "learner-sentence",
+          "link": null,
+          "words": [
+            "du|pronoun",
+            "sein|verb",
+            "ein|article-determiner",
+            "Schmetterling|noun"
+          ]
+        },
+        "fixed": null,
+        "fixedCase": null,
+        "grammaticalCase": null,
+        "measures": {
+          "caseShare": null,
+          "count": 15,
+          "leipzigScore": null,
+          "score": 65.1
+        },
+        "partner": "Schmetterling",
+        "partnerWord": "Schmetterling|noun",
+        "partnerWordType": "noun",
+        "pattern": "adjective-noun",
+        "phrase": null,
+        "preposition": null,
+        "weak": false
+      },
+      {
+        "example": {
+          "englishTranslation": "You're looking beautiful!",
+          "germanSentence": "Schön siehst du aus!",
+          "kind": "learner-sentence",
+          "link": null,
+          "words": [
+            "aussehen|verb",
+            "du|pronoun"
+          ]
+        },
+        "fixed": null,
+        "fixedCase": null,
+        "grammaticalCase": null,
+        "measures": {
+          "caseShare": null,
+          "count": 65,
+          "leipzigScore": null,
+          "score": 151.4
+        },
+        "partner": "aussehen",
+        "partnerWord": "aussehen|verb",
+        "partnerWordType": "verb",
+        "pattern": "verb-adverb",
+        "phrase": null,
+        "preposition": null,
+        "weak": false
+      },
+      {
+        "example": {
+          "englishTranslation": "I find her beautiful.",
+          "germanSentence": "Ich finde sie schön.",
+          "kind": "learner-sentence",
+          "link": null,
+          "words": [
+            "ich|pronoun",
+            "finden|verb",
+            "sie|pronoun"
+          ]
+        },
+        "fixed": null,
+        "fixedCase": null,
+        "grammaticalCase": null,
+        "measures": {
+          "caseShare": null,
+          "count": 59,
+          "leipzigScore": null,
+          "score": 141
+        },
+        "partner": "finden",
+        "partnerWord": "finden|verb",
+        "partnerWordType": "verb",
+        "pattern": "verb-adverb",
+        "phrase": null,
+        "preposition": null,
+        "weak": false
+      },
+      {
+        "example": {
+          "englishTranslation": "Thank you very much!",
+          "germanSentence": "Danke schön.",
+          "kind": "learner-sentence",
+          "link": null,
+          "words": [
+            "danke|interjection"
+          ]
+        },
+        "fixed": null,
+        "fixedCase": null,
+        "grammaticalCase": null,
+        "measures": {
+          "caseShare": null,
+          "count": 13,
+          "leipzigScore": null,
+          "score": 78.4
+        },
+        "partner": "danken",
+        "partnerWord": "danken|verb",
+        "partnerWordType": "verb",
+        "pattern": "verb-adverb",
+        "phrase": null,
+        "preposition": null,
+        "weak": false
+      },
+      {
+        "example": {
+          "englishTranslation": "She sings very well.",
+          "germanSentence": "Sie singt sehr schön.",
+          "kind": "learner-sentence",
+          "link": null,
+          "words": [
+            "sie|pronoun",
+            "singen|verb",
+            "sehr|adverb"
+          ]
+        },
+        "fixed": null,
+        "fixedCase": null,
+        "grammaticalCase": null,
+        "measures": {
+          "caseShare": null,
+          "count": 21,
+          "leipzigScore": null,
+          "score": 70.2
+        },
+        "partner": "singen",
+        "partnerWord": "singen|verb",
+        "partnerWordType": "verb",
+        "pattern": "verb-adverb",
+        "phrase": null,
+        "preposition": null,
+        "weak": false
+      },
+      {
+        "example": {
+          "englishTranslation": "That sounded nice.",
+          "germanSentence": "Das klang schön.",
+          "kind": "learner-sentence",
+          "link": null,
+          "words": [
+            "der|article-determiner",
+            "klingen|verb"
+          ]
+        },
+        "fixed": null,
+        "fixedCase": null,
+        "grammaticalCase": null,
+        "measures": {
+          "caseShare": null,
+          "count": 15,
+          "leipzigScore": null,
+          "score": 40.4
+        },
+        "partner": "klingen",
+        "partnerWord": "klingen|verb",
+        "partnerWordType": "verb",
+        "pattern": "verb-adverb",
+        "phrase": null,
+        "preposition": null,
+        "weak": false
+      },
+      {
+        "example": {
+          "englishTranslation": "How beautiful the roses blossomed this summer.",
+          "germanSentence": "Wie schön die Rosen in diesem Sommer blühten!",
+          "kind": "learner-sentence",
+          "link": null,
+          "words": [
+            "wie|adverb",
+            "der|article-determiner",
+            "Rose|noun",
+            "in|preposition",
+            "dieser|article-determiner",
+            "Sommer|noun",
+            "blühen|verb"
+          ]
+        },
+        "fixed": null,
+        "fixedCase": null,
+        "grammaticalCase": null,
+        "measures": {
+          "caseShare": null,
+          "count": 6,
+          "leipzigScore": null,
+          "score": 34.8
+        },
+        "partner": "blühen",
+        "partnerWord": "blühen|verb",
+        "partnerWordType": "verb",
+        "pattern": "verb-adverb",
+        "phrase": null,
+        "preposition": null,
+        "weak": false
+      },
+      {
+        "example": {
+          "englishTranslation": "He really did a number on me.",
+          "germanSentence": "Er hat mich ganz schön reingelegt.",
+          "kind": "learner-sentence",
+          "link": null,
+          "words": [
+            "er|pronoun",
+            "haben|verb",
+            "mich|pronoun",
+            "ganz|adjective",
+            "reinlegen|verb"
+          ]
+        },
+        "fixed": null,
+        "fixedCase": null,
+        "grammaticalCase": null,
+        "measures": {
+          "caseShare": null,
+          "count": 4,
+          "leipzigScore": null,
+          "score": 32.9
+        },
+        "partner": "reinlegen",
+        "partnerWord": "reinlegen|verb",
+        "partnerWordType": "verb",
+        "pattern": "verb-adverb",
+        "phrase": null,
+        "preposition": null,
+        "weak": false
+      },
+      {
+        "example": {
+          "englishTranslation": "Give him my best regards.",
+          "germanSentence": "Grüß ihn schön von mir!",
+          "kind": "learner-sentence",
+          "link": null,
+          "words": [
+            "grüßen|verb",
+            "ihn|pronoun",
+            "von|preposition",
+            "mir|pronoun"
+          ]
+        },
+        "fixed": null,
+        "fixedCase": null,
+        "grammaticalCase": null,
+        "measures": {
+          "caseShare": null,
+          "count": 5,
+          "leipzigScore": null,
+          "score": 28.4
+        },
+        "partner": "grüßen",
+        "partnerWord": "grüßen|verb",
+        "partnerWordType": "verb",
+        "pattern": "verb-adverb",
+        "phrase": null,
+        "preposition": null,
+        "weak": false
+      },
+      {
+        "example": {
+          "englishTranslation": "She dreamed a happy dream last night.",
+          "germanSentence": "Sie hat letzte Nacht schön geträumt.",
+          "kind": "learner-sentence",
+          "link": null,
+          "words": [
+            "sie|pronoun",
+            "haben|verb",
+            "letzte|adjective",
+            "Nacht|noun",
+            "träumen|verb"
+          ]
+        },
+        "fixed": null,
+        "fixedCase": null,
+        "grammaticalCase": null,
+        "measures": {
+          "caseShare": null,
+          "count": 8,
+          "leipzigScore": null,
+          "score": 27.4
+        },
+        "partner": "träumen",
+        "partnerWord": "träumen|verb",
+        "partnerWordType": "verb",
+        "pattern": "verb-adverb",
+        "phrase": null,
+        "preposition": null,
+        "weak": false
+      },
+      {
+        "example": {
+          "englishTranslation": "You are beautifully dressed.",
+          "germanSentence": "Sie sind schön gekleidet.",
+          "kind": "learner-sentence",
+          "link": null,
+          "words": [
+            "sie|pronoun",
+            "sein|verb",
+            "kleiden|verb"
+          ]
+        },
+        "fixed": null,
+        "fixedCase": null,
+        "grammaticalCase": null,
+        "measures": {
+          "caseShare": null,
+          "count": 7,
+          "leipzigScore": null,
+          "score": 25.9
+        },
+        "partner": "kleiden",
+        "partnerWord": "kleiden|verb",
+        "partnerWordType": "verb",
+        "pattern": "verb-adverb",
+        "phrase": null,
+        "preposition": null,
+        "weak": false
+      },
+      {
+        "example": {
+          "englishTranslation": "You must have made quite an impression on her.",
+          "germanSentence": "Du musst sie ganz schön beeindruckt haben.",
+          "kind": "learner-sentence",
+          "link": null,
+          "words": [
+            "du|pronoun",
+            "müssen|verb",
+            "sie|pronoun",
+            "ganz|adjective",
+            "beeindrucken|verb",
+            "haben|verb"
+          ]
+        },
+        "fixed": null,
+        "fixedCase": null,
+        "grammaticalCase": null,
+        "measures": {
+          "caseShare": null,
+          "count": 5,
+          "leipzigScore": null,
+          "score": 19.7
+        },
+        "partner": "beeindrucken",
+        "partnerWord": "beeindrucken|verb",
+        "partnerWordType": "verb",
+        "pattern": "verb-adverb",
+        "phrase": null,
+        "preposition": null,
+        "weak": false
+      },
+      {
+        "example": {
+          "englishTranslation": "It seemed too good to be true.",
+          "germanSentence": "Es schien zu schön, um wahr zu sein.",
+          "kind": "learner-sentence",
+          "link": null,
+          "words": [
+            "es|pronoun",
+            "scheinen|verb",
+            "zu|preposition",
+            "um|preposition",
+            "wahr|adjective",
+            "sein|verb"
+          ]
+        },
+        "fixed": null,
+        "fixedCase": null,
+        "grammaticalCase": null,
+        "measures": {
+          "caseShare": null,
+          "count": 9,
+          "leipzigScore": null,
+          "score": 18
+        },
+        "partner": "scheinen",
+        "partnerWord": "scheinen|verb",
+        "partnerWordType": "verb",
+        "pattern": "verb-adverb",
+        "phrase": null,
+        "preposition": null,
+        "weak": false
+      },
+      {
+        "example": {
+          "englishTranslation": null,
+          "germanSentence": "Strom laden kann ganz schön ins Geld gehen.",
+          "kind": "news-sentence",
+          "link": "https://www.n-tv.de/auto/Fuenf-Tipps-fuer-guenstigen-Fahrstrom-article25110425.html",
+          "words": [
+            "Strom|noun",
+            "laden|verb",
+            "können|verb",
+            "ganz|adjective",
+            "ins|preposition-contraction",
+            "Geld|noun",
+            "gehen|verb"
+          ]
+        },
+        "fixed": null,
+        "fixedCase": null,
+        "grammaticalCase": null,
+        "measures": {
+          "caseShare": null,
+          "count": 12,
+          "leipzigScore": null,
+          "score": 49.2
+        },
+        "partner": "in",
+        "partnerWord": "in|preposition",
+        "partnerWordType": "preposition",
+        "pattern": "adjective-preposition",
+        "phrase": null,
+        "preposition": null,
+        "weak": false
+      },
+      {
+        "example": {
+          "englishTranslation": "Tom and Mary have put on a lot of weight this year.",
+          "germanSentence": "Tom und Maria haben dieses Jahr ganz schön zugelegt.",
+          "kind": "learner-sentence",
+          "link": null,
+          "words": [
+            "und|conjunction",
+            "Mare|noun",
+            "haben|verb",
+            "dieser|article-determiner",
+            "Jahr|noun",
+            "ganz|adjective",
+            "zulegen|verb"
+          ]
+        },
+        "fixed": null,
+        "fixedCase": null,
+        "grammaticalCase": null,
+        "measures": {
+          "caseShare": null,
+          "count": 3,
+          "leipzigScore": null,
+          "score": 21.5
+        },
+        "partner": "zulegen",
+        "partnerWord": "zulegen|verb",
+        "partnerWordType": "verb",
+        "pattern": "verb-adverb",
+        "phrase": null,
+        "preposition": null,
+        "weak": true
+      },
+      {
+        "example": {
+          "englishTranslation": null,
+          "germanSentence": "Die habe ich ganz schön erschreckt.",
+          "kind": "learner-sentence",
+          "link": null,
+          "words": [
+            "der|article-determiner",
+            "haben|verb",
+            "ich|pronoun",
+            "ganz|adjective",
+            "erschrecken|verb"
+          ]
+        },
+        "fixed": null,
+        "fixedCase": null,
+        "grammaticalCase": null,
+        "measures": {
+          "caseShare": null,
+          "count": 3,
+          "leipzigScore": null,
+          "score": 16.2
+        },
+        "partner": "erschrecken",
+        "partnerWord": "erschrecken|verb",
+        "partnerWordType": "verb",
+        "pattern": "verb-adverb",
+        "phrase": null,
+        "preposition": null,
+        "weak": true
+      },
+      {
+        "example": {
+          "englishTranslation": "Can you wrap these neatly for me?",
+          "germanSentence": "Kannst du mir die schön einpacken?",
+          "kind": "learner-sentence",
+          "link": null,
+          "words": [
+            "können|verb",
+            "du|pronoun",
+            "mir|pronoun",
+            "der|article-determiner",
+            "einpacken|verb"
+          ]
+        },
+        "fixed": null,
+        "fixedCase": null,
+        "grammaticalCase": null,
+        "measures": {
+          "caseShare": null,
+          "count": 3,
+          "leipzigScore": null,
+          "score": 15.6
+        },
+        "partner": "einpacken",
+        "partnerWord": "einpacken|verb",
+        "partnerWordType": "verb",
+        "pattern": "verb-adverb",
+        "phrase": null,
+        "preposition": null,
+        "weak": true
+      }
+    ],
+    "wordFamily": [
+      {
+        "distance": 1,
+        "lemma": "Schönheit",
+        "memberWord": "Schönheit|noun",
+        "relation": "derived",
+        "via": null,
+        "wordType": "noun"
+      },
+      {
+        "distance": 1,
+        "lemma": "Schönes",
+        "memberWord": "Schönes|noun",
+        "relation": "derived",
+        "via": null,
+        "wordType": "noun"
+      },
+      {
+        "distance": 1,
+        "lemma": "Schöne",
+        "memberWord": "Schöne|noun",
+        "relation": "derived",
+        "via": null,
+        "wordType": "noun"
+      },
+      {
+        "distance": 1,
+        "lemma": "unschön",
+        "memberWord": "unschön|adjective",
+        "relation": "derived",
+        "via": null,
+        "wordType": "adjective"
+      },
+      {
+        "distance": 1,
+        "lemma": "verschönern",
+        "memberWord": "verschönern|verb",
+        "relation": "derived",
+        "via": null,
+        "wordType": "verb"
+      },
+      {
+        "distance": 1,
+        "lemma": "Schönling",
+        "memberWord": "Schönling|noun",
+        "relation": "derived",
+        "via": null,
+        "wordType": "noun"
+      },
+      {
+        "distance": 1,
+        "lemma": "schönen",
+        "memberWord": null,
+        "relation": "derived",
+        "via": null,
+        "wordType": "verb"
+      },
+      {
+        "distance": 1,
+        "lemma": "Schönste",
+        "memberWord": null,
+        "relation": "derived",
+        "via": null,
+        "wordType": "noun"
+      }
+    ],
+    "compounds": [
+      {
+        "compoundWord": "wunderschön|adjective",
+        "lemma": "wunderschön",
+        "linking": null,
+        "position": "last",
+        "wordType": "adjective"
+      },
+      {
+        "compoundWord": null,
+        "lemma": "bildschön",
+        "linking": null,
+        "position": "last",
+        "wordType": "adjective"
+      }
+    ]
+  },
+  {
+    "adjective": {
       "comparative": null,
       "declension": [
         {

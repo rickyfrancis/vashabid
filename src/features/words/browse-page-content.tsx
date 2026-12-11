@@ -24,6 +24,7 @@ import type {
   WordBrowsePageViewModel,
 } from './types'
 import { WordCard } from './word-card'
+import { FalseFriendsLink } from '@/features/false-friends/false-friends-page-content'
 
 function browseHref(filters: WordBrowseFilters, page: number) {
   const query = toWordBrowseQuery({ ...filters, page })
@@ -129,6 +130,10 @@ export function WordBrowsePageContent({
             <span className="text-sm text-muted">
               {t('supportHint')}
             </span>
+          </div>
+          {/* The false friends page (#33). */}
+          <div className="mt-5">
+            <FalseFriendsLink />
           </div>
         </header>
 

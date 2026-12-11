@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test'
 
-// The seed fixture holds the 857 phrases whose words it all holds (die Angst,
-// #25, completes jemandem Angst einjagen, on page 3) and es tut mir leid
-// (858), and leid (word 145) with its main phrase (#26).
+// The seed fixture holds the 864 phrases whose words it all holds (die Angst,
+// #25, completes jemandem Angst einjagen, on page 3; schön, #33, ganz schön and
+// six more) and es tut mir leid (865), and leid (word 145) with its main phrase
+// (#26).
 
 test("the phrase list shows Wörter's phrases, most frequent first, 50 a page", async ({ page }) => {
   await page.goto('/en')
@@ -10,7 +11,7 @@ test("the phrase list shows Wörter's phrases, most frequent first, 50 a page", 
 
   await expect(page).toHaveURL(/\/en\/phrases$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Phrases' })).toBeVisible()
-  await expect(page.getByText('858 phrases, most frequent first')).toBeVisible()
+  await expect(page.getByText('865 phrases, most frequent first')).toBeVisible()
   const phrases = page.getByTestId('phrase-list').getByRole('listitem')
   await expect(phrases).toHaveCount(50)
   await expect(phrases.nth(0).locator('a[lang="de"]')).toHaveText('es gibt')
@@ -21,8 +22,9 @@ test("the phrase list shows Wörter's phrases, most frequent first, 50 a page", 
 
   await page.getByRole('navigation', { name: 'Phrase pages' }).getByRole('link', { name: /Next/ }).click()
   await expect(page).toHaveURL(/\/en\/phrases\?page=2$/)
+  // ganz schön (#33) is among the first 50, so page 2 starts with zu sich kommen.
   await expect(page.getByTestId('phrase-list').getByRole('listitem').first().locator('a[lang="de"]')).toHaveText(
-    'auch so',
+    'zu sich kommen',
   )
 })
 

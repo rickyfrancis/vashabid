@@ -1025,6 +1025,44 @@
   },
   {
     "englishTerms": [
+      "pretty, quite, rather (to a surprising degree)"
+    ],
+    "example": {
+      "englishTranslation": "You're sure taking your time.",
+      "germanSentence": "Du lässt dir aber ganz schön Zeit.",
+      "kind": "learner-sentence",
+      "sourceId": 3497903
+    },
+    "germanNote": null,
+    "importKey": "ganz schön",
+    "measures": {
+      "leipzigFrequency": 141,
+      "leipzigUnit": "ganz schön",
+      "match": "window",
+      "sort": 58,
+      "tatoebaCount": 356
+    },
+    "phrase": "ganz schön",
+    "slug": "ganz-schoen",
+    "type": "idiom",
+    "types": [
+      "idiom"
+    ],
+    "usageLabels": [],
+    "variants": [],
+    "words": [
+      {
+        "headword": false,
+        "word": "ganz|adjective"
+      },
+      {
+        "headword": false,
+        "word": "schön|adjective"
+      }
+    ]
+  },
+  {
+    "englishTerms": [
       "'sall good it's all good",
       "it's all right",
       "it's okay",
@@ -3470,6 +3508,47 @@
     ]
   },
   {
+    "englishTerms": [
+      "you're welcome",
+      "don't mention it, not at all, you're welcome",
+      "would you like?, here you are, thank you"
+    ],
+    "example": {
+      "englishTranslation": "You're welcome.",
+      "germanSentence": "Bitte schön.",
+      "kind": "learner-sentence",
+      "sourceId": 403067
+    },
+    "germanNote": "höfliche Reaktion auf ein Dankeschön",
+    "importKey": "bitte schön",
+    "measures": {
+      "leipzigFrequency": 0,
+      "leipzigUnit": null,
+      "match": "window",
+      "sort": 620,
+      "tatoebaCount": 25
+    },
+    "phrase": "bitte schön",
+    "slug": "bitte-schoen",
+    "type": "idiom",
+    "types": [
+      "idiom",
+      "phrase"
+    ],
+    "usageLabels": [],
+    "variants": [],
+    "words": [
+      {
+        "headword": false,
+        "word": "bitte|adverb"
+      },
+      {
+        "headword": false,
+        "word": "schön|adjective"
+      }
+    ]
+  },
+  {
     "englishTerms": [],
     "example": {
       "englishTranslation": "Our school is ten minutes' walk from here.",
@@ -4028,6 +4107,49 @@
   },
   {
     "englishTerms": [
+      "well and good"
+    ],
+    "example": {
+      "englishTranslation": "Fair enough!",
+      "germanSentence": "Schön und gut.",
+      "kind": "learner-sentence",
+      "sourceId": 3992912
+    },
+    "germanNote": "Zustimmung zu einem Argument, gefolgt von „Aber …“",
+    "importKey": "schön und gut",
+    "measures": {
+      "leipzigFrequency": 12,
+      "leipzigUnit": "schön und gut",
+      "match": "window",
+      "sort": 920,
+      "tatoebaCount": 14
+    },
+    "phrase": "schön und gut",
+    "slug": "schoen-und-gut",
+    "type": "fixed-phrase",
+    "types": [
+      "fixed-phrase",
+      "expression"
+    ],
+    "usageLabels": [],
+    "variants": [],
+    "words": [
+      {
+        "headword": false,
+        "word": "und|conjunction"
+      },
+      {
+        "headword": false,
+        "word": "gut|adjective"
+      },
+      {
+        "headword": false,
+        "word": "schön|adjective"
+      }
+    ]
+  },
+  {
+    "englishTerms": [
       "away (from here)",
       "away from here; hence (literally, “from hence”)"
     ],
@@ -4250,6 +4372,48 @@
       {
         "headword": false,
         "word": "der|article-determiner"
+      }
+    ]
+  },
+  {
+    "englishTerms": [
+      "well and good"
+    ],
+    "example": {
+      "englishTranslation": "Morning, everyone! Slept well? Had nice dreams?",
+      "germanSentence": "Guten Morgen zusammen! Habt ihr gut geschlafen und schön geträumt?",
+      "kind": "learner-sentence",
+      "sourceId": 6628872
+    },
+    "germanNote": null,
+    "importKey": "gut und schön",
+    "measures": {
+      "leipzigFrequency": 0,
+      "leipzigUnit": null,
+      "match": "window",
+      "sort": 1069,
+      "tatoebaCount": 12
+    },
+    "phrase": "gut und schön",
+    "slug": "gut-und-schoen",
+    "type": "fixed-phrase",
+    "types": [
+      "fixed-phrase"
+    ],
+    "usageLabels": [],
+    "variants": [],
+    "words": [
+      {
+        "headword": false,
+        "word": "und|conjunction"
+      },
+      {
+        "headword": false,
+        "word": "gut|adjective"
+      },
+      {
+        "headword": false,
+        "word": "schön|adjective"
       }
     ]
   },
@@ -12089,6 +12253,37 @@
     ]
   },
   {
+    "englishTerms": [],
+    "example": null,
+    "germanNote": null,
+    "importKey": "ganz schön affig",
+    "measures": {
+      "leipzigFrequency": 141,
+      "leipzigUnit": "ganz schön",
+      "match": "window",
+      "sort": 6249,
+      "tatoebaCount": 0
+    },
+    "phrase": "ganz schön affig",
+    "slug": "ganz-schoen-affig",
+    "type": "expression",
+    "types": [
+      "expression"
+    ],
+    "usageLabels": [],
+    "variants": [],
+    "words": [
+      {
+        "headword": false,
+        "word": "ganz|adjective"
+      },
+      {
+        "headword": false,
+        "word": "schön|adjective"
+      }
+    ]
+  },
+  {
     "englishTerms": [
       "Federal Office for the Protection of the Constitution"
     ],
@@ -17446,6 +17641,37 @@
   },
   {
     "englishTerms": [],
+    "example": null,
+    "germanNote": null,
+    "importKey": "Döner macht schöner.",
+    "measures": {
+      "leipzigFrequency": 0,
+      "leipzigUnit": null,
+      "match": "window",
+      "sort": 9149,
+      "tatoebaCount": 0
+    },
+    "phrase": "Döner macht schöner.",
+    "slug": "doener-macht-schoener",
+    "type": "expression",
+    "types": [
+      "expression"
+    ],
+    "usageLabels": [],
+    "variants": [],
+    "words": [
+      {
+        "headword": false,
+        "word": "machen|verb"
+      },
+      {
+        "headword": false,
+        "word": "schön|adjective"
+      }
+    ]
+  },
+  {
+    "englishTerms": [],
     "example": {
       "englishTranslation": null,
       "germanSentence": "Ei der Daus, das hätte ich jetzt nicht erwartet.",
@@ -17908,6 +18134,43 @@
       {
         "headword": false,
         "word": "ein|article-determiner"
+      }
+    ]
+  },
+  {
+    "englishTerms": [],
+    "example": {
+      "englishTranslation": null,
+      "germanSentence": "Eine schöne Leich tröstet nur wenig, wenn man selbst der Tote ist.",
+      "kind": "dictionary-example",
+      "sourceId": null
+    },
+    "germanNote": "… | stilvolle, würdige Bestattung mit vielen Trauergästen (und anschließendem Leichenschmaus/Umtrunk)",
+    "importKey": "eine schöne Leich",
+    "measures": {
+      "leipzigFrequency": 0,
+      "leipzigUnit": null,
+      "match": "window",
+      "sort": 9441,
+      "tatoebaCount": 0
+    },
+    "phrase": "eine schöne Leich",
+    "slug": "eine-schoene-leich",
+    "type": "idiom",
+    "types": [
+      "idiom",
+      "expression"
+    ],
+    "usageLabels": [],
+    "variants": [],
+    "words": [
+      {
+        "headword": false,
+        "word": "ein|article-determiner"
+      },
+      {
+        "headword": false,
+        "word": "schön|adjective"
       }
     ]
   },

@@ -30,6 +30,9 @@ import { loadImportedGlobal } from './imported-global'
 import { loadOutsideLinks } from './outside-links'
 import { loadGrammarTopics } from './grammar-topics'
 import { importedGrammarExercises } from './grammar-exercises'
+import { importedGrammarMistakes } from './grammar-mistakes'
+import { importedLearnerErrors } from './learner-errors'
+import { importedFalseFriends } from './false-friends'
 import { importedExamples } from './examples'
 import { importedReadingPool } from './reading-pool'
 import { importedGradedInputLinks } from './graded-input-links'
@@ -123,6 +126,10 @@ const loaders: { [TCollection in BundleCollection]: CollectionLoader<TCollection
   'grammar-topics': (payload, rows, context) => loadGrammarTopics(payload, rows, context),
   'grammar-exercises': (payload, rows, context) =>
     loadImportedCollection(payload, importedGrammarExercises, rows, context),
+  'grammar-mistakes': (payload, rows, context) =>
+    loadImportedCollection(payload, importedGrammarMistakes, rows, context),
+  'learner-errors': (payload, rows, context) => loadImportedCollection(payload, importedLearnerErrors, rows, context),
+  'false-friends': (payload, rows, context) => loadImportedCollection(payload, importedFalseFriends, rows, context),
   examples: (payload, rows, context) => loadImportedCollection(payload, importedExamples, rows, context),
   'reading-pool': (payload, rows, context) => loadImportedCollection(payload, importedReadingPool, rows, context),
   'graded-input-links': (payload, rows, context) =>

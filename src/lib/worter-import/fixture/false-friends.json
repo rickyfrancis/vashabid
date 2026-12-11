@@ -1,0 +1,794 @@
+[
+  {
+    "englishWordGerman": "auch",
+    "example": "Also haben wir uns für die Alternative entschieden.",
+    "german": "also",
+    "importKey": "also",
+    "means": "thus; therefore; so",
+    "notMeans": "also",
+    "word": "also|adverb"
+  },
+  {
+    "englishWordGerman": "eigentlich",
+    "example": null,
+    "german": "aktuell",
+    "importKey": "aktuell",
+    "means": "current; (the) latest; up-to-date",
+    "notMeans": "actual|actually",
+    "word": "aktuell|adjective"
+  },
+  {
+    "englishWordGerman": "verwirklicht",
+    "example": null,
+    "german": "aktualisiert",
+    "importKey": "aktualisiert",
+    "means": "updated",
+    "notMeans": "actualised|actualized",
+    "word": null
+  },
+  {
+    "englishWordGerman": "verwirklichen; realistisch darstellen",
+    "example": null,
+    "german": "aktualisieren",
+    "importKey": "aktualisieren",
+    "means": "update",
+    "notMeans": "actualise|actualize",
+    "word": "aktualisieren|verb"
+  },
+  {
+    "englishWordGerman": "Befürworter",
+    "example": null,
+    "german": "Advokat",
+    "importKey": "Advokat",
+    "means": "attorney; lawyer",
+    "notMeans": "advocate",
+    "word": null
+  },
+  {
+    "englishWordGerman": "Streit",
+    "example": null,
+    "german": "Argument",
+    "importKey": "Argument",
+    "means": "point; reasoned argument",
+    "notMeans": "argument",
+    "word": "Argument|noun"
+  },
+  {
+    "englishWordGerman": "Kunst",
+    "example": null,
+    "german": "Art",
+    "importKey": "Art",
+    "means": "kind; manner; way; type",
+    "notMeans": "art",
+    "word": "Art|noun"
+  },
+  {
+    "englishWordGerman": "glatzköpfig; kahl",
+    "example": null,
+    "german": "bald",
+    "importKey": "bald",
+    "means": "soon",
+    "notMeans": "bald",
+    "word": "bald|adverb"
+  },
+  {
+    "englishWordGerman": "werden",
+    "example": null,
+    "german": "bekommen",
+    "importKey": "bekommen",
+    "means": "get; receive",
+    "notMeans": "become",
+    "word": "bekommen|verb"
+  },
+  {
+    "englishWordGerman": "beschimpfen",
+    "example": null,
+    "german": "beraten",
+    "importKey": "beraten",
+    "means": "provide advice; give advice",
+    "notMeans": "berate",
+    "word": "beraten|verb"
+  },
+  {
+    "englishWordGerman": "Billion (BE 'billion'); Milliarde (US 'billion')",
+    "example": null,
+    "german": "Billion",
+    "importKey": "Billion",
+    "means": "trillion (US); billion (BE)",
+    "notMeans": "billion",
+    "word": "Billion|noun"
+  },
+  {
+    "englishWordGerman": "Schuld; jemandem die Schuld zuweisen",
+    "example": null,
+    "german": "blamieren",
+    "importKey": "blamieren",
+    "means": "embarrass; make a fool of oneself",
+    "notMeans": "blame",
+    "word": "blamieren|verb"
+  },
+  {
+    "englishWordGerman": "Kasten",
+    "example": null,
+    "german": "Box",
+    "importKey": "Box",
+    "means": "speaker (stereo system)",
+    "notMeans": "box",
+    "word": "Box|noun"
+  },
+  {
+    "englishWordGerman": "mutig; tapfer",
+    "example": null,
+    "german": "brav",
+    "importKey": "brav",
+    "means": "well-behaved",
+    "notMeans": "brave",
+    "word": "brav|adjective"
+  },
+  {
+    "englishWordGerman": "Chefkoch; Koch",
+    "example": null,
+    "german": "Chef",
+    "importKey": "Chef",
+    "means": "boss; chief",
+    "notMeans": "chef",
+    "word": "Chef|noun"
+  },
+  {
+    "englishWordGerman": "Geständnis; Beichte",
+    "example": null,
+    "german": "Konfession",
+    "importKey": "Konfession",
+    "means": "religious denomination",
+    "notMeans": "confession",
+    "word": null
+  },
+  {
+    "englishWordGerman": "Besorgnis; Angelegenheit",
+    "example": null,
+    "german": "Konzern",
+    "importKey": "Konzern",
+    "means": "multicorporate enterprise; corporation",
+    "notMeans": "concern",
+    "word": "Konzern|noun"
+  },
+  {
+    "englishWordGerman": "übereinstimmen",
+    "example": null,
+    "german": "konkurrieren",
+    "importKey": "konkurrieren",
+    "means": "compete",
+    "notMeans": "concur",
+    "word": "konkurrieren|verb"
+  },
+  {
+    "englishWordGerman": "folglich",
+    "example": null,
+    "german": "konsequent",
+    "importKey": "konsequent",
+    "means": "consistent",
+    "notMeans": "consequent|consequently",
+    "word": "konsequent|adjective"
+  },
+  {
+    "englishWordGerman": "neugierig",
+    "example": null,
+    "german": "kurios",
+    "importKey": "kurios",
+    "means": "odd; queer",
+    "notMeans": "curious",
+    "word": null
+  },
+  {
+    "englishWordGerman": "anständig; ordentlich",
+    "example": null,
+    "german": "dezent",
+    "importKey": "dezent",
+    "means": "discreet(ly); unobtrusive",
+    "notMeans": "decent",
+    "word": null
+  },
+  {
+    "englishWordGerman": "Kuppel",
+    "example": null,
+    "german": "Dom",
+    "importKey": "Dom",
+    "means": "cathedral",
+    "notMeans": "dome",
+    "word": "Dom|noun"
+  },
+  {
+    "englishWordGerman": "Verpflichtung; Beschäftigung; Verlobung",
+    "example": null,
+    "german": "Engagement",
+    "importKey": "Engagement",
+    "means": "motivation; commitment; engagement",
+    "notMeans": "engagement",
+    "word": "Engagement|noun"
+  },
+  {
+    "englishWordGerman": "Etikette",
+    "example": null,
+    "german": "Etikett",
+    "importKey": "Etikett",
+    "means": "label",
+    "notMeans": "etiquette",
+    "word": "Etikett|noun"
+  },
+  {
+    "englishWordGerman": "schließlich; endlich",
+    "example": null,
+    "german": "eventuell",
+    "importKey": "eventuell",
+    "means": "possibly",
+    "notMeans": "eventually",
+    "word": "eventuell|adjective"
+  },
+  {
+    "englishWordGerman": "immergrüne Pflanze",
+    "example": null,
+    "german": "Evergreen",
+    "importKey": "Evergreen",
+    "means": "classic song",
+    "notMeans": "evergreen",
+    "word": null
+  },
+  {
+    "englishWordGerman": "außergewöhnlich",
+    "example": null,
+    "german": "ausnahmsweise",
+    "importKey": "ausnahmsweise",
+    "means": "as an exception",
+    "notMeans": "exceptional|exceptionally",
+    "word": "ausnahmsweise|adjective"
+  },
+  {
+    "englishWordGerman": "bekannt; vertraut",
+    "example": null,
+    "german": "familiär",
+    "importKey": "familiär",
+    "means": "family-related",
+    "notMeans": "familiar",
+    "word": "familiär|adjective"
+  },
+  {
+    "englishWordGerman": "schnell",
+    "example": null,
+    "german": "fast",
+    "importKey": "fast",
+    "means": "almost",
+    "notMeans": "fast",
+    "word": "fast|adverb"
+  },
+  {
+    "englishWordGerman": "Formel",
+    "example": null,
+    "german": "Formular",
+    "importKey": "Formular",
+    "means": "form",
+    "notMeans": "formula",
+    "word": "Formular|noun"
+  },
+  {
+    "englishWordGerman": "Tagtraum",
+    "example": null,
+    "german": "Fantasie",
+    "importKey": "Fantasie",
+    "means": "imagination",
+    "notMeans": "fantasy",
+    "word": "Fantasie|noun"
+  },
+  {
+    "englishWordGerman": "Bruchteil",
+    "example": null,
+    "german": "Fraktion",
+    "importKey": "Fraktion",
+    "means": "political party/group",
+    "notMeans": "fraction",
+    "word": "Fraktion|noun"
+  },
+  {
+    "englishWordGerman": "Benzin",
+    "example": null,
+    "german": "Gas",
+    "importKey": "Gas",
+    "means": "(natural) gas",
+    "notMeans": "gasoline",
+    "word": "Gas|noun"
+  },
+  {
+    "englishWordGerman": "Autowerkstatt; Garage",
+    "example": null,
+    "german": "Garage",
+    "importKey": "Garage",
+    "means": "garage (of a house)",
+    "notMeans": "garage",
+    "word": "Garage|noun"
+  },
+  {
+    "englishWordGerman": "Geschenk",
+    "example": null,
+    "german": "Gift",
+    "importKey": "Gift",
+    "means": "poison",
+    "notMeans": "gift",
+    "word": "Gift|noun"
+  },
+  {
+    "englishWordGerman": "ekelhaft; grob; Brutto-",
+    "example": null,
+    "german": "groß",
+    "importKey": "groß",
+    "means": "big; large",
+    "notMeans": "gross",
+    "word": "groß|adjective"
+  },
+  {
+    "englishWordGerman": "Turnhalle; Sporthalle",
+    "example": null,
+    "german": "Gymnasium",
+    "importKey": "Gymnasium",
+    "means": "high school; secondary school",
+    "notMeans": "gym|gymnasium",
+    "word": "Gymnasium|noun"
+  },
+  {
+    "englishWordGerman": "praktisch; handlich",
+    "example": null,
+    "german": "Handy",
+    "importKey": "Handy",
+    "means": "cell phone; mobile phone",
+    "notMeans": "handy",
+    "word": "Handy|noun"
+  },
+  {
+    "englishWordGerman": "Gesamtschule; weiterführende Schule",
+    "example": null,
+    "german": "Hochschule",
+    "importKey": "Hochschule",
+    "means": "university; college",
+    "notMeans": "high school",
+    "word": "Hochschule|noun"
+  },
+  {
+    "englishWordGerman": "internieren; ein Praktikum absolvieren; Praktikant",
+    "example": null,
+    "german": "intern",
+    "importKey": "intern",
+    "means": "internal; domestic",
+    "notMeans": "intern",
+    "word": "intern|adjective"
+  },
+  {
+    "englishWordGerman": "Arbeit",
+    "example": null,
+    "german": "Labor",
+    "importKey": "Labor",
+    "means": "laboratory",
+    "notMeans": "labor",
+    "word": "Labor|noun"
+  },
+  {
+    "englishWordGerman": "gestern Abend",
+    "example": null,
+    "german": "letzte Nacht",
+    "importKey": "letzte Nacht",
+    "means": "during the last night",
+    "notMeans": "last night",
+    "word": null
+  },
+  {
+    "englishWordGerman": "Liste; Verzeichnis",
+    "example": null,
+    "german": "List",
+    "importKey": "List",
+    "means": "cunning; trick",
+    "notMeans": "list",
+    "word": "List|noun"
+  },
+  {
+    "englishWordGerman": null,
+    "example": null,
+    "german": "live",
+    "importKey": "live",
+    "means": "only in the sense of a \"live\" performance",
+    "notMeans": null,
+    "word": "live|adjective"
+  },
+  {
+    "englishWordGerman": "örtlich",
+    "example": null,
+    "german": "Lokal",
+    "importKey": "Lokal",
+    "means": "pub; inn",
+    "notMeans": "local",
+    "word": "Lokal|noun"
+  },
+  {
+    "englishWordGerman": "Landkarte",
+    "example": null,
+    "german": "Mappe",
+    "importKey": "Mappe",
+    "means": "folder",
+    "notMeans": "map",
+    "word": "Mappe|noun"
+  },
+  {
+    "englishWordGerman": "Orangenmarmelade",
+    "example": null,
+    "german": "Marmelade",
+    "importKey": "Marmelade",
+    "means": "jam",
+    "notMeans": "marmalade",
+    "word": "Marmelade|noun"
+  },
+  {
+    "englishWordGerman": "Bedeutung",
+    "example": null,
+    "german": "Meinung",
+    "importKey": "Meinung",
+    "means": "opinion",
+    "notMeans": "meaning",
+    "word": "Meinung|noun"
+  },
+  {
+    "englishWordGerman": "Speisekarte",
+    "example": null,
+    "german": "Menü",
+    "importKey": "Menü",
+    "means": "daily special (restaurant)",
+    "notMeans": "menu",
+    "word": "Menü|noun"
+  },
+  {
+    "englishWordGerman": "Nebel; Dunst",
+    "example": null,
+    "german": "Mist",
+    "importKey": "Mist",
+    "means": "manure; dung",
+    "notMeans": "mist",
+    "word": "Mist|noun"
+  },
+  {
+    "englishWordGerman": "Mord",
+    "example": null,
+    "german": "Mörder",
+    "importKey": "Mörder",
+    "means": "murderer",
+    "notMeans": "murder",
+    "word": "Mörder|noun"
+  },
+  {
+    "englishWordGerman": "auf natürliche Art und Weise",
+    "example": null,
+    "german": "natürlich",
+    "importKey": "natürlich",
+    "means": "of course",
+    "notMeans": "natural|naturally",
+    "word": "natürlich|adjective"
+  },
+  {
+    "englishWordGerman": "Notiz; Musiknote; Ton",
+    "example": null,
+    "german": "Note",
+    "importKey": "Note",
+    "means": "mark; grade; note (music)",
+    "notMeans": "note",
+    "word": "Note|noun"
+  },
+  {
+    "englishWordGerman": "Anhang; Bekanntmachung; Anzeige",
+    "example": null,
+    "german": "Notiz",
+    "importKey": "Notiz",
+    "means": "written note; written notes; brief report",
+    "notMeans": "notice",
+    "word": "Notiz|noun"
+  },
+  {
+    "englishWordGerman": "Ziel",
+    "example": null,
+    "german": "Objektiv",
+    "importKey": "Objektiv",
+    "means": "camera lens",
+    "notMeans": "objective",
+    "word": null
+  },
+  {
+    "englishWordGerman": "normal; üblich",
+    "example": null,
+    "german": "ordinär",
+    "importKey": "ordinär",
+    "means": "vulgar",
+    "notMeans": "ordinary",
+    "word": "ordinär|adjective"
+  },
+  {
+    "englishWordGerman": "zufällig hören",
+    "example": null,
+    "german": "überhören",
+    "importKey": "überhören",
+    "means": "miss; not to hear",
+    "notMeans": "overhear",
+    "word": "überhören|verb"
+  },
+  {
+    "englishWordGerman": "überwachen; beaufsichtigen",
+    "example": null,
+    "german": "übersehen",
+    "importKey": "übersehen",
+    "means": "overlook; miss (something)",
+    "notMeans": "oversee",
+    "word": "übersehen|verb"
+  },
+  {
+    "englishWordGerman": "Versehen",
+    "example": null,
+    "german": "Übersicht",
+    "importKey": "Übersicht",
+    "means": "overview",
+    "notMeans": "oversight",
+    "word": "Übersicht|noun"
+  },
+  {
+    "englishWordGerman": "überdrehen (eine mechanische Uhr)",
+    "example": null,
+    "german": "überwinden",
+    "importKey": "überwinden",
+    "means": "get over (a problem)",
+    "notMeans": "overwind",
+    "word": "überwinden|verb"
+  },
+  {
+    "englishWordGerman": "Absatz; Abschnitt",
+    "example": null,
+    "german": "Paragraph|Paragraf",
+    "importKey": "Paragraph|Paragraf",
+    "means": "section (of a law)",
+    "notMeans": "paragraph",
+    "word": null
+  },
+  {
+    "englishWordGerman": "vorbeigehen",
+    "example": null,
+    "german": "Pass",
+    "importKey": "Pass",
+    "means": "passport",
+    "notMeans": "pass",
+    "word": "Pass|noun"
+  },
+  {
+    "englishWordGerman": null,
+    "example": null,
+    "german": "Patrone",
+    "importKey": "Patrone",
+    "means": "cartridge",
+    "notMeans": null,
+    "word": "Patrone|noun"
+  },
+  {
+    "englishWordGerman": "Foto",
+    "example": null,
+    "german": "Fotograf",
+    "importKey": "Fotograf",
+    "means": "photographer",
+    "notMeans": "photograph",
+    "word": "Fotograf|noun"
+  },
+  {
+    "englishWordGerman": "Konservierungmittel",
+    "example": null,
+    "german": "Präservativ",
+    "importKey": "Präservativ",
+    "means": "condom",
+    "notMeans": "preservative",
+    "word": null
+  },
+  {
+    "englishWordGerman": "Aussicht (fig.)",
+    "example": null,
+    "german": "Prospekt",
+    "importKey": "Prospekt",
+    "means": "brochure",
+    "notMeans": "prospect",
+    "word": null
+  },
+  {
+    "englishWordGerman": "beweisen",
+    "example": null,
+    "german": "prüfen",
+    "importKey": "prüfen",
+    "means": "check; test",
+    "notMeans": "prove",
+    "word": "prüfen|verb"
+  },
+  {
+    "englishWordGerman": "Öffentlichkeit; öffentlich",
+    "example": null,
+    "german": "Publikum",
+    "importKey": "Publikum",
+    "means": "audience",
+    "notMeans": "public",
+    "word": "Publikum|noun"
+  },
+  {
+    "englishWordGerman": "erkennen; begreifen",
+    "example": null,
+    "german": "realisieren",
+    "importKey": "realisieren",
+    "means": "produce; realize",
+    "notMeans": "reali[sz]e",
+    "word": "realisieren|verb"
+  },
+  {
+    "englishWordGerman": "Quittung; Beleg",
+    "example": null,
+    "german": "Rezept",
+    "importKey": "Rezept",
+    "means": "recipe; prescription",
+    "notMeans": "receipt",
+    "word": "Rezept|noun"
+  },
+  {
+    "englishWordGerman": "zu vermieten",
+    "example": null,
+    "german": "rentabel",
+    "importKey": "rentabel",
+    "means": "profitable; viable",
+    "notMeans": "rentable",
+    "word": null
+  },
+  {
+    "englishWordGerman": "Römer",
+    "example": null,
+    "german": "Roman",
+    "importKey": "Roman",
+    "means": "novel",
+    "notMeans": "Roman",
+    "word": "Roman|noun"
+  },
+  {
+    "englishWordGerman": "sensibel",
+    "example": null,
+    "german": "sensibel",
+    "importKey": "sensibel",
+    "means": "sensitive",
+    "notMeans": "sensitive",
+    "word": "sensibel|adjective"
+  },
+  {
+    "englishWordGerman": "die See; das Meer",
+    "example": null,
+    "german": "Meer",
+    "importKey": "Meer",
+    "means": "sea; lake",
+    "notMeans": "lake",
+    "word": "Meer|noun"
+  },
+  {
+    "englishWordGerman": "ernst; ernsthaft",
+    "example": null,
+    "german": "seriös",
+    "importKey": "seriös",
+    "means": "trustworthy; reliable",
+    "notMeans": "serious",
+    "word": "seriös|adjective"
+  },
+  {
+    "englishWordGerman": "Lage; Schauplatz",
+    "example": null,
+    "german": "Seite",
+    "importKey": "Seite",
+    "means": "page (of a book); side",
+    "notMeans": "site",
+    "word": "Seite|noun"
+  },
+  {
+    "englishWordGerman": "Ersatz",
+    "example": null,
+    "german": "sparen",
+    "importKey": "sparen",
+    "means": "save (time)",
+    "notMeans": "spare",
+    "word": "sparen|verb"
+  },
+  {
+    "englishWordGerman": "ausgeben (Geld); verbringen (Zeit)",
+    "example": null,
+    "german": "spenden",
+    "importKey": "spenden",
+    "means": "donate",
+    "notMeans": "spend",
+    "word": "spenden|verb"
+  },
+  {
+    "englishWordGerman": "Stern",
+    "example": null,
+    "german": "Star",
+    "importKey": "Star",
+    "means": "film star",
+    "notMeans": "star",
+    "word": "Star|noun"
+  },
+  {
+    "englishWordGerman": "Heck (Schiff); streng (Adj.)",
+    "example": null,
+    "german": "Stern",
+    "importKey": "Stern",
+    "means": "star; stern (ship)",
+    "notMeans": "stern",
+    "word": "Stern|noun"
+  },
+  {
+    "englishWordGerman": "Mitleid haben; Mitgefühl haben",
+    "example": null,
+    "german": "sympatisch",
+    "importKey": "sympatisch",
+    "means": "nice; friendly",
+    "notMeans": "sympathetic",
+    "word": null
+  },
+  {
+    "englishWordGerman": "Mitleid; Mitgefühl; comprensione",
+    "example": null,
+    "german": "Sympathie",
+    "importKey": "Sympathie",
+    "means": "liking; solidarity; good will",
+    "notMeans": "sympathy",
+    "word": "Sympathie|noun"
+  },
+  {
+    "englishWordGerman": "Tablette",
+    "example": null,
+    "german": "Tablett",
+    "importKey": "Tablett",
+    "means": "tray",
+    "notMeans": "tablet",
+    "word": "Tablett|noun"
+  },
+  {
+    "englishWordGerman": "Leichenbestatter",
+    "example": null,
+    "german": "Unternehmer",
+    "importKey": "Unternehmer",
+    "means": "business person; employer",
+    "notMeans": "undertaker",
+    "word": "Unternehmer|noun"
+  },
+  {
+    "englishWordGerman": "ablehnend; mit wenig Mitgefühl",
+    "example": null,
+    "german": "unsympatisch",
+    "importKey": "unsympatisch",
+    "means": "not likable; disagreeable",
+    "notMeans": "unsympathetic",
+    "word": null
+  },
+  {
+    "englishWordGerman": "lautstark; stimmlich; gesanglich",
+    "example": null,
+    "german": "Vokal",
+    "importKey": "Vokal",
+    "means": "vowel",
+    "notMeans": "vocal",
+    "word": null
+  },
+  {
+    "englishWordGerman": "Gesang",
+    "example": null,
+    "german": "Vokale",
+    "importKey": "Vokale",
+    "means": "vowels",
+    "notMeans": "vocals",
+    "word": null
+  },
+  {
+    "englishWordGerman": "Lagerhaus",
+    "example": null,
+    "german": "Warenhaus",
+    "importKey": "Warenhaus",
+    "means": "department store",
+    "notMeans": "warehouse",
+    "word": "Warenhaus|noun"
+  }
+]

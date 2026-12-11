@@ -138,6 +138,29 @@ The phrase a word is mostly learnt in (*es tut mir leid* for *leid*), shown as t
 English. Few words have one.
 _Avoid_: key phrase, headline phrase, example
 
+### Traps
+
+**Grammar mistake**:
+A mistake learners commonly make, from Wörter: the wrong sentence with the wrong part marked, the correction, an
+English message and, where Wörter has one, a correct example. A learner-relevant one is shown on its grammar
+topic's page.
+_Avoid_: error (a learner error is something else), common mistake
+
+**Confusable words**:
+Words learners mix up (*schon* and *schön*), linked through the grammar mistakes in which one is the right word and
+the other the confused word. Each word page lists those mistakes, grouped by the other word.
+_Avoid_: similar words, homophones
+
+**Learner error**:
+A kind of error real learners make (articles, word order, wrong endings), with how often learners make it at each
+CEFR level (errors per 100 words) and real learner sentences with their corrections. A grammar topic's page shows
+the sentences labelled with it.
+_Avoid_: grammar mistake, error log
+
+**False friend**:
+A German word that looks like an English one but means something else (*also* means so, not "also").
+_Avoid_: false cognate, trap word
+
 ### Learning order
 
 **Rank**:
