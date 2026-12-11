@@ -2891,6 +2891,10 @@ export interface ImportRun {
          * Edited documents Wörter changed; left as they are.
          */
         conflicts: number;
+        /**
+         * How long this collection took to load, its count check included (the words: the search index and retired words too).
+         */
+        durationMs?: number | null;
         id?: string | null;
       }[]
     | null;
@@ -4438,6 +4442,7 @@ export interface ImportRunsSelect<T extends boolean = true> {
         archived?: T;
         untouched?: T;
         conflicts?: T;
+        durationMs?: T;
         id?: T;
       };
   conflicts?: T;

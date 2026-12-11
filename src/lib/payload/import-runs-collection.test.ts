@@ -49,7 +49,15 @@ describe('import runs collection', () => {
       'archived',
       'untouched',
       'conflicts',
+      'durationMs',
     ])
+  })
+
+  test('shows how long each collection took to load, in milliseconds', () => {
+    const counts = ImportRuns.fields.find((field) => 'name' in field && field.name === 'counts')
+    if (counts?.type !== 'array') throw new Error('counts must be an array')
+    const duration = counts.fields.find((field) => 'name' in field && field.name === 'durationMs')
+    expect(duration).toMatchObject({ type: 'number', label: 'Duration (ms)', min: 0 })
   })
 
   /** A run list's entry, as its JSON schema (the generated types) describes it. */

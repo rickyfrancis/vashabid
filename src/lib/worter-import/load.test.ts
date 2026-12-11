@@ -151,6 +151,35 @@ describe('load: the import run', () => {
   })
 })
 
+describe('load: durations per collection', () => {
+  test('each counts row records how long its collection or global took to load', async () => {
+    const fake = createFakePayload()
+    // A clock that moves only while the database writes: 100 ms per word
+    // created, 40 ms per global written.
+    let elapsed = 0
+    const create = fake.spies.create.getMockImplementation()!
+    fake.spies.create.mockImplementation(async (args) => {
+      if (args.collection === 'words') elapsed += 100
+      return create(args)
+    })
+    const updateGlobal = fake.spies.updateGlobal.getMockImplementation()!
+    fake.spies.updateGlobal.mockImplementation(async (args) => {
+      elapsed += 40
+      return updateGlobal(args)
+    })
+
+    const { importRun } = await loadBundle(fake.payload, bundleOf([sein, mann, euch]), {
+      clock: () => elapsed,
+      now: steppingClock(),
+    })
+
+    const durations = Object.fromEntries(
+      (importRun.counts ?? []).map((count) => [count.collection, count.durationMs]),
+    )
+    expect(durations).toMatchObject({ 'cefr-milestones': 40, words: 300 })
+  })
+})
+
 describe('load: repeat import and history', () => {
   test('a second load of the same bundle changes nothing and counts every word untouched', async () => {
     const fake = createFakePayload()

@@ -56,8 +56,13 @@ export interface LoadOptions {
    * it returns is listed on the run (the seed replacement's relink).
    */
   afterLoad?: (importKeyIDs: LoadResult['importKeyIDs']) => Promise<ImportWarning[]>
+  /** Milliseconds from a fixed point, for each collection's duration (default `performance.now`). */
+  clock?: () => number
   now?: () => Date
 }
+
+/** A run's counts row: what one collection or global did and how long it took. */
+type RunCounts = CollectionCounts & { collection: BundleTarget; durationMs: number; loaded: number }
 
 /**
  * One loader per bundle collection. A later loader gets the import key → id
@@ -205,13 +210,13 @@ function errorMessage(error: unknown): string {
 export async function loadBundle(
   payload: Payload,
   bundle: PreparedBundle,
-  { afterLoad, now = () => new Date() }: LoadOptions = {},
+  { afterLoad, clock = () => performance.now(), now = () => new Date() }: LoadOptions = {},
 ): Promise<LoadResult> {
   const startedAt = now()
   // Filled collection by collection, in bundle order.
   const importKeyIDs = {} as LoadResult['importKeyIDs']
   const { worterVersion } = bundle.manifest
-  const counts: (CollectionCounts & { collection: BundleTarget; loaded: number })[] = []
+  const counts: RunCounts[] = []
   const conflicts: ConflictEntry[] = []
   const archived: ArchivedEntry[] = []
   const warnings: ImportWarning[] = []
@@ -249,7 +254,7 @@ export async function loadBundle(
       const rows = bundle.collections[collection]
       // Each loader takes its own collection's rows; TypeScript can't pair them in a loop.
       const loader = loaders[collection] as CollectionLoader<BundleCollection>
-      const collectionStartedAt = performance.now()
+      const collectionStartedAt = clock()
       const result = await loader(payload, rows as never, {
         // A subset of Wörter says nothing about the content it leaves out.
         archiveMissing: bundle.manifest.subset !== true,
@@ -258,10 +263,11 @@ export async function loadBundle(
       })
       importKeyIDs[collection] = result.ids
       const loaded = await checkStoredCount(payload, collection, rows)
-      logCollectionLoad(payload, collection, performance.now() - collectionStartedAt, result.counts)
+      const durationMs = Math.round(clock() - collectionStartedAt)
+      logCollectionLoad(payload, collection, durationMs, result.counts)
       // A collection with nothing in the bundle and nothing stored has nothing to report.
       if (rows.length > 0 || result.counts.archived > 0 || result.ids.size > 0) {
-        counts.push({ collection, ...result.counts, loaded })
+        counts.push({ collection, ...result.counts, durationMs, loaded })
       }
       conflicts.push(...result.conflicts)
       archived.push(...result.archived)
@@ -272,8 +278,14 @@ export async function loadBundle(
       target = global
       // Each loader takes its own global's document; TypeScript can't pair them in a loop.
       const loader = globalLoaders[global] as (payload: Payload, doc: unknown) => ReturnType<typeof loadImportedGlobal>
+      const globalStartedAt = clock()
       const result = await loader(payload, bundle.globals[global])
-      counts.push({ collection: global, ...result.counts, loaded: result.loaded })
+      counts.push({
+        collection: global,
+        ...result.counts,
+        durationMs: Math.round(clock() - globalStartedAt),
+        loaded: result.loaded,
+      })
     }
     target = undefined
 

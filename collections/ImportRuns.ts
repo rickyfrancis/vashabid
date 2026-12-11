@@ -169,6 +169,17 @@ export const ImportRuns: CollectionConfig = {
         count('archived', 'Archived', 'Documents the Wörter version no longer has.'),
         count('untouched', 'Untouched', 'Documents already as Wörter has them.'),
         count('conflicts', 'Import conflicts', 'Edited documents Wörter changed; left as they are.'),
+        {
+          // Not required: runs recorded before #42 have none.
+          name: 'durationMs',
+          type: 'number',
+          admin: {
+            description:
+              'How long this collection took to load, its count check included (the words: the search index and retired words too).',
+          },
+          label: 'Duration (ms)',
+          min: 0,
+        },
       ],
       label: 'Counts per collection',
     },
