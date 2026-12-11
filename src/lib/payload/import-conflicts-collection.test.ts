@@ -28,11 +28,18 @@ describe('import conflicts collection', () => {
       'incomingValues',
       'incomingFingerprint',
       'worterVersion',
+      'resolvedBy',
+      'resolvedAt',
     ])
     expect(field('document')).toMatchObject({ relationTo: expect.arrayContaining(['words']), required: true, type: 'relationship' })
     expect(field('incomingValues')).toMatchObject({ required: true, type: 'json' })
     expect(field('incomingFingerprint')).toMatchObject({ required: true, type: 'text' })
     expect(field('importKey')).toMatchObject({ index: true })
+  })
+
+  test('records who resolved it and when, read-only', () => {
+    expect(field('resolvedBy')).toMatchObject({ admin: { readOnly: true }, relationTo: 'users', type: 'relationship' })
+    expect(field('resolvedAt')).toMatchObject({ admin: { readOnly: true }, type: 'date' })
   })
 
   test('is open until a conflict action or a later import closes it', () => {

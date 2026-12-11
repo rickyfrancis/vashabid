@@ -263,8 +263,7 @@ export async function loadImportedCollection<TRow extends { importKey: string }>
     }
 
     ids.set(row.importKey, doc.id)
-    const incomingData = rules.updateData(row, importKeyIDs)
-    const incoming = { data: incomingData, ...importFingerprintOf(rules, incomingData) }
+    const incoming = incomingOf(rules, rules.updateData(row, importKeyIDs))
     const openConflict = open.get(row.importKey)
 
     let current: StoredImportedDoc | undefined = doc
@@ -314,11 +313,33 @@ export async function loadImportedCollection<TRow extends { importKey: string }>
   return { archived, conflicts, counts, ids }
 }
 
-interface Incoming {
+/** Wörter's values for one document, as the import would write them. */
+export interface Incoming {
   data: Data
   /** The incoming values' fingerprint and the fields it covers. */
   importFingerprint: string
   importFingerprintFields: string[]
+}
+
+export function incomingOf<TRow extends { importKey: string }>(
+  rules: ImportedCollection<TRow>,
+  data: Data,
+): Incoming {
+  return { data, ...importFingerprintOf(rules, data) }
+}
+
+/**
+ * What the import writes on an unedited document Wörter changed: the incoming
+ * values, unedited, with their fingerprint. "Take Wörter's version" writes
+ * the same, so the document is as a fresh import would leave it.
+ */
+export function incomingWrite(incoming: Incoming): Data {
+  return {
+    ...incoming.data,
+    edited: false,
+    importFingerprint: incoming.importFingerprint,
+    importFingerprintFields: incoming.importFingerprintFields,
+  }
 }
 
 /** What the rules decide for one stored document that is in the bundle. */
@@ -375,7 +396,7 @@ function decide<TRow extends { importKey: string }>(
     return { outcome: 'conflict', withdraw: false, write }
   }
   if (!edited && changed) {
-    Object.assign(write, incoming.data, { edited: false, ...fingerprint })
+    Object.assign(write, incomingWrite(incoming))
   }
   const withdraw = openConflict !== undefined
   if (withdraw) write.openImportConflict = false

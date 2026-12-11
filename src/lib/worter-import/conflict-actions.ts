@@ -1,0 +1,152 @@
+import type { CollectionSlug, Payload, PayloadRequest } from 'payload'
+
+import { getActivePayloadUser } from '../payload/access/values'
+import type { BundleCollection } from './bundle'
+import { rulesOf } from './imported-rules'
+import { importWrite, incomingOf, incomingWrite } from './update-rules'
+
+type Data = Record<string, unknown>
+
+/** "Take Wörter's version" or "keep mine". */
+export type ConflictAction = 'keep' | 'take'
+
+export const conflictActions = ['take', 'keep'] as const satisfies readonly ConflictAction[]
+
+/** Why an action was refused, with the HTTP status the endpoint answers. */
+export class ConflictActionError extends Error {
+  constructor(
+    message: string,
+    readonly status: 403 | 404 | 409,
+  ) {
+    super(message)
+    this.name = 'ConflictActionError'
+  }
+}
+
+export interface ResolveConflictOptions {
+  action: ConflictAction
+  /** The import conflict's id. */
+  conflict: number | string
+  now?: () => Date
+  /**
+   * The request the action runs in: its transaction holds every write, so
+   * the document and the conflict change together or not at all.
+   */
+  req?: Partial<PayloadRequest>
+  /** Who takes the action: an active editor or admin. */
+  user: unknown
+}
+
+interface StoredConflict extends Data {
+  collection: BundleCollection
+  document: { relationTo: BundleCollection; value: number | Data } | null
+  id: number
+  incomingFingerprint: string
+  incomingValues: Data
+  status: string
+  title: string
+}
+
+interface StoredDoc extends Data {
+  _status?: null | string
+  id: number
+}
+
+const statusFor: Record<ConflictAction, 'kept' | 'taken'> = { keep: 'kept', take: 'taken' }
+
+function documentID(link: StoredConflict['document']): null | number {
+  if (!link) return null
+  const value = link.value
+  if (typeof value === 'number') return value
+  return typeof value?.id === 'number' ? value.id : null
+}
+
+async function findOne<T>(
+  payload: Payload,
+  collection: CollectionSlug,
+  id: number | string,
+  req: ResolveConflictOptions['req'],
+  draft = false,
+): Promise<T | undefined> {
+  const { docs } = await payload.find({
+    collection,
+    depth: 0,
+    draft,
+    limit: 1,
+    overrideAccess: true,
+    req,
+    where: { id: { equals: id } },
+  })
+  return docs[0] as T | undefined
+}
+
+/**
+ * The conflict actions on an open import conflict (ADR 0001):
+ * - take: the document gets Wörter's incoming values exactly as the import
+ *   writes them on an unedited document (a new version, so the editor's
+ *   version stays in the history), with their fingerprint; it is no longer
+ *   edited;
+ * - keep: the document stays as the editor has it, still edited, and records
+ *   the incoming fingerprint as the one it has answered, so the same Wörter
+ *   values are untouched next time and only a later change raises a new
+ *   conflict.
+ * Either way the flag is cleared and the conflict closed with who and when.
+ * A document with an unpublished draft gets the write on its draft, as the
+ * import's own writes: nothing is published for the editor. Only active
+ * editors and admins may act; a conflict no longer open is refused.
+ */
+export async function resolveImportConflict(
+  payload: Payload,
+  { action, conflict: conflictID, now = () => new Date(), req, user }: ResolveConflictOptions,
+): Promise<{ status: 'kept' | 'taken' }> {
+  const actor = getActivePayloadUser(user)
+  if (!actor || (actor.role !== 'admin' && actor.role !== 'editor')) {
+    throw new ConflictActionError('Only editors and admins can resolve import conflicts.', 403)
+  }
+
+  const conflict = await findOne<StoredConflict>(payload, 'import-conflicts', conflictID, req)
+  if (!conflict) throw new ConflictActionError('This import conflict does not exist.', 404)
+  if (conflict.status !== 'open') {
+    throw new ConflictActionError(
+      `This import conflict is ${conflict.status}, no longer open: reload the page to see the document as it is now.`,
+      409,
+    )
+  }
+
+  const rules = rulesOf(conflict.collection)
+  const collection = conflict.collection as CollectionSlug
+  const id = documentID(conflict.document)
+  const doc = id === null ? undefined : await findOne<StoredDoc>(payload, collection, id, req, true)
+  if (!doc) throw new ConflictActionError('The document of this import conflict no longer exists.', 404)
+
+  const incoming = incomingOf(rules, conflict.incomingValues)
+  const write: Data =
+    action === 'take'
+      ? { ...incomingWrite(incoming), openImportConflict: false }
+      : {
+          importFingerprint: incoming.importFingerprint,
+          importFingerprintFields: incoming.importFingerprintFields,
+          openImportConflict: false,
+        }
+  await payload.update({
+    ...importWrite,
+    collection,
+    data: write as never,
+    depth: 0,
+    // An editor's unpublished draft stays a draft: the write goes onto it.
+    draft: doc._status === 'draft',
+    id: doc.id,
+    req,
+  })
+
+  const status = statusFor[action]
+  await payload.update({
+    ...importWrite,
+    collection: 'import-conflicts',
+    data: { resolvedAt: now().toISOString(), resolvedBy: actor.id, status } as never,
+    depth: 0,
+    id: conflict.id,
+    req,
+  })
+  return { status }
+}

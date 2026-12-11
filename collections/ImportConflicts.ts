@@ -101,5 +101,18 @@ export const ImportConflicts: CollectionConfig = {
       label: 'Wörter version',
       required: true,
     },
+    {
+      name: 'resolvedBy',
+      type: 'relationship',
+      admin: { description: 'The editor who took Wörter’s version or kept theirs.', readOnly: true },
+      label: 'Resolved by',
+      relationTo: 'users',
+    },
+    {
+      name: 'resolvedAt',
+      type: 'date',
+      admin: { date: { pickerAppearance: 'dayAndTime' }, readOnly: true },
+      label: 'Resolved at',
+    },
   ],
 }
