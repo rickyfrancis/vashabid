@@ -6,6 +6,9 @@ import { isAdminOrEditorField } from '../access'
 const writtenByWorterImport: FieldAccess = () => false
 
 /** Editorial bookkeeping: not part of the public API. */
+/** A mark in a list ("Edited", "Import conflict") instead of a bare checkbox value. */
+const markCell = { Cell: '/src/components/admin/import-conflicts/import-mark-cell#ImportMarkCell' }
+
 const readOnlyAccess = {
   create: writtenByWorterImport,
   read: isAdminOrEditorField,
@@ -46,6 +49,7 @@ export function createImportBookkeepingFields(): Field[] {
       type: 'checkbox',
       access: readOnlyAccess,
       admin: {
+        components: markCell,
         description:
           'Changed in Vashabid since the last Wörter import (or an unpublished draft is waiting). The next import leaves it as it is.',
         readOnly: true,
@@ -59,8 +63,9 @@ export function createImportBookkeepingFields(): Field[] {
       type: 'checkbox',
       access: readOnlyAccess,
       admin: {
+        components: markCell,
         description:
-          'A newer Wörter import brings other values for this edited document. See Import conflicts.',
+          'A newer Wörter import brings other values for this edited document: see the conflict above the fields.',
         readOnly: true,
       },
       defaultValue: false,

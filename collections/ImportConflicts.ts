@@ -2,6 +2,8 @@ import type { Access, CollectionConfig } from 'payload'
 
 import { canAccessAdminPanel, isAdminOrEditor } from '../src/lib/payload/access'
 import { bundleCollections } from '../src/lib/worter-import/bundle'
+import { conflictActionEndpoints } from '../src/lib/worter-import/conflict-endpoints'
+import { importedGlobalRules } from '../src/lib/worter-import/imported-rules'
 
 /**
  * open: Wörter brings other values for an edited document. taken / kept: the
@@ -30,14 +32,24 @@ export const ImportConflicts: CollectionConfig = {
     update: writtenByWorterImport,
   },
   admin: {
-    defaultColumns: ['title', 'collection', 'status', 'worterVersion', 'updatedAt'],
+    defaultColumns: ['title', 'document', 'collection', 'status', 'worterVersion', 'updatedAt'],
     description:
       'Edited documents for which a newer Wörter import brings other values. The document is left as the editor has it.',
     group: 'Wörter import',
     useAsTitle: 'title',
   },
   defaultSort: '-updatedAt',
+  // "Take Wörter's version" and "keep mine": the only way a conflict closes
+  // outside an import. Each checks who asks itself.
+  endpoints: conflictActionEndpoints,
   fields: [
+    {
+      // The conflict's document, what Wörter would change and the actions.
+      name: 'conflict',
+      type: 'ui',
+      admin: { components: { Field: '/src/components/admin/import-conflicts/conflict-page#ImportConflictPage' } },
+      label: 'Import conflict',
+    },
     {
       name: 'title',
       type: 'text',
@@ -61,8 +73,9 @@ export const ImportConflicts: CollectionConfig = {
       name: 'collection',
       type: 'select',
       index: true,
+      admin: { description: 'The imported collection, or the imported global, the conflict is on.' },
       label: 'Collection',
-      options: [...bundleCollections],
+      options: [...bundleCollections, ...Object.keys(importedGlobalRules)],
       required: true,
     },
     {
@@ -75,10 +88,17 @@ export const ImportConflicts: CollectionConfig = {
     {
       name: 'document',
       type: 'relationship',
-      admin: { description: 'The edited document, left as it is.' },
+      admin: {
+        components: { Cell: '/src/components/admin/import-conflicts/conflict-document-cell#ConflictDocumentCell' },
+        description: 'The edited document, left as it is (none for a global).',
+      },
       label: 'Edited document',
       relationTo: [...bundleCollections],
-      required: true,
+      // Required for a collection's conflict; a global's links no document.
+      validate: (value: unknown, { siblingData }: { siblingData: { collection?: unknown } }) =>
+        value || Object.hasOwn(importedGlobalRules, String(siblingData?.collection))
+          ? true
+          : 'An import conflict on a collection links its document.',
     },
     {
       name: 'incomingValues',
@@ -100,6 +120,19 @@ export const ImportConflicts: CollectionConfig = {
       admin: { description: 'The Wörter version that brought the incoming values.' },
       label: 'Wörter version',
       required: true,
+    },
+    {
+      name: 'resolvedBy',
+      type: 'relationship',
+      admin: { description: 'The editor who took Wörter’s version or kept theirs.', readOnly: true },
+      label: 'Resolved by',
+      relationTo: 'users',
+    },
+    {
+      name: 'resolvedAt',
+      type: 'date',
+      admin: { date: { pickerAppearance: 'dayAndTime' }, readOnly: true },
+      label: 'Resolved at',
     },
   ],
 }

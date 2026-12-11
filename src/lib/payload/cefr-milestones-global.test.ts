@@ -36,6 +36,18 @@ describe('CEFR milestones global', () => {
     ])
     expect(named(CefrMilestones.fields, 'importFingerprint')).toBeDefined()
     expect(named(CefrMilestones.fields, 'openImportConflict')).toBeDefined()
+    // Its open import conflict above the milestones, with the conflict actions (#19).
+    expect(CefrMilestones.fields[0]).toMatchObject({
+      admin: {
+        components: {
+          Field: {
+            path: '/src/components/admin/import-conflicts/conflict-banner#ImportConflictBanner',
+            serverProps: { global: 'cefr-milestones' },
+          },
+        },
+      },
+      type: 'ui',
+    })
   })
 
   test('the figures are read-only: anyone reads them, nobody but the Wörter import writes them', () => {

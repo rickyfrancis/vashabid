@@ -731,17 +731,21 @@ describe('edited flag', () => {
   }
   const fingerprint = importFingerprint(importedWords.importedValues(imported))
 
-  async function editedAfterSave(data: Record<string, unknown>): Promise<unknown> {
+  async function editedAfterSave(
+    data: Record<string, unknown>,
+    req: Partial<PayloadRequest> = { context: {} },
+    stored: Record<string, unknown> = { ...imported, id: 1, importFingerprint: fingerprint },
+  ): Promise<unknown> {
     const hooks = Words.hooks?.beforeChange ?? []
     let result = data
     for (const hook of hooks as BeforeChange[]) {
       result = await hook({
         collection: Words,
-        context: {},
+        context: req.context ?? {},
         data: result,
         operation: 'update',
-        originalDoc: { ...imported, id: 1, importFingerprint: fingerprint },
-        req: { context: {} } as PayloadRequest,
+        originalDoc: stored,
+        req: req as PayloadRequest,
       } as unknown as Parameters<BeforeChange>[0])
     }
     return result.edited
@@ -764,11 +768,73 @@ describe('edited flag', () => {
     expect(await editedAfterSave({ ...imported, _status: 'draft', importFingerprint: fingerprint })).toBe(true)
   })
 
+  // Payload's restoreVersion runs the hooks on the old version's data (a
+  // published version) and only then sets `_status: 'draft'`; the admin's
+  // "restore as draft" asks for it with `?draft=true`.
+  test('is on for a version restored as a draft, which the import must not publish', async () => {
+    const restoredVersion = { ...imported, _status: 'published', importFingerprint: fingerprint }
+    const restoring = (draft: unknown) =>
+      ({ context: { isRestoringVersion: true }, query: { draft } }) as unknown as Partial<PayloadRequest>
+
+    expect(await editedAfterSave(restoredVersion, restoring('true'))).toBe(true)
+    expect(await editedAfterSave(restoredVersion, restoring('false'))).toBe(false)
+  })
+
+  // Payload's restoreVersion strips the fields the user may not write from
+  // the old version's data (field access), and a draft restore saves only a
+  // version: the import key, the fingerprint and the measured figures were
+  // lost, so the next import no longer found the word.
+  test('a restore keeps the fields the user may not write as the word has them now', async () => {
+    const hooks = Words.hooks?.beforeChange ?? []
+    const current = {
+      ...imported,
+      _status: 'published',
+      id: 1,
+      importFingerprint: fingerprint,
+      importFingerprintFields: ['headword'],
+      importKey: 'Mann|noun',
+      measures: { frequency: 120, perMillion: 3 },
+      openImportConflict: true,
+    }
+    // The old version as Payload hands it to the hooks: access-denied fields gone.
+    const writable = (key: string) =>
+      !['importFingerprint', 'importFingerprintFields', 'importKey', 'openImportConflict'].includes(key)
+    const old = Object.fromEntries(Object.entries(current).filter(([key]) => writable(key)))
+    let result: Record<string, unknown> = { ...old, headword: 'der Mann (old)', measures: { perMillion: 2 } }
+    for (const hook of hooks as BeforeChange[]) {
+      result = await hook({
+        collection: Words,
+        context: { isRestoringVersion: true },
+        data: result,
+        operation: 'update',
+        originalDoc: current,
+        req: { context: { isRestoringVersion: true }, query: { draft: 'true' } } as unknown as PayloadRequest,
+      } as unknown as Parameters<BeforeChange>[0])
+    }
+
+    expect(result).toMatchObject({
+      edited: true,
+      headword: 'der Mann (old)',
+      importFingerprint: fingerprint,
+      importFingerprintFields: ['headword'],
+      importKey: 'Mann|noun',
+      measures: { frequency: 120, perMillion: 2 },
+      openImportConflict: true,
+    })
+  })
+
+  test('a save outside the import keeps the import bookkeeping as stored, whatever it carries', async () => {
+    // The stored word is unedited; a save carrying another fingerprint cannot make it edited.
+    expect(await editedAfterSave({ ...imported, _status: 'published', importFingerprint: 'stale' })).toBe(false)
+  })
+
   test('is on for a word imported before fingerprints: nobody can tell whether it was edited', async () => {
-    expect(await editedAfterSave({ ...imported, _status: 'published', importFingerprint: null })).toBe(true)
+    const legacy = { ...imported, _status: 'published', importFingerprint: null }
+    expect(await editedAfterSave(legacy, undefined, { ...legacy, id: 1 })).toBe(true)
   })
 
   test('stays off for a word written in Vashabid, which has no fingerprint', async () => {
-    expect(await editedAfterSave({ ...imported, _status: 'published', headword: 'x', importFingerprint: null, importKey: null })).toBe(false)
+    const own = { ...imported, _status: 'published', headword: 'x', importFingerprint: null, importKey: null }
+    expect(await editedAfterSave(own, undefined, { ...own, id: 1 })).toBe(false)
   })
 })
