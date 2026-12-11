@@ -110,7 +110,7 @@
   deep-copies the value of every array or group holding such a field before
   Payload goes into it; applied to every collection and global in the
   config.
-- **Migration** `20261211_195446_issue_19_conflict_actions`: the two
+- **Migration** `20261211_223536_issue_19_conflict_actions`: the two
   columns, their foreign key and index, and `cefr-milestones` in the
   conflict's collection enum. The generated `down` cast the enum back with
   conflicts on the global still there; it now deletes them first.
@@ -195,6 +195,18 @@
   Conflicts list 426/191 ms, the conflicted sentence's form with the
   conflict 253/214 ms, the form of *sein* 461/316 ms, the words list
   345/299 ms, filtered by open conflict 256/203 ms or edited 230/210 ms.
+- After the per-document lock (fix round 2) and the merge of main (#42),
+  on a fresh database with main's migrations and this one: `pnpm lint`
+  clean; unit 296 files, 2615 of 2616 passed (the known timeout below;
+  it passes alone, with the race and lock tests: 17 of 17); `pnpm build`,
+  `pnpm seed` passed; e2e `--workers=1` 258 passed (5.2 min). Snapshot
+  import 44 min 37 s (load average 7.1 at its start), re-import 2 min 38 s
+  (load average 4.7 before, 6.7 after; peak 3.0 GB): every collection
+  and both globals untouched except the e2e-edited sentence above, still
+  its one open conflict.
+- Migration regenerated after the merge (`20261211_223536`): the same SQL,
+  the down patched again; the global-conflict check above repeated
+  (up, a conflict on the CEFR milestones, down deletes it, up, seed).
 
 ## What can be learned
 
