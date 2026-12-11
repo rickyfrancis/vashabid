@@ -99,6 +99,7 @@ function ownedBy(user: ActingLearner, learnerId: LearnerId): number {
 const midnight = (day: Day) => `${day}T00:00:00.000Z`
 
 type SnapshotRow = {
+  captured_at: Date | string
   coverage_learnt_spoken: number | string
   coverage_learnt_written: number | string
   coverage_seen_spoken: number | string
@@ -111,6 +112,7 @@ type SnapshotRow = {
 
 function toSnapshot(row: SnapshotRow): ProgressSnapshot {
   return {
+    capturedAt: new Date(row.captured_at),
     coverage: {
       learnt: { spoken: Number(row.coverage_learnt_spoken), written: Number(row.coverage_learnt_written) },
       seen: { spoken: Number(row.coverage_seen_spoken), written: Number(row.coverage_seen_written) },
@@ -124,15 +126,16 @@ function toSnapshot(row: SnapshotRow): ProgressSnapshot {
   }
 }
 
-const snapshotColumns = sql`"day", "coverage_seen_spoken", "coverage_seen_written", "coverage_learnt_spoken",
-  "coverage_learnt_written", "words_learning", "words_learnt", "words_known"`
+const snapshotColumns = sql`"day", "captured_at", "coverage_seen_spoken", "coverage_seen_written",
+  "coverage_learnt_spoken", "coverage_learnt_written", "words_learning", "words_learnt", "words_known"`
 
 /**
  * A learner's progress snapshots in Payload, for the signed-in learner only.
  * Plain SQL: the day's snapshot is one `INSERT … ON CONFLICT DO UPDATE` on
  * the unique learner + day index, so two requests at once still leave one
- * row with the latest values, and a load that changes nothing writes
- * nothing.
+ * row. The row is replaced only by a snapshot captured at the same time or
+ * later: a request's deferred write (`after()`) that lands after a newer
+ * request's never takes the history back.
  */
 export class PayloadProgressSnapshots implements ProgressSnapshotPort {
   constructor(
@@ -145,10 +148,11 @@ export class PayloadProgressSnapshots implements ProgressSnapshotPort {
     const { coverage, vocabulary } = snapshot
     await drizzleOf(await this.payload()).execute(sql`
       INSERT INTO "progress_snapshots" ("learner_id", ${snapshotColumns}, "created_at", "updated_at")
-      VALUES (${learner}, ${midnight(snapshot.day)}::timestamptz, ${coverage.seen.spoken}, ${coverage.seen.written},
-        ${coverage.learnt.spoken}, ${coverage.learnt.written}, ${vocabulary.learning}, ${vocabulary.learnt},
-        ${vocabulary.known}, now(), now())
+      VALUES (${learner}, ${midnight(snapshot.day)}::timestamptz, ${snapshot.capturedAt.toISOString()}::timestamptz,
+        ${coverage.seen.spoken}, ${coverage.seen.written}, ${coverage.learnt.spoken}, ${coverage.learnt.written},
+        ${vocabulary.learning}, ${vocabulary.learnt}, ${vocabulary.known}, now(), now())
       ON CONFLICT ("learner_id", "day") DO UPDATE SET
+        "captured_at" = EXCLUDED."captured_at",
         "coverage_seen_spoken" = EXCLUDED."coverage_seen_spoken",
         "coverage_seen_written" = EXCLUDED."coverage_seen_written",
         "coverage_learnt_spoken" = EXCLUDED."coverage_learnt_spoken",
@@ -157,12 +161,7 @@ export class PayloadProgressSnapshots implements ProgressSnapshotPort {
         "words_learnt" = EXCLUDED."words_learnt",
         "words_known" = EXCLUDED."words_known",
         "updated_at" = now()
-      WHERE ("progress_snapshots"."coverage_seen_spoken", "progress_snapshots"."coverage_seen_written",
-          "progress_snapshots"."coverage_learnt_spoken", "progress_snapshots"."coverage_learnt_written",
-          "progress_snapshots"."words_learning", "progress_snapshots"."words_learnt", "progress_snapshots"."words_known")
-        IS DISTINCT FROM (EXCLUDED."coverage_seen_spoken", EXCLUDED."coverage_seen_written",
-          EXCLUDED."coverage_learnt_spoken", EXCLUDED."coverage_learnt_written",
-          EXCLUDED."words_learning", EXCLUDED."words_learnt", EXCLUDED."words_known")
+      WHERE EXCLUDED."captured_at" >= "progress_snapshots"."captured_at"
     `)
   }
 

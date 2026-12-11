@@ -74,12 +74,13 @@ async function setup({
   for (const item of entries) await vocabulary.add(LEARNER_ID, item)
   const grammarProgress = new InMemoryGrammarProgress()
   const snapshots = new InMemoryProgressSnapshots()
+  const engine = new LearningEngine({
+    content: new InMemoryContentIndex(WORDS),
+    reviews: new InMemoryReviewStates({ [LEARNER_ID]: reviews }),
+    vocabulary,
+  })
   const service = new ProgressService({
-    engine: new LearningEngine({
-      content: new InMemoryContentIndex(WORDS),
-      reviews: new InMemoryReviewStates({ [LEARNER_ID]: reviews }),
-      vocabulary,
-    }),
+    engine,
     grammar: new GrammarPathEngine({
       grammar: new InMemoryGrammarIndex([
         {
@@ -103,7 +104,7 @@ async function setup({
     ]),
     snapshots,
   })
-  return { grammarProgress, service, snapshots, vocabulary }
+  return { engine, grammarProgress, service, snapshots, vocabulary }
 }
 
 describe('the progress view', () => {
@@ -199,6 +200,7 @@ describe('daily snapshots', () => {
 
     expect(snapshots.all(LEARNER_ID)).toEqual([
       {
+        capturedAt: NOW,
         coverage: { learnt: { spoken: 7.5, written: 6.5 }, seen: { spoken: 8, written: 6.75 } },
         day: '2026-12-11',
         vocabulary: { known: 2, learning: 2, learnt: 1 },
@@ -217,14 +219,33 @@ describe('daily snapshots', () => {
     expect(snapshots.all(LEARNER_ID)[0].vocabulary).toEqual({ known: 3, learning: 2, learnt: 1 })
   })
 
+  test('a snapshot of an older state, saved after a newer one (requests overlapping), leaves the newer one', async () => {
+    const { engine, service, snapshots, vocabulary } = await setup()
+    const earlier = new Date('2026-12-11T10:00:00.000Z')
+    const later = new Date('2026-12-11T10:00:05.000Z')
+    // Request A reads the learner's state; then a word is added and request B reads it.
+    const older = await engine.load(learner())
+    await vocabulary.add(LEARNER_ID, entry(6, { known: true }))
+    const newer = await engine.load(learner())
+
+    // B's snapshot is kept first; A's deferred write lands after it.
+    await service.recordSnapshot(newer, later)
+    await service.recordSnapshot(older, earlier)
+
+    expect(snapshots.all(LEARNER_ID)).toHaveLength(1)
+    expect(snapshots.all(LEARNER_ID)[0].vocabulary).toEqual({ known: 3, learning: 2, learnt: 1 })
+    expect(snapshots.all(LEARNER_ID)[0].capturedAt).toEqual(later)
+  })
+
   test('build the coverage history: each of the last 90 days, the last value carried over days without one', async () => {
     const { service, snapshots } = await setup()
     const coverage = (spoken: number) => ({ learnt: { spoken: 0, written: 0 }, seen: { spoken, written: 0 } })
     const vocabulary = { known: 0, learning: 1, learnt: 0 }
     // Before the 90 days: carried into the first of them.
-    await snapshots.save(LEARNER_ID, { coverage: coverage(1), day: '2026-08-01', vocabulary })
-    await snapshots.save(LEARNER_ID, { coverage: coverage(3), day: '2026-12-01', vocabulary })
-    await snapshots.save(LEARNER_ID, { coverage: coverage(5), day: '2026-12-08', vocabulary })
+    const at = (day: string) => new Date(`${day}T12:00:00.000Z`)
+    await snapshots.save(LEARNER_ID, { capturedAt: at('2026-08-01'), coverage: coverage(1), day: '2026-08-01', vocabulary })
+    await snapshots.save(LEARNER_ID, { capturedAt: at('2026-12-01'), coverage: coverage(3), day: '2026-12-01', vocabulary })
+    await snapshots.save(LEARNER_ID, { capturedAt: at('2026-12-08'), coverage: coverage(5), day: '2026-12-08', vocabulary })
 
     const view = await service.getProgress(learner(), NOW)
     const history = view.coverageHistory!

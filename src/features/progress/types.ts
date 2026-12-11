@@ -20,6 +20,12 @@ export interface ReviewDaysPort {
  * latest coverage and vocabulary of that day.
  */
 export interface ProgressSnapshot {
+  /**
+   * When the learner's state it was taken from was read. Of two snapshots of
+   * a day, the one captured later is kept, whichever is saved last: a
+   * request's deferred write must not replace a newer one.
+   */
+  capturedAt: Date
   coverage: Coverage
   day: Day
   vocabulary: Omit<VocabularyByStage, 'retired'>
@@ -27,7 +33,11 @@ export interface ProgressSnapshot {
 
 /** The learner's daily progress snapshots. */
 export interface ProgressSnapshotPort {
-  /** Keeps the snapshot as the learner's one row of its day: made the first time, replaced after. */
+  /**
+   * Keeps the snapshot as the learner's one row of its day: made the first
+   * time, replaced by a snapshot captured at the same time or later, never
+   * by an older one.
+   */
   save(learnerId: LearnerId, snapshot: ProgressSnapshot): Promise<void>
   /** The learner's snapshots from `since` on, oldest first. */
   findSince(learnerId: LearnerId, since: Day): Promise<ProgressSnapshot[]>

@@ -33,7 +33,10 @@ export class InMemoryProgressSnapshots implements ProgressSnapshotPort {
   }
 
   async save(learnerId: LearnerId, snapshot: ProgressSnapshot): Promise<void> {
-    this.of(learnerId).set(snapshot.day, structuredClone(snapshot))
+    const rows = this.of(learnerId)
+    const kept = rows.get(snapshot.day)
+    if (kept && kept.capturedAt.getTime() > snapshot.capturedAt.getTime()) return
+    rows.set(snapshot.day, structuredClone(snapshot))
   }
 
   async findSince(learnerId: LearnerId, since: Day): Promise<ProgressSnapshot[]> {

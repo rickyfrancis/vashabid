@@ -37,12 +37,13 @@ export interface ProgressView {
   vocabulary: VocabularyByStage & { total: number }
 }
 
-/** The day's progress snapshot of a learner's state. */
-export function snapshotOf(state: LearnerState, now: Date): ProgressSnapshot {
+/** The day's progress snapshot of a learner's state, read at `capturedAt` (its day is that time's UTC day). */
+export function snapshotOf(state: LearnerState, capturedAt: Date): ProgressSnapshot {
   const { known, learning, learnt } = state.vocabularyByStage()
   return {
+    capturedAt,
     coverage: state.coverage() ?? { learnt: { spoken: 0, written: 0 }, seen: { spoken: 0, written: 0 } },
-    day: utcDay(now),
+    day: utcDay(capturedAt),
     vocabulary: { known, learning, learnt },
   }
 }
@@ -92,12 +93,17 @@ export class ProgressService {
     },
   ) {}
 
-  /** Keeps the learner's snapshot of the day: made the first time, its values replaced by the latest after. */
-  async recordSnapshot(state: LearnerState, now: Date): Promise<void> {
+  /**
+   * Keeps the learner's snapshot of the day from a state read at
+   * `capturedAt`: made the first time, replaced by later captures, never by
+   * an earlier one saved late.
+   */
+  async recordSnapshot(state: LearnerState, capturedAt: Date): Promise<void> {
     if (state.learner.kind !== 'learner') return
-    await this.ports.snapshots.save(state.learner.id, snapshotOf(state, now))
+    await this.ports.snapshots.save(state.learner.id, snapshotOf(state, capturedAt))
   }
 
+  /** The progress view; `now` is taken before the learner's state is read, so it is the snapshot's capture time. */
   async getProgress(learner: Learner, now: Date): Promise<ProgressView> {
     const state = await this.ports.engine.load(learner)
     await this.recordSnapshot(state, now)

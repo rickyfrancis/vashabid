@@ -37,6 +37,8 @@ describe('progress snapshots', () => {
       type: 'relationship',
     })
     expect(namedField(ProgressSnapshots.fields, 'day')).toMatchObject({ required: true, type: 'date' })
+    // When the snapshot's learner state was read: an older capture never replaces a newer one.
+    expect(namedField(ProgressSnapshots.fields, 'capturedAt')).toMatchObject({ required: true, type: 'date' })
     for (const name of [
       'coverageSeenSpoken',
       'coverageSeenWritten',

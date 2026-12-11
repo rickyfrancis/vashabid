@@ -41,12 +41,14 @@ export const getLearnerState = cache(async (): Promise<LearnerState | null> => {
   if (!session) return null
 
   const user = actingUser(session)
+  // Taken before the state is read: the snapshot's capture time (#40).
+  const capturedAt = new Date()
   const state = await learningEngineFor(user).load({
     dailyNewWordLimit: session.profile?.dailyNewWordLimit ?? DEFAULT_DAILY_NEW_WORD_LIMIT,
     id: user.id,
     kind: 'learner',
     options: setup.options,
   })
-  keepProgressSnapshot(user, state)
+  keepProgressSnapshot(user, state, capturedAt)
   return state
 })

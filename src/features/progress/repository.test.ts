@@ -30,6 +30,7 @@ describe('the sentence index', () => {
 
 describe('progress snapshots in Payload', () => {
   const snapshot = {
+    capturedAt: new Date('2026-12-11T10:00:05.000Z'),
     coverage: { learnt: { spoken: 7.5, written: 6.5 }, seen: { spoken: 8, written: 6.75 } },
     day: '2026-12-11',
     vocabulary: { known: 2, learning: 2, learnt: 1 },
@@ -48,8 +49,20 @@ describe('progress snapshots in Payload', () => {
     for (const value of [7, 7.5, 6.5, 8, 6.75, 2, 1]) expect(query).toContain(`${value}`)
   })
 
+  test('never replaces a snapshot with one captured earlier, however late it is saved', async () => {
+    const execute = vi.fn(async () => ({ rowCount: 0, rows: [] }))
+
+    await new PayloadProgressSnapshots({ id: 7 }, payloadWith(execute)).save(7, snapshot)
+
+    const query = JSON.stringify(execute.mock.calls[0])
+    expect(query).toContain('2026-12-11T10:00:05.000Z')
+    expect(query).toMatch(/\\"captured_at\\" = EXCLUDED\.\\"captured_at\\"/)
+    expect(query).toMatch(/WHERE EXCLUDED\.\\"captured_at\\" >= \\"progress_snapshots\\"\.\\"captured_at\\"/)
+  })
+
   test("reads the learner's snapshots from a day on, and the latest before a day", async () => {
     const row = {
+      captured_at: new Date('2026-12-11T10:00:05.000Z'),
       coverage_learnt_spoken: '7.5',
       coverage_learnt_written: '6.5',
       coverage_seen_spoken: '8',

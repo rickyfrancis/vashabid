@@ -53,11 +53,14 @@ export async function progressForSession(): Promise<{
  * Keeps the learner's progress snapshot of the day from a state a page has
  * loaded anyway (a word page, the review page), after the response is sent so
  * it costs the page nothing. No scheduler exists, so the history is written
- * lazily: a day without a load has no row. A failure is logged, never shown.
+ * lazily: a day without a load has no row. `capturedAt` is when the state
+ * was read (taken before loading it): the deferred write may land after a
+ * newer request's, and the older capture then changes nothing. A failure is
+ * logged, never shown.
  */
-export function keepProgressSnapshot(user: ActingLearner, state: LearnerState, now = new Date()): void {
+export function keepProgressSnapshot(user: ActingLearner, state: LearnerState, capturedAt: Date): void {
   if (state.learner.kind !== 'learner') return
-  const snapshot = snapshotOf(state, now)
+  const snapshot = snapshotOf(state, capturedAt)
   const learnerId = state.learner.id
   try {
     after(async () => {
