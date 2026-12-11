@@ -1,6 +1,7 @@
-import type { CollectionSlug, Payload } from 'payload'
+import type { CollectionSlug, Payload, PayloadRequest } from 'payload'
 
 import type { BundleCollection, BundleTarget } from './bundle'
+import { documentLockKey, withDocumentLock } from './conflict-lock'
 import { WORTER_IMPORT_CONTEXT } from './context'
 import {
   fingerprintOf,
@@ -264,44 +265,64 @@ export async function loadImportedCollection<TRow extends { importKey: string }>
 
     ids.set(row.importKey, doc.id)
     const incoming = incomingOf(rules, rules.updateData(row, importKeyIDs))
-    const openConflict = open.get(row.importKey)
+    const snapshotConflict = open.get(row.importKey)
 
-    let current: StoredImportedDoc | undefined = doc
-    let decision = decide(rules, doc, incoming, openConflict)
-    if (Object.keys(decision.write).length > 0) {
-      // Check then write on a fresh copy: an editor may have saved (or saved
-      // a draft) since the import read the collection.
-      current = await latestVersion(payload, collection, doc.id)
-      decision = current ? decide(rules, current, incoming, openConflict) : untouched
+    let decision = decide(rules, doc, incoming, snapshotConflict)
+    let conflictID = snapshotConflict?.id
+    let title = titleOf(rules, doc)
+    if (writes(decision, incoming, snapshotConflict)) {
+      // Decide again and write under the document's lock, on what is there
+      // then: an editor's save, a draft or a conflict action may have come
+      // since the import read the collection.
+      ;({ conflictID, decision, title } = await withDocumentLock(
+        payload,
+        documentLockKey(rules.collection, doc.id),
+        async (req) => {
+          const current = await latestVersion(payload, collection, doc.id, req)
+          if (!current) return { conflictID: undefined, decision: untouched, title }
+          const openConflict = await openConflictOf(payload, rules.collection, row.importKey, req)
+          const decided = decide(rules, current, incoming, openConflict)
+          const currentTitle = titleOf(rules, current)
+          let recorded = openConflict?.id
+          if (decided.outcome === 'conflict') {
+            recorded = await recordConflict(
+              payload,
+              openConflict,
+              {
+                collection: rules.collection,
+                document: { relationTo: rules.collection, value: doc.id },
+                importKey: row.importKey,
+                incomingFingerprint: incoming.importFingerprint,
+                incomingValues: incoming.data,
+                status: 'open',
+                title: currentTitle,
+                worterVersion,
+              },
+              req,
+            )
+          }
+          if (decided.withdraw && openConflict) await withdrawConflict(payload, openConflict, req)
+          if (Object.keys(decided.write).length > 0) {
+            await payload.update({
+              ...importWrite,
+              collection,
+              data: decided.write as never,
+              depth: 0,
+              // An unedited document has no draft. An edited one's unpublished
+              // draft stays a draft: the import's bookkeeping goes onto it.
+              draft: current._status === 'draft',
+              id: doc.id,
+              req,
+            })
+          }
+          return { conflictID: recorded, decision: decided, title: currentTitle }
+        },
+      ))
     }
 
-    if (current && decision.outcome === 'conflict') {
+    if (decision.outcome === 'conflict' && conflictID !== undefined) {
       const document: ImportedDocumentLink = { relationTo: rules.collection, value: doc.id }
-      const title = titleOf(rules, current)
-      const conflict = await recordConflict(payload, openConflict, {
-        collection: rules.collection,
-        document,
-        importKey: row.importKey,
-        incomingFingerprint: incoming.importFingerprint,
-        incomingValues: incoming.data,
-        status: 'open',
-        title,
-        worterVersion,
-      })
-      conflicts.push({ collection: rules.collection, conflict, document, importKey: row.importKey, title })
-    }
-    if (decision.withdraw && openConflict) await withdrawConflict(payload, openConflict)
-    if (current && Object.keys(decision.write).length > 0) {
-      await payload.update({
-        ...importWrite,
-        collection,
-        data: decision.write as never,
-        depth: 0,
-        // An unedited document has no draft. An edited one's unpublished
-        // draft stays a draft: the import's bookkeeping goes onto it.
-        draft: current._status === 'draft',
-        id: doc.id,
-      })
+      conflicts.push({ collection: rules.collection, conflict: conflictID, document, importKey: row.importKey, title })
     }
     counts[decision.outcome === 'conflict' ? 'conflicts' : decision.outcome] += 1
     }
@@ -311,6 +332,37 @@ export async function loadImportedCollection<TRow extends { importKey: string }>
   counts.archived = archived.length
 
   return { archived, conflicts, counts, ids }
+}
+
+/**
+ * Whether the decision on the import's snapshot writes anything: the
+ * document, a new or refreshed conflict, or a withdrawal. Only then does the
+ * import take the document's lock and decide again; a document it leaves
+ * untouched costs no lock.
+ */
+function writes(decision: Decision, incoming: Incoming, openConflict: StoredConflict | undefined): boolean {
+  if (Object.keys(decision.write).length > 0 || decision.withdraw) return true
+  return decision.outcome === 'conflict' && openConflict?.incomingFingerprint !== incoming.importFingerprint
+}
+
+/** The document's (or global's) open conflict as it is now (in the caller's transaction). */
+export async function openConflictOf(
+  payload: Payload,
+  collection: BundleTarget,
+  importKey: string,
+  req: PayloadRequest | undefined,
+): Promise<StoredConflict | undefined> {
+  const { docs } = await payload.find({
+    collection: 'import-conflicts',
+    depth: 0,
+    limit: 1,
+    overrideAccess: true,
+    req,
+    where: {
+      and: [{ collection: { equals: collection } }, { importKey: { equals: importKey } }, { status: { equals: 'open' } }],
+    },
+  })
+  return docs[0] as unknown as StoredConflict | undefined
 }
 
 /** Wörter's values for one document, as the import would write them. */
@@ -408,6 +460,7 @@ async function latestVersion(
   payload: Payload,
   collection: CollectionSlug,
   id: number,
+  req?: PayloadRequest,
 ): Promise<StoredImportedDoc | undefined> {
   const result = await payload.find({
     collection,
@@ -415,18 +468,24 @@ async function latestVersion(
     draft: true,
     limit: 1,
     overrideAccess: true,
+    req,
     where: { id: { equals: id } },
   })
   return result.docs[0] as unknown as StoredImportedDoc | undefined
 }
 
-export async function withdrawConflict(payload: Payload, conflict: StoredConflict): Promise<void> {
+export async function withdrawConflict(
+  payload: Payload,
+  conflict: StoredConflict,
+  req?: PayloadRequest,
+): Promise<void> {
   await payload.update({
     ...importWrite,
     collection: 'import-conflicts',
     data: { status: 'withdrawn' },
     depth: 0,
     id: conflict.id,
+    req,
   })
 }
 
@@ -439,6 +498,7 @@ export async function recordConflict(
   payload: Payload,
   existing: StoredConflict | undefined,
   data: Data & { incomingFingerprint: string },
+  req?: PayloadRequest,
 ): Promise<number> {
   if (!existing) {
     const created = await payload.create({
@@ -446,6 +506,7 @@ export async function recordConflict(
       collection: 'import-conflicts',
       data: data as never,
       depth: 0,
+      req,
     })
     return created.id as number
   }
@@ -456,6 +517,7 @@ export async function recordConflict(
       data: data as never,
       depth: 0,
       id: existing.id,
+      req,
     })
   }
   return existing.id
@@ -482,26 +544,34 @@ async function archiveMissing<TRow extends { importKey: string }>(
     const openConflict = open.get(importKey)
     if (snapshot.lifecycleStatus === 'archived' && !openConflict) continue
 
-    const doc = await latestVersion(payload, collection, snapshot.id)
-    if (!doc) continue
-    if (openConflict) await withdrawConflict(payload, openConflict)
-    const archiving = doc.lifecycleStatus !== 'archived'
-    const write: Data = {
-      ...(archiving ? { archivedByImport: true, lifecycleStatus: 'archived' } : {}),
-      ...(doc.openImportConflict === true ? { openImportConflict: false } : {}),
-    }
-    if (Object.keys(write).length > 0) {
-      await payload.update({
-        ...importWrite,
-        collection,
-        data: write as never,
-        depth: 0,
-        // The import never publishes an editor's draft: a document with an
-        // unpublished draft is archived on the draft, published with it.
-        draft: doc._status === 'draft',
-        id: doc.id,
-      })
-    }
+    // Decided and written under the document's lock, on what is there then.
+    const result = await withDocumentLock(payload, documentLockKey(rules.collection, snapshot.id), async (req) => {
+      const doc = await latestVersion(payload, collection, snapshot.id, req)
+      if (!doc) return undefined
+      const openNow = await openConflictOf(payload, rules.collection, importKey, req)
+      if (openNow) await withdrawConflict(payload, openNow, req)
+      const archiving = doc.lifecycleStatus !== 'archived'
+      const write: Data = {
+        ...(archiving ? { archivedByImport: true, lifecycleStatus: 'archived' } : {}),
+        ...(doc.openImportConflict === true ? { openImportConflict: false } : {}),
+      }
+      if (Object.keys(write).length > 0) {
+        await payload.update({
+          ...importWrite,
+          collection,
+          data: write as never,
+          depth: 0,
+          // The import never publishes an editor's draft: a document with an
+          // unpublished draft is archived on the draft, published with it.
+          draft: doc._status === 'draft',
+          id: doc.id,
+          req,
+        })
+      }
+      return { archiving, doc }
+    })
+    if (!result) continue
+    const { archiving, doc } = result
     if (archiving) {
       archived.push({
         collection: rules.collection,

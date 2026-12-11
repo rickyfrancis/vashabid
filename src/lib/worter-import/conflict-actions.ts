@@ -3,7 +3,7 @@ import type { CollectionSlug, Payload, PayloadRequest } from 'payload'
 import { getActivePayloadUser } from '../payload/access/values'
 import type { BundleCollection, BundleTarget } from './bundle'
 import { globalIncoming, globalIncomingWrite } from './imported-global'
-import { lockImportConflict, transactionOf } from './conflict-lock'
+import { documentLockKey, lockDocument, lockImportConflict, transactionOf } from './conflict-lock'
 import { importedGlobalRules, isConflictedGlobal, rulesOf, type ConflictedGlobal } from './imported-rules'
 import { importWrite, incomingOf, incomingWrite } from './update-rules'
 
@@ -122,12 +122,19 @@ export async function resolveImportConflict(
 
   const id = Number(conflictID)
   if (!Number.isInteger(id)) throw new ConflictActionError('This import conflict does not exist.', 404)
-  // Lock before reading, so what is checked below is what the writes answer.
+  // Which document the conflict is on; then that document's lock, the one the
+  // import and every save of the document take too, then the conflict's row.
+  // Everything checked and read below is read under them.
+  const named = await findOne<StoredConflict>(payload, 'import-conflicts', id, req)
+  if (!named) throw new ConflictActionError('This import conflict does not exist.', 404)
   const transaction = await transactionOf(payload, req)
-  if (transaction && !(await lockImportConflict(transaction, id))) {
-    throw new ConflictActionError('This import conflict does not exist.', 404)
+  if (transaction) {
+    await lockDocument(transaction, conflictDocumentKey(named))
+    if (!(await lockImportConflict(transaction, id))) {
+      throw new ConflictActionError('This import conflict does not exist.', 404)
+    }
   }
-  const conflict = await findOne<StoredConflict>(payload, 'import-conflicts', id, req)
+  const conflict = transaction ? await findOne<StoredConflict>(payload, 'import-conflicts', id, req) : named
   if (!conflict) throw new ConflictActionError('This import conflict does not exist.', 404)
   if (conflict.status !== 'open') {
     throw new ConflictActionError(
@@ -158,6 +165,12 @@ export async function resolveImportConflict(
     req,
   })
   return { status }
+}
+
+/** The lock of the document (or global) a conflict is on. */
+function conflictDocumentKey(conflict: StoredConflict): string {
+  if (isConflictedGlobal(conflict.collection)) return documentLockKey(conflict.collection)
+  return documentLockKey(conflict.collection, documentID(conflict.document) ?? `conflict-${conflict.id}`)
 }
 
 /** What keep mine writes: the incoming fingerprint as the one answered, and the flag cleared. */

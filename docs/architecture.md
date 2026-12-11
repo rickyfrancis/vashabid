@@ -891,10 +891,22 @@ the public API) and the save hook `createEditedFlagHook`.
   (`POST /api/import-conflicts/:id/take|keep` with the body
   `{ incomingFingerprint }` of the values shown, one transaction; 403 for
   anyone else, 409 for a conflict no longer open or whose incoming values an
-  import replaced since the page was loaded). The conflict's row is locked
-  first (`SELECT … FOR UPDATE`, `conflict-lock.ts`) in the request's
-  transaction, so two actions on one conflict run one after the other and
-  the second is refused. Take writes the incoming
+  import replaced since the page was loaded).
+- **One lock per document** (`conflict-lock.ts`): everything that decides on
+  an imported document's import state takes
+  `pg_advisory_xact_lock(hashtext('<collection>:<id>'))` (a global: its
+  slug) in its transaction before it reads what it decides on: the conflict
+  actions (then the conflict's row, `FOR UPDATE`), every save of an existing
+  imported document (the edited-flag hook, drafts and restores included,
+  which then keeps the import bookkeeping as the document has it under the
+  lock), and the import for each document it writes (`withDocumentLock`: its
+  own transaction, re-reading the latest version and the open conflict and
+  deciding again). A document the import leaves untouched costs no lock. So
+  a keep or take is never undone by an import that read the conflict
+  earlier, an action's draft-or-published write follows the latest version,
+  and the conflict record and the document's flags agree. Every Local API
+  call inside a locked section passes its `req`; one outside it would wait
+  for the lock its own caller holds. Take writes the incoming
   values exactly as the import writes them on an unedited document
   (`incomingWrite`, shared with `decide`): a new version, a fresh
   fingerprint, not edited; the same import then leaves it untouched. Keep

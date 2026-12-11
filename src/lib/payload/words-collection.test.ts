@@ -734,6 +734,7 @@ describe('edited flag', () => {
   async function editedAfterSave(
     data: Record<string, unknown>,
     req: Partial<PayloadRequest> = { context: {} },
+    stored: Record<string, unknown> = { ...imported, id: 1, importFingerprint: fingerprint },
   ): Promise<unknown> {
     const hooks = Words.hooks?.beforeChange ?? []
     let result = data
@@ -743,7 +744,7 @@ describe('edited flag', () => {
         context: req.context ?? {},
         data: result,
         operation: 'update',
-        originalDoc: { ...imported, id: 1, importFingerprint: fingerprint },
+        originalDoc: stored,
         req: req as PayloadRequest,
       } as unknown as Parameters<BeforeChange>[0])
     }
@@ -822,11 +823,18 @@ describe('edited flag', () => {
     })
   })
 
+  test('a save outside the import keeps the import bookkeeping as stored, whatever it carries', async () => {
+    // The stored word is unedited; a save carrying another fingerprint cannot make it edited.
+    expect(await editedAfterSave({ ...imported, _status: 'published', importFingerprint: 'stale' })).toBe(false)
+  })
+
   test('is on for a word imported before fingerprints: nobody can tell whether it was edited', async () => {
-    expect(await editedAfterSave({ ...imported, _status: 'published', importFingerprint: null })).toBe(true)
+    const legacy = { ...imported, _status: 'published', importFingerprint: null }
+    expect(await editedAfterSave(legacy, undefined, { ...legacy, id: 1 })).toBe(true)
   })
 
   test('stays off for a word written in Vashabid, which has no fingerprint', async () => {
-    expect(await editedAfterSave({ ...imported, _status: 'published', headword: 'x', importFingerprint: null, importKey: null })).toBe(false)
+    const own = { ...imported, _status: 'published', headword: 'x', importFingerprint: null, importKey: null }
+    expect(await editedAfterSave(own, undefined, { ...own, id: 1 })).toBe(false)
   })
 })

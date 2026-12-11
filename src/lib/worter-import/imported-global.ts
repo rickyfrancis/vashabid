@@ -1,11 +1,12 @@
 import type { GlobalSlug, Payload } from 'payload'
 
 import type { BundleGlobal } from './bundle'
+import { documentLockKey, withDocumentLock } from './conflict-lock'
 import { fingerprintFields, importFingerprint } from './fingerprint'
 import { fingerprintHolds } from './imported-collection'
 import {
   importWrite,
-  openConflicts,
+  openConflictOf,
   recordConflict,
   withdrawConflict,
   type CollectionCounts,
@@ -92,52 +93,57 @@ export async function loadImportedGlobal<TDoc extends { importKey: string }>(
 ): Promise<{ counts: CollectionCounts; loaded: number }> {
   const slug = rules.global as GlobalSlug
   const counts = noCounts()
-  const stored = (await payload.findGlobal({
-    depth: 0,
-    overrideAccess: true,
-    slug,
-  })) as unknown as StoredGlobal
   const incoming = globalIncoming(rules, rules.data(doc))
   const incomingValues = rules.importedValues(incoming.data)
-  const openConflict = (await openConflicts(payload, rules.global)).get(doc.importKey)
   // Over the fields the stored fingerprint covers, as for a collection.
   const holds = (values: Data, stored: StoredGlobal & { importFingerprint: string }) =>
     fingerprintHolds(values, stored.importFingerprint, stored.importFingerprintFields, rules.fieldsBeforeRecording)
 
-  const write = async (data: Data) => {
-    await payload.updateGlobal({ ...importWrite, data: data as never, depth: 0, slug })
-  }
-
-  let conflicted = false
-  if (!stored.importFingerprint) {
-    await write(globalIncomingWrite(incoming))
-    counts.created = 1
-  } else {
-    const fingerprinted = stored as StoredGlobal & { importFingerprint: string }
-    const edited = !holds(rules.importedValues(stored), fingerprinted)
-    const changed = !holds(incomingValues, fingerprinted)
-    if (edited && changed) {
-      conflicted = true
-      await recordConflict(payload, openConflict, {
-        collection: rules.global,
-        importKey: doc.importKey,
-        incomingFingerprint: incoming.importFingerprint,
-        incomingValues: incoming.data,
-        status: 'open',
-        title: rules.title,
-        worterVersion,
-      })
-      if (stored.openImportConflict !== true) await write({ edited: true, openImportConflict: true })
-      counts.conflicts = 1
-    } else if (changed) {
-      await write(globalIncomingWrite(incoming))
-      counts.updated = 1
-    } else {
-      if (stored.openImportConflict === true) await write({ openImportConflict: false })
-      counts.untouched = 1
+  // Read, decided and written under the global's lock, the one the conflict
+  // actions take: a keep or take in between cannot be undone by this run.
+  await withDocumentLock(payload, documentLockKey(rules.global), async (req) => {
+    const stored = (await payload.findGlobal({ depth: 0, overrideAccess: true, req, slug })) as unknown as StoredGlobal
+    const openConflict = await openConflictOf(payload, rules.global, doc.importKey, req)
+    const write = async (data: Data) => {
+      await payload.updateGlobal({ ...importWrite, data: data as never, depth: 0, req, slug })
     }
-  }
-  if (openConflict && !conflicted) await withdrawConflict(payload, openConflict)
+
+    let conflicted = false
+    if (!stored.importFingerprint) {
+      await write(globalIncomingWrite(incoming))
+      counts.created = 1
+    } else {
+      const fingerprinted = stored as StoredGlobal & { importFingerprint: string }
+      const edited = !holds(rules.importedValues(stored), fingerprinted)
+      const changed = !holds(incomingValues, fingerprinted)
+      if (edited && changed) {
+        conflicted = true
+        await recordConflict(
+          payload,
+          openConflict,
+          {
+            collection: rules.global,
+            importKey: doc.importKey,
+            incomingFingerprint: incoming.importFingerprint,
+            incomingValues: incoming.data,
+            status: 'open',
+            title: rules.title,
+            worterVersion,
+          },
+          req,
+        )
+        if (stored.openImportConflict !== true) await write({ edited: true, openImportConflict: true })
+        counts.conflicts = 1
+      } else if (changed) {
+        await write(globalIncomingWrite(incoming))
+        counts.updated = 1
+      } else {
+        if (stored.openImportConflict === true) await write({ openImportConflict: false })
+        counts.untouched = 1
+      }
+    }
+    if (openConflict && !conflicted) await withdrawConflict(payload, openConflict, req)
+  })
 
   // The count check: the global now carries a fingerprint.
   const after = (await payload.findGlobal({ depth: 0, overrideAccess: true, slug })) as unknown as StoredGlobal

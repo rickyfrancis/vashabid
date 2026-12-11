@@ -29,6 +29,13 @@
   meanwhile) is refused with 409 and a message saying so. Both writes run in
   one transaction, after the conflict's row is locked: two editors acting on
   one conflict at once get one success and one 409.
+- **One lock per document** (fix round 2). The import, the conflict actions
+  and every save of an imported document take the document's lock
+  (`pg_advisory_xact_lock`) in their transaction before reading what they
+  decide on: an import running while an editor keeps or takes decides again
+  on what it finds (a kept conflict stays kept, a newer change is a new
+  conflict with the word flagged, a taken word gets the normal update), and
+  an editor's draft saved while *Take* writes is never published.
 - **An action answers the values the editor saw.** The buttons send the
   fingerprint of the incoming values shown; when an import has replaced them
   since the page was loaded, the action is refused (409, "Wörter brought
@@ -125,6 +132,12 @@
 - `conflict-lock.test.ts` (real Postgres where `DATABASE_URL` is set, as in
   CI; a schema of its own): two transactions interleaved, the second waits
   for the first and sees the conflict closed, or its newer incoming values.
+- `import-races.test.ts` (real Payload on a database of its own, created
+  and dropped by the test, where `DATABASE_URL` is set): each test pauses
+  one party right after a chosen read and runs another meanwhile — keep or
+  take while an import runs (same and newer values), an import while keep
+  waits, an editor's draft while take writes. All five failed on round 1's
+  code.
 - `conflict-endpoints.test.ts`: one transaction committed, 403 with nothing
   written, 409 with the message, rollback on a failed write.
 - `import-conflicts.test.tsx`, `conflict-banner.test.tsx` (React Testing
