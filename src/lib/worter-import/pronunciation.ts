@@ -1,5 +1,7 @@
 import { DatabaseSync } from 'node:sqlite'
 
+import { httpsLink } from '@/lib/content/links'
+
 /**
  * A word's pronunciation and its own DWDS link (#28): the IPA, the
  * hyphenation, the link to its pronunciation recording (Wikimedia Commons;
@@ -30,17 +32,6 @@ export const noPronunciation: PreparedPronunciation = {
 function cleanText(value: unknown): null | string {
   const trimmed = typeof value === 'string' ? value.trim() : ''
   return trimmed.length > 0 ? trimmed : null
-}
-
-/** A link learners open or play: https only. */
-export function httpsLink(value: unknown): null | string {
-  const text = cleanText(value)
-  if (!text) return null
-  try {
-    return new URL(text).protocol === 'https:' ? text : null
-  } catch {
-    return null
-  }
 }
 
 interface PronunciationRow {

@@ -1,6 +1,6 @@
 import type { CollapsibleField, TextFieldSingleValidation } from 'payload'
 
-import { httpsLink } from '../../src/lib/worter-import/pronunciation'
+import { httpsLink } from '../../src/lib/content/links'
 
 /** Learners open or play these links: https only. */
 const validateHttpsLink: TextFieldSingleValidation = (value) => {

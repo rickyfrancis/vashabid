@@ -12,7 +12,6 @@ import {
   NotebookPen,
   NotebookTabs,
   Tags,
-  VolumeX,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
@@ -34,6 +33,9 @@ import { WordRelations } from './word-relations'
 import { WordFormsSections } from './word-forms-sections'
 import { WordFrequencyFacts } from './word-frequency-facts'
 import { WordSummaryCard } from './word-summary-card'
+import { WordPronunciation, WordRecording } from './word-pronunciation'
+import { WordOutsideLinks } from '@/features/outside-links/word-outside-links'
+import type { OutsideLinkGroup } from '@/features/outside-links/fill'
 import { WordMainPhrase, WordPhrases } from '@/features/phrases/word-phrases'
 import type { WordPhrasesViewModel } from '@/features/phrases/types'
 import type {
@@ -199,10 +201,13 @@ function Mistakes({ support }: { support: WordDetailPageViewModel['support'] }) 
 }
 
 export function WordDetailPageContent({
+  outsideLinks = [],
   phrases = null,
   vocabularyStatus = null,
   word,
 }: {
+  /** Its outside links (#28), filled from the templates; none leaves the section out. */
+  outsideLinks?: readonly OutsideLinkGroup[]
   /** Its main phrase and the phrases with it (#26); null leaves them out. */
   phrases?: null | WordPhrasesViewModel
   /** Where the word stands in the reader's vocabulary; null leaves the controls out. */
@@ -278,12 +283,7 @@ export function WordDetailPageContent({
                   <VocabularyControls slug={word.slug} status={vocabularyStatus} />
                 </div>
               ) : null}
-              {word.ipa ? (
-                <p className="mt-7 font-mono text-lg text-muted" lang="de">
-                  <span className="sr-only">{t('ipaLabel')}: </span>
-                  {word.ipa}
-                </p>
-              ) : null}
+              <WordPronunciation pronunciation={word.pronunciation} />
               {word.topics.length > 0 ? (
                 <nav
                   aria-label={t('topicsLabel')}
@@ -335,22 +335,10 @@ export function WordDetailPageContent({
                 ) : null}
               </dl>
             </div>
-            <div
-              className="mt-7 rounded-2xl border border-dashed border-border-strong bg-surface/70 p-4"
-              role="note"
-            >
-              <div className="flex items-center gap-3">
-                <VolumeX aria-hidden="true" className="text-muted" size={20} />
-                <div>
-                  <p className="font-semibold text-foreground">
-                    {t('audioUnavailableTitle')}
-                  </p>
-                  <p className="mt-1 text-xs leading-5 text-muted">
-                    {t('audioUnavailableDescription')}
-                  </p>
-                </div>
-              </div>
-            </div>
+            <WordRecording
+              headword={word.article ? `${word.article} ${word.headword}` : word.headword}
+              recordingUrl={word.pronunciation.recordingUrl}
+            />
           </Card>
         </header>
 
@@ -495,6 +483,7 @@ export function WordDetailPageContent({
                 </div>
               </section>
             ) : null}
+            <WordOutsideLinks groups={outsideLinks} />
           </div>
 
           <aside className="space-y-5 lg:sticky lg:top-8">

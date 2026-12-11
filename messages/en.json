@@ -205,6 +205,27 @@
     "fallbackNotice": "Bangla is still under review, so English is shown for now.",
     "noMeaning": "No meaning in your support language yet."
   },
+  "WordPronunciation": {
+    "ipaLabel": "IPA pronunciation",
+    "hyphenationLabel": "Hyphenation",
+    "recordingTitle": "Listen",
+    "recordingLabel": "Pronunciation of {headword}",
+    "noRecordingTitle": "No recording yet",
+    "noRecordingDescription": "This word has no pronunciation recording yet. Its IPA shows how to say it."
+  },
+  "OutsideLinks": {
+    "eyebrow": "Dig deeper",
+    "title": "Look further",
+    "opensInNewTab": "opens in a new tab",
+    "license": "License: {license}",
+    "kinds": {
+      "dictionary": "Dictionaries",
+      "corpus": "Corpora",
+      "video": "Video",
+      "translation": "Translation",
+      "audio": "Audio"
+    }
+  },
   "WordDetail": {
     "metadataTitle": "{word} — German word | Vashabid",
     "metadataDescription": "Learn {word}, meaning {meaning}, with clear examples and learner support on Vashabid.",
@@ -215,10 +236,7 @@
     "wordTypeLabel": "Word type",
     "usageLabel": "Usage",
     "usageLabelsLabel": "Usage labels",
-    "ipaLabel": "IPA pronunciation",
     "topicsLabel": "Learning topics",
-    "audioUnavailableTitle": "Audio not available yet",
-    "audioUnavailableDescription": "Reviewed German pronunciation will appear here when an audio track is ready.",
     "supportEyebrow": "Meaning in context",
     "meaningTitle": "Meaning and use",
     "meaningsLabel": "Meanings",

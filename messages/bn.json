@@ -205,6 +205,27 @@
     "fallbackNotice": "বাংলা এখনও পর্যালোচনাধীন, তাই আপাতত ইংরেজি দেখানো হচ্ছে।",
     "noMeaning": "আপনার সহায়ক ভাষায় এখনও কোনো অর্থ নেই।"
   },
+  "WordPronunciation": {
+    "ipaLabel": "IPA উচ্চারণ",
+    "hyphenationLabel": "অক্ষরবিভাজন",
+    "recordingTitle": "শুনুন",
+    "recordingLabel": "{headword} শব্দের উচ্চারণ",
+    "noRecordingTitle": "এখনও কোনো রেকর্ডিং নেই",
+    "noRecordingDescription": "এই শব্দের এখনও কোনো উচ্চারণ রেকর্ডিং নেই। এর IPA দেখায় কীভাবে বলতে হয়।"
+  },
+  "OutsideLinks": {
+    "eyebrow": "আরও গভীরে",
+    "title": "আরও দেখুন",
+    "opensInNewTab": "নতুন ট্যাবে খোলে",
+    "license": "লাইসেন্স: {license}",
+    "kinds": {
+      "dictionary": "অভিধান",
+      "corpus": "কর্পাস",
+      "video": "ভিডিও",
+      "translation": "অনুবাদ",
+      "audio": "অডিও"
+    }
+  },
   "WordDetail": {
     "metadataTitle": "{word} — জার্মান শব্দ | ভাষাবিদ",
     "metadataDescription": "ভাষাবিদে {word} শব্দের {meaning} অর্থ, পরিষ্কার উদাহরণ ও শেখার সহায়তা দেখুন।",
@@ -215,10 +236,7 @@
     "wordTypeLabel": "শব্দের ধরন",
     "usageLabel": "ব্যবহারের ধরন",
     "usageLabelsLabel": "ব্যবহারের চিহ্ন",
-    "ipaLabel": "IPA উচ্চারণ",
     "topicsLabel": "শেখার বিষয়সমূহ",
-    "audioUnavailableTitle": "অডিও এখনও পাওয়া যায়নি",
-    "audioUnavailableDescription": "পর্যালোচিত জার্মান উচ্চারণের অডিও প্রস্তুত হলে এখানে দেখা যাবে।",
     "supportEyebrow": "প্রসঙ্গে অর্থ",
     "meaningTitle": "অর্থ ও ব্যবহার",
     "meaningsLabel": "অর্থসমূহ",

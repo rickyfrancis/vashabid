@@ -16,6 +16,7 @@ import { getWordDetail } from '@/features/words/detail'
 import { WordDetailPageContent } from '@/features/words/detail-page-content'
 import { createWordDetailMetadata } from '@/features/words/metadata'
 import { PhraseService } from '@/features/phrases/service'
+import { OutsideLinkService } from '@/features/outside-links/service'
 
 type WordDetailPageProps = {
   params: Promise<{ locale: Locale; slug: string }>
@@ -44,14 +45,23 @@ export default async function WordDetailPage({ params }: WordDetailPageProps) {
 
   if (!word) notFound()
 
-  const [vocabularyStatus, phrases] = await Promise.all([
+  const [vocabularyStatus, phrases, outsideLinks] = await Promise.all([
     new VocabularyService(
       (actor) => learningEngineFor(actor),
       findPublishedWordId,
     ).statusOf(slug, session ? actingUser(session) : null),
     // Its main phrase and the phrases with it (#26).
     new PhraseService().getWordPhrases(slug),
+    // Its outside links, filled from the editors' templates (#28).
+    new OutsideLinkService().forWord({ dwdsUrl: word.dwdsUrl, lemma: word.lemma }),
   ])
 
-  return <WordDetailPageContent phrases={phrases} vocabularyStatus={vocabularyStatus} word={word} />
+  return (
+    <WordDetailPageContent
+      outsideLinks={outsideLinks}
+      phrases={phrases}
+      vocabularyStatus={vocabularyStatus}
+      word={word}
+    />
+  )
 }

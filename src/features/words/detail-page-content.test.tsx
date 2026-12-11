@@ -21,7 +21,6 @@ vi.mock('@/features/i18n/navigation', () => ({
 
 const detail: WordDetailPageViewModel = {
   article: 'der',
-  audioAvailable: false,
   cefrEstimated: false,
   cefrLevel: 'A2',
   coverage: { spoken: 81.2, written: 61.5 },
@@ -43,8 +42,9 @@ const detail: WordDetailPageViewModel = {
   newsSentences: [],
   frequency: { batch: 14, rank: 1323 },
   headword: 'Termin',
-  ipa: '/tɛʁˈmiːn/',
+  dwdsUrl: null,
   lemma: 'Termin',
+  pronunciation: { hyphenation: 'Ter·min', ipa: '/tɛʁˈmiːn/', recordingUrl: null },
   meanings: [],
   adjective: null,
   noun: {
@@ -156,7 +156,7 @@ describe('WordDetailPageContent', () => {
       'href',
       '/words/arbeiten',
     )
-    expect(screen.getByText('Audio not available yet')).toBeInTheDocument()
+    expect(screen.getByText('No recording yet')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /audio/i })).not.toBeInTheDocument()
   })
 
@@ -301,8 +301,8 @@ describe('WordDetailPageContent', () => {
       ...detail,
       examples: [],
       grammar: [],
-      ipa: null,
       noun: null,
+      pronunciation: { hyphenation: null, ipa: null, recordingUrl: null },
       relatedWords: [],
       support: {
         bangla: null,
@@ -463,5 +463,60 @@ describe('WordDetailPageContent with a main phrase (#26)', () => {
     expect(within(line).getByText('der Termin')).toHaveAttribute('lang', 'de')
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^einen Termin machen$/)
     expect(within(screen.getByRole('heading', { level: 1 })).queryByRole('link')).not.toBeInTheDocument()
+  })
+})
+
+describe('WordDetailPageContent: recordings and outside links (#28)', () => {
+  function renderWithRecording() {
+    return render(
+      <NextIntlClientProvider locale="en" messages={enMessages}>
+        <SupportModeProvider initialMode="en">
+          <WordDetailPageContent
+            outsideLinks={[
+              {
+                kind: 'dictionary',
+                links: [
+                  {
+                    licenseNote: 'Not open (free to view)',
+                    name: 'DWDS',
+                    note: null,
+                    url: 'https://www.dwds.de/wb/Termin',
+                  },
+                ],
+              },
+            ]}
+            word={{
+              ...detail,
+              pronunciation: {
+                ...detail.pronunciation,
+                recordingUrl: 'https://upload.wikimedia.org/wikipedia/commons/De-Termin.ogg.mp3',
+              },
+            }}
+          />
+        </SupportModeProvider>
+      </NextIntlClientProvider>,
+    )
+  }
+
+  test('plays the pronunciation recording and shows the IPA and hyphenation', () => {
+    renderWithRecording()
+
+    expect(screen.getByLabelText('Pronunciation of der Termin')).toHaveAttribute(
+      'src',
+      'https://upload.wikimedia.org/wikipedia/commons/De-Termin.ogg.mp3',
+    )
+    expect(screen.queryByText('No recording yet')).not.toBeInTheDocument()
+    expect(screen.getByTestId('word-ipa')).toHaveTextContent('/tɛʁˈmiːn/')
+    expect(screen.getByTestId('word-hyphenation')).toHaveTextContent('Ter·min')
+  })
+
+  test('lists the outside links under "Look further"', () => {
+    renderWithRecording()
+
+    const section = screen.getByRole('region', { name: 'Look further' })
+    expect(within(section).getByRole('link', { name: /DWDS/ })).toHaveAttribute(
+      'href',
+      'https://www.dwds.de/wb/Termin',
+    )
   })
 })
