@@ -885,6 +885,37 @@ the public API) and the save hook `createEditedFlagHook`.
   any write the loader re-reads the document's latest version and decides
   again, so an edit or draft saved during a run is never overwritten or
   published. Titles in the run fall back to the import key.
+- **Conflict actions** (#19, `conflict-actions.ts`): on an open import
+  conflict, an active editor or admin can **take Wörter's version** or **keep
+  mine**, from the conflicted document's form or the conflict's own page
+  (`POST /api/import-conflicts/:id/take|keep`, one transaction; 403 for
+  anyone else, 409 for a conflict no longer open). Take writes the incoming
+  values exactly as the import writes them on an unedited document
+  (`incomingWrite`, shared with `decide`): a new version, a fresh
+  fingerprint, not edited; the same import then leaves it untouched. Keep
+  writes only the incoming fingerprint (and its fields): the document stays
+  edited, the same Wörter values are untouched next time, a later change is a
+  new conflict. Both clear the flag and close the conflict (`taken`/`kept`,
+  with `resolvedBy` and `resolvedAt`). A document with an unpublished draft
+  gets the write on its draft, like the import's own writes; editors only
+  save drafts, so an editor's take waits for an admin to publish. The rules
+  of every collection are in one registry (`imported-rules.ts`); an imported
+  global with rules (the CEFR milestones) gets a conflict document too (no
+  document link), resolved the same way.
+- **Conflicts in the admin** (`collections/import-conflict-admin.ts`, applied
+  once in `payload.config.ts`): every imported collection gets a UI field
+  above its fields (`ImportConflictBanner`, a server component) that shows
+  the open conflict with what Wörter would change, field by field
+  (`conflictChanges`: groups and list rows followed to the changed field,
+  rich text as text, at most 50 rows), and the two actions; the list marks
+  `Edited` and `Import conflict` (`ImportMarkCell`), the conflict column next
+  to the title. The Import Conflicts list links each document; a conflict's
+  page shows the same panel.
+- **Restoring a version** keeps the fields the user may not write (the import
+  key, the fingerprint, measured figures) as the document has them now:
+  Payload's `restoreVersion` strips them from the old version's data, so the
+  restored version had lost its import key and the next import no longer
+  found it. A version restored as a draft counts as edited (`?draft=true`).
 
 **Source.** `release.ts` pins the Wörter `db-*` release and the SHA-256 of its
 `worter.db.gz`. `resolveWorterDatabase` downloads it once through the GitHub API
