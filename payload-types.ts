@@ -2830,9 +2830,17 @@ export interface ImportRun {
   startedAt: string;
   finishedAt: string;
   /**
-   * How long the load took, in milliseconds.
+   * How long the load took, in milliseconds: every collection (see Counts per collection) and the seed scenario relink.
    */
   durationMs: number;
+  /**
+   * How long preparing the bundle from the Wörter database took, in milliseconds. Empty when a prepared bundle was loaded.
+   */
+  prepareDurationMs?: number | null;
+  /**
+   * How long writing the prepared bundle (or reading it, for a load of a prepared bundle) took, in milliseconds.
+   */
+  bundleDurationMs?: number | null;
   /**
    * Failed: the load stopped part-way. The writes before the error are listed; run the import again.
    */
@@ -2891,6 +2899,10 @@ export interface ImportRun {
          * Edited documents Wörter changed; left as they are.
          */
         conflicts: number;
+        /**
+         * How long this collection took to load, its count check included (the words: the search index and retired words too).
+         */
+        durationMs?: number | null;
         id?: string | null;
       }[]
     | null;
@@ -4433,6 +4445,8 @@ export interface ImportRunsSelect<T extends boolean = true> {
   startedAt?: T;
   finishedAt?: T;
   durationMs?: T;
+  prepareDurationMs?: T;
+  bundleDurationMs?: T;
   status?: T;
   error?: T;
   subset?: T;
@@ -4447,6 +4461,7 @@ export interface ImportRunsSelect<T extends boolean = true> {
         archived?: T;
         untouched?: T;
         conflicts?: T;
+        durationMs?: T;
         id?: T;
       };
   conflicts?: T;

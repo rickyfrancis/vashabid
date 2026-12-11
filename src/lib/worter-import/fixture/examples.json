@@ -43,7 +43,8 @@
     "grammarTopics": [
       "sein-haben",
       "negation",
-      "accusative"
+      "accusative",
+      "demonstrative-pronouns"
     ],
     "importKey": "der|article-determiner|learner-sentence|Sie hat die und ich nicht.",
     "kind": "learner-sentence",
@@ -139,7 +140,9 @@
       "sein-haben",
       "accusative",
       "accusative-pronouns",
-      "perfekt-haben"
+      "perfekt-haben",
+      "dative-prepositions",
+      "punctuation"
     ],
     "importKey": "der|article-determiner|learner-sentence|Er hat mich zu dem gemacht, was ich bin.",
     "kind": "learner-sentence",
@@ -771,7 +774,9 @@
     "grammarTopic": null,
     "grammarTopics": [
       "sein-haben",
-      "negation"
+      "negation",
+      "indirect-questions",
+      "punctuation"
     ],
     "importKey": "sein|verb|learner-sentence|Wir wissen nicht, was es ist.",
     "kind": "learner-sentence",
@@ -1390,7 +1395,8 @@
       "sein-haben",
       "w-questions",
       "negation",
-      "accusative"
+      "accusative",
+      "punctuation"
     ],
     "importKey": "ich|pronoun|learner-sentence|Was hat er, was ich nicht habe?",
     "kind": "learner-sentence",
@@ -1528,7 +1534,8 @@
       "personal-pronouns",
       "sein-haben",
       "accusative",
-      "relative-clauses"
+      "relative-clauses",
+      "punctuation"
     ],
     "importKey": "ich|pronoun|learner-sentence|Sie sind es, den ich will.",
     "kind": "learner-sentence",
@@ -1856,7 +1863,8 @@
       "w-questions",
       "negation",
       "accusative",
-      "relative-clauses"
+      "relative-clauses",
+      "punctuation"
     ],
     "importKey": "sie|pronoun|learner-sentence|Was hat sie, das ich nicht habe?",
     "kind": "learner-sentence",
@@ -1952,7 +1960,8 @@
     "grammarTopics": [
       "negation",
       "accusative",
-      "accusative-pronouns"
+      "accusative-pronouns",
+      "futur-i"
     ],
     "importKey": "sie|pronoun|learner-sentence|Sie werden es nicht wissen.",
     "kind": "learner-sentence",
@@ -2644,7 +2653,8 @@
     "germanSentence": "Das hätten wir sein können.",
     "grammarTopic": null,
     "grammarTopics": [
-      "verb-second"
+      "verb-second",
+      "demonstrative-pronouns"
     ],
     "importKey": "haben|verb|learner-sentence|Das hätten wir sein können.",
     "kind": "learner-sentence",
@@ -2693,7 +2703,8 @@
       "personal-pronouns",
       "yes-no-questions",
       "accusative",
-      "perfekt-haben"
+      "perfekt-haben",
+      "punctuation"
     ],
     "importKey": "haben|verb|learner-sentence|Weißt du, was sie gesagt hat?",
     "kind": "learner-sentence",
@@ -2796,7 +2807,10 @@
       "accusative",
       "perfekt-haben",
       "dative",
-      "dative-pronouns"
+      "dative-pronouns",
+      "konjunktiv-ii-polite",
+      "indirect-questions",
+      "punctuation"
     ],
     "importKey": "haben|verb|learner-sentence|Würdet ihr mir sagen, wie ihr das gemacht habt?",
     "kind": "learner-sentence",
@@ -3411,7 +3425,9 @@
     "grammarTopic": null,
     "grammarTopics": [
       "accusative",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-prepositions",
+      "futur-i"
     ],
     "importKey": "ein|article-determiner|learner-sentence|Ich werde einen Mann aus dir machen.",
     "kind": "learner-sentence",
@@ -3783,7 +3799,8 @@
       "personal-pronouns",
       "yes-no-questions",
       "accusative",
-      "perfekt-haben"
+      "perfekt-haben",
+      "punctuation"
     ],
     "importKey": "du|pronoun|learner-sentence|Weißt du, was er gesagt hat?",
     "kind": "learner-sentence",
@@ -3838,7 +3855,8 @@
       "negation",
       "accusative",
       "modal-verbs",
-      "subordinate-clauses"
+      "subordinate-clauses",
+      "punctuation"
     ],
     "importKey": "du|pronoun|learner-sentence|Wie kann es sein, dass du das nicht weißt?",
     "kind": "learner-sentence",
@@ -4274,7 +4292,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "sein-haben",
-      "negation"
+      "negation",
+      "demonstrative-pronouns"
     ],
     "importKey": "nicht|particle|learner-sentence|Die sind nicht so wie wir.",
     "kind": "learner-sentence",
@@ -4757,7 +4776,8 @@
       "negation",
       "accusative",
       "accusative-pronouns",
-      "subordinate-clauses"
+      "subordinate-clauses",
+      "punctuation"
     ],
     "importKey": "es|pronoun|learner-sentence|Sie wollen nicht, dass ihr es wisst.",
     "kind": "learner-sentence",
@@ -5514,7 +5534,8 @@
     "germanSentence": "Er sagte, er würde kommen, und er kam auch.",
     "grammarTopic": null,
     "grammarTopics": [
-      "coordinating-conjunctions"
+      "coordinating-conjunctions",
+      "praeteritum"
     ],
     "importKey": "und|conjunction|learner-sentence|Er sagte, er würde kommen, und er kam auch.",
     "kind": "learner-sentence",
@@ -6237,7 +6258,8 @@
       "sein-haben",
       "verb-second",
       "negation",
-      "accusative"
+      "accusative",
+      "demonstrative-pronouns"
     ],
     "importKey": "wir|pronoun|learner-sentence|Das haben wir nicht.",
     "kind": "learner-sentence",
@@ -6282,7 +6304,8 @@
       "accusative",
       "modal-verbs",
       "perfekt-haben",
-      "dative"
+      "dative",
+      "punctuation"
     ],
     "importKey": "wir|pronoun|learner-sentence|Ich habe noch keinem gesagt, was wir machen müssen.",
     "kind": "learner-sentence",
@@ -6781,7 +6804,9 @@
     "grammarTopics": [
       "negation",
       "accusative",
-      "war-hatte"
+      "war-hatte",
+      "plusquamperfekt",
+      "punctuation"
     ],
     "importKey": "was|pronoun|learner-sentence|Es war nicht, was wir gewollt hatten.",
     "kind": "learner-sentence",
@@ -7258,7 +7283,8 @@
     "germanSentence": "Es hätte nicht gemacht werden können.",
     "grammarTopic": null,
     "grammarTopics": [
-      "negation"
+      "negation",
+      "passive"
     ],
     "importKey": "werden|verb|learner-sentence|Es hätte nicht gemacht werden können.",
     "kind": "learner-sentence",
@@ -7310,7 +7336,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "w-questions",
-      "accusative"
+      "accusative",
+      "konjunktiv-ii-polite"
     ],
     "importKey": "werden|verb|learner-sentence|Wie würden Sie das sagen?",
     "kind": "learner-sentence",
@@ -7358,7 +7385,9 @@
     "grammarTopics": [
       "verb-second",
       "negation",
-      "accusative"
+      "accusative",
+      "futur-i",
+      "demonstrative-pronouns"
     ],
     "importKey": "werden|verb|learner-sentence|Das werde ich nicht können.",
     "kind": "learner-sentence",
@@ -7405,7 +7434,9 @@
     "grammarTopic": null,
     "grammarTopics": [
       "dative",
-      "dative-pronouns"
+      "dative-pronouns",
+      "futur-i",
+      "praeteritum"
     ],
     "importKey": "werden|verb|learner-sentence|Ich sagte, es wird mir gut gehen.",
     "kind": "learner-sentence",
@@ -7926,7 +7957,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "sein-haben",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-prepositions"
     ],
     "importKey": "zu|preposition|learner-sentence|Du bist zu gut zu mir.",
     "kind": "learner-sentence",
@@ -7979,7 +8011,8 @@
     "grammarTopics": [
       "present-regular",
       "w-questions",
-      "accusative"
+      "accusative",
+      "dative-prepositions"
     ],
     "importKey": "zu|preposition|learner-sentence|Was sagen Sie zu diesem hier?",
     "kind": "learner-sentence",
@@ -8032,7 +8065,8 @@
     "grammarTopics": [
       "yes-no-questions",
       "modal-verbs",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-prepositions"
     ],
     "importKey": "zu|preposition|learner-sentence|Kann ich zu dir kommen?",
     "kind": "learner-sentence",
@@ -8080,7 +8114,9 @@
     "grammarTopics": [
       "accusative",
       "perfekt-haben",
-      "war-hatte"
+      "war-hatte",
+      "zu-infinitive",
+      "punctuation"
     ],
     "importKey": "zu|preposition|learner-sentence|Ich habe alles gesagt, was ich zu sagen hatte.",
     "kind": "learner-sentence",
@@ -8563,7 +8599,8 @@
       "negation",
       "accusative",
       "accusative-pronouns",
-      "subordinate-clauses"
+      "subordinate-clauses",
+      "punctuation"
     ],
     "importKey": "er|pronoun|learner-sentence|Er will nicht, dass du es weißt.",
     "kind": "learner-sentence",
@@ -8621,7 +8658,10 @@
     "grammarTopics": [
       "personal-pronouns",
       "negation",
-      "subordinate-clauses"
+      "modal-past",
+      "subordinate-clauses",
+      "praeteritum",
+      "punctuation"
     ],
     "importKey": "er|pronoun|learner-sentence|Sie wollte nicht, dass er ging.",
     "kind": "learner-sentence",
@@ -8674,7 +8714,10 @@
     "grammarTopics": [
       "personal-pronouns",
       "yes-no-questions",
-      "subordinate-clauses"
+      "subordinate-clauses",
+      "konjunktiv-ii-unreal",
+      "konjunktiv-ii-past",
+      "punctuation"
     ],
     "importKey": "er|pronoun|learner-sentence|Hättest du kommen wollen, wenn er hier gewesen wäre?",
     "kind": "learner-sentence",
@@ -9360,7 +9403,8 @@
     "grammarTopics": [
       "present-regular",
       "sein-haben",
-      "accusative"
+      "accusative",
+      "punctuation"
     ],
     "importKey": "in|preposition|learner-sentence|Ich bin gut in dem, was ich mache.",
     "kind": "learner-sentence",
@@ -9516,7 +9560,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "sein-haben",
-      "accusative"
+      "accusative",
+      "punctuation"
     ],
     "importKey": "in|preposition|learner-sentence|Er ist gut in dem, was er tut.",
     "kind": "learner-sentence",
@@ -10084,7 +10129,8 @@
     "germanSentence": "Das kann sein.",
     "grammarTopic": null,
     "grammarTopics": [
-      "modal-verbs"
+      "modal-verbs",
+      "subjective-modals"
     ],
     "importKey": "können|verb|learner-sentence|Das kann sein.",
     "kind": "learner-sentence",
@@ -10122,7 +10168,8 @@
     "grammarTopics": [
       "personal-pronouns",
       "accusative",
-      "subordinate-clauses"
+      "subordinate-clauses",
+      "punctuation"
     ],
     "importKey": "können|verb|learner-sentence|Ich weiß, dass du das kannst.",
     "kind": "learner-sentence",
@@ -10218,7 +10265,8 @@
     "grammarTopics": [
       "personal-pronouns",
       "negation",
-      "accusative"
+      "accusative",
+      "indirect-questions"
     ],
     "importKey": "können|verb|learner-sentence|Ihr könnt sagen, was ihr wollt: ich gehe nicht.",
     "kind": "learner-sentence",
@@ -10285,7 +10333,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "w-questions",
-      "accusative"
+      "accusative",
+      "modal-past"
     ],
     "importKey": "können|verb|learner-sentence|Wie konnten Sie das wissen?",
     "kind": "learner-sentence",
@@ -10975,7 +11024,8 @@
     "grammarTopics": [
       "personal-pronouns",
       "possessives",
-      "subordinate-clauses"
+      "subordinate-clauses",
+      "punctuation"
     ],
     "importKey": "mein|article-determiner|learner-sentence|Ich will, dass du mein Mann wirst.",
     "kind": "learner-sentence",
@@ -11433,7 +11483,8 @@
     "grammarTopics": [
       "personal-pronouns",
       "accusative",
-      "perfekt-haben"
+      "perfekt-haben",
+      "punctuation"
     ],
     "importKey": "ihr|pronoun|learner-sentence|Wisst ihr, was sie gesagt hat?",
     "kind": "learner-sentence",
@@ -11958,7 +12009,10 @@
     "germanSentence": "Du weißt ja, wie das ist.",
     "grammarTopic": null,
     "grammarTopics": [
-      "sein-haben"
+      "sein-haben",
+      "indirect-questions",
+      "modal-particles",
+      "punctuation"
     ],
     "importKey": "ja|adverb|learner-sentence|Du weißt ja, wie das ist.",
     "kind": "learner-sentence",
@@ -12009,7 +12063,11 @@
     "germanSentence": "Ich hätte ja sagen können, wenn ich gewollt hätte.",
     "grammarTopic": null,
     "grammarTopics": [
-      "subordinate-clauses"
+      "subordinate-clauses",
+      "konjunktiv-ii-unreal",
+      "konjunktiv-ii-past",
+      "modal-particles",
+      "punctuation"
     ],
     "importKey": "ja|adverb|learner-sentence|Ich hätte ja sagen können, wenn ich gewollt hätte.",
     "kind": "learner-sentence",
@@ -12077,7 +12135,9 @@
     "grammarTopics": [
       "personal-pronouns",
       "present-regular",
-      "subordinate-clauses"
+      "subordinate-clauses",
+      "modal-particles",
+      "punctuation"
     ],
     "importKey": "ja|adverb|learner-sentence|Wir wollen, dass er ja sagt.",
     "kind": "learner-sentence",
@@ -12130,7 +12190,8 @@
     "grammarTopics": [
       "negation",
       "modal-verbs",
-      "coordinating-conjunctions"
+      "coordinating-conjunctions",
+      "modal-particles"
     ],
     "importKey": "ja|adverb|learner-sentence|Sie will ja sagen, aber sie kann nicht.",
     "kind": "learner-sentence",
@@ -12708,7 +12769,9 @@
     "grammarTopic": null,
     "grammarTopics": [
       "dative",
-      "dative-pronouns"
+      "dative-pronouns",
+      "indirect-questions",
+      "punctuation"
     ],
     "importKey": "mir|pronoun|learner-sentence|Ich weiß, wie es mir geht.",
     "kind": "learner-sentence",
@@ -12763,7 +12826,10 @@
       "yes-no-questions",
       "accusative",
       "dative",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-accusative-order",
+      "zu-infinitive",
+      "punctuation"
     ],
     "importKey": "mir|pronoun|learner-sentence|Ist das alles, was du mir zu sagen hast?",
     "kind": "learner-sentence",
@@ -12834,7 +12900,9 @@
       "accusative",
       "perfekt-haben",
       "dative",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-accusative-order",
+      "punctuation"
     ],
     "importKey": "mir|pronoun|learner-sentence|Sie wissen nicht, was er mir gesagt hat.",
     "kind": "learner-sentence",
@@ -13186,7 +13254,8 @@
     "grammarTopics": [
       "w-questions",
       "accusative",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-prepositions"
     ],
     "importKey": "mit|preposition|learner-sentence|Was willst du mit mir?",
     "kind": "learner-sentence",
@@ -13234,7 +13303,9 @@
     "grammarTopics": [
       "personal-pronouns",
       "dative-pronouns",
-      "subordinate-clauses"
+      "dative-prepositions",
+      "subordinate-clauses",
+      "punctuation"
     ],
     "importKey": "mit|preposition|learner-sentence|Sie will, dass ich mit ihr gehe.",
     "kind": "learner-sentence",
@@ -13294,7 +13365,9 @@
       "sein-haben",
       "accusative",
       "modal-verbs",
-      "relative-clauses"
+      "dative-prepositions",
+      "relative-clauses",
+      "punctuation"
     ],
     "importKey": "mit|preposition|learner-sentence|Du bist es, mit der ich das machen will.",
     "kind": "learner-sentence",
@@ -13362,7 +13435,8 @@
     "grammarTopics": [
       "negation",
       "modal-verbs",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-prepositions"
     ],
     "importKey": "mit|preposition|learner-sentence|Ich kann nicht mit dir gehen.",
     "kind": "learner-sentence",
@@ -13415,7 +13489,9 @@
     "grammarTopics": [
       "w-questions",
       "dative-pronouns",
-      "subordinate-clauses"
+      "dative-prepositions",
+      "subordinate-clauses",
+      "punctuation"
     ],
     "importKey": "mit|preposition|learner-sentence|Wie wäre es, wenn du mit mir kommst?",
     "kind": "learner-sentence",
@@ -14574,7 +14650,8 @@
     "grammarTopics": [
       "personal-pronouns",
       "accusative",
-      "subordinate-clauses"
+      "subordinate-clauses",
+      "punctuation"
     ],
     "importKey": "dass|conjunction|learner-sentence|Ich weiß, dass du das weißt.",
     "kind": "learner-sentence",
@@ -14629,7 +14706,9 @@
       "accusative",
       "modal-verbs",
       "perfekt-haben",
-      "subordinate-clauses"
+      "subordinate-clauses",
+      "punctuation",
+      "subjective-modals"
     ],
     "importKey": "dass|conjunction|learner-sentence|Es kann nicht sein, dass er das gesagt hat.",
     "kind": "learner-sentence",
@@ -14696,7 +14775,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "perfekt-sein",
-      "subordinate-clauses"
+      "subordinate-clauses",
+      "punctuation"
     ],
     "importKey": "dass|conjunction|learner-sentence|Gut, dass Sie gekommen sind.",
     "kind": "learner-sentence",
@@ -14746,7 +14826,8 @@
       "sein-haben",
       "accusative",
       "accusative-pronouns",
-      "subordinate-clauses"
+      "subordinate-clauses",
+      "punctuation"
     ],
     "importKey": "dass|conjunction|learner-sentence|Wir wissen, dass du es hast.",
     "kind": "learner-sentence",
@@ -14801,7 +14882,8 @@
       "sein-haben",
       "negation",
       "imperative",
-      "subordinate-clauses"
+      "subordinate-clauses",
+      "punctuation"
     ],
     "importKey": "dass|conjunction|learner-sentence|Sag ihr nicht, dass ich hier bin!",
     "kind": "learner-sentence",
@@ -15382,7 +15464,8 @@
       "negation",
       "accusative",
       "accusative-pronouns",
-      "subordinate-clauses"
+      "subordinate-clauses",
+      "punctuation"
     ],
     "importKey": "mich|pronoun|learner-sentence|Ich will nicht, dass er mich so sieht.",
     "kind": "learner-sentence",
@@ -15445,7 +15528,9 @@
     "grammarTopics": [
       "accusative",
       "accusative-prepositions",
-      "perfekt-haben"
+      "perfekt-haben",
+      "modal-past",
+      "punctuation"
     ],
     "importKey": "mich|pronoun|learner-sentence|Er hat für mich alles getan, was er konnte.",
     "kind": "learner-sentence",
@@ -15897,7 +15982,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "negation",
-      "coordinating-conjunctions"
+      "coordinating-conjunctions",
+      "werden"
     ],
     "importKey": "aber|conjunction|learner-sentence|Ich würde, aber ich kann nicht.",
     "kind": "learner-sentence",
@@ -15949,7 +16035,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "verb-second",
-      "accusative"
+      "accusative",
+      "demonstrative-pronouns"
     ],
     "importKey": "aber|conjunction|learner-sentence|Das kannst du aber gut.",
     "kind": "learner-sentence",
@@ -15998,6 +16085,7 @@
       "verb-second",
       "negation",
       "coordinating-conjunctions",
+      "modal-past",
       "subordinate-clauses"
     ],
     "importKey": "aber|conjunction|learner-sentence|Wenn ich wollte, könnte ich, aber ich will nicht.",
@@ -16065,7 +16153,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "personal-pronouns",
-      "negation"
+      "negation",
+      "futur-i"
     ],
     "importKey": "aber|conjunction|learner-sentence|Wir werden gehen, aber du nicht.",
     "kind": "learner-sentence",
@@ -16589,7 +16678,9 @@
     "grammarTopics": [
       "sein-haben",
       "accusative",
-      "relative-clauses"
+      "relative-clauses",
+      "demonstrative-pronouns",
+      "punctuation"
     ],
     "importKey": "wollen|verb|learner-sentence|Das ist der, den wir wollen.",
     "kind": "learner-sentence",
@@ -16641,7 +16732,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "yes-no-questions",
-      "accusative"
+      "accusative",
+      "punctuation"
     ],
     "importKey": "wollen|verb|learner-sentence|Hast du, was du wolltest?",
     "kind": "learner-sentence",
@@ -16688,7 +16780,9 @@
     "grammarTopic": null,
     "grammarTopics": [
       "yes-no-questions",
-      "accusative"
+      "accusative",
+      "modal-past",
+      "punctuation"
     ],
     "importKey": "wollen|verb|learner-sentence|Haben Sie, was Sie wollten?",
     "kind": "learner-sentence",
@@ -16736,7 +16830,8 @@
     "grammarTopics": [
       "yes-no-questions",
       "negation",
-      "accusative"
+      "accusative",
+      "demonstrative-pronouns"
     ],
     "importKey": "wollen|verb|learner-sentence|Willst du die nicht?",
     "kind": "learner-sentence",
@@ -18046,7 +18141,8 @@
     "germanSentence": "Die wissen das.",
     "grammarTopic": null,
     "grammarTopics": [
-      "accusative"
+      "accusative",
+      "demonstrative-pronouns"
     ],
     "importKey": "wissen|verb|learner-sentence|Die wissen das.",
     "kind": "learner-sentence",
@@ -18083,7 +18179,9 @@
     "grammarTopic": null,
     "grammarTopics": [
       "sein-haben",
-      "negation"
+      "negation",
+      "indirect-questions",
+      "punctuation"
     ],
     "importKey": "wissen|verb|learner-sentence|Ich weiß nicht, was was ist.",
     "kind": "learner-sentence",
@@ -18230,7 +18328,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "yes-no-questions",
-      "accusative"
+      "accusative",
+      "praeteritum"
     ],
     "importKey": "wissen|verb|learner-sentence|Wussten Sie das?",
     "kind": "learner-sentence",
@@ -18896,7 +18995,10 @@
     "englishTranslation": "You should listen to him.",
     "germanSentence": "Du solltest auf ihn hören.",
     "grammarTopic": null,
-    "grammarTopics": [],
+    "grammarTopics": [
+      "konjunktiv-ii-polite",
+      "verbs-with-prepositions"
+    ],
     "importKey": "auf|preposition|learner-sentence|Du solltest auf ihn hören.",
     "kind": "learner-sentence",
     "meaningId": null,
@@ -18940,7 +19042,9 @@
     "englishTranslation": "This one's on me.",
     "germanSentence": "Der geht auf mich!",
     "grammarTopic": null,
-    "grammarTopics": [],
+    "grammarTopics": [
+      "demonstrative-pronouns"
+    ],
     "importKey": "auf|preposition|learner-sentence|Der geht auf mich!",
     "kind": "learner-sentence",
     "meaningId": null,
@@ -19603,7 +19707,8 @@
     "germanSentence": "Du wirst hier mit mir sein.",
     "grammarTopic": null,
     "grammarTopics": [
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-prepositions"
     ],
     "importKey": "hier|adverb|learner-sentence|Du wirst hier mit mir sein.",
     "kind": "learner-sentence",
@@ -20184,7 +20289,8 @@
       "accusative-pronouns",
       "modal-verbs",
       "dative",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-accusative-order"
     ],
     "importKey": "sagen|verb|learner-sentence|Wir können es ihr nicht sagen.",
     "kind": "learner-sentence",
@@ -20235,7 +20341,8 @@
     "germanSentence": "Sie sagte das.",
     "grammarTopic": null,
     "grammarTopics": [
-      "accusative"
+      "accusative",
+      "praeteritum"
     ],
     "importKey": "sagen|verb|learner-sentence|Sie sagte das.",
     "kind": "learner-sentence",
@@ -20273,7 +20380,9 @@
     "grammarTopics": [
       "sein-haben",
       "accusative",
-      "imperative"
+      "imperative",
+      "zu-infinitive",
+      "punctuation"
     ],
     "importKey": "sagen|verb|learner-sentence|Sag, was du zu sagen hast.",
     "kind": "learner-sentence",
@@ -20326,7 +20435,8 @@
     "grammarTopics": [
       "present-regular",
       "sein-haben",
-      "accusative"
+      "accusative",
+      "punctuation"
     ],
     "importKey": "sagen|verb|learner-sentence|Das ist, was ich sage.",
     "kind": "learner-sentence",
@@ -21584,7 +21694,10 @@
     "grammarTopics": [
       "personal-pronouns",
       "negation",
-      "subordinate-clauses"
+      "modal-past",
+      "subordinate-clauses",
+      "praeteritum",
+      "punctuation"
     ],
     "importKey": "gehen|verb|learner-sentence|Er wollte nicht, dass sie ging.",
     "kind": "learner-sentence",
@@ -22316,7 +22429,8 @@
     "germanSentence": "Die sind gut.",
     "grammarTopic": null,
     "grammarTopics": [
-      "sein-haben"
+      "sein-haben",
+      "demonstrative-pronouns"
     ],
     "importKey": "gut|adjective|learner-sentence|Die sind gut.",
     "kind": "learner-sentence",
@@ -22352,7 +22466,8 @@
     "germanSentence": "Der ist gut.",
     "grammarTopic": null,
     "grammarTopics": [
-      "sein-haben"
+      "sein-haben",
+      "demonstrative-pronouns"
     ],
     "importKey": "gut|adjective|learner-sentence|Der ist gut.",
     "kind": "learner-sentence",
@@ -22390,7 +22505,10 @@
     "grammarTopics": [
       "accusative",
       "dative",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-accusative-order",
+      "adjective-endings",
+      "futur-i"
     ],
     "importKey": "gut|adjective|learner-sentence|Ich werde dir den guten geben.",
     "kind": "learner-sentence",
@@ -22440,7 +22558,11 @@
     "englishTranslation": "This will be the best.",
     "germanSentence": "Das wird das beste sein.",
     "grammarTopic": null,
-    "grammarTopics": [],
+    "grammarTopics": [
+      "comparison",
+      "adjective-endings",
+      "futur-i"
+    ],
     "importKey": "gut|adjective|learner-sentence|Das wird das beste sein.",
     "kind": "learner-sentence",
     "meaningId": null,
@@ -22928,7 +23050,8 @@
     "grammarTopics": [
       "sein-haben",
       "negation",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-prepositions"
     ],
     "importKey": "von|preposition|learner-sentence|Das ist nicht von mir.",
     "kind": "learner-sentence",
@@ -22975,7 +23098,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "yes-no-questions",
-      "accusative"
+      "accusative",
+      "dative-prepositions"
     ],
     "importKey": "von|preposition|learner-sentence|Wollen Sie noch eines von denen?",
     "kind": "learner-sentence",
@@ -23026,7 +23150,8 @@
     "germanSentence": "Wir sind von hier.",
     "grammarTopic": null,
     "grammarTopics": [
-      "sein-haben"
+      "sein-haben",
+      "dative-prepositions"
     ],
     "importKey": "von|preposition|learner-sentence|Wir sind von hier.",
     "kind": "learner-sentence",
@@ -23069,7 +23194,8 @@
     "grammarTopics": [
       "w-questions",
       "accusative",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-prepositions"
     ],
     "importKey": "von|preposition|learner-sentence|Was willst du von mir?",
     "kind": "learner-sentence",
@@ -23116,7 +23242,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "sein-haben",
-      "negation"
+      "negation",
+      "dative-prepositions"
     ],
     "importKey": "von|preposition|learner-sentence|Ich bin nicht von hier.",
     "kind": "learner-sentence",
@@ -23717,7 +23844,8 @@
       "yes-no-questions",
       "accusative",
       "accusative-pronouns",
-      "dative"
+      "dative",
+      "dative-accusative-order"
     ],
     "importKey": "alle|pronoun|learner-sentence|Hast du es allen gesagt?",
     "kind": "learner-sentence",
@@ -23765,7 +23893,8 @@
     "grammarTopics": [
       "personal-pronouns",
       "sein-haben",
-      "accusative"
+      "accusative",
+      "punctuation"
     ],
     "importKey": "alle|pronoun|learner-sentence|Du bist alles, was ich habe.",
     "kind": "learner-sentence",
@@ -24207,7 +24336,10 @@
     "grammarTopic": null,
     "grammarTopics": [
       "verb-second",
-      "subordinate-clauses"
+      "modal-past",
+      "subordinate-clauses",
+      "werden",
+      "punctuation"
     ],
     "importKey": "wenn|conjunction|learner-sentence|Wenn ich könnte, würde ich.",
     "kind": "learner-sentence",
@@ -24254,7 +24386,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "modal-verbs",
-      "subordinate-clauses"
+      "subordinate-clauses",
+      "punctuation"
     ],
     "importKey": "wenn|conjunction|learner-sentence|Du kannst gehen, wenn du willst.",
     "kind": "learner-sentence",
@@ -24309,7 +24442,9 @@
       "w-questions",
       "negation",
       "accusative",
-      "subordinate-clauses"
+      "subordinate-clauses",
+      "konjunktiv-ii-unreal",
+      "punctuation"
     ],
     "importKey": "wenn|conjunction|learner-sentence|Was würdest du machen, wenn ich nicht hier wäre?",
     "kind": "learner-sentence",
@@ -24375,7 +24510,8 @@
     "germanSentence": "Ich komme, wenn ich kann.",
     "grammarTopic": null,
     "grammarTopics": [
-      "subordinate-clauses"
+      "subordinate-clauses",
+      "punctuation"
     ],
     "importKey": "wenn|conjunction|learner-sentence|Ich komme, wenn ich kann.",
     "kind": "learner-sentence",
@@ -24902,7 +25038,9 @@
     "grammarTopics": [
       "sein-haben",
       "accusative",
-      "accusative-pronouns"
+      "accusative-pronouns",
+      "zu-infinitive",
+      "punctuation"
     ],
     "importKey": "dich|pronoun|learner-sentence|Es ist gut, dich hier zu haben.",
     "kind": "learner-sentence",
@@ -25055,7 +25193,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "sein-haben",
-      "accusative-prepositions"
+      "accusative-prepositions",
+      "demonstrative-pronouns"
     ],
     "importKey": "dich|pronoun|learner-sentence|Die sind alle für dich.",
     "kind": "learner-sentence",
@@ -25505,7 +25644,8 @@
     "grammarTopics": [
       "yes-no-questions",
       "accusative",
-      "modal-verbs"
+      "modal-verbs",
+      "punctuation"
     ],
     "importKey": "müssen|verb|learner-sentence|Weißt du, was du tun musst?",
     "kind": "learner-sentence",
@@ -25561,7 +25701,8 @@
       "accusative",
       "accusative-pronouns",
       "modal-verbs",
-      "subordinate-clauses"
+      "subordinate-clauses",
+      "punctuation"
     ],
     "importKey": "müssen|verb|learner-sentence|Wenn ihr es nicht tun wollt, müsst ihr nicht.",
     "kind": "learner-sentence",
@@ -25628,7 +25769,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "negation",
-      "coordinating-conjunctions"
+      "coordinating-conjunctions",
+      "modal-past"
     ],
     "importKey": "müssen|verb|learner-sentence|Wir wollten nicht gehen, aber wir mussten.",
     "kind": "learner-sentence",
@@ -26287,7 +26429,8 @@
     "grammarTopics": [
       "w-questions",
       "accusative",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-prepositions"
     ],
     "importKey": "machen|verb|learner-sentence|Was wirst du mit mir machen?",
     "kind": "learner-sentence",
@@ -26971,7 +27114,8 @@
     "germanSentence": "Du hättest zu mir kommen können.",
     "grammarTopic": null,
     "grammarTopics": [
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-prepositions"
     ],
     "importKey": "kommen|verb|learner-sentence|Du hättest zu mir kommen können.",
     "kind": "learner-sentence",
@@ -27060,7 +27204,9 @@
     "grammarTopics": [
       "personal-pronouns",
       "verb-second",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-prepositions",
+      "praeteritum"
     ],
     "importKey": "kommen|verb|learner-sentence|„Komm, wir gehen!“, sagte er zu mir.",
     "kind": "learner-sentence",
@@ -27118,7 +27264,8 @@
     "grammarTopics": [
       "w-questions",
       "negation",
-      "subordinate-clauses"
+      "subordinate-clauses",
+      "punctuation"
     ],
     "importKey": "kommen|verb|learner-sentence|Wie kommt es, dass sie nicht kommt?",
     "kind": "learner-sentence",
@@ -27762,7 +27909,9 @@
       "personal-pronouns",
       "accusative",
       "accusative-pronouns",
-      "dative"
+      "dative",
+      "dative-accusative-order",
+      "praeteritum"
     ],
     "importKey": "kein|article-determiner|learner-sentence|Ich dachte, du wolltest es keinem sagen.",
     "kind": "learner-sentence",
@@ -28367,7 +28516,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "present-regular",
-      "subordinate-clauses"
+      "subordinate-clauses",
+      "punctuation"
     ],
     "importKey": "nein|particle|learner-sentence|Aber was, wenn er nein sagt?",
     "kind": "learner-sentence",
@@ -28786,7 +28936,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "sein-haben",
-      "negation"
+      "negation",
+      "demonstrative-pronouns"
     ],
     "importKey": "dieser|article-determiner|learner-sentence|Es ist nicht dieser.",
     "kind": "learner-sentence",
@@ -28828,7 +28979,10 @@
     "grammarTopic": null,
     "grammarTopics": [
       "imperative",
-      "dative"
+      "dative",
+      "dative-accusative-order",
+      "der-words",
+      "indefinite-pronouns"
     ],
     "importKey": "dieser|article-determiner|learner-sentence|Geben Sie diesem Mann nichts mehr!",
     "kind": "learner-sentence",
@@ -28880,7 +29034,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "sein-haben",
-      "w-questions"
+      "w-questions",
+      "demonstrative-pronouns"
     ],
     "importKey": "dieser|article-determiner|learner-sentence|Was sind diese?",
     "kind": "learner-sentence",
@@ -28953,7 +29108,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "yes-no-questions",
-      "accusative"
+      "accusative",
+      "demonstrative-pronouns"
     ],
     "importKey": "dieser|article-determiner|learner-sentence|Hast du diesen schon gesehen?",
     "kind": "learner-sentence",
@@ -29335,7 +29491,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "yes-no-questions",
-      "accusative"
+      "accusative",
+      "dative-prepositions"
     ],
     "importKey": "noch|adverb|learner-sentence|Wollt ihr noch eines von denen?",
     "kind": "learner-sentence",
@@ -29387,7 +29544,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "sein-haben",
-      "yes-no-questions"
+      "yes-no-questions",
+      "zu-infinitive"
     ],
     "importKey": "noch|adverb|learner-sentence|Ist sie noch zu haben?",
     "kind": "learner-sentence",
@@ -29942,7 +30100,10 @@
     "grammarTopic": null,
     "grammarTopics": [
       "dative",
-      "dative-pronouns"
+      "dative-pronouns",
+      "passive",
+      "indirect-questions",
+      "punctuation"
     ],
     "importKey": "nur|adverb|learner-sentence|Ich weiß nur, was mir gesagt wurde.",
     "kind": "learner-sentence",
@@ -30516,7 +30677,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "dative",
-      "dative-pronouns"
+      "dative-pronouns",
+      "futur-i"
     ],
     "importKey": "dir|pronoun|learner-sentence|Es wird dir gut gehen.",
     "kind": "learner-sentence",
@@ -30566,7 +30728,8 @@
       "accusative",
       "perfekt-haben",
       "dative",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-accusative-order"
     ],
     "importKey": "dir|pronoun|learner-sentence|Ich habe dir nicht alles gesagt.",
     "kind": "learner-sentence",
@@ -30624,7 +30787,9 @@
       "modal-verbs",
       "dative",
       "dative-pronouns",
-      "subordinate-clauses"
+      "dative-accusative-order",
+      "subordinate-clauses",
+      "punctuation"
     ],
     "importKey": "dir|pronoun|learner-sentence|Du weißt, dass ich es dir nicht sagen kann.",
     "kind": "learner-sentence",
@@ -30692,7 +30857,8 @@
     "grammarTopics": [
       "sein-haben",
       "w-questions",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-prepositions"
     ],
     "importKey": "dir|pronoun|learner-sentence|Was ist mit dir?",
     "kind": "learner-sentence",
@@ -31033,7 +31199,9 @@
     "germanSentence": "Ich werde tun, was ich kann.",
     "grammarTopic": null,
     "grammarTopics": [
-      "accusative"
+      "accusative",
+      "futur-i",
+      "punctuation"
     ],
     "importKey": "tun|verb|learner-sentence|Ich werde tun, was ich kann.",
     "kind": "learner-sentence",
@@ -31086,7 +31254,8 @@
     "grammarTopics": [
       "verb-second",
       "negation",
-      "accusative"
+      "accusative",
+      "demonstrative-pronouns"
     ],
     "importKey": "tun|verb|learner-sentence|Das tu ich nicht.",
     "kind": "learner-sentence",
@@ -31171,7 +31340,9 @@
     "grammarTopic": null,
     "grammarTopics": [
       "personal-pronouns",
-      "accusative"
+      "accusative",
+      "indirect-questions",
+      "punctuation"
     ],
     "importKey": "tun|verb|learner-sentence|Wir wissen, was du tust.",
     "kind": "learner-sentence",
@@ -31751,7 +31922,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "accusative",
-      "accusative-prepositions"
+      "accusative-prepositions",
+      "praeteritum"
     ],
     "importKey": "sich|pronoun|learner-sentence|Er tat das alles nur für sich.",
     "kind": "learner-sentence",
@@ -31807,7 +31979,8 @@
     "germanSentence": "Sie haben sich gefunden.",
     "grammarTopic": null,
     "grammarTopics": [
-      "perfekt-haben"
+      "perfekt-haben",
+      "reflexive-verbs"
     ],
     "importKey": "sich|pronoun|learner-sentence|Sie haben sich gefunden.",
     "kind": "learner-sentence",
@@ -31850,7 +32023,8 @@
     "grammarTopics": [
       "w-questions",
       "accusative",
-      "modal-verbs"
+      "modal-verbs",
+      "dative-prepositions"
     ],
     "importKey": "sich|pronoun|learner-sentence|Wer kann das von sich sagen?",
     "kind": "learner-sentence",
@@ -31901,7 +32075,9 @@
     "germanSentence": "Das ist, was sich so tut.",
     "grammarTopic": null,
     "grammarTopics": [
-      "sein-haben"
+      "sein-haben",
+      "reflexive-verbs",
+      "punctuation"
     ],
     "importKey": "sich|pronoun|learner-sentence|Das ist, was sich so tut.",
     "kind": "learner-sentence",
@@ -31953,7 +32129,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "negation",
-      "imperative"
+      "imperative",
+      "reflexive-verbs"
     ],
     "importKey": "sich|pronoun|learner-sentence|Lassen Sie sich hier nicht noch mal sehen!",
     "kind": "learner-sentence",
@@ -32715,7 +32892,8 @@
     "germanSentence": "Wir haben uns.",
     "grammarTopic": null,
     "grammarTopics": [
-      "sein-haben"
+      "sein-haben",
+      "reflexive-verbs"
     ],
     "importKey": "uns|pronoun|learner-sentence|Wir haben uns.",
     "kind": "learner-sentence",
@@ -32754,7 +32932,9 @@
       "present-regular",
       "sein-haben",
       "dative",
-      "dative-pronouns"
+      "dative-pronouns",
+      "indirect-questions",
+      "punctuation"
     ],
     "importKey": "uns|pronoun|learner-sentence|Sagen Sie uns, was das ist.",
     "kind": "learner-sentence",
@@ -32810,7 +32990,11 @@
       "accusative-pronouns",
       "dative",
       "dative-pronouns",
-      "subordinate-clauses"
+      "dative-accusative-order",
+      "subordinate-clauses",
+      "konjunktiv-ii-unreal",
+      "konjunktiv-ii-past",
+      "punctuation"
     ],
     "importKey": "uns|pronoun|learner-sentence|Wenn er es wüsste, hätte er es uns gesagt.",
     "kind": "learner-sentence",
@@ -32877,7 +33061,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "sein-haben",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-prepositions"
     ],
     "importKey": "uns|pronoun|learner-sentence|Du bist einer von uns.",
     "kind": "learner-sentence",
@@ -32925,7 +33110,8 @@
     "grammarTopics": [
       "w-questions",
       "accusative",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-prepositions"
     ],
     "importKey": "uns|pronoun|learner-sentence|Was willst du mit uns?",
     "kind": "learner-sentence",
@@ -34141,7 +34327,8 @@
       "perfekt-haben",
       "dative",
       "dative-pronouns",
-      "subordinate-clauses"
+      "subordinate-clauses",
+      "punctuation"
     ],
     "importKey": "sollen|verb|learner-sentence|Sie hat dir gesagt, dass du das nicht tun sollst.",
     "kind": "learner-sentence",
@@ -34213,7 +34400,10 @@
     "grammarTopic": null,
     "grammarTopics": [
       "negation",
-      "accusative"
+      "accusative",
+      "konjunktiv-ii-polite",
+      "praeteritum",
+      "punctuation"
     ],
     "importKey": "sollen|verb|learner-sentence|Wir wussten nicht, was wir machen sollten.",
     "kind": "learner-sentence",
@@ -34719,7 +34909,9 @@
       "yes-no-questions",
       "accusative",
       "perfekt-haben",
-      "relative-clauses"
+      "relative-clauses",
+      "demonstrative-pronouns",
+      "punctuation"
     ],
     "importKey": "sehen|verb|learner-sentence|Ist das der, den du gesehen hast?",
     "kind": "learner-sentence",
@@ -34893,7 +35085,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "accusative",
-      "accusative-pronouns"
+      "accusative-pronouns",
+      "praeteritum"
     ],
     "importKey": "sehen|verb|learner-sentence|Wir sahen es.",
     "kind": "learner-sentence",
@@ -35627,7 +35820,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "personal-pronouns",
-      "accusative"
+      "accusative",
+      "punctuation"
     ],
     "importKey": "auch|adverb|learner-sentence|Wir wissen alles, was du auch weißt.",
     "kind": "learner-sentence",
@@ -36133,7 +36327,9 @@
       "verb-second",
       "accusative",
       "dative",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-accusative-order",
+      "demonstrative-pronouns"
     ],
     "importKey": "schon|adverb|learner-sentence|Das hast du mir schon gesagt.",
     "kind": "learner-sentence",
@@ -36183,7 +36379,9 @@
     "englishTranslation": "All right, all right, I'm going.",
     "germanSentence": "Gut, gut, ich geh' ja schon.",
     "grammarTopic": null,
-    "grammarTopics": [],
+    "grammarTopics": [
+      "modal-particles"
+    ],
     "importKey": "schon|adverb|learner-sentence|Gut, gut, ich geh' ja schon.",
     "kind": "learner-sentence",
     "meaningId": "3be030747cd6b635",
@@ -36237,7 +36435,13 @@
       "negation",
       "accusative",
       "dative",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-accusative-order",
+      "konjunktiv-ii-polite",
+      "praeteritum",
+      "indirect-questions",
+      "demonstrative-pronouns",
+      "punctuation"
     ],
     "importKey": "schon|adverb|learner-sentence|Was könnten die uns sagen, was wir nicht schon wüssten?",
     "kind": "learner-sentence",
@@ -36313,7 +36517,8 @@
       "accusative-pronouns",
       "perfekt-haben",
       "dative",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-accusative-order"
     ],
     "importKey": "schon|adverb|learner-sentence|Haben Sie es ihr schon gesagt?",
     "kind": "learner-sentence",
@@ -36749,7 +36954,8 @@
     "grammarTopics": [
       "verb-second",
       "negation",
-      "modal-verbs"
+      "modal-verbs",
+      "comparison"
     ],
     "importKey": "als|conjunction|learner-sentence|Mehr als das kann ich nicht tun.",
     "kind": "learner-sentence",
@@ -36886,7 +37092,9 @@
       "war-hatte",
       "dative",
       "dative-pronouns",
-      "subordinate-clauses"
+      "subordinate-clauses",
+      "temporal-clauses",
+      "punctuation"
     ],
     "importKey": "als|conjunction|learner-sentence|Mir war, als hättest du was gesagt.",
     "kind": "learner-sentence",
@@ -36943,7 +37151,11 @@
     "grammarTopic": null,
     "grammarTopics": [
       "accusative",
-      "subordinate-clauses"
+      "subordinate-clauses",
+      "praeteritum",
+      "verbs-with-prepositions",
+      "temporal-clauses",
+      "punctuation"
     ],
     "importKey": "als|conjunction|learner-sentence|An was dachte er, als er das sagte?",
     "kind": "learner-sentence",
@@ -37447,7 +37659,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "personal-pronouns",
-      "subordinate-clauses"
+      "subordinate-clauses",
+      "punctuation"
     ],
     "importKey": "jetzt|adverb|learner-sentence|Ich will, dass du jetzt gehst.",
     "kind": "learner-sentence",
@@ -37502,7 +37715,10 @@
       "negation",
       "accusative",
       "accusative-pronouns",
-      "subordinate-clauses"
+      "modal-past",
+      "subordinate-clauses",
+      "adverbs-word-order",
+      "punctuation"
     ],
     "importKey": "jetzt|adverb|learner-sentence|Wenn ich dich nicht wollte, wäre ich jetzt nicht hier.",
     "kind": "learner-sentence",
@@ -37618,7 +37834,9 @@
     "grammarTopics": [
       "sein-haben",
       "verb-second",
-      "subordinate-clauses"
+      "subordinate-clauses",
+      "demonstrative-pronouns",
+      "punctuation"
     ],
     "importKey": "jetzt|adverb|learner-sentence|Jetzt wissen die, dass wir hier sind.",
     "kind": "learner-sentence",
@@ -38025,7 +38243,9 @@
       "sein-haben",
       "accusative",
       "accusative-pronouns",
-      "perfekt-haben"
+      "perfekt-haben",
+      "dative-prepositions",
+      "punctuation"
     ],
     "importKey": "ihn|pronoun|learner-sentence|Du hast ihn zu dem gemacht, was er ist.",
     "kind": "learner-sentence",
@@ -38497,6 +38717,7 @@
       "modal-verbs",
       "dative",
       "dative-pronouns",
+      "dative-accusative-order",
       "subordinate-clauses"
     ],
     "importKey": "dann|adverb|learner-sentence|Wenn du es weißt, dann kannst du es mir sagen.",
@@ -38568,7 +38789,8 @@
     "germanSentence": "Gut! Dann mach, was du willst!",
     "grammarTopic": null,
     "grammarTopics": [
-      "accusative"
+      "accusative",
+      "punctuation"
     ],
     "importKey": "dann|adverb|learner-sentence|Gut! Dann mach, was du willst!",
     "kind": "learner-sentence",
@@ -38621,7 +38843,8 @@
     "grammarTopics": [
       "verb-second",
       "accusative",
-      "accusative-pronouns"
+      "accusative-pronouns",
+      "futur-i"
     ],
     "importKey": "dann|adverb|learner-sentence|Dann werde ich es tun.",
     "kind": "learner-sentence",
@@ -38669,7 +38892,9 @@
     "grammarTopics": [
       "personal-pronouns",
       "sein-haben",
-      "subordinate-clauses"
+      "subordinate-clauses",
+      "reflexive-verbs",
+      "punctuation"
     ],
     "importKey": "dann|adverb|learner-sentence|Wir sehen uns dann, wenn du hier bist.",
     "kind": "learner-sentence",
@@ -39138,7 +39363,8 @@
       "accusative",
       "modal-verbs",
       "dative",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-accusative-order"
     ],
     "importKey": "geben|verb|learner-sentence|Was kannst du mir geben?",
     "kind": "learner-sentence",
@@ -39229,7 +39455,8 @@
       "accusative-pronouns",
       "perfekt-haben",
       "dative",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-accusative-order"
     ],
     "importKey": "geben|verb|learner-sentence|Er hat es mir nicht gegeben.",
     "kind": "learner-sentence",
@@ -39283,7 +39510,8 @@
       "accusative",
       "accusative-pronouns",
       "dative",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-accusative-order"
     ],
     "importKey": "geben|verb|learner-sentence|Ich gebe es dir.",
     "kind": "learner-sentence",
@@ -39325,7 +39553,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "accusative",
-      "imperative"
+      "imperative",
+      "punctuation"
     ],
     "importKey": "geben|verb|learner-sentence|Gib ihr, was sie will!",
     "kind": "learner-sentence",
@@ -39901,7 +40130,10 @@
     "grammarTopics": [
       "verb-second",
       "dative-pronouns",
-      "subordinate-clauses"
+      "subordinate-clauses",
+      "konjunktiv-ii-unreal",
+      "modal-particles",
+      "punctuation"
     ],
     "importKey": "an|preposition|learner-sentence|Wenn es an mir wäre, würde ich ja sagen.",
     "kind": "learner-sentence",
@@ -40018,7 +40250,8 @@
     "germanSentence": "Ich habe an dich gedacht.",
     "grammarTopic": null,
     "grammarTopics": [
-      "perfekt-haben"
+      "perfekt-haben",
+      "verbs-with-prepositions"
     ],
     "importKey": "an|preposition|learner-sentence|Ich habe an dich gedacht.",
     "kind": "learner-sentence",
@@ -40066,7 +40299,9 @@
     "grammarTopics": [
       "sein-haben",
       "accusative",
-      "accusative-pronouns"
+      "accusative-pronouns",
+      "verbs-with-prepositions",
+      "lassen"
     ],
     "importKey": "an|preposition|learner-sentence|Das hat mich an dich denken lassen.",
     "kind": "learner-sentence",
@@ -40125,7 +40360,8 @@
       "present-regular",
       "verb-second",
       "accusative",
-      "accusative-pronouns"
+      "accusative-pronouns",
+      "dative-prepositions"
     ],
     "importKey": "an|preposition|learner-sentence|Von jetzt an machen wir es so.",
     "kind": "learner-sentence",
@@ -40610,7 +40846,8 @@
     "grammarTopics": [
       "sein-haben",
       "verb-second",
-      "negation"
+      "negation",
+      "two-way-prepositions"
     ],
     "importKey": "im|preposition-contraction|learner-sentence|Im Haus ist er nicht.",
     "kind": "learner-sentence",
@@ -40659,7 +40896,8 @@
       "yes-no-questions",
       "accusative",
       "perfekt-haben",
-      "dative"
+      "dative",
+      "punctuation"
     ],
     "importKey": "im|preposition-contraction|learner-sentence|Bist du dir im Klaren, was du gerade gesagt hast?",
     "kind": "learner-sentence",
@@ -40840,7 +41078,11 @@
     "germanSentence": "Wir sind den ganzen Tag im Haus geblieben.",
     "grammarTopic": null,
     "grammarTopics": [
-      "perfekt-sein"
+      "perfekt-sein",
+      "two-way-prepositions",
+      "adjective-endings",
+      "adjective-after-der",
+      "adverbs-word-order"
     ],
     "importKey": "im|preposition-contraction|learner-sentence|Wir sind den ganzen Tag im Haus geblieben.",
     "kind": "learner-sentence",
@@ -41240,7 +41482,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "sein-haben",
-      "negation"
+      "negation",
+      "demonstrative-pronouns"
     ],
     "importKey": "sein|article-determiner|learner-sentence|Die ist meine, nicht seine.",
     "kind": "learner-sentence",
@@ -41287,7 +41530,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "sein-haben",
-      "negation"
+      "negation",
+      "demonstrative-pronouns"
     ],
     "importKey": "sein|article-determiner|learner-sentence|Der ist seiner, oder nicht?",
     "kind": "learner-sentence",
@@ -41336,7 +41580,11 @@
       "personal-pronouns",
       "possessives",
       "war-hatte",
-      "subordinate-clauses"
+      "dative-prepositions",
+      "place-direction",
+      "subordinate-clauses",
+      "praeteritum",
+      "punctuation"
     ],
     "importKey": "sein|article-determiner|learner-sentence|Er war nie da, wenn ich zu seinem Haus ging.",
     "kind": "learner-sentence",
@@ -41957,7 +42205,10 @@
     "grammarTopics": [
       "accusative",
       "accusative-pronouns",
-      "perfekt-sein"
+      "perfekt-sein",
+      "zu-infinitive",
+      "purpose-clauses",
+      "punctuation"
     ],
     "importKey": "um|preposition|learner-sentence|Wir sind gekommen, um dich zu sehen.",
     "kind": "learner-sentence",
@@ -42015,7 +42266,10 @@
     "grammarTopics": [
       "yes-no-questions",
       "accusative",
-      "accusative-pronouns"
+      "accusative-pronouns",
+      "zu-infinitive",
+      "purpose-clauses",
+      "punctuation"
     ],
     "importKey": "um|preposition|learner-sentence|Bist du hier, um mich zu sehen?",
     "kind": "learner-sentence",
@@ -42073,7 +42327,10 @@
     "grammarTopics": [
       "accusative",
       "accusative-pronouns",
-      "modal-verbs"
+      "modal-verbs",
+      "zu-infinitive",
+      "purpose-clauses",
+      "punctuation"
     ],
     "importKey": "um|preposition|learner-sentence|Du musst es gesehen haben, um es zu glauben.",
     "kind": "learner-sentence",
@@ -42625,7 +42882,8 @@
     "germanSentence": "Das ist doch was!",
     "grammarTopic": null,
     "grammarTopics": [
-      "sein-haben"
+      "sein-haben",
+      "modal-particles"
     ],
     "importKey": "doch|adverb|learner-sentence|Das ist doch was!",
     "kind": "learner-sentence",
@@ -42670,7 +42928,10 @@
       "modal-verbs",
       "dative",
       "dative-pronouns",
-      "subordinate-clauses"
+      "dative-accusative-order",
+      "subordinate-clauses",
+      "modal-particles",
+      "punctuation"
     ],
     "importKey": "doch|adverb|learner-sentence|Du weißt doch, dass du mir alles sagen kannst.",
     "kind": "learner-sentence",
@@ -42738,7 +42999,8 @@
     "grammarTopics": [
       "negation",
       "accusative",
-      "accusative-pronouns"
+      "accusative-pronouns",
+      "modal-particles"
     ],
     "importKey": "doch|adverb|learner-sentence|Ich kann es doch nicht.",
     "kind": "learner-sentence",
@@ -42784,7 +43046,8 @@
     "germanSentence": "Ihr werdet doch nicht gehen, oder?",
     "grammarTopic": null,
     "grammarTopics": [
-      "negation"
+      "negation",
+      "modal-particles"
     ],
     "importKey": "doch|adverb|learner-sentence|Ihr werdet doch nicht gehen, oder?",
     "kind": "learner-sentence",
@@ -42836,7 +43099,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "negation",
-      "imperative"
+      "imperative",
+      "modal-particles"
     ],
     "importKey": "doch|adverb|learner-sentence|Sag doch so was nicht!",
     "kind": "learner-sentence",
@@ -43410,7 +43674,8 @@
       "negation",
       "accusative",
       "accusative-pronouns",
-      "modal-verbs"
+      "modal-verbs",
+      "punctuation"
     ],
     "importKey": "lassen|verb|learner-sentence|Können wir es nicht so lassen, wie es ist?",
     "kind": "learner-sentence",
@@ -43477,7 +43742,9 @@
     "grammarTopic": null,
     "grammarTopics": [
       "accusative",
-      "accusative-pronouns"
+      "accusative-pronouns",
+      "praeteritum",
+      "lassen"
     ],
     "importKey": "lassen|verb|learner-sentence|Ich ließ sie gehen.",
     "kind": "learner-sentence",
@@ -43521,7 +43788,8 @@
       "personal-pronouns",
       "accusative",
       "accusative-pronouns",
-      "subordinate-clauses"
+      "subordinate-clauses",
+      "punctuation"
     ],
     "importKey": "lassen|verb|learner-sentence|Ich kann es, wenn du mich nur lässt.",
     "kind": "learner-sentence",
@@ -43585,7 +43853,8 @@
       "accusative",
       "accusative-pronouns",
       "imperative",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-prepositions"
     ],
     "importKey": "lassen|verb|learner-sentence|Lasst uns zu mir gehen.",
     "kind": "learner-sentence",
@@ -44267,7 +44536,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "sein-haben",
-      "negation"
+      "negation",
+      "demonstrative-pronouns"
     ],
     "importKey": "oder|conjunction|learner-sentence|Die ist ihre, oder nicht?",
     "kind": "learner-sentence",
@@ -44362,7 +44632,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "sein-haben",
-      "negation"
+      "negation",
+      "dative-prepositions"
     ],
     "importKey": "oder|conjunction|learner-sentence|Ihr seid nicht von hier, oder?",
     "kind": "learner-sentence",
@@ -44415,7 +44686,8 @@
     "grammarTopics": [
       "negation",
       "accusative",
-      "modal-verbs"
+      "modal-verbs",
+      "punctuation"
     ],
     "importKey": "oder|conjunction|learner-sentence|Ich weiß nicht, was ich tun oder sagen soll.",
     "kind": "learner-sentence",
@@ -44771,7 +45043,10 @@
     "germanSentence": "Ich wollte nur mal sehen, wie das so ist.",
     "grammarTopic": null,
     "grammarTopics": [
-      "sein-haben"
+      "sein-haben",
+      "modal-past",
+      "modal-particles",
+      "punctuation"
     ],
     "importKey": "mal|adverb|learner-sentence|Ich wollte nur mal sehen, wie das so ist.",
     "kind": "learner-sentence",
@@ -44838,7 +45113,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "w-questions",
-      "accusative"
+      "accusative",
+      "modal-particles"
     ],
     "importKey": "mal|adverb|learner-sentence|Was willst du mal werden?",
     "kind": "learner-sentence",
@@ -44982,7 +45258,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "verb-second",
-      "war-hatte"
+      "war-hatte",
+      "modal-particles"
     ],
     "importKey": "mal|adverb|learner-sentence|Hier waren wir schon mal.",
     "kind": "learner-sentence",
@@ -46557,7 +46834,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "perfekt-sein",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-prepositions"
     ],
     "importKey": "nach|preposition|learner-sentence|Er ist nach mir gegangen.",
     "kind": "learner-sentence",
@@ -46604,7 +46882,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "imperative",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-prepositions"
     ],
     "importKey": "nach|preposition|learner-sentence|Geh und sieh nach ihm!",
     "kind": "learner-sentence",
@@ -46650,7 +46929,9 @@
     "germanSentence": "Ich sehe mal nach ihr.",
     "grammarTopic": null,
     "grammarTopics": [
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-prepositions",
+      "modal-particles"
     ],
     "importKey": "nach|preposition|learner-sentence|Ich sehe mal nach ihr.",
     "kind": "learner-sentence",
@@ -46697,7 +46978,11 @@
     "grammarTopic": null,
     "grammarTopics": [
       "modal-verbs",
-      "subordinate-clauses"
+      "dative-prepositions",
+      "place-direction",
+      "subordinate-clauses",
+      "adverbs-word-order",
+      "punctuation"
     ],
     "importKey": "nach|preposition|learner-sentence|Du kannst jetzt nach Hause gehen, wenn du willst.",
     "kind": "learner-sentence",
@@ -46768,7 +47053,9 @@
       "verb-second",
       "negation",
       "accusative",
-      "subordinate-clauses"
+      "dative-prepositions",
+      "subordinate-clauses",
+      "konjunktiv-ii-polite"
     ],
     "importKey": "nach|preposition|learner-sentence|Nach dem, was er sagt, denke ich nicht, dass wir gehen sollten.",
     "kind": "learner-sentence",
@@ -47183,7 +47470,8 @@
     "germanSentence": "Das ist nichts.",
     "grammarTopic": null,
     "grammarTopics": [
-      "sein-haben"
+      "sein-haben",
+      "indefinite-pronouns"
     ],
     "importKey": "nichts|pronoun|learner-sentence|Das ist nichts.",
     "kind": "learner-sentence",
@@ -47219,7 +47507,8 @@
     "germanSentence": "Ich bin nichts.",
     "grammarTopic": null,
     "grammarTopics": [
-      "sein-haben"
+      "sein-haben",
+      "indefinite-pronouns"
     ],
     "importKey": "nichts|pronoun|learner-sentence|Ich bin nichts.",
     "kind": "learner-sentence",
@@ -47255,7 +47544,8 @@
     "germanSentence": "Sie haben nichts.",
     "grammarTopic": null,
     "grammarTopics": [
-      "sein-haben"
+      "sein-haben",
+      "indefinite-pronouns"
     ],
     "importKey": "nichts|pronoun|learner-sentence|Sie haben nichts.",
     "kind": "learner-sentence",
@@ -47292,7 +47582,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "modal-verbs",
-      "accusative-prepositions"
+      "accusative-prepositions",
+      "indefinite-pronouns"
     ],
     "importKey": "nichts|pronoun|learner-sentence|Wir können nichts für dich tun.",
     "kind": "learner-sentence",
@@ -47345,7 +47636,9 @@
     "grammarTopics": [
       "negation",
       "accusative",
-      "modal-verbs"
+      "modal-verbs",
+      "indefinite-pronouns",
+      "punctuation"
     ],
     "importKey": "nichts|pronoun|learner-sentence|Du musst nichts sagen, was du nicht sagen willst.",
     "kind": "learner-sentence",
@@ -47605,7 +47898,8 @@
       "verb-second",
       "negation",
       "accusative",
-      "perfekt-haben"
+      "perfekt-haben",
+      "demonstrative-pronouns"
     ],
     "importKey": "denken|verb|learner-sentence|Das habe ich nicht gedacht.",
     "kind": "learner-sentence",
@@ -47651,7 +47945,10 @@
     "germanSentence": "Wir werden zu dem, was wir denken.",
     "grammarTopic": null,
     "grammarTopics": [
-      "accusative"
+      "accusative",
+      "dative-prepositions",
+      "werden",
+      "punctuation"
     ],
     "importKey": "denken|verb|learner-sentence|Wir werden zu dem, was wir denken.",
     "kind": "learner-sentence",
@@ -47709,7 +48006,8 @@
     "grammarTopics": [
       "sein-haben",
       "negation",
-      "accusative"
+      "accusative",
+      "punctuation"
     ],
     "importKey": "denken|verb|learner-sentence|Es ist nicht das, was du denkst.",
     "kind": "learner-sentence",
@@ -47812,7 +48110,9 @@
     "grammarTopic": null,
     "grammarTopics": [
       "w-questions",
-      "accusative"
+      "accusative",
+      "konjunktiv-ii-polite",
+      "punctuation"
     ],
     "importKey": "denken|verb|learner-sentence|Was denkt ihr, was das sein könnte?",
     "kind": "learner-sentence",
@@ -48400,7 +48700,8 @@
       "present-regular",
       "es-gibt-man",
       "dative",
-      "dative-pronouns"
+      "dative-pronouns",
+      "konjunktiv-i"
     ],
     "importKey": "man|pronoun|learner-sentence|Man sagt, es gehe dir gut.",
     "kind": "learner-sentence",
@@ -48503,7 +48804,9 @@
       "present-regular",
       "accusative",
       "es-gibt-man",
-      "accusative-pronouns"
+      "accusative-pronouns",
+      "indirect-questions",
+      "punctuation"
     ],
     "importKey": "man|pronoun|learner-sentence|Ich weiß, wie man es macht.",
     "kind": "learner-sentence",
@@ -48559,7 +48862,8 @@
       "es-gibt-man",
       "accusative-pronouns",
       "modal-verbs",
-      "coordinating-conjunctions"
+      "coordinating-conjunctions",
+      "konjunktiv-ii-polite"
     ],
     "importKey": "man|pronoun|learner-sentence|Ja, man kann es tun, aber man sollte es nicht.",
     "kind": "learner-sentence",
@@ -49028,7 +49332,9 @@
       "accusative",
       "perfekt-haben",
       "dative",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-accusative-order",
+      "punctuation"
     ],
     "importKey": "ihnen|pronoun|learner-sentence|Das ist nicht das, was ich ihnen gesagt habe.",
     "kind": "learner-sentence",
@@ -49096,7 +49402,9 @@
     "grammarTopics": [
       "dative",
       "dative-pronouns",
-      "subordinate-clauses"
+      "subordinate-clauses",
+      "praeteritum",
+      "punctuation"
     ],
     "importKey": "ihnen|pronoun|learner-sentence|Sie sagten mir, dass es ihnen gut gehe.",
     "kind": "learner-sentence",
@@ -49160,7 +49468,9 @@
       "w-questions",
       "accusative",
       "dative",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-accusative-order",
+      "futur-i"
     ],
     "importKey": "ihnen|pronoun|learner-sentence|Was werden wir ihnen sagen?",
     "kind": "learner-sentence",
@@ -49211,7 +49521,8 @@
       "accusative-pronouns",
       "perfekt-haben",
       "dative",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-accusative-order"
     ],
     "importKey": "ihnen|pronoun|learner-sentence|Wie hat sie es ihnen gesagt?",
     "kind": "learner-sentence",
@@ -49546,7 +49857,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "personal-pronouns",
-      "sein-haben"
+      "sein-haben",
+      "punctuation"
     ],
     "importKey": "wo|adverb|learner-sentence|Ich bin, wo du bist.",
     "kind": "learner-sentence",
@@ -49668,7 +49980,9 @@
     "germanSentence": "Du weißt, wo ich sein werde.",
     "grammarTopic": null,
     "grammarTopics": [
-      "personal-pronouns"
+      "personal-pronouns",
+      "futur-i",
+      "punctuation"
     ],
     "importKey": "wo|adverb|learner-sentence|Du weißt, wo ich sein werde.",
     "kind": "learner-sentence",
@@ -50225,7 +50539,8 @@
     "germanSentence": "Ich habe etwas.",
     "grammarTopic": null,
     "grammarTopics": [
-      "sein-haben"
+      "sein-haben",
+      "indefinite-pronouns"
     ],
     "importKey": "etwas|pronoun|learner-sentence|Ich habe etwas.",
     "kind": "learner-sentence",
@@ -50264,7 +50579,9 @@
       "sein-haben",
       "negation",
       "accusative",
-      "relative-clauses"
+      "indefinite-pronouns",
+      "relative-clauses",
+      "punctuation"
     ],
     "importKey": "etwas|pronoun|learner-sentence|Das ist etwas, das er nicht kann.",
     "kind": "learner-sentence",
@@ -50320,7 +50637,8 @@
     "germanSentence": "Wie kannst du so etwas sagen?",
     "grammarTopic": null,
     "grammarTopics": [
-      "w-questions"
+      "w-questions",
+      "indefinite-pronouns"
     ],
     "importKey": "etwas|pronoun|learner-sentence|Wie kannst du so etwas sagen?",
     "kind": "learner-sentence",
@@ -50372,7 +50690,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "sein-haben",
-      "accusative-prepositions"
+      "accusative-prepositions",
+      "indefinite-pronouns"
     ],
     "importKey": "etwas|pronoun|learner-sentence|Wir haben etwas für Sie.",
     "kind": "learner-sentence",
@@ -50419,7 +50738,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "sein-haben",
-      "yes-no-questions"
+      "yes-no-questions",
+      "indefinite-pronouns"
     ],
     "importKey": "etwas|pronoun|learner-sentence|Ist es so etwas wie meines?",
     "kind": "learner-sentence",
@@ -50891,7 +51211,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "verb-second",
-      "modal-verbs"
+      "modal-verbs",
+      "punctuation"
     ],
     "importKey": "oh|interjection|learner-sentence|Oh, wie kannst du so was nur sagen!",
     "kind": "learner-sentence",
@@ -50999,7 +51320,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "negation",
-      "accusative"
+      "accusative",
+      "praeteritum"
     ],
     "importKey": "oh|interjection|learner-sentence|Oh! Das wusste ich nicht!",
     "kind": "learner-sentence",
@@ -51421,7 +51743,9 @@
     "germanSentence": "Gehen Sie mit diesen Männern.",
     "grammarTopic": null,
     "grammarTopics": [
-      "noun-plural"
+      "noun-plural",
+      "dative-prepositions",
+      "der-words"
     ],
     "importKey": "Mann|noun|learner-sentence|Gehen Sie mit diesen Männern.",
     "kind": "learner-sentence",
@@ -52078,7 +52402,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "sein-haben",
-      "negation"
+      "negation",
+      "zu-infinitive"
     ],
     "importKey": "mehr|adverb|learner-sentence|Es ist nicht mehr zu haben.",
     "kind": "learner-sentence",
@@ -52129,7 +52454,8 @@
     "germanSentence": "Sie hat mehr wie er sein wollen.",
     "grammarTopic": null,
     "grammarTopics": [
-      "sein-haben"
+      "sein-haben",
+      "comparison"
     ],
     "importKey": "mehr|adverb|learner-sentence|Sie hat mehr wie er sein wollen.",
     "kind": "learner-sentence",
@@ -52720,7 +53046,9 @@
       "negation",
       "modal-verbs",
       "dative",
-      "dative-pronouns"
+      "dative-pronouns",
+      "indirect-questions",
+      "punctuation"
     ],
     "importKey": "also|adverb|learner-sentence|Du willst mir also nicht sagen, was das ist?",
     "kind": "learner-sentence",
@@ -52787,7 +53115,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "sein-haben",
-      "negation"
+      "negation",
+      "demonstrative-pronouns"
     ],
     "importKey": "also|adverb|learner-sentence|Die denken nicht, also sind sie nicht.",
     "kind": "learner-sentence",
@@ -53434,7 +53763,9 @@
     "germanSentence": "Er wird bei ihr sein.",
     "grammarTopic": null,
     "grammarTopics": [
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-prepositions",
+      "futur-i"
     ],
     "importKey": "bei|preposition|learner-sentence|Er wird bei ihr sein.",
     "kind": "learner-sentence",
@@ -53484,7 +53815,8 @@
       "negation",
       "accusative",
       "accusative-pronouns",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-prepositions"
     ],
     "importKey": "bei|preposition|learner-sentence|Ich habe es nicht bei mir.",
     "kind": "learner-sentence",
@@ -53535,7 +53867,8 @@
     "germanSentence": "Du hättest bei mir sein können.",
     "grammarTopic": null,
     "grammarTopics": [
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-prepositions"
     ],
     "importKey": "bei|preposition|learner-sentence|Du hättest bei mir sein können.",
     "kind": "learner-sentence",
@@ -53588,7 +53921,8 @@
     "grammarTopics": [
       "negation",
       "war-hatte",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-prepositions"
     ],
     "importKey": "bei|preposition|learner-sentence|Sie waren nicht bei mir.",
     "kind": "learner-sentence",
@@ -53635,7 +53969,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "sein-haben",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-prepositions"
     ],
     "importKey": "bei|preposition|learner-sentence|Ihr habt was gut bei uns.",
     "kind": "learner-sentence",
@@ -54074,7 +54409,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "w-questions",
-      "perfekt-sein"
+      "perfekt-sein",
+      "dative-prepositions"
     ],
     "importKey": "aus|preposition|learner-sentence|Was ist aus denen geworden?",
     "kind": "learner-sentence",
@@ -54122,7 +54458,9 @@
     "grammarTopics": [
       "present-stem-change",
       "verb-second",
-      "es-gibt-man"
+      "es-gibt-man",
+      "dative-prepositions",
+      "comparison"
     ],
     "importKey": "aus|preposition|learner-sentence|Von hier aus sieht man mehr.",
     "kind": "learner-sentence",
@@ -54174,7 +54512,9 @@
     "grammarTopic": null,
     "grammarTopics": [
       "w-questions",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-prepositions",
+      "futur-i"
     ],
     "importKey": "aus|preposition|learner-sentence|Was wird aus ihr werden?",
     "kind": "learner-sentence",
@@ -54222,7 +54562,9 @@
     "grammarTopics": [
       "present-regular",
       "negation",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-prepositions",
+      "reflexive-verbs"
     ],
     "importKey": "aus|preposition|learner-sentence|Er macht sich nicht viel aus mir.",
     "kind": "learner-sentence",
@@ -54278,7 +54620,9 @@
     "germanSentence": "Aus was ist es gemacht?",
     "grammarTopic": null,
     "grammarTopics": [
-      "sein-haben"
+      "sein-haben",
+      "dative-prepositions",
+      "passive-forms"
     ],
     "importKey": "aus|preposition|learner-sentence|Aus was ist es gemacht?",
     "kind": "learner-sentence",
@@ -54674,7 +55018,8 @@
     "grammarTopics": [
       "sein-haben",
       "negation",
-      "accusative"
+      "accusative",
+      "punctuation"
     ],
     "importKey": "immer|adverb|learner-sentence|Wir wollen immer das, was wir nicht haben.",
     "kind": "learner-sentence",
@@ -54784,7 +55129,8 @@
       "accusative",
       "accusative-pronouns",
       "modal-verbs",
-      "subordinate-clauses"
+      "subordinate-clauses",
+      "punctuation"
     ],
     "importKey": "immer|adverb|learner-sentence|Du kannst es immer noch machen, wenn du willst.",
     "kind": "learner-sentence",
@@ -54849,7 +55195,10 @@
     "englishTranslation": "I'll always be here.",
     "germanSentence": "Ich werde immer hier sein.",
     "grammarTopic": null,
-    "grammarTopics": [],
+    "grammarTopics": [
+      "futur-i",
+      "adverbs-word-order"
+    ],
     "importKey": "immer|adverb|learner-sentence|Ich werde immer hier sein.",
     "kind": "learner-sentence",
     "meaningId": null,
@@ -55378,7 +55727,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "negation",
-      "accusative"
+      "accusative",
+      "punctuation"
     ],
     "importKey": "ganz|adjective|learner-sentence|Nicht ganz das, was ich will.",
     "kind": "learner-sentence",
@@ -55476,7 +55826,9 @@
     "germanSentence": "Bleib einfach den ganzen Tag hier!",
     "grammarTopic": null,
     "grammarTopics": [
-      "imperative"
+      "imperative",
+      "adjective-endings",
+      "adjective-after-der"
     ],
     "importKey": "ganz|adjective|learner-sentence|Bleib einfach den ganzen Tag hier!",
     "kind": "learner-sentence",
@@ -55527,7 +55879,11 @@
     "germanSentence": "Ich werde die ganze Zeit bei dir sein.",
     "grammarTopic": null,
     "grammarTopics": [
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-prepositions",
+      "adjective-endings",
+      "adjective-after-der",
+      "futur-i"
     ],
     "importKey": "ganz|adjective|learner-sentence|Ich werde die ganze Zeit bei dir sein.",
     "kind": "learner-sentence",
@@ -56204,7 +56560,8 @@
     "germanSentence": "Das war unsrer.",
     "grammarTopic": null,
     "grammarTopics": [
-      "war-hatte"
+      "war-hatte",
+      "comparison"
     ],
     "importKey": "unser|article-determiner|learner-sentence|Das war unsrer.",
     "kind": "learner-sentence",
@@ -56241,7 +56598,9 @@
     "grammarTopic": null,
     "grammarTopics": [
       "possessives",
-      "subordinate-clauses"
+      "subordinate-clauses",
+      "futur-i",
+      "punctuation"
     ],
     "importKey": "unser|article-determiner|learner-sentence|Wir wissen, dass unser Tag kommen wird.",
     "kind": "learner-sentence",
@@ -56619,7 +56978,9 @@
       "accusative-pronouns",
       "perfekt-haben",
       "dative",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-accusative-order",
+      "punctuation"
     ],
     "importKey": "warum|adverb|learner-sentence|Ich weiß, warum ihr es mir nicht gesagt habt.",
     "kind": "learner-sentence",
@@ -57170,7 +57531,8 @@
     "grammarTopics": [
       "personal-pronouns",
       "present-regular",
-      "accusative"
+      "accusative",
+      "punctuation"
     ],
     "importKey": "hören|verb|learner-sentence|Er hört alles, was du sagst.",
     "kind": "learner-sentence",
@@ -57222,7 +57584,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "accusative",
-      "accusative-pronouns"
+      "accusative-pronouns",
+      "praeteritum"
     ],
     "importKey": "hören|verb|learner-sentence|Sie hörten es.",
     "kind": "learner-sentence",
@@ -57777,7 +58140,8 @@
       "accusative-pronouns",
       "imperative",
       "dative",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-accusative-order"
     ],
     "importKey": "bitte|adverb|learner-sentence|Bitte sagen Sie es mir.",
     "kind": "learner-sentence",
@@ -57883,7 +58247,8 @@
       "sein-haben",
       "yes-no-questions",
       "dative",
-      "dative-pronouns"
+      "dative-pronouns",
+      "punctuation"
     ],
     "importKey": "bitte|adverb|learner-sentence|Sagst du mir bitte, was ist?",
     "kind": "learner-sentence",
@@ -57939,7 +58304,9 @@
       "accusative",
       "modal-verbs",
       "dative",
-      "dative-pronouns"
+      "dative-pronouns",
+      "indirect-questions",
+      "punctuation"
     ],
     "importKey": "bitte|adverb|learner-sentence|Könntest du mir bitte sagen, wie ich das machen soll?",
     "kind": "learner-sentence",
@@ -58012,7 +58379,8 @@
     "grammarTopics": [
       "yes-no-questions",
       "accusative",
-      "accusative-prepositions"
+      "accusative-prepositions",
+      "konjunktiv-ii-polite"
     ],
     "importKey": "bitte|adverb|learner-sentence|Würdet ihr das bitte für mich tun?",
     "kind": "learner-sentence",
@@ -58333,7 +58701,8 @@
     "grammarTopics": [
       "present-regular",
       "dative",
-      "dative-verbs"
+      "dative-verbs",
+      "demonstrative-pronouns"
     ],
     "importKey": "glauben|verb|learner-sentence|Ich glaube denen.",
     "kind": "learner-sentence",
@@ -58420,7 +58789,9 @@
     "grammarTopics": [
       "present-regular",
       "w-questions",
-      "accusative"
+      "accusative",
+      "konjunktiv-ii-polite",
+      "punctuation"
     ],
     "importKey": "glauben|verb|learner-sentence|Was glaubst du, was das sein könnte?",
     "kind": "learner-sentence",
@@ -58476,7 +58847,8 @@
     "germanSentence": "Ich glaubte, das wären sie.",
     "grammarTopic": null,
     "grammarTopics": [
-      "personal-pronouns"
+      "personal-pronouns",
+      "praeteritum"
     ],
     "importKey": "glauben|verb|learner-sentence|Ich glaubte, das wären sie.",
     "kind": "learner-sentence",
@@ -59096,7 +59468,8 @@
     "grammarTopics": [
       "negation",
       "accusative",
-      "accusative-pronouns"
+      "accusative-pronouns",
+      "futur-i"
     ],
     "importKey": "finden|verb|learner-sentence|Sie werden es nicht finden.",
     "kind": "learner-sentence",
@@ -59146,7 +59519,8 @@
       "negation",
       "accusative",
       "accusative-pronouns",
-      "subordinate-clauses"
+      "subordinate-clauses",
+      "punctuation"
     ],
     "importKey": "finden|verb|learner-sentence|Ich will nicht, dass er mich findet.",
     "kind": "learner-sentence",
@@ -59740,7 +60114,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "perfekt-sein",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-prepositions"
     ],
     "importKey": "sehr|adverb|learner-sentence|Du bist sehr gut zu mir gewesen.",
     "kind": "learner-sentence",
@@ -59846,7 +60221,8 @@
     "grammarTopics": [
       "present-regular",
       "sein-haben",
-      "accusative"
+      "accusative",
+      "punctuation"
     ],
     "importKey": "sehr|adverb|learner-sentence|Ich bin sehr gut in dem, was ich mache.",
     "kind": "learner-sentence",
@@ -59958,7 +60334,9 @@
     "germanSentence": "Wir haben noch sehr viel mehr zu tun.",
     "grammarTopic": null,
     "grammarTopics": [
-      "sein-haben"
+      "sein-haben",
+      "comparison",
+      "zu-infinitive"
     ],
     "importKey": "sehr|adverb|learner-sentence|Wir haben noch sehr viel mehr zu tun.",
     "kind": "learner-sentence",
@@ -60315,7 +60693,8 @@
     "grammarTopics": [
       "sein-haben",
       "w-questions",
-      "accusative"
+      "accusative",
+      "modal-particles"
     ],
     "importKey": "denn|adverb|learner-sentence|Was hast du denn?",
     "kind": "learner-sentence",
@@ -60360,7 +60739,8 @@
       "negation",
       "accusative",
       "accusative-pronouns",
-      "modal-verbs"
+      "modal-verbs",
+      "modal-particles"
     ],
     "importKey": "denn|adverb|learner-sentence|Wollen Sie es denn nicht wissen?",
     "kind": "learner-sentence",
@@ -60413,7 +60793,8 @@
     "grammarTopics": [
       "yes-no-questions",
       "negation",
-      "accusative"
+      "accusative",
+      "modal-particles"
     ],
     "importKey": "denn|adverb|learner-sentence|Wusstest du das denn nicht?",
     "kind": "learner-sentence",
@@ -60459,7 +60840,8 @@
     "germanSentence": "Aber was soll das denn sein?",
     "grammarTopic": null,
     "grammarTopics": [
-      "modal-verbs"
+      "modal-verbs",
+      "modal-particles"
     ],
     "importKey": "denn|adverb|learner-sentence|Aber was soll das denn sein?",
     "kind": "learner-sentence",
@@ -60511,7 +60893,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "yes-no-questions",
-      "accusative"
+      "accusative",
+      "modal-particles"
     ],
     "importKey": "denn|adverb|learner-sentence|Können sie das denn?",
     "kind": "learner-sentence",
@@ -61015,7 +61398,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "sein-haben",
-      "subordinate-clauses"
+      "subordinate-clauses",
+      "punctuation"
     ],
     "importKey": "wieder|adverb|learner-sentence|Es ist gut, dass du wieder da bist!",
     "kind": "learner-sentence",
@@ -61075,7 +61459,9 @@
     "englishTranslation": "He'll be here again.",
     "germanSentence": "Er wird wieder hier sein.",
     "grammarTopic": null,
-    "grammarTopics": [],
+    "grammarTopics": [
+      "futur-i"
+    ],
     "importKey": "wieder|adverb|learner-sentence|Er wird wieder hier sein.",
     "kind": "learner-sentence",
     "meaningId": null,
@@ -61235,7 +61621,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "accusative",
-      "subordinate-clauses"
+      "subordinate-clauses",
+      "punctuation"
     ],
     "importKey": "wieder|adverb|learner-sentence|Du könntest das wieder tun, wenn du wolltest.",
     "kind": "learner-sentence",
@@ -61686,7 +62073,8 @@
     "grammarTopics": [
       "sein-haben",
       "verb-second",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-prepositions"
     ],
     "importKey": "ihm|pronoun|learner-sentence|So ist das mit ihm.",
     "kind": "learner-sentence",
@@ -61736,7 +62124,9 @@
       "accusative",
       "perfekt-haben",
       "dative",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-accusative-order",
+      "punctuation"
     ],
     "importKey": "ihm|pronoun|learner-sentence|Ich weiß, was du ihm gesagt hast.",
     "kind": "learner-sentence",
@@ -61795,7 +62185,8 @@
       "accusative",
       "accusative-pronouns",
       "dative",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-accusative-order"
     ],
     "importKey": "ihm|pronoun|learner-sentence|Sie hätte es ihm sagen können.",
     "kind": "learner-sentence",
@@ -61852,7 +62243,9 @@
       "perfekt-haben",
       "war-hatte",
       "dative",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-accusative-order",
+      "punctuation"
     ],
     "importKey": "ihm|pronoun|learner-sentence|Das war es aber nicht, was ich ihm gesagt habe.",
     "kind": "learner-sentence",
@@ -61928,7 +62321,8 @@
       "imperative",
       "dative",
       "dative-pronouns",
-      "subordinate-clauses"
+      "subordinate-clauses",
+      "punctuation"
     ],
     "importKey": "ihm|pronoun|learner-sentence|Sag ihm nicht, dass ich hier bin.",
     "kind": "learner-sentence",
@@ -62306,7 +62700,10 @@
     "grammarTopics": [
       "accusative",
       "accusative-pronouns",
-      "perfekt-haben"
+      "perfekt-haben",
+      "dative-prepositions",
+      "adjective-endings",
+      "adjective-no-article"
     ],
     "importKey": "zum|preposition-contraction|learner-sentence|Ich habe sie zum letzten Mal gesehen.",
     "kind": "learner-sentence",
@@ -62361,7 +62758,10 @@
     "englishTranslation": "Night becomes day.",
     "germanSentence": "Die Nacht wird zum Tage.",
     "grammarTopic": null,
-    "grammarTopics": [],
+    "grammarTopics": [
+      "dative-prepositions",
+      "werden"
+    ],
     "importKey": "zum|preposition-contraction|learner-sentence|Die Nacht wird zum Tage.",
     "kind": "learner-sentence",
     "meaningId": null,
@@ -62406,7 +62806,9 @@
     "germanSentence": "Das Mädchen wurde zur Frau und die Frau zum Manne.",
     "grammarTopic": null,
     "grammarTopics": [
-      "noun-gender"
+      "noun-gender",
+      "dative-prepositions",
+      "werden"
     ],
     "importKey": "zum|preposition-contraction|learner-sentence|Das Mädchen wurde zur Frau und die Frau zum Manne.",
     "kind": "learner-sentence",
@@ -62478,7 +62880,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "present-regular",
-      "accusative-prepositions"
+      "accusative-prepositions",
+      "dative-prepositions"
     ],
     "importKey": "zum|preposition-contraction|learner-sentence|Wir warten bis zum Abend.",
     "kind": "learner-sentence",
@@ -62525,7 +62928,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "sein-haben",
-      "possessives"
+      "possessives",
+      "dative-prepositions"
     ],
     "importKey": "zum|preposition-contraction|learner-sentence|Mein Vater ist zu alt zum Arbeiten.",
     "kind": "learner-sentence",
@@ -63038,7 +63442,9 @@
     "englishTranslation": "He is likely to come.",
     "germanSentence": "Er wird vielleicht kommen.",
     "grammarTopic": null,
-    "grammarTopics": [],
+    "grammarTopics": [
+      "futur-i"
+    ],
     "importKey": "vielleicht|adverb|learner-sentence|Er wird vielleicht kommen.",
     "kind": "learner-sentence",
     "meaningId": null,
@@ -63590,7 +63996,9 @@
     "grammarTopics": [
       "personal-pronouns",
       "sein-haben",
-      "negation"
+      "negation",
+      "indirect-questions",
+      "punctuation"
     ],
     "importKey": "wer|pronoun|learner-sentence|Sie wissen nicht, wer ich bin.",
     "kind": "learner-sentence",
@@ -63642,7 +64050,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "negation",
-      "accusative"
+      "accusative",
+      "punctuation"
     ],
     "importKey": "wer|pronoun|learner-sentence|Ich weiß nicht, wer das kann und wer nicht.",
     "kind": "learner-sentence",
@@ -64881,7 +65290,10 @@
     "grammarTopics": [
       "noun-plural",
       "accusative",
-      "imperative"
+      "imperative",
+      "der-words",
+      "adjective-endings",
+      "adjective-after-der"
     ],
     "importKey": "schön|adjective|learner-sentence|Da sieh nur diese schönen Männer!",
     "kind": "learner-sentence",
@@ -64969,7 +65381,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "sein-haben",
-      "dative-pronouns"
+      "dative-pronouns",
+      "comparison"
     ],
     "importKey": "schön|adjective|learner-sentence|Ich bin schöner als ihr.",
     "kind": "learner-sentence",
@@ -65445,7 +65858,10 @@
     "grammarTopics": [
       "accusative",
       "dative",
-      "dative-pronouns"
+      "dative-pronouns",
+      "dative-accusative-order",
+      "praeteritum",
+      "konjunktiv-i"
     ],
     "importKey": "leid|adjective|learner-sentence|Sie sagte, es tue ihr leid.",
     "kind": "learner-sentence",
@@ -65500,7 +65916,8 @@
       "modal-verbs",
       "dative",
       "dative-pronouns",
-      "dative-verbs"
+      "dative-verbs",
+      "dative-prepositions"
     ],
     "importKey": "leid|adjective|learner-sentence|Es tut mir leid, ich kann nicht mit dir gehen.",
     "kind": "learner-sentence",
@@ -65571,7 +65988,9 @@
     "germanSentence": "Er tat sich nicht leid.",
     "grammarTopic": null,
     "grammarTopics": [
-      "negation"
+      "negation",
+      "reflexive-verbs",
+      "praeteritum"
     ],
     "importKey": "leid|adjective|learner-sentence|Er tat sich nicht leid.",
     "kind": "learner-sentence",
@@ -65619,7 +66038,8 @@
     "grammarTopics": [
       "separable-verbs",
       "dative",
-      "dative-verbs"
+      "dative-verbs",
+      "demonstrative-pronouns"
     ],
     "importKey": "leid|adjective|learner-sentence|Wir tun denen leid.",
     "kind": "learner-sentence",
@@ -67165,7 +67585,10 @@
     "germanSentence": "Ich wusste, dass dieser Moment kommt.",
     "grammarTopic": null,
     "grammarTopics": [
-      "subordinate-clauses"
+      "der-words",
+      "subordinate-clauses",
+      "praeteritum",
+      "punctuation"
     ],
     "importKey": "Moment|noun|learner-sentence|Ich wusste, dass dieser Moment kommt.",
     "kind": "learner-sentence",
@@ -67219,6 +67642,9 @@
       "noun-plural",
       "possessives",
       "war-hatte",
+      "comparison",
+      "adjective-endings",
+      "adjective-after-der",
       "genitive"
     ],
     "importKey": "Moment|noun|learner-sentence|Das war einer der besten Momente meines Lebens.",
@@ -67280,7 +67706,8 @@
     "germanSentence": "Moment mal! Was ist das?",
     "grammarTopic": null,
     "grammarTopics": [
-      "sein-haben"
+      "sein-haben",
+      "modal-particles"
     ],
     "importKey": "Moment|noun|learner-sentence|Moment mal! Was ist das?",
     "kind": "learner-sentence",
@@ -67326,7 +67753,8 @@
     "germanSentence": "Es gibt im Moment viel zu tun.",
     "grammarTopic": null,
     "grammarTopics": [
-      "present-stem-change"
+      "present-stem-change",
+      "zu-infinitive"
     ],
     "importKey": "Moment|noun|learner-sentence|Es gibt im Moment viel zu tun.",
     "kind": "learner-sentence",
@@ -67384,7 +67812,9 @@
     "grammarTopics": [
       "verb-second",
       "perfekt-haben",
-      "relative-clauses"
+      "verbs-with-prepositions",
+      "relative-clauses",
+      "punctuation"
     ],
     "importKey": "Moment|noun|learner-sentence|Jetzt kommt der Moment, auf den ihr alle gewartet habt!",
     "kind": "learner-sentence",
@@ -67984,7 +68414,9 @@
     "grammarTopic": null,
     "grammarTopics": [
       "accusative",
-      "separable-verbs"
+      "separable-verbs",
+      "dative-prepositions",
+      "punctuation"
     ],
     "importKey": "anfangen|verb|learner-sentence|Fangen wir mit dem an, was wir können!",
     "kind": "learner-sentence",
@@ -68044,7 +68476,9 @@
     "englishTranslation": "We'll start.",
     "germanSentence": "Wir werden anfangen.",
     "grammarTopic": null,
-    "grammarTopics": [],
+    "grammarTopics": [
+      "futur-i"
+    ],
     "importKey": "anfangen|verb|learner-sentence|Wir werden anfangen.",
     "kind": "learner-sentence",
     "meaningId": null,
@@ -68080,7 +68514,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "present-stem-change",
-      "separable-verbs"
+      "separable-verbs",
+      "modal-particles"
     ],
     "importKey": "anfangen|verb|learner-sentence|Das fängt ja gut an!",
     "kind": "learner-sentence",
@@ -68127,7 +68562,8 @@
     "grammarTopic": null,
     "grammarTopics": [
       "verb-second",
-      "separable-verbs"
+      "separable-verbs",
+      "praeteritum"
     ],
     "importKey": "anfangen|verb|learner-sentence|Hier fing alles an.",
     "kind": "learner-sentence",
@@ -68761,7 +69197,9 @@
     "germanSentence": "Ich freute mich für sie.",
     "grammarTopic": null,
     "grammarTopics": [
-      "accusative-prepositions"
+      "accusative-prepositions",
+      "reflexive-verbs",
+      "praeteritum"
     ],
     "importKey": "freuen|verb|learner-sentence|Ich freute mich für sie.",
     "kind": "learner-sentence",
@@ -68809,7 +69247,10 @@
     "grammarTopics": [
       "present-regular",
       "accusative",
-      "accusative-pronouns"
+      "accusative-pronouns",
+      "reflexive-verbs",
+      "zu-infinitive",
+      "punctuation"
     ],
     "importKey": "freuen|verb|learner-sentence|Wir freuen uns, dich zu sehen.",
     "kind": "learner-sentence",
@@ -68865,7 +69306,9 @@
       "accusative-pronouns",
       "dative",
       "dative-pronouns",
-      "subordinate-clauses"
+      "subordinate-clauses",
+      "zu-infinitive",
+      "punctuation"
     ],
     "importKey": "freuen|verb|learner-sentence|Es freut mich, zu sehen, dass es dir gut geht.",
     "kind": "learner-sentence",
@@ -68935,7 +69378,11 @@
     "englishTranslation": "He said that he's pleased.",
     "germanSentence": "Er sagte, er freue sich.",
     "grammarTopic": null,
-    "grammarTopics": [],
+    "grammarTopics": [
+      "reflexive-verbs",
+      "praeteritum",
+      "konjunktiv-i"
+    ],
     "importKey": "freuen|verb|learner-sentence|Er sagte, er freue sich.",
     "kind": "learner-sentence",
     "meaningId": null,
@@ -68983,7 +69430,9 @@
       "yes-no-questions",
       "negation",
       "accusative",
-      "accusative-pronouns"
+      "accusative-pronouns",
+      "zu-infinitive",
+      "punctuation"
     ],
     "importKey": "freuen|verb|learner-sentence|Freust du dich nicht, mich zu sehen?",
     "kind": "learner-sentence",
@@ -69907,7 +70356,9 @@
     "germanSentence": "Sie ist ein sehr ängstliches Mädchen.",
     "grammarTopic": null,
     "grammarTopics": [
-      "sein-haben"
+      "sein-haben",
+      "adjective-endings",
+      "adjective-after-ein"
     ],
     "importKey": "ängstlich|adjective|learner-sentence|Sie ist ein sehr ängstliches Mädchen.",
     "kind": "learner-sentence",
@@ -70377,7 +70828,8 @@
     "germanSentence": "Ich bin ein Angsthase.",
     "grammarTopic": null,
     "grammarTopics": [
-      "sein-haben"
+      "sein-haben",
+      "word-formation"
     ],
     "importKey": "Angsthase|noun|learner-sentence|Ich bin ein Angsthase.",
     "kind": "learner-sentence",
@@ -70420,7 +70872,8 @@
     "grammarTopics": [
       "noun-plural",
       "sein-haben",
-      "negation"
+      "negation",
+      "word-formation"
     ],
     "importKey": "Angsthase|noun|learner-sentence|Wir sind keine Angsthasen.",
     "kind": "learner-sentence",
@@ -70461,7 +70914,8 @@
     "germanSentence": "Sei kein Angsthase!",
     "grammarTopic": null,
     "grammarTopics": [
-      "negation"
+      "negation",
+      "word-formation"
     ],
     "importKey": "Angsthase|noun|learner-sentence|Sei kein Angsthase!",
     "kind": "learner-sentence",
@@ -70501,7 +70955,11 @@
       "sein-haben",
       "dative",
       "dative-pronouns",
-      "subordinate-clauses"
+      "subordinate-clauses",
+      "word-formation",
+      "praeteritum",
+      "modal-particles",
+      "punctuation"
     ],
     "importKey": "Angsthase|noun|learner-sentence|Ich sagte dir doch, dass er ein Angsthase ist.",
     "kind": "learner-sentence",
@@ -70567,7 +71025,10 @@
     "germanSentence": "Du bist ein richtiger Angsthase.",
     "grammarTopic": null,
     "grammarTopics": [
-      "sein-haben"
+      "sein-haben",
+      "adjective-endings",
+      "adjective-after-ein",
+      "word-formation"
     ],
     "importKey": "Angsthase|noun|learner-sentence|Du bist ein richtiger Angsthase.",
     "kind": "learner-sentence",

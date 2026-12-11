@@ -186,6 +186,12 @@ Coolify runs migrations at container startup because its application container
 can reach Postgres over the private network. Vercel runs migrations before the
 build instead. Keep migration files small.
 
+### Wörter content
+
+The German content comes from the Wörter import, a one-off command run in the
+app container after a deploy (backup first, `DATABASE_PUSH=false`, a 4 GB Node
+heap). Follow the runbook: [`docs/runbooks/worter-import.md`](docs/runbooks/worter-import.md).
+
 ## VPS Postgres hardening
 
 Before real data entry on an internet-accessible database:

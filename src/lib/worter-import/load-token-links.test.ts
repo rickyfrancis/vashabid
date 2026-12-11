@@ -152,6 +152,25 @@ describe('load: token links', () => {
     expect(fake.spies.update).not.toHaveBeenCalled()
   })
 
+  test('a subset (the seed fixture) over a full import links the words the database holds, so it leaves the examples untouched', async () => {
+    const heim = word('heim', 'adverb', 900, ['heim'])
+    const fake = createFakePayload({}, { versioned: ['words', 'examples'] })
+    await loadBundle(fake.payload, preparedBundle({ examples: [example], words: [ich, gehen, heim] }), { now })
+    const heimID = stored(fake, 'words', 'heim|adverb').id
+    fake.spies.update.mockClear()
+
+    // The seed fixture holds gehen and ich, not heim; prepare links heim all the same.
+    const subset = preparedBundle({ examples: [example], words: [ich, gehen] })
+    subset.manifest.subset = true
+    const { importRun } = await loadBundle(fake.payload, subset, { now })
+
+    expect(exampleCounts(importRun)).toMatchObject({ untouched: 1, updated: 0 })
+    expect(fake.spies.update).not.toHaveBeenCalled()
+    expect(stored(fake, 'examples', example.importKey).tokenLinks).toContainEqual(
+      expect.objectContaining({ start: 9, word: heimID }),
+    )
+  })
+
   test('an example stored before token links gets them as an ordinary update, not as a conflict', async () => {
     const fake = createFakePayload({}, { versioned: ['words', 'examples'] })
     const { tokens, ...withoutTokens } = example

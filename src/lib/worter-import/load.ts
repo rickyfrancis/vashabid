@@ -34,6 +34,7 @@ import { importedGrammarMistakes } from './grammar-mistakes'
 import { importedLearnerErrors } from './learner-errors'
 import { importedFalseFriends } from './false-friends'
 import { importedExamples } from './examples'
+import { withStoredGrammarTopics } from './example-grammar'
 import { importedReadingPool } from './reading-pool'
 import { importedGradedInputLinks } from './graded-input-links'
 import { importedPhrases, storedPhraseSlugs, withFreeSlugs } from './phrases'
@@ -56,8 +57,25 @@ export interface LoadOptions {
    * it returns is listed on the run (the seed replacement's relink).
    */
   afterLoad?: (importKeyIDs: LoadResult['importKeyIDs']) => Promise<ImportWarning[]>
+  /** Milliseconds from a fixed point, for each collection's duration (default `performance.now`). */
+  clock?: () => number
   now?: () => Date
+  /** How long the phases before the load took, recorded on the run. */
+  phases?: ImportPhases
 }
+
+/**
+ * The phases before the load, in milliseconds: preparing the bundle from
+ * Wörter (none when a prepared bundle is loaded) and writing or reading
+ * the bundle files.
+ */
+export interface ImportPhases {
+  bundleDurationMs?: number
+  prepareDurationMs?: number
+}
+
+/** A run's counts row: what one collection or global did and how long it took. */
+type RunCounts = CollectionCounts & { collection: BundleTarget; durationMs: number; loaded: number }
 
 /**
  * One loader per bundle collection. A later loader gets the import key → id
@@ -66,7 +84,11 @@ export interface LoadOptions {
 type CollectionLoader<TCollection extends BundleCollection> = (
   payload: Payload,
   rows: PreparedCollections[TCollection],
-  context: LoadCollectionOptions & { importKeyIDs: LoadResult['importKeyIDs'] },
+  context: LoadCollectionOptions & {
+    importKeyIDs: LoadResult['importKeyIDs']
+    /** A subset of Wörter (the seed fixture). */
+    subset: boolean
+  },
 ) => Promise<CollectionLoadResult>
 
 async function storedImportKeys(
@@ -94,13 +116,14 @@ async function storedImportKeys(
 /**
  * The count check: every import key of the bundle must now be stored, so a
  * partial load is caught before it is recorded as a run. Returns the number
- * loaded, which the run shows next to the bundle's count.
+ * loaded, which the run shows next to the bundle's count, and every stored
+ * import key with its id.
  */
 async function checkStoredCount(
   payload: Payload,
   collection: BundleCollection,
   rows: readonly { importKey: string }[],
-): Promise<number> {
+): Promise<{ loaded: number; stored: Map<string, number> }> {
   const stored = await storedImportKeys(payload, collection)
   const loaded = rows.filter((row) => stored.has(row.importKey)).length
   if (loaded !== rows.length) {
@@ -108,7 +131,7 @@ async function checkStoredCount(
       `Count check failed for ${collection}: ${rows.length} in the bundle, ${loaded} stored`,
     )
   }
-  return loaded
+  return { loaded, stored }
 }
 
 const loaders: { [TCollection in BundleCollection]: CollectionLoader<TCollection> } = {
@@ -130,7 +153,14 @@ const loaders: { [TCollection in BundleCollection]: CollectionLoader<TCollection
     loadImportedCollection(payload, importedGrammarMistakes, rows, context),
   'learner-errors': (payload, rows, context) => loadImportedCollection(payload, importedLearnerErrors, rows, context),
   'false-friends': (payload, rows, context) => loadImportedCollection(payload, importedFalseFriends, rows, context),
-  examples: (payload, rows, context) => loadImportedCollection(payload, importedExamples, rows, context),
+  // A subset's examples name grammar topics it may not hold (#42).
+  examples: (payload, rows, context) =>
+    loadImportedCollection(
+      payload,
+      importedExamples,
+      context.subset ? withStoredGrammarTopics(rows, context.importKeyIDs) : rows,
+      context,
+    ),
   'reading-pool': (payload, rows, context) => loadImportedCollection(payload, importedReadingPool, rows, context),
   'graded-input-links': (payload, rows, context) =>
     loadImportedCollection(payload, importedGradedInputLinks, rows, context),
@@ -194,6 +224,10 @@ async function refuseEmptyCollections(payload: Payload, bundle: PreparedBundle):
   }
 }
 
+function roundedOrNull(ms: number | undefined): null | number {
+  return ms === undefined ? null : Math.round(ms)
+}
+
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
@@ -206,13 +240,13 @@ function errorMessage(error: unknown): string {
 export async function loadBundle(
   payload: Payload,
   bundle: PreparedBundle,
-  { afterLoad, now = () => new Date() }: LoadOptions = {},
+  { afterLoad, clock = () => performance.now(), now = () => new Date(), phases = {} }: LoadOptions = {},
 ): Promise<LoadResult> {
   const startedAt = now()
   // Filled collection by collection, in bundle order.
   const importKeyIDs = {} as LoadResult['importKeyIDs']
   const { worterVersion } = bundle.manifest
-  const counts: (CollectionCounts & { collection: BundleTarget; loaded: number })[] = []
+  const counts: RunCounts[] = []
   const conflicts: ConflictEntry[] = []
   const archived: ArchivedEntry[] = []
   const warnings: ImportWarning[] = []
@@ -225,6 +259,7 @@ export async function loadBundle(
       collection: 'import-runs',
       data: {
         archived,
+        bundleDurationMs: roundedOrNull(phases.bundleDurationMs),
         conflicts,
         counts,
         durationMs: finishedAt.getTime() - startedAt.getTime(),
@@ -232,6 +267,7 @@ export async function loadBundle(
           ? {}
           : { error: `${target ? `${target}: ` : ''}${errorMessage(failure)}` }),
         finishedAt: finishedAt.toISOString(),
+        prepareDurationMs: roundedOrNull(phases.prepareDurationMs),
         sourceSha256: bundle.manifest.sourceSha256,
         startedAt: startedAt.toISOString(),
         status: failure === undefined ? 'succeeded' : 'failed',
@@ -250,19 +286,25 @@ export async function loadBundle(
       const rows = bundle.collections[collection]
       // Each loader takes its own collection's rows; TypeScript can't pair them in a loop.
       const loader = loaders[collection] as CollectionLoader<BundleCollection>
-      const collectionStartedAt = performance.now()
+      const collectionStartedAt = clock()
       const result = await loader(payload, rows as never, {
         // A subset of Wörter says nothing about the content it leaves out.
         archiveMissing: bundle.manifest.subset !== true,
         importKeyIDs,
+        subset: bundle.manifest.subset === true,
         worterVersion,
       })
-      importKeyIDs[collection] = result.ids
-      const loaded = await checkStoredCount(payload, collection, rows)
-      logCollectionLoad(payload, collection, performance.now() - collectionStartedAt, result.counts)
+      const { loaded, stored } = await checkStoredCount(payload, collection, rows)
+      // A subset (the seed fixture) links to every stored document, not only
+      // to its own: over a full import its examples, reading sentences and
+      // phrases then link the words the fixture leaves out as the full
+      // import did, and are untouched instead of rewritten on every seed.
+      importKeyIDs[collection] = bundle.manifest.subset === true ? stored : result.ids
+      const durationMs = Math.round(clock() - collectionStartedAt)
+      logCollectionLoad(payload, collection, durationMs, result.counts)
       // A collection with nothing in the bundle and nothing stored has nothing to report.
       if (rows.length > 0 || result.counts.archived > 0 || result.ids.size > 0) {
-        counts.push({ collection, ...result.counts, loaded })
+        counts.push({ collection, ...result.counts, durationMs, loaded })
       }
       conflicts.push(...result.conflicts)
       archived.push(...result.archived)
@@ -277,8 +319,14 @@ export async function loadBundle(
         doc: unknown,
         context: { worterVersion: string },
       ) => ReturnType<typeof loadImportedGlobal>
+      const globalStartedAt = clock()
       const result = await loader(payload, bundle.globals[global], { worterVersion })
-      counts.push({ collection: global, ...result.counts, loaded: result.loaded })
+      counts.push({
+        collection: global,
+        ...result.counts,
+        durationMs: Math.round(clock() - globalStartedAt),
+        loaded: result.loaded,
+      })
     }
     target = undefined
 
