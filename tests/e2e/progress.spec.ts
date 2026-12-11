@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test'
 // meaning card), rank 2 "sein" (meaning and principal parts), rank 3 "ich".
 // Their coverage shares (% of film and TV German / of the news):
 // der / die / das 5.886217 / 10.464854, sein 4.15792 / 1.995341,
-// ich 3.885979 / 0.206818. 106 of the fixture's words are A1.
+// ich 3.885979 / 0.206818. 107 of the fixture's words are A1 (schön, #33, among them).
 
 const PASSWORD = 'a-long-enough-password'
 
@@ -100,7 +100,7 @@ test('a learner with some reviews sees every figure, and today’s snapshot is k
 
   // CEFR levels.
   await expect(page.getByRole('region', { name: 'CEFR levels' }).getByTestId('progress-cefr-A1')).toHaveText(
-    'A13/1062.8%',
+    'A13/1072.8%',
   )
 
   // Grammar topics ready and done; sentences now comprehensible.

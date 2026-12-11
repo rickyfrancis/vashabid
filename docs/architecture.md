@@ -748,6 +748,45 @@ list takes the same query for `?word=<slug>`. The seed fixture holds the
 phrases whose words it all holds (856) and the extra phrases it names
 (`extraPhrases`: *es tut mir leid*, whose *leidtun* it lacks).
 
+**Grammar mistakes** (#33; `grammar-mistakes.ts`, `collections/GrammarMistakes.ts`).
+Import key: Wörter's id (`grammar_mistakes.id`). Imported fields: source
+(LanguageTool or Wörter), rule id, category, title, German and English
+message, wrong (the wrong part in `[brackets]`), correction, correct (for
+LanguageTool rules an example of the rule, for Wörter's own the sentence
+corrected), link (https only: Wörter's one `http:` link is left out),
+learner-relevant flag, relevance (Wörter's 11 values; an unknown one stops
+prepare), the grammar topic, and the right and confused words of
+`grammar_mistake_words` as two `hasMany` relationships to Words
+(`words.right`, `words.confused`). Topic and words are written and
+fingerprinted as stored ids; one the bundle doesn't hold is left out (a
+subset), so a later import that brings it updates the mistake. A topic page
+reads its learner-relevant mistakes on the indexed `topic` column; a word page
+reads the mistakes whose right or confused words hold it
+(`grammar_mistakes_rels.words_id`, indexed) and groups them by the other word.
+A subset keeps the mistakes of its topics and those whose words it all holds.
+
+**Learner errors** (#33; `learner-errors.ts`, `collections/LearnerErrors.ts`).
+One document per error type (import key: Wörter's `error_type`, `G_Art`):
+description, grammar topic, `levels` (per CEFR level: texts, words, errors,
+errors per 100 words; measured figures, read-only, written only by the import)
+and `examples` (learner sentence with `[brackets]`, corrected sentence, level,
+Wörter's text id, which can be empty, and grammar topic). The levels and
+examples are array rows, fingerprinted as plain values without their row ids.
+A topic page finds its learner sentences through the indexed array column
+`learner_errors_examples.topic_id` and shows them by level, each with its
+error type's rate at that level. An unknown level or topic, a level given
+twice, or an example of an error type without figures stops prepare. Every
+learner error is in a subset.
+
+**False friends** (#33; `false-friends.ts`, `collections/FalseFriends.ts`).
+Import key: the German word (unique in Wörter; a duplicate stops prepare).
+Imported fields: German, what it means, what it doesn't mean, the English
+word's German, an example, and the list word it is: the most frequent word
+whose lemma is exactly the German (72 of 88; *Lokal* is the noun, not
+*lokal*). The false friends page (`/[locale]/false-friends`, linked from the
+word list) lists them all in German alphabetical order, Wörter's `a|b`
+alternatives as `a / b`. Every false friend is in a subset.
+
 **Main phrase** (#26; `main-phrases.ts`, `collections/words/main-phrase.ts`).
 Wörter's `words.main_phrase` / `main_phrase_en` (18 words) as the word's
 `mainPhrase` group (phrase, English), an imported field. A word without one
@@ -863,7 +902,7 @@ changes (an update, archiving, restoring, raising a conflict's flag).
 pnpm import:worter                        # prepare + load
 pnpm import:worter:prepare [--out <dir>]  # prepare only
 pnpm import:worter:load <bundle>          # load a prepared bundle
-pnpm import:worter:fixture                # regenerate the seed fixture (batch 1 + a few words and their phrases, A1 grammar + relative clauses)
+pnpm import:worter:fixture                # regenerate the seed fixture (batch 1 + a few words and their phrases, A1 grammar + relative clauses with their mistakes, schon/schön, all learner errors and false friends)
 ```
 
 The full import of the pinned release (15,033 words) loads in about 6.5

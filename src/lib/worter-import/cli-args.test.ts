@@ -25,6 +25,8 @@ describe('Wörter import commands', () => {
         'ängstlich|adjective',
         'Angsthase|noun',
         'leid|adjective',
+        // schön (rank 120) and batch 1's schon are easily confused (#33).
+        'schön|adjective',
       ],
       // The phrases whose words the fixture all holds, and leid's main phrase (#26).
       extraPhrases: ['es tut mir leid'],

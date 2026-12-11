@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test'
 
 // The words are the seed fixture: batch 1 of Wörter (ranks 1–100) plus die Frau,
-// leid, das Mädchen, die Angst, der Moment, anfangen (ranks 112, 145, 218, 232,
-// 244, 295), freuen (rank 387), das Okay (rank 529, no English terms), ängstlich
-// (3897) and der Angsthase (7379): 110 words, six per page, 19 pages; Okay is on
-// page 18, ängstlich and der Angsthase on page 19.
+// schön, leid, das Mädchen, die Angst, der Moment, anfangen (ranks 112, 120, 145,
+// 218, 232, 244, 295), freuen (rank 387), das Okay (rank 529, no English terms),
+// ängstlich (3897) and der Angsthase (7379): 111 words, six per page, 19 pages;
+// das Okay, ängstlich and der Angsthase are on page 19.
 
 test('English and Bangla routes render the published word catalogue', async ({
   page,
@@ -18,7 +18,7 @@ test('English and Bangla routes render the published word catalogue', async ({
   ).toBeVisible()
   await expect(page.getByTestId('word-browse-grid')).toBeVisible()
   await expect(page.locator('[data-testid^="browse-word-"]')).toHaveCount(6)
-  await expect(page.getByText('110 published words')).toBeVisible()
+  await expect(page.getByText('111 published words')).toBeVisible()
 
   await page.goto('/bn/words')
   await expect(page.locator('html')).toHaveAttribute('lang', 'bn')
@@ -74,7 +74,7 @@ test('pagination preserves filter state and traverses all seeded words', async (
 test('a word without English terms is listed with its identity and an empty meaning', async ({
   page,
 }) => {
-  await page.goto('/en/words?page=18')
+  await page.goto('/en/words?page=19')
 
   const okay = page.getByTestId('browse-word-das-okay')
   await expect(okay).toContainText('Okay')

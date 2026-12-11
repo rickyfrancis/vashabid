@@ -1,0 +1,1931 @@
+[
+  {
+    "description": "Agreement, e.g. subject and verb (*ich gehst)",
+    "errorType": "G_Agr",
+    "examples": [],
+    "importKey": "G_Agr",
+    "levels": [
+      {
+        "errors": 23,
+        "level": "A1",
+        "per100Words": 1.04,
+        "texts": 57,
+        "words": 2212
+      },
+      {
+        "errors": 177,
+        "level": "A2",
+        "per100Words": 0.84,
+        "texts": 306,
+        "words": 21038
+      },
+      {
+        "errors": 126,
+        "level": "B1",
+        "per100Words": 0.28,
+        "texts": 331,
+        "words": 44347
+      },
+      {
+        "errors": 149,
+        "level": "B2",
+        "per100Words": 0.23,
+        "texts": 293,
+        "words": 64694
+      },
+      {
+        "errors": 3,
+        "level": "C1",
+        "per100Words": 0.03,
+        "texts": 42,
+        "words": 10804
+      },
+      {
+        "errors": 0,
+        "level": "C2",
+        "per100Words": 0,
+        "texts": 4,
+        "words": 1106
+      }
+    ],
+    "topic": "present-regular"
+  },
+  {
+    "description": "Articles: missing, extra or wrong article",
+    "errorType": "G_Art",
+    "examples": [
+      {
+        "correctedSentence": "Glückwünsche zum Baby.",
+        "learnerSentence": "[GlückwünschezubabY] bekommen.",
+        "level": "A1",
+        "textId": "1071_0024849",
+        "topic": null
+      },
+      {
+        "correctedSentence": "Ich brauche eine neue Wohnung in Neuburg.",
+        "learnerSentence": "Ich brauche [neue Wohnung] in Neuburg.",
+        "level": "A1",
+        "textId": "1071_0024798",
+        "topic": "articles"
+      },
+      {
+        "correctedSentence": "Ich möchte eine 5-Zimmerwohnung.",
+        "learnerSentence": "Ich möchte [5-ZW].",
+        "level": "A2",
+        "textId": "1091_0000201",
+        "topic": "articles"
+      },
+      {
+        "correctedSentence": "Wie heißt das Baby?",
+        "learnerSentence": "Wie heißt [Baby]?",
+        "level": "A2",
+        "textId": "1071_0024855",
+        "topic": "articles"
+      },
+      {
+        "correctedSentence": "Das Verkehrsmittel ist ein Bus.",
+        "learnerSentence": "Das Verkehrsmittel ist [Bus].",
+        "level": "A2",
+        "textId": "1091_0000248",
+        "topic": "articles"
+      },
+      {
+        "correctedSentence": "Kannst du mir eine mitbringen.",
+        "learnerSentence": "Kannst du mir […] mitbringen.",
+        "level": "A2",
+        "textId": "1061_0120285",
+        "topic": null
+      },
+      {
+        "correctedSentence": "Können wir einen Besichtigungstermin vereinbaren?",
+        "learnerSentence": "Können wir [Besichtigungstermin] vereinbaren?",
+        "level": "A2",
+        "textId": "1091_0000201",
+        "topic": "articles"
+      },
+      {
+        "correctedSentence": "treffen uns in der Bahnhofsstr.",
+        "learnerSentence": "Treffen uns [in Bahnhofsstr.]",
+        "level": "A2",
+        "textId": "1071_0248310",
+        "topic": "articles"
+      },
+      {
+        "correctedSentence": "einen Kompetenzbereich erworben.",
+        "learnerSentence": "[meine] Kompentez bereich erworben.",
+        "level": "B1",
+        "textId": "1023_0101904",
+        "topic": "articles"
+      },
+      {
+        "correctedSentence": "Dazu habe ich EDV-Zertifikate.",
+        "learnerSentence": "Dazu habe ich [eine] EDV-Zertifikate.",
+        "level": "B1",
+        "textId": "1023_0101897",
+        "topic": "articles"
+      },
+      {
+        "correctedSentence": "Ich fliege Ende März zurück.",
+        "learnerSentence": "Ich fliege [am] Ende März zuruck.",
+        "level": "B1",
+        "textId": "1091_0000245",
+        "topic": "articles"
+      },
+      {
+        "correctedSentence": "Ich muss eine neue Wohnung finden.",
+        "learnerSentence": "Ich muss [neue Wohnung] funden.",
+        "level": "B1",
+        "textId": "1071_0248332",
+        "topic": "articles"
+      },
+      {
+        "correctedSentence": "Istanbul ist eine sehr schöne Stadt.",
+        "learnerSentence": "Istanbul ist [sehr schönes Stadt].",
+        "level": "B1",
+        "textId": "1061_0120276",
+        "topic": "articles"
+      },
+      {
+        "correctedSentence": "weil ich eine Zugfahrkarte habe.",
+        "learnerSentence": "weil ich [Zug fahrkarte] habe.",
+        "level": "B1",
+        "textId": "1091_0000247",
+        "topic": "articles"
+      },
+      {
+        "correctedSentence": "und dem Ausland abhängt.",
+        "learnerSentence": "und [Ausland] abhängt.",
+        "level": "B2",
+        "textId": "1031_0003369",
+        "topic": "articles"
+      },
+      {
+        "correctedSentence": "Braucht man eine spezielle Versicherung?",
+        "learnerSentence": "Braucht man [spezielle Versicherung]?",
+        "level": "B2",
+        "textId": "1023_0103955",
+        "topic": "articles"
+      },
+      {
+        "correctedSentence": "Ich bitte um Verständnis.",
+        "learnerSentence": "Ich biette um [die] Verständnis.",
+        "level": "B2",
+        "textId": "1023_0109588",
+        "topic": "articles"
+      },
+      {
+        "correctedSentence": "Dabei konnte ich Erfahrung sammeln.",
+        "learnerSentence": "Dabei konnte ich [eine] Erfahrung sammeln.",
+        "level": "B2",
+        "textId": "1023_0103830",
+        "topic": "articles"
+      },
+      {
+        "correctedSentence": "Das ist wegen dem guten Arbeitsmarkt.",
+        "learnerSentence": "Das ist wegen [gutes Arbeitsmarkt].",
+        "level": "B2",
+        "textId": "1031_0003273",
+        "topic": "genitive"
+      },
+      {
+        "correctedSentence": "Leider war das nicht die Wahrheit.",
+        "learnerSentence": "Leider war das nicht [Wahrheit].",
+        "level": "B2",
+        "textId": "1023_0109038",
+        "topic": "articles"
+      },
+      {
+        "correctedSentence": "Das hat eine eigene Schönheit.",
+        "learnerSentence": "Das hat [die] eigene Schönheit.",
+        "level": "C1",
+        "textId": "1031_0003358",
+        "topic": "articles"
+      }
+    ],
+    "importKey": "G_Art",
+    "levels": [
+      {
+        "errors": 49,
+        "level": "A1",
+        "per100Words": 2.22,
+        "texts": 57,
+        "words": 2212
+      },
+      {
+        "errors": 298,
+        "level": "A2",
+        "per100Words": 1.42,
+        "texts": 306,
+        "words": 21038
+      },
+      {
+        "errors": 350,
+        "level": "B1",
+        "per100Words": 0.79,
+        "texts": 331,
+        "words": 44347
+      },
+      {
+        "errors": 428,
+        "level": "B2",
+        "per100Words": 0.66,
+        "texts": 293,
+        "words": 64694
+      },
+      {
+        "errors": 12,
+        "level": "C1",
+        "per100Words": 0.11,
+        "texts": 42,
+        "words": 10804
+      },
+      {
+        "errors": 0,
+        "level": "C2",
+        "per100Words": 0,
+        "texts": 4,
+        "words": 1106
+      }
+    ],
+    "topic": "articles"
+  },
+  {
+    "description": "Conjunctions: missing or wrong",
+    "errorType": "G_Conj",
+    "examples": [
+      {
+        "correctedSentence": "Also kannst du mir helfen?",
+        "learnerSentence": "[So] kannst du mir hilfen?",
+        "level": "A2",
+        "textId": "1091_0000238",
+        "topic": null
+      },
+      {
+        "correctedSentence": "Es wäre schön, wenn ich einen Balkon hätte.",
+        "learnerSentence": "Es wäre schön, [dass] ich einen Balkon habe.",
+        "level": "A2",
+        "textId": "1071_0024690",
+        "topic": "konjunktiv-ii-unreal"
+      },
+      {
+        "correctedSentence": "Also muss ich meine Mutter besuchen.",
+        "learnerSentence": "[So] muss ich meine Mutter Besuchen.",
+        "level": "B1",
+        "textId": "1091_0000266",
+        "topic": null
+      },
+      {
+        "correctedSentence": "Man kann auch als ein Wohnungsnachmieter wohnen.",
+        "learnerSentence": "[Man kann auch ein Wohnungsnachmieten wohnen].",
+        "level": "B1",
+        "textId": "1031_0003391",
+        "topic": null
+      },
+      {
+        "correctedSentence": "Ihr Unternehmen ist mir als innovativ und international bekannt.",
+        "learnerSentence": "[Ihr Unternehmen ist mir innovativ und international bekannt].",
+        "level": "B1",
+        "textId": "1023_0101690",
+        "topic": null
+      },
+      {
+        "correctedSentence": "Ich möchte in Deutschland als Au-pair erst mal sechs Monate bleiben.",
+        "learnerSentence": "Ich möchte in Deutschland [wie] Au-pair erste mal sechs Monate bleiben.",
+        "level": "B1",
+        "textId": "1023_0109614",
+        "topic": null
+      },
+      {
+        "correctedSentence": "Wäre es ein Problem, sodass ich keine Stelle bekommen kann?",
+        "learnerSentence": "Wäre es ein Problem, [damit] ich eine Stelle bekommen kann?",
+        "level": "B1",
+        "textId": "1023_0109947",
+        "topic": null
+      },
+      {
+        "correctedSentence": "Wie du weißt, habe ich einen Hund, den ich nicht mitnehmen kann.",
+        "learnerSentence": "[Als] du wisst, habe ich einen Hund, den ich nicht mitnehmen kann.",
+        "level": "B1",
+        "textId": "1091_0000231",
+        "topic": null
+      },
+      {
+        "correctedSentence": "Zum Beispiel, als ich vor ca.",
+        "learnerSentence": "Zum Beispiel, [wenn] ich vor ca.",
+        "level": "B2",
+        "textId": "1031_0003337",
+        "topic": "temporal-clauses"
+      },
+      {
+        "correctedSentence": "Hier war das Frühstück anders als zu Hause.",
+        "learnerSentence": "Hier war die Frühstück anders [wie] zu Hause.",
+        "level": "B2",
+        "textId": "1031_0003220",
+        "topic": "comparison"
+      },
+      {
+        "correctedSentence": "Aus diesem Grund sind die Mietwohnungen sehr teuer.",
+        "learnerSentence": "Aus diesem Grund sind die Mietwohnungen [daher] sehr teuer.",
+        "level": "B2",
+        "textId": "1031_0003389",
+        "topic": null
+      },
+      {
+        "correctedSentence": "Je näher zum Bahnhof, desto höher der Mietzins.",
+        "learnerSentence": "[Desto] näher zum Bahnhof, desto höher der Mietzins.",
+        "level": "B2",
+        "textId": "1031_0003357",
+        "topic": "two-part-conjunctions"
+      },
+      {
+        "correctedSentence": "Gibt es Rechte und Pflichten, die man kennen muss?",
+        "learnerSentence": "Gibt es Rechte und Pflichten, [dass] man kennen mussen?",
+        "level": "B2",
+        "textId": "1023_0104203",
+        "topic": "relative-clauses"
+      },
+      {
+        "correctedSentence": "Ich habe sehr viele Freunde, die im Ausland leben.",
+        "learnerSentence": "Ich habe sehr viele Freunde, [wo] sie im Ausland leben.",
+        "level": "B2",
+        "textId": "1031_0003219",
+        "topic": "relative-clauses"
+      },
+      {
+        "correctedSentence": "Sie werden wahrscheinlich auch nicht belächelt werden wegen ihrer Kleidung - eher werden sie interessant wirken.",
+        "learnerSentence": "Sie werden wahrscheinlich auch nicht gelachelt werden wegen ihrer Kleidung - eher werden sie [als] interessant wirken.",
+        "level": "C1",
+        "textId": "1031_0003244",
+        "topic": null
+      }
+    ],
+    "importKey": "G_Conj",
+    "levels": [
+      {
+        "errors": 12,
+        "level": "A1",
+        "per100Words": 0.54,
+        "texts": 57,
+        "words": 2212
+      },
+      {
+        "errors": 56,
+        "level": "A2",
+        "per100Words": 0.27,
+        "texts": 306,
+        "words": 21038
+      },
+      {
+        "errors": 80,
+        "level": "B1",
+        "per100Words": 0.18,
+        "texts": 331,
+        "words": 44347
+      },
+      {
+        "errors": 94,
+        "level": "B2",
+        "per100Words": 0.15,
+        "texts": 293,
+        "words": 64694
+      },
+      {
+        "errors": 6,
+        "level": "C1",
+        "per100Words": 0.06,
+        "texts": 42,
+        "words": 10804
+      },
+      {
+        "errors": 0,
+        "level": "C2",
+        "per100Words": 0,
+        "texts": 4,
+        "words": 1106
+      }
+    ],
+    "topic": "subordinate-clauses"
+  },
+  {
+    "description": "Forms that don't exist (*ein blaus Himmel, *er gehte)",
+    "errorType": "G_Inflect_Inexist",
+    "examples": [
+      {
+        "correctedSentence": "Ich kann nicht fahren.",
+        "learnerSentence": "Ich [kanne] nicht Fahren.",
+        "level": "A1",
+        "textId": "1091_0000006",
+        "topic": "modal-verbs"
+      },
+      {
+        "correctedSentence": "Kannst du mir helfen?",
+        "learnerSentence": "Kannst du mir [hilfen]?",
+        "level": "A1",
+        "textId": "1071_0024798",
+        "topic": "modal-verbs"
+      },
+      {
+        "correctedSentence": "Wo möchtest du schwimmen gehen?",
+        "learnerSentence": "Wo [möchst] du schwimmen gehen?",
+        "level": "A1",
+        "textId": "1071_0024820",
+        "topic": "moechte"
+      },
+      {
+        "correctedSentence": "Du musst mir helfen.",
+        "learnerSentence": "Du müsst mir [hilfe].",
+        "level": "A2",
+        "textId": "1071_0248329",
+        "topic": "modal-verbs"
+      },
+      {
+        "correctedSentence": "Ich habe eine Katze.",
+        "learnerSentence": "Ich habe eine [Katz].",
+        "level": "A2",
+        "textId": "1091_0000235",
+        "topic": null
+      },
+      {
+        "correctedSentence": "Kannst Du mitgehen?",
+        "learnerSentence": "Kannst [Do] gehen mit?",
+        "level": "A2",
+        "textId": "1071_0243582",
+        "topic": null
+      },
+      {
+        "correctedSentence": "Kannst du mir helfen?",
+        "learnerSentence": "Kannst du mir [hilfen]?",
+        "level": "A2",
+        "textId": "1071_0024802",
+        "topic": "modal-verbs"
+      },
+      {
+        "correctedSentence": "Möchtest du schwimmen gehen?",
+        "learnerSentence": "[Möchts] du schwimmen geganen?",
+        "level": "A2",
+        "textId": "1071_0024825",
+        "topic": "moechte"
+      },
+      {
+        "correctedSentence": "Die Miete muss nicht höher",
+        "learnerSentence": "Die Miete muss nicht [höhe].",
+        "level": "A2",
+        "textId": "1091_0000044",
+        "topic": "comparison"
+      },
+      {
+        "correctedSentence": "Mit freundlichen Grüßen Maria",
+        "learnerSentence": "Mit freundlichen [Grußen] Maria.",
+        "level": "B1",
+        "textId": "1023_0107784",
+        "topic": "noun-plural"
+      },
+      {
+        "correctedSentence": "wenn Sie Hilfe brauchen.",
+        "learnerSentence": "Wenn Sie [hilf] brauchen.",
+        "level": "B1",
+        "textId": "1031_0003352",
+        "topic": null
+      },
+      {
+        "correctedSentence": "Aber es gehört zu allem.",
+        "learnerSentence": "Aber es [gehörts] zu allem.",
+        "level": "B1",
+        "textId": "1031_0003212",
+        "topic": "present-regular"
+      },
+      {
+        "correctedSentence": "Deswegen dürfen wir Deutsch lernen.",
+        "learnerSentence": "Deswegen [durfen] wir Deutsch lernen.",
+        "level": "B1",
+        "textId": "1031_0003203",
+        "topic": "modal-verbs"
+      },
+      {
+        "correctedSentence": "Ich möchte perfekt Deutsch sprechen.",
+        "learnerSentence": "Ich möchte perfekt [Deutsche] sprechen.",
+        "level": "B1",
+        "textId": "1061_0120318",
+        "topic": null
+      },
+      {
+        "correctedSentence": "Ich warte auf Ihre Antwort.",
+        "learnerSentence": "Ich warte auf Ihre [Antwortet].",
+        "level": "B1",
+        "textId": "1091_0000125",
+        "topic": null
+      },
+      {
+        "correctedSentence": "Danke für deine Glückwünsche.",
+        "learnerSentence": "Danke für deine [Glückwunsche].",
+        "level": "B2",
+        "textId": "1061_0120481",
+        "topic": "noun-plural"
+      },
+      {
+        "correctedSentence": "Ich kann Prioritäten setzen.",
+        "learnerSentence": "Ich kann [Prioritätet] setzen.",
+        "level": "B2",
+        "textId": "1023_0101900",
+        "topic": "noun-plural"
+      },
+      {
+        "correctedSentence": "Beruflich läuft es so lala.",
+        "learnerSentence": "Beruflich [läufs] es so lala.",
+        "level": "B2",
+        "textId": "1061_0120882",
+        "topic": "present-stem-change"
+      },
+      {
+        "correctedSentence": "Diese Daten sind am wichtigsten.",
+        "learnerSentence": "Diese [Datums] sind am wichtigste.",
+        "level": "B2",
+        "textId": "1031_0003243",
+        "topic": "noun-plural"
+      },
+      {
+        "correctedSentence": "Die Einzigartigkeit eines Landes wird verloren.",
+        "learnerSentence": "Die Einzigartigkeite eines [Ländes] wird verloren.",
+        "level": "B2",
+        "textId": "1031_0003237",
+        "topic": "genitive"
+      },
+      {
+        "correctedSentence": "Ich habe auch ein paar Lösungsvorschläge.",
+        "learnerSentence": "Ich habe auch ein paar [Lösungsvorschlage].",
+        "level": "B2",
+        "textId": "1023_0108814",
+        "topic": "noun-plural"
+      },
+      {
+        "correctedSentence": "Die Gesprächspartner können frei reden und erläutern mehr Details.",
+        "learnerSentence": "Die Gesprächspartner [konnen] frei reden und erläutern mehr Details.",
+        "level": "C1",
+        "textId": "1031_0003415",
+        "topic": "modal-verbs"
+      }
+    ],
+    "importKey": "G_Inflect_Inexist",
+    "levels": [
+      {
+        "errors": 42,
+        "level": "A1",
+        "per100Words": 1.9,
+        "texts": 57,
+        "words": 2212
+      },
+      {
+        "errors": 208,
+        "level": "A2",
+        "per100Words": 0.99,
+        "texts": 306,
+        "words": 21038
+      },
+      {
+        "errors": 145,
+        "level": "B1",
+        "per100Words": 0.33,
+        "texts": 331,
+        "words": 44347
+      },
+      {
+        "errors": 154,
+        "level": "B2",
+        "per100Words": 0.24,
+        "texts": 293,
+        "words": 64694
+      },
+      {
+        "errors": 4,
+        "level": "C1",
+        "per100Words": 0.04,
+        "texts": 42,
+        "words": 10804
+      },
+      {
+        "errors": 0,
+        "level": "C2",
+        "per100Words": 0,
+        "texts": 4,
+        "words": 1106
+      }
+    ],
+    "topic": "adjective-endings"
+  },
+  {
+    "description": "Wrong ending: an existing form in the wrong case, gender or number (*mit meine Freunde)",
+    "errorType": "G_Morphol_Wrong",
+    "examples": [
+      {
+        "correctedSentence": "Mir gefällt der Name.",
+        "learnerSentence": "Mir gefelt [die] Name.",
+        "level": "A1",
+        "textId": "1071_0024849",
+        "topic": "noun-gender"
+      },
+      {
+        "correctedSentence": "Wie geht es dir?",
+        "learnerSentence": "Wie geht es [du]?",
+        "level": "A1",
+        "textId": "1071_0024854",
+        "topic": "dative-pronouns"
+      },
+      {
+        "correctedSentence": "Wie heißt Ihr Baby?",
+        "learnerSentence": "Wie heißen [Ihre] Baby?",
+        "level": "A1",
+        "textId": "1071_0024864",
+        "topic": "possessives"
+      },
+      {
+        "correctedSentence": "Du bist Vater geworden.",
+        "learnerSentence": "[Dir] ist Vater geworden.",
+        "level": "A1",
+        "textId": "1071_0242022",
+        "topic": "personal-pronouns"
+      },
+      {
+        "correctedSentence": "Wie geht es seiner Frau?",
+        "learnerSentence": "Wie geht es [seine] Frau?",
+        "level": "A1",
+        "textId": "1071_0024854",
+        "topic": "dative"
+      },
+      {
+        "correctedSentence": "Was ist der Name seines Babys?",
+        "learnerSentence": "Was ist der Name [sein] Babys?",
+        "level": "A1",
+        "textId": "1071_0024854",
+        "topic": "genitive"
+      },
+      {
+        "correctedSentence": "Glückwunsch zu Deiner Prüfung.",
+        "learnerSentence": "Glückwunsch zu [Dein] Prüfung.",
+        "level": "A2",
+        "textId": "1061_1202917",
+        "topic": "dative-prepositions"
+      },
+      {
+        "correctedSentence": "Ich wünsche Dir Glück.",
+        "learnerSentence": "Ich wünsche [Dich].",
+        "level": "A2",
+        "textId": "1071_0243592",
+        "topic": "dative-pronouns"
+      },
+      {
+        "correctedSentence": "küsse Sie viele Male!",
+        "learnerSentence": "Kusen Sie viele [mal]!",
+        "level": "A2",
+        "textId": "1061_0120312",
+        "topic": "noun-plural"
+      },
+      {
+        "correctedSentence": "Sie hat viel Arbeit.",
+        "learnerSentence": "Sie hat [viele] Arbeit.",
+        "level": "A2",
+        "textId": "1071_0024694",
+        "topic": null
+      },
+      {
+        "correctedSentence": "Wenn du Zeit am 14.01.2012",
+        "learnerSentence": "Wenn du Zeit [in] 14.01.2012",
+        "level": "A2",
+        "textId": "1091_0000015",
+        "topic": "two-way-prepositions"
+      },
+      {
+        "correctedSentence": "Wie heißen die Babys?",
+        "learnerSentence": "Wie heißen [das] Babys?",
+        "level": "A2",
+        "textId": "1071_0242042",
+        "topic": "noun-plural"
+      },
+      {
+        "correctedSentence": "Danke für deine Hilfe.",
+        "learnerSentence": "Danke für [deinen] hilfe.",
+        "level": "B1",
+        "textId": "1071_0248334",
+        "topic": "accusative-prepositions"
+      },
+      {
+        "correctedSentence": "Ich mache meinen Urlaub.",
+        "learnerSentence": "Ich mache [meine] Urlaub.",
+        "level": "B1",
+        "textId": "1091_0000234",
+        "topic": "accusative"
+      },
+      {
+        "correctedSentence": "Ich mag Tiere sehr!",
+        "learnerSentence": "Ich mag [Tier] sehr!",
+        "level": "B1",
+        "textId": "1061_0120335",
+        "topic": "noun-plural"
+      },
+      {
+        "correctedSentence": "Konntest du Getränke mitbringen?",
+        "learnerSentence": "Konntest du [Getränken] mitbringen?",
+        "level": "B1",
+        "textId": "1071_0248309",
+        "topic": "noun-plural"
+      },
+      {
+        "correctedSentence": "Oder ruf mich an.",
+        "learnerSentence": "Oder ruf [mir] an.",
+        "level": "B1",
+        "textId": "1091_0000005",
+        "topic": "accusative-pronouns"
+      },
+      {
+        "correctedSentence": "Sie brauchen kein Auto.",
+        "learnerSentence": "Sie brauchen [keinen] Auto.",
+        "level": "B1",
+        "textId": "1031_0003352",
+        "topic": "negation"
+      },
+      {
+        "correctedSentence": "Es gibt viele Grünanlagen.",
+        "learnerSentence": "Es gibt viele [Grünanlage].",
+        "level": "B2",
+        "textId": "1031_0003387",
+        "topic": "noun-plural"
+      },
+      {
+        "correctedSentence": "Kannst du mich anrufen?",
+        "learnerSentence": "Kannst du [mir] anrufen?",
+        "level": "B2",
+        "textId": "1061_0120458",
+        "topic": "accusative-pronouns"
+      },
+      {
+        "correctedSentence": "Noch etwas ganz Wichtiges:",
+        "learnerSentence": "Noch etwas ganz [wichtig].",
+        "level": "B2",
+        "textId": "1031_0003356",
+        "topic": "adjective-endings"
+      },
+      {
+        "correctedSentence": "Wohnungssituation in meiner Heimatstadt.",
+        "learnerSentence": "Wohnungssituation in [meinen] Heimatstadt.",
+        "level": "B2",
+        "textId": "1031_0003389",
+        "topic": "two-way-prepositions"
+      },
+      {
+        "correctedSentence": "Deine Maria Meier den 07.10.2011",
+        "learnerSentence": "[Dein] Maria Meier den 07.10.2011",
+        "level": "B2",
+        "textId": "1023_0109588",
+        "topic": "possessives"
+      },
+      {
+        "correctedSentence": "Die Konditionen war nicht günstig.",
+        "learnerSentence": "Die Konditionen war nicht [günstige].",
+        "level": "B2",
+        "textId": "1023_0109030",
+        "topic": "adjective-endings"
+      },
+      {
+        "correctedSentence": "Schließlich sind wir keine Kriminellen.",
+        "learnerSentence": "Schlieslich sind wir keine [Kriminelle].",
+        "level": "C1",
+        "textId": "1031_0003217",
+        "topic": "adjective-after-ein"
+      },
+      {
+        "correctedSentence": "Ihre Kinder besuchen deutschsprachige Schulen und haben deutsche Freunde.",
+        "learnerSentence": "Ihre Kinder besuchen deutschsprachige Schulen und haben deutsche [Freunden].",
+        "level": "C1",
+        "textId": "1031_0003239",
+        "topic": "noun-plural"
+      },
+      {
+        "correctedSentence": "Aus diesen Gründen finde ich Deutschlernen fast sinnvoller als Englischlernen.",
+        "learnerSentence": "Aus diesen [Gründe] finde ich Deutschlernen fast sinnvoller als Englishlernen.",
+        "level": "C1",
+        "textId": "1031_0003207",
+        "topic": "dative-prepositions"
+      },
+      {
+        "correctedSentence": "Die Gefahr steht darin, dass sie ihr ganzes Leben lang isoliert leben.",
+        "learnerSentence": "Die Gefahr steht darin, dass sie [ihre] ganzes leben lang isoliert leben.",
+        "level": "C1",
+        "textId": "1031_0003239",
+        "topic": "possessives"
+      },
+      {
+        "correctedSentence": "Ich setze mir selbständig Ziele und habe klare Vorstellungen über meine berufliche Zukunft.",
+        "learnerSentence": "Ich setze mir selbständig Ziele und habe klare Vorstellungen über meine [berüflich] Zukunft.",
+        "level": "C1",
+        "textId": "1023_0101846",
+        "topic": "adjective-after-ein"
+      },
+      {
+        "correctedSentence": "Sowohl die Industrie als auch der Staat investieren viel Geld in die Forschung.",
+        "learnerSentence": "Sowohl die Industrie als auch [den] Staat investieren viel Geld in die Forschung.",
+        "level": "C1",
+        "textId": "1031_0003415",
+        "topic": "nominative"
+      }
+    ],
+    "importKey": "G_Morphol_Wrong",
+    "levels": [
+      {
+        "errors": 137,
+        "level": "A1",
+        "per100Words": 6.19,
+        "texts": 57,
+        "words": 2212
+      },
+      {
+        "errors": 918,
+        "level": "A2",
+        "per100Words": 4.36,
+        "texts": 306,
+        "words": 21038
+      },
+      {
+        "errors": 1145,
+        "level": "B1",
+        "per100Words": 2.58,
+        "texts": 331,
+        "words": 44347
+      },
+      {
+        "errors": 1334,
+        "level": "B2",
+        "per100Words": 2.06,
+        "texts": 293,
+        "words": 64694
+      },
+      {
+        "errors": 65,
+        "level": "C1",
+        "per100Words": 0.6,
+        "texts": 42,
+        "words": 10804
+      },
+      {
+        "errors": 0,
+        "level": "C2",
+        "per100Words": 0,
+        "texts": 4,
+        "words": 1106
+      }
+    ],
+    "topic": "adjective-endings"
+  },
+  {
+    "description": "Negation: position or choice of nicht / kein",
+    "errorType": "G_Neg",
+    "examples": [
+      {
+        "correctedSentence": "Aber ich habe nicht frei.",
+        "learnerSentence": "Aber ich habe [kein] Frei.",
+        "level": "A2",
+        "textId": "1071_0024877",
+        "topic": "negation"
+      },
+      {
+        "correctedSentence": "Ich kann keine Wohnung suchen.",
+        "learnerSentence": "Ich kann [nicht eine] Wohnung suchen.",
+        "level": "A2",
+        "textId": "1071_0024694",
+        "topic": "negation"
+      },
+      {
+        "correctedSentence": "Ich nehme meinen Hund nicht nach Indien mit.",
+        "learnerSentence": "Ich nehme [nicht] meinen Hund nach Indien mit.",
+        "level": "A2",
+        "textId": "1091_0000236",
+        "topic": "negation"
+      },
+      {
+        "correctedSentence": "Ich mag Tiere nicht, weil ich keine Zeit habe.",
+        "learnerSentence": "Ich mag [nich] Tiere, weil ich keine Zeit habe.",
+        "level": "A2",
+        "textId": "1061_0120332",
+        "topic": "negation"
+      },
+      {
+        "correctedSentence": "Ich kann leider mein Haustier nicht mitnehmen.",
+        "learnerSentence": "Ich kann leider [nicht] mein Haustier mitnehmen.",
+        "level": "B1",
+        "textId": "1091_0000219",
+        "topic": "negation"
+      },
+      {
+        "correctedSentence": "Ich kann auch Englisch und Französisch sprechen, aber die sind in der Nordwestschweiz nicht nützlich.",
+        "learnerSentence": "Ich kann auch Englisch und Fransözisch sprechen, aber die sind in der Nordwestschweiz nicht [nicht] nützlich.",
+        "level": "B2",
+        "textId": "1031_0003246",
+        "topic": null
+      }
+    ],
+    "importKey": "G_Neg",
+    "levels": [
+      {
+        "errors": 0,
+        "level": "A1",
+        "per100Words": 0,
+        "texts": 57,
+        "words": 2212
+      },
+      {
+        "errors": 18,
+        "level": "A2",
+        "per100Words": 0.09,
+        "texts": 306,
+        "words": 21038
+      },
+      {
+        "errors": 20,
+        "level": "B1",
+        "per100Words": 0.05,
+        "texts": 331,
+        "words": 44347
+      },
+      {
+        "errors": 19,
+        "level": "B2",
+        "per100Words": 0.03,
+        "texts": 293,
+        "words": 64694
+      },
+      {
+        "errors": 0,
+        "level": "C1",
+        "per100Words": 0,
+        "texts": 42,
+        "words": 10804
+      },
+      {
+        "errors": 0,
+        "level": "C2",
+        "per100Words": 0,
+        "texts": 4,
+        "words": 1106
+      }
+    ],
+    "topic": "negation"
+  },
+  {
+    "description": "Prepositions: missing, extra or wrong",
+    "errorType": "G_Prep",
+    "examples": [
+      {
+        "correctedSentence": "Ich warte darauf.",
+        "learnerSentence": "Ich warte [für dann].",
+        "level": "A2",
+        "textId": "1061_0120888",
+        "topic": "da-wo-compounds"
+      },
+      {
+        "correctedSentence": "Wenn du Zeit am 14.01.2012",
+        "learnerSentence": "Wenn du Zeit [in] 14.01.2012",
+        "level": "A2",
+        "textId": "1091_0000015",
+        "topic": "two-way-prepositions"
+      },
+      {
+        "correctedSentence": "Ich warte auf Dich.",
+        "learnerSentence": "[Ich warte Dich.]",
+        "level": "A2",
+        "textId": "1071_0243591",
+        "topic": "verbs-with-prepositions"
+      },
+      {
+        "correctedSentence": "Ich gehe um 14 Uhr.",
+        "learnerSentence": "Ich gehe [im] 14 Uhr.",
+        "level": "A2",
+        "textId": "1071_0248310",
+        "topic": "accusative-prepositions"
+      },
+      {
+        "correctedSentence": "Ich komme gern zu dir.",
+        "learnerSentence": "Ich komme gern [bei] dir.",
+        "level": "A2",
+        "textId": "1061_0120878",
+        "topic": "dative-prepositions"
+      },
+      {
+        "correctedSentence": "Ich möchte nach Hause kommen.",
+        "learnerSentence": "Ich möchte [zu] Hause kommen.",
+        "level": "A2",
+        "textId": "1071_0024877",
+        "topic": "dative-prepositions"
+      },
+      {
+        "correctedSentence": "Er war bei der Feuerwehr.",
+        "learnerSentence": "Er war [der Feuerwer].",
+        "level": "B1",
+        "textId": "1061_0120298",
+        "topic": "dative-prepositions"
+      },
+      {
+        "correctedSentence": "Ich warte auf deine Antwort.",
+        "learnerSentence": "Ich warte [deine Antwort].",
+        "level": "B1",
+        "textId": "1071_0248309",
+        "topic": "verbs-with-prepositions"
+      },
+      {
+        "correctedSentence": "Wann kommst du zu uns?",
+        "learnerSentence": "Wann kommst du [bei] uns?",
+        "level": "B1",
+        "textId": "1061_0120301",
+        "topic": "dative-prepositions"
+      },
+      {
+        "correctedSentence": "Er ist bei meiner Tochter Maria.",
+        "learnerSentence": "Er ist [meiner Tochter Maria].",
+        "level": "B1",
+        "textId": "1061_0120325",
+        "topic": "dative-prepositions"
+      },
+      {
+        "correctedSentence": "Hast du Zeit an diesem Wochenende?",
+        "learnerSentence": "Hast du Zeit [im] diese Wochenende?",
+        "level": "B1",
+        "textId": "1091_0000018",
+        "topic": "two-way-prepositions"
+      },
+      {
+        "correctedSentence": "Ich fliege Ende März zurück.",
+        "learnerSentence": "Ich fliege [am] Ende März zuruck.",
+        "level": "B1",
+        "textId": "1091_0000245",
+        "topic": null
+      },
+      {
+        "correctedSentence": "Ich mag auch Teamwork-Arbeiten.",
+        "learnerSentence": "Ich mag auch [in] Teamwork arbeiten.",
+        "level": "B2",
+        "textId": "1023_0101749",
+        "topic": null
+      },
+      {
+        "correctedSentence": "Kann ich auch auf Freizeitaktivitäten hoffen?",
+        "learnerSentence": "Kann ich auch [für] Freizeitaktivitäten hoffen?",
+        "level": "B2",
+        "textId": "1023_0107244",
+        "topic": "verbs-with-prepositions"
+      },
+      {
+        "correctedSentence": "Was gibt es noch für Voraussetzungen?",
+        "learnerSentence": "Was gibt es noch [Voraussetzungen]?",
+        "level": "B2",
+        "textId": "1023_0107780",
+        "topic": null
+      },
+      {
+        "correctedSentence": "Ich freue mich auf deinen baldigen Besuch.",
+        "learnerSentence": "Ich freue mich [um] baldigen Besuch.",
+        "level": "B2",
+        "textId": "1061_0120306",
+        "topic": "verbs-with-prepositions"
+      },
+      {
+        "correctedSentence": "Ich interessiere mich für Elektrotechnik, Informatik.",
+        "learnerSentence": "Ich interessiere mich [über] elektrotechik, Informatik.",
+        "level": "B2",
+        "textId": "1023_0102118",
+        "topic": "verbs-with-prepositions"
+      },
+      {
+        "correctedSentence": "Schreiben Sie mir bitte an meine Adresse.",
+        "learnerSentence": "Schreiben Sie mir bitte [auf] meine Adress.",
+        "level": "B2",
+        "textId": "1023_0109528",
+        "topic": "verbs-with-prepositions"
+      },
+      {
+        "correctedSentence": "Aber wenn sie das Haus verlassen, tragen sie normale alltägliche Kleidungsstücke und sprechen ausschließlich Deutsch.",
+        "learnerSentence": "Aber wenn sie das Haus verlassen, tragen sie normale alltägliche Kleidungsstücke und sprechen ausschließlich [auf] Deutsch.",
+        "level": "C1",
+        "textId": "1031_0003239",
+        "topic": null
+      }
+    ],
+    "importKey": "G_Prep",
+    "levels": [
+      {
+        "errors": 30,
+        "level": "A1",
+        "per100Words": 1.36,
+        "texts": 57,
+        "words": 2212
+      },
+      {
+        "errors": 291,
+        "level": "A2",
+        "per100Words": 1.38,
+        "texts": 306,
+        "words": 21038
+      },
+      {
+        "errors": 303,
+        "level": "B1",
+        "per100Words": 0.68,
+        "texts": 331,
+        "words": 44347
+      },
+      {
+        "errors": 260,
+        "level": "B2",
+        "per100Words": 0.4,
+        "texts": 293,
+        "words": 64694
+      },
+      {
+        "errors": 6,
+        "level": "C1",
+        "per100Words": 0.06,
+        "texts": 42,
+        "words": 10804
+      },
+      {
+        "errors": 0,
+        "level": "C2",
+        "per100Words": 0,
+        "texts": 4,
+        "words": 1106
+      }
+    ],
+    "topic": "two-way-prepositions"
+  },
+  {
+    "description": "Reflexive pronouns: missing, extra or wrong",
+    "errorType": "G_Refl",
+    "examples": [
+      {
+        "correctedSentence": "Trefft euch um 19 Uhr!",
+        "learnerSentence": "[Trefft] um 19 Uhr!",
+        "level": "A2",
+        "textId": "1071_0248337",
+        "topic": "reflexive-verbs"
+      },
+      {
+        "correctedSentence": "Könnten wir uns am Hauptbahnhof treffen?",
+        "learnerSentence": "Könnten wir am HauptBahnhof [treffen]?",
+        "level": "A2",
+        "textId": "1071_0248337",
+        "topic": "reflexive-verbs"
+      },
+      {
+        "correctedSentence": "Ich möchte mich treffen mit dir.",
+        "learnerSentence": "Ich möchte [trefen] mit dir.",
+        "level": "A2",
+        "textId": "1071_0024819",
+        "topic": "reflexive-verbs"
+      },
+      {
+        "correctedSentence": "Ich habe mich sehr gefreut von euch zu hören.",
+        "learnerSentence": "Ich habe sehr [gefreut] von euch zu horen.",
+        "level": "A2",
+        "textId": "1061_0120856",
+        "topic": "reflexive-verbs"
+      },
+      {
+        "correctedSentence": "Ich habe mich sehr gefreut.",
+        "learnerSentence": "Ich habe sehr [gefreut].",
+        "level": "B1",
+        "textId": "1061_0120346",
+        "topic": "reflexive-verbs"
+      },
+      {
+        "correctedSentence": "Was wünschst du dir zum Geburtstag?",
+        "learnerSentence": "Was [wünschst] du zum Geburtstag.",
+        "level": "B1",
+        "textId": "1061_0120288",
+        "topic": "reflexive-verbs"
+      },
+      {
+        "correctedSentence": "Ich lege grossen Wert auf Menschenkontakt.",
+        "learnerSentence": "Ich lege [mich] grossen Wert mit Menschenkontakt.",
+        "level": "B1",
+        "textId": "1023_0101906",
+        "topic": "reflexive-verbs"
+      },
+      {
+        "correctedSentence": "Kannst du dich um meine Katze kümmern?",
+        "learnerSentence": "Kannst du um meine Katze [kümmern]?",
+        "level": "B1",
+        "textId": "1091_0000055",
+        "topic": "reflexive-verbs"
+      },
+      {
+        "correctedSentence": "Was ich mir wünsche zu meinem Geburstag?",
+        "learnerSentence": "was ich [wünsche] zu meinem Geburstag?",
+        "level": "B1",
+        "textId": "1061_0120333",
+        "topic": "reflexive-verbs"
+      },
+      {
+        "correctedSentence": "Aber wir können mehr sprechen, wenn wir uns treffen.",
+        "learnerSentence": "Aber wir konnen mehr sprechen, wenn wir [treffen].",
+        "level": "B1",
+        "textId": "1061_0120351",
+        "topic": "reflexive-verbs"
+      },
+      {
+        "correctedSentence": "Und natürlich besprechen Sie sich mit Ihren zukünftigen Nachbarn.",
+        "learnerSentence": "Und natürlich [besprechen] Sie mit Ihren zukunftigen Nachbarn.",
+        "level": "B2",
+        "textId": "1031_0003368",
+        "topic": "reflexive-verbs"
+      },
+      {
+        "correctedSentence": "Deshalb möchte ich bei Ihnen um weitere Informationen bitten.",
+        "learnerSentence": "Deshalb möchte ich [mich] bei Ihnen um weitere Informationen Bitten.",
+        "level": "B2",
+        "textId": "1023_0107042",
+        "topic": "reflexive-verbs"
+      },
+      {
+        "correctedSentence": "Meine Leistungsbereitschaft und Kommunikationsfähigkeit lassen mich mich um diese Stelle bewerben.",
+        "learnerSentence": "Meine Leistungsbereitschaft und Kommunikationsfähigkeit lassen mich um diese Stelle [bewerben].",
+        "level": "B2",
+        "textId": "1023_0103821",
+        "topic": "reflexive-verbs"
+      },
+      {
+        "correctedSentence": "Wenn man sich nicht orientiert, dann bekommt man viele Probleme.",
+        "learnerSentence": "Wenn man nicht [orientiert], dann bekommt man viele Probleme.",
+        "level": "B2",
+        "textId": "1031_0003219",
+        "topic": "reflexive-verbs"
+      },
+      {
+        "correctedSentence": "Ich bewerbe mich um diese Stelle, weil ich mich entwickeln will.",
+        "learnerSentence": "Ich [bewerbe] um dieses Stelle, weil ich mich entwickeln will.",
+        "level": "B2",
+        "textId": "1023_0103825",
+        "topic": "reflexive-verbs"
+      },
+      {
+        "correctedSentence": "Natürlich muss man sich in einem fremden Land orientieren und anpassen.",
+        "learnerSentence": "Natürlich muss man in einem fremden Land [sich] orientieren und anpassen.",
+        "level": "B2",
+        "textId": "1031_0003235",
+        "topic": "reflexive-verbs"
+      }
+    ],
+    "importKey": "G_Refl",
+    "levels": [
+      {
+        "errors": 2,
+        "level": "A1",
+        "per100Words": 0.09,
+        "texts": 57,
+        "words": 2212
+      },
+      {
+        "errors": 27,
+        "level": "A2",
+        "per100Words": 0.13,
+        "texts": 306,
+        "words": 21038
+      },
+      {
+        "errors": 48,
+        "level": "B1",
+        "per100Words": 0.11,
+        "texts": 331,
+        "words": 44347
+      },
+      {
+        "errors": 70,
+        "level": "B2",
+        "per100Words": 0.11,
+        "texts": 293,
+        "words": 64694
+      },
+      {
+        "errors": 2,
+        "level": "C1",
+        "per100Words": 0.02,
+        "texts": 42,
+        "words": 10804
+      },
+      {
+        "errors": 0,
+        "level": "C2",
+        "per100Words": 0,
+        "texts": 4,
+        "words": 1106
+      }
+    ],
+    "topic": "reflexive-verbs"
+  },
+  {
+    "description": "Missing or extra subject or object (*Ich liebe.)",
+    "errorType": "G_Valency",
+    "examples": [
+      {
+        "correctedSentence": "mich kurz an!",
+        "learnerSentence": "mich kurz [termine] an.",
+        "level": "A1",
+        "textId": "1071_0242043",
+        "topic": null
+      },
+      {
+        "correctedSentence": "Wie geht´s dir?",
+        "learnerSentence": "Wie geht´s [es] dir?",
+        "level": "A2",
+        "textId": "1071_0024848",
+        "topic": "dative-pronouns"
+      },
+      {
+        "correctedSentence": "Ich wünsche Dir Glück.",
+        "learnerSentence": "[Ich wünsche Dich.]",
+        "level": "A2",
+        "textId": "1071_0243592",
+        "topic": "dative-pronouns"
+      },
+      {
+        "correctedSentence": "Sie kann es mitbringen.",
+        "learnerSentence": "[Sie kann mitbringen.]",
+        "level": "A2",
+        "textId": "1061_0120283",
+        "topic": "accusative-pronouns"
+      },
+      {
+        "correctedSentence": "Wie geht es dir?",
+        "learnerSentence": "[Wie gehts es dir?]",
+        "level": "A2",
+        "textId": "1071_0024802",
+        "topic": "dative-pronouns"
+      },
+      {
+        "correctedSentence": "Ich mag Tiere auch.",
+        "learnerSentence": "Ich möge Tiere auch [gut].",
+        "level": "A2",
+        "textId": "1061_0120309",
+        "topic": null
+      },
+      {
+        "correctedSentence": "Kannst du mir eine mitbringen.",
+        "learnerSentence": "[Kannst du mir mitbringen.]",
+        "level": "A2",
+        "textId": "1061_0120285",
+        "topic": null
+      },
+      {
+        "correctedSentence": "Es geht mir gut.",
+        "learnerSentence": "Es [geht´s] mir gut.",
+        "level": "B1",
+        "textId": "1091_0000245",
+        "topic": "dative-pronouns"
+      },
+      {
+        "correctedSentence": "Ist alles gut?",
+        "learnerSentence": "Ist [es] alles gut?",
+        "level": "B1",
+        "textId": "1071_0024881",
+        "topic": null
+      },
+      {
+        "correctedSentence": "Es geht mir gut!",
+        "learnerSentence": "[Es geht´s mir gut!]",
+        "level": "B1",
+        "textId": "1091_0000274",
+        "topic": "dative-pronouns"
+      },
+      {
+        "correctedSentence": "Aber ich kann sie nicht mitnehmen.",
+        "learnerSentence": "[Aber ich kann nich mitnehmen.]",
+        "level": "B1",
+        "textId": "1091_0000234",
+        "topic": "accusative-pronouns"
+      },
+      {
+        "correctedSentence": "Ich habe da schon etwas gekauft.",
+        "learnerSentence": "[Ich habe da schon gekauft.]",
+        "level": "B1",
+        "textId": "1091_0000251",
+        "topic": null
+      },
+      {
+        "correctedSentence": "Meiner Familie geht es auch gut.",
+        "learnerSentence": "[Meine Familie geht auch gut.]",
+        "level": "B1",
+        "textId": "1061_0120351",
+        "topic": "dative"
+      },
+      {
+        "correctedSentence": "Dieses Thema muss man näher untersuchen.",
+        "learnerSentence": "[Diese Thema muss näher untersuchen.]",
+        "level": "B2",
+        "textId": "1031_0003140",
+        "topic": null
+      },
+      {
+        "correctedSentence": "In Deutschland ist es sehr nass.",
+        "learnerSentence": "[In Deutschland ist sehr nass.]",
+        "level": "B2",
+        "textId": "1031_0003390",
+        "topic": null
+      },
+      {
+        "correctedSentence": "Uns geht es eigentlich sehr gut.",
+        "learnerSentence": "[Uns geht eingentlich sehr gut].",
+        "level": "B2",
+        "textId": "1061_0120320",
+        "topic": "dative-pronouns"
+      },
+      {
+        "correctedSentence": "Maria hat sie von ihrer Freundin ausgeliehen.",
+        "learnerSentence": "[Maria hat von ihrer Freundin ausgeliehen.]",
+        "level": "B2",
+        "textId": "1061_0120880",
+        "topic": "accusative-pronouns"
+      },
+      {
+        "correctedSentence": "Meine Situation in der Familie war ganz schlimm.",
+        "learnerSentence": "Meine Situation in der Familie war [es] ganz schlimm.",
+        "level": "B2",
+        "textId": "1023_0108814",
+        "topic": null
+      },
+      {
+        "correctedSentence": "stellt sich jeder Einwanderer oder Gastarbeiter früher oder später.",
+        "learnerSentence": "[stellt jeder Einwanderer oder Gastarbeiter früher oder später.]",
+        "level": "B2",
+        "textId": "1031_0003090",
+        "topic": "reflexive-verbs"
+      },
+      {
+        "correctedSentence": "Ich habe grosses Interesse an elektronischer Datenverarbeitung und in der Informatik bilde ich mich kontinuierlich weiter.",
+        "learnerSentence": "Ich habe grosses Interesse an elektronischer Datenverarbeitung [und in der Informatik bilde mich kontinuierlich weiter.]",
+        "level": "C1",
+        "textId": "1023_0101909",
+        "topic": null
+      }
+    ],
+    "importKey": "G_Valency",
+    "levels": [
+      {
+        "errors": 32,
+        "level": "A1",
+        "per100Words": 1.45,
+        "texts": 57,
+        "words": 2212
+      },
+      {
+        "errors": 159,
+        "level": "A2",
+        "per100Words": 0.76,
+        "texts": 306,
+        "words": 21038
+      },
+      {
+        "errors": 124,
+        "level": "B1",
+        "per100Words": 0.28,
+        "texts": 331,
+        "words": 44347
+      },
+      {
+        "errors": 167,
+        "level": "B2",
+        "per100Words": 0.26,
+        "texts": 293,
+        "words": 64694
+      },
+      {
+        "errors": 4,
+        "level": "C1",
+        "per100Words": 0.04,
+        "texts": 42,
+        "words": 10804
+      },
+      {
+        "errors": 0,
+        "level": "C2",
+        "per100Words": 0,
+        "texts": 4,
+        "words": 1106
+      }
+    ],
+    "topic": "dative-verbs"
+  },
+  {
+    "description": "Verbs: wrong tense, mood or voice, auxiliary or participle",
+    "errorType": "G_Verb",
+    "examples": [
+      {
+        "correctedSentence": "Glückwünsche zum Baby.",
+        "learnerSentence": "GlückwünschezubabY [bekommen].",
+        "level": "A1",
+        "textId": "1071_0024849",
+        "topic": null
+      },
+      {
+        "correctedSentence": "Was soll ich mitbringen?",
+        "learnerSentence": "was soll ich [mitbringe]?",
+        "level": "A1",
+        "textId": "1071_0024815",
+        "topic": "modal-verbs"
+      },
+      {
+        "correctedSentence": "Ich besuche meine Tochter.",
+        "learnerSentence": "Ich [nehme] besoche meine Tochter.",
+        "level": "A1",
+        "textId": "1091_0000006",
+        "topic": null
+      },
+      {
+        "correctedSentence": "Wie ist seine Frau?",
+        "learnerSentence": "Wir ist seine Frau [geht]?",
+        "level": "A1",
+        "textId": "1071_0024861",
+        "topic": null
+      },
+      {
+        "correctedSentence": "wie gut geht es dir?",
+        "learnerSentence": "[wie gut es dir.]",
+        "level": "A1",
+        "textId": "1071_0024683",
+        "topic": null
+      },
+      {
+        "correctedSentence": "Kannst du mir bei der Wohnungssuche helfen?",
+        "learnerSentence": "[Kannst du mir bei der Wohnungssuche.]",
+        "level": "A1",
+        "textId": "1071_0024798",
+        "topic": "modal-verbs"
+      },
+      {
+        "correctedSentence": "Du bist Vater geworden.",
+        "learnerSentence": "Du [hast] Vater geworden.",
+        "level": "A2",
+        "textId": "1071_0242011",
+        "topic": "perfekt-sein"
+      },
+      {
+        "correctedSentence": "Möchtest du schwimmen gehen?",
+        "learnerSentence": "Möchts du schwimmen [geganen]?",
+        "level": "A2",
+        "textId": "1071_0024825",
+        "topic": "moechte"
+      },
+      {
+        "correctedSentence": "Hoffentlich ist alles gut.",
+        "learnerSentence": "[Hoffentlich alles gut.]",
+        "level": "A2",
+        "textId": "1071_0024690",
+        "topic": null
+      },
+      {
+        "correctedSentence": "wie geht's dir?",
+        "learnerSentence": "[wie gehts ist dir?]",
+        "level": "A2",
+        "textId": "1071_0024803",
+        "topic": "dative-pronouns"
+      },
+      {
+        "correctedSentence": "Ich mag Tiere auch.",
+        "learnerSentence": "Ich [möge] Tiere auch gut.",
+        "level": "A2",
+        "textId": "1061_0120309",
+        "topic": "modal-verbs"
+      },
+      {
+        "correctedSentence": "Ich würde mit dir telefonieren.",
+        "learnerSentence": "Ich [wurde] mit dich telefonieren.",
+        "level": "A2",
+        "textId": "1071_0024859",
+        "topic": "konjunktiv-ii-polite"
+      },
+      {
+        "correctedSentence": "Bitte schreib mir bald!",
+        "learnerSentence": "Bitte [schrieb] mir bald!",
+        "level": "B1",
+        "textId": "1071_0024866",
+        "topic": "imperative"
+      },
+      {
+        "correctedSentence": "Bevor er gestorben ist.",
+        "learnerSentence": "Bevor er ist [gestorben].",
+        "level": "B1",
+        "textId": "1091_0000155",
+        "topic": "subordinate-clauses"
+      },
+      {
+        "correctedSentence": "Deshalb möchte ich mich bewerben.",
+        "learnerSentence": "Deshalb möchte ich mich [bewarben].",
+        "level": "B1",
+        "textId": "1023_0101855",
+        "topic": "modal-verbs"
+      },
+      {
+        "correctedSentence": "Es wird ganz einfach sein.",
+        "learnerSentence": "[Es wird ganz einfach].",
+        "level": "B1",
+        "textId": "1091_0000244",
+        "topic": "futur-i"
+      },
+      {
+        "correctedSentence": "Wie hoch ist die Miete?",
+        "learnerSentence": "[Wie hochdie Miete]?",
+        "level": "B1",
+        "textId": "1091_0000196",
+        "topic": "w-questions"
+      },
+      {
+        "correctedSentence": "Ich möchte auch weniger essen.",
+        "learnerSentence": "Ich möchte auch weniger [zu] essen.",
+        "level": "B1",
+        "textId": "1061_0120498",
+        "topic": "zu-infinitive"
+      },
+      {
+        "correctedSentence": "Ich kann das jeder empfehlen.",
+        "learnerSentence": "Ich kann das jeder [empfahlen].",
+        "level": "B2",
+        "textId": "1031_0002003",
+        "topic": "modal-verbs"
+      },
+      {
+        "correctedSentence": "sondern sich bekannt zu machen.",
+        "learnerSentence": "Sondern sich bekannt [machen].",
+        "level": "B2",
+        "textId": "1031_0003337",
+        "topic": "zu-infinitive"
+      },
+      {
+        "correctedSentence": "Oder wäre Französisch auch möglich?",
+        "learnerSentence": "Oder Französisch [wären] auch möglich?",
+        "level": "B2",
+        "textId": "1023_0107244",
+        "topic": "konjunktiv-ii-polite"
+      },
+      {
+        "correctedSentence": "Dazu möchte ich meine Meinung schreiben.",
+        "learnerSentence": "Dazu möchte ich meiner Meinung [zu] schreiben.",
+        "level": "B2",
+        "textId": "1031_0003230",
+        "topic": "zu-infinitive"
+      },
+      {
+        "correctedSentence": "Ich habe eine Woche in Deutschland verbracht.",
+        "learnerSentence": "Ich habe eine Woche in Deutschland [verbringt].",
+        "level": "B2",
+        "textId": "1031_0003220",
+        "topic": "perfekt-haben"
+      },
+      {
+        "correctedSentence": "Sie haben versprochen immer hilfsbereit zu sein.",
+        "learnerSentence": "Sie haben [verspricht] immer hilfsbereich zu sein.",
+        "level": "B2",
+        "textId": "1023_0109649",
+        "topic": "perfekt-haben"
+      }
+    ],
+    "importKey": "G_Verb",
+    "levels": [
+      {
+        "errors": 36,
+        "level": "A1",
+        "per100Words": 1.63,
+        "texts": 57,
+        "words": 2212
+      },
+      {
+        "errors": 273,
+        "level": "A2",
+        "per100Words": 1.3,
+        "texts": 306,
+        "words": 21038
+      },
+      {
+        "errors": 313,
+        "level": "B1",
+        "per100Words": 0.71,
+        "texts": 331,
+        "words": 44347
+      },
+      {
+        "errors": 338,
+        "level": "B2",
+        "per100Words": 0.52,
+        "texts": 293,
+        "words": 64694
+      },
+      {
+        "errors": 9,
+        "level": "C1",
+        "per100Words": 0.08,
+        "texts": 42,
+        "words": 10804
+      },
+      {
+        "errors": 0,
+        "level": "C2",
+        "per100Words": 0,
+        "texts": 4,
+        "words": 1106
+      }
+    ],
+    "topic": "perfekt-haben"
+  },
+  {
+    "description": "Word order: verb position in main or subordinate clauses",
+    "errorType": "G_Wo",
+    "examples": [
+      {
+        "correctedSentence": "im Sommer besuche ich ihn.",
+        "learnerSentence": "[im Sommer ich besucht ihn.]",
+        "level": "A1",
+        "textId": "1061_0120282",
+        "topic": "verb-second"
+      },
+      {
+        "correctedSentence": "Die Silvesternacht haben wir gemeinsam gekocht und gegessen.",
+        "learnerSentence": "[Die Silvesternacht ich haben gemeinsam gekocht und gegessen.]",
+        "level": "A1",
+        "textId": "1061_0120295",
+        "topic": "verb-second"
+      },
+      {
+        "correctedSentence": "darf nicht teuer sein.",
+        "learnerSentence": "[Darf ich nicht teuer sein.]",
+        "level": "A2",
+        "textId": "1071_0020001",
+        "topic": null
+      },
+      {
+        "correctedSentence": "Ich rufe dich sofort an.",
+        "learnerSentence": "[Ich rufe dich an sofort.]",
+        "level": "A2",
+        "textId": "1061_0120273",
+        "topic": "separable-verbs"
+      },
+      {
+        "correctedSentence": "Ich würde dich gern besuchen.",
+        "learnerSentence": "[Ich würde gern dir besuchen.]",
+        "level": "A2",
+        "textId": "1061_0120279",
+        "topic": "accusative-pronouns"
+      },
+      {
+        "correctedSentence": "Leider habe ich keine Zeit.",
+        "learnerSentence": "[Leider ich habe keine Zeit.]",
+        "level": "A2",
+        "textId": "1071_0024694",
+        "topic": "verb-second"
+      },
+      {
+        "correctedSentence": "Leider kann ich nicht fahren.",
+        "learnerSentence": "[Leider ich kann nicht fahren.]",
+        "level": "A2",
+        "textId": "1091_0000248",
+        "topic": "verb-second"
+      },
+      {
+        "correctedSentence": "Ich möchte am Samstag schwimmen gehen.",
+        "learnerSentence": "[Ich möchte am Samstag gehen schwimmen.]",
+        "level": "A2",
+        "textId": "1071_0243623",
+        "topic": "modal-verbs"
+      },
+      {
+        "correctedSentence": "Aber es gibt anderes.",
+        "learnerSentence": "[Aber gibt es anderes.]",
+        "level": "B1",
+        "textId": "1031_0003212",
+        "topic": "coordinating-conjunctions"
+      },
+      {
+        "correctedSentence": "Aber ich kann nicht.",
+        "learnerSentence": "[Aber kann ich nicht.]",
+        "level": "B1",
+        "textId": "1091_0000259",
+        "topic": "coordinating-conjunctions"
+      },
+      {
+        "correctedSentence": "Ich würde dich gern besuchen.",
+        "learnerSentence": "[Ich würde gern dir besuchen.]",
+        "level": "B1",
+        "textId": "1061_0120278",
+        "topic": "accusative-pronouns"
+      },
+      {
+        "correctedSentence": "Und ich habe ein Haustier.",
+        "learnerSentence": "[Und habe ich ein Haustier.]",
+        "level": "B1",
+        "textId": "1091_0000230",
+        "topic": "coordinating-conjunctions"
+      },
+      {
+        "correctedSentence": "Deshalb muss ich eine Wohnung suchen.",
+        "learnerSentence": "[Deshalb ich muss eine Wohnung suchen.]",
+        "level": "B1",
+        "textId": "1091_0000207",
+        "topic": "verb-second"
+      },
+      {
+        "correctedSentence": "Deshalb möchte ich weiter Information wissen.",
+        "learnerSentence": "[Deshalb ich möchte weiter Information wissen.]",
+        "level": "B1",
+        "textId": "1023_0109721",
+        "topic": "verb-second"
+      },
+      {
+        "correctedSentence": "Natürlich kannst du uns besuchen.",
+        "learnerSentence": "[Natürlich du kannst uns besuchen.]",
+        "level": "B2",
+        "textId": "1061_0120458",
+        "topic": "verb-second"
+      },
+      {
+        "correctedSentence": "muss ich zuerst die Schule besuchen.",
+        "learnerSentence": "[Zuerst muss ich die Schule besuchen.]",
+        "level": "B2",
+        "textId": "1031_0002003",
+        "topic": null
+      },
+      {
+        "correctedSentence": "Dein Brief hat mich aber so sehr gefreut!",
+        "learnerSentence": "[Dein Brief hat aber mich so sehr gefreut!]",
+        "level": "B2",
+        "textId": "1061_0120497",
+        "topic": "modal-particles"
+      },
+      {
+        "correctedSentence": "Wie du weißt, kann ich nicht so gut kochen.",
+        "learnerSentence": "Wie du weißt, [ich kann nicht so gut kochen.]",
+        "level": "B2",
+        "textId": "1061_0120880",
+        "topic": "subordinate-clauses"
+      },
+      {
+        "correctedSentence": "Dort können wir nicht wählen, wir müssen die fremden Gewohnheiten einhalten.",
+        "learnerSentence": "Dort können wir nicht wählen, [müssen wir die fremden Gewohnheiten einhalten.]",
+        "level": "B2",
+        "textId": "1031_0003220",
+        "topic": "verb-second"
+      },
+      {
+        "correctedSentence": "Ich konnte auch sehen, wie man in einem Team arbeiten soll.",
+        "learnerSentence": "Ich konnte auch sehen, [wie soll man in einem Team arbeiten.]",
+        "level": "B2",
+        "textId": "1023_0103824",
+        "topic": "indirect-questions"
+      },
+      {
+        "correctedSentence": "Bin belastbar, mobil und flexibel, und ich übernehme gerne die Verantwortung.",
+        "learnerSentence": "Bin belastbar, mobil und flexibel, [und übernehme ich gerne die Verantwortung.]",
+        "level": "C1",
+        "textId": "1023_0101909",
+        "topic": "coordinating-conjunctions"
+      }
+    ],
+    "importKey": "G_Wo",
+    "levels": [
+      {
+        "errors": 23,
+        "level": "A1",
+        "per100Words": 1.04,
+        "texts": 57,
+        "words": 2212
+      },
+      {
+        "errors": 310,
+        "level": "A2",
+        "per100Words": 1.47,
+        "texts": 306,
+        "words": 21038
+      },
+      {
+        "errors": 345,
+        "level": "B1",
+        "per100Words": 0.78,
+        "texts": 331,
+        "words": 44347
+      },
+      {
+        "errors": 319,
+        "level": "B2",
+        "per100Words": 0.49,
+        "texts": 293,
+        "words": 64694
+      },
+      {
+        "errors": 11,
+        "level": "C1",
+        "per100Words": 0.1,
+        "texts": 42,
+        "words": 10804
+      },
+      {
+        "errors": 0,
+        "level": "C2",
+        "per100Words": 0,
+        "texts": 4,
+        "words": 1106
+      }
+    ],
+    "topic": "subordinate-clauses"
+  }
+]

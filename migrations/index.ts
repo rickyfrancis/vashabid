@@ -27,6 +27,7 @@ import * as migration_20261210_105005_issue_38_read_marks from './20261210_10500
 import * as migration_20261210_115407_issue_26_phrases from './20261210_115407_issue_26_phrases';
 import * as migration_20261210_130930_issue_25_word_relations from './20261210_130930_issue_25_word_relations';
 import * as migration_20261211_135552_issue_40_progress_view from './20261211_135552_issue_40_progress_view';
+import * as migration_20261211_143718_issue_33_mistakes from './20261211_143718_issue_33_mistakes';
 
 export const migrations = [
   {
@@ -172,6 +173,11 @@ export const migrations = [
   {
     up: migration_20261211_135552_issue_40_progress_view.up,
     down: migration_20261211_135552_issue_40_progress_view.down,
-    name: '20261211_135552_issue_40_progress_view'
+    name: '20261211_135552_issue_40_progress_view',
+  },
+  {
+    up: migration_20261211_143718_issue_33_mistakes.up,
+    down: migration_20261211_143718_issue_33_mistakes.down,
+    name: '20261211_143718_issue_33_mistakes'
   },
 ];

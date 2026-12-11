@@ -10,6 +10,7 @@ import { GRAMMAR_EXAMPLE_TABLES } from './worter-grammar-examples'
 import { READING_TABLES } from './worter-reading'
 import { RELATION_TABLES, relationRowDefaults, type WorterRelationTables } from './worter-relations'
 import { PHRASE_TABLES } from './worter-phrases'
+import { MISTAKE_TABLES } from './worter-mistakes'
 
 /**
  * Wörter's `words` table, copied from the Wörter snapshot's schema
@@ -294,6 +295,7 @@ export function createWorterDatabase(
   for (const table of READING_TABLES) database.exec(table)
   for (const table of RELATION_TABLES) database.exec(table)
   for (const table of PHRASE_TABLES) database.exec(table)
+  for (const table of MISTAKE_TABLES) database.exec(table)
   database.exec(
     `INSERT INTO sources (name, license, url) VALUES ('wiktionary-de', 'CC BY-SA 4.0', 'https://de.wiktionary.org')`,
   )
