@@ -14,12 +14,12 @@ overwrites an edited document (that becomes an import conflict).
 | Step | Command | Expected time (measured, see [Durations](#durations)) |
 | --- | --- | --- |
 | 0. Prerequisites | Wörter file, SHA-256, disk, memory | – |
-| 1. Backup | `pg_dump -Fc` | DUMP_TIME |
+| 1. Backup | `pg_dump -Fc` | about 10 s (105 MB for a fully imported database) |
 | 2. Migrate | `DATABASE_PUSH=false pnpm migrate` | seconds |
-| 3. Seed | `pnpm seed` (see [Seed before or after](#seed-before-or-after-the-import)) | SEED_TIME |
-| 4. Import | `NODE_OPTIONS=--max-old-space-size=4096 pnpm import:worter` | FULL_TIME first, REPEAT_TIME repeat |
+| 3. Seed (only where you seed at all) | `pnpm seed`, see [Seed before or after](#3-seed-before-or-after-the-import) | about 1 min (1.5 min over a full import) |
+| 4. Import | `NODE_OPTIONS=--max-old-space-size=4096 pnpm import:worter` | 33–40 min first, about 2.5 min repeat |
 | 5. Verify | the import run in the admin | minutes |
-| 6. Repeat import | `pnpm import:worter` again: every document untouched | REPEAT_TIME |
+| 6. Repeat import | `pnpm import:worter` again: every document untouched | about 2.5 min |
 
 ## 0. Prerequisites
 
@@ -39,14 +39,16 @@ overwrites an edited document (that becomes an import conflict).
   With `WORTER_DB_PATH` the import does not check the hash itself (it records `local:<hash prefix>` as the Wörter
   version on the run), so the check above is the one that counts. Keep the file read-only (`chmod a-w`).
 - **Memory.** The load needs a 4 GB Node heap: `NODE_OPTIONS=--max-old-space-size=4096`. With the default heap the
-  full import runs out of memory. Measured peak resident memory: PEAK_RSS for a first import, REPEAT_RSS for a
-  repeat. Give the container or host at least 4 GB free besides Postgres.
-- **Disk.** The prepared bundle (`.worter-import/bundle`, git-ignored) takes BUNDLE_SIZE; the database grows by
-  DB_GROWTH on the first import (DB_SIZE in all, measured with `pg_database_size`); a `pg_dump -Fc` backup of the
-  imported database is DUMP_SIZE. Have twice that free before you start.
+  full import runs out of memory. Measured peak resident memory: 2.2–2.9 GB for a first import, 2.9–3.0 GB for a
+  repeat (it reads an index of every stored document to compare). Give the container or host at least 4 GB free
+  besides Postgres.
+- **Disk.** The prepared bundle (`.worter-import/bundle`, git-ignored) takes 410 MB; the database grows by
+  about 1.1 GB on the first import (from 12 MB seeded to 1.09 GB, `pg_database_size`), and every later import that
+  updates documents adds version rows (the live database is 2 GB after a dozen content imports); a `pg_dump -Fc`
+  backup of the imported database is about 105 MB. Have 3 GB free before you start.
 - **`DATABASE_PUSH=false`.** Always, on any shared database: schema push would alter or drop columns. Migrations
   only (see README, "Database strategy").
-- **Time.** A first import takes about FULL_TIME on our machine; the app keeps serving while it runs (pages show
+- **Time.** A first import takes 33–40 minutes on our machine; the app keeps serving while it runs (pages show
   the content as it arrives). Pick a quiet window; editors should not edit imported content meanwhile (their
   edits are safe, see [What a failure leaves behind](#what-a-failure-midway-leaves-behind), but may become import
   conflicts).
@@ -68,7 +70,9 @@ pg_restore --clean --if-exists --no-owner -d "$DATABASE_URL" vashabid-YYYYMMDD-H
 ```
 
 `--clean --if-exists` drops each object before recreating it, so the restore also works on a database the import
-changed. Tested on a scratch database (RESTORE_TEST).
+changed. Tested on a scratch database: a dump of the seeded database (2.9 MB, 0.5 s), then a full import, a dump of
+that (105 MB, 11 s), then `pg_restore --clean --if-exists` of the first dump over the imported database: 19 s, exit
+status 0, no errors, and the database was back to its seeded state (111 words, 1,700 examples, one import run).
 
 ## 2. Migrate
 
@@ -80,7 +84,22 @@ On Coolify, `pnpm start:production` already migrates when the container starts; 
 
 ## 3. Seed before or after the import
 
-SEED_ORDER
+The seed (`pnpm seed`) is development and CI content: users (a development admin, refused in production with the
+default password, and a learner fixture, skipped in production), five hand-made topic tags, eight scenarios and the
+seed fixture (batch 1 of Wörter). **Staging and production do not need it** (README, "Testing"): migrate, then
+import into the empty database. That is the cleanest order we measured: every document created, no import conflict.
+
+If you do seed a database that gets the full import (we do on the live tailnet server, to have the scenarios and
+the test accounts), both orders work and stay stable afterwards; they differ in one topic tag:
+
+| | Seed, then import | Import, then seed |
+| --- | --- | --- |
+| First import | 33 min; it updates about 1,400 rows the seed fixture wrote (their links to words outside the fixture) once | 40 min (a busier machine; the same work within noise) |
+| The topic tag *food* | The import adopts the seed's hand-made *Essen und Trinken*, which counts as edited: **one import conflict on every full import** (resolve it in the admin, #19) | Two tags: Wörter's *Essen & Trinken* and the seed's *Essen und Trinken*. No conflict; delete or merge the seed's by hand |
+| Later seeds and imports | Untouched both ways (the seed leaves imported content alone since #42) | Same |
+
+So: on staging and production, seed **after** the import if at all; on a development or demo database that is
+reseeded on every deploy, keep seeding first and expect the one conflict.
 
 ## 4. Import
 
@@ -101,7 +120,7 @@ NODE_OPTIONS=--max-old-space-size=4096 WORTER_DB_PATH=/path/to/worter.db pnpm im
 
 - Copy the Wörter file in with `docker cp worter.db <app-container>:/tmp/worter.db` (or leave `WORTER_DB_PATH` out
   and give the container a `GITHUB_TOKEN`).
-- Run it under `tmux` or `nohup` on the VPS: it takes FULL_TIME the first time, and a dropped SSH session must not
+- Run it under `tmux` or `nohup` on the VPS: it takes 33–40 minutes the first time, and a dropped SSH session must not
   kill it (if it does, see [re-run](#re-running-after-a-failure)).
 - If the image has no `tsx` (an image built without devDependencies), run the same command from a checkout of the
   deployed commit on the VPS host instead (`pnpm install --frozen-lockfile`, the deploy secrets in the environment,
@@ -140,8 +159,9 @@ Open **Admin → Wörter import → Import runs** and the newest run (also print
   a first import creates everything, a repeat leaves everything untouched. Each row's **Duration (ms)** is how long
   that collection took.
 - **Import conflicts**: edited documents Wörter changed, left as they are. Work through them under **Import
-  conflicts** (take Wörter's version or keep yours). Expected on every full import: one, the topic tag *Essen und
-  Trinken*, which the seed creates by hand and the import adopts.
+  conflicts** (take Wörter's version or keep yours). Expected: none on a database that was not seeded first; on one
+  that was, one on every full import, the topic tag *Essen und Trinken*, which the seed creates by hand and the
+  import adopts.
 - **Archived documents**: documents this Wörter version no longer has. None on a first import; on an update, check
   that the number is plausible before you go on (a broken bundle archives too much: restore the backup).
 - **Warnings**: what did not come in cleanly. Expected: 12 grammar explanations whose Markdown emphasis never
@@ -157,12 +177,50 @@ NODE_OPTIONS=--max-old-space-size=4096 pnpm import:worter
 ```
 
 Every row's **Created**, **Updated** and **Archived** must be 0 and **Untouched** equal to **In bundle**, with the
-same one conflict. Anything else means something writes imported fields outside the import: find it before you
+same conflicts as before (the topic tag one if you seeded first). Anything else means something writes imported fields outside the import: find it before you
 rely on re-imports.
 
 ## Durations
 
-DURATIONS
+Measured on 2026-12-11 on our development machine (12 cores, 30 GB, Postgres 16 in Docker on the same host, NVMe),
+the pinned snapshot `db-2026-11-28-examples-cefr`, `DATABASE_PUSH=false` on freshly migrated databases, with
+`/usr/bin/time -v` around each command. Other work shared the machine (load average 6–11), so expect ±25 %. A VPS
+with fewer cores and a network hop to Postgres will be slower: time the staging run and plan production from it.
+
+| | First import over the seed | First import, empty database | Repeat import |
+| --- | --- | --- | --- |
+| Wall time (`pnpm import:worter`) | 33 min 0 s | 40 min 15 s | 2 min 9 s – 2 min 53 s |
+| Prepare (run's *Prepare*) | 8.7 s | 7.1 s | 6–8 s |
+| Bundle files (writing, 410 MB) | 2.5 s | 2.7 s | 3 s |
+| Load (run's *Load*) | 32 min 44 s | 40 min 3 s | 1 min 57 s – 2 min 41 s |
+| Peak resident memory | 2.2 GB | 2.9 GB | 2.9–3.0 GB |
+
+Per collection (each counts row's *Duration*):
+
+| Collection | In bundle | First, over the seed | First, empty | Repeat |
+| --- | ---: | ---: | ---: | ---: |
+| words (with the search index and retired words) | 15,033 | 13 min 22 s | 17 min 13 s | 1 min 23 s – 1 min 39 s |
+| examples | 133,417 | 15 min 26 s | 16 min 57 s | 27–37 s |
+| phrases | 14,979 | 2 min 45 s | 3 min 29 s | 4–5 s |
+| reading-pool | 15,100 | 59 s | 1 min 56 s | 2 s |
+| grammar-exercises | 1,642 | 5 s | 14 s | < 1 s |
+| grammar-mistakes | 1,262 | 5 s | 9 s | < 1 s |
+| grammar-topics | 84 | 1.5 s | 2.5 s | < 1 s |
+| batches, gender-rules, topic-tags, learner-errors, false-friends, graded-input-links, cefr-milestones, outside-links | 151, 30, 27, 11, 88, 23, 1, 1 | < 1 s each | < 1 s each | < 1 s each |
+
+What a correct run shows (counts):
+
+- **First import into an empty database**: every row *Created* = *In bundle*, nothing else, no conflict.
+- **First import over the seed**: the seed fixture's documents are *Untouched* (words, grammar) or *Updated* once
+  (about 1,195 examples, 112 reading sentences, 71 false friends, 8 learner errors, 1 phrase: their links to words
+  outside the fixture), the rest *Created*; one conflict (the topic tag *food*).
+- **Repeat import**: every row *Untouched* = *In bundle*, nothing created, updated or archived; the one conflict
+  again if you seeded first.
+- **Seed over a full import**: 1–1.5 min, every imported document untouched (peak 1.6 GB with Node's default heap).
+
+The first import is a one-off of about 40 minutes, the app serving throughout; repeats take a few minutes. That is
+well inside a deploy window, so the Local API path stays (ADR 0003: direct writes for the bulk examples only if the
+import is too slow; it is not).
 
 ## What a failure midway leaves behind
 
@@ -172,13 +230,18 @@ process killed, the database gone):
 - every document written so far **stays**, published; the collections after the failure are as they were;
 - a run that fails with an error is recorded as **Failed** with the collection and the error; a killed process
   records no run at all;
-- nothing is half-written: each document's write is one transaction.
+- no document is half-written: each is written in its own transaction (the re-run below found none).
 
 ### Re-running after a failure
 
 Fix the cause (memory: the 4 GB heap; the database: its connection) and run the same command again. The import
 compares each document with Wörter by its import key and fingerprint: documents already written are untouched,
-the rest are created or updated. Shown on a scratch database: KILL_TEST.
+the rest are created or updated. Shown on a scratch database: a first import over the seed, killed (`SIGTERM`)
+25 minutes in, four minutes into the examples, had stored all 15,033 words and 23,245 of the 133,417 examples and
+recorded no import run. The same `pnpm import:worter` again succeeded in 29 min 35 s: the words and everything
+loaded before the examples untouched; examples 22,955 untouched, 110,172 created and 290 updated (seed fixture rows
+the killed run had not reached); reading sentences and phrases as in a first import; every **Loaded** equal to
+**In bundle**.
 
 If you would rather not keep a partial import (say the failure was a wrong Wörter version), restore the backup
 instead.
