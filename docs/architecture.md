@@ -461,7 +461,8 @@ stays).
   active and in the vocabulary (known words count), strongest pairs first (by
   sentences together, then score); a collocation's case falls back on its
   fixed case, as on the word page. `start` makes the new ones before the
-  day's new words, up to `min(cap, floor(limit / 2))` less those made today,
+  day's new words, up to `min(cap, floor(limit / 2))` less those made today
+  (made today count against the limit even while the option is off),
   and each takes a slot of the daily new-word limit, so the batch path, which
   always fills the limit, leaves them room and they never take more than
   half. A collocation card comes up while the option is on, both its words

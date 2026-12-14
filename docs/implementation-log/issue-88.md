@@ -139,7 +139,9 @@
   cards would never have come for a learner on the batch path (found while
   writing the e2e). They take at most `min(cap, floor(limit / 2))` a day, so
   they never crowd out the words (coordinator, round 1): a limit of 1 makes
-  none.
+  none. The collocation cards made today count against the limit whether
+  or not the option is on now, so switching it off the same day gives no
+  slot back (Codex round 3).
 - **The partial indexes' predicates list the word card types**
   (`IN ('meaning', 'gender-and-plural', 'principal-parts')` and `NOT IN`),
   not `collocation`. Postgres refuses to use an enum value in the
@@ -295,5 +297,8 @@
 
 ## Known follow-ups
 
+- The review page's count with shared-sentence cards on is exact but costs
+  about 1.2 s on the full data (it builds the session's cards); making it
+  faster is a possible follow-up.
 - The candidate query still takes at most 24 candidates per card word. They
   are all eligible and distinct now, so rotation cycles among at most 24.

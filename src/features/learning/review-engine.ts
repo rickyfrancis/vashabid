@@ -270,21 +270,20 @@ export class ReviewEngine {
   }
 
   /**
-   * Collocation cards (#88), when the learner has them on: their cards so
-   * far, and the learner as the words see them. Each collocation card made
-   * today took one slot of the daily new-word limit, so the words get fewer.
+   * Collocation cards (#88): the learner's cards so far, whether they have
+   * them on, and the learner as the words see them. Each collocation card
+   * made today took one slot of the daily new-word limit, so the words get
+   * fewer, whether or not the option is on now: switching it off the same
+   * day gives no slot back.
    */
   private async collocationsOf(learner: Learner, now: Date): Promise<CollocationsToday> {
     const options = learner.review ?? defaultReviewCardOptions
-    if (!options.collocationCards || !this.ports.collocations) {
-      return { cards: [], madeToday: 0, on: false, wordLearner: learner }
-    }
     const cards = await this.ports.cards.findCollocationCards(learner.id)
     const today = madeToday(cards, now)
     return {
       cards,
       madeToday: today,
-      on: true,
+      on: options.collocationCards && this.ports.collocations !== undefined,
       wordLearner: { ...learner, dailyNewWordLimit: Math.max(0, learner.dailyNewWordLimit - today) },
     }
   }

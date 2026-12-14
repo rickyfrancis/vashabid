@@ -166,6 +166,32 @@ describe('the daily cap', () => {
     expect((await learning.load(limited)).hasReviewCards(1)).toBe(false)
   })
 
+  test('switching collocation cards off the same day gives no slot back: the day stays within the limit', async () => {
+    const { learning, review, vocabulary } = await setup([1, 2, 6, 7])
+    await vocabulary.addMany(
+      LEARNER_ID,
+      [3, 4, 5, 8].map((wordId) => ({ addedAt: NOW, addedHow: 'added-from-page' as const, known: false, retired: false, wordId })),
+    )
+    const on = learner({ dailyNewCollocationCardLimit: 1 }, { dailyNewWordLimit: 4 })
+    const off = learner({ collocationCards: false }, { dailyNewWordLimit: 4 })
+
+    // One collocation card and three words: the limit of four.
+    const first = await review.start(on, NOW)
+    expect(pairsOf(first.cards)).toEqual(['6-7:partner'])
+    expect(first.cards.filter((card) => card.cardType === 'meaning').map((card) => card.wordId)).toEqual([3, 4, 5])
+
+    // Off, later that day: the collocation card made today still took its slot, so no fourth word.
+    const later = new Date(NOW.getTime() + 60 * 60 * 1000)
+    expect(await review.preview(off, later)).toMatchObject({ newWords: 0 })
+    await review.start(off, later)
+    expect((await learning.load(off)).hasReviewCards(8)).toBe(false)
+
+    // On again: the collocation card is back, and the day still brought four new cards.
+    const again = await review.start(on, new Date(later.getTime() + 60 * 1000))
+    expect(pairsOf(again.cards)).toEqual(['6-7:partner'])
+    expect(again.cards.filter((card) => card.cardType === 'meaning').map((card) => card.wordId)).toEqual([3, 4, 5])
+  })
+
   test('with the batch path filling the limit, collocation cards still get their slots', async () => {
     // Batch 1 known (its pairs in the vocabulary); the batch path brings batch 2.
     const { review } = await setup()
