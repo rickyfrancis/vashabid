@@ -439,6 +439,61 @@ word's card types) and `SchedulerProvider` (`scheduler.ts`).
   lists the example's own meaning first (the word's English when Wörter
   gives that meaning none), so it always says what the example shows.
 
+### Review card options (#88)
+
+Two learner-only options, off by default, stored on the learner profile
+(`sharedSentenceCards`, `collocationCards`, `dailyNewCollocationCardLimit`,
+5 by default, 1–50) and read into the learner context as `review`
+(`src/features/learning-options/review-card-options.ts`). They sit on the
+learning options page, apart from the five learning options, so the visitor
+cookie and onboarding are unchanged; the daily cap is enabled only while
+collocation cards are on (a disabled field is not posted, so the stored cap
+stays).
+
+- **Collocation cards** (`collocation-cards.ts`, `collocation-repository.ts`):
+  card type `collocation` on `review-cards`, keyed by learner + word + partner
+  (`word` the pair's lower id, `partner` the other, `gapped` which of the two
+  is the gap). The plain unique learner + word + card type index became two
+  partial unique indexes (`collections/schema-indexes.ts`, Payload's
+  `afterSchemaInit`): one for word cards, one per pair for collocation cards.
+  `PayloadCollocationPairs` reads #25's strong collocations and fixed
+  prepositions of the asked words in one query; both words must be published,
+  active and in the vocabulary (known words count), strongest pairs first (by
+  sentences together, then score). `start` makes the new ones before the
+  day's new words, up to the daily cap less those made today, and each takes
+  a slot of the daily new-word limit, so the batch path, which always fills
+  the limit, leaves them room. A collocation card comes up while the option
+  is on and both its words count (`LearnerState.pairsWith`: in the
+  vocabulary, not retired, not hidden), so it retires with either word;
+  switched off, it keeps its schedule. Word state, card types, card sets and
+  `findByLearner` leave collocation cards out: they are about a pair, never a
+  word. The screen shows the pair with the gap (#25's pattern text, else the
+  other word's lemma) and answers the gapped word, with its case for a
+  preposition.
+- **Shared-sentence cards** (`shared-sentences.ts`,
+  `shared-sentences-repository.ts`): `start` adds to the session the
+  learner's vocabulary, the words being learnt and the cards that showed a
+  sentence today (`findShownSince`). `ReviewService` reads the session's
+  candidate sentences in one query through the GIN `jsonb_path_ops` index on
+  `examples.token_links` (`token_links @> [{"word": id}]` per meaning card's
+  word, every token a vocabulary word, at most 24 per word) and the words
+  they link to in a second. `chooseSentences` ranks a card's comprehensible
+  sentences (`judgeSentence`, not forked) with at most one other word being
+  learnt: shared sentences whose pair #25 links, other shared sentences, then
+  sentences with no other word being learnt; ties go to the word's own
+  examples, then Wörter's order. With none, the card keeps `meaningCardExample`.
+  A shared sentence gaps the tested word (`SentenceSegment.gap`); the answer
+  fills it in.
+- **Sibling rule**: a queue rule in `chooseSentences`. A card whose chosen
+  sentence is an earlier card's in this session, or another card's shown
+  today (a UTC day), is left out of the session; its due date is not touched.
+  `preview` doesn't read sentences, so it can count a card the rule then
+  leaves out.
+- **Sentence rotation**: an answer names the example shown (`example`, only
+  with the option on); the card stores it with the rating (`lastExample`,
+  `lastRating`). After anything but Again the next choice skips that sentence
+  when another candidate exists; after Again it keeps it.
+
 ### Retired words and coverage
 
 A word a later Wörter import archives (#41) stays in every learner's
