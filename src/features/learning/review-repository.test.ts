@@ -128,7 +128,7 @@ describe('PayloadReviewCards', () => {
     expect(made).toBe(2)
     expect(payload.db.drizzle.execute).toHaveBeenCalledTimes(1)
     expect(queryText(payload.db.drizzle.execute.mock.calls[0]?.[0])).toMatch(
-      /ON CONFLICT \("learner_id", "word_id", "card_type"\) WHERE "card_type" <> 'collocation' DO NOTHING/,
+      /ON CONFLICT \("learner_id", "word_id", "card_type"\) WHERE "card_type" IN \('meaning', 'gender-and-plural', 'principal-parts'\) DO NOTHING/,
     )
   })
 

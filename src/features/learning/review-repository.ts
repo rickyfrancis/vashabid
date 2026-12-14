@@ -316,7 +316,7 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
           stability numeric, difficulty numeric, elapsed_days numeric, scheduled_days numeric,
           reps numeric, lapses numeric, learning_step numeric, created_at timestamptz
         )
-        ON CONFLICT ("learner_id", "word_id", "partner_id") WHERE "card_type" = 'collocation' DO NOTHING
+        ON CONFLICT ("learner_id", "word_id", "partner_id") WHERE "card_type" NOT IN ('meaning', 'gender-and-plural', 'principal-parts') DO NOTHING
       `)
       return result.rowCount ?? 0
     }
@@ -336,7 +336,7 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
         stability numeric, difficulty numeric, elapsed_days numeric, scheduled_days numeric,
         reps numeric, lapses numeric, learning_step numeric, created_at timestamptz
       )
-      ON CONFLICT ("learner_id", "word_id", "card_type") WHERE "card_type" <> 'collocation' DO NOTHING
+      ON CONFLICT ("learner_id", "word_id", "card_type") WHERE "card_type" IN ('meaning', 'gender-and-plural', 'principal-parts') DO NOTHING
     `)
     return result.rowCount ?? 0
   }
