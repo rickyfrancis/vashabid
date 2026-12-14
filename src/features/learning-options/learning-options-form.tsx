@@ -11,6 +11,8 @@ import { Link } from '@/features/i18n/navigation'
 import { saveLearningOptions } from './actions'
 import { LearningOptionsFields } from './learning-options-fields'
 import { MAX_DAILY_NEW_WORD_LIMIT, type LearningSetup } from './options'
+import type { ReviewCardOptions } from './review-card-options'
+import { ReviewCardOptionsFields } from './review-card-options-fields'
 import type { LearningOptionsFormState } from './types'
 
 const initialState: LearningOptionsFormState = { status: 'idle' }
@@ -33,12 +35,15 @@ function SaveButton() {
 export function LearningOptionsForm({
   batches,
   dailyNewWordLimit,
+  reviewCards,
   setup,
   signedIn,
 }: {
   batches: readonly number[]
   /** A learner's limit; a visitor has none (no review without an account). */
   dailyNewWordLimit?: number
+  /** A learner's review card options (#88); a visitor has none. */
+  reviewCards?: ReviewCardOptions
   setup: LearningSetup
   signedIn: boolean
 }) {
@@ -90,6 +95,8 @@ export function LearningOptionsForm({
           />
         </div>
       )}
+
+      {reviewCards === undefined ? null : <ReviewCardOptionsFields defaults={reviewCards} />}
 
       {state.status === 'invalid' ? (
         <FormAlert testId="learning-options-error">{t('invalid')}</FormAlert>

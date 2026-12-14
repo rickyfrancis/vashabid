@@ -1,7 +1,9 @@
+import type { GrammaticalCase } from '@/features/words/forms'
 import type { SentenceSegment } from '@/features/words/sentence-links-view-model'
+import type { CardPair } from './collocation-cards'
 import { meaningCardExample, type CandidateExample } from './meaning-card-example'
 import { nounPartsAsked } from './review-cards'
-import type { ReviewCard, ReviewCardId } from './review-types'
+import type { ExampleId, ReviewCard, ReviewCardId } from './review-types'
 import type { WordId } from './types'
 
 /** What the review screen reads of a card's word (published, as the public sees it). */
@@ -30,6 +32,8 @@ export interface ReviewWordContent {
 
 /** A card's candidate example, with its words resolved to links (#24). */
 export type ReviewExample = CandidateExample & {
+  /** The example's id: an answer names the usual example it showed (#88, with shared-sentence cards on). */
+  id?: ExampleId
   /** The sentence with each linked word as a link to its word page; the card's own word marked. */
   segments: SentenceSegment[]
 }
@@ -48,6 +52,11 @@ interface CardBase {
 export interface MeaningCardView extends CardBase {
   cardType: 'meaning'
   example: { english: null | string; german: string; segments: SentenceSegment[] } | null
+  /**
+   * With shared-sentence cards on (#88): the example shown, its id for the
+   * answer (sentence rotation), or null for the usual example.
+   */
+  exampleId?: ExampleId | null
   headword: string
   meanings: string[]
 }
@@ -72,7 +81,75 @@ export interface PrincipalPartsCardView extends CardBase {
   present3sg: null | string
 }
 
-export type ReviewCardView = GenderAndPluralCardView | MeaningCardView | PrincipalPartsCardView
+/**
+ * A collocation card (#88): a word pair with one word gapped (Angst ___), the
+ * gapped word to recall (vor) with its case, and the pair's example.
+ */
+export interface CollocationCardView extends CardBase {
+  answer: string
+  cardType: 'collocation'
+  example: { english: null | string; german: string } | null
+  /** The preposition's case, when the gapped word is a preposition that takes one. */
+  grammaticalCase: GrammaticalCase | null
+  /** The pair with the gap: the pattern text #25 imports where there is one. */
+  prompt: string
+}
+
+export type ReviewCardView = CollocationCardView | GenderAndPluralCardView | MeaningCardView | PrincipalPartsCardView
+
+/** The gap a collocation card shows. */
+export const GAP = '___'
+
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/**
+ * The pair with its gapped word replaced by the gap: in the pattern text #25
+ * imports (a collocation's phrase, a fixed preposition's display without its
+ * case), where the gapped word is in it; else the other word, then the gap (a
+ * gapped adjective comes first: ___ Angst).
+ */
+function collocationPrompt(pattern: null | string, gapped: ReviewWordContent, other: ReviewWordContent): string {
+  const text = pattern?.replace(/\s*\+\s*(Nom|Akk|Dat|Gen)\.?\s*$/, '').trim()
+  if (text) {
+    const at = new RegExp(`(^|[\\s(])${escapeRegExp(gapped.lemma)}(?=$|[\\s,.!?)])`)
+    if (at.test(text)) return text.replace(at, (_, before: string) => `${before}${GAP}`)
+  }
+  return gapped.wordType === 'adjective' ? `${GAP} ${other.lemma}` : `${other.lemma} ${GAP}`
+}
+
+/** A collocation card with what it asks and answers, from its pair and its two words. */
+export function toCollocationCardView(
+  card: ReviewCard,
+  word: ReviewWordContent,
+  partner: ReviewWordContent,
+  pair: CardPair,
+  /** "Hide vulgar and offensive words" hides the example (a word in it is hidden): the pair and answer stay. */
+  exampleHidden = false,
+): CollocationCardView {
+  const gappedIsPartner = (card.gapped ?? pair.gapped) === 'partner'
+  const [gapped, other] = gappedIsPartner ? [partner, word] : [word, partner]
+  const source = pair.source
+  return {
+    answer: gapped.lemma,
+    cardType: 'collocation',
+    example: exampleHidden || !source.example ? null : { english: source.example.english, german: source.example.german },
+    grammaticalCase: gapped.wordType === 'preposition' ? source.grammaticalCase : null,
+    id: card.id,
+    prompt: collocationPrompt(source.phrase, gapped, other),
+    reps: card.scheduling.reps,
+    slug: gapped.slug,
+    wordId: card.wordId,
+  }
+}
+
+/** The example a meaning card shows when no sentence is chosen for it: its usual example. */
+export function usualExample(word: ReviewWordContent, knownUpToBatch: number): ReviewExample | null {
+  const mainMeaning = word.meanings[0]?.meaningId ?? null
+  const withEnglish = new Set(
+    word.meanings.flatMap((meaning) => (meaning.meaningId !== null && meaningText(meaning) !== null ? [meaning.meaningId] : [])),
+  )
+  return meaningCardExample(word.examples, mainMeaning, knownUpToBatch, (meaningId) => withEnglish.has(meaningId))
+}
 
 /** The most meanings a meaning card's answer lists. */
 export const REVIEW_MEANINGS_SHOWN = 3
@@ -104,11 +181,26 @@ function meaningsOf(word: ReviewWordContent, exampleMeaningId: null | string): s
   return (meanings.length > 0 ? meanings : word.englishMeanings).slice(0, REVIEW_MEANINGS_SHOWN)
 }
 
-/** A review card with what it asks and what it answers, from its word's content. */
+/** A meaning card's sentence chosen with shared-sentence cards on (#88). */
+export interface ChosenSentence {
+  english: null | string
+  german: string
+  id: ExampleId
+  /** The meaning of the card's word it shows; null for another word's example. */
+  meaningId: null | string
+  segments: SentenceSegment[]
+}
+
+/**
+ * A review card with what it asks and what it answers, from its word's
+ * content. With shared-sentence cards on, a meaning card gets `sentence`:
+ * the sentence chosen for it, or null for the usual example.
+ */
 export function toReviewCardView(
   card: ReviewCard,
   word: ReviewWordContent,
   knownUpToBatch: number,
+  sentence?: ChosenSentence | null,
 ): ReviewCardView {
   const base: CardBase = { id: card.id, reps: card.scheduling.reps, slug: word.slug, wordId: card.wordId }
 
@@ -148,19 +240,26 @@ export function toReviewCardView(
     }
   }
 
-  const mainMeaning = word.meanings[0]?.meaningId ?? null
-  const withEnglish = new Set(
-    word.meanings.flatMap((meaning) => (meaning.meaningId !== null && meaningText(meaning) !== null ? [meaning.meaningId] : [])),
-  )
-  const example = meaningCardExample(word.examples, mainMeaning, knownUpToBatch, (meaningId) =>
-    withEnglish.has(meaningId),
-  )
+  if (sentence) {
+    return {
+      ...base,
+      cardType: 'meaning',
+      example: { english: sentence.english, german: sentence.german, segments: sentence.segments },
+      exampleId: sentence.id,
+      headword: word.headword,
+      meanings: meaningsOf(word, sentence.meaningId),
+    }
+  }
+
+  const example = usualExample(word, knownUpToBatch)
   return {
     ...base,
     cardType: 'meaning',
     example: example
       ? { english: example.englishTranslation, german: example.germanSentence, segments: example.segments }
       : null,
+    // With shared-sentence cards on, the usual example is named too: the review log records it (#88).
+    ...(sentence === null ? { exampleId: example?.id ?? null } : {}),
     headword: word.headword,
     meanings: meaningsOf(word, example?.meaningId ?? null),
   }

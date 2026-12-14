@@ -66,12 +66,16 @@ export class LearnerState {
   private readonly batches: Map<number, IndexWord[]>
   private readonly words: Map<string, IndexWord>
 
+  /** What it was made from, for `withLearner`. */
+  private readonly source: { entries: VocabularyEntry[]; reviews: WordReviewState[]; words: IndexWord[] }
+
   constructor(
     readonly learner: LearnerContext,
     words: IndexWord[],
     entries: VocabularyEntry[],
     reviews: WordReviewState[],
   ) {
+    this.source = { entries, reviews, words }
     this.entries = new Map(entries.map((entry) => [key(entry.wordId), entry]))
     this.reviews = new Map(reviews.map((review) => [key(review.wordId), review]))
     this.words = new Map(words.map((word) => [key(word.id), word]))
@@ -99,6 +103,11 @@ export class LearnerState {
 
   private hides(word: IndexWord): boolean {
     return this.learner.options.hideVulgarAndOffensiveWords && isHiddenWord(word)
+  }
+
+  /** The same words, vocabulary and reviews, for the learner with other settings (#88: a lower daily new-word limit), not read again. */
+  withLearner(learner: LearnerContext): LearnerState {
+    return new LearnerState(learner, this.source.words, this.source.entries, this.source.reviews)
   }
 
   /** The words of a batch that count for this learner: hidden words left out when they hide them. */
@@ -277,6 +286,23 @@ export class LearnerState {
     )
   }
 
+  /**
+   * Whether a word counts for a collocation card (#88): in the vocabulary
+   * (known words too), not retired, and not hidden from this learner. A
+   * collocation card comes up while both its words do, so it retires with
+   * either of them.
+   */
+  pairsWith(wordId: WordId): boolean {
+    const entry = this.entries.get(key(wordId))
+    const word = this.words.get(key(wordId))
+    return Boolean(entry && word && !entry.retired && !this.hides(word))
+  }
+
+  /** The words `pairsWith` counts, for finding their pairs. */
+  pairableWordIds(): WordId[] {
+    return [...this.entries.values()].map((entry) => entry.wordId).filter((wordId) => this.pairsWith(wordId))
+  }
+
   /** Whether the word has been introduced into review (it has review cards). */
   hasReviewCards(wordId: WordId): boolean {
     return this.reviews.has(key(wordId))
@@ -337,6 +363,23 @@ export class LearningEngine {
       this.ports.content.findWord(wordId),
     ])
     return comesUp(learner, entry, word)
+  }
+
+  /** Whether a collocation card's two words both still count for it (an answer, #88). */
+  async pairComesUp(
+    learner: Extract<LearnerContext, { kind: 'learner' }>,
+    wordId: WordId,
+    partnerId: WordId,
+  ): Promise<boolean> {
+    const [entries, words] = await Promise.all([
+      Promise.all([wordId, partnerId].map((id) => this.ports.vocabulary.findEntry(learner.id, id))),
+      Promise.all([wordId, partnerId].map((id) => this.ports.content.findWord(id))),
+    ])
+    return entries.every((entry, index) => {
+      const word = words[index]
+      if (!entry || !word || entry.retired) return false
+      return !(learner.options.hideVulgarAndOffensiveWords && isHiddenWord(word))
+    })
   }
 
   /** One word's place in a learner's vocabulary (a word page), without loading the content index. */

@@ -6,6 +6,7 @@ import { headers } from 'next/headers'
 import { getSession } from '@/features/auth/session.server'
 import { writeLearningSetupCookie } from './learning-setup.server'
 import { learningSetupFromForm } from './options'
+import { reviewCardOptionsFromForm } from './review-card-options'
 import { LearningOptionsService } from './service'
 import type { LearningOptionsFormState } from './types'
 
@@ -21,9 +22,12 @@ export async function saveLearningOptions(
   const session = await getSession()
   const setup = learningSetupFromForm(formData)
   const limit = formData.get('dailyNewWordLimit')
+  // A learner's review card options (#88); an invalid cap fails the save.
+  const reviewCards = session ? reviewCardOptionsFromForm(formData) : undefined
+  if (session && !reviewCards) return { status: 'invalid' }
   const result = await new LearningOptionsService().save(
     setup && typeof limit === 'string' && session
-      ? { ...setup, dailyNewWordLimit: /^\d+$/.test(limit) ? Number(limit) : limit }
+      ? { ...setup, dailyNewWordLimit: /^\d+$/.test(limit) ? Number(limit) : limit, reviewCards }
       : setup,
     session
       ? {

@@ -55,7 +55,9 @@ describe('review cards collection', () => {
     expect(field('word')).toMatchObject({ hasMany: false, index: true, relationTo: 'words', required: true })
     expect(optionValues(field('cardType'))).toEqual([...reviewCardTypes])
     expect(field('cardType')).toMatchObject({ required: true })
-    expect(ReviewCards.indexes).toEqual([{ fields: ['learner', 'word', 'cardType'], unique: true }])
+    // The unique (learner, word, card type) is a partial index since #88 (collocation cards are one per
+    // pair): `collections/schema-indexes.ts`, checked on Postgres in `review-cards-postgres.test.ts`.
+    expect(ReviewCards.indexes).toBeUndefined()
   })
 
   test('holds its FSRS state, due time indexed', () => {

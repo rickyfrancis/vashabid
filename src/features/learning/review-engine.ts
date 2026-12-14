@@ -1,12 +1,23 @@
+import { defaultReviewCardOptions } from '@/features/learning-options/review-card-options'
 import { completeCardSets } from './card-sets'
+import {
+  cardPairs,
+  madeToday,
+  newCollocationCards,
+  pairKey,
+  utcDayStart,
+  type CollocationPairsPort,
+} from './collocation-cards'
 import { LearningEngine, type LearnerState } from './engine'
 import { cardTypesFor } from './review-cards'
 import type {
   CardFactsPort,
+  ExampleId,
   NewReviewCard,
   ReviewCard,
   ReviewCardId,
   ReviewCardRepositoryPort,
+  SentenceShown,
 } from './review-types'
 import type { ReviewRating, SchedulerProvider, SchedulerState } from './scheduler'
 import type { ContentIndexPort, LearnerContext, VocabularyRepositoryPort, WordId } from './types'
@@ -27,11 +38,26 @@ function knownUpToBatch(state: LearnerState): number {
 export interface ReviewSession {
   cards: ReviewCard[]
   knownUpToBatch: number
+  /**
+   * With shared-sentence cards on (#88): the learner's vocabulary (as
+   * comprehensible input judges sentences), the words being learnt, and the
+   * cards that showed a sentence today (UTC), for the sibling rule.
+   */
+  sentences?: SessionSentences
+}
+
+export interface SessionSentences {
+  learning: ReadonlySet<number>
+  /** Every sentence a card showed today (UTC), from the review log. */
+  shownToday: SentenceShown[]
+  vocabulary: ReadonlySet<number>
 }
 
 /** What waits before a session starts: cards due now, and today's new words not yet introduced. */
 export interface ReviewPreview {
   dueCards: number
+  /** With collocation cards on (#88): the new collocation cards a session would make today. */
+  newCollocationCards?: number
   newWords: number
 }
 
@@ -51,9 +77,28 @@ export type AnswerOutcome =
  */
 export interface Answer {
   cardId: ReviewCardId
+  /** With shared-sentence cards on (#88): the example the meaning card showed, null for none with an id. */
+  example?: ExampleId | null
   rating: ReviewRating
   reps: number
   wordId: WordId
+}
+
+interface CollocationsToday {
+  cards: ReviewCard[]
+  madeToday: number
+  on: boolean
+  wordLearner: Learner
+}
+
+/**
+ * Whether a due card comes up: a word's card while its word does; a
+ * collocation card while the option is on and both its words count.
+ */
+function comesUp(card: ReviewCard, state: LearnerState, collocationCards: boolean): boolean {
+  if (card.cardType !== 'collocation') return state.comesUpForReview(card.wordId)
+  if (!collocationCards || card.partnerId === null || card.partnerId === undefined) return false
+  return state.pairsWith(card.wordId) && state.pairsWith(card.partnerId)
 }
 
 export class ReviewEngine {
@@ -62,6 +107,8 @@ export class ReviewEngine {
   constructor(
     private readonly ports: {
       cards: ReviewCardRepositoryPort
+      /** #25's word pairs, for collocation cards (#88). */
+      collocations?: CollocationPairsPort
       content: ContentIndexPort
       facts: CardFactsPort
       scheduler: SchedulerProvider
@@ -85,7 +132,18 @@ export class ReviewEngine {
    * should have gets it, new.
    */
   async start(learner: Learner, now: Date): Promise<ReviewSession> {
-    const before = await this.learning.load(learner)
+    let collocations = await this.collocationsOf(learner, now)
+    let before = await this.learning.load(collocations.wordLearner)
+    // Collocation cards (#88) take their slots of the daily new-word limit
+    // first, so the batch path, which always fills the limit, leaves them some.
+    if (collocations.on) {
+      const made = await this.nextCollocationCards(learner, before, collocations, now)
+      if (made.length > 0) {
+        await this.ports.cards.addMany(learner.id, made)
+        collocations = await this.collocationsOf(learner, now)
+        before = await this.learning.load(collocations.wordLearner)
+      }
+    }
     const introducing = before
       .todaysNewWords(now)
       .filter(({ word }) => !before.hasReviewCards(word.id))
@@ -122,31 +180,137 @@ export class ReviewEngine {
       await this.ports.cards.addMany(learner.id, cards)
     }
 
-    const state = introducing.length > 0 ? await this.learning.load(learner) : before
-    const findDue = async () =>
-      (await this.ports.cards.findDue(learner.id, now)).filter((card) => state.comesUpForReview(card.wordId))
+    const state = introducing.length > 0 ? await this.learning.load(collocations.wordLearner) : before
+    const findDue = async () => this.dueCards(learner, state, collocations.on, now)
     let due = await findDue()
     // A word whose cards come up gets every card type it lacks (#41: a word
     // back after a move, or a successor whose cards were not all made).
-    const dueWords = [...new Map(due.map((card) => [String(card.wordId), card.wordId])).values()]
+    const dueWords = [
+      ...new Map(
+        due.filter((card) => card.cardType !== 'collocation').map((card) => [String(card.wordId), card.wordId]),
+      ).values(),
+    ]
     if ((await completeCardSets(this.ports, learner.id, dueWords, now)) > 0) due = await findDue()
-    return {
+    return this.sessionOf(learner, state, due, now)
+  }
+
+  /** What a session started now would bring, without introducing anything. */
+  async preview(learner: Learner, now: Date): Promise<ReviewPreview> {
+    return (await this.previewSession(learner, now)).preview
+  }
+
+  /**
+   * The preview, and the session its due cards would make: in queue order,
+   * with the sentence data when shared-sentence cards are on, so the review
+   * service can count what the sibling rule leaves out (#88).
+   */
+  async previewSession(learner: Learner, now: Date): Promise<{ preview: ReviewPreview; session: ReviewSession }> {
+    const collocations = await this.collocationsOf(learner, now)
+    let state = await this.learning.load(collocations.wordLearner)
+    const newCollocationCards = collocations.on
+      ? (await this.nextCollocationCards(learner, state, collocations, now)).length
+      : 0
+    // The words get the slots the new collocation cards leave: the same state, a lower limit.
+    if (newCollocationCards > 0) {
+      state = state.withLearner({
+        ...collocations.wordLearner,
+        dailyNewWordLimit: Math.max(0, collocations.wordLearner.dailyNewWordLimit - newCollocationCards),
+      })
+    }
+    const due = await this.dueCards(learner, state, collocations.on, now)
+    const preview: ReviewPreview = {
+      dueCards: due.length,
+      newWords: state.todaysNewWords(now).filter(({ word }) => !state.hasReviewCards(word.id)).length,
+    }
+    if (collocations.on) preview.newCollocationCards = newCollocationCards
+    return { preview, session: await this.sessionOf(learner, state, due, now) }
+  }
+
+  /**
+   * The cards due by now that come up: word cards of words in review;
+   * collocation cards (#88) while the option is on, both words count and
+   * #25 still has the pair (strong), so a pair a later import drops or
+   * weakens takes its card out, the card kept.
+   */
+  private async dueCards(learner: Learner, state: LearnerState, collocationCards: boolean, now: Date): Promise<ReviewCard[]> {
+    const due = (await this.ports.cards.findDue(learner.id, now)).filter((card) => comesUp(card, state, collocationCards))
+    const pairCards = due.filter((card) => card.cardType === 'collocation')
+    if (pairCards.length === 0) return due
+    const wordIds = [...new Set(pairCards.flatMap((card) => [Number(card.wordId), Number(card.partnerId)]))]
+    const available = new Set(
+      this.ports.collocations
+        ? cardPairs(await this.ports.collocations.findPairs(wordIds)).map((pair) => pairKey(pair.wordId, pair.partnerId))
+        : [],
+    )
+    return due.filter((card) => card.cardType !== 'collocation' || available.has(pairKey(card.wordId, card.partnerId ?? '')))
+  }
+
+  /**
+   * A session of these due cards: those already reviewed first, then the new
+   * ones; with shared-sentence cards on (#88), what the sentence choice
+   * needs: the vocabulary, the words being learnt and the sentences shown today.
+   */
+  private async sessionOf(learner: Learner, state: LearnerState, due: ReviewCard[], now: Date): Promise<ReviewSession> {
+    const session: ReviewSession = {
       cards: [
         ...due.filter((card) => card.scheduling.reps > 0),
         ...due.filter((card) => card.scheduling.reps === 0),
       ],
       knownUpToBatch: knownUpToBatch(state),
     }
+    if ((learner.review ?? defaultReviewCardOptions).sharedSentenceCards) {
+      const vocabulary = state.knownWordIds()
+      session.sentences = {
+        learning: new Set([...vocabulary].filter((wordId) => state.comesUpForReview(wordId))),
+        shownToday: await this.ports.cards.findSentencesShownSince(learner.id, new Date(utcDayStart(now))),
+        vocabulary,
+      }
+    }
+    return session
   }
 
-  /** What a session started now would bring, without introducing anything. */
-  async preview(learner: Learner, now: Date): Promise<ReviewPreview> {
-    const state = await this.learning.load(learner)
-    const due = await this.ports.cards.findDue(learner.id, now)
+  /**
+   * Collocation cards (#88): the learner's cards so far, whether they have
+   * them on, and the learner as the words see them. Each collocation card
+   * made today took one slot of the daily new-word limit, so the words get
+   * fewer, whether or not the option is on now: switching it off the same
+   * day gives no slot back.
+   */
+  private async collocationsOf(learner: Learner, now: Date): Promise<CollocationsToday> {
+    const options = learner.review ?? defaultReviewCardOptions
+    const cards = await this.ports.cards.findCollocationCards(learner.id)
+    const today = madeToday(cards, now)
     return {
-      dueCards: due.filter((card) => state.comesUpForReview(card.wordId)).length,
-      newWords: state.todaysNewWords(now).filter(({ word }) => !state.hasReviewCards(word.id)).length,
+      cards,
+      madeToday: today,
+      on: options.collocationCards && this.ports.collocations !== undefined,
+      wordLearner: { ...learner, dailyNewWordLimit: Math.max(0, learner.dailyNewWordLimit - today) },
     }
+  }
+
+  /**
+   * Today's next new collocation cards: pairs whose words both count, without
+   * a card yet, strongest first; at most the daily cap of new ones, and only
+   * in the slots of the daily new-word limit today's new words left.
+   */
+  private async nextCollocationCards(
+    learner: Learner,
+    state: LearnerState,
+    collocations: CollocationsToday,
+    now: Date,
+  ): Promise<NewReviewCard[]> {
+    const options = learner.review ?? defaultReviewCardOptions
+    // The words introduced today keep their slots.
+    const introducedToday = state.todaysNewWords(now).filter(({ word }) => state.hasReviewCards(word.id)).length
+    // At most half of the daily new words: collocation cards never crowd them out.
+    const perDay = Math.min(options.dailyNewCollocationCardLimit, Math.floor(learner.dailyNewWordLimit / 2))
+    const slots = Math.min(
+      perDay - collocations.madeToday,
+      collocations.wordLearner.dailyNewWordLimit - introducedToday,
+    )
+    if (slots <= 0 || !this.ports.collocations) return []
+    const pairs = cardPairs(await this.ports.collocations.findPairs(state.pairableWordIds()))
+    return newCollocationCards(pairs, collocations.cards, slots, this.ports.scheduler, now)
   }
 
   /**
@@ -165,7 +329,13 @@ export class ReviewEngine {
     // longer comes up (removed, retired, known, hidden): the answer is not for
     // this card as it is now, so it is not logged.
     if (String(card.wordId) !== String(answer.wordId)) return { status: 'not-found' }
-    if (!(await this.learning.comesUpForReview(learner, card.wordId))) return { status: 'not-found' }
+    if (card.cardType === 'collocation') {
+      // Collocation cards come up while the option is on and both words count (#88).
+      if (!learner.review?.collocationCards || card.partnerId === null || card.partnerId === undefined) {
+        return { status: 'not-found' }
+      }
+      if (!(await this.learning.pairComesUp(learner, card.wordId, card.partnerId))) return { status: 'not-found' }
+    } else if (!(await this.learning.comesUpForReview(learner, card.wordId))) return { status: 'not-found' }
     if (card.scheduling.reps !== answer.reps) return { status: 'already-answered' }
 
     const after = this.ports.scheduler.next(card.scheduling, answer.rating, now)
@@ -176,6 +346,7 @@ export class ReviewEngine {
       rating: answer.rating,
       reviewedAt: now,
       wordId: card.wordId,
+      ...(answer.example === undefined ? {} : { example: answer.example }),
     })
     return recorded === 'recorded' ? { scheduling: after, status: 'answered' } : { status: 'already-answered' }
   }

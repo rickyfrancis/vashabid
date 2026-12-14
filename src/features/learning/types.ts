@@ -1,6 +1,7 @@
 import type { LabelledWord } from '@/features/learning-options/hidden-words'
 import type { CefrLevel } from '@/lib/content/cefr'
 import type { LearningOptions } from '@/features/learning-options/options'
+import type { ReviewCardOptions } from '@/features/learning-options/review-card-options'
 
 export type WordId = number | string
 export type LearnerId = number | string
@@ -58,6 +59,8 @@ export type LearnerContext =
       id: LearnerId
       kind: 'learner'
       options: LearningOptions
+      /** Shared-sentence and collocation cards (#88); absent: both off. */
+      review?: ReviewCardOptions
     }
   | {
       currentBatch: number

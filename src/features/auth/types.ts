@@ -2,6 +2,7 @@ import type { SupportMode } from '@/features/i18n/support-mode'
 import type { Locale } from '@/features/i18n/types'
 import type { UserRole } from '@/lib/payload/access'
 import type { LearningSetup } from '@/features/learning-options/options'
+import type { ReviewCardOptions } from '@/features/learning-options/review-card-options'
 import type { AuthFieldErrors } from './validation'
 import type {
   DailyStudyTarget,
@@ -39,6 +40,8 @@ export interface SessionProfile {
   germanLevel: string
   /** The learning options and the starting batch. */
   learning: LearningSetup
+  /** Shared-sentence and collocation cards (#88). */
+  reviewCards: ReviewCardOptions
   learningGoal: LearningGoal
   onboardingCompletedAt: string | null
   practiceStyle: PracticeStyle

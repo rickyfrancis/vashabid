@@ -9,6 +9,9 @@ import type {
   WordId,
   WordReviewState,
 } from './types'
+import type { SentenceWord } from '@/features/words/sentence-word-repository'
+import type { CollocationPair, CollocationPairsPort, HiddenWordsPort } from './collocation-cards'
+import type { SentenceQuery, SharedSentence, SharedSentencesPort } from './shared-sentences'
 import type {
   CardFacts,
   CardFactsPort,
@@ -19,6 +22,7 @@ import type {
   ReviewCardRepositoryPort,
   ReviewCardType,
   ReviewLogEntry,
+  SentenceShown,
 } from './review-types'
 
 /**
@@ -98,6 +102,8 @@ export class InMemoryReviewStates implements ReviewStatePort {
   }
 }
 
+const isWordCard = (card: ReviewCard) => card.cardType !== 'collocation'
+
 /** The review cards of the engine's tests, with their review log; ids 1, 2, … in the order made. */
 export class InMemoryReviewCards implements ReviewCardRepositoryPort {
   private readonly cards = new Map<string, ReviewCard[]>()
@@ -117,7 +123,7 @@ export class InMemoryReviewCards implements ReviewCardRepositoryPort {
 
   async findByLearner(learnerId: LearnerId): Promise<WordReviewState[]> {
     const byWord = new Map<string, WordReviewState>()
-    for (const card of this.of(learnerId)) {
+    for (const card of this.of(learnerId).filter(isWordCard)) {
       const key = String(card.wordId)
       const state = byWord.get(key)
       byWord.set(key, {
@@ -151,8 +157,22 @@ export class InMemoryReviewCards implements ReviewCardRepositoryPort {
   ): Promise<{ cardType: ReviewCardType; wordId: WordId }[]> {
     const wanted = new Set(wordIds.map(String))
     return this.of(learnerId)
-      .filter((card) => wanted.has(String(card.wordId)))
+      .filter((card) => isWordCard(card) && wanted.has(String(card.wordId)))
       .map(({ cardType, wordId }) => ({ cardType, wordId }))
+  }
+
+  async findCollocationCards(learnerId: LearnerId): Promise<ReviewCard[]> {
+    return this.of(learnerId)
+      .filter((card) => card.cardType === 'collocation')
+      .map((card) => this.copy(card))
+  }
+
+  async findSentencesShownSince(learnerId: LearnerId, since: Date): Promise<SentenceShown[]> {
+    return (this.log.get(String(learnerId)) ?? []).flatMap((entry) =>
+      entry.example !== undefined && entry.example !== null && entry.reviewedAt.getTime() >= since.getTime()
+        ? [{ cardId: entry.cardId, example: entry.example }]
+        : [],
+    )
   }
 
   async addMany(learnerId: LearnerId, cards: NewReviewCard[]): Promise<number> {
@@ -161,7 +181,10 @@ export class InMemoryReviewCards implements ReviewCardRepositoryPort {
     for (const card of cards) {
       const exists = list.some(
         (existing) =>
-          String(existing.wordId) === String(card.wordId) && existing.cardType === card.cardType,
+          String(existing.wordId) === String(card.wordId) &&
+          existing.cardType === card.cardType &&
+          // A collocation card is one per pair: its word and its partner.
+          (card.cardType !== 'collocation' || String(existing.partnerId) === String(card.partnerId)),
       )
       if (exists) continue
       list.push(structuredClone({ ...card, id: this.nextId++ }))
@@ -179,8 +202,16 @@ export class InMemoryReviewCards implements ReviewCardRepositoryPort {
     if (String(card.wordId) !== String(answer.wordId)) return 'already-recorded'
 
     card.scheduling = structuredClone(answer.after)
+    if (answer.example !== undefined) {
+      card.lastExample = answer.example
+      card.lastRating = answer.rating
+    }
     const key = String(learnerId)
-    this.log.set(key, [...(this.log.get(key) ?? []), structuredClone({ ...answer, wordId: card.wordId })])
+    const { example, ...entry } = answer
+    this.log.set(key, [
+      ...(this.log.get(key) ?? []),
+      structuredClone({ ...entry, ...(example === undefined ? {} : { example }), wordId: card.wordId }),
+    ])
     return 'recorded'
   }
 
@@ -200,6 +231,46 @@ export class InMemoryReviewCards implements ReviewCardRepositoryPort {
   /** The learner's review log, oldest first (tests only). */
   logOf(learnerId: LearnerId): ReviewLogEntry[] {
     return structuredClone(this.log.get(String(learnerId)) ?? [])
+  }
+}
+
+/** #25's pairs for the engine's tests: those whose words are both asked for. */
+export class InMemoryCollocationPairs implements CollocationPairsPort {
+  constructor(private readonly pairs: CollocationPair[]) {}
+
+  async findPairs(wordIds: readonly WordId[]): Promise<CollocationPair[]> {
+    const wanted = new Set(wordIds.map(String))
+    return this.pairs.filter((pair) => wanted.has(String(pair.wordId)) && wanted.has(String(pair.partnerId)))
+  }
+}
+
+/** "Hide vulgar and offensive words" in the tests: these import keys are hidden words. */
+export class InMemoryHiddenWords implements HiddenWordsPort {
+  constructor(private readonly hidden: readonly string[]) {}
+
+  async findHiddenImportKeys(importKeys: string[]): Promise<string[]> {
+    return importKeys.filter((key) => this.hidden.includes(key))
+  }
+}
+
+/** Examples for shared-sentence cards in the tests: those containing a card's word, every token known. */
+export class InMemorySharedSentences implements SharedSentencesPort {
+  constructor(
+    private readonly sentences: SharedSentence[],
+    private readonly words: SentenceWord[],
+  ) {}
+
+  async findSentences({ cardWordIds, shownIds, vocabulary: knownWordIds }: SentenceQuery) {
+    const cardWords = new Set(cardWordIds.map(Number))
+    const sentences = this.sentences.filter(
+      (sentence) =>
+        sentence.tokenLinks.some((token) => typeof token.word === 'number' && cardWords.has(token.word)) &&
+        sentence.tokenLinks.every((token) => typeof token.word === 'number' && knownWordIds.has(token.word)),
+    )
+    const shown = this.sentences
+      .filter((sentence) => shownIds.some((id) => String(id) === String(sentence.id)))
+      .map(({ germanSentence, id }) => ({ germanSentence, id }))
+    return { sentences: structuredClone(sentences), shown, words: this.words }
   }
 }
 

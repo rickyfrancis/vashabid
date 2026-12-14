@@ -255,6 +255,18 @@ export interface LearnerProfile {
    */
   dailyNewWordLimit?: number | null;
   /**
+   * Two words being learnt share a comprehensible sentence on their meaning cards (harder: two words still being learnt). Off by default.
+   */
+  sharedSentenceCards?: boolean | null;
+  /**
+   * Cards for word pairs whose words are both in the vocabulary. Off by default.
+   */
+  collocationCards?: boolean | null;
+  /**
+   * New collocation cards a day, at most half of the daily new-word limit; each takes one of its slots.
+   */
+  dailyNewCollocationCardLimit?: number | null;
+  /**
    * Set once, when onboarding is first completed. Later preference edits do not move it.
    */
   onboardingCompletedAt?: string | null;
@@ -1345,7 +1357,23 @@ export interface ReviewCard {
   /**
    * What the card asks.
    */
-  cardType: 'meaning' | 'gender-and-plural' | 'principal-parts';
+  cardType: 'meaning' | 'gender-and-plural' | 'principal-parts' | 'collocation';
+  /**
+   * A collocation card's other word: the pair is the word and its partner.
+   */
+  partner?: (number | null) | Word;
+  /**
+   * Which word of the pair the card gaps.
+   */
+  gapped?: ('word' | 'partner') | null;
+  /**
+   * With shared-sentence cards on: the sentence a meaning card showed at its last answer. After a successful answer the next one is another.
+   */
+  lastExample?: (number | null) | Example;
+  /**
+   * The rating given with that sentence.
+   */
+  lastRating?: ('again' | 'hard' | 'good' | 'easy') | null;
   due: string;
   state: 'new' | 'learning' | 'review' | 'relearning';
   lastReview?: string | null;
@@ -1381,204 +1409,90 @@ export interface ReviewCard {
   createdAt: string;
 }
 /**
- * Every review answer with the FSRS state before and after it. Read-only.
+ * German sentences that show a word or a grammar topic in use, with their English translation and recording, in Wörter’s order per word or topic.
  *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "review-logs".
+ * via the `definition` "examples".
  */
-export interface ReviewLog {
+export interface Example {
   id: number;
-  learner: number | User;
-  card: number | ReviewCard;
   /**
-   * The card's word.
+   * The German sentence as learners read it. Word links (#24) are made from this text.
    */
-  word: number | Word;
-  rating: 'again' | 'hard' | 'good' | 'easy';
-  reviewedAt: string;
-  /**
-   * Which of the card's reviews this was (1 for the first).
-   */
-  reviewNumber: number;
-  before: {
-    due: string;
-    state: 'new' | 'learning' | 'review' | 'relearning';
-    lastReview?: string | null;
+  germanSentence: string;
+  english?: {
     /**
-     * Days until recall drops to 90 %.
+     * The sentence in English, sentence for sentence. News sentences often have none.
      */
-    stability: number;
-    /**
-     * FSRS difficulty, 1–10.
-     */
-    difficulty: number;
-    /**
-     * Days between the two latest reviews.
-     */
-    elapsedDays: number;
-    /**
-     * Days from the latest review to the due date.
-     */
-    scheduledDays: number;
-    /**
-     * How many times the card was answered.
-     */
-    reps: number;
-    /**
-     * How many times a card in review was forgotten.
-     */
-    lapses: number;
-    /**
-     * The current (re)learning step.
-     */
-    learningStep: number;
+    translation?: string | null;
   };
-  after: {
-    due: string;
-    state: 'new' | 'learning' | 'review' | 'relearning';
-    lastReview?: string | null;
+  /**
+   * The word the example shows. An example has a word or a grammar topic.
+   */
+  word?: (number | null) | Word;
+  /**
+   * The meaning of the word the example shows, picked from the word’s meanings.
+   */
+  meaningId?: string | null;
+  /**
+   * The grammar topic the example shows, for a grammar topic’s own examples. An example has a word or a grammar topic.
+   */
+  grammarTopic?: (number | null) | GrammarTopic;
+  /**
+   * The grammar topics the sentence uses, shown as “Grammar in this sentence”. A grammar topic’s own examples carry their topic.
+   */
+  grammarTopics?: (number | GrammarTopic)[] | null;
+  /**
+   * Where the sentence comes from.
+   */
+  kind: 'learner-sentence' | 'dictionary-example' | 'film-tv-line' | 'news-sentence';
+  /**
+   * Position among the word’s examples; the word page follows it.
+   */
+  order?: number | null;
+  /**
+   * A link to a recording of the sentence. Vashabid stores no audio.
+   */
+  recordingUrl?: string | null;
+  /**
+   * Set from the recording link on every save.
+   */
+  hasRecording?: boolean | null;
+  news?: {
     /**
-     * Days until recall drops to 90 %.
+     * The news article the sentence appeared in.
      */
-    stability: number;
-    /**
-     * FSRS difficulty, 1–10.
-     */
-    difficulty: number;
-    /**
-     * Days between the two latest reviews.
-     */
-    elapsedDays: number;
-    /**
-     * Days from the latest review to the due date.
-     */
-    scheduledDays: number;
-    /**
-     * How many times the card was answered.
-     */
-    reps: number;
-    /**
-     * How many times a card in review was forgotten.
-     */
-    lapses: number;
-    /**
-     * The current (re)learning step.
-     */
-    learningStep: number;
+    articleUrl?: string | null;
+    date?: string | null;
   };
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Each learner’s latest result on a grammar exercise, with every attempt.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "exercise-results".
- */
-export interface ExerciseResult {
-  id: number;
   /**
-   * The learner this belongs to. Set from the request.
-   */
-  learner: number | User;
-  exercise: number | GrammarExercise;
-  grading: 'exact' | 'model-answer';
-  answeredAt: string;
-  /**
-   * Exact grading: every item right. A model answer is not graded.
-   */
-  correct?: boolean | null;
-  itemsRight?: number | null;
-  itemsTotal?: number | null;
-  /**
-   * Every answer, oldest first; the latest is the result above.
-   */
-  attempts?:
-    | {
-        answeredAt: string;
-        /**
-         * Exact grading: every item right. A model answer is not graded.
-         */
-        correct?: boolean | null;
-        itemsRight?: number | null;
-        itemsTotal?: number | null;
-        id?: string | null;
-      }[]
-    | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Exercises learners practise a grammar topic with: fill-in, multiple choice, drag text and mark words.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "grammar-exercises".
- */
-export interface GrammarExercise {
-  id: number;
-  /**
-   * The grammar topic the exercise practises.
-   */
-  topic: number | GrammarTopic;
-  /**
-   * Exercises in one set are practised together.
-   */
-  set: string;
-  /**
-   * Place among the topic’s exercises.
-   */
-  order: number;
-  exerciseType: 'fill-in' | 'multiple-choice' | 'drag-text' | 'mark-words';
-  /**
-   * Exact: graded against the answers. Model answer: shown to compare, not graded.
-   */
-  grading: 'exact' | 'model-answer';
-  /**
-   * What the learner is asked to do.
-   */
-  instructions?: string | null;
-  /**
-   * The German text. Mark each blank with three underscores or more (___). For mark words, the text whose words the learner marks.
-   */
-  prompt: string;
-  /**
-   * Fill in and drag text: one row per blank, in order. Multiple choice: one row with the right option (other right options as alternatives). Model answer: the model to compare. Mark words: each word to mark, in the prompt’s order. Graded exactly as written: case and umlauts matter.
-   */
-  answers?:
-    | {
-        answer: string;
-        /**
-         * Other answers accepted as right.
-         */
-        alternatives?:
-          | {
-              alternative: string;
-              id?: string | null;
-            }[]
-          | null;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * Multiple choice: the choices, in order. Drag text: the words to drag. Fill in: a word bank, if any.
-   */
-  options?:
-    | {
-        option: string;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * Shown when the learner asks for a hint.
-   */
-  hint?: string | null;
-  cefrLevel?: ('A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2') | null;
-  /**
-   * Archive instead of deleting: an archived exercise disappears from the player.
+   * Archive instead of deleting: archived examples disappear from public pages while versions remain intact.
    */
   lifecycleStatus: 'active' | 'archived';
   /**
-   * Wörter’s set id and position: how the Wörter import recognises this exercise.
+   * How comprehensible the sentence is for a learner of the word. Measured by Wörter; recomputed from the token links when an editor changes the sentence.
+   */
+  scores?: {
+    /**
+     * The highest batch of all the sentence’s words: from this batch on, a learner knows every word. Measured by Wörter for grammar examples.
+     */
+    allWordsMaxBatch?: number | null;
+    /**
+     * The highest batch of the sentence’s other words (0 when it has none).
+     */
+    otherWordsMaxBatch?: number | null;
+    /**
+     * How many of the sentence’s words are not list words.
+     */
+    unknownWords?: number | null;
+  };
+  tokenLinks?: {
+    end: number;
+    start: number;
+    word: number | null;
+  }[];
+  /**
+   * The word’s import key and the German sentence: how the Wörter import recognises this example. Empty for examples written in Vashabid.
    */
   importKey?: string | null;
   /**
@@ -1781,6 +1695,232 @@ export interface GrammarTopic {
     englishReviewed?: boolean | null;
     banglaReviewed?: boolean | null;
   };
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Every review answer with the FSRS state before and after it. Read-only.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "review-logs".
+ */
+export interface ReviewLog {
+  id: number;
+  learner: number | User;
+  card: number | ReviewCard;
+  /**
+   * The card's word.
+   */
+  word: number | Word;
+  rating: 'again' | 'hard' | 'good' | 'easy';
+  reviewedAt: string;
+  /**
+   * Which of the card's reviews this was (1 for the first).
+   */
+  reviewNumber: number;
+  /**
+   * The sentence the card showed, with shared-sentence cards on (#88): the sibling rule reads the day’s.
+   */
+  example?: (number | null) | Example;
+  before: {
+    due: string;
+    state: 'new' | 'learning' | 'review' | 'relearning';
+    lastReview?: string | null;
+    /**
+     * Days until recall drops to 90 %.
+     */
+    stability: number;
+    /**
+     * FSRS difficulty, 1–10.
+     */
+    difficulty: number;
+    /**
+     * Days between the two latest reviews.
+     */
+    elapsedDays: number;
+    /**
+     * Days from the latest review to the due date.
+     */
+    scheduledDays: number;
+    /**
+     * How many times the card was answered.
+     */
+    reps: number;
+    /**
+     * How many times a card in review was forgotten.
+     */
+    lapses: number;
+    /**
+     * The current (re)learning step.
+     */
+    learningStep: number;
+  };
+  after: {
+    due: string;
+    state: 'new' | 'learning' | 'review' | 'relearning';
+    lastReview?: string | null;
+    /**
+     * Days until recall drops to 90 %.
+     */
+    stability: number;
+    /**
+     * FSRS difficulty, 1–10.
+     */
+    difficulty: number;
+    /**
+     * Days between the two latest reviews.
+     */
+    elapsedDays: number;
+    /**
+     * Days from the latest review to the due date.
+     */
+    scheduledDays: number;
+    /**
+     * How many times the card was answered.
+     */
+    reps: number;
+    /**
+     * How many times a card in review was forgotten.
+     */
+    lapses: number;
+    /**
+     * The current (re)learning step.
+     */
+    learningStep: number;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Each learner’s latest result on a grammar exercise, with every attempt.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exercise-results".
+ */
+export interface ExerciseResult {
+  id: number;
+  /**
+   * The learner this belongs to. Set from the request.
+   */
+  learner: number | User;
+  exercise: number | GrammarExercise;
+  grading: 'exact' | 'model-answer';
+  answeredAt: string;
+  /**
+   * Exact grading: every item right. A model answer is not graded.
+   */
+  correct?: boolean | null;
+  itemsRight?: number | null;
+  itemsTotal?: number | null;
+  /**
+   * Every answer, oldest first; the latest is the result above.
+   */
+  attempts?:
+    | {
+        answeredAt: string;
+        /**
+         * Exact grading: every item right. A model answer is not graded.
+         */
+        correct?: boolean | null;
+        itemsRight?: number | null;
+        itemsTotal?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Exercises learners practise a grammar topic with: fill-in, multiple choice, drag text and mark words.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "grammar-exercises".
+ */
+export interface GrammarExercise {
+  id: number;
+  /**
+   * The grammar topic the exercise practises.
+   */
+  topic: number | GrammarTopic;
+  /**
+   * Exercises in one set are practised together.
+   */
+  set: string;
+  /**
+   * Place among the topic’s exercises.
+   */
+  order: number;
+  exerciseType: 'fill-in' | 'multiple-choice' | 'drag-text' | 'mark-words';
+  /**
+   * Exact: graded against the answers. Model answer: shown to compare, not graded.
+   */
+  grading: 'exact' | 'model-answer';
+  /**
+   * What the learner is asked to do.
+   */
+  instructions?: string | null;
+  /**
+   * The German text. Mark each blank with three underscores or more (___). For mark words, the text whose words the learner marks.
+   */
+  prompt: string;
+  /**
+   * Fill in and drag text: one row per blank, in order. Multiple choice: one row with the right option (other right options as alternatives). Model answer: the model to compare. Mark words: each word to mark, in the prompt’s order. Graded exactly as written: case and umlauts matter.
+   */
+  answers?:
+    | {
+        answer: string;
+        /**
+         * Other answers accepted as right.
+         */
+        alternatives?:
+          | {
+              alternative: string;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Multiple choice: the choices, in order. Drag text: the words to drag. Fill in: a word bank, if any.
+   */
+  options?:
+    | {
+        option: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Shown when the learner asks for a hint.
+   */
+  hint?: string | null;
+  cefrLevel?: ('A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2') | null;
+  /**
+   * Archive instead of deleting: an archived exercise disappears from the player.
+   */
+  lifecycleStatus: 'active' | 'archived';
+  /**
+   * Wörter’s set id and position: how the Wörter import recognises this exercise.
+   */
+  importKey?: string | null;
+  /**
+   * A hash of the values the last Wörter import wrote.
+   */
+  importFingerprint?: string | null;
+  importFingerprintFields?: string[];
+  /**
+   * Changed in Vashabid since the last Wörter import (or an unpublished draft is waiting). The next import leaves it as it is.
+   */
+  edited?: boolean | null;
+  /**
+   * A newer Wörter import brings other values for this edited document: see the conflict above the fields.
+   */
+  openImportConflict?: boolean | null;
+  /**
+   * Archived because the Wörter version no longer has it; restored if a later version brings it back.
+   */
+  archivedByImport?: boolean | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -2243,114 +2383,6 @@ export interface FalseFriend {
   lifecycleStatus: 'active' | 'archived';
   /**
    * The German word: how the Wörter import recognises it. Empty for false friends added in Vashabid.
-   */
-  importKey?: string | null;
-  /**
-   * A hash of the values the last Wörter import wrote.
-   */
-  importFingerprint?: string | null;
-  importFingerprintFields?: string[];
-  /**
-   * Changed in Vashabid since the last Wörter import (or an unpublished draft is waiting). The next import leaves it as it is.
-   */
-  edited?: boolean | null;
-  /**
-   * A newer Wörter import brings other values for this edited document: see the conflict above the fields.
-   */
-  openImportConflict?: boolean | null;
-  /**
-   * Archived because the Wörter version no longer has it; restored if a later version brings it back.
-   */
-  archivedByImport?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
-}
-/**
- * German sentences that show a word or a grammar topic in use, with their English translation and recording, in Wörter’s order per word or topic.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "examples".
- */
-export interface Example {
-  id: number;
-  /**
-   * The German sentence as learners read it. Word links (#24) are made from this text.
-   */
-  germanSentence: string;
-  english?: {
-    /**
-     * The sentence in English, sentence for sentence. News sentences often have none.
-     */
-    translation?: string | null;
-  };
-  /**
-   * The word the example shows. An example has a word or a grammar topic.
-   */
-  word?: (number | null) | Word;
-  /**
-   * The meaning of the word the example shows, picked from the word’s meanings.
-   */
-  meaningId?: string | null;
-  /**
-   * The grammar topic the example shows, for a grammar topic’s own examples. An example has a word or a grammar topic.
-   */
-  grammarTopic?: (number | null) | GrammarTopic;
-  /**
-   * The grammar topics the sentence uses, shown as “Grammar in this sentence”. A grammar topic’s own examples carry their topic.
-   */
-  grammarTopics?: (number | GrammarTopic)[] | null;
-  /**
-   * Where the sentence comes from.
-   */
-  kind: 'learner-sentence' | 'dictionary-example' | 'film-tv-line' | 'news-sentence';
-  /**
-   * Position among the word’s examples; the word page follows it.
-   */
-  order?: number | null;
-  /**
-   * A link to a recording of the sentence. Vashabid stores no audio.
-   */
-  recordingUrl?: string | null;
-  /**
-   * Set from the recording link on every save.
-   */
-  hasRecording?: boolean | null;
-  news?: {
-    /**
-     * The news article the sentence appeared in.
-     */
-    articleUrl?: string | null;
-    date?: string | null;
-  };
-  /**
-   * Archive instead of deleting: archived examples disappear from public pages while versions remain intact.
-   */
-  lifecycleStatus: 'active' | 'archived';
-  /**
-   * How comprehensible the sentence is for a learner of the word. Measured by Wörter; recomputed from the token links when an editor changes the sentence.
-   */
-  scores?: {
-    /**
-     * The highest batch of all the sentence’s words: from this batch on, a learner knows every word. Measured by Wörter for grammar examples.
-     */
-    allWordsMaxBatch?: number | null;
-    /**
-     * The highest batch of the sentence’s other words (0 when it has none).
-     */
-    otherWordsMaxBatch?: number | null;
-    /**
-     * How many of the sentence’s words are not list words.
-     */
-    unknownWords?: number | null;
-  };
-  tokenLinks?: {
-    end: number;
-    start: number;
-    word: number | null;
-  }[];
-  /**
-   * The word’s import key and the German sentence: how the Wörter import recognises this example. Empty for examples written in Vashabid.
    */
   importKey?: string | null;
   /**
@@ -3330,6 +3362,9 @@ export interface LearnerProfilesSelect<T extends boolean = true> {
       };
   startingBatch?: T;
   dailyNewWordLimit?: T;
+  sharedSentenceCards?: T;
+  collocationCards?: T;
+  dailyNewCollocationCardLimit?: T;
   onboardingCompletedAt?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -3356,6 +3391,10 @@ export interface ReviewCardsSelect<T extends boolean = true> {
   learner?: T;
   word?: T;
   cardType?: T;
+  partner?: T;
+  gapped?: T;
+  lastExample?: T;
+  lastRating?: T;
   due?: T;
   state?: T;
   lastReview?: T;
@@ -3380,6 +3419,7 @@ export interface ReviewLogsSelect<T extends boolean = true> {
   rating?: T;
   reviewedAt?: T;
   reviewNumber?: T;
+  example?: T;
   before?:
     | T
     | {

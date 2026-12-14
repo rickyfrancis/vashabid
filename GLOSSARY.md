@@ -177,7 +177,8 @@ _Avoid_: free mode, random learning
 
 **Learning option**:
 A learning feature the learner chooses to switch on: the batch path, comprehensible input, the grammar path,
-coverage tracking, hiding vulgar and offensive words.
+coverage tracking, hiding vulgar and offensive words. A learner can also switch on shared-sentence cards and
+collocation cards (both off unless chosen).
 _Avoid_: mode, setting, preference
 
 **Batch path**:
@@ -236,9 +237,35 @@ A word the learner has marked as already known: it counts as learnt but never co
 _Avoid_: skipped word, ignored word
 
 **Review card**:
-One thing a learner is asked to recall about a word: its meaning, a noun's gender and plural, or a verb's principal
-parts. A word can have several.
+One thing a learner is asked to recall: a word's meaning, a noun's gender and plural, a verb's principal parts, or,
+as a collocation card, a pair of words. A word can have several.
 _Avoid_: flashcard, item, note
+
+**Shared-sentence card**:
+A meaning card showing a comprehensible sentence that holds a second word the learner is still learning, the word
+being tested left as a gap and the other shown. Pairs Wörter links (a collocation or a fixed preposition) come first.
+Harder than the usual example, so a learner chooses it.
+_Avoid_: double card, sentence card, cloze card
+
+**Sibling rule**:
+With shared-sentence cards on, two review cards whose shown sentence is the same never both come up on the same day
+(a UTC day): a card whose chosen sentence another card shows that day, or showed at any answer earlier that day,
+stays out of the day's review, its due date unchanged. It holds for the sentences chosen for cards; a card with none
+shows its usual example and is never withheld for it, but that sentence counts as shown, so no other card chooses it
+that day. A sentence is its German text, so the same sentence under two words is one sentence.
+_Avoid_: bury, sibling burying, conflict
+
+**Sentence rotation**:
+After a review card is answered with anything but again, it shows another comprehensible sentence next time when it
+has one; after again it keeps the same.
+_Avoid_: shuffle, random example
+
+**Collocation card**:
+A review card about two words Wörter pairs (a collocation such as *Angst haben*, or a fixed preposition such as
+*Angst vor* + dative), made once both are in the learner's vocabulary: one word is a gap to recall. One per pair
+per learner, with its own schedule; it retires with either word. New ones are limited per day (5 unless the learner
+chooses, and at most half of the daily new words), and each takes a slot of the daily new-word limit.
+_Avoid_: pair card, phrase card (a phrase is something else)
 
 **Review log**:
 Every answer a learner gives to a review card, with its rating, its time and the card's FSRS state before and after.

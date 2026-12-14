@@ -7,6 +7,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { PageContainer } from '@/components/layout/page-container'
 import { Button, buttonStyles, Card } from '@/components/ui'
 import { Link } from '@/features/i18n/navigation'
+import { grammaticalCaseNames } from '@/features/words/forms'
 import { LinkedSentence } from '@/features/words/linked-sentence'
 import { RetiredWordsNotice } from './retired-words-notice'
 import type { RetiredWordView } from './retired-words-service'
@@ -16,6 +17,8 @@ import { reviewRatings, type ReviewRating } from './scheduler'
 
 export interface ReviewPreviewCounts {
   dueCards: number
+  /** With collocation cards on (#88): the new ones a session would bring today. */
+  newCollocationCards?: number
   newWords: number
 }
 
@@ -45,7 +48,7 @@ function German({ children, className }: { children: React.ReactNode; className?
   )
 }
 
-function Prompt({ card }: { card: ReviewCardView }) {
+function Prompt({ card, revealed }: { card: ReviewCardView; revealed: boolean }) {
   const t = useTranslations('Review')
   const words = useTranslations('WordExamples')
   const hintID = useId()
@@ -63,13 +66,27 @@ function Prompt({ card }: { card: ReviewCardView }) {
               {words('linksHint')}
             </p>
             {/* Its words link to their word pages (#24); the card's own word is marked. */}
+            {/* A shared sentence (#88) gaps the word being tested until the answer shows it. */}
             <LinkedSentence
               className="mt-4 text-lg leading-8 text-foreground"
               describedBy={hintID}
+              gapLabel={t('gap')}
+              revealGaps={revealed}
               segments={card.example.segments}
             />
           </>
         ) : null}
+      </>
+    )
+  }
+
+  if (card.cardType === 'collocation') {
+    return (
+      <>
+        <p className="text-sm font-semibold text-muted">{t('askCollocation')}</p>
+        <p className="mt-3 font-display text-4xl font-semibold tracking-tight text-foreground">
+          <German>{card.prompt}</German>
+        </p>
       </>
     )
   }
@@ -118,6 +135,25 @@ function Answer({ card }: { card: ReviewCardView }) {
           ))}
         </ol>
         {card.example?.english ? <p className="mt-4 leading-7 text-muted">{card.example.english}</p> : null}
+      </>
+    )
+  } else if (card.cardType === 'collocation') {
+    body = (
+      <>
+        <p className="flex flex-wrap items-baseline gap-x-2 text-2xl font-semibold text-foreground">
+          <German>{card.answer}</German>
+          {card.grammaticalCase ? (
+            <German className="text-lg text-accent-700 dark:text-accent-300">{`+ ${grammaticalCaseNames[card.grammaticalCase]}`}</German>
+          ) : null}
+        </p>
+        {card.example ? (
+          <>
+            <p className="mt-4 text-lg leading-8 text-foreground" lang="de">
+              {card.example.german}
+            </p>
+            {card.example.english ? <p className="mt-1 leading-7 text-muted">{card.example.english}</p> : null}
+          </>
+        ) : null}
       </>
     )
   } else if (card.cardType === 'gender-and-plural') {
@@ -191,7 +227,8 @@ function ReviewScreen({ preview }: { preview: ReviewPreviewCounts }) {
 
       let saved = false
       try {
-        const result = await answerReviewCard({ cardId: card.id, rating, reps: card.reps, wordId: card.wordId })
+        const shown = card.cardType === 'meaning' && card.exampleId !== undefined ? { example: card.exampleId } : {}
+        const result = await answerReviewCard({ cardId: card.id, rating, reps: card.reps, wordId: card.wordId, ...shown })
         saved = result.status === 'answered' || result.status === 'already-answered' || result.status === 'not-found'
       } catch {
         saved = false
@@ -241,7 +278,7 @@ function ReviewScreen({ preview }: { preview: ReviewPreviewCounts }) {
   }, [rate, reveal, screen])
 
   if (screen.kind === 'overview') {
-    const nothing = preview.dueCards === 0 && preview.newWords === 0
+    const nothing = preview.dueCards === 0 && preview.newWords === 0 && !preview.newCollocationCards
     return (
       <Card className="mt-8 p-6 sm:p-8">
         {nothing ? (
@@ -250,6 +287,9 @@ function ReviewScreen({ preview }: { preview: ReviewPreviewCounts }) {
           <>
             <p className="text-lg font-semibold text-foreground" data-testid="review-preview">
               {t('dueCards', { count: preview.dueCards })} · {t('newWords', { count: preview.newWords })}
+              {preview.newCollocationCards === undefined
+                ? null
+                : ` · ${t('newCollocationCards', { count: preview.newCollocationCards })}`}
             </p>
             <Button className="mt-6" disabled={screen.starting} onClick={() => void start()} size="lg">
               {screen.starting ? t('starting') : t('start')}
@@ -298,7 +338,7 @@ function ReviewScreen({ preview }: { preview: ReviewPreviewCounts }) {
         {t('progress', { current: screen.index + 1, total: screen.cards.length })}
       </p>
       <div className="mt-4">
-        <Prompt card={card} />
+        <Prompt card={card} revealed={screen.revealed} />
       </div>
 
       {screen.revealed ? (

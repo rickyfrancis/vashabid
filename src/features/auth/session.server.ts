@@ -10,6 +10,7 @@ import {
   profileDailyNewWordLimit,
   profileLearningSetup,
 } from '@/features/learning-options/options'
+import { profileReviewCardOptions } from '@/features/learning-options/review-card-options'
 import { findOneAs, getPayloadClient } from '@/lib/payload'
 import { getActivePayloadUser } from '@/lib/payload/access/values'
 import type { Session, SessionProfile, SessionUser } from './types'
@@ -51,6 +52,7 @@ function toSessionProfile(
     germanLevel: document.germanLevel,
     learning: profileLearningSetup(document),
     learningGoal: document.learningGoal,
+    reviewCards: profileReviewCardOptions(document),
     onboardingCompletedAt: document.onboardingCompletedAt ?? null,
     practiceStyle: document.practiceStyle,
     primarySupportLanguage: document.primarySupportLanguage,

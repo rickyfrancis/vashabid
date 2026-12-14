@@ -780,7 +780,15 @@
     "saved": "Your learning options are saved.",
     "invalid": "Your learning options could not be saved. Please choose a batch from the list.",
     "dailyNewWordLimitLabel": "Daily new words",
-    "dailyNewWordLimitDescription": "How many new words a day go into your review: words you added yourself first, then the batch path. Known words take no slot."
+    "dailyNewWordLimitDescription": "How many new words a day go into your review: words you added yourself first, then the batch path. Known words take no slot.",
+    "reviewCardsLegend": "Review cards",
+    "reviewCardsDescription": "Two more kinds of review card, off unless you switch them on.",
+    "option_sharedSentenceCards": "Shared-sentence cards",
+    "option_sharedSentenceCards_description": "When two words you are still learning appear together in a sentence you can otherwise read, both meaning cards show that sentence, with the word being tested left out. These sentences have two words you are still learning, so they are harder than the usual one-new-word sentences. Two cards that share a sentence never come up on the same day, and after a good answer a card moves on to another sentence.",
+    "option_collocationCards": "Collocation cards",
+    "option_collocationCards_description": "Cards for words that go together, such as Angst vor or eine Entscheidung treffen, once both words are in your vocabulary: one word is left out for you to recall. New ones take at most half of your daily new words.",
+    "dailyNewCollocationCardLimitLabel": "New collocation cards a day",
+    "dailyNewCollocationCardLimitDescription": "At most this many new collocation cards a day, and at most half of your daily new words. Each counts as one of your daily new words."
   },
   "Vocabulary": {
     "add": "Add to my vocabulary",
@@ -798,6 +806,7 @@
     "intro": "Recall each card, show the answer, then rate how well you remembered it.",
     "dueCards": "{count, plural, =0 {No cards due} one {# card due} other {# cards due}}",
     "newWords": "{count, plural, =0 {no new words today} one {# new word today} other {# new words today}}",
+    "newCollocationCards": "{count, plural, =0 {no new collocation cards today} one {# new collocation card today} other {# new collocation cards today}}",
     "nothingDue": "Nothing to review right now. Add words from any word page, or switch on the batch path in your learning options.",
     "start": "Start review",
     "starting": "Starting…",
@@ -807,6 +816,8 @@
     "askGender": "Which article?",
     "askPlural": "What is the plural?",
     "askPrincipalParts": "Principal parts?",
+    "askCollocation": "Which word fills the gap?",
+    "gap": "gap",
     "showAnswer": "Show answer",
     "answer": "Answer",
     "meanings": "Meaning",
