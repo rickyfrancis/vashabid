@@ -137,4 +137,18 @@ describe.skipIf(!url)('review cards of #88 (real Postgres)', () => {
       'review_cards_word_card_unique',
     ])
   })
+
+  test("deleting the learner deletes their collocation cards with their other cards (runs last: it removes the learner)", async () => {
+    expect(await cards.findCollocationCards(learner.id)).not.toHaveLength(0)
+
+    await payload.delete({ collection: 'users', id: learner.id, overrideAccess: true })
+
+    const { totalDocs } = await payload.count({
+      collection: 'review-cards',
+      overrideAccess: true,
+      where: { learner: { equals: learner.id } },
+    })
+    expect(totalDocs).toBe(0)
+  })
 })
+
