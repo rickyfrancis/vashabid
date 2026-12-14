@@ -205,6 +205,29 @@
   saved only 25% more and was not kept. (Round 0. The preview then loaded
   the learner twice with collocation cards on; it now loads it once.)
 
+### Round 1 (Codex round 1 and the coordinator's points)
+
+- `origin/main` had nothing new. The migration was regenerated last (the
+  review log's `example`: column, foreign key, index) and its hand edits
+  re-applied. On a fresh database, in its own batch, its down ran with a word
+  card, a collocation card and log entries (one naming a sentence): the
+  collocation card and its entry deleted, the column dropped, the old index
+  back; then up again.
+- On a recreated database: `pnpm lint` clean; **unit 308 files / 2,676 tests
+  passed**; `pnpm build` and `pnpm seed` passed; e2e against `pnpm start`,
+  one worker: **259 passed, 1 failed**: `comprehensible-input.spec.ts:129`
+  (the reading page's Read button still pending at 5 s; it passed twice on
+  rerun; the reading page is not touched by #88).
+- **Timing** on the seeded database (the sentence query is unchanged; a
+  primary-key lookup of the shown examples' text was added): a learner with
+  60 known and 51 words being learnt, 7 runs, medians: Start review 186 ms
+  with both off, 301 ms with both on (24 shared sentences, 5 collocation
+  cards); after 60 answers naming their sentences, 312 ms. The review page
+  with both on now runs the same sentence choice: 128 ms, against 12 ms off.
+  On the full snapshot this adds the sentence lookup (about 380 ms in round 0)
+  to the review page with shared-sentence cards on; it was not re-timed
+  there.
+
 ## What can be learned
 
 - An enum value added by a migration can't appear in an index predicate in
