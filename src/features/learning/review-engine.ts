@@ -265,8 +265,10 @@ export class ReviewEngine {
     const options = learner.review ?? defaultReviewCardOptions
     // The words introduced today keep their slots.
     const introducedToday = state.todaysNewWords(now).filter(({ word }) => state.hasReviewCards(word.id)).length
+    // At most half of the daily new words: collocation cards never crowd them out.
+    const perDay = Math.min(options.dailyNewCollocationCardLimit, Math.floor(learner.dailyNewWordLimit / 2))
     const slots = Math.min(
-      options.dailyNewCollocationCardLimit - collocations.madeToday,
+      perDay - collocations.madeToday,
       collocations.wordLearner.dailyNewWordLimit - introducedToday,
     )
     if (slots <= 0 || !this.ports.collocations) return []

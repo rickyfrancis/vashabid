@@ -131,7 +131,7 @@ describe('the daily cap', () => {
     expect(pairsOf(nextDay.cards)).toEqual(['6-7:partner', '6-8:partner', '1-2:partner', '4-5:partner'])
   })
 
-  test('each new collocation card takes a slot of the daily new-word limit: collocation cards first, within the cap; the words get the rest', async () => {
+  test('each new collocation card takes a slot of the daily new-word limit: collocation cards first, within the cap and half the limit; the words get the rest', async () => {
     // Four words in the vocabulary still to learn, four known; the limit is five a day.
     const { cards, learning, review, vocabulary } = await setup([1, 2, 6, 7])
     await vocabulary.addMany(
@@ -140,15 +140,15 @@ describe('the daily cap', () => {
     )
     const limited = learner({ dailyNewCollocationCardLimit: 3 }, { dailyNewWordLimit: 5 })
 
-    expect(await review.preview(limited, NOW)).toMatchObject({ newCollocationCards: 3, newWords: 2 })
+    // At most half of the five (two), though the cap is three; the words get the other three.
+    expect(await review.preview(limited, NOW)).toMatchObject({ newCollocationCards: 2, newWords: 3 })
     const first = await review.start(limited, NOW)
 
-    // Three collocation cards (the cap), then two new words in the slots left.
-    expect(pairsOf(first.cards)).toEqual(['6-7:partner', '6-8:partner', '1-2:partner'])
-    expect(first.cards.filter((card) => card.cardType === 'meaning').map((card) => card.wordId)).toEqual([3, 4])
+    expect(pairsOf(first.cards)).toEqual(['6-7:partner', '6-8:partner'])
+    expect(first.cards.filter((card) => card.cardType === 'meaning').map((card) => card.wordId)).toEqual([3, 4, 5])
     expect(await review.preview(limited, new Date(NOW.getTime() + 60 * 1000))).toMatchObject({ newCollocationCards: 0, newWords: 0 })
 
-    // Next day: the last two pairs, and the two words left.
+    // Next day: the next two pairs, and the word left.
     const nextDay = new Date(NOW.getTime() + DAY)
     const second = await review.start(limited, nextDay)
     expect(pairsOf(await cards.findCollocationCards(LEARNER_ID))).toEqual([
@@ -156,9 +156,8 @@ describe('the daily cap', () => {
       '6-8:partner',
       '1-2:partner',
       '4-5:partner',
-      '1-3:partner',
     ])
-    // 3 and 4 from yesterday, unanswered; 5 and 8 new today.
+    // 3, 4 and 5 from yesterday, unanswered; 8 new today.
     expect(second.cards.filter((card) => card.cardType === 'meaning').map((card) => card.wordId)).toEqual([3, 4, 5, 8])
     // A collocation card is about a pair, never a word: it introduces no word and makes no word's cards.
     expect((await learning.load(limited)).hasReviewCards(1)).toBe(false)

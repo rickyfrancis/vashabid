@@ -786,9 +786,9 @@
     "option_sharedSentenceCards": "Shared-sentence cards",
     "option_sharedSentenceCards_description": "When two words you are still learning appear together in a sentence you can otherwise read, both meaning cards show that sentence, with the word being tested left out. These sentences have two words you are still learning, so they are harder than the usual one-new-word sentences. Two cards that share a sentence never come up on the same day, and after a good answer a card moves on to another sentence.",
     "option_collocationCards": "Collocation cards",
-    "option_collocationCards_description": "Cards for words that go together, such as Angst vor or eine Entscheidung treffen, once both words are in your vocabulary: one word is left out for you to recall.",
+    "option_collocationCards_description": "Cards for words that go together, such as Angst vor or eine Entscheidung treffen, once both words are in your vocabulary: one word is left out for you to recall. New ones take at most half of your daily new words.",
     "dailyNewCollocationCardLimitLabel": "New collocation cards a day",
-    "dailyNewCollocationCardLimitDescription": "At most this many new collocation cards a day. Each also counts as one of your daily new words."
+    "dailyNewCollocationCardLimitDescription": "At most this many new collocation cards a day, and at most half of your daily new words. Each counts as one of your daily new words."
   },
   "Vocabulary": {
     "add": "Add to my vocabulary",

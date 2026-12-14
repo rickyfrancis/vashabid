@@ -282,7 +282,7 @@ export const LearnerProfiles: CollectionConfig = {
           type: 'number',
           admin: {
             condition: (data) => data?.collocationCards === true,
-            description: 'New collocation cards a day; each also takes a slot of the daily new-word limit.',
+            description: 'New collocation cards a day, at most half of the daily new-word limit; each takes one of its slots.',
             width: '33%',
           },
           defaultValue: DEFAULT_DAILY_NEW_COLLOCATION_CARD_LIMIT,

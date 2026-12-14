@@ -48,6 +48,10 @@ describe('the review card options (#88)', () => {
     expect(shared).toHaveAccessibleDescription(/two words you are still learning/)
     expect(shared).toHaveAccessibleDescription(/harder/)
     expect(collocations).toHaveAccessibleDescription(/words that go together/)
+    expect(collocations).toHaveAccessibleDescription(/at most half of your daily new words/)
+    expect(screen.getByRole('spinbutton', { name: 'New collocation cards a day' })).toHaveAccessibleDescription(
+      /at most half of your daily new words/,
+    )
   })
 
   test('the daily cap of new collocation cards is enabled only while collocation cards are on', () => {
