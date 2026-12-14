@@ -144,8 +144,10 @@ function unique(values: number[]): number[] {
  * The scenario's current links with every old seed link replaced: links to
  * old seed topics are still there (the topics are deleted after the relink);
  * links to old seed words are gone (deleting the words dropped them), so
- * their replacements go back where they were, after the link that preceded
- * them. Every other link, an editor's added during the run included, stays.
+ * their replacements go back where they were, in their captured order: after
+ * the link that preceded them, or after the replacements restored just
+ * before them. Every other link, an editor's added during the run included,
+ * stays.
  */
 function relinked(
   current: number[],
@@ -159,12 +161,20 @@ function relinked(
     return slug === undefined ? [id] : replace(slug)
   })
   if (restoreDropped) {
-    captured.forEach((id, index) => {
+    // Where the next dropped link's replacements go: right after the last
+    // captured link that is still there, or after the last ones restored.
+    let insertAt = 0
+    for (const id of captured) {
       const slug = legacy.get(id)
-      if (slug === undefined || current.includes(id)) return
-      const before = captured.slice(0, index).reverse().find((previous) => !legacy.has(previous) && out.includes(previous))
-      out.splice(before === undefined ? 0 : out.indexOf(before) + 1, 0, ...replace(slug))
-    })
+      if (slug === undefined || current.includes(id)) {
+        const at = out.indexOf(id)
+        if (at >= 0) insertAt = at + 1
+        continue
+      }
+      const replacements = replace(slug)
+      out.splice(insertAt, 0, ...replacements)
+      insertAt += replacements.length
+    }
   }
   return unique(out)
 }
