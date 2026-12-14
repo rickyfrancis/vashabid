@@ -129,8 +129,18 @@ export class ReviewEngine {
    * should have gets it, new.
    */
   async start(learner: Learner, now: Date): Promise<ReviewSession> {
-    const collocations = await this.collocationsOf(learner, now)
-    const before = await this.learning.load(collocations.wordLearner)
+    let collocations = await this.collocationsOf(learner, now)
+    let before = await this.learning.load(collocations.wordLearner)
+    // Collocation cards (#88) take their slots of the daily new-word limit
+    // first, so the batch path, which always fills the limit, leaves them some.
+    if (collocations.on) {
+      const made = await this.nextCollocationCards(learner, before, collocations, now)
+      if (made.length > 0) {
+        await this.ports.cards.addMany(learner.id, made)
+        collocations = await this.collocationsOf(learner, now)
+        before = await this.learning.load(collocations.wordLearner)
+      }
+    }
     const introducing = before
       .todaysNewWords(now)
       .filter(({ word }) => !before.hasReviewCards(word.id))
@@ -168,10 +178,6 @@ export class ReviewEngine {
     }
 
     const state = introducing.length > 0 ? await this.learning.load(collocations.wordLearner) : before
-    if (collocations.on) {
-      const made = await this.nextCollocationCards(learner, state, collocations, now)
-      if (made.length > 0) await this.ports.cards.addMany(learner.id, made)
-    }
     const findDue = async () =>
       (await this.ports.cards.findDue(learner.id, now)).filter((card) => comesUp(card, state, collocations.on))
     let due = await findDue()
@@ -204,15 +210,22 @@ export class ReviewEngine {
   /** What a session started now would bring, without introducing anything. */
   async preview(learner: Learner, now: Date): Promise<ReviewPreview> {
     const collocations = await this.collocationsOf(learner, now)
-    const state = await this.learning.load(collocations.wordLearner)
+    let state = await this.learning.load(collocations.wordLearner)
+    const newCollocationCards = collocations.on
+      ? (await this.nextCollocationCards(learner, state, collocations, now)).length
+      : 0
+    if (newCollocationCards > 0) {
+      state = await this.learning.load({
+        ...collocations.wordLearner,
+        dailyNewWordLimit: Math.max(0, collocations.wordLearner.dailyNewWordLimit - newCollocationCards),
+      })
+    }
     const due = await this.ports.cards.findDue(learner.id, now)
     const preview: ReviewPreview = {
       dueCards: due.filter((card) => comesUp(card, state, collocations.on)).length,
       newWords: state.todaysNewWords(now).filter(({ word }) => !state.hasReviewCards(word.id)).length,
     }
-    if (collocations.on) {
-      preview.newCollocationCards = (await this.nextCollocationCards(learner, state, collocations, now)).length
-    }
+    if (collocations.on) preview.newCollocationCards = newCollocationCards
     return preview
   }
 
@@ -248,9 +261,11 @@ export class ReviewEngine {
     now: Date,
   ): Promise<NewReviewCard[]> {
     const options = learner.review ?? defaultReviewCardOptions
+    // The words introduced today keep their slots.
+    const introducedToday = state.todaysNewWords(now).filter(({ word }) => state.hasReviewCards(word.id)).length
     const slots = Math.min(
       options.dailyNewCollocationCardLimit - collocations.madeToday,
-      collocations.wordLearner.dailyNewWordLimit - state.todaysNewWords(now).length,
+      collocations.wordLearner.dailyNewWordLimit - introducedToday,
     )
     if (slots <= 0 || !this.ports.collocations) return []
     const pairs = cardPairs(await this.ports.collocations.findPairs(state.pairableWordIds()))
