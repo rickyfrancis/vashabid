@@ -100,8 +100,8 @@
   word's own examples, then Wörter's order, then id.
 - **"Successful"** means anything but Again (Hard rotates too). After Again
   the card keeps its sentence. `lastExample` and `lastRating` are stored on
-  every answer that names an example; an answer showing the usual example
-  names none (null), so rotation starts over.
+  every answer that names an example. With the option on, a card showing
+  its usual example names it too (null only when it has none).
 - **Sibling rule placement**: in the service, after choosing; the left-out
   card keeps its due date. It reads the day's sentences from the review log,
   one per answer, so a card that moves on within the day (Hard on a new card
@@ -113,11 +113,25 @@
   returns each example with its text, and the text of the examples shown
   today and each card's last comes from a second lookup by id only when
   there are some.
+- **The usual example under the sibling rule** (coordinator, Codex round 2):
+  a card with no candidate shows its usual example, as review does with the
+  option off, and is never left out for it; the answer records it on the
+  log, and the choice for a later card that session or that day treats it
+  as taken (that card is left out, as for any taken sentence). A later card
+  showing the same sentence as its own usual example still shows it.
+- **Before the limit** (Codex round 2): everything that makes a sentence no
+  candidate is decided in SQL before the 24 per card word, the same
+  normalised identity included (one whitespace class, `SENTENCE_SPACE`, for
+  JavaScript and Postgres). The comprehensibility judgement and the hidden
+  words are still applied again in TypeScript on what comes back.
 - **The review page's count** comes from the same choice as the session.
   Only due cards can be left out of the count: today's new words are counted
   as words, and a new word is introduced even when its card is left out.
 - **Collocation pairs** count known words as "in the vocabulary"; weak
-  collocations are left out; order is sentences together, then score. The
+  collocations are left out, and a card whose pair is removed or weakened
+  later stops coming up (in the preview too); a collocation's case is its
+  `grammaticalCase`, else its `fixedCase`; its example is hidden when a word
+  linked in it is hidden; order is sentences together, then score. The
   gapped word is the preposition, else the verb, else the adjective, else
   the row's partner.
 - **Collocation cards take their slots first.** At first today's new words
@@ -174,6 +188,15 @@
   Frau gapped; schön's card out of that day's sessions, still due, and not
   counted on the review page).
 
+- Round 2 (Codex round 2): `shared-sentence-cards.test.ts` +4 (a
+  collocation card's example with a hidden word, and with the option off;
+  the usual example taken for later cards, and counted as shown that day),
+  `collocation-cards.test.ts` +1 (a pair dropped while its card is due:
+  preview and session 0), `collocation-pairs-postgres.test.ts` +1 (case only
+  in `fixedCase`; the example's `words`), `shared-sentences-postgres.test.ts`
+  +4 (24 rows that are no candidate ahead of one that is: other learning
+  words, the same text, a hidden word, plain before shared).
+
 ## Verification
 
 - Merge of `origin/main` (#91, seed links) before generating the migration;
@@ -228,6 +251,40 @@
   to the review page with shared-sentence cards on; it was not re-timed
   there.
 
+### Round 2 (Codex round 2)
+
+- `origin/main` had nothing new; no schema change (the migration is
+  unchanged).
+- On a recreated database: `pnpm lint` clean; **unit 308 files / 2,686
+  tests, 1 failed**: `load-examples.test.ts` "Wörter drops the learner
+  sentence…" timed out at 5 s under load (as in round 0); the file passed
+  twice on its own. `pnpm build` and `pnpm seed` passed. e2e against
+  `pnpm start`, one worker: **259 passed, 1 failed**:
+  `token-links.spec.ts:121` (a visitor's settings save not confirmed in
+  time, as in round 0); it passed twice on rerun.
+- **Timing, seed** (60 known, 51 being learnt, 7 runs, medians): Start
+  review both on 372 ms (round 1: 301 ms), off 196 ms; the review page both
+  on 338 ms (round 1: 128 ms), off 14 ms.
+- **Timing, full snapshot** (reimported: 15,033 words, 133,417 examples,
+  50,937 collocations; 120 known, 80 being learnt, 110 cards due; 7 runs,
+  medians):
+
+  | | review page (preview) | Start review (start) |
+  | --- | --- | --- |
+  | both options off | 130 ms | 686 ms |
+  | both options on | 1,227 ms | 1,207 ms |
+  | both on, after 102 answers naming sentences | 1,209 ms | 1,143 ms |
+
+  With both on the session showed 51 shared sentences and 5 collocation
+  cards; the preview counted 97 due, the session brought 97 and 5 new
+  collocation cards. Parts (5 runs): the sentence query with its word
+  lookup 540–750 ms (round 0 about 380 ms: the eligibility, hidden-word and
+  identity work before the limit); 590–710 ms with hiding on; the review
+  content of 80 words 400–520 ms; pairs, the day's log and collocation cards
+  under 10 ms each. The review page with shared-sentence cards on now pays
+  for both the sentence query and the word content (the usual examples the
+  choice reserves), so it costs as much as starting the session.
+
 ## What can be learned
 
 - An enum value added by a migration can't appear in an index predicate in
@@ -238,6 +295,5 @@
 
 ## Known follow-ups
 
-- The candidate query takes at most 24 sentences per card word, own examples
-  first; a word with many comprehensible sentences may miss a shared one
-  further down.
+- The candidate query still takes at most 24 candidates per card word. They
+  are all eligible and distinct now, so rotation cycles among at most 24.

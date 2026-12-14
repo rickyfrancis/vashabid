@@ -459,41 +459,54 @@ stays).
   `PayloadCollocationPairs` reads #25's strong collocations and fixed
   prepositions of the asked words in one query; both words must be published,
   active and in the vocabulary (known words count), strongest pairs first (by
-  sentences together, then score). `start` makes the new ones before the
+  sentences together, then score); a collocation's case falls back on its
+  fixed case, as on the word page. `start` makes the new ones before the
   day's new words, up to `min(cap, floor(limit / 2))` less those made today,
   and each takes a slot of the daily new-word limit, so the batch path, which
-  always fills the limit, leaves them room and they never take more than half. A collocation card comes up while the option
-  is on and both its words count (`LearnerState.pairsWith`: in the
-  vocabulary, not retired, not hidden), so it retires with either word;
-  switched off, it keeps its schedule. Word state, card types, card sets and
+  always fills the limit, leaves them room and they never take more than
+  half. A collocation card comes up while the option is on, both its words
+  count (`LearnerState.pairsWith`: in the vocabulary, not retired, not
+  hidden) and #25 still has the pair, strong (`ReviewEngine.dueCards`, for
+  `start` and the preview alike), so it retires with either word or the
+  pair; switched off, it keeps its schedule. Word state, card types, card sets and
   `findByLearner` leave collocation cards out: they are about a pair, never a
   word. The screen shows the pair with the gap (#25's pattern text, else the
   other word's lemma) and answers the gapped word, with its case for a
-  preposition.
+  preposition. Its example is hidden, the pair and answer kept, when a word
+  the import linked in it (`example_words`) is one the learner hides
+  (`HiddenWordRepository`, the word page's, read once per session).
 - **Shared-sentence cards** (`shared-sentences.ts`,
   `shared-sentences-repository.ts`): `start` adds to the session the
   learner's vocabulary, the words being learnt and every sentence shown today
   (`findSentencesShownSince`, from the review log's `example`, one per answer).
-  The port also returns the text of those examples and of each card's last. `ReviewService` reads the session's
-  candidate sentences in one query through the GIN `jsonb_path_ops` index on
-  `examples.token_links` (`token_links @> [{"word": id}]` per meaning card's
-  word, every token a vocabulary word, at most 24 per word) and the words
-  they link to in a second. `chooseSentences` ranks a card's comprehensible
+  The port also returns the text of those examples and of each card's last.
+  `ReviewService` reads the session's candidate sentences in one query
+  through the GIN `jsonb_path_ops` index on `examples.token_links`
+  (`token_links @> [{"word": id}]` per meaning card's word) and the words
+  they link to in a second. Before taking 24 per card word, the query leaves
+  out what can be no candidate (a token outside the vocabulary, two or more
+  other words being learnt, a hidden word when the learner hides them, the
+  same normalised text again: the same `SENTENCE_SPACE` as
+  `sentenceIdentity`, with `normalize(…, NFC)`) and ranks as the choice does. `chooseSentences` ranks a card's comprehensible
   sentences (`judgeSentence`, not forked) with at most one other word being
   learnt: shared sentences whose pair #25 links, other shared sentences, then
   sentences with no other word being learnt; ties go to the word's own
   examples, then Wörter's order. A sentence is its text (`sentenceIdentity`:
   NFC, trimmed, whitespace collapsed; case and punctuation kept): of examples
   with the same text the best placed stays, the word's own first. With none,
-  the card keeps `meaningCardExample`.
+  the card keeps its usual example (`usualExample`, `meaningCardExample`),
+  named so the review log records it.
   A shared sentence gaps the tested word (`SentenceSegment.gap`); the answer
   fills it in.
 - **Sibling rule**: a queue rule in `chooseSentences`, by sentence text. A
   card whose chosen sentence is an earlier card's in this session, or was
   shown on another card at any answer today (a UTC day), is left out of the
-  session; its due date is not touched. `ReviewService.preview` runs the same
-  choice on `ReviewEngine.previewSession`'s due cards, so the review page
-  doesn't count a card left out.
+  session; its due date is not touched. A card with no chosen sentence shows
+  its usual example and is never left out for it, but the sentence is taken:
+  a later card choosing it is left out. `ReviewService.preview` builds the
+  cards of `ReviewEngine.previewSession`'s due cards through the same
+  `sessionCards` as `start` and counts them, so the review page doesn't
+  count a card left out.
 - **Sentence rotation**: an answer names the example shown (`example`, only
   with the option on); the review log entry records it (the sibling rule) and
   the card stores it with the rating (`lastExample`, `lastRating`: rotation
