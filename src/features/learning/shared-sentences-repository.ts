@@ -7,6 +7,7 @@ import type { WordId } from './types'
 
 interface DrizzleExecutor {
   execute(query: unknown): Promise<{ rows?: unknown[] }>
+  transaction<T>(run: (tx: DrizzleExecutor) => Promise<T>): Promise<T>
 }
 
 type SentenceRow = {
@@ -42,7 +43,12 @@ export class PayloadSharedSentences implements SharedSentencesPort {
     const cardWords = JSON.stringify(cardWordIds.map((wordId) => [{ word: Number(wordId) }]))
     const vocabulary = JSON.stringify([...knownWordIds])
 
-    const result = await db.execute(sql`
+    // The plan's estimated cost (a GIN lookup per card word, each sentence's
+    // tokens checked) sets off JIT compilation, which on the full import took
+    // longer than the query itself (350 of 550 ms): it is off for this query.
+    const result = await db.transaction(async (tx) => {
+      await tx.execute(sql`SET LOCAL jit = off`)
+      return tx.execute(sql`
       WITH card_words AS (
         SELECT value AS "pattern", (value->0->>'word')::integer AS "word_id"
         FROM jsonb_array_elements(${cardWords}::jsonb)
@@ -72,6 +78,7 @@ export class PayloadSharedSentences implements SharedSentencesPort {
       WHERE e."id" IN (SELECT "id" FROM ranked WHERE "rank" <= ${SENTENCES_PER_CARD_WORD})
       ORDER BY e."id"
     `)
+    })
 
     const sentences = ((result.rows ?? []) as SentenceRow[]).map(
       (row): SharedSentence => ({
