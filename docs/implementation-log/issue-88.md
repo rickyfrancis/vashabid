@@ -107,6 +107,9 @@
   not `collocation`. Postgres refuses to use an enum value in the
   transaction that adds it, and a cast to text is not immutable. A new word
   card type will need the index migrated.
+- **The sentence query runs without JIT** (`SET LOCAL jit = off` in a
+  transaction): its estimated cost sets JIT off, and compiling took longer
+  than running.
 - **Down migration** deletes collocation cards and their review log entries
   before narrowing the enum, and drops the partial indexes first.
 
@@ -142,7 +145,35 @@
 
 ## Verification
 
-VERIFICATION
+- Merge of `origin/main` (#91, seed links) before generating the migration;
+  types and import map regenerated (unchanged). The migration runs on a fresh
+  database after all earlier ones; its down was tested empty and with a word
+  card, a collocation card and their log entries, then up again. Its first
+  version failed on a fresh database (see Decisions).
+- On a recreated database: `pnpm lint` clean; **unit 306 files / 2,667 tests
+  passed** (the real-Postgres tests included); `pnpm build` and `pnpm seed`
+  passed; e2e against `pnpm start`, one worker: **259 passed, 1 failed**:
+  `token-links.spec.ts:121` (a visitor's settings save not confirmed in
+  time; it passed twice on rerun; a visitor sees none of #88's fields, and
+  issue 41's log records the same flake).
+- **Timing** on the full snapshot import (15,033 words, 133,417 examples,
+  50,937 collocations), a learner with 200 vocabulary words (120 known, 80
+  being learnt, 110 cards due), 7 runs each, medians:
+
+  | | review page (preview) | Start review (start) |
+  | --- | --- | --- |
+  | both options off | 158 ms | 797 ms |
+  | both options on | 336 ms | 1,282 ms |
+
+  With both on, the session showed 52 shared sentences and 5 collocation
+  cards. The shared-sentence lookup is two queries per session (the
+  sentences through the GIN index, then their words): about 380 ms. The
+  first measurement with both on was 1,944 ms: `EXPLAIN ANALYZE` showed JIT
+  compiling for 351 of the query's 549 ms, so the query runs with
+  `SET LOCAL jit = off` (223 ms). A partial GIN index without news sentences
+  saved only 25% more and was not kept. The preview costs more with
+  collocation cards on because it loads the learner a second time to give
+  the words the slots the collocation cards leave.
 
 ## What can be learned
 
