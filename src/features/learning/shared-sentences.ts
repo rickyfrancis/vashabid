@@ -22,18 +22,37 @@ export interface SharedSentence {
   tokenLinks: SentenceToken[]
 }
 
+/** An example's German text, to tell which sentence it is. */
+export interface SentenceText {
+  germanSentence: string
+  id: ExampleId
+}
+
+/**
+ * A sentence's identity (#88): its German text in NFC, trimmed, its
+ * whitespace collapsed; case and punctuation kept. Wörter imports a sentence
+ * once per word it teaches, so two examples can be one sentence: the sibling
+ * rule and sentence rotation go by this, not by the example.
+ */
+export function sentenceIdentity(germanSentence: string): string {
+  return germanSentence.normalize('NFC').trim().replace(/\s+/g, ' ')
+}
+
 /** The examples a session's meaning cards could show, and the words they link to. */
 export interface SharedSentencesPort {
   /**
    * The active, published examples (news sentences left out) that contain one
    * of `cardWordIds` and whose every token is one of `knownWordIds` (a
-   * sentence that cannot be comprehensible is not read), each sentence once,
-   * with the words their tokens link to.
+   * sentence that cannot be comprehensible is not read), each example once,
+   * with the words their tokens link to; and the text of the examples
+   * `shownIds` names (those shown today, and each card's last), whatever
+   * their state now.
    */
   findSentences(
     cardWordIds: readonly WordId[],
     knownWordIds: ReadonlySet<number>,
-  ): Promise<{ sentences: SharedSentence[]; words: SentenceWord[] }>
+    shownIds?: readonly ExampleId[],
+  ): Promise<{ sentences: SharedSentence[]; shown: SentenceText[]; words: SentenceWord[] }>
 }
 
 /** A sentence a meaning card could show, as the choice ranks it. */
@@ -53,7 +72,8 @@ const rank = (candidate: Candidate) => (candidate.partner === null ? 2 : candida
  * with at most one other word being learnt. Shared sentences (one other word
  * being learnt) come first, those whose pair #25 links first of all; then
  * sentences with no other word being learnt. Ties: the word's own examples,
- * then Wörter's order.
+ * then Wörter's order. Each sentence once (`sentenceIdentity`): of examples
+ * with the same text, the best placed, the word's own where it has one.
  */
 export function candidateSentences(
   wordId: number,
@@ -82,6 +102,10 @@ export function candidateSentences(
         (a.sentence.order ?? Infinity) - (b.sentence.order ?? Infinity) ||
         Number(a.sentence.id) - Number(b.sentence.id),
     )
+    .filter((candidate, index, all) => {
+      const identity = sentenceIdentity(candidate.sentence.germanSentence)
+      return all.findIndex((other) => sentenceIdentity(other.sentence.germanSentence) === identity) === index
+    })
 }
 
 /**
@@ -89,19 +113,25 @@ export function candidateSentences(
  * card moves on from the sentence it showed when it has another; after Again
  * it keeps it. A card that showed none takes the best.
  */
-export function rotate(candidates: readonly Candidate[], card: Pick<ReviewCard, 'lastExample' | 'lastRating'>): Candidate | null {
-  const last = candidates.find((candidate) => String(candidate.sentence.id) === String(card.lastExample ?? ''))
+export function rotate(
+  candidates: readonly Candidate[],
+  lastSentence: null | string,
+  lastRating: ReviewCard['lastRating'],
+): Candidate | null {
+  const last = candidates.find((candidate) => sentenceIdentity(candidate.sentence.germanSentence) === lastSentence)
   if (!last) return candidates[0] ?? null
-  if (card.lastRating === 'again') return last
+  if (lastRating === 'again') return last
   return candidates.find((candidate) => candidate !== last) ?? last
 }
 
 /**
  * The sentence each meaning card shows with shared-sentence cards on (#88):
  * `null` for the usual example (no candidate), `'left-out'` under the sibling
- * rule: the card's sentence is already another card's in this session's
- * queue (an earlier card), or was shown on another card today (UTC). A
- * card left out keeps its due date: it comes up on a later day.
+ * rule: the card's sentence (by `sentenceIdentity`) is already another
+ * card's in this session's queue (an earlier card), or was shown on another
+ * card today (UTC: every answer's, from the review log). A card left out
+ * keeps its due date: it comes up on a later day. `shown` gives the text of
+ * the examples shown today and of each card's last.
  */
 export function chooseSentences(
   cards: readonly ReviewCard[],
@@ -109,27 +139,36 @@ export function chooseSentences(
   words: readonly SentenceWord[],
   session: SessionSentences,
   linkedPairs: ReadonlySet<string>,
+  shown: readonly SentenceText[] = [],
 ): Map<ReviewCardId, ChosenSentence | 'left-out' | null> {
   const wordsById = new Map(words.map((word) => [Number(word.id), word]))
+  const texts = new Map<string, string>(
+    [...shown, ...sentences].map((example) => [String(example.id), sentenceIdentity(example.germanSentence)]),
+  )
   const taken = new Map<string, ReviewCardId>(
-    session.shownToday.flatMap((card) => (card.lastExample == null ? [] : [[String(card.lastExample), card.id] as const])),
+    session.shownToday.flatMap(({ cardId, example }) => {
+      const identity = texts.get(String(example))
+      return identity === undefined ? [] : [[identity, cardId] as const]
+    }),
   )
   const chosen = new Map<ReviewCardId, ChosenSentence | 'left-out' | null>()
   for (const card of cards) {
     if (card.cardType !== 'meaning') continue
     const wordId = Number(card.wordId)
-    const candidate = rotate(candidateSentences(wordId, sentences, session, linkedPairs), card)
+    const lastSentence = card.lastExample == null ? null : (texts.get(String(card.lastExample)) ?? null)
+    const candidate = rotate(candidateSentences(wordId, sentences, session, linkedPairs), lastSentence, card.lastRating)
     if (!candidate) {
       chosen.set(card.id, null)
       continue
     }
     const { sentence } = candidate
-    const holder = taken.get(String(sentence.id))
+    const identity = sentenceIdentity(sentence.germanSentence)
+    const holder = taken.get(identity)
     if (holder !== undefined && String(holder) !== String(card.id)) {
       chosen.set(card.id, 'left-out')
       continue
     }
-    taken.set(String(sentence.id), card.id)
+    taken.set(identity, card.id)
     const links = sentence.tokenLinks.map(({ end, start, word }) => ({ end, start, word: word ?? null }))
     const segments = sentenceSegments(sentence.germanSentence, links, wordsById, wordId)
     chosen.set(card.id, {

@@ -15,6 +15,7 @@ import type { SharedSentence, SharedSentencesPort } from './shared-sentences'
 import type {
   CardFacts,
   CardFactsPort,
+  ExampleId,
   NewReviewCard,
   RecordedAnswer,
   ReviewCard,
@@ -22,6 +23,7 @@ import type {
   ReviewCardRepositoryPort,
   ReviewCardType,
   ReviewLogEntry,
+  SentenceShown,
 } from './review-types'
 
 /**
@@ -166,16 +168,12 @@ export class InMemoryReviewCards implements ReviewCardRepositoryPort {
       .map((card) => this.copy(card))
   }
 
-  async findShownSince(learnerId: LearnerId, since: Date): Promise<ReviewCard[]> {
-    return this.of(learnerId)
-      .filter(
-        (card) =>
-          card.lastExample !== undefined &&
-          card.lastExample !== null &&
-          card.scheduling.lastReview !== null &&
-          card.scheduling.lastReview.getTime() >= since.getTime(),
-      )
-      .map((card) => this.copy(card))
+  async findSentencesShownSince(learnerId: LearnerId, since: Date): Promise<SentenceShown[]> {
+    return (this.log.get(String(learnerId)) ?? []).flatMap((entry) =>
+      entry.example !== undefined && entry.example !== null && entry.reviewedAt.getTime() >= since.getTime()
+        ? [{ cardId: entry.cardId, example: entry.example }]
+        : [],
+    )
   }
 
   async addMany(learnerId: LearnerId, cards: NewReviewCard[]): Promise<number> {
@@ -254,14 +252,17 @@ export class InMemorySharedSentences implements SharedSentencesPort {
     private readonly words: SentenceWord[],
   ) {}
 
-  async findSentences(cardWordIds: readonly WordId[], knownWordIds: ReadonlySet<number>) {
+  async findSentences(cardWordIds: readonly WordId[], knownWordIds: ReadonlySet<number>, shownIds: readonly ExampleId[] = []) {
     const cardWords = new Set(cardWordIds.map(Number))
     const sentences = this.sentences.filter(
       (sentence) =>
         sentence.tokenLinks.some((token) => typeof token.word === 'number' && cardWords.has(token.word)) &&
         sentence.tokenLinks.every((token) => typeof token.word === 'number' && knownWordIds.has(token.word)),
     )
-    return { sentences: structuredClone(sentences), words: this.words }
+    const shown = this.sentences
+      .filter((sentence) => shownIds.some((id) => String(id) === String(sentence.id)))
+      .map(({ germanSentence, id }) => ({ germanSentence, id }))
+    return { sentences: structuredClone(sentences), shown, words: this.words }
   }
 }
 

@@ -15,6 +15,7 @@ import type {
   ReviewCardId,
   ReviewCardRepositoryPort,
   ReviewCardType,
+  SentenceShown,
 } from './review-types'
 import type { ReviewRating, SchedulerCardState, SchedulerState } from './scheduler'
 import type { LearnerId, WordId, WordReviewState } from './types'
@@ -241,26 +242,29 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
     return (docs as StoredCard[]).map(toCard)
   }
 
-  /** The learner's cards answered since `since` that showed a sentence (#88: the sibling rule). */
-  async findShownSince(learnerId: LearnerId, since: Date): Promise<ReviewCard[]> {
+  /** Every sentence shown on the learner's answers since `since`, from their review log (#88: the sibling rule). */
+  async findSentencesShownSince(learnerId: LearnerId, since: Date): Promise<SentenceShown[]> {
     this.own(learnerId)
     const payload = await this.payload()
     const { docs } = await payload.find({
-      collection: 'review-cards',
+      collection: 'review-logs',
       depth: 0,
       overrideAccess: false,
       pagination: false,
-      select: cardFields,
+      select: { card: true, example: true },
+      sort: ['reviewedAt', 'id'],
       user: this.user as never,
       where: {
         and: [
           { learner: { equals: learnerId } },
-          { lastExample: { exists: true } },
-          { lastReview: { greater_than_equal: since.toISOString() } },
+          { reviewedAt: { greater_than_equal: since.toISOString() } },
+          { example: { exists: true } },
         ],
       },
     })
-    return (docs as StoredCard[]).map(toCard)
+    return (docs as { card: number | { id: number }; example?: null | number | { id: number } }[]).flatMap((entry) =>
+      entry.example == null ? [] : [{ cardId: idOf(entry.card), example: idOf(entry.example) }],
+    )
   }
 
   /**
@@ -368,6 +372,8 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
           rating: answer.rating,
           reviewNumber,
           reviewedAt: answer.reviewedAt.toISOString(),
+          // The sentence the card showed (#88: the sibling rule reads the day's).
+          ...(answer.example === undefined || answer.example === null ? {} : { example: Number(answer.example) }),
           // Set from the card by `requireOwnCard`; the learner is stamped by `forceReviewOwner`.
           word: 0,
         } as never,

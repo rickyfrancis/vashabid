@@ -16,6 +16,7 @@ import type {
   ReviewCard,
   ReviewCardId,
   ReviewCardRepositoryPort,
+  SentenceShown,
 } from './review-types'
 import type { ReviewRating, SchedulerProvider, SchedulerState } from './scheduler'
 import type { ContentIndexPort, LearnerContext, VocabularyRepositoryPort, WordId } from './types'
@@ -46,7 +47,8 @@ export interface ReviewSession {
 
 export interface SessionSentences {
   learning: ReadonlySet<number>
-  shownToday: ReviewCard[]
+  /** Every sentence a card showed today (UTC), from the review log. */
+  shownToday: SentenceShown[]
   vocabulary: ReadonlySet<number>
 }
 
@@ -200,7 +202,7 @@ export class ReviewEngine {
       const vocabulary = state.knownWordIds()
       session.sentences = {
         learning: new Set([...vocabulary].filter((wordId) => state.comesUpForReview(wordId))),
-        shownToday: await this.ports.cards.findShownSince(learner.id, new Date(utcDayStart(now))),
+        shownToday: await this.ports.cards.findSentencesShownSince(learner.id, new Date(utcDayStart(now))),
         vocabulary,
       }
     }

@@ -132,6 +132,19 @@ describe.skipIf(!url)('shared sentences (real Postgres)', () => {
     const { sentences } = await port.findSentences([id.Angst, id.habe, id.vor], vocabulary)
 
     expect(sentences.map((sentence) => sentence.id).sort()).toEqual([example.shared, example.other].sort())
-    expect(await port.findSentences([], vocabulary)).toEqual({ sentences: [], words: [] })
+    expect(await port.findSentences([], vocabulary)).toEqual({ sentences: [], shown: [], words: [] })
+  })
+
+  test('the text of the examples shown, whatever their state now, to tell which sentence they were', async () => {
+    const vocabulary = new Set([id.Ich, id.habe, id.Angst, id.vor])
+
+    const { shown } = await port.findSentences([id.Angst], vocabulary, [example.archived, example.news])
+
+    expect(shown.sort((a, b) => Number(a.id) - Number(b.id))).toEqual(
+      [
+        { germanSentence: 'Ich habe Angst.', id: example.news },
+        { germanSentence: 'Ich habe Angst.', id: example.archived },
+      ].sort((a, b) => a.id - b.id),
+    )
   })
 })

@@ -5,6 +5,7 @@ import { defaultReviewCardOptions, type ReviewCardOptions } from '@/features/lea
 import type { SentenceWord } from '@/features/words/sentence-word-repository'
 import type { CollocationPair } from './collocation-cards'
 import { FakeScheduler } from './fake-scheduler'
+import { createFsrsScheduler } from './fsrs-scheduler'
 import {
   InMemoryCardFacts,
   InMemoryCollocationPairs,
@@ -16,6 +17,7 @@ import {
 import { ReviewEngine } from './review-engine'
 import { ReviewService } from './review-service'
 import type { MeaningCardView, ReviewCardView, ReviewWordContent } from './review-view-model'
+import type { SchedulerProvider } from './scheduler'
 import type { SharedSentence } from './shared-sentences'
 import type { LearnerContext } from './types'
 
@@ -98,9 +100,16 @@ function learner(review: Partial<ReviewCardOptions> = {}): Learner {
 async function setup({
   hidden = [] as number[],
   pairs = [] as CollocationPair[],
+  scheduler = new FakeScheduler() as SchedulerProvider,
   sentences = [ichHabeAngst],
   words = learning,
-}: { hidden?: number[]; pairs?: CollocationPair[]; sentences?: SharedSentence[]; words?: number[] } = {}) {
+}: {
+  hidden?: number[]
+  pairs?: CollocationPair[]
+  scheduler?: SchedulerProvider
+  sentences?: SharedSentence[]
+  words?: number[]
+} = {}) {
   const vocabulary = new InMemoryVocabularyRepository()
   const cards = new InMemoryReviewCards()
   await vocabulary.addMany(LEARNER_ID, [
@@ -119,7 +128,7 @@ async function setup({
     collocations,
     content: new InMemoryContentIndex(Object.keys(lemmas).map((id) => ({ batch: 1, id: Number(id), rank: Number(id) }))),
     facts: new InMemoryCardFacts([]),
-    scheduler: new FakeScheduler(),
+    scheduler,
     vocabulary,
   })
   const wordContent = {
@@ -267,4 +276,52 @@ describe('shared-sentence cards', () => {
 
     expect(angst).toMatchObject({ example: null, exampleId: null, wordId: 1 })
   })
+
+  test('sibling rule over a day: a sentence a card showed earlier that day stays taken after the card moves on', async () => {
+    // The real FSRS scheduler: Hard on a new card brings it back within minutes.
+    const { at, service } = await setup({ scheduler: await createFsrsScheduler(), sentences: [ichHabeAngst, ichAngst], words: [1, 2] })
+
+    const [angst] = meaningCards((await service.start(learner())).cards)
+    expect(angst.exampleId).toBe(10)
+    await service.answer(learner(), { cardId: angst.id, example: 10, rating: 'hard', reps: 0, wordId: 1 })
+
+    // Back the same day, it moves on to its other sentence, and is answered Easy (due days later).
+    at(new Date(NOW.getTime() + 10 * MINUTE))
+    const back = meaningCards((await service.start(learner())).cards).find((card) => card.wordId === 1)!
+    expect(back.exampleId).toBe(13)
+    await service.answer(learner(), { cardId: back.id, example: 13, rating: 'easy', reps: 1, wordId: 1 })
+
+    // Later that day haben's card would show "Ich habe Angst.", which Angst's card showed this morning.
+    at(new Date(NOW.getTime() + 12 * 60 * MINUTE))
+    expect(meaningCards((await service.start(learner())).cards).map((card) => card.wordId)).toEqual([])
+    at(new Date(NOW.getTime() + DAY))
+    expect(meaningCards((await service.start(learner())).cards).map((card) => card.wordId)).toEqual([2])
+  })
 })
+
+describe('a sentence is its text', () => {
+  // Wörter imports a sentence once per word: the same text under Angst (15) and under haben (10).
+  const ichHabeAngstForAngst = sentence(15, 1, [['Ich', 3], ['habe', 2], ['Angst', 1]])
+
+  test('the same text under two words being learnt is one sentence: both cards never show it the same day', async () => {
+    const { service } = await setup({ sentences: [ichHabeAngst, ichHabeAngstForAngst], words: [1, 2] })
+
+    const shown = meaningCards((await service.start(learner())).cards)
+
+    // Angst's card shows its own row; haben's card, whose own row has the same text, is left out.
+    expect(shown.map((card) => [card.wordId, card.exampleId])).toEqual([[1, 15]])
+  })
+
+  test("rotation doesn't take the duplicate for another sentence", async () => {
+    const { at, service } = await setup({ sentences: [ichHabeAngst, ichHabeAngstForAngst, ichAngst], words: [1, 2] })
+    const [angst] = meaningCards((await service.start(learner())).cards)
+    expect(angst.exampleId).toBe(15)
+
+    await service.answer(learner(), { cardId: angst.id, example: 15, rating: 'good', reps: 0, wordId: 1 })
+    at(new Date(NOW.getTime() + 3 * DAY))
+    const next = meaningCards((await service.start(learner())).cards).find((card) => card.wordId === 1)!
+
+    expect(next.exampleId).toBe(13)
+  })
+})
+

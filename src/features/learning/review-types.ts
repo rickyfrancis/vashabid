@@ -51,7 +51,8 @@ export interface RecordedAnswer {
   wordId: WordId
   /**
    * With shared-sentence cards on (#88): the example the meaning card showed
-   * (null: none with an id). Stored on the card with the rating; absent
+   * (null: none with an id). Stored on the card with the rating (sentence
+   * rotation) and on the review log entry (the sibling rule); absent
    * otherwise, and nothing more is written.
    */
   example?: ExampleId | null
@@ -72,8 +73,12 @@ export interface ReviewCardRepositoryPort extends ReviewStatePort {
   findCardTypes(learnerId: LearnerId, wordIds: readonly WordId[]): Promise<{ cardType: ReviewCardType; wordId: WordId }[]>
   /** The learner's collocation cards (#88), whether due or not. */
   findCollocationCards(learnerId: LearnerId): Promise<ReviewCard[]>
-  /** The learner's cards last answered at or after `since` that showed an example (#88: the sibling rule). */
-  findShownSince(learnerId: LearnerId, since: Date): Promise<ReviewCard[]>
+  /**
+   * Every sentence the learner was shown on a card answered at or after
+   * `since`, from the review log (#88: the sibling rule), however often the
+   * card was answered since.
+   */
+  findSentencesShownSince(learnerId: LearnerId, since: Date): Promise<SentenceShown[]>
   /**
    * Makes cards; a card the learner already has for that word and type (a
    * collocation card: for that pair) is skipped. Resolves to how many were made.
@@ -104,4 +109,10 @@ export interface CardFacts {
 
 export interface CardFactsPort {
   findCardFacts(wordIds: readonly WordId[]): Promise<CardFacts[]>
+}
+
+/** A sentence a card showed, as its review log entry records it (#88). */
+export interface SentenceShown {
+  cardId: ReviewCardId
+  example: ExampleId
 }

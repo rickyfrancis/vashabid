@@ -2,7 +2,8 @@ import { sql } from '@payloadcms/db-postgres/drizzle'
 
 import { findStoredSentenceWords, SentenceWordRepository } from '@/features/words/sentence-word-repository'
 import { getPayloadClient } from '@/lib/payload/getPayload'
-import type { SharedSentence, SharedSentencesPort } from './shared-sentences'
+import type { ExampleId } from './review-types'
+import type { SentenceText, SharedSentence, SharedSentencesPort } from './shared-sentences'
 import type { WordId } from './types'
 
 interface DrizzleExecutor {
@@ -35,8 +36,12 @@ export const SENTENCES_PER_CARD_WORD = 24
 export class PayloadSharedSentences implements SharedSentencesPort {
   constructor(private readonly payload = getPayloadClient) {}
 
-  async findSentences(cardWordIds: readonly WordId[], knownWordIds: ReadonlySet<number>) {
-    if (cardWordIds.length === 0) return { sentences: [], words: [] }
+  async findSentences(
+    cardWordIds: readonly WordId[],
+    knownWordIds: ReadonlySet<number>,
+    shownIds: readonly ExampleId[] = [],
+  ) {
+    if (cardWordIds.length === 0) return { sentences: [], shown: [], words: [] }
     const payload = await this.payload()
     const db = (payload.db as unknown as { drizzle: DrizzleExecutor }).drizzle
     // JSON parameters: drizzle would expand a JS array into one parameter per element.
@@ -98,6 +103,25 @@ export class PayloadSharedSentences implements SharedSentencesPort {
     const words = await new SentenceWordRepository((ids) => findStoredSentenceWords(ids, this.payload)).findByIDs(
       linked,
     )
-    return { sentences, words }
+    return { sentences, shown: await this.findTexts(shownIds), words }
+  }
+
+  /** The text of these examples (shown today, or a card's last), by primary key; skipped when none. */
+  private async findTexts(ids: readonly ExampleId[]): Promise<SentenceText[]> {
+    if (ids.length === 0) return []
+    const payload = await this.payload()
+    const { docs } = await payload.find({
+      collection: 'examples',
+      depth: 0,
+      limit: ids.length,
+      overrideAccess: true,
+      pagination: false,
+      select: { germanSentence: true },
+      where: { id: { in: ids.map(Number) } },
+    })
+    return (docs as { germanSentence?: null | string; id: number }[]).map(({ germanSentence, id }) => ({
+      germanSentence: germanSentence ?? '',
+      id,
+    }))
   }
 }

@@ -89,20 +89,27 @@ export class ReviewService {
     if (!session.sentences || !this.options.sentences) return undefined
     const meaningCards = session.cards.filter((card) => card.cardType === 'meaning')
     const cardWordIds = [...new Map(meaningCards.map((card) => [String(card.wordId), card.wordId])).values()]
-    const { sentences, words } =
+    // The examples shown today and each card's last, for their text: a sentence is its text.
+    const shownIds = [
+      ...new Set([
+        ...session.sentences.shownToday.map((entry) => entry.example),
+        ...meaningCards.flatMap((card) => (card.lastExample == null ? [] : [card.lastExample])),
+      ]),
+    ]
+    const { sentences, shown, words } =
       cardWordIds.length > 0
-        ? await this.options.sentences.findSentences(cardWordIds, session.sentences.vocabulary)
-        : { sentences: [], words: [] }
+        ? await this.options.sentences.findSentences(cardWordIds, session.sentences.vocabulary, shownIds)
+        : { sentences: [], shown: [], words: [] }
     // A sentence with a word the learner hides is not shown, as with the usual examples.
     const wordsById = new Map(words.map((word) => [Number(word.id), word]))
-    const shown = sentences.filter(
+    const visible = sentences.filter(
       (sentence) =>
         !hidesExample(
           sentence.tokenLinks.flatMap((token) => wordsById.get(Number(token.word)) ?? []),
           learner.options,
         ),
     )
-    return chooseSentences(meaningCards, shown, words, session.sentences, linkedPairs)
+    return chooseSentences(meaningCards, visible, words, session.sentences, linkedPairs, shown)
   }
 
   async answer(learner: Learner, input: unknown): Promise<ReviewAnswerResult> {

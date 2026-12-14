@@ -39,6 +39,7 @@ describe.skipIf(!url)('review cards of #88 (real Postgres)', () => {
   let cards: PayloadReviewCards
   const word: Record<string, number> = {}
   let example: number
+  let secondExample: number
 
   beforeAll(async () => {
     ;({ close, payload } = await realPayload('cards88'))
@@ -62,6 +63,11 @@ describe.skipIf(!url)('review cards of #88 (real Postgres)', () => {
     example = ((await payload.create({
       collection: 'examples',
       data: { _status: 'published', germanSentence: 'Ich habe Angst.', kind: 'learner-sentence', word: word.Angst } as never,
+      overrideAccess: true,
+    })) as unknown as { id: number }).id
+    secondExample = ((await payload.create({
+      collection: 'examples',
+      data: { _status: 'published', germanSentence: 'Angst haben alle.', kind: 'learner-sentence', word: word.Angst } as never,
       overrideAccess: true,
     })) as unknown as { id: number }).id
   }, 120_000)
@@ -123,8 +129,28 @@ describe.skipIf(!url)('review cards of #88 (real Postgres)', () => {
 
     expect(await cards.findCard(learner.id, meaning.id)).toMatchObject({ lastExample: example, lastRating: 'good' })
     expect(await cards.findCard(learner.id, other.id)).toMatchObject({ lastExample: null, lastRating: null })
-    expect((await cards.findShownSince(learner.id, NOW)).map((entry) => entry.id)).toEqual([meaning.id])
-    expect(await cards.findShownSince(learner.id, new Date(NOW.getTime() + 1))).toEqual([])
+
+    // Back the same day, the card shows another sentence: the log keeps both, the card only the last.
+    const later = new Date(NOW.getTime() + 600_000)
+    expect(
+      await cards.recordAnswer(learner.id, {
+        after: { ...after, due: new Date(NOW.getTime() + 86_400_000), lastReview: later, reps: 2, state: 'review' },
+        before: after,
+        cardId: meaning.id,
+        example: secondExample,
+        rating: 'easy',
+        reviewedAt: later,
+        wordId: word.Angst,
+      }),
+    ).toBe('recorded')
+    expect(await cards.findCard(learner.id, meaning.id)).toMatchObject({ lastExample: secondExample, lastRating: 'easy' })
+    expect(await cards.findSentencesShownSince(learner.id, NOW)).toEqual([
+      { cardId: meaning.id, example },
+      { cardId: meaning.id, example: secondExample },
+    ])
+    expect(await cards.findSentencesShownSince(learner.id, new Date(NOW.getTime() + 1))).toEqual([
+      { cardId: meaning.id, example: secondExample },
+    ])
   })
 
   test('the indexes are in the database', async () => {

@@ -1719,6 +1719,10 @@ export interface ReviewLog {
    * Which of the card's reviews this was (1 for the first).
    */
   reviewNumber: number;
+  /**
+   * The sentence the card showed, with shared-sentence cards on (#88): the sibling rule reads the day’s.
+   */
+  example?: (number | null) | Example;
   before: {
     due: string;
     state: 'new' | 'learning' | 'review' | 'relearning';
@@ -3415,6 +3419,7 @@ export interface ReviewLogsSelect<T extends boolean = true> {
   rating?: T;
   reviewedAt?: T;
   reviewNumber?: T;
+  example?: T;
   before?:
     | T
     | {

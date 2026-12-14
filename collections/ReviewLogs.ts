@@ -108,6 +108,17 @@ export const ReviewLogs: CollectionConfig = {
       ],
     },
     {
+      name: 'example',
+      type: 'relationship',
+      admin: {
+        description: 'The sentence the card showed, with shared-sentence cards on (#88): the sibling rule reads the day’s.',
+      },
+      hasMany: false,
+      label: 'Sentence shown',
+      maxDepth: 0,
+      relationTo: 'examples',
+    },
+    {
       name: 'before',
       type: 'group',
       fields: schedulerStateFields(),
