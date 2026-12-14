@@ -249,8 +249,8 @@ _Avoid_: double card, sentence card, cloze card
 
 **Sibling rule**:
 Two review cards whose shown sentence is the same never both come up on the same day (a UTC day): a card whose
-sentence another card shows that day, or showed earlier that day, stays out of the day's review, its due date
-unchanged.
+sentence another card shows that day, or showed at any answer earlier that day, stays out of the day's review, its
+due date unchanged. A sentence is its German text, so the same sentence under two words is one sentence.
 _Avoid_: bury, sibling burying, conflict
 
 **Sentence rotation**:
@@ -262,7 +262,7 @@ _Avoid_: shuffle, random example
 A review card about two words Wörter pairs (a collocation such as *Angst haben*, or a fixed preposition such as
 *Angst vor* + dative), made once both are in the learner's vocabulary: one word is a gap to recall. One per pair
 per learner, with its own schedule; it retires with either word. New ones are limited per day (5 unless the learner
-chooses), and each takes a slot of the daily new-word limit.
+chooses, and at most half of the daily new words), and each takes a slot of the daily new-word limit.
 _Avoid_: pair card, phrase card (a phrase is something else)
 
 **Review log**:

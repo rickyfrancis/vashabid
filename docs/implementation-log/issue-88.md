@@ -15,13 +15,17 @@
   #25 links (a collocation or a fixed preposition) come first.
 - **Sibling rule.** Cards sharing a sentence never both come up on the same
   UTC day: a card whose sentence another card shows in the session, or
-  showed earlier that day, stays out of the queue, its due date unchanged.
+  showed at any answer earlier that day, stays out of the queue, its due date
+  unchanged. A sentence is its German text, so the same sentence imported
+  under two words is one sentence. The review page counts only the cards a
+  session would bring.
 - **Sentence rotation.** After an answer other than Again, the card shows
   another comprehensible sentence next time when it has one; after Again it
   keeps the same.
 - **Collocation cards.** One card per pair per learner, with its own FSRS
   schedule, for pairs whose words are both in the vocabulary, strongest
-  first, within the daily cap; each takes a slot of the daily new-word limit.
+  first, within the daily cap and at most half of the daily new words; each
+  takes a slot of the daily new-word limit.
   The card asks the pair with one word gapped (*die Angst ___* → *vor*
   + Dativ; *Angst ___* → *haben*), with #25's example. It retires with either
   word, is hidden (its schedule kept) while the option is off, and is deleted
@@ -54,26 +58,35 @@
   from #25's phrase, else the other word's lemma.
 - **Shared-sentence cards** (`shared-sentences.ts`,
   `shared-sentences-repository.ts`, `review-service.ts`): with the option on,
-  the session carries the vocabulary, the words being learnt and the cards
-  that showed a sentence today (`findShownSince`). The service reads the
+  the session carries the vocabulary, the words being learnt and every
+  sentence shown today (`findSentencesShownSince`, from the review log). The service reads the
   candidates in one query (`token_links @> [{"word": id}]` per meaning card's
   word through a new GIN `jsonb_path_ops` index; every token a vocabulary
   word; published, active, no news; at most 24 per word) and their words in
   a second (`SentenceWordRepository`). `chooseSentences` ranks them, applies
   rotation and the sibling rule, and gaps the tested word
-  (`SentenceSegment.gap`). Comprehensibility is `judgeSentence`, not forked.
+  (`SentenceSegment.gap`), all by `sentenceIdentity` (the normalised German
+  text; the port also returns the text of the examples shown today and each
+  card's last). Comprehensibility is `judgeSentence`, not forked.
   Sentences with a word the learner hides are left out, as with the usual
   examples. Without a candidate the card keeps `meaningCardExample`.
 - **Rotation**: the answer names the example shown (`example`, sent by the
   screen only when the card has `exampleId`, kept by the service only with
-  the option on); `recordAnswer` stores `lastExample` and `lastRating` on the
-  card.
+  the option on); `recordAnswer` writes it on the review log entry
+  (`review-logs.example`, nullable: the sibling rule) and stores
+  `lastExample` and `lastRating` on the card (rotation only).
+- **Review page**: `ReviewEngine.previewSession` gives the preview and the
+  session its due cards make (the same `sessionOf` as `start`);
+  `ReviewService.preview` runs the same `chooseSentences` and leaves out the
+  cards it leaves out. With collocation cards on, the preview gives the words
+  their slots with `LearnerState.withLearner` instead of loading the learner
+  again.
 - **Screen**: the collocation card (prompt with the gap, answer with the
   case), the preview's new collocation cards, the gap in a shared sentence
   (`LinkedSentence` `revealGaps`, a screen-reader label).
-- **Migration** `20261214_145711_issue_88_review_card_options`: the profile
-  fields, the card columns, the enum value, the partial indexes and the GIN
-  index.
+- **Migration** `issue_88_review_card_options`: the profile fields, the card
+  columns, the review log's `example`, the enum value, the partial indexes and
+  the GIN index.
 
 ## Decisions
 
@@ -90,9 +103,19 @@
   every answer that names an example; an answer showing the usual example
   names none (null), so rotation starts over.
 - **Sibling rule placement**: in the service, after choosing; the left-out
-  card keeps its due date. `preview` doesn't read sentences, so the review
-  page can count a card the rule then leaves out (the e2e shows the second
-  session of the day ending with no cards).
+  card keeps its due date. It reads the day's sentences from the review log,
+  one per answer, so a card that moves on within the day (Hard on a new card
+  comes back in minutes) doesn't free its earlier sentence. The card's
+  `lastExample` is only for rotation.
+- **A sentence is its text** (Codex round 1): NFC, trimmed, whitespace
+  collapsed; case and punctuation kept. The seed already has *Das ist schön.*
+  under *sein* and *schön*. Normalised in TypeScript, not stored: the query
+  returns each example with its text, and the text of the examples shown
+  today and each card's last comes from a second lookup by id only when
+  there are some.
+- **The review page's count** comes from the same choice as the session.
+  Only due cards can be left out of the count: today's new words are counted
+  as words, and a new word is introduced even when its card is left out.
 - **Collocation pairs** count known words as "in the vocabulary"; weak
   collocations are left out; order is sentences together, then score. The
   gapped word is the preposition, else the verb, else the adjective, else
@@ -100,8 +123,9 @@
 - **Collocation cards take their slots first.** At first today's new words
   went first, but the batch path always fills the limit, so collocation
   cards would never have come for a learner on the batch path (found while
-  writing the e2e). Now the cap and the limit both hold, and the words get
-  what is left.
+  writing the e2e). They take at most `min(cap, floor(limit / 2))` a day, so
+  they never crowd out the words (coordinator, round 1): a limit of 1 makes
+  none.
 - **The partial indexes' predicates list the word card types**
   (`IN ('meaning', 'gender-and-plural', 'principal-parts')` and `NOT IN`),
   not `collocation`. Postgres refuses to use an enum value in the
@@ -121,18 +145,24 @@
 - `learning/collocation-cards.test.ts` (8, engine with in-memory repositories
   and the fake scheduler: strongest first, daily cap, shared new-word limit,
   the batch path, off and on, answered, retired with either word, removed or
-  hidden word), `collocation-card-view.test.ts` (3).
-- `learning/shared-sentence-cards.test.ts` (8, service with in-memory
+  hidden word), `collocation-card-view.test.ts` (3),
+  `collocation-daily-share.test.ts` (3: cap 20 / limit 20 → 10 + 10, cap 5 /
+  limit 20 → 5 + 15, limit 1 → 0 + 1).
+- `learning/shared-sentence-cards.test.ts` (12, service with in-memory
   repositories, the fake scheduler and a fixed clock: gap, sibling rule over
   two sessions and the next day with the due date unchanged, not
   comprehensible, #25 pairs first, rotation after Hard and after Again,
-  option off, option off keeps no example, hidden words).
+  option off, option off keeps no example, hidden words; with the real FSRS
+  scheduler, a card that moves on within the day keeps its earlier sentence
+  taken; the same text under two words; rotation past a duplicate; the
+  review page's count), `sentence-identity.test.ts` (1).
 - `learning/review-screen-card-options.test.tsx` (5): collocation card,
   preview, Bangla, the gap, the answer's example.
 - Real Postgres: `review-cards-postgres.test.ts` (4: card uniqueness per
-  pair and per word card, stored sentence and rating, the indexes, deletion
-  with the learner), `collocation-pairs-postgres.test.ts` (2),
-  `shared-sentences-postgres.test.ts` (2).
+  pair and per word card, stored sentence and rating and the day's sentences
+  from the log, the indexes, deletion with the learner),
+  `collocation-pairs-postgres.test.ts` (2), `shared-sentences-postgres.test.ts`
+  (3: the text of shown examples whatever their state).
 - **Existing tests changed** (schema and SQL text only, no behaviour):
   `review-repository.test.ts`, the `ON CONFLICT` clause now names the
   partial index's predicate; `payload/review-collections.test.ts`,
@@ -141,7 +171,8 @@
 - E2E: `collocation-cards.spec.ts` (*sein in* within a cap of one while
   *werden zu* waits; the card due again; *in* retired and the card gone),
   `shared-sentence-cards.spec.ts` (*Frauen sind schön.* on Frau's card with
-  Frau gapped; schön's card out of that day's sessions, still due).
+  Frau gapped; schön's card out of that day's sessions, still due, and not
+  counted on the review page).
 
 ## Verification
 
@@ -171,9 +202,8 @@
   first measurement with both on was 1,944 ms: `EXPLAIN ANALYZE` showed JIT
   compiling for 351 of the query's 549 ms, so the query runs with
   `SET LOCAL jit = off` (223 ms). A partial GIN index without news sentences
-  saved only 25% more and was not kept. The preview costs more with
-  collocation cards on because it loads the learner a second time to give
-  the words the slots the collocation cards leave.
+  saved only 25% more and was not kept. (Round 0. The preview then loaded
+  the learner twice with collocation cards on; it now loads it once.)
 
 ## What can be learned
 
@@ -185,7 +215,6 @@
 
 ## Known follow-ups
 
-- The review page's preview can count a card the sibling rule leaves out.
 - The candidate query takes at most 24 sentences per card word, own examples
   first; a word with many comprehensible sentences may miss a shared one
   further down.

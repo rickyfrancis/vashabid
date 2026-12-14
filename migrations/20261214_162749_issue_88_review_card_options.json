@@ -1064,6 +1064,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "example_id": {
+          "name": "example_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "before_due": {
           "name": "before_due",
           "type": "timestamp(3) with time zone",
@@ -1262,6 +1268,21 @@
           "method": "btree",
           "with": {}
         },
+        "review_logs_example_idx": {
+          "name": "review_logs_example_idx",
+          "columns": [
+            {
+              "expression": "example_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "review_logs_updated_at_idx": {
           "name": "review_logs_updated_at_idx",
           "columns": [
@@ -1347,6 +1368,19 @@
           "tableTo": "words",
           "columnsFrom": [
             "word_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "review_logs_example_id_examples_id_fk": {
+          "name": "review_logs_example_id_examples_id_fk",
+          "tableFrom": "review_logs",
+          "tableTo": "examples",
+          "columnsFrom": [
+            "example_id"
           ],
           "columnsTo": [
             "id"
@@ -30591,6 +30625,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "ed15d0dc-f996-48bb-a9db-2ef8084832e1",
+  "id": "a3ab4de0-bd45-4c1b-be3f-e5803cf3b581",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

@@ -263,7 +263,7 @@ export interface LearnerProfile {
    */
   collocationCards?: boolean | null;
   /**
-   * New collocation cards a day; each also takes a slot of the daily new-word limit.
+   * New collocation cards a day, at most half of the daily new-word limit; each takes one of its slots.
    */
   dailyNewCollocationCardLimit?: number | null;
   /**
