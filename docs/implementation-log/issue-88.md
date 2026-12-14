@@ -287,6 +287,13 @@
   for both the sentence query and the word content (the usual examples the
   choice reserves), so it costs as much as starting the session.
 
+### Round 3 (Codex round 3)
+
+- `origin/main` had nothing new; no schema or query change (no timing
+  rerun). On a recreated database: `pnpm lint` clean; **unit 308 files /
+  2,687 tests passed**; `pnpm build` and `pnpm seed` passed; e2e against
+  `pnpm start`, one worker: **260 passed**.
+
 ## What can be learned
 
 - An enum value added by a migration can't appear in an index predicate in
