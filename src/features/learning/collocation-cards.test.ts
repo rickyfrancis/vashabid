@@ -76,7 +76,10 @@ function learner(review: Partial<ReviewCardOptions> = {}, overrides: Partial<Lea
   }
 }
 
-async function setup(inVocabulary: number[] = [1, 2, 3, 4, 5, 6, 7, 8], { known = true } = {}) {
+async function setup(
+  inVocabulary: number[] = [1, 2, 3, 4, 5, 6, 7, 8],
+  { known = true, wordPairs = pairs }: { known?: boolean; wordPairs?: CollocationPair[] } = {},
+) {
   const vocabulary = new InMemoryVocabularyRepository()
   const cards = new InMemoryReviewCards()
   const content = new InMemoryContentIndex(words)
@@ -93,7 +96,7 @@ async function setup(inVocabulary: number[] = [1, 2, 3, 4, 5, 6, 7, 8], { known 
   )
   const review = new ReviewEngine({
     cards,
-    collocations: new InMemoryCollocationPairs(pairs),
+    collocations: new InMemoryCollocationPairs(wordPairs),
     content,
     facts: new InMemoryCardFacts([]),
     scheduler: new FakeScheduler(),
@@ -251,5 +254,19 @@ describe('a collocation card and its words', () => {
     vocabulary.removeWhere(LEARNER_ID, 3, () => true)
 
     expect(pairsOf((await review.start(hiding, NOW)).cards)).toEqual(['6-7:partner', '1-2:partner'])
+  })
+
+  test('a pair Wörter no longer has (removed, or now weak) takes its card out of the preview and the session', async () => {
+    const wordPairs = [...pairs]
+    const { review } = await setup([1, 2], { wordPairs })
+    const [angstHaben] = (await review.start(learner(), NOW)).cards
+    expect(angstHaben.cardType).toBe('collocation')
+
+    // A later import drops Angst haben (or marks it weak: the port no longer gives it).
+    wordPairs.splice(wordPairs.findIndex((entry) => entry.wordId === 2 && entry.partnerId === 1), 1)
+    const later = new Date(NOW.getTime() + 60 * 1000)
+
+    expect(await review.preview(learner(), later)).toMatchObject({ dueCards: 0, newCollocationCards: 0 })
+    expect((await review.start(learner(), later)).cards).toEqual([])
   })
 })

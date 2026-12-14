@@ -4,6 +4,7 @@ import {
   cardPairs,
   madeToday,
   newCollocationCards,
+  pairKey,
   utcDayStart,
   type CollocationPairsPort,
 } from './collocation-cards'
@@ -180,8 +181,7 @@ export class ReviewEngine {
     }
 
     const state = introducing.length > 0 ? await this.learning.load(collocations.wordLearner) : before
-    const findDue = async () =>
-      (await this.ports.cards.findDue(learner.id, now)).filter((card) => comesUp(card, state, collocations.on))
+    const findDue = async () => this.dueCards(learner, state, collocations.on, now)
     let due = await findDue()
     // A word whose cards come up gets every card type it lacks (#41: a word
     // back after a move, or a successor whose cards were not all made).
@@ -217,13 +217,32 @@ export class ReviewEngine {
         dailyNewWordLimit: Math.max(0, collocations.wordLearner.dailyNewWordLimit - newCollocationCards),
       })
     }
-    const due = (await this.ports.cards.findDue(learner.id, now)).filter((card) => comesUp(card, state, collocations.on))
+    const due = await this.dueCards(learner, state, collocations.on, now)
     const preview: ReviewPreview = {
       dueCards: due.length,
       newWords: state.todaysNewWords(now).filter(({ word }) => !state.hasReviewCards(word.id)).length,
     }
     if (collocations.on) preview.newCollocationCards = newCollocationCards
     return { preview, session: await this.sessionOf(learner, state, due, now) }
+  }
+
+  /**
+   * The cards due by now that come up: word cards of words in review;
+   * collocation cards (#88) while the option is on, both words count and
+   * #25 still has the pair (strong), so a pair a later import drops or
+   * weakens takes its card out, the card kept.
+   */
+  private async dueCards(learner: Learner, state: LearnerState, collocationCards: boolean, now: Date): Promise<ReviewCard[]> {
+    const due = (await this.ports.cards.findDue(learner.id, now)).filter((card) => comesUp(card, state, collocationCards))
+    const pairCards = due.filter((card) => card.cardType === 'collocation')
+    if (pairCards.length === 0) return due
+    const wordIds = [...new Set(pairCards.flatMap((card) => [Number(card.wordId), Number(card.partnerId)]))]
+    const available = new Set(
+      this.ports.collocations
+        ? cardPairs(await this.ports.collocations.findPairs(wordIds)).map((pair) => pairKey(pair.wordId, pair.partnerId))
+        : [],
+    )
+    return due.filter((card) => card.cardType !== 'collocation' || available.has(pairKey(card.wordId, card.partnerId ?? '')))
   }
 
   /**
