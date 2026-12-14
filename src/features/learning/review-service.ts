@@ -7,7 +7,8 @@ import type { ReviewContentPort } from './review-content'
 import { chooseSentences, type SharedSentencesPort } from './shared-sentences'
 import type { ReviewEngine, ReviewPreview, ReviewSession } from './review-engine'
 import { reviewRatings } from './scheduler'
-import { toCollocationCardView, toReviewCardView, type ReviewCardView } from './review-view-model'
+import type { ReviewCard } from './review-types'
+import { toCollocationCardView, toReviewCardView, usualExample, type ReviewCardView } from './review-view-model'
 import type { LearnerContext, WordId } from './types'
 
 type Learner = Extract<LearnerContext, { kind: 'learner' }>
@@ -44,15 +45,14 @@ export class ReviewService {
 
   /**
    * What a session started now would bring. With shared-sentence cards on
-   * (#88), the due cards the sibling rule would leave out today are not
-   * counted: the same choice the session makes.
+   * (#88), the due cards are the ones the session would show: the same
+   * choice of sentences, so a card the sibling rule leaves out today is not
+   * counted.
    */
   async preview(learner: Learner): Promise<ReviewPreview> {
     if (!learner.review?.sharedSentenceCards || !this.options.sentences) return this.engine.preview(learner, this.now())
     const { preview, session } = await this.engine.previewSession(learner, this.now())
-    const chosen = await this.chooseSentences(learner, session, new Set((await this.pairsOf(session, cardWordIds(session))).keys()))
-    const leftOut = [...(chosen?.values() ?? [])].filter((sentence) => sentence === 'left-out').length
-    return { ...preview, dueCards: preview.dueCards - leftOut }
+    return { ...preview, dueCards: (await this.sessionCards(learner, session)).length }
   }
 
   /**
@@ -60,15 +60,21 @@ export class ReviewService {
    * card whose word is no longer published and active is left out.
    */
   async start(learner: Learner): Promise<{ cards: ReviewCardView[] }> {
-    const session = await this.engine.start(learner, this.now())
+    return { cards: await this.sessionCards(learner, await this.engine.start(learner, this.now())) }
+  }
+
+  /** The cards a session shows, as the screen shows them: what both `start` and the preview count. */
+  private async sessionCards(learner: Learner, session: ReviewSession): Promise<ReviewCardView[]> {
     const wordIds = cardWordIds(session)
     const words = new Map((await this.content.findWords(wordIds, learner.options)).map((word) => [String(word.id), word]))
     const pairs = await this.pairsOf(session, wordIds)
-    const chosen = await this.chooseSentences(learner, session, new Set(pairs.keys()))
+    const chosen = await this.chooseSentences(learner, session, new Set(pairs.keys()), (card) => {
+      const word = words.get(String(card.wordId))
+      return word ? usualExample(word, session.knownUpToBatch) : null
+    })
     const hidden = await this.hiddenExampleWords(learner, session, pairs)
     const exampleHidden = (pair: CardPair) => (pair.source.example?.words ?? []).some((key) => hidden.has(key))
-    return {
-      cards: session.cards.flatMap((card) => {
+    return session.cards.flatMap((card) => {
         const word = words.get(String(card.wordId))
         if (!word) return []
         const sentence = chosen?.get(card.id)
@@ -78,8 +84,7 @@ export class ReviewService {
         const partner = words.get(String(card.partnerId))
         const pair = pairs.get(pairKey(card.wordId, card.partnerId ?? ''))
         return partner && pair ? [toCollocationCardView(card, word, partner, pair, exampleHidden(pair))] : []
-      }),
-    }
+      })
   }
 
   /**
@@ -116,7 +121,12 @@ export class ReviewService {
    * shows, read in one query for the whole session, or the sibling rule
    * leaving it out. Undefined with the option off.
    */
-  private async chooseSentences(learner: Learner, session: ReviewSession, linkedPairs: ReadonlySet<string>) {
+  private async chooseSentences(
+    learner: Learner,
+    session: ReviewSession,
+    linkedPairs: ReadonlySet<string>,
+    usualOf: (card: ReviewCard) => { germanSentence: string } | null,
+  ) {
     if (!session.sentences || !this.options.sentences) return undefined
     const meaningCards = session.cards.filter((card) => card.cardType === 'meaning')
     const cardWordIds = [...new Map(meaningCards.map((card) => [String(card.wordId), card.wordId])).values()]
@@ -140,7 +150,7 @@ export class ReviewService {
           learner.options,
         ),
     )
-    return chooseSentences(meaningCards, visible, words, session.sentences, linkedPairs, shown)
+    return chooseSentences(meaningCards, visible, words, session.sentences, linkedPairs, shown, usualOf)
   }
 
   async answer(learner: Learner, input: unknown): Promise<ReviewAnswerResult> {

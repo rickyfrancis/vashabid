@@ -248,9 +248,11 @@ Harder than the usual example, so a learner chooses it.
 _Avoid_: double card, sentence card, cloze card
 
 **Sibling rule**:
-Two review cards whose shown sentence is the same never both come up on the same day (a UTC day): a card whose
-sentence another card shows that day, or showed at any answer earlier that day, stays out of the day's review, its
-due date unchanged. A sentence is its German text, so the same sentence under two words is one sentence.
+With shared-sentence cards on, two review cards whose shown sentence is the same never both come up on the same day
+(a UTC day): a card whose chosen sentence another card shows that day, or showed at any answer earlier that day,
+stays out of the day's review, its due date unchanged. It holds for the sentences chosen for cards; a card with none
+shows its usual example and is never withheld for it, but that sentence counts as shown, so no other card chooses it
+that day. A sentence is its German text, so the same sentence under two words is one sentence.
 _Avoid_: bury, sibling burying, conflict
 
 **Sentence rotation**:

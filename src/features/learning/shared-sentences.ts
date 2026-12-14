@@ -131,7 +131,9 @@ export function rotate(
  * card's in this session's queue (an earlier card), or was shown on another
  * card today (UTC: every answer's, from the review log). A card left out
  * keeps its due date: it comes up on a later day. `shown` gives the text of
- * the examples shown today and of each card's last.
+ * the examples shown today and of each card's last. A card with no
+ * candidate shows its usual example (`usualOf`), never left out for it;
+ * that sentence is taken too, so a later card's choice avoids it.
  */
 export function chooseSentences(
   cards: readonly ReviewCard[],
@@ -140,6 +142,7 @@ export function chooseSentences(
   session: SessionSentences,
   linkedPairs: ReadonlySet<string>,
   shown: readonly SentenceText[] = [],
+  usualOf: (card: ReviewCard) => { germanSentence: string } | null = () => null,
 ): Map<ReviewCardId, ChosenSentence | 'left-out' | null> {
   const wordsById = new Map(words.map((word) => [Number(word.id), word]))
   const texts = new Map<string, string>(
@@ -159,6 +162,11 @@ export function chooseSentences(
     const candidate = rotate(candidateSentences(wordId, sentences, session, linkedPairs), lastSentence, card.lastRating)
     if (!candidate) {
       chosen.set(card.id, null)
+      const usual = usualOf(card)
+      if (usual) {
+        const identity = sentenceIdentity(usual.germanSentence)
+        if (!taken.has(identity)) taken.set(identity, card.id)
+      }
       continue
     }
     const { sentence } = candidate

@@ -32,6 +32,8 @@ export interface ReviewWordContent {
 
 /** A card's candidate example, with its words resolved to links (#24). */
 export type ReviewExample = CandidateExample & {
+  /** The example's id: an answer names the usual example it showed (#88, with shared-sentence cards on). */
+  id?: ExampleId
   /** The sentence with each linked word as a link to its word page; the card's own word marked. */
   segments: SentenceSegment[]
 }
@@ -140,6 +142,15 @@ export function toCollocationCardView(
   }
 }
 
+/** The example a meaning card shows when no sentence is chosen for it: its usual example. */
+export function usualExample(word: ReviewWordContent, knownUpToBatch: number): ReviewExample | null {
+  const mainMeaning = word.meanings[0]?.meaningId ?? null
+  const withEnglish = new Set(
+    word.meanings.flatMap((meaning) => (meaning.meaningId !== null && meaningText(meaning) !== null ? [meaning.meaningId] : [])),
+  )
+  return meaningCardExample(word.examples, mainMeaning, knownUpToBatch, (meaningId) => withEnglish.has(meaningId))
+}
+
 /** The most meanings a meaning card's answer lists. */
 export const REVIEW_MEANINGS_SHOWN = 3
 
@@ -240,20 +251,15 @@ export function toReviewCardView(
     }
   }
 
-  const mainMeaning = word.meanings[0]?.meaningId ?? null
-  const withEnglish = new Set(
-    word.meanings.flatMap((meaning) => (meaning.meaningId !== null && meaningText(meaning) !== null ? [meaning.meaningId] : [])),
-  )
-  const example = meaningCardExample(word.examples, mainMeaning, knownUpToBatch, (meaningId) =>
-    withEnglish.has(meaningId),
-  )
+  const example = usualExample(word, knownUpToBatch)
   return {
     ...base,
     cardType: 'meaning',
     example: example
       ? { english: example.englishTranslation, german: example.germanSentence, segments: example.segments }
       : null,
-    ...(sentence === null ? { exampleId: null } : {}),
+    // With shared-sentence cards on, the usual example is named too: the review log records it (#88).
+    ...(sentence === null ? { exampleId: example?.id ?? null } : {}),
     headword: word.headword,
     meanings: meaningsOf(word, example?.meaningId ?? null),
   }

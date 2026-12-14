@@ -32,7 +32,7 @@ type ExampleHideOption = Pick<LearningOptions, 'hideVulgarAndOffensiveWords'>
 
 type ExampleDocument = Pick<
   Example,
-  'english' | 'germanSentence' | 'kind' | 'meaningId' | 'order' | 'scores' | 'tokenLinks' | 'word'
+  'english' | 'germanSentence' | 'id' | 'kind' | 'meaningId' | 'order' | 'scores' | 'tokenLinks' | 'word'
 >
 
 const text = (value: null | string | undefined) => (value && value.trim() !== '' ? value.trim() : null)
@@ -42,6 +42,7 @@ function toExample(example: ExampleDocument, wordsByID: ReadonlyMap<number, Sent
   return {
     englishTranslation: text(example.english?.translation),
     germanSentence: example.germanSentence,
+    id: example.id,
     kind: example.kind,
     meaningId: text(example.meaningId),
     order: example.order ?? null,

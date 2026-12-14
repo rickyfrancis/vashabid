@@ -17,7 +17,7 @@ import {
 } from './in-memory'
 import { ReviewEngine } from './review-engine'
 import { ReviewService } from './review-service'
-import type { MeaningCardView, ReviewCardView, ReviewWordContent } from './review-view-model'
+import type { MeaningCardView, ReviewCardView, ReviewExample, ReviewWordContent } from './review-view-model'
 import type { SchedulerProvider } from './scheduler'
 import type { SharedSentence } from './shared-sentences'
 import type { LearnerContext } from './types'
@@ -72,9 +72,9 @@ const angstVorDer = sentence(12, 5, [['Angst', 1], ['vor', 5], ['der', 6]], 5)
 const threeLearning = sentence(14, 1, [['Ich', 3], ['habe', 2], ['Angst', 1], ['vor', 5]])
 const ichAngst = sentence(13, 1, [['Ich', 3], ['Angst', 1]], 9)
 
-const content = (id: number): ReviewWordContent => ({
+const content = (id: number, examples: ReviewExample[] = []): ReviewWordContent => ({
   englishMeanings: [`${lemmas[id]} (en)`],
-  examples: [],
+  examples,
   gender: null,
   headword: lemmas[id],
   id,
@@ -104,6 +104,7 @@ async function setup({
   pairs = [] as CollocationPair[],
   scheduler = new FakeScheduler() as SchedulerProvider,
   sentences = [ichHabeAngst],
+  usual = {} as Record<number, ReviewExample[]>,
   words = learning,
 }: {
   hidden?: number[]
@@ -111,6 +112,8 @@ async function setup({
   pairs?: CollocationPair[]
   scheduler?: SchedulerProvider
   sentences?: SharedSentence[]
+  /** Each word's own examples, for the usual example. */
+  usual?: Record<number, ReviewExample[]>
   words?: number[]
 } = {}) {
   const vocabulary = new InMemoryVocabularyRepository()
@@ -136,7 +139,7 @@ async function setup({
   })
   const wordContent = {
     async findWords(ids: readonly (number | string)[]) {
-      return ids.map((id) => content(Number(id)))
+      return ids.map((id) => content(Number(id), usual[Number(id)]))
     },
   }
   let now = NOW
@@ -357,6 +360,44 @@ describe("a collocation card's example (#88)", () => {
       example: { english: 'I am damn scared.', german: 'Ich habe verdammt Angst.' },
     })
     expect(collocationCard((await service.start(hiding(false))).cards)?.example).not.toHaveProperty('words')
+  })
+})
+
+describe('the usual example (a fallback) under the sibling rule', () => {
+  // Angst's own example, which doesn't link Angst (it shows a compound the import linked to a
+  // known word, der standing in): no candidate for Angst's card, which shows it as its usual
+  // example; for haben's card it is a candidate.
+  const unlinked = sentence(20, 1, [['Ich', 3], ['habe', 2], ['Angsthasen', 6]])
+  const usualOfAngst: ReviewExample = {
+    englishTranslation: unlinked.englishTranslation,
+    germanSentence: unlinked.germanSentence,
+    id: 20,
+    kind: 'learner-sentence',
+    meaningId: '1-m1',
+    order: 0,
+    otherWordsMaxBatch: 1,
+    segments: [{ text: unlinked.germanSentence }],
+  }
+
+  test('a fallback shown earlier in the session is not then chosen for another card; the fallback card is never left out', async () => {
+    const { service } = await setup({ sentences: [unlinked], usual: { 1: [usualOfAngst] }, words: [1, 2] })
+
+    const shown = meaningCards((await service.start(learner())).cards)
+
+    // Angst's card shows its usual example, naming it so the answer records it; haben's card waits.
+    expect(shown.map((card) => [card.wordId, card.exampleId, card.example?.german])).toEqual([[1, 20, 'Ich habe Angsthasen.']])
+    expect(await service.preview(learner())).toMatchObject({ dueCards: 1 })
+  })
+
+  test('answered, it counts as shown today: later that day another card does not choose it', async () => {
+    const { at, service } = await setup({ sentences: [unlinked], usual: { 1: [usualOfAngst] }, words: [1, 2] })
+    const [angst] = meaningCards((await service.start(learner())).cards)
+    await service.answer(learner(), { cardId: angst.id, example: 20, rating: 'good', reps: 0, wordId: 1 })
+
+    at(new Date(NOW.getTime() + 10 * 60 * MINUTE))
+    expect(meaningCards((await service.start(learner())).cards).map((card) => card.wordId)).toEqual([])
+    at(new Date(NOW.getTime() + DAY))
+    expect(meaningCards((await service.start(learner())).cards).map((card) => [card.wordId, card.exampleId])).toEqual([[2, 20]])
   })
 })
 
