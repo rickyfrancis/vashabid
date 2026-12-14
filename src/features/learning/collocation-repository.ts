@@ -53,7 +53,7 @@ export class PayloadCollocationPairs implements CollocationPairsPort {
       )
       SELECT 'collocation' AS "kind", word."id" AS "word_id", word."word_type"::text AS "word_type",
         partner."id" AS "partner_id", partner."word_type"::text AS "partner_word_type",
-        c."pattern"::text AS "pattern", c."grammatical_case"::text AS "grammatical_case", c."phrase",
+        c."pattern"::text AS "pattern", COALESCE(c."grammatical_case"::text, c."fixed_case"::text) AS "grammatical_case", c."phrase",
         c."example_german_sentence" AS "example_german", c."example_english_translation" AS "example_english",
         c."measures_count" AS "count", c."measures_score" AS "score"
       FROM asked word

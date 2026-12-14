@@ -123,6 +123,19 @@ describe.skipIf(!url)('collocation pairs (real Postgres)', () => {
     })
   })
 
+  test('a collocation whose case is only in its fixed case keeps it, as on the word page', async () => {
+    await word('auf', 'preposition')
+    await word('warten', 'verb', {
+      collocations: [
+        collocation('auf', 'preposition', 'verb-preposition', { fixedCase: 'accusative', grammaticalCase: null, measures: { count: 300 } }),
+      ],
+    })
+
+    expect(await pairs.findPairs([id.warten, id.auf])).toEqual([
+      expect.objectContaining({ grammaticalCase: 'accusative', kind: 'collocation', partnerId: id.auf, wordId: id.warten }),
+    ])
+  })
+
   test('a pair needs both words among those asked for', async () => {
     expect(await pairs.findPairs([id.haben, id.vor])).toEqual([])
     expect(await pairs.findPairs([])).toEqual([])
