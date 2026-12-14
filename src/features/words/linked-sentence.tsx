@@ -19,13 +19,19 @@ import type { SentenceSegment } from './sentence-links-view-model'
 export function LinkedSentence({
   className,
   describedBy,
+  gapLabel,
   id,
+  revealGaps = false,
   segments,
 }: {
   className?: string
   describedBy?: string
+  /** A gap's name for screen readers (a shared-sentence card's tested word, #88). */
+  gapLabel?: string
   /** The sentence's id, for a control it describes (a reading sentence's read toggle). */
   id?: string
+  /** Shows a gapped word, marked like the page's own word (a review card's answer). */
+  revealGaps?: boolean
   segments: SentenceSegment[]
 }) {
   const links = useRef<(HTMLAnchorElement | null)[]>([])
@@ -60,7 +66,15 @@ export function LinkedSentence({
     <p className={className} id={id} lang="de">
       {segments.map((segment, position) => {
         const mark = segment.mark
-        if (segment.current) {
+        if (segment.gap && !revealGaps) {
+          return (
+            <span className="text-accent-700 dark:text-accent-300" data-gap="" key={position}>
+              ___
+              {gapLabel ? <span className="sr-only">{` (${gapLabel})`}</span> : null}
+            </span>
+          )
+        }
+        if (segment.current || segment.gap) {
           return (
             <strong
               className={cn('font-[inherit] text-accent-700 dark:text-accent-300', mark && markStyles[mark])}

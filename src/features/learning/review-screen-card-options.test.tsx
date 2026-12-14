@@ -94,3 +94,60 @@ describe('collocation cards on the review screen', () => {
     expect(within(screen.getByTestId('review-card')).getByText(bnMessages.Review.askCollocation)).toBeInTheDocument()
   })
 })
+
+const angstShared: ReviewCardView = {
+  cardType: 'meaning',
+  example: {
+    english: 'I am afraid.',
+    german: 'Ich habe Angst.',
+    segments: [
+      { headword: 'ich', slug: 'ich', text: 'Ich' },
+      { text: ' ' },
+      { headword: 'haben', slug: 'haben', text: 'habe' },
+      { text: ' ' },
+      { gap: true, text: 'Angst' },
+      { text: '.' },
+    ],
+  },
+  exampleId: 10,
+  headword: 'die Angst',
+  id: 31,
+  meanings: ['fear'],
+  reps: 2,
+  slug: 'angst',
+  wordId: 1,
+}
+
+const sentenceText = (text: string) => (_: string, node: Element | null) =>
+  node?.tagName === 'P' && node.textContent === text
+
+describe('shared-sentence cards on the review screen', () => {
+  test('the tested word is a gap until the answer shows it; the other word stays a link', async () => {
+    await startWith([angstShared])
+
+    const card = screen.getByTestId('review-card')
+    const sentence = within(card).getByText(sentenceText('Ich habe ___ (gap).'))
+    expect(within(sentence).getByRole('link', { name: 'habe' })).toHaveAttribute('href', '/words/haben')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show answer' }))
+
+    expect(within(card).getByText(sentenceText('Ich habe Angst.'))).toBeInTheDocument()
+  })
+
+  test('the answer names the sentence shown, for sentence rotation', async () => {
+    await startWith([angstShared, { ...angstShared, exampleId: null, id: 32 }])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show answer' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Good' }))
+    await screen.findByText('Card 2 of 2')
+    fireEvent.click(screen.getByRole('button', { name: 'Show answer' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Again' }))
+
+    await vi.waitFor(() => expect(answerReviewCard).toHaveBeenCalledTimes(2))
+    expect(answerReviewCard.mock.calls).toEqual([
+      [{ cardId: 31, example: 10, rating: 'good', reps: 2, wordId: 1 }],
+      [{ cardId: 32, example: null, rating: 'again', reps: 2, wordId: 1 }],
+    ])
+  })
+})
+

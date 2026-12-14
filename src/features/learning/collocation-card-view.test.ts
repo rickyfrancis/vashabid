@@ -65,7 +65,7 @@ async function cardFor(pair: CollocationPair) {
   const engine = new ReviewEngine({
     cards: new InMemoryReviewCards(),
     collocations,
-    content: new InMemoryContentIndex(published.map(({ id }) => ({ batch: 1, id, rank: id }))),
+    content: new InMemoryContentIndex(published.map(({ id }) => ({ batch: 1, id, rank: Number(id) }))),
     facts: new InMemoryCardFacts([]),
     scheduler: new FakeScheduler(),
     vocabulary,

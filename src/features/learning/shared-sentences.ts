@@ -1,0 +1,148 @@
+import { sentenceSegments } from '@/features/words/sentence-links-view-model'
+import type { SentenceWord } from '@/features/words/sentence-word-repository'
+import { pairKey } from './collocation-cards'
+import { judgeSentence, type SentenceToken } from './comprehensible'
+import type { SessionSentences } from './review-engine'
+import type { ExampleId, ReviewCard, ReviewCardId } from './review-types'
+import type { ChosenSentence } from './review-view-model'
+import type { WordId } from './types'
+
+/** An example as shared-sentence cards (#88) read it: the sentence, its token links and whose example it is. */
+export interface SharedSentence {
+  englishTranslation: null | string
+  germanSentence: string
+  id: ExampleId
+  kind: string
+  /** The meaning of its own word the example shows. */
+  meaningId: null | string
+  /** Wörter's order among its own word's examples. */
+  order: null | number
+  /** The word whose example it is. */
+  ownerWordId: WordId
+  tokenLinks: SentenceToken[]
+}
+
+/** The examples a session's meaning cards could show, and the words they link to. */
+export interface SharedSentencesPort {
+  /**
+   * The active, published examples (news sentences left out) that contain one
+   * of `cardWordIds` and whose every token is one of `knownWordIds` (a
+   * sentence that cannot be comprehensible is not read), each sentence once,
+   * with the words their tokens link to.
+   */
+  findSentences(
+    cardWordIds: readonly WordId[],
+    knownWordIds: ReadonlySet<number>,
+  ): Promise<{ sentences: SharedSentence[]; words: SentenceWord[] }>
+}
+
+/** A sentence a meaning card could show, as the choice ranks it. */
+interface Candidate {
+  /** The other word being learnt it links to, for a shared sentence; null for a plain one. */
+  partner: null | number
+  /** #25 links the card's word and the partner (a collocation or a fixed preposition). */
+  linked: boolean
+  sentence: SharedSentence
+}
+
+const rank = (candidate: Candidate) => (candidate.partner === null ? 2 : candidate.linked ? 0 : 1)
+
+/**
+ * The sentences a meaning card for `wordId` could show, best first: those
+ * comprehensible as #38 judges them (every other word in the vocabulary)
+ * with at most one other word being learnt. Shared sentences (one other word
+ * being learnt) come first, those whose pair #25 links first of all; then
+ * sentences with no other word being learnt. Ties: the word's own examples,
+ * then Wörter's order.
+ */
+export function candidateSentences(
+  wordId: number,
+  sentences: readonly SharedSentence[],
+  { learning, vocabulary }: Pick<SessionSentences, 'learning' | 'vocabulary'>,
+  linkedPairs: ReadonlySet<string>,
+): Candidate[] {
+  return sentences
+    .flatMap((sentence): Candidate[] => {
+      if (sentence.kind === 'news-sentence' || sentence.germanSentence.trim() === '') return []
+      const judgement = judgeSentence(sentence.tokenLinks, vocabulary, wordId)
+      if (judgement.newWordTokens.length === 0 || !judgement.comprehensible) return []
+      const others = new Set(
+        sentence.tokenLinks.flatMap((token) =>
+          typeof token.word === 'number' && token.word !== wordId && learning.has(token.word) ? [token.word] : [],
+        ),
+      )
+      if (others.size > 1) return []
+      const [partner = null] = others
+      return [{ linked: partner !== null && linkedPairs.has(pairKey(wordId, partner)), partner, sentence }]
+    })
+    .sort(
+      (a, b) =>
+        rank(a) - rank(b) ||
+        Number(Number(b.sentence.ownerWordId) === wordId) - Number(Number(a.sentence.ownerWordId) === wordId) ||
+        (a.sentence.order ?? Infinity) - (b.sentence.order ?? Infinity) ||
+        Number(a.sentence.id) - Number(b.sentence.id),
+    )
+}
+
+/**
+ * Sentence rotation (#88): after a successful answer (anything but Again) a
+ * card moves on from the sentence it showed when it has another; after Again
+ * it keeps it. A card that showed none takes the best.
+ */
+export function rotate(candidates: readonly Candidate[], card: Pick<ReviewCard, 'lastExample' | 'lastRating'>): Candidate | null {
+  const last = candidates.find((candidate) => String(candidate.sentence.id) === String(card.lastExample ?? ''))
+  if (!last) return candidates[0] ?? null
+  if (card.lastRating === 'again') return last
+  return candidates.find((candidate) => candidate !== last) ?? last
+}
+
+/**
+ * The sentence each meaning card shows with shared-sentence cards on (#88):
+ * `null` for the usual example (no candidate), `'left-out'` under the sibling
+ * rule: the card's sentence is already another card's in this session's
+ * queue (an earlier card), or was shown on another card today (UTC). A
+ * card left out keeps its due date: it comes up on a later day.
+ */
+export function chooseSentences(
+  cards: readonly ReviewCard[],
+  sentences: readonly SharedSentence[],
+  words: readonly SentenceWord[],
+  session: SessionSentences,
+  linkedPairs: ReadonlySet<string>,
+): Map<ReviewCardId, ChosenSentence | 'left-out' | null> {
+  const wordsById = new Map(words.map((word) => [Number(word.id), word]))
+  const taken = new Map<string, ReviewCardId>(
+    session.shownToday.flatMap((card) => (card.lastExample == null ? [] : [[String(card.lastExample), card.id] as const])),
+  )
+  const chosen = new Map<ReviewCardId, ChosenSentence | 'left-out' | null>()
+  for (const card of cards) {
+    if (card.cardType !== 'meaning') continue
+    const wordId = Number(card.wordId)
+    const candidate = rotate(candidateSentences(wordId, sentences, session, linkedPairs), card)
+    if (!candidate) {
+      chosen.set(card.id, null)
+      continue
+    }
+    const { sentence } = candidate
+    const holder = taken.get(String(sentence.id))
+    if (holder !== undefined && String(holder) !== String(card.id)) {
+      chosen.set(card.id, 'left-out')
+      continue
+    }
+    taken.set(String(sentence.id), card.id)
+    const links = sentence.tokenLinks.map(({ end, start, word }) => ({ end, start, word: word ?? null }))
+    const segments = sentenceSegments(sentence.germanSentence, links, wordsById, wordId)
+    chosen.set(card.id, {
+      english: sentence.englishTranslation,
+      german: sentence.germanSentence,
+      id: sentence.id,
+      meaningId: Number(sentence.ownerWordId) === wordId ? sentence.meaningId : null,
+      // A shared sentence gaps the word being tested; the other word stays.
+      segments:
+        candidate.partner === null
+          ? segments
+          : segments.map(({ current, ...segment }) => (current ? { ...segment, gap: true as const } : segment)),
+    })
+  }
+  return chosen
+}

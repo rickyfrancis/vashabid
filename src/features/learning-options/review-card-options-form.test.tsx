@@ -20,7 +20,7 @@ vi.mock('@/features/i18n/navigation', () => ({
 import { LearningOptionsForm } from './learning-options-form'
 
 function renderForm({
-  locale = 'en',
+  locale = 'en' as 'bn' | 'en',
   reviewCards = defaultReviewCardOptions as ReviewCardOptions | undefined,
   signedIn = true,
 } = {}) {

@@ -3,7 +3,7 @@ import type { SentenceSegment } from '@/features/words/sentence-links-view-model
 import type { CardPair } from './collocation-cards'
 import { meaningCardExample, type CandidateExample } from './meaning-card-example'
 import { nounPartsAsked } from './review-cards'
-import type { ReviewCard, ReviewCardId } from './review-types'
+import type { ExampleId, ReviewCard, ReviewCardId } from './review-types'
 import type { WordId } from './types'
 
 /** What the review screen reads of a card's word (published, as the public sees it). */
@@ -50,6 +50,11 @@ interface CardBase {
 export interface MeaningCardView extends CardBase {
   cardType: 'meaning'
   example: { english: null | string; german: string; segments: SentenceSegment[] } | null
+  /**
+   * With shared-sentence cards on (#88): the example shown, its id for the
+   * answer (sentence rotation), or null for the usual example.
+   */
+  exampleId?: ExampleId | null
   headword: string
   meanings: string[]
 }
@@ -163,11 +168,26 @@ function meaningsOf(word: ReviewWordContent, exampleMeaningId: null | string): s
   return (meanings.length > 0 ? meanings : word.englishMeanings).slice(0, REVIEW_MEANINGS_SHOWN)
 }
 
-/** A review card with what it asks and what it answers, from its word's content. */
+/** A meaning card's sentence chosen with shared-sentence cards on (#88). */
+export interface ChosenSentence {
+  english: null | string
+  german: string
+  id: ExampleId
+  /** The meaning of the card's word it shows; null for another word's example. */
+  meaningId: null | string
+  segments: SentenceSegment[]
+}
+
+/**
+ * A review card with what it asks and what it answers, from its word's
+ * content. With shared-sentence cards on, a meaning card gets `sentence`:
+ * the sentence chosen for it, or null for the usual example.
+ */
 export function toReviewCardView(
   card: ReviewCard,
   word: ReviewWordContent,
   knownUpToBatch: number,
+  sentence?: ChosenSentence | null,
 ): ReviewCardView {
   const base: CardBase = { id: card.id, reps: card.scheduling.reps, slug: word.slug, wordId: card.wordId }
 
@@ -207,6 +227,17 @@ export function toReviewCardView(
     }
   }
 
+  if (sentence) {
+    return {
+      ...base,
+      cardType: 'meaning',
+      example: { english: sentence.english, german: sentence.german, segments: sentence.segments },
+      exampleId: sentence.id,
+      headword: word.headword,
+      meanings: meaningsOf(word, sentence.meaningId),
+    }
+  }
+
   const mainMeaning = word.meanings[0]?.meaningId ?? null
   const withEnglish = new Set(
     word.meanings.flatMap((meaning) => (meaning.meaningId !== null && meaningText(meaning) !== null ? [meaning.meaningId] : [])),
@@ -220,6 +251,7 @@ export function toReviewCardView(
     example: example
       ? { english: example.englishTranslation, german: example.germanSentence, segments: example.segments }
       : null,
+    ...(sentence === null ? { exampleId: null } : {}),
     headword: word.headword,
     meanings: meaningsOf(word, example?.meaningId ?? null),
   }

@@ -4,6 +4,7 @@ import {
   cardPairs,
   madeToday,
   newCollocationCards,
+  utcDayStart,
   type CollocationPairsPort,
 } from './collocation-cards'
 import { LearningEngine, type LearnerState } from './engine'
@@ -35,6 +36,18 @@ function knownUpToBatch(state: LearnerState): number {
 export interface ReviewSession {
   cards: ReviewCard[]
   knownUpToBatch: number
+  /**
+   * With shared-sentence cards on (#88): the learner's vocabulary (as
+   * comprehensible input judges sentences), the words being learnt, and the
+   * cards that showed a sentence today (UTC), for the sibling rule.
+   */
+  sentences?: SessionSentences
+}
+
+export interface SessionSentences {
+  learning: ReadonlySet<number>
+  shownToday: ReviewCard[]
+  vocabulary: ReadonlySet<number>
 }
 
 /** What waits before a session starts: cards due now, and today's new words not yet introduced. */
@@ -170,13 +183,22 @@ export class ReviewEngine {
       ).values(),
     ]
     if ((await completeCardSets(this.ports, learner.id, dueWords, now)) > 0) due = await findDue()
-    return {
+    const session: ReviewSession = {
       cards: [
         ...due.filter((card) => card.scheduling.reps > 0),
         ...due.filter((card) => card.scheduling.reps === 0),
       ],
       knownUpToBatch: knownUpToBatch(state),
     }
+    if ((learner.review ?? defaultReviewCardOptions).sharedSentenceCards) {
+      const vocabulary = state.knownWordIds()
+      session.sentences = {
+        learning: new Set([...vocabulary].filter((wordId) => state.comesUpForReview(wordId))),
+        shownToday: await this.ports.cards.findShownSince(learner.id, new Date(utcDayStart(now))),
+        vocabulary,
+      }
+    }
+    return session
   }
 
   /** What a session started now would bring, without introducing anything. */

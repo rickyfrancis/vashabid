@@ -48,7 +48,7 @@ function German({ children, className }: { children: React.ReactNode; className?
   )
 }
 
-function Prompt({ card }: { card: ReviewCardView }) {
+function Prompt({ card, revealed }: { card: ReviewCardView; revealed: boolean }) {
   const t = useTranslations('Review')
   const words = useTranslations('WordExamples')
   const hintID = useId()
@@ -66,9 +66,12 @@ function Prompt({ card }: { card: ReviewCardView }) {
               {words('linksHint')}
             </p>
             {/* Its words link to their word pages (#24); the card's own word is marked. */}
+            {/* A shared sentence (#88) gaps the word being tested until the answer shows it. */}
             <LinkedSentence
               className="mt-4 text-lg leading-8 text-foreground"
               describedBy={hintID}
+              gapLabel={t('gap')}
+              revealGaps={revealed}
               segments={card.example.segments}
             />
           </>
@@ -224,7 +227,8 @@ function ReviewScreen({ preview }: { preview: ReviewPreviewCounts }) {
 
       let saved = false
       try {
-        const result = await answerReviewCard({ cardId: card.id, rating, reps: card.reps, wordId: card.wordId })
+        const shown = card.cardType === 'meaning' && card.exampleId !== undefined ? { example: card.exampleId } : {}
+        const result = await answerReviewCard({ cardId: card.id, rating, reps: card.reps, wordId: card.wordId, ...shown })
         saved = result.status === 'answered' || result.status === 'already-answered' || result.status === 'not-found'
       } catch {
         saved = false
@@ -334,7 +338,7 @@ function ReviewScreen({ preview }: { preview: ReviewPreviewCounts }) {
         {t('progress', { current: screen.index + 1, total: screen.cards.length })}
       </p>
       <div className="mt-4">
-        <Prompt card={card} />
+        <Prompt card={card} revealed={screen.revealed} />
       </div>
 
       {screen.revealed ? (

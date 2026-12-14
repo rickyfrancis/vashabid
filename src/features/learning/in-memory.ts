@@ -9,7 +9,9 @@ import type {
   WordId,
   WordReviewState,
 } from './types'
+import type { SentenceWord } from '@/features/words/sentence-word-repository'
 import type { CollocationPair, CollocationPairsPort } from './collocation-cards'
+import type { SharedSentence, SharedSentencesPort } from './shared-sentences'
 import type {
   CardFacts,
   CardFactsPort,
@@ -242,6 +244,24 @@ export class InMemoryCollocationPairs implements CollocationPairsPort {
   async findPairs(wordIds: readonly WordId[]): Promise<CollocationPair[]> {
     const wanted = new Set(wordIds.map(String))
     return this.pairs.filter((pair) => wanted.has(String(pair.wordId)) && wanted.has(String(pair.partnerId)))
+  }
+}
+
+/** Examples for shared-sentence cards in the tests: those containing a card's word, every token known. */
+export class InMemorySharedSentences implements SharedSentencesPort {
+  constructor(
+    private readonly sentences: SharedSentence[],
+    private readonly words: SentenceWord[],
+  ) {}
+
+  async findSentences(cardWordIds: readonly WordId[], knownWordIds: ReadonlySet<number>) {
+    const cardWords = new Set(cardWordIds.map(Number))
+    const sentences = this.sentences.filter(
+      (sentence) =>
+        sentence.tokenLinks.some((token) => typeof token.word === 'number' && cardWords.has(token.word)) &&
+        sentence.tokenLinks.every((token) => typeof token.word === 'number' && knownWordIds.has(token.word)),
+    )
+    return { sentences: structuredClone(sentences), words: this.words }
   }
 }
 

@@ -9,6 +9,8 @@ import type { SentenceWord } from './sentence-word-repository'
 export interface SentenceSegment {
   /** The page's own word: shown, not linked to the page it is on. */
   current?: true
+  /** A shared-sentence card's tested word (#88): a gap until the answer shows it. */
+  gap?: true
   /** The linked word's headword (the link's title). */
   headword?: string
   /**
