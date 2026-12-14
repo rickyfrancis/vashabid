@@ -96,10 +96,11 @@ function learner(review: Partial<ReviewCardOptions> = {}): Learner {
 }
 
 async function setup({
+  hidden = [] as number[],
   pairs = [] as CollocationPair[],
   sentences = [ichHabeAngst],
   words = learning,
-}: { pairs?: CollocationPair[]; sentences?: SharedSentence[]; words?: number[] } = {}) {
+}: { hidden?: number[]; pairs?: CollocationPair[]; sentences?: SharedSentence[]; words?: number[] } = {}) {
   const vocabulary = new InMemoryVocabularyRepository()
   const cards = new InMemoryReviewCards()
   await vocabulary.addMany(LEARNER_ID, [
@@ -129,7 +130,10 @@ async function setup({
   let now = NOW
   const service = new ReviewService(engine, wordContent, () => now, {
     collocations,
-    sentences: new InMemorySharedSentences(sentences, sentenceWords),
+    sentences: new InMemorySharedSentences(
+      sentences,
+      sentenceWords.map((word) => (hidden.includes(Number(word.id)) ? { ...word, usageLabels: ['vulgar'] } : word)),
+    ),
   })
   return {
     at: (time: Date) => {
@@ -253,5 +257,14 @@ describe('shared-sentence cards', () => {
     await service.answer(off, { cardId: angst.id, example: 10, rating: 'good', reps: 0, wordId: 1 })
 
     expect((await cards.findCard(LEARNER_ID, angst.id))?.lastExample).toBeUndefined()
+  })
+
+  test('a sentence with a hidden word is not shown while the learner hides vulgar and offensive words', async () => {
+    const { service } = await setup({ hidden: [3] })
+    const hiding = { ...learner(), options: { ...defaultLearningSetup.options, hideVulgarAndOffensiveWords: true } }
+
+    const [angst] = meaningCards((await service.start(hiding)).cards)
+
+    expect(angst).toMatchObject({ example: null, exampleId: null, wordId: 1 })
   })
 })

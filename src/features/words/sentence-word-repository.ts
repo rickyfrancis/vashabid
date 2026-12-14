@@ -24,8 +24,11 @@ export type StoredSentenceWord = Pick<Word, '_status' | 'headword' | 'id' | 'lif
  * still decide whether a sentence is hidden. Server-side only; what reaches a
  * page is decided by `SentenceWordRepository`.
  */
-export async function findStoredSentenceWords(ids: number[]): Promise<StoredSentenceWord[]> {
-  const payload = await getPayloadClient()
+export async function findStoredSentenceWords(
+  ids: number[],
+  payloadClient: typeof getPayloadClient = getPayloadClient,
+): Promise<StoredSentenceWord[]> {
+  const payload = await payloadClient()
   const { docs } = await payload.find({
     collection: 'words',
     depth: 0,

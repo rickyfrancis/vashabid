@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { hidesExample } from '@/features/learning-options/hidden-words'
+
 import { cardPairs, pairKey, type CollocationPairsPort } from './collocation-cards'
 import type { ReviewContentPort } from './review-content'
 import { chooseSentences, type SharedSentencesPort } from './shared-sentences'
@@ -62,7 +64,7 @@ export class ReviewService {
         : []
       ).map((pair) => [pairKey(pair.wordId, pair.partnerId), pair]),
     )
-    const chosen = await this.chooseSentences(session, new Set(pairs.keys()))
+    const chosen = await this.chooseSentences(learner, session, new Set(pairs.keys()))
     return {
       cards: session.cards.flatMap((card) => {
         const word = words.get(String(card.wordId))
@@ -83,7 +85,7 @@ export class ReviewService {
    * shows, read in one query for the whole session, or the sibling rule
    * leaving it out. Undefined with the option off.
    */
-  private async chooseSentences(session: ReviewSession, linkedPairs: ReadonlySet<string>) {
+  private async chooseSentences(learner: Learner, session: ReviewSession, linkedPairs: ReadonlySet<string>) {
     if (!session.sentences || !this.options.sentences) return undefined
     const meaningCards = session.cards.filter((card) => card.cardType === 'meaning')
     const cardWordIds = [...new Map(meaningCards.map((card) => [String(card.wordId), card.wordId])).values()]
@@ -91,7 +93,16 @@ export class ReviewService {
       cardWordIds.length > 0
         ? await this.options.sentences.findSentences(cardWordIds, session.sentences.vocabulary)
         : { sentences: [], words: [] }
-    return chooseSentences(meaningCards, sentences, words, session.sentences, linkedPairs)
+    // A sentence with a word the learner hides is not shown, as with the usual examples.
+    const wordsById = new Map(words.map((word) => [Number(word.id), word]))
+    const shown = sentences.filter(
+      (sentence) =>
+        !hidesExample(
+          sentence.tokenLinks.flatMap((token) => wordsById.get(Number(token.word)) ?? []),
+          learner.options,
+        ),
+    )
+    return chooseSentences(meaningCards, shown, words, session.sentences, linkedPairs)
   }
 
   async answer(learner: Learner, input: unknown): Promise<ReviewAnswerResult> {
