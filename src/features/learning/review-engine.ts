@@ -191,6 +191,47 @@ export class ReviewEngine {
       ).values(),
     ]
     if ((await completeCardSets(this.ports, learner.id, dueWords, now)) > 0) due = await findDue()
+    return this.sessionOf(learner, state, due, now)
+  }
+
+  /** What a session started now would bring, without introducing anything. */
+  async preview(learner: Learner, now: Date): Promise<ReviewPreview> {
+    return (await this.previewSession(learner, now)).preview
+  }
+
+  /**
+   * The preview, and the session its due cards would make: in queue order,
+   * with the sentence data when shared-sentence cards are on, so the review
+   * service can count what the sibling rule leaves out (#88).
+   */
+  async previewSession(learner: Learner, now: Date): Promise<{ preview: ReviewPreview; session: ReviewSession }> {
+    const collocations = await this.collocationsOf(learner, now)
+    let state = await this.learning.load(collocations.wordLearner)
+    const newCollocationCards = collocations.on
+      ? (await this.nextCollocationCards(learner, state, collocations, now)).length
+      : 0
+    // The words get the slots the new collocation cards leave: the same state, a lower limit.
+    if (newCollocationCards > 0) {
+      state = state.withLearner({
+        ...collocations.wordLearner,
+        dailyNewWordLimit: Math.max(0, collocations.wordLearner.dailyNewWordLimit - newCollocationCards),
+      })
+    }
+    const due = (await this.ports.cards.findDue(learner.id, now)).filter((card) => comesUp(card, state, collocations.on))
+    const preview: ReviewPreview = {
+      dueCards: due.length,
+      newWords: state.todaysNewWords(now).filter(({ word }) => !state.hasReviewCards(word.id)).length,
+    }
+    if (collocations.on) preview.newCollocationCards = newCollocationCards
+    return { preview, session: await this.sessionOf(learner, state, due, now) }
+  }
+
+  /**
+   * A session of these due cards: those already reviewed first, then the new
+   * ones; with shared-sentence cards on (#88), what the sentence choice
+   * needs: the vocabulary, the words being learnt and the sentences shown today.
+   */
+  private async sessionOf(learner: Learner, state: LearnerState, due: ReviewCard[], now: Date): Promise<ReviewSession> {
     const session: ReviewSession = {
       cards: [
         ...due.filter((card) => card.scheduling.reps > 0),
@@ -207,28 +248,6 @@ export class ReviewEngine {
       }
     }
     return session
-  }
-
-  /** What a session started now would bring, without introducing anything. */
-  async preview(learner: Learner, now: Date): Promise<ReviewPreview> {
-    const collocations = await this.collocationsOf(learner, now)
-    let state = await this.learning.load(collocations.wordLearner)
-    const newCollocationCards = collocations.on
-      ? (await this.nextCollocationCards(learner, state, collocations, now)).length
-      : 0
-    if (newCollocationCards > 0) {
-      state = await this.learning.load({
-        ...collocations.wordLearner,
-        dailyNewWordLimit: Math.max(0, collocations.wordLearner.dailyNewWordLimit - newCollocationCards),
-      })
-    }
-    const due = await this.ports.cards.findDue(learner.id, now)
-    const preview: ReviewPreview = {
-      dueCards: due.filter((card) => comesUp(card, state, collocations.on)).length,
-      newWords: state.todaysNewWords(now).filter(({ word }) => !state.hasReviewCards(word.id)).length,
-    }
-    if (collocations.on) preview.newCollocationCards = newCollocationCards
-    return preview
   }
 
   /**

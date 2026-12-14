@@ -299,6 +299,22 @@ describe('shared-sentence cards', () => {
   })
 })
 
+describe('the review page', () => {
+  test("counts what a session brings: a card the sibling rule leaves out today isn't counted as due", async () => {
+    const { at, service } = await setup()
+    const [angst] = meaningCards((await service.start(learner())).cards)
+    await service.answer(learner(), { cardId: angst.id, example: 10, rating: 'good', reps: 0, wordId: 1 })
+
+    // Later that day: haben's card (its sentence shown this morning) and vor's are due; only vor's comes up.
+    at(new Date(NOW.getTime() + 10 * 60 * MINUTE))
+    const preview = await service.preview(learner())
+    const session = await service.start(learner())
+
+    expect(preview).toMatchObject({ dueCards: 1, newWords: 0 })
+    expect(session.cards).toHaveLength(preview.dueCards)
+  })
+})
+
 describe('a sentence is its text', () => {
   // Wörter imports a sentence once per word: the same text under Angst (15) and under haben (10).
   const ichHabeAngstForAngst = sentence(15, 1, [['Ich', 3], ['habe', 2], ['Angst', 1]])

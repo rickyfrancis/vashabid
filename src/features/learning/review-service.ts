@@ -8,7 +8,7 @@ import { chooseSentences, type SharedSentencesPort } from './shared-sentences'
 import type { ReviewEngine, ReviewPreview, ReviewSession } from './review-engine'
 import { reviewRatings } from './scheduler'
 import { toCollocationCardView, toReviewCardView, type ReviewCardView } from './review-view-model'
-import type { LearnerContext } from './types'
+import type { LearnerContext, WordId } from './types'
 
 type Learner = Extract<LearnerContext, { kind: 'learner' }>
 
@@ -37,8 +37,17 @@ export class ReviewService {
     private readonly options: { collocations?: CollocationPairsPort; sentences?: SharedSentencesPort } = {},
   ) {}
 
-  preview(learner: Learner): Promise<ReviewPreview> {
-    return this.engine.preview(learner, this.now())
+  /**
+   * What a session started now would bring. With shared-sentence cards on
+   * (#88), the due cards the sibling rule would leave out today are not
+   * counted: the same choice the session makes.
+   */
+  async preview(learner: Learner): Promise<ReviewPreview> {
+    if (!learner.review?.sharedSentenceCards || !this.options.sentences) return this.engine.preview(learner, this.now())
+    const { preview, session } = await this.engine.previewSession(learner, this.now())
+    const chosen = await this.chooseSentences(learner, session, new Set((await this.pairsOf(session, cardWordIds(session))).keys()))
+    const leftOut = [...(chosen?.values() ?? [])].filter((sentence) => sentence === 'left-out').length
+    return { ...preview, dueCards: preview.dueCards - leftOut }
   }
 
   /**
@@ -47,23 +56,9 @@ export class ReviewService {
    */
   async start(learner: Learner): Promise<{ cards: ReviewCardView[] }> {
     const session = await this.engine.start(learner, this.now())
-    const pairCards = session.cards.filter((card) => card.cardType === 'collocation')
-    const wordIds = [
-      ...new Map(
-        [...session.cards.map((card) => card.wordId), ...pairCards.flatMap((card) => card.partnerId ?? [])].map(
-          (id) => [String(id), id],
-        ),
-      ).values(),
-    ]
+    const wordIds = cardWordIds(session)
     const words = new Map((await this.content.findWords(wordIds, learner.options)).map((word) => [String(word.id), word]))
-    const sentences = session.sentences && this.options.sentences
-    const pairIds = sentences ? [...new Set([...wordIds.map(Number), ...session.sentences!.learning])] : wordIds
-    const pairs = new Map(
-      ((pairCards.length > 0 || sentences) && this.options.collocations
-        ? cardPairs(await this.options.collocations.findPairs(pairIds))
-        : []
-      ).map((pair) => [pairKey(pair.wordId, pair.partnerId), pair]),
-    )
+    const pairs = await this.pairsOf(session, wordIds)
     const chosen = await this.chooseSentences(learner, session, new Set(pairs.keys()))
     return {
       cards: session.cards.flatMap((card) => {
@@ -78,6 +73,21 @@ export class ReviewService {
         return partner && pair ? [toCollocationCardView(card, word, partner, pair)] : []
       }),
     }
+  }
+
+  /**
+   * #25's pairs a session needs, by pair key: its collocation cards', and
+   * with shared-sentence cards on those of the words being learnt (#88).
+   */
+  private async pairsOf(session: ReviewSession, wordIds: readonly WordId[]) {
+    const sentences = session.sentences && this.options.sentences
+    const pairIds = sentences ? [...new Set([...wordIds.map(Number), ...session.sentences!.learning])] : wordIds
+    const needed = sentences || session.cards.some((card) => card.cardType === 'collocation')
+    return new Map(
+      (needed && this.options.collocations ? cardPairs(await this.options.collocations.findPairs(pairIds)) : []).map(
+        (pair) => [pairKey(pair.wordId, pair.partnerId), pair],
+      ),
+    )
   }
 
   /**
@@ -122,4 +132,12 @@ export class ReviewService {
     const outcome = await this.engine.answer(learner, { ...answer, ...shown }, this.now())
     return { status: outcome.status }
   }
+}
+
+/** The words a session's cards are on, collocation cards' partners too, each once. */
+function cardWordIds(session: ReviewSession): WordId[] {
+  const ids = session.cards.flatMap((card) =>
+    card.cardType === 'collocation' && card.partnerId != null ? [card.wordId, card.partnerId] : [card.wordId],
+  )
+  return [...new Map(ids.map((id) => [String(id), id])).values()]
 }

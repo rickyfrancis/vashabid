@@ -68,6 +68,11 @@ test('shared-sentence cards: the sentence on one card, its word gapped; the sibl
   await page.getByRole('button', { name: 'Check for more cards' }).click()
   await expect(page.getByText('You answered 0 cards.')).toBeVisible()
 
+  // The review page counts what a session brings: schön's card, due but left out today, isn't counted.
+  await page.goto('/en/review')
+  await expect(page.getByText('Nothing to review right now.')).toBeVisible()
+  await expect(page.getByTestId('review-preview')).toHaveCount(0)
+
   // Its card is still there and due, its schedule untouched.
   const words = (await (await page.request.get('/api/words?where[slug][in]=die-frau,schoen&depth=0&limit=2')).json())
     .docs as { id: number; lemma: string }[]

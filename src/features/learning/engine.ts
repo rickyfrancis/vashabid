@@ -66,12 +66,16 @@ export class LearnerState {
   private readonly batches: Map<number, IndexWord[]>
   private readonly words: Map<string, IndexWord>
 
+  /** What it was made from, for `withLearner`. */
+  private readonly source: { entries: VocabularyEntry[]; reviews: WordReviewState[]; words: IndexWord[] }
+
   constructor(
     readonly learner: LearnerContext,
     words: IndexWord[],
     entries: VocabularyEntry[],
     reviews: WordReviewState[],
   ) {
+    this.source = { entries, reviews, words }
     this.entries = new Map(entries.map((entry) => [key(entry.wordId), entry]))
     this.reviews = new Map(reviews.map((review) => [key(review.wordId), review]))
     this.words = new Map(words.map((word) => [key(word.id), word]))
@@ -99,6 +103,11 @@ export class LearnerState {
 
   private hides(word: IndexWord): boolean {
     return this.learner.options.hideVulgarAndOffensiveWords && isHiddenWord(word)
+  }
+
+  /** The same words, vocabulary and reviews, for the learner with other settings (#88: a lower daily new-word limit), not read again. */
+  withLearner(learner: LearnerContext): LearnerState {
+    return new LearnerState(learner, this.source.words, this.source.entries, this.source.reviews)
   }
 
   /** The words of a batch that count for this learner: hidden words left out when they hide them. */
