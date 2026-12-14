@@ -242,3 +242,86 @@ describe('relinking scenarios edited during the import', () => {
     )
   })
 })
+
+function seedWord(slug: string, rank: number): PreparedWord {
+  return { ...machen, headword: slug, importKey: `${slug}|test`, lemma: slug, rank, slug }
+}
+
+const cafeBundle: PreparedBundle = preparedBundle({
+  words: [seedWord('das-brot', 1), seedWord('trinken', 2), seedWord('essen', 3), seedWord('reisen', 4)],
+})
+
+/**
+ * As in Postgres: deleting a word drops every scenario's link to it, in the
+ * published document and in its versions.
+ */
+function cascadingWordDeletes(fake: ReturnType<typeof createFakePayload>): void {
+  const remove = fake.spies.delete.getMockImplementation()
+  if (!remove) throw new Error('fake delete')
+  fake.spies.delete.mockImplementation(async (args) => {
+    const result = await remove(args)
+    if (args.collection !== 'words') return result
+    const deleted = new Set(result.docs.map((doc) => doc.id))
+    const scenarios = [...fake.docs('scenarios'), ...fake.versions('scenarios').map((row) => row.version)]
+    for (const scenario of scenarios) {
+      scenario.keyVocabulary = (scenario.keyVocabulary as number[]).filter((id) => !deleted.has(id))
+    }
+    return result
+  })
+}
+
+/** A database seeded before the Wörter import, with one scenario linking to the given words. */
+function seededScenario(keyVocabulary: number[]) {
+  const fake = createFakePayload({
+    scenarios: [
+      { _status: 'published', id: 21, keyVocabulary, relatedGrammarTopics: [], slug: 'im-cafe-bestellen', title: 'Im Café bestellen' },
+    ],
+    words: [
+      { id: 1, slug: 'das-brot' },
+      { id: 2, slug: 'trinken' },
+      { id: 3, slug: 'essen' },
+      { id: 4, slug: 'reisen' },
+      { id: 8, importKey: 'Kaffee|noun', slug: 'der-kaffee' },
+      { id: 9, importKey: 'Tee|noun', slug: 'der-tee' },
+    ],
+  })
+  cascadingWordDeletes(fake)
+  return fake
+}
+
+describe('restoring the scenario links the cascade dropped', () => {
+  // Old seed words 1-4 (das-brot, trinken, essen, reisen), the editor's own words 8 and 9.
+  test.each([
+    ['at the start', [1, 2, 3, 8, 9], ['das-brot', 'trinken', 'essen', 8, 9]],
+    ['in the middle', [8, 1, 2, 3, 9], [8, 'das-brot', 'trinken', 'essen', 9]],
+    ['at the end', [8, 9, 1, 2, 3], [8, 9, 'das-brot', 'trinken', 'essen']],
+    ['in several runs', [1, 2, 8, 3, 4, 9], ['das-brot', 'trinken', 8, 'essen', 'reisen', 9]],
+  ])('restores consecutive dropped links %s in their captured order', async (_, before, after) => {
+    const fake = seededScenario(before)
+
+    await loadReplacingSeedContent(fake.payload, cafeBundle)
+
+    const expected = after.map((link) => (typeof link === 'number' ? link : idOf(fake, 'words', `${link}|test`)))
+    expect(fake.docs('scenarios')[0].keyVocabulary).toEqual(expected)
+  })
+
+  test.each([
+    ['adds a link next to them', [8, 7, 9], [8, 'das-brot', 'trinken', 7, 9]],
+    ['removes the link before them', [9, 7], ['das-brot', 'trinken', 9, 7]],
+  ])('keeps the links in place when an editor %s during the run', async (_, edited, after) => {
+    const fake = seededScenario([8, 1, 2, 9])
+    // While the words load (the old seed words already deleted), an editor
+    // changes the scenario's links.
+    const create = fake.spies.create.getMockImplementation()
+    if (!create) throw new Error('fake create')
+    fake.spies.create.mockImplementationOnce(async (args) => {
+      await fake.payload.update({ collection: 'scenarios', data: { keyVocabulary: edited }, id: 21 })
+      return create(args)
+    })
+
+    await loadReplacingSeedContent(fake.payload, cafeBundle)
+
+    const expected = after.map((link) => (typeof link === 'number' ? link : idOf(fake, 'words', `${link}|test`)))
+    expect(fake.docs('scenarios')[0].keyVocabulary).toEqual(expected)
+  })
+})
