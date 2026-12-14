@@ -8,6 +8,7 @@ import type { ActingLearner } from './repository'
 import type {
   CardFacts,
   CardFactsPort,
+  GappedWord,
   NewReviewCard,
   RecordedAnswer,
   ReviewCard,
@@ -15,7 +16,7 @@ import type {
   ReviewCardRepositoryPort,
   ReviewCardType,
 } from './review-types'
-import type { SchedulerCardState, SchedulerState } from './scheduler'
+import type { ReviewRating, SchedulerCardState, SchedulerState } from './scheduler'
 import type { LearnerId, WordId, WordReviewState } from './types'
 
 interface DrizzleExecutor {
@@ -36,10 +37,14 @@ type StoredCard = Pick<
   | 'difficulty'
   | 'due'
   | 'elapsedDays'
+  | 'gapped'
   | 'id'
   | 'lapses'
+  | 'lastExample'
+  | 'lastRating'
   | 'lastReview'
   | 'learningStep'
+  | 'partner'
   | 'reps'
   | 'scheduledDays'
   | 'stability'
@@ -53,9 +58,13 @@ const cardFields = {
   difficulty: true,
   due: true,
   elapsedDays: true,
+  gapped: true,
   lapses: true,
+  lastExample: true,
+  lastRating: true,
   lastReview: true,
   learningStep: true,
+  partner: true,
   reps: true,
   scheduledDays: true,
   stability: true,
@@ -66,8 +75,17 @@ const cardFields = {
 const idOf = (value: number | string | { id: number | string }) =>
   typeof value === 'object' ? value.id : value
 
+const idOrNull = (value: null | number | string | undefined | { id: number | string }) =>
+  value === null || value === undefined ? null : idOf(value)
+
 function toCard(document: StoredCard): ReviewCard {
   return {
+    ...(document.cardType === 'collocation'
+      ? { gapped: (document.gapped ?? null) as GappedWord | null, partnerId: idOrNull(document.partner as number) }
+      : {}),
+    // The sentence a meaning card showed (#88); not read where the select left it out.
+    ...(document.lastExample === undefined ? {} : { lastExample: idOrNull(document.lastExample as number) }),
+    ...(document.lastRating === undefined ? {} : { lastRating: (document.lastRating ?? null) as ReviewRating | null }),
     cardType: document.cardType as ReviewCardType,
     createdAt: new Date(document.createdAt),
     id: document.id,
@@ -137,7 +155,7 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
     const result = await drizzle.execute(sql`
       SELECT "word_id", min("created_at") AS introduced_at, min("stability") AS stability
       FROM "review_cards"
-      WHERE "learner_id" = ${Number(learnerId)}
+      WHERE "learner_id" = ${Number(learnerId)} AND "card_type" <> 'collocation'
       GROUP BY "word_id"
     `)
     type Row = { introduced_at: Date | string; stability: number | string; word_id: number }
@@ -196,19 +214,69 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
       user: this.user as never,
       where: { and: [{ learner: { equals: learnerId } }, { word: { in: [...wordIds] } }] },
     })
-    return (docs as Pick<StoredCard, 'cardType' | 'word'>[]).map((document) => ({
+    // A collocation card is about a pair, not one of the word's card types (#88).
+    const wordCards = (docs as Pick<StoredCard, 'cardType' | 'word'>[]).filter(
+      (document) => document.cardType !== 'collocation',
+    )
+    return wordCards.map((document) => ({
       cardType: document.cardType as ReviewCardType,
       wordId: idOf(document.word as number),
     }))
   }
 
+  /** The learner's collocation cards (#88), due or not. */
+  async findCollocationCards(learnerId: LearnerId): Promise<ReviewCard[]> {
+    this.own(learnerId)
+    const payload = await this.payload()
+    const { docs } = await payload.find({
+      collection: 'review-cards',
+      depth: 0,
+      overrideAccess: false,
+      pagination: false,
+      select: cardFields,
+      sort: ['createdAt', 'id'],
+      user: this.user as never,
+      where: { and: [{ learner: { equals: learnerId } }, { cardType: { equals: 'collocation' } }] },
+    })
+    return (docs as StoredCard[]).map(toCard)
+  }
+
+  /** The learner's cards answered since `since` that showed a sentence (#88: the sibling rule). */
+  async findShownSince(learnerId: LearnerId, since: Date): Promise<ReviewCard[]> {
+    this.own(learnerId)
+    const payload = await this.payload()
+    const { docs } = await payload.find({
+      collection: 'review-cards',
+      depth: 0,
+      overrideAccess: false,
+      pagination: false,
+      select: cardFields,
+      user: this.user as never,
+      where: {
+        and: [
+          { learner: { equals: learnerId } },
+          { lastExample: { exists: true } },
+          { lastReview: { greater_than_equal: since.toISOString() } },
+        ],
+      },
+    })
+    return (docs as StoredCard[]).map(toCard)
+  }
+
   /**
-   * One `INSERT … SELECT … ON CONFLICT DO NOTHING`: the unique index on
-   * learner, word and card type skips the cards the learner has, so two
-   * sessions started at once never make a card twice.
+   * One `INSERT … SELECT … ON CONFLICT DO NOTHING` for the cards about a
+   * word, one for collocation cards: the partial unique indexes (learner,
+   * word and card type; learner and pair) skip the cards the learner has, so
+   * two sessions started at once never make a card twice.
    */
   async addMany(learnerId: LearnerId, cards: NewReviewCard[]): Promise<number> {
     this.own(learnerId)
+    const wordCards = cards.filter((card) => card.cardType !== 'collocation')
+    const pairCards = cards.filter((card) => card.cardType === 'collocation')
+    return (await this.insert(learnerId, wordCards, 'word')) + (await this.insert(learnerId, pairCards, 'pair'))
+  }
+
+  private async insert(learnerId: LearnerId, cards: NewReviewCard[], kind: 'pair' | 'word'): Promise<number> {
     if (cards.length === 0) return 0
 
     const { drizzle } = await this.database()
@@ -228,8 +296,30 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
         stability: card.scheduling.stability,
         state: card.scheduling.state,
         word_id: Number(card.wordId),
+        ...(kind === 'pair' ? { gapped: card.gapped ?? null, partner_id: Number(card.partnerId) } : {}),
       })),
     )
+
+    if (kind === 'pair') {
+      const result = await drizzle.execute(sql`
+        INSERT INTO "review_cards" (
+          "learner_id", "word_id", "partner_id", "gapped", "card_type", "due", "state", "last_review",
+          "stability", "difficulty", "elapsed_days", "scheduled_days", "reps", "lapses", "learning_step",
+          "created_at", "updated_at"
+        )
+        SELECT ${Number(learnerId)}, card.word_id, card.partner_id, card.gapped::"enum_review_cards_gapped",
+          'collocation'::"enum_review_cards_card_type", card.due, card.state::"enum_review_cards_state",
+          card.last_review, card.stability, card.difficulty, card.elapsed_days, card.scheduled_days, card.reps,
+          card.lapses, card.learning_step, card.created_at, card.created_at
+        FROM jsonb_to_recordset(${rows}::jsonb) AS card(
+          word_id integer, partner_id integer, gapped text, due timestamptz, state text, last_review timestamptz,
+          stability numeric, difficulty numeric, elapsed_days numeric, scheduled_days numeric,
+          reps numeric, lapses numeric, learning_step numeric, created_at timestamptz
+        )
+        ON CONFLICT ("learner_id", "word_id", "partner_id") WHERE "card_type" = 'collocation' DO NOTHING
+      `)
+      return result.rowCount ?? 0
+    }
 
     const result = await drizzle.execute(sql`
       INSERT INTO "review_cards" (
@@ -246,7 +336,7 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
         stability numeric, difficulty numeric, elapsed_days numeric, scheduled_days numeric,
         reps numeric, lapses numeric, learning_step numeric, created_at timestamptz
       )
-      ON CONFLICT ("learner_id", "word_id", "card_type") DO NOTHING
+      ON CONFLICT ("learner_id", "word_id", "card_type") WHERE "card_type" <> 'collocation' DO NOTHING
     `)
     return result.rowCount ?? 0
   }
@@ -287,7 +377,13 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
       })
       const { docs, errors } = await payload.update({
         collection: 'review-cards',
-        data: stored(answer.after),
+        // The sentence a meaning card showed, with shared-sentence cards on (#88).
+        data: {
+          ...stored(answer.after),
+          ...(answer.example === undefined
+            ? {}
+            : { lastExample: answer.example === null ? null : Number(answer.example), lastRating: answer.rating }),
+        },
         overrideAccess: false,
         req,
         user: this.user as never,

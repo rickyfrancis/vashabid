@@ -3,20 +3,37 @@ import type { LearnerId, ReviewStatePort, WordId } from './types'
 
 export type ReviewCardId = number | string
 
+export type ExampleId = number | string
+
 /**
  * What a review card asks (spec #15): a word's meaning (German → English);
  * a noun's gender and plural; a strong, irregular or mixed verb's principal
- * parts.
+ * parts; and, with collocation cards on (#88), a word pair with one word
+ * gapped (a **collocation card**).
  */
-export const reviewCardTypes = ['meaning', 'gender-and-plural', 'principal-parts'] as const
+export const reviewCardTypes = ['meaning', 'gender-and-plural', 'principal-parts', 'collocation'] as const
 export type ReviewCardType = (typeof reviewCardTypes)[number]
+
+/** The card types about one word; a collocation card is about a pair. */
+export type WordCardType = Exclude<ReviewCardType, 'collocation'>
+
+/** Which word of a collocation card's pair is gapped: the card's word, or its partner. */
+export type GappedWord = 'partner' | 'word'
 
 /** One review card of a learner: a word, what it asks and its scheduling state. */
 export interface ReviewCard {
   cardType: ReviewCardType
   /** When the card was made; a word's first card is when the word was introduced into review. */
   createdAt: Date
+  /** A collocation card's gapped word. */
+  gapped?: GappedWord | null
   id: ReviewCardId
+  /** The example a meaning card showed at its last answer, with shared-sentence cards on (#88). */
+  lastExample?: ExampleId | null
+  /** The rating of that answer: sentence rotation moves on only after a successful one (not again). */
+  lastRating?: ReviewRating | null
+  /** A collocation card's other word; the pair is the card's word and its partner, the lower id first. */
+  partnerId?: WordId | null
   scheduling: SchedulerState
   wordId: WordId
 }
@@ -32,6 +49,12 @@ export interface RecordedAnswer {
   reviewedAt: Date
   /** The word the card was shown for: nothing is written if the card is on another word by now (#41). */
   wordId: WordId
+  /**
+   * With shared-sentence cards on (#88): the example the meaning card showed
+   * (null: none with an id). Stored on the card with the rating; absent
+   * otherwise, and nothing more is written.
+   */
+  example?: ExampleId | null
 }
 
 export type ReviewLogEntry = RecordedAnswer
@@ -39,15 +62,22 @@ export type ReviewLogEntry = RecordedAnswer
 /**
  * A learner's review cards. As a `ReviewStatePort` it gives each word's
  * review state (introduced at its first card, the lowest stability of its
- * cards).
+ * cards; collocation cards are about a pair and don't count).
  */
 export interface ReviewCardRepositoryPort extends ReviewStatePort {
   /** The learner's cards due by `now`, by due time, then in the order they were made. */
   findDue(learnerId: LearnerId, now: Date): Promise<ReviewCard[]>
   findCard(learnerId: LearnerId, cardId: ReviewCardId): Promise<ReviewCard | null>
-  /** The card types the learner has for each of these words (#41: complete card sets). */
+  /** The word card types the learner has for each of these words (#41: complete card sets); collocation cards not counted. */
   findCardTypes(learnerId: LearnerId, wordIds: readonly WordId[]): Promise<{ cardType: ReviewCardType; wordId: WordId }[]>
-  /** Makes cards; a card the learner already has for that word and type is skipped. Resolves to how many were made. */
+  /** The learner's collocation cards (#88), whether due or not. */
+  findCollocationCards(learnerId: LearnerId): Promise<ReviewCard[]>
+  /** The learner's cards last answered at or after `since` that showed an example (#88: the sibling rule). */
+  findShownSince(learnerId: LearnerId, since: Date): Promise<ReviewCard[]>
+  /**
+   * Makes cards; a card the learner already has for that word and type (a
+   * collocation card: for that pair) is skipped. Resolves to how many were made.
+   */
   addMany(learnerId: LearnerId, cards: NewReviewCard[]): Promise<number>
   /**
    * Writes the card's new state and its review log entry together, only if

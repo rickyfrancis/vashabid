@@ -24,6 +24,7 @@ import { ImportRuns } from './collections/ImportRuns'
 import { LearnerProfiles } from './collections/LearnerProfiles'
 import { Vocabulary } from './collections/Vocabulary'
 import { ReviewCards } from './collections/ReviewCards'
+import { schemaIndexes } from './collections/schema-indexes'
 import { ReviewLogs } from './collections/ReviewLogs'
 import { ExerciseResults } from './collections/ExerciseResults'
 import { GrammarDoneMarks } from './collections/GrammarDoneMarks'
@@ -88,6 +89,7 @@ export default buildConfig({
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
   db: postgresAdapter({
+    afterSchemaInit: [schemaIndexes],
     pool: {
       connectionString: process.env.DATABASE_URL || '',
     },
