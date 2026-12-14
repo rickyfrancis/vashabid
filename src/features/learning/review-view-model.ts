@@ -1,4 +1,6 @@
+import type { GrammaticalCase } from '@/features/words/forms'
 import type { SentenceSegment } from '@/features/words/sentence-links-view-model'
+import type { CardPair } from './collocation-cards'
 import { meaningCardExample, type CandidateExample } from './meaning-card-example'
 import { nounPartsAsked } from './review-cards'
 import type { ReviewCard, ReviewCardId } from './review-types'
@@ -72,7 +74,64 @@ export interface PrincipalPartsCardView extends CardBase {
   present3sg: null | string
 }
 
-export type ReviewCardView = GenderAndPluralCardView | MeaningCardView | PrincipalPartsCardView
+/**
+ * A collocation card (#88): a word pair with one word gapped (Angst ___), the
+ * gapped word to recall (vor) with its case, and the pair's example.
+ */
+export interface CollocationCardView extends CardBase {
+  answer: string
+  cardType: 'collocation'
+  example: { english: null | string; german: string } | null
+  /** The preposition's case, when the gapped word is a preposition that takes one. */
+  grammaticalCase: GrammaticalCase | null
+  /** The pair with the gap: the pattern text #25 imports where there is one. */
+  prompt: string
+}
+
+export type ReviewCardView = CollocationCardView | GenderAndPluralCardView | MeaningCardView | PrincipalPartsCardView
+
+/** The gap a collocation card shows. */
+export const GAP = '___'
+
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/**
+ * The pair with its gapped word replaced by the gap: in the pattern text #25
+ * imports (a collocation's phrase, a fixed preposition's display without its
+ * case), where the gapped word is in it; else the other word, then the gap (a
+ * gapped adjective comes first: ___ Angst).
+ */
+function collocationPrompt(pattern: null | string, gapped: ReviewWordContent, other: ReviewWordContent): string {
+  const text = pattern?.replace(/\s*\+\s*(Nom|Akk|Dat|Gen)\.?\s*$/, '').trim()
+  if (text) {
+    const at = new RegExp(`(^|[\\s(])${escapeRegExp(gapped.lemma)}(?=$|[\\s,.!?)])`)
+    if (at.test(text)) return text.replace(at, (_, before: string) => `${before}${GAP}`)
+  }
+  return gapped.wordType === 'adjective' ? `${GAP} ${other.lemma}` : `${other.lemma} ${GAP}`
+}
+
+/** A collocation card with what it asks and answers, from its pair and its two words. */
+export function toCollocationCardView(
+  card: ReviewCard,
+  word: ReviewWordContent,
+  partner: ReviewWordContent,
+  pair: CardPair,
+): CollocationCardView {
+  const gappedIsPartner = (card.gapped ?? pair.gapped) === 'partner'
+  const [gapped, other] = gappedIsPartner ? [partner, word] : [word, partner]
+  const source = pair.source
+  return {
+    answer: gapped.lemma,
+    cardType: 'collocation',
+    example: source.example,
+    grammaticalCase: gapped.wordType === 'preposition' ? source.grammaticalCase : null,
+    id: card.id,
+    prompt: collocationPrompt(source.phrase, gapped, other),
+    reps: card.scheduling.reps,
+    slug: gapped.slug,
+    wordId: card.wordId,
+  }
+}
 
 /** The most meanings a meaning card's answer lists. */
 export const REVIEW_MEANINGS_SHOWN = 3
