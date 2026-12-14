@@ -1,0 +1,75 @@
+import { z } from 'zod'
+
+/**
+ * Two learning options of review (#88), for learners only (a visitor has no
+ * review), both off by default: **shared-sentence cards** (two words being
+ * learnt share a comprehensible sentence on their meaning cards) and
+ * **collocation cards** (a card for a word pair, up to a daily cap of new
+ * ones). With both off, review is what it was before them.
+ */
+export interface ReviewCardOptions {
+  collocationCards: boolean
+  /** New collocation cards a day (a UTC day); each also takes one slot of the daily new-word limit. */
+  dailyNewCollocationCardLimit: number
+  sharedSentenceCards: boolean
+}
+
+export const reviewCardOptionNames = ['sharedSentenceCards', 'collocationCards'] as const
+export type ReviewCardOptionName = (typeof reviewCardOptionNames)[number]
+
+export const DEFAULT_DAILY_NEW_COLLOCATION_CARD_LIMIT = 5
+export const MAX_DAILY_NEW_COLLOCATION_CARD_LIMIT = 50
+
+export const dailyNewCollocationCardLimitSchema = z
+  .number()
+  .int()
+  .min(1)
+  .max(MAX_DAILY_NEW_COLLOCATION_CARD_LIMIT)
+
+export const defaultReviewCardOptions: ReviewCardOptions = {
+  collocationCards: false,
+  dailyNewCollocationCardLimit: DEFAULT_DAILY_NEW_COLLOCATION_CARD_LIMIT,
+  sharedSentenceCards: false,
+}
+
+/** What the learner profile stores of them. */
+export interface StoredReviewCardOptions {
+  collocationCards?: boolean | null
+  dailyNewCollocationCardLimit?: number | null
+  sharedSentenceCards?: boolean | null
+}
+
+/** A learner profile's review card options; anything unset or invalid reads as the default. */
+export function profileReviewCardOptions(profile: StoredReviewCardOptions): ReviewCardOptions {
+  const cap = dailyNewCollocationCardLimitSchema.safeParse(profile.dailyNewCollocationCardLimit)
+  return {
+    collocationCards: profile.collocationCards === true,
+    dailyNewCollocationCardLimit: cap.success ? cap.data : DEFAULT_DAILY_NEW_COLLOCATION_CARD_LIMIT,
+    sharedSentenceCards: profile.sharedSentenceCards === true,
+  }
+}
+
+/** The settings form's review card options; the cap is absent while its field is disabled (collocation cards off). */
+export type ReviewCardOptionsInput = Omit<ReviewCardOptions, 'dailyNewCollocationCardLimit'> & {
+  dailyNewCollocationCardLimit?: number
+}
+
+export const reviewCardOptionsInputSchema = z.object({
+  collocationCards: z.boolean(),
+  dailyNewCollocationCardLimit: dailyNewCollocationCardLimitSchema.optional(),
+  sharedSentenceCards: z.boolean(),
+})
+
+/**
+ * Reads the settings form: a checked box posts `on`; the cap (1 to 50) is
+ * posted only while its field is enabled. Undefined when the cap is invalid.
+ */
+export function reviewCardOptionsFromForm(formData: FormData): ReviewCardOptionsInput | undefined {
+  const cap = formData.get('dailyNewCollocationCardLimit')
+  const result = reviewCardOptionsInputSchema.safeParse({
+    collocationCards: formData.get('collocationCards') === 'on',
+    ...(cap === null ? {} : { dailyNewCollocationCardLimit: typeof cap === 'string' && /^\d+$/.test(cap) ? Number(cap) : cap }),
+    sharedSentenceCards: formData.get('sharedSentenceCards') === 'on',
+  })
+  return result.success ? result.data : undefined
+}
