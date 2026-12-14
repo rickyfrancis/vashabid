@@ -304,4 +304,24 @@ describe('restoring the scenario links the cascade dropped', () => {
     const expected = after.map((link) => (typeof link === 'number' ? link : idOf(fake, 'words', `${link}|test`)))
     expect(fake.docs('scenarios')[0].keyVocabulary).toEqual(expected)
   })
+
+  test.each([
+    ['adds a link next to them', [8, 7, 9], [8, 'das-brot', 'trinken', 7, 9]],
+    ['removes the link before them', [9, 7], ['das-brot', 'trinken', 9, 7]],
+  ])('keeps the links in place when an editor %s during the run', async (_, edited, after) => {
+    const fake = seededScenario([8, 1, 2, 9])
+    // While the words load (the old seed words already deleted), an editor
+    // changes the scenario's links.
+    const create = fake.spies.create.getMockImplementation()
+    if (!create) throw new Error('fake create')
+    fake.spies.create.mockImplementationOnce(async (args) => {
+      await fake.payload.update({ collection: 'scenarios', data: { keyVocabulary: edited }, id: 21 })
+      return create(args)
+    })
+
+    await loadReplacingSeedContent(fake.payload, cafeBundle)
+
+    const expected = after.map((link) => (typeof link === 'number' ? link : idOf(fake, 'words', `${link}|test`)))
+    expect(fake.docs('scenarios')[0].keyVocabulary).toEqual(expected)
+  })
 })
