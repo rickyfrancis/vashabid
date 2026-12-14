@@ -139,7 +139,14 @@ export class ReviewService {
     ]
     const { sentences, shown, words } =
       cardWordIds.length > 0
-        ? await this.options.sentences.findSentences(cardWordIds, session.sentences.vocabulary, shownIds)
+        ? await this.options.sentences.findSentences({
+            cardWordIds,
+            hideVulgarAndOffensiveWords: learner.options.hideVulgarAndOffensiveWords,
+            learning: session.sentences.learning,
+            linkedPairs,
+            shownIds,
+            vocabulary: session.sentences.vocabulary,
+          })
         : { sentences: [], shown: [], words: [] }
     // A sentence with a word the learner hides is not shown, as with the usual examples.
     const wordsById = new Map(words.map((word) => [Number(word.id), word]))

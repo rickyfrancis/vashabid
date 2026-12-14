@@ -11,11 +11,10 @@ import type {
 } from './types'
 import type { SentenceWord } from '@/features/words/sentence-word-repository'
 import type { CollocationPair, CollocationPairsPort, HiddenWordsPort } from './collocation-cards'
-import type { SharedSentence, SharedSentencesPort } from './shared-sentences'
+import type { SentenceQuery, SharedSentence, SharedSentencesPort } from './shared-sentences'
 import type {
   CardFacts,
   CardFactsPort,
-  ExampleId,
   NewReviewCard,
   RecordedAnswer,
   ReviewCard,
@@ -261,7 +260,7 @@ export class InMemorySharedSentences implements SharedSentencesPort {
     private readonly words: SentenceWord[],
   ) {}
 
-  async findSentences(cardWordIds: readonly WordId[], knownWordIds: ReadonlySet<number>, shownIds: readonly ExampleId[] = []) {
+  async findSentences({ cardWordIds, shownIds, vocabulary: knownWordIds }: SentenceQuery) {
     const cardWords = new Set(cardWordIds.map(Number))
     const sentences = this.sentences.filter(
       (sentence) =>

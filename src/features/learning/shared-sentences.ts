@@ -35,24 +35,46 @@ export interface SentenceText {
  * rule and sentence rotation go by this, not by the example.
  */
 export function sentenceIdentity(germanSentence: string): string {
-  return germanSentence.normalize('NFC').trim().replace(/\s+/g, ' ')
+  return germanSentence.normalize('NFC').replace(SENTENCE_EDGES, '').replace(SENTENCE_SPACES, ' ')
+}
+
+/**
+ * The whitespace `sentenceIdentity` trims and collapses: JavaScript's `\s`,
+ * written out so the sentence query computes the same identity in Postgres
+ * (whose regular expressions read these escapes alike).
+ */
+export const SENTENCE_SPACE = '[\\t\\n\\v\\f\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]'
+const SENTENCE_EDGES = new RegExp(`^${SENTENCE_SPACE}+|${SENTENCE_SPACE}+$`, 'g')
+const SENTENCE_SPACES = new RegExp(`${SENTENCE_SPACE}+`, 'g')
+
+/** What a session's sentence lookup asks for (#88). */
+export interface SentenceQuery {
+  /** The words of the session's meaning cards. */
+  cardWordIds: readonly WordId[]
+  /** "Hide vulgar and offensive words": a sentence with a hidden word is not read. */
+  hideVulgarAndOffensiveWords: boolean
+  /** The words being learnt: a sentence with two or more besides the card's word is not read. */
+  learning: ReadonlySet<number>
+  /** #25's pairs (`pairKey`): a sentence shared with a linked partner ranks first. */
+  linkedPairs: ReadonlySet<string>
+  /** Examples whose text is wanted (shown today, each card's last), whatever their state now. */
+  shownIds: readonly ExampleId[]
+  /** The learner's vocabulary: every token must be one of these words. */
+  vocabulary: ReadonlySet<number>
 }
 
 /** The examples a session's meaning cards could show, and the words they link to. */
 export interface SharedSentencesPort {
   /**
    * The active, published examples (news sentences left out) that contain one
-   * of `cardWordIds` and whose every token is one of `knownWordIds` (a
-   * sentence that cannot be comprehensible is not read), each example once,
-   * with the words their tokens link to; and the text of the examples
-   * `shownIds` names (those shown today, and each card's last), whatever
-   * their state now.
+   * of `cardWordIds` and could be a card's candidate: every token in the
+   * vocabulary, at most one other word being learnt, no hidden word when the
+   * learner hides them. Per card word, ranked as `candidateSentences` ranks
+   * them and each sentence (`sentenceIdentity`) once, up to a limit applied
+   * after all that. With the words their tokens link to, and the text of the
+   * examples `shownIds` names.
    */
-  findSentences(
-    cardWordIds: readonly WordId[],
-    knownWordIds: ReadonlySet<number>,
-    shownIds?: readonly ExampleId[],
-  ): Promise<{ sentences: SharedSentence[]; shown: SentenceText[]; words: SentenceWord[] }>
+  findSentences(query: SentenceQuery): Promise<{ sentences: SharedSentence[]; shown: SentenceText[]; words: SentenceWord[] }>
 }
 
 /** A sentence a meaning card could show, as the choice ranks it. */
