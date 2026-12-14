@@ -255,6 +255,18 @@ export interface LearnerProfile {
    */
   dailyNewWordLimit?: number | null;
   /**
+   * Two words being learnt share a comprehensible sentence on their meaning cards (harder: two words still being learnt). Off by default.
+   */
+  sharedSentenceCards?: boolean | null;
+  /**
+   * Cards for word pairs whose words are both in the vocabulary. Off by default.
+   */
+  collocationCards?: boolean | null;
+  /**
+   * New collocation cards a day; each also takes a slot of the daily new-word limit.
+   */
+  dailyNewCollocationCardLimit?: number | null;
+  /**
    * Set once, when onboarding is first completed. Later preference edits do not move it.
    */
   onboardingCompletedAt?: string | null;
@@ -3346,6 +3358,9 @@ export interface LearnerProfilesSelect<T extends boolean = true> {
       };
   startingBatch?: T;
   dailyNewWordLimit?: T;
+  sharedSentenceCards?: T;
+  collocationCards?: T;
+  dailyNewCollocationCardLimit?: T;
   onboardingCompletedAt?: T;
   updatedAt?: T;
   createdAt?: T;

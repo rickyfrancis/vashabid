@@ -5,17 +5,20 @@ import { Card } from '@/components/ui'
 import type { Locale } from '@/features/i18n/types'
 import { LearningOptionsForm } from './learning-options-form'
 import type { LearningSetup } from './options'
+import type { ReviewCardOptions } from './review-card-options'
 
 export async function SettingsPageContent({
   batches,
   dailyNewWordLimit,
   locale,
+  reviewCards,
   setup,
   signedIn,
 }: {
   batches: readonly number[]
   dailyNewWordLimit?: number
   locale: Locale
+  reviewCards?: ReviewCardOptions
   setup: LearningSetup
   signedIn: boolean
 }) {
@@ -37,6 +40,7 @@ export async function SettingsPageContent({
           <LearningOptionsForm
             batches={batches}
             dailyNewWordLimit={dailyNewWordLimit}
+            reviewCards={reviewCards}
             setup={setup}
             signedIn={signedIn}
           />

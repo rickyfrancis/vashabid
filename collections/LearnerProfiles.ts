@@ -18,6 +18,10 @@ import {
   type LearningOptionName,
 } from '../src/features/learning-options/options'
 import {
+  DEFAULT_DAILY_NEW_COLLOCATION_CARD_LIMIT,
+  MAX_DAILY_NEW_COLLOCATION_CARD_LIMIT,
+} from '../src/features/learning-options/review-card-options'
+import {
   canAccessAdminPanel,
   canCreateLearnerProfiles,
   canDeleteLearnerProfiles,
@@ -248,6 +252,45 @@ export const LearnerProfiles: CollectionConfig = {
       label: 'Daily new-word limit',
       max: MAX_DAILY_NEW_WORD_LIMIT,
       min: 1,
+    },
+    {
+      type: 'row',
+      fields: [
+        {
+          name: 'sharedSentenceCards',
+          type: 'checkbox',
+          admin: {
+            description:
+              'Two words being learnt share a comprehensible sentence on their meaning cards (harder: two words still being learnt). Off by default.',
+            width: '33%',
+          },
+          defaultValue: false,
+          label: 'Shared-sentence cards',
+        },
+        {
+          name: 'collocationCards',
+          type: 'checkbox',
+          admin: {
+            description: 'Cards for word pairs whose words are both in the vocabulary. Off by default.',
+            width: '33%',
+          },
+          defaultValue: false,
+          label: 'Collocation cards',
+        },
+        {
+          name: 'dailyNewCollocationCardLimit',
+          type: 'number',
+          admin: {
+            condition: (data) => data?.collocationCards === true,
+            description: 'New collocation cards a day; each also takes a slot of the daily new-word limit.',
+            width: '33%',
+          },
+          defaultValue: DEFAULT_DAILY_NEW_COLLOCATION_CARD_LIMIT,
+          label: 'New collocation cards a day',
+          max: MAX_DAILY_NEW_COLLOCATION_CARD_LIMIT,
+          min: 1,
+        },
+      ],
     },
     {
       name: 'onboardingCompletedAt',

@@ -3,6 +3,8 @@ import 'server-only'
 import { getSession } from '@/features/auth/session.server'
 import { getLearningSetup } from '@/features/learning-options/learning-setup.server'
 import { DEFAULT_DAILY_NEW_WORD_LIMIT } from '@/features/learning-options/options'
+import { defaultReviewCardOptions } from '@/features/learning-options/review-card-options'
+import { PayloadCollocationPairs } from './collocation-repository'
 import { createFsrsScheduler } from './fsrs-scheduler'
 import { actingUser } from './learner-state.server'
 import { PayloadContentIndex, PayloadVocabularyRepository } from './repository'
@@ -34,8 +36,10 @@ export async function reviewForSession(): Promise<{
   if (!session) return null
 
   const user = actingUser(session)
+  const collocations = new PayloadCollocationPairs()
   const engine = new ReviewEngine({
     cards: new PayloadReviewCards(user),
+    collocations,
     content: new PayloadContentIndex(),
     facts: new PayloadCardFacts(),
     scheduler: await fsrs(),
@@ -47,7 +51,8 @@ export async function reviewForSession(): Promise<{
       id: user.id,
       kind: 'learner',
       options: setup.options,
+      review: session.profile?.reviewCards ?? defaultReviewCardOptions,
     },
-    service: new ReviewService(engine, new PayloadReviewContent()),
+    service: new ReviewService(engine, new PayloadReviewContent(), undefined, { collocations }),
   }
 }

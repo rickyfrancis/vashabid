@@ -4,10 +4,15 @@ import {
   type StartingBatchPort,
 } from '@/features/learning/starting-batch'
 import { dailyNewWordLimitSchema, learningSetupSchema, type LearningSetup } from './options'
+import { reviewCardOptionsInputSchema, type ReviewCardOptionsInput } from './review-card-options'
 
-/** The settings form: the learning setup, and for a learner the daily new-word limit. */
+/**
+ * The settings form: the learning setup, and for a learner the daily
+ * new-word limit and the review card options (#88).
+ */
 const settingsSchema = learningSetupSchema.extend({
   dailyNewWordLimit: dailyNewWordLimitSchema.optional(),
+  reviewCards: reviewCardOptionsInputSchema.optional(),
 })
 
 export interface LearningOptionsProfilesPort {
@@ -17,7 +22,7 @@ export interface LearningOptionsProfilesPort {
   ): Promise<{ id: number | string } | null>
   updateLearningOptions(
     id: number | string,
-    data: {
+    data: Partial<ReviewCardOptionsInput> & {
       dailyNewWordLimit?: number
       learningOptions: LearningSetup['options']
       startingBatch: number
@@ -50,7 +55,7 @@ export class LearningOptionsService {
     const parsed = settingsSchema.safeParse(input)
     if (!parsed.success) return { kind: 'invalid' }
 
-    const { dailyNewWordLimit, ...setup } = parsed.data
+    const { dailyNewWordLimit, reviewCards, ...setup } = parsed.data
     if (actor?.user) {
       const profile = await this.profiles.findByUser(actor.userId, { user: actor.user })
       if (profile) {
@@ -58,6 +63,8 @@ export class LearningOptionsService {
           profile.id,
           {
             ...(dailyNewWordLimit === undefined ? {} : { dailyNewWordLimit }),
+            // A cap left out (its field disabled) keeps the stored one.
+            ...(reviewCards === undefined ? {} : reviewCards),
             learningOptions: setup.options,
             startingBatch: setup.batch,
           },

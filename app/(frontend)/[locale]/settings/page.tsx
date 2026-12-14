@@ -37,6 +37,7 @@ export default async function SettingsPage({ params }: SettingsPageProps) {
       batches={batches}
       dailyNewWordLimit={session?.profile?.dailyNewWordLimit}
       locale={locale}
+      reviewCards={session?.profile?.reviewCards}
       setup={setup}
       signedIn={Boolean(session)}
     />
