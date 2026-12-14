@@ -11,8 +11,12 @@ import type { WordId } from './types'
 export interface CollocationPair {
   /** How many sentences the two words occur in together (Wörter's measure); the pairs' order. */
   count: number | null
-  /** The collocation's example; a fixed preposition's too. */
-  example: { english: null | string; german: string } | null
+  /**
+   * The collocation's example; a fixed preposition's too. `words`: the import
+   * keys of the list words in it, as the import linked them, so "hide vulgar
+   * and offensive words" can hide it as the word page does.
+   */
+  example: { english: null | string; german: string; words?: string[] } | null
   /** The preposition's case, when there is one. */
   grammaticalCase: GrammaticalCase | null
   kind: 'collocation' | 'fixed-preposition'
@@ -26,6 +30,11 @@ export interface CollocationPair {
   score: number | null
   wordId: WordId
   wordType: string
+}
+
+/** Which import keys are words "hide vulgar and offensive words" hides (the word page's `HiddenWordRepository`). */
+export interface HiddenWordsPort {
+  findHiddenImportKeys(importKeys: string[]): Promise<string[]>
 }
 
 /** The pairs #25 imports among a set of words. */

@@ -10,7 +10,7 @@ import type {
   WordReviewState,
 } from './types'
 import type { SentenceWord } from '@/features/words/sentence-word-repository'
-import type { CollocationPair, CollocationPairsPort } from './collocation-cards'
+import type { CollocationPair, CollocationPairsPort, HiddenWordsPort } from './collocation-cards'
 import type { SharedSentence, SharedSentencesPort } from './shared-sentences'
 import type {
   CardFacts,
@@ -242,6 +242,15 @@ export class InMemoryCollocationPairs implements CollocationPairsPort {
   async findPairs(wordIds: readonly WordId[]): Promise<CollocationPair[]> {
     const wanted = new Set(wordIds.map(String))
     return this.pairs.filter((pair) => wanted.has(String(pair.wordId)) && wanted.has(String(pair.partnerId)))
+  }
+}
+
+/** "Hide vulgar and offensive words" in the tests: these import keys are hidden words. */
+export class InMemoryHiddenWords implements HiddenWordsPort {
+  constructor(private readonly hidden: readonly string[]) {}
+
+  async findHiddenImportKeys(importKeys: string[]): Promise<string[]> {
+    return importKeys.filter((key) => this.hidden.includes(key))
   }
 }
 

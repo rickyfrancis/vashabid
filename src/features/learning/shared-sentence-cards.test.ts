@@ -10,6 +10,7 @@ import {
   InMemoryCardFacts,
   InMemoryCollocationPairs,
   InMemoryContentIndex,
+  InMemoryHiddenWords,
   InMemoryReviewCards,
   InMemorySharedSentences,
   InMemoryVocabularyRepository,
@@ -99,12 +100,14 @@ function learner(review: Partial<ReviewCardOptions> = {}): Learner {
 
 async function setup({
   hidden = [] as number[],
+  hiddenImportKeys = [] as string[],
   pairs = [] as CollocationPair[],
   scheduler = new FakeScheduler() as SchedulerProvider,
   sentences = [ichHabeAngst],
   words = learning,
 }: {
   hidden?: number[]
+  hiddenImportKeys?: string[]
   pairs?: CollocationPair[]
   scheduler?: SchedulerProvider
   sentences?: SharedSentence[]
@@ -139,6 +142,7 @@ async function setup({
   let now = NOW
   const service = new ReviewService(engine, wordContent, () => now, {
     collocations,
+    hiddenWords: new InMemoryHiddenWords(hiddenImportKeys),
     sentences: new InMemorySharedSentences(
       sentences,
       sentenceWords.map((word) => (hidden.includes(Number(word.id)) ? { ...word, usageLabels: ['vulgar'] } : word)),
@@ -312,6 +316,47 @@ describe('the review page', () => {
 
     expect(preview).toMatchObject({ dueCards: 1, newWords: 0 })
     expect(session.cards).toHaveLength(preview.dueCards)
+  })
+})
+
+describe("a collocation card's example (#88)", () => {
+  // Angst haben, its example holding a third word the learner hides.
+  const angstHaben: CollocationPair = {
+    count: 1687,
+    example: { english: 'I am damn scared.', german: 'Ich habe verdammt Angst.', words: ['ich|pronoun', 'verdammt|adjective'] },
+    grammaticalCase: null,
+    kind: 'collocation',
+    partnerId: 1,
+    partnerWordType: 'noun',
+    pattern: 'verb-object',
+    phrase: null,
+    score: null,
+    wordId: 2,
+    wordType: 'verb',
+  }
+  const hiding = (hideVulgarAndOffensiveWords: boolean): Learner => ({
+    ...learner({ collocationCards: true, sharedSentenceCards: false }),
+    options: { ...defaultLearningSetup.options, hideVulgarAndOffensiveWords },
+  })
+  const collocationCard = (cards: ReviewCardView[]) => cards.find((card) => card.cardType === 'collocation')
+
+  test('is hidden when a word in it is one the learner hides; the pair and the answer stay', async () => {
+    const { service } = await setup({ hiddenImportKeys: ['verdammt|adjective'], pairs: [angstHaben], words: [1, 2] })
+
+    expect(collocationCard((await service.start(hiding(true))).cards)).toMatchObject({
+      answer: 'haben',
+      example: null,
+      prompt: 'Angst ___',
+    })
+  })
+
+  test('shows with the option off, without the words it holds', async () => {
+    const { service } = await setup({ hiddenImportKeys: ['verdammt|adjective'], pairs: [angstHaben], words: [1, 2] })
+
+    expect(collocationCard((await service.start(hiding(false))).cards)).toMatchObject({
+      example: { english: 'I am damn scared.', german: 'Ich habe verdammt Angst.' },
+    })
+    expect(collocationCard((await service.start(hiding(false))).cards)?.example).not.toHaveProperty('words')
   })
 })
 

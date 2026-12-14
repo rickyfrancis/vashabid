@@ -13,6 +13,7 @@ type PairRow = {
   count: null | number | string
   example_english: null | string
   example_german: null | string
+  example_words: unknown
   grammatical_case: GrammaticalCase | null
   kind: CollocationPair['kind']
   partner_id: number
@@ -25,6 +26,10 @@ type PairRow = {
 }
 
 const numberOrNull = (value: null | number | string) => (value === null ? null : Number(value))
+
+/** An example's list words (import keys), as the import linked them. */
+const importKeys = (words: unknown): string[] =>
+  Array.isArray(words) ? words.filter((key): key is string => typeof key === 'string') : []
 
 /**
  * #25's word pairs for collocation cards (#88), in one query: a word's strong
@@ -55,6 +60,7 @@ export class PayloadCollocationPairs implements CollocationPairsPort {
         partner."id" AS "partner_id", partner."word_type"::text AS "partner_word_type",
         c."pattern"::text AS "pattern", COALESCE(c."grammatical_case"::text, c."fixed_case"::text) AS "grammatical_case", c."phrase",
         c."example_german_sentence" AS "example_german", c."example_english_translation" AS "example_english",
+        c."example_words",
         c."measures_count" AS "count", c."measures_score" AS "score"
       FROM asked word
       JOIN "words_collocations" c ON c."_parent_id" = word."id"
@@ -64,7 +70,7 @@ export class PayloadCollocationPairs implements CollocationPairsPort {
       SELECT 'fixed-preposition', word."id", word."word_type"::text,
         partner."id", partner."word_type"::text,
         NULL, f."grammatical_case"::text, f."display",
-        f."example_german_sentence", f."example_english_translation",
+        f."example_german_sentence", f."example_english_translation", f."example_words",
         f."measures_count", NULL
       FROM asked word
       JOIN "words_fixed_prepositions" f ON f."_parent_id" = word."id"
@@ -73,7 +79,9 @@ export class PayloadCollocationPairs implements CollocationPairsPort {
 
     return ((result.rows ?? []) as PairRow[]).map((row) => ({
       count: numberOrNull(row.count),
-      example: row.example_german ? { english: row.example_english ?? null, german: row.example_german } : null,
+      example: row.example_german
+        ? { english: row.example_english ?? null, german: row.example_german, words: importKeys(row.example_words) }
+        : null,
       grammaticalCase: row.grammatical_case ?? null,
       kind: row.kind,
       partnerId: Number(row.partner_id),

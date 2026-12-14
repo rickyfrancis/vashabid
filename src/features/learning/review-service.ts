@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 import { hidesExample } from '@/features/learning-options/hidden-words'
 
-import { cardPairs, pairKey, type CollocationPairsPort } from './collocation-cards'
+import { cardPairs, pairKey, type CardPair, type CollocationPairsPort, type HiddenWordsPort } from './collocation-cards'
 import type { ReviewContentPort } from './review-content'
 import { chooseSentences, type SharedSentencesPort } from './shared-sentences'
 import type { ReviewEngine, ReviewPreview, ReviewSession } from './review-engine'
@@ -34,7 +34,12 @@ export class ReviewService {
     private readonly content: ReviewContentPort,
     private readonly now: () => Date = () => new Date(),
     /** #88's review card options: the pairs collocation cards show. */
-    private readonly options: { collocations?: CollocationPairsPort; sentences?: SharedSentencesPort } = {},
+    private readonly options: {
+      collocations?: CollocationPairsPort
+      /** For the words in collocation cards' examples (#88). */
+      hiddenWords?: HiddenWordsPort
+      sentences?: SharedSentencesPort
+    } = {},
   ) {}
 
   /**
@@ -60,6 +65,8 @@ export class ReviewService {
     const words = new Map((await this.content.findWords(wordIds, learner.options)).map((word) => [String(word.id), word]))
     const pairs = await this.pairsOf(session, wordIds)
     const chosen = await this.chooseSentences(learner, session, new Set(pairs.keys()))
+    const hidden = await this.hiddenExampleWords(learner, session, pairs)
+    const exampleHidden = (pair: CardPair) => (pair.source.example?.words ?? []).some((key) => hidden.has(key))
     return {
       cards: session.cards.flatMap((card) => {
         const word = words.get(String(card.wordId))
@@ -70,9 +77,23 @@ export class ReviewService {
         // A collocation card shows while both words are published and active and #25 still pairs them.
         const partner = words.get(String(card.partnerId))
         const pair = pairs.get(pairKey(card.wordId, card.partnerId ?? ''))
-        return partner && pair ? [toCollocationCardView(card, word, partner, pair)] : []
+        return partner && pair ? [toCollocationCardView(card, word, partner, pair, exampleHidden(pair))] : []
       }),
     }
+  }
+
+  /**
+   * With "hide vulgar and offensive words" on: the hidden words among the
+   * list words of the session's collocation cards' examples, read once, so
+   * an example holding one is hidden as on the word page (#25, #88).
+   */
+  private async hiddenExampleWords(learner: Learner, session: ReviewSession, pairs: ReadonlyMap<string, CardPair>) {
+    if (!learner.options.hideVulgarAndOffensiveWords || !this.options.hiddenWords) return new Set<string>()
+    const keys = session.cards.flatMap((card) =>
+      card.cardType === 'collocation' ? (pairs.get(pairKey(card.wordId, card.partnerId ?? ''))?.source.example?.words ?? []) : [],
+    )
+    if (keys.length === 0) return new Set<string>()
+    return new Set(await this.options.hiddenWords.findHiddenImportKeys([...new Set(keys)]))
   }
 
   /**

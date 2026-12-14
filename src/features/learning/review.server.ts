@@ -4,6 +4,7 @@ import { getSession } from '@/features/auth/session.server'
 import { getLearningSetup } from '@/features/learning-options/learning-setup.server'
 import { DEFAULT_DAILY_NEW_WORD_LIMIT } from '@/features/learning-options/options'
 import { defaultReviewCardOptions } from '@/features/learning-options/review-card-options'
+import { HiddenWordRepository } from '@/features/words/sentence-word-repository'
 import { PayloadCollocationPairs } from './collocation-repository'
 import { PayloadSharedSentences } from './shared-sentences-repository'
 import { createFsrsScheduler } from './fsrs-scheduler'
@@ -56,6 +57,7 @@ export async function reviewForSession(): Promise<{
     },
     service: new ReviewService(engine, new PayloadReviewContent(), undefined, {
       collocations,
+      hiddenWords: new HiddenWordRepository(),
       sentences: new PayloadSharedSentences(),
     }),
   }

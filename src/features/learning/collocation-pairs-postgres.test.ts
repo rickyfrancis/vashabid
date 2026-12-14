@@ -60,7 +60,7 @@ describe.skipIf(!url)('collocation pairs (real Postgres)', () => {
     await word('haben', 'verb', {
       collocations: [
         collocation('Angst', 'noun', 'verb-object', {
-          example: { englishTranslation: 'I am afraid.', germanSentence: 'Ich habe Angst.' },
+          example: { englishTranslation: 'I am afraid.', germanSentence: 'Ich habe Angst.', words: ['ich|pronoun', 'haben|verb', 'Angst|noun'] },
           measures: { count: 1687, score: 5052.2 },
         }),
         collocation('Zeit', 'noun', 'verb-object', { measures: { count: 40, score: 3 }, weak: true }),
@@ -97,7 +97,8 @@ describe.skipIf(!url)('collocation pairs (real Postgres)', () => {
     expect(found).toHaveLength(2)
     expect(found).toContainEqual({
       count: 1687,
-      example: { english: 'I am afraid.', german: 'Ich habe Angst.' },
+      // With the list words the import linked in it, for "hide vulgar and offensive words".
+      example: { english: 'I am afraid.', german: 'Ich habe Angst.', words: ['ich|pronoun', 'haben|verb', 'Angst|noun'] },
       grammaticalCase: null,
       kind: 'collocation',
       partnerId: id.Angst,

@@ -121,6 +121,8 @@ export function toCollocationCardView(
   word: ReviewWordContent,
   partner: ReviewWordContent,
   pair: CardPair,
+  /** "Hide vulgar and offensive words" hides the example (a word in it is hidden): the pair and answer stay. */
+  exampleHidden = false,
 ): CollocationCardView {
   const gappedIsPartner = (card.gapped ?? pair.gapped) === 'partner'
   const [gapped, other] = gappedIsPartner ? [partner, word] : [word, partner]
@@ -128,7 +130,7 @@ export function toCollocationCardView(
   return {
     answer: gapped.lemma,
     cardType: 'collocation',
-    example: source.example,
+    example: exampleHidden || !source.example ? null : { english: source.example.english, german: source.example.german },
     grammaticalCase: gapped.wordType === 'preposition' ? source.grammaticalCase : null,
     id: card.id,
     prompt: collocationPrompt(source.phrase, gapped, other),
