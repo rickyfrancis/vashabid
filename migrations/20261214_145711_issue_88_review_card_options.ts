@@ -1,6 +1,6 @@
 import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
 
-export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
+export async function up({ db }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
    CREATE TYPE "public"."enum_review_cards_gapped" AS ENUM('word', 'partner');
   CREATE TYPE "public"."enum_review_cards_last_rating" AS ENUM('again', 'hard', 'good', 'easy');
@@ -22,7 +22,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "examples_token_links_gin" ON "examples" USING gin ("token_links" jsonb_path_ops);`)
 }
 
-export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
+export async function down({ db }: MigrateDownArgs): Promise<void> {
   // Collocation cards (and their review log) can't outlive the card type, and
   // the partial indexes name the card type: both go before it is narrowed.
   await db.execute(sql`
