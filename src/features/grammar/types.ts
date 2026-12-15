@@ -1,3 +1,4 @@
+import type { ExplanationCredit } from '@/features/credits/view-model'
 import type { SituationType } from '@/features/scenarios/constants'
 import type { GrammarExerciseSetViewModel } from './exercises/view-model'
 import type { GrammarPathTopicViewModel } from './grammar-path-view'
@@ -61,10 +62,17 @@ export interface GrammarBrowseCardViewModel {
   topics: WordBrowseTopicViewModel[]
 }
 
+export interface GrammarExplanationViewModel {
+  /** The outside page it comes from (#97); null for one of our own. */
+  credit: ExplanationCredit | null
+  /** Rich text with tables. */
+  text: RichTextValue
+}
+
 export interface GrammarDetailLanguageViewModel {
   commonMistakes: string[]
-  /** The explanations with text, in their order (rich text with tables). */
-  explanations: RichTextValue[]
+  /** The explanations with text, in their order. */
+  explanations: GrammarExplanationViewModel[]
 }
 
 export interface GrammarOutsideLinkViewModel {

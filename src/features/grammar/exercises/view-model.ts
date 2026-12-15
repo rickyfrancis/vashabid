@@ -1,5 +1,6 @@
 import type { GrammarExercise } from '@payload-types'
 
+import { toExerciseCredit, type ExerciseCredit } from '@/features/credits/view-model'
 import type { CefrLevel } from '@/lib/content/cefr'
 import { exerciseProblems, type ExerciseGrading, type ExerciseType } from './model'
 
@@ -12,6 +13,8 @@ export interface GrammarExerciseAnswerViewModel {
 export interface GrammarExerciseViewModel {
   answers: GrammarExerciseAnswerViewModel[]
   cefrLevel: CefrLevel | null
+  /** Who wrote it (#97); null for an exercise of our own. */
+  credit: ExerciseCredit | null
   exerciseType: ExerciseType
   grading: ExerciseGrading
   hint: null | string
@@ -45,6 +48,7 @@ export function toPlayableExercise(exercise: GrammarExercise): GrammarExerciseVi
   return {
     answers: answers.map(({ alternatives, answer }) => ({ accepted: [answer, ...alternatives] })),
     cefrLevel: exercise.cefrLevel ?? null,
+    credit: toExerciseCredit(exercise),
     exerciseType: exercise.exerciseType,
     grading: exercise.grading,
     hint: text(exercise.hint) || null,

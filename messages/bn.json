@@ -216,8 +216,13 @@
   },
   "RecordingCredit": {
     "speaker": "কণ্ঠ",
+    "commons": "নির্মাতা ও লাইসেন্স"
+  },
+  "Credits": {
+    "adaptedFrom": "এই পাতা অবলম্বনে",
+    "author": "রচয়িতা",
     "license": "লাইসেন্স",
-    "commons": "নির্মাতা ও লাইসেন্স",
+    "sourcePage": "উৎসের পাতা",
     "opensInNewTab": "নতুন ট্যাবে খোলে"
   },
   "OutsideLinks": {

@@ -216,8 +216,13 @@
   },
   "RecordingCredit": {
     "speaker": "Voice",
+    "commons": "Author and license"
+  },
+  "Credits": {
+    "adaptedFrom": "Adapted from",
+    "author": "Author",
     "license": "License",
-    "commons": "Author and license",
+    "sourcePage": "Source page",
     "opensInNewTab": "opens in a new tab"
   },
   "OutsideLinks": {

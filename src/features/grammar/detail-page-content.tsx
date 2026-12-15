@@ -17,6 +17,7 @@ import type { ReactNode } from 'react'
 
 import { PageContainer } from '@/components/layout'
 import { Badge, Card, buttonStyles } from '@/components/ui'
+import { ExplanationCredit } from '@/features/credits/text-credits'
 import { FeedbackForm } from '@/features/feedback/feedback-form'
 import { Link } from '@/features/i18n/navigation'
 import { useSupportMode } from '@/features/i18n/support-mode-provider'
@@ -102,11 +103,11 @@ function Explanation({
   const content = (language: GrammarDetailLanguageViewModel) => (
     <>
       {language.explanations.map((explanation, index) => (
-        <div
-          className={cn(richTextStyles, 'overflow-x-auto', index > 0 ? 'border-t border-border pt-6' : null)}
-          key={index}
-        >
-          <RichText data={explanation} disableContainer />
+        <div className={cn('space-y-3', index > 0 ? 'border-t border-border pt-6' : null)} key={index}>
+          <div className={cn(richTextStyles, 'overflow-x-auto')}>
+            <RichText data={explanation.text} disableContainer />
+          </div>
+          <ExplanationCredit credit={explanation.credit} />
         </div>
       ))}
     </>

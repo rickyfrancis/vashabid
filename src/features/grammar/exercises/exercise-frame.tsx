@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { useId, useState, type ReactNode } from 'react'
 
 import { Button } from '@/components/ui'
+import { ExerciseCredit } from '@/features/credits/text-credits'
 import { cn } from '@/lib/cn'
 import type { GrammarExerciseViewModel } from './view-model'
 
@@ -16,8 +17,8 @@ export const verdictStyles = {
 
 /**
  * What every exercise type shares: the instructions, the hint on request, the
- * check (or show the model) and try-again buttons, and a live region that
- * announces the result.
+ * check (or show the model) and try-again buttons, a live region that
+ * announces the result, and the exercise's credit.
  */
 export function ExerciseFrame({
   checked,
@@ -97,6 +98,8 @@ export function ExerciseFrame({
       >
         {checked ? feedback : (notice ?? null)}
       </div>
+
+      <ExerciseCredit answered={checked} credit={exercise.credit} />
     </div>
   )
 }

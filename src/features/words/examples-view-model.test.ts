@@ -208,10 +208,10 @@ describe('word page: examples', () => {
     expect(
       await creditOf({
         recordingAttributionUrl: 'javascript:alert(1)',
-        recordingLicense: ' CC BY-SA 3.0 ',
+        recordingLicense: ' All rights reserved ',
         recordingSpeaker: ' Yeti ',
       }),
-    ).toEqual({ license: 'CC BY-SA 3.0', licenseUrl: null, speaker: 'Yeti', speakerUrl: null })
+    ).toEqual({ license: 'All rights reserved', licenseUrl: null, speaker: 'Yeti', speakerUrl: null })
     expect(await creditOf({})).toBeNull()
     expect(await creditOf({ recordingLicense: 'CC BY 4.0', recordingSpeaker: 'Yeti', recordingUrl: null })).toBeNull()
   })
