@@ -270,7 +270,7 @@ _Avoid_: pair card, phrase card (a phrase is something else)
 **Memory hook**:
 Help to remember one word: a **keyword** and a scene that joins it to what the word means, with or without an image.
 Editors write one per word in English and Bangla; a learner can write their own on a word of their vocabulary, which
-only they see and which shows instead of the editors'.
+no other learner sees and which shows instead of the editors'.
 _Avoid_: mnemonic, memory aid, tip
 
 **Keyword** (of a memory hook):
