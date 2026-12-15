@@ -221,5 +221,16 @@ describe.skipIf(!url)('images over REST (real Postgres)', () => {
       })
       expect(await readdir(directory)).toEqual(before)
     })
+
+    test.each([
+      ['a PNG named and declared as a page', 'field.html', 'text/html', 'field.png'],
+      ['a PNG without an extension', 'plain-field', 'application/octet-stream', 'plain-field.png'],
+      ['a PNG with its extension in capitals', 'CAMERA.PNG', 'image/png', 'CAMERA.PNG'],
+    ])('%s is stored under the name and type of its content', async (_, name, type, filename) => {
+      const response = await upload('editor', { bytes: png, name, type })
+
+      expect(response.status).toBe(201)
+      expect((await response.json()).doc).toMatchObject({ filename, height: 4, mimeType: 'image/png', width: 6 })
+    })
   })
 })
