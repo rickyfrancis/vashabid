@@ -1,6 +1,6 @@
 import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
 
-export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
+export async function up({ db }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
    CREATE TYPE "public"."enum_memory_hooks_status" AS ENUM('draft', 'published');
   CREATE TYPE "public"."enum__memory_hooks_v_version_status" AS ENUM('draft', 'published');
