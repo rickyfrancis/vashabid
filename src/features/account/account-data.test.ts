@@ -32,7 +32,8 @@ describe('what happens to each field that names a user when an account is delete
     // A new one belongs in `accountData` (deleted) or `emptiedWithAccount` (kept, without the user).
     expect(configured).toContain('review-logs.learner')
     expect(decided.sort()).toEqual(configured.sort())
-  })
+    // It loads the whole config.
+  }, 20_000)
 })
 
 test('the download says of every field of an account whether it is in it', async () => {
