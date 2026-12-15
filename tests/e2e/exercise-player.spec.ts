@@ -11,6 +11,27 @@ async function skip(page: Page, exercises: number) {
   }
 }
 
+/**
+ * Waits until the page has stopped scrolling (it scrolls smoothly): the scroll
+ * position stays the same for several frames in a row.
+ */
+async function scrollingStopped(page: Page) {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        let position = window.scrollY
+        let still = 0
+        const frame = () => {
+          still = window.scrollY === position ? still + 1 : 0
+          position = window.scrollY
+          if (still === 10) resolve()
+          else requestAnimationFrame(frame)
+        }
+        requestAnimationFrame(frame)
+      }),
+  )
+}
+
 test('a fill-in accepts the answer Wörter lists as an alternative and rejects a wrong case', async ({ page }) => {
   await page.goto('/en/grammar/imperative')
 
@@ -63,10 +84,15 @@ test('a drag text works with the mouse and with the keyboard, set by set', async
   await expect(exercises.getByText('Set 2 of 3 · Exercise 1 of 2')).toBeVisible()
   const words = exercises.getByRole('list', { name: 'Words to place' })
 
-  // Mouse: drag "einer" onto blank 1.
-  await words.getByRole('button', { name: 'einer', exact: true }).dragTo(
-    exercises.getByRole('button', { name: 'Blank 1, empty' }),
-  )
+  // Mouse: drag "einer" onto blank 1. The browser starts no drag while the page
+  // scrolls, so both are in view and at rest before the mouse is pressed.
+  const einer = words.getByRole('button', { name: 'einer', exact: true })
+  const blank = exercises.getByRole('button', { name: 'Blank 1, empty' })
+  await blank.scrollIntoViewIfNeeded()
+  await scrollingStopped(page)
+  await expect(einer).toBeInViewport({ ratio: 1 })
+  await expect(blank).toBeInViewport({ ratio: 1 })
+  await einer.dragTo(blank)
   await expect(exercises.getByRole('button', { name: 'Blank 1: einer' })).toBeVisible()
 
   // Keyboard: choose "des", then blank 3.
