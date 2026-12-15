@@ -82,9 +82,13 @@ test('an editor saves and restores drafts of a published word, and visitors see 
     expect(await latest()).toMatchObject({ _status: 'draft' })
     expect(await seen()).toEqual(published)
   } finally {
+    // The editor's page can still hold Payload's lock on the word, which refuses another user's delete.
+    await page.close()
+    const remove = (path: string) => admin.request.delete(`/api/${path}`).then((response) => response.status(), String)
+    // Soft, so both deletes run and neither hides a failure above.
+    if (wordId) expect.soft(await remove(`words/${wordId}?overrideLock=true`), 'the word is deleted').toBe(200)
+    expect.soft(await remove(`users/${editorId}`), 'the editor is deleted').toBe(200)
     await visitor.dispose()
-    if (wordId) expect((await admin.request.delete(`/api/words/${wordId}`)).status()).toBe(200)
-    expect((await admin.request.delete(`/api/users/${editorId}`)).status()).toBe(200)
     await adminContext.close()
   }
 })

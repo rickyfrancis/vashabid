@@ -62,6 +62,10 @@
   `DATABASE_URL` when it is loaded.
 - No collection has autosave switched on, so an autosave over REST adds a version
   each time instead of updating the last one.
+- Editing a document in the admin locks it for five minutes against other users,
+  and leaving the page does not always release it. An e2e test that cleans up as
+  another user deletes with `overrideLock=true`, and with soft assertions, so a
+  refused clean-up does not hide the test's own failure.
 
 ## Known follow-ups
 
