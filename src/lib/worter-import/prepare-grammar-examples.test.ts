@@ -81,6 +81,9 @@ describe('prepare: grammar examples', () => {
         newsDate: null,
         order: 0,
         otherWordsMaxBatch: null,
+        recordingAttributionUrl: 'https://tatoeba.org/user/profile/gretelen',
+        recordingLicense: 'CC BY-NC 4.0',
+        recordingSpeaker: 'gretelen',
         recordingUrl: 'https://tatoeba.org/audio/download/68679',
         // Linked as word examples are (#24); this database has no words.
         tokens: [
@@ -97,15 +100,26 @@ describe('prepare: grammar examples', () => {
         germanSentence: 'Hast du die Familie Jackson gekannt?',
         importKey: 'noun-gender|Hast du die Familie Jackson gekannt?',
         order: 1,
+        recordingAttributionUrl: null,
+        recordingLicense: null,
+        recordingSpeaker: null,
         recordingUrl: null,
       }),
     ])
   })
 
-  test("the recording's license, author and attribution and the source sentence id never reach the bundle", () => {
+  test("without an attribution link in Wörter, a recording's link is the speaker's Tatoeba profile (#54)", () => {
+    const [recorded] = prepareExamples(
+      grammarDatabase(nounGenderExamples.map((example) => ({ ...example, audio_attribution_url: null }))),
+    )
+
+    expect(recorded.recordingAttributionUrl).toBe('https://tatoeba.org/en/user/profile/gretelen')
+  })
+
+  test('the source and the source sentence id never reach the bundle', () => {
     const json = JSON.stringify(prepareExamples(grammarDatabase(nounGenderExamples)))
 
-    expect(json).not.toMatch(/CC BY|gretelen|tatoeba\.org\/user|1278868|12438152|"tatoeba"/)
+    expect(json).not.toMatch(/1278868|12438152|"tatoeba"/)
   })
 
   test("only the chosen topics' examples (a topic and its prerequisites), and the manifest counts them", () => {

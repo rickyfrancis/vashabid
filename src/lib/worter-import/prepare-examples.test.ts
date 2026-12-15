@@ -123,6 +123,9 @@ describe('prepare: examples', () => {
       newsDate: null,
       order: 0,
       otherWordsMaxBatch: 1,
+      recordingAttributionUrl: 'https://tatoeba.org/user/profile/someone',
+      recordingLicense: 'CC BY 4.0',
+      recordingSpeaker: 'someone',
       recordingUrl: 'https://tatoeba.org/audio/download/745993',
       tokens: [
         { end: 3, start: 0, word: null },
@@ -201,12 +204,44 @@ describe('prepare: examples', () => {
     expect(meaningOf('Ich geh nach Hause.')).toBeNull()
   })
 
-  test('the recording link stays; its license, author and attribution never reach the bundle', () => {
-    const json = JSON.stringify(prepareExamples(gehenExamples))
+  describe("a recording's credit (#54)", () => {
+    const recorded = (credit: Partial<WorterExampleRow>): WorterExampleRow => ({
+      audio_by: 'gretelen',
+      audio_license: 'CC BY-NC 4.0',
+      audio_url: 'https://tatoeba.org/audio/download/1',
+      de: 'Ich gehe.',
+      id: 701,
+      sort: 0,
+      source: 'tatoeba',
+      word_id: 34,
+      ...credit,
+    })
 
-    expect(json).toContain('https://tatoeba.org/audio/download/745993')
-    expect(json).not.toContain('CC BY 4.0')
-    expect(json).not.toContain('someone')
+    test("without an attribution link in Wörter, the link is the speaker's Tatoeba profile, URL-encoded", () => {
+      expect(prepareExamples([recorded({ audio_attribution_url: null })])[0]).toMatchObject({
+        recordingAttributionUrl: 'https://tatoeba.org/en/user/profile/gretelen',
+        recordingLicense: 'CC BY-NC 4.0',
+        recordingSpeaker: 'gretelen',
+      })
+      expect(
+        prepareExamples([recorded({ audio_attribution_url: ' ', audio_by: ' Jörg / 2 ' })])[0],
+      ).toMatchObject({
+        recordingAttributionUrl: 'https://tatoeba.org/en/user/profile/J%C3%B6rg%20%2F%202',
+        recordingSpeaker: 'Jörg / 2',
+      })
+    })
+
+    test('an example without a recording has no credit, and a recording without a speaker no link', () => {
+      const none = { recordingAttributionUrl: null, recordingLicense: null, recordingSpeaker: null }
+      expect(prepareExamples([recorded({ audio_url: null })])[0]).toMatchObject({ ...none, recordingUrl: null })
+      expect(prepareExamples([recorded({ audio_by: null, audio_license: null })])[0]).toMatchObject(none)
+    })
+
+    test('an attribution link that is not https never reaches the bundle', () => {
+      expect(
+        prepareExamples([recorded({ audio_attribution_url: 'javascript:alert(1)' })])[0].recordingAttributionUrl,
+      ).toBe('https://tatoeba.org/en/user/profile/gretelen')
+    })
   })
 
   test("only the chosen words' examples, and the manifest counts them", () => {

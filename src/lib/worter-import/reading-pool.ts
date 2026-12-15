@@ -2,13 +2,22 @@ import { DatabaseSync } from 'node:sqlite'
 
 import { exampleKindOfSource, type ExampleKind } from './examples'
 import type { ImportedCollection, ImportReferences } from './imported-collection'
+import {
+  readRecordingCredit,
+  recordingCreditData,
+  recordingCreditValues,
+  type PreparedRecordingCredit,
+  type RecordingColumns,
+} from './recording-credit'
 import { storedTokenLinks, tokenLinksValues, type PreparedTokenLink } from './token-links'
 
 /**
  * A reading sentence as the Wörter import writes it (#34): a sentence of
- * Wörter's reading pool, to read and listen to after learning its batch.
+ * Wörter's reading pool, to read and listen to after learning its batch. The
+ * recording's credit is absent in bundles prepared before #54: load treats it
+ * as none.
  */
-export interface PreparedReadingSentence {
+export interface PreparedReadingSentence extends Partial<PreparedRecordingCredit> {
   /**
    * i+1 score: the highest batch of all the sentence's words (Wörter's
    * `max_batch`). A reading sentence has no own word, so this is the
@@ -35,12 +44,11 @@ export interface PreparedReadingSentence {
 }
 
 /**
- * The columns prepare reads from Wörter's `reading_pool`. Left out (spec
- * #15, as for examples): `source_id`, `source_url` and the recording's
- * license, author and attribution link; `source` only names the kind.
+ * The columns prepare reads from Wörter's `reading_pool`, the recording's
+ * credit among them (#54). Left out (spec #15, as for examples): `source_id`
+ * and `source_url`; `source` only names the kind.
  */
-interface ReadingRow {
-  audio_url: null | string
+interface ReadingRow extends RecordingColumns {
   batch: number
   de: string
   en: null | string
@@ -68,7 +76,8 @@ export function readReadingPool(databasePath: string, batches?: readonly number[
   try {
     const rows = database
       .prepare(
-        `SELECT id, batch, sort, de, en, source, audio_url, new_words, max_batch, unknown
+        `SELECT id, batch, sort, de, en, source, new_words, max_batch, unknown,
+                audio_url, audio_license, audio_by, audio_attribution_url
          FROM reading_pool ORDER BY batch, sort, id`,
       )
       .all() as unknown as ReadingRow[]
@@ -86,6 +95,7 @@ export function readReadingPool(databasePath: string, batches?: readonly number[
           kind: exampleKindOfSource(row.source, `the reading sentence ${row.id}`),
           newWords: row.new_words,
           order: row.sort,
+          ...readRecordingCredit(row),
           recordingUrl: cleanText(row.audio_url),
           unknownWords: row.unknown,
         }
@@ -109,6 +119,7 @@ function importedReadingFields(sentence: PreparedReadingSentence, references: Im
     germanSentence: sentence.germanSentence,
     kind: sentence.kind,
     order: sentence.order,
+    ...recordingCreditData(sentence),
     recordingUrl: sentence.recordingUrl,
     scores: {
       allWordsMaxBatch: sentence.allWordsMaxBatch,
@@ -143,6 +154,7 @@ export const importedReadingPool: ImportedCollection<PreparedReadingSentence> = 
       kind: source.kind ?? null,
       newWords: scores.newWords ?? null,
       order: source.order ?? null,
+      ...recordingCreditValues(source),
       recordingUrl: source.recordingUrl ?? null,
       unknownWords: scores.unknownWords ?? null,
       ...tokenLinksValues(source),

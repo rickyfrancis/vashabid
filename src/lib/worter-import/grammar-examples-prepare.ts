@@ -1,14 +1,14 @@
 import type { DatabaseSync } from 'node:sqlite'
 
 import { exampleKindOfSource, grammarExampleImportKey, type PreparedExample } from './examples'
+import { readRecordingCredit, type RecordingColumns } from './recording-credit'
 
 /**
- * The columns prepare reads from Wörter's `grammar_examples`. Left out (spec
- * #15): `source_id` and the recording's license, author and attribution
- * link; `source` only names the example kind and is not kept.
+ * The columns prepare reads from Wörter's `grammar_examples`, the recording's
+ * credit among them (#54). Left out (spec #15): `source_id`; `source` only
+ * names the example kind and is not kept.
  */
-interface GrammarExampleRow {
-  audio_url: null | string
+interface GrammarExampleRow extends RecordingColumns {
   de: string
   en: null | string
   min_batch: null | number
@@ -36,7 +36,8 @@ export function readGrammarExamples(
 ): PreparedExample[] {
   const rows = database
     .prepare(
-      `SELECT topic_id, sort, de, en, source, min_batch, audio_url
+      `SELECT topic_id, sort, de, en, source, min_batch,
+              audio_url, audio_license, audio_by, audio_attribution_url
        FROM grammar_examples ORDER BY topic_id, sort, rowid`,
     )
     .all() as unknown as GrammarExampleRow[]
@@ -74,6 +75,7 @@ export function readGrammarExamples(
         newsDate: null,
         order: row.sort,
         otherWordsMaxBatch: null,
+        ...readRecordingCredit(row),
         recordingUrl: cleanText(row.audio_url),
         unknownWords: null,
         word: null,
