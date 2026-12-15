@@ -7,3 +7,6 @@ allowBuilds:
 ignoredBuiltDependencies:
   - sharp
   - unrs-resolver
+overrides:
+  # monaco-editor pins a version with known holes. Remove this once it asks for 3.5 or later itself.
+  monaco-editor>dompurify: ^3.5.0
