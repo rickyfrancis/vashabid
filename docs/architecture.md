@@ -238,7 +238,8 @@ Learners download their data and delete their account on the settings page
 - **Deleting** (`AccountService.deleteOwnAccount`) logs in with the password
   given and deletes, in one transaction: a wrong password counts toward the
   lock, and the session a login starts never outlives a deletion that fails.
-  Whose account it is comes from the session.
+  Whose account it is comes from the session. Deletions take turns within a
+  process (`Turns`): each can need a second connection of the database pool.
 - **The rules are hooks on `users`**, so the admin area's delete follows them
   too: `keepLastAdmin` refuses to delete the last active admin (admins leaving
   at once wait for each other), then `removeAccountData` locks the user and

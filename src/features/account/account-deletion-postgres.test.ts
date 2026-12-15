@@ -26,12 +26,16 @@ describe.skipIf(!url)('deleting your own account (real Postgres)', () => {
   let payload: Payload
   let close: () => Promise<void>
   let service: AccountService
+  /** The service of another server process, which takes no turns with this one's. */
+  let otherProcess: AccountService
   let content: TestContent
 
   beforeAll(async () => {
     ;({ close, payload } = await realPayload('account106'))
     // Imported once the database is this test's own: the module reads the Payload config.
-    service = new (await import('./service')).AccountService()
+    const { AccountService, Turns } = await import('./service')
+    service = new AccountService()
+    otherProcess = new AccountService(undefined, new Turns())
     content = await createContent(payload)
     await createAccount(payload, 'First Admin', { role: 'admin' })
     await fillAccount(payload, await createAccount(payload, 'Other Learner'), content)
@@ -40,6 +44,24 @@ describe.skipIf(!url)('deleting your own account (real Postgres)', () => {
   afterAll(async () => {
     await close?.()
   }, 60_000)
+
+  /** Holds the deletion at its last step, with everything but the user row gone, until `release`. */
+  function heldDeletion() {
+    const deleteOne = payload.db.deleteOne.bind(payload.db)
+    let release = () => {}
+    let reached = () => {}
+    const held = new Promise<void>((resolve) => (release = resolve))
+    const atLastStep = new Promise<void>((resolve) => (reached = resolve))
+    vi.spyOn(payload.db, 'deleteOne').mockImplementationOnce(async (args) => {
+      reached()
+      await held
+      return deleteOne(args)
+    })
+    return { atLastStep, release }
+  }
+
+  /** Long enough for a statement to reach Postgres and wait there. */
+  const aMoment = () => new Promise((resolve) => setTimeout(resolve, 300))
 
   test('with the right password leaves the database as if the account had never been', async () => {
     const before = await everyTable(payload)
@@ -84,6 +106,15 @@ describe.skipIf(!url)('deleting your own account (real Postgres)', () => {
     await expect(payload.login({ collection: 'users', data: { email: learner.email, password: PASSWORD } })).rejects.toThrow(/locked/)
     expect(await userRow(learner.id)).not.toBeNull()
   })
+
+  test('with many wrong passwords at once answers them all', async () => {
+    // More than the database pool has connections (10).
+    const learners = await Promise.all(Array.from({ length: 12 }, (_, index) => createAccount(payload, `Crowd Learner ${index}`)))
+
+    const answers = await Promise.all(learners.map((learner) => service.deleteOwnAccount(learner, 'not-the-password')))
+
+    expect(answers).toEqual(learners.map(() => ({ kind: 'wrong-password' })))
+  }, 20_000)
 
   test('needs a password', async () => {
     const learner = await createAccount(payload, 'Hasty Learner')
@@ -181,24 +212,6 @@ describe.skipIf(!url)('deleting your own account (real Postgres)', () => {
   })
 
   describe('while something else happens to the account', () => {
-    /** Holds the deletion at its last step, with everything but the user row gone, until `release`. */
-    function heldDeletion() {
-      const deleteOne = payload.db.deleteOne.bind(payload.db)
-      let release = () => {}
-      let reached = () => {}
-      const held = new Promise<void>((resolve) => (release = resolve))
-      const atLastStep = new Promise<void>((resolve) => (reached = resolve))
-      vi.spyOn(payload.db, 'deleteOne').mockImplementationOnce(async (args) => {
-        reached()
-        await held
-        return deleteOne(args)
-      })
-      return { atLastStep, release }
-    }
-
-    /** Long enough for a statement to reach Postgres and wait there. */
-    const aMoment = () => new Promise((resolve) => setTimeout(resolve, 300))
-
     test('a second request with the right password finds it gone', async () => {
       const before = await everyTable(payload)
       const learner = await createAccount(payload, 'Double Click')
@@ -207,7 +220,7 @@ describe.skipIf(!url)('deleting your own account (real Postgres)', () => {
 
       const first = service.deleteOwnAccount(learner, PASSWORD)
       await atLastStep
-      const second = service.deleteOwnAccount(learner, PASSWORD)
+      const second = otherProcess.deleteOwnAccount(learner, PASSWORD)
       await aMoment()
       release()
 
@@ -287,9 +300,14 @@ describe.skipIf(!url)('deleting your own account (real Postgres)', () => {
 
       const { docs } = await payload.find({ collection: 'users', overrideAccess: true, where: { email: { equals: 'first-admin@example.com' } } })
       const first = { email: docs[0].email, id: Number(docs[0].id) }
-      const results = await Promise.all([first, second].map((admin) => service.deleteOwnAccount(admin, PASSWORD)))
+      const { atLastStep, release } = heldDeletion()
+      const deletion = service.deleteOwnAccount(first, PASSWORD)
+      await atLastStep
+      const overlapping = otherProcess.deleteOwnAccount(second, PASSWORD)
+      await aMoment()
+      release()
 
-      expect(results.map(({ kind }) => kind).sort()).toEqual(['deleted', 'last-admin'])
+      expect(await Promise.all([deletion, overlapping])).toEqual([{ kind: 'deleted' }, { kind: 'last-admin' }])
       expect(await activeAdmins()).toHaveLength(1)
     })
 

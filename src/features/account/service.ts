@@ -7,8 +7,30 @@ import { ownData } from './own-data'
 
 export type DeleteAccountResult = { kind: 'deleted' | 'last-admin' | 'locked' | 'wrong-password' }
 
+/**
+ * Lets one task run at a time. While a deletion holds its transaction, Payload
+ * counts a wrong password on a second database connection: as many deletions
+ * at once as the pool has connections would wait for each other forever, and
+ * every page with them.
+ */
+export class Turns {
+  private last: Promise<unknown> = Promise.resolve()
+
+  take<T>(task: () => Promise<T>): Promise<T> {
+    const turn = this.last.then(task)
+    this.last = turn.catch(() => {})
+    return turn
+  }
+}
+
+const sharedTurns = new Turns()
+
 export class AccountService {
-  constructor(private readonly getPayload = getPayloadClient) {}
+  constructor(
+    private readonly getPayload = getPayloadClient,
+    /** Shared by the process, as its database pool is. */
+    private readonly turns = sharedTurns,
+  ) {}
 
   /**
    * Deletes the signed-in user's own account after checking their password.
@@ -22,6 +44,10 @@ export class AccountService {
     // Payload answers an empty password with a validation error.
     if (password.trim() === '') return { kind: 'wrong-password' }
 
+    return this.turns.take(() => this.logInAndDelete(account, password))
+  }
+
+  private async logInAndDelete(account: { email: string; id: number | string }, password: string): Promise<DeleteAccountResult> {
     const payload = await this.getPayload()
     const req = await createLocalReq({}, payload)
 

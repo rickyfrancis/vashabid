@@ -23,7 +23,7 @@
   deletes from that list, one statement per collection instead of one per
   document.
 - `AccountService.deleteOwnAccount` runs Payload's own login and delete in one
-  transaction.
+  transaction, one account at a time per process.
 - `keepLastAdmin` runs before the data goes, because a bulk delete commits what
   its refused documents did. Admins wait for each other on an advisory lock.
 - `keepDeletedUsersDeleted` wraps the database adapter: an update of a user locks
@@ -38,7 +38,7 @@
   account is in the download or left out on purpose.
 - `account-deletion-postgres.test.ts` (real Postgres): every table filled for two
   learners, the whole database compared before and after; wrong, empty and locked
-  passwords; a failure halfway; two devices; a second request, a login and a new
+  passwords, twelve wrong ones at once; a failure halfway; two devices; a second request, a login and a new
   word while the deletion runs; feedback and editors' work; the last admin.
 - `account-download-postgres.test.ts` (real Postgres): the content, nobody else's
   data (an admin's access reads everybody's), no secrets, an archived word, an
@@ -55,6 +55,9 @@
   for the deletion then inserted the user again, email and password hash included.
 - **The database's foreign keys don't clean up everything.** Deleting a user removed
   the links of their admin preferences and edit locks, not the rows.
+- **A transaction that calls something which opens a second connection can lock up
+  the pool.** Payload counts a wrong password outside the caller's transaction, so
+  ten wrong passwords at once left every request waiting.
 - `req.context` is no place to remember something across the documents of a bulk
   delete: a Local API call with the same `req` replaces it.
 - Comparing the whole database before and after finds what a list of tables to
