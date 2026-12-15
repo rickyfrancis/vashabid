@@ -78,7 +78,8 @@ export class PayloadRetiredWords implements RetiredWordsRepositoryPort {
    * deleted (only if it is still retired: a double submit finds nothing and
    * changes nothing), the successor is inserted as the retired entry was
    * unless the learner has it, and the retired word's cards of the successor's
-   * card types move over, except a type the learner has for the successor.
+   * card types move over, except a type the learner has for the successor; so
+   * does the learner's memory hook (#86), unless the successor has one.
    * The review log is not touched. Card types go in as one JSON parameter.
    */
   async moveToSuccessor(learnerId: LearnerId, { cardTypes, from, to }: RetiredWordMove): Promise<boolean> {
@@ -109,6 +110,15 @@ export class PayloadRetiredWords implements RetiredWordsRepositoryPort {
             WHERE own."learner_id" = ${learner} AND own."word_id" = ${Number(to)} AND own."card_type" = card."card_type"
           )
         RETURNING card."id"
+      ), moved_hook AS (
+        UPDATE "learner_hooks" AS hook SET "word_id" = ${Number(to)}, "updated_at" = now()
+        WHERE EXISTS (SELECT 1 FROM removed)
+          AND hook."learner_id" = ${learner}
+          AND hook."word_id" = ${Number(from)}
+          AND NOT EXISTS (
+            SELECT 1 FROM "learner_hooks" AS own
+            WHERE own."learner_id" = ${learner} AND own."word_id" = ${Number(to)}
+          )
       )
       SELECT (SELECT count(*) FROM removed) AS removed
     `)
