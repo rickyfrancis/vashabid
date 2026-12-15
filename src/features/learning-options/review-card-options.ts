@@ -1,20 +1,32 @@
 import { z } from 'zod'
 
 /**
- * Two learning options of review (#88), for learners only (a visitor has no
- * review), both off by default: **shared-sentence cards** (two words being
+ * The learning option **form cards** (#93), for learners only, off by
+ * default: cards that ask a word's forms as typed answers, up to a daily
+ * limit of new ones.
+ */
+export interface FormCardOptions {
+  /** New form cards a day (a UTC day); each also takes one slot of the daily new-word limit. */
+  dailyNewFormCardLimit: number
+  formCards: boolean
+}
+
+/**
+ * The learning options of review, for learners only (a visitor has no
+ * review), all off by default: **shared-sentence cards** (two words being
  * learnt share a comprehensible sentence on their meaning cards) and
  * **collocation cards** (a card for a word pair, up to a daily cap of new
- * ones). With both off, review is what it was before them.
+ * ones) of #88, and **form cards** (#93; absent: off, with the default
+ * limit). With all off, review is what it was before them.
  */
-export interface ReviewCardOptions {
+export interface ReviewCardOptions extends Partial<FormCardOptions> {
   collocationCards: boolean
   /** New collocation cards a day (a UTC day); each also takes one slot of the daily new-word limit. */
   dailyNewCollocationCardLimit: number
   sharedSentenceCards: boolean
 }
 
-export const reviewCardOptionNames = ['sharedSentenceCards', 'collocationCards'] as const
+export const reviewCardOptionNames = ['sharedSentenceCards', 'collocationCards', 'formCards'] as const
 export type ReviewCardOptionName = (typeof reviewCardOptionNames)[number]
 
 export const DEFAULT_DAILY_NEW_COLLOCATION_CARD_LIMIT = 5
@@ -25,6 +37,11 @@ export const dailyNewCollocationCardLimitSchema = z
   .int()
   .min(1)
   .max(MAX_DAILY_NEW_COLLOCATION_CARD_LIMIT)
+
+export const DEFAULT_DAILY_NEW_FORM_CARD_LIMIT = 5
+export const MAX_DAILY_NEW_FORM_CARD_LIMIT = 50
+
+export const dailyNewFormCardLimitSchema = z.number().int().min(1).max(MAX_DAILY_NEW_FORM_CARD_LIMIT)
 
 export const defaultReviewCardOptions: ReviewCardOptions = {
   collocationCards: false,
@@ -49,6 +66,18 @@ export function profileReviewCardOptions(profile: StoredReviewCardOptions): Revi
   }
 }
 
+/** What the learner profile stores of the form card option. */
+export type StoredFormCardOptions = { [Field in keyof FormCardOptions]?: FormCardOptions[Field] | null }
+
+/** A learner profile's form card option (#93); anything unset or invalid reads as the default. */
+export function profileFormCardOptions(profile: StoredFormCardOptions): FormCardOptions {
+  const limit = dailyNewFormCardLimitSchema.safeParse(profile.dailyNewFormCardLimit)
+  return {
+    dailyNewFormCardLimit: limit.success ? limit.data : DEFAULT_DAILY_NEW_FORM_CARD_LIMIT,
+    formCards: profile.formCards === true,
+  }
+}
+
 /** The settings form's review card options; the cap is absent while its field is disabled (collocation cards off). */
 export type ReviewCardOptionsInput = Omit<ReviewCardOptions, 'dailyNewCollocationCardLimit'> & {
   dailyNewCollocationCardLimit?: number
@@ -57,8 +86,14 @@ export type ReviewCardOptionsInput = Omit<ReviewCardOptions, 'dailyNewCollocatio
 export const reviewCardOptionsInputSchema = z.object({
   collocationCards: z.boolean(),
   dailyNewCollocationCardLimit: dailyNewCollocationCardLimitSchema.optional(),
+  dailyNewFormCardLimit: dailyNewFormCardLimitSchema.optional(),
+  formCards: z.boolean().optional(),
   sharedSentenceCards: z.boolean(),
 })
+
+/** A limit as the form posts it: a whole number, else the text as it is, which no limit's schema takes. */
+const postedLimit = (value: FormDataEntryValue) =>
+  typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : value
 
 /**
  * Reads the settings form: a checked box posts `on`; the cap (1 to 50) is
@@ -68,8 +103,25 @@ export function reviewCardOptionsFromForm(formData: FormData): ReviewCardOptions
   const cap = formData.get('dailyNewCollocationCardLimit')
   const result = reviewCardOptionsInputSchema.safeParse({
     collocationCards: formData.get('collocationCards') === 'on',
-    ...(cap === null ? {} : { dailyNewCollocationCardLimit: typeof cap === 'string' && /^\d+$/.test(cap) ? Number(cap) : cap }),
+    ...(cap === null ? {} : { dailyNewCollocationCardLimit: postedLimit(cap) }),
     sharedSentenceCards: formData.get('sharedSentenceCards') === 'on',
+  })
+  return result.success ? result.data : undefined
+}
+
+const formCardOptionsInputSchema = z.object({
+  dailyNewFormCardLimit: dailyNewFormCardLimitSchema.optional(),
+  formCards: z.boolean(),
+})
+
+/** The form card option (#93) read from the settings form, like `reviewCardOptionsFromForm`. */
+export function formCardOptionsFromForm(
+  formData: FormData,
+): (Pick<FormCardOptions, 'formCards'> & Partial<FormCardOptions>) | undefined {
+  const limit = formData.get('dailyNewFormCardLimit')
+  const result = formCardOptionsInputSchema.safeParse({
+    ...(limit === null ? {} : { dailyNewFormCardLimit: postedLimit(limit) }),
+    formCards: formData.get('formCards') === 'on',
   })
   return result.success ? result.data : undefined
 }

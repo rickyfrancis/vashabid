@@ -19,7 +19,9 @@ import {
 } from '../src/features/learning-options/options'
 import {
   DEFAULT_DAILY_NEW_COLLOCATION_CARD_LIMIT,
+  DEFAULT_DAILY_NEW_FORM_CARD_LIMIT,
   MAX_DAILY_NEW_COLLOCATION_CARD_LIMIT,
+  MAX_DAILY_NEW_FORM_CARD_LIMIT,
 } from '../src/features/learning-options/review-card-options'
 import {
   canAccessAdminPanel,
@@ -288,6 +290,35 @@ export const LearnerProfiles: CollectionConfig = {
           defaultValue: DEFAULT_DAILY_NEW_COLLOCATION_CARD_LIMIT,
           label: 'New collocation cards a day',
           max: MAX_DAILY_NEW_COLLOCATION_CARD_LIMIT,
+          min: 1,
+        },
+      ],
+    },
+    {
+      type: 'row',
+      fields: [
+        {
+          name: 'formCards',
+          type: 'checkbox',
+          admin: {
+            description: "Cards that ask a verb's irregular present forms as typed answers. Off by default.",
+            width: '50%',
+          },
+          defaultValue: false,
+          label: 'Form cards',
+        },
+        {
+          name: 'dailyNewFormCardLimit',
+          type: 'number',
+          admin: {
+            condition: (data) => data?.formCards === true,
+            description:
+              'New form cards a day, with the new collocation cards at most half of the daily new-word limit; each takes one of its slots.',
+            width: '50%',
+          },
+          defaultValue: DEFAULT_DAILY_NEW_FORM_CARD_LIMIT,
+          label: 'New form cards a day',
+          max: MAX_DAILY_NEW_FORM_CARD_LIMIT,
           min: 1,
         },
       ],
