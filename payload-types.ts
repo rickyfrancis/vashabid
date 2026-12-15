@@ -576,7 +576,7 @@ export interface Word {
    */
   hyphenation?: string | null;
   /**
-   * A link to a recording of the word (Wikimedia Commons). The word page plays it; Vashabid stores no audio.
+   * A link to a recording of the word (Wikimedia Commons). The word page plays it; Vashabid stores no audio. Pages play recordings only from https://upload.wikimedia.org and https://tatoeba.org.
    */
   recordingUrl?: string | null;
   /**
@@ -1503,7 +1503,7 @@ export interface Example {
    */
   order?: number | null;
   /**
-   * A link to a recording of the sentence. Vashabid stores no audio.
+   * A link to a recording of the sentence. Vashabid stores no audio. Pages play recordings only from https://upload.wikimedia.org and https://tatoeba.org.
    */
   recordingUrl?: string | null;
   /**
@@ -2080,7 +2080,7 @@ export interface ReadingSentence {
    */
   kind: 'learner-sentence' | 'dictionary-example' | 'film-tv-line' | 'news-sentence';
   /**
-   * A link to a recording of the sentence. Vashabid stores no audio.
+   * A link to a recording of the sentence. Vashabid stores no audio. Pages play recordings only from https://upload.wikimedia.org and https://tatoeba.org.
    */
   recordingUrl?: string | null;
   /**

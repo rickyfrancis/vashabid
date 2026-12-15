@@ -1,10 +1,10 @@
-import { readdirSync, readFileSync } from 'node:fs'
-import { basename, dirname } from 'node:path'
+import { readFileSync } from 'node:fs'
 
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import sharp from 'sharp'
 
 import { hasBuild, send, startApp, type Answer } from './support/app-server'
+import { SITE_PAGES } from './support/site-pages'
 
 const ADMIN = { email: 'admin@vashabid.local', password: 'change-me-in-development' }
 
@@ -374,22 +374,6 @@ test('uploaded images load on both hosts, also through the image optimizer', asy
 })
 
 test.describe('on a public host', () => {
-  /** Every page of the site, from its folder; a page with an address of its own needs an example here. */
-  const EXAMPLES: Record<string, string> = {
-    'batches/[batch]': 'batches/1',
-    'batches/[batch]/reading': 'batches/1/reading',
-    'grammar/[slug]': 'grammar/articles',
-    'phrases/[slug]': 'phrases/es-tut-mir-leid',
-    'scenarios/[slug]': 'scenarios/im-cafe-bestellen',
-    'words/[slug]': 'words/der-mann',
-  }
-  const PAGES = readdirSync('app/(frontend)/[locale]', { recursive: true })
-    .map(String)
-    .filter((file) => basename(file) === 'page.tsx' && !file.includes('[...rest]'))
-    .map((file) => (dirname(file) === '.' ? '' : dirname(file)))
-    .map((page) => EXAMPLES[page] ?? page)
-    .sort()
-
   /** Opens every page and returns what went wrong on the way, and what the browser asked the admin or the API for. */
   async function openEveryPage(page: Page) {
     const problems: string[] = []
@@ -400,7 +384,7 @@ test.describe('on a public host', () => {
       if (/^\/(admin|api)(\/|$)/.test(pathname) && !pathname.startsWith('/api/media/file/')) problems.push(`asked for ${pathname}`)
     })
 
-    for (const path of PAGES) {
+    for (const path of SITE_PAGES) {
       await page.goto(`/en/${path}`, { waitUntil: 'networkidle' })
       await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
       if (await page.getByRole('heading', { name: 'Page not found' }).count()) problems.push(`no page: ${path}`)
@@ -416,7 +400,7 @@ test.describe('on a public host', () => {
   test('a visitor can open every page and report a problem', async ({ browser }) => {
     test.slow()
     const page = await publicPage(browser)
-    expect(PAGES.length).toBeGreaterThan(20)
+    expect(SITE_PAGES.length).toBeGreaterThan(20)
     expect(await openEveryPage(page)).toEqual([])
 
     await page.goto('/en/words/der-mann')

@@ -9,6 +9,7 @@ import {
   publishedActiveOrEditorial,
 } from '../src/lib/payload/access'
 import { contentVersions, createImportBookkeepingFields } from '../src/lib/payload/fields'
+import { playsOnlyFrom } from '../src/lib/security-headers'
 import { exampleKindNames, exampleKinds } from '../src/lib/worter-import/examples'
 import { importedReadingPool } from '../src/lib/worter-import/reading-pool'
 import { enforceEditorDrafts } from './hooks/content'
@@ -120,7 +121,7 @@ export const ReadingPool: CollectionConfig = {
     {
       name: 'recordingUrl',
       type: 'text',
-      admin: { description: 'A link to a recording of the sentence. Vashabid stores no audio.' },
+      admin: { description: `A link to a recording of the sentence. Vashabid stores no audio. ${playsOnlyFrom}` },
       label: 'Recording link',
     },
     recordingCreditFields,
