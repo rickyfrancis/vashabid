@@ -41,7 +41,8 @@ test('an editor uploads an image in the admin and visitors are served it', async
     await page.getByRole('button', { exact: true, name: 'Save' }).click()
     await expect(page.getByText('Only JPEG, PNG, WebP and AVIF images are accepted.').first()).toBeVisible()
 
-    await page.getByRole('button', { name: 'Remove' }).first().click()
+    // Payload's remove button has no accessible name.
+    await page.locator('.file-field__remove').click()
     await file.setInputFiles({ buffer: bytes, mimeType: 'image/png', name: `field-${run}.png` })
     await page.getByRole('button', { exact: true, name: 'Save' }).click()
     await expect(page).toHaveURL(/\/admin\/collections\/media\/\d+/)
