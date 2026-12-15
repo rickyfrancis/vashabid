@@ -3,6 +3,7 @@ import { commitTransaction, createLocalReq, initTransaction, killTransaction, ty
 import { LAST_ADMIN_ERROR } from '../../../collections/hooks/users'
 import { getPayloadClient } from '@/lib/payload'
 import { lockUser } from '@/lib/payload/deleted-users'
+import { ownData } from './own-data'
 
 export type DeleteAccountResult = { kind: 'deleted' | 'last-admin' | 'locked' | 'wrong-password' }
 
@@ -43,6 +44,11 @@ export class AccountService {
     }
 
     return { kind: 'deleted' }
+  }
+
+  /** The signed-in user's own data, as the text of one JSON file in parts. */
+  async *ownData(user: Parameters<typeof ownData>[1]): AsyncGenerator<string> {
+    yield* ownData(await this.getPayload(), user)
   }
 
   /** Logs in with the credentials; why not, if Payload refuses them. */

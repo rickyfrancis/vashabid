@@ -1,0 +1,191 @@
+// @vitest-environment node
+import { sql } from '@payloadcms/db-postgres/drizzle'
+import type { Payload } from 'payload'
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
+
+import { realPayload } from '@/lib/worter-import/test-support/real-payload'
+import type { AccountService } from './service'
+import {
+  createAccount,
+  createContent,
+  fillAccount,
+  PASSWORD,
+  rowsNaming,
+  type TestAccount,
+  type TestContent,
+} from './test-support/accounts'
+
+/**
+ * Downloading one's own data (#106) on a real Postgres. Runs where a database
+ * server is configured (CI has one; locally `.env.local`).
+ */
+const url = process.env.DATABASE_URL
+
+describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
+  let payload: Payload
+  let close: () => Promise<void>
+  let service: AccountService
+  let content: TestContent
+  let learner: TestAccount
+  let other: TestAccount
+
+  beforeAll(async () => {
+    ;({ close, payload } = await realPayload('download106'))
+    // Imported once the database is this test's own: the module reads the Payload config.
+    service = new (await import('./service')).AccountService()
+    content = await createContent(payload)
+    other = await createAccount(payload, 'Other Learner')
+    learner = await createAccount(payload, 'Own Learner')
+    for (const account of [other, learner]) {
+      await fillAccount(payload, account, content)
+      await payload.login({ collection: 'users', data: { email: account.email, password: PASSWORD } })
+    }
+  }, 180_000)
+
+  afterAll(async () => {
+    await close?.()
+  }, 60_000)
+
+  async function download({ id }: TestAccount, role: 'admin' | 'learner' = 'learner') {
+    let text = ''
+    for await (const part of service.ownData({ accountStatus: 'active', id, role })) text += part
+    return { data: JSON.parse(text), text }
+  }
+
+  test('holds the profile and everything the learner did, words by their German form', async () => {
+    const { data } = await download(learner)
+    const word = { headword: 'der Strand', id: content.word }
+    const partner = { headword: 'die Angst', id: content.partner }
+    const example = { germanSentence: 'Der Strand ist lang.', id: content.example }
+    const at = '2026-12-01T09:00:00.000Z'
+
+    expect(Object.keys(data).sort()).toEqual([
+      'account',
+      'exerciseResults',
+      'grammarDoneMarks',
+      'learnerProfile',
+      'memoryHooks',
+      'progressSnapshots',
+      'readMarks',
+      'reviewCards',
+      'reviewLog',
+      'vocabulary',
+    ])
+    expect(data.account).toEqual({
+      createdAt: expect.any(String),
+      displayName: 'Own Learner',
+      email: 'own-learner@example.com',
+      supportMode: 'both',
+      uiLocale: 'bn',
+      updatedAt: expect.any(String),
+    })
+    expect(data.learnerProfile).toEqual([expect.objectContaining({ dailyStudyTarget: '20', germanLevel: 'A2', learningGoal: 'work' })])
+    expect(data.vocabulary).toEqual([
+      expect.objectContaining({ addedAt: at, addedHow: 'added-from-page', known: false, word }),
+      expect.objectContaining({ word: partner }),
+    ])
+    expect(data.memoryHooks).toEqual([expect.objectContaining({ keyword: 'strand of own-learner@example.com', scene: 'Hair on the beach.', word })])
+    expect(data.reviewCards).toEqual([expect.objectContaining({ cardType: 'collocation', due: at, lastExample: example, partner, stability: 3, word })])
+    expect(data.reviewLog).toEqual([
+      expect.objectContaining({
+        after: expect.objectContaining({ stability: 3 }),
+        before: expect.objectContaining({ stability: 3 }),
+        card: data.reviewCards[0].id,
+        example,
+        rating: 'good',
+        reviewedAt: at,
+        word,
+      }),
+    ])
+    expect(data.exerciseResults).toEqual([
+      expect.objectContaining({
+        attempts: [expect.objectContaining({ answeredAt: at, correct: true })],
+        exercise: { id: content.exercise, prompt: 'Ich helfe ___ Mann.' },
+      }),
+    ])
+    expect(data.grammarDoneMarks).toEqual([expect.objectContaining({ done: true, topic: { id: content.topic, name: 'Dativ' } })])
+    expect(data.readMarks).toEqual([
+      expect.objectContaining({ sentence: { germanSentence: 'Wir gehen an den Strand.', id: content.sentence } }),
+    ])
+    expect(data.progressSnapshots).toEqual([expect.objectContaining({ day: '2026-12-01T00:00:00.000Z', wordsLearning: 2 })])
+  })
+
+  test.each(['learner', 'admin'] as const)("holds nothing of anybody else's and no secrets, as %s", async (role) => {
+    const { data, text } = await download(learner, role)
+
+    expect(text).not.toContain(other.email)
+    const ids = Object.values(data).flatMap((section) => (Array.isArray(section) ? section.map(({ id }) => id) : []))
+    expect(ids.length).toBeGreaterThan(0)
+    expect(data.vocabulary).toHaveLength(2)
+    expect(data.reviewLog).toHaveLength(1)
+
+    const keys = new Set<string>()
+    JSON.parse(text, (key, value) => (keys.add(key), value))
+    expect([...keys].filter((key) => /password|hash|salt|token|session|role|status|lock|attempts$|learner$|user/i.test(key))).toEqual([
+      // An exercise result's attempts, not the login's.
+      'attempts',
+    ])
+  })
+
+  test('names a word that has been archived since', async () => {
+    const reader = await createAccount(payload, 'Archive Learner')
+    const { id: word } = await payload.create({
+      collection: 'words',
+      data: { _status: 'draft', headword: 'das Telegramm', lemma: 'Telegramm', lifecycleStatus: 'archived', wordType: 'noun' } as never,
+      draft: true,
+      overrideAccess: true,
+    })
+    await payload.create({
+      collection: 'vocabulary',
+      data: { addedAt: '2026-12-01T09:00:00.000Z', addedHow: 'batch-path', learner: reader.id, word } as never,
+      overrideAccess: true,
+    })
+
+    expect((await download(reader)).data.vocabulary).toEqual([expect.objectContaining({ word: { headword: 'das Telegramm', id: word } })])
+  })
+
+  test('of an account without any data is a file too', async () => {
+    const { data } = await download(await createAccount(payload, 'New Learner'))
+
+    expect(data).toMatchObject({ account: { email: 'new-learner@example.com' }, learnerProfile: [], reviewLog: [] })
+  })
+
+  describe('with a review log of 20,000 entries', () => {
+    const ENTRIES = 20_000
+    let busy: TestAccount
+
+    beforeAll(async () => {
+      busy = await createAccount(payload, 'Busy Learner')
+      await fillAccount(payload, busy, content)
+      const { drizzle } = payload.db as unknown as { drizzle: { execute(query: unknown): Promise<unknown> } }
+      const state = (prefix: string) =>
+        sql.raw(['due', 'stability', 'difficulty', 'elapsed_days', 'scheduled_days', 'reps', 'lapses', 'learning_step', 'state'].map((name) => `"${prefix}_${name}"`).join(', '))
+      await drizzle.execute(sql`
+        INSERT INTO "review_logs" ("learner_id", "card_id", "word_id", "rating", "reviewed_at", "review_number", ${state('before')}, ${state('after')})
+        SELECT "learner_id", "card_id", "word_id", "rating", "reviewed_at", n, ${state('before')}, ${state('after')}
+        FROM "review_logs", generate_series(2, ${sql.raw(String(ENTRIES))}) AS n WHERE "learner_id" = ${busy.id}
+      `)
+    })
+
+    test('holds every entry once, in order, read in parts', async () => {
+      const find = vi.spyOn(payload.db, 'find')
+
+      const { data } = await download(busy)
+
+      expect(data.reviewLog.map(({ reviewNumber }: { reviewNumber: number }) => reviewNumber)).toEqual(
+        Array.from({ length: ENTRIES }, (_, index) => index + 1),
+      )
+      const sizes = await Promise.all(find.mock.results.map(async ({ value }) => (await value).docs.length))
+      expect(Math.max(...sizes)).toBeLessThanOrEqual(1000)
+    }, 60_000)
+
+    test('is deleted while the learner waits', async () => {
+      const started = Date.now()
+
+      expect(await service.deleteOwnAccount(busy, PASSWORD)).toEqual({ kind: 'deleted' })
+
+      expect(Date.now() - started).toBeLessThan(10_000)
+      expect(Object.values(await rowsNaming(payload, busy.id)).every((count) => count === 0)).toBe(true)
+    }, 60_000)
+  })
+})

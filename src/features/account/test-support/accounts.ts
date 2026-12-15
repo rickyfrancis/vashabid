@@ -61,7 +61,7 @@ export async function createContent(payload: Payload): Promise<TestContent> {
     })
   const draft = { draft: true }
   const [first, partner] = [await word('der Strand', 'Strand'), await word('die Angst', 'Angst')]
-  const topic = await make(payload, 'grammar-topics', { english: { title: 'Dative' }, slug: 'dative' }, draft)
+  const topic = await make(payload, 'grammar-topics', { englishTitle: 'Dative', name: 'Dativ', slug: 'dativ' }, draft)
   return {
     example: await make(payload, 'examples', { germanSentence: 'Der Strand ist lang.', kind: 'learner-sentence', word: first }, draft),
     exercise: await make(payload, 'grammar-exercises', { prompt: 'Ich helfe ___ Mann.', topic }, draft),

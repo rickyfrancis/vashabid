@@ -3,6 +3,7 @@ import type { FlattenedBlock, FlattenedField } from 'payload'
 import { describe, expect, test } from 'vitest'
 
 import { accountData, emptiedWithAccount } from './account-data'
+import { accountFields, accountFieldsLeftOut } from './own-data'
 
 /** Every path of a field that can point at `users`, however deep it is nested. */
 function userPaths(fields: FlattenedField[], prefix = ''): string[] {
@@ -32,4 +33,11 @@ describe('what happens to each field that names a user when an account is delete
     expect(configured).toContain('review-logs.learner')
     expect(decided.sort()).toEqual(configured.sort())
   })
+})
+
+test('the download says of every field of an account whether it is in it', async () => {
+  const config = await (await import('../../../payload.config')).default
+  const users = config.collections.find(({ slug }) => slug === 'users')
+
+  expect([...accountFields, ...accountFieldsLeftOut].sort()).toEqual(users?.flattenedFields.map(({ name }) => name).sort())
 })
