@@ -3,7 +3,7 @@ import type { CollapsibleField, TextFieldSingleValidation } from 'payload'
 import { httpsLink } from '../../src/lib/content/links'
 
 /** Learners open or play these links: https only. */
-const validateHttpsLink: TextFieldSingleValidation = (value) => {
+export const validateHttpsLink: TextFieldSingleValidation = (value) => {
   if (value === null || value === undefined || value === '') return true
   return httpsLink(value) === value.trim() ? true : 'Enter a link starting with https://.'
 }
