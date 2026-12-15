@@ -1,0 +1,161 @@
+// @vitest-environment node
+import { beforeEach, describe, expect, test, vi } from 'vitest'
+
+const { calls, clearAuthCookie, getSession, service, tasks } = vi.hoisted(() => ({
+  calls: [] as unknown[][],
+  clearAuthCookie: vi.fn(),
+  getSession: vi.fn(),
+  service: { confirmAddress: vi.fn(), resetPassword: vi.fn() },
+  tasks: [] as (() => Promise<void>)[],
+}))
+
+vi.mock('next/server', () => ({ after: (task: () => Promise<void>) => void tasks.push(task) }))
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
+vi.mock('next/headers', () => ({ headers: async () => new Headers({ host: 'evil.example.org', 'x-forwarded-for': '203.0.113.7' }) }))
+vi.mock('next/navigation', () => ({
+  notFound: () => {
+    throw new Error('not found')
+  },
+  redirect: (to: string) => {
+    throw new Error(`redirect to ${to}`)
+  },
+}))
+vi.mock('@/features/auth/cookies.server', () => ({ clearAuthCookie }))
+vi.mock('@/features/auth/session.server', () => ({ getSession }))
+vi.mock('./service', () => {
+  const sends = (name: string) =>
+    async (...args: unknown[]) => void calls.push([name, ...args])
+  return {
+    AccountLinkService: class {
+      confirmAddress = service.confirmAddress
+      requestConfirmation = sends('requestConfirmation')
+      requestPasswordReset = sends('requestPasswordReset')
+      resetPassword = service.resetPassword
+      sendPasswordChanged = sends('sendPasswordChanged')
+    },
+    kindOf: () => 'ECODE',
+  }
+})
+
+import { resolveClientKey } from '@/lib/rate-limit'
+import { confirmAddress, requestPasswordReset, sendConfirmationAgain, setNewPassword } from './actions'
+import { emailEnv } from './test-support/env'
+
+const visitor = resolveClientKey(new Headers({ 'x-forwarded-for': '203.0.113.7' }))
+const account = { email: 'learner@example.com', uiLocale: 'bn' }
+
+function form(fields: Record<string, string>) {
+  const data = new FormData()
+  for (const [name, value] of Object.entries({ locale: 'bn', ...fields })) data.set(name, value)
+  return data
+}
+
+beforeEach(() => {
+  calls.splice(0)
+  tasks.splice(0)
+  clearAuthCookie.mockReset()
+  getSession.mockReset().mockResolvedValue(null)
+  service.confirmAddress.mockReset().mockResolvedValue({ kind: 'confirmed' })
+  service.resetPassword.mockReset().mockResolvedValue({ account, kind: 'reset' })
+  for (const [name, value] of Object.entries(emailEnv(2525))) vi.stubEnv(name, value)
+  return () => vi.unstubAllEnvs()
+})
+
+describe('asking for a new password', () => {
+  test('is answered before anybody looks for an account', async () => {
+    expect(await requestPasswordReset({ status: 'idle' }, form({ email: ' Learner@Example.com' }))).toEqual({
+      email: 'learner@example.com',
+      status: 'sent',
+    })
+    expect(calls).toEqual([])
+
+    for (const task of tasks) await task()
+    expect(calls).toEqual([['requestPasswordReset', 'learner@example.com', visitor]])
+  })
+
+  test('needs something that can be an address', async () => {
+    expect(await requestPasswordReset({ status: 'idle' }, form({ email: 'learner' }))).toEqual({ email: 'learner', status: 'invalid' })
+    expect(tasks).toEqual([])
+  })
+})
+
+describe('setting a new password', () => {
+  const submit = () => setNewPassword({ status: 'idle' }, form({ password: 'another-long-password', token: 'the-token' }))
+
+  test('ends on a page without the token, and tells the account afterwards', async () => {
+    await expect(submit()).rejects.toThrow('redirect to /bn/reset-password?done=1')
+
+    expect(service.resetPassword).toHaveBeenCalledExactlyOnceWith('the-token', 'another-long-password')
+    expect(calls).toEqual([])
+    for (const task of tasks) await task()
+    expect(calls).toEqual([['sendPasswordChanged', account]])
+  })
+
+  test("drops this browser's cookie when its session has ended, and keeps somebody else's", async () => {
+    await expect(submit()).rejects.toThrow('redirect')
+    expect(clearAuthCookie).toHaveBeenCalledOnce()
+
+    getSession.mockResolvedValue({ profile: null, user: { email: 'other@example.com', id: 8 } })
+    await expect(submit()).rejects.toThrow('redirect')
+    expect(clearAuthCookie).toHaveBeenCalledOnce()
+  })
+
+  test.each([
+    [{ kind: 'dead-link' }, { status: 'dead-link' }],
+    [{ error: 'errorPasswordTooShort', kind: 'invalid' }, { error: 'errorPasswordTooShort', status: 'invalid' }],
+  ])('says why it was not set: %o', async (result, state) => {
+    service.resetPassword.mockResolvedValue(result)
+
+    expect(await submit()).toEqual(state)
+    expect(tasks).toEqual([])
+    expect(clearAuthCookie).not.toHaveBeenCalled()
+  })
+
+  test('says that it failed, and names nobody in the log', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    service.resetPassword.mockRejectedValue(new Error('Failed query … learner@example.com'))
+
+    expect(await submit()).toEqual({ status: 'failed' })
+    expect(JSON.stringify(log.mock.calls)).not.toMatch(/example\.com|the-token/)
+  })
+})
+
+describe('confirming an address', () => {
+  const submit = () => confirmAddress({ status: 'idle' }, form({ token: 'the-token' }))
+
+  test('ends on a page without the token', async () => {
+    await expect(submit()).rejects.toThrow('redirect to /bn/confirm-address?done=1')
+    expect(service.confirmAddress).toHaveBeenCalledExactlyOnceWith('the-token')
+  })
+
+  test('says that the link is dead or that it failed', async () => {
+    service.confirmAddress.mockResolvedValue({ kind: 'dead-link' })
+    expect(await submit()).toEqual({ status: 'dead-link' })
+
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    service.confirmAddress.mockRejectedValue(new Error('connection lost'))
+    expect(await submit()).toEqual({ status: 'failed' })
+  })
+
+  test('is asked for again for the account of the session only, after the answer', async () => {
+    getSession.mockResolvedValue({ profile: null, user: { email: 'learner@example.com', id: 7 } })
+
+    expect(await sendConfirmationAgain()).toEqual({ status: 'sent' })
+    expect(calls).toEqual([])
+    for (const task of tasks) await task()
+    expect(calls).toEqual([['requestConfirmation', 'learner@example.com', visitor]])
+  })
+
+  test('is answered alike without a session', async () => {
+    expect(await sendConfirmationAgain()).toEqual({ status: 'sent' })
+    expect(tasks).toEqual([])
+  })
+})
+
+test('without email settings there is nothing to ask for', async () => {
+  for (const name of Object.keys(emailEnv(0))) vi.stubEnv(name, '')
+
+  await expect(requestPasswordReset({ status: 'idle' }, form({ email: 'learner@example.com' }))).rejects.toThrow('not found')
+  await expect(sendConfirmationAgain()).rejects.toThrow('not found')
+  expect(tasks).toEqual([])
+})
