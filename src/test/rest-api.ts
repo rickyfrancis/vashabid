@@ -1,9 +1,6 @@
-import { REST_DELETE, REST_GET, REST_PATCH, REST_POST } from '@payloadcms/next/routes'
 import type { Payload } from 'payload'
 
 import { SEED_CONTEXT_FLAG } from '../../collections/hooks/users'
-
-const handlers = { DELETE: REST_DELETE, GET: REST_GET, PATCH: REST_PATCH, POST: REST_POST }
 
 export interface ApiAccount {
   email: string
@@ -15,11 +12,19 @@ export interface ApiResponse {
   // Whatever the route answers; each test reads the part it checks.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   body: any
+  headers: Headers
   status: number
 }
 
+/** What a request sends besides its method, its route and its JSON. */
+export interface ApiExtras {
+  /** A body that is not JSON; its content type goes into `headers`. */
+  body?: string
+  headers?: Record<string, string>
+}
+
 /**
- * The app's REST routes on a test's own Payload, called as a visitor (no
+ * The app's REST route file on a test's own Payload, called as a visitor (no
  * account) or as a signed-in account.
  */
 export function restApi(payload: Payload) {
@@ -38,19 +43,26 @@ export function restApi(payload: Payload) {
       return { email, id: Number(user.id), token: token ?? '' }
     },
 
-    async call(method: keyof typeof handlers, route: string, as: ApiAccount | null, data?: unknown): Promise<ApiResponse> {
-      const config = (await import('../../payload.config')).default
+    async call(
+      method: 'DELETE' | 'GET' | 'PATCH' | 'POST',
+      route: string,
+      as: ApiAccount | null,
+      data?: unknown,
+      extras: ApiExtras = {},
+    ): Promise<ApiResponse> {
+      const handlers = await import('../../app/(payload)/api/[...slug]/route')
       const [path] = route.split('?')
       const request = new Request(`http://localhost/api/${route}`, {
-        body: data === undefined ? undefined : JSON.stringify(data),
+        body: data === undefined ? extras.body : JSON.stringify(data),
         headers: {
           ...(as ? { Authorization: `JWT ${as.token}` } : {}),
           ...(data === undefined ? {} : { 'Content-Type': 'application/json' }),
+          ...extras.headers,
         },
         method,
       })
-      const response = await handlers[method](config)(request, { params: Promise.resolve({ slug: path.split('/') }) })
-      return { body: await response.json().catch(() => null), status: response.status }
+      const response = await handlers[method](request, { params: Promise.resolve({ slug: path.split('/') }) })
+      return { body: await response.json().catch(() => null), headers: response.headers, status: response.status }
     },
   }
 }
