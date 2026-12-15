@@ -281,4 +281,23 @@ describe.skipIf(!url)('images over REST (real Postgres)', () => {
       })
     })
   })
+
+  describe('source and license', () => {
+    const source = {
+      attribution: 'Maria Beispiel, Wikimedia Commons',
+      licenseName: 'CC BY-SA 4.0',
+      licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+      sourceUrl: 'https://commons.wikimedia.org/wiki/File:Red_field.png',
+    }
+
+    test('an editor records them and visitors can read them', async () => {
+      const { id } = (await (await upload('editor', { bytes: png, name: 'licensed.png' }, { source })).json()).doc
+
+      expect(await (await call('GET', `media/${id}`, 'visitor')).json()).toMatchObject({ source })
+    })
+
+    test('an image can be stored without a license', async () => {
+      expect((await upload('editor', { bytes: png, name: 'unlicensed.png' })).status).toBe(201)
+    })
+  })
 })

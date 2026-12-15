@@ -1,10 +1,15 @@
 import type { CollectionConfig } from 'payload'
 
 import { isAdmin, isAdminOrEditor } from '../src/lib/payload/access'
+import { createSourceMetadataField } from '../src/lib/payload/fields'
 import { checkImageFile } from './hooks/media'
 import { mediaDirectory } from './media/directory'
 import { imageTypes } from './media/image-files'
 
+/**
+ * Images, with their description, source and license. Editors and admins
+ * upload them, everyone can see them. The files are kept in `MEDIA_DIR`.
+ */
 export const Media: CollectionConfig = {
   slug: 'media',
   access: {
@@ -19,6 +24,7 @@ export const Media: CollectionConfig = {
       type: 'text',
       required: true,
     },
+    createSourceMetadataField(),
   ],
   hooks: {
     beforeOperation: [checkImageFile],
