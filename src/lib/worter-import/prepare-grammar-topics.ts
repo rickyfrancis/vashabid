@@ -3,6 +3,8 @@ import type { DatabaseSync } from 'node:sqlite'
 import { cefrLevels, type CefrLevel } from '@/lib/content/cefr'
 import { convertExplanation } from './grammar-explanations'
 import type { GrammarTopicLink, PreparedGrammarTopic } from './grammar-topics'
+import { readExplanationCredit, type PreparedExplanationCredit } from './source-credits'
+import { sourceTextReader } from './source-texts'
 
 interface GrammarTopicRow {
   category: null | string
@@ -56,28 +58,36 @@ function toLinks(row: GrammarTopicRow): GrammarTopicLink[] {
 }
 
 interface ExplanationRow {
+  license: null | string
   sort: number
   text_md: string
+  title: null | string
   topic_id: string
+  url: null | string
+}
+
+interface TopicExplanations {
+  credits: (null | PreparedExplanationCredit)[]
+  explanations: PreparedGrammarTopic['explanations']
+  warnings: string[]
 }
 
 /**
  * Each topic's explanations as rich text, in their order, with what did not
- * convert cleanly. Only the Markdown is read: the explanation's source,
- * title, link and license are attribution and stay in Wörter.
+ * convert cleanly and the credit of each one's outside source (#97).
  */
-function readExplanations(
-  database: DatabaseSync,
-): Map<string, { explanations: PreparedGrammarTopic['explanations']; warnings: string[] }> {
+function readExplanations(database: DatabaseSync): Map<string, TopicExplanations> {
+  const readText = sourceTextReader(database)
   const rows = database
-    .prepare(`SELECT topic_id, sort, text_md FROM grammar_explanations ORDER BY topic_id, sort`)
+    .prepare(`SELECT topic_id, sort, title, url, license, text_md FROM grammar_explanations ORDER BY topic_id, sort`)
     .all() as unknown as ExplanationRow[]
-  const byTopic = new Map<string, { explanations: PreparedGrammarTopic['explanations']; warnings: string[] }>()
+  const byTopic = new Map<string, TopicExplanations>()
   for (const row of rows) {
-    const entry = byTopic.get(row.topic_id) ?? { explanations: [], warnings: [] }
+    const entry = byTopic.get(row.topic_id) ?? { credits: [], explanations: [], warnings: [] }
     const { explanation, problems } = convertExplanation(row.text_md)
     const position = entry.explanations.length + 1
     entry.explanations.push(explanation)
+    entry.credits.push(readExplanationCredit(row, readText))
     entry.warnings.push(...problems.map((problem) => `Explanation ${position}: ${problem}`))
     byTopic.set(row.topic_id, entry)
   }
@@ -136,6 +146,7 @@ export function readGrammarTopics(database: DatabaseSync): PreparedGrammarTopic[
       cefrLevel: toCefrLevel(row),
       conversionWarnings: converted?.warnings ?? [],
       englishTitle,
+      explanationCredits: converted?.credits ?? [],
       explanations: converted?.explanations ?? [],
       firstBatch: row.first_batch,
       importKey: row.id,

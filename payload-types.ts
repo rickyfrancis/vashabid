@@ -1615,6 +1615,18 @@ export interface GrammarTopic {
             };
             [k: string]: unknown;
           };
+          /**
+           * The title of the page the explanation comes from. Empty for an explanation of our own.
+           */
+          sourceTitle?: string | null;
+          /**
+           * The page it comes from, which the credit links to.
+           */
+          sourceUrl?: string | null;
+          /**
+           * The source’s license, such as CC BY-SA 4.0. Creative Commons and GNU licenses link to their deed.
+           */
+          sourceLicense?: string | null;
           id?: string | null;
         }[]
       | null;
@@ -1919,6 +1931,18 @@ export interface GrammarExercise {
    */
   hint?: string | null;
   cefrLevel?: ('A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2') | null;
+  /**
+   * Who wrote the exercise. Empty for an exercise of our own.
+   */
+  sourceAuthor?: string | null;
+  /**
+   * The page it comes from, which the credit links to.
+   */
+  sourceUrl?: string | null;
+  /**
+   * The source’s license, such as CC BY-SA 4.0. Creative Commons and GNU licenses link to their deed.
+   */
+  sourceLicense?: string | null;
   /**
    * Archive instead of deleting: an archived exercise disappears from the player.
    */
@@ -4132,6 +4156,9 @@ export interface GrammarTopicsSelect<T extends boolean = true> {
           | T
           | {
               explanation?: T;
+              sourceTitle?: T;
+              sourceUrl?: T;
+              sourceLicense?: T;
               id?: T;
             };
         commonMistakes?:
@@ -4223,6 +4250,9 @@ export interface GrammarExercisesSelect<T extends boolean = true> {
       };
   hint?: T;
   cefrLevel?: T;
+  sourceAuthor?: T;
+  sourceUrl?: T;
+  sourceLicense?: T;
   lifecycleStatus?: T;
   importKey?: T;
   importFingerprint?: T;
