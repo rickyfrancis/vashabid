@@ -365,7 +365,13 @@ test.describe('in the browser', () => {
       await expect.poll(() => page.locator('.file-details img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(60)
 
       // The image on its own, as the browser shows it.
-      await page.goto(`/api/media/file/policy-${run}.png`)
+      const alone = await page.goto(`/api/media/file/policy-${run}.png`)
+      expect(alone?.headers()).toMatchObject({
+        'content-security-policy': CLOSED_POLICY,
+        'content-type': 'image/png',
+        'x-content-type-options': 'nosniff',
+        'x-frame-options': 'DENY',
+      })
       await expect.poll(() => page.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(60)
 
       expect(new Set(asked)).toEqual(new Set(['editor', 'picture']))
@@ -382,6 +388,8 @@ test.describe('in the browser', () => {
       const shown = page.getByTestId('memory-hook').getByRole('img', { name: 'A red field' })
       await expect(shown).toHaveAttribute('src', /^\/_next\/image\?/)
       await expect.poll(() => shown.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
+      const optimized = await page.request.get((await shown.getAttribute('src')) ?? '')
+      expect(optimized.headers()).toMatchObject({ 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY' })
 
       expect(errors).toEqual([])
     } finally {
