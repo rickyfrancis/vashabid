@@ -6,8 +6,9 @@ import { httpsLink } from '@/lib/content/links'
  * A word's pronunciation and its own DWDS link (#28): the IPA, the
  * hyphenation, the link to its pronunciation recording (Wikimedia Commons;
  * Vashabid stores no audio) and the word's DWDS page (right for homographs).
- * Where the IPA came from and the recording's license and attribution are
- * left out (#54 decides credits).
+ * Where the IPA came from is left out. Wörter has no license or author for
+ * these recordings: the word page credits them with their Commons page,
+ * worked out from the link (#54).
  */
 export interface PreparedPronunciation {
   dwdsUrl: null | string
