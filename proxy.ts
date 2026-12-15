@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import createMiddleware from 'next-intl/middleware'
 import { routing } from '@/features/i18n/routing'
 import { isPrivateHost, isUploadedImage, plainNotFound } from '@/lib/private-hosts'
-import { contentSecurityPolicy, permissionsPolicy } from '@/lib/security-headers'
+import { contentSecurityPolicy, httpsOnlyHeader, isHttpsOnly, permissionsPolicy } from '@/lib/security-headers'
 
 const localize = createMiddleware(routing)
 
@@ -14,6 +14,13 @@ const localizeInPlace = createMiddleware({
 })
 
 export default function proxy(request: NextRequest) {
+  const response = answer(request)
+  // `HTTPS_ONLY` is a setting of the running app, so `next.config.ts`, which is fixed at build, can't do this.
+  if (isHttpsOnly(request.headers)) response.headers.set(httpsOnlyHeader.key, httpsOnlyHeader.value)
+  return response
+}
+
+function answer(request: NextRequest): Response {
   const { pathname } = request.nextUrl
 
   if (isUnder('/api', pathname)) {

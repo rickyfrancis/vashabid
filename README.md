@@ -60,6 +60,7 @@ The frontend lives at [http://localhost:3000](http://localhost:3000).
 | `PAYLOAD_SECRET` | Random string (`openssl rand -base64 32`) | Disposable development-only default; override from the launch environment | Same, stored in deploy secrets |
 | `DATABASE_PUSH` | `true` (default) | `true` | `false` (required on any shared or persistent database) |
 | `MEDIA_DIR` | Unset: the checkout's `media/` folder (git-ignored) | Unset | Absolute path outside the checkout, on storage that survives a redeploy; see [Uploaded images](#uploaded-images) |
+| `HTTPS_ONLY` | Unset: off | Unset | `true` only when nothing else under the same host name is served over plain HTTP; see [Security headers](#security-headers) |
 | `PRIVATE_HOSTS` | Unset: the admin area and the API answer on every host | Unset | Host names that may use the admin area and the API; see [Admin area on private addresses](#admin-area-on-private-addresses) |
 
 Never point local development at your VPS database while `DATABASE_PUSH=true`. Push auto-syncs schema changes and can alter or drop columns destructively.
@@ -218,18 +219,28 @@ The app sends them itself, from `src/lib/security-headers`; the proxy needs to a
 - **Every response:** a content security policy, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, a
   `Referrer-Policy` that tells other sites only the origin, and a `Permissions-Policy` that turns camera, microphone and
   location off.
-- **Pages** load only what the policy names, with a new nonce per request. The admin area has a looser one, for what
-  Payload loads from other sites: the editor of JSON fields (jsDelivr) and the users' pictures (Gravatar).
-- **HTTPS only:** browsers are told to use nothing but HTTPS for a year, without subdomains. The app says so only to
-  requests that came over HTTPS, so **the proxy that ends TLS must send `X-Forwarded-Proto: https`**, and `http` for the
-  others. It must replace a value the visitor sent. Cloudflare Tunnel and Traefik do; nginx needs
-  `proxy_set_header X-Forwarded-Proto $scheme;`. Of several entries the first counts. A proxy behind another one must
-  pass its value on (Traefik: `forwardedHeaders.trustedIPs`); if it doesn't, the header is missing and nothing breaks.
-- **That rule is for the whole host name, on every port.** Anything else served under the same name over plain HTTP
-  stops opening in browsers that saw it.
+- **Pages** load only what the policy names, with a new nonce per request. The admin area has a looser one,
+  for the editor of JSON fields, which Payload loads from jsDelivr.
+- **HTTPS only, if you ask for it:** see below.
 - **A cache in front** must not store pages: each has a nonce of its own. They say so themselves (`no-store`).
 
-To allow something new:
+#### HTTPS only
+
+With `HTTPS_ONLY=true`, browsers that visited over HTTPS use nothing else for this host name for a year, without its
+subdomains (`Strict-Transport-Security`).
+
+- **This holds for the whole host name, on every port.** Anything else served under the same name over plain HTTP stops
+  opening in those browsers, and turning the setting off again does not undo it there. Switch it on only for a name
+  that Vashabid has to itself.
+- **Unset, empty or `false`**, the app sends no such header. Any value other than `true` and `false` stops the app at
+  start, and the log says why.
+- The app reads it at start: change it and restart, no new build needed.
+- **The proxy that ends TLS must send `X-Forwarded-Proto: https`**, and `http` for requests that came without TLS. It
+  must replace a value the visitor sent. Cloudflare Tunnel and Traefik do; nginx needs
+  `proxy_set_header X-Forwarded-Proto $scheme;`. Of several entries the first counts. A proxy behind another one must
+  pass its value on (Traefik: `forwardedHeaders.trustedIPs`). Without `https` in it, the app sends no such header.
+
+#### Allowing something new
 
 | What | Where |
 |---|---|

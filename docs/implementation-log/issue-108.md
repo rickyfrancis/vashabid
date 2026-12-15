@@ -9,8 +9,11 @@
   sites learn only the origin as the referrer, and camera, microphone and
   location are off.
 - **The admin area has a looser policy, only under `/admin`**: Payload's theme
-  script, the editor of JSON fields from jsDelivr, and Gravatar pictures.
-- **HTTPS only for a year**, said to visitors who came over HTTPS.
+  script and the editor of JSON fields from jsDelivr.
+- **No Gravatar in the admin**: Payload's default sent it a hash of every
+  editor's email address. The admin shows its own icon instead.
+- **HTTPS only for a year, if the deployment asks for it** with
+  `HTTPS_ONLY=true`, said to visitors who came over HTTPS.
 - `X-Powered-By` is gone.
 
 ## How it was implemented
@@ -30,8 +33,12 @@
 - **`'unsafe-inline'` for styles**: the progress bars have their length in a
   `style` attribute, and the image component sets one. A style attribute can't
   carry a nonce.
-- **Strict transport security** goes by `x-forwarded-proto` (README, "Security
-  headers").
+- **Strict transport security** is off by default: it holds for the host name on
+  every port, so it would cut off anything else served there over plain HTTP.
+  `proxy.ts` sends it, not `next.config.ts`, whose headers are fixed at build:
+  one image serves several deployments. It goes by `x-forwarded-proto` (README,
+  "HTTPS only"). Next.js's own static files don't pass the proxy and don't have
+  it; the pages that load them do.
 - **The microphone for #50 and #87**: add the page to `microphonePages` in
   `security-headers.ts`, and link to it with a plain `<a>`. The browser keeps
   the policy of the page it loaded while `Link` moves on from there.
@@ -57,14 +64,20 @@ page grows by 1 to 3 kB, the nonce on each script.
 
 - `recording-hosts.test.ts`: the seed's recordings, and those of the Wörter
   snapshot where there is one, come from the hosts on the list.
+- `https-only.test.ts`: the setting's values, which are refused, and how the
+  visitor came.
 - `security-headers.test.ts`: both policies; what the admin has on top; Payload's
   theme script and JSON editor as installed now; the permissions.
 - `tests/e2e/security-headers.spec.ts`, on the production build: the headers of
   every page in both languages, the not-found pages, redirects, files, the API
-  and the admin; nonces; HTTPS only. In the browser, failing on any policy error
+  and the admin; nonces; HTTPS only, one build with three settings and a refused
+  one. In the browser, failing on any policy error
   in the console: every page in both languages, sign-up, review, progress, a
   drag exercise, recordings, the admin with rich text, a JSON field and an
-  upload, and the uploaded image on a page. Another site can't frame them.
+  upload, and the uploaded image on a page. The admin asks no other site but
+  jsDelivr. Another site can't frame them.
+- The Wörter test databases no longer wait for the disk (`synchronous = OFF`): on
+  a busy machine `prepare-sources.test.ts` went from 24 s to 2 s.
 
 ## What can be learned
 
@@ -87,6 +100,3 @@ page grows by 1 to 3 kB, the nonce on each script.
   before any header rule. Neither has a page in it.
 - An editor can still enter a recording link to another host; the field says it
   won't play. Refusing it would also stop an import that brings a new host.
-- The admin sends Gravatar a hash of the user's email address. `admin.avatar:
-  'default'` in `payload.config.ts` would stop it, and the policy could be
-  tighter by one host.

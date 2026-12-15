@@ -50,6 +50,8 @@ const databasePush =
 
 export default buildConfig({
   admin: {
+    // Not Payload's default, Gravatar: it would get a hash of every editor's email address.
+    avatar: 'default',
     user: Users.slug,
     importMap: {
       baseDir: path.resolve(dirname),

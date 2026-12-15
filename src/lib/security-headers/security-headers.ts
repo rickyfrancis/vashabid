@@ -16,8 +16,8 @@ const adminSources: Directives = {
   'script-src': ["'sha256-eW4XVtkvWTCtmjlnNAPE5rZMcNdfXCcVtmT7b4zs/SM='", jsonEditor],
   'style-src': [jsonEditor],
   'font-src': ['data:'],
-  // `blob:` shows an image before its upload; Gravatar has the users' pictures.
-  'img-src': ['blob:', 'data:', 'https://www.gravatar.com'],
+  // `blob:` shows an image before its upload.
+  'img-src': ['blob:', 'data:'],
   'worker-src': ['blob:'],
 }
 
@@ -90,7 +90,7 @@ export const commonHeaders: { key: string; value: string }[] = [
 ]
 
 /**
- * For visitors who came over HTTPS: their browser uses nothing else for a year. Not for subdomains, and not on the
- * browsers' built-in list: other sites share the parent domains.
+ * The browser uses nothing but HTTPS for this host name for a year. Not for subdomains, and not on the browsers'
+ * built-in list: other sites share the parent domains. `isHttpsOnly` says who gets it.
  */
 export const httpsOnlyHeader = { key: 'Strict-Transport-Security', value: 'max-age=31536000' }

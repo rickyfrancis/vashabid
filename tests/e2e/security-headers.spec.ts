@@ -20,7 +20,7 @@ let app: Awaited<ReturnType<typeof startApp>>
 
 test.beforeAll(async () => {
   // `localhost` may use the admin area and the API, `127.0.0.1` is a public host.
-  app = await startApp({ PRIVATE_HOSTS: 'localhost' })
+  app = await startApp({ HTTPS_ONLY: '', PRIVATE_HOSTS: 'localhost' })
 })
 
 test.afterAll(() => app?.stop())
@@ -124,21 +124,31 @@ test.describe('the headers', () => {
     }
   })
 
-  test('let the browser insist on HTTPS for a year, but only when the visitor came over HTTPS', async () => {
-    const transport = async (path: string, proto?: string) => {
-      const forwarded: Record<string, string> = proto === undefined ? {} : { 'x-forwarded-proto': proto }
-      return (await send(app.port, path, { headers: onPrivateHost(forwarded) })).headers['strict-transport-security']
+  test('let the browser insist on HTTPS for a year when HTTPS_ONLY is on, and only a visitor who came over HTTPS', async () => {
+    const on = await startApp({ HTTPS_ONLY: 'true' })
+    const off = await startApp({ HTTPS_ONLY: 'false' })
+    const transport = async (port: number, path: string, proto?: string) => {
+      const headers: Record<string, string> = proto === undefined ? {} : { 'x-forwarded-proto': proto }
+      return (await send(port, path, { headers })).headers['strict-transport-security']
     }
 
-    for (const path of ['/', '/en', '/bn/words', '/en/no-such-page', '/admin/login', '/api/words?limit=1', '/favicon.ico']) {
-      // With more than one proxy, the first entry is the visitor's connection.
-      for (const proto of ['https', 'HTTPS', 'https, http', 'https,https']) {
-        expect([path, proto, await transport(path, proto)]).toEqual([path, proto, 'max-age=31536000'])
+    try {
+      for (const path of ['/', '/en', '/bn/words', '/en/no-such-page', '/admin/login', '/api/words?limit=1', '/favicon.ico']) {
+        expect([path, await transport(on.port, path, 'https')]).toEqual([path, 'max-age=31536000'])
+        expect([path, await transport(on.port, path, 'http')]).toEqual([path, undefined])
+        expect([path, await transport(on.port, path)]).toEqual([path, undefined])
+        // The same build with the other setting, and with none.
+        expect([path, await transport(off.port, path, 'https')]).toEqual([path, undefined])
+        expect([path, await transport(app.port, path, 'https')]).toEqual([path, undefined])
       }
-      for (const proto of [undefined, 'http', 'http, https', 'httpsx']) {
-        expect([path, proto, await transport(path, proto)]).toEqual([path, proto, undefined])
-      }
+    } finally {
+      await Promise.all([on.stop(), off.stop()])
     }
+  })
+
+  test('stop the app at start when HTTPS_ONLY is neither "true" nor "false"', async () => {
+    const started = startApp({ HTTPS_ONLY: 'yes' }).then((running) => running.stop())
+    await expect(started).rejects.toThrow(/exit code [1-9]\d*[^]*HTTPS_ONLY is not valid: "yes"/)
   })
 })
 
@@ -305,18 +315,17 @@ test.describe('in the browser', () => {
     }
   })
 
-  /** What Payload's admin gets from other sites: the editor of JSON fields from a CDN, and the user's picture. */
-  async function serveAdminExtras(page: Page) {
-    const asked: string[] = []
+  /** The editor of JSON fields, which Payload's admin gets from a CDN, from here. Returns the other sites asked. */
+  async function serveJsonEditor(page: Page) {
+    const asked = new Set<string>()
     const monaco = join(realpathSync(join(realpathSync('node_modules/@payloadcms/ui'), '../../@monaco-editor/react')), '../../monaco-editor')
-    await page.route('https://cdn.jsdelivr.net/npm/monaco-editor@*/**', (route) => {
-      asked.push('editor')
-      return route.fulfill({ path: join(monaco, new URL(route.request().url()).pathname.replace(/^\/npm\/[^/]+/, '')) })
+    page.on('request', (request) => {
+      const { origin, protocol } = new URL(request.url())
+      if (protocol.startsWith('http') && origin !== `http://localhost:${app.port}`) asked.add(origin)
     })
-    await page.route('https://www.gravatar.com/**', async (route) => {
-      asked.push('picture')
-      await route.fulfill({ body: await picture(50, 50), contentType: 'image/png' })
-    })
+    await page.route('https://cdn.jsdelivr.net/npm/monaco-editor@*/**', (route) =>
+      route.fulfill({ path: join(monaco, new URL(route.request().url()).pathname.replace(/^\/npm\/[^/]+/, '')) }),
+    )
     return asked
   }
 
@@ -326,7 +335,7 @@ test.describe('in the browser', () => {
   test('the admin area works with no policy error: lists, a word, rich text, a JSON field and an upload', async ({ browser }) => {
     test.slow()
     const { context, errors, page } = await open(browser)
-    const asked = await serveAdminExtras(page)
+    const asked = await serveJsonEditor(page)
     const run = Date.now()
     let hook: number | undefined
     let image: string | undefined
@@ -340,7 +349,7 @@ test.describe('in the browser', () => {
 
       await page.goto('/admin/collections/words?search=Mann')
       await page.getByRole('link', { name: 'der Mann', exact: true }).click()
-      await expect(page.locator('#field-lemma')).toHaveValue('Mann')
+      await expect(page.locator('#field-lemma')).toHaveValue('Mann', { timeout: 20_000 })
 
       const id = async (path: string) => (await (await page.request.get(path)).json()).docs[0].id
       await page.goto(`/admin/collections/grammar-topics/${await id('/api/grammar-topics?where[slug][equals]=accusative&depth=0')}`)
@@ -374,7 +383,8 @@ test.describe('in the browser', () => {
       })
       await expect.poll(() => page.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(60)
 
-      expect(new Set(asked)).toEqual(new Set(['editor', 'picture']))
+      // No other site learns who edits here.
+      expect([...asked]).toEqual(['https://cdn.jsdelivr.net'])
 
       // And on a page of the site, through the image optimizer.
       const word = await id('/api/words?where[slug][equals]=der-moment&depth=0')

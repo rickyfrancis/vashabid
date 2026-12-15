@@ -53,7 +53,7 @@ describe("the admin area's content security policy", () => {
 
     expect(changed).toEqual({
       'font-src': ['data:'],
-      'img-src': ['blob:', 'data:', 'https://www.gravatar.com'],
+      'img-src': ['blob:', 'data:'],
       'script-src': [expect.stringMatching(/^'sha256-.{43}='$/), editor],
       'style-src': [editor],
       'worker-src': ['blob:'],
