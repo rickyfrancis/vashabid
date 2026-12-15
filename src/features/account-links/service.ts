@@ -5,6 +5,7 @@ import { getPayloadClient } from '@/lib/payload'
 import type { User } from '@payload-types'
 import { accountEmail, type AccountEmailKind } from './emails'
 import type { LinkKind } from './kinds'
+import { EmailLimits } from './limits'
 import { AccountLinks } from './links'
 
 /** Where an email goes, and in which language. */
@@ -23,11 +24,15 @@ export interface ConfirmAddressResult {
 const mayReset = (user: User) => user.accountStatus === 'active' && user.addressConfirmed === true
 const mayConfirm = (user: User) => user.accountStatus === 'active' && user.addressConfirmed !== true
 
+/** Shared by the process. */
+const sharedLimits = new EmailLimits()
+
 /** What an account does by email: a new password and the confirmation of its address (#107). */
 export class AccountLinkService {
   constructor(
     private readonly getPayload = getPayloadClient,
     private readonly settings = parseEmailSettings,
+    private readonly limits = sharedLimits,
   ) {}
 
   /** Sends a link for a new password if the address has an account that may have one. */
@@ -77,12 +82,14 @@ export class AccountLinkService {
 
   /** Tells the account holder that a link set a new password, in case it was somebody else. */
   async sendPasswordChanged(account: Recipient): Promise<void> {
+    await this.limits.countNotice(await this.getPayload())
     await this.send('password-changed', account, 'forgot-password')
   }
 
-  private async sendLink(kind: LinkKind, address: string, _visitor: string, mayHave: (user: User) => boolean): Promise<void> {
+  private async sendLink(kind: LinkKind, address: string, visitor: string, mayHave: (user: User) => boolean): Promise<void> {
     const email = parseEmail(address)
-    if (!email) return
+    if (!email || !this.limits.allowVisitor(visitor)) return
+
     const payload = await this.getPayload()
     const { docs } = await payload.find({
       collection: 'users',
@@ -91,7 +98,8 @@ export class AccountLinkService {
       overrideAccess: true,
       where: { email: { equals: email } },
     })
-    if (!docs[0]) return
+    // The limits come before the new link: a request over them must not end the link of the last email.
+    if (!docs[0] || !mayHave(docs[0]) || !(await this.limits.allowEmail(payload, email))) return
 
     const issued = await new AccountLinks(payload).issue(kind, docs[0].id, mayHave)
     if (issued) await this.send(kind, issued.user, `${kind}?token=${issued.token}`)
