@@ -5,22 +5,74 @@ import { useId, useState } from 'react'
 
 import { Input } from '@/components/ui'
 import {
+  DEFAULT_DAILY_NEW_FORM_CARD_LIMIT,
   MAX_DAILY_NEW_COLLOCATION_CARD_LIMIT,
+  MAX_DAILY_NEW_FORM_CARD_LIMIT,
   reviewCardOptionNames,
+  type ReviewCardOptionName,
   type ReviewCardOptions,
 } from './review-card-options'
 
+/** A daily limit of new cards: enabled while its option is on (a disabled field is not posted, so the stored limit stays). */
+function DailyLimitField({
+  defaultValue,
+  description,
+  enabled,
+  label,
+  max,
+  name,
+  testId,
+}: {
+  defaultValue: number
+  description: string
+  enabled: boolean
+  label: string
+  max: number
+  name: string
+  testId: string
+}) {
+  const id = useId()
+  return (
+    <div className="mt-4">
+      <label className="mb-1 block text-sm font-semibold text-foreground" htmlFor={id}>
+        {label}
+      </label>
+      <p className="mb-2 text-sm text-muted" id={`${id}-description`}>
+        {description}
+      </p>
+      <Input
+        aria-describedby={`${id}-description`}
+        className="max-w-32"
+        data-testid={testId}
+        defaultValue={defaultValue}
+        disabled={!enabled}
+        id={id}
+        inputMode="numeric"
+        max={max}
+        min={1}
+        name={name}
+        required
+        step={1}
+        type="number"
+      />
+    </div>
+  )
+}
+
 /**
- * The review card options (#88), for a learner: shared-sentence cards and
- * collocation cards, each with its description, and the daily cap of new
- * collocation cards, enabled while collocation cards are on (a disabled field
- * is not posted, so the stored cap stays).
+ * The review card options (#88, #93), for a learner: shared-sentence cards,
+ * collocation cards and form cards, each with its description, and the daily
+ * limits of new collocation cards and new form cards, each enabled while its
+ * option is on.
  */
 export function ReviewCardOptionsFields({ defaults }: { defaults: ReviewCardOptions }) {
   const t = useTranslations('LearningOptions')
   const baseId = useId()
-  const [collocationCards, setCollocationCards] = useState(defaults.collocationCards)
-  const capId = `${baseId}-cap`
+  const [on, setOn] = useState<Record<ReviewCardOptionName, boolean>>({
+    collocationCards: defaults.collocationCards,
+    formCards: defaults.formCards === true,
+    sharedSentenceCards: defaults.sharedSentenceCards,
+  })
 
   return (
     <fieldset>
@@ -39,10 +91,13 @@ export function ReviewCardOptionsFields({ defaults }: { defaults: ReviewCardOpti
                   aria-describedby={`${id}-description`}
                   className="mt-1 size-4 shrink-0 accent-brand-700"
                   data-testid={`review-card-option-${name}`}
-                  defaultChecked={defaults[name]}
+                  defaultChecked={defaults[name] === true}
                   id={id}
                   name={name}
-                  onChange={name === 'collocationCards' ? (event) => setCollocationCards(event.target.checked) : undefined}
+                  onChange={(event) => {
+                    const { checked } = event.target
+                    setOn((current) => ({ ...current, [name]: checked }))
+                  }}
                   type="checkbox"
                 />
                 <span className="min-w-0">
@@ -56,29 +111,24 @@ export function ReviewCardOptionsFields({ defaults }: { defaults: ReviewCardOpti
           )
         })}
       </ul>
-      <div className="mt-4">
-        <label className="mb-1 block text-sm font-semibold text-foreground" htmlFor={capId}>
-          {t('dailyNewCollocationCardLimitLabel')}
-        </label>
-        <p className="mb-2 text-sm text-muted" id={`${capId}-description`}>
-          {t('dailyNewCollocationCardLimitDescription')}
-        </p>
-        <Input
-          aria-describedby={`${capId}-description`}
-          className="max-w-32"
-          data-testid="learning-options-collocation-cap"
-          defaultValue={defaults.dailyNewCollocationCardLimit}
-          disabled={!collocationCards}
-          id={capId}
-          inputMode="numeric"
-          max={MAX_DAILY_NEW_COLLOCATION_CARD_LIMIT}
-          min={1}
-          name="dailyNewCollocationCardLimit"
-          required
-          step={1}
-          type="number"
-        />
-      </div>
+      <DailyLimitField
+        defaultValue={defaults.dailyNewCollocationCardLimit}
+        description={t('dailyNewCollocationCardLimitDescription')}
+        enabled={on.collocationCards}
+        label={t('dailyNewCollocationCardLimitLabel')}
+        max={MAX_DAILY_NEW_COLLOCATION_CARD_LIMIT}
+        name="dailyNewCollocationCardLimit"
+        testId="learning-options-collocation-cap"
+      />
+      <DailyLimitField
+        defaultValue={defaults.dailyNewFormCardLimit ?? DEFAULT_DAILY_NEW_FORM_CARD_LIMIT}
+        description={t('dailyNewFormCardLimitDescription')}
+        enabled={on.formCards}
+        label={t('dailyNewFormCardLimitLabel')}
+        max={MAX_DAILY_NEW_FORM_CARD_LIMIT}
+        name="dailyNewFormCardLimit"
+        testId="learning-options-form-card-limit"
+      />
     </fieldset>
   )
 }

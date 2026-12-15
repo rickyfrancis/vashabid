@@ -1,8 +1,10 @@
 import { z } from 'zod'
 
+import { MAX_ANSWER_LENGTH } from '@/features/grammar/exercises/grading'
 import { hidesExample } from '@/features/learning-options/hidden-words'
 
 import { cardPairs, pairKey, type CardPair, type CollocationPairsPort, type HiddenWordsPort } from './collocation-cards'
+import type { CheckedForm } from './form-cards'
 import type { ReviewContentPort } from './review-content'
 import { chooseSentences, type SharedSentencesPort } from './shared-sentences'
 import type { ReviewEngine, ReviewPreview, ReviewSession } from './review-engine'
@@ -13,7 +15,15 @@ import type { LearnerContext, WordId } from './types'
 
 type Learner = Extract<LearnerContext, { kind: 'learner' }>
 
-export type ReviewAnswerResult = { status: 'already-answered' | 'answered' | 'error' | 'not-found' }
+export type ReviewAnswerResult = { status: 'already-answered' | 'answered' | 'error' | 'not-found' | 'refused' }
+
+/** A form card checked (#93): each field's verdict with the right forms, once right or recorded as again. */
+export type FormCardCheckResult =
+  | { forms: CheckedForm[]; status: 'right' | 'wrong' }
+  | { status: 'already-answered' | 'error' | 'not-found' }
+
+/** What was typed on a form card: one or two fields, each as long as an exercise's blank takes. */
+const typedSchema = z.array(z.string().max(MAX_ANSWER_LENGTH)).min(1).max(2)
 
 const answerSchema = z.object({
   cardId: z.union([z.number().int().positive(), z.string().min(1)]),
@@ -22,7 +32,11 @@ const answerSchema = z.object({
   wordId: z.union([z.number().int().positive(), z.string().min(1)]),
   /** With shared-sentence cards on (#88): the example the card showed, or null for none chosen. */
   example: z.union([z.number().int().positive(), z.string().min(1), z.null()]).optional(),
+  /** On a form card (#93): what was typed, for the server to grade. */
+  typed: typedSchema.optional(),
 })
+
+const checkSchema = answerSchema.pick({ cardId: true, reps: true, wordId: true }).extend({ typed: typedSchema })
 
 /**
  * The review screen's service: a session's cards as the screen shows them,
@@ -169,6 +183,15 @@ export class ReviewService {
 
     const outcome = await this.engine.answer(learner, { ...answer, ...shown }, this.now())
     return { status: outcome.status }
+  }
+
+  /** Checks a form card's typed forms (#93): a wrong answer is recorded as again, a right one waits for its rating. */
+  async check(learner: Learner, input: unknown): Promise<FormCardCheckResult> {
+    const parsed = checkSchema.safeParse(input)
+    if (!parsed.success) return { status: 'error' }
+
+    const outcome = await this.engine.check(learner, parsed.data, this.now())
+    return outcome.status === 'refused' ? { status: 'error' } : outcome
   }
 }
 
