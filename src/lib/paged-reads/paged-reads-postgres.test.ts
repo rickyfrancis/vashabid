@@ -172,18 +172,25 @@ describe.skipIf(!url)('pages of a long list (real Postgres)', () => {
     ['a level many share', 'cefrLevel'],
     ['a level many share, oldest first', ['-cefrLevel', 'createdAt']],
     ['a list in a word', ['english.meanings.meaning', 'slug']],
+    ['a list in a word, descending', '-english.meanings.meaning'],
+    ['the topics', ['topicTags', 'slug']],
+    ['the names of the topics', ['-topicTags.slug', 'slug']],
   ]
   const conditions: [string, () => undefined | Where][] = [
     ['every word', () => undefined],
     ['a level', () => ({ cefrLevel: { equals: 'A1' } })],
-    ['the filters of the word list', () => ({
-      and: [
+    ['the filters of the word list', () => {
+      const filters: Where[] = [
         { lifecycleStatus: { equals: 'active' } },
         { wordType: { equals: 'particle' } },
         { topicTags: { equals: topicID } },
-      ],
-    })],
-    ['one of two', () => ({ or: [{ rank: { exists: false } }, { 'english.meanings.meaning': { like: 'wort1' } }] })],
+      ]
+      return { and: filters }
+    }],
+    ['one of two', () => {
+      const either: Where[] = [{ rank: { exists: false } }, { 'english.meanings.meaning': { like: 'wort1' } }]
+      return { or: either }
+    }],
     ['no word', () => ({ slug: { equals: 'none' } })],
   ]
 
@@ -206,5 +213,39 @@ describe.skipIf(!url)('pages of a long list (real Postgres)', () => {
     expect(visitor.totalPages).toBeGreaterThan(2)
     expect(all.totalDocs).toBeGreaterThan(visitor.totalDocs)
     expect(drafts.docs).not.toEqual(all.docs)
+  })
+
+  describe('documents the sort and their creation time leave undecided', () => {
+    /** As an import that gives every document the same time. */
+    const sameTime = new Date('2026-01-01T00:00:00.000Z').toISOString()
+
+    beforeAll(async () => {
+      const { drizzle } = payload.db as unknown as { drizzle: Session }
+      await drizzle.execute(sql`UPDATE words SET created_at = ${sameTime}`)
+      await drizzle.execute(sql`UPDATE _words_v SET created_at = ${sameTime}, version_created_at = ${sameTime}`)
+    })
+
+    const list = { collection: 'words', depth: 0, limit: 4, overrideAccess: true } as const
+    const lists: [string, (sort: string, page: number) => ReturnType<Read>][] = [
+      ['a list', (sort, page) => payload.find({ ...list, page, sort })],
+      ['a list with its drafts', (sort, page) => payload.find({ ...list, draft: true, page, sort })],
+      ['the versions', (sort, page) => payload.findVersions({ ...list, page, sort: `version.${sort}` })],
+    ]
+
+    describe.each(lists)('%s', (_, read) => {
+      test.each(['cefrLevel', 'wordType', 'lifecycleStatus', 'rank'])('by %s: each is on one page', async (sort) => {
+        const ids: unknown[] = []
+        let totalDocs = 0
+        for (let page = 1, last = 1; page <= last; page += 1) {
+          const { docs, totalPages, ...rest } = await read(sort, page)
+          ids.push(...(docs as { id: unknown }[]).map(({ id }) => id))
+          last = totalPages
+          totalDocs = (rest as { totalDocs: number }).totalDocs
+        }
+
+        expect(ids.length).toBe(totalDocs)
+        expect(new Set(ids).size).toBe(totalDocs)
+      })
+    })
   })
 })
