@@ -95,6 +95,11 @@
   unit tests passed (four workers, `--testTimeout=30000`, as in #54), `pnpm
   build` and `pnpm seed` passed, e2e against the production build with one
   worker: 267 passed.
+- **After #86, #104 and #109** (memory hooks, private hosts, editors' drafts),
+  all of it again on a fresh, migrated database, now at Vitest's default limits:
+  353 files / 4,440 unit tests and 292 e2e tests passed. The migration was made
+  again on top of #86's and rolled back and applied on the seeded database. The
+  full import was not repeated.
 
 ## What can be learned
 
@@ -110,4 +115,7 @@
 - **Wörter** could correct the OPUS address and give its sources an id; then
   `MOVED_PAGES` and the keys made from names can go.
 - **Rolling back past this migration after an import**: the fingerprints then
-  cover credits the older code does not know (as in #54). Restore the backup.
+  cover credits the older code does not know, so it counts the credited
+  documents as edited (as in #54). Applying the migration again does not bring
+  the credits back either: the next import leaves edited documents alone.
+  Restore the backup instead.
