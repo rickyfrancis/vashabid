@@ -37,6 +37,7 @@ import * as migration_20261215_080315_security_updates from './20261215_080315_s
 import * as migration_20261215_083211_issue_54_recording_credits from './20261215_083211_issue_54_recording_credits';
 import * as migration_20261215_093457_issue_93_form_cards from './20261215_093457_issue_93_form_cards';
 import * as migration_20261215_100512_issue_86_memory_hooks from './20261215_100512_issue_86_memory_hooks';
+import * as migration_20261215_115654_issue_97_sources from './20261215_115654_issue_97_sources';
 
 export const migrations = [
   {
@@ -232,6 +233,11 @@ export const migrations = [
   {
     up: migration_20261215_100512_issue_86_memory_hooks.up,
     down: migration_20261215_100512_issue_86_memory_hooks.down,
-    name: '20261215_100512_issue_86_memory_hooks'
+    name: '20261215_100512_issue_86_memory_hooks',
+  },
+  {
+    up: migration_20261215_115654_issue_97_sources.up,
+    down: migration_20261215_115654_issue_97_sources.down,
+    name: '20261215_115654_issue_97_sources'
   },
 ];

@@ -36,7 +36,7 @@
 - **License links** (`src/lib/content/licenses.ts`): a license text is shown word
   for word; each license it names links to its canonical deed and each address to
   itself. It replaces the fixed map of #54.
-- **Migration** `20261215_102422_issue_97_sources`. Its `down` was corrected by hand: the
+- **Migration** `20261215_115654_issue_97_sources`. Its `down` was corrected by hand: the
   generated one fails after an import (rows of the new collection in the import
   runs) and drops constraints the CASCADE already dropped.
 
