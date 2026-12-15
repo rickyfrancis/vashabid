@@ -45,6 +45,7 @@ import { GenderImages } from './globals/GenderImages'
 import { OutsideLinks } from './globals/OutsideLinks'
 import { withContentLimits } from './src/lib/api-limits'
 import { emailAdapter, parseEmailSettings } from './src/lib/email'
+import { withPagesReadByID } from './src/lib/paged-reads'
 import { keepDeletedUsersDeleted } from './src/lib/payload/deleted-users'
 
 const filename = fileURLToPath(import.meta.url)
@@ -108,14 +109,16 @@ const config = buildConfig({
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
   db: keepDeletedUsersDeleted(
-    postgresAdapter({
-      afterSchemaInit: [schemaIndexes],
-      pool: {
-        connectionString: process.env.DATABASE_URL || '',
-      },
-      push: databasePush,
-      migrationDir: './migrations',
-    }),
+    withPagesReadByID(
+      postgresAdapter({
+        afterSchemaInit: [schemaIndexes],
+        pool: {
+          connectionString: process.env.DATABASE_URL || '',
+        },
+        push: databasePush,
+        migrationDir: './migrations',
+      }),
+    ),
   ),
   sharp,
 })

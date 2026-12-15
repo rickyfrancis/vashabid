@@ -265,8 +265,9 @@ Learners download their data and delete their account on the settings page
   Whose account it is comes from the session. Deletions take turns within a
   process (`Turns`): each can need a second connection of the database pool.
 - **The rules are hooks on `users`**, so the admin area's delete follows them
-  too: `keepLastAdmin` refuses to delete the last active admin (admins leaving
-  at once wait for each other), then `removeAccountData` locks the user and
+  too: `keepLastAdmin` refuses a deletion, of one or of many, that would leave no
+  active admin, before anything has started (admins leaving at once wait for each
+  other), then `removeAccountData` locks the user and
   deletes their data, one statement per collection. The foreign keys are `ON
   DELETE SET NULL` on `NOT NULL` columns, so the data has to go first.
   Feedback stays: that of this sender loses the sender and the address they

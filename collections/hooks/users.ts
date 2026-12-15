@@ -6,7 +6,6 @@ import {
   type CollectionBeforeLoginHook,
   type CollectionBeforeOperationHook,
   type CollectionBeforeValidateHook,
-  type PayloadRequest,
   type ValidationFieldError,
   type Where,
 } from 'payload'
@@ -233,30 +232,33 @@ export const endOpenLinks: CollectionBeforeChangeHook = async ({ data, operation
 /** The name of the refusal below; an error loses its prototype across module boundaries. */
 export const LAST_ADMIN_ERROR = 'LastAdmin'
 
-/** The admins a request has let go so far. Not in its context, which Local API calls replace. */
-const leavingAdmins = new WeakMap<PayloadRequest, Set<number | string>>()
-
 /**
- * Refuses to delete the last active admin, whoever asks. It runs before
- * `removeAccountData`: a bulk delete commits what its refused documents did.
+ * Refuses to delete the last active admin, alone or among others, whoever asks.
+ * Before the operation, so that nothing has started: a bulk delete commits what
+ * it did for a document its later hooks refuse, and Payload deletes the
+ * preferences of every selected user, refused or not.
  *
  * Admins leaving at once wait for each other here until the transaction ends.
- * A bulk delete is one transaction in which all of them are still there, so
- * it remembers the ones it has let go.
  */
-export const keepLastAdmin: CollectionBeforeDeleteHook = async ({ id, req }) => {
+export const keepLastAdmin: CollectionBeforeOperationHook = async ({ args, operation, overrideAccess, req }) => {
+  if (operation !== 'delete') return
+  // Payload checks access after this. Whoever may not delete must not learn from the answer whom they selected.
+  if (!overrideAccess && getActivePayloadUser(req.user)?.role !== 'admin') return
+  const { id, where } = args as { id?: number | string; where?: Where }
+  const selected: undefined | Where = id === undefined ? where : { id: { equals: id } }
+  if (!selected) return
+
   const activeAdmins: Where = { and: [{ role: { equals: 'admin' } }, { accountStatus: { equals: 'active' } }] }
-  const count = async (where: Where) =>
-    (await req.payload.count({ collection: 'users', overrideAccess: true, req, where: { and: [activeAdmins, where] } })).totalDocs
+  const count = async (which: Where) =>
+    (await req.payload.count({ collection: 'users', overrideAccess, req, where: which })).totalDocs
+  const leaving = () => count({ and: [activeAdmins, selected] })
 
-  if ((await count({ id: { equals: id } })) === 0) return
-
+  if ((await leaving()) === 0) return
   await lockDocumentInRequest(req.payload, req, documentLockKey('users:active-admins'))
-  const leaving = (leavingAdmins.get(req) ?? new Set()).add(id)
-  leavingAdmins.set(req, leaving)
-  if ((await count({ id: { not_in: [...leaving] } })) > 0) return
+  // Again: another one may have left while this waited.
+  const admins = await count(activeAdmins)
+  if (admins === 0 || (await leaving()) < admins) return
 
-  leaving.delete(id)
   const refusal = new APIError('This is the last active admin. Make another account an admin first.', 403, null, true)
   refusal.name = LAST_ADMIN_ERROR
   throw refusal

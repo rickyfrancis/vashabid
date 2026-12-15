@@ -74,8 +74,8 @@ export const Users: CollectionConfig = {
   hooks: {
     beforeChange: [endOpenLinks],
     beforeLogin: [rejectSuspendedLogin],
-    beforeDelete: [keepLastAdmin, removeAccountData],
-    beforeOperation: [enforceSignupRateLimit],
+    beforeDelete: [removeAccountData],
+    beforeOperation: [enforceSignupRateLimit, keepLastAdmin],
     // Order matters: validate the payload, then force the trusted role and
     // status, which runs after field access has already stripped any injected
     // value. Whether the address counts as confirmed follows from the role.

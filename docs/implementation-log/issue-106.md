@@ -26,8 +26,10 @@
   document.
 - `AccountService.deleteOwnAccount` runs Payload's own login and delete in one
   transaction, one account at a time per process.
-- `keepLastAdmin` runs before the data goes, because a bulk delete commits what
-  its refused documents did. Admins wait for each other on an advisory lock.
+- `keepLastAdmin` runs before the operation, on the whole selection: a bulk delete
+  commits what it did for documents its later hooks refuse, and Payload deletes the
+  preferences of every selected user, refused or not. So a selection with the last
+  active admin in it is refused whole. Admins wait for each other on an advisory lock.
 - `keepDeletedUsersDeleted` wraps the database adapter: an update of a user locks
   the row and writes nothing when it is gone.
 - `own-data.ts` reads 1,000 documents at a time at depth 0 and looks names up per
@@ -74,8 +76,9 @@
   have removed a reporter's address by signing up with it and leaving.
 - **"Signed in" stopped meaning "editor" when learners got accounts.** Two old checks
   still read it that way.
-- `req.context` is no place to remember something across the documents of a bulk
-  delete: a Local API call with the same `req` replaces it.
+- **`beforeOperation` runs before Payload checks access.** A hook that looks at the
+  visitor's `where` there must first ask whether they may do this at all, or its
+  answer tells them what they selected.
 - **A test that waits for "some lock" has to say in which database.** The import race
   test looked at the whole server and went on too early when the deletion tests
   waited for locks next to it.
