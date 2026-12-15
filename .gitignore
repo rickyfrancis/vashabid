@@ -55,3 +55,6 @@ next-env.d.ts
 
 # Wörter import: prepared bundles and downloads
 /.worter-import/
+
+# Uploaded images, where MEDIA_DIR is not set
+/media/

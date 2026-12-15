@@ -2245,6 +2245,36 @@
           "primaryKey": false,
           "notNull": true
         },
+        "source_attribution": {
+          "name": "source_attribution",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "source_source_url": {
+          "name": "source_source_url",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "source_license_name": {
+          "name": "source_license_name",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "source_license_url": {
+          "name": "source_license_url",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "source_usage_notes": {
+          "name": "source_usage_notes",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
         "updated_at": {
           "name": "updated_at",
           "type": "timestamp(3) with time zone",
@@ -30668,6 +30698,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "9164cb3f-3971-4004-bbef-3667892b4990",
+  "id": "4e29e482-9a3e-4c3b-94a4-b06db8376425",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

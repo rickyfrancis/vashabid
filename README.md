@@ -59,6 +59,7 @@ The frontend lives at [http://localhost:3000](http://localhost:3000).
 | `DATABASE_URL` | `postgresql://payload:payload@localhost:5432/vashabid_dev` | `postgresql://payload:payload@postgres:5432/vashabid_dev` | VPS Postgres connection string (deploy secrets only) |
 | `PAYLOAD_SECRET` | Random string (`openssl rand -base64 32`) | Disposable development-only default; override from the launch environment | Same, stored in deploy secrets |
 | `DATABASE_PUSH` | `true` (default) | `true` | `false` (required on any shared or persistent database) |
+| `MEDIA_DIR` | Unset: the checkout's `media/` folder (git-ignored) | Unset | Absolute path outside the checkout, on storage that survives a redeploy; see [Uploaded images](#uploaded-images) |
 
 Never point local development at your VPS database while `DATABASE_PUSH=true`. Push auto-syncs schema changes and can alter or drop columns destructively.
 
@@ -164,23 +165,38 @@ pending migrations before starting Next.js.
 
 Postgres and app on the same VPS, so use private networking, no need to expose Postgres publicly.
 
-**Build command:**
+Build the repository's `Dockerfile` (in Coolify: build pack *Dockerfile*, port 3000). The image pins Node.js 24 and the
+pnpm version from `package.json`. The build needs no database and no secrets. On start the container applies pending
+migrations, then serves; its health check requests `/en`.
 
-```bash
-pnpm build
-```
+**Deploy secrets:** `DATABASE_URL`, `PAYLOAD_SECRET`. The image already sets `DATABASE_PUSH=false`.
 
-**Start command:**
+**Behind a proxy:** rate limits count by client address, read from the last entry of `x-forwarded-for`. Behind
+Cloudflare set `RATE_LIMIT_FORWARDED_HEADER=cf-connecting-ip`.
 
-```bash
-pnpm start:production
-```
+**Uploads:** the image sets `MEDIA_DIR=/data/media`. Mount a volume there; see [Uploaded images](#uploaded-images).
 
-**Deploy secrets:** `DATABASE_URL`, `PAYLOAD_SECRET`, `DATABASE_PUSH=false`
+**Memory:** about 400 MB to serve; the Wörter import, run in the same container, needs 4 GB more.
+
+Without Docker, the same two steps are `pnpm build` and `pnpm start:production`.
+
+### Uploaded images
+
+Editors upload images in the admin (JPEG, PNG, WebP or AVIF, up to 5 MB). The database holds their description,
+source and license; the files are in the folder `MEDIA_DIR` names.
+
+- Set `MEDIA_DIR` to an absolute path **outside the checkout**, such as `/data/vashabid/media`. Without it the files
+  go to the checkout's `media/` folder, which a clean rebuild empties. A relative path stops the app with an error.
+- The folder is made on the first upload; the user the app runs as must be able to write to it. On Coolify, mount a
+  persistent volume there.
+- **Back it up with the database**: a `pg_dump` does not hold the files, and one without the other is an image that
+  doesn't load or a file nothing names.
+- Changing `MEDIA_DIR` moves nothing: copy the files over first.
 
 ### Vercel
 
 Add `pnpm migrate && pnpm build` as the build command. Ensure Vercel can reach your VPS Postgres (IP allowlist). Set the same deploy secrets.
+Vercel keeps no files between deployments, so uploaded images need a host with a disk.
 
 Coolify runs migrations at container startup because its application container
 can reach Postgres over the private network. Vercel runs migrations before the
@@ -199,7 +215,7 @@ Before real data entry on an internet-accessible database:
 - Require SSL: append `?sslmode=require` to `DATABASE_URL`
 - Restrict Postgres to known IPs (Coolify server, team VPN, Vercel egress if applicable)
 - Use a dedicated DB user with least privilege (not the `postgres` superuser)
-- Enable daily backups (`pg_dump` or VPS snapshots) before running migrations
+- Enable daily backups (`pg_dump` or VPS snapshots) before running migrations, with the `MEDIA_DIR` folder in them
 
 ## Project structure
 
