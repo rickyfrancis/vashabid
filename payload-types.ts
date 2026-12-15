@@ -1459,6 +1459,18 @@ export interface Example {
    * Set from the recording link on every save.
    */
   hasRecording?: boolean | null;
+  /**
+   * Who speaks the recording. Shown next to the player; change it together with the recording link.
+   */
+  recordingSpeaker?: string | null;
+  /**
+   * The recording’s license by its short name, such as CC BY 4.0 or CC BY-NC 4.0. Both link to their deed.
+   */
+  recordingLicense?: string | null;
+  /**
+   * The speaker’s page, which the credit links to (their Tatoeba profile).
+   */
+  recordingAttributionUrl?: string | null;
   news?: {
     /**
      * The news article the sentence appeared in.
@@ -1996,6 +2008,18 @@ export interface ReadingSentence {
    * A link to a recording of the sentence. Vashabid stores no audio.
    */
   recordingUrl?: string | null;
+  /**
+   * Who speaks the recording. Shown next to the player; change it together with the recording link.
+   */
+  recordingSpeaker?: string | null;
+  /**
+   * The recording’s license by its short name, such as CC BY 4.0 or CC BY-NC 4.0. Both link to their deed.
+   */
+  recordingLicense?: string | null;
+  /**
+   * The speaker’s page, which the credit links to (their Tatoeba profile).
+   */
+  recordingAttributionUrl?: string | null;
   /**
    * Archive instead of deleting: archived sentences disappear from public pages while versions remain intact.
    */
@@ -4245,6 +4269,9 @@ export interface ExamplesSelect<T extends boolean = true> {
   order?: T;
   recordingUrl?: T;
   hasRecording?: T;
+  recordingSpeaker?: T;
+  recordingLicense?: T;
+  recordingAttributionUrl?: T;
   news?:
     | T
     | {
@@ -4285,6 +4312,9 @@ export interface ReadingPoolSelect<T extends boolean = true> {
   order?: T;
   kind?: T;
   recordingUrl?: T;
+  recordingSpeaker?: T;
+  recordingLicense?: T;
+  recordingAttributionUrl?: T;
   lifecycleStatus?: T;
   scores?:
     | T

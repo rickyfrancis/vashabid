@@ -18,7 +18,7 @@ vi.mock('@/features/i18n/navigation', () => ({
   ),
 }))
 
-const base = { englishTranslation: null, kind: 'learner-sentence' as const, recordingUrl: null }
+const base = { englishTranslation: null, kind: 'learner-sentence' as const, recordingCredit: null, recordingUrl: null }
 
 /** A learner's reading page with comprehensible input on: sorted, marked, read states. */
 const page: ReadingPageViewModel = {

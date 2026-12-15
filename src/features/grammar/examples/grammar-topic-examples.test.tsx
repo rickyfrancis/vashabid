@@ -30,11 +30,18 @@ const nounGender: GrammarDetailPageViewModel = {
       englishTranslation: "Who's that girl?",
       germanSentence: 'Wer ist das Mädchen da?',
       segments: [{ text: 'Wer ist das Mädchen da?' }],
+      recordingCredit: {
+        license: 'CC BY-NC 4.0',
+        licenseUrl: 'https://creativecommons.org/licenses/by-nc/4.0/',
+        speaker: 'gretelen',
+        speakerUrl: 'https://tatoeba.org/en/user/profile/gretelen',
+      },
       recordingUrl: 'https://tatoeba.org/audio/download/68679',
     },
     {
       englishTranslation: null,
       germanSentence: 'Hast du die Familie Jackson gekannt?',
+      recordingCredit: null,
       recordingUrl: null,
       segments: [{ text: 'Hast du die Familie Jackson gekannt?' }],
     },
@@ -78,7 +85,17 @@ describe('grammar topic page: examples', () => {
     const audio = within(items[0]).getByLabelText('Recording of “Wer ist das Mädchen da?”')
     expect(audio).toHaveAttribute('src', 'https://tatoeba.org/audio/download/68679')
     expect(audio).toHaveAttribute('preload', 'none')
+    // Next to the player, its credit (#54).
+    expect(within(items[0]).getByRole('link', { name: /^gretelen/ })).toHaveAttribute(
+      'href',
+      'https://tatoeba.org/en/user/profile/gretelen',
+    )
+    expect(within(items[0]).getByRole('link', { name: /^CC BY-NC 4\.0/ })).toHaveAttribute(
+      'href',
+      'https://creativecommons.org/licenses/by-nc/4.0/',
+    )
     expect(container.querySelectorAll('audio')).toHaveLength(1)
+    expect(screen.getAllByTestId('recording-credit')).toHaveLength(1)
   })
 
   test('a topic without examples has no examples section', () => {

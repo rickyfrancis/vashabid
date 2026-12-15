@@ -78,6 +78,9 @@ describe('prepare: the reading pool', () => {
       kind: 'learner-sentence',
       newWords: 1,
       order: 1,
+      recordingAttributionUrl: 'https://tatoeba.org/user/profile/someone',
+      recordingLicense: 'CC BY 4.0',
+      recordingSpeaker: 'someone',
       recordingUrl: 'https://tatoeba.org/audio/download/4751887',
       tokens: [
         { end: 2, start: 0, word: null },
@@ -91,12 +94,28 @@ describe('prepare: the reading pool', () => {
     expect(bundle.manifest.counts['reading-pool']).toBe(3)
   })
 
-  test('the source names the kind and is not kept, nor the recording’s license or attribution', () => {
+  test("without an attribution link in Wörter, a recording's link is the speaker's Tatoeba profile (#54)", () => {
+    const rows = readingPool.map((row) => ({ ...row, audio_attribution_url: null, audio_by: row.audio_by && 'Yeti' }))
+
+    expect(prepare(rows).collections['reading-pool'][2]).toMatchObject({
+      recordingAttributionUrl: 'https://tatoeba.org/en/user/profile/Yeti',
+      recordingSpeaker: 'Yeti',
+    })
+  })
+
+  test('the source names the kind and is not kept; a sentence without a recording has no credit', () => {
     const [filmLine] = prepare().collections['reading-pool']
 
-    expect(filmLine).toMatchObject({ englishTranslation: null, kind: 'film-tv-line', recordingUrl: null })
+    expect(filmLine).toMatchObject({
+      englishTranslation: null,
+      kind: 'film-tv-line',
+      recordingAttributionUrl: null,
+      recordingLicense: null,
+      recordingSpeaker: null,
+      recordingUrl: null,
+    })
     const keys = Object.keys(filmLine)
-    for (const leftOut of ['source', 'sourceId', 'sourceUrl', 'audioLicense', 'audioBy', 'audioAttributionUrl']) {
+    for (const leftOut of ['source', 'sourceId', 'sourceUrl']) {
       expect(keys).not.toContain(leftOut)
     }
   })

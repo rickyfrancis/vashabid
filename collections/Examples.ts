@@ -19,6 +19,7 @@ import {
   validateExampleOwner,
 } from './examples/grammar-fields'
 import { unknownWordsField } from './examples/i-plus-one-fields'
+import { recordingCreditFields } from './examples/recording-credit-fields'
 import { tokenLinksField } from './examples/token-links'
 import { relinkExample } from './hooks/token-links'
 
@@ -165,6 +166,7 @@ export const Examples: CollectionConfig = {
         },
       ],
     },
+    recordingCreditFields,
     {
       name: 'news',
       type: 'group',

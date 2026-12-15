@@ -27,6 +27,7 @@ const sehen: WordDetailExamplesViewModel = {
       ],
       kind: 'learner-sentence',
       meaningNumber: null,
+      recordingCredit: null,
       recordingUrl: null,
     },
     {
@@ -36,6 +37,7 @@ const sehen: WordDetailExamplesViewModel = {
       grammarTopics: [],
       kind: 'learner-sentence',
       meaningNumber: null,
+      recordingCredit: null,
       recordingUrl: null,
     },
   ],
@@ -48,6 +50,7 @@ const sehen: WordDetailExamplesViewModel = {
       germanSentence: 'Man sieht den Unterschied.',
       segments: [{ text: 'Man sieht den Unterschied.' }],
       grammarTopics: [{ slug: 'accusative', title: 'The accusative case' }],
+      recordingCredit: null,
       recordingUrl: null,
       source: 'zeit.de',
     },

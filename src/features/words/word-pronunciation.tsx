@@ -3,6 +3,7 @@
 import { AudioLines, VolumeX } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
+import { CommonsCredit } from '@/features/recordings/recording-credit'
 import type { WordPronunciationViewModel } from './pronunciation-view-model'
 
 /** A word's IPA and hyphenation under its headword (#28): *hören* → [ˈhøːʁən] · hö·ren. */
@@ -33,8 +34,15 @@ export function WordPronunciation({ pronunciation }: { pronunciation: WordPronun
 /**
  * The word's pronunciation recording (#28), played in a plain audio element
  * that loads nothing until played: Vashabid stores no audio, only the link.
+ * Its credit is its Wikimedia Commons page (#54).
  */
-export function WordRecording({ headword, recordingUrl }: { headword: string; recordingUrl: null | string }) {
+export function WordRecording({
+  headword,
+  pronunciation: { commonsFileUrl, recordingUrl },
+}: {
+  headword: string
+  pronunciation: Pick<WordPronunciationViewModel, 'commonsFileUrl' | 'recordingUrl'>
+}) {
   const t = useTranslations('WordPronunciation')
 
   if (!recordingUrl) {
@@ -57,13 +65,16 @@ export function WordRecording({ headword, recordingUrl }: { headword: string; re
         <AudioLines aria-hidden="true" className="text-accent-700 dark:text-accent-300" size={18} />
         {t('recordingTitle')}
       </p>
-      <audio
-        aria-label={t('recordingLabel', { headword })}
-        className="mt-3 h-10 w-full"
-        controls
-        preload="none"
-        src={recordingUrl}
-      />
+      <div className="mt-3 grid gap-1.5">
+        <audio
+          aria-label={t('recordingLabel', { headword })}
+          className="h-10 w-full"
+          controls
+          preload="none"
+          src={recordingUrl}
+        />
+        <CommonsCredit fileUrl={commonsFileUrl} />
+      </div>
     </div>
   )
 }

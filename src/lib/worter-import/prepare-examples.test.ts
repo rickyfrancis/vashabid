@@ -123,6 +123,9 @@ describe('prepare: examples', () => {
       newsDate: null,
       order: 0,
       otherWordsMaxBatch: 1,
+      recordingAttributionUrl: 'https://tatoeba.org/user/profile/someone',
+      recordingLicense: 'CC BY 4.0',
+      recordingSpeaker: 'someone',
       recordingUrl: 'https://tatoeba.org/audio/download/745993',
       tokens: [
         { end: 3, start: 0, word: null },
@@ -201,12 +204,57 @@ describe('prepare: examples', () => {
     expect(meaningOf('Ich geh nach Hause.')).toBeNull()
   })
 
-  test('the recording link stays; its license, author and attribution never reach the bundle', () => {
-    const json = JSON.stringify(prepareExamples(gehenExamples))
+  describe("a recording's credit (#54)", () => {
+    const recorded = (credit: Partial<WorterExampleRow>): WorterExampleRow => ({
+      audio_by: 'gretelen',
+      audio_license: 'CC BY-NC 4.0',
+      audio_url: 'https://tatoeba.org/audio/download/1',
+      de: 'Ich gehe.',
+      id: 701,
+      sort: 0,
+      source: 'tatoeba',
+      word_id: 34,
+      ...credit,
+    })
 
-    expect(json).toContain('https://tatoeba.org/audio/download/745993')
-    expect(json).not.toContain('CC BY 4.0')
-    expect(json).not.toContain('someone')
+    /** Prepared together, once, and found again by their sentence. */
+    const creditsOf = (credits: Record<string, Partial<WorterExampleRow>>) => {
+      const examples = prepareExamples(
+        Object.entries(credits).map(([de, credit], index) => recorded({ ...credit, de, id: 701 + index, sort: index })),
+      )
+      return (sentence: string) => examples.find((example) => example.germanSentence === sentence)
+    }
+
+    test("without an attribution link in Wörter, the link is the speaker's Tatoeba profile, URL-encoded", () => {
+      const credit = creditsOf({
+        'Er geht.': { audio_attribution_url: ' ', audio_by: ' Jörg / 2 ' },
+        'Ich gehe.': { audio_attribution_url: null },
+        // A link that is not https counts as missing.
+        'Wir gehen.': { audio_attribution_url: 'javascript:alert(1)' },
+      })
+
+      expect(credit('Ich gehe.')).toMatchObject({
+        recordingAttributionUrl: 'https://tatoeba.org/en/user/profile/gretelen',
+        recordingLicense: 'CC BY-NC 4.0',
+        recordingSpeaker: 'gretelen',
+      })
+      expect(credit('Er geht.')).toMatchObject({
+        recordingAttributionUrl: 'https://tatoeba.org/en/user/profile/J%C3%B6rg%20%2F%202',
+        recordingSpeaker: 'Jörg / 2',
+      })
+      expect(credit('Wir gehen.')?.recordingAttributionUrl).toBe('https://tatoeba.org/en/user/profile/gretelen')
+    })
+
+    test('an example without a recording has no credit, and a recording without a speaker no link', () => {
+      const credit = creditsOf({
+        'Er geht.': { audio_by: null, audio_license: null },
+        'Ich gehe.': { audio_url: null },
+      })
+
+      const none = { recordingAttributionUrl: null, recordingLicense: null, recordingSpeaker: null }
+      expect(credit('Ich gehe.')).toMatchObject({ ...none, recordingUrl: null })
+      expect(credit('Er geht.')).toMatchObject(none)
+    })
   })
 
   test("only the chosen words' examples, and the manifest counts them", () => {

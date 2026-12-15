@@ -1,5 +1,6 @@
 import { exampleGrammarValues, importedExampleGrammar } from './example-grammar'
 import type { ImportedCollection, ImportReferences } from './imported-collection'
+import { recordingCreditData, recordingCreditValues, type PreparedRecordingCredit } from './recording-credit'
 import { storedTokenLinks, tokenLinksValues, type PreparedTokenLink } from './token-links'
 
 /**
@@ -43,9 +44,10 @@ export function exampleKindOfSource(source: string, what: string): ExampleKind {
 /**
  * An example as the Wörter import writes it. It belongs to a word (Wörter's
  * `examples`) or to a grammar topic (Wörter's `grammar_examples`): exactly
- * one of `word` and `grammarTopic`.
+ * one of `word` and `grammarTopic`. The recording's credit is absent in bundles
+ * prepared before #54: load treats it as none.
  */
-export interface PreparedExample {
+export interface PreparedExample extends Partial<PreparedRecordingCredit> {
   /**
    * The highest batch of all the sentence's words, as Wörter links them: from
    * this batch on a learner knows every word (a measured figure; Wörter's
@@ -144,6 +146,7 @@ function importedExampleFields(example: PreparedExample, references: ImportRefer
       date: toDateValue(example.newsDate),
     },
     order: example.order,
+    ...recordingCreditData(example),
     recordingUrl: example.recordingUrl,
     scores: {
       allWordsMaxBatch: example.allWordsMaxBatch ?? null,
@@ -183,6 +186,7 @@ export const importedExamples: ImportedCollection<PreparedExample> = {
       newsDate: dayOf(news.date),
       order: source.order ?? null,
       otherWordsMaxBatch: scores.otherWordsMaxBatch ?? null,
+      ...recordingCreditValues(source),
       recordingUrl: source.recordingUrl ?? null,
       unknownWords: scores.unknownWords ?? null,
       word: relationshipID(source.word) ?? null,

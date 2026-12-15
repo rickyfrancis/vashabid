@@ -3,14 +3,14 @@ import { DatabaseSync } from 'node:sqlite'
 import type { PreparedWord } from './bundle'
 import { exampleImportKey, exampleKindOfSource, type ExampleKind, type PreparedExample } from './examples'
 import { readMeaningIdsBySense } from './meanings-prepare'
+import { readRecordingCredit, type RecordingColumns } from './recording-credit'
 
 /**
- * The columns prepare reads from Wörter's `examples`. Left out (spec #15):
- * `source_id` and the recording's license, author and attribution link;
- * `source` only names the example kind and is not kept.
+ * The columns prepare reads from Wörter's `examples`, the recording's credit
+ * among them (#54). Left out (spec #15): `source_id`; `source` only names the
+ * example kind and is not kept.
  */
-interface ExampleRow {
-  audio_url: null | string
+interface ExampleRow extends RecordingColumns {
   date: null | string
   de: string
   en: null | string
@@ -67,7 +67,8 @@ export function readExamples(
     const meaningIDs = readMeaningIdsBySense(database, words)
     const rows = database
       .prepare(
-        `SELECT id, word_id, sort, de, en, source, source_url, date, audio_url, sense_id, max_batch, unknown
+        `SELECT id, word_id, sort, de, en, source, source_url, date, sense_id, max_batch, unknown,
+                audio_url, audio_license, audio_by, audio_attribution_url
          FROM examples ORDER BY word_id, sort, id`,
       )
       .all() as unknown as ExampleRow[]
@@ -96,6 +97,7 @@ export function readExamples(
         newsDate: news ? cleanText(row.date) : null,
         order: row.sort,
         otherWordsMaxBatch: row.max_batch,
+        ...readRecordingCredit(row),
         recordingUrl: cleanText(row.audio_url),
         unknownWords: row.unknown,
         word: word.importKey,
