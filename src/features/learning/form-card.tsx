@@ -2,7 +2,7 @@
 
 import { Check, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 
 import { Button, Input } from '@/components/ui'
 import { MAX_ANSWER_LENGTH } from '@/features/grammar/exercises/grading'
@@ -84,7 +84,8 @@ function FormField({ autoFocus = false, person }: { autoFocus?: boolean; person:
   const id = useId()
   const field = useRef<HTMLInputElement>(null)
 
-  useEffect(() => {
+  // With the card, not after it: a late focus would take it back from where the learner has gone.
+  useLayoutEffect(() => {
     if (autoFocus) field.current?.focus()
   }, [autoFocus])
 
