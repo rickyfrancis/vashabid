@@ -35,8 +35,13 @@ function answer(request: NextRequest): Response {
       : withPagePolicy('site', request, siteNotFound)
   }
 
+  // The learner's own data (#106) is a file: it keeps the closed policy of `next.config.ts`.
+  if (DOWNLOAD.test(pathname)) return localize(request)
+
   return withPagePolicy('site', request, NOT_LOCALIZED.test(pathname) ? passOn : localize)
 }
+
+const DOWNLOAD = new RegExp(`^/(?:${routing.locales.join('|')})/settings/data$`)
 
 /** Files, and addresses that look like one. Next.js answers some of these with a page too, such as `/en/no.such`. */
 const NOT_LOCALIZED = /^\/(?:_next|_vercel)|\./

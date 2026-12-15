@@ -251,7 +251,8 @@ Learners download their data and delete their account on the settings page
   inserted the account again. Every update of a user now locks the row first
   and writes nothing when it is gone.
 - **The download** (`own-data.ts`, `/{locale}/settings/data`) is sent while it
-  is read, 1,000 documents at a time. Feedback is not in it: it has only a reply
+  is read, 1,000 documents at a time. It is a file, so `proxy.ts` leaves it the
+  closed content security policy instead of a page's. Feedback is not in it: it has only a reply
   address anybody can type, and an account's address is not verified.
 
 ### Support-mode precedence

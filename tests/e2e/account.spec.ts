@@ -2,6 +2,8 @@ import { readFile } from 'node:fs/promises'
 
 import { expect, test, type Page } from '@playwright/test'
 
+import { policyErrors } from './support/policy-errors'
+
 const PASSWORD = 'a-long-enough-password'
 
 const texts = {
@@ -59,6 +61,7 @@ for (const locale of ['en', 'bn'] as const) {
     browser,
     page,
   }) => {
+    const errors = policyErrors(page.context())
     const email = await signUp(page, locale)
     await page.goto(`/${locale}/words/sein`)
     await page.getByRole('button', { name: t.addWord }).click()
@@ -110,6 +113,7 @@ for (const locale of ['en', 'bn'] as const) {
     await expect(notice).toBeFocused()
     expect(new URL(page.url()).pathname).toBe(`/${locale}`)
     await expect(page.getByTestId('account-signed-out')).toBeVisible()
+    expect(errors).toEqual([])
 
     await elsewhere.reload()
     await expect(elsewhere.getByTestId('account-signed-out')).toBeVisible()
@@ -117,6 +121,16 @@ for (const locale of ['en', 'bn'] as const) {
     await expect(elsewhere.getByTestId('login-error')).toBeVisible()
     await elsewhere.context().close()
   })
+}
+
+/** What fits a file: the browser loads and runs nothing for it, and takes its type as given. */
+const FILE_HEADERS = {
+  'content-security-policy':
+    "default-src 'none'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'",
+  'permissions-policy': 'camera=(), geolocation=(), microphone=()',
+  'referrer-policy': 'strict-origin-when-cross-origin',
+  'x-content-type-options': 'nosniff',
+  'x-frame-options': 'DENY',
 }
 
 test('the download is for the signed-in learner only and is not kept in a cache', async ({ page }) => {
@@ -127,6 +141,7 @@ test('the download is for the signed-in learner only and is not kept in a cache'
   const refused = await page.request.get('/en/settings/data', { maxRedirects: 0 })
   expect(refused.status()).toBe(303)
   expect(refused.headers().location).toMatch(/\/en\/login$/)
+  expect(refused.headers()).toMatchObject(FILE_HEADERS)
 
   await signUp(page, 'en')
   const response = await page.request.get('/en/settings/data')
@@ -134,4 +149,5 @@ test('the download is for the signed-in learner only and is not kept in a cache'
   expect(response.headers()['cache-control']).toBe('private, no-store')
   expect(response.headers()['content-type']).toContain('application/json')
   expect(response.headers()['content-disposition']).toMatch(/^attachment; filename="vashabid-data-/)
+  expect(response.headers()).toMatchObject(FILE_HEADERS)
 })

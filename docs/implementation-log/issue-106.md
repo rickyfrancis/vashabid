@@ -29,7 +29,8 @@
 - `keepDeletedUsersDeleted` wraps the database adapter: an update of a user locks
   the row and writes nothing when it is gone.
 - `own-data.ts` reads 1,000 documents at a time at depth 0 and looks names up per
-  page. The route is `/{locale}/settings/data`, outside `/api` (#104).
+  page. The route is `/{locale}/settings/data`, outside `/api` (#104). It has
+  the security headers of a file, not of a page (#108).
 - No schema change, no migration.
 
 ## Tests added
@@ -46,7 +47,9 @@
 - `delete-account-form.test.tsx`, `actions.test.ts`: each refusal in both languages;
   the account comes from the session.
 - `tests/e2e/account.spec.ts` in English and Bangla, the deletion by keyboard;
-  `private-hosts.spec.ts` does both on a public host.
+  with no policy error on the way, and the download's headers; `private-hosts.spec.ts`
+  does both on a public host.
+- `form-card.test.tsx` (#93): a key pressed the moment the answer shows.
 
 ## What can be learned
 
@@ -60,6 +63,9 @@
   ten wrong passwords at once left every request waiting.
 - `req.context` is no place to remember something across the documents of a bulk
   delete: a Local API call with the same `req` replaces it.
+- **A test that waits for "some lock" has to say in which database.** The import race
+  test looked at the whole server and went on too early when the deletion tests
+  waited for locks next to it.
 - Comparing the whole database before and after finds what a list of tables to
   check would miss.
 
