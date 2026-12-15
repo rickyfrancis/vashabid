@@ -102,4 +102,4 @@ The API's "before" ran while the machine was busier than in the other runs.
   same way. If a later version reads the ids first, the wrapper can go.
 - The versions of all examples (338,971, over the API only; no screen lists
   them) still sort their ids: 0.2 s for a late page.
-- The versions of the globals are read as before. There are at most a few.
+- The versions of the globals are read as before. There are at most 50 each.
