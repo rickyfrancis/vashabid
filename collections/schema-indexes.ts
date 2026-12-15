@@ -31,7 +31,8 @@ type SchemaHook = NonNullable<PostgresAdapterArgs['afterSchemaInit']>[number]
  * - **Examples in the order of their list** (#115), the default sort of the
  *   collection with what `withPagesReadByID` adds to it, for the examples and
  *   for their latest versions (the admin's list): a late page takes its ids
- *   from the index instead of sorting every example. `nullsFirst` as in
+ *   from the index alone instead of sorting every example. The versions'
+ *   index ends with the document, which that read takes too. `nullsFirst` as in
  *   Postgres' own `DESC`, which Drizzle's `desc()` is not.
  */
 const sqlList = (types: readonly string[]) => `(${types.map((type) => `'${type}'`).join(', ')})`
@@ -72,7 +73,13 @@ export const schemaIndexes: SchemaHook = ({ extendTable, schema }) => {
   extendTable({
     extraConfig: (table) => ({
       _examples_v_list_order_idx: index('_examples_v_list_order_idx')
-        .on(table.version_word, table.version_order, table.createdAt.desc().nullsFirst(), table.id.desc().nullsFirst())
+        .on(
+          table.version_word,
+          table.version_order,
+          table.createdAt.desc().nullsFirst(),
+          table.id.desc().nullsFirst(),
+          table.parent,
+        )
         .where(sql`${table.latest}`),
     }),
     table: schema.tables._examples_v,

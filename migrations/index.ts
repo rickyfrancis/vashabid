@@ -38,7 +38,7 @@ import * as migration_20261215_083211_issue_54_recording_credits from './2026121
 import * as migration_20261215_093457_issue_93_form_cards from './20261215_093457_issue_93_form_cards';
 import * as migration_20261215_100512_issue_86_memory_hooks from './20261215_100512_issue_86_memory_hooks';
 import * as migration_20261215_115654_issue_97_sources from './20261215_115654_issue_97_sources';
-import * as migration_20261215_144022_issue_115_examples_list_order from './20261215_144022_issue_115_examples_list_order';
+import * as migration_20261215_145222_issue_115_examples_list_order from './20261215_145222_issue_115_examples_list_order';
 
 export const migrations = [
   {
@@ -242,8 +242,8 @@ export const migrations = [
     name: '20261215_115654_issue_97_sources',
   },
   {
-    up: migration_20261215_144022_issue_115_examples_list_order.up,
-    down: migration_20261215_144022_issue_115_examples_list_order.down,
-    name: '20261215_144022_issue_115_examples_list_order'
+    up: migration_20261215_145222_issue_115_examples_list_order.up,
+    down: migration_20261215_145222_issue_115_examples_list_order.down,
+    name: '20261215_145222_issue_115_examples_list_order'
   },
 ];

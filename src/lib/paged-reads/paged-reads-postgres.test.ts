@@ -148,7 +148,7 @@ describe.skipIf(!url)('pages of a long list (real Postgres)', () => {
     })
   })
 
-  test.each([false, true])('the ids of the examples, the longest list, come from an index (drafts: %s)', async (draft) => {
+  test.each([false, true])('the ids of the examples, the longest list, come from an index alone (drafts: %s)', async (draft) => {
     await payload.create({
       collection: 'examples',
       data: { germanSentence: 'Das ist ein Wort.' } as never,
@@ -169,7 +169,7 @@ describe.skipIf(!url)('pages of a long list (real Postgres)', () => {
       const { rows } = await client.query(`EXPLAIN (COSTS OFF) ${paged.text}`, paged.values)
       const plan = rows.map((row) => row['QUERY PLAN']).join('\n')
 
-      expect(plan).toContain(draft ? '_examples_v_list_order_idx' : 'examples_list_order_idx')
+      expect(plan).toContain(`Index Only Scan using ${draft ? '_examples_v' : 'examples'}_list_order_idx`)
       expect(plan).not.toContain('Sort')
     } finally {
       await client.query('RESET enable_seqscan')

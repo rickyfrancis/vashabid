@@ -20446,6 +20446,12 @@
               "isExpression": false,
               "asc": false,
               "nulls": "first"
+            },
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
             }
           ],
           "isUnique": false,
@@ -32740,6 +32746,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "3aaf9ddd-e489-4c60-87d1-7e97f6665f85",
+  "id": "a4575f7f-5c45-42db-8a8a-1008253a5a1c",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }
