@@ -2,7 +2,8 @@
 
 You are a Claude Code worker session for issue #{ISSUE}, in tmux window `{NAME}`. A coordinator session oversees you;
 other workers run in parallel in their own worktrees. Read `AGENTS.md`, `GLOSSARY.md`, the ADRs in `docs/adr/`, the
-issue (`gh issue view {ISSUE}`) and its parent spec (`gh issue view 15`), then your brief.
+issue (`gh issue view {ISSUE}`, then `gh issue view {ISSUE} --comments`: an agent brief in a comment wins over the
+body) and its parent spec (`gh issue view 15`), then your brief.
 
 ## Where you work
 - **Only in your own worktree** `{WORKTREE}`, on branch `{NAME}`. Never touch the main checkout or another worktree.
