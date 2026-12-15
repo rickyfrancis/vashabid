@@ -2,7 +2,7 @@ import type { PostgresAdapterArgs } from '@payloadcms/db-postgres'
 import { sql } from '@payloadcms/db-postgres/drizzle'
 import { index, uniqueIndex } from '@payloadcms/db-postgres/drizzle/pg-core'
 
-import type { WordCardType } from '../src/features/learning/review-types'
+import { wordCardTypes } from '../src/features/learning/review-types'
 
 type SchemaHook = NonNullable<PostgresAdapterArgs['afterSchemaInit']>[number]
 
@@ -19,17 +19,23 @@ type SchemaHook = NonNullable<PostgresAdapterArgs['afterSchemaInit']>[number]
  *   cards test makes sure). The predicates name the word card types, not
  *   `collocation`: the migration adding that enum value creates them in the
  *   same transaction, where Postgres refuses to use a new enum value (and a
- *   cast to text is not immutable, so no index predicate). A new word card
- *   type must be added here, and the index migrated.
+ *   cast to text is not immutable, so no index predicate).
+ * - **Form cards' unique** (#93), partial for the same reason: one per
+ *   learner, word and card type, for every type that is neither a word card
+ *   nor a collocation card. It names those older types, so the migration that
+ *   adds a form card type can create it. (The pair index covers form cards
+ *   too, but without a partner, and Postgres counts nulls as different.)
  * - **Examples' token links**, a GIN index (`jsonb_path_ops`): shared-sentence
  *   cards find the examples that contain a word (`token_links @> '[{"word": n}]'`)
  *   among the 133,000 examples of the full import.
  */
-/** The card types about one word, as the partial unique indexes' predicates list them. */
-const wordCardTypes = ['meaning', 'gender-and-plural', 'principal-parts'] as const satisfies readonly WordCardType[]
+const sqlList = (types: readonly string[]) => `(${types.map((type) => `'${type}'`).join(', ')})`
 
 /** `IN (…)` of the word card types, as SQL text. */
-const WORD_CARD_TYPES_SQL = `(${wordCardTypes.map((type) => `'${type}'`).join(', ')})`
+const WORD_CARD_TYPES_SQL = sqlList(wordCardTypes)
+
+/** The card types that are no form card, as SQL text. */
+const NO_FORM_CARD_TYPES_SQL = sqlList([...wordCardTypes, 'collocation'])
 
 export const schemaIndexes: SchemaHook = ({ extendTable, schema }) => {
   extendTable({
@@ -40,6 +46,9 @@ export const schemaIndexes: SchemaHook = ({ extendTable, schema }) => {
       review_cards_pair_unique: uniqueIndex('review_cards_pair_unique')
         .on(table.learner, table.word, table.partner)
         .where(sql`${table.cardType} NOT IN ${sql.raw(WORD_CARD_TYPES_SQL)}`),
+      review_cards_form_card_unique: uniqueIndex('review_cards_form_card_unique')
+        .on(table.learner, table.word, table.cardType)
+        .where(sql`${table.cardType} NOT IN ${sql.raw(NO_FORM_CARD_TYPES_SQL)}`),
     }),
     table: schema.tables.review_cards,
   })

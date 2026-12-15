@@ -59,7 +59,7 @@ export type LearnerContext =
       id: LearnerId
       kind: 'learner'
       options: LearningOptions
-      /** Shared-sentence and collocation cards (#88); absent: both off. */
+      /** Shared-sentence and collocation cards (#88) and form cards (#93); absent: all off. */
       review?: ReviewCardOptions
     }
   | {

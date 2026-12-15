@@ -8,14 +8,30 @@ export type ExampleId = number | string
 /**
  * What a review card asks (spec #15): a word's meaning (German → English);
  * a noun's gender and plural; a strong, irregular or mixed verb's principal
- * parts; and, with collocation cards on (#88), a word pair with one word
- * gapped (a **collocation card**).
+ * parts; with collocation cards on (#88), a word pair with one word gapped
+ * (a **collocation card**); and, with form cards on (#93), a verb's du and
+ * er/sie/es form (a **form card**).
  */
-export const reviewCardTypes = ['meaning', 'gender-and-plural', 'principal-parts', 'collocation'] as const
+export const reviewCardTypes = ['meaning', 'gender-and-plural', 'principal-parts', 'collocation', 'present-forms'] as const
 export type ReviewCardType = (typeof reviewCardTypes)[number]
 
-/** The card types about one word; a collocation card is about a pair. */
-export type WordCardType = Exclude<ReviewCardType, 'collocation'>
+/**
+ * The card types a word gets when it is introduced into review: its card set,
+ * which alone decides its learning stage. Collocation and form cards come
+ * later, within their daily limits, and count for neither.
+ */
+export const wordCardTypes = ['meaning', 'gender-and-plural', 'principal-parts'] as const satisfies readonly ReviewCardType[]
+export type WordCardType = (typeof wordCardTypes)[number]
+
+/** The card types the learning option "form cards" brings, sharing its daily limit. */
+export const formCardTypes = ['present-forms'] as const satisfies readonly ReviewCardType[]
+export type FormCardType = (typeof formCardTypes)[number]
+
+export const isWordCardType = (cardType: ReviewCardType): cardType is WordCardType =>
+  (wordCardTypes as readonly ReviewCardType[]).includes(cardType)
+
+export const isFormCardType = (cardType: ReviewCardType): cardType is FormCardType =>
+  (formCardTypes as readonly ReviewCardType[]).includes(cardType)
 
 /** Which word of a collocation card's pair is gapped: the card's word, or its partner. */
 export type GappedWord = 'partner' | 'word'
@@ -63,16 +79,18 @@ export type ReviewLogEntry = RecordedAnswer
 /**
  * A learner's review cards. As a `ReviewStatePort` it gives each word's
  * review state (introduced at its first card, the lowest stability of its
- * cards; collocation cards are about a pair and don't count).
+ * cards; only its card set counts, not collocation or form cards).
  */
 export interface ReviewCardRepositoryPort extends ReviewStatePort {
   /** The learner's cards due by `now`, by due time, then in the order they were made. */
   findDue(learnerId: LearnerId, now: Date): Promise<ReviewCard[]>
   findCard(learnerId: LearnerId, cardId: ReviewCardId): Promise<ReviewCard | null>
-  /** The word card types the learner has for each of these words (#41: complete card sets); collocation cards not counted. */
+  /** The word card types the learner has for each of these words (#41: complete card sets); collocation and form cards not counted. */
   findCardTypes(learnerId: LearnerId, wordIds: readonly WordId[]): Promise<{ cardType: ReviewCardType; wordId: WordId }[]>
   /** The learner's collocation cards (#88), whether due or not. */
   findCollocationCards(learnerId: LearnerId): Promise<ReviewCard[]>
+  /** The learner's form cards (#93), whether due or not. */
+  findFormCards(learnerId: LearnerId): Promise<ReviewCard[]>
   /**
    * Every sentence the learner was shown on a card answered at or after
    * `since`, from the review log (#88: the sibling rule), however often the
