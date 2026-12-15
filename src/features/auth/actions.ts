@@ -3,10 +3,14 @@
 import { revalidatePath } from 'next/cache'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { after } from 'next/server'
 
+import { AccountLinkService } from '@/features/account-links/service'
 import { defaultLocale, isLocale } from '@/features/i18n/types'
 import { writeLearningSetupCookie } from '@/features/learning-options/learning-setup.server'
 import { learningSetupFromForm } from '@/features/learning-options/options'
+import { parseEmailSettings } from '@/lib/email'
+import { resolveClientKey } from '@/lib/rate-limit'
 import { clearAuthCookie, setAuthCookie } from './cookies.server'
 import { HONEYPOT_FIELD } from './constants'
 import { AuthService, OnboardingService } from './service'
@@ -76,6 +80,11 @@ export async function signup(
 
   if (result.kind === 'rate-limited') {
     return { status: 'rate-limited', values }
+  }
+
+  // Once the learner has their answer: the mail server may be slow or down.
+  if (parseEmailSettings()) {
+    after(() => new AccountLinkService().requestConfirmation(values.email, resolveClientKey(requestHeaders)))
   }
 
   const session = await service.login(

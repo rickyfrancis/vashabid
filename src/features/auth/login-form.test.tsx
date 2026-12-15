@@ -32,8 +32,9 @@ import { LoginForm } from './login-form'
 
 function renderForm({
   locale = 'en',
+  offersReset,
   state = { status: 'idle' } as LoginFormState,
-}: { locale?: 'bn' | 'en'; state?: LoginFormState } = {}) {
+}: { locale?: 'bn' | 'en'; offersReset?: boolean; state?: LoginFormState } = {}) {
   actionState.current = state
 
   return render(
@@ -41,12 +42,21 @@ function renderForm({
       locale={locale}
       messages={locale === 'bn' ? bnMessages : enMessages}
     >
-      <LoginForm />
+      <LoginForm offersReset={offersReset} />
     </NextIntlClientProvider>,
   )
 }
 
 describe('LoginForm', () => {
+  test('leads to a new password only where the site can send a link', () => {
+    const { unmount } = renderForm({ offersReset: true })
+    expect(screen.getByRole('link', { name: 'Forgot your password?' }).getAttribute('href')).toBe('/forgot-password')
+    unmount()
+
+    renderForm()
+    expect(screen.queryByRole('link', { name: 'Forgot your password?' })).toBeNull()
+  })
+
   test('asks only for an email and a password', () => {
     renderForm()
 

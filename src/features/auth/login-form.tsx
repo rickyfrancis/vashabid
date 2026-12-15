@@ -36,9 +36,13 @@ function SubmitButton() {
  * and a bad password all look the same from here, which is what keeps the form
  * from confirming whether an address is registered.
  */
-export function LoginForm() {
+export function LoginForm({ offersReset = false }: {
+  /** Whether the site can send a link to set a new password. */
+  offersReset?: boolean
+}) {
   const locale = useLocale()
   const t = useTranslations('Auth')
+  const links = useTranslations('AccountLinks')
   const [state, formAction] = useActionState(login, initialState)
   const baseId = useId()
 
@@ -102,6 +106,17 @@ export function LoginForm() {
           required
           type="password"
         />
+        {offersReset ? (
+          <p className="mt-2 text-sm">
+            <Link
+              className="font-semibold text-brand-700 underline underline-offset-2 dark:text-brand-300"
+              data-testid="forgot-password-link"
+              href="/forgot-password"
+            >
+              {links('forgotLink')}
+            </Link>
+          </p>
+        ) : null}
       </div>
 
       <SubmitButton />

@@ -30,6 +30,7 @@ const session: Session = {
   profile: null,
   user: {
     accountStatus: 'active',
+    addressConfirmed: true,
     displayName: 'Rifat',
     email: 'rifat@example.com',
     id: 7,

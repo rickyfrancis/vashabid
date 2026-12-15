@@ -5,6 +5,7 @@ import type { SessionUser } from './types'
 
 const sessionUser: SessionUser = {
   accountStatus: 'active',
+  addressConfirmed: true,
   displayName: 'Rifat',
   email: 'rifat@example.com',
   id: 7,

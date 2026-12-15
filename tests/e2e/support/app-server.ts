@@ -7,9 +7,13 @@ import { setTimeout as wait } from 'node:timers/promises'
 /** Whether `pnpm build` has run: `startApp` serves that build. */
 export const hasBuild = existsSync('.next/BUILD_ID')
 
-/** Starts the production build on a free port with these settings. Rejects with the app's output if it stops instead. */
-export async function startApp(env: Record<string, string>) {
+/**
+ * Starts the production build on a free port with these settings, some of which may need the port. Rejects with the
+ * app's output if it stops instead.
+ */
+export async function startApp(settings: Record<string, string> | ((port: number) => Record<string, string>)) {
   const port = await freePort()
+  const env = typeof settings === 'function' ? settings(port) : settings
   const app = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-p', String(port)], {
     env: { ...process.env, API_RATE_LIMIT: '1000', FEEDBACK_RATE_LIMIT: '1000', NODE_ENV: 'production', SIGNUP_RATE_LIMIT: '1000', ...env },
   })
@@ -33,7 +37,7 @@ export async function startApp(env: Record<string, string>) {
     }
   }
 
-  return { port, stop }
+  return { output: () => output, port, stop }
 }
 
 export interface Answer {

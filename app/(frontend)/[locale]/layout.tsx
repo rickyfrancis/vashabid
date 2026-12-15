@@ -10,12 +10,14 @@ import { notFound } from 'next/navigation'
 import { hasLocale, NextIntlClientProvider } from 'next-intl'
 import { getMessages, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/layout'
+import { ConfirmAddressReminder } from '@/features/account-links/confirm-address-reminder'
 import { persistSupportMode } from '@/features/auth/actions'
 import { getSession } from '@/features/auth/session.server'
 import { SupportModeProvider } from '@/features/i18n/support-mode-provider'
 import { getInitialSupportMode } from '@/features/i18n/support-mode.server'
 import { routing } from '@/features/i18n/routing'
 import type { Locale } from '@/features/i18n/types'
+import { parseEmailSettings } from '@/lib/email'
 import '../globals.css'
 
 const geistSans = Geist({
@@ -112,7 +114,16 @@ export default async function LocaleLayout({
             key={`${typedLocale}:${initialSupportMode}`}
             persist={session ? persistSupportMode : undefined}
           >
-            <AppShell session={session}>{children}</AppShell>
+            <AppShell
+              notice={
+                session && !session.user.addressConfirmed && parseEmailSettings() ? (
+                  <ConfirmAddressReminder email={session.user.email} />
+                ) : null
+              }
+              session={session}
+            >
+              {children}
+            </AppShell>
           </SupportModeProvider>
         </NextIntlClientProvider>
       </body>

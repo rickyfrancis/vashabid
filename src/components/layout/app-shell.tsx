@@ -5,9 +5,12 @@ import { Header } from './header'
 
 export function AppShell({
   children,
+  notice,
   session,
 }: {
   children: React.ReactNode
+  /** Shown between the header and every page. */
+  notice?: React.ReactNode
   session: Session | null
 }) {
   const shell = useTranslations('Shell')
@@ -21,6 +24,7 @@ export function AppShell({
         {shell('skipToContent')}
       </a>
       <Header session={session} />
+      {notice}
       <main className="relative z-10 flex flex-1 flex-col" id="main-content">
         {children}
       </main>
