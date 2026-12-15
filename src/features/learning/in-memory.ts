@@ -11,7 +11,9 @@ import type {
 } from './types'
 import type { SentenceWord } from '@/features/words/sentence-word-repository'
 import type { CollocationPair, CollocationPairsPort, HiddenWordsPort } from './collocation-cards'
+import type { PresentForms, PresentFormsPort } from './form-cards'
 import type { SentenceQuery, SharedSentence, SharedSentencesPort } from './shared-sentences'
+import { isFormCardType } from './review-types'
 import type {
   CardFacts,
   CardFactsPort,
@@ -167,6 +169,12 @@ export class InMemoryReviewCards implements ReviewCardRepositoryPort {
       .map((card) => this.copy(card))
   }
 
+  async findFormCards(learnerId: LearnerId): Promise<ReviewCard[]> {
+    return this.of(learnerId)
+      .filter((card) => isFormCardType(card.cardType))
+      .map((card) => this.copy(card))
+  }
+
   async findSentencesShownSince(learnerId: LearnerId, since: Date): Promise<SentenceShown[]> {
     return (this.log.get(String(learnerId)) ?? []).flatMap((entry) =>
       entry.example !== undefined && entry.example !== null && entry.reviewedAt.getTime() >= since.getTime()
@@ -241,6 +249,16 @@ export class InMemoryCollocationPairs implements CollocationPairsPort {
   async findPairs(wordIds: readonly WordId[]): Promise<CollocationPair[]> {
     const wanted = new Set(wordIds.map(String))
     return this.pairs.filter((pair) => wanted.has(String(pair.wordId)) && wanted.has(String(pair.partnerId)))
+  }
+}
+
+/** The verbs with a present change of the engine's tests (#93). */
+export class InMemoryPresentForms implements PresentFormsPort {
+  constructor(private readonly verbs: PresentForms[]) {}
+
+  async findPresentForms(wordIds: readonly WordId[]): Promise<PresentForms[]> {
+    const wanted = new Set(wordIds.map(String))
+    return this.verbs.filter((verb) => wanted.has(String(verb.wordId)))
   }
 }
 
