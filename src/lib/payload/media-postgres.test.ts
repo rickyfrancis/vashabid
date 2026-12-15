@@ -183,10 +183,9 @@ describe.skipIf(!url)('images over REST (real Postgres)', () => {
     const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="6" height="4"><script>alert(1)</script></svg>'
     const html = '<!doctype html><title>Page</title><script>alert(1)</script>'
 
-    /** The message on the file field, where the admin shows it. */
+    /** The status and the message, which the admin shows as it is. */
     async function refusal(response: Response) {
-      const body = await response.json()
-      return { field: body.errors?.[0]?.data?.errors?.[0], status: response.status }
+      return { message: (await response.json()).errors?.[0]?.message, status: response.status }
     }
 
     test.each([
@@ -216,7 +215,7 @@ describe.skipIf(!url)('images over REST (real Postgres)', () => {
       const response = await upload('editor', { bytes: Buffer.from(content, 'latin1'), name, type })
 
       expect(await refusal(response)).toEqual({
-        field: expect.objectContaining({ message: 'Only JPEG, PNG, WebP and AVIF images are accepted.', path: 'file' }),
+        message: 'Only JPEG, PNG, WebP and AVIF images are accepted.',
         status: 400,
       })
       expect(await readdir(directory)).toEqual(before)
@@ -237,7 +236,7 @@ describe.skipIf(!url)('images over REST (real Postgres)', () => {
     const pngOf = (size: number) => Buffer.concat([png, Buffer.alloc(size - png.length)])
     const fiveMegabytes = 5 * 1024 * 1024
     const tooLarge = {
-      field: expect.objectContaining({ message: 'Images can be up to 5 MB.', path: 'file' }),
+      message: 'Images can be up to 5 MB.',
       status: 400,
     }
 
@@ -276,7 +275,7 @@ describe.skipIf(!url)('images over REST (real Postgres)', () => {
       )
 
       expect(await refusal(response)).toEqual({
-        field: expect.objectContaining({ message: 'Upload the image file itself, not a link to it.', path: 'file' }),
+        message: 'Upload the image file itself, not a link to it.',
         status: 400,
       })
     })

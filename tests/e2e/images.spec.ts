@@ -29,7 +29,7 @@ test('an editor uploads an image in the admin and visitors are served it', async
     await signInToAdmin(page, editor.email, editor.password)
     await page.goto('/admin/collections/media/create')
     const file = page.locator('input[type="file"]')
-    await page.getByLabel('Alt').fill('A red field')
+    await page.getByRole('textbox', { name: 'Alt' }).fill('A red field')
     await page.getByLabel('License name').fill('CC BY-SA 4.0')
 
     // A file that only says it is a PNG is refused, and the form says why.
