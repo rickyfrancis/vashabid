@@ -37,7 +37,9 @@
 ## What can be learned
 
 - **Payload's login writes the whole user back**, from a copy read before the password check. A login that overlapped a
-  reset brought the old password back. Only a test with both at once showed it.
+  reset brought the old password back. Only a test with both at once showed it. The same copy took back a confirmation,
+  an admin's untick and a change of address. Those always run the collection's hooks, which login and logout don't: a
+  hook notes the change, and any other write keeps the address and its confirmation as they are (`old-address.ts`).
 - **A custom endpoint gets no parsed body.** Payload does that for its own endpoints only (`addDataAndFileToRequest`).
 - **A test must not need the tests before it**: the one on the log first did, and would have failed on a retry.
 - **An app under test may never stop by itself.** Next.js waits for open connections, and a browser holds some on which
@@ -50,6 +52,6 @@
 
 - Sign-up still says when an address has an account. Hiding that needs a sign-up that waits for the confirmation.
 - The hourly limits are counted per process, like the site's other limits.
-- A confirmation in the same moment as a login can get lost; the note stays and sends another link.
-- An account made over the API gets the note, not the first email.
+- An account made over the API gets the note, not the first email. Learners cannot reach the API on a public host, and the
+  note offers the email.
 - Pages need JavaScript to show: the site's loading state hides them until then.

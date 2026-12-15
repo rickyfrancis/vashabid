@@ -1,9 +1,9 @@
 // @vitest-environment node
 import type { Payload } from 'payload'
-import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 
 import { createAccount, everyTable, PASSWORD } from '@/features/account/test-support/accounts'
-import { accountLinksApp, linkIn, NEW_PASSWORD, tokenIn, type AccountLinksApp } from './test-support/app'
+import { accountLinksApp, type AccountLinksApp, heldWrite, linkIn, NEW_PASSWORD, tokenIn } from './test-support/app'
 
 /** Setting a new password with a link from an email (#107), on a real Postgres and a mail server of the test's own. */
 describe.skipIf(!process.env.DATABASE_URL)('a new password by email (real Postgres)', () => {
@@ -208,20 +208,6 @@ describe.skipIf(!process.env.DATABASE_URL)('a new password by email (real Postgr
   })
 
   describe('when something else happens at the same time', () => {
-    /** Holds the next write to a user, made from a copy read before, until `release`. */
-    function heldWrite() {
-      const updateOne = payload.db.updateOne.bind(payload.db)
-      let release = () => {}
-      let reached = () => {}
-      const held = new Promise<void>((resolve) => (release = resolve))
-      const waiting = new Promise<void>((resolve) => (reached = resolve))
-      vi.spyOn(payload.db, 'updateOne').mockImplementationOnce(async (args) => {
-        reached()
-        await held
-        return updateOne(args)
-      })
-      return { release, waiting }
-    }
     const signedIn = async (token?: string) =>
       (await payload.auth({ headers: new Headers({ Authorization: `JWT ${token}` }) })).user !== null
 
@@ -250,7 +236,7 @@ describe.skipIf(!process.env.DATABASE_URL)('a new password by email (real Postgr
     test('a login with the old password neither brings it back nor stays signed in', async () => {
       const { email } = await confirmed('Overlapping Learner')
       const token = await tokenFor(email)
-      const { release, waiting } = heldWrite()
+      const { release, waiting } = heldWrite(payload)
 
       const login = payload.login({ collection: 'users', data: { email, password: PASSWORD } }).catch(() => null)
       await waiting
@@ -266,7 +252,7 @@ describe.skipIf(!process.env.DATABASE_URL)('a new password by email (real Postgr
       const device = await payload.login({ collection: 'users', data: { email, password: PASSWORD } })
       expect(await signedIn(device.token)).toBe(true)
       const token = await tokenFor(email)
-      const { release, waiting } = heldWrite()
+      const { release, waiting } = heldWrite(payload)
 
       const change = payload.update({ collection: 'users', data: { supportMode: 'en' }, id, overrideAccess: true })
       await waiting

@@ -1,4 +1,5 @@
 import type { Payload } from 'payload'
+import { vi } from 'vitest'
 
 import { realPayload } from '@/lib/worter-import/test-support/real-payload'
 import { catchMail, type CaughtEmail } from '@/test/mail-catcher'
@@ -44,3 +45,18 @@ export function linkIn({ text }: CaughtEmail): string {
 }
 
 export const tokenIn = (email: CaughtEmail) => new URL(linkIn(email)).searchParams.get('token') ?? ''
+
+/** Holds the next write to a user, made from a copy read before, until `release`. */
+export function heldWrite(payload: Payload) {
+  const updateOne = payload.db.updateOne.bind(payload.db)
+  let release = () => {}
+  let reached = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  const waiting = new Promise<void>((resolve) => (reached = resolve))
+  vi.spyOn(payload.db, 'updateOne').mockImplementationOnce(async (args) => {
+    reached()
+    await held
+    return updateOne(args)
+  })
+  return { release, waiting }
+}

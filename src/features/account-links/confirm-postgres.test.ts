@@ -1,10 +1,10 @@
 // @vitest-environment node
-import type { Payload } from 'payload'
+import { createLocalReq, logoutOperation, type Payload } from 'payload'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 
 import { createAccount, everyTable, PASSWORD } from '@/features/account/test-support/accounts'
 import { restApi } from '@/test/rest-api'
-import { accountLinksApp, linkIn, NEW_PASSWORD, tokenIn, type AccountLinksApp } from './test-support/app'
+import { accountLinksApp, heldWrite, linkIn, NEW_PASSWORD, tokenIn, type AccountLinksApp } from './test-support/app'
 
 /** Confirming an account's address (#107), on a real Postgres and a mail server of the test's own. */
 describe.skipIf(!process.env.DATABASE_URL)('the address of an account (real Postgres)', () => {
@@ -141,6 +141,102 @@ describe.skipIf(!process.env.DATABASE_URL)('the address of an account (real Post
     })
   })
 
+  describe('when something else writes the account at the same time', () => {
+    const login = (email: string) => payload.login({ collection: 'users', data: { email, password: PASSWORD } })
+    const session = (token?: string) => payload.auth({ headers: new Headers({ Authorization: `JWT ${token}` }) })
+    const signedIn = async (token?: string) => (await session(token)).user !== null
+    const update = (id: number, data: object) => payload.update({ collection: 'users', data, id, overrideAccess: true })
+    const address = async (id: number) => {
+      const { addressConfirmed, email } = await payload.findByID({ collection: 'users', id, overrideAccess: true })
+      return { addressConfirmed, email }
+    }
+
+    test('a login leaves it confirmed, and stays signed in', async () => {
+      const { email, id } = await createAccount(payload, 'Arriving Learner')
+      const token = await tokenFor(email)
+      const { release, waiting } = heldWrite(payload)
+
+      const arriving = login(email)
+      await waiting
+      expect(await app.service.confirmAddress(token)).toEqual({ kind: 'confirmed' })
+      release()
+
+      expect(await signedIn((await arriving).token)).toBe(true)
+      expect(await isConfirmed(id)).toBe(true)
+    })
+
+    test('a logout leaves it confirmed, and ends the session', async () => {
+      const { email, id } = await createAccount(payload, 'Leaving Learner')
+      const device = await login(email)
+      const { user } = await session(device.token)
+      const token = await tokenFor(email)
+      const { release, waiting } = heldWrite(payload)
+
+      const req = await createLocalReq({ user: user! }, payload)
+      const leaving = logoutOperation({ collection: payload.collections.users, req })
+      await waiting
+      await app.service.confirmAddress(token)
+      release()
+      await leaving
+
+      expect(await signedIn(device.token)).toBe(false)
+      expect(await isConfirmed(id)).toBe(true)
+    })
+
+    test('a change of settings is kept and leaves it confirmed', async () => {
+      const { email, id } = await createAccount(payload, 'Adjusting Learner')
+      const token = await tokenFor(email)
+      const { release, waiting } = heldWrite(payload)
+
+      const change = update(id, { supportMode: 'en' })
+      await waiting
+      await app.service.confirmAddress(token)
+      release()
+
+      expect(await change).toMatchObject({ addressConfirmed: true, supportMode: 'en' })
+    })
+
+    test('a login does not confirm again what an admin has just unticked', async () => {
+      const { email, id } = await createAccount(payload, 'Doubted Learner', { addressConfirmed: true })
+      const { release, waiting } = heldWrite(payload)
+
+      const arriving = login(email)
+      await waiting
+      await update(id, { addressConfirmed: false })
+      release()
+
+      expect(await signedIn((await arriving).token)).toBe(true)
+      expect(await isConfirmed(id)).toBe(false)
+    })
+
+    test('a login brings back neither the old address nor its confirmation', async () => {
+      const { email, id } = await createAccount(payload, 'Moving Learner', { addressConfirmed: true })
+      const { release, waiting } = heldWrite(payload)
+
+      const arriving = login(email)
+      await waiting
+      await update(id, { email: 'moving-learner-2@example.com' })
+      release()
+
+      expect(await signedIn((await arriving).token)).toBe(true)
+      expect(await address(id)).toEqual({ addressConfirmed: false, email: 'moving-learner-2@example.com' })
+    })
+
+    test('a login does not hand the confirmation of the new address to the old one', async () => {
+      const { email, id } = await createAccount(payload, 'Relocated Learner')
+      const { release, waiting } = heldWrite(payload)
+
+      const arriving = login(email)
+      await waiting
+      await update(id, { email: 'relocated-learner-2@example.com' })
+      await app.service.confirmAddress(await tokenFor('relocated-learner-2@example.com'))
+      release()
+      await arriving
+
+      expect(await address(id)).toEqual({ addressConfirmed: true, email: 'relocated-learner-2@example.com' })
+    })
+  })
+
   describe('over the API', () => {
     const patch = (id: number, data: object, as: Awaited<ReturnType<typeof api.account>>) => api.call('PATCH', `users/${id}`, as, data)
 
@@ -167,6 +263,18 @@ describe.skipIf(!process.env.DATABASE_URL)('the address of an account (real Post
       await patch(learner.id, { addressConfirmed: true }, await api.account('api admin', 'admin'))
 
       expect(await isConfirmed(learner.id)).toBe(true)
+    })
+
+    test('can be taken back by an admin, for one account or for several at once', async () => {
+      const admin = await api.account('doubting admin', 'admin')
+      const ids: number[] = []
+      for (const name of ['Doubt One', 'Doubt Two', 'Doubt Three']) ids.push((await createAccount(payload, name, { addressConfirmed: true })).id)
+
+      await patch(ids[0], { addressConfirmed: false }, admin)
+      expect(await Promise.all(ids.map(isConfirmed))).toEqual([false, true, true])
+
+      await api.call('PATCH', `users?where[id][in]=${ids.join(',')}`, admin, { addressConfirmed: false })
+      expect(await Promise.all(ids.map(isConfirmed))).toEqual([false, false, false])
     })
 
     test('counts as confirmed for editors and admins an admin makes, not for learners', async () => {

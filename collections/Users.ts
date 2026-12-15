@@ -15,6 +15,7 @@ import {
 } from '../src/lib/payload/access'
 import { locales } from '../src/features/i18n/types'
 import { supportModes } from '../src/features/i18n/support-mode'
+import { decideOnAddress } from '../src/lib/payload/old-address'
 import { forgottenPasswordEndpoints } from './endpoints/forgotten-password'
 import {
   confirmEditorialAddress,
@@ -72,7 +73,8 @@ export const Users: CollectionConfig = {
   },
   endpoints: forgottenPasswordEndpoints,
   hooks: {
-    beforeChange: [endOpenLinks],
+    // `decideOnAddress` last: it looks at what the others made of the address.
+    beforeChange: [endOpenLinks, decideOnAddress],
     beforeLogin: [rejectSuspendedLogin],
     beforeDelete: [removeAccountData],
     beforeOperation: [enforceSignupRateLimit, keepLastAdmin],
