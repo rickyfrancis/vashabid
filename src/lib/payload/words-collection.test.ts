@@ -315,7 +315,9 @@ describe('words collection schema', () => {
       required: true,
       type: 'select',
     })
-    expect(lifecycle.admin?.description).toContain('Archive instead of deleting')
+    expect(lifecycle).toMatchObject({
+      admin: { description: expect.stringContaining('Archive instead of deleting') },
+    })
   })
 
   test('has no usefulness score; rank and batch replace it', () => {

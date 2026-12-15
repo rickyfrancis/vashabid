@@ -79,7 +79,7 @@ describe('content field helpers', () => {
       (candidate) => 'name' in candidate && candidate.name === 'slug',
     )
 
-    expect(labeledSlug?.label).toBe('Public URL slug')
+    expect(labeledSlug).toMatchObject({ label: 'Public URL slug' })
   })
 
   test('uses the canonical CEFR values and supports optional fields', () => {
@@ -160,7 +160,7 @@ describe('content field helpers', () => {
   test('creates configurable review metadata with safe defaults', () => {
     const review = createReviewMetadataField(['german', 'bangla'])
 
-    expect(review.name).toBe('review')
+    expect(review).toMatchObject({ name: 'review' })
     expect(fieldNames(review.fields)).toEqual([
       'germanReviewed',
       'banglaReviewed',
@@ -174,7 +174,7 @@ describe('content field helpers', () => {
   test('creates optional source and license metadata', () => {
     const source = createSourceMetadataField()
 
-    expect(source.name).toBe('source')
+    expect(source).toMatchObject({ name: 'source' })
     expect(fieldNames(source.fields)).toEqual([
       'attribution',
       'sourceUrl',

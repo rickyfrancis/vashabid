@@ -31,7 +31,7 @@ type Data = Record<string, unknown>
 /** The import as it was: a name, a rank and a group with one figure. */
 const before: ImportedCollection<Row> = {
   collection: 'words',
-  createData: (row) => ({ ...before.updateData(row), importKey: row.importKey }),
+  createData: (row, references) => ({ ...before.updateData(row, references), importKey: row.importKey }),
   importedValues: (source) => ({
     figures: { count: (source.figures as Data | undefined)?.count ?? null },
     name: source.name ?? null,
@@ -44,7 +44,7 @@ const before: ImportedCollection<Row> = {
 /** The import with a new field (a note) and a new figure in the group (a share). */
 const after: ImportedCollection<Row> = {
   ...before,
-  createData: (row) => ({ ...after.updateData(row), importKey: row.importKey }),
+  createData: (row, references) => ({ ...after.updateData(row, references), importKey: row.importKey }),
   importedValues: (source) => {
     const figures = (source.figures ?? {}) as Data
     return {
@@ -62,7 +62,7 @@ const after: ImportedCollection<Row> = {
   }),
 }
 
-const options = { worterVersion: 'db-test' }
+const options = { importKeyIDs: {}, worterVersion: 'db-test' }
 
 const rows: Row[] = [
   { figures: { count: 5 }, importKey: 'a', name: 'Apfel', rank: 1 },
