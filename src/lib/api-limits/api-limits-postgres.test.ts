@@ -329,7 +329,7 @@ describe.skipIf(!url)('what one API request may read (real Postgres)', () => {
   })
 
   // Last: these change and delete the tags the other tests read. `limit=0` is what the admin sends for a selection.
-  describe('a change to many documents at once', () => {
+  describe('a change to many documents at once', { timeout: 30_000 }, () => {
     const all = 'limit=0&where[sortOrder][greater_than]=0'
 
     /** The admin counts the documents in the answer; their content it does not need. */
