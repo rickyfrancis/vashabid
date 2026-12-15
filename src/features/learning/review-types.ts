@@ -79,13 +79,13 @@ export type ReviewLogEntry = RecordedAnswer
 /**
  * A learner's review cards. As a `ReviewStatePort` it gives each word's
  * review state (introduced at its first card, the lowest stability of its
- * cards; collocation cards are about a pair and don't count).
+ * cards; only its card set counts, not collocation or form cards).
  */
 export interface ReviewCardRepositoryPort extends ReviewStatePort {
   /** The learner's cards due by `now`, by due time, then in the order they were made. */
   findDue(learnerId: LearnerId, now: Date): Promise<ReviewCard[]>
   findCard(learnerId: LearnerId, cardId: ReviewCardId): Promise<ReviewCard | null>
-  /** The word card types the learner has for each of these words (#41: complete card sets); collocation cards not counted. */
+  /** The word card types the learner has for each of these words (#41: complete card sets); collocation and form cards not counted. */
   findCardTypes(learnerId: LearnerId, wordIds: readonly WordId[]): Promise<{ cardType: ReviewCardType; wordId: WordId }[]>
   /** The learner's collocation cards (#88), whether due or not. */
   findCollocationCards(learnerId: LearnerId): Promise<ReviewCard[]>

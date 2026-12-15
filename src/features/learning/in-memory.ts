@@ -13,7 +13,7 @@ import type { SentenceWord } from '@/features/words/sentence-word-repository'
 import type { CollocationPair, CollocationPairsPort, HiddenWordsPort } from './collocation-cards'
 import type { PresentForms, PresentFormsPort } from './form-cards'
 import type { SentenceQuery, SharedSentence, SharedSentencesPort } from './shared-sentences'
-import { isFormCardType } from './review-types'
+import { isFormCardType, isWordCardType } from './review-types'
 import type {
   CardFacts,
   CardFactsPort,
@@ -104,7 +104,7 @@ export class InMemoryReviewStates implements ReviewStatePort {
   }
 }
 
-const isWordCard = (card: ReviewCard) => card.cardType !== 'collocation'
+const isWordCard = (card: ReviewCard) => isWordCardType(card.cardType)
 
 /** The review cards of the engine's tests, with their review log; ids 1, 2, … in the order made. */
 export class InMemoryReviewCards implements ReviewCardRepositoryPort {

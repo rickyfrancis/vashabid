@@ -107,12 +107,14 @@ interface ExtraCardsToday {
 }
 
 /**
- * Whether a due card comes up: a word's card while its word does; a
- * collocation card while the option is on and both its words count.
+ * Whether a due card comes up: a word's card while its word does; a form card
+ * (#93) the same while the option is on; a collocation card (#88) while its
+ * option is on and both its words count.
  */
-function comesUp(card: ReviewCard, state: LearnerState, collocationCards: boolean): boolean {
+function comesUp(card: ReviewCard, state: LearnerState, extra: ExtraCardsToday): boolean {
+  if (isFormCardType(card.cardType)) return extra.form.on && state.comesUpForReview(card.wordId)
   if (card.cardType !== 'collocation') return state.comesUpForReview(card.wordId)
-  if (!collocationCards || card.partnerId === null || card.partnerId === undefined) return false
+  if (!extra.collocation.on || card.partnerId === null || card.partnerId === undefined) return false
   return state.pairsWith(card.wordId) && state.pairsWith(card.partnerId)
 }
 
@@ -245,21 +247,37 @@ export class ReviewEngine {
 
   /**
    * The cards due by now that come up: word cards of words in review;
-   * collocation cards (#88) while the option is on, both words count and
-   * #25 still has the pair (strong), so a pair a later import drops or
-   * weakens takes its card out, the card kept.
+   * collocation cards (#88) and form cards (#93) while their option is on
+   * and Wörter still has what they ask: a pair a later import drops or
+   * weakens, or a verb it leaves without a present change, takes its card
+   * out, the card kept.
    */
   private async dueCards(learner: Learner, state: LearnerState, extra: ExtraCardsToday, now: Date): Promise<ReviewCard[]> {
-    const due = (await this.ports.cards.findDue(learner.id, now)).filter((card) => comesUp(card, state, extra.collocation.on))
-    const pairCards = due.filter((card) => card.cardType === 'collocation')
-    if (pairCards.length === 0) return due
-    const wordIds = [...new Set(pairCards.flatMap((card) => [Number(card.wordId), Number(card.partnerId)]))]
-    const available = new Set(
-      this.ports.collocations
-        ? cardPairs(await this.ports.collocations.findPairs(wordIds)).map((pair) => pairKey(pair.wordId, pair.partnerId))
-        : [],
-    )
-    return due.filter((card) => card.cardType !== 'collocation' || available.has(pairKey(card.wordId, card.partnerId ?? '')))
+    const due = (await this.ports.cards.findDue(learner.id, now)).filter((card) => comesUp(card, state, extra))
+    const [pairs, verbs] = await Promise.all([
+      this.availablePairs(due.filter((card) => card.cardType === 'collocation')),
+      this.availableVerbs(due.filter((card) => card.cardType === 'present-forms')),
+    ])
+    return due.filter((card) => {
+      if (card.cardType === 'collocation') return pairs.has(pairKey(card.wordId, card.partnerId ?? ''))
+      if (card.cardType === 'present-forms') return verbs.has(String(card.wordId))
+      return true
+    })
+  }
+
+  /** Which of these collocation cards' pairs #25 still has, strong, by pair key. */
+  private async availablePairs(cards: readonly ReviewCard[]): Promise<ReadonlySet<string>> {
+    if (cards.length === 0 || !this.ports.collocations) return new Set()
+    const wordIds = [...new Set(cards.flatMap((card) => [Number(card.wordId), Number(card.partnerId)]))]
+    const pairs = cardPairs(await this.ports.collocations.findPairs(wordIds))
+    return new Set(pairs.map((pair) => pairKey(pair.wordId, pair.partnerId)))
+  }
+
+  /** Which of these form cards' verbs still have a present change. */
+  private async availableVerbs(cards: readonly ReviewCard[]): Promise<ReadonlySet<string>> {
+    if (cards.length === 0 || !this.ports.presentForms) return new Set()
+    const verbs = await this.ports.presentForms.findPresentForms(cards.map((card) => card.wordId))
+    return new Set(verbs.map((verb) => String(verb.wordId)))
   }
 
   /**
