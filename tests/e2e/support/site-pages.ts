@@ -1,0 +1,20 @@
+import { readdirSync } from 'node:fs'
+import { basename, dirname } from 'node:path'
+
+/** A page with an address of its own needs an example here. */
+const EXAMPLES: Record<string, string> = {
+  'batches/[batch]': 'batches/1',
+  'batches/[batch]/reading': 'batches/1/reading',
+  'grammar/[slug]': 'grammar/articles',
+  'phrases/[slug]': 'phrases/es-tut-mir-leid',
+  'scenarios/[slug]': 'scenarios/im-cafe-bestellen',
+  'words/[slug]': 'words/der-mann',
+}
+
+/** Every page of the site, from its folder, as what follows `/en/` in its address; the home page is empty. */
+export const SITE_PAGES = readdirSync('app/(frontend)/[locale]', { recursive: true })
+  .map(String)
+  .filter((file) => basename(file) === 'page.tsx' && !file.includes('[...rest]'))
+  .map((file) => (dirname(file) === '.' ? '' : dirname(file)))
+  .map((page) => EXAMPLES[page] ?? page)
+  .sort()

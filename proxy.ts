@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import createMiddleware from 'next-intl/middleware'
 import { routing } from '@/features/i18n/routing'
 import { isPrivateHost, isUploadedImage, plainNotFound } from '@/lib/private-hosts'
+import { contentSecurityPolicy, httpsOnlyHeader, isHttpsOnly, permissionsPolicy } from '@/lib/security-headers'
 
 const localize = createMiddleware(routing)
 
@@ -13,6 +14,13 @@ const localizeInPlace = createMiddleware({
 })
 
 export default function proxy(request: NextRequest) {
+  const response = answer(request)
+  // `HTTPS_ONLY` is a setting of the running app, so `next.config.ts`, which is fixed at build, can't do this.
+  if (isHttpsOnly(request.headers)) response.headers.set(httpsOnlyHeader.key, httpsOnlyHeader.value)
+  return response
+}
+
+function answer(request: NextRequest): Response {
   const { pathname } = request.nextUrl
 
   if (isUnder('/api', pathname)) {
@@ -22,10 +30,36 @@ export default function proxy(request: NextRequest) {
   }
 
   if (isUnder('/admin', pathname)) {
-    return isPrivateHost(request.headers) ? NextResponse.next() : siteNotFound(request)
+    return isPrivateHost(request.headers)
+      ? withPagePolicy('admin', request, passOn)
+      : withPagePolicy('site', request, siteNotFound)
   }
 
-  return localize(request)
+  return withPagePolicy('site', request, NOT_LOCALIZED.test(pathname) ? passOn : localize)
+}
+
+/** Files, and addresses that look like one. Next.js answers some of these with a page too, such as `/en/no.such`. */
+const NOT_LOCALIZED = /^\/(?:_next|_vercel)|\./
+
+function passOn(request: NextRequest) {
+  return NextResponse.next({ request: { headers: request.headers } })
+}
+
+/**
+ * The answer with the security headers of a page: its content security policy, with a nonce for this one request, and
+ * what it may ask the visitor for. `next.config.ts` sends the headers that are the same everywhere.
+ */
+function withPagePolicy(area: 'admin' | 'site', request: NextRequest, respond: (request: NextRequest) => Response) {
+  const development = process.env.NODE_ENV === 'development'
+  const policy = contentSecurityPolicy(area, { development, nonce: crypto.randomUUID() })
+
+  // Next.js reads the nonce from the request. This also replaces a policy a visitor sent.
+  request.headers.set('content-security-policy', policy)
+
+  const response = respond(request)
+  response.headers.set('content-security-policy', policy)
+  response.headers.set('permissions-policy', permissionsPolicy(request.nextUrl.pathname))
+  return response
 }
 
 /** The site's not-found page in the visitor's language, under the address they asked for. */
@@ -49,7 +83,8 @@ function isUnder(route: string, pathname: string) {
 
 export const config = {
   matcher: [
-    '/((?!api(?:/|$)|admin(?:/|$)|_next|_vercel|.*\\..*).*)',
+    // Everything that can be a page. `/admin` and `/api` have entries of their own.
+    '/((?!api(?:/|$)|admin(?:/|$)|_next/static/|_next/image).*)',
     '/admin/:path*',
     // All but large and chunked bodies: Next.js cuts a body the proxy sees at 10 MB, and the API would get a broken one.
     // The API's own route file checks every request, those too.
