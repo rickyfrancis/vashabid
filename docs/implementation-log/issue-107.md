@@ -40,6 +40,9 @@
   reset brought the old password back. Only a test with both at once showed it.
 - **A custom endpoint gets no parsed body.** Payload does that for its own endpoints only (`addDataAndFileToRequest`).
 - **A test must not need the tests before it**: the one on the log first did, and would have failed on a retry.
+- **An app under test may never stop by itself.** Next.js waits for open connections, and a browser holds some on which
+  it never sends anything. A test that stopped its app with a page open timed out now and then; `startApp` ends the app
+  after three seconds.
 - The generated `down` drops constraints after a `CASCADE` has taken them, as in #97. Running up, down and up again on a
   real Postgres finds it.
 

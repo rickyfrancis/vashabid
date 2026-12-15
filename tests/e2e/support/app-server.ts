@@ -25,7 +25,10 @@ export async function startApp(settings: Record<string, string> | ((port: number
     if (app.exitCode !== null || app.signalCode !== null) return
     const closed = new Promise((resolve) => app.once('close', resolve))
     app.kill()
+    // It waits for open connections, and a browser keeps some on which it never asks for anything.
+    const force = setTimeout(() => app.kill('SIGKILL'), 3_000)
     await closed
+    clearTimeout(force)
   }
 
   for (const deadline = Date.now() + 60_000; ; await wait(200)) {
