@@ -217,30 +217,43 @@ describe('prepare: examples', () => {
       ...credit,
     })
 
+    /** Prepared together, once, and found again by their sentence. */
+    const creditsOf = (credits: Record<string, Partial<WorterExampleRow>>) => {
+      const examples = prepareExamples(
+        Object.entries(credits).map(([de, credit], index) => recorded({ ...credit, de, id: 701 + index, sort: index })),
+      )
+      return (sentence: string) => examples.find((example) => example.germanSentence === sentence)
+    }
+
     test("without an attribution link in Wörter, the link is the speaker's Tatoeba profile, URL-encoded", () => {
-      expect(prepareExamples([recorded({ audio_attribution_url: null })])[0]).toMatchObject({
+      const credit = creditsOf({
+        'Er geht.': { audio_attribution_url: ' ', audio_by: ' Jörg / 2 ' },
+        'Ich gehe.': { audio_attribution_url: null },
+        // A link that is not https counts as missing.
+        'Wir gehen.': { audio_attribution_url: 'javascript:alert(1)' },
+      })
+
+      expect(credit('Ich gehe.')).toMatchObject({
         recordingAttributionUrl: 'https://tatoeba.org/en/user/profile/gretelen',
         recordingLicense: 'CC BY-NC 4.0',
         recordingSpeaker: 'gretelen',
       })
-      expect(
-        prepareExamples([recorded({ audio_attribution_url: ' ', audio_by: ' Jörg / 2 ' })])[0],
-      ).toMatchObject({
+      expect(credit('Er geht.')).toMatchObject({
         recordingAttributionUrl: 'https://tatoeba.org/en/user/profile/J%C3%B6rg%20%2F%202',
         recordingSpeaker: 'Jörg / 2',
       })
+      expect(credit('Wir gehen.')?.recordingAttributionUrl).toBe('https://tatoeba.org/en/user/profile/gretelen')
     })
 
     test('an example without a recording has no credit, and a recording without a speaker no link', () => {
-      const none = { recordingAttributionUrl: null, recordingLicense: null, recordingSpeaker: null }
-      expect(prepareExamples([recorded({ audio_url: null })])[0]).toMatchObject({ ...none, recordingUrl: null })
-      expect(prepareExamples([recorded({ audio_by: null, audio_license: null })])[0]).toMatchObject(none)
-    })
+      const credit = creditsOf({
+        'Er geht.': { audio_by: null, audio_license: null },
+        'Ich gehe.': { audio_url: null },
+      })
 
-    test('an attribution link that is not https never reaches the bundle', () => {
-      expect(
-        prepareExamples([recorded({ audio_attribution_url: 'javascript:alert(1)' })])[0].recordingAttributionUrl,
-      ).toBe('https://tatoeba.org/en/user/profile/gretelen')
+      const none = { recordingAttributionUrl: null, recordingLicense: null, recordingSpeaker: null }
+      expect(credit('Ich gehe.')).toMatchObject({ ...none, recordingUrl: null })
+      expect(credit('Er geht.')).toMatchObject(none)
     })
   })
 

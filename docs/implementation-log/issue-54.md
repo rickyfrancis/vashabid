@@ -84,7 +84,27 @@
 
 ## Verification
 
-@@VERIFICATION@@
+- **Full data** (the snapshot `local:589528229615`, `DATABASE_PUSH=false`,
+  `NODE_OPTIONS=--max-old-space-size=4096`): main's import into a migrated,
+  empty database, then this migration, then this branch's import twice.
+
+  | Run | Updated | Conflicts | Edited | Wall time | Peak RSS |
+  | --- | --- | --- | --- | --- | --- |
+  | main (9dd1b5d), first import | 0 (all created) | 0 | 0 | 58 min 9 s | 2.47 GB |
+  | this branch | **5,825** (3,261 examples, 2,564 reading sentences) | 0 | 0 | 5 min 1 s | 2.47 GB |
+  | this branch again | **0** | 0 | 0 | 2 min 38 s | 2.81 GB |
+
+  After it all 5,825 recordings have a speaker, a license and an attribution
+  link. The first run wrote one version row per updated document and none for
+  the others; the second wrote none. The unit tests ran beside part of main's
+  import, so its time is high.
+- **Commons pages**: all 14,956 word recordings of the snapshot have the
+  expected shape, and the MD5 of every decoded file name starts with the
+  folder Commons keeps it in, so the names are decoded right.
+- **Seed fixture** regenerated: the diff holds only the three new fields (417 of
+  1,700 examples and 4 of 200 reading sentences have a credit). The manifest
+  keeps main's version label, as #26, #28 and #34 did.
+@@CI@@
 
 ## What can be learned
 
