@@ -1,0 +1,226 @@
+[
+  {
+    "attribution": "Hermit Dave, FrequencyWords; based on OpenSubtitles.org",
+    "importKey": "frequencywords-opensubtitles",
+    "license": "CC BY-SA 4.0",
+    "name": "FrequencyWords (OpenSubtitles 2018)",
+    "order": 1,
+    "url": "https://github.com/hermitdave/FrequencyWords"
+  },
+  {
+    "attribution": "Wiktionary contributors; extracted by Tatu Ylonen's wiktextract (kaikki.org)",
+    "importKey": "wiktionary-german-via-kaikki-org",
+    "license": "CC BY-SA 4.0",
+    "name": "Wiktionary (German) via kaikki.org",
+    "order": 2,
+    "url": "https://kaikki.org/dewiktionary/"
+  },
+  {
+    "attribution": "Netzverb Dictionary, verbformen.de (german-vocab-data, github.com/whiteboxcat/german-vocab-data: commit 0f4eb94 for word data, a1798cf for levels)",
+    "importKey": "netzverb-verbformen-de-via-german-vocab-data",
+    "license": "CC BY-SA 4.0",
+    "name": "Netzverb / verbformen.de via german-vocab-data",
+    "order": 3,
+    "url": "https://www.verbformen.de/"
+  },
+  {
+    "attribution": "Netzverb (www.verbformen.de); Netzverb (www.verben.de)",
+    "importKey": "netzverb-verbformen-de-verben-de-level-tags-crawled-to",
+    "license": "CC BY-SA 4.0",
+    "name": "Netzverb / verbformen.de, verben.de (level tags, crawled 2026-11-05 to 2026-11-28)",
+    "order": 4,
+    "url": "https://www.verbformen.de/"
+  },
+  {
+    "attribution": "DAFlex: Thomas François, Patricia Kerres, Damien De Meyere, Ferran Suñer Muñoz (CENTAL / VALIBEL, UCLouvain)",
+    "importKey": "daflex-cefrlex-cental-uclouvain-downloaded",
+    "license": "CC BY-NC-SA 4.0",
+    "name": "DAFlex (CEFRLex, CENTAL, UCLouvain; downloaded 2026-11-24)",
+    "order": 5,
+    "url": "https://cental.uclouvain.be/cefrlex/daflex/"
+  },
+  {
+    "attribution": "Frank Richter, TU Chemnitz (Ding)",
+    "importKey": "ding-de-en-dictionary-devel",
+    "license": "GPL-2.0-or-later",
+    "name": "Ding de-en dictionary (devel 2026-11-10)",
+    "order": 6,
+    "url": "https://dict.zero-g.net/"
+  },
+  {
+    "attribution": "Tatoeba contributors",
+    "importKey": "tatoeba",
+    "license": "CC BY 2.0 FR",
+    "name": "Tatoeba",
+    "order": 7,
+    "url": "https://tatoeba.org/"
+  },
+  {
+    "attribution": "The speaker named next to each recording",
+    "importKey": "tatoeba-audio-sentences-with-audio-export",
+    "license": "Per recording: CC BY 4.0 or CC BY-NC 4.0. Recordings with no license are not linked",
+    "name": "Tatoeba audio (sentences_with_audio export)",
+    "order": 8,
+    "url": "https://tatoeba.org/en/downloads"
+  },
+  {
+    "attribution": "Wiktionary contributors; extracted by Tatu Ylonen's wiktextract (kaikki.org)",
+    "importKey": "wiktionary-english-german-entries-via-kaikki-org",
+    "license": "CC BY-SA 4.0 / GFDL",
+    "name": "Wiktionary (English) German entries via kaikki.org",
+    "order": 9,
+    "url": "https://kaikki.org/dictionary/German/"
+  },
+  {
+    "attribution": "OpenSubtitles.org; P. Lison and J. Tiedemann (2016), OpenSubtitles2016, LREC 2016; J. Tiedemann (2012), Parallel Data, Tools and Interfaces in OPUS, LREC 2012",
+    "importKey": "opus-opensubtitles-de-en",
+    "license": "Non-commercial use (OpenSubtitles terms); please link to https://www.opensubtitles.org/ as the source",
+    "name": "OPUS OpenSubtitles v2024 (de-en)",
+    "order": 10,
+    "url": "https://opus.nlpl.eu/OpenSubtitles/de&en/v2024/OpenSubtitles"
+  },
+  {
+    "attribution": "Explosion AI; trained on the TIGER corpus",
+    "importKey": "spacy-de-dep-news-trf",
+    "license": "MIT (model)",
+    "name": "spaCy de_dep_news_trf 3.8.0",
+    "order": 11,
+    "url": "https://huggingface.co/spacy/de_dep_news_trf"
+  },
+  {
+    "attribution": "gambolputty/german-nouns",
+    "importKey": "german-nouns",
+    "license": "CC BY-SA 4.0",
+    "name": "german-nouns",
+    "order": 12,
+    "url": "https://github.com/gambolputty/german-nouns"
+  },
+  {
+    "attribution": "Digitales Wörterbuch der deutschen Sprache, BBAW",
+    "importKey": "dwds-snippet-api",
+    "license": "Not open (free to view); only page URLs are stored",
+    "name": "DWDS snippet API",
+    "order": 13,
+    "url": "https://www.dwds.de/d/api"
+  },
+  {
+    "attribution": "Wortschatz Leipzig / Leipzig Corpora Collection. D. Goldhahn, T. Eckart, U. Quasthoff: Building Large Monolingual Dictionaries at the Leipzig Corpora Collection: From 100 to 200 Languages. LREC 2012",
+    "importKey": "leipzig-corpora-collection-deu-news-1m",
+    "license": "CC BY (downloadable corpora; no version given). Terms: https://wortschatz.uni-leipzig.de/en/usage. Checked 2026-10-14. The sentences come from third-party news sites; for a commercial app ask the project for written confirmation",
+    "name": "Leipzig Corpora Collection: deu_news_2024_1M",
+    "order": 14,
+    "url": "https://wortschatz.uni-leipzig.de/en/download/deu"
+  },
+  {
+    "attribution": "eSpeak NG contributors",
+    "importKey": "espeak-ng-ubuntu-package-espeak-ng",
+    "license": "GPL-3.0-or-later (the program); the IPA is its output",
+    "name": "eSpeak NG 1.52.0 (Ubuntu package espeak-ng)",
+    "order": 15,
+    "url": "https://github.com/espeak-ng/espeak-ng"
+  },
+  {
+    "attribution": "OpenThesaurus.de (Daniel Naber and contributors)",
+    "importKey": "openthesaurus-text-export",
+    "license": "CC BY-SA 4.0 (chosen; also offered under LGPL 2.1)",
+    "name": "OpenThesaurus (text export)",
+    "order": 16,
+    "url": "https://www.openthesaurus.de/about/download"
+  },
+  {
+    "attribution": "Rebecca Sibrian and Franziska Borders; based on Grimm Grammar and Deutsch im Blick (COERLL, UT Austin)",
+    "importKey": "grammar-to-accompany-deutsch-im-blick-sibrian-borders-boise-state-university",
+    "license": "CC BY 4.0",
+    "name": "Grammar to Accompany Deutsch im Blick (Sibrian & Borders, Boise State University)",
+    "order": 17,
+    "url": "https://boisestate.pressbooks.pub/grammardeutschimblickgerm101/"
+  },
+  {
+    "attribution": "Grimm Grammar, Center for Open Educational Resources and Language Learning (COERLL), UT Austin",
+    "importKey": "grimm-grammar-coerll-university-of-texas-at-austin",
+    "license": "CC BY 4.0",
+    "name": "Grimm Grammar (COERLL, University of Texas at Austin)",
+    "order": 18,
+    "url": "https://coerll.utexas.edu/gg/"
+  },
+  {
+    "attribution": "ZUM.de and the authors named under each exercise",
+    "importKey": "zum-deutsch-lernen-zum-apps",
+    "license": "Per exercise, named under each; only open licenses kept",
+    "name": "ZUM Deutsch Lernen / ZUM-Apps",
+    "order": 19,
+    "url": "https://deutsch-lernen.zum.de"
+  },
+  {
+    "attribution": "Tatoeba contributors",
+    "importKey": "tatoeba-grammar-exercises-generated-from-its-sentences",
+    "license": "CC BY 2.0 FR",
+    "name": "Tatoeba (grammar exercises generated from its sentences)",
+    "order": 20,
+    "url": "https://tatoeba.org/"
+  },
+  {
+    "attribution": "LanguageTool contributors (grammar.xml, false-friends.xml)",
+    "importKey": "languagetool-german-rules",
+    "license": "LGPL 2.1 or later",
+    "name": "LanguageTool German rules",
+    "order": 21,
+    "url": "https://github.com/languagetool-org/languagetool"
+  },
+  {
+    "attribution": "Boyd, Hana, Nicolas, Meurers, Wisniewski, Abel, Schöne, Štindlová, Vettori: The MERLIN corpus (LREC 2014)",
+    "importKey": "merlin-written-learner-corpus",
+    "license": "CC BY-SA 4.0",
+    "name": "MERLIN Written Learner Corpus v1.2",
+    "order": 22,
+    "url": "https://hdl.handle.net/20.500.12124/59"
+  },
+  {
+    "attribution": "Brigitte Krenn and Stefan Evert, Austrian Research Institute for Artificial Intelligence (OFAI)",
+    "importKey": "german-pnv-krenn-pp-verb-collocations-ofai",
+    "license": "CC BY-NC-SA 3.0",
+    "name": "German_PNV_Krenn: PP-verb collocations (OFAI)",
+    "order": 23,
+    "url": "https://github.com/OFAI/German_SupportVerbConstructions_FigurativExpressions"
+  },
+  {
+    "attribution": "Goethe-Institut",
+    "importKey": "goethe-zertifikat-a1-pruefungsziele-testbeschreibung",
+    "license": "© Goethe-Institut (reference only)",
+    "name": "Goethe-Zertifikat A1 Prüfungsziele/Testbeschreibung (2022)",
+    "order": 24,
+    "url": "https://www.goethe.de/"
+  },
+  {
+    "attribution": "Karl Kirst, ZUM Deutsch Lernen",
+    "importKey": "zum-vggf-niveaustufen-im-daf-daz-unterricht",
+    "license": "CC BY 4.0",
+    "name": "ZUM: VGGF – Niveaustufen im DaF/DaZ-Unterricht",
+    "order": 25,
+    "url": "https://deutsch-lernen.zum.de"
+  },
+  {
+    "attribution": "DErivBase, Institute for Natural Language Processing (IMS), University of Stuttgart (Sebastian Padó); Zeller, Šnajder & Padó 2013, DErivBase: Inducing and Evaluating a Derivational Morphology Resource for German, ACL 2013; Zeller, Padó & Šnajder 2014, COLING 2014",
+    "importKey": "derivbase-and-ims-stuttgart",
+    "license": "CC BY-SA 3.0",
+    "name": "DErivBase v2.0 and v1.4.1 (IMS Stuttgart)",
+    "order": 26,
+    "url": "https://www.ims.uni-stuttgart.de/en/research/resources/lexica/derivbase/"
+  },
+  {
+    "attribution": "English Wikipedia contributors, \"Grammatical gender in German\", revision 1349047037 (2026-04-15)",
+    "importKey": "wikipedia-grammatical-gender-in-german",
+    "license": "CC BY-SA 4.0",
+    "name": "Wikipedia: Grammatical gender in German",
+    "order": 27,
+    "url": "https://en.wikipedia.org/wiki/Grammatical_gender_in_German"
+  },
+  {
+    "attribution": "Melanie Siegel and Francis Bond (2021), OdeNet: Compiling a German Wordnet from other Resources, GWC 2021",
+    "importKey": "odenet-offenes-deutsches-wordnet",
+    "license": "CC BY-SA 4.0",
+    "name": "OdeNet v1.4 (Offenes Deutsches WordNet)",
+    "order": 28,
+    "url": "https://github.com/hdaSprachtechnologie/odenet"
+  }
+]

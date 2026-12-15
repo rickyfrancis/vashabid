@@ -4,6 +4,18 @@
     "cefrLevel": "A1",
     "conversionWarnings": [],
     "englishTitle": "Noun gender: der, die, das",
+    "explanationCredits": [
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "Die Substantive – Nouns",
+        "sourceUrl": "https://boisestate.pressbooks.pub/grammardeutschimblickgerm101/chapter/nouns/"
+      },
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "Genus der Substantive – Nouns and grammatical gender",
+        "sourceUrl": "https://boisestate.pressbooks.pub/grammardeutschimblickgerm101/chapter/nouns-and-grammatical-gender/"
+      }
+    ],
     "explanations": [
       {
         "root": {
@@ -4006,6 +4018,13 @@
     "cefrLevel": "A1",
     "conversionWarnings": [],
     "englishTitle": "Definite and indefinite articles",
+    "explanationCredits": [
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "Die Artikel (ein Überblick) – Articles (Overview)",
+        "sourceUrl": "https://boisestate.pressbooks.pub/grammardeutschimblickgerm101/chapter/articles-overview/"
+      }
+    ],
     "explanations": [
       {
         "root": {
@@ -6384,6 +6403,13 @@
     "cefrLevel": "A1",
     "conversionWarnings": [],
     "englishTitle": "Noun plurals",
+    "explanationCredits": [
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "Der Plural von Substantiven – Noun plurals",
+        "sourceUrl": "https://boisestate.pressbooks.pub/grammardeutschimblickgerm101/chapter/noun-plurals/"
+      }
+    ],
     "explanations": [
       {
         "root": {
@@ -9537,6 +9563,13 @@
     "cefrLevel": "A1",
     "conversionWarnings": [],
     "englishTitle": "Personal pronouns and du vs. Sie",
+    "explanationCredits": [
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "Personalpronomen im Nominativ – Personal Pronouns in the Nominative Case",
+        "sourceUrl": "https://boisestate.pressbooks.pub/grammardeutschimblickgerm101/chapter/personal-pronouns-in-nominative/"
+      }
+    ],
     "explanations": [
       {
         "root": {
@@ -13771,6 +13804,18 @@
     "cefrLevel": "A1",
     "conversionWarnings": [],
     "englishTitle": "Present tense of regular verbs",
+    "explanationCredits": [
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "Die Verben – Verbs",
+        "sourceUrl": "https://boisestate.pressbooks.pub/grammardeutschimblickgerm101/chapter/verbs-overview-verben-uberblick/"
+      },
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "Regelmäßige Verben im Präsens – Present Tense Regular Verbs",
+        "sourceUrl": "https://boisestate.pressbooks.pub/grammardeutschimblickgerm101/chapter/verbs-present-tense-regular-verbs/"
+      }
+    ],
     "explanations": [
       {
         "root": {
@@ -19872,6 +19917,18 @@
     "cefrLevel": "A1",
     "conversionWarnings": [],
     "englishTitle": "sein and haben",
+    "explanationCredits": [
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "haben – to have",
+        "sourceUrl": "https://boisestate.pressbooks.pub/grammardeutschimblickgerm101/chapter/verbs-haben-to-have/"
+      },
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "sein – to be",
+        "sourceUrl": "https://boisestate.pressbooks.pub/grammardeutschimblickgerm101/chapter/verbs-sein-to-be/"
+      }
+    ],
     "explanations": [
       {
         "root": {
@@ -24936,6 +24993,24 @@
     "cefrLevel": "A1",
     "conversionWarnings": [],
     "englishTitle": "Numbers, the time and dates",
+    "explanationCredits": [
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "telling time : Die Uhrzeiten",
+        "sourceUrl": "https://coerll.utexas.edu/gg/gr/cas_04.html"
+      },
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "days of the week  : Die Tage der Woche",
+        "sourceUrl": "https://coerll.utexas.edu/gg/gr/cas_05.html"
+      },
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "months and seasons : Monate und die Jahreszeiten",
+        "sourceUrl": "https://coerll.utexas.edu/gg/gr/cas_06.html"
+      },
+      null
+    ],
     "explanations": [
       {
         "root": {
@@ -37597,6 +37672,13 @@
     "cefrLevel": "A1",
     "conversionWarnings": [],
     "englishTitle": "Verbs with a vowel change in the present",
+    "explanationCredits": [
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "Unregelmäßige Verben im Präsens – Present Tense Irregular Verbs",
+        "sourceUrl": "https://boisestate.pressbooks.pub/grammardeutschimblickgerm101/chapter/presenttenseirregularverbs/"
+      }
+    ],
     "explanations": [
       {
         "root": {
@@ -47435,6 +47517,13 @@
     "cefrLevel": "A1",
     "conversionWarnings": [],
     "englishTitle": "The verb in second position",
+    "explanationCredits": [
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "Die Wortstellung – Word Order",
+        "sourceUrl": "https://boisestate.pressbooks.pub/grammardeutschimblickgerm101/chapter/word-order-wortstellung/"
+      }
+    ],
     "explanations": [
       {
         "root": {
@@ -48540,6 +48629,13 @@
     "cefrLevel": "A1",
     "conversionWarnings": [],
     "englishTitle": "W-questions",
+    "explanationCredits": [
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "Die Fragewörter – Question Words",
+        "sourceUrl": "https://boisestate.pressbooks.pub/grammardeutschimblickgerm101/chapter/question-words/"
+      }
+    ],
     "explanations": [
       {
         "root": {
@@ -54694,6 +54790,13 @@
     "cefrLevel": "A1",
     "conversionWarnings": [],
     "englishTitle": "Yes/no questions",
+    "explanationCredits": [
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "Die Wortstellung – Word Order",
+        "sourceUrl": "https://boisestate.pressbooks.pub/grammardeutschimblickgerm101/chapter/word-order-wortstellung/"
+      }
+    ],
     "explanations": [
       {
         "root": {
@@ -55799,6 +55902,13 @@
     "cefrLevel": "A1",
     "conversionWarnings": [],
     "englishTitle": "Negation with nicht and kein",
+    "explanationCredits": [
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "negation : Negation",
+        "sourceUrl": "https://coerll.utexas.edu/gg/gr/con_02.html"
+      }
+    ],
     "explanations": [
       {
         "root": {
@@ -59982,6 +60092,13 @@
     "cefrLevel": "A1",
     "conversionWarnings": [],
     "englishTitle": "The nominative case",
+    "explanationCredits": [
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "Der Nominativ – Nominative Case",
+        "sourceUrl": "https://boisestate.pressbooks.pub/grammardeutschimblickgerm101/chapter/nominative-case/"
+      }
+    ],
     "explanations": [
       {
         "root": {
@@ -62753,6 +62870,13 @@
       "Explanation 1: Markdown left as text: \"**Mein Hund schläft **den ganze…\""
     ],
     "englishTitle": "The accusative case",
+    "explanationCredits": [
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "Der Akkusativ – The accusative case",
+        "sourceUrl": "https://boisestate.pressbooks.pub/grammardeutschimblickgerm101/chapter/83/"
+      }
+    ],
     "explanations": [
       {
         "root": {
@@ -65496,6 +65620,9 @@
     "cefrLevel": "A1",
     "conversionWarnings": [],
     "englishTitle": "es gibt and man",
+    "explanationCredits": [
+      null
+    ],
     "explanations": [
       {
         "root": {
@@ -66953,6 +67080,13 @@
     "cefrLevel": "A1",
     "conversionWarnings": [],
     "englishTitle": "Personal pronouns in the accusative",
+    "explanationCredits": [
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "Personalpronomen im Akkusativ — Personal Pronouns in the Accusative Case",
+        "sourceUrl": "https://boisestate.pressbooks.pub/grammardeutschimblickgerm101/chapter/pronouns-personalpronomen-im-akkusativ/"
+      }
+    ],
     "explanations": [
       {
         "root": {
@@ -69515,6 +69649,13 @@
     "cefrLevel": "A1",
     "conversionWarnings": [],
     "englishTitle": "Possessive determiners (mein, dein, sein …)",
+    "explanationCredits": [
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "Possessivpronomen als Artikel – Possessive Pronouns",
+        "sourceUrl": "https://boisestate.pressbooks.pub/grammardeutschimblickgerm101/chapter/possessive-pronouns-in-the-accusative/"
+      }
+    ],
     "explanations": [
       {
         "root": {
@@ -75727,6 +75868,13 @@
     "cefrLevel": "A1",
     "conversionWarnings": [],
     "englishTitle": "Separable verbs",
+    "explanationCredits": [
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "Trennbare Präfixverben – Separable Prefix Verbs",
+        "sourceUrl": "https://boisestate.pressbooks.pub/grammardeutschimblickgerm101/chapter/separable-prefix-verbs/"
+      }
+    ],
     "explanations": [
       {
         "root": {
@@ -84399,6 +84547,13 @@
       "Explanation 1: Markdown left as text: \"…). The German **wollen, in no shape or form,…\""
     ],
     "englishTitle": "Modal verbs",
+    "explanationCredits": [
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "Modalverben – Modal verbs",
+        "sourceUrl": "https://boisestate.pressbooks.pub/grammardeutschimblickgerm101/chapter/modalverben/"
+      }
+    ],
     "explanations": [
       {
         "root": {
@@ -92375,6 +92530,9 @@
     "cefrLevel": "A1",
     "conversionWarnings": [],
     "englishTitle": "Polite wishes: möchte and würde gern",
+    "explanationCredits": [
+      null
+    ],
     "explanations": [
       {
         "root": {
@@ -94616,6 +94774,13 @@
     "cefrLevel": "A1",
     "conversionWarnings": [],
     "englishTitle": "The imperative",
+    "explanationCredits": [
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "Der Imperativ – The Imperative Mood",
+        "sourceUrl": "https://boisestate.pressbooks.pub/grammardeutschimblickgerm101/chapter/der-imperativ-the-imperative-mood/"
+      }
+    ],
     "explanations": [
       {
         "root": {
@@ -104955,6 +105120,13 @@
     "cefrLevel": "A1",
     "conversionWarnings": [],
     "englishTitle": "und, aber, oder, denn, sondern",
+    "explanationCredits": [
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "Koordinierende Konjunktionen – Coordinating Conjunctions",
+        "sourceUrl": "https://boisestate.pressbooks.pub/grammardeutschimblickgerm101/chapter/coordinating-conjunctions/"
+      }
+    ],
     "explanations": [
       {
         "root": {
@@ -106340,6 +106512,13 @@
     "cefrLevel": "A1",
     "conversionWarnings": [],
     "englishTitle": "Prepositions with the accusative",
+    "explanationCredits": [
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "Akkusativpräpositionen – Prepositions with the Accusative Case",
+        "sourceUrl": "https://boisestate.pressbooks.pub/grammardeutschimblickgerm101/chapter/akkusativprapositionen-prepositions-with-the-accusative-case/"
+      }
+    ],
     "explanations": [
       {
         "root": {
@@ -106883,6 +107062,38 @@
       "Explanation 6: Markdown left as text: \"…o not use the **ge– prefix to form the partic…\""
     ],
     "englishTitle": "Perfekt with haben",
+    "explanationCredits": [
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "Das Perfekt – Introduction to the Conversational Past Tense",
+        "sourceUrl": "https://boisestate.pressbooks.pub/grammardeutschimblickgerm101/chapter/das-perfekt-einfuhrung-the-perfect-tense-overview/"
+      },
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "Das Perfekt: regelmäßige Verben – Conversational Past Tense: regular verbs",
+        "sourceUrl": "https://boisestate.pressbooks.pub/grammardeutschimblickgerm101/chapter/conversational-past-tense-regular-verbs/"
+      },
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "Das Perfekt: unregelmäßige Verben – Conversational Past Tense: irregular verbs",
+        "sourceUrl": "https://boisestate.pressbooks.pub/grammardeutschimblickgerm101/chapter/conversational-past-tense-irregular-verbs-with-haben/"
+      },
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "Das Perfekt: gemischte Verben – Conversational Past Tense: mixed verbs",
+        "sourceUrl": "https://boisestate.pressbooks.pub/grammardeutschimblickgerm101/chapter/conversational-past-tense-mixed-verbs/"
+      },
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "Das Perfekt: -ieren-Verben – Conversational Past Tense: -ieren verbs",
+        "sourceUrl": "https://boisestate.pressbooks.pub/grammardeutschimblickgerm101/chapter/conversational-past-tense-ieren-verbs/"
+      },
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "Das Perfekt: Verben mit Präfixen – The conversational past tense: verbs with prefixes",
+        "sourceUrl": "https://boisestate.pressbooks.pub/grammardeutschimblickgerm101/chapter/das-perfekt-verben-mit-prafixen-the-conversational-past-tense-verbs-with-prefixes/"
+      }
+    ],
     "explanations": [
       {
         "root": {
@@ -152946,6 +153157,18 @@
       "Explanation 1: Markdown left as text: \"**Wolfgang **hat heute Frühstüc…\""
     ],
     "englishTitle": "Perfekt with sein",
+    "explanationCredits": [
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "Das Perfekt – Introduction to the Conversational Past Tense",
+        "sourceUrl": "https://boisestate.pressbooks.pub/grammardeutschimblickgerm101/chapter/das-perfekt-einfuhrung-the-perfect-tense-overview/"
+      },
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "Das Perfekt: unregelmäßige Verben – Conversational Past Tense: irregular verbs",
+        "sourceUrl": "https://boisestate.pressbooks.pub/grammardeutschimblickgerm101/chapter/conversational-past-tense-irregular-verbs-with-haben/"
+      }
+    ],
     "explanations": [
       {
         "root": {
@@ -169458,6 +169681,18 @@
     "cefrLevel": "A1",
     "conversionWarnings": [],
     "englishTitle": "Simple past of sein and haben: war, hatte",
+    "explanationCredits": [
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "Das Imperfekt: sein – simple past: to be",
+        "sourceUrl": "https://boisestate.pressbooks.pub/grammardeutschimblickgerm101/chapter/simple-past-sein/"
+      },
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "Das Imperfekt: haben – Simple Past: to have",
+        "sourceUrl": "https://boisestate.pressbooks.pub/grammardeutschimblickgerm101/chapter/simple-past-haben/"
+      }
+    ],
     "explanations": [
       {
         "root": {
@@ -171108,6 +171343,13 @@
     "cefrLevel": "A1",
     "conversionWarnings": [],
     "englishTitle": "The dative case",
+    "explanationCredits": [
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "Der Dativ – The Dative Case",
+        "sourceUrl": "https://boisestate.pressbooks.pub/grammardeutschimblickgerm101/chapter/der-dativ-the-dative-case/"
+      }
+    ],
     "explanations": [
       {
         "root": {
@@ -174487,6 +174729,13 @@
     "cefrLevel": "A1",
     "conversionWarnings": [],
     "englishTitle": "Personal pronouns in the dative",
+    "explanationCredits": [
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "Personalpronomen im Dativ – Personal pronouns in the Dative case",
+        "sourceUrl": "https://boisestate.pressbooks.pub/grammardeutschimblickgerm101/chapter/personalpronomen-im-dativ-personal-pronouns-in-the-dative-case/"
+      }
+    ],
     "explanations": [
       {
         "root": {
@@ -178675,6 +178924,13 @@
       "Explanation 1: Markdown left as text: \"Ich danke **ihr für das Geschenk. — I **t…\""
     ],
     "englishTitle": "Verbs with a dative object",
+    "explanationCredits": [
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "Das Verb gefallen – The verb gefallen",
+        "sourceUrl": "https://boisestate.pressbooks.pub/grammardeutschimblickgerm101/chapter/das-verb-gefallen-the-verb-gefallen/"
+      }
+    ],
     "explanations": [
       {
         "root": {
@@ -184371,6 +184627,13 @@
       "Explanation 1: Markdown left as text: \"Weil** die Pizza verbrannt **ist, M…\""
     ],
     "englishTitle": "Subordinate clauses: verb at the end",
+    "explanationCredits": [
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "Subordinierende Konjunktionen – Subordinate Conjunctions",
+        "sourceUrl": "https://boisestate.pressbooks.pub/grammardeutschimblickgerm101/chapter/subordinierende-konjunktionen-subordinate-conjunctions/"
+      }
+    ],
     "explanations": [
       {
         "root": {
@@ -188276,6 +188539,13 @@
     "cefrLevel": "B1",
     "conversionWarnings": [],
     "englishTitle": "The genitive case",
+    "explanationCredits": [
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "Der Genitiv – The Genitive Case",
+        "sourceUrl": "https://boisestate.pressbooks.pub/grammardeutschimblickgerm101/chapter/der-genitiv-the-genitive-case/"
+      }
+    ],
     "explanations": [
       {
         "root": {
@@ -191864,6 +192134,13 @@
     "cefrLevel": "B1",
     "conversionWarnings": [],
     "englishTitle": "Relative clauses",
+    "explanationCredits": [
+      {
+        "sourceLicense": "CC BY 4.0",
+        "sourceTitle": "relative pronouns : Relativpronomen",
+        "sourceUrl": "https://coerll.utexas.edu/gg/gr/pro_05.html"
+      }
+    ],
     "explanations": [
       {
         "root": {

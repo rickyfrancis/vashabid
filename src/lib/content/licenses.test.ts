@@ -51,4 +51,17 @@ describe('a license text with the licenses it names linked', () => {
     expect(links('CC BY-SA 4.0 / GFDL')).toMatchObject([{ text: 'CC BY-SA 4.0' }])
     expect(links('CC BY (downloadable corpora; no version given)')).toEqual([])
   })
+
+  test('links the addresses a license asks to link to, without the full stop after them', () => {
+    expect(
+      links('Non-commercial use (OpenSubtitles terms); please link to https://www.opensubtitles.org/ as the source'),
+    ).toEqual([{ text: 'https://www.opensubtitles.org/', url: 'https://www.opensubtitles.org/' }])
+    expect(links('Terms: https://wortschatz.uni-leipzig.de/en/usage. Checked 2026-10-14')).toEqual([
+      { text: 'https://wortschatz.uni-leipzig.de/en/usage', url: 'https://wortschatz.uni-leipzig.de/en/usage' },
+    ])
+  })
+
+  test('an address alone is no deed', () => {
+    expect(licenseDeed('https://example.org/terms')).toBeNull()
+  })
 })

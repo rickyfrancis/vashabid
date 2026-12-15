@@ -77,6 +77,16 @@ Who speaks a recording and under which license, shown next to its player: an exa
 and license, or for a pronunciation recording a link to its Wikimedia Commons page.
 _Avoid_: attribution, copyright notice, source
 
+**Source**:
+An outside work Wörter's content was made from: a dictionary, corpus, textbook, word list or program. Each has a link, a
+license and an attribution, and is listed on the **sources page**. Wörter's own texts are no source.
+_Avoid_: reference, provider
+
+**Text credit**:
+The outside page a grammar explanation comes from, or a grammar exercise's author, page and license, shown next to it.
+One of Wörter's own has none.
+_Avoid_: attribution, footnote, source
+
 **Outside link template**:
 A link to a dictionary, corpus, video, translation or pronunciation site with `{w}` where the word goes. The Wörter
 import fills the templates once; after that editors own them.

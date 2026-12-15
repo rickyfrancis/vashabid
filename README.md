@@ -230,6 +230,11 @@ docker-compose.yml       # Local Postgres
 .devcontainer/           # Reproducible Node + Postgres development environment
 ```
 
+## License
+
+The code is under the MIT License (`LICENSE`). The German content of the seed fixture is not: it keeps the licenses of
+its sources, listed in [`src/lib/worter-import/fixture/LICENSE.md`](src/lib/worter-import/fixture/LICENSE.md).
+
 ## Learn more
 
 - [Payload docs](https://payloadcms.com/docs)
