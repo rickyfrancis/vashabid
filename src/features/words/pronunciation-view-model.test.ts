@@ -53,7 +53,7 @@ describe("the word page's pronunciation and DWDS link (#28)", () => {
 
   describe("the recording's Wikimedia Commons file page (#54)", () => {
     const commons = 'https://upload.wikimedia.org/wikipedia/commons'
-    const filePage = (recordingUrl: string) => detail({ recordingUrl }).pronunciation.commonsFileUrl
+    const filePage = (recordingUrl: string) => detail({ recordingUrl })?.pronunciation.commonsFileUrl
 
     test.each([
       [`${commons}/transcoded/5/53/De-der.ogg/De-der.ogg.mp3`, 'https://commons.wikimedia.org/wiki/File:De-der.ogg'],
@@ -88,13 +88,13 @@ describe("the word page's pronunciation and DWDS link (#28)", () => {
       `${commons}/5/53/De-der%E0%A4%A.ogg`,
       `${commons}/5/53/`,
     ])('a link of another shape has none: %s', (recordingUrl) => {
-      const { pronunciation } = detail({ recordingUrl })
-      expect(pronunciation.recordingUrl).toBe(recordingUrl)
-      expect(pronunciation.commonsFileUrl).toBeNull()
+      const pronunciation = detail({ recordingUrl })?.pronunciation
+      expect(pronunciation?.recordingUrl).toBe(recordingUrl)
+      expect(pronunciation?.commonsFileUrl).toBeNull()
     })
 
     test('a word without a recording has none', () => {
-      expect(detail({}).pronunciation.commonsFileUrl).toBeNull()
+      expect(detail({})?.pronunciation.commonsFileUrl).toBeNull()
     })
   })
 })

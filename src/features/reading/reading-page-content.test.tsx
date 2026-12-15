@@ -28,6 +28,12 @@ const page: ReadingPageViewModel = {
       germanSentence: 'Ich schenkte mir ein Buch.',
       id: 1,
       kind: 'learner-sentence',
+      recordingCredit: {
+        license: 'CC BY-NC 4.0',
+        licenseUrl: 'https://creativecommons.org/licenses/by-nc/4.0/',
+        speaker: 'gretelen',
+        speakerUrl: 'https://tatoeba.org/en/user/profile/gretelen',
+      },
       recordingUrl: 'https://tatoeba.org/audio/download/4751887',
       segments: [
         { headword: 'ich', slug: 'ich', text: 'Ich' },
@@ -41,6 +47,7 @@ const page: ReadingPageViewModel = {
       germanSentence: 'Na los!',
       id: 2,
       kind: 'film-tv-line',
+      recordingCredit: null,
       recordingUrl: null,
       segments: [{ text: 'Na los!' }],
     },
@@ -70,6 +77,16 @@ describe('ReadingPageContent', () => {
       'src',
       'https://tatoeba.org/audio/download/4751887',
     )
+    // Next to the player, its credit (#54).
+    expect(within(items[0]).getByRole('link', { name: /^gretelen/ })).toHaveAttribute(
+      'href',
+      'https://tatoeba.org/en/user/profile/gretelen',
+    )
+    expect(within(items[0]).getByRole('link', { name: /^CC BY-NC 4\.0/ })).toHaveAttribute(
+      'href',
+      'https://creativecommons.org/licenses/by-nc/4.0/',
+    )
+    expect(within(items[1]).queryByTestId('recording-credit')).not.toBeInTheDocument()
     expect(within(items[1]).getByText('Film and TV')).toBeInTheDocument()
     expect(items[1].querySelector('audio')).toBeNull()
   })

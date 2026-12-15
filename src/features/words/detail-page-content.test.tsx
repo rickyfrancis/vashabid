@@ -35,6 +35,7 @@ const detail: WordDetailPageViewModel = {
       segments: [{ text: 'Ich habe morgen einen Termin.' }],
       kind: 'learner-sentence',
       meaningNumber: null,
+      recordingCredit: null,
       recordingUrl: null,
     },
   ],
@@ -44,7 +45,7 @@ const detail: WordDetailPageViewModel = {
   headword: 'Termin',
   dwdsUrl: null,
   lemma: 'Termin',
-  pronunciation: { hyphenation: 'Ter·min', ipa: '/tɛʁˈmiːn/', recordingUrl: null },
+  pronunciation: { commonsFileUrl: null, hyphenation: 'Ter·min', ipa: '/tɛʁˈmiːn/', recordingUrl: null },
   meanings: [],
   adjective: null,
   noun: {
@@ -302,7 +303,7 @@ describe('WordDetailPageContent', () => {
       examples: [],
       grammar: [],
       noun: null,
-      pronunciation: { hyphenation: null, ipa: null, recordingUrl: null },
+      pronunciation: { commonsFileUrl: null, hyphenation: null, ipa: null, recordingUrl: null },
       relatedWords: [],
       support: {
         bangla: null,
@@ -489,6 +490,7 @@ describe('WordDetailPageContent: recordings and outside links (#28)', () => {
               ...detail,
               pronunciation: {
                 ...detail.pronunciation,
+                commonsFileUrl: 'https://commons.wikimedia.org/wiki/File:De-Termin.ogg',
                 recordingUrl: 'https://upload.wikimedia.org/wikipedia/commons/De-Termin.ogg.mp3',
               },
             }}
@@ -506,6 +508,11 @@ describe('WordDetailPageContent: recordings and outside links (#28)', () => {
       'https://upload.wikimedia.org/wikipedia/commons/De-Termin.ogg.mp3',
     )
     expect(screen.queryByText('No recording yet')).not.toBeInTheDocument()
+    // Its author and license are on its Commons page (#54).
+    expect(screen.getByRole('link', { name: /^Wikimedia Commons/ })).toHaveAttribute(
+      'href',
+      'https://commons.wikimedia.org/wiki/File:De-Termin.ogg',
+    )
     expect(screen.getByTestId('word-ipa')).toHaveTextContent('/tɛʁˈmiːn/')
     expect(screen.getByTestId('word-hyphenation')).toHaveTextContent('Ter·min')
   })

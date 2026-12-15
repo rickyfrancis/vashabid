@@ -27,6 +27,7 @@ const perfekt: GrammarDetailPageViewModel = {
     {
       englishTranslation: 'I have gone.',
       germanSentence: 'Ich bin gegangen.',
+      recordingCredit: null,
       recordingUrl: null,
       segments: [
         { headword: 'ich', slug: 'ich', text: 'Ich' },
