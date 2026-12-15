@@ -1214,5 +1214,21 @@
     "errorLastAdmin": "You are the last active admin, so your account can't be deleted. Make another account an admin first.",
     "errorUnconfirmed": "Tick the box to confirm. Nothing was deleted.",
     "errorFailed": "Your account could not be deleted. Nothing was changed. Please try again."
+  },
+  "AccountEmails": {
+    "linkHint": "If the button doesn't work, copy this address into your browser:",
+    "signature": "Vashabid, German for English and Bangla speakers",
+    "resetSubject": "Set a new password for Vashabid",
+    "resetIntro": "Someone asked for a new password for the Vashabid account with this email address. If it was you, set it here:",
+    "resetAction": "Set a new password",
+    "resetOutro": "The link works once, for 1 hour. If you ask for a new one, this one stops working. If it wasn't you, do nothing: your password stays as it is.",
+    "confirmSubject": "Confirm your email address for Vashabid",
+    "confirmIntro": "There is a Vashabid account with this email address. If it is yours, please confirm the address. Then you can set a new password if you ever forget yours.",
+    "confirmAction": "Confirm my email address",
+    "confirmOutro": "The link works once, for 3 days. If you ask for a new one, this one stops working. If the account isn't yours, do nothing: the address stays unconfirmed.",
+    "changedSubject": "Your Vashabid password was changed",
+    "changedIntro": "The password of your Vashabid account was just changed, with a link from an email to this address. You are signed out on every device. If it was you, you are done.",
+    "changedAction": "Ask for a new password",
+    "changedOutro": "If it wasn't you, someone else can read your email. First change the password of your mailbox, then ask for a new one for Vashabid."
   }
 }
