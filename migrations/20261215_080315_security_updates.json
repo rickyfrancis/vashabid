@@ -182,6 +182,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "reset_password_requested_at": {
+          "name": "reset_password_requested_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "login_attempts": {
           "name": "login_attempts",
           "type": "numeric",
@@ -373,20 +379,6 @@
         },
         "daily_new_collocation_card_limit": {
           "name": "daily_new_collocation_card_limit",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false,
-          "default": 5
-        },
-        "form_cards": {
-          "name": "form_cards",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
-        "daily_new_form_card_limit": {
-          "name": "daily_new_form_card_limit",
           "type": "numeric",
           "primaryKey": false,
           "notNull": false,
@@ -966,34 +958,6 @@
           ],
           "isUnique": true,
           "where": "\"review_cards\".\"card_type\" NOT IN ('meaning', 'gender-and-plural', 'principal-parts')",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "review_cards_form_card_unique": {
-          "name": "review_cards_form_card_unique",
-          "columns": [
-            {
-              "expression": "learner_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "word_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "card_type",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"review_cards\".\"card_type\" NOT IN ('meaning', 'gender-and-plural', 'principal-parts', 'collocation')",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -17591,19 +17555,6 @@
         }
       },
       "foreignKeys": {
-        "_learner_errors_v_version_examples_topic_id_grammar_topics_id_fk": {
-          "name": "_learner_errors_v_version_examples_topic_id_grammar_topics_id_fk",
-          "tableFrom": "_learner_errors_v_version_examples",
-          "tableTo": "grammar_topics",
-          "columnsFrom": [
-            "topic_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
         "_learner_errors_v_version_examples_parent_id_fk": {
           "name": "_learner_errors_v_version_examples_parent_id_fk",
           "tableFrom": "_learner_errors_v_version_examples",
@@ -17615,6 +17566,19 @@
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "_learner_errors_v_version_examples_topic_id_grammar_367cac10_fk": {
+          "name": "_learner_errors_v_version_examples_topic_id_grammar_367cac10_fk",
+          "tableFrom": "_learner_errors_v_version_examples",
+          "tableTo": "grammar_topics",
+          "columnsFrom": [
+            "topic_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -28438,8 +28402,7 @@
         "meaning",
         "gender-and-plural",
         "principal-parts",
-        "collocation",
-        "present-forms"
+        "collocation"
       ]
     },
     "public.enum_review_cards_gapped": {
@@ -30698,6 +30661,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "4e29e482-9a3e-4c3b-94a4-b06db8376425",
+  "id": "7242cf9b-ed90-41e5-9274-d4514505794b",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

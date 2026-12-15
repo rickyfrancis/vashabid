@@ -9,10 +9,6 @@ const dirname = path.dirname(__filename)
 const withNextIntl = createNextIntlPlugin('./src/features/i18n/request.ts')
 
 const nextConfig: NextConfig = {
-  experimental: {
-    // next/root-params is stable in Next.js 16.3+. The project currently uses 16.2.
-    rootParams: true,
-  },
   images: {
     localPatterns: [
       {

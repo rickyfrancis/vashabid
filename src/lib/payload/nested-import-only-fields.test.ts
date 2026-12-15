@@ -39,7 +39,7 @@ async function beforeValidate(fields: Field[], data: Record<string, unknown>, do
     parentIsLocalized: false,
     parentPath: '',
     parentSchemaPath: '',
-    req: { context: {}, locale: null, user: admin } as unknown as PayloadRequest,
+    req: { context: {}, locale: null, payload: { logger: console }, user: admin } as unknown as PayloadRequest,
     siblingData: data,
     siblingDoc: doc,
   })
@@ -69,10 +69,10 @@ describe("an update keeps what only the import writes, nested in a word's relati
     expect(data).toMatchObject({ collocations: [{ example: { words: ['er|pronoun', 'sich|pronoun', 'Mühe|noun'] } }] })
   })
 
-  test("Payload alone loses them: the reason for the hook", async () => {
+  test('Payload alone keeps them too since 3.96: 3.85 lost them, the reason for the hook', async () => {
     const data = await beforeValidate(Words.fields, { rank: 63 }, storedWord())
 
-    expect((data.collocations as { example: { words?: unknown } }[])[0].example.words).toBeUndefined()
+    expect(data).toMatchObject({ collocations: [{ example: { words: ['er|pronoun', 'sich|pronoun', 'Mühe|noun'] } }] })
   })
 })
 
