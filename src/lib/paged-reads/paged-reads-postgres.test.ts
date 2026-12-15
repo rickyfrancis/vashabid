@@ -2,7 +2,7 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { sql } from '@payloadcms/db-postgres/drizzle'
 import type { Payload, Sort, TypedUser, Where } from 'payload'
-import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
 
 import { SEED_CONTEXT_FLAG } from '../../../collections/hooks/users'
 import { realPayload } from '@/lib/worter-import/test-support/real-payload'
@@ -22,6 +22,11 @@ const LATE_PAGE = Math.floor(WORDS / PAGE_SIZE)
 
 interface Session {
   execute(query: ReturnType<typeof sql>): Promise<{ rows: Record<string, unknown>[] }>
+}
+
+interface Pool {
+  connect(): Promise<Pick<Pool, 'query'> & { release(): void }>
+  query(query: string | { text: string }, values?: unknown[]): Promise<{ rows: Record<string, string>[] }>
 }
 
 describe.skipIf(!url)('pages of a long list (real Postgres)', () => {
@@ -141,6 +146,35 @@ describe.skipIf(!url)('pages of a long list (real Postgres)', () => {
       expect(reads._words_v_version_english_meanings).toBe(PAGE_SIZE)
       expect(Math.max(...Object.values(reads))).toBe(PAGE_SIZE)
     })
+  })
+
+  test.each([false, true])('the ids of the examples, the longest list, come from an index (drafts: %s)', async (draft) => {
+    await payload.create({
+      collection: 'examples',
+      data: { germanSentence: 'Das ist ein Wort.' } as never,
+      draft: true,
+      overrideAccess: true,
+    })
+    const { pool } = payload.db as unknown as { pool: Pool }
+    const sent = vi.spyOn(pool, 'query')
+    await payload.find({ collection: 'examples', depth: 0, draft, limit: 1, overrideAccess: true, page: 2 })
+    const queries = sent.mock.calls.map(([query, values]) => ({ text: (query as { text: string }).text, values }))
+    const paged = queries.find(({ text }) => text.includes('offset'))!
+    sent.mockRestore()
+
+    const client = await pool.connect()
+    try {
+      // A short table is read whole, whatever its indexes.
+      await client.query('SET enable_seqscan = off')
+      const { rows } = await client.query(`EXPLAIN (COSTS OFF) ${paged.text}`, paged.values)
+      const plan = rows.map((row) => row['QUERY PLAN']).join('\n')
+
+      expect(plan).toContain(draft ? '_examples_v_list_order_idx' : 'examples_list_order_idx')
+      expect(plan).not.toContain('Sort')
+    } finally {
+      await client.query('RESET enable_seqscan')
+      client.release()
+    }
   })
 
   type Read = (page: number) => Promise<{ docs: unknown[]; totalPages: number }>
