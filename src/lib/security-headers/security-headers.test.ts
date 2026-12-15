@@ -1,0 +1,98 @@
+import { createHash } from 'node:crypto'
+import { readFileSync, realpathSync } from 'node:fs'
+import { join } from 'node:path'
+
+import { describe, expect, it } from 'vitest'
+
+import { contentSecurityPolicy, permissionsPolicy } from './security-headers'
+
+/** A policy as the browser reads it: what each directive allows. */
+function directives(policy: string) {
+  return Object.fromEntries(policy.split('; ').map((directive) => {
+    const [name, ...sources] = directive.split(' ')
+    return [name, sources]
+  }))
+}
+
+describe("the site's content security policy", () => {
+  it('allows only what the site uses', () => {
+    expect(directives(contentSecurityPolicy('site', { development: false, nonce: 'abc' }))).toEqual({
+      'base-uri': ["'none'"],
+      'connect-src': ["'self'"],
+      'default-src': ["'none'"],
+      'font-src': ["'self'"],
+      'form-action': ["'self'"],
+      'frame-ancestors': ["'none'"],
+      'img-src': ["'self'"],
+      'media-src': ['https://upload.wikimedia.org', 'https://tatoeba.org'],
+      'script-src': ["'self'", "'nonce-abc'"],
+      'style-src': ["'self'", "'unsafe-inline'"],
+    })
+  })
+
+  it('allows eval in development only, where React needs it for its error messages', () => {
+    const inDevelopment = directives(contentSecurityPolicy('site', { development: true, nonce: 'abc' }))
+
+    expect(inDevelopment['script-src']).toContain("'unsafe-eval'")
+  })
+})
+
+describe("the admin area's content security policy", () => {
+  const admin = directives(contentSecurityPolicy('admin', { development: false, nonce: 'abc' }))
+  const site = directives(contentSecurityPolicy('site', { development: false, nonce: 'abc' }))
+  const payload = realpathSync('node_modules/@payloadcms/next')
+
+  it('also allows what Payload needs, and only there', () => {
+    const editor = 'https://cdn.jsdelivr.net/npm/monaco-editor@0.55.1/min/vs/'
+    const changed = Object.fromEntries(
+      Object.entries(admin).flatMap(([name, sources]) => {
+        const more = sources.filter((source) => !site[name]?.includes(source))
+        return more.length > 0 ? [[name, more]] : []
+      }),
+    )
+
+    expect(changed).toEqual({
+      'font-src': ['data:'],
+      'img-src': ['blob:', 'data:'],
+      'script-src': [expect.stringMatching(/^'sha256-.{43}='$/), editor],
+      'style-src': [editor],
+      'worker-src': ['blob:'],
+    })
+  })
+
+  it('never allows every inline script or eval, and no site may frame it', () => {
+    expect(admin['script-src']).not.toContain("'unsafe-inline'")
+    expect(admin['script-src']).not.toContain("'unsafe-eval'")
+    expect(admin['frame-ancestors']).toEqual(["'none'"])
+  })
+
+  // Both follow Payload: a new version can bring others.
+  it("names Payload's theme script as it is now", async () => {
+    const { ResolveThemeOnClient } = await import(/* @vite-ignore */ join(payload, 'dist/layouts/Root/ResolveThemeOnClient.js'))
+    const script: string = ResolveThemeOnClient({ serverTheme: 'light' }).props.dangerouslySetInnerHTML.__html
+
+    expect(admin['script-src']).toContain(`'sha256-${createHash('sha256').update(script).digest('base64')}'`)
+  })
+
+  it("names the version of the JSON fields' editor that Payload loads now", () => {
+    const beside = (folder: string, name: string) => realpathSync(join(realpathSync(folder), '../..', name))
+    const react = beside(join(payload, '../ui'), '@monaco-editor/react')
+    const config = readFileSync(join(beside(react, '@monaco-editor/loader'), 'lib/cjs/config/index.js'), 'utf8')
+
+    expect(admin['script-src']).toContain(`${/vs: '([^']+)'/.exec(config)?.[1]}/`)
+  })
+})
+
+describe('the permissions policy', () => {
+  it.each(['/en', '/bn/review', '/admin', '/api/words'])('turns camera, microphone and location off on %s', (pathname) => {
+    expect(permissionsPolicy(pathname)).toBe('camera=(), geolocation=(), microphone=()')
+  })
+
+  it('leaves the microphone to the pages listed for it', () => {
+    const pages = [/^\/(en|bn)\/speaking$/]
+
+    expect(permissionsPolicy('/en/speaking', pages)).toBe('camera=(), geolocation=(), microphone=(self)')
+    expect(permissionsPolicy('/bn/speaking', pages)).toBe('camera=(), geolocation=(), microphone=(self)')
+    expect(permissionsPolicy('/en', pages)).toBe('camera=(), geolocation=(), microphone=()')
+  })
+})

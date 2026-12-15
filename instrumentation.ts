@@ -1,4 +1,5 @@
 import { parsePrivateHosts } from '@/lib/private-hosts'
+import { parseHttpsOnly } from '@/lib/security-headers'
 
 /** Runs once when the server starts. A setting that can't be followed stops the app here, with the reason in its log. */
 export function register() {
@@ -6,6 +7,7 @@ export function register() {
 
   try {
     parsePrivateHosts(process.env.PRIVATE_HOSTS)
+    parseHttpsOnly(process.env.HTTPS_ONLY)
   } catch (error) {
     // An error thrown here only goes to the log: Next.js keeps running and answers every request with a 500.
     console.error(error instanceof Error ? error.message : error)

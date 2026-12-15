@@ -8,6 +8,7 @@ import {
   publishedActiveOrEditorial,
 } from '../src/lib/payload/access'
 import { contentVersions, createImportBookkeepingFields } from '../src/lib/payload/fields'
+import { playsOnlyFrom } from '../src/lib/security-headers'
 import { exampleKindNames, exampleKinds, importedExamples } from '../src/lib/worter-import/examples'
 import { enforceEditorDrafts } from './hooks/content'
 import { setHasRecording, validateExampleMeaning } from './hooks/examples'
@@ -153,7 +154,7 @@ export const Examples: CollectionConfig = {
         {
           name: 'recordingUrl',
           type: 'text',
-          admin: { description: 'A link to a recording of the sentence. Vashabid stores no audio.', width: '75%' },
+          admin: { description: `A link to a recording of the sentence. Vashabid stores no audio. ${playsOnlyFrom}`, width: '75%' },
           label: 'Recording link',
         },
         {

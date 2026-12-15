@@ -1,0 +1,96 @@
+import { recordingHosts } from './recording-hosts'
+
+type Directives = Record<string, readonly string[]>
+
+const write = (directives: Directives) =>
+  Object.entries(directives)
+    .map(([name, sources]) => [name, ...sources].join(' '))
+    .join('; ')
+
+/** The version-bound address of the editor Payload shows JSON fields in. The CDN holds every npm package, so no less. */
+const jsonEditor = 'https://cdn.jsdelivr.net/npm/monaco-editor@0.55.1/min/vs/'
+
+/** What Payload's admin needs on top of the site's policy. The tests compare the first two with the installed Payload. */
+const adminSources: Directives = {
+  // The script that picks the light or dark theme before the first paint. It carries no nonce.
+  'script-src': ["'sha256-eW4XVtkvWTCtmjlnNAPE5rZMcNdfXCcVtmT7b4zs/SM='", jsonEditor],
+  'style-src': [jsonEditor],
+  'font-src': ['data:'],
+  // `blob:` shows an image before its upload.
+  'img-src': ['blob:', 'data:'],
+  'worker-src': ['blob:'],
+}
+
+/**
+ * The content security policy of the pages: the browser loads what is named here and nothing else.
+ *
+ * `nonce` is new for every request. Next.js finds it in the policy on the *request* and puts it on its own scripts.
+ * In development React needs `eval` for its error messages.
+ */
+export function contentSecurityPolicy(
+  area: 'admin' | 'site',
+  { development, nonce }: { development: boolean; nonce: string },
+): string {
+  const policy: Directives = {
+    'default-src': ["'none'"],
+    'script-src': ["'self'", `'nonce-${nonce}'`, ...(development ? ["'unsafe-eval'"] : [])],
+    // Style attributes (progress bars, the image component) can't carry a nonce.
+    'style-src': ["'self'", "'unsafe-inline'"],
+    'img-src': ["'self'"],
+    'font-src': ["'self'"],
+    'media-src': recordingHosts,
+    'connect-src': ["'self'"],
+    'form-action': ["'self'"],
+    'base-uri': ["'none'"],
+    'frame-ancestors': ["'none'"],
+  }
+  if (area === 'site') return write(policy)
+
+  const added = Object.entries(adminSources).map(([name, sources]) => [name, [...(policy[name] ?? []), ...sources]])
+  return write({ ...policy, ...Object.fromEntries(added) })
+}
+
+/**
+ * The pages that may ask for the microphone, by address, such as `/^\/(en|bn)\/speaking$/`. None yet: #50 and #87 add
+ * theirs here.
+ *
+ * The browser takes this policy from the page it *loads* and keeps it while `Link` moves on from there. So a link to a
+ * page on this list must be a plain `<a>`, or the microphone stays off.
+ */
+const microphonePages: readonly RegExp[] = []
+
+/** Camera and location are off everywhere, the microphone on all pages but `microphonePages`. */
+export function permissionsPolicy(pathname: string, withMicrophone = microphonePages): string {
+  const microphone = withMicrophone.some((page) => page.test(pathname)) ? '(self)' : '()'
+  return `camera=(), geolocation=(), microphone=${microphone}`
+}
+
+/**
+ * The policy of everything that is no page: data, files, redirects. `next.config.ts` puts it on every response and
+ * `proxy.ts` replaces it on pages, so a page the proxy misses is closed, not open. The browser's own view of an image
+ * uses inline styles.
+ */
+const closedPolicy = write({
+  'default-src': ["'none'"],
+  'style-src': ["'unsafe-inline'"],
+  'form-action': ["'none'"],
+  'base-uri': ["'none'"],
+  'frame-ancestors': ["'none'"],
+})
+
+/** The headers of every response, the same for all; `next.config.ts` sends them. */
+export const commonHeaders: { key: string; value: string }[] = [
+  { key: 'Content-Security-Policy', value: closedPolicy },
+  { key: 'Permissions-Policy', value: permissionsPolicy('') },
+  // The address within the site, only the origin for other sites, nothing on the way from HTTPS to HTTP.
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  // Says what `frame-ancestors` says, also where Next.js or Payload sends a policy of its own (the image optimizer).
+  { key: 'X-Frame-Options', value: 'DENY' },
+]
+
+/**
+ * The browser uses nothing but HTTPS for this host name for a year. Not for subdomains, and not on the browsers'
+ * built-in list: other sites share the parent domains. `isHttpsOnly` says who gets it.
+ */
+export const httpsOnlyHeader = { key: 'Strict-Transport-Security', value: 'max-age=31536000' }
