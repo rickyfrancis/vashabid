@@ -21,7 +21,7 @@ const ratingLabels: Record<ReviewRating, string> = {
  * The review log (spec #15): every answer to a review card, with its rating,
  * its time and the card's FSRS state before and after. Append-only: a learner
  * adds and reads their own entries; nobody changes or removes one (deleting
- * an account removes its log through `removeLearnerData`). The unique card +
+ * an account removes its log through `removeAccountData`). The unique card +
  * review number index logs each review of a card once, so a double submit
  * can never log twice.
  */

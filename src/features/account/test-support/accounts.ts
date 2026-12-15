@@ -1,0 +1,150 @@
+import { sql } from '@payloadcms/db-postgres/drizzle'
+import type { CollectionSlug, Payload } from 'payload'
+
+import { SEED_CONTEXT_FLAG } from '../../../../collections/hooks/users'
+
+export const PASSWORD = 'a-long-enough-password'
+
+export interface TestAccount {
+  email: string
+  id: number
+}
+
+/** The content the accounts' data points at. */
+export interface TestContent {
+  example: number
+  exercise: number
+  partner: number
+  sentence: number
+  topic: number
+  word: number
+}
+
+type Row = Record<string, unknown>
+interface Executor {
+  execute(query: ReturnType<typeof sql>): Promise<{ rows: Row[] }>
+}
+
+const database = (payload: Payload) => (payload.db as unknown as { drizzle: Executor }).drizzle
+
+async function make(payload: Payload, collection: CollectionSlug, data: Row, options: Row = {}): Promise<number> {
+  const { id } = await payload.create({ collection, data, overrideAccess: true, ...options } as never)
+  return Number(id)
+}
+
+export async function createAccount(
+  payload: Payload,
+  name: string,
+  { accountStatus = 'active', role = 'learner' }: { accountStatus?: string; role?: string } = {},
+): Promise<TestAccount> {
+  const email = `${name.toLowerCase().replaceAll(' ', '-')}@example.com`
+  const id = await make(
+    payload,
+    'users',
+    { accountStatus, displayName: name, email, password: PASSWORD, role, supportMode: 'both', uiLocale: 'bn' },
+    // Without the seed's mark every new account is a learner.
+    { context: { [SEED_CONTEXT_FLAG]: true } },
+  )
+  return { email, id }
+}
+
+export async function createContent(payload: Payload): Promise<TestContent> {
+  const word = (headword: string, lemma: string) =>
+    make(payload, 'words', {
+      _status: 'published',
+      cefrLevel: 'A1',
+      english: { meanings: [{ meaning: 'beach' }] },
+      headword,
+      lemma,
+      slug: lemma.toLowerCase(),
+      wordType: 'noun',
+    })
+  const draft = { draft: true }
+  const [first, partner] = [await word('der Strand', 'Strand'), await word('die Angst', 'Angst')]
+  const topic = await make(payload, 'grammar-topics', { english: { title: 'Dative' }, slug: 'dative' }, draft)
+  return {
+    example: await make(payload, 'examples', { germanSentence: 'Der Strand ist lang.', kind: 'learner-sentence', word: first }, draft),
+    exercise: await make(payload, 'grammar-exercises', { prompt: 'Ich helfe ___ Mann.', topic }, draft),
+    partner,
+    sentence: await make(payload, 'reading-pool', { germanSentence: 'Wir gehen an den Strand.' }, draft),
+    topic,
+    word: first,
+  }
+}
+
+const AT = '2026-12-01T09:00:00.000Z'
+const state = { difficulty: 5, due: AT, elapsedDays: 0, lapses: 0, learningStep: 0, reps: 1, scheduledDays: 3, stability: 3, state: 'review' }
+
+/** Gives the account a row in every collection that names a user. */
+export async function fillAccount(payload: Payload, { email, id }: TestAccount, content: TestContent): Promise<void> {
+  const own = { learner: id }
+  await make(payload, 'learner-profiles', {
+    dailyStudyTarget: '20',
+    germanLevel: 'A2',
+    learningGoal: 'work',
+    practiceStyle: 'mixed',
+    primarySupportLanguage: 'bn',
+    user: id,
+  })
+  for (const word of [content.word, content.partner]) {
+    await make(payload, 'vocabulary', { ...own, addedAt: AT, addedHow: 'added-from-page', word })
+  }
+  await make(payload, 'learner-hooks', { ...own, keyword: `strand of ${email}`, scene: 'Hair on the beach.', word: content.word })
+  const card = await make(payload, 'review-cards', {
+    ...own,
+    ...state,
+    cardType: 'collocation',
+    gapped: 'word',
+    lastExample: content.example,
+    partner: content.partner,
+    word: content.word,
+  })
+  await make(
+    payload,
+    'review-logs',
+    { ...own, after: state, before: state, card, example: content.example, rating: 'good', reviewNumber: 1, reviewedAt: AT, word: content.word },
+    { user: { accountStatus: 'active', collection: 'users', id, role: 'learner' } },
+  )
+  const outcome = { answeredAt: AT, correct: true, itemsRight: 1, itemsTotal: 1 }
+  await make(payload, 'exercise-results', { ...own, ...outcome, attempts: [outcome], exercise: content.exercise, grading: 'exact' })
+  await make(payload, 'grammar-done-marks', { ...own, done: true, topic: content.topic })
+  await make(payload, 'read-marks', { ...own, sentence: content.sentence })
+  await make(payload, 'progress-snapshots', { ...own, day: '2026-12-01T00:00:00.000Z', wordsLearning: 2 })
+
+  const user = { relationTo: 'users', value: id }
+  await payload.db.create({ collection: 'payload-preferences', data: { key: 'collection-words', user, value: { limit: 10 } } })
+  await payload.db.create({ collection: 'payload-locked-documents', data: { document: { relationTo: 'words', value: content.word }, user } })
+}
+
+/** Every row of every table, as JSON, to compare the whole database before and after. */
+export async function everyTable(payload: Payload): Promise<Record<string, string[]>> {
+  const { rows } = await database(payload).execute(sql`
+    SELECT table_name AS name FROM information_schema.tables
+    WHERE table_schema = 'public' AND table_type = 'BASE TABLE' ORDER BY table_name
+  `)
+  const tables: Record<string, string[]> = {}
+  for (const { name } of rows) {
+    const { rows: found } = await database(payload).execute(
+      sql`SELECT to_jsonb(t)::text AS row FROM ${sql.identifier(String(name))} t ORDER BY 1`,
+    )
+    tables[String(name)] = found.map(({ row }) => String(row))
+  }
+  return tables
+}
+
+/** How many rows of each foreign key to `users` name this account, keyed `table.column`. */
+export async function rowsNaming(payload: Payload, id: number): Promise<Record<string, number>> {
+  const { rows } = await database(payload).execute(sql`
+    SELECT c.conrelid::regclass::text AS "table", a.attname AS "column"
+    FROM pg_constraint c JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]
+    WHERE c.contype = 'f' AND c.confrelid = 'users'::regclass ORDER BY 1, 2
+  `)
+  const counts: Record<string, number> = {}
+  for (const { column, table } of rows) {
+    const { rows: counted } = await database(payload).execute(
+      sql`SELECT count(*)::int AS n FROM ${sql.identifier(String(table))} WHERE ${sql.identifier(String(column))} = ${id}`,
+    )
+    counts[`${table}.${column}`] = Number(counted[0].n)
+  }
+  return counts
+}

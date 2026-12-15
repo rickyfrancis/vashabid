@@ -8,6 +8,7 @@ import {
 } from 'payload'
 import { APIError, ValidationError } from 'payload'
 
+import { accountData, namesUser } from '../../src/features/account/account-data'
 import {
   SIGNUP_RATE_LIMIT,
   SIGNUP_RATE_LIMIT_WINDOW_MS,
@@ -196,10 +197,8 @@ export const forceLearnerDefaults: CollectionBeforeValidateHook = ({
 }
 
 /**
- * Removes what belongs to an account (its exercise results, done marks and
- * read marks, progress snapshots, review log, review cards, memory hooks,
- * vocabulary entries and learner profile) before the account itself is
- * deleted.
+ * Removes what belongs to an account (`accountData`) before the account itself
+ * is deleted, whoever deletes it.
  *
  * The generated foreign keys are `ON DELETE set null` against `NOT NULL`
  * columns, so a delete would fail on the constraint rather than cascade. It
@@ -209,34 +208,14 @@ export const forceLearnerDefaults: CollectionBeforeValidateHook = ({
  * the behaviour identical on the schema-push path used in development and the
  * migration path used in production.
  *
- * The nested deletes are passed `req` so they share the outer transaction: if
- * the user delete is rolled back, the rows come back with it.
+ * One statement per collection, not one per document: a learner can have tens
+ * of thousands of review log entries. `req` puts them in the transaction of
+ * the delete: if that is rolled back, the rows come back with it.
  */
-export const removeLearnerData: CollectionBeforeDeleteHook = async ({ id, req }) => {
-  // The review log points at the review cards, so it goes first.
-  for (const collection of [
-    'exercise-results',
-    'grammar-done-marks',
-    'read-marks',
-    'progress-snapshots',
-    'review-logs',
-    'review-cards',
-    'learner-hooks',
-    'vocabulary',
-  ] as const) {
-    await req.payload.delete({
-      collection,
-      overrideAccess: true,
-      req,
-      where: { learner: { equals: id } },
-    })
+export const removeAccountData: CollectionBeforeDeleteHook = async ({ id, req }) => {
+  for (const data of accountData) {
+    await req.payload.db.deleteMany({ collection: data.collection, req, where: namesUser(data, id) })
   }
-  await req.payload.delete({
-    collection: 'learner-profiles',
-    overrideAccess: true,
-    req,
-    where: { user: { equals: id } },
-  })
 }
 
 export const rejectSuspendedLogin: CollectionBeforeLoginHook<
