@@ -33,7 +33,6 @@ import * as migration_20261211_192931_issue_42_import_durations from './20261211
 import * as migration_20261211_223536_issue_19_conflict_actions from './20261211_223536_issue_19_conflict_actions';
 import * as migration_20261214_162749_issue_88_review_card_options from './20261214_162749_issue_88_review_card_options';
 import * as migration_20261215_064516_issue_96_image_license from './20261215_064516_issue_96_image_license';
-import * as migration_20261215_073646_issue_54_recording_credits from './20261215_073646_issue_54_recording_credits';
 
 export const migrations = [
   {
@@ -209,11 +208,6 @@ export const migrations = [
   {
     up: migration_20261215_064516_issue_96_image_license.up,
     down: migration_20261215_064516_issue_96_image_license.down,
-    name: '20261215_064516_issue_96_image_license',
-  },
-  {
-    up: migration_20261215_073646_issue_54_recording_credits.up,
-    down: migration_20261215_073646_issue_54_recording_credits.down,
-    name: '20261215_073646_issue_54_recording_credits'
+    name: '20261215_064516_issue_96_image_license'
   },
 ];
