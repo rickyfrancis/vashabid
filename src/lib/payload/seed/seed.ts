@@ -1,6 +1,7 @@
 import { getPayloadClient } from '../getPayload'
 import { seedFixtureWords } from './seedFixtureWords'
 import { seedGrammarTopicLinks } from './seedGrammarTopicLinks'
+import { seedMemoryHooks } from './seedMemoryHooks'
 import { seedScenarios } from './seedScenarios'
 import { seedTopicTags } from './seedTopicTags'
 import { seedUsers } from './seedUsers'
@@ -24,6 +25,7 @@ async function runSeed(): Promise<void> {
   const wordSummary = await seedFixtureWords(payload)
   const grammarSummary = await seedGrammarTopicLinks(payload)
   const scenarioSummary = await seedScenarios(payload)
+  const memoryHookSummary = await seedMemoryHooks(payload)
 
   payload.logger.info(
     `Users seeded: ${userSummary.created} created, ${userSummary.updated} updated, ${userSummary.unchanged} unchanged.`,
@@ -51,10 +53,14 @@ async function runSeed(): Promise<void> {
   payload.logger.info(
     `Scenarios seeded: ${scenarioSummary.created} created, ${scenarioSummary.updated} updated, ${scenarioSummary.unchanged} unchanged.`,
   )
+  payload.logger.info(
+    `Memory hooks seeded: ${memoryHookSummary.created} created, ${memoryHookSummary.unchanged} already there.`,
+  )
   for (const line of [
     ...wordSummary.warnings,
     ...droppedLinks('Grammar topic', grammarSummary),
     ...droppedLinks('Scenario', scenarioSummary),
+    ...droppedLinks('Memory hook', memoryHookSummary),
   ]) {
     payload.logger.warn(line)
   }

@@ -10,6 +10,7 @@ import type { ReviewCardOptions } from './review-card-options'
 export async function SettingsPageContent({
   batches,
   dailyNewWordLimit,
+  genderImages,
   locale,
   reviewCards,
   setup,
@@ -17,6 +18,7 @@ export async function SettingsPageContent({
 }: {
   batches: readonly number[]
   dailyNewWordLimit?: number
+  genderImages?: boolean
   locale: Locale
   reviewCards?: ReviewCardOptions
   setup: LearningSetup
@@ -40,6 +42,7 @@ export async function SettingsPageContent({
           <LearningOptionsForm
             batches={batches}
             dailyNewWordLimit={dailyNewWordLimit}
+            genderImages={genderImages}
             reviewCards={reviewCards}
             setup={setup}
             signedIn={signedIn}

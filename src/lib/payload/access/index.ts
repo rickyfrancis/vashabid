@@ -53,3 +53,9 @@ export {
   canReadGrammarProgress,
   canUpdateGrammarProgress,
 } from './grammar-path'
+export {
+  canCreateLearnerHooks,
+  canDeleteLearnerHooks,
+  canReadLearnerHooks,
+  canUpdateLearnerHooks,
+} from './learner-hooks'

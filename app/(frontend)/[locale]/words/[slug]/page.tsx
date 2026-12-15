@@ -15,6 +15,7 @@ import { getLearningSetup } from '@/features/learning-options/learning-setup.ser
 import { getWordDetail } from '@/features/words/detail'
 import { WordDetailPageContent } from '@/features/words/detail-page-content'
 import { createWordDetailMetadata } from '@/features/words/metadata'
+import { getWordHooks } from '@/features/memory-hooks/memory-hooks.server'
 import { PhraseService } from '@/features/phrases/service'
 import { OutsideLinkService } from '@/features/outside-links/service'
 import { MistakeService } from '@/features/mistakes/service'
@@ -46,7 +47,7 @@ export default async function WordDetailPage({ params }: WordDetailPageProps) {
 
   if (!word) notFound()
 
-  const [vocabularyStatus, phrases, outsideLinks, confusables] = await Promise.all([
+  const [vocabularyStatus, phrases, outsideLinks, confusables, memoryHooks] = await Promise.all([
     new VocabularyService(
       (actor) => learningEngineFor(actor),
       findPublishedWordId,
@@ -57,11 +58,14 @@ export default async function WordDetailPage({ params }: WordDetailPageProps) {
     new OutsideLinkService().forWord({ dwdsUrl: word.dwdsUrl, lemma: word.lemma }),
     // The words it is easily confused with (#33).
     new MistakeService().getWordConfusables(slug),
+    // Its memory hook and gender image (#86).
+    getWordHooks(word),
   ])
 
   return (
     <WordDetailPageContent
       confusables={confusables}
+      memoryHooks={memoryHooks}
       outsideLinks={outsideLinks}
       phrases={phrases}
       vocabularyStatus={vocabularyStatus}

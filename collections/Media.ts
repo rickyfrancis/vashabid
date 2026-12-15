@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 
 import { isAdmin, isAdminOrEditor } from '../src/lib/payload/access'
 import { createSourceMetadataField } from '../src/lib/payload/fields'
+import { keepUsedImageLicense } from './hooks/image-license'
 import { checkImageFile } from './hooks/media'
 import { mediaDirectory } from './media/directory'
 import { imageTypes } from './media/image-files'
@@ -27,6 +28,7 @@ export const Media: CollectionConfig = {
     createSourceMetadataField(),
   ],
   hooks: {
+    beforeChange: [keepUsedImageLicense],
     beforeOperation: [checkImageFile],
   },
   upload: {

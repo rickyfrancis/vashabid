@@ -74,6 +74,10 @@ describe('learner profiles collection', () => {
     expect(LearnerProfiles.versions).toBeUndefined()
   })
 
+  test('shows the gender images unless the learner switches them off (#86)', () => {
+    expect(namedField('genderImages')).toMatchObject({ defaultValue: true, type: 'checkbox' })
+  })
+
   test('owns its data through a unique, indexed user relationship', () => {
     const user = namedField('user')
 
