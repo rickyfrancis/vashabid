@@ -9,3 +9,10 @@ export const MAX_PAGE_SIZE = 100
 
 /** How many levels of related documents an answer holds: what Payload gives a request that does not ask. */
 export const MAX_DEPTH = 2
+
+/**
+ * How many API requests one client may send within the window. Far more than signing in to the admin takes; a signed-in
+ * editor or admin is not counted. `API_RATE_LIMIT` and `API_RATE_LIMIT_WINDOW_MS` set other numbers.
+ */
+export const API_RATE_LIMIT = 120
+export const API_RATE_LIMIT_WINDOW_MS = 60 * 1000

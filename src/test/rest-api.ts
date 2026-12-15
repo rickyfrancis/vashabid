@@ -44,7 +44,7 @@ export function restApi(payload: Payload) {
     },
 
     async call(
-      method: 'DELETE' | 'GET' | 'PATCH' | 'POST',
+      method: 'DELETE' | 'GET' | 'OPTIONS' | 'PATCH' | 'POST' | 'PUT',
       route: string,
       as: ApiAccount | null,
       data?: unknown,

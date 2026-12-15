@@ -17,9 +17,9 @@ import {
   type AuthFieldErrors,
 } from '../../src/features/auth/validation'
 import { getActivePayloadUser } from '../../src/lib/payload/access/values'
-import { positiveIntFromEnv } from './feedback'
 import {
   SlidingWindowRateLimiter,
+  positiveIntFromEnv,
   resolveClientKey,
 } from '../../src/lib/rate-limit'
 
