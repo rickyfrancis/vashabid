@@ -1,6 +1,8 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
+import { basename, dirname } from 'node:path'
 
-import { expect, test } from '@playwright/test'
+import { expect, test, type Browser, type Page } from '@playwright/test'
+import sharp from 'sharp'
 
 import { hasBuild, send, startApp, type Answer } from './support/app-server'
 
@@ -330,5 +332,159 @@ test.describe('the setting', () => {
       const started = startApp({ PRIVATE_HOSTS: setting }).then((running) => running.stop())
       await expect(started).rejects.toThrow(/exit code [1-9]\d*[^]*PRIVATE_HOSTS is not valid/)
     }
+  })
+})
+
+test('uploaded images load on both hosts, also through the image optimizer', async () => {
+  const name = `private-hosts-${Date.now()}.png`
+  const bytes = await sharp({ create: { background: '#c33', channels: 3, height: 64, width: 96 } }).png().toBuffer()
+  const admin = onPrivateHost(await signedIn())
+  const created = await send(app.port, '/api/media', upload(name, bytes, admin))
+  expect(created.status).toBe(201)
+
+  const optimized = (width: number) => `/_next/image?url=${encodeURIComponent(`/api/media/file/${name}`)}&w=${width}&q=75`
+
+  try {
+    for (const [headers, width] of [[onPrivateHost(), 64], [onPublicHost(), 96]] as const) {
+      const image = await send(app.port, `/api/media/file/${name}`, { headers })
+      expect(image).toMatchObject({ headers: { 'content-type': 'image/png' }, status: 200 })
+      expect(image.body).toBe(bytes.toString('latin1'))
+
+      // Another width on each host, so that neither answer comes from the optimizer's cache.
+      const small = await send(app.port, optimized(width), { headers })
+      expect(small).toMatchObject({ headers: { 'content-type': 'image/png', 'x-nextjs-cache': 'MISS' }, status: 200 })
+    }
+
+    const head = (headers: Record<string, string>) => send(app.port, `/api/media/file/${name}`, { headers, method: 'HEAD' })
+    expect((await head(onPublicHost())).status).toBe((await head(onPrivateHost())).status)
+
+    // Only the file: not what the API says about it, and no change to it.
+    const id = JSON.parse(created.body).doc.id
+    expect((await send(app.port, `/api/media/${id}`, { headers: onPublicHost() })).status).toBe(404)
+    for (const method of ['POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']) {
+      expect((await send(app.port, `/api/media/file/${name}`, { headers: onPublicHost(), method })).status).toBe(404)
+    }
+    for (const path of ['/api/users/file/x.png', `/api/media/file/${name}/x`, `/api/media/file/${name}%2f..%2f..%2fusers`]) {
+      expect((await send(app.port, path, { headers: onPublicHost() })).status).toBe(404)
+    }
+  } finally {
+    const id = JSON.parse(created.body).doc.id
+    expect((await send(app.port, `/api/media/${id}`, { headers: admin, method: 'DELETE' })).status).toBe(200)
+  }
+})
+
+test.describe('on a public host', () => {
+  /** Every page of the site, from its folder; a page with an address of its own needs an example here. */
+  const EXAMPLES: Record<string, string> = {
+    'batches/[batch]': 'batches/1',
+    'batches/[batch]/reading': 'batches/1/reading',
+    'grammar/[slug]': 'grammar/articles',
+    'phrases/[slug]': 'phrases/es-tut-mir-leid',
+    'scenarios/[slug]': 'scenarios/im-cafe-bestellen',
+    'words/[slug]': 'words/der-mann',
+  }
+  const PAGES = readdirSync('app/(frontend)/[locale]', { recursive: true })
+    .map(String)
+    .filter((file) => basename(file) === 'page.tsx' && !file.includes('[...rest]'))
+    .map((file) => (dirname(file) === '.' ? '' : dirname(file)))
+    .map((page) => EXAMPLES[page] ?? page)
+    .sort()
+
+  /** Opens every page and returns what went wrong on the way, and what the browser asked the admin or the API for. */
+  async function openEveryPage(page: Page) {
+    const problems: string[] = []
+    page.on('pageerror', (error) => problems.push(`${page.url()}: ${error.message}`))
+    page.on('response', (response) => {
+      const { pathname } = new URL(response.url())
+      if (response.status() >= 400) problems.push(`${response.status()} ${pathname}`)
+      if (/^\/(admin|api)(\/|$)/.test(pathname) && !pathname.startsWith('/api/media/file/')) problems.push(`asked for ${pathname}`)
+    })
+
+    for (const path of PAGES) {
+      await page.goto(`/en/${path}`, { waitUntil: 'networkidle' })
+      await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
+      if (await page.getByRole('heading', { name: 'Page not found' }).count()) problems.push(`no page: ${path}`)
+    }
+    return problems
+  }
+
+  async function publicPage(browser: Browser) {
+    const context = await browser.newContext({ baseURL: `http://127.0.0.1:${app.port}` })
+    return context.newPage()
+  }
+
+  test('a visitor can open every page and report a problem', async ({ browser }) => {
+    test.slow()
+    const page = await publicPage(browser)
+    expect(PAGES.length).toBeGreaterThan(20)
+    expect(await openEveryPage(page)).toEqual([])
+
+    await page.goto('/en/words/der-mann')
+    await page.getByTestId('feedback-disclosure').click()
+    await page.getByRole('textbox', { name: 'What went wrong?' }).fill('The CEFR level looks too low for this entry.')
+    await page.getByTestId('feedback-submit').click()
+    await expect(page.getByTestId('feedback-success')).toBeVisible()
+    await page.context().close()
+  })
+
+  test('a learner signs up, changes settings, reviews, reports a problem, signs out and in again', async ({ browser }) => {
+    test.slow()
+    const page = await publicPage(browser)
+    const learner = { email: `public-host-${Date.now()}@example.com`, password: 'a-long-enough-password' }
+
+    await page.goto('/en/signup')
+    await page.getByRole('textbox', { name: 'Display name' }).fill('Public Learner')
+    await page.getByRole('textbox', { name: 'Email' }).fill(learner.email)
+    await page.getByLabel('Password').fill(learner.password)
+    await page.getByTestId('signup-submit').click()
+    await page.getByTestId('onboarding-submit').click()
+    await expect(page).toHaveURL(/\/en$/)
+
+    await page.goto('/en/settings')
+    await page.getByRole('spinbutton', { name: 'Daily new words' }).fill('1')
+    await page.getByTestId('learning-options-save').click()
+    await expect(page.getByTestId('learning-options-saved')).toBeVisible()
+
+    await page.goto('/en/review')
+    await page.getByRole('button', { name: 'Start review' }).click()
+    await page.getByRole('button', { name: 'Show answer' }).click()
+    await page.getByRole('button', { name: 'Good' }).click()
+    await expect(page.getByRole('heading', { name: 'Session complete' })).toBeVisible()
+
+    await page.goto('/en/grammar/articles')
+    await page.getByTestId('feedback-disclosure').click()
+    await page.getByRole('textbox', { name: 'What went wrong?' }).fill('The second example does not fit the rule.')
+    await page.getByTestId('feedback-submit').click()
+    await expect(page.getByTestId('feedback-success')).toBeVisible()
+
+    expect(await openEveryPage(page)).toEqual([])
+
+    await page.goto('/en')
+    await page.getByTestId('logout').click()
+    await expect(page.getByTestId('account-signed-out')).toBeVisible()
+    await page.goto('/en/login')
+    await page.getByRole('textbox', { name: 'Email' }).fill(learner.email)
+    await page.getByLabel('Password').fill(learner.password)
+    await page.getByTestId('login-submit').click()
+    await expect(page.getByTestId('account-signed-in')).toBeVisible()
+    await page.context().close()
+  })
+
+  test('signing in as an admin opens no admin area, there or on the private host', async ({ browser }) => {
+    const page = await publicPage(browser)
+    await page.goto('/en/login')
+    await page.getByRole('textbox', { name: 'Email' }).fill(ADMIN.email)
+    await page.getByLabel('Password').fill(ADMIN.password)
+    await page.getByTestId('login-submit').click()
+    await expect(page.getByTestId('account-signed-in')).toBeVisible()
+
+    expect((await page.goto('/admin'))?.status()).toBe(404)
+    await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
+    expect((await page.request.get('/api/users/me')).status()).toBe(404)
+
+    // The cookie belongs to the public host alone.
+    await page.goto(`http://localhost:${app.port}/admin`)
+    await expect(page).toHaveURL(/\/admin\/login/)
+    await page.context().close()
   })
 })
