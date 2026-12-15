@@ -99,7 +99,36 @@ The design is in `docs/architecture.md`, "Form cards (#93)".
 
 No existing test was changed.
 
-VERIFICATION
+## Verification
+
+- **Merged `origin/main`** (#96, the production image); types and import map
+  regenerated without changes; the migration made again after #96's,
+  identical.
+- **On a recreated database**: `pnpm lint` clean; **unit 320 files / 2,793
+  tests passed** (`--maxWorkers=4`); `pnpm build` and `pnpm seed` passed; e2e
+  against `pnpm start`, one worker: **262 passed**.
+- **Earlier unit runs on the busy machine** (load average up to 24, other
+  work running) had failures, every one a timeout: 5 s tests and 10 s cleanup
+  hooks, most often `review-cards-postgres.test.ts` (dropping its database)
+  and `load-examples.test.ts` (as in #88). Both pass on their own. The new
+  Postgres tests allow 60 s for dropping theirs.
+- **Migration** on real Postgres: every migration up, this one down with a
+  word, a collocation and a form card and their log entries (only the form
+  card and its entry go, the other unique indexes work again), then up.
+- **Timing on the full snapshot** (15,033 words, 133,417 examples), a learner
+  with 200 words in review (272 cards, 136 due), the machine busy; two
+  alternating rounds, medians (15 page loads, 7 starts each):
+
+  | | review page | Start review, to the first card |
+  | --- | --- | --- |
+  | form cards off | 365 / 447 ms | 1,360 / 1,912 ms |
+  | form cards on | 402 / 463 ms | 1,897 / 1,922 ms |
+
+  The difference on the page (16–37 ms) is smaller than that between the
+  rounds (61–82 ms). With the option on, a session made 5 form cards and 15
+  new words instead of 20 new words.
+- **Looked at** in the browser: the option, the question, a wrong answer, and
+  in Bangla at 360 px the question and a right answer (no sideways scrolling).
 
 ## What can be learned
 
