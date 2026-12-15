@@ -125,7 +125,7 @@ export function createPublicationIntentHook(
       operation === 'update' ||
       operation === 'restoreVersion'
     ) {
-      req.context[contextKey] = args.draft !== true
+      req.context[contextKey] = !savesOnlyDraft(args)
     }
 
     return args

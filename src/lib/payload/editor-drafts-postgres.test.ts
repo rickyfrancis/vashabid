@@ -164,6 +164,10 @@ describe.skipIf(!url)('who publishes, over REST (real Postgres)', () => {
     return data
   }
 
+  /** The data of a document that lacks one of the fields publishing needs. */
+  const incomplete = async (slug: CollectionSlug, path: string) =>
+    complete(slug, (await needed(slug)).filter((other) => other !== path))
+
   async function saved(method: 'PATCH' | 'POST', route: string, as: Role, body: Data): Promise<Data & { id: number }> {
     const response = await call(method, route, as, body)
     if (response.status >= 300) throw new Error(`${method} ${route}: ${JSON.stringify(response.body)}`)
@@ -284,6 +288,156 @@ describe.skipIf(!url)('who publishes, over REST (real Postgres)', () => {
         expect(new Set(versions.map(({ version }) => version._status))).toEqual(new Set(['draft', 'published']))
         for (const { id } of versions) {
           await expectRefused(() => call('POST', `${slug}/versions/${id}?${query}`, 'editor', {}))
+        }
+      })
+    })
+
+    describe('an editor works on drafts, and visitors see no change', () => {
+      /** Runs a save that must leave every stored document as it is, and gives its answer. */
+      async function unseen(save: () => ReturnType<typeof call>) {
+        const before = await stored(slug)
+        const seen = await seenByVisitors(slug, onPublished)
+        expect(seen.status).toBe(200)
+
+        const response = await save()
+
+        expect(response.status, JSON.stringify(response.body)).toBeLessThan(300)
+        const after = await stored(slug)
+        const ids = new Set(before.documents.map(({ id }) => id))
+        expect(after.documents.filter(({ id }) => ids.has(id))).toEqual(before.documents)
+        expect(await seenByVisitors(slug, onPublished)).toEqual(seen)
+        return { added: after.versions.length - before.versions.length, body: response.body }
+      }
+
+      const latest = async (id: number) => (await call('GET', `${slug}/${id}?draft=true&depth=0`, 'editor')).body
+
+      test.each([undefined, 'draft'] as Status[])('creates a draft (status %s)', async (status) => {
+        const data = await complete(slug)
+        const { body } = await unseen(() => call('POST', `${slug}?draft=true`, 'editor', withStatus(data, status)))
+
+        expect(await latest(body.doc.id)).toMatchObject({ ...data, _status: 'draft' })
+        expect((await seenByVisitors(slug, body.doc.id)).status).toBe(404)
+      })
+
+      test('creates an empty draft', async () => {
+        const { body } = await unseen(() => call('POST', `${slug}?draft=true`, 'editor', { _status: 'draft' }))
+        expect(body.doc._status).toBe('draft')
+      })
+
+      test.each([undefined, 'draft'] as Status[])('saves a draft of a published document (status %s)', async (status) => {
+        const { id } = await published(slug)
+        const data = await complete(slug)
+        const { added } = await unseen(() => call('PATCH', `${slug}/${id}?draft=true`, 'editor', withStatus(data, status)))
+
+        expect(added).toBe(1)
+        expect(await latest(id)).toMatchObject({ ...data, _status: 'draft' })
+        expect((await seenByVisitors(slug, id)).body._status).toBe('published')
+      })
+
+      test('autosaves a published document', async () => {
+        const { id } = await published(slug)
+        for (const data of [await complete(slug), await complete(slug)]) {
+          await unseen(() =>
+            call('PATCH', `${slug}/${id}?autosave=true&draft=true`, 'editor', { ...data, _status: 'draft' }),
+          )
+          expect(await latest(id)).toMatchObject({ ...data, _status: 'draft' })
+        }
+      })
+
+      test('saves drafts in bulk', async () => {
+        const ids = [(await published(slug)).id, (await drafted(slug)).id]
+        const where = ids.map((id, index) => `where[id][in][${index}]=${id}`).join('&')
+        const { added } = await unseen(() => call('PATCH', `${slug}?${where}&draft=true`, 'editor', { _status: 'draft' }))
+
+        expect(added).toBe(2)
+        for (const id of ids) expect((await latest(id))._status).toBe('draft')
+      })
+
+      test.each(['', 'draft=true'])('duplicates a published document as a draft (with "%s")', async (query) => {
+        const { id } = await published(slug)
+        const { body } = await unseen(() =>
+          call('POST', `${slug}/${id}/duplicate?${query}`, 'editor', { _status: 'draft' }),
+        )
+
+        expect((await latest(body.doc.id))._status).toBe('draft')
+        expect((await seenByVisitors(slug, body.doc.id)).status).toBe(404)
+      })
+
+      test('restores a published version as a draft', async () => {
+        const first = await complete(slug)
+        const { id } = await saved('POST', slug, 'admin', { ...first, _status: 'published' })
+        const [version] = await versionsOf(slug, id)
+        await saved('PATCH', `${slug}/${id}`, 'admin', { ...(await complete(slug)), _status: 'published' })
+        const { added } = await unseen(() => call('POST', `${slug}/versions/${version.id}?draft=true`, 'editor', {}))
+
+        expect(added).toBe(1)
+        expect(await latest(id)).toMatchObject({ ...first, _status: 'draft' })
+      })
+    })
+
+    describe('an admin publishes', () => {
+      const publishing = ['', 'draft=true', 'autosave=true&draft=true', 'publishAllLocales=true']
+      const updates = [
+        ...publishing.map((query) => ['update', query] as const),
+        ...publishing.map((query) => ['bulk update', query] as const),
+      ]
+      const publish = (way: 'bulk update' | 'update', query: string, id: number, data: Data) =>
+        call(
+          'PATCH',
+          way === 'update' ? `${slug}/${id}?${query}` : `${slug}?where[id][equals]=${id}&${query}`,
+          'admin',
+          { ...data, _status: 'published' },
+        )
+
+      test('by creating a published document', async () => {
+        const data = await complete(slug)
+        const { id } = await saved('POST', slug, 'admin', { ...data, _status: 'published' })
+
+        expect((await seenByVisitors(slug, id)).body).toMatchObject({ ...data, _status: 'published' })
+      })
+
+      test.each(updates)('by %s with "%s"', async (way, query) => {
+        const { id } = await drafted(slug)
+        const data = await complete(slug)
+
+        expect((await publish(way, query, id, data)).status).toBe(200)
+        expect((await seenByVisitors(slug, id)).body).toMatchObject({ ...data, _status: 'published' })
+      })
+
+      test('by restoring a published version', async () => {
+        const first = await complete(slug)
+        const { id } = await saved('POST', slug, 'admin', { ...first, _status: 'published' })
+        const [version] = await versionsOf(slug, id)
+        await saved('PATCH', `${slug}/${id}`, 'admin', { ...(await complete(slug)), _status: 'published' })
+
+        expect((await call('POST', `${slug}/versions/${version.id}`, 'admin', {})).status).toBe(200)
+        expect((await seenByVisitors(slug, id)).body).toMatchObject({ ...first, _status: 'published' })
+      })
+
+      test('and unpublishes', async () => {
+        const { id } = await published(slug)
+
+        expect((await call('PATCH', `${slug}/${id}`, 'admin', { _status: 'draft' })).status).toBe(200)
+        expect((await seenByVisitors(slug, id)).status).toBe(404)
+      })
+
+      test('but no incomplete document, by creating one', async () => {
+        for (const path of await needed(slug)) {
+          const data = await incomplete(slug, path)
+          const before = await stored(slug)
+
+          expect((await call('POST', slug, 'admin', { ...data, _status: 'published' })).status, path).toBe(400)
+          expect(await stored(slug), path).toEqual(before)
+        }
+      })
+
+      test.each(updates)('but no incomplete document, by %s with "%s"', async (way, query) => {
+        for (const path of await needed(slug)) {
+          const { id } = await saved('POST', `${slug}?draft=true`, 'admin', await incomplete(slug, path))
+          const before = await stored(slug)
+
+          expect((await publish(way, query, id, {})).status, path).toBe(400)
+          expect(await stored(slug), path).toEqual(before)
         }
       })
     })
