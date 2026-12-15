@@ -272,11 +272,58 @@ for (const [mood, says] of [
   })
 }
 
-test('the log names no address, link or token', async () => {
-  // Filled by the tests above, which run in this process one after the other.
+test('the limits count the site and the admin area together, and the page says the same over them', async ({ page }) => {
+  const limited = await startApp((port) => ({ ...emailEnv(mail.port, `http://localhost:${port}`), EMAIL_LIMIT_PER_DAY: '100000' }))
+  try {
+    const home = `http://localhost:${limited.port}`
+    const email = uniqueEmail('limited')
+    await page.goto(`${home}/en/signup`)
+    await page.locator('input[name="displayName"]').fill('Mail Learner')
+    await page.locator('input[name="email"]').fill(email)
+    await page.locator('input[name="password"]').fill(PASSWORD)
+    await page.getByTestId('signup-submit').click()
+    await expect(page).toHaveURL(/onboarding$/)
+    await page.goto(linkIn((await mail.to(email))[0]))
+    await page.getByTestId('confirm-address-submit').click()
+    await expect(page.getByTestId('confirm-address-done')).toBeVisible()
+
+    // Three emails an hour to one address: the first was the confirmation.
+    const ask = () => page.request.post(`${home}/api/users/forgot-password`, { data: { email } })
+    expect((await ask()).status()).toBe(200)
+    await mail.to(email, 2)
+    const answers = []
+    for (let count = 0; count < 2; count++) {
+      await page.goto(`${home}/en/forgot-password`)
+      await page.locator('input[name="email"]').fill(email)
+      await page.getByTestId('forgot-password-submit').click()
+      await expect(page.getByTestId('forgot-password-sent')).toBeVisible()
+      answers.push(await page.locator('main').innerText())
+    }
+    await mail.to(email, 3)
+    expect((await ask()).status()).toBe(200)
+
+    expect(answers[1]).toBe(answers[0])
+    // Sent after the answer: an email over the limit would be here by now.
+    await page.waitForTimeout(1500)
+    expect(mail.emails.filter(({ to }) => to.includes(email))).toHaveLength(3)
+  } finally {
+    await limited.stop()
+  }
+})
+
+test('the log names no address, link or token', async ({ browser, page }) => {
+  const email = await confirmedLearner(browser, 'logged')
+  await askForLink(page, 'en', email)
+  const reset = linkIn((await mail.to(email, 2))[1])
+  await page.goto(reset)
+  mail.setMood('refuses')
+  await page.locator('input[name="password"]').fill(NEW_PASSWORD)
+  await page.getByTestId('new-password-submit').click()
+  await expect(page.getByTestId('new-password-done')).toBeVisible()
+
   await expect.poll(() => app.output()).toContain('An email could not be sent')
   expect(app.output()).not.toMatch(/@example\.com|token=/)
-  for (const email of mail.emails) expect(app.output()).not.toContain(token(linkIn(email)) || 'no token')
+  expect(app.output()).not.toContain(token(reset))
 })
 
 test('a half-filled set of settings stops the app at start, by name', async () => {
