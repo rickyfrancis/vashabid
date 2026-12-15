@@ -51,9 +51,8 @@
 
 ## What can be learned
 
-- `draft: true` is a request, not a result. Payload decides from the draft
-  request and the data's `_status` together, and differently per operation: a
-  create with a draft request is always a draft, an update is not.
+- Decide a rule about visibility by what a save does, not by how it is asked
+  for, and test it by what visitors see afterwards.
 - The documents in the test are made from the config: publish an empty document,
   fill the field the validation error names, repeat. A new collection needs no
   fixture, as long as its errors name the field.
@@ -66,6 +65,3 @@
 ## Known follow-ups
 
 - The admin shows editors the "Publish changes" button; pressing it is refused.
-- *Take Wörter's version* (#19) is its own action, not a save, and is open to
-  editors. On a document without an unpublished draft it updates the public
-  document.
