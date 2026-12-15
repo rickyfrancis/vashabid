@@ -24,8 +24,8 @@ const persons = ['du', 'er/sie/es'] as const
 /** The letters an English or Bangla keyboard lacks. */
 const germanLetters = ['ä', 'ö', 'ü', 'ß'] as const
 
-/** A card's English, its meanings apart from the terms within one. */
-const englishOf = (card: PresentFormsCardView) => card.meanings.join('; ')
+/** A card's English: its meanings apart from the terms within one, the same one once. */
+const englishOf = (card: PresentFormsCardView) => [...new Set(card.meanings)].join('; ')
 
 /**
  * ä, ö, ü and ß for one field: each writes at the field's cursor and leaves

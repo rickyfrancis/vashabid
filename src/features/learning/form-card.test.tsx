@@ -230,6 +230,12 @@ test('after a wrong answer Enter goes on while the answer has the focus, but not
   expect(await screen.findByText('Card 2 of 2')).toBeInTheDocument()
 })
 
+test('English that two meanings share is shown once', async () => {
+  await startWith([{ ...wachsen, infinitive: 'sein', meanings: ['be', 'be', 'be, exist'] }])
+
+  expect(screen.getByText('be; be, exist')).toBeInTheDocument()
+})
+
 describe('when checking fails', () => {
   test('the typed forms stay for another try', async () => {
     checkFormCard.mockResolvedValueOnce({ status: 'error' })
