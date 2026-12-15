@@ -72,6 +72,9 @@ describe('prepare: grammar exercises', () => {
         order: 1,
         prompt: 'Ich sehe ___ Wolf und ___ Hund.',
         set: 'cas_03_01_fib',
+        sourceAuthor: 'Grimm Grammar team',
+        sourceLicense: 'CC BY-NC-SA 4.0',
+        sourceUrl: 'https://coerll.utexas.edu/gg/',
         topic: 'accusative',
       },
     ])
@@ -201,10 +204,55 @@ describe('prepare: grammar exercises', () => {
     ])
   })
 
-  test('never copies the source, license, author, link or source id', () => {
-    const [exercise] = prepareExercises(exerciseDatabase([fillIn]))
+  describe('the credit of an outside source', () => {
+    const credit = (row: Partial<WorterGrammarExerciseRow>) => {
+      const [{ sourceAuthor, sourceLicense, sourceUrl }] = prepareExercises(exerciseDatabase([{ ...fillIn, ...row }]))
+      return { sourceAuthor, sourceLicense, sourceUrl }
+    }
 
-    expect(JSON.stringify(exercise)).not.toMatch(/grimm|CC BY|coerll|Grimm Grammar team|4711/)
+    test('its author, license and link', () => {
+      expect(
+        credit({
+          author: 'Marta Mocsai-Karaba, Karl Kirst (Bearbeitung)',
+          license: 'CC BY-SA 4.0',
+          source: 'zum',
+          url: 'https://apps.zum.de/apps/31417',
+        }),
+      ).toEqual({
+        sourceAuthor: 'Marta Mocsai-Karaba, Karl Kirst (Bearbeitung)',
+        sourceLicense: 'CC BY-SA 4.0',
+        sourceUrl: 'https://apps.zum.de/apps/31417',
+      })
+    })
+
+    test('what Wörter lacks is left out', () => {
+      expect(credit({ author: null, license: 'CC0 1.0', url: 'https://apps.zum.de/apps/1' })).toEqual({
+        sourceAuthor: null,
+        sourceLicense: 'CC0 1.0',
+        sourceUrl: 'https://apps.zum.de/apps/1',
+      })
+    })
+
+    test("a gap-fill made from a Tatoeba sentence links to that sentence's page, without Wörter's own file names", () => {
+      const generated = {
+        author: 'Tatoeba contributors (sentence in source_id); gap-fill made by Wörter (build/06_build_grammar.py)',
+        license: 'CC BY 2.0 FR',
+        source: 'generated',
+      }
+
+      expect(credit({ ...generated, source_id: 967155, url: null })).toEqual({
+        sourceAuthor: 'Tatoeba contributors; gap-fill made by Wörter',
+        sourceLicense: 'CC BY 2.0 FR',
+        sourceUrl: 'https://tatoeba.org/sentences/show/967155',
+      })
+      expect(credit({ ...generated, source_id: null, url: 'https://tatoeba.org/' }).sourceUrl).toBe('https://tatoeba.org/')
+    })
+
+    test("an exercise of Wörter's own has none", () => {
+      expect(
+        credit({ author: 'Wörter project', license: 'Own text, written for this database', source: 'worter', url: null }),
+      ).toEqual({ sourceAuthor: null, sourceLicense: null, sourceUrl: null })
+    })
   })
 
   test.each([

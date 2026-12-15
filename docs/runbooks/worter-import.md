@@ -216,7 +216,7 @@ Per collection (each counts row's *Duration*):
 | grammar-exercises | 1,642 | 5 s | 14 s | < 1 s |
 | grammar-mistakes | 1,262 | 5 s | 9 s | < 1 s |
 | grammar-topics | 84 | 1.5 s | 2.5 s | < 1 s |
-| batches, gender-rules, topic-tags, learner-errors, false-friends, graded-input-links, cefr-milestones, outside-links | 151, 30, 27, 11, 88, 23, 1, 1 | < 1 s each | < 1 s each | < 1 s each |
+| batches, gender-rules, topic-tags, learner-errors, false-friends, graded-input-links, sources, cefr-milestones, outside-links | 151, 30, 27, 11, 88, 23, 28, 1, 1 | < 1 s each | < 1 s each | < 1 s each |
 
 What a correct run shows (counts):
 

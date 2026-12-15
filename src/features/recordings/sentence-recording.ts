@@ -1,10 +1,10 @@
-import { cleanText, httpsLink } from '@/lib/content'
+import { cleanText, httpsLink, licenseDeed } from '@/lib/content'
 
 /** Who speaks a recording and its license, as a page credits them (#54, ADR 0006). */
 export interface RecordingCredit {
   /** The license by its short name (`CC BY-NC 4.0`). */
   license: null | string
-  /** Its Creative Commons deed; null for a license Vashabid does not know. */
+  /** Its deed; null for a license without one. */
   licenseUrl: null | string
   speaker: null | string
   /** The speaker's page (https only). */
@@ -34,19 +34,13 @@ export const sentenceRecordingSelect = {
   recordingUrl: true,
 } as const satisfies Record<keyof StoredRecording, true>
 
-/** The deeds of the licenses Wörter's recordings have. */
-const licenseDeeds = new Map([
-  ['CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
-  ['CC BY-NC 4.0', 'https://creativecommons.org/licenses/by-nc/4.0/'],
-])
-
 function toRecordingCredit(sentence: StoredRecording): null | RecordingCredit {
   const license = cleanText(sentence.recordingLicense)
   const speaker = cleanText(sentence.recordingSpeaker)
   if (!license && !speaker) return null
   return {
     license,
-    licenseUrl: (license && licenseDeeds.get(license)) ?? null,
+    licenseUrl: licenseDeed(license),
     speaker,
     speakerUrl: httpsLink(sentence.recordingAttributionUrl),
   }

@@ -92,6 +92,7 @@ export interface Config {
     'reading-pool': ReadingSentence;
     'graded-input-links': GradedInputLink;
     phrases: Phrase;
+    sources: Source;
     scenarios: Scenario;
     feedback: Feedback;
     'import-runs': ImportRun;
@@ -128,6 +129,7 @@ export interface Config {
     'reading-pool': ReadingPoolSelect<false> | ReadingPoolSelect<true>;
     'graded-input-links': GradedInputLinksSelect<false> | GradedInputLinksSelect<true>;
     phrases: PhrasesSelect<false> | PhrasesSelect<true>;
+    sources: SourcesSelect<false> | SourcesSelect<true>;
     scenarios: ScenariosSelect<false> | ScenariosSelect<true>;
     feedback: FeedbackSelect<false> | FeedbackSelect<true>;
     'import-runs': ImportRunsSelect<false> | ImportRunsSelect<true>;
@@ -1654,6 +1656,18 @@ export interface GrammarTopic {
             };
             [k: string]: unknown;
           };
+          /**
+           * The title of the page the explanation comes from. Empty for an explanation of our own.
+           */
+          sourceTitle?: string | null;
+          /**
+           * The page it comes from, which the credit links to.
+           */
+          sourceUrl?: string | null;
+          /**
+           * The source’s license, such as CC BY-SA 4.0. Creative Commons and GNU licenses link to their deed.
+           */
+          sourceLicense?: string | null;
           id?: string | null;
         }[]
       | null;
@@ -1958,6 +1972,18 @@ export interface GrammarExercise {
    */
   hint?: string | null;
   cefrLevel?: ('A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2') | null;
+  /**
+   * Who wrote the exercise. Empty for an exercise of our own.
+   */
+  sourceAuthor?: string | null;
+  /**
+   * The page it comes from, which the credit links to.
+   */
+  sourceUrl?: string | null;
+  /**
+   * The source’s license, such as CC BY-SA 4.0. Creative Commons and GNU licenses link to their deed.
+   */
+  sourceLicense?: string | null;
   /**
    * Archive instead of deleting: an archived exercise disappears from the player.
    */
@@ -2769,6 +2795,60 @@ export interface Phrase {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * The outside sources of Vashabid’s German content, credited on the public sources page. Their licenses require it, so change a credit only to make it more exact.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sources".
+ */
+export interface Source {
+  id: number;
+  name: string;
+  /**
+   * The source’s page, which its name links to.
+   */
+  url?: string | null;
+  /**
+   * The license as the source gives it, such as CC BY-SA 4.0. Creative Commons and GNU licenses in the text link to their deed.
+   */
+  license?: string | null;
+  /**
+   * Who to credit: the authors, project or publication.
+   */
+  attribution?: string | null;
+  /**
+   * Position on the sources page.
+   */
+  order?: number | null;
+  /**
+   * Archive instead of deleting: archived sources disappear from the sources page.
+   */
+  lifecycleStatus: 'active' | 'archived';
+  /**
+   * The source’s name without dates and versions: how the Wörter import recognises it. Empty for sources added in Vashabid.
+   */
+  importKey?: string | null;
+  /**
+   * A hash of the values the last Wörter import wrote.
+   */
+  importFingerprint?: string | null;
+  importFingerprintFields?: string[];
+  /**
+   * Changed in Vashabid since the last Wörter import (or an unpublished draft is waiting). The next import leaves it as it is.
+   */
+  edited?: boolean | null;
+  /**
+   * A newer Wörter import brings other values for this edited document: see the conflict above the fields.
+   */
+  openImportConflict?: boolean | null;
+  /**
+   * Archived because the Wörter version no longer has it; restored if a later version brings it back.
+   */
+  archivedByImport?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
  * Build real-world German dialogues with independent English and Bangla learner support.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3029,6 +3109,7 @@ export interface ImportRun {
           | 'reading-pool'
           | 'graded-input-links'
           | 'phrases'
+          | 'sources'
           | 'cefr-milestones'
           | 'outside-links';
         /**
@@ -3080,7 +3161,8 @@ export interface ImportRun {
       | 'examples'
       | 'reading-pool'
       | 'graded-input-links'
-      | 'phrases';
+      | 'phrases'
+      | 'sources';
     document: {
       relationTo:
         | 'gender-rules'
@@ -3095,7 +3177,8 @@ export interface ImportRun {
         | 'examples'
         | 'reading-pool'
         | 'graded-input-links'
-        | 'phrases';
+        | 'phrases'
+        | 'sources';
       value: number;
     };
     importKey: string;
@@ -3116,7 +3199,8 @@ export interface ImportRun {
       | 'examples'
       | 'reading-pool'
       | 'graded-input-links'
-      | 'phrases';
+      | 'phrases'
+      | 'sources';
     document: {
       relationTo:
         | 'gender-rules'
@@ -3131,7 +3215,8 @@ export interface ImportRun {
         | 'examples'
         | 'reading-pool'
         | 'graded-input-links'
-        | 'phrases';
+        | 'phrases'
+        | 'sources';
       value: number;
     };
     importKey: string;
@@ -3180,6 +3265,7 @@ export interface ImportConflict {
     | 'reading-pool'
     | 'graded-input-links'
     | 'phrases'
+    | 'sources'
     | 'cefr-milestones';
   importKey: string;
   /**
@@ -3237,6 +3323,10 @@ export interface ImportConflict {
     | ({
         relationTo: 'phrases';
         value: number | Phrase;
+      } | null)
+    | ({
+        relationTo: 'sources';
+        value: number | Source;
       } | null);
   /**
    * The values the Wörter version brings, as the import would write them.
@@ -3389,6 +3479,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'phrases';
         value: number | Phrase;
+      } | null)
+    | ({
+        relationTo: 'sources';
+        value: number | Source;
       } | null)
     | ({
         relationTo: 'scenarios';
@@ -4201,6 +4295,9 @@ export interface GrammarTopicsSelect<T extends boolean = true> {
           | T
           | {
               explanation?: T;
+              sourceTitle?: T;
+              sourceUrl?: T;
+              sourceLicense?: T;
               id?: T;
             };
         commonMistakes?:
@@ -4292,6 +4389,9 @@ export interface GrammarExercisesSelect<T extends boolean = true> {
       };
   hint?: T;
   cefrLevel?: T;
+  sourceAuthor?: T;
+  sourceUrl?: T;
+  sourceLicense?: T;
   lifecycleStatus?: T;
   importKey?: T;
   importFingerprint?: T;
@@ -4577,6 +4677,27 @@ export interface PhrasesSelect<T extends boolean = true> {
         leipzigUnit?: T;
         match?: T;
       };
+  lifecycleStatus?: T;
+  importKey?: T;
+  importFingerprint?: T;
+  importFingerprintFields?: T;
+  edited?: T;
+  openImportConflict?: T;
+  archivedByImport?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sources_select".
+ */
+export interface SourcesSelect<T extends boolean = true> {
+  name?: T;
+  url?: T;
+  license?: T;
+  attribution?: T;
+  order?: T;
   lifecycleStatus?: T;
   importKey?: T;
   importFingerprint?: T;

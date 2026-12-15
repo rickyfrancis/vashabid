@@ -16,6 +16,7 @@ function exercise(overrides: Partial<GrammarExerciseViewModel>): GrammarExercise
   return {
     answers: [],
     cefrLevel: null,
+  credit: null,
     exerciseType: 'fill-in',
     grading: 'exact',
     hint: null,

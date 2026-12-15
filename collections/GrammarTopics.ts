@@ -27,6 +27,7 @@ import {
   markGrammarTopicPublicationIntent,
 } from './hooks/grammarTopics'
 import { createEditedFlagHook } from './hooks/imported'
+import { explanationCreditFields } from './source-credit-fields'
 
 /** Measured figures and the import key: written only by the Wörter import (`overrideAccess`). */
 const writtenByWorterImport: FieldAccess = () => false
@@ -181,6 +182,7 @@ export const GrammarTopics: CollectionConfig = {
                     label: 'Explanation',
                     required: true,
                   },
+                  explanationCreditFields,
                 ],
                 label: 'Explanations',
               },

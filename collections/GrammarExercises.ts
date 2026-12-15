@@ -21,6 +21,7 @@ import {
 import { importedGrammarExercises } from '../src/lib/worter-import/grammar-exercises'
 import { enforceEditorDrafts } from './hooks/content'
 import { createEditedFlagHook } from './hooks/imported'
+import { exerciseCreditFields } from './source-credit-fields'
 
 /** The import key: written only by the Wörter import (`overrideAccess`). */
 const writtenByWorterImport: FieldAccess = () => false
@@ -191,6 +192,7 @@ export const GrammarExercises: CollectionConfig = {
       label: 'Hint',
     },
     createCefrField({ required: false }),
+    exerciseCreditFields,
     {
       type: 'collapsible',
       admin: { initCollapsed: false, position: 'sidebar' },

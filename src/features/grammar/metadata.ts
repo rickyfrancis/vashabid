@@ -17,7 +17,7 @@ function summaryFor(
 ): string {
   const bangla =
     locale === 'bn'
-      ? richTextToPlainText(topic.support.bangla?.explanations[0])
+      ? richTextToPlainText(topic.support.bangla?.explanations[0]?.text)
       : ''
   const text = bangla || topic.summary
 

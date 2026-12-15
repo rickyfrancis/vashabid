@@ -1,5 +1,6 @@
 import type { GrammarExercise } from '@payload-types'
 
+import { exerciseCreditSelect } from '@/features/credits/view-model'
 import { findPublished } from '@/lib/payload'
 
 export class GrammarExerciseRepository {
@@ -21,6 +22,7 @@ export class GrammarExerciseRepository {
         order: true,
         prompt: true,
         set: true,
+        ...exerciseCreditSelect,
       },
       sort: ['order'],
       where: { topic: { equals: topicID } },

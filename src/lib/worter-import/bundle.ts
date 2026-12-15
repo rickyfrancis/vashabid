@@ -19,6 +19,7 @@ import type { PreparedReadingSentence } from './reading-pool'
 import type { PreparedGradedInputLink } from './graded-input-links'
 import type { PreparedTopicTag } from './topic-tags'
 import type { PreparedPhrase } from './phrases'
+import type { PreparedSource } from './sources'
 import type { PreparedWordMainPhrase } from './main-phrases'
 import type { PreparedWordPronunciation } from './pronunciation'
 import type { ScoreAgreement } from './token-links'
@@ -49,6 +50,7 @@ export interface PreparedCollections {
   'reading-pool': PreparedReadingSentence[]
   'graded-input-links': PreparedGradedInputLink[]
   phrases: PreparedPhrase[]
+  sources: PreparedSource[]
 }
 
 export type BundleCollection = keyof PreparedCollections
@@ -68,6 +70,7 @@ export const bundleCollections = [
   'reading-pool',
   'graded-input-links',
   'phrases',
+  'sources',
 ] as const satisfies readonly BundleCollection[]
 
 /** Globals the import writes: each is one imported document. */

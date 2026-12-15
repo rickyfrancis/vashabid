@@ -1,5 +1,6 @@
 import type { Example, GrammarExercise, GrammarTopic, Scenario, TopicTag, Word } from '@payload-types'
 
+import { toExplanationCredit } from '@/features/credits/view-model'
 import { ScenarioRepository } from '@/features/scenarios/repository'
 import { TopicTagRepository } from '@/features/topics/repository'
 import { WordRepository } from '@/features/words/repository'
@@ -36,6 +37,7 @@ import type {
   GrammarBrowseResult,
   GrammarBrowseSearchParams,
   GrammarDetailLanguageViewModel,
+  GrammarExplanationViewModel,
   GrammarDetailPageViewModel,
   GrammarDetailScenarioViewModel,
   GrammarLinkViewModel,
@@ -81,11 +83,12 @@ function toOutsideLinks(topic: GrammarTopic): GrammarOutsideLinkViewModel[] {
 }
 
 function explanationsOf(
-  rows: null | undefined | { explanation?: unknown }[],
-): RichTextValue[] {
-  return (rows ?? [])
-    .map((row) => richText(row.explanation))
-    .filter((explanation) => explanation !== null)
+  rows: NonNullable<GrammarTopic['english']>['explanations'],
+): GrammarExplanationViewModel[] {
+  return (rows ?? []).flatMap((row) => {
+    const text = richText(row.explanation)
+    return text ? [{ credit: toExplanationCredit(row), text }] : []
+  })
 }
 
 function richText(value: unknown): RichTextValue | null {
@@ -177,7 +180,7 @@ function toBanglaSupport(
 
   if (!explanation && commonMistakes.length === 0) return null
 
-  return { commonMistakes, explanations: explanation ? [explanation] : [] }
+  return { commonMistakes, explanations: explanation ? [{ credit: null, text: explanation }] : [] }
 }
 
 export function toGrammarBrowseQuery(

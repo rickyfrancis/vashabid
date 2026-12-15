@@ -749,7 +749,7 @@ gating is covered by unit tests only.
 ## Wörter import
 
 `src/lib/worter-import/` brings Wörter's content into Vashabid (spec #15,
-ADR 0002, 0003, 0005, 0006) behind two interfaces:
+ADR 0002, 0003, 0005, 0006, 0007) behind two interfaces:
 
 - **prepare** (`prepareBundle`): a Wörter database → a **prepared bundle**. It
   opens the database with Node's built-in `node:sqlite` in read-only mode and
@@ -801,8 +801,8 @@ declaration whose loader is `loadImportedCollection`.
 and German title, summary, Wörter's rule name, links (title and URL; Wörter's
 source names left out), the explanations and the prerequisites; the first batch
 and the share of sentences are measured figures, read-only in the admin.
-Explanations (`grammar_explanations.text_md`, in their order; source, title,
-link and license are attribution and stay in Wörter) are converted from
+Explanations (`grammar_explanations.text_md`, in their order; their title,
+link and license are their credit, see Text credits) are converted from
 Markdown to Lexical rich text in prepare with Payload's
 `convertMarkdownToLexical` and the grammar explanation editor's own features
 (the learner features plus tables), sanitised without a Payload config. An
@@ -822,8 +822,8 @@ the topic (a relationship, written and fingerprinted as the topic's stored id,
 so grammar topics load first), set, order (the place among the topic's
 exercises: sets in Wörter's order, by their first row, then by position), type
 (fill-in, multiple choice, drag text, mark words), grading (exact or model
-answer), CEFR level, instructions, prompt, answers and options; Wörter's source,
-license, author, link and source id stay in Wörter. Answers are rows: one per
+answer), CEFR level, instructions, prompt, answers and options, and its credit (see
+Text credits). Answers are rows: one per
 blank (fill-in, drag text) with its alternatives (Wörter's `a|b`), one row for a
 multiple choice (the right option, other right options as alternatives), each
 word to mark in the prompt's order. An unknown type or grading, or an exercise
@@ -861,11 +861,40 @@ recording keeps the fingerprint it had before #54. Repositories that read a reco
 select `sentenceRecordingSelect`, view models spread `toSentenceRecording`
 (`recordingUrl` with `recordingCredit`), and the page puts `RecordingCredit` next to the
 player: whatever plays a sentence recording uses the three together. A license
-links to its Creative Commons deed from a fixed map; an unknown one is plain
+links to its deed (`licenseDeed`); an unknown one is plain
 text. Wörter has no credit for word recordings: `commonsFilePage` works out the
 Wikimedia Commons file page from the recording link (nothing is stored), and
 `CommonsCredit` links to it; a link of another shape has no page. Before any commercial use the
 CC BY-NC recordings must be removed or cleared (ADR 0006).
+
+**Sources** (#97, ADR 0007; `sources.ts`, `source-texts.ts`,
+`collections/Sources.ts`, `src/features/sources/`). Every outside source of
+Wörter's `sources` table: name, link, license, attribution and order. Wörter's
+own texts are left out by rule (no link, and the license says they are its own).
+Import key: the name as a slug without dates, versions and years, so a newer
+download of a source keeps its key; a renamed source is a new one, and the old
+one is archived and leaves the page. Wörter's license and attribution texts hold
+notes about its tables and files: those texts are written by hand in
+`source-texts.ts`, keyed by Wörter's exact text; a new text of that kind loses
+its brackets, or is left out when that is not enough. A page that moved since
+Wörter noted it is corrected there too (`MOVED_PAGES`). The sources page
+(`/sources`, linked in the footer) shows each source with what Vashabid uses it
+for, in both languages, from the messages `Sources.uses.<import key>`; a source
+without one gets `Sources.generalUse`. When Wörter adds a source: regenerate the
+fixture, write its description in `en.json` and `bn.json` and add it to
+`fixture/LICENSE.md` (tests fail until both are done).
+
+**Text credits** (#97, ADR 0007; `source-credits.ts`,
+`collections/source-credit-fields.ts`, `src/features/credits/`). A grammar
+explanation stores `sourceTitle`, `sourceUrl` and `sourceLicense`, an exercise
+`sourceAuthor`, `sourceUrl` and `sourceLicense`; one of Wörter's own has none.
+They are fingerprinted only where they hold something, as the recording credits
+are. The credit stands under the explanation's text and at the foot of the
+exercise player. A gap-fill made from a Tatoeba sentence links to that sentence's
+page, which shows the answer, so the link appears only once the exercise is
+answered. `licenseParts` (`src/lib/content/licenses.ts`) links every license a
+text names to its canonical deed, and every address to itself; recordings use it
+too.
 
 **Graded-input links** (#34; `graded-input-links.ts`,
 `collections/GradedInputLinks.ts`). Import key: Wörter's text id
