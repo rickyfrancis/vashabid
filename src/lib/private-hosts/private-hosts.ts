@@ -1,8 +1,8 @@
-const HOST = /^(?<name>\[[\da-f:.]+\]|[a-z\d_-]+(?:\.[a-z\d_-]+)*)(?::\d{1,5})?$/
+const HOST = /^(\[[\da-f:.]+\]|[a-z\d_-]+(?:\.[a-z\d_-]+)*)(?::\d{1,5})?$/
 
 /** The host name in a `Host` header or a setting, without port and in lower case; null when it is not one. */
 function hostName(value: null | string): null | string {
-  return value?.trim().toLowerCase().match(HOST)?.groups?.name ?? null
+  return value?.trim().toLowerCase().match(HOST)?.[1] ?? null
 }
 
 /**
@@ -68,4 +68,9 @@ export function isUploadedImage(method: string, path: string[]): boolean {
     !/[/\\]/.test(file) &&
     rest.length === 0
   )
+}
+
+/** What the API answers where it is not served. */
+export function apiNotFound(): Response {
+  return new Response('Not Found', { headers: { 'content-type': 'text/plain; charset=utf-8' }, status: 404 })
 }
