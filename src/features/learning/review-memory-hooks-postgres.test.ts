@@ -3,6 +3,7 @@ import type { Payload } from 'payload'
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
 
 import { defaultLearningSetup } from '@/features/learning-options/options'
+import { defaultReviewCardOptions } from '@/features/learning-options/review-card-options'
 import { MemoryHookService } from '@/features/memory-hooks/service'
 import { realPayload } from '@/lib/worter-import/test-support/real-payload'
 import type { LearnerContext } from './types'
@@ -15,10 +16,12 @@ import type { LearnerContext } from './types'
 const url = process.env.DATABASE_URL
 const WORDS = 40
 
+type Learner = Extract<LearnerContext, { kind: 'learner' }>
+
 describe.skipIf(!url)("a review session's memory hooks (real Postgres)", () => {
   let payload: Payload
   let close: () => Promise<void>
-  let learner: Extract<LearnerContext, { kind: 'learner' }>
+  let learner: Learner
   const words: number[] = []
 
   beforeAll(async () => {
@@ -60,9 +63,9 @@ describe.skipIf(!url)("a review session's memory hooks (real Postgres)", () => {
     await close?.()
   }, 60_000)
 
-  async function sessions() {
+  async function sessions(learner: Learner) {
     // Imported once the database is this test's own: the modules read the Payload config.
-    const [{ PayloadMemoryHooks }, { createFsrsScheduler }, { PayloadContentIndex, PayloadVocabularyRepository }, { PayloadReviewContent }, { ReviewEngine }, { PayloadCardFacts, PayloadReviewCards }, { ReviewService }, { PayloadCollocationPairs }] =
+    const [{ PayloadMemoryHooks }, { createFsrsScheduler }, { PayloadContentIndex, PayloadVocabularyRepository }, { PayloadReviewContent }, { ReviewEngine }, { PayloadCardFacts, PayloadReviewCards }, { ReviewService }, { PayloadCollocationPairs }, { PayloadPresentForms }] =
       await Promise.all([
         import('@/features/memory-hooks/repository'),
         import('./fsrs-scheduler'),
@@ -72,6 +75,7 @@ describe.skipIf(!url)("a review session's memory hooks (real Postgres)", () => {
         import('./review-repository'),
         import('./review-service'),
         import('./collocation-repository'),
+        import('./form-cards-repository'),
       ])
     const user = { accountStatus: 'active', collection: 'users', id: learner.id, role: 'learner' }
     const collocations = new PayloadCollocationPairs()
@@ -80,6 +84,7 @@ describe.skipIf(!url)("a review session's memory hooks (real Postgres)", () => {
       collocations,
       content: new PayloadContentIndex(),
       facts: new PayloadCardFacts(),
+      presentForms: new PayloadPresentForms(),
       scheduler: await createFsrsScheduler(),
       vocabulary: new PayloadVocabularyRepository(user),
     })
@@ -96,7 +101,7 @@ describe.skipIf(!url)("a review session's memory hooks (real Postgres)", () => {
   }
 
   test('takes three more queries than without them, whether the words have hooks or not', async () => {
-    const { measure } = await sessions()
+    const { measure } = await sessions(learner)
     // The first session introduces the words; the measured ones only show them.
     expect((await measure(false)).cards).toHaveLength(WORDS * 2)
 
@@ -115,5 +120,55 @@ describe.skipIf(!url)("a review session's memory hooks (real Postgres)", () => {
     expect(withHooks.cards).toHaveLength(WORDS * 2)
     expect(withHooks.cards.every((card) => card.memoryHook)).toBe(true)
     expect(withHooks.queries).toBe(noneYet.queries)
+  }, 60_000)
+
+  test('takes no more than that with form cards on', async () => {
+    const VERBS = 5
+    const user = await payload.create({
+      collection: 'users',
+      data: { accountStatus: 'active', displayName: 'Form Reviewer', email: 'forms@example.com', password: 'a-long-enough-password', role: 'learner', uiLocale: 'en' } as never,
+      overrideAccess: true,
+    })
+    const typing: Learner = { ...learner, id: Number(user.id), review: { ...defaultReviewCardOptions, formCards: true } }
+    for (let index = 0; index < VERBS; index += 1) {
+      const { id: word } = await payload.create({
+        collection: 'words',
+        data: {
+          _status: 'published',
+          cefrLevel: 'A1',
+          english: { meanings: [{ meaning: 'drive' }] },
+          headword: `fahren ${index}`,
+          lemma: `fahren ${index}`,
+          slug: `fahren-${index}`,
+          verb: {
+            conjugation: [
+              { form: 'fährst', person: 'second-singular', tense: 'present' },
+              { form: 'fährt', person: 'third-singular', tense: 'present' },
+            ],
+            presentChange: 'du fährst, er fährt',
+          },
+          wordType: 'verb',
+        } as never,
+        overrideAccess: true,
+      })
+      await payload.create({
+        collection: 'vocabulary',
+        data: { addedAt: '2026-12-01T09:00:00.000Z', addedHow: 'added-from-page', learner: typing.id, word } as never,
+        overrideAccess: true,
+      })
+      await payload.create({ collection: 'memory-hooks', data: { _status: 'published', english: { keyword: 'far' }, word: Number(word) }, overrideAccess: true })
+    }
+    const { measure } = await sessions(typing)
+    // The first session introduces the verbs, the second their form cards; the measured ones only show them.
+    await measure(false)
+    await measure(false)
+
+    const without = await measure(false)
+    const withHooks = await measure(true)
+
+    const formCards = withHooks.cards.filter((card) => card.cardType === 'present-forms')
+    expect(formCards).toHaveLength(VERBS)
+    expect(formCards.every((card) => card.memoryHook && !card.genderImage)).toBe(true)
+    expect(withHooks.queries - without.queries).toBeLessThanOrEqual(3)
   }, 60_000)
 })

@@ -4,11 +4,15 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 import enMessages from '../../../messages/en.json'
 import { SupportModeProvider } from '@/features/i18n/support-mode-provider'
 import type { GenderImageView, MemoryHookView } from '@/features/memory-hooks/types'
-import { fireEvent, render, screen, within } from '@/test/render'
+import { act, fireEvent, render, screen, within } from '@/test/render'
 import type { ReviewCardView } from './review-view-model'
 
-const { answerReviewCard, startReview } = vi.hoisted(() => ({ answerReviewCard: vi.fn(), startReview: vi.fn() }))
-vi.mock('./review-actions', () => ({ answerReviewCard, startReview }))
+const { answerReviewCard, checkFormCard, startReview } = vi.hoisted(() => ({
+  answerReviewCard: vi.fn(),
+  checkFormCard: vi.fn(),
+  startReview: vi.fn(),
+}))
+vi.mock('./review-actions', () => ({ answerReviewCard, checkFormCard, startReview }))
 vi.mock('./retired-words-actions', () => ({ moveRetiredWord: vi.fn(), removeRetiredWord: vi.fn() }))
 vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => (
@@ -45,6 +49,8 @@ const base = { genderImage, id: 1, memoryHook, reps: 0, slug: 'der-mann', wordId
 const cards: Record<string, ReviewCardView> = {
   'gender-and-plural': { ...base, cardType: 'gender-and-plural', gender: 'der Mann', lemma: 'Mann', plural: 'die Männer' },
   meaning: { ...base, cardType: 'meaning', example: null, headword: 'der Mann', meanings: ['man'] },
+  // Its verb has no gender image; one sent all the same must not show.
+  'present-forms': { ...base, cardType: 'present-forms', infinitive: 'fahren', meanings: ['drive'] },
   'principal-parts': { ...base, cardType: 'principal-parts', infinitive: 'gehen', partizip2: 'ist gegangen', praeteritum: 'ging', present3sg: 'geht' },
 }
 
@@ -73,6 +79,7 @@ function expectNothingYet(container: HTMLElement) {
 
 beforeEach(() => {
   answerReviewCard.mockReset().mockResolvedValue({ status: 'answered' })
+  checkFormCard.mockReset()
   startReview.mockReset()
 })
 
@@ -99,6 +106,35 @@ describe('the memory hook and gender image in review', () => {
     expect(answer.getByRole('img', { name: 'A gentle man' })).toBeInTheDocument()
     expect(answer.getByText(/Maria Beispiel, CC0 1.0/)).toBeInTheDocument()
   })
+
+  test.each([
+    ['right', true],
+    ['wrong', false],
+  ] as const)(
+    "a form card shows its verb's memory hook once its forms are checked (%s), not before or while they are, on screen or to a screen reader, and never a gender image",
+    async (status, right) => {
+      let answer!: (result: unknown) => void
+      checkFormCard.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+      const container = await startWith([cards['present-forms']])
+      expectNothingYet(container)
+
+      fireEvent.change(screen.getByRole('textbox', { name: 'du' }), { target: { value: 'fährst' } })
+      expectNothingYet(container)
+      fireEvent.click(screen.getByRole('button', { name: 'Check' }))
+      expect(screen.getByRole('button', { name: 'Checking…' })).toBeInTheDocument()
+      expectNothingYet(container)
+
+      await act(async () =>
+        answer({ forms: [{ accepted: ['fährst'], right: true }, { accepted: ['fährt'], right }], status }),
+      )
+
+      const shown = within(screen.getByTestId('review-answer'))
+      expect(shown.getByText('A man with good manners holds the door.')).toBeInTheDocument()
+      expect(shown.getByRole('img', { name: 'A gentle man' })).toBeInTheDocument()
+      expect(shown.getByText(/Maria Beispiel, CC0 1.0/)).toBeInTheDocument()
+      expect(container.innerHTML).not.toMatch(/It explodes|A bursting thing/)
+    },
+  )
 
   test('the next card hides them again', async () => {
     const container = await startWith([cards.meaning, { ...cards['gender-and-plural'], id: 2 } as ReviewCardView])

@@ -7,6 +7,7 @@ import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefO
 import { Button, Input } from '@/components/ui'
 import { MAX_ANSWER_LENGTH } from '@/features/grammar/exercises/grading'
 import { Link } from '@/features/i18n/navigation'
+import { MemoryHook } from '@/features/memory-hooks/memory-hook'
 import { cn } from '@/lib/cn'
 import type { CheckedForm } from './form-cards'
 import type { PresentFormsCardView } from './review-view-model'
@@ -151,7 +152,7 @@ export function FormCardFields({ onCheck, pending }: { onCheck: (typed: string[]
   )
 }
 
-/** The checked forms: each right or not, with the form to learn, and the verb's English and word page. */
+/** The checked forms: each right or not, with the form to learn, and the verb's English, memory hook (#86) and word page. */
 export function FormCardAnswer({ card, checked }: { card: PresentFormsCardView; checked: CheckedFormCard }) {
   const t = useTranslations('Review')
   return (
@@ -200,6 +201,11 @@ export function FormCardAnswer({ card, checked }: { card: PresentFormsCardView; 
         })}
       </dl>
       <p className="mt-4 leading-7 text-muted">{englishOf(card)}</p>
+      {card.memoryHook ? (
+        <div className="mt-6">
+          <MemoryHook hook={card.memoryHook} />
+        </div>
+      ) : null}
       <Link
         className="mt-4 inline-block text-sm font-semibold text-foreground underline underline-offset-4"
         href={`/words/${card.slug}`}

@@ -9,6 +9,7 @@ import {
   InMemoryCardFacts,
   InMemoryCollocationPairs,
   InMemoryContentIndex,
+  InMemoryPresentForms,
   InMemoryReviewCards,
   InMemoryVocabularyRepository,
 } from './in-memory'
@@ -29,7 +30,7 @@ const learner: Learner = {
   id: 7,
   kind: 'learner',
   options: { ...defaultLearningSetup.options },
-  review: { ...defaultReviewCardOptions, collocationCards: true },
+  review: { ...defaultReviewCardOptions, collocationCards: true, formCards: true },
 }
 
 const word = (id: number, lemma: string, overrides: Partial<ReviewWordContent> = {}): ReviewWordContent => ({
@@ -93,6 +94,7 @@ async function cardsOf(entries: { cardType: ReviewCardType; partnerId?: number; 
     collocations,
     content: new InMemoryContentIndex(published.map(({ id }) => ({ batch: 1, id: Number(id), rank: Number(id) }))),
     facts: new InMemoryCardFacts([]),
+    presentForms: new InMemoryPresentForms([{ accepted: [['hast'], ['hat']], wordId: 2 }]),
     scheduler,
     vocabulary,
   })
@@ -123,6 +125,13 @@ describe('memory hooks on review cards', () => {
     const [card] = await cardsOf([{ cardType: 'principal-parts', wordId: 2 }])
 
     expect(card).toMatchObject({ memoryHook: { keyword: 'have', kind: 'own' } })
+    expect(card).not.toHaveProperty('genderImage')
+  })
+
+  test("a form card has its verb's hook and no gender image", async () => {
+    const [card] = await cardsOf([{ cardType: 'present-forms', wordId: 2 }])
+
+    expect(card).toMatchObject({ cardType: 'present-forms', memoryHook: { keyword: 'have', kind: 'own' } })
     expect(card).not.toHaveProperty('genderImage')
   })
 

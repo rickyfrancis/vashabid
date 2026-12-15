@@ -33,6 +33,8 @@
 - Review: `ReviewService.start` adds the hooks to its cards in three queries for the whole session, whatever the
   number of cards. For 80 cards a session start takes 13 queries instead of 10, and a median of 65 ms instead of 54 to
   62 ms on the development machine. The preview, and so the review page itself, reads no hooks.
+- A form card (#93) has an answer component of its own (`FormCardAnswer`), which shows the verb's hook once the typed
+  forms are checked. `ReviewService` gives it the hook like any card that is not a collocation card.
 - `PayloadRetiredWords.moveToSuccessor` moves the hook in the same SQL statement as the cards.
 
 ## Tests added
@@ -62,8 +64,6 @@
 
 ## Known follow-ups
 
-- Form cards (#93) are not on `main` yet: their answer should show the hook too. Any card that is not a collocation
-  card gets it from `ReviewService`; the answer shows it without a change.
 - The three seed hooks are examples. Editors start with the most frequent nouns for things one can picture.
 - The gender images' texts have no drafts and no Bangla review flag: saving the global publishes it.
 - A word that learners have hooks on can't be deleted, as with a word in a vocabulary. Archive it instead.

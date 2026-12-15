@@ -105,6 +105,62 @@ test('a learner writes a hook, sees it on the word page and on the revealed revi
   await expect(section.getByTestId('memory-hook')).toContainText('frown')
 })
 
+test("a form card shows its verb's hook once the typed forms are checked, not before or while they are", async ({ page }) => {
+  await signUpAndOnboard(page, 'form-hooks')
+  // Only the learner's own words, two slots a day: the verb, then its form card.
+  await saveSettings(page, async () => {
+    await page.getByRole('checkbox', { name: /^Batch path/ }).uncheck()
+    await page.getByRole('spinbutton', { name: 'Daily new words' }).fill('2')
+    await page.getByRole('checkbox', { name: /Form cards/ }).check()
+  })
+  await learnWord(page, 'anfangen')
+  const section = page.getByTestId('word-memory-hook')
+  await section.getByRole('button', { name: /your own/ }).click()
+  await section.getByRole('textbox', { name: 'Keyword' }).fill('fang')
+  await section.getByRole('textbox', { name: 'Scene' }).fill('A vampire begins with one fang.')
+  await section.getByRole('button', { name: 'Save' }).click()
+  await expect(section.getByRole('status')).toHaveText('Your hook is saved.')
+
+  // The first session introduces the verb; its form card comes with the next.
+  await page.goto('/en/review')
+  await page.getByRole('button', { name: 'Start review' }).click()
+  const card = page.getByTestId('review-card')
+  for (const progress of ['Card 1 of 2', 'Card 2 of 2']) {
+    await expect(card.getByText(progress)).toBeVisible()
+    await page.getByRole('button', { name: 'Show answer' }).click()
+    await page.getByRole('button', { name: 'Good' }).click()
+  }
+  await expect(page.getByRole('heading', { name: 'Session complete' })).toBeVisible()
+
+  await page.goto('/en/review')
+  await page.getByRole('button', { name: 'Start review' }).click()
+  await page.getByRole('textbox', { name: 'du', exact: true }).fill('fängst an')
+  await page.getByRole('textbox', { name: 'er/sie/es' }).fill('fängt an')
+  const expectNoHookYet = async () => {
+    await expect(page.getByTestId('memory-hook')).toHaveCount(0)
+    await expect(card).not.toContainText('vampire')
+    expect(await page.locator('main').ariaSnapshot()).not.toMatch(/vampire|Gender image/)
+  }
+  await expectNoHookYet()
+
+  // The check's answer is held back for a look at the card meanwhile.
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route('**/en/review', async (route) => {
+    if (route.request().method() === 'POST') await held
+    await route.continue()
+  })
+  await page.getByRole('button', { name: 'Check' }).click()
+  await expect(page.getByRole('button', { name: 'Checking…' })).toBeVisible()
+  await expectNoHookYet()
+  release()
+
+  const answer = page.getByTestId('review-answer')
+  await expect(answer.getByText('Both right')).toBeVisible()
+  await expect(answer.getByTestId('memory-hook')).toContainText('A vampire begins with one fang.')
+  await expect(answer.getByTestId('gender-image')).toHaveCount(0)
+})
+
 test('in Bangla: a reviewed Bangla hook shows, an unreviewed one does not', async ({ context, page, baseURL }) => {
   await context.addCookies([{ name: 'vashabid_support_mode', url: baseURL!, value: 'bn' }])
 
