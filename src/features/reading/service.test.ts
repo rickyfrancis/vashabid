@@ -32,6 +32,9 @@ function sentence(overrides: Partial<ReadingSentence>): ReadingSentence {
 const gift = sentence({
   english: { translation: 'I gave myself a book.' },
   order: 0,
+  recordingAttributionUrl: 'https://tatoeba.org/deu/user/profile/driini',
+  recordingLicense: 'CC BY-NC 4.0',
+  recordingSpeaker: 'driini',
   recordingUrl: 'https://tatoeba.org/audio/download/4751887',
   tokenLinks: [
     { end: 3, start: 0, word: 3 },
@@ -93,9 +96,21 @@ describe("a batch's reading page", () => {
     expect(page?.sentences[0]).toMatchObject({
       englishTranslation: 'I gave myself a book.',
       kind: 'learner-sentence',
+      // Its license requires the credit wherever the recording plays (#54).
+      recordingCredit: {
+        license: 'CC BY-NC 4.0',
+        licenseUrl: 'https://creativecommons.org/licenses/by-nc/4.0/',
+        speaker: 'driini',
+        speakerUrl: 'https://tatoeba.org/deu/user/profile/driini',
+      },
       recordingUrl: 'https://tatoeba.org/audio/download/4751887',
     })
-    expect(page?.sentences[1]).toMatchObject({ englishTranslation: null, kind: 'film-tv-line', recordingUrl: null })
+    expect(page?.sentences[1]).toMatchObject({
+      englishTranslation: null,
+      kind: 'film-tv-line',
+      recordingCredit: null,
+      recordingUrl: null,
+    })
   })
 
   test('each linked word is a link to its word page; an unlinked or archived word is plain text', async () => {

@@ -21,7 +21,15 @@ describe('ExampleRepository', () => {
       expect.objectContaining({
         depth: 1,
         populate: { 'grammar-topics': { englishTitle: true, name: true, slug: true } },
-        select: expect.objectContaining({ grammarTopics: true, word: true }),
+        select: expect.objectContaining({
+          grammarTopics: true,
+          // A recording comes with its credit (#54).
+          recordingAttributionUrl: true,
+          recordingLicense: true,
+          recordingSpeaker: true,
+          recordingUrl: true,
+          word: true,
+        }),
         where: { and: [{ word: { equals: 34 } }, { lifecycleStatus: { equals: 'active' } }] },
       }),
     )
