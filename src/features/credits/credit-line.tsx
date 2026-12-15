@@ -11,12 +11,14 @@ export function CreditLink({ children, href }: { children: string; href: null | 
   if (!href) return <span>{children}</span>
   return (
     <a
+      // Not hidden text in the link: the space before it would show in front of a full stop.
+      aria-label={`${children} (${t('opensInNewTab')})`}
       className="rounded-sm font-semibold underline underline-offset-4 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       href={href}
       rel="noopener noreferrer"
       target="_blank"
     >
-      {children} <span className="sr-only">({t('opensInNewTab')})</span>
+      {children}
     </a>
   )
 }

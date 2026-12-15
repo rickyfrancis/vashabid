@@ -4,6 +4,7 @@ import { describe, expect, test } from 'vitest'
 import bnMessages from '../../../messages/bn.json'
 import enMessages from '../../../messages/en.json'
 import { render, screen } from '@/test/render'
+import { LicenseText } from './credit-line'
 import { ExerciseCredit, ExplanationCredit } from './text-credits'
 
 function renderIn(children: React.ReactNode, locale: 'bn' | 'en' = 'en') {
@@ -31,6 +32,14 @@ const tatoeba = {
   url: 'https://tatoeba.org/sentences/show/967155',
   urlShowsAnswer: true,
 }
+
+test('a license text reads as it is written: no gap between a linked license and the full stop after it', () => {
+  const text = 'CC BY 4.0 or CC BY-NC 4.0. Others are not linked'
+  const { container } = renderIn(<LicenseText text={text} />)
+
+  expect(container.textContent).toBe(text)
+  expect(screen.getByRole('link', { name: 'CC BY-NC 4.0 (opens in a new tab)' })).toBeInTheDocument()
+})
 
 describe("an explanation's credit", () => {
   test('names the page it comes from and its license, each a link that opens in a new tab, and says it was adapted', () => {
