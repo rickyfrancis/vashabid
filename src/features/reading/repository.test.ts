@@ -20,6 +20,13 @@ describe('ReadingSentenceRepository', () => {
       'reading-pool',
       expect.objectContaining({
         depth: 0,
+        // A recording comes with its credit (#54).
+        select: expect.objectContaining({
+          recordingAttributionUrl: true,
+          recordingLicense: true,
+          recordingSpeaker: true,
+          recordingUrl: true,
+        }),
         sort: ['order', 'id'],
         where: { and: [{ batch: { equals: 10 } }, { lifecycleStatus: { equals: 'active' } }] },
       }),

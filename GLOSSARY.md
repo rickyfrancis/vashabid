@@ -72,6 +72,11 @@ _Avoid_: suffix rule, gender pattern
 A recording of a word said aloud, from Wikimedia Commons. Vashabid stores only its link; the word page plays it.
 _Avoid_: audio file, sound
 
+**Recording credit**:
+Who speaks a recording and under which license, shown next to its player: an example's or reading sentence's speaker
+and license, or for a pronunciation recording a link to its Wikimedia Commons page.
+_Avoid_: attribution, copyright notice, source
+
 **Outside link template**:
 A link to a dictionary, corpus, video, translation or pronunciation site with `{w}` where the word goes. The Wörter
 import fills the templates once; after that editors own them.

@@ -17,6 +17,7 @@ import { removeSentenceReadMarks } from './hooks/read-marks'
 import { createRelinkHook } from './hooks/token-links'
 import { allWordsMaxBatchField } from './examples/grammar-fields'
 import { unknownWordsField } from './examples/i-plus-one-fields'
+import { recordingCreditFields } from './examples/recording-credit-fields'
 import { tokenLinksField } from './examples/token-links'
 
 /** Measured figures and the import key: written only by the Wörter import (`overrideAccess`) and the relink. */
@@ -122,6 +123,7 @@ export const ReadingPool: CollectionConfig = {
       admin: { description: 'A link to a recording of the sentence. Vashabid stores no audio.' },
       label: 'Recording link',
     },
+    recordingCreditFields,
     {
       type: 'collapsible',
       admin: { initCollapsed: false, position: 'sidebar' },

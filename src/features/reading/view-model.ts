@@ -3,6 +3,7 @@ import type { ReadingSentence } from '@payload-types'
 import { judgeSentence, sortSentences } from '@/features/learning/comprehensible'
 import { hidesExample } from '@/features/learning-options/hidden-words'
 import type { LearningOptions } from '@/features/learning-options/options'
+import { toSentenceRecording } from '@/features/recordings/sentence-recording'
 import { sentenceSegments, wordsInSentence } from '@/features/words/sentence-links-view-model'
 import type { SentenceWord } from '@/features/words/sentence-word-repository'
 import { cleanText } from '@/lib/content'
@@ -68,7 +69,7 @@ export function toReadingSentences(
           id: sentence.id,
           kind: sentence.kind,
           ...(readIds ? { read: readIds.has(sentence.id) } : {}),
-          recordingUrl: cleanText(sentence.recordingUrl),
+          ...toSentenceRecording(sentence),
           segments: sentenceSegments(
             germanSentence,
             tokenLinks,

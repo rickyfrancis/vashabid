@@ -1,5 +1,6 @@
 import type { Example } from '@payload-types'
 
+import { sentenceRecordingSelect } from '@/features/recordings/sentence-recording'
 import { findPublished } from '@/lib/payload'
 
 /**
@@ -29,7 +30,7 @@ export class ExampleRepository {
         meaningId: true,
         news: true,
         order: true,
-        recordingUrl: true,
+        ...sentenceRecordingSelect,
         tokenLinks: true,
         word: true,
       },

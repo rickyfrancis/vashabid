@@ -6,6 +6,8 @@ import { useId } from 'react'
 
 import { Badge, Card } from '@/components/ui'
 import { Link } from '@/features/i18n/navigation'
+import { RecordingCredit } from '@/features/recordings/recording-credit'
+import type { RecordingCredit as RecordingCreditViewModel } from '@/features/recordings/sentence-recording'
 import { ComprehensibleInputNote, ComprehensionBadge } from './comprehension'
 import { ExampleGrammarTopics } from './example-grammar-topics'
 import type {
@@ -79,7 +81,11 @@ function ExampleItem({
           <div className="mt-5 grid gap-3 border-t border-border pt-5 text-sm leading-6 text-muted">
             {example.englishTranslation ? <p lang="en">{example.englishTranslation}</p> : null}
             {example.recordingUrl ? (
-              <Recording sentence={example.germanSentence} url={example.recordingUrl} />
+              <Recording
+                credit={example.recordingCredit}
+                sentence={example.germanSentence}
+                url={example.recordingUrl}
+              />
             ) : null}
           </div>
         ) : null}
@@ -88,17 +94,28 @@ function ExampleItem({
   )
 }
 
-/** A recording link, played in a plain audio element (Vashabid stores no audio). */
-function Recording({ sentence, url }: { sentence: string; url: string }) {
+/** A recording link, played in a plain audio element (Vashabid stores no audio), with its credit (#54). */
+function Recording({
+  credit,
+  sentence,
+  url,
+}: {
+  credit: null | RecordingCreditViewModel
+  sentence: string
+  url: string
+}) {
   const t = useTranslations('WordExamples')
   return (
-    <audio
-      aria-label={t('recordingLabel', { sentence })}
-      className="h-10 w-full max-w-sm"
-      controls
-      preload="none"
-      src={url}
-    />
+    <div className="grid gap-1.5">
+      <audio
+        aria-label={t('recordingLabel', { sentence })}
+        className="h-10 w-full max-w-sm"
+        controls
+        preload="none"
+        src={url}
+      />
+      <RecordingCredit credit={credit} />
+    </div>
   )
 }
 
@@ -141,7 +158,7 @@ function NewsItem({ hintID, sentence }: { hintID: string; sentence: WordDetailNe
       </p>
       {sentence.recordingUrl ? (
         <div className="mt-3">
-          <Recording sentence={sentence.germanSentence} url={sentence.recordingUrl} />
+          <Recording credit={sentence.recordingCredit} sentence={sentence.germanSentence} url={sentence.recordingUrl} />
         </div>
       ) : null}
       {sentence.grammarTopics.length > 0 ? (

@@ -749,7 +749,7 @@ gating is covered by unit tests only.
 ## Wörter import
 
 `src/lib/worter-import/` brings Wörter's content into Vashabid (spec #15,
-ADR 0002, 0003, 0005) behind two interfaces:
+ADR 0002, 0003, 0005, 0006) behind two interfaces:
 
 - **prepare** (`prepareBundle`): a Wörter database → a **prepared bundle**. It
   opens the database with Node's built-in `node:sqlite` in read-only mode and
@@ -842,12 +842,30 @@ stops prepare), recording link, token links (made in prepare with the same
 linker and form lookup as examples) and the i+1 figures, read-only: all the
 words' highest batch (`max_batch`, the grammar examples' figure: a reading
 sentence has no own word), the new words (how many of its words are its
-batch's) and the unknown words. `source_id`, `source_url` and the recording's
-license, author and attribution stay in Wörter. An editor's save relinks the
+batch's) and the unknown words. `source_id` and `source_url` stay in Wörter;
+the recording's credit is imported (see Recording credits). An editor's save relinks the
 sentence and rescores it when the sentence or its batch changes, with #24's
 hook (`createRelinkHook`, shared with examples). Batch → sentences is one query
 on the `(batch, order)` index. The seed fixture holds batch 1's and batch 10's
 sentences (`readingBatches`).
+
+**Recording credits** (#54, ADR 0006; `recording-credit.ts`,
+`collections/examples/recording-credit-fields.ts`, `src/features/recordings/`).
+Examples (of words and of grammar topics) and reading sentences with a recording
+store its speaker, license and attribution link beside `recordingUrl`
+(`recordingSpeaker`, `recordingLicense`, `recordingAttributionUrl`), from
+Wörter's `audio_by`, `audio_license` and `audio_attribution_url`. Where Wörter
+has no attribution link, prepare writes the speaker's Tatoeba profile. Each
+field is fingerprinted only where it holds something, so a sentence without a
+recording keeps the fingerprint it had before #54. Repositories that read a recording
+select `sentenceRecordingSelect`, view models spread `toSentenceRecording`
+(`recordingUrl` with `recordingCredit`), and the page puts `RecordingCredit` next to the
+player: whatever plays a sentence recording uses the three together. A license
+links to its Creative Commons deed from a fixed map; an unknown one is plain
+text. Wörter has no credit for word recordings: `commonsFilePage` works out the
+Wikimedia Commons file page from the recording link (nothing is stored), and
+`CommonsCredit` links to it; a link of another shape has no page. Before any commercial use the
+CC BY-NC recordings must be removed or cleared (ADR 0006).
 
 **Graded-input links** (#34; `graded-input-links.ts`,
 `collections/GradedInputLinks.ts`). Import key: Wörter's text id

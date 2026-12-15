@@ -63,6 +63,9 @@ describe('grammar topic page: examples', () => {
         english: { translation: "Who's that girl?" },
         germanSentence: ' Wer ist das Mädchen da? ',
         order: 0,
+        recordingAttributionUrl: 'https://tatoeba.org/en/user/profile/gretelen',
+        recordingLicense: 'CC BY-NC 4.0',
+        recordingSpeaker: 'gretelen',
         recordingUrl: 'https://tatoeba.org/audio/download/68679',
       }),
       example({ english: { translation: '  ' }, germanSentence: 'Bist du nicht die Freundin von Tom?', order: 2 }),
@@ -76,6 +79,13 @@ describe('grammar topic page: examples', () => {
       {
         englishTranslation: "Who's that girl?",
         germanSentence: 'Wer ist das Mädchen da?',
+        // Its license requires the credit wherever the recording plays (#54).
+        recordingCredit: {
+          license: 'CC BY-NC 4.0',
+          licenseUrl: 'https://creativecommons.org/licenses/by-nc/4.0/',
+          speaker: 'gretelen',
+          speakerUrl: 'https://tatoeba.org/en/user/profile/gretelen',
+        },
         recordingUrl: 'https://tatoeba.org/audio/download/68679',
         // Stored before token links (#24): the plain sentence.
         segments: [{ text: 'Wer ist das Mädchen da?' }],
@@ -83,12 +93,14 @@ describe('grammar topic page: examples', () => {
       {
         englishTranslation: 'Did you know the Jackson family?',
         germanSentence: 'Hast du die Familie Jackson gekannt?',
+        recordingCredit: null,
         recordingUrl: null,
         segments: [{ text: 'Hast du die Familie Jackson gekannt?' }],
       },
       {
         englishTranslation: null,
         germanSentence: 'Bist du nicht die Freundin von Tom?',
+        recordingCredit: null,
         recordingUrl: null,
         segments: [{ text: 'Bist du nicht die Freundin von Tom?' }],
       },

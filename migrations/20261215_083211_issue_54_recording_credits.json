@@ -384,20 +384,6 @@
           "notNull": false,
           "default": 5
         },
-        "form_cards": {
-          "name": "form_cards",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
-        "daily_new_form_card_limit": {
-          "name": "daily_new_form_card_limit",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false,
-          "default": 5
-        },
         "onboarding_completed_at": {
           "name": "onboarding_completed_at",
           "type": "timestamp(3) with time zone",
@@ -972,34 +958,6 @@
           ],
           "isUnique": true,
           "where": "\"review_cards\".\"card_type\" NOT IN ('meaning', 'gender-and-plural', 'principal-parts')",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "review_cards_form_card_unique": {
-          "name": "review_cards_form_card_unique",
-          "columns": [
-            {
-              "expression": "learner_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "word_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "card_type",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"review_cards\".\"card_type\" NOT IN ('meaning', 'gender-and-plural', 'principal-parts', 'collocation')",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -18679,6 +18637,24 @@
           "notNull": false,
           "default": false
         },
+        "recording_speaker": {
+          "name": "recording_speaker",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "recording_license": {
+          "name": "recording_license",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "recording_attribution_url": {
+          "name": "recording_attribution_url",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
         "news_article_url": {
           "name": "news_article_url",
           "type": "varchar",
@@ -19233,6 +19209,24 @@
           "primaryKey": false,
           "notNull": false,
           "default": false
+        },
+        "version_recording_speaker": {
+          "name": "version_recording_speaker",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_recording_license": {
+          "name": "version_recording_license",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_recording_attribution_url": {
+          "name": "version_recording_attribution_url",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
         },
         "version_news_article_url": {
           "name": "version_news_article_url",
@@ -19840,6 +19834,24 @@
           "primaryKey": false,
           "notNull": false
         },
+        "recording_speaker": {
+          "name": "recording_speaker",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "recording_license": {
+          "name": "recording_license",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "recording_attribution_url": {
+          "name": "recording_attribution_url",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
         "lifecycle_status": {
           "name": "lifecycle_status",
           "type": "enum_reading_pool_lifecycle_status",
@@ -20133,6 +20145,24 @@
         },
         "version_recording_url": {
           "name": "version_recording_url",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_recording_speaker": {
+          "name": "version_recording_speaker",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_recording_license": {
+          "name": "version_recording_license",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_recording_attribution_url": {
+          "name": "version_recording_attribution_url",
           "type": "varchar",
           "primaryKey": false,
           "notNull": false
@@ -28444,8 +28474,7 @@
         "meaning",
         "gender-and-plural",
         "principal-parts",
-        "collocation",
-        "present-forms"
+        "collocation"
       ]
     },
     "public.enum_review_cards_gapped": {
@@ -30704,6 +30733,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "a16a91bd-88ef-424e-a6e7-e2c417c61501",
+  "id": "d2ffa4d7-f30f-4952-8c31-e66a08d34c2f",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

@@ -59,6 +59,9 @@ const gehenExamples: Example[] = [
     germanSentence: 'Ich gehe nicht.',
     meaningId: 'aaaaaaaaaaaaaaa1',
     order: 0,
+    recordingAttributionUrl: 'https://tatoeba.org/eng/user/profile/MisterTrouser',
+    recordingLicense: 'CC BY 4.0',
+    recordingSpeaker: 'MisterTrouser',
     recordingUrl: 'https://tatoeba.org/audio/download/745993',
   }),
   example({
@@ -115,6 +118,13 @@ describe('word page: examples', () => {
         grammarTopics: [],
         kind: 'learner-sentence',
         meaningNumber: 1,
+        // Its license requires the credit wherever the recording plays (#54).
+        recordingCredit: {
+          license: 'CC BY 4.0',
+          licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+          speaker: 'MisterTrouser',
+          speakerUrl: 'https://tatoeba.org/eng/user/profile/MisterTrouser',
+        },
         recordingUrl: 'https://tatoeba.org/audio/download/745993',
         // Imported before token links: the plain sentence.
         segments: [{ text: 'Ich gehe nicht.' }],
@@ -125,6 +135,7 @@ describe('word page: examples', () => {
         grammarTopics: [],
         kind: 'dictionary-example',
         meaningNumber: 2,
+        recordingCredit: null,
         recordingUrl: null,
         segments: [{ text: 'Der Kaffeeautomat geht nicht.' }],
       },
@@ -135,6 +146,7 @@ describe('word page: examples', () => {
         grammarTopics: [],
         kind: 'film-tv-line',
         meaningNumber: null,
+        recordingCredit: null,
         recordingUrl: null,
         segments: [{ text: 'Ich geh nach Hause.' }],
       },
@@ -153,6 +165,7 @@ describe('word page: examples', () => {
         englishTranslation: null,
         germanSentence: 'Warum ist das so, und wie geht das?',
         grammarTopics: [],
+        recordingCredit: null,
         recordingUrl: null,
         segments: [{ text: 'Warum ist das so, und wie geht das?' }],
         source: 'derstandard.at',
@@ -160,19 +173,47 @@ describe('word page: examples', () => {
     ])
   })
 
-  test('a news sentence keeps its recording link', async () => {
+  test('a news sentence keeps its recording link and its credit', async () => {
     const recorded = example({
       germanSentence: 'Die Bahn geht wieder.',
       kind: 'news-sentence',
       news: { articleUrl: 'https://www.zeit.de/news/1', date: '2024-06-21T12:00:00.000Z' },
       order: 3,
+      recordingAttributionUrl: 'https://tatoeba.org/en/user/profile/gretelen',
+      recordingLicense: 'CC BY-NC 4.0',
+      recordingSpeaker: 'gretelen',
       recordingUrl: ' https://example.org/audio/7.mp3 ',
     })
     const { service } = serviceFor(word(), [recorded])
 
     const page = await service.getDetailPage('gehen')
 
-    expect(page?.newsSentences[0]?.recordingUrl).toBe('https://example.org/audio/7.mp3')
+    expect(page?.newsSentences[0]).toMatchObject({
+      recordingCredit: {
+        license: 'CC BY-NC 4.0',
+        licenseUrl: 'https://creativecommons.org/licenses/by-nc/4.0/',
+        speaker: 'gretelen',
+        speakerUrl: 'https://tatoeba.org/en/user/profile/gretelen',
+      },
+      recordingUrl: 'https://example.org/audio/7.mp3',
+    })
+  })
+
+  test('an unknown license has no link, nor has a speaker whose link is not https; nothing known, no credit', async () => {
+    const recorded = (credit: Partial<Example>) =>
+      example({ germanSentence: 'Es geht.', kind: 'learner-sentence', order: 4, recordingUrl: 'https://example.org/8.mp3', ...credit })
+    const creditOf = async (credit: Partial<Example>) =>
+      (await serviceFor(word(), [recorded(credit)]).service.getDetailPage('gehen'))?.examples[0]?.recordingCredit
+
+    expect(
+      await creditOf({
+        recordingAttributionUrl: 'javascript:alert(1)',
+        recordingLicense: ' CC BY-SA 3.0 ',
+        recordingSpeaker: ' Yeti ',
+      }),
+    ).toEqual({ license: 'CC BY-SA 3.0', licenseUrl: null, speaker: 'Yeti', speakerUrl: null })
+    expect(await creditOf({})).toBeNull()
+    expect(await creditOf({ recordingLicense: 'CC BY 4.0', recordingSpeaker: 'Yeti', recordingUrl: null })).toBeNull()
   })
 
   test('numbers meanings as the meanings section does, which leaves out empty meanings', async () => {

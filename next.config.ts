@@ -9,6 +9,9 @@ const dirname = path.dirname(__filename)
 const withNextIntl = createNextIntlPlugin('./src/features/i18n/request.ts')
 
 const nextConfig: NextConfig = {
+  // The project keeps its own AGENTS.md; `next dev` must not write to it.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   images: {
     localPatterns: [
       {

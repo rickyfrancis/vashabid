@@ -19,7 +19,17 @@ describe('GrammarExampleRepository', () => {
     expect(findPublished).toHaveBeenCalledWith('examples', {
       depth: 0,
       limit: 100,
-      select: { english: true, germanSentence: true, order: true, recordingUrl: true, tokenLinks: true },
+      select: {
+        english: true,
+        germanSentence: true,
+        order: true,
+        // A recording comes with its credit (#54).
+        recordingAttributionUrl: true,
+        recordingLicense: true,
+        recordingSpeaker: true,
+        recordingUrl: true,
+        tokenLinks: true,
+      },
       sort: ['order', 'id'],
       where: { and: [{ grammarTopic: { equals: 3 } }, { lifecycleStatus: { equals: 'active' } }] },
     })
