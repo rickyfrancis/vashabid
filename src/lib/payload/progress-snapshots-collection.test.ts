@@ -69,14 +69,13 @@ describe('progress snapshots', () => {
 
   test('go with the learner when the account is deleted', async () => {
     expect(Users.hooks?.beforeDelete).toContain(removeAccountData)
-    const remove = vi.fn(async () => ({ docs: [], errors: [] }))
-    const req = { payload: { delete: remove } } as unknown as PayloadRequest
+    const deleteMany = vi.fn(async () => {})
+    const req = { payload: { db: { deleteMany } } } as unknown as PayloadRequest
 
     await removeAccountData({ collection: Users as never, context: {}, id: 17, req })
 
-    expect(remove).toHaveBeenCalledWith({
+    expect(deleteMany).toHaveBeenCalledWith({
       collection: 'progress-snapshots',
-      overrideAccess: true,
       req,
       where: { learner: { equals: 17 } },
     })
