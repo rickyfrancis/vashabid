@@ -18,6 +18,7 @@ import {
   enforceSignupRateLimit,
   enforceSignupSubmission,
   forceLearnerDefaults,
+  keepLastAdmin,
   rejectSuspendedLogin,
   removeAccountData,
 } from './hooks/users'
@@ -67,7 +68,7 @@ export const Users: CollectionConfig = {
   },
   hooks: {
     beforeLogin: [rejectSuspendedLogin],
-    beforeDelete: [removeAccountData],
+    beforeDelete: [keepLastAdmin, removeAccountData],
     beforeOperation: [enforceSignupRateLimit],
     // Order matters: validate the payload, then force the trusted role and
     // status, which runs after field access has already stripped any injected

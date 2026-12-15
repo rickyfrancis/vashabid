@@ -1,10 +1,13 @@
+import { sql } from '@payloadcms/db-postgres/drizzle'
 import {
   AuthenticationError,
   type CollectionBeforeDeleteHook,
   type CollectionBeforeLoginHook,
   type CollectionBeforeOperationHook,
   type CollectionBeforeValidateHook,
+  type PayloadRequest,
   type ValidationFieldError,
+  type Where,
 } from 'payload'
 import { APIError, ValidationError } from 'payload'
 
@@ -19,6 +22,7 @@ import {
 } from '../../src/features/auth/validation'
 import { getActivePayloadUser } from '../../src/lib/payload/access/values'
 import { lockUser } from '../../src/lib/payload/deleted-users'
+import { documentLockKey, lockDocumentInRequest, transactionOf } from '../../src/lib/worter-import/conflict-lock'
 import { positiveIntFromEnv } from './feedback'
 import {
   SlidingWindowRateLimiter,
@@ -197,9 +201,42 @@ export const forceLearnerDefaults: CollectionBeforeValidateHook = ({
   }
 }
 
+/** The name of the refusal below; an error loses its prototype across module boundaries. */
+export const LAST_ADMIN_ERROR = 'LastAdmin'
+
+/** The admins a request has let go so far. Not in its context, which Local API calls replace. */
+const leavingAdmins = new WeakMap<PayloadRequest, Set<number | string>>()
+
+/**
+ * Refuses to delete the last active admin, whoever asks. It runs before
+ * `removeAccountData`: a bulk delete commits what its refused documents did.
+ *
+ * Admins leaving at once wait for each other here until the transaction ends.
+ * A bulk delete is one transaction in which all of them are still there, so
+ * it remembers the ones it has let go.
+ */
+export const keepLastAdmin: CollectionBeforeDeleteHook = async ({ id, req }) => {
+  const activeAdmins: Where = { and: [{ role: { equals: 'admin' } }, { accountStatus: { equals: 'active' } }] }
+  const count = async (where: Where) =>
+    (await req.payload.count({ collection: 'users', overrideAccess: true, req, where: { and: [activeAdmins, where] } })).totalDocs
+
+  if ((await count({ id: { equals: id } })) === 0) return
+
+  await lockDocumentInRequest(req.payload, req, documentLockKey('users:active-admins'))
+  const leaving = (leavingAdmins.get(req) ?? new Set()).add(id)
+  leavingAdmins.set(req, leaving)
+  if ((await count({ id: { not_in: [...leaving] } })) > 0) return
+
+  leaving.delete(id)
+  const refusal = new APIError('This is the last active admin. Make another account an admin first.', 403, null, true)
+  refusal.name = LAST_ADMIN_ERROR
+  throw refusal
+}
+
 /**
  * Removes what belongs to an account (`accountData`) before the account itself
- * is deleted, whoever deletes it.
+ * is deleted, whoever deletes it. Feedback sent with its email address stays,
+ * without the address.
  *
  * The generated foreign keys are `ON DELETE set null` against `NOT NULL`
  * columns, so a delete would fail on the constraint rather than cascade. It
@@ -216,6 +253,11 @@ export const forceLearnerDefaults: CollectionBeforeValidateHook = ({
  */
 export const removeAccountData: CollectionBeforeDeleteHook = async ({ id, req }) => {
   await lockUser(req, id, 'delete')
+  // Feedback names its sender only by the reply address they gave, if any.
+  const database = await transactionOf(req.payload, req)
+  await database?.execute(
+    sql`UPDATE "feedback" SET "email" = NULL WHERE lower("email") = (SELECT lower("email") FROM "users" WHERE "id" = ${id})`,
+  )
   for (const data of accountData) {
     await req.payload.db.deleteMany({ collection: data.collection, req, where: namesUser(data, id) })
   }

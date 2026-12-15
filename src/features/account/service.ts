@@ -1,9 +1,10 @@
 import { commitTransaction, createLocalReq, initTransaction, killTransaction, type Payload, type PayloadRequest } from 'payload'
 
+import { LAST_ADMIN_ERROR } from '../../../collections/hooks/users'
 import { getPayloadClient } from '@/lib/payload'
 import { lockUser } from '@/lib/payload/deleted-users'
 
-export type DeleteAccountResult = { kind: 'deleted' | 'locked' | 'wrong-password' }
+export type DeleteAccountResult = { kind: 'deleted' | 'last-admin' | 'locked' | 'wrong-password' }
 
 export class AccountService {
   constructor(private readonly getPayload = getPayloadClient) {}
@@ -37,6 +38,7 @@ export class AccountService {
       await commitTransaction(req)
     } catch (error) {
       await killTransaction(req)
+      if ((error as Error).name === LAST_ADMIN_ERROR) return { kind: 'last-admin' }
       throw error
     }
 

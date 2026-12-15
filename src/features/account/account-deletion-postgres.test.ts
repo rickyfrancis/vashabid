@@ -3,6 +3,7 @@ import type { Payload } from 'payload'
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
 
 import { realPayload } from '@/lib/worter-import/test-support/real-payload'
+import { restApi } from '@/test/rest-api'
 import type { AccountService } from './service'
 import {
   createAccount,
@@ -11,6 +12,7 @@ import {
   fillAccount,
   PASSWORD,
   rowsNaming,
+  type TestAccount,
   type TestContent,
 } from './test-support/accounts'
 
@@ -44,8 +46,12 @@ describe.skipIf(!url)('deleting your own account (real Postgres)', () => {
     const learner = await createAccount(payload, 'Leaving Learner')
     await fillAccount(payload, learner, content)
     await payload.login({ collection: 'users', data: { email: learner.email, password: PASSWORD } })
-    const { 'feedback.handled_by_id': _handled, 'import_conflicts.resolved_by_id': _resolved, ...owned } = await rowsNaming(payload, learner.id)
-    expect(Object.entries(owned).filter(([, count]) => count === 0)).toEqual([])
+    // The fixture fills every table but the two in which only editors are named.
+    const filled = await rowsNaming(payload, learner.id)
+    expect(Object.keys(filled).filter((column) => filled[column] === 0)).toEqual([
+      'feedback.handled_by_id',
+      'import_conflicts.resolved_by_id',
+    ])
 
     expect(await service.deleteOwnAccount(learner, PASSWORD)).toEqual({ kind: 'deleted' })
 
@@ -112,6 +118,68 @@ describe.skipIf(!url)('deleting your own account (real Postgres)', () => {
     expect(await Promise.all(devices.map(({ token }) => signedIn(token)))).toEqual([false, false])
   })
 
+  test('keeps the feedback it sent and the work it did, without its email address and name', async () => {
+    const editor = await createAccount(payload, 'Leaving Editor', { role: 'editor' })
+    const { id: feedback } = await payload.create({
+      collection: 'feedback',
+      data: {
+        contentType: 'word',
+        // As typed in the form: capitals and all.
+        email: 'Leaving-Editor@Example.com',
+        feedbackType: 'other',
+        handledBy: editor.id,
+        message: 'The second example is missing a comma.',
+        related: { relationTo: 'words', value: content.word },
+        relatedSlug: 'strand',
+        status: 'resolved',
+        submitterLocale: 'bn',
+      },
+      overrideAccess: true,
+      user: { accountStatus: 'active', collection: 'users', id: editor.id, role: 'editor' } as never,
+    })
+    const { id: conflict } = await payload.create({
+      collection: 'import-conflicts',
+      data: {
+        collection: 'words',
+        document: { relationTo: 'words', value: content.word },
+        importKey: 'Strand|noun',
+        title: 'der Strand',
+        incomingFingerprint: 'abc',
+        incomingValues: {},
+        resolvedBy: editor.id,
+        status: 'open',
+        worterVersion: '1',
+      } as never,
+      overrideAccess: true,
+    })
+    await payload.update({ collection: 'feedback', data: { handledBy: editor.id }, id: feedback, overrideAccess: true })
+    const other = await payload.create({
+      collection: 'feedback',
+      data: {
+        contentType: 'word',
+        email: 'other-learner@example.com',
+        feedbackType: 'other',
+        message: 'Please add a recording of this word.',
+        related: { relationTo: 'words', value: content.word },
+        relatedSlug: 'strand',
+        status: 'new',
+        submitterLocale: 'en',
+      },
+      overrideAccess: true,
+    })
+    const sent = await payload.findByID({ collection: 'feedback', depth: 0, id: feedback, overrideAccess: true })
+    const resolved = await payload.findByID({ collection: 'import-conflicts', depth: 0, id: conflict, overrideAccess: true })
+    expect([sent.handledBy, resolved.resolvedBy]).toEqual([editor.id, editor.id])
+
+    expect(await service.deleteOwnAccount(editor, PASSWORD)).toEqual({ kind: 'deleted' })
+
+    const read = (collection: 'feedback' | 'import-conflicts', id: number) =>
+      payload.findByID({ collection, depth: 0, id, overrideAccess: true })
+    expect(await read('feedback', feedback)).toEqual({ ...sent, email: null, handledBy: null })
+    expect(await read('import-conflicts', conflict)).toEqual({ ...resolved, resolvedBy: null })
+    expect(await read('feedback', other.id)).toMatchObject({ email: 'other-learner@example.com' })
+  })
+
   describe('while something else happens to the account', () => {
     /** Holds the deletion at its last step, with everything but the user row gone, until `release`. */
     function heldDeletion() {
@@ -164,12 +232,15 @@ describe.skipIf(!url)('deleting your own account (real Postgres)', () => {
       expect((await payload.auth({ headers: new Headers({ Authorization: `JWT ${late?.token}` }) })).user).toBeNull()
     })
 
-    test('a word added on another device does not make it fail', async () => {
+    test.each([
+      ['the learner', (learner: TestAccount) => service.deleteOwnAccount(learner, PASSWORD)],
+      ['an admin', ({ id }: TestAccount) => payload.delete({ collection: 'users', id, overrideAccess: true })],
+    ])('a word added on another device does not make it fail, when %s deletes it', async (by, deleteAccount) => {
       const before = await everyTable(payload)
-      const learner = await createAccount(payload, 'Busy Learner')
+      const learner = await createAccount(payload, `Busy Learner of ${by}`)
       const { atLastStep, release } = heldDeletion()
 
-      const deletion = service.deleteOwnAccount(learner, PASSWORD)
+      const deletion = deleteAccount(learner)
       await atLastStep
       const added = payload
         .create({
@@ -181,8 +252,68 @@ describe.skipIf(!url)('deleting your own account (real Postgres)', () => {
       await aMoment()
       release()
 
-      expect(await deletion).toEqual({ kind: 'deleted' })
+      await deletion
       expect(await added).toBe('refused')
+      expect(await everyTable(payload)).toEqual(before)
+    })
+  })
+
+  describe('when an admin leaves', () => {
+    const activeAdmins = async () =>
+      (
+        await payload.find({
+          collection: 'users',
+          overrideAccess: true,
+          pagination: false,
+          where: { and: [{ role: { equals: 'admin' } }, { accountStatus: { equals: 'active' } }] },
+        })
+      ).docs.map(({ email }) => email)
+
+    test('the last active admin cannot', async () => {
+      const [email] = await activeAdmins()
+      const { docs } = await payload.find({ collection: 'users', overrideAccess: true, where: { email: { equals: email } } })
+      await createAccount(payload, 'Suspended Admin', { accountStatus: 'suspended', role: 'admin' })
+      const before = await everyTable(payload)
+
+      expect(await service.deleteOwnAccount({ email, id: docs[0].id }, PASSWORD)).toEqual({ kind: 'last-admin' })
+
+      expect(await everyTable(payload)).toEqual(before)
+    })
+
+    test('one of two can, and of two at once only one', async () => {
+      const second = await createAccount(payload, 'Second Admin', { role: 'admin' })
+      const third = await createAccount(payload, 'Third Admin', { role: 'admin' })
+      expect(await service.deleteOwnAccount(third, PASSWORD)).toEqual({ kind: 'deleted' })
+
+      const { docs } = await payload.find({ collection: 'users', overrideAccess: true, where: { email: { equals: 'first-admin@example.com' } } })
+      const first = { email: docs[0].email, id: Number(docs[0].id) }
+      const results = await Promise.all([first, second].map((admin) => service.deleteOwnAccount(admin, PASSWORD)))
+
+      expect(results.map(({ kind }) => kind).sort()).toEqual(['deleted', 'last-admin'])
+      expect(await activeAdmins()).toHaveLength(1)
+    })
+
+    test('the admin area keeps one too, whether it deletes one account or many', async () => {
+      const api = restApi(payload)
+      const acting = await api.account('acting admin', 'admin')
+      const admins = [acting.id, (await createAccount(payload, 'Extra Admin', { role: 'admin' })).id]
+      for (const email of await activeAdmins()) {
+        const { docs } = await payload.find({ collection: 'users', overrideAccess: true, where: { email: { equals: email } } })
+        if (!admins.includes(Number(docs[0].id))) admins.push(Number(docs[0].id))
+      }
+      for (const id of admins) await fillAccount(payload, { email: `admin-${id}`, id }, content)
+
+      await api.call('DELETE', `users?where[id][in]=${admins.join(',')}`, acting)
+      const [left, ...others] = await activeAdmins()
+      expect(left).toBeDefined()
+      expect(others).toEqual([])
+
+      const { docs } = await payload.find({ collection: 'users', overrideAccess: true, where: { email: { equals: left } } })
+      const { token } = await payload.login({ collection: 'users', data: { email: left, password: PASSWORD } })
+      const before = await everyTable(payload)
+      const refused = await api.call('DELETE', `users/${docs[0].id}`, { email: left, id: Number(docs[0].id), token: token ?? '' })
+      expect(refused.status).toBe(403)
+      expect(refused.body.errors[0].message).toMatch(/last active admin/i)
       expect(await everyTable(payload)).toEqual(before)
     })
   })
