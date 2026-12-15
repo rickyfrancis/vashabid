@@ -1,9 +1,15 @@
 import type { CollectionConfig } from 'payload'
 
+import { isAdmin, isAdminOrEditor } from '../src/lib/payload/access'
+import { mediaDirectory } from './media/directory'
+
 export const Media: CollectionConfig = {
   slug: 'media',
   access: {
+    create: isAdminOrEditor,
+    delete: isAdmin,
     read: () => true,
+    update: isAdminOrEditor,
   },
   fields: [
     {
@@ -12,5 +18,7 @@ export const Media: CollectionConfig = {
       required: true,
     },
   ],
-  upload: true,
+  upload: {
+    staticDir: mediaDirectory(),
+  },
 }
