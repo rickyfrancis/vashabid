@@ -124,6 +124,22 @@ test.describe('the headers', () => {
     }
   })
 
+  test('are on the 429 of an API client above its limit', async () => {
+    const limited = await startApp({ API_RATE_LIMIT: '1', HTTPS_ONLY: 'true' })
+    const ask = () => send(limited.port, '/api/words?limit=1', { headers: { 'x-forwarded-proto': 'https' } })
+    const expected = { ...withPolicy(CLOSED_POLICY), transport: 'max-age=31536000' }
+
+    try {
+      const served = await ask()
+      expect({ status: served.status, ...securityHeaders(served) }).toEqual({ status: 200, ...expected })
+      const refused = await ask()
+      expect({ status: refused.status, ...securityHeaders(refused) }).toEqual({ status: 429, ...expected })
+      expect(Number(refused.headers['retry-after'])).toBeGreaterThan(0)
+    } finally {
+      await limited.stop()
+    }
+  })
+
   test('let the browser insist on HTTPS for a year when HTTPS_ONLY is on, and only a visitor who came over HTTPS', async () => {
     const on = await startApp({ HTTPS_ONLY: 'true' })
     const off = await startApp({ HTTPS_ONLY: 'false' })

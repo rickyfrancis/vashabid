@@ -156,8 +156,8 @@ the window part-way through. A server you started yourself needs the same:
 FEEDBACK_RATE_LIMIT=1000 SIGNUP_RATE_LIMIT=1000 API_RATE_LIMIT=1000 pnpm dev
 ```
 
-`private-hosts.spec.ts` starts servers of its own from the last production build, on free ports, to test
-`PRIVATE_HOSTS`. Run `pnpm build` first; without a build it is skipped.
+`private-hosts.spec.ts`, `security-headers.spec.ts` and a test of `api-limits.spec.ts` start servers of their own from
+the last production build, on free ports, to test settings. Run `pnpm build` first; without a build they are skipped.
 
 Use `pnpm run ci` because `pnpm ci` is pnpm's built-in frozen-install command.
 The package script is the verification pipeline used by GitHub Actions. Coolify
