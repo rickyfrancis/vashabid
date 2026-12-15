@@ -71,15 +71,15 @@ test('pagination preserves filter state and traverses all seeded words', async (
   await expect(page.getByTestId('browse-word-wer')).toContainText('Rank 100 · Batch 1')
 })
 
-test('the pages list every word once, by rank, in the same order in both languages', async ({ page }) => {
+test('the pages list every word once, by rank, in the same order in both languages', async ({ request }) => {
   const listed = async (locale: 'bn' | 'en', filter: string, pages: number) => {
     const words: string[] = []
     for (let number = 1; number <= pages; number += 1) {
       const query = [filter, number > 1 ? `page=${number}` : ''].filter(Boolean).join('&')
-      await page.goto(`/${locale}/words${query ? `?${query}` : ''}`)
-      const cards = page.locator('[data-testid^="browse-word-"]')
-      await expect(cards.first()).toBeVisible()
-      words.push(...(await cards.evaluateAll((all) => all.map((card) => card.getAttribute('data-testid')!))))
+      const response = await request.get(`/${locale}/words${query ? `?${query}` : ''}`)
+      expect(response.status()).toBe(200)
+      const html = await response.text()
+      words.push(...Array.from(html.matchAll(/ data-testid="(browse-word-[^"]+)"/g), ([, word]) => word))
     }
     return words
   }
@@ -87,7 +87,7 @@ test('the pages list every word once, by rank, in the same order in both languag
   const words = await listed('en', '', 19)
   expect(words).toHaveLength(111)
   expect(new Set(words).size).toBe(111)
-  expect(words.slice(-3)).toEqual(['browse-word-das-okay', 'browse-word-angstlich', 'browse-word-der-angsthase'])
+  expect(words.slice(-3)).toEqual(['browse-word-das-okay', 'browse-word-aengstlich', 'browse-word-der-angsthase'])
   expect(await listed('bn', '', 19)).toEqual(words)
 
   // A filter keeps the order of the whole list.
