@@ -53,7 +53,7 @@ export class AccountService {
 
     await initTransaction(req)
     try {
-      const refused = await this.refusedLogin(payload, req, { email: account.email, password })
+      const refused = await this.refusedLogin(payload, req, account, password)
       if (refused) {
         await killTransaction(req)
         return { kind: refused }
@@ -77,15 +77,20 @@ export class AccountService {
     yield* ownData(await this.getPayload(), user)
   }
 
-  /** Logs in with the credentials; why not, if Payload refuses them. */
+  /**
+   * Logs in to the account; why not, if that fails. Payload logs in by address,
+   * and this one may have become somebody else's since the deletion was asked
+   * for: their password says nothing about this account.
+   */
   private async refusedLogin(
     payload: Payload,
     req: PayloadRequest,
-    data: { email: string; password: string },
+    { email, id }: { email: string; id: number | string },
+    password: string,
   ): Promise<'locked' | 'wrong-password' | null> {
     try {
-      await payload.login({ collection: 'users', data, req })
-      return null
+      const { user } = await payload.login({ collection: 'users', data: { email, password }, req })
+      return user && String(user.id) === String(id) ? null : 'wrong-password'
     } catch (error) {
       // By name: an error loses its prototype across module boundaries, and Payload sets the names explicitly.
       const { name } = error as Error

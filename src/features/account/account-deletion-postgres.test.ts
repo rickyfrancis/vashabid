@@ -118,6 +118,24 @@ describe.skipIf(!url)('deleting your own account (real Postgres)', () => {
     expect(answers).toEqual(learners.map(() => ({ kind: 'wrong-password' })))
   }, 20_000)
 
+  test("checks the password of the account it deletes, not of whoever has its old address now", async () => {
+    const moved = await createAccount(payload, 'Old Address')
+    await payload.update({ collection: 'users', data: { email: 'new-address@example.com' }, id: moved.id, overrideAccess: true })
+    const newcomer = await createAccount(payload, 'Old Address')
+    expect(newcomer.email).toBe(moved.email)
+    const password = 'the-password-of-the-newcomer'
+    await payload.update({ collection: 'users', data: { password }, id: newcomer.id, overrideAccess: true })
+    for (const account of [moved, newcomer]) await fillAccount(payload, account, content)
+    // A login that succeeds sets this count back.
+    await expect(payload.login({ collection: 'users', data: { email: newcomer.email, password: 'not-the-password' } })).rejects.toThrow()
+    const before = await everyTable(payload)
+
+    // The address as it was when the deletion was asked for.
+    expect(await service.deleteOwnAccount(moved, password)).toEqual({ kind: 'wrong-password' })
+
+    expect(await everyTable(payload)).toEqual(before)
+  })
+
   test('needs a password', async () => {
     const learner = await createAccount(payload, 'Hasty Learner')
 
@@ -341,7 +359,7 @@ describe.skipIf(!url)('deleting your own account (real Postgres)', () => {
       const alone = await everyTable(payload)
       expect(await remove(`/${acting.id}`)).toMatchObject({ body: refusal, status: 403 })
       expect(await everyTable(payload)).toEqual(alone)
-    })
+    }, 20_000)
 
     test('nobody else learns from a refusal who the last one is', async () => {
       const api = restApi(payload)
