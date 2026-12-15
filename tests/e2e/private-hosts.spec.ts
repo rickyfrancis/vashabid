@@ -427,7 +427,7 @@ test.describe('on a public host', () => {
     await page.context().close()
   })
 
-  test('a learner signs up, changes settings, reviews, reports a problem, signs out and in again', async ({ browser }) => {
+  test('a learner signs up, changes settings, reviews, reports a problem, signs out and in again, takes their data and leaves', async ({ browser }) => {
     test.slow()
     const page = await publicPage(browser)
     const learner = { email: `public-host-${Date.now()}@example.com`, password: 'a-long-enough-password' }
@@ -467,6 +467,13 @@ test.describe('on a public host', () => {
     await page.getByLabel('Password').fill(learner.password)
     await page.getByTestId('login-submit').click()
     await expect(page.getByTestId('account-signed-in')).toBeVisible()
+
+    expect(await (await page.request.get('/en/settings/data')).json()).toMatchObject({ account: { email: learner.email } })
+    await page.goto('/en/settings')
+    await page.getByLabel('Your password').fill(learner.password)
+    await page.getByRole('checkbox', { name: 'I understand that my account and my data are deleted for good.' }).check()
+    await page.getByRole('button', { name: 'Delete my account' }).click()
+    await expect(page.getByTestId('account-deleted')).toBeVisible()
     await page.context().close()
   })
 

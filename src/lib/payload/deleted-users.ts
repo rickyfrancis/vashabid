@@ -43,8 +43,7 @@ export function keepDeletedUsersDeleted<T extends BaseDatabaseAdapter>(adapter: 
         if (update.collection !== 'users' || update.id === undefined) return updateOne.call(database, update)
 
         // The caller's transaction, or one of its own: the lock has to hold until the write.
-        const req = (update.req ?? {}) as PayloadRequest
-        req.payload ??= args.payload
+        const req = (update.req?.transactionID ? update.req : { ...update.req, payload: args.payload }) as PayloadRequest
         const startedHere = await initTransaction(req)
         try {
           const updated = (await lockUser(req, update.id, 'update')) ? await updateOne.call(database, { ...update, req }) : null
