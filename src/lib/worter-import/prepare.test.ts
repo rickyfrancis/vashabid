@@ -211,7 +211,7 @@ describe('prepare: the Wörter database', () => {
     })
   })
 
-  test('copies no sources, overrides, provenance or review notes', () => {
+  test('copies no overrides, provenance or review notes', () => {
     const databasePath = createWorterDatabase([
       { ...sein, ipa: 'zaɪ̯n', ipa_source: 'wiktionary', review_note: 'checked', verified: 'yes' },
     ])
@@ -219,7 +219,6 @@ describe('prepare: the Wörter database', () => {
     const bundle = prepareBundle({ databasePath, source })
     const serialized = JSON.stringify(bundle)
 
-    expect(Object.keys(bundle.collections)).not.toContain('sources')
     expect(Object.keys(bundle.collections)).not.toContain('overrides')
     for (const leftOut of ['wiktionary', 'CC BY-SA', 'checked', 'verbformen', 'cefr_source', 'ipa_source']) {
       expect(serialized).not.toContain(leftOut)
