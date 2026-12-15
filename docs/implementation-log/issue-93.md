@@ -110,6 +110,12 @@ No existing test was changed.
   `pnpm start`, one worker: **262 passed**. The e2e run before it had 261
   passed and 1 failed: `exercise-player.spec.ts:58` (a mouse drag had no
   effect; not touched by #93); it passed 6 of 6 on repeat.
+- **Review round 1** (Codex: no findings): merged `origin/main` with #54
+  (recording credits); the migration made again after its, identical. On a
+  fresh database made by `pnpm migrate` (38 migrations; schema push off for
+  build, seed and e2e): `tsc` and lint clean; **unit 323 files / 2,829 tests
+  passed** (`--maxWorkers=4`); build and seed passed; e2e against `pnpm
+  start`, one worker: **263 passed**.
 - **Earlier unit runs on the busy machine** (load average up to 24, other
   work running) had failures, every one a timeout: 5 s tests and 10 s cleanup
   hooks, most often `review-cards-postgres.test.ts` (dropping its database)
