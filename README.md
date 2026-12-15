@@ -60,6 +60,7 @@ The frontend lives at [http://localhost:3000](http://localhost:3000).
 | `PAYLOAD_SECRET` | Random string (`openssl rand -base64 32`) | Disposable development-only default; override from the launch environment | Same, stored in deploy secrets |
 | `DATABASE_PUSH` | `true` (default) | `true` | `false` (required on any shared or persistent database) |
 | `MEDIA_DIR` | Unset: the checkout's `media/` folder (git-ignored) | Unset | Absolute path outside the checkout, on storage that survives a redeploy; see [Uploaded images](#uploaded-images) |
+| `PRIVATE_HOSTS` | Unset: the admin area and the API answer on every host | Unset | Host names that may use the admin area and the API; see [Admin area on private addresses](#admin-area-on-private-addresses) |
 
 Never point local development at your VPS database while `DATABASE_PUSH=true`. Push auto-syncs schema changes and can alter or drop columns destructively.
 
@@ -154,6 +155,9 @@ the window part-way through. A server you started yourself needs the same:
 FEEDBACK_RATE_LIMIT=1000 pnpm dev
 ```
 
+`private-hosts.spec.ts` starts servers of its own from the last production build, on free ports, to test
+`PRIVATE_HOSTS`. Run `pnpm build` first; without a build it is skipped.
+
 Use `pnpm run ci` because `pnpm ci` is pnpm's built-in frozen-install command.
 The package script is the verification pipeline used by GitHub Actions. Coolify
 builds the application with `pnpm build`; its production start command applies
@@ -179,6 +183,33 @@ Cloudflare set `RATE_LIMIT_FORWARDED_HEADER=cf-connecting-ip`.
 **Memory:** about 400 MB to serve; the Wörter import, run in the same container, needs 4 GB more.
 
 Without Docker, the same two steps are `pnpm build` and `pnpm start:production`.
+
+### Admin area on private addresses
+
+`PRIVATE_HOSTS` lists the host names that may use the admin area (`/admin`) and the API (`/api`), separated by commas.
+With a public address for learners and a private one for editors:
+
+```bash
+# https://www.example.com is public, https://admin.example.internal is for editors
+PRIVATE_HOSTS=admin.example.internal
+```
+
+| | `admin.example.internal` | `www.example.com` and any other host |
+|---|---|---|
+| `/admin` | Admin area | 404, the site's not-found page |
+| `/api` | API | 404 |
+| Uploaded images (`/api/media/file/…`) | Yes | Yes |
+| The site: sign-up, login, settings, review, feedback | Yes | Yes |
+
+- **Unset or empty**, the admin area and the API answer on every host.
+- Write names only, without `https://` and paths. Ports and letter case don't count; an IPv6 address goes in brackets.
+  A value with anything that is not a host name stops the app at start, and the log says why.
+- The app reads it at start: change it and restart, no new build needed.
+- **The proxy must pass `Host` on unchanged.** Cloudflare Tunnel and Traefik do. nginx needs
+  `proxy_set_header Host $host;`. The app ignores `X-Forwarded-Host`, which a visitor can send.
+- **It checks the name a request asks for, not where it comes from.** Anyone who reaches the app under the private name
+  gets the login page. So the proxy must not serve that name to the internet, and the app's own port must not be open
+  to it either.
 
 ### Uploaded images
 
