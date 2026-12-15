@@ -109,6 +109,13 @@
   files / 2,768 tests passed (the real-Postgres ones included, four workers,
   `--testTimeout=30000`, see below), `pnpm build` and `pnpm seed` passed, e2e
   against the production build with one worker: 262 passed.
+- **After #102** (Next.js 16.5.1, Payload 3.96.0) all of it again on a fresh
+  database, with the same counts. The full-data import was not repeated. The
+  first e2e run had one failure, the mouse drag in `exercise-player.spec.ts`:
+  the test presses the mouse while the page still scrolls, and the browser then
+  starts no drag (16 of 100 traced drags). The second run passed, 262 of 262.
+- **`AGENTS.md`**: `next dev` of 16.5.1 added 18 lines to it; with `agentRules`
+  and `experimental.agentUpgrade` off in `next.config.ts` it leaves it alone.
 - **Slow prepare tests on a disk `TMPDIR`**: the tiny Wörter databases of the
   prepare tests are written with one sync per table (30 tables: 1.3 s on this
   machine's disk, 3 ms in memory), so tests that prepare several times can pass
@@ -134,3 +141,5 @@
   `recordingLicense`).
 - `createWorterDatabase` (test support) could create its tables in one
   transaction, which ends the slow prepare tests above.
+- The mouse drag in `exercise-player.spec.ts` should wait until the page stops
+  scrolling.
