@@ -13,6 +13,8 @@ import type { Field, FieldHook } from 'payload'
  * nothing: the field is saved empty. Any API update by an editor or admin
  * that left a word's relations out emptied every example's words.
  *
+ * Payload 3.96 no longer loses them in our tests; the hook stays as a safeguard.
+ *
  * The hook deep-copies the value of such an array or group before Payload
  * goes into it, so the fallback finds the stored value again.
  */

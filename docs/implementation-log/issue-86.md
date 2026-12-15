@@ -48,10 +48,10 @@
 
 ## What can be learned
 
-- **A `ValidationError` thrown in a hook loses its messages in a production build.** The bundle holds the class twice,
+- **A `ValidationError` thrown in a hook loses its messages in a production build** (seen on Payload 3.85). The bundle holds the class twice,
   Payload's `instanceof` fails, and the answer names only the invalid field. Unit tests run unbundled and pass. Use
   `refuse()` (`collections/hooks/refuse.ts`, an `APIError`) for a message someone must read.
-- Restoring a version gives hooks a copy of the request whose headers can't be read; a nested Local API call with it
+- On Payload 3.85, restoring a version gives hooks a copy of the request whose headers can't be read; a nested Local API call with it
   fails. Pass only `context` and `transactionID`.
 - Payload's generated `down` drops a new collection's tables before its links, and fails. Run `down` on a database, or
   reorder it as earlier migrations do.

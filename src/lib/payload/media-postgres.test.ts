@@ -275,7 +275,7 @@ describe.skipIf(!url)('images over REST (real Postgres)', () => {
       )
 
       expect(await refusal(response)).toEqual({
-        message: 'Upload the image file itself, not a link to it.',
+        message: 'Uploading files from URLs is disabled for this collection.',
         status: 400,
       })
     })

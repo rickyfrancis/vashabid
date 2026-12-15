@@ -33,6 +33,8 @@ export const Media: CollectionConfig = {
   },
   upload: {
     mimeTypes: [...imageTypes],
+    // No links to other servers: Payload would fetch the file past `checkImageFile`'s checks.
+    pasteURL: false,
     staticDir: mediaDirectory(),
   },
 }

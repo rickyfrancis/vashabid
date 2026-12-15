@@ -318,7 +318,7 @@ describe('seedScenarios', () => {
     fixture.spies.find.mockImplementation(
       async ({ collection }: { collection: string }) => {
         if (collection === 'scenarios') {
-          return { docs: [{ id: 1 }, { id: 2 }] }
+          return { docs: [{ id: 1 }, { id: 2 }] as never[] }
         }
         if (collection === 'topic-tags') {
           return { docs: referenceDocs(topicSlugs, 100) }
