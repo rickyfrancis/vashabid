@@ -41,6 +41,7 @@ import { Words } from './collections/Words'
 import { CefrMilestones } from './globals/CefrMilestones'
 import { GenderImages } from './globals/GenderImages'
 import { OutsideLinks } from './globals/OutsideLinks'
+import { keepDeletedUsersDeleted } from './src/lib/payload/deleted-users'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -95,13 +96,15 @@ export default buildConfig({
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
-  db: postgresAdapter({
-    afterSchemaInit: [schemaIndexes],
-    pool: {
-      connectionString: process.env.DATABASE_URL || '',
-    },
-    push: databasePush,
-    migrationDir: './migrations',
-  }),
+  db: keepDeletedUsersDeleted(
+    postgresAdapter({
+      afterSchemaInit: [schemaIndexes],
+      pool: {
+        connectionString: process.env.DATABASE_URL || '',
+      },
+      push: databasePush,
+      migrationDir: './migrations',
+    }),
+  ),
   sharp,
 })

@@ -1,8 +1,9 @@
-import { commitTransaction, createLocalReq, initTransaction, killTransaction } from 'payload'
+import { commitTransaction, createLocalReq, initTransaction, killTransaction, type Payload, type PayloadRequest } from 'payload'
 
 import { getPayloadClient } from '@/lib/payload'
+import { lockUser } from '@/lib/payload/deleted-users'
 
-export type DeleteAccountResult = { kind: 'deleted' }
+export type DeleteAccountResult = { kind: 'deleted' | 'locked' | 'wrong-password' }
 
 export class AccountService {
   constructor(private readonly getPayload = getPayloadClient) {}
@@ -16,13 +17,23 @@ export class AccountService {
    * that fails.
    */
   async deleteOwnAccount(account: { email: string; id: number | string }, password: string): Promise<DeleteAccountResult> {
+    // Payload answers an empty password with a validation error.
+    if (password.trim() === '') return { kind: 'wrong-password' }
+
     const payload = await this.getPayload()
     const req = await createLocalReq({}, payload)
 
     await initTransaction(req)
     try {
-      await payload.login({ collection: 'users', data: { email: account.email, password }, req })
-      await payload.delete({ collection: 'users', id: account.id, overrideAccess: true, req })
+      const refused = await this.refusedLogin(payload, req, { email: account.email, password })
+      if (refused) {
+        await killTransaction(req)
+        return { kind: refused }
+      }
+      // Gone already: a second request of the same learner was faster.
+      if (await lockUser(req, account.id, 'delete')) {
+        await payload.delete({ collection: 'users', id: account.id, overrideAccess: true, req })
+      }
       await commitTransaction(req)
     } catch (error) {
       await killTransaction(req)
@@ -30,5 +41,23 @@ export class AccountService {
     }
 
     return { kind: 'deleted' }
+  }
+
+  /** Logs in with the credentials; why not, if Payload refuses them. */
+  private async refusedLogin(
+    payload: Payload,
+    req: PayloadRequest,
+    data: { email: string; password: string },
+  ): Promise<'locked' | 'wrong-password' | null> {
+    try {
+      await payload.login({ collection: 'users', data, req })
+      return null
+    } catch (error) {
+      // By name: an error loses its prototype across module boundaries, and Payload sets the names explicitly.
+      const { name } = error as Error
+      if (name === 'LockedAuth') return 'locked'
+      if (name === 'AuthenticationError') return 'wrong-password'
+      throw error
+    }
   }
 }

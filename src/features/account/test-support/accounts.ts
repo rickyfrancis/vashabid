@@ -42,8 +42,8 @@ export async function createAccount(
     payload,
     'users',
     { accountStatus, displayName: name, email, password: PASSWORD, role, supportMode: 'both', uiLocale: 'bn' },
-    // Without the seed's mark every new account is a learner.
-    { context: { [SEED_CONTEXT_FLAG]: true } },
+    // Without the seed's mark every new account is a learner; a visitor's sign-ups are limited.
+    { context: { [SEED_CONTEXT_FLAG]: true }, user: { accountStatus: 'active', collection: 'users', id: 0, role: 'admin' } },
   )
   return { email, id }
 }
