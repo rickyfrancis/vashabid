@@ -1,0 +1,106 @@
+# Issue 54 Implementation Log: recording credits
+
+## What was achieved
+
+- **Every recording is credited where it plays.** Next to the player of an
+  example (of a word or of a grammar topic), a news sentence and a reading
+  sentence, small text names who speaks it and its license: "Voice: gretelen ·
+  License: CC BY-NC 4.0". The speaker links to their page, the license to its
+  Creative Commons deed, both in a new tab.
+- **A word's pronunciation recording links to its Wikimedia Commons file
+  page**, which holds its author and license: "Author and license: Wikimedia
+  Commons".
+- English and Bangla UI. Visible text and plain links, not a tooltip: reached
+  with the Tab key, by touch and by a screen reader ("gretelen (opens in a new
+  tab)").
+- **The Wörter import brings the credits** of all 5,825 sentence recordings:
+  speaker, license and attribution link, editable in the admin beside the
+  recording link. Where Wörter has no attribution link (gretelen, Yeti,
+  moskytoo, peschiber), it is the speaker's Tatoeba profile.
+- **ADR 0006**: recordings are credited; the CC BY-NC ones stay while Vashabid
+  is non-commercial and must be removed or cleared before any commercial use.
+
+## How it was implemented
+
+- **Prepare** (`src/lib/worter-import/recording-credit.ts`): `readRecordingCredit`
+  reads `audio_by`, `audio_license` and `audio_attribution_url` for the three
+  readers (examples, grammar examples, reading pool). A row without a recording
+  has no credit. An attribution link that is not https counts as missing (none
+  in Wörter).
+- **Load**: `recordingSpeaker`, `recordingLicense`, `recordingAttributionUrl`
+  beside `recordingUrl`, written by `recordingCreditData` and fingerprinted by
+  `recordingCreditValues`, each only where it holds something (as #24 and #28
+  do), so a sentence without a recording keeps its fingerprint. Content imported
+  before follows #61's rule: an unedited recording is updated, an edited one is
+  an import conflict.
+- **Collections**: one shared row of fields
+  (`collections/examples/recording-credit-fields.ts`) on `examples` and
+  `reading-pool`; the attribution link takes https only (#28's check).
+- **Pages** (`src/features/recordings/`): `sentenceRecordingSelect` for the
+  repositories, `toSentenceRecording` for the view models (`recordingUrl` with
+  its `recordingCredit`) and the `RecordingCredit` component next to the player.
+  A later feature that plays a sentence recording (#87) uses the three together.
+- **Commons page**: `commonsFilePage` works it out from the recording link, in
+  the word page's view model; nothing is stored. It decodes the file name and
+  encodes it once, and takes the original file's link and a transcoded copy's;
+  any other shape has no page.
+- **Migration** `20261215_065120_issue_54_recording_credits`: three nullable
+  text columns on `examples`, `reading_pool` and their version tables.
+
+## Decisions
+
+- **Fingerprint only where there is a value.** Fingerprinting an empty credit
+  as null also worked for re-imports, but broke #31's rollback, which takes the
+  fingerprint of today's imported values.
+- **License links are the canonical deed URLs** (`…/licenses/by/4.0/`), which
+  Creative Commons shows in the reader's language.
+- **"Voice" / "কণ্ঠ"** rather than "Recording by": short, and the order of the
+  words works in both languages.
+- **The Tatoeba profile is filled at prepare**, so what the admin and the API
+  show is what the page links to.
+
+## Tests added or updated
+
+- `prepare-examples.test.ts`, `prepare-grammar-examples.test.ts`,
+  `prepare-reading-pool.test.ts`: the credit of each table; the Tatoeba profile,
+  URL-encoded; no recording, no credit; a link that is not https refused. The
+  tests that said the credits stay out are replaced.
+- `load-recording-credits.test.ts` (6): stored and fingerprinted; a repeat
+  changes nothing; over content imported before, unedited recordings updated
+  with one version row, the others untouched, an edited one a conflict; an
+  editor's credit kept; a bundle prepared before.
+- `recording-credit-fields.test.ts` (4): the fields and the https check on both
+  collections.
+- `pronunciation-view-model.test.ts` (+16): the Commons page of both link
+  shapes, umlauts encoded or not, brackets, and nine shapes that have none.
+- `examples-view-model.test.ts`, `view-model.test.ts` (grammar),
+  `service.test.ts` (reading) and the three repository tests: the credit reaches
+  the pages; an unknown license and a `javascript:` link have no link.
+- `recording-credit.test.tsx` (6) and the page tests of words, grammar topics
+  and reading.
+- E2E: `word-examples.spec.ts` (credit links; Tab from speaker to license in the
+  Bangla UI), `grammar-examples.spec.ts`, `reading.spec.ts`,
+  `outside-links.spec.ts` (hören's Commons page).
+
+## Verification
+
+@@VERIFICATION@@
+
+## What can be learned
+
+- A test that pins "this never reaches the bundle" documents a decision; when
+  the decision changes, that test is the place to start.
+- A field added to an imported collection can break an old migration's `down`
+  that reads today's imported values. Leaving empty values out of the
+  fingerprint avoids it.
+
+## Known follow-ups
+
+- **Rolling back past this migration after an import**: the fingerprints then
+  cover credits the older code does not know, so it counts those 5,825 documents
+  as edited (the same holds for #24's and #28's fields). Restore the pre-import
+  backup instead, as the runbook says.
+- #97: credits of Wörter's texts, which extend ADR 0006.
+- #87 (shadowing) plays recordings too and reuses `src/features/recordings/`.
+- Before any commercial use: remove or clear the CC BY-NC recordings (filter by
+  `recordingLicense`).
