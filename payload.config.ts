@@ -41,6 +41,7 @@ import { Words } from './collections/Words'
 import { CefrMilestones } from './globals/CefrMilestones'
 import { GenderImages } from './globals/GenderImages'
 import { OutsideLinks } from './globals/OutsideLinks'
+import { withContentLimits } from './src/lib/api-limits'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -48,7 +49,7 @@ const dirname = path.dirname(filename)
 const databasePush =
   process.env.DATABASE_PUSH !== 'false' && process.env.NODE_ENV !== 'production'
 
-export default buildConfig({
+const config = buildConfig({
   admin: {
     // Not Payload's default, Gravatar: it would get a hash of every editor's email address.
     avatar: 'default',
@@ -107,3 +108,6 @@ export default buildConfig({
   }),
   sharp,
 })
+
+// After `buildConfig`, so the endpoints Payload adds itself are included.
+export default config.then(withContentLimits)

@@ -117,8 +117,8 @@ describe('SlidingWindowRateLimiter', () => {
   })
 
   test('a zero limit blocks everything', () => {
-    const { subject } = limiter(0)
+    const { subject } = limiter(0, 10_000)
 
-    expect(subject.consume('a').allowed).toBe(false)
+    expect(subject.consume('a')).toEqual({ allowed: false, retryAfterMs: 10_000 })
   })
 })

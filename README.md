@@ -148,12 +148,12 @@ To test an app that is already running, set its origin explicitly:
 PLAYWRIGHT_TEST_BASE_URL=http://localhost:3000 pnpm test:e2e
 ```
 
-When Playwright starts the server itself it raises the feedback rate limit, because
+When Playwright starts the server itself it raises the rate limits, because
 on localhost every request shares one bucket and the suite would otherwise exhaust
 the window part-way through. A server you started yourself needs the same:
 
 ```bash
-FEEDBACK_RATE_LIMIT=1000 pnpm dev
+FEEDBACK_RATE_LIMIT=1000 SIGNUP_RATE_LIMIT=1000 API_RATE_LIMIT=1000 pnpm dev
 ```
 
 `private-hosts.spec.ts` starts servers of its own from the last production build, on free ports, to test
@@ -178,6 +178,11 @@ migrations, then serves; its health check requests `/en`.
 
 **Behind a proxy:** rate limits count by client address, read from the last entry of `x-forwarded-for`. Behind
 Cloudflare set `RATE_LIMIT_FORWARDED_HEADER=cf-connecting-ip`.
+
+**API limits:** an answer of `/api` has at most 100 documents and two levels of related documents, however the request
+asks; the import, the seed and the site's pages read without these limits. A client may send 120 requests a minute, then
+gets a 429 with `Retry-After`; signed-in editors and admins are not counted, nor are uploaded images.
+`API_RATE_LIMIT` and `API_RATE_LIMIT_WINDOW_MS` set other numbers. All of them are in `src/lib/api-limits/limits.ts`.
 
 **Uploads:** the image sets `MEDIA_DIR=/data/media`. Mount a volume there; see [Uploaded images](#uploaded-images).
 

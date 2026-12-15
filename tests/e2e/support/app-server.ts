@@ -11,7 +11,7 @@ export const hasBuild = existsSync('.next/BUILD_ID')
 export async function startApp(env: Record<string, string>) {
   const port = await freePort()
   const app = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-p', String(port)], {
-    env: { ...process.env, FEEDBACK_RATE_LIMIT: '1000', NODE_ENV: 'production', SIGNUP_RATE_LIMIT: '1000', ...env },
+    env: { ...process.env, API_RATE_LIMIT: '1000', FEEDBACK_RATE_LIMIT: '1000', NODE_ENV: 'production', SIGNUP_RATE_LIMIT: '1000', ...env },
   })
   let output = ''
   app.stdout.on('data', (data) => (output += data))

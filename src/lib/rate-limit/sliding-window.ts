@@ -41,7 +41,8 @@ export class SlidingWindowRateLimiter {
 
     if (recent.length >= this.options.limit) {
       this.hits.set(key, recent)
-      const oldest = recent[0] as number
+      // With a limit of 0 there is no hit to wait for.
+      const oldest = recent[0] ?? timestamp
 
       return {
         allowed: false,
