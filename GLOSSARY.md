@@ -177,8 +177,8 @@ _Avoid_: free mode, random learning
 
 **Learning option**:
 A learning feature the learner chooses to switch on: the batch path, comprehensible input, the grammar path,
-coverage tracking, hiding vulgar and offensive words. A learner can also switch on shared-sentence cards and
-collocation cards (both off unless chosen).
+coverage tracking, hiding vulgar and offensive words. A learner can also switch on shared-sentence cards,
+collocation cards and form cards (all off unless chosen).
 _Avoid_: mode, setting, preference
 
 **Batch path**:
@@ -210,7 +210,8 @@ _Avoid_: quota, cap, new cards per day
 
 **Learning stage**:
 Where a word in a learner's vocabulary stands: learning, or learnt once it is solidly remembered (every one of its
-review cards at an FSRS stability of at least 21 days). A known word counts as learnt.
+review cards at an FSRS stability of at least 21 days; collocation cards and form cards don't count). A known word
+counts as learnt.
 _Avoid_: status, level, maturity
 
 **Comprehensible sentence**:
@@ -237,8 +238,8 @@ A word the learner has marked as already known: it counts as learnt but never co
 _Avoid_: skipped word, ignored word
 
 **Review card**:
-One thing a learner is asked to recall: a word's meaning, a noun's gender and plural, a verb's principal parts, or,
-as a collocation card, a pair of words. A word can have several.
+One thing a learner is asked to recall: a word's meaning, a noun's gender and plural, a verb's principal parts; as a
+collocation card, a pair of words; or, as a form card, a verb's irregular present forms. A word can have several.
 _Avoid_: flashcard, item, note
 
 **Shared-sentence card**:
@@ -266,6 +267,20 @@ A review card about two words Wörter pairs (a collocation such as *Angst haben*
 per learner, with its own schedule; it retires with either word. New ones are limited per day (5 unless the learner
 chooses, and at most half of the daily new words), and each takes a slot of the daily new-word limit.
 _Avoid_: pair card, phrase card (a phrase is something else)
+
+**Form card**:
+A review card whose answer is typed: the *du* and the *er/sie/es* form of a verb Wörter gives a present change
+(*fahren → du fährst, er fährt*), made once the verb has come into review. Exact grading decides: a wrong form (an
+empty one too) is recorded as again, and when both are right the learner rates it hard, good or easy. One per verb
+per learner, with its own schedule; it retires with its verb and doesn't count toward the learning stage. New ones are
+limited per day (5 unless the learner chooses; with new collocation cards at most half of the daily new words), and
+each takes a slot of the daily new-word limit.
+_Avoid_: drill, conjugation card, typing card
+
+**Present change**:
+That a verb's *du* and *er/sie/es* forms don't follow from its infinitive (*fahren → du fährst, er fährt*), as Wörter
+marks it.
+_Avoid_: stem change, vowel change
 
 **Review log**:
 Every answer a learner gives to a review card, with its rating, its time and the card's FSRS state before and after.
