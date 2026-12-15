@@ -295,6 +295,15 @@ export const LearnerProfiles: CollectionConfig = {
       ],
     },
     {
+      name: 'genderImages',
+      type: 'checkbox',
+      admin: {
+        description: "Nouns show their gender's image on word pages and on review answers. On by default.",
+      },
+      defaultValue: true,
+      label: 'Gender images',
+    },
+    {
       type: 'row',
       fields: [
         {

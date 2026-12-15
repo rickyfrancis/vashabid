@@ -49,6 +49,7 @@ function toSessionProfile(
   return {
     dailyNewWordLimit: profileDailyNewWordLimit(document),
     dailyStudyTarget: document.dailyStudyTarget,
+    genderImages: document.genderImages !== false,
     germanLevel: document.germanLevel,
     learning: profileLearningSetup(document),
     learningGoal: document.learningGoal,

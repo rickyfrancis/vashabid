@@ -314,6 +314,7 @@ describe('load: examples', () => {
         'news-sentence': { id: before['news-sentence'].id, status: 'active' },
       })
       expect(fake.docs('examples')).toHaveLength(2)
-    })
+      // Three Wörter databases written to disk: over 2 s alone, over 5 s beside the Postgres tests.
+    }, 30_000)
   })
 })

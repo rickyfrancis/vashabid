@@ -28,7 +28,12 @@ export async function saveLearningOptions(
   if (session && !(reviewCards && formCards)) return { status: 'invalid' }
   const result = await new LearningOptionsService().save(
     setup && typeof limit === 'string' && session
-      ? { ...setup, dailyNewWordLimit: /^\d+$/.test(limit) ? Number(limit) : limit, reviewCards: { ...reviewCards, ...formCards } }
+      ? {
+          ...setup,
+          dailyNewWordLimit: /^\d+$/.test(limit) ? Number(limit) : limit,
+          genderImages: formData.get('genderImages') === 'on',
+          reviewCards: { ...reviewCards, ...formCards },
+        }
       : setup,
     session
       ? {

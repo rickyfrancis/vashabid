@@ -1,3 +1,4 @@
+import type { GenderImageView, MemoryHookView } from '@/features/memory-hooks/types'
 import type { GrammaticalCase } from '@/features/words/forms'
 import type { SentenceSegment } from '@/features/words/sentence-links-view-model'
 import type { CardPair } from './collocation-cards'
@@ -39,7 +40,11 @@ export type ReviewExample = CandidateExample & {
 }
 
 interface CardBase {
+  /** The noun's gender image (#86), part of the answer; absent for none. */
+  genderImage?: GenderImageView
   id: ReviewCardId
+  /** The word's memory hook (#86), part of the answer; absent for none. */
+  memoryHook?: MemoryHookView
   /** The card's reviews when shown: the answer names it, so a second submit is not logged twice. */
   reps: number
   /** The word page's slug. */

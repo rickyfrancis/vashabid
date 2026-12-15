@@ -36,6 +36,7 @@ export default async function SettingsPage({ params }: SettingsPageProps) {
     <SettingsPageContent
       batches={batches}
       dailyNewWordLimit={session?.profile?.dailyNewWordLimit}
+      genderImages={session?.profile?.genderImages}
       locale={locale}
       reviewCards={session?.profile?.reviewCards}
       setup={setup}
