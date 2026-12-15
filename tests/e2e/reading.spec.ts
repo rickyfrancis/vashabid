@@ -21,6 +21,14 @@ test("batch 10's reading page shows its sentences with recordings and tappable w
   const recording = page.getByLabel('Recording of “Ist das Glas halb voll oder halb leer?”')
   await expect(recording).toHaveAttribute('src', 'https://tatoeba.org/audio/download/787719')
   await expect(page.locator('audio')).toHaveCount(3)
+  // Each with its credit (#54).
+  await expect(page.getByTestId('recording-credit')).toHaveCount(3)
+  const credited = sentences.filter({ hasText: 'Ist das Glas halb voll oder halb leer?' })
+  await expect(credited.getByRole('link', { name: /^driini/ })).toHaveAttribute(
+    'href',
+    'https://tatoeba.org/deu/user/profile/driini',
+  )
+  await expect(credited.getByRole('link', { name: /^CC BY-NC 4\.0/ })).toBeVisible()
 
   // Tap a word: its word page opens.
   await first.locator('p[lang="de"]').getByRole('link', { name: 'mir', exact: true }).click()

@@ -34,7 +34,9 @@ import * as migration_20261211_223536_issue_19_conflict_actions from './20261211
 import * as migration_20261214_162749_issue_88_review_card_options from './20261214_162749_issue_88_review_card_options';
 import * as migration_20261215_064516_issue_96_image_license from './20261215_064516_issue_96_image_license';
 import * as migration_20261215_080315_security_updates from './20261215_080315_security_updates';
-import * as migration_20261215_083725_issue_86_memory_hooks from './20261215_083725_issue_86_memory_hooks';
+import * as migration_20261215_083211_issue_54_recording_credits from './20261215_083211_issue_54_recording_credits';
+import * as migration_20261215_093457_issue_93_form_cards from './20261215_093457_issue_93_form_cards';
+import * as migration_20261215_100512_issue_86_memory_hooks from './20261215_100512_issue_86_memory_hooks';
 
 export const migrations = [
   {
@@ -218,8 +220,18 @@ export const migrations = [
     name: '20261215_080315_security_updates',
   },
   {
-    up: migration_20261215_083725_issue_86_memory_hooks.up,
-    down: migration_20261215_083725_issue_86_memory_hooks.down,
-    name: '20261215_083725_issue_86_memory_hooks'
+    up: migration_20261215_083211_issue_54_recording_credits.up,
+    down: migration_20261215_083211_issue_54_recording_credits.down,
+    name: '20261215_083211_issue_54_recording_credits',
+  },
+  {
+    up: migration_20261215_093457_issue_93_form_cards.up,
+    down: migration_20261215_093457_issue_93_form_cards.down,
+    name: '20261215_093457_issue_93_form_cards',
+  },
+  {
+    up: migration_20261215_100512_issue_86_memory_hooks.up,
+    down: migration_20261215_100512_issue_86_memory_hooks.down,
+    name: '20261215_100512_issue_86_memory_hooks'
   },
 ];

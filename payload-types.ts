@@ -278,6 +278,14 @@ export interface LearnerProfile {
    */
   genderImages?: boolean | null;
   /**
+   * Cards that ask a verb's irregular present forms as typed answers. Off by default.
+   */
+  formCards?: boolean | null;
+  /**
+   * New form cards a day, with the new collocation cards at most half of the daily new-word limit; each takes one of its slots.
+   */
+  dailyNewFormCardLimit?: number | null;
+  /**
    * Set once, when onboarding is first completed. Later preference edits do not move it.
    */
   onboardingCompletedAt?: string | null;
@@ -1399,7 +1407,7 @@ export interface ReviewCard {
   /**
    * What the card asks.
    */
-  cardType: 'meaning' | 'gender-and-plural' | 'principal-parts' | 'collocation';
+  cardType: 'meaning' | 'gender-and-plural' | 'principal-parts' | 'collocation' | 'present-forms';
   /**
    * A collocation card's other word: the pair is the word and its partner.
    */
@@ -1500,6 +1508,18 @@ export interface Example {
    * Set from the recording link on every save.
    */
   hasRecording?: boolean | null;
+  /**
+   * Who speaks the recording. Shown next to the player; change it together with the recording link.
+   */
+  recordingSpeaker?: string | null;
+  /**
+   * The recording’s license by its short name, such as CC BY 4.0 or CC BY-NC 4.0. Both link to their deed.
+   */
+  recordingLicense?: string | null;
+  /**
+   * The speaker’s page, which the credit links to (their Tatoeba profile).
+   */
+  recordingAttributionUrl?: string | null;
   news?: {
     /**
      * The news article the sentence appeared in.
@@ -2037,6 +2057,18 @@ export interface ReadingSentence {
    * A link to a recording of the sentence. Vashabid stores no audio.
    */
   recordingUrl?: string | null;
+  /**
+   * Who speaks the recording. Shown next to the player; change it together with the recording link.
+   */
+  recordingSpeaker?: string | null;
+  /**
+   * The recording’s license by its short name, such as CC BY 4.0 or CC BY-NC 4.0. Both link to their deed.
+   */
+  recordingLicense?: string | null;
+  /**
+   * The speaker’s page, which the credit links to (their Tatoeba profile).
+   */
+  recordingAttributionUrl?: string | null;
   /**
    * Archive instead of deleting: archived sentences disappear from public pages while versions remain intact.
    */
@@ -3471,6 +3503,8 @@ export interface LearnerProfilesSelect<T extends boolean = true> {
   collocationCards?: T;
   dailyNewCollocationCardLimit?: T;
   genderImages?: T;
+  formCards?: T;
+  dailyNewFormCardLimit?: T;
   onboardingCompletedAt?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -4384,6 +4418,9 @@ export interface ExamplesSelect<T extends boolean = true> {
   order?: T;
   recordingUrl?: T;
   hasRecording?: T;
+  recordingSpeaker?: T;
+  recordingLicense?: T;
+  recordingAttributionUrl?: T;
   news?:
     | T
     | {
@@ -4424,6 +4461,9 @@ export interface ReadingPoolSelect<T extends boolean = true> {
   order?: T;
   kind?: T;
   recordingUrl?: T;
+  recordingSpeaker?: T;
+  recordingLicense?: T;
+  recordingAttributionUrl?: T;
   lifecycleStatus?: T;
   scores?:
     | T

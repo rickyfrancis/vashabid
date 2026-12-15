@@ -100,7 +100,22 @@ export interface CollocationCardView extends CardBase {
   prompt: string
 }
 
-export type ReviewCardView = CollocationCardView | GenderAndPluralCardView | MeaningCardView | PrincipalPartsCardView
+/**
+ * A form card (#93): a verb whose du and er/sie/es form the learner types.
+ * The right forms are not in it: they come with the checked answer.
+ */
+export interface PresentFormsCardView extends CardBase {
+  cardType: 'present-forms'
+  infinitive: string
+  meanings: string[]
+}
+
+export type ReviewCardView =
+  | CollocationCardView
+  | GenderAndPluralCardView
+  | MeaningCardView
+  | PresentFormsCardView
+  | PrincipalPartsCardView
 
 /** The gap a collocation card shows. */
 export const GAP = '___'
@@ -229,6 +244,10 @@ export function toReviewCardView(
       lemma: word.lemma,
       plural: asked.plural ? `die ${word.plural}` : null,
     }
+  }
+
+  if (card.cardType === 'present-forms') {
+    return { ...base, cardType: 'present-forms', infinitive: word.lemma, meanings: meaningsOf(word, null) }
   }
 
   if (card.cardType === 'principal-parts') {

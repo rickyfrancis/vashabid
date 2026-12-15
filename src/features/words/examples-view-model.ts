@@ -3,6 +3,7 @@ import type { Example, Word } from '@payload-types'
 import { judgeSentence, sortSentences, type SentenceJudgement } from '@/features/learning/comprehensible'
 import { hidesExample } from '@/features/learning-options/hidden-words'
 import type { LearningOptions } from '@/features/learning-options/options'
+import { toSentenceRecording, type SentenceRecording } from '@/features/recordings/sentence-recording'
 import { cleanText } from '@/lib/content'
 import type { ExampleKind } from '@/lib/worter-import/examples'
 
@@ -15,7 +16,7 @@ import type { SentenceWord } from './sentence-word-repository'
 export type SentenceComprehension = Pick<SentenceJudgement, 'comprehensible' | 'unknownWords'>
 
 /** An example on the word page (every kind but news sentences). */
-export interface WordDetailExampleViewModel {
+export interface WordDetailExampleViewModel extends SentenceRecording {
   /** With comprehensible input on and token links to judge by: how it reads for the learner. */
   comprehension?: SentenceComprehension
   englishTranslation: null | string
@@ -25,13 +26,12 @@ export interface WordDetailExampleViewModel {
   kind: Exclude<ExampleKind, 'news-sentence'>
   /** The number of the word's meaning it shows, as the meanings section numbers them. */
   meaningNumber: null | number
-  recordingUrl: null | string
   /** The sentence with each linked word as a link to its word page (#24). */
   segments: SentenceSegment[]
 }
 
 /** A news sentence in the word page's "seen in the news" section. */
-export interface WordDetailNewsSentenceViewModel {
+export interface WordDetailNewsSentenceViewModel extends SentenceRecording {
   articleUrl: null | string
   /** With comprehensible input on and token links to judge by: how it reads for the learner. */
   comprehension?: SentenceComprehension
@@ -41,7 +41,6 @@ export interface WordDetailNewsSentenceViewModel {
   germanSentence: string
   /** "Grammar in this sentence" (#31). */
   grammarTopics: ExampleGrammarTopicViewModel[]
-  recordingUrl: null | string
   /** The sentence with each linked word as a link to its word page (#24). */
   segments: SentenceSegment[]
   /** The news site, from the article link (derstandard.at). */
@@ -137,7 +136,7 @@ export function toExamplesViewModel(
         englishTranslation,
         germanSentence,
         grammarTopics: toExampleGrammarTopics(example),
-        recordingUrl: cleanText(example.recordingUrl),
+        ...toSentenceRecording(example),
         segments,
         source: siteOf(articleUrl),
       })
@@ -150,7 +149,7 @@ export function toExamplesViewModel(
       grammarTopics: toExampleGrammarTopics(example),
       kind: example.kind,
       meaningNumber: (example.meaningId && meaningNumbers.get(example.meaningId)) || null,
-      recordingUrl: cleanText(example.recordingUrl),
+      ...toSentenceRecording(example),
       segments,
     })
   }

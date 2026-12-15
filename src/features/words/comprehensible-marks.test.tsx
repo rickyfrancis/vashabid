@@ -20,6 +20,7 @@ const example = {
   grammarTopics: [],
   kind: 'learner-sentence' as const,
   meaningNumber: null,
+  recordingCredit: null,
   recordingUrl: null,
 }
 

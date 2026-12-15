@@ -2,15 +2,15 @@ import type { Example } from '@payload-types'
 
 import { hidesExample } from '@/features/learning-options/hidden-words'
 import type { LearningOptions } from '@/features/learning-options/options'
+import { toSentenceRecording, type SentenceRecording } from '@/features/recordings/sentence-recording'
 import { sentenceSegments, wordsInSentence, type SentenceSegment } from '@/features/words/sentence-links-view-model'
 import type { SentenceWord } from '@/features/words/sentence-word-repository'
 import { cleanText } from '@/lib/content'
 
 /** One of a grammar topic's own example sentences on its page (#31). */
-export interface GrammarTopicExampleViewModel {
+export interface GrammarTopicExampleViewModel extends SentenceRecording {
   englishTranslation: null | string
   germanSentence: string
-  recordingUrl: null | string
   /** The sentence with each linked word as a link to its word page (#24). */
   segments: SentenceSegment[]
 }
@@ -45,7 +45,7 @@ export function toGrammarTopicExamples(
         {
           englishTranslation: cleanText(example.english?.translation),
           germanSentence,
-          recordingUrl: cleanText(example.recordingUrl),
+          ...toSentenceRecording(example),
           segments: sentenceSegments(germanSentence, trimmedLinks(example), wordsByID, null),
         },
       ]

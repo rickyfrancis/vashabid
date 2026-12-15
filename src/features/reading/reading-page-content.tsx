@@ -7,6 +7,7 @@ import { useId } from 'react'
 import { PageContainer } from '@/components/layout'
 import { Badge, Card, buttonStyles } from '@/components/ui'
 import { Link } from '@/features/i18n/navigation'
+import { RecordingCredit } from '@/features/recordings/recording-credit'
 import { ComprehensibleInputNote, ComprehensionBadge } from '@/features/words/comprehension'
 import { LinkedSentence } from '@/features/words/linked-sentence'
 import { ReadToggle } from './read-toggle'
@@ -15,7 +16,8 @@ import type { ReadingPageViewModel } from './types'
 /**
  * A batch's reading page (#34): its reading sentences in Wörter's order,
  * each in German (marked `lang="de"`) with its translation, its kind and an
- * audio element for its recording link (Vashabid stores no audio). Every
+ * audio element for its recording link (Vashabid stores no audio) with the
+ * recording's credit (#54). Every
  * linked word opens its word page, a sentence being one tab stop.
  * With comprehensible input on (#38) the list comes sorted, each sentence
  * says whether it is comprehensible and its new and unknown words are
@@ -123,6 +125,7 @@ export function ReadingPageContent({ page }: { page: ReadingPageViewModel }) {
                           src={sentence.recordingUrl}
                         />
                       ) : null}
+                      <RecordingCredit credit={sentence.recordingCredit} />
                     </div>
                     {sentence.read !== undefined ? (
                       <div className="mt-4">

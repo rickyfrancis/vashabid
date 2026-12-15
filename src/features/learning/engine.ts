@@ -303,6 +303,18 @@ export class LearnerState {
     return [...this.entries.values()].map((entry) => entry.wordId).filter((wordId) => this.pairsWith(wordId))
   }
 
+  /**
+   * The words in review whose cards come up, in the order they were
+   * introduced into it, then by rank: the order new form cards (#93) take.
+   */
+  wordsInReview(): WordId[] {
+    const rank = (review: WordReviewState) => this.words.get(key(review.wordId))?.rank ?? Infinity
+    return [...this.reviews.values()]
+      .filter((review) => this.comesUpForReview(review.wordId))
+      .sort((a, b) => a.introducedAt.getTime() - b.introducedAt.getTime() || rank(a) - rank(b))
+      .map((review) => review.wordId)
+  }
+
   /** Whether the word has been introduced into review (it has review cards). */
   hasReviewCards(wordId: WordId): boolean {
     return this.reviews.has(key(wordId))

@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 
 import { reviewForSession } from './review.server'
-import type { ReviewAnswerResult } from './review-service'
+import type { FormCardCheckResult, ReviewAnswerResult } from './review-service'
 import type { ReviewCardView } from './review-view-model'
 
 export type StartReviewResult =
@@ -25,6 +25,22 @@ export async function startReview(): Promise<StartReviewResult> {
     // Batch-path words may have entered the vocabulary: batch progress changed.
     revalidatePath('/(frontend)/[locale]/batches', 'layout')
     return { cards, status: 'started' }
+  } catch {
+    return { status: 'error' }
+  }
+}
+
+/**
+ * Checks a form card's typed forms (#93): `{ cardId, reps, typed, wordId }`.
+ * The server grades them; a wrong answer is recorded as again here, a right
+ * one when the learner rates it (`answerReviewCard`, with the typed forms).
+ */
+export async function checkFormCard(input: unknown): Promise<FormCardCheckResult | { status: 'visitor' }> {
+  try {
+    const review = await reviewForSession()
+    if (!review) return { status: 'visitor' }
+
+    return await review.service.check(review.learner, input)
   } catch {
     return { status: 'error' }
   }

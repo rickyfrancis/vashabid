@@ -1,10 +1,11 @@
 import type { ReadingSentence } from '@payload-types'
 
+import type { SentenceRecording } from '@/features/recordings/sentence-recording'
 import type { SentenceComprehension } from '@/features/words/examples-view-model'
 import type { SentenceSegment } from '@/features/words/sentence-links-view-model'
 
 /** One reading sentence on its batch's reading page. */
-export interface ReadingSentenceViewModel {
+export interface ReadingSentenceViewModel extends SentenceRecording {
   /** With comprehensible input on and token links to judge by: how it reads for the learner (#38). */
   comprehension?: SentenceComprehension
   englishTranslation: null | string
@@ -13,7 +14,6 @@ export interface ReadingSentenceViewModel {
   kind: ReadingSentence['kind']
   /** For a learner: whether they marked it read (#38); a visitor's sentences have none. */
   read?: boolean
-  recordingUrl: null | string
   /** The sentence with each linked word as a link to its word page (#24). */
   segments: SentenceSegment[]
 }

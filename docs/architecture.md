@@ -414,7 +414,9 @@ word's card types) and `SchedulerProvider` (`scheduler.ts`).
   by throwing) fails the answer, rolled back; the screen keeps the card for
   a retry.
 - **Learnt**: a word's review state is introduced at its first card and has
-  the lowest stability of its cards (one `GROUP BY` query); `learningStageOf`
+  the lowest stability of its card set (one `GROUP BY` query over the card
+  types of `wordCardTypes`: collocation and form cards don't count);
+  `learningStageOf`
   makes it learnt from 21 days. The lowest, because a word is only solidly
   remembered when every part of it is (a noun whose meaning is at 30 days but
   whose plural is at 5 is still being learnt); a lapse brings it back to
@@ -514,6 +516,55 @@ stays).
   only). After anything but Again the next choice skips that sentence
   when another candidate exists; after Again it keeps it.
 
+### Form cards (#93)
+
+A third learner-only review card option, off by default: cards that ask a
+verb's irregular present as typed answers. Stored on the learner profile
+(`formCards`, `dailyNewFormCardLimit`, 5 by default, 1–50), read and saved
+like the collocation ones (`profileFormCardOptions`,
+`formCardOptionsFromForm`; optional on `ReviewCardOptions`, absent is off).
+
+- **Card type** `present-forms` (`review-types.ts`). `wordCardTypes` is a
+  word's **card set** (meaning, gender and plural, principal parts), made when
+  the word is introduced; only these count for the learning stage, card types
+  and `completeCardSets`, which therefore never makes a form card past the
+  daily limit. `formCardTypes` is what the option brings; a later form card
+  type joins it and shares the option and the limit. A partial unique index
+  (`review_cards_form_card_unique`, `collections/schema-indexes.ts`) keeps one
+  per learner, word and type.
+- **Which verbs** (`form-cards-repository.ts`, `PayloadPresentForms`): one
+  query gives, among the asked words, the published, active verbs with a
+  `presentChange` and both the `second-singular` and the `third-singular`
+  present cell. `formAlternatives` splits a cell into every form it lists
+  (`wächst / wachst`; `kommst/kömmst hierher` becomes two).
+- **New cards** (`ReviewEngine.nextExtraCards`): made at the start of a
+  session, before the day's new words, for the words in review whose cards
+  come up, in the order they were introduced, then by rank
+  (`LearnerState.wordsInReview`). Form and collocation cards together take at
+  most `floor(limit / 2)` of the daily new-word limit, each kind within its
+  own limit, less those made today, whether or not their option is on now.
+  `shareSlots` (`daily-share.ts`) lets the kind with fewer cards today go
+  next, collocation cards first; a day starts with form cards only if
+  collocation cards got more on the last day either was made, so one slot a
+  day goes to each in turn.
+- **When they come up**: while the option is on, the verb's cards come up and
+  Wörter still gives it a present change (`dueCards`, for the session and the
+  preview alike). Switched off, they keep their schedules.
+- **Answering**: the card sent to the browser holds the infinitive and its
+  English, never the forms. `checkFormCard` (server action,
+  `ReviewEngine.check`) grades what was typed with the grammar exercises'
+  exact grading (`gradeBlanks`). A wrong answer is recorded as again there,
+  once, before the right forms are returned, so a reload can't turn it into a
+  right one; an answer to a card that has moved on gives nothing away. A right
+  one waits for hard, good or easy: `answer` takes the typed forms again,
+  grades them again, and refuses any rating but again for a wrong answer and
+  again for a right one. The typed forms are a list in the card's order, so a
+  form card with one field fits.
+- **Screen** (`form-card.tsx`): a field each for *du* and *er/sie/es*
+  (`lang="de"`, no autocorrect, capitals or spell check) with ä, ö, ü and ß
+  under it, one tab stop per field, writing at the cursor and keeping the
+  focus. Enter checks; then 2–4 rate, or Space goes on.
+
 ### Retired words and coverage
 
 A word a later Wörter import archives (#41) stays in every learner's
@@ -552,7 +603,7 @@ vocabulary as a **retired word**, with its review cards and review log.
   (added how, added at, known) unless the learner has it, and repoints the
   retired word's cards to the successor for the card types the successor can
   have (`cardTypesFor`). A card type it can't have (gender and plural on a
-  verb), or one the learner already has for the successor (theirs is kept),
+  verb; a form card, since a verb's successor is never a verb), or one the learner already has for the successor (theirs is kept),
   stays with the retired word, out of review. A successor in review then gets
   the card types it was missing, new (best effort: should that fail, the next
   session makes them). The review log is never touched: each entry keeps the
@@ -698,7 +749,7 @@ gating is covered by unit tests only.
 ## Wörter import
 
 `src/lib/worter-import/` brings Wörter's content into Vashabid (spec #15,
-ADR 0002, 0003, 0005) behind two interfaces:
+ADR 0002, 0003, 0005, 0006) behind two interfaces:
 
 - **prepare** (`prepareBundle`): a Wörter database → a **prepared bundle**. It
   opens the database with Node's built-in `node:sqlite` in read-only mode and
@@ -791,12 +842,30 @@ stops prepare), recording link, token links (made in prepare with the same
 linker and form lookup as examples) and the i+1 figures, read-only: all the
 words' highest batch (`max_batch`, the grammar examples' figure: a reading
 sentence has no own word), the new words (how many of its words are its
-batch's) and the unknown words. `source_id`, `source_url` and the recording's
-license, author and attribution stay in Wörter. An editor's save relinks the
+batch's) and the unknown words. `source_id` and `source_url` stay in Wörter;
+the recording's credit is imported (see Recording credits). An editor's save relinks the
 sentence and rescores it when the sentence or its batch changes, with #24's
 hook (`createRelinkHook`, shared with examples). Batch → sentences is one query
 on the `(batch, order)` index. The seed fixture holds batch 1's and batch 10's
 sentences (`readingBatches`).
+
+**Recording credits** (#54, ADR 0006; `recording-credit.ts`,
+`collections/examples/recording-credit-fields.ts`, `src/features/recordings/`).
+Examples (of words and of grammar topics) and reading sentences with a recording
+store its speaker, license and attribution link beside `recordingUrl`
+(`recordingSpeaker`, `recordingLicense`, `recordingAttributionUrl`), from
+Wörter's `audio_by`, `audio_license` and `audio_attribution_url`. Where Wörter
+has no attribution link, prepare writes the speaker's Tatoeba profile. Each
+field is fingerprinted only where it holds something, so a sentence without a
+recording keeps the fingerprint it had before #54. Repositories that read a recording
+select `sentenceRecordingSelect`, view models spread `toSentenceRecording`
+(`recordingUrl` with `recordingCredit`), and the page puts `RecordingCredit` next to the
+player: whatever plays a sentence recording uses the three together. A license
+links to its Creative Commons deed from a fixed map; an unknown one is plain
+text. Wörter has no credit for word recordings: `commonsFilePage` works out the
+Wikimedia Commons file page from the recording link (nothing is stored), and
+`CommonsCredit` links to it; a link of another shape has no page. Before any commercial use the
+CC BY-NC recordings must be removed or cleared (ADR 0006).
 
 **Graded-input links** (#34; `graded-input-links.ts`,
 `collections/GradedInputLinks.ts`). Import key: Wörter's text id

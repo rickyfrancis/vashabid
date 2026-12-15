@@ -5,6 +5,7 @@ import { sql } from '@payloadcms/db-postgres/drizzle'
 import { findPublished } from '@/lib/payload'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import type { ActingLearner } from './repository'
+import { formCardTypes, isFormCardType, isWordCardType } from './review-types'
 import type {
   CardFacts,
   CardFactsPort,
@@ -149,14 +150,14 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
     return payload.db as unknown as TransactionalDatabase
   }
 
-  /** Each word's review state: introduced with its first card, at the lowest stability of its cards. */
+  /** Each word's review state: introduced with its first card, at the lowest stability of its card set (collocation and form cards don't count). */
   async findByLearner(learnerId: LearnerId): Promise<WordReviewState[]> {
     this.own(learnerId)
     const { drizzle } = await this.database()
     const result = await drizzle.execute(sql`
       SELECT "word_id", min("created_at") AS introduced_at, min("stability") AS stability
       FROM "review_cards"
-      WHERE "learner_id" = ${Number(learnerId)} AND "card_type" <> 'collocation'
+      WHERE "learner_id" = ${Number(learnerId)} AND "card_type" IN ('meaning', 'gender-and-plural', 'principal-parts')
       GROUP BY "word_id"
     `)
     type Row = { introduced_at: Date | string; stability: number | string; word_id: number }
@@ -215,9 +216,9 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
       user: this.user as never,
       where: { and: [{ learner: { equals: learnerId } }, { word: { in: [...wordIds] } }] },
     })
-    // A collocation card is about a pair, not one of the word's card types (#88).
-    const wordCards = (docs as Pick<StoredCard, 'cardType' | 'word'>[]).filter(
-      (document) => document.cardType !== 'collocation',
+    // A collocation card is about a pair (#88), and a form card comes within its daily limit (#93): neither is in a word's card set.
+    const wordCards = (docs as Pick<StoredCard, 'cardType' | 'word'>[]).filter((document) =>
+      isWordCardType(document.cardType as ReviewCardType),
     )
     return wordCards.map((document) => ({
       cardType: document.cardType as ReviewCardType,
@@ -227,6 +228,15 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
 
   /** The learner's collocation cards (#88), due or not. */
   async findCollocationCards(learnerId: LearnerId): Promise<ReviewCard[]> {
+    return this.findCardsOfTypes(learnerId, ['collocation'])
+  }
+
+  /** The learner's form cards (#93), due or not. */
+  async findFormCards(learnerId: LearnerId): Promise<ReviewCard[]> {
+    return this.findCardsOfTypes(learnerId, formCardTypes)
+  }
+
+  private async findCardsOfTypes(learnerId: LearnerId, cardTypes: readonly ReviewCardType[]): Promise<ReviewCard[]> {
     this.own(learnerId)
     const payload = await this.payload()
     const { docs } = await payload.find({
@@ -237,7 +247,7 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
       select: cardFields,
       sort: ['createdAt', 'id'],
       user: this.user as never,
-      where: { and: [{ learner: { equals: learnerId } }, { cardType: { equals: 'collocation' } }] },
+      where: { and: [{ learner: { equals: learnerId } }, { cardType: { in: [...cardTypes] } }] },
     })
     return (docs as StoredCard[]).map(toCard)
   }
@@ -269,18 +279,23 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
 
   /**
    * One `INSERT … SELECT … ON CONFLICT DO NOTHING` for the cards about a
-   * word, one for collocation cards: the partial unique indexes (learner,
-   * word and card type; learner and pair) skip the cards the learner has, so
-   * two sessions started at once never make a card twice.
+   * word, one for collocation cards, one for form cards: the partial unique
+   * indexes (learner, word and card type; learner and pair) skip the cards the
+   * learner has, so two sessions started at once never make a card twice.
    */
   async addMany(learnerId: LearnerId, cards: NewReviewCard[]): Promise<number> {
     this.own(learnerId)
-    const wordCards = cards.filter((card) => card.cardType !== 'collocation')
+    const wordCards = cards.filter((card) => isWordCardType(card.cardType))
     const pairCards = cards.filter((card) => card.cardType === 'collocation')
-    return (await this.insert(learnerId, wordCards, 'word')) + (await this.insert(learnerId, pairCards, 'pair'))
+    const formCards = cards.filter((card) => isFormCardType(card.cardType))
+    return (
+      (await this.insert(learnerId, wordCards, 'word')) +
+      (await this.insert(learnerId, pairCards, 'pair')) +
+      (await this.insert(learnerId, formCards, 'form'))
+    )
   }
 
-  private async insert(learnerId: LearnerId, cards: NewReviewCard[], kind: 'pair' | 'word'): Promise<number> {
+  private async insert(learnerId: LearnerId, cards: NewReviewCard[], kind: 'form' | 'pair' | 'word'): Promise<number> {
     if (cards.length === 0) return 0
 
     const { drizzle } = await this.database()
@@ -325,6 +340,11 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
       return result.rowCount ?? 0
     }
 
+    // Written exactly as the partial unique indexes' predicates (`collections/schema-indexes.ts`).
+    const skipExisting =
+      kind === 'form'
+        ? sql`ON CONFLICT ("learner_id", "word_id", "card_type") WHERE "card_type" NOT IN ('meaning', 'gender-and-plural', 'principal-parts', 'collocation') DO NOTHING`
+        : sql`ON CONFLICT ("learner_id", "word_id", "card_type") WHERE "card_type" IN ('meaning', 'gender-and-plural', 'principal-parts') DO NOTHING`
     const result = await drizzle.execute(sql`
       INSERT INTO "review_cards" (
         "learner_id", "word_id", "card_type", "due", "state", "last_review", "stability",
@@ -340,7 +360,7 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
         stability numeric, difficulty numeric, elapsed_days numeric, scheduled_days numeric,
         reps numeric, lapses numeric, learning_step numeric, created_at timestamptz
       )
-      ON CONFLICT ("learner_id", "word_id", "card_type") WHERE "card_type" IN ('meaning', 'gender-and-plural', 'principal-parts') DO NOTHING
+      ${skipExisting}
     `)
     return result.rowCount ?? 0
   }
