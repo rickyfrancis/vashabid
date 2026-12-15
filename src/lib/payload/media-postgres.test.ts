@@ -232,5 +232,53 @@ describe.skipIf(!url)('images over REST (real Postgres)', () => {
       expect(response.status).toBe(201)
       expect((await response.json()).doc).toMatchObject({ filename, height: 4, mimeType: 'image/png', width: 6 })
     })
+
+    /** The PNG padded after its end to a size in bytes; image readers ignore the padding. */
+    const pngOf = (size: number) => Buffer.concat([png, Buffer.alloc(size - png.length)])
+    const fiveMegabytes = 5 * 1024 * 1024
+    const tooLarge = {
+      field: expect.objectContaining({ message: 'Images can be up to 5 MB.', path: 'file' }),
+      status: 400,
+    }
+
+    test('a file of exactly 5 MB is stored whole', async () => {
+      const response = await upload('editor', { bytes: pngOf(fiveMegabytes), name: 'large.png' })
+
+      expect(response.status).toBe(201)
+      expect(await readFile(path.join(directory, 'large.png'))).toHaveLength(fiveMegabytes)
+    })
+
+    test('a file over 5 MB is refused, not cut', async () => {
+      const response = await upload('editor', { bytes: pngOf(fiveMegabytes + 1), name: 'too-large.png' })
+
+      expect(await refusal(response)).toEqual(tooLarge)
+      expect(await readdir(directory)).not.toContain('too-large.png')
+    })
+
+    test('replacing the file of an image follows the same rules', async () => {
+      const { filename, id } = (await (await upload('editor', { bytes: png, name: 'replaced.png' })).json()).doc
+
+      const large = await call('PATCH', `media/${id}`, 'editor', form({}, { bytes: pngOf(fiveMegabytes + 1), name: 'b.png' }))
+      expect(await refusal(large)).toEqual(tooLarge)
+      const page = await call('PATCH', `media/${id}`, 'editor', form({}, { bytes: Buffer.from(html), name: 'c.png' }))
+      expect((await refusal(page)).status).toBe(400)
+
+      expect(await payload.findByID({ collection: 'media', id, overrideAccess: true })).toMatchObject({ filename })
+      expect(await readFile(path.join(directory, filename))).toEqual(png)
+    })
+
+    test('a link in place of a file is refused: the server fetches nothing', async () => {
+      const response = await call(
+        'POST',
+        'media',
+        'editor',
+        form({ alt: 'Elsewhere', filename: 'elsewhere.png', url: 'https://images.example/elsewhere.png' }),
+      )
+
+      expect(await refusal(response)).toEqual({
+        field: expect.objectContaining({ message: 'Upload the image file itself, not a link to it.', path: 'file' }),
+        status: 400,
+      })
+    })
   })
 })

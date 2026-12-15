@@ -3,7 +3,7 @@ import type { CollectionConfig } from 'payload'
 import { isAdmin, isAdminOrEditor } from '../src/lib/payload/access'
 import { checkImageFile } from './hooks/media'
 import { mediaDirectory } from './media/directory'
-import { imageTypes } from './media/image-types'
+import { imageTypes } from './media/image-files'
 
 export const Media: CollectionConfig = {
   slug: 'media',

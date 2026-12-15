@@ -11,6 +11,9 @@ const extensions = {
 export type ImageType = keyof typeof extensions
 export const imageTypes = Object.keys(extensions) as ImageType[]
 
+/** The largest image file accepted: 5 MB. */
+export const maxImageBytes = 5 * 1024 * 1024
+
 const startsWith = (bytes: Buffer, signature: string, offset = 0) =>
   bytes.toString('latin1', offset, offset + signature.length) === signature
 
