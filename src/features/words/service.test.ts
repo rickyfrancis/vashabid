@@ -1,6 +1,7 @@
 import type { TopicTag, Word } from '@payload-types'
-import { describe, expect, test, vi } from 'vitest'
+import { describe, expect, test, vi, type Mock } from 'vitest'
 
+import type { WordRepository } from './repository'
 import {
   normalizeWordBrowseSearchParams,
   toWordBrowseQuery,
@@ -56,15 +57,15 @@ function pageResult(overrides: Record<string, unknown> = {}) {
 
 function repository(
   overrides: Partial<{
-    findPublishedByIDs: ReturnType<typeof vi.fn>
-    findPublishedBySlug: ReturnType<typeof vi.fn>
-    findPublishedPage: ReturnType<typeof vi.fn>
+    findPublishedByIDs: Mock<WordRepository['findPublishedByIDs']>
+    findPublishedBySlug: Mock<WordRepository['findPublishedBySlug']>
+    findPublishedPage: Mock<WordRepository['findPublishedPage']>
   }> = {},
 ) {
   return {
-    findPublishedByIDs: vi.fn().mockResolvedValue([]),
-    findPublishedBySlug: vi.fn().mockResolvedValue(null),
-    findPublishedPage: vi.fn().mockResolvedValue(pageResult()),
+    findPublishedByIDs: vi.fn<WordRepository['findPublishedByIDs']>().mockResolvedValue([]),
+    findPublishedBySlug: vi.fn<WordRepository['findPublishedBySlug']>().mockResolvedValue(null),
+    findPublishedPage: vi.fn<WordRepository['findPublishedPage']>().mockResolvedValue(pageResult()),
     ...overrides,
   }
 }
