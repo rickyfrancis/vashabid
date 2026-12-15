@@ -286,6 +286,8 @@ export function createWorterDatabase(
   const directory = mkdtempSync(path.join(tmpdir(), 'worter-test-'))
   const databasePath = path.join(directory, 'worter.db')
   const database = new DatabaseSync(databasePath)
+  // A throwaway file: waiting for the disk after every statement made tests time out on a busy machine.
+  database.exec('PRAGMA synchronous = OFF')
 
   database.exec(WORDS_TABLE)
   database.exec(SOURCES_TABLE)
