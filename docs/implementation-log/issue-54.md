@@ -104,7 +104,15 @@
 - **Seed fixture** regenerated: the diff holds only the three new fields (417 of
   1,700 examples and 4 of 200 reading sentences have a credit). The manifest
   keeps main's version label, as #26, #28 and #34 did.
-@@CI@@
+- **Migration**: applied over main's imported database, down and up again.
+- **CI on a fresh, migrated database**: `pnpm lint` 0 errors, unit tests 314
+  files / 2,768 tests passed (the real-Postgres ones included, four workers,
+  `--testTimeout=30000`, see below), `pnpm build` and `pnpm seed` passed, e2e
+  against the production build with one worker: 262 passed.
+- **Slow prepare tests on a disk `TMPDIR`**: the tiny Wörter databases of the
+  prepare tests are written with one sync per table (30 tables: 1.3 s on this
+  machine's disk, 3 ms in memory), so tests that prepare several times can pass
+  Vitest's 5 s limit on a busy machine. Only the limit was raised for the run.
 
 ## What can be learned
 
@@ -124,3 +132,5 @@
 - #87 (shadowing) plays recordings too and reuses `src/features/recordings/`.
 - Before any commercial use: remove or clear the CC BY-NC recordings (filter by
   `recordingLicense`).
+- `createWorterDatabase` (test support) could create its tables in one
+  transaction, which ends the slow prepare tests above.
