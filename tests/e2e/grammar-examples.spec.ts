@@ -14,6 +14,15 @@ test("a grammar topic page shows its 10 example sentences in Wörter's order", a
   await expect(examples.nth(0)).toContainText("Who's that girl?")
   await expect(examples.nth(0).getByText('Wer ist das Mädchen da?')).toHaveAttribute('lang', 'de')
   await expect(examples.nth(0).locator('audio')).toHaveAttribute('src', 'https://tatoeba.org/audio/download/68679')
+  // The recording's credit (#54): Wörter has no link for this speaker, so their Tatoeba profile.
+  await expect(examples.nth(0).getByRole('link', { name: /^gretelen/ })).toHaveAttribute(
+    'href',
+    'https://tatoeba.org/en/user/profile/gretelen',
+  )
+  await expect(examples.nth(0).getByRole('link', { name: /^CC BY-NC 4\.0/ })).toHaveAttribute(
+    'href',
+    'https://creativecommons.org/licenses/by-nc/4.0/',
+  )
   await expect(examples.nth(1)).toContainText('Hast du die Familie Jackson gekannt?')
   await expect(examples.nth(1).locator('audio')).toHaveCount(0)
   await expect(examples.nth(9)).toContainText('Er sah mir die Überraschung an.')
