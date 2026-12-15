@@ -55,6 +55,7 @@ export const MemoryHooks: CollectionConfig = {
       hasMany: false,
       index: true,
       label: 'Word',
+      maxDepth: 0,
       relationTo: 'words',
       required: true,
       unique: true,
