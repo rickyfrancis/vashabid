@@ -316,27 +316,48 @@ describe.skipIf(!url)('deleting your own account (real Postgres)', () => {
       expect(await activeAdmins()).toHaveLength(1)
     })
 
-    test('the admin area keeps one too, whether it deletes one account or many', async () => {
+    test('the admin area refuses to delete the last one, alone or among others, and then nothing changes', async () => {
       const api = restApi(payload)
       const acting = await api.account('acting admin', 'admin')
-      const admins = [acting.id, (await createAccount(payload, 'Extra Admin', { role: 'admin' })).id]
-      for (const email of await activeAdmins()) {
-        const { docs } = await payload.find({ collection: 'users', overrideAccess: true, where: { email: { equals: email } } })
-        if (!admins.includes(Number(docs[0].id))) admins.push(Number(docs[0].id))
-      }
-      for (const id of admins) await fillAccount(payload, { email: `admin-${id}`, id }, content)
+      const colleague = await createAccount(payload, 'Extra Admin', { role: 'admin' })
+      const learner = await createAccount(payload, 'Selected Learner')
+      const { docs } = await payload.find({ collection: 'users', overrideAccess: true, pagination: false, where: { role: { equals: 'admin' } } })
+      const admins = docs.map(({ id }) => Number(id))
+      expect(admins).toEqual(expect.arrayContaining([acting.id, colleague.id]))
+      for (const id of [...admins, learner.id]) await fillAccount(payload, { email: `selected-${id}`, id }, content)
+      const remove = (where: string) => api.call('DELETE', `users${where}`, acting)
+      const refusal = { errors: [{ message: expect.stringMatching(/last active admin/i) }] }
 
-      await api.call('DELETE', `users?where[id][in]=${admins.join(',')}`, acting)
-      const [left, ...others] = await activeAdmins()
-      expect(left).toBeDefined()
-      expect(others).toEqual([])
-
-      const { docs } = await payload.find({ collection: 'users', overrideAccess: true, where: { email: { equals: left } } })
-      const { token } = await payload.login({ collection: 'users', data: { email: left, password: PASSWORD } })
+      // Every admin, with a learner among them.
       const before = await everyTable(payload)
-      const refused = await api.call('DELETE', `users/${docs[0].id}`, { email: left, id: Number(docs[0].id), token: token ?? '' })
-      expect(refused.status).toBe(403)
-      expect(refused.body.errors[0].message).toMatch(/last active admin/i)
+      expect(await remove(`?where[id][in]=${[learner.id, ...admins].join(',')}`)).toMatchObject({ body: refusal, status: 403 })
+      expect(await everyTable(payload)).toEqual(before)
+
+      // All but the one who deletes.
+      const others = [learner.id, ...admins.filter((id) => id !== acting.id)]
+      expect(await remove(`?where[id][in]=${others.join(',')}`)).toMatchObject({ body: { errors: [] }, status: 200 })
+      expect(await activeAdmins()).toEqual([acting.email])
+
+      const alone = await everyTable(payload)
+      expect(await remove(`/${acting.id}`)).toMatchObject({ body: refusal, status: 403 })
+      expect(await everyTable(payload)).toEqual(alone)
+    })
+
+    test('nobody else learns from a refusal who the last one is', async () => {
+      const api = restApi(payload)
+      const learner = await api.account('curious learner', 'learner')
+      const [email] = await activeAdmins()
+      const before = await everyTable(payload)
+
+      for (const as of [null, learner]) {
+        const answers = []
+        for (const guess of [email, 'nobody@example.com']) {
+          const { body, status } = await api.call('DELETE', `users?where[email][equals]=${guess}`, as)
+          answers.push({ body, status })
+        }
+        expect(answers[0]).toEqual(answers[1])
+        expect(answers[0].status).toBe(403)
+      }
       expect(await everyTable(payload)).toEqual(before)
     })
   })

@@ -357,7 +357,7 @@ describe('deleting a user', () => {
     // The foreign keys are `ON DELETE SET NULL` on `NOT NULL` columns, so the
     // rows must be gone before Postgres deletes the user (afterDelete is too
     // late). What goes is tested in `src/features/account`.
-    expect((Users.hooks?.beforeDelete ?? []).map((hook) => hook.name)).toEqual(['keepLastAdmin', 'removeAccountData'])
+    expect((Users.hooks?.beforeDelete ?? []).map((hook) => hook.name)).toEqual(['removeAccountData'])
     expect(Users.hooks?.afterDelete ?? []).toEqual([])
   })
 })
