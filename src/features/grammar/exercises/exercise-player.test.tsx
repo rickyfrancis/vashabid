@@ -126,4 +126,36 @@ describe('ExercisePlayer on the grammar path', () => {
 
     expect(onResult).toHaveBeenCalledWith({ correct: true, exerciseId: 1, given: { blanks: ['den'] }, grading: 'exact', items: [true] })
   })
+
+  test("credits each exercise's author, and links a page that shows the answer only once it is answered", () => {
+    const tatoeba = {
+      author: 'Tatoeba contributors; gap-fill made by Wörter',
+      license: 'CC BY 2.0 FR',
+      url: 'https://tatoeba.org/sentences/show/967155',
+      urlShowsAnswer: true,
+    }
+    const answers = [{ accepted: ['Tage'] }]
+    const credited = [
+      exerciseOf({ answers, credit: tatoeba, id: 1, prompt: 'Es bleiben nur noch zwei ___.' }),
+      exerciseOf({ id: 2 }),
+    ]
+    renderExercise(<ExercisePlayer sets={[{ exercises: credited, set: 'gen_noun-plural' }]} />)
+    const sourcePage = () => screen.queryByRole('link', { name: 'Source page (opens in a new tab)' })
+
+    expect(screen.getByTestId('exercise-credit')).toHaveTextContent(
+      /Author: Tatoeba contributors; gap-fill made by Wörter.*License: CC BY 2.0 FR/,
+    )
+    expect(sourcePage()).not.toBeInTheDocument()
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Blank 1' }), { target: { value: 'Tag' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }))
+    expect(sourcePage()).toHaveAttribute('href', tatoeba.url)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(sourcePage()).not.toBeInTheDocument()
+
+    // An exercise of our own has no credit.
+    fireEvent.click(screen.getByRole('button', { name: 'Next exercise' }))
+    expect(screen.queryByTestId('exercise-credit')).not.toBeInTheDocument()
+  })
 })

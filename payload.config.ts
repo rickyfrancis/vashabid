@@ -10,6 +10,7 @@ import { Examples } from './collections/Examples'
 import { ReadingPool } from './collections/ReadingPool'
 import { GradedInputLinks } from './collections/GradedInputLinks'
 import { Phrases } from './collections/Phrases'
+import { Sources } from './collections/Sources'
 import { Feedback } from './collections/Feedback'
 import { GenderRules } from './collections/GenderRules'
 import { GrammarTopics } from './collections/GrammarTopics'
@@ -83,6 +84,7 @@ const config = buildConfig({
     ReadingPool,
     GradedInputLinks,
     Phrases,
+    Sources,
     Scenarios,
     Feedback,
     ImportRuns,

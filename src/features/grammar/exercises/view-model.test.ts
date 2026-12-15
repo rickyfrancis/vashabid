@@ -56,6 +56,7 @@ describe('toGrammarExerciseSets', () => {
           {
             answers: [{ accepted: ['den'] }, { accepted: ['einen', 'keinen'] }],
             cefrLevel: null,
+            credit: null,
             exerciseType: 'fill-in',
             grading: 'exact',
             hint: 'Masculine nouns change.',
@@ -92,5 +93,18 @@ describe('toGrammarExerciseSets', () => {
 
   test('a topic without exercises has no sets', () => {
     expect(toGrammarExerciseSets([])).toEqual([])
+  })
+
+  test("carries an exercise's credit", () => {
+    const [set] = toGrammarExerciseSets([
+      exercise({ sourceAuthor: 'Karl Kirst', sourceLicense: 'CC0 1.0', sourceUrl: 'https://apps.zum.de/apps/31417' }),
+    ])
+
+    expect(set.exercises[0].credit).toEqual({
+      author: 'Karl Kirst',
+      license: 'CC0 1.0',
+      url: 'https://apps.zum.de/apps/31417',
+      urlShowsAnswer: false,
+    })
   })
 })

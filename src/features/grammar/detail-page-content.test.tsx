@@ -70,7 +70,7 @@ const richTextWithTable = {
     type: 'root',
     version: 1,
   },
-} as unknown as GrammarDetailPageViewModel['support']['english']['explanations'][number]
+} as unknown as GrammarDetailPageViewModel['support']['english']['explanations'][number]['text']
 
 const topic = (
   overrides: Partial<GrammarDetailPageViewModel> = {},
@@ -123,13 +123,20 @@ const topic = (
   support: {
     bangla: {
       commonMistakes: ['ভুল সহায়ক ক্রিয়া।'],
-      explanations: [richTextParagraphs('বাংলা ব্যাখ্যা এখানে।')],
+      explanations: [{ credit: null, text: richTextParagraphs('বাংলা ব্যাখ্যা এখানে।') }],
     },
     english: {
       commonMistakes: ['Using haben with verbs of movement.'],
       explanations: [
-        richTextParagraphs('The Perfekt combines haben or sein.'),
-        richTextWithTable,
+        {
+          credit: {
+            license: 'CC BY 4.0',
+            title: 'Das Perfekt – The perfect tense',
+            url: 'https://boisestate.pressbooks.pub/grammardeutschimblickgerm101/chapter/das-perfekt/',
+          },
+          text: richTextParagraphs('The Perfekt combines haben or sein.'),
+        },
+        { credit: null, text: richTextWithTable },
       ],
     },
   },
@@ -227,6 +234,16 @@ describe('GrammarDetailPageContent', () => {
     ).not.toBeInTheDocument()
   })
 
+  test('credits an explanation from an outside source right under its text, and one of our own not at all', () => {
+    renderDetail(topic())
+
+    const [credit, ...others] = screen.getAllByTestId('explanation-credit')
+    expect(others).toEqual([])
+    expect(credit).toHaveTextContent('Adapted from: Das Perfekt – The perfect tense')
+    expect(credit).toHaveTextContent('License: CC BY 4.0')
+    expect(credit.parentElement).toHaveTextContent(/^The Perfekt combines haben or sein\.Adapted from/)
+  })
+
   test('shows both explanations side by side in combined mode', () => {
     renderDetail(topic(), 'both')
 
@@ -280,7 +297,7 @@ describe('GrammarDetailPageContent', () => {
           bangla: null,
           english: {
             commonMistakes: [],
-            explanations: [richTextParagraphs('Only an explanation.')],
+            explanations: [{ credit: null, text: richTextParagraphs('Only an explanation.') }],
           },
         },
         links: [],
@@ -339,6 +356,7 @@ describe('GrammarDetailPageContent exercises', () => {
               {
                 answers: [{ accepted: ['habe'] }],
                 cefrLevel: null,
+                credit: null,
                 exerciseType: 'fill-in',
                 grading: 'exact',
                 hint: null,
@@ -432,6 +450,7 @@ describe('GrammarDetailPageContent scenario links', () => {
 const fillIn = {
   answers: [{ accepted: ['habe'] }],
   cefrLevel: null,
+  credit: null,
   exerciseType: 'fill-in' as const,
   grading: 'exact' as const,
   hint: null,

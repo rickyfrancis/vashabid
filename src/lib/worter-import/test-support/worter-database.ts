@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
+import { SOURCES_TABLE } from './worter-sources'
 import { BATCH_TABLES } from './worter-batches'
 import { GRAMMAR_TABLES } from './worter-grammar'
 import { GRAMMAR_EXERCISES_TABLE } from './worter-grammar-exercises'
@@ -55,8 +56,7 @@ const EXAMPLES_TABLE = `CREATE TABLE examples (
   sense_id INTEGER REFERENCES senses(id), max_batch INTEGER, unknown INTEGER
 )`
 
-/** Tables prepare must never copy (spec #15: left out of the bundle). */
-const SOURCES_TABLE = `CREATE TABLE sources (id INTEGER PRIMARY KEY, name TEXT, license TEXT, url TEXT)`
+/** A table prepare must never copy (spec #15: left out of the bundle). */
 const OVERRIDES_TABLE = `CREATE TABLE overrides (id INTEGER PRIMARY KEY, word_id INTEGER, field TEXT, value TEXT)`
 
 /**
@@ -302,9 +302,6 @@ export function createWorterDatabase(
   for (const table of PHRASE_TABLES) database.exec(table)
   database.exec(LINK_TEMPLATES_TABLE)
   for (const table of MISTAKE_TABLES) database.exec(table)
-  database.exec(
-    `INSERT INTO sources (name, license, url) VALUES ('wiktionary-de', 'CC BY-SA 4.0', 'https://de.wiktionary.org')`,
-  )
 
   for (const word of words) {
     insertRow(database, 'words', {

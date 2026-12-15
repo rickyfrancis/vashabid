@@ -274,8 +274,31 @@ describe('GrammarService.toDetailPage', () => {
       summary: 'The Perfekt is haben or sein plus the past participle.',
     })
     expect(detail?.support.english.explanations).toEqual([
-      richTextParagraphs('The Perfekt combines haben or sein.'),
-      richTextParagraphs('Verbs of movement take sein.'),
+      { credit: null, text: richTextParagraphs('The Perfekt combines haben or sein.') },
+      { credit: null, text: richTextParagraphs('Verbs of movement take sein.') },
+    ])
+  })
+
+  test('each explanation keeps its own credit, also after one without text is left out', () => {
+    const explanations = [
+      { explanation: richTextParagraphs(' '), sourceTitle: 'Left out' },
+      {
+        explanation: richTextParagraphs('From a textbook.'),
+        sourceLicense: 'CC BY 4.0',
+        sourceTitle: 'Das Perfekt',
+        sourceUrl: 'https://example.org/perfekt',
+      },
+      { explanation: richTextParagraphs('Our own.'), sourceLicense: null, sourceTitle: null, sourceUrl: null },
+    ]
+    const detail = createService().service.toDetailPage(
+      topic({ english: { commonMistakes: [], explanations } } as Partial<GrammarTopic>),
+      [],
+      [],
+    )
+
+    expect(detail?.support.english.explanations.map((explanation) => explanation.credit)).toEqual([
+      { license: 'CC BY 4.0', title: 'Das Perfekt', url: 'https://example.org/perfekt' },
+      null,
     ])
   })
 
@@ -284,7 +307,7 @@ describe('GrammarService.toDetailPage', () => {
 
     expect(detail?.support.bangla).toEqual({
       commonMistakes: ['ভুল সহায়ক ক্রিয়া।'],
-      explanations: [richTextParagraphs('সহায়ক ক্রিয়া haben বা sein।')],
+      explanations: [{ credit: null, text: richTextParagraphs('সহায়ক ক্রিয়া haben বা sein।') }],
     })
     expect(detail?.examples).toEqual([
       {
@@ -331,7 +354,7 @@ describe('GrammarService.toDetailPage', () => {
       },
     } as Partial<GrammarTopic>)
     expect(createService().service.toDetailPage(withEmpty, [], [])?.support.english.explanations).toEqual([
-      richTextParagraphs('Kept.'),
+      { credit: null, text: richTextParagraphs('Kept.') },
     ])
     expect(
       createService().service.toDetailPage(

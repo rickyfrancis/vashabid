@@ -50,22 +50,22 @@ export function insertGrammarExercises(
   for (const exercise of exercises) {
     insert.run({
       answers: exercise.answers,
-      author: exercise.author ?? 'Grimm Grammar team',
+      author: exercise.author === undefined ? 'Grimm Grammar team' : exercise.author,
       cefr: exercise.cefr ?? null,
       grading: exercise.grading ?? 'exact',
       hint: exercise.hint ?? null,
       id: exercise.id,
       instructions: exercise.instructions ?? null,
-      license: exercise.license ?? 'CC BY-NC-SA 4.0',
+      license: exercise.license === undefined ? 'CC BY-NC-SA 4.0' : exercise.license,
       options: exercise.options ?? null,
       prompt: exercise.prompt,
       set_id: exercise.set_id,
       sort: exercise.sort,
       source: exercise.source ?? 'grimm',
-      source_id: exercise.source_id ?? 4711,
+      source_id: exercise.source_id === undefined ? 4711 : exercise.source_id,
       topic_id: exercise.topic_id,
       type: exercise.type,
-      url: exercise.url ?? 'https://coerll.utexas.edu/gg/',
+      url: exercise.url === undefined ? 'https://coerll.utexas.edu/gg/' : exercise.url,
     })
   }
   database.close()

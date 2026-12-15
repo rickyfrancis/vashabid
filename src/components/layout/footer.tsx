@@ -25,9 +25,17 @@ export function Footer() {
               {shell('tagline')}
             </p>
           </div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted">
-            {shell('languagePromise')}
-          </p>
+          <div className="flex flex-col gap-2 sm:items-end">
+            <Link
+              className="text-sm font-semibold text-foreground underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+              href="/sources"
+            >
+              {shell('sources')}
+            </Link>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted">
+              {shell('languagePromise')}
+            </p>
+          </div>
         </div>
       </PageContainer>
     </footer>

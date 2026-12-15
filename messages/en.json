@@ -23,7 +23,8 @@
   "Shell": {
     "skipToContent": "Skip to content",
     "tagline": "A clear path into German, supported by English, Bangla, or both.",
-    "languagePromise": "German at the center"
+    "languagePromise": "German at the center",
+    "sources": "Sources and licenses"
   },
   "Home": {
     "eyebrow": "German, clearly connected",
@@ -216,8 +217,13 @@
   },
   "RecordingCredit": {
     "speaker": "Voice",
+    "commons": "Author and license"
+  },
+  "Credits": {
+    "adaptedFrom": "Adapted from",
+    "author": "Author",
     "license": "License",
-    "commons": "Author and license",
+    "sourcePage": "Source page",
     "opensInNewTab": "opens in a new tab"
   },
   "OutsideLinks": {
@@ -1105,6 +1111,49 @@
     "signin": "Sign in",
     "or": "or",
     "signup": "Sign up"
+  },
+  "Sources": {
+    "metadataTitle": "Sources and licenses | Vashabid",
+    "metadataDescription": "The sources of Vashabid’s German content, with their licenses and whom to credit.",
+    "eyebrow": "Where the content comes from",
+    "title": "Sources and licenses",
+    "description": "Vashabid’s German content comes from Wörter, a German vocabulary and grammar database built with the sources below. Each source keeps its own license.",
+    "adapted": "The content was adapted: Wörter selected, combined and reworked what it took from these sources, and Vashabid’s editors may have changed it further.",
+    "creditedInPlace": "Grammar explanations, exercises and recordings are also credited where they are shown. Texts written for Wörter itself are not listed.",
+    "license": "License",
+    "attribution": "Credit",
+    "empty": "No sources are published yet.",
+    "generalUse": "One of the sources behind Vashabid’s German content.",
+    "uses": {
+      "frequencywords-opensubtitles": "How often each word is used in film and TV subtitles: the order of the words, the batches and the spoken coverage figures.",
+      "wiktionary-german-via-kaikki-org": "Word forms, meanings, pronunciation in IPA, links to word recordings, dictionary examples, word families, compounds, phrases and topics.",
+      "netzverb-verbformen-de-via-german-vocab-data": "CEFR levels of nouns and verbs, verb forms and dictionary examples.",
+      "netzverb-verbformen-de-verben-de-level-tags-crawled-to": "CEFR levels of adjectives, adverbs and function words.",
+      "daflex-cefrlex-cental-uclouvain-downloaded": "CEFR levels of nouns, verbs, adjectives and adverbs that Netzverb does not rate.",
+      "ding-de-en-dictionary-devel": "English translations of words that Wiktionary does not translate.",
+      "tatoeba": "Example sentences and reading sentences with their English translations. They also helped Wörter find collocations and fixed prepositions and put a word’s meanings in order.",
+      "tatoeba-audio-sentences-with-audio-export": "Recordings of example sentences and reading sentences. Vashabid only links to them and stores no audio.",
+      "wiktionary-english-german-entries-via-kaikki-org": "English meanings, the cases and prepositions verbs take, adjective endings and example sentences with English, and part of the word families, compounds, phrases and topics.",
+      "opus-opensubtitles-de-en": "Lines from film and TV subtitles with their English, as example sentences and reading sentences.",
+      "spacy-de-dep-news-trf": "A language model Wörter analysed sentences with: which grammar topic a sentence shows, which cases a verb takes and which words belong together. No text comes from it.",
+      "german-nouns": "The gender of nouns that other sources lack, and the noun counts behind the gender rules.",
+      "dwds-snippet-api": "Only linked to: a word’s page links to its DWDS entry. No DWDS text is copied.",
+      "leipzig-corpora-collection-deu-news-1m": "News sentences as examples, with a link to their article, and how often words, compounds and phrases are used in the news.",
+      "espeak-ng-ubuntu-package-espeak-ng": "A speech program that gave the IPA pronunciation of the few words Wiktionary has none for.",
+      "openthesaurus-text-export": "Synonyms, and usage labels such as colloquial or formal.",
+      "grammar-to-accompany-deutsch-im-blick-sibrian-borders-boise-state-university": "Grammar explanations, each credited under its text.",
+      "grimm-grammar-coerll-university-of-texas-at-austin": "Grammar explanations and grammar exercises, each credited where it is shown.",
+      "zum-deutsch-lernen-zum-apps": "Grammar exercises, each credited in the exercise player with its license and, where it is known, its author.",
+      "tatoeba-grammar-exercises-generated-from-its-sentences": "Gap-fill exercises made from Tatoeba sentences. Each one links to its sentence once you have answered it.",
+      "languagetool-german-rules": "Common grammar mistakes with their corrections, confusable words and false friends.",
+      "merlin-written-learner-corpus": "How often learners make each kind of error, and sentences by real learners with their corrections.",
+      "german-pnv-krenn-pp-verb-collocations-ofai": "Only used to find examples of support-verb constructions such as in Frage stellen. Nothing was copied from it.",
+      "goethe-zertifikat-a1-pruefungsziele-testbeschreibung": "Only used to check which grammar topics belong to level A1. No text was copied.",
+      "zum-vggf-niveaustufen-im-daf-daz-unterricht": "Only used to check the CEFR levels of grammar topics.",
+      "derivbase-and-ims-stuttgart": "Word families and the parts of compounds.",
+      "wikipedia-grammatical-gender-in-german": "Only used for comparison: the gender rules page marks the noun endings this article lists.",
+      "odenet-offenes-deutsches-wordnet": "Topics of words for which Wiktionary gives none."
+    }
   },
   "MemoryHooks": {
     "eyebrow": "Memory help",

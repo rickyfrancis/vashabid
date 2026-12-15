@@ -19,6 +19,7 @@ export function exerciseOf(overrides: Partial<GrammarExerciseViewModel>): Gramma
   return {
     answers: [{ accepted: ['den'] }],
     cefrLevel: null,
+    credit: null,
     exerciseType: 'fill-in',
     grading: 'exact',
     hint: null,

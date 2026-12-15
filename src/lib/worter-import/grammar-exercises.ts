@@ -1,9 +1,10 @@
 import type { ExerciseAnswer, ExerciseGrading, ExerciseType } from '@/features/grammar/exercises/model'
 import type { CefrLevel } from '@/lib/content/cefr'
 import type { ImportedCollection, ImportReferences } from './imported-collection'
+import { exerciseCreditData, exerciseCreditValues, type PreparedExerciseCredit } from './source-credits'
 
-/** A grammar exercise as the Wörter import writes it. */
-export interface PreparedGrammarExercise {
+/** A grammar exercise as the Wörter import writes it, with its credit (#97; absent in bundles prepared before). */
+export interface PreparedGrammarExercise extends Partial<PreparedExerciseCredit> {
   /** Each blank's answer with its alternatives (see `ExerciseAnswer`). */
   answers: ExerciseAnswer[]
   cefrLevel: CefrLevel | null
@@ -71,6 +72,7 @@ export const importedGrammarExercises: ImportedCollection<PreparedGrammarExercis
       order: exercise.order,
       prompt: exercise.prompt,
       set: exercise.set,
+      ...exerciseCreditData(exercise),
       topic,
     }
   }
@@ -95,6 +97,7 @@ export const importedGrammarExercises: ImportedCollection<PreparedGrammarExercis
       order: source.order ?? null,
       prompt: source.prompt ?? null,
       set: source.set ?? null,
+      ...exerciseCreditValues(source),
       topic: relationshipID(source.topic),
     }),
     title: (doc) => `${String(doc.set ?? '')} ${String(doc.order ?? '')}: ${String(doc.prompt ?? '')}`.slice(0, 120),

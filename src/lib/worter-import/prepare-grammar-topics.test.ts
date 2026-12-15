@@ -82,6 +82,7 @@ describe('prepare: grammar topics', () => {
         cefrLevel: 'A1',
         conversionWarnings: [],
         englishTitle: 'Noun gender: der, die, das',
+        explanationCredits: [],
         firstBatch: 3,
         importKey: 'noun-gender',
         links: [
@@ -103,6 +104,7 @@ describe('prepare: grammar topics', () => {
         cefrLevel: 'A1',
         conversionWarnings: [],
         englishTitle: 'Definite and indefinite articles',
+        explanationCredits: [],
         firstBatch: 2,
         importKey: 'articles',
         links: [],
@@ -119,6 +121,7 @@ describe('prepare: grammar topics', () => {
         cefrLevel: 'A1',
         conversionWarnings: [],
         englishTitle: 'The accusative case',
+        explanationCredits: [],
         firstBatch: 1,
         importKey: 'accusative',
         links: [],
@@ -193,27 +196,44 @@ describe('prepare: grammar explanations', () => {
     expect(topic?.conversionWarnings).toEqual([])
   })
 
-  test("copies no explanation's source, title, link or license", () => {
+  test('each explanation from an outside source keeps its title, link and license; one of its own none', () => {
+    const explanation = { sort: 0, text_md: 'Learn each noun with its article.', topic_id: 'noun-gender' }
     const databasePath = grammarDatabase(
       [{ ...nounGender, links: '[]' }],
       [
         {
+          ...explanation,
           license: 'CC BY 4.0',
-          sort: 0,
           source: 'boise',
-          text_md: 'Learn each noun with its article.',
           title: 'Genus der Substantive – Nouns and grammatical gender',
-          topic_id: 'noun-gender',
           url: 'https://boisestate.pressbooks.pub/chapter/nouns-and-grammatical-gender/',
         },
+        {
+          ...explanation,
+          license: 'Own text, written for this database',
+          sort: 1,
+          source: 'worter',
+          title: 'A tip',
+          url: null,
+        },
+        { ...explanation, sort: 2, title: 'Elsewhere', url: 'javascript:alert(1)' },
       ],
     )
 
-    const serialized = JSON.stringify(prepareBundle({ databasePath, source }).collections['grammar-topics'])
+    const [topic] = prepareBundle({ databasePath, source }).collections['grammar-topics']
 
-    for (const leftOut of ['CC BY', 'boise', 'Nouns and grammatical gender', 'nouns-and-grammatical-gender']) {
-      expect(serialized).not.toContain(leftOut)
-    }
+    expect(topic.explanations).toHaveLength(3)
+    expect(topic.explanationCredits).toEqual([
+      {
+        sourceLicense: 'CC BY 4.0',
+        sourceTitle: 'Genus der Substantive – Nouns and grammatical gender',
+        sourceUrl: 'https://boisestate.pressbooks.pub/chapter/nouns-and-grammatical-gender/',
+      },
+      null,
+      { sourceLicense: 'CC BY 4.0', sourceTitle: 'Elsewhere', sourceUrl: null },
+    ])
+    // Wörter's name for the source names nothing a reader knows.
+    expect(JSON.stringify(topic)).not.toContain('"boise"')
   })
 })
 

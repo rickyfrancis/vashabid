@@ -12,6 +12,7 @@ import type { ImportedCollection } from './imported-collection'
 import { importedLearnerErrors } from './learner-errors'
 import { importedPhrases } from './phrases'
 import { importedReadingPool } from './reading-pool'
+import { importedSources } from './sources'
 import { importedTopicTags } from './topic-tags'
 import { importedWords } from './words'
 
@@ -35,6 +36,7 @@ export const importedCollectionRules = {
   'learner-errors': importedLearnerErrors,
   phrases: importedPhrases,
   'reading-pool': importedReadingPool,
+  sources: importedSources,
   'topic-tags': importedTopicTags,
   words: importedWords,
 } satisfies Record<BundleCollection, { collection: BundleCollection }>

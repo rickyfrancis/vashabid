@@ -8,20 +8,27 @@ import {
 } from '@/features/grammar/exercises/model'
 import { cefrLevels, type CefrLevel } from '@/lib/content/cefr'
 import { grammarExerciseImportKey, type PreparedGrammarExercise } from './grammar-exercises'
+import { readExerciseCredit } from './source-credits'
+import { sourceTextReader } from './source-texts'
 
 interface GrammarExerciseRow {
   answers: string
+  author: null | string
   cefr: null | string
   grading: string
   hint: null | string
   id: number
   instructions: null | string
+  license: null | string
   options: null | string
   prompt: string
   set_id: string
   sort: number
+  source: string
+  source_id: null | number
   topic_id: string
   type: string
+  url: null | string
 }
 
 const worterTypes: Record<string, ExerciseType> = {
@@ -88,21 +95,22 @@ function toCefrLevel(row: GrammarExerciseRow): CefrLevel | null {
 
 /**
  * Wörter's grammar exercises, by topic: each topic's sets in Wörter's order
- * (the order of their first row), each set's exercises by position. Wörter's
- * source, license, author, link and source id are attribution and stay in
- * Wörter. An unknown type or grading, or an exercise that cannot be played
+ * (the order of their first row), each set's exercises by position, each with
+ * the credit of its outside source (#97). An unknown type or grading, or an exercise that cannot be played
  * (blanks and answers that don't pair up), stops prepare.
  */
 export function readGrammarExercises(database: DatabaseSync): PreparedGrammarExercise[] {
   const rows = database
     .prepare(
-      `SELECT e.id, e.topic_id, e.set_id, e.sort, e.type, e.cefr, e.instructions, e.prompt, e.answers, e.options, e.grading, e.hint
+      `SELECT e.id, e.topic_id, e.set_id, e.sort, e.type, e.cefr, e.instructions, e.prompt, e.answers, e.options, e.grading, e.hint,
+              e.source, e.source_id, e.author, e.license, e.url
        FROM grammar_exercises e
        JOIN (SELECT set_id, MIN(id) AS first_id FROM grammar_exercises GROUP BY set_id) s ON s.set_id = e.set_id
        ORDER BY e.topic_id, s.first_id, e.sort`,
     )
     .all() as unknown as GrammarExerciseRow[]
 
+  const readText = sourceTextReader(database)
   const orders = new Map<string, number>()
   return rows.map((row) => {
     const exerciseType = known(worterTypes, row.type, 'type', row)
@@ -120,6 +128,7 @@ export function readGrammarExercises(database: DatabaseSync): PreparedGrammarExe
       order: (orders.get(row.topic_id) ?? 0) + 1,
       prompt: row.prompt.trim(),
       set: row.set_id,
+      ...readExerciseCredit(row, readText),
       topic: row.topic_id,
     }
     orders.set(row.topic_id, exercise.order)

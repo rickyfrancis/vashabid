@@ -28,11 +28,11 @@ const topic = (
   support: {
     bangla: {
       commonMistakes: [],
-      explanations: [richTextParagraphs('বাংলা ব্যাখ্যা।')],
+      explanations: [{ credit: null, text: richTextParagraphs('বাংলা ব্যাখ্যা।') }],
     },
     english: {
       commonMistakes: [],
-      explanations: [richTextParagraphs('The Perfekt combines haben or sein.')],
+      explanations: [{ credit: null, text: richTextParagraphs('The Perfekt combines haben or sein.') }],
     },
   },
   topics: [],
