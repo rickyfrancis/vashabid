@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { hidesExample } from '@/features/learning-options/hidden-words'
+import type { MemoryHookService } from '@/features/memory-hooks/service'
 
 import { cardPairs, pairKey, type CardPair, type CollocationPairsPort, type HiddenWordsPort } from './collocation-cards'
 import type { ReviewContentPort } from './review-content'
@@ -8,7 +9,13 @@ import { chooseSentences, type SharedSentencesPort } from './shared-sentences'
 import type { ReviewEngine, ReviewPreview, ReviewSession } from './review-engine'
 import { reviewRatings } from './scheduler'
 import type { ReviewCard } from './review-types'
-import { toCollocationCardView, toReviewCardView, usualExample, type ReviewCardView } from './review-view-model'
+import {
+  toCollocationCardView,
+  toReviewCardView,
+  usualExample,
+  type ReviewCardView,
+  type ReviewWordContent,
+} from './review-view-model'
 import type { LearnerContext, WordId } from './types'
 
 type Learner = Extract<LearnerContext, { kind: 'learner' }>
@@ -39,6 +46,8 @@ export class ReviewService {
       collocations?: CollocationPairsPort
       /** For the words in collocation cards' examples (#88). */
       hiddenWords?: HiddenWordsPort
+      /** The words' memory hooks and gender images, shown with the answer (#86). */
+      memoryHooks?: Pick<MemoryHookService, 'forWords'>
       sentences?: SharedSentencesPort
     } = {},
   ) {}
@@ -52,7 +61,7 @@ export class ReviewService {
   async preview(learner: Learner): Promise<ReviewPreview> {
     if (!learner.review?.sharedSentenceCards || !this.options.sentences) return this.engine.preview(learner, this.now())
     const { preview, session } = await this.engine.previewSession(learner, this.now())
-    return { ...preview, dueCards: (await this.sessionCards(learner, session)).length }
+    return { ...preview, dueCards: (await this.sessionCards(learner, session)).cards.length }
   }
 
   /**
@@ -60,11 +69,43 @@ export class ReviewService {
    * card whose word is no longer published and active is left out.
    */
   async start(learner: Learner): Promise<{ cards: ReviewCardView[] }> {
-    return { cards: await this.sessionCards(learner, await this.engine.start(learner, this.now())) }
+    const { cards, words } = await this.sessionCards(learner, await this.engine.start(learner, this.now()))
+    return { cards: await this.withMemoryHooks(learner, cards, words) }
+  }
+
+  /**
+   * The cards with their words' memory hooks and gender images (#86), read
+   * together for the whole session. A collocation card has none: it asks for
+   * a word pair, not for its word.
+   */
+  private async withMemoryHooks(
+    learner: Learner,
+    cards: ReviewCardView[],
+    words: ReadonlyMap<string, ReviewWordContent>,
+  ): Promise<ReviewCardView[]> {
+    if (!this.options.memoryHooks) return cards
+    const asked = new Set(cards.flatMap((card) => (card.cardType === 'collocation' ? [] : [String(card.wordId)])))
+    const hooks = await this.options.memoryHooks.forWords(
+      [...asked].flatMap((id) => words.get(id) ?? []),
+      learner,
+      { genderImages: learner.genderImages !== false },
+    )
+    return cards.map((card) => {
+      const ofWord = card.cardType === 'collocation' ? undefined : hooks.get(String(card.wordId))
+      if (!ofWord) return card
+      return {
+        ...card,
+        ...(ofWord.genderImage ? { genderImage: ofWord.genderImage } : {}),
+        ...(ofWord.shown ? { memoryHook: ofWord.shown } : {}),
+      }
+    })
   }
 
   /** The cards a session shows, as the screen shows them: what both `start` and the preview count. */
-  private async sessionCards(learner: Learner, session: ReviewSession): Promise<ReviewCardView[]> {
+  private async sessionCards(
+    learner: Learner,
+    session: ReviewSession,
+  ): Promise<{ cards: ReviewCardView[]; words: ReadonlyMap<string, ReviewWordContent> }> {
     const wordIds = cardWordIds(session)
     const words = new Map((await this.content.findWords(wordIds, learner.options)).map((word) => [String(word.id), word]))
     const pairs = await this.pairsOf(session, wordIds)
@@ -74,7 +115,7 @@ export class ReviewService {
     })
     const hidden = await this.hiddenExampleWords(learner, session, pairs)
     const exampleHidden = (pair: CardPair) => (pair.source.example?.words ?? []).some((key) => hidden.has(key))
-    return session.cards.flatMap((card) => {
+    const cards = session.cards.flatMap((card) => {
         const word = words.get(String(card.wordId))
         if (!word) return []
         const sentence = chosen?.get(card.id)
@@ -85,6 +126,7 @@ export class ReviewService {
         const pair = pairs.get(pairKey(card.wordId, card.partnerId ?? ''))
         return partner && pair ? [toCollocationCardView(card, word, partner, pair, exampleHidden(pair))] : []
       })
+    return { cards, words }
   }
 
   /**

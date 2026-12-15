@@ -56,6 +56,8 @@ export type LearningStage = 'learning' | 'learnt'
 export type LearnerContext =
   | {
       dailyNewWordLimit: number
+      /** Whether nouns show their gender image (#86); absent: on. */
+      genderImages?: boolean
       id: LearnerId
       kind: 'learner'
       options: LearningOptions
