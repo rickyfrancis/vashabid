@@ -84,7 +84,7 @@ describe.skipIf(!url)('who publishes, over REST (real Postgres)', () => {
 
   afterAll(async () => {
     await close?.()
-  })
+  }, 60_000)
 
   // ---- Documents made from the config ----
 
