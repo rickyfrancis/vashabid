@@ -211,6 +211,35 @@ PRIVATE_HOSTS=admin.example.internal
   gets the login page. So the proxy must not serve that name to the internet, and the app's own port must not be open
   to it either.
 
+### Security headers
+
+The app sends them itself, from `src/lib/security-headers`; the proxy needs to add none.
+
+- **Every response:** a content security policy, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, a
+  `Referrer-Policy` that tells other sites only the origin, and a `Permissions-Policy` that turns camera, microphone and
+  location off.
+- **Pages** load only what the policy names, with a new nonce per request. The admin area has a looser one, for what
+  Payload loads from other sites: the editor of JSON fields (jsDelivr) and the users' pictures (Gravatar).
+- **HTTPS only:** browsers are told to use nothing but HTTPS for a year, without subdomains. The app says so only to
+  requests that came over HTTPS, so **the proxy that ends TLS must send `X-Forwarded-Proto: https`**, and `http` for the
+  others. It must replace a value the visitor sent. Cloudflare Tunnel and Traefik do; nginx needs
+  `proxy_set_header X-Forwarded-Proto $scheme;`. Of several entries the first counts. A proxy behind another one must
+  pass its value on (Traefik: `forwardedHeaders.trustedIPs`); if it doesn't, the header is missing and nothing breaks.
+- **That rule is for the whole host name, on every port.** Anything else served under the same name over plain HTTP
+  stops opening in browsers that saw it.
+- **A cache in front** must not store pages: each has a nonce of its own. They say so themselves (`no-store`).
+
+To allow something new:
+
+| What | Where |
+|---|---|
+| A host for recordings | `recording-hosts.ts`. A test fails when the seed or the Wörter snapshot has another one. |
+| The microphone on a page | `microphonePages` in `security-headers.ts` |
+| A script, style, image or address to fetch from | `contentSecurityPolicy` in `security-headers.ts` |
+
+After a Payload upgrade, a failing test says when the admin's theme script or JSON editor changed and what the new
+value is.
+
 ### Uploaded images
 
 Editors upload images in the admin (JPEG, PNG, WebP or AVIF, up to 5 MB). The database holds their description,

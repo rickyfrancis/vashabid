@@ -1,6 +1,7 @@
 import type { CollapsibleField, TextFieldSingleValidation } from 'payload'
 
 import { httpsLink } from '../../src/lib/content/links'
+import { playsOnlyFrom } from '../../src/lib/security-headers'
 
 /** Learners open or play these links: https only. */
 export const validateHttpsLink: TextFieldSingleValidation = (value) => {
@@ -41,8 +42,7 @@ export const pronunciationFields: CollapsibleField = {
       name: 'recordingUrl',
       type: 'text',
       admin: {
-        description:
-          'A link to a recording of the word (Wikimedia Commons). The word page plays it; Vashabid stores no audio.',
+        description: `A link to a recording of the word (Wikimedia Commons). The word page plays it; Vashabid stores no audio. ${playsOnlyFrom}`,
       },
       label: 'Pronunciation recording link',
       validate: validateHttpsLink,

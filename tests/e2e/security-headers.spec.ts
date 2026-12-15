@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto'
 import { readdirSync, realpathSync } from 'node:fs'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
 
 import { expect, test, type Browser, type Page } from '@playwright/test'
@@ -201,6 +203,21 @@ test.describe('in the browser', () => {
     await context.close()
   })
 
+  test('switching the language and the support mode and searching cause no policy error, also in dark mode', async ({ browser }) => {
+    const { context, errors, page } = await open(browser)
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.goto('/en')
+    await page.getByRole('group', { name: 'Learning support' }).getByText('English + বাংলা', { exact: true }).click()
+    await page.getByRole('searchbox', { name: 'Search German vocabulary' }).fill('Mann')
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(/\/en\/search\?/)
+    await page.getByRole('combobox', { name: /Interface language/ }).selectOption('bn')
+    await expect(page.locator('html')).toHaveAttribute('lang', 'bn')
+
+    expect(errors).toEqual([])
+    await context.close()
+  })
+
   test('recordings play from Wikimedia and Tatoeba, and from nowhere else', async ({ browser }) => {
     const { context, errors, page } = await open(browser)
     const asked = await serveRecordings(page)
@@ -266,18 +283,26 @@ test.describe('in the browser', () => {
 
   test('no other site can frame the site or the admin area', async ({ browser }) => {
     const { context, page } = await open(browser)
-    const other = `http://127.0.0.1:${app.port}/other-site`
-    const framed = [`${other}/its-own-page`, `http://localhost:${app.port}/en`, `http://localhost:${app.port}/admin/login`]
-    await page.route(`${other}**`, (route) =>
-      route.fulfill({ body: framed.map((url) => `<iframe src="${url}"></iframe>`).join(''), contentType: 'text/html' }),
-    )
-    await page.route(framed[0], (route) => route.fulfill({ body: '<h1>Its own page</h1>', contentType: 'text/html' }))
-    await page.goto(other)
+    const framed = ['/its-own-page', `http://localhost:${app.port}/en`, `http://localhost:${app.port}/admin/login`]
+    const other = createServer((request, response) => {
+      response.setHeader('content-type', 'text/html')
+      response.end(request.url === '/' ? framed.map((url) => `<iframe src="${url}"></iframe>`).join('') : 'Its own page')
+    })
+    await new Promise<void>((resolve) => other.listen(0, '127.0.0.1', resolve))
 
-    // The browser's error page stands where a refused page would be.
-    const refused = 'chrome-error://chromewebdata/'
-    await expect.poll(() => page.frames().slice(1).map((frame) => frame.url())).toEqual([framed[0], refused, refused])
-    await context.close()
+    try {
+      const address = `http://127.0.0.1:${(other.address() as AddressInfo).port}`
+      await page.goto(address)
+
+      // The browser's error page stands where a refused page would be.
+      const refused = 'chrome-error://chromewebdata/'
+      await expect
+        .poll(() => page.frames().slice(1).map((frame) => frame.url()))
+        .toEqual([`${address}/its-own-page`, refused, refused])
+    } finally {
+      await context.close()
+      other.close()
+    }
   })
 
   /** What Payload's admin gets from other sites: the editor of JSON fields from a CDN, and the user's picture. */
