@@ -20,6 +20,8 @@ const E2E_ENV = {
   // Signup is limited the same way and shares the same localhost bucket, so it
   // needs the same treatment or the auth specs would throttle each other.
   SIGNUP_RATE_LIMIT: '1000',
+  // And for API requests: here every sign-in and every visitor has one address.
+  API_RATE_LIMIT: '1000',
 }
 
 export default defineConfig({

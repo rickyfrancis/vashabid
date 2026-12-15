@@ -23,9 +23,9 @@ import {
 import { getActivePayloadUser } from '../../src/lib/payload/access/values'
 import { lockUser } from '../../src/lib/payload/deleted-users'
 import { documentLockKey, lockDocumentInRequest, transactionOf } from '../../src/lib/worter-import/conflict-lock'
-import { positiveIntFromEnv } from './feedback'
 import {
   SlidingWindowRateLimiter,
+  positiveIntFromEnv,
   resolveClientKey,
 } from '../../src/lib/rate-limit'
 
