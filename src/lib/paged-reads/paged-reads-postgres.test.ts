@@ -7,6 +7,8 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { SEED_CONTEXT_FLAG } from '../../../collections/hooks/users'
 import { realPayload } from '@/lib/worter-import/test-support/real-payload'
 
+import { withPagesReadByID } from './paged-reads'
+
 /**
  * Pages of long lists, on a real Postgres: a late page reads no more than the first, and all pages together hold the
  * list in its order. Runs where a database server is configured.
@@ -79,6 +81,11 @@ describe.skipIf(!url)('pages of a long list (real Postgres)', () => {
           overrideAccess: true,
         })
       }
+    }
+    // The newest has the lowest id, so an order by creation time is not one by id.
+    const { drizzle } = payload.db as unknown as { drizzle: Session }
+    for (const table of ['words', '_words_v']) {
+      await drizzle.execute(sql`UPDATE ${sql.identifier(table)} SET created_at = now() - id * interval '1 minute'`)
     }
   }, 180_000)
 
@@ -202,6 +209,97 @@ describe.skipIf(!url)('pages of a long list (real Postgres)', () => {
       await expectSamePages((page) => payload.find({ ...list, page, user: editor }))
       await expectSamePages((page) => payload.find({ ...list, draft: true, page, user: editor }))
     })
+  })
+
+  describe('every page is the one Payload reads', () => {
+    test.each([undefined, '-updatedAt', ['version.rank', 'id'], ['-version.slug', 'id']] as (Sort | undefined)[])(
+      'of the versions, by %j',
+      async (sort) => {
+        const list = { collection: 'words', depth: 0, limit: SIZE, overrideAccess: false, sort, user: editor } as const
+
+        await expectSamePages((page) => payload.findVersions({ ...list, page }))
+        await expectSamePages((page) =>
+          payload.findVersions({ ...list, page, where: { 'version.cefrLevel': { equals: 'A1' } } }),
+        )
+      },
+    )
+
+    test.each([
+      { headword: true },
+      { english: { meanings: true }, topicTags: true },
+      { english: false, searchIndex: false },
+    ] as Record<string, unknown>[])('with the fields %j', async (select) => {
+      const list = { collection: 'words', depth: 0, limit: SIZE, overrideAccess: true, select: select as never } as const
+
+      await expectSamePages((page) => payload.find({ ...list, page }))
+      await expectSamePages((page) => payload.find({ ...list, draft: true, page }))
+    })
+
+    test('with related documents, and without counting', async () => {
+      const list = { collection: 'words', depth: 1, limit: SIZE, overrideAccess: true } as const
+
+      await expectSamePages((page) => payload.find({ ...list, page }))
+      for (const page of [1, 2, 3]) {
+        const read = () => payload.find({ ...list, page, pagination: false })
+        expect(await read()).toEqual(await plainly(read))
+      }
+    })
+
+    test('in a transaction, with its changes', async () => {
+      const list = { collection: 'words', depth: 0, limit: SIZE, overrideAccess: true, sort: 'slug' } as const
+      const slugs = async (req?: { transactionID: number | string }) => {
+        const pages = await Promise.all([1, 2, 3, 4, 5].map((page) => payload.find({ ...list, page, req })))
+        return pages.flatMap(({ docs }) => docs.map(({ slug }) => slug))
+      }
+      const before = await slugs()
+      const transactionID = (await payload.db.beginTransaction())!
+      const req = { transactionID }
+      try {
+        const { docs } = await payload.find({ ...list, page: 3, req })
+        await payload.delete({ collection: 'words', id: docs[0].id, req })
+        await payload.update({ collection: 'words', data: { rank: 999 }, id: docs[1].id, req })
+
+        await expectSamePages((page) => payload.find({ ...list, page, req }))
+        await expectSamePages((page) => payload.find({ ...list, draft: true, page, req }))
+        expect(await slugs(req)).toEqual(before.filter((slug) => slug !== docs[0].slug))
+        expect((await payload.find({ ...list, page: 3, req })).docs[0]).toMatchObject({ rank: 999, slug: docs[1].slug })
+        expect(await slugs()).toEqual(before)
+      } finally {
+        await payload.db.rollbackTransaction(transactionID)
+      }
+    })
+  })
+
+  test('a word unpublished while a visitor’s page is read is not shown', async () => {
+    const { drizzle, find } = payload.db as unknown as { drizzle: Session; find: Payload['db']['find'] }
+    const list = { collection: 'words', depth: 0, limit: SIZE, overrideAccess: false, page: 2, sort: 'slug' } as const
+    const { docs } = await payload.find(list)
+    const { id } = docs[0]
+    const setStatus = (status: string) =>
+      drizzle.execute(sql`UPDATE words SET _status = ${status}::enum_words_status WHERE id = ${id}`)
+
+    // Payload's own read, after which the word is unpublished.
+    const database = postgresAdapter({ pool: {} })
+    const interrupted = withPagesReadByID({
+      ...database,
+      init: (args) => {
+        const adapter = database.init(args)
+        const read = adapter.find
+        adapter.find = (async (query: never) => {
+          const result = await read.call(payload.db as never, query)
+          await setStatus('draft')
+          return result
+        }) as typeof read
+        return adapter
+      },
+    }).init({ payload })
+    try {
+      Object.assign(payload.db, { find: interrupted.find })
+      expect((await payload.find(list)).docs).toEqual(docs.slice(1))
+    } finally {
+      Object.assign(payload.db, { find })
+      await setStatus('published')
+    }
   })
 
   test('the lists under test are long, and differ for a visitor, an editor and with drafts', async () => {
