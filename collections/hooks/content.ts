@@ -9,6 +9,40 @@ import { Forbidden, ValidationError } from 'payload'
 import { getActivePayloadUser } from '../../src/lib/payload/access/values'
 import { isWorterImport } from '../../src/lib/worter-import/context'
 
+/**
+ * Whether a save only writes a draft version, so that the public document and
+ * its status stay as they are. The one answer behind the editors' rule and the
+ * publication checks.
+ *
+ * A draft request alone does not say so: the status in the data, or Payload's
+ * options to publish or unpublish one or all locales, can still change the
+ * public document or its version history.
+ */
+function savesOnlyDraft(args: object): boolean {
+  const {
+    data,
+    draft,
+    publishAllLocales,
+    publishSpecificLocale,
+    unpublishAllLocales,
+  } = args as {
+    data?: { _status?: unknown }
+    draft?: boolean
+    publishAllLocales?: boolean
+    publishSpecificLocale?: string
+    unpublishAllLocales?: boolean
+  }
+
+  return (
+    draft === true &&
+    data?._status !== 'published' &&
+    !publishAllLocales &&
+    !publishSpecificLocale &&
+    !unpublishAllLocales
+  )
+}
+
+/** Editors save drafts; what visitors see changes only when an admin publishes. */
 export const enforceEditorDrafts: CollectionBeforeOperationHook = ({
   args,
   operation,
@@ -24,7 +58,7 @@ export const enforceEditorDrafts: CollectionBeforeOperationHook = ({
     (operation === 'create' ||
       operation === 'update' ||
       operation === 'restoreVersion') &&
-    args.draft !== true
+    !savesOnlyDraft(args)
   ) {
     throw new Forbidden(req.t)
   }

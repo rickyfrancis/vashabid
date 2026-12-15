@@ -1,0 +1,291 @@
+// @vitest-environment node
+import { REST_GET, REST_PATCH, REST_POST } from '@payloadcms/next/routes'
+import type { CollectionSlug, FlattenedField, Payload, SanitizedCollectionConfig } from 'payload'
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
+
+import { SEED_CONTEXT_FLAG } from '../../../collections/hooks/users'
+import { realPayload } from '@/lib/worter-import/test-support/real-payload'
+
+import { richTextParagraphs } from './fields/rich-text'
+
+/**
+ * Editors save drafts, admins publish: over the REST routes the app serves, on
+ * a real Postgres, for every collection that has the rule. The collections and
+ * the documents come from the Payload config, so a new collection is included
+ * without a change here. Runs where a database server is configured.
+ */
+const url = process.env.DATABASE_URL
+
+const handlers = { GET: REST_GET, PATCH: REST_PATCH, POST: REST_POST }
+type Data = Record<string, unknown>
+type Role = 'admin' | 'editor' | 'visitor'
+type Status = 'draft' | 'published' | undefined
+
+async function configuredCollections() {
+  const { enforceEditorDrafts } = await import('../../../collections/hooks/content')
+  const { collections } = await (await import('../../../payload.config')).default
+  const listed = collections.map((collection) => ({
+    drafts: Boolean(collection.versions?.drafts),
+    ruled: Boolean(collection.hooks.beforeOperation?.includes(enforceEditorDrafts)),
+    slug: collection.slug as CollectionSlug,
+  }))
+  // `realPayload` loads the config again, on the test's own database.
+  vi.resetModules()
+  return listed
+}
+
+const collections = await configuredCollections()
+const ruled = collections.filter((collection) => collection.ruled).map(({ slug }) => slug)
+
+test('every collection with drafts has the rule', () => {
+  expect(ruled).toContain('words')
+  expect(ruled).toEqual(collections.filter((collection) => collection.drafts).map(({ slug }) => slug))
+})
+
+describe.skipIf(!url)('who publishes, over REST (real Postgres)', () => {
+  let payload: Payload
+  let close: () => Promise<void>
+  const tokens: Partial<Record<Role, string>> = {}
+
+  async function call(method: keyof typeof handlers, route: string, as: Role, body?: Data) {
+    const config = (await import('../../../payload.config')).default
+    const token = tokens[as]
+    const request = new Request(`http://localhost/api/${route}`, {
+      body: body && JSON.stringify(body),
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `JWT ${token}` } : {}) },
+      method,
+    })
+    const slug = new URL(request.url).pathname.split('/').slice(2)
+    const response = await handlers[method](config)(request, { params: Promise.resolve({ slug }) })
+    return { body: await response.json(), status: response.status }
+  }
+
+  async function signIn(role: 'admin' | 'editor') {
+    const email = `${role}@example.com`
+    const password = 'a-long-enough-password'
+    await payload.create({
+      collection: 'users',
+      // Without the seed's mark every new account is a learner.
+      context: { [SEED_CONTEXT_FLAG]: true },
+      data: { accountStatus: 'active', displayName: role, email, password, role, supportMode: 'en', uiLocale: 'en' },
+      overrideAccess: true,
+    })
+    tokens[role] = (await payload.login({ collection: 'users', data: { email, password } })).token
+  }
+
+  beforeAll(async () => {
+    ;({ close, payload } = await realPayload('drafts109'))
+    await signIn('admin')
+    await signIn('editor')
+  }, 180_000)
+
+  afterAll(async () => {
+    await close?.()
+  })
+
+  // ---- Documents made from the config ----
+
+  let made = 0
+
+  const requiredFields = (fields: FlattenedField[]) => fields.filter((field) => 'required' in field && field.required)
+
+  async function valueOf(field: FlattenedField): Promise<unknown> {
+    const nested = async (fields: FlattenedField[]) =>
+      Object.fromEntries(await Promise.all(fields.map(async (child) => [child.name, await valueOf(child)] as const)))
+    made += 1
+    switch (field.type) {
+      case 'array':
+        return [await nested(requiredFields(field.flattenedFields))]
+      case 'checkbox':
+        return true
+      case 'date':
+        return '2026-01-01T00:00:00.000Z'
+      case 'group':
+        return nested(requiredFields(field.flattenedFields))
+      case 'number':
+        return 1
+      case 'relationship':
+      case 'upload': {
+        const { id } = await published(field.relationTo as CollectionSlug)
+        return field.hasMany ? [id] : id
+      }
+      case 'richText':
+        return richTextParagraphs(`Beispiel ${made}`)
+      case 'select': {
+        const [option] = field.options
+        const value = typeof option === 'string' ? option : option.value
+        return field.hasMany ? [value] : value
+      }
+      case 'textarea':
+        // With a blank, as a fill-in exercise has.
+        return `Beispiel ${made}: ___.`
+      default:
+        // A slug, a link or a text: each field takes it.
+        return `https://beispiel-${made}.example/`
+    }
+  }
+
+  const collectionOf = (slug: CollectionSlug): SanitizedCollectionConfig => payload.collections[slug].config
+
+  /** The data with a value at a path a validation error named, such as `batches.from`. */
+  async function filled(fields: FlattenedField[], data: Data, [key, ...rest]: string[]): Promise<Data> {
+    const field = fields.find(({ name }) => name === key)
+    if (!field) throw new Error(`No field ${key}`)
+    if (rest.length === 0 || field.type !== 'group') return { ...data, [key]: await valueOf(field) }
+    return { ...data, [key]: await filled(field.flattenedFields, (data[key] ?? {}) as Data, rest) }
+  }
+
+  const neededBy = new Map<CollectionSlug, Promise<string[]>>()
+
+  /** The fields a document of the collection needs before it can be published, as publishing names them. */
+  function needed(slug: CollectionSlug): Promise<string[]> {
+    const find = async () => {
+      const paths: string[] = []
+      for (;;) {
+        const { body, status } = await call('POST', slug, 'admin', { ...(await complete(slug, paths)), _status: 'published' })
+        if (status === 201) return paths
+        const named: string[] = (body.errors?.[0]?.data?.errors ?? []).map(({ path }: { path: string }) => path)
+        const missing = named.find((path) => !paths.includes(path))
+        if (!missing) throw new Error(`Cannot publish in ${slug}: ${JSON.stringify(body)}`)
+        // One at a time: an example names its word and its grammar topic, and takes only one.
+        paths.push(missing)
+      }
+    }
+    if (!neededBy.has(slug)) neededBy.set(slug, find())
+    return neededBy.get(slug)!
+  }
+
+  /** New data, with nothing but the fields publishing needs. */
+  async function complete(slug: CollectionSlug, paths?: string[]): Promise<Data> {
+    let data: Data = {}
+    for (const path of paths ?? (await needed(slug))) {
+      data = await filled(collectionOf(slug).flattenedFields, data, path.split('.'))
+    }
+    return data
+  }
+
+  async function saved(method: 'PATCH' | 'POST', route: string, as: Role, body: Data): Promise<Data & { id: number }> {
+    const response = await call(method, route, as, body)
+    if (response.status >= 300) throw new Error(`${method} ${route}: ${JSON.stringify(response.body)}`)
+    return response.body.doc
+  }
+
+  const published = async (slug: CollectionSlug) =>
+    saved('POST', slug, 'admin', { ...(await complete(slug)), _status: 'published' })
+
+  const drafted = async (slug: CollectionSlug) => saved('POST', `${slug}?draft=true`, 'editor', await complete(slug))
+
+  // ---- What is stored, and what visitors see ----
+
+  async function versionsOf(slug: CollectionSlug, id: number) {
+    const { docs } = await payload.findVersions({
+      collection: slug,
+      depth: 0,
+      overrideAccess: true,
+      pagination: false,
+      sort: '-id',
+      where: { parent: { equals: id } },
+    })
+    return docs as unknown as { id: number; version: { _status: Status } }[]
+  }
+
+  async function stored(slug: CollectionSlug) {
+    const everything = { collection: slug, depth: 0, overrideAccess: true, pagination: false, sort: 'id' } as const
+    const [documents, versions] = await Promise.all([payload.find(everything), payload.findVersions(everything)])
+    return { documents: documents.docs, versions: versions.docs }
+  }
+
+  const seenByVisitors = (slug: CollectionSlug, id: number) => call('GET', `${slug}/${id}?depth=0`, 'visitor')
+
+  describe.each(ruled)('%s', (slug) => {
+    /** A published document with a draft on top, and one never published. */
+    let onPublished: number
+    let onDraft: number
+
+    beforeAll(async () => {
+      onPublished = (await published(slug)).id
+      await saved('PATCH', `${slug}/${onPublished}`, 'admin', { ...(await complete(slug)), _status: 'published' })
+      await saved('PATCH', `${slug}/${onPublished}?draft=true`, 'admin', await complete(slug))
+      onDraft = (await drafted(slug)).id
+    }, 60_000)
+
+    /** Every combination of Payload's options and a status that publishes, unpublishes or asks for it. */
+    const refusedSaves: [query: string, status: Status][] = [
+      ['', undefined],
+      ['', 'published'],
+      ['', 'draft'],
+      ['draft=false', 'published'],
+      ['draft=false', 'draft'],
+      ['draft=true', 'published'],
+      ['autosave=true', undefined],
+      ['autosave=true', 'published'],
+      ['autosave=true&draft=true', 'published'],
+      ['publishAllLocales=true', undefined],
+      ['publishAllLocales=true&draft=true', undefined],
+      ['publishAllLocales=true&draft=true', 'published'],
+    ]
+    const refusedUpdates: typeof refusedSaves = [
+      ...refusedSaves,
+      ['unpublishAllLocales=true', undefined],
+      ['unpublishAllLocales=true', 'draft'],
+      ['unpublishAllLocales=true&draft=true', undefined],
+      ['unpublishAllLocales=true&draft=true', 'draft'],
+    ]
+    const oneLocale: typeof refusedSaves = [
+      ['publishSpecificLocale=de', undefined],
+      ['publishSpecificLocale=de', 'published'],
+      ['publishSpecificLocale=de&draft=true', undefined],
+      ['publishSpecificLocale=de&draft=true', 'published'],
+    ]
+
+    async function expectRefused(save: () => ReturnType<typeof call>) {
+      const before = await stored(slug)
+      const response = await save()
+      expect(response.status).toBe(403)
+      expect(await stored(slug)).toEqual(before)
+    }
+
+    const withStatus = (data: Data, status: Status) => (status ? { ...data, _status: status } : data)
+
+    describe('an editor is refused, and nothing is written', () => {
+      test.each([...refusedSaves, ...oneLocale])('create with "%s" as %s', async (query, status) => {
+        const data = withStatus(await complete(slug), status)
+        await expectRefused(() => call('POST', `${slug}?${query}`, 'editor', data))
+      })
+
+      test.each([...refusedUpdates, ...oneLocale])('update with "%s" as %s', async (query, status) => {
+        for (const id of [onPublished, onDraft]) {
+          const data = withStatus(await complete(slug), status)
+          await expectRefused(() => call('PATCH', `${slug}/${id}?${query}`, 'editor', data))
+        }
+      })
+
+      test.each(refusedUpdates)('bulk update with "%s" as %s', async (query, status) => {
+        for (const id of [onPublished, onDraft]) {
+          const data = withStatus(await complete(slug), status)
+          await expectRefused(() => call('PATCH', `${slug}?where[id][equals]=${id}&${query}`, 'editor', data))
+        }
+      })
+
+      test.each([
+        ['draft=false', undefined],
+        ['draft=false', 'published'],
+        ['draft=false', 'draft'],
+        ['draft=true', 'published'],
+        ['', 'published'],
+      ] as [string, Status][])('duplicate with "%s" as %s', async (query, status) => {
+        for (const id of [onPublished, onDraft]) {
+          await expectRefused(() => call('POST', `${slug}/${id}/duplicate?${query}`, 'editor', withStatus({}, status)))
+        }
+      })
+
+      test.each(['', 'draft=false'])('restore any version with "%s"', async (query) => {
+        const versions = [...(await versionsOf(slug, onPublished)), ...(await versionsOf(slug, onDraft))]
+        expect(new Set(versions.map(({ version }) => version._status))).toEqual(new Set(['draft', 'published']))
+        for (const { id } of versions) {
+          await expectRefused(() => call('POST', `${slug}/versions/${id}?${query}`, 'editor', {}))
+        }
+      })
+    })
+  })
+})
