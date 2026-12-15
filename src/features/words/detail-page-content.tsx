@@ -36,6 +36,8 @@ import { WordSummaryCard } from './word-summary-card'
 import { WordPronunciation, WordRecording } from './word-pronunciation'
 import { WordOutsideLinks } from '@/features/outside-links/word-outside-links'
 import type { OutsideLinkGroup } from '@/features/outside-links/fill'
+import type { WordHooks } from '@/features/memory-hooks/types'
+import { WordMemoryHook } from '@/features/memory-hooks/word-memory-hook'
 import { WordMainPhrase, WordPhrases } from '@/features/phrases/word-phrases'
 import type { WordPhrasesViewModel } from '@/features/phrases/types'
 import { WordConfusables } from '@/features/mistakes/word-confusables'
@@ -204,6 +206,7 @@ function Mistakes({ support }: { support: WordDetailPageViewModel['support'] }) 
 
 export function WordDetailPageContent({
   confusables = null,
+  memoryHooks = null,
   outsideLinks = [],
   phrases = null,
   vocabularyStatus = null,
@@ -211,6 +214,8 @@ export function WordDetailPageContent({
 }: {
   /** The words it is easily confused with, through mistakes (#33); null leaves them out. */
   confusables?: null | WordConfusablesViewModel
+  /** Its memory hook and gender image (#86); null leaves them out. */
+  memoryHooks?: null | WordHooks
   /** Its outside links (#28), filled from the templates; none leaves the section out. */
   outsideLinks?: readonly OutsideLinkGroup[]
   /** Its main phrase and the phrases with it (#26); null leaves them out. */
@@ -371,6 +376,7 @@ export function WordDetailPageContent({
               </div>
             </section>
 
+            {memoryHooks ? <WordMemoryHook hooks={memoryHooks} slug={word.slug} status={vocabularyStatus} /> : null}
             <WordMeanings word={word} />
             <WordFormsSections forms={word} headword={word.headword} />
             {word.verb ? <VerbFormsSection verb={word.verb} /> : null}

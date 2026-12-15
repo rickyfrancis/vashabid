@@ -26,6 +26,7 @@ import {
 import { retireOnPublish } from '../src/lib/worter-import/retired-words'
 import { importedWords } from '../src/lib/worter-import/words'
 import { enforceEditorDrafts } from './hooks/content'
+import { removeWordMemoryHook } from './hooks/memory-hooks'
 import { adjectiveFormFields, nounFormFields, prepositionFormFields } from './words/form-fields'
 import { createEditedFlagHook } from './hooks/imported'
 import { keepMeaningIDs, meaningsTab } from './words/meanings'
@@ -463,6 +464,7 @@ export const Words: CollectionConfig = {
     afterChange: [retireOnPublish],
     beforeOperation: [enforceEditorDrafts, markWordPublicationIntent],
     beforeChange: [keepMeaningIDs, createEditedFlagHook(importedWords), keepSearchIndex],
+    beforeDelete: [removeWordMemoryHook],
     beforeValidate: [enforceWordPublication],
   },
   versions: contentVersions,

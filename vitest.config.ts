@@ -10,6 +10,8 @@ export default defineConfig({
     include: ['src/**/*.test.{ts,tsx}'],
     restoreMocks: true,
     css: false,
+    // Real-Postgres tests drop their database afterwards; with many at once that takes longer than the default 10 s.
+    hookTimeout: 60_000,
   },
   resolve: {
     alias: {

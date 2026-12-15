@@ -8,6 +8,7 @@ import { useFormStatus } from 'react-dom'
 import { Button, Input } from '@/components/ui'
 import { FormAlert } from '@/features/auth/auth-form-parts'
 import { Link } from '@/features/i18n/navigation'
+import { GenderImagesOption } from '@/features/memory-hooks/gender-images-option'
 import { saveLearningOptions } from './actions'
 import { LearningOptionsFields } from './learning-options-fields'
 import { MAX_DAILY_NEW_WORD_LIMIT, type LearningSetup } from './options'
@@ -35,6 +36,7 @@ function SaveButton() {
 export function LearningOptionsForm({
   batches,
   dailyNewWordLimit,
+  genderImages,
   reviewCards,
   setup,
   signedIn,
@@ -42,6 +44,8 @@ export function LearningOptionsForm({
   batches: readonly number[]
   /** A learner's limit; a visitor has none (no review without an account). */
   dailyNewWordLimit?: number
+  /** Whether a learner's nouns show their gender image (#86); a visitor has no switch. */
+  genderImages?: boolean
   /** A learner's review card options (#88); a visitor has none. */
   reviewCards?: ReviewCardOptions
   setup: LearningSetup
@@ -97,6 +101,8 @@ export function LearningOptionsForm({
       )}
 
       {reviewCards === undefined ? null : <ReviewCardOptionsFields defaults={reviewCards} />}
+
+      {genderImages === undefined ? null : <GenderImagesOption defaultChecked={genderImages} />}
 
       {state.status === 'invalid' ? (
         <FormAlert testId="learning-options-error">{t('invalid')}</FormAlert>

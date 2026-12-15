@@ -1,16 +1,8 @@
 import type { CollectionBeforeOperationHook } from 'payload'
-import { APIError } from 'payload'
 
 import { isAdminOrEditor } from '../../src/lib/payload/access'
 import { imageFileName, imageTypeOf, maxImageBytes } from '../media/image-files'
-
-/**
- * Refuses the upload. Not a `ValidationError` on the file field: the admin's
- * form drops its message and only says that the field is invalid.
- */
-function refuse(message: string): never {
-  throw new APIError(message, 400, null, true)
-}
+import { refuse } from './refuse'
 
 /**
  * Checks an uploaded file before Payload reads or stores it. Its content

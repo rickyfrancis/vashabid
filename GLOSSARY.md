@@ -283,6 +283,22 @@ per learner, with its own schedule; it retires with either word. New ones are li
 chooses, and at most half of the daily new words), and each takes a slot of the daily new-word limit.
 _Avoid_: pair card, phrase card (a phrase is something else)
 
+**Memory hook**:
+Help to remember one word: a **keyword** and a scene that joins it to what the word means, with or without an image.
+Editors write one per word in English and Bangla; a learner can write their own on a word of their vocabulary, which
+no other learner sees and which shows instead of the editors'.
+_Avoid_: mnemonic, memory aid, tip
+
+**Keyword** (of a memory hook):
+A word the learner knows that sounds like the German word (*frown* for *die Frau*).
+_Avoid_: sound-alike, hint, tag
+
+**Gender image**:
+The same scene shown with every noun of one gender: a masculine thing explodes, a feminine one freezes, a neuter one
+shatters. It shows with the answer in review and on the word page; a learner can switch it off. A noun with only a
+plural has none.
+_Avoid_: gender color, gender icon
+
 **Form card**:
 A review card whose answer is typed: the *du* and the *er/sie/es* form of a verb Wörter gives a present change
 (*fahren → du fährst, er fährt*), made once the verb has come into review. Exact grading decides: a wrong form (an

@@ -70,6 +70,7 @@ export interface Config {
     users: User;
     'learner-profiles': LearnerProfile;
     vocabulary: Vocabulary;
+    'learner-hooks': LearnerHook;
     'review-cards': ReviewCard;
     'review-logs': ReviewLog;
     'exercise-results': ExerciseResult;
@@ -79,6 +80,7 @@ export interface Config {
     media: Media;
     'topic-tags': TopicTag;
     words: Word;
+    'memory-hooks': MemoryHook;
     'gender-rules': GenderRule;
     batches: Batch;
     'grammar-topics': GrammarTopic;
@@ -105,6 +107,7 @@ export interface Config {
     users: UsersSelect<false> | UsersSelect<true>;
     'learner-profiles': LearnerProfilesSelect<false> | LearnerProfilesSelect<true>;
     vocabulary: VocabularySelect<false> | VocabularySelect<true>;
+    'learner-hooks': LearnerHooksSelect<false> | LearnerHooksSelect<true>;
     'review-cards': ReviewCardsSelect<false> | ReviewCardsSelect<true>;
     'review-logs': ReviewLogsSelect<false> | ReviewLogsSelect<true>;
     'exercise-results': ExerciseResultsSelect<false> | ExerciseResultsSelect<true>;
@@ -114,6 +117,7 @@ export interface Config {
     media: MediaSelect<false> | MediaSelect<true>;
     'topic-tags': TopicTagsSelect<false> | TopicTagsSelect<true>;
     words: WordsSelect<false> | WordsSelect<true>;
+    'memory-hooks': MemoryHooksSelect<false> | MemoryHooksSelect<true>;
     'gender-rules': GenderRulesSelect<false> | GenderRulesSelect<true>;
     batches: BatchesSelect<false> | BatchesSelect<true>;
     'grammar-topics': GrammarTopicsSelect<false> | GrammarTopicsSelect<true>;
@@ -142,10 +146,12 @@ export interface Config {
   globals: {
     'cefr-milestones': CefrMilestone;
     'outside-links': OutsideLink;
+    'gender-images': GenderImage;
   };
   globalsSelect: {
     'cefr-milestones': CefrMilestonesSelect<false> | CefrMilestonesSelect<true>;
     'outside-links': OutsideLinksSelect<false> | OutsideLinksSelect<true>;
+    'gender-images': GenderImagesSelect<false> | GenderImagesSelect<true>;
   };
   locale: null;
   widgets: {
@@ -269,6 +275,10 @@ export interface LearnerProfile {
    * New collocation cards a day, at most half of the daily new-word limit; each takes one of its slots.
    */
   dailyNewCollocationCardLimit?: number | null;
+  /**
+   * Nouns show their gender's image on word pages and on review answers. On by default.
+   */
+  genderImages?: boolean | null;
   /**
    * Cards that ask a verb's irregular present forms as typed answers. Off by default.
    */
@@ -1353,6 +1363,37 @@ export interface TopicTag {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Memory hooks learners wrote for themselves. Each is private to its learner.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "learner-hooks".
+ */
+export interface LearnerHook {
+  id: number;
+  /**
+   * The learner this belongs to. Set from the request.
+   */
+  learner: number | User;
+  /**
+   * A word in the learner's vocabulary.
+   */
+  word: number | Word;
+  /**
+   * A word from the learner's own language that sounds like the German word.
+   */
+  keyword: string;
+  /**
+   * What joins the keyword to the meaning.
+   */
+  scene?: string | null;
+  /**
+   * Show the image of the word's editors' hook with this one.
+   */
+  keepEditorsImage?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * What each learner is asked to recall about a word, with its FSRS state.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2177,6 +2218,53 @@ export interface Media {
   height?: number | null;
   focalX?: number | null;
   focalY?: number | null;
+}
+/**
+ * Help to remember a word: a keyword that sounds like it, a scene that joins the keyword to the meaning, and an image. One per word.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "memory-hooks".
+ */
+export interface MemoryHook {
+  id: number;
+  /**
+   * Start with the most frequent nouns for things one can picture.
+   */
+  word: number | Word;
+  english?: {
+    /**
+     * A word English speakers know that sounds like the German word.
+     */
+    keyword?: string | null;
+    /**
+     * One or two sentences that join the keyword to what the German word means.
+     */
+    scene?: string | null;
+  };
+  bangla?: {
+    /**
+     * A word Bangla speakers know that sounds like the German word.
+     */
+    keyword?: string | null;
+    /**
+     * One or two sentences that join the keyword to what the German word means.
+     */
+    scene?: string | null;
+  };
+  /**
+   * Optional, for both languages. The hook can only be published once the image has a license name. A learner can keep this image with a hook of their own.
+   */
+  image?: (number | null) | Media;
+  /**
+   * Review flags are independent. Bangla remains hidden publicly until Bangla reviewed is enabled.
+   */
+  review?: {
+    englishReviewed?: boolean | null;
+    banglaReviewed?: boolean | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
 }
 /**
  * Groups of 100 words by rank, with the share of film and TV German (spoken) and of the news (written) the words up to each batch cover. Measured by Wörter, written only by the Wörter import.
@@ -3305,6 +3393,10 @@ export interface PayloadLockedDocument {
         value: number | Vocabulary;
       } | null)
     | ({
+        relationTo: 'learner-hooks';
+        value: number | LearnerHook;
+      } | null)
+    | ({
         relationTo: 'review-cards';
         value: number | ReviewCard;
       } | null)
@@ -3339,6 +3431,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'words';
         value: number | Word;
+      } | null)
+    | ({
+        relationTo: 'memory-hooks';
+        value: number | MemoryHook;
       } | null)
     | ({
         relationTo: 'gender-rules';
@@ -3500,6 +3596,7 @@ export interface LearnerProfilesSelect<T extends boolean = true> {
   sharedSentenceCards?: T;
   collocationCards?: T;
   dailyNewCollocationCardLimit?: T;
+  genderImages?: T;
   formCards?: T;
   dailyNewFormCardLimit?: T;
   onboardingCompletedAt?: T;
@@ -3517,6 +3614,19 @@ export interface VocabularySelect<T extends boolean = true> {
   known?: T;
   retired?: T;
   addedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "learner-hooks_select".
+ */
+export interface LearnerHooksSelect<T extends boolean = true> {
+  learner?: T;
+  word?: T;
+  keyword?: T;
+  scene?: T;
+  keepEditorsImage?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -4072,6 +4182,35 @@ export interface WordsSelect<T extends boolean = true> {
               key?: T;
               id?: T;
             };
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "memory-hooks_select".
+ */
+export interface MemoryHooksSelect<T extends boolean = true> {
+  word?: T;
+  english?:
+    | T
+    | {
+        keyword?: T;
+        scene?: T;
+      };
+  bangla?:
+    | T
+    | {
+        keyword?: T;
+        scene?: T;
+      };
+  image?: T;
+  review?:
+    | T
+    | {
+        englishReviewed?: T;
+        banglaReviewed?: T;
       };
   updatedAt?: T;
   createdAt?: T;
@@ -4834,6 +4973,59 @@ export interface OutsideLink {
   createdAt?: string | null;
 }
 /**
+ * One scene per gender, shown on every noun’s word page and on its review cards once the answer is shown. Saving changes what learners see at once.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "gender-images".
+ */
+export interface GenderImage {
+  id: number;
+  masculine: {
+    /**
+     * Optional: without one, Vashabid’s own drawing shows. It needs a license name.
+     */
+    image?: (number | null) | Media;
+    /**
+     * What happens to things of this gender, as learners read it in English.
+     */
+    english: string;
+    /**
+     * The same in Bangla.
+     */
+    bangla: string;
+  };
+  feminine: {
+    /**
+     * Optional: without one, Vashabid’s own drawing shows. It needs a license name.
+     */
+    image?: (number | null) | Media;
+    /**
+     * What happens to things of this gender, as learners read it in English.
+     */
+    english: string;
+    /**
+     * The same in Bangla.
+     */
+    bangla: string;
+  };
+  neuter: {
+    /**
+     * Optional: without one, Vashabid’s own drawing shows. It needs a license name.
+     */
+    image?: (number | null) | Media;
+    /**
+     * What happens to things of this gender, as learners read it in English.
+     */
+    english: string;
+    /**
+     * The same in Bangla.
+     */
+    bangla: string;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "cefr-milestones_select".
  */
@@ -4871,6 +5063,36 @@ export interface OutsideLinksSelect<T extends boolean = true> {
         note?: T;
         shown?: T;
         id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "gender-images_select".
+ */
+export interface GenderImagesSelect<T extends boolean = true> {
+  masculine?:
+    | T
+    | {
+        image?: T;
+        english?: T;
+        bangla?: T;
+      };
+  feminine?:
+    | T
+    | {
+        image?: T;
+        english?: T;
+        bangla?: T;
+      };
+  neuter?:
+    | T
+    | {
+        image?: T;
+        english?: T;
+        bangla?: T;
       };
   updatedAt?: T;
   createdAt?: T;

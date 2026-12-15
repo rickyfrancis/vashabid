@@ -384,6 +384,13 @@
           "notNull": false,
           "default": 5
         },
+        "gender_images": {
+          "name": "gender_images",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
+        },
         "form_cards": {
           "name": "form_cards",
           "type": "boolean",
@@ -666,6 +673,179 @@
         "vocabulary_word_id_words_id_fk": {
           "name": "vocabulary_word_id_words_id_fk",
           "tableFrom": "vocabulary",
+          "tableTo": "words",
+          "columnsFrom": [
+            "word_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.learner_hooks": {
+      "name": "learner_hooks",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "learner_id": {
+          "name": "learner_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "word_id": {
+          "name": "word_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "keyword": {
+          "name": "keyword",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "scene": {
+          "name": "scene",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "keep_editors_image": {
+          "name": "keep_editors_image",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "learner_hooks_learner_idx": {
+          "name": "learner_hooks_learner_idx",
+          "columns": [
+            {
+              "expression": "learner_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "learner_hooks_word_idx": {
+          "name": "learner_hooks_word_idx",
+          "columns": [
+            {
+              "expression": "word_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "learner_hooks_updated_at_idx": {
+          "name": "learner_hooks_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "learner_hooks_created_at_idx": {
+          "name": "learner_hooks_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "learner_word_1_idx": {
+          "name": "learner_word_1_idx",
+          "columns": [
+            {
+              "expression": "learner_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "word_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "learner_hooks_learner_id_users_id_fk": {
+          "name": "learner_hooks_learner_id_users_id_fk",
+          "tableFrom": "learner_hooks",
+          "tableTo": "users",
+          "columnsFrom": [
+            "learner_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "learner_hooks_word_id_words_id_fk": {
+          "name": "learner_hooks_word_id_words_id_fk",
+          "tableFrom": "learner_hooks",
           "tableTo": "words",
           "columnsFrom": [
             "word_id"
@@ -11300,6 +11480,491 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.memory_hooks": {
+      "name": "memory_hooks",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "word_id": {
+          "name": "word_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "english_keyword": {
+          "name": "english_keyword",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "english_scene": {
+          "name": "english_scene",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "bangla_keyword": {
+          "name": "bangla_keyword",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "bangla_scene": {
+          "name": "bangla_scene",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "image_id": {
+          "name": "image_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "review_english_reviewed": {
+          "name": "review_english_reviewed",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "review_bangla_reviewed": {
+          "name": "review_bangla_reviewed",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "_status": {
+          "name": "_status",
+          "type": "enum_memory_hooks_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'draft'"
+        }
+      },
+      "indexes": {
+        "memory_hooks_word_idx": {
+          "name": "memory_hooks_word_idx",
+          "columns": [
+            {
+              "expression": "word_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "memory_hooks_image_idx": {
+          "name": "memory_hooks_image_idx",
+          "columns": [
+            {
+              "expression": "image_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "memory_hooks_updated_at_idx": {
+          "name": "memory_hooks_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "memory_hooks_created_at_idx": {
+          "name": "memory_hooks_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "memory_hooks__status_idx": {
+          "name": "memory_hooks__status_idx",
+          "columns": [
+            {
+              "expression": "_status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "memory_hooks_word_id_words_id_fk": {
+          "name": "memory_hooks_word_id_words_id_fk",
+          "tableFrom": "memory_hooks",
+          "tableTo": "words",
+          "columnsFrom": [
+            "word_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "memory_hooks_image_id_media_id_fk": {
+          "name": "memory_hooks_image_id_media_id_fk",
+          "tableFrom": "memory_hooks",
+          "tableTo": "media",
+          "columnsFrom": [
+            "image_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public._memory_hooks_v": {
+      "name": "_memory_hooks_v",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_word_id": {
+          "name": "version_word_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_english_keyword": {
+          "name": "version_english_keyword",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_english_scene": {
+          "name": "version_english_scene",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_bangla_keyword": {
+          "name": "version_bangla_keyword",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_bangla_scene": {
+          "name": "version_bangla_scene",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_image_id": {
+          "name": "version_image_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_review_english_reviewed": {
+          "name": "version_review_english_reviewed",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "version_review_bangla_reviewed": {
+          "name": "version_review_bangla_reviewed",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "version_updated_at": {
+          "name": "version_updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_created_at": {
+          "name": "version_created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version__status": {
+          "name": "version__status",
+          "type": "enum__memory_hooks_v_version_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'draft'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "latest": {
+          "name": "latest",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "_memory_hooks_v_parent_idx": {
+          "name": "_memory_hooks_v_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_memory_hooks_v_version_version_word_idx": {
+          "name": "_memory_hooks_v_version_version_word_idx",
+          "columns": [
+            {
+              "expression": "version_word_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_memory_hooks_v_version_version_image_idx": {
+          "name": "_memory_hooks_v_version_version_image_idx",
+          "columns": [
+            {
+              "expression": "version_image_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_memory_hooks_v_version_version_updated_at_idx": {
+          "name": "_memory_hooks_v_version_version_updated_at_idx",
+          "columns": [
+            {
+              "expression": "version_updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_memory_hooks_v_version_version_created_at_idx": {
+          "name": "_memory_hooks_v_version_version_created_at_idx",
+          "columns": [
+            {
+              "expression": "version_created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_memory_hooks_v_version_version__status_idx": {
+          "name": "_memory_hooks_v_version_version__status_idx",
+          "columns": [
+            {
+              "expression": "version__status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_memory_hooks_v_created_at_idx": {
+          "name": "_memory_hooks_v_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_memory_hooks_v_updated_at_idx": {
+          "name": "_memory_hooks_v_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_memory_hooks_v_latest_idx": {
+          "name": "_memory_hooks_v_latest_idx",
+          "columns": [
+            {
+              "expression": "latest",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_memory_hooks_v_parent_id_memory_hooks_id_fk": {
+          "name": "_memory_hooks_v_parent_id_memory_hooks_id_fk",
+          "tableFrom": "_memory_hooks_v",
+          "tableTo": "memory_hooks",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "_memory_hooks_v_version_word_id_words_id_fk": {
+          "name": "_memory_hooks_v_version_word_id_words_id_fk",
+          "tableFrom": "_memory_hooks_v",
+          "tableTo": "words",
+          "columnsFrom": [
+            "version_word_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "_memory_hooks_v_version_image_id_media_id_fk": {
+          "name": "_memory_hooks_v_version_image_id_media_id_fk",
+          "tableFrom": "_memory_hooks_v",
+          "tableTo": "media",
+          "columnsFrom": [
+            "version_image_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.gender_rules": {
       "name": "gender_rules",
       "schema": "",
@@ -12612,24 +13277,6 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false
-        },
-        "source_title": {
-          "name": "source_title",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "source_url": {
-          "name": "source_url",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "source_license": {
-          "name": "source_license",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -13655,24 +14302,6 @@
         "explanation": {
           "name": "explanation",
           "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "source_title": {
-          "name": "source_title",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "source_url": {
-          "name": "source_url",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "source_license": {
-          "name": "source_license",
-          "type": "varchar",
           "primaryKey": false,
           "notNull": false
         },
@@ -15017,24 +15646,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "source_author": {
-          "name": "source_author",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "source_url": {
-          "name": "source_url",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "source_license": {
-          "name": "source_license",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
         "lifecycle_status": {
           "name": "lifecycle_status",
           "type": "enum_grammar_exercises_lifecycle_status",
@@ -15598,24 +16209,6 @@
           "name": "version_cefr_level",
           "type": "enum__grammar_exercises_v_version_cefr_level",
           "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_source_author": {
-          "name": "version_source_author",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_source_url": {
-          "name": "version_source_url",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_source_license": {
-          "name": "version_source_license",
-          "type": "varchar",
           "primaryKey": false,
           "notNull": false
         },
@@ -23241,582 +23834,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.sources": {
-      "name": "sources",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "url": {
-          "name": "url",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "license": {
-          "name": "license",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "attribution": {
-          "name": "attribution",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "order": {
-          "name": "order",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "lifecycle_status": {
-          "name": "lifecycle_status",
-          "type": "enum_sources_lifecycle_status",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'active'"
-        },
-        "import_key": {
-          "name": "import_key",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "import_fingerprint": {
-          "name": "import_fingerprint",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "import_fingerprint_fields": {
-          "name": "import_fingerprint_fields",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "edited": {
-          "name": "edited",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
-        "open_import_conflict": {
-          "name": "open_import_conflict",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
-        "archived_by_import": {
-          "name": "archived_by_import",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "_status": {
-          "name": "_status",
-          "type": "enum_sources_status",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'draft'"
-        }
-      },
-      "indexes": {
-        "sources_order_idx": {
-          "name": "sources_order_idx",
-          "columns": [
-            {
-              "expression": "order",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "sources_lifecycle_status_idx": {
-          "name": "sources_lifecycle_status_idx",
-          "columns": [
-            {
-              "expression": "lifecycle_status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "sources_import_key_idx": {
-          "name": "sources_import_key_idx",
-          "columns": [
-            {
-              "expression": "import_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "sources_edited_idx": {
-          "name": "sources_edited_idx",
-          "columns": [
-            {
-              "expression": "edited",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "sources_open_import_conflict_idx": {
-          "name": "sources_open_import_conflict_idx",
-          "columns": [
-            {
-              "expression": "open_import_conflict",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "sources_updated_at_idx": {
-          "name": "sources_updated_at_idx",
-          "columns": [
-            {
-              "expression": "updated_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "sources_created_at_idx": {
-          "name": "sources_created_at_idx",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "sources__status_idx": {
-          "name": "sources__status_idx",
-          "columns": [
-            {
-              "expression": "_status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public._sources_v": {
-      "name": "_sources_v",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "parent_id": {
-          "name": "parent_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_name": {
-          "name": "version_name",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_url": {
-          "name": "version_url",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_license": {
-          "name": "version_license",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_attribution": {
-          "name": "version_attribution",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_order": {
-          "name": "version_order",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_lifecycle_status": {
-          "name": "version_lifecycle_status",
-          "type": "enum__sources_v_version_lifecycle_status",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'active'"
-        },
-        "version_import_key": {
-          "name": "version_import_key",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_import_fingerprint": {
-          "name": "version_import_fingerprint",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_import_fingerprint_fields": {
-          "name": "version_import_fingerprint_fields",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_edited": {
-          "name": "version_edited",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
-        "version_open_import_conflict": {
-          "name": "version_open_import_conflict",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
-        "version_archived_by_import": {
-          "name": "version_archived_by_import",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
-        "version_updated_at": {
-          "name": "version_updated_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_created_at": {
-          "name": "version_created_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version__status": {
-          "name": "version__status",
-          "type": "enum__sources_v_version_status",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'draft'"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "latest": {
-          "name": "latest",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "_sources_v_parent_idx": {
-          "name": "_sources_v_parent_idx",
-          "columns": [
-            {
-              "expression": "parent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_sources_v_version_version_order_idx": {
-          "name": "_sources_v_version_version_order_idx",
-          "columns": [
-            {
-              "expression": "version_order",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_sources_v_version_version_lifecycle_status_idx": {
-          "name": "_sources_v_version_version_lifecycle_status_idx",
-          "columns": [
-            {
-              "expression": "version_lifecycle_status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_sources_v_version_version_import_key_idx": {
-          "name": "_sources_v_version_version_import_key_idx",
-          "columns": [
-            {
-              "expression": "version_import_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_sources_v_version_version_edited_idx": {
-          "name": "_sources_v_version_version_edited_idx",
-          "columns": [
-            {
-              "expression": "version_edited",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_sources_v_version_version_open_import_conflict_idx": {
-          "name": "_sources_v_version_version_open_import_conflict_idx",
-          "columns": [
-            {
-              "expression": "version_open_import_conflict",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_sources_v_version_version_updated_at_idx": {
-          "name": "_sources_v_version_version_updated_at_idx",
-          "columns": [
-            {
-              "expression": "version_updated_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_sources_v_version_version_created_at_idx": {
-          "name": "_sources_v_version_version_created_at_idx",
-          "columns": [
-            {
-              "expression": "version_created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_sources_v_version_version__status_idx": {
-          "name": "_sources_v_version_version__status_idx",
-          "columns": [
-            {
-              "expression": "version__status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_sources_v_created_at_idx": {
-          "name": "_sources_v_created_at_idx",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_sources_v_updated_at_idx": {
-          "name": "_sources_v_updated_at_idx",
-          "columns": [
-            {
-              "expression": "updated_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_sources_v_latest_idx": {
-          "name": "_sources_v_latest_idx",
-          "columns": [
-            {
-              "expression": "latest",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "_sources_v_parent_id_sources_id_fk": {
-          "name": "_sources_v_parent_id_sources_id_fk",
-          "tableFrom": "_sources_v",
-          "tableTo": "sources",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.scenarios_english_cultural_notes": {
       "name": "scenarios_english_cultural_notes",
       "schema": "",
@@ -26390,12 +26407,6 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": false
-        },
-        "sources_id": {
-          "name": "sources_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -26638,21 +26649,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "import_conflicts_rels_sources_id_idx": {
-          "name": "import_conflicts_rels_sources_id_idx",
-          "columns": [
-            {
-              "expression": "sources_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -26831,19 +26827,6 @@
           "tableTo": "phrases",
           "columnsFrom": [
             "phrases_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "import_conflicts_rels_sources_fk": {
-          "name": "import_conflicts_rels_sources_fk",
-          "tableFrom": "import_conflicts_rels",
-          "tableTo": "sources",
-          "columnsFrom": [
-            "sources_id"
           ],
           "columnsTo": [
             "id"
@@ -27036,6 +27019,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "learner_hooks_id": {
+          "name": "learner_hooks_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "review_cards_id": {
           "name": "review_cards_id",
           "type": "integer",
@@ -27086,6 +27075,12 @@
         },
         "words_id": {
           "name": "words_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "memory_hooks_id": {
+          "name": "memory_hooks_id",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
@@ -27152,12 +27147,6 @@
         },
         "phrases_id": {
           "name": "phrases_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sources_id": {
-          "name": "sources_id",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
@@ -27268,6 +27257,21 @@
           "columns": [
             {
               "expression": "vocabulary_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "payload_locked_documents_rels_learner_hooks_id_idx": {
+          "name": "payload_locked_documents_rels_learner_hooks_id_idx",
+          "columns": [
+            {
+              "expression": "learner_hooks_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -27403,6 +27407,21 @@
           "columns": [
             {
               "expression": "words_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "payload_locked_documents_rels_memory_hooks_id_idx": {
+          "name": "payload_locked_documents_rels_memory_hooks_id_idx",
+          "columns": [
+            {
+              "expression": "memory_hooks_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -27578,21 +27597,6 @@
           "method": "btree",
           "with": {}
         },
-        "payload_locked_documents_rels_sources_id_idx": {
-          "name": "payload_locked_documents_rels_sources_id_idx",
-          "columns": [
-            {
-              "expression": "sources_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "payload_locked_documents_rels_scenarios_id_idx": {
           "name": "payload_locked_documents_rels_scenarios_id_idx",
           "columns": [
@@ -27700,6 +27704,19 @@
           "tableTo": "vocabulary",
           "columnsFrom": [
             "vocabulary_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "payload_locked_documents_rels_learner_hooks_fk": {
+          "name": "payload_locked_documents_rels_learner_hooks_fk",
+          "tableFrom": "payload_locked_documents_rels",
+          "tableTo": "learner_hooks",
+          "columnsFrom": [
+            "learner_hooks_id"
           ],
           "columnsTo": [
             "id"
@@ -27817,6 +27834,19 @@
           "tableTo": "words",
           "columnsFrom": [
             "words_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "payload_locked_documents_rels_memory_hooks_fk": {
+          "name": "payload_locked_documents_rels_memory_hooks_fk",
+          "tableFrom": "payload_locked_documents_rels",
+          "tableTo": "memory_hooks",
+          "columnsFrom": [
+            "memory_hooks_id"
           ],
           "columnsTo": [
             "id"
@@ -27960,19 +27990,6 @@
           "tableTo": "phrases",
           "columnsFrom": [
             "phrases_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "payload_locked_documents_rels_sources_fk": {
-          "name": "payload_locked_documents_rels_sources_fk",
-          "tableFrom": "payload_locked_documents_rels",
-          "tableTo": "sources",
-          "columnsFrom": [
-            "sources_id"
           ],
           "columnsTo": [
             "id"
@@ -29112,6 +29129,404 @@
         }
       },
       "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.gender_images": {
+      "name": "gender_images",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "masculine_image_id": {
+          "name": "masculine_image_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "masculine_english": {
+          "name": "masculine_english",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'A masculine word explodes: picture the thing bursting apart in flames and sparks.'"
+        },
+        "masculine_bangla": {
+          "name": "masculine_bangla",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'পুংলিঙ্গ শব্দ বিস্ফোরিত হয়: কল্পনা করুন, জিনিসটি আগুনের ফুলকি ছড়িয়ে ফেটে যাচ্ছে।'"
+        },
+        "feminine_image_id": {
+          "name": "feminine_image_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "feminine_english": {
+          "name": "feminine_english",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'A feminine word freezes: picture the thing stuck fast inside a block of ice.'"
+        },
+        "feminine_bangla": {
+          "name": "feminine_bangla",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'স্ত্রীলিঙ্গ শব্দ জমে যায়: কল্পনা করুন, জিনিসটি বরফের খণ্ডের ভেতরে জমে আছে।'"
+        },
+        "neuter_image_id": {
+          "name": "neuter_image_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "neuter_english": {
+          "name": "neuter_english",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'A neuter word shatters: picture the thing breaking to pieces like glass.'"
+        },
+        "neuter_bangla": {
+          "name": "neuter_bangla",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'ক্লীবলিঙ্গ শব্দ চুরমার হয়: কল্পনা করুন, জিনিসটি কাচের মতো ভেঙে টুকরো টুকরো হচ্ছে।'"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "gender_images_masculine_masculine_image_idx": {
+          "name": "gender_images_masculine_masculine_image_idx",
+          "columns": [
+            {
+              "expression": "masculine_image_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "gender_images_feminine_feminine_image_idx": {
+          "name": "gender_images_feminine_feminine_image_idx",
+          "columns": [
+            {
+              "expression": "feminine_image_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "gender_images_neuter_neuter_image_idx": {
+          "name": "gender_images_neuter_neuter_image_idx",
+          "columns": [
+            {
+              "expression": "neuter_image_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "gender_images_masculine_image_id_media_id_fk": {
+          "name": "gender_images_masculine_image_id_media_id_fk",
+          "tableFrom": "gender_images",
+          "tableTo": "media",
+          "columnsFrom": [
+            "masculine_image_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "gender_images_feminine_image_id_media_id_fk": {
+          "name": "gender_images_feminine_image_id_media_id_fk",
+          "tableFrom": "gender_images",
+          "tableTo": "media",
+          "columnsFrom": [
+            "feminine_image_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "gender_images_neuter_image_id_media_id_fk": {
+          "name": "gender_images_neuter_image_id_media_id_fk",
+          "tableFrom": "gender_images",
+          "tableTo": "media",
+          "columnsFrom": [
+            "neuter_image_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public._gender_images_v": {
+      "name": "_gender_images_v",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "version_masculine_image_id": {
+          "name": "version_masculine_image_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_masculine_english": {
+          "name": "version_masculine_english",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'A masculine word explodes: picture the thing bursting apart in flames and sparks.'"
+        },
+        "version_masculine_bangla": {
+          "name": "version_masculine_bangla",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'পুংলিঙ্গ শব্দ বিস্ফোরিত হয়: কল্পনা করুন, জিনিসটি আগুনের ফুলকি ছড়িয়ে ফেটে যাচ্ছে।'"
+        },
+        "version_feminine_image_id": {
+          "name": "version_feminine_image_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_feminine_english": {
+          "name": "version_feminine_english",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'A feminine word freezes: picture the thing stuck fast inside a block of ice.'"
+        },
+        "version_feminine_bangla": {
+          "name": "version_feminine_bangla",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'স্ত্রীলিঙ্গ শব্দ জমে যায়: কল্পনা করুন, জিনিসটি বরফের খণ্ডের ভেতরে জমে আছে।'"
+        },
+        "version_neuter_image_id": {
+          "name": "version_neuter_image_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_neuter_english": {
+          "name": "version_neuter_english",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'A neuter word shatters: picture the thing breaking to pieces like glass.'"
+        },
+        "version_neuter_bangla": {
+          "name": "version_neuter_bangla",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'ক্লীবলিঙ্গ শব্দ চুরমার হয়: কল্পনা করুন, জিনিসটি কাচের মতো ভেঙে টুকরো টুকরো হচ্ছে।'"
+        },
+        "version_updated_at": {
+          "name": "version_updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_created_at": {
+          "name": "version_created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "_gender_images_v_version_masculine_version_masculine_ima_idx": {
+          "name": "_gender_images_v_version_masculine_version_masculine_ima_idx",
+          "columns": [
+            {
+              "expression": "version_masculine_image_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_gender_images_v_version_feminine_version_feminine_image_idx": {
+          "name": "_gender_images_v_version_feminine_version_feminine_image_idx",
+          "columns": [
+            {
+              "expression": "version_feminine_image_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_gender_images_v_version_neuter_version_neuter_image_idx": {
+          "name": "_gender_images_v_version_neuter_version_neuter_image_idx",
+          "columns": [
+            {
+              "expression": "version_neuter_image_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_gender_images_v_created_at_idx": {
+          "name": "_gender_images_v_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_gender_images_v_updated_at_idx": {
+          "name": "_gender_images_v_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_gender_images_v_version_masculine_image_id_media_id_fk": {
+          "name": "_gender_images_v_version_masculine_image_id_media_id_fk",
+          "tableFrom": "_gender_images_v",
+          "tableTo": "media",
+          "columnsFrom": [
+            "version_masculine_image_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "_gender_images_v_version_feminine_image_id_media_id_fk": {
+          "name": "_gender_images_v_version_feminine_image_id_media_id_fk",
+          "tableFrom": "_gender_images_v",
+          "tableTo": "media",
+          "columnsFrom": [
+            "version_feminine_image_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "_gender_images_v_version_neuter_image_id_media_id_fk": {
+          "name": "_gender_images_v_version_neuter_image_id_media_id_fk",
+          "tableFrom": "_gender_images_v",
+          "tableTo": "media",
+          "columnsFrom": [
+            "version_neuter_image_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -30416,6 +30831,22 @@
         "published"
       ]
     },
+    "public.enum_memory_hooks_status": {
+      "name": "enum_memory_hooks_status",
+      "schema": "public",
+      "values": [
+        "draft",
+        "published"
+      ]
+    },
+    "public.enum__memory_hooks_v_version_status": {
+      "name": "enum__memory_hooks_v_version_status",
+      "schema": "public",
+      "values": [
+        "draft",
+        "published"
+      ]
+    },
     "public.enum_gender_rules_article": {
       "name": "enum_gender_rules_article",
       "schema": "public",
@@ -31268,38 +31699,6 @@
         "published"
       ]
     },
-    "public.enum_sources_lifecycle_status": {
-      "name": "enum_sources_lifecycle_status",
-      "schema": "public",
-      "values": [
-        "active",
-        "archived"
-      ]
-    },
-    "public.enum_sources_status": {
-      "name": "enum_sources_status",
-      "schema": "public",
-      "values": [
-        "draft",
-        "published"
-      ]
-    },
-    "public.enum__sources_v_version_lifecycle_status": {
-      "name": "enum__sources_v_version_lifecycle_status",
-      "schema": "public",
-      "values": [
-        "active",
-        "archived"
-      ]
-    },
-    "public.enum__sources_v_version_status": {
-      "name": "enum__sources_v_version_status",
-      "schema": "public",
-      "values": [
-        "draft",
-        "published"
-      ]
-    },
     "public.enum_scenarios_cefr_level": {
       "name": "enum_scenarios_cefr_level",
       "schema": "public",
@@ -31425,7 +31824,6 @@
         "reading-pool",
         "graded-input-links",
         "phrases",
-        "sources",
         "cefr-milestones",
         "outside-links"
       ]
@@ -31465,7 +31863,6 @@
         "reading-pool",
         "graded-input-links",
         "phrases",
-        "sources",
         "cefr-milestones"
       ]
     },
@@ -31526,6 +31923,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "26bcf73f-6a6d-4236-835b-7b8ac8450eb9",
+  "id": "0a548e7f-a5aa-4539-8176-14a0cc08bf04",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

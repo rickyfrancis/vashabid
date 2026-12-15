@@ -45,8 +45,8 @@ export interface RetiredWordsRepositoryPort {
    * All at once, only if the learner's entry for `from` is retired: puts `to`
    * into the vocabulary as `from` was (added how, added at, known) unless it
    * is there already; moves the learner's cards of `from` whose type is in
-   * `cardTypes` to `to`, except a type the learner has for `to` already; and
-   * deletes the retired entry. The review log is not touched. Resolves to
+   * `cardTypes` to `to`, except a type the learner has for `to` already;
+   * moves the learner's memory hook (#86) unless `to` has one; and deletes the retired entry. The review log is not touched. Resolves to
    * whether it moved.
    */
   moveToSuccessor(learnerId: LearnerId, move: RetiredWordMove): Promise<boolean>

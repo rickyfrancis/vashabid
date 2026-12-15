@@ -37,6 +37,8 @@ export interface SessionProfile {
   /** New words a day fed into review (default 20). */
   dailyNewWordLimit: number
   dailyStudyTarget: DailyStudyTarget
+  /** Whether nouns show their gender image (#86). */
+  genderImages: boolean
   germanLevel: string
   /** The learning options and the starting batch. */
   learning: LearningSetup

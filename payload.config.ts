@@ -24,6 +24,7 @@ import { withNestedFieldsKept } from './collections/nested-fields-kept'
 import { ImportRuns } from './collections/ImportRuns'
 import { LearnerProfiles } from './collections/LearnerProfiles'
 import { Vocabulary } from './collections/Vocabulary'
+import { LearnerHooks } from './collections/LearnerHooks'
 import { ReviewCards } from './collections/ReviewCards'
 import { schemaIndexes } from './collections/schema-indexes'
 import { ReviewLogs } from './collections/ReviewLogs'
@@ -31,12 +32,14 @@ import { ExerciseResults } from './collections/ExerciseResults'
 import { GrammarDoneMarks } from './collections/GrammarDoneMarks'
 import { ReadMarks } from './collections/ReadMarks'
 import { ProgressSnapshots } from './collections/ProgressSnapshots'
+import { MemoryHooks } from './collections/MemoryHooks'
 import { Media } from './collections/Media'
 import { Scenarios } from './collections/Scenarios'
 import { TopicTags } from './collections/TopicTags'
 import { Users } from './collections/Users'
 import { Words } from './collections/Words'
 import { CefrMilestones } from './globals/CefrMilestones'
+import { GenderImages } from './globals/GenderImages'
 import { OutsideLinks } from './globals/OutsideLinks'
 
 const filename = fileURLToPath(import.meta.url)
@@ -58,6 +61,7 @@ export default buildConfig({
     Users,
     LearnerProfiles,
     Vocabulary,
+    LearnerHooks,
     ReviewCards,
     ReviewLogs,
     ExerciseResults,
@@ -67,6 +71,7 @@ export default buildConfig({
     Media,
     TopicTags,
     Words,
+    MemoryHooks,
     GenderRules,
     Batches,
     GrammarTopics,
@@ -84,7 +89,7 @@ export default buildConfig({
     ImportRuns,
     ImportConflicts,
   ]).map(withNestedFieldsKept),
-  globals: [CefrMilestones, OutsideLinks].map(withNestedFieldsKept),
+  globals: [CefrMilestones, OutsideLinks, GenderImages].map(withNestedFieldsKept),
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {
