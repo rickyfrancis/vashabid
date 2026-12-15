@@ -70,6 +70,7 @@ export interface Config {
     users: User;
     'learner-profiles': LearnerProfile;
     vocabulary: Vocabulary;
+    'learner-hooks': LearnerHook;
     'review-cards': ReviewCard;
     'review-logs': ReviewLog;
     'exercise-results': ExerciseResult;
@@ -104,6 +105,7 @@ export interface Config {
     users: UsersSelect<false> | UsersSelect<true>;
     'learner-profiles': LearnerProfilesSelect<false> | LearnerProfilesSelect<true>;
     vocabulary: VocabularySelect<false> | VocabularySelect<true>;
+    'learner-hooks': LearnerHooksSelect<false> | LearnerHooksSelect<true>;
     'review-cards': ReviewCardsSelect<false> | ReviewCardsSelect<true>;
     'review-logs': ReviewLogsSelect<false> | ReviewLogsSelect<true>;
     'exercise-results': ExerciseResultsSelect<false> | ExerciseResultsSelect<true>;
@@ -1340,6 +1342,37 @@ export interface TopicTag {
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
+}
+/**
+ * Memory hooks learners wrote for themselves. Each is private to its learner.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "learner-hooks".
+ */
+export interface LearnerHook {
+  id: number;
+  /**
+   * The learner this belongs to. Set from the request.
+   */
+  learner: number | User;
+  /**
+   * A word in the learner's vocabulary.
+   */
+  word: number | Word;
+  /**
+   * A word from the learner's own language that sounds like the German word.
+   */
+  keyword: string;
+  /**
+   * What joins the keyword to the meaning.
+   */
+  scene?: string | null;
+  /**
+   * Show the image of the word's editors' hook with this one.
+   */
+  keepEditorsImage?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * What each learner is asked to recall about a word, with its FSRS state.
@@ -3182,6 +3215,10 @@ export interface PayloadLockedDocument {
         value: number | Vocabulary;
       } | null)
     | ({
+        relationTo: 'learner-hooks';
+        value: number | LearnerHook;
+      } | null)
+    | ({
         relationTo: 'review-cards';
         value: number | ReviewCard;
       } | null)
@@ -3387,6 +3424,19 @@ export interface VocabularySelect<T extends boolean = true> {
   known?: T;
   retired?: T;
   addedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "learner-hooks_select".
+ */
+export interface LearnerHooksSelect<T extends boolean = true> {
+  learner?: T;
+  word?: T;
+  keyword?: T;
+  scene?: T;
+  keepEditorsImage?: T;
   updatedAt?: T;
   createdAt?: T;
 }
