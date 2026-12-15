@@ -17,6 +17,7 @@ const cardTypeLabels: Record<ReviewCardType, string> = {
   collocation: 'Collocation',
   'gender-and-plural': 'Gender and plural',
   meaning: 'Meaning',
+  'present-forms': 'Present forms',
   'principal-parts': 'Principal parts',
 }
 
@@ -27,7 +28,8 @@ const ratingLabels: Record<ReviewRating, string> = { again: 'Again', easy: 'Easy
 /**
  * A learner's review cards (spec #15): one per learner, word and card type,
  * each with its FSRS state; a collocation card (#88) is one per learner and
- * word pair (its word and its partner, the lower id first). Both uniques are
+ * word pair (its word and its partner, the lower id first), and a form card
+ * (#93) one per learner, word and card type. The uniques are
  * partial indexes (`collections/schema-indexes.ts`). Owned by the learner,
  * like the vocabulary: the owner is stamped from the request and only an
  * admin repoints a card. Current state, not editorial content: no drafts.

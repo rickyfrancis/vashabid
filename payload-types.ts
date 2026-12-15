@@ -267,6 +267,14 @@ export interface LearnerProfile {
    */
   dailyNewCollocationCardLimit?: number | null;
   /**
+   * Cards that ask a verb's irregular present forms as typed answers. Off by default.
+   */
+  formCards?: boolean | null;
+  /**
+   * New form cards a day, with the new collocation cards at most half of the daily new-word limit; each takes one of its slots.
+   */
+  dailyNewFormCardLimit?: number | null;
+  /**
    * Set once, when onboarding is first completed. Later preference edits do not move it.
    */
   onboardingCompletedAt?: string | null;
@@ -1357,7 +1365,7 @@ export interface ReviewCard {
   /**
    * What the card asks.
    */
-  cardType: 'meaning' | 'gender-and-plural' | 'principal-parts' | 'collocation';
+  cardType: 'meaning' | 'gender-and-plural' | 'principal-parts' | 'collocation' | 'present-forms';
   /**
    * A collocation card's other word: the pair is the word and its partner.
    */
@@ -3365,6 +3373,8 @@ export interface LearnerProfilesSelect<T extends boolean = true> {
   sharedSentenceCards?: T;
   collocationCards?: T;
   dailyNewCollocationCardLimit?: T;
+  formCards?: T;
+  dailyNewFormCardLimit?: T;
   onboardingCompletedAt?: T;
   updatedAt?: T;
   createdAt?: T;

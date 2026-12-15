@@ -20,6 +20,25 @@ export interface PresentFormsPort {
   findPresentForms(wordIds: readonly WordId[]): Promise<PresentForms[]>
 }
 
+/**
+ * Every form a conjugation cell lists, the usual one first: the alternatives
+ * Wörter separates by " / " (wächst / wachst; bespricht / bespricht sich),
+ * and one written inside a form (kommst/kömmst hierher) spelt out.
+ */
+export function formAlternatives(cell: null | string | undefined): string[] {
+  const forms = (cell ?? '').split(' / ').flatMap((form) =>
+    form
+      .trim()
+      .split(/\s+/)
+      .map((word) => word.split('/').filter(Boolean))
+      .reduce<string[]>(
+        (spelt, words) => spelt.flatMap((start) => words.map((word) => (start ? `${start} ${word}` : word))),
+        [''],
+      ),
+  )
+  return [...new Set(forms.filter(Boolean))]
+}
+
 /** The next new present-forms cards: the verbs with a present change among `wordIds`, in that order, without a card yet; at most `slots`. */
 export function newPresentFormsCards(
   wordIds: readonly WordId[],
