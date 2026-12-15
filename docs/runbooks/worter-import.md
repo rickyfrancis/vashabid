@@ -62,6 +62,16 @@ pg_dump -Fc --no-owner -d "$DATABASE_URL" -f vashabid-$(date +%Y%m%d-%H%M)-pre-i
 pg_restore --list vashabid-*-pre-import.dump | head   # the dump is readable
 ```
 
+The dump holds the database only, not the uploaded image files. Take a copy of the `MEDIA_DIR` folder with it
+(README, "Uploaded images"), so a restored database finds the images it names:
+
+```bash
+tar -czf vashabid-$(date +%Y%m%d-%H%M)-media.tar.gz -C "$MEDIA_DIR" .
+```
+
+The import itself never touches images. After a restore, unpack the archive into `MEDIA_DIR` only if images were
+deleted or replaced since the dump.
+
 To restore (into the same database, replacing what the import wrote):
 
 ```bash
