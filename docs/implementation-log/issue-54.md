@@ -44,7 +44,7 @@
   the word page's view model; nothing is stored. It decodes the file name and
   encodes it once, and takes the original file's link and a transcoded copy's;
   any other shape has no page.
-- **Migration** `20261215_073646_issue_54_recording_credits`: three nullable
+- **Migration** `20261215_083211_issue_54_recording_credits`: three nullable
   text columns on `examples`, `reading_pool` and their version tables.
 
 ## Decisions
