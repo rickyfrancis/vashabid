@@ -1,1 +1,1 @@
-export { apiNotFound, isPrivateHost, isUploadedImage, parsePrivateHosts } from './private-hosts'
+export { isPrivateHost, isUploadedImage, parsePrivateHosts, plainNotFound } from './private-hosts'

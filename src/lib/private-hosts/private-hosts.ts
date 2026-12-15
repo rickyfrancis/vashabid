@@ -70,7 +70,7 @@ export function isUploadedImage(method: string, path: string[]): boolean {
   )
 }
 
-/** What the API answers where it is not served. */
-export function apiNotFound(): Response {
+/** The 404 for requests no page answers. */
+export function plainNotFound(): Response {
   return new Response('Not Found', { headers: { 'content-type': 'text/plain; charset=utf-8' }, status: 404 })
 }

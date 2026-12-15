@@ -10,7 +10,7 @@ import {
   REST_PUT,
 } from '@payloadcms/next/routes'
 
-import { apiNotFound, isPrivateHost, isUploadedImage } from '@/lib/private-hosts'
+import { isPrivateHost, isUploadedImage, plainNotFound } from '@/lib/private-hosts'
 
 type Handler = ReturnType<typeof REST_GET>
 
@@ -21,7 +21,7 @@ type Handler = ReturnType<typeof REST_GET>
 function forPrivateHosts(handler: Handler): Handler {
   return async (request, args) => {
     const { slug } = await args.params
-    if (!isPrivateHost(request.headers) && !isUploadedImage(request.method, slug ?? [])) return apiNotFound()
+    if (!isPrivateHost(request.headers) && !isUploadedImage(request.method, slug ?? [])) return plainNotFound()
 
     return handler(request, args)
   }
