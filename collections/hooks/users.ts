@@ -264,8 +264,8 @@ export const keepLastAdmin: CollectionBeforeDeleteHook = async ({ id, req }) => 
 
 /**
  * Removes what belongs to an account (`accountData`) before the account itself
- * is deleted, whoever deletes it. Feedback sent with its email address stays,
- * without the address.
+ * is deleted, whoever deletes it. The feedback it sent stays, without the
+ * sender and the address they gave.
  *
  * The generated foreign keys are `ON DELETE set null` against `NOT NULL`
  * columns, so a delete would fail on the constraint rather than cascade. It
@@ -282,10 +282,10 @@ export const keepLastAdmin: CollectionBeforeDeleteHook = async ({ id, req }) => 
  */
 export const removeAccountData: CollectionBeforeDeleteHook = async ({ id, req }) => {
   await lockUser(req, id, 'delete')
-  // Feedback names its sender only by the reply address they gave, if any.
+  // Only by its sender: an address is no proof of who wrote a report, as nobody has to own the one they sign up with.
   const database = await transactionOf(req.payload, req)
   await database?.execute(
-    sql`UPDATE "feedback" SET "email" = NULL WHERE lower("email") = (SELECT lower("email") FROM "users" WHERE "id" = ${id})`,
+    sql`UPDATE "feedback" SET "sender_id" = NULL, "email" = NULL WHERE "sender_id" = ${id}`,
   )
   for (const data of accountData) {
     await req.payload.db.deleteMany({ collection: data.collection, req, where: namesUser(data, id) })

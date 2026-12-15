@@ -12,6 +12,7 @@ import {
   fillAccount,
   PASSWORD,
   rowsNaming,
+  sendFeedback,
   type TestAccount,
   type TestContent,
 } from './test-support/accounts'
@@ -68,10 +69,11 @@ describe.skipIf(!url)('deleting your own account (real Postgres)', () => {
     const learner = await createAccount(payload, 'Leaving Learner')
     await fillAccount(payload, learner, content)
     await payload.login({ collection: 'users', data: { email: learner.email, password: PASSWORD } })
-    // The fixture fills every table but the two in which only editors are named.
+    // The fixture fills every field but those of documents that stay (`emptiedWithAccount`).
     const filled = await rowsNaming(payload, learner.id)
     expect(Object.keys(filled).filter((column) => filled[column] === 0)).toEqual([
       'feedback.handled_by_id',
+      'feedback.sender_id',
       'import_conflicts.resolved_by_id',
     ])
 
@@ -149,25 +151,44 @@ describe.skipIf(!url)('deleting your own account (real Postgres)', () => {
     expect(await Promise.all(devices.map(({ token }) => signedIn(token)))).toEqual([false, false])
   })
 
-  test('keeps the feedback it sent and the work it did, without its email address and name', async () => {
-    const editor = await createAccount(payload, 'Leaving Editor', { role: 'editor' })
-    const { id: feedback } = await payload.create({
-      collection: 'feedback',
-      data: {
-        contentType: 'word',
-        // As typed in the form: capitals and all.
-        email: 'Leaving-Editor@Example.com',
-        feedbackType: 'other',
-        handledBy: editor.id,
-        message: 'The second example is missing a comma.',
-        related: { relationTo: 'words', value: content.word },
-        relatedSlug: 'strand',
-        status: 'resolved',
-        submitterLocale: 'bn',
-      },
-      overrideAccess: true,
-      user: { accountStatus: 'active', collection: 'users', id: editor.id, role: 'editor' } as never,
+  describe('keeps the feedback', () => {
+    const read = (id: number) => payload.findByID({ collection: 'feedback', depth: 0, id, overrideAccess: true })
+
+    test('it sent, without the sender and the address they gave, whatever the address is', async () => {
+      const sender = await createAccount(payload, 'Moving Learner')
+      const addresses = [sender.email, 'another-address@example.com', undefined]
+      const sent = await Promise.all(
+        addresses.map((email, index) => sendFeedback(payload, content, { email, message: `Report number ${index} of a learner.` }, sender)),
+      )
+      const before = await Promise.all(sent.map(read))
+      expect(before.map((report) => report.sender)).toEqual([sender.id, sender.id, sender.id])
+      // The account's address is another one now.
+      const moved = { ...sender, email: 'moved-learner@example.com' }
+      await payload.update({ collection: 'users', data: { email: moved.email }, id: sender.id, overrideAccess: true })
+
+      expect(await service.deleteOwnAccount(moved, PASSWORD)).toEqual({ kind: 'deleted' })
+
+      expect(await Promise.all(sent.map(read))).toEqual(before.map((report) => ({ ...report, email: null, sender: null })))
     })
+
+    test("of a visitor whose address somebody else signed up with, with the address", async () => {
+      const email = 'taken-address@example.com'
+      const sent = await sendFeedback(payload, content, { email, message: 'Please write me when it is fixed.' }, null)
+      const before = await read(sent)
+      const impostor = await createAccount(payload, 'Taken Address')
+      expect(impostor.email).toBe(email)
+
+      expect(await service.deleteOwnAccount(impostor, PASSWORD)).toEqual({ kind: 'deleted' })
+
+      expect(await read(sent)).toEqual(before)
+      expect(before).toMatchObject({ email, sender: null })
+    })
+  })
+
+  test('keeps the work it did for others, without its name', async () => {
+    const editor = await createAccount(payload, 'Leaving Editor', { role: 'editor' })
+    const feedback = await sendFeedback(payload, content, { email: 'a-reporter@example.com', message: 'Please add a recording.' }, null)
+    await payload.update({ collection: 'feedback', data: { handledBy: editor.id }, id: feedback, overrideAccess: true })
     const { id: conflict } = await payload.create({
       collection: 'import-conflicts',
       data: {
@@ -183,32 +204,16 @@ describe.skipIf(!url)('deleting your own account (real Postgres)', () => {
       } as never,
       overrideAccess: true,
     })
-    await payload.update({ collection: 'feedback', data: { handledBy: editor.id }, id: feedback, overrideAccess: true })
-    const other = await payload.create({
-      collection: 'feedback',
-      data: {
-        contentType: 'word',
-        email: 'other-learner@example.com',
-        feedbackType: 'other',
-        message: 'Please add a recording of this word.',
-        related: { relationTo: 'words', value: content.word },
-        relatedSlug: 'strand',
-        status: 'new',
-        submitterLocale: 'en',
-      },
-      overrideAccess: true,
-    })
-    const sent = await payload.findByID({ collection: 'feedback', depth: 0, id: feedback, overrideAccess: true })
-    const resolved = await payload.findByID({ collection: 'import-conflicts', depth: 0, id: conflict, overrideAccess: true })
-    expect([sent.handledBy, resolved.resolvedBy]).toEqual([editor.id, editor.id])
+    const read = (collection: 'feedback' | 'import-conflicts', id: number) =>
+      payload.findByID({ collection, depth: 0, id, overrideAccess: true })
+    const [handled, resolved] = [await read('feedback', feedback), await read('import-conflicts', conflict)]
+    expect([handled, resolved]).toMatchObject([{ handledBy: editor.id }, { resolvedBy: editor.id }])
 
     expect(await service.deleteOwnAccount(editor, PASSWORD)).toEqual({ kind: 'deleted' })
 
-    const read = (collection: 'feedback' | 'import-conflicts', id: number) =>
-      payload.findByID({ collection, depth: 0, id, overrideAccess: true })
-    expect(await read('feedback', feedback)).toEqual({ ...sent, email: null, handledBy: null })
+    // The reporter's address is theirs, not the editor's.
+    expect(await read('feedback', feedback)).toEqual({ ...handled, handledBy: null })
     expect(await read('import-conflicts', conflict)).toEqual({ ...resolved, resolvedBy: null })
-    expect(await read('feedback', other.id)).toMatchObject({ email: 'other-learner@example.com' })
   })
 
   describe('while something else happens to the account', () => {

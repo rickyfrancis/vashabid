@@ -140,6 +140,12 @@ describe('enforceFeedbackRateLimit', () => {
     expect(() => guard(operationArgs(createUser('editor')))).not.toThrow()
   })
 
+  test('does not exempt a signed-in learner', () => {
+    const { hook: guard } = hook(0)
+
+    expect(() => guard(operationArgs(createUser('learner')))).toThrow()
+  })
+
   test('does not exempt a suspended admin', () => {
     const { hook: guard } = hook(0)
 
@@ -225,6 +231,12 @@ describe('enforceFeedbackSubmission', () => {
     expect(() =>
       enforceFeedbackSubmission(validateArgs(submissionData({ email: undefined }))),
     ).not.toThrow()
+  })
+
+  test('holds for a signed-in learner too', () => {
+    expect(() =>
+      enforceFeedbackSubmission(validateArgs(submissionData({ message: 'bad' }), { user: createUser('learner') })),
+    ).toThrow()
   })
 
   test('leaves editorial writes to the admin form rules', () => {

@@ -1195,7 +1195,7 @@
   "Account": {
     "title": "Your account",
     "downloadTitle": "Download your data",
-    "downloadDescription": "One file (JSON) with your profile, vocabulary, review cards and review log, exercise results, done grammar topics, read sentences, progress and your own memory hooks. Your password is not in it. Reports you sent are not in it either, because they are not linked to your account.",
+    "downloadDescription": "One file (JSON) with your profile, vocabulary, review cards and review log, exercise results, done grammar topics, read sentences, progress and your own memory hooks, and the reports you sent while signed in. Your password is not in it.",
     "download": "Download my data",
     "deleteTitle": "Delete your account",
     "deleteIntro": "This is deleted at once:",
@@ -1203,7 +1203,7 @@
     "deletesWords": "your vocabulary, review cards, review log and own memory hooks",
     "deletesGrammar": "your exercise results, done grammar topics, read sentences and progress",
     "deleteFinality": "This can't be undone. You are signed out on every device.",
-    "reportsStay": "Reports you sent about our content stay, without your account's email address.",
+    "reportsStay": "Reports you sent while signed in stay, but no longer say that they are yours, and the email address you gave is removed. Reports sent without signing in were never linked to your account and stay as they are.",
     "passwordLabel": "Your password",
     "confirmLabel": "I understand that my account and my data are deleted for good.",
     "delete": "Delete my account",

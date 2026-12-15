@@ -314,12 +314,13 @@ describe('feedback hooks are wired', () => {
     expect(Feedback.hooks?.beforeOperation).toHaveLength(1)
   })
 
-  test('validation runs before the forced status and the relationship check', () => {
+  test('validation runs before the forced status, the sender and the relationship check', () => {
     const names = (Feedback.hooks?.beforeValidate ?? []).map((hook) => hook.name)
 
     expect(names).toEqual([
       'enforceFeedbackSubmission',
       'forceNewFeedbackStatus',
+      'setFeedbackSender',
       'assertRelatedMatchesType',
     ])
   })

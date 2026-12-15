@@ -2,6 +2,7 @@
 
 import { headers } from 'next/headers'
 
+import { getSession } from '@/features/auth/session.server'
 import { HONEYPOT_FIELD } from './constants'
 import { FeedbackService } from './service'
 import type { FeedbackFormState, FeedbackFormValues } from './types'
@@ -50,6 +51,7 @@ export async function submitFeedback(
       slug: text(formData, 'slug'),
     },
     await headers(),
+    (await getSession())?.user,
   )
 
   if (result.kind === 'success') return { status: 'success' }

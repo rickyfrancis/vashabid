@@ -6,6 +6,8 @@ interface UserField {
   field: string
   /** It can point at other collections too, as in Payload's own collections. */
   polymorphic?: true
+  /** Its name in the learner's download of their data; null for what is not in it. */
+  download: string | null
 }
 
 /**
@@ -15,10 +17,7 @@ interface UserField {
  * Together with `emptiedWithAccount` this names every field that can point at
  * a user; a test compares the two lists with the Payload config.
  */
-export const accountData: readonly (UserField & {
-  /** Its name in the learner's download of their data; null for what is not in it. */
-  download: string | null
-})[] = [
+export const accountData: readonly UserField[] = [
   { collection: 'exercise-results', download: 'exerciseResults', field: 'learner' },
   { collection: 'grammar-done-marks', download: 'grammarDoneMarks', field: 'learner' },
   { collection: 'read-marks', download: 'readMarks', field: 'learner' },
@@ -37,16 +36,18 @@ export const accountData: readonly (UserField & {
 ]
 
 /**
- * Fields that only say who worked on a document. The document stays; the
- * foreign key (`ON DELETE SET NULL`) empties the field.
+ * Fields that only say who wrote or worked on a document. The document stays
+ * and the field is emptied. `removeAccountData` empties the sender, together
+ * with the address they gave; the foreign key (`ON DELETE SET NULL`) the others.
  */
 export const emptiedWithAccount: readonly UserField[] = [
-  { collection: 'feedback', field: 'handledBy' },
-  { collection: 'import-conflicts', field: 'resolvedBy' },
+  { collection: 'feedback', download: 'feedback', field: 'sender' },
+  { collection: 'feedback', download: null, field: 'handledBy' },
+  { collection: 'import-conflicts', download: null, field: 'resolvedBy' },
 ]
 
 /** Matches the documents whose `field` names this user. */
-export function namesUser({ field, polymorphic }: UserField, id: number | string): Where {
+export function namesUser({ field, polymorphic }: Pick<UserField, 'field' | 'polymorphic'>, id: number | string): Where {
   return polymorphic
     ? { and: [{ [`${field}.relationTo`]: { equals: 'users' } }, { [`${field}.value`]: { equals: id } }] }
     : { [field]: { equals: id } }

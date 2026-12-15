@@ -1,7 +1,7 @@
-import type { CollectionSlug, Payload, Where } from 'payload'
+import type { CollectionSlug, Payload, RelationshipField, Where } from 'payload'
 
 import type { SessionUser } from '@/features/auth/types'
-import { accountData, namesUser } from './account-data'
+import { accountData, emptiedWithAccount, namesUser } from './account-data'
 
 /** What the download says about the account itself. */
 export const accountFields = ['email', 'addressConfirmed', 'displayName', 'uiLocale', 'supportMode', 'createdAt', 'updatedAt'] as const
@@ -24,12 +24,20 @@ export const accountFieldsLeftOut = [
   'accountStatus',
 ] as const
 
+/**
+ * What the download says about a report the learner sent. Not in it: how it
+ * was handled and by whom, and so not when it last changed. The learner can't
+ * read the collection, so it is read past their access, and only these fields.
+ */
+const feedbackFields = ['contentType', 'feedbackType', 'message', 'related', 'relatedSlug', 'email', 'submitterLocale', 'createdAt'] as const
+
 /** How a document the learner's data points at is named, so the file can be read without Vashabid's ids. */
 const namedBy: Partial<Record<CollectionSlug, string>> = {
   examples: 'germanSentence',
   'grammar-exercises': 'prompt',
   'grammar-topics': 'name',
   'reading-pool': 'germanSentence',
+  scenarios: 'title',
   words: 'headword',
 }
 
@@ -38,29 +46,52 @@ const PAGE_SIZE = 1000
 
 type Data = Record<string, unknown>
 
+/** A document that a relationship points at. */
+interface Target {
+  collection: CollectionSlug
+  id: unknown
+}
+
+/** What a relationship's value points at; with several collections to choose from, the value names the one. */
+function target(relationTo: RelationshipField['relationTo'], value: unknown): null | Target {
+  if (value === null || value === undefined) return null
+  if (typeof relationTo === 'string') return { collection: relationTo, id: value }
+  const { relationTo: collection, value: id } = value as { relationTo: CollectionSlug; value: unknown }
+  return { collection, id }
+}
+
 /** The names of documents, each read once per download. */
 class Names {
   private readonly found = new Map<string, unknown>()
 
   constructor(private readonly payload: Payload) {}
 
-  async read(collection: CollectionSlug, field: string, ids: unknown[]): Promise<void> {
-    const missing = [...new Set(ids)].filter((id) => id !== null && id !== undefined && !this.found.has(`${collection}:${id}`))
-    if (missing.length === 0) return
-    const { docs } = await this.payload.find({
-      collection,
-      depth: 0,
-      // The learner's data can point at a word that has been archived since.
-      overrideAccess: true,
-      pagination: false,
-      select: { [field]: true },
-      where: { id: { in: missing } },
-    })
-    for (const doc of docs as unknown as Data[]) this.found.set(`${collection}:${doc.id}`, doc[field])
+  async read(targets: (null | Target)[]): Promise<void> {
+    const missing = new Map<CollectionSlug, Set<unknown>>()
+    for (const pointed of targets) {
+      if (!pointed || !namedBy[pointed.collection] || this.found.has(`${pointed.collection}:${pointed.id}`)) continue
+      missing.set(pointed.collection, (missing.get(pointed.collection) ?? new Set()).add(pointed.id))
+    }
+    for (const [collection, ids] of missing) {
+      const field = namedBy[collection]!
+      const { docs } = await this.payload.find({
+        collection,
+        depth: 0,
+        // The learner's data can point at a word that has been archived since.
+        overrideAccess: true,
+        pagination: false,
+        select: { [field]: true },
+        where: { id: { in: [...ids] } },
+      })
+      for (const doc of docs as unknown as Data[]) this.found.set(`${collection}:${doc.id}`, doc[field])
+    }
   }
 
-  of(collection: CollectionSlug, field: string, id: unknown) {
-    return id === null || id === undefined ? null : { [field]: this.found.get(`${collection}:${id}`) ?? null, id }
+  /** The id with the document's name; the id alone where documents have none, such as a review card. */
+  of(pointed: null | Target): unknown {
+    if (!pointed) return null
+    const field = namedBy[pointed.collection]
+    return field ? { [field]: this.found.get(`${pointed.collection}:${pointed.id}`) ?? null, id: pointed.id } : pointed.id
   }
 }
 
@@ -68,9 +99,8 @@ class Names {
  * Everything a user's account holds about them, as the text of one JSON file,
  * in parts: the file can be sent while it is read.
  *
- * Feedback is not in it. It names its sender only by a reply address anybody
- * can type, and Vashabid does not verify the address of an account: whoever
- * signs up with somebody else's would get their feedback.
+ * Feedback is in it by its sender, never by its address: anybody can type one,
+ * and Vashabid does not verify the address of an account.
  */
 export async function* ownData(
   payload: Payload,
@@ -89,13 +119,12 @@ export async function* ownData(
   })) as unknown as Data
   yield `{\n"account": ${JSON.stringify(Object.fromEntries(accountFields.map((field) => [field, account[field] ?? null])))}`
 
-  for (const data of accountData) {
+  for (const data of [...accountData, ...emptiedWithAccount]) {
     if (!data.download) continue
-    const named = payload.collections[data.collection].config.flattenedFields.flatMap((field) => {
-      const to = field.type === 'relationship' && typeof field.relationTo === 'string' ? (field.relationTo as CollectionSlug) : null
-      const by = to && namedBy[to]
-      return to && by ? [{ by, name: field.name, to }] : []
-    })
+    const only: readonly string[] | null = data.collection === 'feedback' ? feedbackFields : null
+    const pointers = payload.collections[data.collection].config.flattenedFields.filter(
+      (field) => field.type === 'relationship' && field.name !== data.field && (!only || only.includes(field.name)),
+    ) as RelationshipField[]
 
     yield `,\n${JSON.stringify(data.download)}: [`
     let last: unknown
@@ -105,19 +134,23 @@ export async function* ownData(
         collection: data.collection,
         depth: 0,
         limit: PAGE_SIZE,
-        overrideAccess: false,
         pagination: false,
         sort: 'id',
-        user,
         where: last === undefined ? own : { and: [own, { id: { greater_than: last } }] },
+        ...(only
+          ? { overrideAccess: true, select: Object.fromEntries(only.map((field) => [field, true])) }
+          : { overrideAccess: false, user }),
       })
       const page = docs as unknown as Data[]
-      for (const { by, name, to } of named) await names.read(to, by, page.map((doc) => doc[name]))
+      for (const { name, relationTo } of pointers) await names.read(page.map((doc) => target(relationTo, doc[name])))
 
       const rows = page.map((doc) => {
         const row = { ...doc }
         delete row[data.field]
-        for (const { by, name, to } of named) row[name] = names.of(to, by, doc[name])
+        for (const { name, relationTo } of pointers) {
+          const named = names.of(target(relationTo, doc[name]))
+          row[name] = typeof relationTo === 'string' || !named ? named : { ...(doc[name] as Data), value: named }
+        }
         return JSON.stringify(row)
       })
       if (rows.length > 0) yield `${last === undefined ? '' : ','}\n${rows.join(',\n')}`

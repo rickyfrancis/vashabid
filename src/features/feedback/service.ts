@@ -2,7 +2,7 @@ import { GrammarRepository } from '@/features/grammar/repository'
 import { ScenarioRepository } from '@/features/scenarios/repository'
 import { WordRepository } from '@/features/words/repository'
 import { feedbackCollectionSlugs, type FeedbackContentType } from './constants'
-import { FeedbackRepository } from './repository'
+import { FeedbackRepository, type FeedbackSender } from './repository'
 import type { FeedbackSubmitResult } from './types'
 import { parseFeedbackSubmission, type FeedbackSubmission } from './validation'
 
@@ -42,6 +42,8 @@ export class FeedbackService {
   async submit(
     input: unknown,
     headers?: Headers,
+    /** The signed-in user, from the session. */
+    sender?: FeedbackSender | null,
   ): Promise<FeedbackSubmitResult> {
     const parsed = parseFeedbackSubmission(input)
 
@@ -60,6 +62,7 @@ export class FeedbackService {
       await this.feedbackRepository.createSubmission(
         toCreateData(parsed.data, target),
         headers,
+        sender,
       )
     } catch (error) {
       return toFailure(error)
@@ -99,8 +102,8 @@ function toCreateData(
 ): Parameters<FeedbackRepository['createSubmission']>[0] {
   const email = submission.email?.trim()
 
-  // Built field by field on purpose: `status`, `adminNotes`, `handledBy` and
-  // `handledAt` are absent by construction, not by filtering.
+  // Built field by field on purpose: `status`, `adminNotes`, `handledBy`,
+  // `handledAt` and `sender` are absent by construction, not by filtering.
   return {
     contentType: submission.contentType,
     feedbackType: submission.feedbackType,

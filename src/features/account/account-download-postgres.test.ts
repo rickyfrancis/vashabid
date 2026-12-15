@@ -11,6 +11,7 @@ import {
   fillAccount,
   PASSWORD,
   rowsNaming,
+  sendFeedback,
   type TestAccount,
   type TestContent,
 } from './test-support/accounts'
@@ -62,6 +63,7 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
     expect(Object.keys(data).sort()).toEqual([
       'account',
       'exerciseResults',
+      'feedback',
       'grammarDoneMarks',
       'learnerProfile',
       'memoryHooks',
@@ -126,6 +128,38 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
       // An exercise result's attempts, not the login's.
       'attempts',
     ])
+  })
+
+  test('holds the feedback sent while signed in, as it was sent and not how it was handled', async () => {
+    const reporter = await createAccount(payload, 'Reporting Learner')
+    const email = 'where-to-answer@example.com'
+    const own = await sendFeedback(payload, content, { email, message: 'The second example is missing a comma.' }, reporter)
+    await sendFeedback(payload, content, { message: 'Somebody else sent this one.' }, other)
+    // Nobody proved that this one is theirs.
+    await sendFeedback(payload, content, { email: reporter.email, message: 'Sent by a visitor with their address.' }, null)
+    await payload.update({
+      collection: 'feedback',
+      data: { adminNotes: 'Not a mistake.', handledAt: '2026-12-02T09:00:00.000Z', handledBy: other.id, status: 'rejected' },
+      id: own,
+      overrideAccess: true,
+    })
+
+    const { data, text } = await download(reporter)
+
+    expect(data.feedback).toEqual([
+      {
+        contentType: 'word',
+        createdAt: expect.any(String),
+        email,
+        feedbackType: 'other',
+        id: own,
+        message: 'The second example is missing a comma.',
+        related: { relationTo: 'words', value: { headword: 'der Strand', id: content.word } },
+        relatedSlug: 'strand',
+        submitterLocale: 'bn',
+      },
+    ])
+    expect(text).not.toMatch(/Not a mistake|rejected|handled/)
   })
 
   test('names a word that has been archived since', async () => {

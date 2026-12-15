@@ -67,6 +67,11 @@ for (const locale of ['en', 'bn'] as const) {
     await page.getByRole('button', { name: t.addWord }).click()
     await expect(page.getByTestId('vocabulary-status')).toBeVisible()
 
+    await page.getByTestId('feedback-disclosure').click()
+    await page.locator('textarea[name="message"]').fill('The second example is missing a comma.')
+    await page.getByTestId('feedback-submit').click()
+    await expect(page.getByTestId('feedback-success')).toBeVisible()
+
     const elsewhere = await (await browser.newContext()).newPage()
     await logIn(elsewhere, locale, email)
     await expect(elsewhere.getByTestId('account-signed-in')).toBeVisible()
@@ -82,6 +87,9 @@ for (const locale of ['en', 'bn'] as const) {
     expect(data.account).toMatchObject({ displayName: 'Leaving Learner', email, uiLocale: locale })
     expect(data.learnerProfile).toHaveLength(1)
     expect(data.vocabulary).toEqual([expect.objectContaining({ word: expect.objectContaining({ headword: 'sein' }) })])
+    expect(data.feedback).toEqual([
+      expect.objectContaining({ contentType: 'word', message: 'The second example is missing a comma.', relatedSlug: 'sein' }),
+    ])
     expect(text).not.toMatch(/password|"hash"|"salt"|"sessions"|"role"/i)
 
     // What goes, and that it is for good, is said before the form and read out with its button.
