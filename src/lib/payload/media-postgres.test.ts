@@ -178,4 +178,48 @@ describe.skipIf(!url)('images over REST (real Postgres)', () => {
       expect(await response.json()).toMatchObject({ filename: 'stored.png', id: image })
     })
   })
+
+  describe('which files are accepted', () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="6" height="4"><script>alert(1)</script></svg>'
+    const html = '<!doctype html><title>Page</title><script>alert(1)</script>'
+
+    /** The message on the file field, where the admin shows it. */
+    async function refusal(response: Response) {
+      const body = await response.json()
+      return { field: body.errors?.[0]?.data?.errors?.[0], status: response.status }
+    }
+
+    test.each([
+      ['JPEG', 'photo.jpg', 'image/jpeg', () => picture().jpeg().toBuffer()],
+      ['PNG', 'drawing.png', 'image/png', () => picture().png().toBuffer()],
+      ['WebP', 'photo-small.webp', 'image/webp', () => picture().webp().toBuffer()],
+      ['AVIF', 'photo-smaller.avif', 'image/avif', () => picture().avif().toBuffer()],
+    ] as const)('a %s is stored', async (_, name, type, bytes) => {
+      const response = await upload('editor', { bytes: await bytes(), name, type })
+
+      expect(response.status).toBe(201)
+      expect((await response.json()).doc).toMatchObject({ filename: name, height: 4, mimeType: type, width: 6 })
+      const served = await call('GET', `media/file/${name}`, 'visitor')
+      expect(served.headers.get('content-type')).toBe(type)
+    })
+
+    test.each([
+      ['an SVG', 'icon.svg', 'image/svg+xml', svg],
+      ['an SVG named .png', 'icon.png', 'image/png', svg],
+      ['an SVG with an XML declaration named .png', 'icon.png', 'image/png', `<?xml version="1.0"?>${svg}`],
+      ['an HTML page named .jpg', 'page.jpg', 'image/jpeg', html],
+      ['a GIF named .webp', 'moving.webp', 'image/webp', 'GIF89a\x01\x00\x01\x00\x00\x00\x00;'],
+      ['an empty file', 'empty.png', 'image/png', ''],
+    ])('%s is refused', async (_, name, type, content) => {
+      const before = await readdir(directory)
+
+      const response = await upload('editor', { bytes: Buffer.from(content, 'latin1'), name, type })
+
+      expect(await refusal(response)).toEqual({
+        field: expect.objectContaining({ message: 'Only JPEG, PNG, WebP and AVIF images are accepted.', path: 'file' }),
+        status: 400,
+      })
+      expect(await readdir(directory)).toEqual(before)
+    })
+  })
 })

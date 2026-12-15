@@ -1,7 +1,9 @@
 import type { CollectionConfig } from 'payload'
 
 import { isAdmin, isAdminOrEditor } from '../src/lib/payload/access'
+import { checkImageFile } from './hooks/media'
 import { mediaDirectory } from './media/directory'
+import { imageTypes } from './media/image-types'
 
 export const Media: CollectionConfig = {
   slug: 'media',
@@ -18,7 +20,11 @@ export const Media: CollectionConfig = {
       required: true,
     },
   ],
+  hooks: {
+    beforeOperation: [checkImageFile],
+  },
   upload: {
+    mimeTypes: [...imageTypes],
     staticDir: mediaDirectory(),
   },
 }
