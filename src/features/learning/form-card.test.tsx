@@ -170,6 +170,23 @@ describe('a right answer', () => {
   })
 })
 
+test('a key pressed the moment the answer shows is not lost', async () => {
+  checkFormCard.mockResolvedValue({ forms: forms(true, true), status: 'right' })
+  await startWith([wachsen])
+  // Told of the answer before React's ordinary effects have run.
+  const observer = new MutationObserver(() => {
+    if (!screen.queryByTestId('review-answer')) return
+    observer.disconnect()
+    fireEvent.keyDown(window, { key: '3' })
+  })
+  observer.observe(document.body, { childList: true, subtree: true })
+
+  fireEvent.submit(duField().form!)
+
+  await screen.findByTestId('review-summary')
+  expect(answerReviewCard).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ rating: 'good' }))
+})
+
 describe('a wrong answer', () => {
   test('shows the right forms, the wrong one marked, and goes on without a rating, counted as again', async () => {
     checkFormCard.mockResolvedValue({ forms: forms(false, true), status: 'wrong' })

@@ -4,7 +4,7 @@ import { describe, expect, test, vi } from 'vitest'
 import config from '../../../payload.config'
 import { ProgressSnapshots } from '../../../collections/ProgressSnapshots'
 import { forceLearnerOwner } from '../../../collections/hooks/grammar-path'
-import { removeLearnerData } from '../../../collections/hooks/users'
+import { removeAccountData } from '../../../collections/hooks/users'
 import { Users } from '../../../collections/Users'
 import type { AccountStatus, UserRole } from './access'
 
@@ -68,15 +68,14 @@ describe('progress snapshots', () => {
   })
 
   test('go with the learner when the account is deleted', async () => {
-    expect(Users.hooks?.beforeDelete).toContain(removeLearnerData)
-    const remove = vi.fn(async () => ({ docs: [], errors: [] }))
-    const req = { payload: { delete: remove } } as unknown as PayloadRequest
+    expect(Users.hooks?.beforeDelete).toContain(removeAccountData)
+    const deleteMany = vi.fn(async () => {})
+    const req = { payload: { db: { deleteMany } } } as unknown as PayloadRequest
 
-    await removeLearnerData({ collection: Users as never, context: {}, id: 17, req })
+    await removeAccountData({ collection: Users as never, context: {}, id: 17, req })
 
-    expect(remove).toHaveBeenCalledWith({
+    expect(deleteMany).toHaveBeenCalledWith({
       collection: 'progress-snapshots',
-      overrideAccess: true,
       req,
       where: { learner: { equals: 17 } },
     })

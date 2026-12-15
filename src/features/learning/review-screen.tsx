@@ -2,7 +2,7 @@
 
 import { CircleCheck, Eye, UserPlus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react'
 
 import { PageContainer } from '@/components/layout/page-container'
 import { Button, buttonStyles, Card } from '@/components/ui'
@@ -310,16 +310,18 @@ function ReviewScreen({ preview }: { preview: ReviewPreviewCounts }) {
     [goOn, screen],
   )
 
+  // Layout effects, both: the keys work as soon as the learner can see the card. Enter also needs the focus.
+
   // A new card focuses "Show answer"; a shown answer takes the focus so it is read out.
   const cardIndex = screen.kind === 'card' ? screen.index : -1
   const revealed = screen.kind === 'card' && screen.revealed
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (cardIndex < 0) return
     if (revealed) answerRef.current?.focus()
     else showAnswerRef.current?.focus()
   }, [cardIndex, revealed])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (screen.kind !== 'card') return
     const onKey = (event: KeyboardEvent) => {
       if (event.altKey || event.ctrlKey || event.metaKey) return

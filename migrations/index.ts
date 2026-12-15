@@ -39,6 +39,7 @@ import * as migration_20261215_093457_issue_93_form_cards from './20261215_09345
 import * as migration_20261215_100512_issue_86_memory_hooks from './20261215_100512_issue_86_memory_hooks';
 import * as migration_20261215_115654_issue_97_sources from './20261215_115654_issue_97_sources';
 import * as migration_20261215_145222_issue_115_examples_list_order from './20261215_145222_issue_115_examples_list_order';
+import * as migration_20261215_154337_issue_106_feedback_sender from './20261215_154337_issue_106_feedback_sender';
 
 export const migrations = [
   {
@@ -244,6 +245,11 @@ export const migrations = [
   {
     up: migration_20261215_145222_issue_115_examples_list_order.up,
     down: migration_20261215_145222_issue_115_examples_list_order.down,
-    name: '20261215_145222_issue_115_examples_list_order'
+    name: '20261215_145222_issue_115_examples_list_order',
+  },
+  {
+    up: migration_20261215_154337_issue_106_feedback_sender.up,
+    down: migration_20261215_154337_issue_106_feedback_sender.down,
+    name: '20261215_154337_issue_106_feedback_sender'
   },
 ];

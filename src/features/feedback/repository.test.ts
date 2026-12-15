@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
-const { createDocument } = vi.hoisted(() => ({ createDocument: vi.fn() }))
+const { createDocument, createDocumentAs } = vi.hoisted(() => ({ createDocument: vi.fn(), createDocumentAs: vi.fn() }))
 
-vi.mock('@/lib/payload', () => ({ createDocument }))
+vi.mock('@/lib/payload', () => ({ createDocument, createDocumentAs }))
 
 import { FeedbackRepository } from './repository'
 
@@ -49,6 +49,7 @@ describe('FeedbackRepository', () => {
     expect(data).not.toHaveProperty('adminNotes')
     expect(data).not.toHaveProperty('handledBy')
     expect(data).not.toHaveProperty('handledAt')
+    expect(data).not.toHaveProperty('sender')
   })
 
   test('accepts an injected create function', async () => {

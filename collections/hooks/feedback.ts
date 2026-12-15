@@ -48,8 +48,14 @@ export function createFeedbackRateLimiter(
 
 const sharedLimiter = createFeedbackRateLimiter()
 
+/** Admins and editors write through the admin panel. Visitors and learners send reports, under the same rules. */
+function isEditorial(user: unknown): boolean {
+  const role = getActivePayloadUser(user)?.role
+  return role === 'admin' || role === 'editor'
+}
+
 /**
- * Rate-limits anonymous creates.
+ * Rate-limits the reports of visitors and learners.
  *
  * This lives in `beforeOperation` so an abusive request is refused before any
  * field work happens, and it is a *collection* hook rather than server-action
@@ -61,7 +67,7 @@ export function createFeedbackRateLimitHook(
 ): CollectionBeforeOperationHook {
   return ({ args, operation, req }) => {
     if (operation !== 'create') return args
-    if (getActivePayloadUser(req.user)) return args
+    if (isEditorial(req.user)) return args
 
     const { allowed, retryAfterMs } = limiter.consume(
       resolveClientKey(req.headers),
@@ -83,7 +89,7 @@ export function createFeedbackRateLimitHook(
 export const enforceFeedbackRateLimit = createFeedbackRateLimitHook()
 
 /**
- * Re-validates an anonymous create against the shared submission schema.
+ * Re-validates a visitor's or learner's create against the shared submission schema.
  *
  * The public form already validates, but a direct `POST /api/feedback` does
  * not, and Payload has no way to close that endpoint per collection. Running
@@ -97,8 +103,8 @@ export const enforceFeedbackSubmission: CollectionBeforeValidateHook = ({
   if (operation !== 'create') return data
   // Collection `beforeValidate` args carry no `overrideAccess`, and they do not
   // need to: an authenticated editorial user is writing through the admin panel,
-  // and anything without an active user is a public submission.
-  if (getActivePayloadUser(req.user)) return data
+  // and everything else is a public submission.
+  if (isEditorial(req.user)) return data
 
   const candidate = (data ?? {}) as Record<string, unknown>
   const result = parseFeedbackSubmission({
@@ -169,6 +175,16 @@ export const forceNewFeedbackStatus: CollectionBeforeValidateHook = ({
     handledBy: null,
     status: 'new',
   }
+}
+
+/**
+ * Says who sent a new report: the account of the session, or nobody. Whatever
+ * the request says about it is gone by now (field access) or replaced here.
+ */
+export const setFeedbackSender: CollectionBeforeValidateHook = ({ data, operation, req }) => {
+  if (operation !== 'create') return data
+
+  return { ...(data ?? {}), sender: getActivePayloadUser(req.user)?.id ?? null }
 }
 
 /**

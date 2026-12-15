@@ -1,0 +1,52 @@
+import type { CollectionSlug, Where } from 'payload'
+
+interface UserField {
+  collection: CollectionSlug
+  /** The relationship to `users`. */
+  field: string
+  /** It can point at other collections too, as in Payload's own collections. */
+  polymorphic?: true
+  /** Its name in the learner's download of their data; null for what is not in it. */
+  download: string | null
+}
+
+/**
+ * The data that belongs to an account, by the field that names its owner:
+ * deleted with it, in this order (the review log points at the review cards).
+ *
+ * Together with `emptiedWithAccount` this names every field that can point at
+ * a user; a test compares the two lists with the Payload config.
+ */
+export const accountData: readonly UserField[] = [
+  { collection: 'exercise-results', download: 'exerciseResults', field: 'learner' },
+  { collection: 'grammar-done-marks', download: 'grammarDoneMarks', field: 'learner' },
+  { collection: 'read-marks', download: 'readMarks', field: 'learner' },
+  { collection: 'progress-snapshots', download: 'progressSnapshots', field: 'learner' },
+  { collection: 'review-logs', download: 'reviewLog', field: 'learner' },
+  { collection: 'review-cards', download: 'reviewCards', field: 'learner' },
+  { collection: 'learner-hooks', download: 'memoryHooks', field: 'learner' },
+  { collection: 'vocabulary', download: 'vocabulary', field: 'learner' },
+  { collection: 'learner-profiles', download: 'learnerProfile', field: 'user' },
+  // The admin area's: how its lists look, the documents they have open, and an admin who has this account open.
+  { collection: 'payload-preferences', download: null, field: 'user', polymorphic: true },
+  { collection: 'payload-locked-documents', download: null, field: 'user', polymorphic: true },
+  { collection: 'payload-locked-documents', download: null, field: 'document', polymorphic: true },
+]
+
+/**
+ * Fields that only say who wrote or worked on a document. The document stays
+ * and the field is emptied. `removeAccountData` empties the sender, together
+ * with the address they gave; the foreign key (`ON DELETE SET NULL`) the others.
+ */
+export const emptiedWithAccount: readonly UserField[] = [
+  { collection: 'feedback', download: 'feedback', field: 'sender' },
+  { collection: 'feedback', download: null, field: 'handledBy' },
+  { collection: 'import-conflicts', download: null, field: 'resolvedBy' },
+]
+
+/** Matches the documents whose `field` names this user. */
+export function namesUser({ field, polymorphic }: Pick<UserField, 'field' | 'polymorphic'>, id: number | string): Where {
+  return polymorphic
+    ? { and: [{ [`${field}.relationTo`]: { equals: 'users' } }, { [`${field}.value`]: { equals: id } }] }
+    : { [field]: { equals: id } }
+}

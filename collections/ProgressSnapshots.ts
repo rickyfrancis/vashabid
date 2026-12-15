@@ -29,7 +29,7 @@ const figure = (name: string, label: string, description: string): NumberField =
  * optimistic write on the row's version, `SnapshotKeeper`); a day without
  * activity has no row. Owned like read marks: a
  * learner reads only their own and writes none through the API; deleted with
- * the learner (`removeLearnerData`).
+ * the learner (`removeAccountData`).
  */
 export const ProgressSnapshots: CollectionConfig = {
   slug: 'progress-snapshots',

@@ -225,6 +225,39 @@ Ownership is never something a caller states: `forceProfileOwner` stamps `user`
 from the authenticated request, `preventDuplicateProfile` refuses a second
 profile, and a unique index backs both.
 
+### Account data
+
+Learners download their data and delete their account on the settings page
+(#106, `src/features/account`).
+
+- **`account-data.ts` decides for every field that can point at a user**:
+  `accountData` goes with the account (and names the part of the download it
+  is), `emptiedWithAccount` stays without the name. A test compares the two
+  lists with the Payload config, so a new relationship to `users` fails until
+  somebody decides about it.
+- **Deleting** (`AccountService.deleteOwnAccount`) logs in with the password
+  given and deletes, in one transaction: a wrong password counts toward the
+  lock, and the session a login starts never outlives a deletion that fails.
+  Whose account it is comes from the session. Deletions take turns within a
+  process (`Turns`): each can need a second connection of the database pool.
+- **The rules are hooks on `users`**, so the admin area's delete follows them
+  too: `keepLastAdmin` refuses a deletion, of one or of many, that would leave no
+  active admin, before anything has started (admins leaving at once wait for each
+  other), then `removeAccountData` locks the user and
+  deletes their data, one statement per collection. The foreign keys are `ON
+  DELETE SET NULL` on `NOT NULL` columns, so the data has to go first.
+  Feedback stays: that of this sender loses the sender and the address they
+  gave, whatever the address is. An address alone proves nothing, because
+  nobody has to own the one they sign up with, so other feedback is left alone.
+- **A deleted user stays deleted** (`src/lib/payload/deleted-users.ts`): Payload
+  writes sessions with an upsert, so a login that overlapped the deletion
+  inserted the account again. Every update of a user now locks the row first
+  and writes nothing when it is gone.
+- **The download** (`own-data.ts`, `/{locale}/settings/data`) is sent while it
+  is read, 1,000 documents at a time. It is a file, so `proxy.ts` leaves it the
+  closed content security policy instead of a page's. The learner's feedback is
+  in it by its sender, as they sent it: not how it was handled, nor by whom.
+
 ### Support-mode precedence
 
 `resolveSupportMode` reads account, then cookie, then UI locale. A signed-in
@@ -309,10 +342,8 @@ repositories (`in-memory.ts`).
   path, added from a page, starting batch), `known`, `retired` (#41; not
   writable by learners) and `addedAt`. Owned like the learner profile:
   `forceVocabularyOwner` stamps the requester; reads and updates are scoped
-  to `learner = me`; only admins delete. Deleting a user first deletes their
-  vocabulary and learner profile (`removeLearnerData`, a `beforeDelete` hook
-  on users, in the same transaction): both foreign keys are `ON DELETE SET
-  NULL` on `NOT NULL` columns.
+  to `learner = me`; only admins delete. Deleting a user first deletes what
+  belongs to them (see "Account data").
 - **Learning stage**: a known word is learnt; a word in review is learnt from
   an FSRS stability of 21 days (`learningStageOf`). Review state comes from
   the review cards through `ReviewStatePort` (`PayloadReviewCards`).
@@ -367,8 +398,7 @@ repositories in `grammar-path-in-memory.ts` and the Payload adapters in
   array. **Grammar Done Marks**: one per learner and topic, `done` true or
   false. A learner reads only their own (`learner = me`) and writes neither
   through the API: the server actions write for the learner they checked.
-  Admins read and write all. Both are removed with the user
-  (`removeLearnerData`).
+  Admins read and write all. Both are removed with the user.
 - **Pages**: `getGrammarPath()` (server, per request) is null with the option
   off (the plain view). With it on the grammar list marks each topic, and a
   topic page shows its mark, the learner's progress and the mark done / not
@@ -676,7 +706,7 @@ the page's data from one view-model function, `ProgressService.getProgress`
   pool connection while the state reads need others. Days without activity have no row; the coverage history (last 90
   days) carries the last value forward, starting from the latest row before
   the window. A learner reads only their own rows and writes none through the
-  API; `removeLearnerData` deletes them with the learner.
+  API; they are deleted with the learner.
 - **Page** (`progress-page-content.tsx`): server-rendered; each chart (the
   coverage history's lines, the reviews' bars) is decorative and repeated as
   a table in a `<details>`, so the page reads without the charts and without
@@ -1311,7 +1341,11 @@ is no `_status` and the publish-gate hooks do not apply. And its `create` access
 open to anonymous visitors, because reporting a problem must not require an
 account — which is why every submission rule lives in its hooks. See **Write path**
 below. Reads, updates, and deletes stay editorial: admins and editors triage,
-only admins delete, and the public cannot read the queue at all. The optional
+only admins delete, and the public cannot read the queue at all. `sender` is the
+account that was signed in when the report was sent (#106): `setFeedbackSender`
+takes it from the session, no request can set or change it, and feedback from
+before the field, or from a visitor, has none. Feedback can't be duplicated: the
+copy would put the reporter's words and address under an editor's name. The optional
 reply email is personal data and is readable by admins only, not editors.
 A report stores both a polymorphic relationship, for one-click navigation from the
 queue, and a `relatedSlug` snapshot, so a renamed or deleted target still leaves a
@@ -1425,6 +1459,10 @@ is used by the action, the hook, and the tests. It returns message *keys* rather
 than English prose, so a bilingual form chooses the wording with next-intl instead
 of being locked to whatever the server wrote. Unknown keys are dropped, so an
 injected `status` cannot ride along even before access control sees it.
+
+**Learners follow the visitors' rules.** The rate limit and the schema in the
+feedback hooks let only admins and editors past, not everybody who is signed in:
+the form sends a report as the learner, so that it has a sender.
 
 **Writing on behalf of a signed-in user.** `createDocument` is the anonymous
 write path. `createDocumentAs`, `updateDocumentAs`, and `findOneAs` are its

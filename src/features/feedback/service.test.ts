@@ -66,6 +66,7 @@ describe('FeedbackService', () => {
         submitterLocale: 'en',
       },
       undefined,
+      undefined,
     )
   })
 
@@ -108,6 +109,7 @@ describe('FeedbackService', () => {
     expect(feedback.createSubmission).toHaveBeenCalledWith(
       expect.anything(),
       headers,
+      undefined,
     )
   })
 

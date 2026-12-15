@@ -52,7 +52,7 @@ export async function transactionOf(
 ): Promise<SqlExecutor | null> {
   const session = await sessionOf(payload, req)
   if (session === undefined) {
-    throw new Error('An import conflict action runs in a transaction: its lock would not hold without one.')
+    throw new Error('A lock needs a transaction: it would not hold without one.')
   }
   return session
 }

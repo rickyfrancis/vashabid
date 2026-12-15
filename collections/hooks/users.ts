@@ -1,3 +1,4 @@
+import { sql } from '@payloadcms/db-postgres/drizzle'
 import {
   AuthenticationError,
   type CollectionBeforeDeleteHook,
@@ -5,9 +6,11 @@ import {
   type CollectionBeforeOperationHook,
   type CollectionBeforeValidateHook,
   type ValidationFieldError,
+  type Where,
 } from 'payload'
 import { APIError, ValidationError } from 'payload'
 
+import { accountData, namesUser } from '../../src/features/account/account-data'
 import {
   SIGNUP_RATE_LIMIT,
   SIGNUP_RATE_LIMIT_WINDOW_MS,
@@ -17,6 +20,8 @@ import {
   type AuthFieldErrors,
 } from '../../src/features/auth/validation'
 import { getActivePayloadUser } from '../../src/lib/payload/access/values'
+import { lockUser } from '../../src/lib/payload/deleted-users'
+import { documentLockKey, lockDocumentInRequest, transactionOf } from '../../src/lib/worter-import/conflict-lock'
 import {
   SlidingWindowRateLimiter,
   positiveIntFromEnv,
@@ -195,11 +200,45 @@ export const forceLearnerDefaults: CollectionBeforeValidateHook = ({
   }
 }
 
+/** The name of the refusal below; an error loses its prototype across module boundaries. */
+export const LAST_ADMIN_ERROR = 'LastAdmin'
+
 /**
- * Removes what belongs to an account (its exercise results, done marks and
- * read marks, progress snapshots, review log, review cards, memory hooks,
- * vocabulary entries and learner profile) before the account itself is
- * deleted.
+ * Refuses to delete the last active admin, alone or among others, whoever asks.
+ * Before the operation, so that nothing has started: a bulk delete commits what
+ * it did for a document its later hooks refuse, and Payload deletes the
+ * preferences of every selected user, refused or not.
+ *
+ * Admins leaving at once wait for each other here until the transaction ends.
+ */
+export const keepLastAdmin: CollectionBeforeOperationHook = async ({ args, operation, overrideAccess, req }) => {
+  if (operation !== 'delete') return
+  // Payload checks access after this. Whoever may not delete must not learn from the answer whom they selected.
+  if (!overrideAccess && getActivePayloadUser(req.user)?.role !== 'admin') return
+  const { id, where } = args as { id?: number | string; where?: Where }
+  const selected: undefined | Where = id === undefined ? where : { id: { equals: id } }
+  if (!selected) return
+
+  const activeAdmins: Where = { and: [{ role: { equals: 'admin' } }, { accountStatus: { equals: 'active' } }] }
+  const count = async (which: Where) =>
+    (await req.payload.count({ collection: 'users', overrideAccess, req, where: which })).totalDocs
+  const leaving = () => count({ and: [activeAdmins, selected] })
+
+  if ((await leaving()) === 0) return
+  await lockDocumentInRequest(req.payload, req, documentLockKey('users:active-admins'))
+  // Again: another one may have left while this waited.
+  const admins = await count(activeAdmins)
+  if (admins === 0 || (await leaving()) < admins) return
+
+  const refusal = new APIError('This is the last active admin. Make another account an admin first.', 403, null, true)
+  refusal.name = LAST_ADMIN_ERROR
+  throw refusal
+}
+
+/**
+ * Removes what belongs to an account (`accountData`) before the account itself
+ * is deleted, whoever deletes it. The feedback it sent stays, without the
+ * sender and the address they gave.
  *
  * The generated foreign keys are `ON DELETE set null` against `NOT NULL`
  * columns, so a delete would fail on the constraint rather than cascade. It
@@ -209,34 +248,21 @@ export const forceLearnerDefaults: CollectionBeforeValidateHook = ({
  * the behaviour identical on the schema-push path used in development and the
  * migration path used in production.
  *
- * The nested deletes are passed `req` so they share the outer transaction: if
- * the user delete is rolled back, the rows come back with it.
+ * One statement per collection, not one per document: a learner can have tens
+ * of thousands of review log entries. `req` puts them in the transaction of
+ * the delete: if that is rolled back, the rows come back with it. The user is
+ * locked first, so no row is added behind the delete's back.
  */
-export const removeLearnerData: CollectionBeforeDeleteHook = async ({ id, req }) => {
-  // The review log points at the review cards, so it goes first.
-  for (const collection of [
-    'exercise-results',
-    'grammar-done-marks',
-    'read-marks',
-    'progress-snapshots',
-    'review-logs',
-    'review-cards',
-    'learner-hooks',
-    'vocabulary',
-  ] as const) {
-    await req.payload.delete({
-      collection,
-      overrideAccess: true,
-      req,
-      where: { learner: { equals: id } },
-    })
+export const removeAccountData: CollectionBeforeDeleteHook = async ({ id, req }) => {
+  await lockUser(req, id, 'delete')
+  // Only by its sender: an address is no proof of who wrote a report, as nobody has to own the one they sign up with.
+  const database = await transactionOf(req.payload, req)
+  await database?.execute(
+    sql`UPDATE "feedback" SET "sender_id" = NULL, "email" = NULL WHERE "sender_id" = ${id}`,
+  )
+  for (const data of accountData) {
+    await req.payload.db.deleteMany({ collection: data.collection, req, where: namesUser(data, id) })
   }
-  await req.payload.delete({
-    collection: 'learner-profiles',
-    overrideAccess: true,
-    req,
-    where: { user: { equals: id } },
-  })
 }
 
 export const rejectSuspendedLogin: CollectionBeforeLoginHook<

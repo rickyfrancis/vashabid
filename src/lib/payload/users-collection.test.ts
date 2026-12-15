@@ -12,7 +12,6 @@ import {
   enforceSignupSubmission,
   forceLearnerDefaults,
   rejectSuspendedLogin,
-  removeLearnerData,
   SEED_CONTEXT_FLAG,
 } from '../../../collections/hooks/users'
 import { PASSWORD_MIN_LENGTH } from '../../features/auth/constants'
@@ -354,44 +353,11 @@ describe('users collection hooks', () => {
 })
 
 describe('deleting a user', () => {
-  test("removes the user's exercise results, done marks, read marks, review log, review cards, memory hooks, vocabulary and learner profile before the user row goes, in the same transaction", async () => {
-    // Both foreign keys are `ON DELETE SET NULL` on `NOT NULL` columns, so the
-    // rows must be gone before Postgres deletes the user (afterDelete is too late).
-    expect((Users.hooks?.beforeDelete ?? []).map((hook) => hook.name)).toEqual([
-      'removeLearnerData',
-    ])
+  test("removes the account's data before the user row goes", () => {
+    // The foreign keys are `ON DELETE SET NULL` on `NOT NULL` columns, so the
+    // rows must be gone before Postgres deletes the user (afterDelete is too
+    // late). What goes is tested in `src/features/account`.
+    expect((Users.hooks?.beforeDelete ?? []).map((hook) => hook.name)).toEqual(['removeAccountData'])
     expect(Users.hooks?.afterDelete ?? []).toEqual([])
-
-    const remove = vi.fn(async () => ({ docs: [], errors: [] }))
-    const req = { payload: { delete: remove } } as unknown as PayloadRequest
-
-    await removeLearnerData({ collection: Users as never, context: {}, id: 17, req })
-
-    // The review log points at the cards, so it goes first.
-    expect((remove.mock.calls as unknown as [{ collection: string }][]).map(([args]) => args.collection)).toEqual([
-      'exercise-results',
-      'grammar-done-marks',
-      'read-marks',
-      'progress-snapshots',
-      'review-logs',
-      'review-cards',
-      'learner-hooks',
-      'vocabulary',
-      'learner-profiles',
-    ])
-    for (const collection of ['exercise-results', 'grammar-done-marks', 'read-marks', 'progress-snapshots', 'review-logs', 'review-cards', 'learner-hooks', 'vocabulary']) {
-      expect(remove).toHaveBeenCalledWith({
-        collection,
-        overrideAccess: true,
-        req,
-        where: { learner: { equals: 17 } },
-      })
-    }
-    expect(remove).toHaveBeenCalledWith({
-      collection: 'learner-profiles',
-      overrideAccess: true,
-      req,
-      where: { user: { equals: 17 } },
-    })
   })
 })

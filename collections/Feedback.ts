@@ -21,6 +21,7 @@ import {
   enforceFeedbackSubmission,
   forceNewFeedbackStatus,
   recordFeedbackModeration,
+  setFeedbackSender,
 } from './hooks/feedback'
 
 export {
@@ -73,6 +74,8 @@ const statusLabels: Record<(typeof feedbackStatuses)[number], string> = {
  */
 export const Feedback: CollectionConfig = {
   slug: 'feedback',
+  // A copy would be a report nobody sent, with a reporter's words and address under an editor's name.
+  disableDuplicate: true,
   access: {
     admin: canAccessAdminPanel,
     create: () => true,
@@ -198,6 +201,23 @@ export const Feedback: CollectionConfig = {
       ],
     },
     {
+      name: 'sender',
+      type: 'relationship',
+      // `setFeedbackSender` says it, from the session. No request does.
+      access: {
+        create: () => false,
+        read: isAdminOrEditorField,
+        update: () => false,
+      },
+      admin: {
+        description: 'The account that was signed in when the report was sent. Empty for a visitor, and once the account is deleted.',
+        readOnly: true,
+      },
+      label: 'Sender',
+      maxDepth: 0,
+      relationTo: 'users',
+    },
+    {
       type: 'collapsible',
       admin: {
         position: 'sidebar',
@@ -271,10 +291,12 @@ export const Feedback: CollectionConfig = {
     beforeChange: [recordFeedbackModeration],
     beforeOperation: [enforceFeedbackRateLimit],
     // Order matters: validate the payload, then force the trusted moderation
-    // defaults, then check the relationship agrees with the content type.
+    // defaults and the sender, then check the relationship agrees with the
+    // content type.
     beforeValidate: [
       enforceFeedbackSubmission,
       forceNewFeedbackStatus,
+      setFeedbackSender,
       assertRelatedMatchesType,
     ],
   },

@@ -333,6 +333,13 @@ The word a retired word became: the one active word with the same lemma and anot
 more than one, no successor can be told.
 _Avoid_: replacement, new version
 
+**Account data**:
+Everything Vashabid keeps that belongs to one account: the learner profile, vocabulary, review cards and review log,
+exercise results, done and read marks, progress snapshots and the learner's own memory hooks. The learner can download
+it and it is deleted with the account. The feedback they sent while signed in is in the download too, but stays when the
+account goes, without its sender and the address they gave.
+_Avoid_: user data, personal data export
+
 **Ready topic**:
 A grammar topic the learner's vocabulary is now large enough for: at least 10 sentences labelled with it use only
 words in the vocabulary, and every topic it builds on is ready. For a visitor, a topic whose first batch is at most

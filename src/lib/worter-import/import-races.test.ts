@@ -115,7 +115,10 @@ describe.skipIf(!url)('races around one imported document (real Postgres)', () =
     )
     const db = (payload.db as unknown as { drizzle: { execute(query: unknown): Promise<{ rows: Data[] }> } }).drizzle
     for (let tries = 0; tries < 100 && !done; tries += 1) {
-      const { rows } = await db.execute(sql`SELECT count(*)::int AS waiting FROM pg_locks WHERE NOT granted`)
+      const { rows } = await db.execute(
+        // In this database only: other test files wait for locks on the same server.
+        sql`SELECT count(*)::int AS waiting FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`,
+      )
       if (Number(rows[0]?.waiting) > 0) return
       await new Promise((resolve) => setTimeout(resolve, 50))
     }
