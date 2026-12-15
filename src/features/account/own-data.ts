@@ -4,7 +4,7 @@ import type { SessionUser } from '@/features/auth/types'
 import { accountData, emptiedWithAccount, namesUser } from './account-data'
 
 /** What the download says about the account itself. */
-export const accountFields = ['email', 'displayName', 'uiLocale', 'supportMode', 'createdAt', 'updatedAt'] as const
+export const accountFields = ['email', 'addressConfirmed', 'displayName', 'uiLocale', 'supportMode', 'createdAt', 'updatedAt'] as const
 
 /**
  * What it leaves out: the password, tokens and sessions, the state of the
@@ -16,6 +16,7 @@ export const accountFieldsLeftOut = [
   'resetPasswordToken',
   'resetPasswordExpiration',
   'resetPasswordRequestedAt',
+  'passwordResetAt',
   'sessions',
   'loginAttempts',
   'lockUntil',

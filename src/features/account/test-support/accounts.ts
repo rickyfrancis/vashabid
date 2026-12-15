@@ -35,13 +35,18 @@ async function make(payload: Payload, collection: CollectionSlug, data: Row, opt
 export async function createAccount(
   payload: Payload,
   name: string,
-  { accountStatus = 'active', role = 'learner' }: { accountStatus?: string; role?: string } = {},
+  {
+    accountStatus = 'active',
+    addressConfirmed = false,
+    role = 'learner',
+    uiLocale = 'bn',
+  }: { accountStatus?: string; addressConfirmed?: boolean; role?: string; uiLocale?: 'bn' | 'en' } = {},
 ): Promise<TestAccount> {
   const email = `${name.toLowerCase().replaceAll(' ', '-')}@example.com`
   const id = await make(
     payload,
     'users',
-    { accountStatus, displayName: name, email, password: PASSWORD, role, supportMode: 'both', uiLocale: 'bn' },
+    { accountStatus, addressConfirmed, displayName: name, email, password: PASSWORD, role, supportMode: 'both', uiLocale },
     // Without the seed's mark every new account is a learner; a visitor's sign-ups are limited.
     { context: { [SEED_CONTEXT_FLAG]: true }, user: { accountStatus: 'active', collection: 'users', id: 0, role: 'admin' } },
   )
@@ -110,6 +115,8 @@ export async function fillAccount(payload: Payload, { email, id }: TestAccount, 
   await make(payload, 'grammar-done-marks', { ...own, done: true, topic: content.topic })
   await make(payload, 'read-marks', { ...own, sentence: content.sentence })
   await make(payload, 'progress-snapshots', { ...own, day: '2026-12-01T00:00:00.000Z', wordsLearning: 2 })
+
+  await make(payload, 'account-links', { expiresAt: AT, kind: 'confirm-address', tokenHash: `hash of the link of ${id}`, user: id })
 
   const user = { relationTo: 'users', value: id }
   await payload.db.create({ collection: 'payload-preferences', data: { key: 'collection-words', user, value: { limit: 10 } } })

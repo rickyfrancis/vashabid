@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import sharp from 'sharp'
 
+import { emailEnv } from '../../src/features/account-links/test-support/env'
 import { hasBuild, send, startApp, type Answer } from './support/app-server'
 import { policyErrors } from './support/policy-errors'
 import { SITE_PAGES } from './support/site-pages'
@@ -20,7 +21,8 @@ let app: Awaited<ReturnType<typeof startApp>>
 
 test.beforeAll(async () => {
   // `localhost` may use the admin area and the API, `127.0.0.1` is a public host.
-  app = await startApp({ HTTPS_ONLY: '', PRIVATE_HOSTS: 'localhost' })
+  // With email, as some pages exist only then. No mail server listens on that port.
+  app = await startApp({ ...emailEnv(1), HTTPS_ONLY: '', PRIVATE_HOSTS: 'localhost' })
 })
 
 test.afterAll(() => app?.stop())
@@ -76,7 +78,9 @@ test.describe('the headers', () => {
     for (const locale of ['en', 'bn']) {
       for (const page of [...SITE_PAGES, 'no-such-page', 'no-such.page']) {
         const answer = await send(app.port, `/${locale}/${page}`.replace(/\/$/, ''), { headers: onPublicHost() })
-        expect({ page, ...securityHeaders(answer) }).toEqual({ page, ...withPolicy(SITE_POLICY) })
+        // The address of these holds a secret.
+        const referrer = ['confirm-address', 'reset-password'].includes(page) ? 'no-referrer' : 'strict-origin-when-cross-origin'
+        expect({ page, ...securityHeaders(answer) }).toEqual({ page, ...withPolicy(SITE_POLICY), referrer })
       }
     }
   })

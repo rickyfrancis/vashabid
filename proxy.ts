@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import createMiddleware from 'next-intl/middleware'
 import { routing } from '@/features/i18n/routing'
 import { isPrivateHost, isUploadedImage, plainNotFound } from '@/lib/private-hosts'
-import { contentSecurityPolicy, httpsOnlyHeader, isHttpsOnly, permissionsPolicy } from '@/lib/security-headers'
+import { contentSecurityPolicy, httpsOnlyHeader, isHttpsOnly, permissionsPolicy, tokenPageHeaders } from '@/lib/security-headers'
 
 const localize = createMiddleware(routing)
 
@@ -43,6 +43,9 @@ function answer(request: NextRequest): Response {
 
 const DOWNLOAD = new RegExp(`^/(?:${routing.locales.join('|')})/settings/data$`)
 
+/** The pages a link from an email opens (#107): whoever has their address can use the link. */
+const HOLDS_TOKEN = /\/(?:reset-password|confirm-address)\/?$/
+
 /** Files, and addresses that look like one. Next.js answers some of these with a page too, such as `/en/no.such`. */
 const NOT_LOCALIZED = /^\/(?:_next|_vercel)|\./
 
@@ -64,6 +67,9 @@ function withPagePolicy(area: 'admin' | 'site', request: NextRequest, respond: (
   const response = respond(request)
   response.headers.set('content-security-policy', policy)
   response.headers.set('permissions-policy', permissionsPolicy(request.nextUrl.pathname))
+  if (HOLDS_TOKEN.test(request.nextUrl.pathname)) {
+    for (const { key, value } of tokenPageHeaders) response.headers.set(key, value)
+  }
   return response
 }
 

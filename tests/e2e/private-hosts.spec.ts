@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import sharp from 'sharp'
 
+import { emailEnv } from '../../src/features/account-links/test-support/env'
 import { hasBuild, send, startApp, type Answer } from './support/app-server'
 import { SITE_PAGES } from './support/site-pages'
 
@@ -14,7 +15,8 @@ test.skip(!hasBuild && !process.env.CI, 'needs the production build: run `pnpm b
 let app: Awaited<ReturnType<typeof startApp>>
 
 test.beforeAll(async () => {
-  app = await startApp({ PRIVATE_HOSTS: 'localhost' })
+  // With email, as some pages exist only then. No mail server listens on that port.
+  app = await startApp({ ...emailEnv(1), PRIVATE_HOSTS: 'localhost' })
 })
 
 test.afterAll(() => app?.stop())

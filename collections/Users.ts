@@ -10,11 +10,16 @@ import {
   canUnlockUsers,
   canUpdateOwnEmail,
   canUpdateUsers,
+  nobodyField,
   userRoles,
 } from '../src/lib/payload/access'
 import { locales } from '../src/features/i18n/types'
 import { supportModes } from '../src/features/i18n/support-mode'
+import { decideOnAddress } from '../src/lib/payload/old-address'
+import { forgottenPasswordEndpoints } from './endpoints/forgotten-password'
 import {
+  confirmEditorialAddress,
+  endOpenLinks,
   enforceSignupRateLimit,
   enforceSignupSubmission,
   forceLearnerDefaults,
@@ -66,14 +71,17 @@ export const Users: CollectionConfig = {
     tokenExpiration: 60 * 60 * 24 * 7,
     verify: false,
   },
+  endpoints: forgottenPasswordEndpoints,
   hooks: {
+    // `decideOnAddress` last: it looks at what the others made of the address.
+    beforeChange: [endOpenLinks, decideOnAddress],
     beforeLogin: [rejectSuspendedLogin],
     beforeDelete: [removeAccountData],
     beforeOperation: [enforceSignupRateLimit, keepLastAdmin],
     // Order matters: validate the payload, then force the trusted role and
     // status, which runs after field access has already stripped any injected
-    // value.
-    beforeValidate: [enforceSignupSubmission, forceLearnerDefaults],
+    // value. Whether the address counts as confirmed follows from the role.
+    beforeValidate: [enforceSignupSubmission, forceLearnerDefaults, confirmEditorialAddress],
   },
   fields: [
     {
@@ -124,6 +132,27 @@ export const Users: CollectionConfig = {
       })),
       required: true,
       saveToJWT: true,
+    },
+    {
+      name: 'addressConfirmed',
+      type: 'checkbox',
+      access: {
+        create: canManageUserSecurityFields,
+        update: canManageUserSecurityFields,
+      },
+      admin: {
+        description: 'Whoever has this account can read its email. Only then can it get a link for a new password.',
+        position: 'sidebar',
+      },
+      defaultValue: false,
+      label: 'Email address confirmed',
+    },
+    {
+      // When a link from an email last set the password. `withoutOldCredentials` tells older copies of a user by it.
+      name: 'passwordResetAt',
+      type: 'date',
+      access: { create: nobodyField, update: nobodyField },
+      hidden: true,
     },
     {
       name: 'uiLocale',

@@ -25,6 +25,8 @@ export interface SessionUser {
    * handed to a repository satisfies `getActivePayloadUser` as-is.
    */
   accountStatus: 'active'
+  /** Whether they have opened a link sent to their address (#107). */
+  addressConfirmed: boolean
   displayName: string
   email: string
   id: number | string

@@ -1,0 +1,88 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { headers } from 'next/headers'
+import { notFound, redirect } from 'next/navigation'
+import { after } from 'next/server'
+
+import { clearAuthCookie } from '@/features/auth/cookies.server'
+import { getSession } from '@/features/auth/session.server'
+import { parseEmail } from '@/features/auth/validation'
+import { defaultLocale, isLocale } from '@/features/i18n/types'
+import { parseEmailSettings } from '@/lib/email'
+import { resolveClientKey } from '@/lib/rate-limit'
+import { AccountLinkService, kindOf, type ConfirmAddressResult, type ResetPasswordResult } from './service'
+import type { ConfirmAddressFormState, ForgotPasswordFormState, NewPasswordFormState, ReminderState } from './types'
+
+function text(formData: FormData, field: string): string {
+  const value = formData.get(field)
+  return typeof value === 'string' ? value : ''
+}
+
+function localeOf(formData: FormData) {
+  const value = text(formData, 'locale')
+  return isLocale(value) ? value : defaultLocale
+}
+
+/**
+ * Asks for a link to set a new password. Nobody has looked for an account when the answer goes out, so neither the
+ * answer nor its time says whether there is one.
+ */
+export async function requestPasswordReset(_previousState: ForgotPasswordFormState, formData: FormData): Promise<ForgotPasswordFormState> {
+  if (!parseEmailSettings()) notFound()
+  const email = parseEmail(text(formData, 'email'))
+  if (!email) return { email: text(formData, 'email'), status: 'invalid' }
+
+  const visitor = resolveClientKey(await headers())
+  after(() => new AccountLinkService().requestPasswordReset(email, visitor))
+  return { email, status: 'sent' }
+}
+
+/** Sets a new password with the token of a link. It ends on an address without the token. */
+export async function setNewPassword(_previousState: NewPasswordFormState, formData: FormData): Promise<NewPasswordFormState> {
+  const service = new AccountLinkService()
+  let result: ResetPasswordResult
+  try {
+    result = await service.resetPassword(text(formData, 'token'), text(formData, 'password'))
+  } catch (error) {
+    console.error(`A new password could not be set (${kindOf(error)}).`)
+    return { status: 'failed' }
+  }
+  if (result.kind === 'invalid') return { error: result.error, status: 'invalid' }
+  if (result.kind === 'dead-link') return { status: 'dead-link' }
+
+  const { account } = result
+  after(() => service.sendPasswordChanged(account))
+  // This browser may have been signed in to the account, and that has ended. Somebody else's session goes on.
+  if (!(await getSession())) await clearAuthCookie()
+  revalidatePath('/', 'layout')
+  redirect(`/${localeOf(formData)}/reset-password?done=1`)
+}
+
+/** Confirms the address of an account with the token of a link. */
+export async function confirmAddress(_previousState: ConfirmAddressFormState, formData: FormData): Promise<ConfirmAddressFormState> {
+  let result: ConfirmAddressResult
+  try {
+    result = await new AccountLinkService().confirmAddress(text(formData, 'token'))
+  } catch (error) {
+    console.error(`An address could not be confirmed (${kindOf(error)}).`)
+    return { status: 'failed' }
+  }
+  if (result.kind === 'dead-link') return { status: 'dead-link' }
+
+  // The reminder is part of the layout.
+  revalidatePath('/', 'layout')
+  redirect(`/${localeOf(formData)}/confirm-address?done=1`)
+}
+
+/** Sends the signed-in learner a new link to confirm their address. Over a limit the answer is the same. */
+export async function sendConfirmationAgain(): Promise<ReminderState> {
+  if (!parseEmailSettings()) notFound()
+  const session = await getSession()
+
+  if (session) {
+    const visitor = resolveClientKey(await headers())
+    after(() => new AccountLinkService().requestConfirmation(session.user.email, visitor))
+  }
+  return { status: 'sent' }
+}

@@ -5,7 +5,9 @@ import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { buildConfig } from 'payload'
 import sharp from 'sharp'
 
+import { AccountLinks } from './collections/AccountLinks'
 import { Batches } from './collections/Batches'
+import { EmailCounts } from './collections/EmailCounts'
 import { Examples } from './collections/Examples'
 import { ReadingPool } from './collections/ReadingPool'
 import { GradedInputLinks } from './collections/GradedInputLinks'
@@ -42,6 +44,7 @@ import { CefrMilestones } from './globals/CefrMilestones'
 import { GenderImages } from './globals/GenderImages'
 import { OutsideLinks } from './globals/OutsideLinks'
 import { withContentLimits } from './src/lib/api-limits'
+import { emailAdapter, parseEmailSettings } from './src/lib/email'
 import { withPagesReadByID } from './src/lib/paged-reads'
 import { keepDeletedUsersDeleted } from './src/lib/payload/deleted-users'
 
@@ -50,6 +53,8 @@ const dirname = path.dirname(filename)
 
 const databasePush =
   process.env.DATABASE_PUSH !== 'false' && process.env.NODE_ENV !== 'production'
+
+const emailSettings = parseEmailSettings()
 
 const config = buildConfig({
   admin: {
@@ -93,9 +98,12 @@ const config = buildConfig({
     Feedback,
     ImportRuns,
     ImportConflicts,
+    AccountLinks,
+    EmailCounts,
   ]).map(withNestedFieldsKept),
   globals: [CefrMilestones, OutsideLinks, GenderImages].map(withNestedFieldsKept),
   editor: lexicalEditor(),
+  email: emailSettings ? emailAdapter(emailSettings) : undefined,
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),

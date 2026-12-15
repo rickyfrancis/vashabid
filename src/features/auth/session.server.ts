@@ -29,6 +29,7 @@ function toSessionUser(user: Record<string, unknown>): SessionUser | null {
 
   return {
     accountStatus: 'active',
+    addressConfirmed: user.addressConfirmed === true,
     displayName:
       typeof user.displayName === 'string' && user.displayName.trim() !== ''
         ? user.displayName

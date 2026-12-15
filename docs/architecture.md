@@ -207,6 +207,32 @@ rather than a hardcoded copy.
 Route protection lives in the page and layout server components, not in
 `proxy.ts`. The proxy stays locale routing only.
 
+### Confirmed addresses and account links
+
+`src/features/account-links` sends a learner a link to confirm their address or to set a new password (#107). It exists
+only with email settings (`src/lib/email`); without them its pages are not found and nothing leads to them.
+
+- **Neither Payload's `verify` nor its reset is used.** `verify` would shut learners out until they confirm. The reset
+  keeps its token as it is, takes the link's host from the request and sends before it answers. `endpoints` on `users`
+  replace both of its routes, so `/admin/forgot` sends our link too.
+- **`account-links`** holds one link per account and kind: the SHA-256 of its token and when it expires. No API reads it.
+  A new link replaces the last one, and using one deletes it, in the transaction that does its work. Both lock the user
+  first, so of two requests at once one finds the link gone.
+- **Opening a link changes nothing**, as mail scanners open links too. The button on the page does the work and ends on
+  the same page without the token. `proxy.ts` sends those pages with `no-referrer`, `noindex` and `no-store`.
+- **`users.addressConfirmed`** is set by the link, or by an admin. Only confirmed, active accounts get a link for a new
+  password: anybody can sign up with somebody else's address. A changed address is unconfirmed again and its links are
+  deleted (`endOpenLinks`).
+- **A new password** ends every session and the wrong-password lock. Payload's login and logout write a whole, possibly
+  old copy of the user, which could bring the old password back. `passwordResetAt` marks the reset:
+  `withoutOldCredentials` drops password and sessions from a copy read before it.
+  The address and its confirmation are only written by an update that changes one of them: `decideOnAddress` notes it,
+  `withoutOldAddress` puts the current pair into every other write.
+- **Nobody learns whether an address has an account.** Looking for it starts after the answer (`after`), so the answer is
+  the same and takes as long. A slow or broken mail server is nobody's problem either. Sign-up still names an address
+  that is taken.
+- **Limits**: `limits.ts`. The day's count is in `email-counts`, raised by one statement.
+
 ### Learner profiles
 
 `users` is identity. `learner-profiles` is how one learner wants to study —

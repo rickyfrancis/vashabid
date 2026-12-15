@@ -62,6 +62,7 @@ The frontend lives at [http://localhost:3000](http://localhost:3000).
 | `MEDIA_DIR` | Unset: the checkout's `media/` folder (git-ignored) | Unset | Absolute path outside the checkout, on storage that survives a redeploy; see [Uploaded images](#uploaded-images) |
 | `HTTPS_ONLY` | Unset: off | Unset | `true` only when nothing else under the same host name is served over plain HTTP; see [Security headers](#security-headers) |
 | `PRIVATE_HOSTS` | Unset: the admin area and the API answer on every host | Unset | Host names that may use the admin area and the API; see [Admin area on private addresses](#admin-area-on-private-addresses) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`, `EMAIL_FROM_NAME`, `SITE_URL` | Unset: no email | Unset | All seven or none; see [Email](#email) |
 
 Never point local development at your VPS database while `DATABASE_PUSH=true`. Push auto-syncs schema changes and can alter or drop columns destructively.
 
@@ -255,6 +256,41 @@ subdomains (`Strict-Transport-Security`).
 
 After a Payload upgrade, a failing test says when the admin's theme script or JSON editor changed and what the new
 value is.
+
+### Email
+
+With a mail server, learners confirm their address after sign-up and can set a new password when they forget theirs.
+Without one the site works, and shows nothing of this.
+
+| Variable | Value |
+|---|---|
+| `SMTP_HOST`, `SMTP_PORT` | The provider's mail server. Port 465 speaks TLS at once; on any other port the app asks for TLS (`STARTTLS`) and sends nothing without it |
+| `SMTP_USER`, `SMTP_PASSWORD` | The provider's credentials for sending (deploy secrets) |
+| `EMAIL_FROM`, `EMAIL_FROM_NAME` | The sender, such as `noreply@example.com` and `Vashabid` |
+| `SITE_URL` | The site's public address, such as `https://www.example.com`. Every link in an email starts with it, whatever host a request came to. `http://` only for localhost |
+| `EMAIL_LIMIT_PER_ADDRESS` | Emails an hour to one address. Optional, 3 |
+| `EMAIL_LIMIT_PER_VISITOR` | Requests an hour from one visitor. Optional, 10 |
+| `EMAIL_LIMIT_PER_DAY` | Emails a day (UTC) from the whole site. Optional, 90: below the 100 of a free plan |
+
+- **All of the first seven or none.** A half-filled set, or a value that can't be right, stops the app at start, and the
+  log says which.
+- The app reads them at start: change them and restart, no new build needed.
+- **Over a limit** no email goes out, and the page says the same as always. The notice that a password was changed is
+  counted but always sent. The count of the day is in the database; the hourly ones start again with the app.
+- **A failed email** is not sent again. The log has a line `An email could not be sent (…)` with the kind of error, never
+  the address or the link.
+
+**At the mail provider:**
+
+1. Add the domain of `EMAIL_FROM` and create the DNS records it asks for (SPF and DKIM), so that others accept the
+   emails. Add a DMARC record for the domain too.
+2. Create credentials that may only send, for this domain only.
+3. **Turn off click and open tracking.** Tracking rewrites the links to lead over the provider's server, which would then
+   see every link to set a new password.
+4. Send yourself one: sign up with an address of your own, confirm it, then ask for a new password.
+
+**To try it locally**, run a mail catcher such as Mailpit and set `SMTP_HOST=localhost`, its port, any user and password,
+and `SITE_URL=http://localhost:3000`. Only a mail server on the same machine may do without TLS.
 
 ### Uploaded images
 

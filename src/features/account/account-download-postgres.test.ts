@@ -74,6 +74,7 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
       'vocabulary',
     ])
     expect(data.account).toEqual({
+      addressConfirmed: false,
       createdAt: expect.any(String),
       displayName: 'Own Learner',
       email: 'own-learner@example.com',

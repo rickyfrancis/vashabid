@@ -27,6 +27,8 @@ export const accountData: readonly UserField[] = [
   { collection: 'learner-hooks', download: 'memoryHooks', field: 'learner' },
   { collection: 'vocabulary', download: 'vocabulary', field: 'learner' },
   { collection: 'learner-profiles', download: 'learnerProfile', field: 'user' },
+  // Open links from emails; only the hash of their token is stored.
+  { collection: 'account-links', download: null, field: 'user' },
   // The admin area's: how its lists look, the documents they have open, and an admin who has this account open.
   { collection: 'payload-preferences', download: null, field: 'user', polymorphic: true },
   { collection: 'payload-locked-documents', download: null, field: 'user', polymorphic: true },

@@ -97,6 +97,8 @@ export interface Config {
     feedback: Feedback;
     'import-runs': ImportRun;
     'import-conflicts': ImportConflict;
+    'account-links': AccountLink;
+    'email-counts': EmailCount;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -134,6 +136,8 @@ export interface Config {
     feedback: FeedbackSelect<false> | FeedbackSelect<true>;
     'import-runs': ImportRunsSelect<false> | ImportRunsSelect<true>;
     'import-conflicts': ImportConflictsSelect<false> | ImportConflictsSelect<true>;
+    'account-links': AccountLinksSelect<false> | AccountLinksSelect<true>;
+    'email-counts': EmailCountsSelect<false> | EmailCountsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -190,6 +194,11 @@ export interface User {
   displayName?: string | null;
   role: 'admin' | 'editor' | 'learner';
   accountStatus: 'active' | 'suspended';
+  /**
+   * Whoever has this account can read its email. Only then can it get a link for a new password.
+   */
+  addressConfirmed?: boolean | null;
+  passwordResetAt?: string | null;
   uiLocale: 'en' | 'bn';
   supportMode: 'en' | 'bn' | 'both';
   updatedAt: string;
@@ -3362,6 +3371,30 @@ export interface ImportConflict {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "account-links".
+ */
+export interface AccountLink {
+  id: number;
+  user: number | User;
+  kind: 'reset-password' | 'confirm-address';
+  tokenHash: string;
+  expiresAt: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "email-counts".
+ */
+export interface EmailCount {
+  id: number;
+  day: string;
+  sent: number;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -3503,6 +3536,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'import-conflicts';
         value: number | ImportConflict;
+      } | null)
+    | ({
+        relationTo: 'account-links';
+        value: number | AccountLink;
+      } | null)
+    | ({
+        relationTo: 'email-counts';
+        value: number | EmailCount;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -3554,6 +3595,8 @@ export interface UsersSelect<T extends boolean = true> {
   displayName?: T;
   role?: T;
   accountStatus?: T;
+  addressConfirmed?: T;
+  passwordResetAt?: T;
   uiLocale?: T;
   supportMode?: T;
   updatedAt?: T;
@@ -4848,6 +4891,28 @@ export interface ImportConflictsSelect<T extends boolean = true> {
   worterVersion?: T;
   resolvedBy?: T;
   resolvedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "account-links_select".
+ */
+export interface AccountLinksSelect<T extends boolean = true> {
+  user?: T;
+  kind?: T;
+  tokenHash?: T;
+  expiresAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "email-counts_select".
+ */
+export interface EmailCountsSelect<T extends boolean = true> {
+  day?: T;
+  sent?: T;
   updatedAt?: T;
   createdAt?: T;
 }

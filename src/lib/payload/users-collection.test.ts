@@ -75,8 +75,8 @@ describe('users collection auth config', () => {
     if (typeof auth !== 'object') throw new Error('auth must be configured')
     expect(auth.maxLoginAttempts).toBe(5)
     expect(auth.lockTime).toBe(10 * 60 * 1000)
-    // No email adapter is configured, so switching verification on would lock
-    // every new learner out behind a mail that only reaches the console.
+    // Payload's verification refuses the login until then. Learners may use
+    // the site before they confirm their address (`addressConfirmed`, #107).
     expect(auth.verify).toBe(false)
   })
 
@@ -88,7 +88,7 @@ describe('users collection auth config', () => {
     const names = (Users.hooks?.beforeValidate ?? []).map((hook) => hook.name)
 
     expect(names).not.toContain('promoteFirstUser')
-    expect(names).toEqual(['enforceSignupSubmission', 'forceLearnerDefaults'])
+    expect(names).toEqual(['enforceSignupSubmission', 'forceLearnerDefaults', 'confirmEditorialAddress'])
   })
 })
 

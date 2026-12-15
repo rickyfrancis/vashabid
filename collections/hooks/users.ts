@@ -1,6 +1,7 @@
 import { sql } from '@payloadcms/db-postgres/drizzle'
 import {
   AuthenticationError,
+  type CollectionBeforeChangeHook,
   type CollectionBeforeDeleteHook,
   type CollectionBeforeLoginHook,
   type CollectionBeforeOperationHook,
@@ -196,8 +197,36 @@ export const forceLearnerDefaults: CollectionBeforeValidateHook = ({
   return {
     ...(data ?? {}),
     accountStatus: 'active',
+    addressConfirmed: false,
     role: 'learner',
   }
+}
+
+/** Editors and admins are made by an admin or the seed, who know whose address it is. Runs after `forceLearnerDefaults`. */
+export const confirmEditorialAddress: CollectionBeforeValidateHook = ({ data, operation }) =>
+  operation === 'create' && (data?.role === 'admin' || data?.role === 'editor') ? { ...data, addressConfirmed: true } : data
+
+/**
+ * A new address is not confirmed, whoever sets it, and no open link to the old one works any more. A new password ends
+ * the open reset link: whoever asked for it may be why the password was changed.
+ *
+ * The account is locked first, as everything that changes its links does.
+ */
+export const endOpenLinks: CollectionBeforeChangeHook = async ({ data, operation, originalDoc, req }) => {
+  if (operation !== 'update') return data
+
+  const address = (value: unknown) => (typeof value === 'string' ? value.trim().toLowerCase() : null)
+  const moved = address(data.email) !== null && address(data.email) !== address(originalDoc.email)
+  if (!moved && !data.password) return data
+
+  await lockUser(req, originalDoc.id, 'update')
+  const own: Where = { user: { equals: originalDoc.id } }
+  await req.payload.db.deleteMany({
+    collection: 'account-links',
+    req,
+    where: moved ? own : { and: [own, { kind: { equals: 'reset-password' } }] },
+  })
+  return moved ? { ...data, addressConfirmed: false } : data
 }
 
 /** The name of the refusal below; an error loses its prototype across module boundaries. */

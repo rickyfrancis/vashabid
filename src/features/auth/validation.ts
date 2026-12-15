@@ -21,6 +21,10 @@ const emailField = z.preprocess(
   z.email().max(EMAIL_MAX_LENGTH),
 )
 
+// Payload enforces no minimum password length of its own, so this bound is the
+// only thing between a visitor and a one-character password.
+const newPasswordField = z.string().min(PASSWORD_MIN_LENGTH).max(PASSWORD_MAX_LENGTH)
+
 /**
  * The single description of an acceptable signup.
  *
@@ -40,9 +44,7 @@ export const signupSchema = z.object({
     .min(DISPLAY_NAME_MIN_LENGTH)
     .max(DISPLAY_NAME_MAX_LENGTH),
   email: emailField,
-  // Payload enforces no minimum password length of its own, so this bound is
-  // the only thing between a public signup and a one-character password.
-  password: z.string().min(PASSWORD_MIN_LENGTH).max(PASSWORD_MAX_LENGTH),
+  password: newPasswordField,
   uiLocale: z.enum(locales),
 })
 
@@ -160,6 +162,18 @@ export function parseSignup(
   return result.success
     ? { data: result.data, success: true }
     : { fieldErrors: toFieldErrors(result.error, signupMessageKey), success: false }
+}
+
+/** The address as accounts store it, or null when it is not one. */
+export function parseEmail(input: unknown): string | null {
+  return emailField.safeParse(input).data ?? null
+}
+
+/** Why a password can't be an account's new one, or null when it can. */
+export function newPasswordError(input: unknown): AuthErrorMessageKey | null {
+  const { error } = newPasswordField.safeParse(input)
+
+  return error ? signupMessageKey('password', error.issues[0].code) : null
 }
 
 export function parseLogin(

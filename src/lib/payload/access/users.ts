@@ -74,6 +74,9 @@ export const canManageUserSecurityFields: FieldAccess = ({ req }) => {
   return user?.role === 'admin'
 }
 
+/** For what only the server's own code writes. */
+export const nobodyField: FieldAccess = () => false
+
 export const canUpdateOwnEmail: FieldAccess = ({ id, req }) => {
   const user = getActivePayloadUser(req.user)
 

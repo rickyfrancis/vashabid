@@ -5,6 +5,18 @@ Wörter database and is curated further by editors.
 
 ## Language
 
+### Accounts
+
+**Confirmed address**:
+An account's email address after its holder has used the confirmation link sent to it, or an admin has vouched for it. A
+learner can use everything without one, except setting a new password by email.
+_Avoid_: verified email, activated account
+
+**Account link**:
+A link sent to an account's address that does one thing, once, until it expires: a **confirmation link** confirms the
+address (3 days), a **reset link** sets a new password (1 hour). A new one replaces the last of its kind.
+_Avoid_: magic link, token
+
 ### Content from Wörter
 
 **Wörter**:
