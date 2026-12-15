@@ -2124,6 +2124,13 @@ export interface ProgressSnapshot {
 export interface Media {
   id: number;
   alt: string;
+  source?: {
+    attribution?: string | null;
+    sourceUrl?: string | null;
+    licenseName?: string | null;
+    licenseUrl?: string | null;
+    usageNotes?: string | null;
+  };
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -3543,6 +3550,15 @@ export interface ProgressSnapshotsSelect<T extends boolean = true> {
  */
 export interface MediaSelect<T extends boolean = true> {
   alt?: T;
+  source?:
+    | T
+    | {
+        attribution?: T;
+        sourceUrl?: T;
+        licenseName?: T;
+        licenseUrl?: T;
+        usageNotes?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   url?: T;
