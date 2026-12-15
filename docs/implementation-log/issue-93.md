@@ -101,12 +101,15 @@ No existing test was changed.
 
 ## Verification
 
-- **Merged `origin/main`** (#96, the production image); types and import map
-  regenerated without changes; the migration made again after #96's,
-  identical.
-- **On a recreated database**: `pnpm lint` clean; **unit 320 files / 2,793
-  tests passed** (`--maxWorkers=4`); `pnpm build` and `pnpm seed` passed; e2e
-  against `pnpm start`, one worker: **262 passed**.
+- **Merged `origin/main`** twice (#96 and the production image; then #102,
+  Next.js 16.5.1 and Payload 3.96.0); types and import map regenerated, the
+  migration made again after main's latest, identical each time.
+- **On a recreated database, with the new versions**: `pnpm exec tsc
+  --noEmit` and `pnpm lint` clean; **unit 320 files / 2,793 tests passed**
+  (`--maxWorkers=4`); `pnpm build` and `pnpm seed` passed; e2e against
+  `pnpm start`, one worker: **262 passed**. The e2e run before it had 261
+  passed and 1 failed: `exercise-player.spec.ts:58` (a mouse drag had no
+  effect; not touched by #93); it passed 6 of 6 on repeat.
 - **Earlier unit runs on the busy machine** (load average up to 24, other
   work running) had failures, every one a timeout: 5 s tests and 10 s cleanup
   hooks, most often `review-cards-postgres.test.ts` (dropping its database)
@@ -116,7 +119,7 @@ No existing test was changed.
   word, a collocation and a form card and their log entries (only the form
   card and its entry go, the other unique indexes work again), then up.
 - **Timing on the full snapshot** (15,033 words, 133,417 examples), a learner
-  with 200 words in review (272 cards, 136 due), the machine busy; two
+  with 200 words in review (272 cards, 136 due), before #102, the machine busy; two
   alternating rounds, medians (15 page loads, 7 starts each):
 
   | | review page | Start review, to the first card |
