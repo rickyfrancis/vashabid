@@ -44,7 +44,8 @@ describe.skipIf(!url)('issue 93 migration: form cards (real Postgres)', () => {
     db = drizzle({ connection: { connectionString: parsed.toString(), max: 1 } })
     close = async () => {
       await db.$client.end()
-      await admin.execute(sql.raw(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`))
+      // Not by force: the pool ends before its connection has closed, and Postgres waits for that.
+      await admin.execute(sql.raw(`DROP DATABASE IF EXISTS "${name}"`))
       await admin.$client.end()
     }
     for (let index = 0; index <= at; index++) await run(index, 'up')

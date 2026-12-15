@@ -48,7 +48,8 @@ describe.skipIf(!url)('issue 86 migration: memory hooks and gender images (real 
 
   afterAll(async () => {
     await db?.$client.end()
-    await admin?.execute(sql.raw(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`))
+    // Not by force: the pool ends before its connection has closed, and Postgres waits for that.
+    await admin?.execute(sql.raw(`DROP DATABASE IF EXISTS "${name}"`))
     await admin?.$client.end()
   }, 60_000)
 
