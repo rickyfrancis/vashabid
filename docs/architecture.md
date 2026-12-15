@@ -1192,11 +1192,17 @@ collections should use these helpers instead of recreating schema conventions:
   because Wörter's explanations are full of them. `richTextParagraphs()` builds
   deterministic values for seeds and tests, and `richTextToPlainText()` flattens
   stored values for search and metadata.
+- Every collection with drafts has `enforceEditorDrafts` (`beforeOperation`): an
+  editor's save must leave the public document and its status as they are, or it
+  gets a 403. It goes by what the save does (the draft request, the status in the
+  data and Payload's options to publish or unpublish), through `savesOnlyDraft()`
+  in `collections/hooks/content.ts`.
 - Publish gating is built from `createPublicationIntentHook()` and
-  `createPublicationValidationHook()` in `collections/hooks/content.ts`. Because
+  `createPublicationValidationHook()` in the same file. Because
   `versions.drafts.validate` is `false`, drafts may be incomplete; the
-  `beforeOperation` hook records publish intent on `req.context` and the matching
-  `beforeValidate` hook enforces the collection's publish rules.
+  `beforeOperation` hook records on `req.context` whether the save may publish
+  (`savesOnlyDraft()` again), and the matching `beforeValidate` hook enforces the
+  collection's publish rules unless the document is about to be a draft.
 - Optional source metadata keeps attribution, source URL, license name and URL,
   and usage notes together.
 - Draft-enabled collections reuse the shared content-version configuration and
