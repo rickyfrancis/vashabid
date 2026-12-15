@@ -1,6 +1,6 @@
 // @vitest-environment node
 import type { Payload } from 'payload'
-import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
 
 import { createAccount, everyTable, PASSWORD } from '@/features/account/test-support/accounts'
 import { accountLinksApp, linkIn, NEW_PASSWORD, tokenIn, type AccountLinksApp } from './test-support/app'
@@ -205,5 +205,87 @@ describe.skipIf(!process.env.DATABASE_URL)('a new password by email (real Postgr
     const notice = (await app.mail.to(email, 2))[1]
     expect(notice.subject).toBe('Your Vashabid password was changed')
     expect(linkIn(notice)).toBe('https://www.example.com/en/forgot-password')
+  })
+
+  describe('when something else happens at the same time', () => {
+    /** Holds the next write to a user, made from a copy read before, until `release`. */
+    function heldWrite() {
+      const updateOne = payload.db.updateOne.bind(payload.db)
+      let release = () => {}
+      let reached = () => {}
+      const held = new Promise<void>((resolve) => (release = resolve))
+      const waiting = new Promise<void>((resolve) => (reached = resolve))
+      vi.spyOn(payload.db, 'updateOne').mockImplementationOnce(async (args) => {
+        reached()
+        await held
+        return updateOne(args)
+      })
+      return { release, waiting }
+    }
+    const signedIn = async (token?: string) =>
+      (await payload.auth({ headers: new Headers({ Authorization: `JWT ${token}` }) })).user !== null
+
+    test('of two uses of one link only one counts', async () => {
+      const { email } = await confirmed('Racing Learner')
+      const token = await tokenFor(email)
+      const passwords = ['the-first-password', 'the-second-password', 'the-third-password']
+
+      const results = await Promise.all(passwords.map((password) => app.service.resetPassword(token, password)))
+
+      expect(results.map(({ kind }) => kind).sort()).toEqual(['dead-link', 'dead-link', 'reset'])
+      for (const [index, password] of passwords.entries()) expect(await logsIn(email, password)).toBe(results[index].kind === 'reset')
+    })
+
+    test('two requests leave one link that works', async () => {
+      const { email, id } = await confirmed('Clicking Learner')
+
+      await Promise.all([app.service.requestPasswordReset(email, 'a visitor'), app.service.requestPasswordReset(email, 'a visitor')])
+
+      const tokens = (await app.mail.to(email, 2)).map(tokenIn)
+      const working = await Promise.all(tokens.map((token) => app.service.linkWorks('reset-password', token)))
+      expect(working.sort()).toEqual([false, true])
+      expect((await payload.count({ collection: 'account-links', overrideAccess: true, where: { user: { equals: id } } })).totalDocs).toBe(1)
+    })
+
+    test('a login with the old password neither brings it back nor stays signed in', async () => {
+      const { email } = await confirmed('Overlapping Learner')
+      const token = await tokenFor(email)
+      const { release, waiting } = heldWrite()
+
+      const login = payload.login({ collection: 'users', data: { email, password: PASSWORD } }).catch(() => null)
+      await waiting
+      await app.service.resetPassword(token, NEW_PASSWORD)
+      release()
+
+      expect(await signedIn((await login)?.token)).toBe(false)
+      expect([await logsIn(email, PASSWORD), await logsIn(email, NEW_PASSWORD)]).toEqual([false, true])
+    })
+
+    test('a change of settings on another device is kept, but not its session or the old password', async () => {
+      const { email, id } = await confirmed('Switching Learner')
+      const device = await payload.login({ collection: 'users', data: { email, password: PASSWORD } })
+      expect(await signedIn(device.token)).toBe(true)
+      const token = await tokenFor(email)
+      const { release, waiting } = heldWrite()
+
+      const change = payload.update({ collection: 'users', data: { supportMode: 'en' }, id, overrideAccess: true })
+      await waiting
+      await app.service.resetPassword(token, NEW_PASSWORD)
+      release()
+
+      expect(await change).toMatchObject({ supportMode: 'en' })
+      expect(await signedIn(device.token)).toBe(false)
+      expect([await logsIn(email, PASSWORD), await logsIn(email, NEW_PASSWORD)]).toEqual([false, true])
+    })
+
+    test('a deletion of the account goes through', async () => {
+      const { email, id } = await confirmed('Torn Learner')
+      const token = await tokenFor(email)
+
+      await Promise.all([payload.delete({ collection: 'users', id, overrideAccess: true }), app.service.resetPassword(token, NEW_PASSWORD)])
+
+      expect(await payload.findByID({ collection: 'users', disableErrors: true, id, overrideAccess: true })).toBeNull()
+      expect((await payload.count({ collection: 'account-links', overrideAccess: true, where: { user: { equals: id } } })).totalDocs).toBe(0)
+    })
   })
 })

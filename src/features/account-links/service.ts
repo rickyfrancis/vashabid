@@ -15,8 +15,13 @@ export type ResetPasswordResult =
   | { error: AuthErrorMessageKey; kind: 'invalid' }
   | { kind: 'dead-link' }
 
+export interface ConfirmAddressResult {
+  kind: 'confirmed' | 'dead-link'
+}
+
 /** Only an account whose address is confirmed: anyone can sign up with somebody else's. */
 const mayReset = (user: User) => user.accountStatus === 'active' && user.addressConfirmed === true
+const mayConfirm = (user: User) => user.accountStatus === 'active' && user.addressConfirmed !== true
 
 /** What an account does by email: a new password and the confirmation of its address (#107). */
 export class AccountLinkService {
@@ -26,21 +31,13 @@ export class AccountLinkService {
   ) {}
 
   /** Sends a link for a new password if the address has an account that may have one. */
-  async requestPasswordReset(address: string, _visitor: string): Promise<void> {
-    const email = parseEmail(address)
-    if (!email) return
-    const payload = await this.getPayload()
-    const { docs } = await payload.find({
-      collection: 'users',
-      depth: 0,
-      limit: 1,
-      overrideAccess: true,
-      where: { email: { equals: email } },
-    })
-    if (!docs[0]) return
+  async requestPasswordReset(address: string, visitor: string): Promise<void> {
+    await this.sendLink('reset-password', address, visitor, mayReset)
+  }
 
-    const issued = await new AccountLinks(payload).issue('reset-password', docs[0].id, mayReset)
-    if (issued) await this.sendLink('reset-password', issued.user, issued.token)
+  /** Sends a link to confirm the address of an account, unless it is confirmed already. */
+  async requestConfirmation(address: string, visitor: string): Promise<void> {
+    await this.sendLink('confirm-address', address, visitor, mayConfirm)
   }
 
   /** Whether a link would work now. Asking changes nothing: mail scanners open links. */
@@ -55,6 +52,8 @@ export class AccountLinkService {
 
     const payload = await this.getPayload()
     const user = await new AccountLinks(payload).redeem('reset-password', token, mayReset, async ({ id }, req) => {
+      // On its own and first: the update below writes a copy of the user, which has to be one from after the reset.
+      await payload.db.updateOne({ collection: 'users', data: { passwordResetAt: new Date().toISOString() }, id, req })
       // Payload ends the sessions with every new password.
       await payload.update({
         collection: 'users',
@@ -67,13 +66,35 @@ export class AccountLinkService {
     return user ? { account: { email: user.email, uiLocale: user.uiLocale }, kind: 'reset' } : { kind: 'dead-link' }
   }
 
+  /** Marks the address of an account as confirmed, with the token of a link sent to it. */
+  async confirmAddress(token: string): Promise<ConfirmAddressResult> {
+    const payload = await this.getPayload()
+    const user = await new AccountLinks(payload).redeem('confirm-address', token, mayConfirm, ({ id }, req) =>
+      payload.update({ collection: 'users', data: { addressConfirmed: true }, id, overrideAccess: true, req }),
+    )
+    return { kind: user ? 'confirmed' : 'dead-link' }
+  }
+
   /** Tells the account holder that a link set a new password, in case it was somebody else. */
   async sendPasswordChanged(account: Recipient): Promise<void> {
     await this.send('password-changed', account, 'forgot-password')
   }
 
-  private sendLink(kind: LinkKind, user: User, token: string) {
-    return this.send(kind, user, `${kind}?token=${token}`)
+  private async sendLink(kind: LinkKind, address: string, _visitor: string, mayHave: (user: User) => boolean): Promise<void> {
+    const email = parseEmail(address)
+    if (!email) return
+    const payload = await this.getPayload()
+    const { docs } = await payload.find({
+      collection: 'users',
+      depth: 0,
+      limit: 1,
+      overrideAccess: true,
+      where: { email: { equals: email } },
+    })
+    if (!docs[0]) return
+
+    const issued = await new AccountLinks(payload).issue(kind, docs[0].id, mayHave)
+    if (issued) await this.send(kind, issued.user, `${kind}?token=${issued.token}`)
   }
 
   private async send(kind: AccountEmailKind, { email, uiLocale }: Recipient, page: string): Promise<void> {

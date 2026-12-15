@@ -16,6 +16,7 @@ import {
 import { locales } from '../src/features/i18n/types'
 import { supportModes } from '../src/features/i18n/support-mode'
 import {
+  confirmEditorialAddress,
   endOpenLinks,
   enforceSignupRateLimit,
   enforceSignupSubmission,
@@ -75,8 +76,8 @@ export const Users: CollectionConfig = {
     beforeOperation: [enforceSignupRateLimit],
     // Order matters: validate the payload, then force the trusted role and
     // status, which runs after field access has already stripped any injected
-    // value.
-    beforeValidate: [enforceSignupSubmission, forceLearnerDefaults],
+    // value. Whether the address counts as confirmed follows from the role.
+    beforeValidate: [enforceSignupSubmission, forceLearnerDefaults, confirmEditorialAddress],
   },
   fields: [
     {
@@ -143,7 +144,7 @@ export const Users: CollectionConfig = {
       label: 'Email address confirmed',
     },
     {
-      // When a link from an email last set the password. `keepUsersCurrent` tells older copies of a user by it.
+      // When a link from an email last set the password. `withoutOldCredentials` tells older copies of a user by it.
       name: 'passwordResetAt',
       type: 'date',
       access: { create: nobodyField, update: nobodyField },

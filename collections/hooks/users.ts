@@ -198,9 +198,14 @@ export const forceLearnerDefaults: CollectionBeforeValidateHook = ({
   return {
     ...(data ?? {}),
     accountStatus: 'active',
+    addressConfirmed: false,
     role: 'learner',
   }
 }
+
+/** Editors and admins are made by an admin or the seed, who know whose address it is. Runs after `forceLearnerDefaults`. */
+export const confirmEditorialAddress: CollectionBeforeValidateHook = ({ data, operation }) =>
+  operation === 'create' && (data?.role === 'admin' || data?.role === 'editor') ? { ...data, addressConfirmed: true } : data
 
 /**
  * A new address is not confirmed, whoever sets it, and no open link to the old one works any more. A new password ends
