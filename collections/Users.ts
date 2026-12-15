@@ -15,6 +15,7 @@ import {
 } from '../src/lib/payload/access'
 import { locales } from '../src/features/i18n/types'
 import { supportModes } from '../src/features/i18n/support-mode'
+import { forgottenPasswordEndpoints } from './endpoints/forgotten-password'
 import {
   confirmEditorialAddress,
   endOpenLinks,
@@ -69,6 +70,7 @@ export const Users: CollectionConfig = {
     tokenExpiration: 60 * 60 * 24 * 7,
     verify: false,
   },
+  endpoints: forgottenPasswordEndpoints,
   hooks: {
     beforeChange: [endOpenLinks],
     beforeLogin: [rejectSuspendedLogin],
