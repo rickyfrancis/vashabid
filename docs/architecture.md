@@ -876,7 +876,8 @@ download of a source keeps its key; a renamed source is a new one, and the old
 one is archived and leaves the page. Wörter's license and attribution texts hold
 notes about its tables and files: those texts are written by hand in
 `source-texts.ts`, keyed by Wörter's exact text; a new text of that kind loses
-its brackets, or is left out when that is not enough. The sources page
+its brackets, or is left out when that is not enough. A page that moved since
+Wörter noted it is corrected there too (`MOVED_PAGES`). The sources page
 (`/sources`, linked in the footer) shows each source with what Vashabid uses it
 for, in both languages, from the messages `Sources.uses.<import key>`; a source
 without one gets `Sources.generalUse`. When Wörter adds a source: regenerate the

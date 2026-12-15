@@ -85,6 +85,12 @@ describe('prepare: sources', () => {
     expect(sourcesOf({ ...grimm, url: 'javascript:alert(1)' })).toMatchObject([{ name: grimm.name, url: null }])
   })
 
+  test("a page that has moved since Wörter noted it is linked where it is now, and only that one", () => {
+    const opus = { ...grimm, url: 'https://opus.nlpl.eu/OpenSubtitles/de&en/v2024/OpenSubtitles' }
+    expect(sourcesOf(opus)[0].url).toBe('https://opus.nlpl.eu/datasets/OpenSubtitles?pair=de&en')
+    expect(sourcesOf({ ...opus, url: 'https://opus.nlpl.eu/other' })[0].url).toBe('https://opus.nlpl.eu/other')
+  })
+
   test('a subset (the seed fixture) keeps every source', () => {
     expect(prepare([tatoeba, grimm], { batches: [1] }).collections.sources).toHaveLength(2)
   })

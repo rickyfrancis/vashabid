@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite'
 
-import { cleanText } from '@/lib/content'
+import { cleanText, httpsLink } from '@/lib/content'
 
 /**
  * Wörter's license, attribution and author texts as readers see them (#97).
@@ -48,6 +48,21 @@ const WRITTEN_BY_HAND = new Map([
   ],
   ['ZUM.de, authors in grammar_exercises.author', 'ZUM.de and the authors named under each exercise'],
 ])
+
+/** Pages that moved after Wörter noted them, by Wörter's address. A new address from Wörter is used as it is. */
+const MOVED_PAGES = new Map([
+  // OPUS rearranged its site; the old address answers 404 (checked 2026-12-15).
+  [
+    'https://opus.nlpl.eu/OpenSubtitles/de&en/v2024/OpenSubtitles',
+    'https://opus.nlpl.eu/datasets/OpenSubtitles?pair=de&en',
+  ],
+])
+
+/** A source's page: https only, where it is now. */
+export function sourcePage(url: null | string): null | string {
+  const link = httpsLink(url)
+  return link && (MOVED_PAGES.get(link) ?? link)
+}
 
 /** A bracket with the space before it: `… (sentence in source_id)`. */
 const BRACKET = /\s*\([^()]*\)/g

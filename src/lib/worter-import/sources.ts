@@ -1,8 +1,8 @@
 import type { DatabaseSync } from 'node:sqlite'
 
-import { cleanText, httpsLink } from '@/lib/content'
+import { cleanText } from '@/lib/content'
 import type { ImportedCollection } from './imported-collection'
-import { isWorterOwnText, sourceTextReader } from './source-texts'
+import { isWorterOwnText, sourcePage, sourceTextReader } from './source-texts'
 
 /**
  * An outside source of Wörter's content as the Wörter import writes it (#97,
@@ -89,7 +89,7 @@ export function readSources(database: DatabaseSync): PreparedSource[] {
     license: readText(row.license),
     name: names[index],
     order: index + 1,
-    url: httpsLink(row.url),
+    url: sourcePage(row.url),
   }))
 }
 

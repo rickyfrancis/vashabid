@@ -77,7 +77,7 @@
     "license": "Non-commercial use (OpenSubtitles terms); please link to https://www.opensubtitles.org/ as the source",
     "name": "OPUS OpenSubtitles v2024 (de-en)",
     "order": 10,
-    "url": "https://opus.nlpl.eu/OpenSubtitles/de&en/v2024/OpenSubtitles"
+    "url": "https://opus.nlpl.eu/datasets/OpenSubtitles?pair=de&en"
   },
   {
     "attribution": "Explosion AI; trained on the TIGER corpus",

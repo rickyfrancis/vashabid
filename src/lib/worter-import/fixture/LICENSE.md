@@ -42,7 +42,7 @@ fields `recordingSpeaker`/`recordingLicense`, `explanationCredits` and `sourceAu
 - [Wiktionary (English) German entries via kaikki.org](https://kaikki.org/dictionary/German/)
   - License: CC BY-SA 4.0 / GFDL
   - Credit: Wiktionary contributors; extracted by Tatu Ylonen's wiktextract (kaikki.org)
-- [OPUS OpenSubtitles v2024 (de-en)](https://opus.nlpl.eu/OpenSubtitles/de&en/v2024/OpenSubtitles)
+- [OPUS OpenSubtitles v2024 (de-en)](https://opus.nlpl.eu/datasets/OpenSubtitles?pair=de&en)
   - License: Non-commercial use (OpenSubtitles terms); please link to https://www.opensubtitles.org/ as the source
   - Credit: OpenSubtitles.org; P. Lison and J. Tiedemann (2016), OpenSubtitles2016, LREC 2016; J. Tiedemann (2012), Parallel Data, Tools and Interfaces in OPUS, LREC 2012
 - [spaCy de_dep_news_trf 3.8.0](https://huggingface.co/spacy/de_dep_news_trf)

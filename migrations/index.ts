@@ -36,6 +36,7 @@ import * as migration_20261215_064516_issue_96_image_license from './20261215_06
 import * as migration_20261215_080315_security_updates from './20261215_080315_security_updates';
 import * as migration_20261215_083211_issue_54_recording_credits from './20261215_083211_issue_54_recording_credits';
 import * as migration_20261215_093457_issue_93_form_cards from './20261215_093457_issue_93_form_cards';
+import * as migration_20261215_102422_issue_97_sources from './20261215_102422_issue_97_sources';
 
 export const migrations = [
   {
@@ -226,6 +227,11 @@ export const migrations = [
   {
     up: migration_20261215_093457_issue_93_form_cards.up,
     down: migration_20261215_093457_issue_93_form_cards.down,
-    name: '20261215_093457_issue_93_form_cards'
+    name: '20261215_093457_issue_93_form_cards',
+  },
+  {
+    up: migration_20261215_102422_issue_97_sources.up,
+    down: migration_20261215_102422_issue_97_sources.down,
+    name: '20261215_102422_issue_97_sources'
   },
 ];
