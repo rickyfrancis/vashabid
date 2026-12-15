@@ -13,7 +13,13 @@ import {
 } from './collocation-cards'
 import { LearningEngine, type LearnerState } from './engine'
 import { shareSlots } from './daily-share'
-import { newPresentFormsCards, type PresentFormsPort } from './form-cards'
+import {
+  gradeForms,
+  newPresentFormsCards,
+  type CheckedForm,
+  type PresentFormsPort,
+  type TypedForms,
+} from './form-cards'
 import { cardTypesFor } from './review-cards'
 import { isFormCardType, isWordCardType } from './review-types'
 import type {
@@ -78,6 +84,15 @@ export type AnswerOutcome =
   | { scheduling: SchedulerState; status: 'answered' }
   | { status: 'already-answered' }
   | { status: 'not-found' }
+  /** A form card (#93) rated against its typed forms: a wrong answer is again, a right one is not. */
+  | { status: 'refused' }
+
+/** A form card (#93) checked: the right forms only once the answer is right, or recorded as again. */
+export type CheckOutcome =
+  | { forms: CheckedForm[]; status: 'right' | 'wrong' }
+  | { status: 'already-answered' }
+  | { status: 'not-found' }
+  | { status: 'refused' }
 
 /**
  * An answer as the review screen sends it: the card, how many reviews it had
@@ -89,8 +104,13 @@ export interface Answer {
   example?: ExampleId | null
   rating: ReviewRating
   reps: number
+  /** What the learner typed on a form card (#93); the rating is checked against it. */
+  typed?: TypedForms
   wordId: WordId
 }
+
+/** A form card's typed forms, with the card as it was shown. */
+export type TypedAnswer = Pick<Answer, 'cardId' | 'reps' | 'wordId'> & { typed: TypedForms }
 
 /** One kind of card with its own daily limit: the learner's so far, those made today, and whether the option is on. */
 interface LimitedCards {
@@ -406,8 +426,48 @@ export class ReviewEngine {
    * found.
    */
   async answer(learner: Learner, answer: Answer, now: Date): Promise<AnswerOutcome> {
-    const learnerId = learner.id
-    const card = await this.ports.cards.findCard(learnerId, answer.cardId)
+    const card = await this.shownCard(learner, answer)
+    if ('status' in card) return card
+    if (isFormCardType(card.cardType)) {
+      const forms = await this.gradedForms(card, answer.typed ?? [])
+      if (forms === 'not-found') return { status: 'not-found' }
+      // The server's own verdict decides: a wrong answer is again, a right one hard, good or easy.
+      if (!forms || forms.every((form) => form.right) === (answer.rating === 'again')) return { status: 'refused' }
+    }
+    return this.record(learner, card, answer, now)
+  }
+
+  /**
+   * Checks a form card's typed forms (#93). A wrong answer is recorded as
+   * again at once, before the right forms leave the server, so reloading the
+   * page can't turn it into a right one; a right answer is recorded when the
+   * learner rates it (`answer`, which grades it again).
+   */
+  async check(learner: Learner, answer: TypedAnswer, now: Date): Promise<CheckOutcome> {
+    const card = await this.shownCard(learner, answer)
+    if ('status' in card) return card
+    if (!isFormCardType(card.cardType)) return { status: 'not-found' }
+    const forms = await this.gradedForms(card, answer.typed)
+    if (forms === 'not-found') return { status: 'not-found' }
+    if (!forms) return { status: 'refused' }
+    if (forms.every((form) => form.right)) return { forms, status: 'right' }
+
+    const recorded = await this.record(learner, card, { rating: 'again' }, now)
+    return recorded.status === 'answered' ? { forms, status: 'wrong' } : recorded
+  }
+
+  /** A form card's typed forms graded; null when they don't fit the card, `not-found` once its verb has no present change. */
+  private async gradedForms(card: ReviewCard, typed: TypedForms): Promise<CheckedForm[] | 'not-found' | null> {
+    const [verb] = (await this.ports.presentForms?.findPresentForms([card.wordId])) ?? []
+    return verb ? gradeForms(typed, verb.accepted) : 'not-found'
+  }
+
+  /** The card an answer is for, if it is still as it was shown and still comes up. */
+  private async shownCard(
+    learner: Learner,
+    answer: Pick<Answer, 'cardId' | 'reps' | 'wordId'>,
+  ): Promise<ReviewCard | { status: 'already-answered' } | { status: 'not-found' }> {
+    const card = await this.ports.cards.findCard(learner.id, answer.cardId)
     if (!card) return { status: 'not-found' }
     // The card moved to another word since it was shown (#41), or its word no
     // longer comes up (removed, retired, known, hidden): the answer is not for
@@ -419,18 +479,30 @@ export class ReviewEngine {
         return { status: 'not-found' }
       }
       if (!(await this.learning.pairComesUp(learner, card.wordId, card.partnerId))) return { status: 'not-found' }
-    } else if (!(await this.learning.comesUpForReview(learner, card.wordId))) return { status: 'not-found' }
-    if (card.scheduling.reps !== answer.reps) return { status: 'already-answered' }
+    } else {
+      // Form cards come up while the option is on (#93).
+      if (isFormCardType(card.cardType) && !learner.review?.formCards) return { status: 'not-found' }
+      if (!(await this.learning.comesUpForReview(learner, card.wordId))) return { status: 'not-found' }
+    }
+    return card.scheduling.reps === answer.reps ? card : { status: 'already-answered' }
+  }
 
-    const after = this.ports.scheduler.next(card.scheduling, answer.rating, now)
-    const recorded = await this.ports.cards.recordAnswer(learnerId, {
+  /** Writes an answer: the scheduler's next state and the review log entry, together. */
+  private async record(
+    learner: Learner,
+    card: ReviewCard,
+    { example, rating }: Pick<Answer, 'example' | 'rating'>,
+    now: Date,
+  ): Promise<Extract<AnswerOutcome, { status: 'already-answered' | 'answered' }>> {
+    const after = this.ports.scheduler.next(card.scheduling, rating, now)
+    const recorded = await this.ports.cards.recordAnswer(learner.id, {
       after,
       before: card.scheduling,
       cardId: card.id,
-      rating: answer.rating,
+      rating,
       reviewedAt: now,
       wordId: card.wordId,
-      ...(answer.example === undefined ? {} : { example: answer.example }),
+      ...(example === undefined ? {} : { example }),
     })
     return recorded === 'recorded' ? { scheduling: after, status: 'answered' } : { status: 'already-answered' }
   }

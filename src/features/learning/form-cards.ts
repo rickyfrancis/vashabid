@@ -1,3 +1,4 @@
+import { gradeBlanks } from '@/features/grammar/exercises/grading'
 import type { NewReviewCard, ReviewCard } from './review-types'
 import type { SchedulerProvider } from './scheduler'
 import type { WordId } from './types'
@@ -39,4 +40,24 @@ export function newPresentFormsCards(
       scheduling: scheduler.initialState(now),
       wordId,
     }))
+}
+
+/** What the learner typed in a form card's fields, in the card's order. */
+export type TypedForms = readonly string[]
+
+/** One field of a form card as graded: the forms that are right, the usual one first, and whether the typed one is. */
+export interface CheckedForm {
+  accepted: string[]
+  right: boolean
+}
+
+/**
+ * Grades the typed forms with the grammar exercises' exact grading (trimmed,
+ * then exactly as written; an empty field is wrong). Null when their number
+ * doesn't fit the card.
+ */
+export function gradeForms(typed: TypedForms, accepted: readonly string[][]): CheckedForm[] | null {
+  if (typed.length !== accepted.length) return null
+  const right = gradeBlanks(typed, accepted.map((forms) => ({ accepted: forms })))
+  return accepted.map((forms, index) => ({ accepted: forms, right: right[index] }))
 }
