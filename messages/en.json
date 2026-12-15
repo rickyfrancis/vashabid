@@ -1191,5 +1191,28 @@
     "visitor": "Your session has ended. Sign in again to change your hook.",
     "genderOption": "Gender images",
     "genderOptionDescription": "A picture with every noun, on word pages and on review answers: the same scene for every noun of a gender, so the gender sticks with the word."
+  },
+  "Account": {
+    "title": "Your account",
+    "downloadTitle": "Download your data",
+    "downloadDescription": "One file (JSON) with your profile, vocabulary, review cards and review log, exercise results, done grammar topics, read sentences, progress and your own memory hooks. Your password is not in it. Reports you sent are not in it either, because they are not linked to your account.",
+    "download": "Download my data",
+    "deleteTitle": "Delete your account",
+    "deleteIntro": "This is deleted at once:",
+    "deletesAccount": "your account: name, email address, password and settings",
+    "deletesWords": "your vocabulary, review cards, review log and own memory hooks",
+    "deletesGrammar": "your exercise results, done grammar topics, read sentences and progress",
+    "deleteFinality": "This can't be undone. You are signed out on every device.",
+    "reportsStay": "Reports you sent about our content stay, without your account's email address.",
+    "passwordLabel": "Your password",
+    "confirmLabel": "I understand that my account and my data are deleted for good.",
+    "delete": "Delete my account",
+    "deleting": "Deleting your account…",
+    "deleted": "Your account and your data are deleted.",
+    "errorWrongPassword": "That is not your password. Nothing was deleted.",
+    "errorLocked": "That was too many wrong passwords. Nothing was deleted. Try again in 10 minutes.",
+    "errorLastAdmin": "You are the last active admin, so your account can't be deleted. Make another account an admin first.",
+    "errorUnconfirmed": "Tick the box to confirm. Nothing was deleted.",
+    "errorFailed": "Your account could not be deleted. Nothing was changed. Please try again."
   }
 }

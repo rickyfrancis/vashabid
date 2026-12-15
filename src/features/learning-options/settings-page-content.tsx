@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server'
 
 import { PageContainer } from '@/components/layout'
 import { Card } from '@/components/ui'
+import { AccountSection } from '@/features/account/account-section'
 import type { Locale } from '@/features/i18n/types'
 import { LearningOptionsForm } from './learning-options-form'
 import type { LearningSetup } from './options'
@@ -48,6 +49,8 @@ export async function SettingsPageContent({
             signedIn={signedIn}
           />
         </Card>
+
+        {signedIn ? <AccountSection /> : null}
       </div>
     </PageContainer>
   )
