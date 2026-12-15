@@ -245,15 +245,17 @@ Learners download their data and delete their account on the settings page
   at once wait for each other), then `removeAccountData` locks the user and
   deletes their data, one statement per collection. The foreign keys are `ON
   DELETE SET NULL` on `NOT NULL` columns, so the data has to go first.
-  Feedback keeps its message and loses the account's email address.
+  Feedback stays: that of this sender loses the sender and the address they
+  gave, whatever the address is. An address alone proves nothing, because
+  nobody has to own the one they sign up with, so other feedback is left alone.
 - **A deleted user stays deleted** (`src/lib/payload/deleted-users.ts`): Payload
   writes sessions with an upsert, so a login that overlapped the deletion
   inserted the account again. Every update of a user now locks the row first
   and writes nothing when it is gone.
 - **The download** (`own-data.ts`, `/{locale}/settings/data`) is sent while it
   is read, 1,000 documents at a time. It is a file, so `proxy.ts` leaves it the
-  closed content security policy instead of a page's. Feedback is not in it: it has only a reply
-  address anybody can type, and an account's address is not verified.
+  closed content security policy instead of a page's. The learner's feedback is
+  in it by its sender, as they sent it: not how it was handled, nor by whom.
 
 ### Support-mode precedence
 
@@ -1338,7 +1340,11 @@ is no `_status` and the publish-gate hooks do not apply. And its `create` access
 open to anonymous visitors, because reporting a problem must not require an
 account — which is why every submission rule lives in its hooks. See **Write path**
 below. Reads, updates, and deletes stay editorial: admins and editors triage,
-only admins delete, and the public cannot read the queue at all. The optional
+only admins delete, and the public cannot read the queue at all. `sender` is the
+account that was signed in when the report was sent (#106): `setFeedbackSender`
+takes it from the session, no request can set or change it, and feedback from
+before the field, or from a visitor, has none. Feedback can't be duplicated: the
+copy would put the reporter's words and address under an editor's name. The optional
 reply email is personal data and is readable by admins only, not editors.
 A report stores both a polymorphic relationship, for one-click navigation from the
 queue, and a `relatedSlug` snapshot, so a renamed or deleted target still leaves a
@@ -1452,6 +1458,10 @@ is used by the action, the hook, and the tests. It returns message *keys* rather
 than English prose, so a bilingual form chooses the wording with next-intl instead
 of being locked to whatever the server wrote. Unknown keys are dropped, so an
 injected `status` cannot ride along even before access control sees it.
+
+**Learners follow the visitors' rules.** The rate limit and the schema in the
+feedback hooks let only admins and editors past, not everybody who is signed in:
+the form sends a report as the learner, so that it has a sender.
 
 **Writing on behalf of a signed-in user.** `createDocument` is the anonymous
 write path. `createDocumentAs`, `updateDocumentAs`, and `findOneAs` are its

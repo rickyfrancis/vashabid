@@ -10,11 +10,13 @@
   the account is locked, the right one is refused too.
 - **The last active admin can't be deleted**, in the settings or in the admin
   area, one at a time or in bulk. Of two who leave at once, one stays.
-- **Feedback stays** without the account's email address; documents an editor
-  worked on stay without their name.
+- **Feedback has a sender**: the account that was signed in when it was sent. When
+  that account is deleted the feedback stays, without the sender and the address
+  they gave. Feedback of visitors is left alone, whatever its address. Documents an
+  editor worked on stay without their name.
 - **Download your data**: one JSON file with the profile, vocabulary, review cards
   and log, exercise results, done and read marks, progress snapshots and own
-  memory hooks. Words, sentences, topics and exercises are named in it.
+  memory hooks, and the feedback sent while signed in. Words, sentences, topics and exercises are named in it.
 
 ## How it was implemented
 
@@ -31,7 +33,10 @@
 - `own-data.ts` reads 1,000 documents at a time at depth 0 and looks names up per
   page. The route is `/{locale}/settings/data`, outside `/api` (#104). It has
   the security headers of a file, not of a page (#108).
-- No schema change, no migration.
+- `feedback.sender` is set by a hook from the session. The form now sends a report as
+  the learner, so the rate limit and the schema, which let everybody signed in past,
+  let only admins and editors past.
+- Migration `issue_106_feedback_sender`: one column, empty for feedback that exists.
 
 ## Tests added
 
@@ -44,6 +49,9 @@
 - `account-download-postgres.test.ts` (real Postgres): the content, nobody else's
   data (an admin's access reads everybody's), no secrets, an archived word, an
   empty account, 20,000 review log entries read and deleted.
+- `feedback-sender-postgres.test.ts` (real Postgres): a sender in the body of a POST as
+  visitor, learner, editor and admin; changing it later; a copy; the form.
+- `migration-issue-106.test.ts` (real Postgres): down and up with feedback in the table.
 - `delete-account-form.test.tsx`, `actions.test.ts`: each refusal in both languages;
   the account comes from the session.
 - `tests/e2e/account.spec.ts` in English and Bangla, the deletion by keyboard;
@@ -61,6 +69,11 @@
 - **A transaction that calls something which opens a second connection can lock up
   the pool.** Payload counts a wrong password outside the caller's transaction, so
   ten wrong passwords at once left every request waiting.
+- **An email address somebody signed up with is no proof that it is theirs.** The first
+  version matched feedback by address: it missed an earlier address, and anybody could
+  have removed a reporter's address by signing up with it and leaving.
+- **"Signed in" stopped meaning "editor" when learners got accounts.** Two old checks
+  still read it that way.
 - `req.context` is no place to remember something across the documents of a bulk
   delete: a Local API call with the same `req` replaces it.
 - **A test that waits for "some lock" has to say in which database.** The import race
@@ -71,8 +84,9 @@
 
 ## Known follow-ups
 
-- Feedback is matched by the account's address now. A report sent with another
-  address, or before the address changed, keeps it.
+- Feedback from before the `sender` field names nobody, also when somebody signed in
+  sent it: it isn't in a download and keeps its address. An admin can delete it.
+- The feedback form doesn't say that a report of somebody signed in names them.
 - An admin demoted or suspended at the moment another one leaves is not covered:
   the rule is about deleting.
 - The learning options of a visitor and the support language stay in the browser's

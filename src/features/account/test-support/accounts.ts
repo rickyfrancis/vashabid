@@ -116,6 +116,18 @@ export async function fillAccount(payload: Payload, { email, id }: TestAccount, 
   await payload.db.create({ collection: 'payload-locked-documents', data: { document: { relationTo: 'words', value: content.word }, user } })
 }
 
+/** A report about the word, sent by this account, or by a visitor. */
+export function sendFeedback(
+  payload: Payload,
+  content: TestContent,
+  data: { email?: string; message: string },
+  sender: { id: number; role?: string } | null,
+): Promise<number> {
+  const about = { contentType: 'word', feedbackType: 'other', related: { relationTo: 'words', value: content.word }, relatedSlug: 'strand' }
+  const user = sender && { accountStatus: 'active', collection: 'users', id: sender.id, role: sender.role ?? 'learner' }
+  return make(payload, 'feedback', { ...about, submitterLocale: 'bn', ...data }, { user })
+}
+
 /** Every row of every table, as JSON, to compare the whole database before and after. */
 export async function everyTable(payload: Payload): Promise<Record<string, string[]>> {
   const { rows } = await database(payload).execute(sql`

@@ -3036,6 +3036,10 @@ export interface Feedback {
    */
   submitterLocale?: ('en' | 'bn') | null;
   /**
+   * The account that was signed in when the report was sent. Empty for a visitor, and once the account is deleted.
+   */
+  sender?: (number | null) | User;
+  /**
    * Every submission starts as New.
    */
   status: 'new' | 'triaged' | 'resolved' | 'rejected';
@@ -4786,6 +4790,7 @@ export interface FeedbackSelect<T extends boolean = true> {
   message?: T;
   email?: T;
   submitterLocale?: T;
+  sender?: T;
   status?: T;
   adminNotes?: T;
   handledBy?: T;
