@@ -1,6 +1,6 @@
 import type { Field, GlobalConfig } from 'payload'
 
-import { enforceGenderImageLicenses } from '../collections/hooks/memory-hooks'
+import { enforceGenderImageLicenses, enforceRestoredGenderImageLicenses } from '../collections/hooks/memory-hooks'
 import { defaultGenderScheme, genderOfArticle, type Gender } from '../src/features/memory-hooks/gender-scheme'
 import { isAdminOrEditor } from '../src/lib/payload/access'
 
@@ -58,6 +58,7 @@ export const GenderImages: GlobalConfig = {
   },
   fields: [genderFields('der'), genderFields('die'), genderFields('das')],
   hooks: {
+    beforeOperation: [enforceRestoredGenderImageLicenses],
     beforeValidate: [enforceGenderImageLicenses],
   },
   label: 'Gender images',

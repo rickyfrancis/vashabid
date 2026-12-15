@@ -244,10 +244,20 @@ describe.skipIf(!url)("editors' memory hooks and gender images over REST (real P
       await api.call('PATCH', `memory-hooks/${id}`, accounts.admin, { image: null })
       expect((await api.call('PATCH', `media/${image.id}`, accounts.admin, { source: { licenseName: '' } })).status).toBe(200)
 
+      const versions = async () =>
+        (await payload.findVersions({ collection: 'memory-hooks', depth: 0, overrideAccess: true, where: { parent: { equals: id } } })).docs
+      const [hookBefore, versionsBefore] = [await stored(id), await versions()]
+
       const restored = await api.call('POST', `memory-hooks/versions/${body.docs[0].id}`, accounts.admin)
       expect(refusal(restored)).toMatchObject({ status: 400, text: expect.stringContaining(image.filename) })
+      expect(await stored(id)).toEqual(hookBefore)
+      expect(await versions()).toEqual(versionsBefore)
       expect((await api.call('POST', `memory-hooks/versions/${body.docs[0].id}?draft=true`, accounts.admin)).status).toBe(200)
       expect((await stored(id))!.image).toBeNull()
+
+      await api.call('PATCH', `media/${image.id}`, accounts.admin, { source: { licenseName: 'CC0 1.0' } })
+      expect((await api.call('POST', `memory-hooks/versions/${body.docs[0].id}`, accounts.admin)).status).toBe(200)
+      expect(await stored(id)).toMatchObject({ _status: 'published', image: image.id })
     })
   })
 
@@ -349,6 +359,73 @@ describe.skipIf(!url)("editors' memory hooks and gender images over REST (real P
 
       expect((await api.call('POST', route, accounts.editor, { feminine: { image: null } })).status).toBe(200)
       expect((await api.call('PATCH', `media/${image.id}`, accounts.editor, { source: { licenseName: '' } })).status).toBe(200)
+    })
+
+    describe('restoring a version', () => {
+      const versions = async () =>
+        (await payload.findGlobalVersions({ depth: 0, overrideAccess: true, pagination: false, slug: 'gender-images', sort: '-id' })).docs
+      const scheme = () => payload.findGlobal({ depth: 0, overrideAccess: true, slug: 'gender-images' })
+
+      /** A version with a licensed neuter image, which the global no longer shows. */
+      async function formerVersion() {
+        const image = await newImage('CC0 1.0')
+        expect((await api.call('POST', route, accounts.editor, { neuter: { image: image.id } })).status).toBe(200)
+        const [{ id }] = await versions()
+        expect((await api.call('POST', route, accounts.editor, { neuter: { image: null } })).status).toBe(200)
+        return { id, image }
+      }
+      const emptyLicense = (image: { id: number }) =>
+        api.call('PATCH', `media/${image.id}`, accounts.editor, { source: { licenseName: '' } })
+
+      test('is refused when its image has lost its license name, naming the image and writing nothing', async () => {
+        const { id, image } = await formerVersion()
+        expect((await emptyLicense(image)).status).toBe(200)
+        const [schemeBefore, versionsBefore] = [await scheme(), await versions()]
+
+        for (const restore of [`${route}/versions/${id}`, `${route}/versions/${id}?draft=true`]) {
+          const refused = await api.call('POST', restore, accounts.editor)
+          expect(refused.status).toBe(400)
+          expect(JSON.stringify(refused.body)).toContain(`The image “A long beach” (${image.filename}) has no license name.`)
+        }
+
+        expect(await scheme()).toEqual(schemeBefore)
+        expect(await versions()).toEqual(versionsBefore)
+      })
+
+      test('works while its images have a license name', async () => {
+        const { id, image } = await formerVersion()
+
+        expect((await api.call('POST', `${route}/versions/${id}`, accounts.editor)).status).toBe(200)
+
+        expect((await scheme()).neuter.image).toBe(image.id)
+      })
+
+      test.each(['visitor', 'learner'] as const)('tells a %s nothing about its image', async (role) => {
+        const { id, image } = await formerVersion()
+        await emptyLicense(image)
+
+        const refused = await api.call('POST', `${route}/versions/${id}`, as(role))
+
+        expect(refused.status).toBe(403)
+        expect(JSON.stringify(refused.body)).not.toContain(image.filename)
+      })
+
+      test('that does not exist is not found', async () => {
+        expect((await api.call('POST', `${route}/versions/999999`, accounts.editor)).status).toBe(404)
+      })
+
+      test("while its image's license is being emptied: never both", async () => {
+        for (let round = 0; round < 8; round += 1) {
+          const { id, image } = await formerVersion()
+
+          const [restore, empty] = await Promise.all([
+            api.call('POST', `${route}/versions/${id}`, accounts.editor),
+            emptyLicense(image),
+          ])
+
+          expect([restore.status, empty.status].sort()).toEqual([200, 400])
+        }
+      })
     })
   })
 })

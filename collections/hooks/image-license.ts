@@ -19,7 +19,7 @@ const lockImage = (req: PayloadRequest, id: number | string) =>
  * request itself: when a version is restored, Payload hands hooks a copy of
  * it that its own Local API cannot read the headers of.
  */
-const within = (req: PayloadRequest): Partial<PayloadRequest> => ({
+export const within = (req: PayloadRequest): Partial<PayloadRequest> => ({
   context: req.context,
   transactionID: req.transactionID,
 })

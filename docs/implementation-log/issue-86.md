@@ -25,6 +25,8 @@
   hold over REST too, where a learner may write their own hooks like their own vocabulary.
 - `collections/hooks/memory-hooks.ts` and `image-license.ts`: what publishing needs. Publishing a hook and emptying a
   license both take the image's advisory lock first, so the two can't pass each other.
+- Payload validates no global when a version is restored, so the gender images check a restored version's images in
+  `beforeOperation`, before anything is written and under the same locks.
 - `src/features/memory-hooks/`: `service.ts` chooses what a word shows, `repository.ts` reads and writes it in Payload
   under the reader's access, the components show it. The word page, the review's answer and the settings form each get
   one component.
@@ -51,6 +53,8 @@
 - **A `ValidationError` thrown in a hook loses its messages in a production build** (seen on Payload 3.85). The bundle holds the class twice,
   Payload's `instanceof` fails, and the answer names only the invalid field. Unit tests run unbundled and pass. Use
   `refuse()` (`collections/hooks/refuse.ts`, an `APIError`) for a message someone must read.
+- Restoring a version of a global runs neither `beforeValidate` nor `beforeChange` (a collection runs both). A rule on
+  what a global may hold needs `beforeOperation` too, which runs before the access check.
 - On Payload 3.85, restoring a version gives hooks a copy of the request whose headers can't be read; a nested Local API call with it
   fails. Pass only `context` and `transactionID`.
 - Payload's generated `down` drops a new collection's tables before its links, and fails. Run `down` on a database, or
