@@ -23,6 +23,12 @@ const gehen: WordDetailExamplesViewModel = {
       segments: [{ text: 'Ich gehe nicht.' }],
       kind: 'learner-sentence',
       meaningNumber: 1,
+      recordingCredit: {
+        license: 'CC BY-NC 4.0',
+        licenseUrl: 'https://creativecommons.org/licenses/by-nc/4.0/',
+        speaker: 'gretelen',
+        speakerUrl: 'https://tatoeba.org/en/user/profile/gretelen',
+      },
       recordingUrl: 'https://tatoeba.org/audio/download/745993',
     },
     {
@@ -32,6 +38,7 @@ const gehen: WordDetailExamplesViewModel = {
       segments: [{ text: 'Ich gehe über die Straße.' }],
       kind: 'dictionary-example',
       meaningNumber: null,
+      recordingCredit: null,
       recordingUrl: null,
     },
     {
@@ -41,6 +48,7 @@ const gehen: WordDetailExamplesViewModel = {
       segments: [{ text: 'Ich geh nach Hause.' }],
       kind: 'film-tv-line',
       meaningNumber: null,
+      recordingCredit: null,
       recordingUrl: null,
     },
   ],
@@ -53,6 +61,7 @@ const gehen: WordDetailExamplesViewModel = {
       germanSentence: 'Warum ist das so, und wie geht das?',
       grammarTopics: [],
       segments: [{ text: 'Warum ist das so, und wie geht das?' }],
+      recordingCredit: null,
       recordingUrl: null,
       source: 'derstandard.at',
     },
@@ -94,13 +103,23 @@ describe('word examples', () => {
     expect(audios[0]).toHaveAttribute('src', 'https://tatoeba.org/audio/download/745993')
     expect(audios[0]).toHaveAttribute('preload', 'none')
     expect(audios[0]).toHaveAccessibleName('Recording of “Ich gehe nicht.”')
+    // Next to the player, its credit (#54).
+    expect(within(screen.getAllByRole('listitem')[0]).getByRole('link', { name: /^gretelen/ })).toHaveAttribute(
+      'href',
+      'https://tatoeba.org/en/user/profile/gretelen',
+    )
+    expect(within(screen.getAllByRole('listitem')[0]).getByRole('link', { name: /^CC BY-NC 4\.0/ })).toHaveAttribute(
+      'href',
+      'https://creativecommons.org/licenses/by-nc/4.0/',
+    )
+    expect(screen.getAllByTestId('recording-credit')).toHaveLength(1)
   })
 
   test('plays the recording of a news sentence that has one', () => {
     renderExamples({
       ...gehen,
       examples: [],
-      newsSentences: [{ ...gehen.newsSentences[0], recordingUrl: 'https://example.org/audio/7.mp3' }],
+      newsSentences: [{ ...gehen.newsSentences[0], recordingCredit: gehen.examples[0].recordingCredit, recordingUrl: 'https://example.org/audio/7.mp3' }],
     })
 
     const news = screen.getByRole('region', { name: 'Seen in the news' })
@@ -108,6 +127,7 @@ describe('word examples', () => {
     expect(audio.tagName).toBe('AUDIO')
     expect(audio).toHaveAttribute('src', 'https://example.org/audio/7.mp3')
     expect(audio).toHaveAttribute('preload', 'none')
+    expect(within(news).getByTestId('recording-credit')).toHaveTextContent('gretelen')
   })
 
   test('shows the news sentences in their own section, with the article link and date', () => {

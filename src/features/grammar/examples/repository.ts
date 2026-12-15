@@ -1,5 +1,6 @@
 import type { Example } from '@payload-types'
 
+import { sentenceRecordingSelect } from '@/features/recordings/sentence-recording'
 import { findPublished } from '@/lib/payload'
 
 /** The most examples a topic page shows. Wörter has 10 per topic; the cap only bounds the query. */
@@ -13,7 +14,7 @@ export class GrammarExampleRepository {
     const { docs } = await this.find('examples', {
       depth: 0,
       limit: TOPIC_PAGE_EXAMPLE_LIMIT,
-      select: { english: true, germanSentence: true, order: true, recordingUrl: true, tokenLinks: true },
+      select: { english: true, germanSentence: true, order: true, ...sentenceRecordingSelect, tokenLinks: true },
       sort: ['order', 'id'],
       where: {
         and: [{ grammarTopic: { equals: topicID } }, { lifecycleStatus: { equals: 'active' } }],

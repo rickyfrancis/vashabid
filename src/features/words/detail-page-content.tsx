@@ -342,7 +342,7 @@ export function WordDetailPageContent({
             </div>
             <WordRecording
               headword={word.article ? `${word.article} ${word.headword}` : word.headword}
-              recordingUrl={word.pronunciation.recordingUrl}
+              pronunciation={word.pronunciation}
             />
           </Card>
         </header>

@@ -24,6 +24,7 @@ const examples: WordDetailExamplesViewModel = {
       grammarTopics: [],
       kind: 'learner-sentence',
       meaningNumber: null,
+      recordingCredit: null,
       recordingUrl: null,
       segments: [
         { headword: 'ich', slug: 'ich', text: 'Ich' },
@@ -42,6 +43,7 @@ const examples: WordDetailExamplesViewModel = {
       grammarTopics: [],
       kind: 'dictionary-example',
       meaningNumber: null,
+      recordingCredit: null,
       recordingUrl: null,
       segments: [{ headword: 'er', slug: 'er', text: 'Er' }, { text: ' ' }, { current: true, text: 'ging' }, { text: ' heim.' }],
     },
@@ -54,6 +56,7 @@ const examples: WordDetailExamplesViewModel = {
       englishTranslation: null,
       germanSentence: 'Sie ging.',
       grammarTopics: [],
+      recordingCredit: null,
       recordingUrl: null,
       segments: [{ headword: 'sie', slug: 'sie', text: 'Sie' }, { text: ' ' }, { current: true, text: 'ging' }, { text: '.' }],
       source: null,

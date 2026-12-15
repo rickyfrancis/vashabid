@@ -51,6 +51,11 @@ test('the word page of hören plays its pronunciation recording and shows its IP
   await expect(audio).toHaveAttribute('controls', '')
   // The recording plays: the browser loads it once asked (the link is Wikimedia's, not Vashabid's).
   await expect(page.getByText('No recording yet')).toHaveCount(0)
+  // Its author and license are on its Commons page, the umlaut encoded once (#54).
+  await expect(page.getByRole('link', { exact: true, name: 'Wikimedia Commons (opens in a new tab)' })).toHaveAttribute(
+    'href',
+    'https://commons.wikimedia.org/wiki/File:De-h%C3%B6ren.ogg',
+  )
 })
 
 test('the outside links of hören open the right pages, umlauts encoded', async ({ page }) => {

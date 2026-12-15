@@ -23,6 +23,29 @@ test("the word page of gehen shows its examples in Wörter's order with translat
     'https://tatoeba.org/audio/download/745993',
   )
   await expect(examples.nth(2).locator('audio')).toHaveCount(0)
+
+  // Beside the player, who speaks it and its license (#54); no credit without a recording.
+  await expect(examples.nth(0).getByTestId('recording-credit')).toBeVisible()
+  await expect(
+    examples.nth(0).getByRole('link', { exact: true, name: 'MisterTrouser (opens in a new tab)' }),
+  ).toHaveAttribute('href', 'https://tatoeba.org/eng/user/profile/MisterTrouser')
+  await expect(
+    examples.nth(0).getByRole('link', { exact: true, name: 'CC BY 4.0 (opens in a new tab)' }),
+  ).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/4.0/')
+  await expect(examples.nth(2).getByTestId('recording-credit')).toHaveCount(0)
+})
+
+test('a recording credit is reached with the Tab key, speaker before license, also in Bangla', async ({ page }) => {
+  await page.goto('/bn/words/gehen')
+
+  const credit = page.getByTestId('recording-credit').filter({ hasText: 'MisterTrouser' }).first()
+  await expect(credit).toContainText('কণ্ঠ: MisterTrouser')
+  await expect(credit).toContainText('লাইসেন্স: CC BY 4.0')
+  const speaker = credit.getByRole('link', { name: /^MisterTrouser/ })
+  await speaker.focus()
+  await expect(speaker).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(credit.getByRole('link', { name: /^CC BY 4\.0/ })).toBeFocused()
 })
 
 test('the word page of gehen shows its news sentences apart, with the article link and date', async ({ page }) => {

@@ -214,6 +214,12 @@
     "noRecordingTitle": "এখনও কোনো রেকর্ডিং নেই",
     "noRecordingDescription": "এই শব্দের এখনও কোনো উচ্চারণ রেকর্ডিং নেই। এর IPA দেখায় কীভাবে বলতে হয়।"
   },
+  "RecordingCredit": {
+    "speaker": "কণ্ঠ",
+    "license": "লাইসেন্স",
+    "commons": "নির্মাতা ও লাইসেন্স",
+    "opensInNewTab": "নতুন ট্যাবে খোলে"
+  },
   "OutsideLinks": {
     "eyebrow": "আরও গভীরে",
     "title": "আরও দেখুন",

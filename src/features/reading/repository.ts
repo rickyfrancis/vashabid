@@ -1,5 +1,6 @@
 import type { ReadingSentence } from '@payload-types'
 
+import { sentenceRecordingSelect } from '@/features/recordings/sentence-recording'
 import { findPublished } from '@/lib/payload'
 
 /** A batch's reading sentences, as the reading page reads them. */
@@ -22,7 +23,7 @@ export class ReadingSentenceRepository implements ReadingSentenceRepositoryPort 
         germanSentence: true,
         kind: true,
         order: true,
-        recordingUrl: true,
+        ...sentenceRecordingSelect,
         scores: true,
         tokenLinks: true,
       },
