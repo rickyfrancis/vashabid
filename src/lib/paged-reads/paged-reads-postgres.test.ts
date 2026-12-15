@@ -1,8 +1,10 @@
 // @vitest-environment node
+import { postgresAdapter } from '@payloadcms/db-postgres'
 import { sql } from '@payloadcms/db-postgres/drizzle'
-import type { Payload } from 'payload'
+import type { Payload, Sort, TypedUser, Where } from 'payload'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 
+import { SEED_CONTEXT_FLAG } from '../../../collections/hooks/users'
 import { realPayload } from '@/lib/worter-import/test-support/real-payload'
 
 /**
@@ -23,6 +25,8 @@ interface Session {
 describe.skipIf(!url)('pages of a long list (real Postgres)', () => {
   let payload: Payload
   let close: () => Promise<void>
+  let editor: TypedUser
+  let topicID: number
 
   beforeAll(async () => {
     ;({ close, payload } = await realPayload('pages115'))
@@ -35,6 +39,16 @@ describe.skipIf(!url)('pages of a long list (real Postgres)', () => {
       })
       topics.push(Number(topic.id))
     }
+    topicID = topics[0]
+    const account = { email: 'editor@example.com', role: 'editor' }
+    editor = (await payload.create({
+      collection: 'users',
+      // Without the seed's mark every new account is a learner.
+      context: { [SEED_CONTEXT_FLAG]: true },
+      data: { ...account, accountStatus: 'active', displayName: 'Editor', password: 'a-long-enough-password', supportMode: 'en', uiLocale: 'en' } as never,
+      overrideAccess: true,
+    })) as unknown as TypedUser
+    editor.collection = 'users'
     for (let n = 0; n < WORDS; n += 1) {
       const lemma = `wort${String((n * 7) % WORDS).padStart(2, '0')}`
       const word = await payload.create({
@@ -102,5 +116,95 @@ describe.skipIf(!url)('pages of a long list (real Postgres)', () => {
       expect(reads.words_english_meanings).toBe(PAGE_SIZE)
       expect(Math.max(...Object.values(reads))).toBe(PAGE_SIZE)
     })
+
+    test('of a list with its drafts, as the admin shows it', async () => {
+      const reads = await childReads('_words_v', (req) =>
+        payload.find({ collection: 'words', depth: 0, draft: true, limit: PAGE_SIZE, overrideAccess: true, page: LATE_PAGE, req }),
+      )
+
+      expect(reads._words_v_version_english_meanings).toBe(PAGE_SIZE)
+      expect(Math.max(...Object.values(reads))).toBe(PAGE_SIZE)
+    })
+
+    test('of the versions of a list', async () => {
+      const reads = await childReads('_words_v', (req) =>
+        payload.findVersions({ collection: 'words', depth: 0, limit: PAGE_SIZE, overrideAccess: true, page: LATE_PAGE, req }),
+      )
+
+      expect(reads._words_v_version_english_meanings).toBe(PAGE_SIZE)
+      expect(Math.max(...Object.values(reads))).toBe(PAGE_SIZE)
+    })
+  })
+
+  type Read = (page: number) => Promise<{ docs: unknown[]; totalPages: number }>
+
+  /** Runs a read with the adapter's own methods, as Payload ships them. */
+  async function plainly<Result>(read: () => Promise<Result>): Promise<Result> {
+    const { find, findVersions, queryDrafts } = payload.db
+    const shipped = postgresAdapter({ pool: {} }).init({ payload })
+    Object.assign(payload.db, { find: shipped.find, findVersions: shipped.findVersions, queryDrafts: shipped.queryDrafts })
+    try {
+      return await read()
+    } finally {
+      Object.assign(payload.db, { find, findVersions, queryDrafts })
+    }
+  }
+
+  /** Every page of a list and the one after its last, whole, next to what Payload's own read gives. */
+  async function expectSamePages(read: Read) {
+    const { totalPages } = await plainly(() => read(1))
+    for (let page = 1; page <= totalPages + 1; page += 1) {
+      expect(await read(page), `page ${page}`).toEqual(await plainly(() => read(page)))
+    }
+    return totalPages
+  }
+
+  const SIZE = 9
+
+  const sorts: [string, Sort | undefined][] = [
+    ['the default sort', undefined],
+    ['slug', 'slug'],
+    ['slug, descending', '-slug'],
+    ['id', '-id'],
+    ['the sort of the word list', ['rank', 'headword', 'slug']],
+    ['empty ranks first', ['-rank', 'slug']],
+    // Many words share a level; Payload then puts the newest first.
+    ['a level many share', 'cefrLevel'],
+    ['a level many share, oldest first', ['-cefrLevel', 'createdAt']],
+    ['a list in a word', ['english.meanings.meaning', 'slug']],
+  ]
+  const conditions: [string, () => undefined | Where][] = [
+    ['every word', () => undefined],
+    ['a level', () => ({ cefrLevel: { equals: 'A1' } })],
+    ['the filters of the word list', () => ({
+      and: [
+        { lifecycleStatus: { equals: 'active' } },
+        { wordType: { equals: 'particle' } },
+        { topicTags: { equals: topicID } },
+      ],
+    })],
+    ['one of two', () => ({ or: [{ rank: { exists: false } }, { 'english.meanings.meaning': { like: 'wort1' } }] })],
+    ['no word', () => ({ slug: { equals: 'none' } })],
+  ]
+
+  describe.each(sorts)('every page is the one Payload reads, by %s', (_, sort) => {
+    test.each(conditions)('with %s', async (_, where) => {
+      const list = { collection: 'words', depth: 0, limit: SIZE, overrideAccess: false, sort, where: where() } as const
+
+      await expectSamePages((page) => payload.find({ ...list, page }))
+      await expectSamePages((page) => payload.find({ ...list, page, user: editor }))
+      await expectSamePages((page) => payload.find({ ...list, draft: true, page, user: editor }))
+    })
+  })
+
+  test('the lists under test are long, and differ for a visitor, an editor and with drafts', async () => {
+    const list = { collection: 'words', depth: 0, limit: SIZE, overrideAccess: false, page: 2, sort: 'rank' } as const
+    const visitor = await payload.find(list)
+    const all = await payload.find({ ...list, user: editor })
+    const drafts = await payload.find({ ...list, draft: true, user: editor })
+
+    expect(visitor.totalPages).toBeGreaterThan(2)
+    expect(all.totalDocs).toBeGreaterThan(visitor.totalDocs)
+    expect(drafts.docs).not.toEqual(all.docs)
   })
 })
