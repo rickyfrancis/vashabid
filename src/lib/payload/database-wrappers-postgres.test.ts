@@ -3,6 +3,7 @@ import type { Payload } from 'payload'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 
 import { createAccount, PASSWORD, type TestAccount } from '@/features/account/test-support/accounts'
+import type { User } from '@payload-types'
 import { realPayload } from '@/lib/worter-import/test-support/real-payload'
 import { restApi, type ApiAccount } from '@/test/rest-api'
 
@@ -54,10 +55,13 @@ describe.skipIf(!url)('the wrapped database adapter (real Postgres)', () => {
       expect((await api.call('GET', 'users/me', { email, id: 0, token: token ?? '' })).body.user.email).toBe(email)
     }
 
+    // What a login that overlaps the deletion has read, and writes back whole.
+    const read = await payload.db.findOne<User>({ collection: 'users', where: { id: { equals: leaving.id } } })
+    expect(read).toMatchObject({ email: leaving.email, hash: expect.any(String) })
+
     const { AccountService } = await import('@/features/account/service')
     expect(await new AccountService().deleteOwnAccount(leaving, PASSWORD)).toEqual({ kind: 'deleted' })
-    // A write that comes late, as from a login that overlapped the deletion.
-    await payload.db.updateOne({ collection: 'users', data: { email: leaving.email }, id: leaving.id })
+    await payload.db.updateOne({ collection: 'users', data: { ...read }, id: leaving.id })
 
     expect((await pages()).flat().sort()).toEqual(everybody.filter((email) => email !== leaving.email))
   }, 60_000)
