@@ -35,13 +35,18 @@ async function make(payload: Payload, collection: CollectionSlug, data: Row, opt
 export async function createAccount(
   payload: Payload,
   name: string,
-  { accountStatus = 'active', role = 'learner' }: { accountStatus?: string; role?: string } = {},
+  {
+    accountStatus = 'active',
+    addressConfirmed = false,
+    role = 'learner',
+    uiLocale = 'bn',
+  }: { accountStatus?: string; addressConfirmed?: boolean; role?: string; uiLocale?: 'bn' | 'en' } = {},
 ): Promise<TestAccount> {
   const email = `${name.toLowerCase().replaceAll(' ', '-')}@example.com`
   const id = await make(
     payload,
     'users',
-    { accountStatus, displayName: name, email, password: PASSWORD, role, supportMode: 'both', uiLocale: 'bn' },
+    { accountStatus, addressConfirmed, displayName: name, email, password: PASSWORD, role, supportMode: 'both', uiLocale },
     // Without the seed's mark every new account is a learner; a visitor's sign-ups are limited.
     { context: { [SEED_CONTEXT_FLAG]: true }, user: { accountStatus: 'active', collection: 'users', id: 0, role: 'admin' } },
   )

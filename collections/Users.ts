@@ -10,11 +10,13 @@ import {
   canUnlockUsers,
   canUpdateOwnEmail,
   canUpdateUsers,
+  nobodyField,
   userRoles,
 } from '../src/lib/payload/access'
 import { locales } from '../src/features/i18n/types'
 import { supportModes } from '../src/features/i18n/support-mode'
 import {
+  endOpenLinks,
   enforceSignupRateLimit,
   enforceSignupSubmission,
   forceLearnerDefaults,
@@ -67,6 +69,7 @@ export const Users: CollectionConfig = {
     verify: false,
   },
   hooks: {
+    beforeChange: [endOpenLinks],
     beforeLogin: [rejectSuspendedLogin],
     beforeDelete: [keepLastAdmin, removeAccountData],
     beforeOperation: [enforceSignupRateLimit],
@@ -124,6 +127,27 @@ export const Users: CollectionConfig = {
       })),
       required: true,
       saveToJWT: true,
+    },
+    {
+      name: 'addressConfirmed',
+      type: 'checkbox',
+      access: {
+        create: canManageUserSecurityFields,
+        update: canManageUserSecurityFields,
+      },
+      admin: {
+        description: 'Whoever has this account can read its email. Only then can it get a link for a new password.',
+        position: 'sidebar',
+      },
+      defaultValue: false,
+      label: 'Email address confirmed',
+    },
+    {
+      // When a link from an email last set the password. `keepUsersCurrent` tells older copies of a user by it.
+      name: 'passwordResetAt',
+      type: 'date',
+      access: { create: nobodyField, update: nobodyField },
+      hidden: true,
     },
     {
       name: 'uiLocale',
