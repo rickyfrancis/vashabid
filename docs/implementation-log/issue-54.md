@@ -114,6 +114,8 @@
   first e2e run had one failure, the mouse drag in `exercise-player.spec.ts`:
   the test presses the mouse while the page still scrolls, and the browser then
   starts no drag (16 of 100 traced drags). The second run passed, 262 of 262.
+  The test now waits until the page is at rest: 0 of 100 drags failed, against 8
+  of 100 without the wait, run alternately.
 - **`AGENTS.md`**: `next dev` of 16.5.1 added 18 lines to it; with `agentRules`
   and `experimental.agentUpgrade` off in `next.config.ts` it leaves it alone.
 - **Slow prepare tests on a disk `TMPDIR`**: the tiny Wörter databases of the
@@ -141,5 +143,3 @@
   `recordingLicense`).
 - `createWorterDatabase` (test support) could create its tables in one
   transaction, which ends the slow prepare tests above.
-- The mouse drag in `exercise-player.spec.ts` should wait until the page stops
-  scrolling.
