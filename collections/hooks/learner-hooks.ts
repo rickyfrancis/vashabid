@@ -1,7 +1,7 @@
 import type { CollectionBeforeValidateHook, FieldHook } from 'payload'
-import { ValidationError } from 'payload'
 
 import { hookText } from '../../src/features/memory-hooks/limits'
+import { refuse } from './refuse'
 
 /** Stores a keyword or scene trimmed, before its length is checked; nothing left is no text. */
 export const trimHookText: FieldHook = ({ value }) => (value === undefined ? undefined : hookText(value))
@@ -26,12 +26,6 @@ export const requireVocabularyWord: CollectionBeforeValidateHook = async ({ data
     req,
     where: { and: [{ learner: { equals: learner } }, { word: { equals: word } }] },
   })
-  if (totalDocs === 0) {
-    throw new ValidationError({
-      collection: 'learner-hooks',
-      errors: [{ message: 'This word is not in the vocabulary. Add it there first.', path: 'word' }],
-      req,
-    })
-  }
+  if (totalDocs === 0) refuse('This word is not in the vocabulary. Add it there first.')
   return data
 }

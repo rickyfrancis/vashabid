@@ -3,13 +3,12 @@ import type {
   CollectionBeforeOperationHook,
   CollectionBeforeValidateHook,
   GlobalBeforeValidateHook,
-  ValidationFieldError,
 } from 'payload'
-import { ValidationError } from 'payload'
 
 import { genders } from '../../src/features/memory-hooks/gender-scheme'
 import { isNonEmptyText, nestedValueFromUpdate, valueFromUpdate } from './content'
 import { imageLicenseProblem } from './image-license'
+import { refuse } from './refuse'
 
 const restoresAsDraftContext = 'memoryHookRestoredAsDraft'
 
@@ -37,22 +36,20 @@ export const enforceMemoryHookPublication: CollectionBeforeValidateHook = async 
   if (req.context[restoresAsDraftContext] === true) return data
 
   const has = (language: string, field: string) => isNonEmptyText(nestedValueFromUpdate(update, original, language, field))
-  const errors: ValidationFieldError[] = languages.flatMap(([language, name]) =>
+  const problems = languages.flatMap(([language, name]) =>
     has(language, 'scene') && !has(language, 'keyword')
-      ? [{ message: `Write the ${name} keyword this scene belongs to before publishing.`, path: `${language}.keyword` }]
+      ? [`Write the ${name} keyword this scene belongs to before publishing.`]
       : [],
   )
-  if (errors.length === 0 && !languages.some(([language]) => has(language, 'keyword'))) {
-    errors.push({ message: 'Write a keyword in English or Bangla before publishing.', path: 'english.keyword' })
+  if (problems.length === 0 && !languages.some(([language]) => has(language, 'keyword'))) {
+    problems.push('Write a keyword in English or Bangla before publishing.')
   }
 
   const image = idOf(valueFromUpdate(update, original, 'image'))
   const problem = image === null ? null : await imageLicenseProblem(req, image)
-  if (problem) errors.push({ message: problem, path: 'image' })
+  if (problem) problems.push(problem)
 
-  if (errors.length > 0) {
-    throw new ValidationError({ collection: 'memory-hooks', errors, id: originalDoc?.id, req })
-  }
+  if (problems.length > 0) refuse(problems.join(' '))
   return data
 }
 
@@ -61,17 +58,17 @@ export const enforceGenderImageLicenses: GlobalBeforeValidateHook = async ({ dat
   const update = (data ?? {}) as Record<string, unknown>
   const original = (originalDoc ?? {}) as Record<string, unknown>
   const images = genders
-    .map((gender) => ({ gender, image: idOf(nestedValueFromUpdate(update, original, gender, 'image')) }))
-    .filter((entry): entry is { gender: (typeof genders)[number]; image: number | string } => entry.image !== null)
+    .map((gender) => idOf(nestedValueFromUpdate(update, original, gender, 'image')))
+    .filter((image) => image !== null)
     // One order for every request, so two saves never wait for each other's image.
-    .sort((a, b) => Number(a.image) - Number(b.image))
+    .sort((a, b) => Number(a) - Number(b))
 
-  const errors: ValidationFieldError[] = []
-  for (const { gender, image } of images) {
-    const message = await imageLicenseProblem(req, image)
-    if (message) errors.push({ message, path: `${gender}.image` })
+  const problems = new Set<string>()
+  for (const image of images) {
+    const problem = await imageLicenseProblem(req, image)
+    if (problem) problems.add(problem)
   }
-  if (errors.length > 0) throw new ValidationError({ errors, global: 'gender-images', req })
+  if (problems.size > 0) refuse([...problems].join(' '))
   return data
 }
 

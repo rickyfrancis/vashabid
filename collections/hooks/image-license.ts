@@ -1,9 +1,9 @@
 import type { CollectionBeforeChangeHook, PayloadRequest } from 'payload'
-import { ValidationError } from 'payload'
 
 import { genders } from '../../src/features/memory-hooks/gender-scheme'
 import { lockDocumentInRequest } from '../../src/lib/worter-import/conflict-lock'
 import { isNonEmptyText } from './content'
+import { refuse } from './refuse'
 
 /**
  * An image's license is held from both sides: nothing is published with an
@@ -63,12 +63,6 @@ export const keepUsedImageLicense: CollectionBeforeChangeHook = async ({ data, o
       : (await genderImageIDs(req)).includes(originalDoc.id)
         ? 'The gender images show this image'
         : null
-  if (!shownBy) return data
-
-  throw new ValidationError({
-    collection: 'media',
-    errors: [{ message: `${shownBy}, so its license name can’t be empty.`, path: 'source.licenseName' }],
-    id: originalDoc.id,
-    req,
-  })
+  if (shownBy) refuse(`${shownBy}, so its license name can’t be empty.`)
+  return data
 }
