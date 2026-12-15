@@ -28,6 +28,12 @@ type SchemaHook = NonNullable<PostgresAdapterArgs['afterSchemaInit']>[number]
  * - **Examples' token links**, a GIN index (`jsonb_path_ops`): shared-sentence
  *   cards find the examples that contain a word (`token_links @> '[{"word": n}]'`)
  *   among the 133,000 examples of the full import.
+ * - **Examples in the order of their list** (#115), the default sort of the
+ *   collection with what `withPagesReadByID` adds to it, for the examples and
+ *   for their latest versions (the admin's list): a late page takes its ids
+ *   from the index alone instead of sorting every example. The versions'
+ *   index ends with the document, which that read takes too. `nullsFirst` as in
+ *   Postgres' own `DESC`, which Drizzle's `desc()` is not.
  */
 const sqlList = (types: readonly string[]) => `(${types.map((type) => `'${type}'`).join(', ')})`
 
@@ -55,8 +61,28 @@ export const schemaIndexes: SchemaHook = ({ extendTable, schema }) => {
   extendTable({
     extraConfig: (table) => ({
       examples_token_links_gin: index('examples_token_links_gin').using('gin', sql`${table.tokenLinks} jsonb_path_ops`),
+      examples_list_order_idx: index('examples_list_order_idx').on(
+        table.word,
+        table.order,
+        table.createdAt.desc().nullsFirst(),
+        table.id.desc().nullsFirst(),
+      ),
     }),
     table: schema.tables.examples,
+  })
+  extendTable({
+    extraConfig: (table) => ({
+      _examples_v_list_order_idx: index('_examples_v_list_order_idx')
+        .on(
+          table.version_word,
+          table.version_order,
+          table.createdAt.desc().nullsFirst(),
+          table.id.desc().nullsFirst(),
+          table.parent,
+        )
+        .where(sql`${table.latest}`),
+    }),
+    table: schema.tables._examples_v,
   })
   return schema
 }
