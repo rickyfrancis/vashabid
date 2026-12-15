@@ -19750,6 +19750,39 @@
           "concurrently": false,
           "method": "gin",
           "with": {}
+        },
+        "examples_list_order_idx": {
+          "name": "examples_list_order_idx",
+          "columns": [
+            {
+              "expression": "word_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "first"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "first"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -20383,6 +20416,46 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_examples_v_list_order_idx": {
+          "name": "_examples_v_list_order_idx",
+          "columns": [
+            {
+              "expression": "version_word_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "version_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "first"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "first"
+            },
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"_examples_v\".\"latest\"",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -26071,12 +26144,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "sender_id": {
-          "name": "sender_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
         "status": {
           "name": "status",
           "type": "enum_feedback_status",
@@ -26164,21 +26231,6 @@
           "method": "btree",
           "with": {}
         },
-        "feedback_sender_idx": {
-          "name": "feedback_sender_idx",
-          "columns": [
-            {
-              "expression": "sender_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "feedback_status_idx": {
           "name": "feedback_status_idx",
           "columns": [
@@ -26241,19 +26293,6 @@
         }
       },
       "foreignKeys": {
-        "feedback_sender_id_users_id_fk": {
-          "name": "feedback_sender_id_users_id_fk",
-          "tableFrom": "feedback",
-          "tableTo": "users",
-          "columnsFrom": [
-            "sender_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
         "feedback_handled_by_id_users_id_fk": {
           "name": "feedback_handled_by_id_users_id_fk",
           "tableFrom": "feedback",
@@ -32707,6 +32746,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "5d90995c-f4bb-49ef-b3b0-d44dff085c65",
+  "id": "a4575f7f-5c45-42db-8a8a-1008253a5a1c",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }
