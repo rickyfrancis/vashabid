@@ -1,0 +1,14 @@
+import { parsePrivateHosts } from '@/lib/private-hosts'
+
+/** Runs once when the server starts. A setting that can't be followed stops the app here, with the reason in its log. */
+export function register() {
+  if (process.env.NEXT_RUNTIME !== 'nodejs') return
+
+  try {
+    parsePrivateHosts(process.env.PRIVATE_HOSTS)
+  } catch (error) {
+    // An error thrown here only goes to the log: Next.js keeps running and answers every request with a 500.
+    console.error(error instanceof Error ? error.message : error)
+    process.exit(1)
+  }
+}

@@ -300,3 +300,35 @@ test.describe('no other way leads to them on a public host:', () => {
     }
   })
 })
+
+test.describe('the setting', () => {
+  test('is read when the app starts: the same build serves other hosts', async () => {
+    const other = await startApp({ PRIVATE_HOSTS: '127.0.0.1' })
+    const open = await startApp({ PRIVATE_HOSTS: '' })
+    const statuses = async (port: number) => ({
+      localhost: [
+        (await send(port, '/admin/login', { headers: { host: `localhost:${port}` } })).status,
+        (await send(port, '/api/words', { headers: { host: `localhost:${port}` } })).status,
+      ],
+      'the address': [
+        (await send(port, '/admin/login', { headers: { host: `127.0.0.1:${port}` } })).status,
+        (await send(port, '/api/words', { headers: { host: `127.0.0.1:${port}` } })).status,
+      ],
+    })
+
+    try {
+      expect(await statuses(app.port)).toEqual({ localhost: [200, 200], 'the address': [404, 404] })
+      expect(await statuses(other.port)).toEqual({ localhost: [404, 404], 'the address': [200, 200] })
+      expect(await statuses(open.port)).toEqual({ localhost: [200, 200], 'the address': [200, 200] })
+    } finally {
+      await Promise.all([other.stop(), open.stop()])
+    }
+  })
+
+  test('stops the app at start when it names no host', async () => {
+    for (const setting of [' ', ',', 'https://admin.example.com']) {
+      const started = startApp({ PRIVATE_HOSTS: setting }).then((running) => running.stop())
+      await expect(started).rejects.toThrow(/exit code [1-9]\d*[^]*PRIVATE_HOSTS is not valid/)
+    }
+  })
+})
