@@ -1,0 +1,16 @@
+.git
+.github
+.claude
+.agents
+.coordination
+.devcontainer
+.next
+.worter-import
+node_modules
+coverage
+playwright-report
+test-results
+media
+*.log
+*.tsbuildinfo
+.env*

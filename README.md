@@ -165,19 +165,20 @@ pending migrations before starting Next.js.
 
 Postgres and app on the same VPS, so use private networking, no need to expose Postgres publicly.
 
-**Build command:**
+Build the repository's `Dockerfile` (in Coolify: build pack *Dockerfile*, port 3000). The image pins Node.js 24 and the
+pnpm version from `package.json`. The build needs no database and no secrets. On start the container applies pending
+migrations, then serves; its health check requests `/en`.
 
-```bash
-pnpm build
-```
+**Deploy secrets:** `DATABASE_URL`, `PAYLOAD_SECRET`. The image already sets `DATABASE_PUSH=false`.
 
-**Start command:**
+**Behind a proxy:** rate limits count by client address, read from the last entry of `x-forwarded-for`. Behind
+Cloudflare set `RATE_LIMIT_FORWARDED_HEADER=cf-connecting-ip`.
 
-```bash
-pnpm start:production
-```
+**Uploads:** the image sets `MEDIA_DIR=/data/media`. Mount a volume there; see [Uploaded images](#uploaded-images).
 
-**Deploy secrets:** `DATABASE_URL`, `PAYLOAD_SECRET`, `DATABASE_PUSH=false`, and `MEDIA_DIR` (below)
+**Memory:** about 400 MB to serve; the Wörter import, run in the same container, needs 4 GB more.
+
+Without Docker, the same two steps are `pnpm build` and `pnpm start:production`.
 
 ### Uploaded images
 

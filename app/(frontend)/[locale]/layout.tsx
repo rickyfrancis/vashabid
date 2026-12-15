@@ -51,6 +51,12 @@ type LocaleLayoutProps = {
   params: Promise<{ locale: string }>
 }
 
+/**
+ * Every page reads the learner, the cookies or the database, so none is prerendered. Saying so keeps `next build` from
+ * trying, which would need a database: the container image is built without one.
+ */
+export const dynamic = 'force-dynamic'
+
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }))
 }
