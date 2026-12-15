@@ -12,7 +12,6 @@ import { restApi, type ApiAccount } from '@/test/rest-api'
  */
 const url = process.env.DATABASE_URL
 
-
 type Role = 'admin' | 'editor' | 'other learner' | 'owner' | 'visitor'
 
 describe.skipIf(!url)("learners' memory hooks over REST (real Postgres)", () => {
@@ -73,7 +72,7 @@ describe.skipIf(!url)("learners' memory hooks over REST (real Postgres)", () => 
 
   afterAll(async () => {
     await close?.()
-  })
+  }, 60_000)
 
   test.each([
     ['visitor', 403],

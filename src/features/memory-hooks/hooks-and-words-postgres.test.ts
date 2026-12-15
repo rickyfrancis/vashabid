@@ -43,7 +43,7 @@ describe.skipIf(!url)('memory hooks while their words change (real Postgres)', (
 
   afterAll(async () => {
     await close?.()
-  })
+  }, 60_000)
 
   const wordId = async (importKey: string) => {
     const { docs } = await payload.find({

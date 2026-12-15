@@ -17,8 +17,7 @@ import { restApi, type ApiAccount } from '@/test/rest-api'
  */
 const url = process.env.DATABASE_URL
 
-const roles = ['visitor', 'learner', 'editor', 'admin'] as const
-type Role = (typeof roles)[number]
+type Role = 'admin' | 'editor' | 'learner' | 'visitor'
 
 describe.skipIf(!url)("editors' memory hooks and gender images over REST (real Postgres)", () => {
   let payload: Payload
@@ -95,7 +94,7 @@ describe.skipIf(!url)("editors' memory hooks and gender images over REST (real P
     if (mediaDirBefore === undefined) delete process.env.MEDIA_DIR
     else process.env.MEDIA_DIR = mediaDirBefore
     if (directory) await rm(directory, { force: true, recursive: true })
-  })
+  }, 60_000)
 
   describe("who reads and writes editors' hooks", () => {
     test.each([

@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 import { LearnerProfileRepository } from '@/features/auth/repository'
 import {
   payloadStartingBatch,
@@ -8,10 +10,11 @@ import { reviewCardOptionsInputSchema, type ReviewCardOptionsInput } from './rev
 
 /**
  * The settings form: the learning setup, and for a learner the daily
- * new-word limit and the review card options (#88).
+ * new-word limit, the review card options (#88) and the gender images (#86).
  */
 const settingsSchema = learningSetupSchema.extend({
   dailyNewWordLimit: dailyNewWordLimitSchema.optional(),
+  genderImages: z.boolean().optional(),
   reviewCards: reviewCardOptionsInputSchema.optional(),
 })
 
@@ -24,6 +27,7 @@ export interface LearningOptionsProfilesPort {
     id: number | string,
     data: Partial<ReviewCardOptionsInput> & {
       dailyNewWordLimit?: number
+      genderImages?: boolean
       learningOptions: LearningSetup['options']
       startingBatch: number
     },
@@ -55,7 +59,7 @@ export class LearningOptionsService {
     const parsed = settingsSchema.safeParse(input)
     if (!parsed.success) return { kind: 'invalid' }
 
-    const { dailyNewWordLimit, reviewCards, ...setup } = parsed.data
+    const { dailyNewWordLimit, genderImages, reviewCards, ...setup } = parsed.data
     if (actor?.user) {
       const profile = await this.profiles.findByUser(actor.userId, { user: actor.user })
       if (profile) {
@@ -63,6 +67,7 @@ export class LearningOptionsService {
           profile.id,
           {
             ...(dailyNewWordLimit === undefined ? {} : { dailyNewWordLimit }),
+            ...(genderImages === undefined ? {} : { genderImages }),
             // A cap left out (its field disabled) keeps the stored one.
             ...(reviewCards === undefined ? {} : reviewCards),
             learningOptions: setup.options,

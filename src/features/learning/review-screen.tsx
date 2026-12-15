@@ -7,6 +7,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { PageContainer } from '@/components/layout/page-container'
 import { Button, buttonStyles, Card } from '@/components/ui'
 import { Link } from '@/features/i18n/navigation'
+import { GenderImage, MemoryHook } from '@/features/memory-hooks/memory-hook'
 import { grammaticalCaseNames } from '@/features/words/forms'
 import { LinkedSentence } from '@/features/words/linked-sentence'
 import { RetiredWordsNotice } from './retired-words-notice'
@@ -176,6 +177,13 @@ function Answer({ card }: { card: ReviewCardView }) {
   return (
     <section aria-label={t('answer')} className="mt-6 border-t border-border pt-6" data-testid="review-answer">
       {body}
+      {/* Part of the answer (#86): nothing of them is in the page, or announced, before it shows. */}
+      {card.genderImage || card.memoryHook ? (
+        <div className="mt-6 space-y-4">
+          {card.genderImage ? <GenderImage image={card.genderImage} /> : null}
+          {card.memoryHook ? <MemoryHook hook={card.memoryHook} /> : null}
+        </div>
+      ) : null}
       <Link
         className="mt-4 inline-block text-sm font-semibold text-foreground underline underline-offset-4"
         href={`/words/${card.slug}`}

@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import { hookText, MAX_KEYWORD_LENGTH, MAX_SCENE_LENGTH } from './limits'
-import type { LearnerId, HookWord, MemoryHooksPort, WordHooks } from './types'
+import type { LearnerId, HookWord, MemoryHooksPort, WordHooks, WordId } from './types'
 import { hasGenderImage, toGenderImageView, toHookImage, toMemoryHookView, toOwnHook } from './view-model'
 
 export type HookProblem = 'keyword-missing' | 'keyword-too-long' | 'scene-too-long'
@@ -59,6 +59,11 @@ export class MemoryHookService {
         ]
       }),
     )
+  }
+
+  /** The published, active word a page's slug names; null for none. */
+  findWordId(slug: string): Promise<null | WordId> {
+    return this.hooks.findWordId(slug)
   }
 
   /** Adds or changes the learner's own hook on a word of their vocabulary. */

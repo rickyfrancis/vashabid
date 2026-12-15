@@ -90,7 +90,7 @@ describe.skipIf(!url)('memory hooks in Payload (real Postgres)', () => {
     if (mediaDirBefore === undefined) delete process.env.MEDIA_DIR
     else process.env.MEDIA_DIR = mediaDirBefore
     if (directory) await rm(directory, { force: true, recursive: true })
-  })
+  }, 60_000)
 
   test("shows published editors' hooks with their image and credit; Bangla once reviewed; no drafts", async () => {
     const [reviewed, unreviewed, draft] = [await newWord(), await newWord(), await newWord()]

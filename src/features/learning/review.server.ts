@@ -4,6 +4,8 @@ import { getSession } from '@/features/auth/session.server'
 import { getLearningSetup } from '@/features/learning-options/learning-setup.server'
 import { DEFAULT_DAILY_NEW_WORD_LIMIT } from '@/features/learning-options/options'
 import { defaultReviewCardOptions } from '@/features/learning-options/review-card-options'
+import { PayloadMemoryHooks } from '@/features/memory-hooks/repository'
+import { MemoryHookService } from '@/features/memory-hooks/service'
 import { HiddenWordRepository } from '@/features/words/sentence-word-repository'
 import { PayloadCollocationPairs } from './collocation-repository'
 import { PayloadSharedSentences } from './shared-sentences-repository'
@@ -50,6 +52,7 @@ export async function reviewForSession(): Promise<{
   return {
     learner: {
       dailyNewWordLimit: session.profile?.dailyNewWordLimit ?? DEFAULT_DAILY_NEW_WORD_LIMIT,
+      genderImages: session.profile?.genderImages !== false,
       id: user.id,
       kind: 'learner',
       options: setup.options,
@@ -58,6 +61,7 @@ export async function reviewForSession(): Promise<{
     service: new ReviewService(engine, new PayloadReviewContent(), undefined, {
       collocations,
       hiddenWords: new HiddenWordRepository(),
+      memoryHooks: new MemoryHookService(new PayloadMemoryHooks(user)),
       sentences: new PayloadSharedSentences(),
     }),
   }

@@ -273,6 +273,10 @@ export interface LearnerProfile {
    */
   dailyNewCollocationCardLimit?: number | null;
   /**
+   * Nouns show their gender's image on word pages and on review answers. On by default.
+   */
+  genderImages?: boolean | null;
+  /**
    * Set once, when onboarding is first completed. Later preference edits do not move it.
    */
   onboardingCompletedAt?: string | null;
@@ -3464,6 +3468,7 @@ export interface LearnerProfilesSelect<T extends boolean = true> {
   sharedSentenceCards?: T;
   collocationCards?: T;
   dailyNewCollocationCardLimit?: T;
+  genderImages?: T;
   onboardingCompletedAt?: T;
   updatedAt?: T;
   createdAt?: T;
