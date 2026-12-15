@@ -27,7 +27,12 @@ const mayConfirm = (user: User) => user.accountStatus === 'active' && user.addre
 /** Shared by the process. */
 const sharedLimits = new EmailLimits()
 
-/** What an account does by email: a new password and the confirmation of its address (#107). */
+/**
+ * What an account does by email: a new password and the confirmation of its address (#107).
+ *
+ * The methods that send never fail and say nothing about the account. Call them after the answer to the visitor: they
+ * take longer for an address that has one, and as long as the mail server likes.
+ */
 export class AccountLinkService {
   constructor(
     private readonly getPayload = getPayloadClient,
@@ -37,12 +42,12 @@ export class AccountLinkService {
 
   /** Sends a link for a new password if the address has an account that may have one. */
   async requestPasswordReset(address: string, visitor: string): Promise<void> {
-    await this.sendLink('reset-password', address, visitor, mayReset)
+    await this.quietly(() => this.sendLink('reset-password', address, visitor, mayReset))
   }
 
   /** Sends a link to confirm the address of an account, unless it is confirmed already. */
   async requestConfirmation(address: string, visitor: string): Promise<void> {
-    await this.sendLink('confirm-address', address, visitor, mayConfirm)
+    await this.quietly(() => this.sendLink('confirm-address', address, visitor, mayConfirm))
   }
 
   /** Whether a link would work now. Asking changes nothing: mail scanners open links. */
@@ -82,8 +87,22 @@ export class AccountLinkService {
 
   /** Tells the account holder that a link set a new password, in case it was somebody else. */
   async sendPasswordChanged(account: Recipient): Promise<void> {
-    await this.limits.countNotice(await this.getPayload())
-    await this.send('password-changed', account, 'forgot-password')
+    await this.quietly(async () => {
+      await this.limits.countNotice(await this.getPayload())
+      await this.send('password-changed', account, 'forgot-password')
+    })
+  }
+
+  /**
+   * Nobody is waiting for an email's outcome, so a failure only goes to the log, as its kind: the messages of the mail
+   * server and the database name the address.
+   */
+  private async quietly(sending: () => Promise<void>): Promise<void> {
+    try {
+      await sending()
+    } catch (error) {
+      console.error(`An email could not be sent (${kindOf(error)}).`)
+    }
   }
 
   private async sendLink(kind: LinkKind, address: string, visitor: string, mayHave: (user: User) => boolean): Promise<void> {
@@ -117,4 +136,11 @@ export class AccountLinkService {
       to: { address: email, name: '' },
     })
   }
+}
+
+/** The codes of an error, such as `EENVELOPE 550`, or its name. */
+export function kindOf(error: unknown): string {
+  const { cause, code, name, responseCode } = (error ?? {}) as Record<string, unknown>
+  const codes = [code, responseCode, (cause as { code?: unknown } | undefined)?.code].filter((part) => /^\w+$/.test(String(part ?? '')))
+  return codes.length > 0 ? codes.join(' ') : String(name ?? 'unknown')
 }
