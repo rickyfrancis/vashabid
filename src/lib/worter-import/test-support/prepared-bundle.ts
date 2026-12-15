@@ -35,6 +35,7 @@ export function preparedBundle(
     'graded-input-links': [],
     'topic-tags': [],
     phrases: [],
+    sources: [],
     words: [],
     ...collections,
   }

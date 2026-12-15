@@ -8,6 +8,9 @@ import type { PreparedGrammarTopic } from './grammar-topics'
 import { loadBundle } from './load'
 import { preparedBundle } from './test-support/prepared-bundle'
 
+/** What an explanation without a credit (#97) stores. */
+const noCredit = { sourceLicense: null, sourceTitle: null, sourceUrl: null }
+
 const nounGender: PreparedGrammarTopic = {
   category: 'Nouns and articles',
   cefrLevel: 'A1',
@@ -119,8 +122,8 @@ describe('load: first import of grammar topics', () => {
     })
     expect(storedTopic(fake, 'articles').english).toEqual({
       explanations: [
-        { explanation: richTextParagraphs('der, die, das are definite.') },
-        { explanation: richTextParagraphs('ein and eine are indefinite.') },
+        { explanation: richTextParagraphs('der, die, das are definite.'), ...noCredit },
+        { explanation: richTextParagraphs('ein and eine are indefinite.'), ...noCredit },
       ],
     })
     expect(storedTopic(fake, 'accusative').importFingerprint).toMatch(/^[0-9a-f]{64}$/)

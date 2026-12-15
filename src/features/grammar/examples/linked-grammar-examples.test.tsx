@@ -49,7 +49,7 @@ const perfekt: GrammarDetailPageViewModel = {
   sentenceShare: null,
   slug: 'perfekt-sein',
   summary: 'Verbs of motion form the Perfekt with sein.',
-  support: { bangla: null, english: { commonMistakes: [], explanations: [richTextParagraphs('With sein.')] } },
+  support: { bangla: null, english: { commonMistakes: [], explanations: [{ credit: null, text: richTextParagraphs('With sein.') }] } },
   topics: [],
 }
 

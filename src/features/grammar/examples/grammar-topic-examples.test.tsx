@@ -56,7 +56,7 @@ const nounGender: GrammarDetailPageViewModel = {
   sentenceShare: null,
   slug: 'noun-gender',
   summary: 'Every German noun is masculine, feminine or neuter.',
-  support: { bangla: null, english: { commonMistakes: [], explanations: [richTextParagraphs('Every noun has a gender.')] } },
+  support: { bangla: null, english: { commonMistakes: [], explanations: [{ credit: null, text: richTextParagraphs('Every noun has a gender.') }] } },
   topics: [],
 }
 

@@ -175,7 +175,7 @@ describe('grammar topics collection schema', () => {
   test('holds explanations as rich text with tables, and keeps Bangla optional', () => {
     const explanations = groupField('english', 'explanations')
     if (explanations.type !== 'array') throw new Error('english.explanations must be an array')
-    expect(explanations.fields).toMatchObject([{ name: 'explanation', type: 'richText', required: true }])
+    expect(explanations.fields[0]).toMatchObject({ name: 'explanation', type: 'richText', required: true })
     expect(() => groupField('english', 'explanation')).toThrow('Missing english.explanation')
 
     const bangla = groupField('bangla', 'explanation')

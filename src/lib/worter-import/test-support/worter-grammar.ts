@@ -81,7 +81,7 @@ export function insertGrammar(
       text_md: explanation.text_md,
       title: explanation.title ?? 'Der Akkusativ – The accusative case',
       topic_id: explanation.topic_id,
-      url: explanation.url ?? 'https://boisestate.pressbooks.pub/chapter/83/',
+      url: explanation.url === undefined ? 'https://boisestate.pressbooks.pub/chapter/83/' : explanation.url,
     })
   }
   database.close()

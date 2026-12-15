@@ -38,6 +38,7 @@ import { withStoredGrammarTopics } from './example-grammar'
 import { importedReadingPool } from './reading-pool'
 import { importedGradedInputLinks } from './graded-input-links'
 import { importedPhrases, storedPhraseSlugs, withFreeSlugs } from './phrases'
+import { importedSources } from './sources'
 import { refreshSearchIndex } from './search-index'
 import { markRetiredWords } from './retired-words'
 
@@ -167,6 +168,7 @@ const loaders: { [TCollection in BundleCollection]: CollectionLoader<TCollection
   // A new phrase's slug must be free among the stored ones too (#26).
   phrases: async (payload, rows, context) =>
     loadImportedCollection(payload, importedPhrases, withFreeSlugs(rows, await storedPhraseSlugs(payload)), context),
+  sources: (payload, rows, context) => loadImportedCollection(payload, importedSources, rows, context),
 }
 
 const globalLoaders: {

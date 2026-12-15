@@ -35,6 +35,7 @@ import {
 } from './prepare-grammar-topics'
 import { exercisesOfTopics, readGrammarExercises } from './prepare-grammar-exercises'
 import { readGrammarMistakes, selectGrammarMistakes } from './grammar-mistakes'
+import { readSources } from './sources'
 import { readLearnerErrors } from './learner-errors'
 import { readFalseFriends } from './false-friends'
 import { readExampleGrammar, readGrammarExamples } from './grammar-examples-prepare'
@@ -386,6 +387,8 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
       words,
       extraPhrases,
     ),
+    // Every outside source (#97), also in a subset: the sources page credits them all.
+    sources: readDatabase(databasePath, readSources),
   }
 
   const globals = {
@@ -411,6 +414,7 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
         'reading-pool': readingPool.length,
         'graded-input-links': collections['graded-input-links'].length,
         phrases: collections.phrases.length,
+        sources: collections.sources.length,
         'cefr-milestones': 1,
         'outside-links': 1,
       },

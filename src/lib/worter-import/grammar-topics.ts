@@ -3,6 +3,7 @@ import type { Payload } from 'payload'
 import type { CefrLevel } from '@/lib/content/cefr'
 import type { RichTextValue } from '@/lib/payload/fields/rich-text'
 import type { ImportedCollection } from './imported-collection'
+import { explanationCreditData, explanationCreditValues, type PreparedExplanationCredit } from './source-credits'
 import {
   loadImportedCollection,
   type CollectionLoadResult,
@@ -26,6 +27,11 @@ export interface PreparedGrammarTopic {
    */
   conversionWarnings: string[]
   englishTitle: string
+  /**
+   * Each explanation's credit, in the explanations' order; null for one of
+   * Wörter's own (#97). Absent in bundles prepared before.
+   */
+  explanationCredits?: (null | PreparedExplanationCredit)[]
   /** Wörter's explanations, Markdown converted to rich text, in their order. */
   explanations: RichTextValue[]
   /** The first batch whose words cover the topic's sentences: a measured figure. */
@@ -54,9 +60,8 @@ function relationshipID(value: unknown): unknown {
   return value !== null && typeof value === 'object' ? (value as { id?: unknown }).id : value
 }
 
-function explanationsOf(source: Data): unknown[] {
-  const english = source.english as { explanations?: { explanation?: unknown }[] | null } | null
-  return (english?.explanations ?? []).map((row) => row.explanation ?? null)
+function explanationRows(source: Data): Data[] {
+  return (source.english as { explanations?: Data[] | null } | null)?.explanations ?? []
 }
 
 function linksOf(source: Data): GrammarTopicLink[] {
@@ -88,7 +93,10 @@ export function importedGrammarTopics(
     category: topic.category,
     cefrLevel: topic.cefrLevel,
     english: {
-      explanations: topic.explanations.map((explanation) => ({ explanation })),
+      explanations: topic.explanations.map((explanation, index) => ({
+        explanation,
+        ...explanationCreditData(topic.explanationCredits?.[index]),
+      })),
     },
     englishTitle: topic.englishTitle,
     firstBatch: topic.firstBatch,
@@ -134,7 +142,8 @@ export function importedGrammarTopics(
       category: source.category ?? null,
       cefrLevel: source.cefrLevel ?? null,
       englishTitle: source.englishTitle ?? null,
-      explanations: explanationsOf(source),
+      explanations: explanationRows(source).map((row) => row.explanation ?? null),
+      ...explanationCreditValues(explanationRows(source)),
       firstBatch: source.firstBatch ?? null,
       links: linksOf(source),
       name: source.name ?? null,

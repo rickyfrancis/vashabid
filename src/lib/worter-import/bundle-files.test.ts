@@ -84,6 +84,16 @@ const bundle: PreparedBundle = {
         words: 100,
       },
     ],
+    sources: [
+      {
+        attribution: 'Tatoeba contributors',
+        importKey: 'tatoeba',
+        license: 'CC BY 2.0 FR',
+        name: 'Tatoeba',
+        order: 1,
+        url: 'https://tatoeba.org/',
+      },
+    ],
   },
   globals: {
     'cefr-milestones': {
@@ -105,7 +115,7 @@ const bundle: PreparedBundle = {
     },
   },
   manifest: {
-    counts: { 'gender-rules': 1, 'topic-tags': 0, words: 1, batches: 1, 'grammar-topics': 0, 'grammar-exercises': 0, 'grammar-mistakes': 0, 'learner-errors': 0, 'false-friends': 0, examples: 1, 'reading-pool': 0, 'graded-input-links': 0, phrases: 0, 'cefr-milestones': 1, 'outside-links': 1 },
+    counts: { 'gender-rules': 1, 'topic-tags': 0, words: 1, batches: 1, 'grammar-topics': 0, 'grammar-exercises': 0, 'grammar-mistakes': 0, 'learner-errors': 0, 'false-friends': 0, examples: 1, 'reading-pool': 0, 'graded-input-links': 0, phrases: 0, sources: 1, 'cefr-milestones': 1, 'outside-links': 1 },
     sourceSha256: 'b'.repeat(64),
     worterVersion: 'db-test',
   },
@@ -136,6 +146,7 @@ describe('prepared bundle files', () => {
       'outside-links.json',
       'phrases.json',
       'reading-pool.json',
+      'sources.json',
       'topic-tags.json',
       'words.json',
     ])
