@@ -17,8 +17,6 @@ import { richTextParagraphs } from './fields/rich-text'
  */
 const url = process.env.DATABASE_URL
 
-vi.setConfig({ testTimeout: 60_000 })
-
 const handlers = { GET: REST_GET, PATCH: REST_PATCH, POST: REST_POST }
 type Data = Record<string, unknown>
 type Role = 'admin' | 'editor' | 'visitor'
@@ -84,7 +82,7 @@ describe.skipIf(!url)('who publishes, over REST (real Postgres)', () => {
 
   afterAll(async () => {
     await close?.()
-  }, 60_000)
+  })
 
   // ---- Documents made from the config ----
 
@@ -140,18 +138,37 @@ describe.skipIf(!url)('who publishes, over REST (real Postgres)', () => {
 
   const neededBy = new Map<CollectionSlug, Promise<string[]>>()
 
-  /** The fields a document of the collection needs before it can be published, as publishing names them. */
+  /** The collection's text fields, inside groups too. */
+  const textPaths = (fields: FlattenedField[], parent = ''): string[] =>
+    fields.flatMap((field) => {
+      if (field.type === 'group') return textPaths(field.flattenedFields, `${parent}${field.name}.`)
+      return field.type === 'text' || field.type === 'textarea' ? [parent + field.name] : []
+    })
+
+  /** The fields a document of the collection needs before it can be published, as publishing asks for them. */
   function needed(slug: CollectionSlug): Promise<string[]> {
+    const refusal = async (paths: string[]) => {
+      const { body, status } = await call('POST', slug, 'admin', { ...(await complete(slug, paths)), _status: 'published' })
+      return status === 201 ? null : (body.errors as { data?: { errors?: { path: string }[] }; message: string }[])
+    }
+    /** The next field to fill: one the refusal names, or else a text that changes the answer. */
+    const next = async (paths: string[], errors: NonNullable<Awaited<ReturnType<typeof refusal>>>) => {
+      const named = errors[0].data?.errors?.map(({ path }) => path)
+      if (named) return named.find((path) => !paths.includes(path))
+      for (const path of textPaths(collectionOf(slug).flattenedFields)) {
+        if (paths.includes(path)) continue
+        if ((await refusal([...paths, path]))?.[0].message !== errors[0].message) return path
+      }
+    }
     const find = async () => {
       const paths: string[] = []
       for (;;) {
-        const { body, status } = await call('POST', slug, 'admin', { ...(await complete(slug, paths)), _status: 'published' })
-        if (status === 201) return paths
-        const named: string[] = (body.errors?.[0]?.data?.errors ?? []).map(({ path }: { path: string }) => path)
-        const missing = named.find((path) => !paths.includes(path))
-        if (!missing) throw new Error(`Cannot publish in ${slug}: ${JSON.stringify(body)}`)
+        const errors = await refusal(paths)
+        if (!errors) return paths
         // One at a time: an example names its word and its grammar topic, and takes only one.
-        paths.push(missing)
+        const path = await next(paths, errors)
+        if (!path) throw new Error(`Cannot publish in ${slug}: ${JSON.stringify(errors)}`)
+        paths.push(path)
       }
     }
     if (!neededBy.has(slug)) neededBy.set(slug, find())
@@ -214,7 +231,7 @@ describe.skipIf(!url)('who publishes, over REST (real Postgres)', () => {
       await saved('PATCH', `${slug}/${onPublished}`, 'admin', { ...(await complete(slug)), _status: 'published' })
       await saved('PATCH', `${slug}/${onPublished}?draft=true`, 'admin', await complete(slug))
       onDraft = (await drafted(slug)).id
-    }, 60_000)
+    })
 
     /** Every combination of Payload's options and a status that publishes, unpublishes or asks for it. */
     const refusedSaves: [query: string, status: Status][] = [
@@ -358,8 +375,13 @@ describe.skipIf(!url)('who publishes, over REST (real Postgres)', () => {
 
       test.each(['', 'draft=true'])('duplicates a published document as a draft (with "%s")', async (query) => {
         const { id } = await published(slug)
+        // A word has one memory hook, so a copy is about another word. Payload renames unique texts itself.
+        const other: Data = {}
+        for (const field of collectionOf(slug).flattenedFields) {
+          if (field.type === 'relationship' && field.unique) other[field.name] = await valueOf(field)
+        }
         const { body } = await unseen(() =>
-          call('POST', `${slug}/${id}/duplicate?${query}`, 'editor', { _status: 'draft' }),
+          call('POST', `${slug}/${id}/duplicate?${query}`, 'editor', { ...other, _status: 'draft' }),
         )
 
         expect((await latest(body.doc.id))._status).toBe('draft')

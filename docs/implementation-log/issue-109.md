@@ -54,8 +54,9 @@
 - Decide a rule about visibility by what a save does, not by how it is asked
   for, and test it by what visitors see afterwards.
 - The documents in the test are made from the config: publish an empty document,
-  fill the field the validation error names, repeat. A new collection needs no
-  fixture, as long as its errors name the field.
+  fill the field the refusal names, repeat. Where it names none (memory hooks
+  answer with a message only), the text field that changes the answer is the one.
+  Memory hooks (#86) came in this way, without a fixture of their own.
 - A test that lists collections from the config and then needs a database of its
   own has to load the config twice (`vi.resetModules`): the config reads
   `DATABASE_URL` when it is loaded.
