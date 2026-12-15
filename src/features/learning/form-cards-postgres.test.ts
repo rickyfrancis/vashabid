@@ -104,7 +104,7 @@ describe.skipIf(!url)('form cards (real Postgres)', () => {
 
   afterAll(async () => {
     await close?.()
-  })
+  }, 60_000)
 
   const card = (wordId: number, cardType: NewReviewCard['cardType'] = 'meaning'): NewReviewCard => ({
     cardType,

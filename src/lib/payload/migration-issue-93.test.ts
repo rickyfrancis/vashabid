@@ -56,7 +56,7 @@ describe.skipIf(!url)('issue 93 migration: form cards (real Postgres)', () => {
 
   afterAll(async () => {
     await close?.()
-  })
+  }, 60_000)
 
   const all = [
     ['review_cards_form_card_unique', true],
