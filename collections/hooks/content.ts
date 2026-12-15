@@ -110,11 +110,12 @@ export function nestedValueFromUpdate(
 }
 
 /**
- * Records whether the current write is a publish attempt.
+ * Records whether the current write may publish (`savesOnlyDraft`).
  *
- * `versions.drafts.validate` is `false` so drafts may be incomplete. Publish
- * intent is only known in `beforeOperation`, so it is stashed on `req.context`
- * for the matching `beforeValidate` hook to consume.
+ * `versions.drafts.validate` is `false` so drafts may be incomplete. How a
+ * save was requested is only known in `beforeOperation`, so the answer is
+ * stashed on `req.context` for the matching `beforeValidate` hook, which also
+ * knows the status the document is about to have.
  */
 export function createPublicationIntentHook(
   contextKey: string,
@@ -145,6 +146,11 @@ export function createPublicationValidationHook<TInput>({
 }): CollectionBeforeValidateHook {
   return ({ data, originalDoc, req }) => {
     if (req.context[contextKey] !== true) return data
+    // Payload has filled in the status the document is about to have: an
+    // unpublish, or a save that leaves a draft, publishes nothing.
+    if ((data as { _status?: unknown } | undefined)?._status === 'draft') {
+      return data
+    }
     // Imported Wörter content counts as reviewed (ADR 0005).
     if (isWorterImport(req.context)) return data
 

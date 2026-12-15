@@ -4,6 +4,7 @@ import type { CollectionSlug, FlattenedField, Payload, SanitizedCollectionConfig
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
 
 import { SEED_CONTEXT_FLAG } from '../../../collections/hooks/users'
+import { WORTER_IMPORT_CONTEXT } from '@/lib/worter-import/context'
 import { realPayload } from '@/lib/worter-import/test-support/real-payload'
 
 import { richTextParagraphs } from './fields/rich-text'
@@ -15,6 +16,8 @@ import { richTextParagraphs } from './fields/rich-text'
  * without a change here. Runs where a database server is configured.
  */
 const url = process.env.DATABASE_URL
+
+vi.setConfig({ testTimeout: 60_000 })
 
 const handlers = { GET: REST_GET, PATCH: REST_PATCH, POST: REST_POST }
 type Data = Record<string, unknown>
@@ -431,7 +434,12 @@ describe.skipIf(!url)('who publishes, over REST (real Postgres)', () => {
         }
       })
 
-      test.each(updates)('but no incomplete document, by %s with "%s"', async (way, query) => {
+      test.each([
+        ['update', ''],
+        ['update', 'draft=true'],
+        ['bulk update', ''],
+        ['bulk update', 'draft=true'],
+      ] as const)('but no incomplete document, by %s with "%s"', async (way, query) => {
         for (const path of await needed(slug)) {
           const { id } = await saved('POST', `${slug}?draft=true`, 'admin', await incomplete(slug, path))
           const before = await stored(slug)
@@ -440,6 +448,62 @@ describe.skipIf(!url)('who publishes, over REST (real Postgres)', () => {
           expect(await stored(slug), path).toEqual(before)
         }
       })
+    })
+  })
+
+  // Wörter's content counts as reviewed (ADR 0005), so it can be published
+  // without what these checks ask of an admin.
+  describe.each([
+    ['words', 'english.meanings'],
+    ['grammar-topics', 'english.explanations'],
+    ['scenarios', 'dialogue'],
+  ] as [CollectionSlug, string][])('the publication check of %s, on a document without %s', (slug, path) => {
+    async function importedIncomplete() {
+      const data = { ...(await incomplete(slug, path)), _status: 'published' }
+      const context = { [WORTER_IMPORT_CONTEXT]: true }
+      const { id } = await payload.create({ collection: slug, context, data: data as never, overrideAccess: true })
+      expect((await seenByVisitors(slug, id as number)).status).toBe(200)
+      return id as number
+    }
+
+    test('refuses to publish a change, and to restore the published version', async () => {
+      const id = await importedIncomplete()
+      const [version] = await versionsOf(slug, id)
+      const before = await stored(slug)
+
+      for (const query of ['', 'draft=true']) {
+        expect((await call('PATCH', `${slug}/${id}?${query}`, 'admin', { _status: 'published' })).status).toBe(400)
+      }
+      expect((await call('POST', `${slug}/versions/${version.id}`, 'admin', {})).status).toBe(400)
+      expect(await stored(slug)).toEqual(before)
+    })
+
+    test('lets an admin unpublish it', async () => {
+      const id = await importedIncomplete()
+
+      expect((await call('PATCH', `${slug}/${id}`, 'admin', { _status: 'draft' })).status).toBe(200)
+      expect((await seenByVisitors(slug, id)).status).toBe(404)
+    })
+
+    test('lets an admin restore a version as a draft, or an earlier draft', async () => {
+      const id = await importedIncomplete()
+      const [publishedVersion] = await versionsOf(slug, id)
+      expect((await call('POST', `${slug}/versions/${publishedVersion.id}?draft=true`, 'admin', {})).status).toBe(200)
+      expect((await seenByVisitors(slug, id)).status).toBe(200)
+
+      const [draftVersion] = await versionsOf(slug, id)
+      expect(draftVersion.version._status).toBe('draft')
+      expect((await call('POST', `${slug}/versions/${draftVersion.id}`, 'admin', {})).status).toBe(200)
+      expect((await seenByVisitors(slug, id)).status).toBe(404)
+    })
+
+    // Payload saves this as a draft, whatever status the data names.
+    test('lets an admin create a draft', async () => {
+      const data = { ...(await incomplete(slug, path)), _status: 'published' }
+      const { body, status } = await call('POST', `${slug}?draft=true`, 'admin', data)
+
+      expect(status).toBe(201)
+      expect((await seenByVisitors(slug, body.doc.id)).status).toBe(404)
     })
   })
 })
