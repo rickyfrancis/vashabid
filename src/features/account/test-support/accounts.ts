@@ -116,7 +116,7 @@ export async function fillAccount(payload: Payload, { email, id }: TestAccount, 
   await make(payload, 'read-marks', { ...own, sentence: content.sentence })
   await make(payload, 'progress-snapshots', { ...own, day: '2026-12-01T00:00:00.000Z', wordsLearning: 2 })
 
-  await make(payload, 'account-links', { expiresAt: AT, kind: 'confirm-address', tokenHash: `hash of ${email}`, user: id })
+  await make(payload, 'account-links', { expiresAt: AT, kind: 'confirm-address', tokenHash: `hash of the link of ${id}`, user: id })
 
   const user = { relationTo: 'users', value: id }
   await payload.db.create({ collection: 'payload-preferences', data: { key: 'collection-words', user, value: { limit: 10 } } })
