@@ -36,12 +36,12 @@ function Credit({ credit }: { credit: ImageCredit }) {
 }
 
 /** An image with its credit, wherever an image shows (#86). */
-export function CreditedImage({ className, image }: { className?: string; image: HookImage }) {
+export function CreditedImage({ image, small = false }: { image: HookImage; small?: boolean }) {
   return (
     <div>
       <Image
         alt={image.alt}
-        className={cn('h-auto max-h-64 w-auto max-w-full rounded-xl', className)}
+        className={cn('h-auto w-auto max-w-full rounded-xl', small ? 'max-h-32' : 'max-h-64')}
         height={image.height}
         sizes="(min-width: 640px) 24rem, 100vw"
         src={image.src}

@@ -67,7 +67,7 @@ export function GenderImage({ image }: { image: GenderImageView }) {
     <div className="rounded-2xl border border-border bg-surface-muted/70 p-5" data-testid="gender-image">
       <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted">{t('genderLabel')}</p>
       <div className="mt-3 flex flex-wrap items-center gap-5">
-        <CreditedImage className="max-h-32" image={image.image} />
+        <CreditedImage image={image.image} small />
         <div className="min-w-48 flex-1 space-y-2 leading-7 text-foreground">
           {supportMode !== 'bn' ? <p lang="en">{image.english}</p> : null}
           {supportMode !== 'en' ? <p lang="bn">{image.bangla}</p> : null}

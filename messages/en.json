@@ -1104,7 +1104,7 @@
     "keywordHint": "A word you know that sounds like the German word. Up to {max} characters.",
     "sceneHint": "One or two sentences that join the keyword to the meaning; odd scenes stick best. Optional, up to {max} characters.",
     "keepImage": "Keep the editors’ image with my hook",
-    "private": "Only you see your hook.",
+    "private": "Other learners can’t see your hook.",
     "save": "Save",
     "saving": "Saving…",
     "cancel": "Cancel",
