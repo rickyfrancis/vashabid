@@ -72,6 +72,7 @@ The worst guessing run of 30,400 landed 67 batches too high. 2.5 % landed above 
 
 ## Verification
 
-On a fresh database, the way CI runs it: lint without errors, 5,013 unit tests, build, seed, and 338 e2e tests against the
-production build with one worker. The run before that had one failure, in `pattern-cards.spec.ts` (#94), which reads a
-response body the browser may already have dropped (2 of 16 repeats).
+On main with #122 merged and a fresh database: lint without errors, 5,060 unit tests, build, seed, and 349 e2e tests
+against the production build with one worker, none needing a retry. Earlier full runs on the busy machine each lost one test of
+another feature: `pattern-cards.spec.ts` (#94) reads a response body the browser may already have dropped, and
+`collocation-cards.spec.ts` and `grammar-path.spec.ts` went over their 30 seconds.
