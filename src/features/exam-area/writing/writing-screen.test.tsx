@@ -179,6 +179,8 @@ describe('a letter that was handed in', () => {
     actions.beginSecondVersion.mockResolvedValue({ ...empty, first: letter({ grade: grade(), state: 'done', text }), mode: 'practice', second: letter({ id: 4, text }) })
     await press('Write the second version')
     expect(screen.getByRole('textbox', { name: 'Your letter' })).toHaveValue(text)
+    expect(screen.getByRole('heading', { name: 'Your second version' })).toBeVisible()
+    expect(screen.getAllByRole('textbox')).toHaveLength(1)
     // What to change is at hand while writing.
     expect(screen.getAllByText(/^besser/).length).toBeGreaterThan(0)
   })

@@ -12,9 +12,11 @@ export interface DayBasis {
   /** Whether there are sentences to repeat. */
   shadowing: boolean
   speaking: { id: number; part: SpeakingPart } | null
+  /** The letter task to go on with or to begin (#140). A day that began before there were any has none. */
+  writing?: { id: number } | null
 }
 
-export const planKinds = ['review', 'grammar', 'speaking', 'shadowing', 'reading'] as const
+export const planKinds = ['review', 'grammar', 'speaking', 'writing', 'shadowing', 'reading'] as const
 export type PlanKind = (typeof planKinds)[number]
 
 export interface PlanEntry {
@@ -38,6 +40,7 @@ const rules: Record<PlanKind, (basis: DayBasis) => { href: null | string; least:
   },
   shadowing: ({ shadowing }) => ({ href: shadowing ? '/shadowing' : null, least: 5, most: 15 }),
   speaking: ({ speaking }) => ({ href: speaking && `/exam/practise/speaking/${speaking.id}`, least: 10, most: 20 }),
+  writing: ({ writing }) => ({ href: writing ? `/exam/practise/writing/${writing.id}` : null, least: 15, most: 40 }),
 }
 
 /**

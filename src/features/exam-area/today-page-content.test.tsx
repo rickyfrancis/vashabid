@@ -18,13 +18,14 @@ vi.mock('@/features/i18n/navigation', () => ({
 }))
 
 const today: TodayView = {
-  basis: { cards: 12, grammar: { name: 'Adjektivendungen', slug: 'adjective-endings' }, readingBatch: null, shadowing: false, speaking: { id: 9, part: 'sprechen-2' } },
+  basis: { cards: 12, grammar: { name: 'Adjektivendungen', slug: 'adjective-endings' }, readingBatch: null, shadowing: false, speaking: { id: 9, part: 'sprechen-2' }, writing: { id: 4 } },
   day: '2026-06-01',
   daysLeft: 10,
   entries: [
     { href: '/review', kind: 'review', minutes: 3, ticked: true },
     { href: '/grammar/adjective-endings', kind: 'grammar', minutes: 40, ticked: false },
     { href: '/exam/practise/speaking/9', kind: 'speaking', minutes: 20, ticked: false },
+    { href: '/exam/practise/writing/4', kind: 'writing', minutes: 30, ticked: false },
   ],
   minutes: 120,
   profile: { examDate: '2026-06-11', focus: true, minutesPerDay: null },
@@ -51,10 +52,11 @@ describe('the page Today (#136)', () => {
       ['Review your words', '/review'],
       ['Grammar: Adjektivendungen', '/grammar/adjective-endings'],
       ['Speaking for two: Sprechen Teil 2', '/exam/practise/speaking/9'],
+      ['Write a letter', '/exam/practise/writing/4'],
     ])
     expect(within(plan).getByText('12 cards are waiting')).toBeVisible()
     expect(within(plan).getByText('40 min')).toBeVisible()
-    expect(screen.getByText('About 63 of 120 minutes')).toBeVisible()
+    expect(screen.getByText('About 93 of 120 minutes')).toBeVisible()
   })
 
   test.each([

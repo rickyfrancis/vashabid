@@ -1457,6 +1457,7 @@
         "review": "Review your words",
         "grammar": "Grammar: {name}",
         "speaking": "Speaking for two: {part}",
+        "writing": "Write a letter",
         "shadowing": "Listen and repeat sentences",
         "reading": "Read and listen to sentences"
       },

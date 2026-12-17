@@ -12,6 +12,7 @@ import type { DayBasis } from './plan'
 import { PayloadExamProfiles } from './profile-repository'
 import { speakingServiceFor } from './speaking/service'
 import { TodayService } from './today-service'
+import { writingServiceFor } from './writing/service'
 
 async function waitingCards(): Promise<number> {
   const review = await reviewForSession()
@@ -33,14 +34,22 @@ async function batchToRead(): Promise<null | number> {
 
 /** What there is to do now for the signed-in learner, from the parts of the site that know it. */
 async function basisNow(session: Session): Promise<DayBasis> {
-  const [cards, grammar, readingBatch, shadowing, tasks] = await Promise.all([
+  const [cards, grammar, readingBatch, shadowing, tasks, letters] = await Promise.all([
     waitingCards(),
     nextGrammar(session),
     batchToRead(),
     getShadowingSentences({}).then(({ sentences }) => sentences.length > 0),
     speakingServiceFor(session.user).tasks(),
+    writingServiceFor(session.user).tasks(),
   ])
-  return { cards, grammar, readingBatch, shadowing, speaking: tasks[0] ? { id: tasks[0].id, part: tasks[0].part } : null }
+  return {
+    cards,
+    grammar,
+    readingBatch,
+    shadowing,
+    speaking: tasks[0] ? { id: tasks[0].id, part: tasks[0].part } : null,
+    writing: letters[0] ? { id: letters[0].id } : null,
+  }
 }
 
 export const todayServiceFor = (session: Session): TodayService =>

@@ -39,6 +39,8 @@ export function LetterEditor({ children, draft, offer, onAgreed, onView, seconds
   const left = useTimeLeft(secondsLeft)
   const isExam = secondsLeft !== null
   const isOver = left === 0
+  // Its corrections take the place of the plan.
+  const isSecond = Boolean(children)
 
   useEffect(() => {
     keeper.start()
@@ -70,7 +72,7 @@ export function LetterEditor({ children, draft, offer, onAgreed, onView, seconds
         <div className="sticky top-2 z-20 ml-auto w-fit rounded-xl border border-border-strong bg-surface px-3 py-1 text-3xl font-semibold tabular-nums shadow-sm" role="timer" aria-label={t('write.timeLeft')}>
           {clockOf(left ?? 0)}
         </div>
-      ) : (
+      ) : isSecond ? null : (
         <Card aria-label={t('plan.title')} className="space-y-4 p-5" role="region">
           <div>
             <h2 className="font-display text-2xl font-semibold text-foreground">{t('plan.title')}</h2>
@@ -85,7 +87,7 @@ export function LetterEditor({ children, draft, offer, onAgreed, onView, seconds
       )}
 
       <div className="space-y-3">
-        {isExam ? null : <h2 className="font-display text-2xl font-semibold text-foreground">{t('write.title')}</h2>}
+        {isExam ? null : <h2 className="font-display text-2xl font-semibold text-foreground">{t(isSecond ? 'write.titleSecond' : 'write.title')}</h2>}
         {children}
         {isExam ? null : <Phrases />}
         <Textarea
