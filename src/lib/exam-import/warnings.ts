@@ -1,4 +1,4 @@
-import { partRules, practicePool, type ExamPart } from '@/features/exam/parts'
+import { examPartKeys, partRules, practicePool, type ExamPart } from '@/features/exam/parts'
 import type { ExamTaskFile, Problem } from './schema'
 
 /**
@@ -88,12 +88,13 @@ const answersOf = (task: ExamTaskFile, type: BalancedType): string[] =>
 
 function unbalanced(type: BalancedType, given: string[], what = ''): string[] {
   const { answers, most } = balance[type]
-  return answers.flatMap((answer) => {
-    const count = given.filter((other) => other === answer).length
-    if (count / given.length > most) return [`${count} of ${given.length} right answers ${what}are "${answer}"`]
-    if (count === 0 && given.length >= ITEMS_FOR_EVERY_ANSWER) return [`none of ${given.length} right answers ${what}is "${answer}"`]
-    return []
-  })
+  const count = (answer: string) => given.filter((other) => other === answer).length
+  const tooOften = answers.filter((answer) => count(answer) / given.length > most)
+  if (tooOften.length > 0) return tooOften.map((answer) => `${count(answer)} of ${given.length} right answers ${what}are "${answer}"`)
+  if (given.length < ITEMS_FOR_EVERY_ANSWER) return []
+  return answers
+    .filter((answer) => count(answer) === 0)
+    .map((answer) => `none of ${given.length} right answers ${what}is "${answer}"`)
 }
 
 function balanceWarnings(tasks: readonly ExamTaskFile[]): Warning[] {
@@ -123,21 +124,42 @@ function balanceWarnings(tasks: readonly ExamTaskFile[]): Warning[] {
   return [...warnings, ...formBalanceWarnings(tasks)]
 }
 
-/** Each practice exam over all its parts: most parts have too few items to be judged on their own. */
+/** Whether a part's items in one pool are judged on their own: in a task, or over all its tasks. */
+const judgedAlone = (type: BalancedType, inTasks: readonly string[][]) =>
+  inTasks.some((given) => given.length >= balance[type].inTask) || inTasks.flat().length >= ITEMS_IN_POOL
+
+/**
+ * Each practice exam over several parts: most have too few items to be
+ * judged on their own. Those are judged together, and then all parts, so
+ * that a balanced long part doesn't hide the short ones.
+ */
 function formBalanceWarnings(tasks: readonly ExamTaskFile[]): Warning[] {
   const forms = new Set(tasks.map(({ pool }) => pool).filter((pool) => pool !== practicePool))
   return [...forms].flatMap((key) =>
     (Object.keys(balance) as BalancedType[]).flatMap((type) => {
-      const withType = tasks.filter(({ pool }) => pool === key).map((task) => ({ given: answersOf(task, type), part: task.part }))
-      const given = withType.flatMap((task) => task.given)
-      const parts = new Set(withType.filter((task) => task.given.length > 0).map(({ part }) => part))
-      // One part on its own is judged above.
-      if (parts.size < 2 || given.length < ITEMS_IN_POOL) return []
-      return unbalanced(type, given, `${balance[type].of} `).map((message) => ({
-        field: 'tasks',
-        key,
-        message: `over all parts, ${message}`,
-      }))
+      const parts = examPartKeys
+        .map((part) => ({
+          inTasks: tasks.filter((task) => task.pool === key && task.part === part).map((task) => answersOf(task, type)),
+          part,
+        }))
+        .filter(({ inTasks }) => inTasks.flat().length > 0)
+      const few = parts.filter(({ inTasks }) => !judgedAlone(type, inTasks))
+      const judge = (group: typeof parts, where: string): Warning[] => {
+        const given = group.flatMap(({ inTasks }) => inTasks.flat())
+        // One part on its own is judged above.
+        if (group.length < 2 || given.length < ITEMS_IN_POOL) return []
+        return unbalanced(type, given, `${balance[type].of} `).map((message) => ({
+          field: 'tasks',
+          key,
+          message: `over ${where}, ${message}`,
+        }))
+      }
+      return [
+        ...(few.length < parts.length
+          ? judge(few, `the parts with few such items (${few.map(({ part }) => part).join(', ')})`)
+          : []),
+        ...judge(parts, 'all parts'),
+      ]
     }),
   )
 }

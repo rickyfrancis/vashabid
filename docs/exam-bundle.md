@@ -946,7 +946,7 @@ don't stop it, but look at them:
 - **Right answers** that sit too often in one place: more than 60 % at one of three options, or more than 70 % `richtig` or
   `falsch`. In one task from 5 such items on (3 for true/false, which must not all be the same), and over all tasks of a part
   in one pool from 6 on. From 10 on, also an answer that is never right. Each exam form is judged by the same numbers over
-  all its parts together, because most parts have too few items to show it.
+  all its parts together, and over the parts that have too few items to be judged alone.
 - **Order**: the items of Hören 4 are not in the order in which the speakers are heard.
 - **Duplicates**: two tasks with the same text, or two items with the same question and the same options.
 
@@ -957,5 +957,5 @@ somebody has edited in Vashabid is kept and reported. If the folder brings somet
 conflict, which an editor settles in the admin area.
 
 A task that left the folder while somebody has an unpublished draft of it stays published: the import never publishes a draft,
-so it retires only the draft. Every import lists such tasks under a heading of their own until the draft is published or
-discarded. Two imports at once run one after the other.
+so it retires only the draft. Every import lists such tasks under a heading of their own. To retire one, publish the draft, or
+discard it and import again. Two imports at once run one after the other.

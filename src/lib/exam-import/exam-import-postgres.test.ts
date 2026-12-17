@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
+import { sql } from '@payloadcms/db-postgres/drizzle'
 import type { Payload } from 'payload'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 
@@ -246,7 +247,7 @@ describe.skipIf(!url)('the exam import (real Postgres)', () => {
       expect(result.stillPublished).toEqual([{ importKey: 'beispiel-hoeren-1', title: 'Die Werkstatt braucht länger' }])
       const printed = formatExamImport(result)
       expect(printed).toContain(
-        'No longer in the folder, but still published, because of an unpublished draft: learners get them until somebody publishes or discards the draft in the admin area:\n' +
+        'No longer in the folder, but still published, because of an unpublished draft: learners get them until somebody publishes the draft, or discards it and imports again:\n' +
           '  beispiel-hoeren-1 (Die Werkstatt braucht länger)',
       )
       expect(printed).toContain('Exam tasks: 12 in the folder, 0 created, 0 updated, 12 untouched, 0 retired,')
@@ -258,7 +259,7 @@ describe.skipIf(!url)('the exam import (real Postgres)', () => {
     expect((await load()).stillPublished).toEqual([])
   })
 
-  test('a still published task is retired once the draft is discarded', async () => {
+  test('a still published task is retired by the import after the draft was discarded', async () => {
     await load()
     const { id } = await stored('exam-tasks', 'beispiel-hoeren-1')
     await edit(id, { title: 'Ein Entwurf' }, 'exam-tasks', true)
@@ -267,6 +268,7 @@ describe.skipIf(!url)('the exam import (real Postgres)', () => {
     // As the admin area discards a draft: it publishes what is published again.
     const published = await stored('exam-tasks', 'beispiel-hoeren-1')
     await edit(id, { ...published, _status: 'published' })
+    expect(await stored('exam-tasks', 'beispiel-hoeren-1')).toMatchObject({ lifecycleStatus: 'active' })
 
     const result = await load()
     expect(result.stillPublished).toEqual([])
@@ -361,15 +363,25 @@ describe.skipIf(!url)('the exam import (real Postgres)', () => {
     }
   })
 
-  test('an import that stops half-way is finished by the next one', async () => {
+  const locks = async () => {
+    const { drizzle } = payload.db as unknown as { drizzle: { execute(query: unknown): Promise<{ rows: unknown[] }> } }
+    const query = sql`SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`
+    return (await drizzle.execute(query)).rows.length
+  }
+
+  test('an import that stops half-way releases the lock and is finished by the next one', async () => {
     const create = payload.create.bind(payload)
     let tasks = 0
     const spy = vi.spyOn(payload, 'create').mockImplementation((async (args: Parameters<Payload['create']>[0]) => {
-      if (args.collection === 'exam-tasks' && (tasks += 1) > 5) throw new Error('the database is gone')
+      if (args.collection === 'exam-tasks' && (tasks += 1) > 5) {
+        expect(await locks()).toBe(1)
+        throw new Error('the database is gone')
+      }
       return create(args as never)
     }) as never)
     await expect(load()).rejects.toThrow('the database is gone')
     spy.mockRestore()
+    expect(await locks()).toBe(0)
     expect((await payload.count({ collection: 'exam-forms', overrideAccess: true })).totalDocs).toBe(0)
 
     expect(counts(await load())).toEqual({
@@ -382,6 +394,27 @@ describe.skipIf(!url)('the exam import (real Postgres)', () => {
     test('loads the example, and leaves it alone the next time', async () => {
       expect(await seedExamTasks(payload)).toMatchObject({ created: 14, skipped: false, untouched: 0 })
       expect(await seedExamTasks(payload)).toMatchObject({ created: 0, skipped: false, untouched: 14 })
+    })
+
+    test('stays away during the first import of a real exam bundle, too', async () => {
+      for (const file of readdirSync(path.join(copy.directory, 'tasks'))) {
+        copy.change(`tasks/${file}`, (task) => Object.assign(task, { key: task.key.replace('beispiel', 'echt'), pool: 'practice' }))
+      }
+      copy.remove('forms')
+      const create = payload.create.bind(payload)
+      let seeding: ReturnType<typeof seedExamTasks> | undefined
+      const spy = vi.spyOn(payload, 'create').mockImplementation((async (args: Parameters<Payload['create']>[0]) => {
+        if (!seeding && args.collection === 'exam-tasks') {
+          seeding = seedExamTasks(payload)
+          // Time for the seed to look, while no task is stored yet.
+          await new Promise((resolve) => setTimeout(resolve, 300))
+        }
+        return create(args as never)
+      }) as never)
+      await load()
+      expect(await seeding).toEqual({ created: 0, skipped: true, untouched: 0 })
+      spy.mockRestore()
+      expect((await payload.count({ collection: 'exam-tasks', overrideAccess: true })).totalDocs).toBe(13)
     })
 
     test('stays away where a real exam bundle was imported, so the example never mixes with it', async () => {

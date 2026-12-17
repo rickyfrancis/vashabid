@@ -74,15 +74,29 @@ async function taskRow(payload: Payload, directory: string, file: ExamTaskFile):
  * what it wrote, and the next one finishes it. Two imports at once run one
  * after the other.
  */
-export async function loadExamBundle(
-  payload: Payload,
-  bundle: ExamBundle,
-  { archiveMissing = true }: { archiveMissing?: boolean } = {},
-): Promise<ExamImportResult> {
+export async function loadExamBundle(payload: Payload, bundle: ExamBundle): Promise<ExamImportResult> {
   if (hasErrors(bundle)) throw new Error(`The exam bundle has errors:\n${formatFindings(bundle)}`)
-  // The lock's transaction only holds the lock: every write keeps its own, so what is written stays.
-  return withDocumentLock(payload, 'exam-import', () => loadLocked(payload, bundle, archiveMissing))
+  return withImportLock(payload, () => loadLocked(payload, bundle, true))
 }
+
+/**
+ * Brings in the example bundle, retiring nothing, unless the database holds
+ * exam tasks of another bundle: then null. Asked under the import's lock, so
+ * an import that is running counts as well.
+ */
+export async function loadExampleBundle(payload: Payload, bundle: ExamBundle): Promise<ExamImportResult | null> {
+  return withImportLock(payload, async () => {
+    const { totalDocs } = await payload.count({
+      collection: 'exam-tasks',
+      overrideAccess: true,
+      where: { and: [{ importKey: { exists: true } }, { importKey: { not_in: bundle.tasks.map(({ key }) => key) } }] },
+    })
+    return totalDocs > 0 ? null : loadLocked(payload, bundle, false)
+  })
+}
+
+/** One exam import at a time. The lock's transaction only holds the lock: every write keeps its own, so what is written stays. */
+const withImportLock = <T>(payload: Payload, work: () => Promise<T>) => withDocumentLock(payload, 'exam-import', work)
 
 async function loadLocked(payload: Payload, bundle: ExamBundle, archiveMissing: boolean): Promise<ExamImportResult> {
   const version = createHash('sha256').update(canonicalJson([bundle.tasks, bundle.forms])).digest('hex').slice(0, 12)
@@ -175,7 +189,7 @@ export function formatExamImport({ collections, edited, stillPublished }: ExamIm
     ...list('Edited in Vashabid, and kept as they are:', edited),
     ...list('Retired, because they are no longer in the folder:', collections.flatMap(retired)),
     ...list(
-      'No longer in the folder, but still published, because of an unpublished draft: learners get them until somebody publishes or discards the draft in the admin area:',
+      'No longer in the folder, but still published, because of an unpublished draft: learners get them until somebody publishes the draft, or discards it and imports again:',
       stillPublished,
     ),
   ].join('\n')

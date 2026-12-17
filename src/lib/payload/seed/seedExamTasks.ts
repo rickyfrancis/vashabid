@@ -3,7 +3,7 @@ import path from 'node:path'
 import type { Payload } from 'payload'
 
 import { readExamBundle } from '../../exam-import/bundle'
-import { loadExamBundle } from '../../exam-import/load'
+import { loadExampleBundle } from '../../exam-import/load'
 
 export interface ExamTasksSummary {
   created: number
@@ -19,14 +19,10 @@ export interface ExamTasksSummary {
  */
 export async function seedExamTasks(payload: Payload): Promise<ExamTasksSummary> {
   const bundle = readExamBundle(path.resolve(import.meta.dirname, '../../exam-import/example'))
-  const { totalDocs } = await payload.count({
-    collection: 'exam-tasks',
-    overrideAccess: true,
-    where: { and: [{ importKey: { exists: true } }, { importKey: { not_in: bundle.tasks.map(({ key }) => key) } }] },
-  })
-  if (totalDocs > 0) return { created: 0, skipped: true, untouched: 0 }
+  const loaded = await loadExampleBundle(payload, bundle)
+  if (!loaded) return { created: 0, skipped: true, untouched: 0 }
 
-  const { collections } = await loadExamBundle(payload, bundle, { archiveMissing: false })
-  const sum = (what: 'created' | 'untouched') => collections.reduce((total, { counts }) => total + counts[what], 0)
+  const sum = (what: 'created' | 'untouched') =>
+    loaded.collections.reduce((total, { counts }) => total + counts[what], 0)
   return { created: sum('created'), skipped: false, untouched: sum('untouched') }
 }

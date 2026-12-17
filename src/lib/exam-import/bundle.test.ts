@@ -190,15 +190,35 @@ describe('reading and checking an exam bundle', () => {
       }
       // Besides the 16 and the 7: Lesen 1 has a c b b a, Lesen 5 a b c a c b, Lesen 4 richtig falsch falsch.
       const all = { field: 'tasks', file: 'forms/form-1.json', severity: 'warning', task: 'form-1' }
+      const few = [
+        {
+          ...all,
+          message: 'over the parts with few such items (hoeren-1, hoeren-2, hoeren-3, lesen-3), 16 of 16 right answers with three options are "a"',
+        },
+        {
+          ...all,
+          message: 'over the parts with few such items (hoeren-3, lesen-3), 7 of 7 right answers of richtig/falsch items are "richtig"',
+        },
+      ]
       expect(ofForm()).toEqual([
+        few[0],
         { ...all, message: 'over all parts, 20 of 27 right answers with three options are "a"' },
+        few[1],
         { ...all, message: 'over all parts, 8 of 10 right answers of richtig/falsch items are "richtig"' },
       ])
+
+      // Lesen 1 and 5 without an "a" hide the 16: 59 % of all.
+      for (const part of ['lesen-1', 'lesen-5']) {
+        copy.change(`tasks/form-1-${part}-1.json`, (task) => {
+          task.items.forEach((item: { answer: string }, index: number) => (item.answer = index % 2 ? 'b' : 'c'))
+        })
+      }
+      expect(ofForm()).toEqual([...few, expect.objectContaining({ message: expect.stringContaining('8 of 10') })])
 
       const answers = 'abc'.repeat(6).split('')
       for (const key of tasks.filter((name) => /hoeren-[123]|lesen-3/.test(name))) {
         copy.change(`tasks/${key}.json`, (task) => {
-          for (const item of task.items) item.answer = item.type === 'choice' ? answers.pop() : key.endsWith('1') ? 'richtig' : 'falsch'
+          for (const item of task.items) item.answer = item.type === 'choice' ? answers.pop() : /[12]$/.test(key) ? 'richtig' : 'falsch'
         })
       }
       expect(ofForm()).toEqual([])
