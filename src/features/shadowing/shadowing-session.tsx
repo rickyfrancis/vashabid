@@ -19,7 +19,6 @@ import { moreShadowingSentences } from './shadowing-actions'
 import type { ShadowingSentence, ShadowingSentences } from './types'
 import { useKeptSentences } from './use-kept-sentences'
 
-const pressed = 'border-brand-700 bg-brand-100 dark:border-brand-300 dark:bg-brand-900'
 const linkStyles = 'font-semibold text-foreground underline underline-offset-4'
 
 /**
@@ -218,7 +217,7 @@ function SentenceCard({
       ref={region}
       tabIndex={-1}
     >
-      <Card className="border-t-4 border-t-brand-700 p-6 sm:p-8 dark:border-t-brand-300">
+      <Card className="p-6 sm:p-8">
         <p aria-hidden="true" className="text-sm font-semibold tabular-nums text-muted">
           {status[0]}
         </p>
@@ -228,12 +227,15 @@ function SentenceCard({
             const isDone = finished || index < shadowingSteps.indexOf(state.step)
             return (
               <li
-                className={cn(
-                  'border-t-4 pt-2 text-sm font-semibold',
-                  isCurrent ? 'border-t-accent-500 text-foreground' : isDone ? 'border-t-brand-700 text-muted dark:border-t-brand-300' : 'text-muted',
-                )}
+                className={cn('text-sm font-semibold', isCurrent && !finished ? 'text-foreground' : 'text-muted')}
                 key={step}
               >
+                <span
+                  className={cn(
+                    'mb-2 block h-1 rounded-full',
+                    isDone ? 'bg-brand-700 dark:bg-brand-300' : isCurrent ? 'bg-accent-500' : 'bg-surface-muted',
+                  )}
+                />
                 <StepLabel number={index + 1}>{t(`steps.${step}`)}</StepLabel>
               </li>
             )
@@ -404,9 +406,9 @@ function ControlButton({
       {...props}
       aria-keyshortcuts={keyName}
       aria-pressed={isPressed}
-      className={cn('min-h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50', isPressed && pressed)}
+      className="min-h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
       size="sm"
-      variant={variant}
+      variant={isPressed ? 'primary' : variant}
     >
       {icon}
       {children}
