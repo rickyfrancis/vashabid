@@ -20,6 +20,13 @@ export interface ShadowingSentences {
   sentences: ShadowingSentence[]
 }
 
+/** What the shadowing page shows. */
+export interface ShadowingPage extends ShadowingSentences {
+  /** Where to read, while there is nothing to shadow. */
+  readingHref: string
+  signedIn: boolean
+}
+
 /** The content a session is chosen from: published, active sentences with a recording. */
 export interface ShadowingSentencesPort {
   findByRefs(refs: readonly SentenceRef[]): Promise<ShadowingSentence[]>
