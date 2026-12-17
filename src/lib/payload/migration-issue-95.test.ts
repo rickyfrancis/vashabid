@@ -104,7 +104,7 @@ describe.skipIf(!url)('issue 95 migration: adjective cards (real Postgres)', () 
     const card = await addCard(adjective)
     await addLog(card, adjective)
 
-    const { adjective: _, ...without } = adjective
+    const without = { noun: adjective.noun, pattern: adjective.pattern }
     const other = { pattern: 'adjective:weak:dative:feminine' }
     await expect(addCard({ ...without, ...other })).rejects.toThrow()
     await expect(addCard({ ...article, adjective: 3, pattern: 'article:dative:definite:neuter' })).rejects.toThrow()
