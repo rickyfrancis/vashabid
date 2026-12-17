@@ -11,6 +11,7 @@ import { GenderImage, MemoryHook } from '@/features/memory-hooks/memory-hook'
 import { grammaticalCaseNames } from '@/features/words/forms'
 import { LinkedSentence } from '@/features/words/linked-sentence'
 import { FormCardAnswer, FormCardFields, FormCardPrompt, type CheckedFormCard } from './form-card'
+import { PatternCardAnswer, PatternCardField, PatternCardPrompt } from './pattern-card'
 import { RetiredWordsNotice } from './retired-words-notice'
 import type { RetiredWordView } from './retired-words-service'
 import { answerReviewCard, checkFormCard, startReview } from './review-actions'
@@ -32,7 +33,7 @@ type Screen =
   | { kind: 'overview'; startError: boolean; starting: boolean }
   | {
       cards: ReviewCardView[]
-      /** A form card (#93) the server has checked; its answer is then shown. */
+      /** A form card (#93) or pattern card (#94) the server has checked; its answer is then shown. */
       checked?: CheckedFormCard
       index: number
       kind: 'card'
@@ -53,6 +54,11 @@ const ratingStyles: Record<ReviewRating, 'danger' | 'primary' | 'secondary'> = {
   hard: 'secondary',
 }
 
+type TypedCardView = Extract<ReviewCardView, { cardType: 'pattern' | 'present-forms' }>
+
+/** Form cards (#93) and pattern cards (#94): the learner types the answer and the server checks it. */
+const isTyped = (card: ReviewCardView): card is TypedCardView => card.cardType === 'present-forms' || card.cardType === 'pattern'
+
 /** The ratings a shown card offers: a right form card (#93) hard, good or easy; a wrong one none, it is recorded as again. */
 function ratingsFor(screen: Extract<Screen, { kind: 'card' }>): readonly ReviewRating[] {
   if (!screen.checked) return reviewRatings
@@ -67,7 +73,7 @@ function German({ children, className }: { children: React.ReactNode; className?
   )
 }
 
-function Prompt({ card, revealed }: { card: ReviewCardView; revealed: boolean }) {
+function Prompt({ card, id, revealed }: { card: ReviewCardView; id: string; revealed: boolean }) {
   const t = useTranslations('Review')
   const words = useTranslations('WordExamples')
   const hintID = useId()
@@ -100,6 +106,7 @@ function Prompt({ card, revealed }: { card: ReviewCardView; revealed: boolean })
   }
 
   if (card.cardType === 'present-forms') return <FormCardPrompt card={card} />
+  if (card.cardType === 'pattern') return <PatternCardPrompt card={card} id={id} />
 
   if (card.cardType === 'collocation') {
     return (
@@ -134,7 +141,7 @@ function Prompt({ card, revealed }: { card: ReviewCardView; revealed: boolean })
   )
 }
 
-function Answer({ card }: { card: Exclude<ReviewCardView, { cardType: 'present-forms' }> }) {
+function Answer({ card }: { card: Exclude<ReviewCardView, TypedCardView> }) {
   const t = useTranslations('Review')
   const row = (label: string, value: string) => (
     <div className="flex flex-wrap gap-x-3" key={label}>
@@ -217,7 +224,7 @@ function Answer({ card }: { card: Exclude<ReviewCardView, { cardType: 'present-f
 /**
  * The review screen for a signed-in learner: what waits, then one card at a
  * time (prompt, answer, rating) and a summary. Keyboard: Space shows the
- * answer, 1–4 rate it. A form card (#93) is typed instead: the server checks
+ * answer, 1–4 rate it. A form card (#93) or pattern card (#94) is typed instead: the server checks
  * it, then a right answer is rated and a wrong one goes on to the next card.
  * Every answer names the card as it was shown, so a second submit is never
  * logged twice.
@@ -228,6 +235,7 @@ function ReviewScreen({ preview }: { preview: ReviewPreviewCounts }) {
   const [tally, setTally] = useState<Tally>(emptyTally)
   const showAnswerRef = useRef<HTMLButtonElement>(null)
   const answerRef = useRef<HTMLDivElement>(null)
+  const promptID = useId()
 
   const start = async () => {
     setScreen({ kind: 'overview', startError: false, starting: true })
@@ -248,7 +256,7 @@ function ReviewScreen({ preview }: { preview: ReviewPreviewCounts }) {
   const reveal = useCallback(() => {
     setScreen((current) =>
       // A form card's answer comes from the server, once checked.
-      current.kind === 'card' && current.cards[current.index].cardType !== 'present-forms'
+      current.kind === 'card' && !isTyped(current.cards[current.index])
         ? { ...current, revealed: true }
         : current,
     )
@@ -327,7 +335,7 @@ function ReviewScreen({ preview }: { preview: ReviewPreviewCounts }) {
       if (event.altKey || event.ctrlKey || event.metaKey) return
       const space = event.key === ' ' || event.code === 'Space'
       // A form card (#93) is typed: until it is checked, every key is the learner's text.
-      if (!screen.revealed && screen.cards[screen.index].cardType === 'present-forms') return
+      if (!screen.revealed && isTyped(screen.cards[screen.index])) return
       if (!screen.revealed && space) {
         event.preventDefault()
         reveal()
@@ -412,16 +420,18 @@ function ReviewScreen({ preview }: { preview: ReviewPreviewCounts }) {
         {t('progress', { current: screen.index + 1, total: screen.cards.length })}
       </p>
       <div className="mt-4">
-        <Prompt card={card} revealed={screen.revealed} />
+        <Prompt card={card} id={promptID} revealed={screen.revealed} />
       </div>
 
       {screen.revealed ? (
         <div className="focus-visible:outline-none" ref={answerRef} tabIndex={-1}>
-          {card.cardType !== 'present-forms' ? (
+          {!isTyped(card) ? (
             <Answer card={card} />
-          ) : screen.checked ? (
+          ) : !screen.checked ? null : card.cardType === 'pattern' ? (
+            <PatternCardAnswer card={card} checked={screen.checked} />
+          ) : (
             <FormCardAnswer card={card} checked={screen.checked} />
-          ) : null}
+          )}
           {ratings.length === 0 ? (
             <Button aria-keyshortcuts="Space" className="mt-6" onClick={() => goOn(screen)} size="lg">
               {t('nextCard')}
@@ -448,6 +458,8 @@ function ReviewScreen({ preview }: { preview: ReviewPreviewCounts }) {
       ) : card.cardType === 'present-forms' ? (
         // A field per card: the next card's start empty.
         <FormCardFields key={screen.index} onCheck={(typed) => void check(typed)} pending={screen.pending} />
+      ) : card.cardType === 'pattern' ? (
+        <PatternCardField describedBy={promptID} key={screen.index} onCheck={(typed) => void check(typed)} pending={screen.pending} />
       ) : (
         <Button
           aria-keyshortcuts="Space"
@@ -467,7 +479,7 @@ function ReviewScreen({ preview }: { preview: ReviewPreviewCounts }) {
           {t('saveError')}
         </p>
       ) : null}
-      <p className="mt-6 text-xs text-muted">{t(card.cardType === 'present-forms' ? 'keyboardHintForms' : 'keyboardHint')}</p>
+      <p className="mt-6 text-xs text-muted">{t(isTyped(card) ? 'keyboardHintForms' : 'keyboardHint')}</p>
     </Card>
   )
 }

@@ -291,7 +291,7 @@ export interface LearnerProfile {
    */
   genderImages?: boolean | null;
   /**
-   * Cards that ask a verb's irregular present forms as typed answers. Off by default.
+   * Cards with typed answers: a verb's irregular present forms, and the article and noun in each case. Off by default.
    */
   formCards?: boolean | null;
   /**
@@ -1405,7 +1405,7 @@ export interface LearnerHook {
   createdAt: string;
 }
 /**
- * What each learner is asked to recall about a word, with its FSRS state.
+ * What each learner is asked to recall about a word, or a grammar pattern, with its FSRS state.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "review-cards".
@@ -1416,11 +1416,19 @@ export interface ReviewCard {
    * The learner whose card this is. Set from the request.
    */
   learner: number | User;
-  word: number | Word;
+  word?: (number | null) | Word;
   /**
    * What the card asks.
    */
-  cardType: 'meaning' | 'gender-and-plural' | 'principal-parts' | 'collocation' | 'present-forms';
+  cardType: 'meaning' | 'gender-and-plural' | 'principal-parts' | 'collocation' | 'present-forms' | 'pattern';
+  /**
+   * The grammar pattern, such as article:dative:definite:feminine.
+   */
+  pattern?: string | null;
+  /**
+   * The noun the card asks with now. Another is chosen after a right answer.
+   */
+  noun?: (number | null) | Word;
   /**
    * A collocation card's other word: the pair is the word and its partner.
    */
@@ -1434,7 +1442,7 @@ export interface ReviewCard {
    */
   lastExample?: (number | null) | Example;
   /**
-   * The rating given with that sentence.
+   * The rating given with that sentence, or on a pattern card with its noun.
    */
   lastRating?: ('again' | 'hard' | 'good' | 'easy') | null;
   due: string;
@@ -1799,13 +1807,21 @@ export interface ReviewLog {
   /**
    * The card's word.
    */
-  word: number | Word;
+  word?: (number | null) | Word;
   rating: 'again' | 'hard' | 'good' | 'easy';
   reviewedAt: string;
   /**
    * Which of the card's reviews this was (1 for the first).
    */
   reviewNumber: number;
+  /**
+   * The grammar pattern, such as article:dative:definite:feminine.
+   */
+  pattern?: string | null;
+  /**
+   * The noun the pattern card asked with.
+   */
+  noun?: (number | null) | Word;
   /**
    * The sentence the card showed, with shared-sentence cards on (#88): the sibling rule reads the day’s.
    */
@@ -3718,6 +3734,8 @@ export interface ReviewCardsSelect<T extends boolean = true> {
   learner?: T;
   word?: T;
   cardType?: T;
+  pattern?: T;
+  noun?: T;
   partner?: T;
   gapped?: T;
   lastExample?: T;
@@ -3746,6 +3764,8 @@ export interface ReviewLogsSelect<T extends boolean = true> {
   rating?: T;
   reviewedAt?: T;
   reviewNumber?: T;
+  pattern?: T;
+  noun?: T;
   example?: T;
   before?:
     | T

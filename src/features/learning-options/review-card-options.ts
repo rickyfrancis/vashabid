@@ -2,8 +2,9 @@ import { z } from 'zod'
 
 /**
  * The learning option **form cards** (#93), for learners only, off by
- * default: cards that ask a word's forms as typed answers, up to a daily
- * limit of new ones.
+ * default: cards that ask forms as typed answers, up to a daily limit of new
+ * ones: a verb's irregular present, and article and noun by case on pattern
+ * cards (#94).
  */
 export interface FormCardOptions {
   /** New form cards a day (a UTC day); each also takes one slot of the daily new-word limit. */

@@ -11,6 +11,7 @@ import type {
   CardFactsPort,
   GappedWord,
   NewReviewCard,
+  NextNoun,
   RecordedAnswer,
   ReviewCard,
   ReviewCardId,
@@ -46,7 +47,9 @@ type StoredCard = Pick<
   | 'lastRating'
   | 'lastReview'
   | 'learningStep'
+  | 'noun'
   | 'partner'
+  | 'pattern'
   | 'reps'
   | 'scheduledDays'
   | 'stability'
@@ -66,7 +69,9 @@ const cardFields = {
   lastRating: true,
   lastReview: true,
   learningStep: true,
+  noun: true,
   partner: true,
+  pattern: true,
   reps: true,
   scheduledDays: true,
   stability: true,
@@ -81,7 +86,9 @@ const idOrNull = (value: null | number | string | undefined | { id: number | str
   value === null || value === undefined ? null : idOf(value)
 
 function toCard(document: StoredCard): ReviewCard {
+  const isPattern = document.cardType === 'pattern'
   return {
+    ...(isPattern ? { pattern: document.pattern } : {}),
     ...(document.cardType === 'collocation'
       ? { gapped: (document.gapped ?? null) as GappedWord | null, partnerId: idOrNull(document.partner as number) }
       : {}),
@@ -103,7 +110,8 @@ function toCard(document: StoredCard): ReviewCard {
       stability: Number(document.stability),
       state: document.state as SchedulerCardState,
     },
-    wordId: idOf(document.word as number),
+    // A pattern card (#94) is shown for its noun; the database makes sure it has one.
+    wordId: idOf((isPattern ? document.noun : document.word) as number),
   }
 }
 
@@ -216,7 +224,8 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
       user: this.user as never,
       where: { and: [{ learner: { equals: learnerId } }, { word: { in: [...wordIds] } }] },
     })
-    // A collocation card is about a pair (#88), and a form card comes within its daily limit (#93): neither is in a word's card set.
+    // A collocation card is about a pair (#88), and a form card comes within its daily limit (#93): neither is in a
+    // word's card set. A pattern card (#94) has no word, so it isn't read.
     const wordCards = (docs as Pick<StoredCard, 'cardType' | 'word'>[]).filter((document) =>
       isWordCardType(document.cardType as ReviewCardType),
     )
@@ -231,7 +240,7 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
     return this.findCardsOfTypes(learnerId, ['collocation'])
   }
 
-  /** The learner's form cards (#93), due or not. */
+  /** The learner's form cards (#93) and pattern cards (#94), due or not, in one query. */
   async findFormCards(learnerId: LearnerId): Promise<ReviewCard[]> {
     return this.findCardsOfTypes(learnerId, formCardTypes)
   }
@@ -279,23 +288,25 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
 
   /**
    * One `INSERT … SELECT … ON CONFLICT DO NOTHING` for the cards about a
-   * word, one for collocation cards, one for form cards: the partial unique
-   * indexes (learner, word and card type; learner and pair) skip the cards the
-   * learner has, so two sessions started at once never make a card twice.
+   * word, one for collocation cards, one for form cards, one for pattern
+   * cards: the partial unique indexes (learner, word and card type; learner
+   * and pair; learner and pattern) skip the cards the learner has, so two sessions started at once never make a card twice.
    */
   async addMany(learnerId: LearnerId, cards: NewReviewCard[]): Promise<number> {
     this.own(learnerId)
     const wordCards = cards.filter((card) => isWordCardType(card.cardType))
     const pairCards = cards.filter((card) => card.cardType === 'collocation')
-    const formCards = cards.filter((card) => isFormCardType(card.cardType))
+    const patternCards = cards.filter((card) => card.cardType === 'pattern')
+    const formCards = cards.filter((card) => isFormCardType(card.cardType) && card.cardType !== 'pattern')
     return (
       (await this.insert(learnerId, wordCards, 'word')) +
       (await this.insert(learnerId, pairCards, 'pair')) +
-      (await this.insert(learnerId, formCards, 'form'))
+      (await this.insert(learnerId, formCards, 'form')) +
+      (await this.insert(learnerId, patternCards, 'pattern'))
     )
   }
 
-  private async insert(learnerId: LearnerId, cards: NewReviewCard[], kind: 'form' | 'pair' | 'word'): Promise<number> {
+  private async insert(learnerId: LearnerId, cards: NewReviewCard[], kind: 'form' | 'pair' | 'pattern' | 'word'): Promise<number> {
     if (cards.length === 0) return 0
 
     const { drizzle } = await this.database()
@@ -316,6 +327,7 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
         state: card.scheduling.state,
         word_id: Number(card.wordId),
         ...(kind === 'pair' ? { gapped: card.gapped ?? null, partner_id: Number(card.partnerId) } : {}),
+        ...(kind === 'pattern' ? { noun_id: Number(card.wordId), pattern: card.pattern, word_id: null } : {}),
       })),
     )
 
@@ -336,6 +348,25 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
           reps numeric, lapses numeric, learning_step numeric, created_at timestamptz
         )
         ON CONFLICT ("learner_id", "word_id", "partner_id") WHERE "card_type" NOT IN ('meaning', 'gender-and-plural', 'principal-parts') DO NOTHING
+      `)
+      return result.rowCount ?? 0
+    }
+
+    if (kind === 'pattern') {
+      const result = await drizzle.execute(sql`
+        INSERT INTO "review_cards" (
+          "learner_id", "pattern", "noun_id", "card_type", "due", "state", "last_review", "stability",
+          "difficulty", "elapsed_days", "scheduled_days", "reps", "lapses", "learning_step", "created_at", "updated_at"
+        )
+        SELECT ${Number(learnerId)}, card.pattern, card.noun_id, 'pattern'::"enum_review_cards_card_type",
+          card.due, card.state::"enum_review_cards_state", card.last_review, card.stability, card.difficulty,
+          card.elapsed_days, card.scheduled_days, card.reps, card.lapses, card.learning_step, card.created_at, card.created_at
+        FROM jsonb_to_recordset(${rows}::jsonb) AS card(
+          pattern text, noun_id integer, due timestamptz, state text, last_review timestamptz,
+          stability numeric, difficulty numeric, elapsed_days numeric, scheduled_days numeric,
+          reps numeric, lapses numeric, learning_step numeric, created_at timestamptz
+        )
+        ON CONFLICT ("learner_id", "pattern") WHERE "pattern" IS NOT NULL DO NOTHING
       `)
       return result.rowCount ?? 0
     }
@@ -363,6 +394,39 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
       ${skipExisting}
     `)
     return result.rowCount ?? 0
+  }
+
+  /**
+   * One `UPDATE` that changes only the cards still as they were read. The
+   * second of two sessions waits for the first, then changes nothing; the
+   * nouns are read after it, so both ask with the same.
+   */
+  async setNouns(learnerId: LearnerId, next: readonly NextNoun[]): Promise<Map<ReviewCardId, WordId>> {
+    this.own(learnerId)
+    if (next.length === 0) return new Map()
+    const { drizzle } = await this.database()
+    const rows = JSON.stringify(
+      next.map(({ card, nounId }) => ({
+        id: Number(card.id),
+        last_rating: card.lastRating ?? null,
+        next_id: Number(nounId),
+        noun_id: Number(card.wordId),
+        reps: card.scheduling.reps,
+      })),
+    )
+    await drizzle.execute(sql`
+      UPDATE "review_cards" AS card SET "noun_id" = next.next_id, "last_rating" = NULL, "updated_at" = now()
+      FROM jsonb_to_recordset(${rows}::jsonb) AS next(id integer, last_rating text, next_id integer, noun_id integer, reps numeric)
+      WHERE card."id" = next.id AND card."learner_id" = ${Number(learnerId)} AND card."pattern" IS NOT NULL
+        AND card."noun_id" = next.noun_id AND card."reps" = next.reps
+        AND card."last_rating"::text IS NOT DISTINCT FROM next.last_rating
+    `)
+    const result = await drizzle.execute(sql`
+      SELECT "id", "noun_id" FROM "review_cards"
+      WHERE "learner_id" = ${Number(learnerId)} AND "pattern" IS NOT NULL
+        AND "id" IN (SELECT jsonb_array_elements_text(${JSON.stringify(next.map(({ card }) => Number(card.id)))}::jsonb)::integer)
+    `)
+    return new Map(((result.rows ?? []) as { id: number; noun_id: number }[]).map((row) => [row.id, row.noun_id]))
   }
 
   /**
@@ -395,7 +459,7 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
           // The sentence the card showed (#88: the sibling rule reads the day's).
           ...(answer.example === undefined || answer.example === null ? {} : { example: Number(answer.example) }),
           // Set from the card by `requireOwnCard`; the learner is stamped by `forceReviewOwner`.
-          word: 0,
+          ...(answer.pattern === undefined ? { word: 0 } : { noun: 0, pattern: answer.pattern }),
         } as never,
         overrideAccess: false,
         req,
@@ -409,18 +473,20 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
           ...(answer.example === undefined
             ? {}
             : { lastExample: answer.example === null ? null : Number(answer.example), lastRating: answer.rating }),
+          // A pattern card (#94) asks with another noun after a right answer.
+          ...(answer.pattern === undefined ? {} : { lastRating: answer.rating }),
         },
         overrideAccess: false,
         req,
         user: this.user as never,
         // Still in the state the answer was given in, and still on the word it
         // was shown for: a move since (#41) matches nothing, and the log entry
-        // made above rolls back with it.
+        // made above rolls back with it. A pattern card the same, with its noun.
         where: {
           and: [
             { id: { equals: answer.cardId } },
             { reps: { equals: answer.before.reps } },
-            { word: { equals: answer.wordId } },
+            { [answer.pattern === undefined ? 'word' : 'noun']: { equals: answer.wordId } },
           ],
         },
       })
