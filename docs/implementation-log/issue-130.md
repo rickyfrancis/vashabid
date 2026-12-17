@@ -49,6 +49,13 @@
 - **The generated `down` failed while an invitation was open**, as the old type has no such value. Again only a run on
   a real Postgres with such a row showed it.
 
+- **"Sent" was said too early.** The admin page took the stored link for a sent email. Between the two lie a mail server
+  and an app that can stop, so the link now says itself what became of its email.
+- **A redirect is a bad answer to a server action.** It left the page, and with it the answers to an exercise that the
+  page was about to offer to save again. Now the action fails with a message the page can tell apart.
+- **`/api` alone is not the API** but, for Next.js, the home page in a language called `api`. The matcher's exception for
+  large uploads let it through. Next.js's own matcher in a unit test shows such gaps.
+
 ## Known follow-ups
 
 - Redirects that Next.js makes before the proxy (`/en/words/`, `//en/words`) don't carry `X-Robots-Tag`. They show

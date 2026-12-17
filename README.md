@@ -237,11 +237,14 @@ Two settings make a site private. Both are off by default, and nothing changes t
 
 - Any other value stops the app at start, and the log says which. The app reads them at start: change them and restart,
   no new build needed.
+- **Before you close a site that was open, look through its users** in the admin area: every active account becomes a
+  member. Suspend or delete those that are not to be.
 - **Make the first admin before you need them**: the seed (`pnpm seed`) still can, whatever the settings say.
 - **To invite somebody**, make their account in the admin area (Users, Create New) and pick their interface language. You
   set no password. They get an email with a link that works once, for 7 days; with it they choose a password, which also
-  confirms their address. Their account in the admin area shows whether a link is open, and has a button to send another.
-  The link before that one stops working.
+  confirms their address. Their account in the admin area shows whether the mail server took the email, and has a button
+  to send another. The link before that one stops working. The button is there until the address is confirmed, also for
+  an account in use: whoever reads that mailbox can then set a new password and gets the account.
 - **This needs the [email settings](#email).** Without them the admin area says that nothing was sent. Set a password with
   "Change Password" then and hand it over.
 - **Stay open on a site for members only**: signing in, a forgotten and a new password, confirming an address, the
@@ -252,6 +255,12 @@ Two settings make a site private. Both are off by default, and nothing changes t
   as always; [`PRIVATE_HOSTS`](#admin-area-on-private-addresses) can hide both.
 - **A session is checked in the database on every request.** Signing out, a suspension, a deletion and a new password
   count from the next one.
+  If the database does not answer within seconds, the request fails; the page is not shown.
+- **Never publish the container image or the build** (`.next`) of a site for members only, such as in a public registry.
+  The build holds a secret of Next.js, its preview key; a request that names it passes the check by.
+- **Have the proxy in front remove `x-prerender-revalidate`** from every request: it is the header that takes this secret.
+  nginx: `proxy_set_header x-prerender-revalidate "";`. Traefik: a `headers` middleware with
+  `customRequestHeaders` and an empty value. The site needs it from nobody.
 - A monitor that asks for `/en` gets a redirect to `/en/login`; let it ask for that page.
 
 **Features for one account**: an admin can switch on the exam area and AI for single accounts, under "Features" on the

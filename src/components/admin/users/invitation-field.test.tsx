@@ -48,6 +48,14 @@ afterEach(() => {
 })
 
 describe('the invitation on an account in the admin area', () => {
+  test('says before it is sent again who gets the account with it', async () => {
+    await show({ data: { ...invited, email: 'invited@example.com' } as never })
+
+    const warning = screen.getByText(/Whoever reads the mailbox of invited@example\.com can set a new password with it and gets the account/)
+    expect(warning.compareDocumentPosition(screen.getByRole('button')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(warning).toHaveTextContent('also when the account is in use already')
+  })
+
   test('says until when the open one works, and can be sent again', async () => {
     const findOne = await show()
 

@@ -217,13 +217,14 @@ Route protection of single pages lives in the page and layout server components,
 ### Confirmed addresses and account links
 
 `src/features/account-links` sends a person a link to confirm their address, to set a new password (#107) or to accept
-an invitation (#130). It exists
-only with email settings (`src/lib/email`); without them its pages are not found and nothing leads to them.
+an invitation (#130). It exists only
+with email settings (`src/lib/email`); without them its pages are not found and nothing leads to them.
 
 - **Neither Payload's `verify` nor its reset is used.** `verify` would shut learners out until they confirm. The reset
   keeps its token as it is, takes the link's host from the request and sends before it answers. `endpoints` on `users`
   replace both of its routes, so `/admin/forgot` sends our link too.
-- **`account-links`** holds one link per account and kind: the SHA-256 of its token and when it expires. No API reads it.
+- **`account-links`** holds one link per account and kind: the SHA-256 of its token, when it expires and, for
+  an invitation, whether the mail server took the email. No API reads it.
   A new link replaces the last one, and using one deletes it, in the transaction that does its work. Both lock the user
   first, so of two requests at once one finds the link gone.
 - **Opening a link changes nothing**, as mail scanners open links too. The button on the page does the work and ends on
@@ -242,8 +243,11 @@ only with email settings (`src/lib/email`); without them its pages are not found
 - **Limits**: `limits.ts`. The day's count is in `email-counts`, raised by one statement.
 - **An invitation** (#130) is the third kind of link. Where sign-up is closed, `keepPasswordUnknown` gives every account
   an admin makes a random password, and `sendInvitation` makes the link in the same transaction and emails it after the
-  answer. `POST /api/users/:id/invitation` sends another one and tells the admin what came of it. A link the mail server
-  refused is deleted.
+  answer. `POST /api/users/:id/invitation` sends another one and tells the admin what came of it. `delivery` on the link
+  says whether the mail server took the email, and is empty until then; a refused one ends. An invitation also ends when
+  the address is confirmed or the account suspended.
+- **A password set with a link ends the session of that browser**, whoever it belongs to: the next person there is the
+  one with the link. The page says so before.
 
 ### Private installations
 
@@ -253,11 +257,15 @@ only with email settings (`src/lib/email`); without them its pages are not found
   goes through. The pages, links and the action only say so nicely.
 - **Members only** is decided in `proxy.ts`, on every request, for every address that is not on the list in
   `members-only.ts`: a new page is closed without anybody thinking of it. The cookie is not enough. `isMember` checks
-  its signature and end, and asks the database whether the session is still there and the account active.
+  its signature, version and end, and asks the database whether the session is still there and the account active. A
+  database that does not answer within 5 seconds makes the request fail.
 - **`isMember` has a small connection pool of its own.** `proxy.ts` is a bundle apart from the app; Payload in it would be
   a second Payload, with limits and caches the app does not share.
-- **A server action** is refused with Next.js's own `x-action-redirect`, which takes the browser to the sign-in page. One
-  that belongs to another page than the one it is posted to goes through the proxy again.
+- **A server action** is refused with a 401 that Next.js turns into an error where the page called the action
+  (`isSessionEnded`). Exercises, shadowing, a review and memory hooks keep what they hold and offer signing in, in
+  another tab. What a page does not catch ends at `SessionEndBoundary`: in the layout it takes the place of the page;
+  around a `part` of a page that holds more, only of that part. An action that belongs to another page than the one it is
+  posted to goes through the proxy again.
 - **The API** checks in its own route file (`closed-api.ts`), as large uploads pass the proxy by.
 - **Features** are a field of `users` that only admins can read and change. They are not in the session token: ask
   `hasFeature(user, feature)` with the user of `getSession()` or `req.user`, who is read from the database on every

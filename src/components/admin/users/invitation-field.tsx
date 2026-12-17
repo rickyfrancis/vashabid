@@ -56,6 +56,10 @@ export async function InvitationField({
   return (
     <Frame>
       <p>{invitation.kind === 'sent' ? `Sent. The link works until ${when(invitation.until)}, once.` : says[invitation.kind]}</p>
+      <p>
+        Sending it again makes a new link. Whoever reads the mailbox of {data?.email ?? 'this account'} can set a new password with it and
+        gets the account, also when the account is in use already.
+      </p>
       <InvitationButton userId={id} />
     </Frame>
   )
