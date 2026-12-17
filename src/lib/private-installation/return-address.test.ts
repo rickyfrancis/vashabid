@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { returnAddress } from './return-address'
+import { inLanguage, returnAddress } from './return-address'
 
 describe('the address to return to after signing in', () => {
   it.each([
@@ -9,13 +9,29 @@ describe('the address to return to after signing in', () => {
     '/en/words',
     '/bn/words/der-mann?tab=forms&q=%C3%A4',
     '/en?account=deleted',
-    '/en/settings/data',
   ])('may be a page of this site: %s', (address) => {
     expect(returnAddress(address)).toBe(address)
   })
 
   it('loses its hash and is tidied', () => {
     expect(returnAddress('/en/a/../words#forms')).toBe('/en/words')
+  })
+
+  it.each([
+    ['/en/settings/data', '/en/settings'],
+    ['/bn/settings/data?x=1', '/bn/settings'],
+    ['/en/settings/data/', '/en/settings'],
+    ['/en/settings/./data', '/en/settings'],
+  ])('is the settings page instead of the download there: %s', (address, page) => {
+    expect(returnAddress(address)).toBe(page)
+  })
+
+  it.each([
+    ['/en/words?q=/en/x', '/bn/words?q=/en/x'],
+    ['/en', '/bn'],
+    ['/bn/review', '/bn/review'],
+  ])('can be had in the other language: %s', (address, other) => {
+    expect(inLanguage(address, 'bn')).toBe(other)
   })
 
   it.each([

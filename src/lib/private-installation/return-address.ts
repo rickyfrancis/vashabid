@@ -1,6 +1,8 @@
-import { locales } from '@/features/i18n/types'
+import { locales, type Locale } from '@/features/i18n/types'
 
 const OF_THE_SITE = new RegExp(`^/(?:${locales.join('|')})(?:/|$)`)
+/** A file. The person would stay on the sign-in page, and it would look as if nothing had happened. */
+const DOWNLOAD = /^(\/[^/]+\/settings)\/data\/?$/
 const MAX_LENGTH = 2000
 
 /** The search parameter of the sign-in page that holds the address. */
@@ -17,5 +19,9 @@ export function returnAddress(value: unknown): null | string {
   if (!URL.canParse(value, site)) return null
   const { origin, pathname, search } = new URL(value, site)
   // `/.//host` has this origin, but its path alone would be read as another host.
-  return origin === site && OF_THE_SITE.test(pathname) ? `${pathname}${search}` : null
+  if (origin !== site || !OF_THE_SITE.test(pathname)) return null
+  return DOWNLOAD.exec(pathname)?.[1] ?? `${pathname}${search}`
 }
+
+/** A page of this site in another language. */
+export const inLanguage = (address: string, locale: Locale) => address.replace(OF_THE_SITE, (found) => `/${locale}${found.endsWith('/') ? '/' : ''}`)
