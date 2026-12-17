@@ -4,7 +4,7 @@ import { locales } from '@/features/i18n/types'
 import { accountEmail, type AccountEmailKind } from './emails'
 
 const url = 'https://www.example.com/en/reset-password?token=abc_DEF-123'
-const kinds: AccountEmailKind[] = ['reset-password', 'confirm-address', 'password-changed']
+const kinds: AccountEmailKind[] = ['reset-password', 'confirm-address', 'password-changed', 'invitation']
 
 describe.each(locales)('the emails in %s', (locale) => {
   test.each(kinds)('%s: has the link in text and HTML, and no other address', (kind) => {

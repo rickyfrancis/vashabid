@@ -7,7 +7,7 @@ import { useFormStatus } from 'react-dom'
 
 import { buttonStyles } from '@/components/ui'
 import { FormAlert } from '@/features/auth/auth-form-parts'
-import { Link } from '@/features/i18n/navigation'
+import { SignupLink, useSignupOpen } from '@/features/auth/signup-link'
 import { addToVocabulary } from './vocabulary-actions'
 import type { VocabularyFormState } from './vocabulary-form-state'
 import type { VocabularyStatus } from './vocabulary-service'
@@ -45,6 +45,7 @@ function SubmitButton({
  */
 export function VocabularyControls({ slug, status }: { slug: string; status: VocabularyStatus }) {
   const t = useTranslations('Vocabulary')
+  const signupOpen = useSignupOpen()
   const [state, formAction] = useActionState(addToVocabulary, { status } as VocabularyFormState)
   const shown: VocabularyStatus = state.status === 'error' ? status : state.status
 
@@ -52,10 +53,8 @@ export function VocabularyControls({ slug, status }: { slug: string; status: Voc
     return (
       <p className="text-sm leading-6 text-muted" data-testid="vocabulary-signup-prompt">
         <UserPlus aria-hidden="true" className="mr-2 inline" size={16} />
-        {t('visitorPrompt')}{' '}
-        <Link className="font-semibold text-foreground underline underline-offset-4" href="/signup">
-          {t('signup')}
-        </Link>
+        {t(signupOpen ? 'visitorPrompt' : 'visitorPromptClosed')}{' '}
+        <SignupLink className="font-semibold text-foreground underline underline-offset-4">{t('signup')}</SignupLink>
       </p>
     )
   }

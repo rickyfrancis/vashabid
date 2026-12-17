@@ -36,7 +36,7 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
     service = new (await import('./service')).AccountService()
     content = await createContent(payload)
     other = await createAccount(payload, 'Other Learner')
-    learner = await createAccount(payload, 'Own Learner')
+    learner = await createAccount(payload, 'Own Learner', { features: ['ai'] })
     for (const account of [other, learner]) {
       await fillAccount(payload, account, content)
       await payload.login({ collection: 'users', data: { email: account.email, password: PASSWORD } })
@@ -80,6 +80,7 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
       createdAt: expect.any(String),
       displayName: 'Own Learner',
       email: 'own-learner@example.com',
+      features: ['ai'],
       supportMode: 'both',
       uiLocale: 'bn',
       updatedAt: expect.any(String),

@@ -11,6 +11,7 @@ import {
 } from 'payload'
 import { APIError, ValidationError } from 'payload'
 
+import { mayBeInvited, type LinkKind } from '../../src/features/account-links/kinds'
 import { accountData, namesUser } from '../../src/features/account/account-data'
 import {
   SIGNUP_RATE_LIMIT,
@@ -23,6 +24,7 @@ import {
 import { VoiceSampleFiles } from '../../src/features/voice-samples/files'
 import { getActivePayloadUser } from '../../src/lib/payload/access/values'
 import { lockUser } from '../../src/lib/payload/deleted-users'
+import { isSignupOpen } from '../../src/lib/private-installation'
 import { documentLockKey, lockDocumentInRequest, transactionOf } from '../../src/lib/worter-import/conflict-lock'
 import {
   SlidingWindowRateLimiter,
@@ -40,6 +42,19 @@ interface UserHookData {
   id: number | string
   role?: 'admin' | 'editor' | 'learner' | null
   accountStatus?: 'active' | 'suspended' | null
+}
+
+/**
+ * Refuses every new account but those an admin or the seed makes, unless the site takes sign-ups (#130).
+ *
+ * A hook, not only `canCreateUsers`: every way to make an account ends in this operation, also those that pass access
+ * control by, such as Payload's endpoint for the first account of an empty site.
+ */
+export const refuseClosedSignup: CollectionBeforeOperationHook = ({ args, context, operation, req }) => {
+  if (operation !== 'create' || isSignupOpen() || context?.[SEED_CONTEXT_FLAG] === true) return args
+  if (getActivePayloadUser(req.user)?.role === 'admin') return args
+
+  throw new APIError('Accounts on this site are by invitation.', 403, null, true)
 }
 
 /**
@@ -199,6 +214,7 @@ export const forceLearnerDefaults: CollectionBeforeValidateHook = ({
     ...(data ?? {}),
     accountStatus: 'active',
     addressConfirmed: false,
+    features: [],
     role: 'learner',
   }
 }
@@ -209,7 +225,9 @@ export const confirmEditorialAddress: CollectionBeforeValidateHook = ({ data, op
 
 /**
  * A new address is not confirmed, whoever sets it, and no open link to the old one works any more. A new password ends
- * the open reset link: whoever asked for it may be why the password was changed.
+ * the open reset link: whoever asked for it may be why the password was changed. It ends the invitation too: the account
+ * has a password its holder knows now. So does what makes an account one that nobody can be invited to: otherwise the
+ * link would work again once that is undone (#130).
  *
  * The account is locked first, as everything that changes its links does.
  */
@@ -218,14 +236,20 @@ export const endOpenLinks: CollectionBeforeChangeHook = async ({ data, operation
 
   const address = (value: unknown) => (typeof value === 'string' ? value.trim().toLowerCase() : null)
   const moved = address(data.email) !== null && address(data.email) !== address(originalDoc.email)
-  if (!moved && !data.password) return data
+  const before = { accountStatus: originalDoc.accountStatus, addressConfirmed: originalDoc.addressConfirmed }
+  const uninvited = mayBeInvited(before) && !mayBeInvited({
+    accountStatus: data.accountStatus ?? before.accountStatus,
+    addressConfirmed: data.addressConfirmed ?? before.addressConfirmed,
+  })
+  if (!moved && !data.password && !uninvited) return data
 
   await lockUser(req, originalDoc.id, 'update')
   const own: Where = { user: { equals: originalDoc.id } }
+  const ended: LinkKind[] = data.password ? ['reset-password', 'invitation'] : ['invitation']
   await req.payload.db.deleteMany({
     collection: 'account-links',
     req,
-    where: moved ? own : { and: [own, { kind: { equals: 'reset-password' } }] },
+    where: moved ? own : { and: [own, { kind: { in: ended } }] },
   })
   return moved ? { ...data, addressConfirmed: false } : data
 }

@@ -5,11 +5,11 @@ import { voiceSampleSound } from '@/features/voice-samples/sound'
 import { accountData, emptiedWithAccount, namesUser } from './account-data'
 
 /** What the download says about the account itself. */
-export const accountFields = ['email', 'addressConfirmed', 'displayName', 'uiLocale', 'supportMode', 'createdAt', 'updatedAt'] as const
+export const accountFields = ['email', 'addressConfirmed', 'displayName', 'uiLocale', 'supportMode', 'features', 'createdAt', 'updatedAt'] as const
 
 /**
  * What it leaves out: the password, tokens and sessions, the state of the
- * login lock, and what admins decide about the account.
+ * login lock, the role and whether the account is active.
  */
 export const accountFieldsLeftOut = [
   'salt',
@@ -114,9 +114,9 @@ export async function* ownData(
     collection: 'users',
     depth: 0,
     id: session.id,
-    overrideAccess: false,
+    // Only admins can read `features` anywhere else. It is the session's own account, and only these fields of it.
+    overrideAccess: true,
     select: Object.fromEntries(accountFields.map((field) => [field, true])),
-    user,
   })) as unknown as Data
   yield `{\n"account": ${JSON.stringify(Object.fromEntries(accountFields.map((field) => [field, account[field] ?? null])))}`
 

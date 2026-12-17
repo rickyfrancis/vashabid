@@ -48,6 +48,7 @@ describe('the cookies in the privacy policy', () => {
     'src/features/i18n/support-mode-provider.tsx': [SUPPORT_MODE_COOKIE],
     'src/features/i18n/support-mode.server.ts': [],
     'src/features/learning-options/learning-setup.server.ts': [LEARNING_OPTIONS_COOKIE],
+    'src/lib/private-installation/member.ts': [],
   }
   const touchesBrowserStorage =
     /\bcookies\(\)|document\.cookie|\.cookies\b|cookieStore|['"`]set-cookie|\b(?:localStorage|sessionStorage|indexedDB)\b|navigator\.(?:storage|serviceWorker)/i
@@ -214,6 +215,16 @@ describe('the account data in the privacy policy', () => {
     for (const text of Object.values(said)) expect(container).toHaveTextContent(text)
   })
 
+  test.each([
+    ['en', 'the parts of the site an admin switched on for you', /invitation.*\(it works for 7 days\)/, 'they entered your name and email address'],
+    ['bn', 'সাইটের যেসব অংশ কোনো অ্যাডমিন আপনার জন্য চালু করেছেন', /আমন্ত্রণ.*৭ দিন কাজ করে/, 'আপনার নাম ও ইমেইল ঠিকানা তিনিই দিয়েছেন'],
+  ] as const)('covers features and invitations (%s)', (locale, features, invitation, source) => {
+    const { container } = renderIn(locale, <PrivacyPageContent operator={null} />)
+    expect(container).toHaveTextContent(features)
+    expect(container).toHaveTextContent(invitation)
+    expect(container).toHaveTextContent(source)
+  })
+
   test('says that deletion leaves copies in backups, and what becomes of reports', () => {
     renderIn('en', <PrivacyPageContent operator={null} />)
     const account = screen.getByRole('region', { name: 'When you have an account' })
@@ -248,6 +259,22 @@ describe('the microphone in the privacy policy', () => {
 })
 
 describe('the privacy policy', () => {
+  test.each([
+    ['en', 'You can read the German content without an account.', 'This site is only for people with an account.'],
+    ['bn', 'জার্মান বিষয়বস্তু পড়তে অ্যাকাউন্ট লাগে না।', 'এই সাইট শুধু যাঁদের অ্যাকাউন্ট আছে তাঁদের জন্য।'],
+  ] as const)('says who can read the site (%s)', (locale, everybody, members) => {
+    const { container, unmount } = renderIn(locale, <PrivacyPageContent operator={null} />)
+    expect(container).toHaveTextContent(everybody)
+    expect(container).not.toHaveTextContent(members)
+    unmount()
+
+    vi.stubEnv('MEMBERS_ONLY', 'true')
+    const { container: closed } = renderIn(locale, <PrivacyPageContent operator={null} />)
+    vi.unstubAllEnvs()
+    expect(closed).toHaveTextContent(members)
+    expect(closed).not.toHaveTextContent(everybody)
+  })
+
   test('names the operator as responsible, and says whom to write to', () => {
     renderIn('en', <PrivacyPageContent operator={operator} />)
     expect(within(screen.getByRole('region', { name: 'Who is responsible' })).getByText('Erika Mustermann')).toBeInTheDocument()

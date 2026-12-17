@@ -8,6 +8,7 @@ const sessionUser: SessionUser = {
   addressConfirmed: true,
   displayName: 'Rifat',
   email: 'rifat@example.com',
+  features: [],
   id: 7,
   role: 'learner',
   supportMode: 'bn',

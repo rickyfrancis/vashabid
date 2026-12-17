@@ -1,6 +1,5 @@
+import { hasFeature } from '@/features/account-features/features'
 import type { SessionUser } from '@/features/auth/types'
 
-/** Whether an account may record voice samples. Nobody may until the exam feature of an account can be switched on (#130). */
-export type MayRecord = (user: SessionUser) => boolean
-
-export const mayRecordVoiceSamples: MayRecord = () => false
+/** Whether an account may record voice samples: an admin switches the exam feature on for it (#130). */
+export const mayRecordVoiceSamples = (user: SessionUser): boolean => hasFeature(user, 'exam')

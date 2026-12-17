@@ -1,3 +1,4 @@
+import { InvitationField as InvitationField_f4a1e2c47f73ae832292fadcea9c3891 } from '../../../src/components/admin/users/invitation-field'
 import { ImportConflictBanner as ImportConflictBanner_cb3820bede9544f7e9479824a7276e0b } from '../../../src/components/admin/import-conflicts/conflict-banner'
 import { SlugField as SlugField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
 import { ImportMarkCell as ImportMarkCell_35479d15fa82e26e9365bc9c61e85177 } from '../../../src/components/admin/import-conflicts/import-mark-cell'
@@ -22,6 +23,7 @@ import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } f
 
 /** @type import('payload').ImportMap */
 export const importMap = {
+  "/src/components/admin/users/invitation-field#InvitationField": InvitationField_f4a1e2c47f73ae832292fadcea9c3891,
   "/src/components/admin/import-conflicts/conflict-banner#ImportConflictBanner": ImportConflictBanner_cb3820bede9544f7e9479824a7276e0b,
   "@payloadcms/next/client#SlugField": SlugField_2b8867833a34864a02ddf429b0728a40,
   "/src/components/admin/import-conflicts/import-mark-cell#ImportMarkCell": ImportMarkCell_35479d15fa82e26e9365bc9c61e85177,

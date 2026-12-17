@@ -104,9 +104,12 @@ export const commonHeaders: { key: string; value: string }[] = [
  */
 export const httpsOnlyHeader = { key: 'Strict-Transport-Security', value: 'max-age=31536000' }
 
+/** Tells search engines to list neither the page nor what it links to. */
+export const noIndexHeader = { key: 'X-Robots-Tag', value: 'noindex, nofollow' }
+
 /** For a page whose address holds a secret: no other address, search engine or cache learns it. `proxy.ts` sends them. */
 export const tokenPageHeaders: { key: string; value: string }[] = [
   { key: 'Cache-Control', value: 'private, no-store' },
   { key: 'Referrer-Policy', value: 'no-referrer' },
-  { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+  noIndexHeader,
 ]
