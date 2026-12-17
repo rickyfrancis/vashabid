@@ -20,6 +20,7 @@ import {
   parseSignup,
   type AuthFieldErrors,
 } from '../../src/features/auth/validation'
+import { VoiceSampleFiles } from '../../src/features/voice-samples/files'
 import { getActivePayloadUser } from '../../src/lib/payload/access/values'
 import { lockUser } from '../../src/lib/payload/deleted-users'
 import { documentLockKey, lockDocumentInRequest, transactionOf } from '../../src/lib/worter-import/conflict-lock'
@@ -281,6 +282,9 @@ export const keepLastAdmin: CollectionBeforeOperationHook = async ({ args, opera
  * of thousands of review log entries. `req` puts them in the transaction of
  * the delete: if that is rolled back, the rows come back with it. The user is
  * locked first, so no row is added behind the delete's back.
+ *
+ * The files of voice samples go last, when only the user row is left to delete: one that can't be removed must not keep
+ * the account, and the hourly clean-up finds it as a file without a sample.
  */
 export const removeAccountData: CollectionBeforeDeleteHook = async ({ id, req }) => {
   await lockUser(req, id, 'delete')
@@ -289,9 +293,17 @@ export const removeAccountData: CollectionBeforeDeleteHook = async ({ id, req })
   await database?.execute(
     sql`UPDATE "feedback" SET "sender_id" = NULL, "email" = NULL WHERE "sender_id" = ${id}`,
   )
+  const { docs: voiceSamples } = await req.payload.db.find<{ file: string }>({
+    collection: 'voice-samples',
+    pagination: false,
+    req,
+    where: { learner: { equals: id } },
+  })
   for (const data of accountData) {
     await req.payload.db.deleteMany({ collection: data.collection, req, where: namesUser(data, id) })
   }
+  const files = new VoiceSampleFiles()
+  for (const { file } of voiceSamples) await files.remove(file)
 }
 
 export const rejectSuspendedLogin: CollectionBeforeLoginHook<

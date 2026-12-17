@@ -1,6 +1,7 @@
 import type { CollectionSlug, Payload, RelationshipField, Where } from 'payload'
 
 import type { SessionUser } from '@/features/auth/types'
+import { voiceSampleSound } from '@/features/voice-samples/sound'
 import { accountData, emptiedWithAccount, namesUser } from './account-data'
 
 /** What the download says about the account itself. */
@@ -144,15 +145,17 @@ export async function* ownData(
       const page = docs as unknown as Data[]
       for (const { name, relationTo } of pointers) await names.read(page.map((doc) => target(relationTo, doc[name])))
 
-      const rows = page.map((doc) => {
+      const rows: string[] = []
+      for (const doc of page) {
         const row = { ...doc }
         delete row[data.field]
         for (const { name, relationTo } of pointers) {
           const named = names.of(target(relationTo, doc[name]))
           row[name] = typeof relationTo === 'string' || !named ? named : { ...(doc[name] as Data), value: named }
         }
-        return JSON.stringify(row)
-      })
+        if (data.collection === 'voice-samples') row.sound = await voiceSampleSound(payload, Number(doc.id))
+        rows.push(JSON.stringify(row))
+      }
       if (rows.length > 0) yield `${last === undefined ? '' : ','}\n${rows.join(',\n')}`
       if (page.length < PAGE_SIZE) break
       last = page[page.length - 1].id
