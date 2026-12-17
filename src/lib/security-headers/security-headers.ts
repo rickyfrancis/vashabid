@@ -22,6 +22,17 @@ const adminSources: Directives = {
 }
 
 /**
+ * The pages where the learner records themself, by address: shadowing (#87). Only they may ask for the microphone, for
+ * this site alone, and play what was recorded, which is a `blob:` address within the page.
+ *
+ * The browser takes both policies from the page it *loads* and keeps them while `Link` moves on from there. So a link to
+ * a page on this list must be a plain `<a>` (`ShadowingLink`), or the microphone stays off.
+ */
+const recordingPages: readonly RegExp[] = [/^\/(?:en|bn)\/shadowing$/]
+
+const recordsOn = (pathname: string) => recordingPages.some((page) => page.test(pathname))
+
+/**
  * The content security policy of the pages: the browser loads what is named here and nothing else.
  *
  * `nonce` is new for every request. Next.js finds it in the policy on the *request* and puts it on its own scripts.
@@ -29,7 +40,7 @@ const adminSources: Directives = {
  */
 export function contentSecurityPolicy(
   area: 'admin' | 'site',
-  { development, nonce }: { development: boolean; nonce: string },
+  { development, nonce, pathname = '' }: { development: boolean; nonce: string; pathname?: string },
 ): string {
   const policy: Directives = {
     'default-src': ["'none'"],
@@ -38,7 +49,7 @@ export function contentSecurityPolicy(
     'style-src': ["'self'", "'unsafe-inline'"],
     'img-src': ["'self'"],
     'font-src': ["'self'"],
-    'media-src': recordingHosts,
+    'media-src': area === 'site' && recordsOn(pathname) ? [...recordingHosts, 'blob:'] : recordingHosts,
     'connect-src': ["'self'"],
     'form-action': ["'self'"],
     'base-uri': ["'none'"],
@@ -50,19 +61,9 @@ export function contentSecurityPolicy(
   return write({ ...policy, ...Object.fromEntries(added) })
 }
 
-/**
- * The pages that may ask for the microphone, by address, such as `/^\/(en|bn)\/speaking$/`. None yet: #50 and #87 add
- * theirs here.
- *
- * The browser takes this policy from the page it *loads* and keeps it while `Link` moves on from there. So a link to a
- * page on this list must be a plain `<a>`, or the microphone stays off.
- */
-const microphonePages: readonly RegExp[] = []
-
-/** Camera and location are off everywhere, the microphone on all pages but `microphonePages`. */
-export function permissionsPolicy(pathname: string, withMicrophone = microphonePages): string {
-  const microphone = withMicrophone.some((page) => page.test(pathname)) ? '(self)' : '()'
-  return `camera=(), geolocation=(), microphone=${microphone}`
+/** Camera and location are off everywhere, the microphone on all pages but `recordingPages`. */
+export function permissionsPolicy(pathname: string): string {
+  return `camera=(), geolocation=(), microphone=${recordsOn(pathname) ? '(self)' : '()'}`
 }
 
 /**

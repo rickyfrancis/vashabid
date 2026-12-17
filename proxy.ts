@@ -59,7 +59,7 @@ function passOn(request: NextRequest) {
  */
 function withPagePolicy(area: 'admin' | 'site', request: NextRequest, respond: (request: NextRequest) => Response) {
   const development = process.env.NODE_ENV === 'development'
-  const policy = contentSecurityPolicy(area, { development, nonce: crypto.randomUUID() })
+  const policy = contentSecurityPolicy(area, { development, nonce: crypto.randomUUID(), pathname: request.nextUrl.pathname })
 
   // Next.js reads the nonce from the request. This also replaces a policy a visitor sent.
   request.headers.set('content-security-policy', policy)
