@@ -50,7 +50,7 @@ sentences shadowed before; on the development machine, warm:
 |---|---|---|
 | Reading all recorded sentences | 1 | about 80 ms |
 | The days they were last shadowed | 1 | about 10 ms |
-| Choosing a session (first row included) | 4 to 5 | 140 to 250 ms |
+| Choosing a session, with the first row | 4 to 5 | 115 to 250 ms, 360 ms the first time |
 | The learner's state, loaded on every page that judges sentences | 5 | about 550 ms |
 
 The number of queries depends on neither the vocabulary nor the number of sentences.
