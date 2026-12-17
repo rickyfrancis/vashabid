@@ -11,6 +11,7 @@ import { createAccount, type TestAccount } from '@/features/account/test-support
 import { FakeProvider } from '@/lib/ai/fake/adapter'
 import type { AiService } from '@/lib/ai/service'
 import { Spending } from '@/lib/ai/spending'
+import { oncePerProcess } from '@/lib/rate-limit/once-per-process'
 import { readExamBundle } from '@/lib/exam-import/bundle'
 import { loadExamBundle } from '@/lib/exam-import/load'
 import { bundleCopy } from '@/lib/exam-import/test-support/bundle-copy'
@@ -466,17 +467,43 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
       })
     const leaseOf = async (id: number) => (await run(sql`SELECT "lease" FROM "exam_submissions" WHERE "id" = ${id}`)).rows[0].lease
 
-    test('taken back belongs to no server any more, so that a late one can write nothing over it', async () => {
+    test('taken back after it may have been paid for still takes the grade of the server that had it, until the learner asks again', async () => {
       const id = await handedIn()
       await run(sql`UPDATE "exam_submissions" SET "state" = 'running', "lease" = 'gone', "claimed_at" = now() - interval '9 minutes', "lease_until" = now() - interval '1 minute' WHERE "id" = ${id}`)
       await paidFor()
       await runner().work()
       expect((await opened()).first).toMatchObject({ failure: 'interrupted', state: 'failed' })
-      expect(await leaseOf(id)).toBeNull()
-      // A letter that failed earlier, when a lease stayed behind.
-      await run(sql`UPDATE "exam_submissions" SET "lease" = 'gone' WHERE "id" = ${id}`)
+      expect(await leaseOf(id)).toBe('gone')
+      // Then the letter is nobody's: a late answer would come after the learner's new request.
       await serviceOf(learner).gradeAgain(id)
       expect(await leaseOf(id)).toBeNull()
+    })
+
+    test('paid for, that arrives after another server has taken the letter back, is kept: it belongs to that letter', async () => {
+      const id = await handedIn()
+      provider.next = { outcome: 'answered', text: verdict('B1') }
+      const prepare = provider.prepare.bind(provider)
+      vi.spyOn(provider, 'prepare').mockImplementationOnce((request) => {
+        const prepared = prepare(request)
+        return {
+          ...prepared,
+          send: async (signal) => {
+            const answer = await prepared.send(signal)
+            // As if this server had stopped answering for a while: another one finds the letter late.
+            const atWork = oncePerProcess('letters-being-graded', () => new Set<string>())
+            const ours = [...atWork]
+            atWork.clear()
+            await run(sql`UPDATE "exam_submissions" SET "lease_until" = now() - interval '1 minute' WHERE "id" = ${id}`)
+            await runner().work()
+            ours.forEach((lease) => atWork.add(lease))
+            expect((await opened()).first).toMatchObject({ failure: 'interrupted', state: 'failed' })
+            return answer
+          },
+        }
+      })
+      await runner().work()
+      expect((await opened()).first).toMatchObject({ failure: null, grade: { points: expect.any(Number) }, state: 'done' })
+      expect(await usage()).toHaveLength(1)
     })
 
     test('counts as maybe paid for also when the clock of the server went back a little meanwhile', async () => {

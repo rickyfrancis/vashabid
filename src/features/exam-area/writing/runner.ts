@@ -74,8 +74,9 @@ export class GradingRunner {
       UPDATE "exam_submissions" SET "updated_at" = now(),
         "state" = CASE WHEN ${mayBePaid} THEN 'failed' ELSE 'waiting' END::enum_exam_submissions_state,
         "failure" = CASE WHEN ${mayBePaid} THEN 'interrupted' END,
-        -- Nobody's: the server that had it can't store anything over it, however late it comes.
-        "lease" = NULL
+        -- Waiting: nobody's, so the server that had it stores nothing over it. Failed: still its, as a grade it was
+        -- paid for belongs to the letter. The learner's asking again makes it nobody's (gradeAgain).
+        "lease" = CASE WHEN ${mayBePaid} THEN "lease" END
       WHERE "state" = 'running' AND "lease_until" < now() AND NOT "lease" = ANY(${sql.param([...atWork])}::text[])
     `)
   }
