@@ -738,6 +738,26 @@ the page's data from one view-model function, `ProgressService.getProgress`
   a table in a `<details>`, so the page reads without the charts and without
   JavaScript.
 
+### Shadowing (#87)
+
+`/[locale]/shadowing` plays recorded sentences for the learner to repeat. All of it is in `src/features/shadowing`.
+
+- **The session is a pure state machine** (`session.ts`): an event in, the next state out, and `effectOf` says what is
+  to be played, waited for or recorded in a state. Each new thing to do has a number (`run`); news that carries an older
+  one is ignored, so a late `ended` or a microphone allowed too late changes nothing.
+- **The player** (`player.ts`) carries it out with one audio element, a clock and a recorder, all passed in. The
+  learner's attempt is an object URL inside it and nowhere else: it is revoked with the sentence, when another
+  replaces it and when the learner leaves. `browser-recorder.ts` stops the microphone's tracks after every attempt.
+- **The choice** (`choice.ts`) is pure too. One query reads every published, active sentence with a recording (about
+  5,800 in the full import: a full read, no limit to get wrong), then the sentences are chosen in memory: a learner's
+  current batch first, then what `judgeSentence` calls comprehensible; a visitor's batches 1 to their current one. Each
+  German text once (`sentenceIdentity`), sentences shadowed before after the others, hidden words left out.
+- **Shadowed Sentences** (`collections/ShadowedSentences.ts`): one document per learner, German text and UTC day,
+  written by the server with `INSERT … ON CONFLICT`. The learner comes from the session, the day from the server's
+  clock, and the sentence must be one a session can have. The progress view counts them per day.
+- **The microphone** is open to this page alone (`recordingPages` in the security headers). A browser takes that from
+  the page it loads, not from one `Link` moves to, so every link to it is a `ShadowingLink`, a plain `<a>`.
+
 ## i18n approach
 
 The public UI is bilingual from the first public UI phase.

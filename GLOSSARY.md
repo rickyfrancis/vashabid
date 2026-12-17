@@ -345,9 +345,21 @@ The word a retired word became: the one active word with the same lemma and anot
 more than one, no successor can be told.
 _Avoid_: replacement, new version
 
+**Shadowing**:
+Repeating a German sentence after its native recording, in four steps: listen, repeat in a pause as long as the
+recording, speak along, repeat with the text hidden. A learner can record themself and compare; the recording of their
+voice never leaves the page. Not a kind of review: nothing is scheduled.
+_Avoid_: pronunciation test, speaking exercise, dictation
+
+**Shadowed sentence**:
+A sentence a learner took through all four steps of shadowing on one day (a UTC day), with how they found it (easy, OK
+or hard) if they said so. A sentence is its German text, as in the sibling rule; a skipped one is none. It counts for
+neither the streak nor the reviews.
+_Avoid_: shadowing result, score, attempt (an attempt is what the learner records of their voice)
+
 **Account data**:
 Everything Vashabid keeps that belongs to one account: the learner profile, vocabulary, review cards and review log,
-exercise results, done and read marks, progress snapshots and the learner's own memory hooks. The learner can download
+exercise results, done and read marks, shadowed sentences, progress snapshots and the learner's own memory hooks. The learner can download
 it and it is deleted with the account. The feedback they sent while signed in is in the download too, but stays when the
 account goes, without its sender and the address they gave.
 _Avoid_: user data, personal data export
