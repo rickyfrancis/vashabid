@@ -12,12 +12,14 @@ import type {
 import type { SentenceWord } from '@/features/words/sentence-word-repository'
 import type { CollocationPair, CollocationPairsPort, HiddenWordsPort } from './collocation-cards'
 import type { PresentForms, PresentFormsPort } from './form-cards'
+import type { PatternNoun, PatternNounsPort } from './patterns'
 import type { SentenceQuery, SharedSentence, SharedSentencesPort } from './shared-sentences'
 import { isFormCardType, isWordCardType } from './review-types'
 import type {
   CardFacts,
   CardFactsPort,
   NewReviewCard,
+  NextNoun,
   RecordedAnswer,
   ReviewCard,
   ReviewCardId,
@@ -189,8 +191,9 @@ export class InMemoryReviewCards implements ReviewCardRepositoryPort {
     for (const card of cards) {
       const exists = list.some(
         (existing) =>
-          String(existing.wordId) === String(card.wordId) &&
           existing.cardType === card.cardType &&
+          // A pattern card is one per pattern, whatever its noun.
+          (card.cardType === 'pattern' ? existing.pattern === card.pattern : String(existing.wordId) === String(card.wordId)) &&
           // A collocation card is one per pair: its word and its partner.
           (card.cardType !== 'collocation' || String(existing.partnerId) === String(card.partnerId)),
       )
@@ -199,6 +202,21 @@ export class InMemoryReviewCards implements ReviewCardRepositoryPort {
       added += 1
     }
     return added
+  }
+
+  async setNouns(learnerId: LearnerId, next: readonly NextNoun[]): Promise<Map<ReviewCardId, WordId>> {
+    const nouns = new Map<ReviewCardId, WordId>()
+    for (const { card: read, nounId } of next) {
+      const card = this.of(learnerId).find((existing) => existing.id === read.id)
+      if (!card) continue
+      const unchanged =
+        card.scheduling.reps === read.scheduling.reps &&
+        card.wordId === read.wordId &&
+        (card.lastRating ?? null) === (read.lastRating ?? null)
+      if (unchanged) Object.assign(card, { lastRating: null, wordId: nounId })
+      nouns.set(card.id, card.wordId)
+    }
+    return nouns
   }
 
   async recordAnswer(
@@ -214,6 +232,7 @@ export class InMemoryReviewCards implements ReviewCardRepositoryPort {
       card.lastExample = answer.example
       card.lastRating = answer.rating
     }
+    if (card.cardType === 'pattern') card.lastRating = answer.rating
     const key = String(learnerId)
     const { example, ...entry } = answer
     this.log.set(key, [
@@ -259,6 +278,16 @@ export class InMemoryPresentForms implements PresentFormsPort {
   async findPresentForms(wordIds: readonly WordId[]): Promise<PresentForms[]> {
     const wanted = new Set(wordIds.map(String))
     return this.verbs.filter((verb) => wanted.has(String(verb.wordId)))
+  }
+}
+
+/** The nouns of the engine's tests, for pattern cards (#94). */
+export class InMemoryPatternNouns implements PatternNounsPort {
+  constructor(private readonly nouns: PatternNoun[]) {}
+
+  async findNouns(wordIds: readonly WordId[]): Promise<PatternNoun[]> {
+    const wanted = new Set(wordIds.map(String))
+    return this.nouns.filter((noun) => wanted.has(String(noun.wordId)))
   }
 }
 
