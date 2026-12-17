@@ -5,7 +5,7 @@ export interface PlacementWord {
   batch: number
   headword: string
   id: number
-  /** Every English meaning, the one shown as its option first. */
+  /** Every English meaning, the one shown as its option first; then those of words written alike (sein). */
   meanings: string[]
   rank: number
   wordType: WordType

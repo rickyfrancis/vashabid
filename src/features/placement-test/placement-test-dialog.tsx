@@ -150,6 +150,7 @@ export function PlacementTest({
                 aria-disabled={pending}
                 data-testid="placement-test-unknown"
                 onClick={() => answer(shown.question.wordId, null)}
+                variant="secondary"
               >
                 {t('dontKnow')}
               </Button>

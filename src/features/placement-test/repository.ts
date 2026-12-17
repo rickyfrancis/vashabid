@@ -51,18 +51,27 @@ const isAskable = sql`
     WHERE m."_parent_id" = w."id" AND l."value"::text IN ${hiddenLabels}
   )`
 
-/** A word's English meanings, then the terms of its single meanings: all a wrong option must not share. */
+/** The word itself and every public one written alike (sein: be, his): the learner sees no difference. */
+const isWrittenAlike = sql`
+  h."headword" = w."headword" AND h."_status" = 'published' AND h."lifecycle_status" = 'active'`
+
+/**
+ * A word's English meanings, its own first, then the terms of its single
+ * meanings: everything a wrong option must not mean.
+ */
 const wordFields = sql`
   w."id", w."batch", w."rank", w."headword", w."word_type",
   ARRAY(
-    SELECT btrim(e."meaning") FROM "words_english_meanings" e
-    WHERE e."_parent_id" = w."id" AND btrim(e."meaning") <> ''
-    ORDER BY e."_order"
+    SELECT btrim(e."meaning") FROM "words" h
+    JOIN "words_english_meanings" e ON e."_parent_id" = h."id"
+    WHERE ${isWrittenAlike} AND btrim(e."meaning") <> ''
+    ORDER BY h."id" <> w."id", h."id", e."_order"
   ) || ARRAY(
-    SELECT btrim(t."term") FROM "words_meanings" m
+    SELECT btrim(t."term") FROM "words" h
+    JOIN "words_meanings" m ON m."_parent_id" = h."id"
     JOIN "words_meanings_english_terms" t ON t."_parent_id" = m."id"
-    WHERE m."_parent_id" = w."id" AND btrim(t."term") <> ''
-    ORDER BY m."_order", t."_order"
+    WHERE ${isWrittenAlike} AND btrim(t."term") <> ''
+    ORDER BY h."id" <> w."id", h."id", m."_order", t."_order"
   ) AS "meanings"`
 
 /**

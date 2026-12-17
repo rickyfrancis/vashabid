@@ -75,8 +75,12 @@ export class PlacementTestService {
     batch: number,
     asked: ReadonlyMap<number, PlacementWord>,
   ): Promise<PlacementQuestion | null> {
-    const words = (await this.words.findBatchWords(batch)).filter(({ id }) => !asked.has(id))
-    if (words.length === 0) return null
+    const left = (await this.words.findBatchWords(batch)).filter(({ id }) => !asked.has(id))
+    if (left.length === 0) return null
+    // Another word written alike would look like the same question again.
+    const headwords = new Set([...asked.values()].map(({ headword }) => headword))
+    const unseen = left.filter(({ headword }) => !headwords.has(headword))
+    const words = unseen.length > 0 ? unseen : left
     const word = words[Math.floor(this.random() * words.length)]
 
     for (const search of searches) {

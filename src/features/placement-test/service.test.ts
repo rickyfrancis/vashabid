@@ -50,6 +50,14 @@ describe('PlacementTestService', () => {
     }
   })
 
+  test('two words written alike are not both asked while there are others', async () => {
+    const words = wordList(40).map((word) => ({ ...word, headword: `Wort${Math.ceil(word.id / 2)}` }))
+    for (let known = 0; known <= 40; known += 4) {
+      const { asked } = await takeTest(words, (word) => word.batch <= known)
+      expect(new Set(asked.map(({ headword }) => headword)).size).toBe(asked.length)
+    }
+  })
+
   test('a question shows the headword and the options, and nothing that tells which one is right', async () => {
     const words = wordList(40)
     const result = await new PlacementTestService(new InMemoryPlacementWords(words)).next({ answers: [] })

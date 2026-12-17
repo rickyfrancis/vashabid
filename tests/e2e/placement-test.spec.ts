@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import bnMessages from '../../messages/bn.json'
-import enMessages from '../../messages/en.json'
-import fixtureWords from '../../src/lib/worter-import/fixture/words.json'
+import bnMessages from '../../messages/bn.json' with { type: 'json' }
+import enMessages from '../../messages/en.json' with { type: 'json' }
+import fixtureWords from '../../src/lib/worter-import/fixture/words.json' with { type: 'json' }
 
 /**
  * The placement test (#56) on the seed fixture, whose words lie in batches 1,
@@ -37,11 +37,15 @@ async function takeTest(
 
     const shown = await headword.innerText()
     asked.push(shown)
-    const word = words.find((entry) => entry.headword === shown)!
     const options = await page.getByTestId('placement-test-options').getByRole('button').allInnerTexts()
     expect(options).toHaveLength(4)
-    const right = options.findIndex((option) => word.englishTerms.includes(option))
-    expect(right, `${shown}: ${options.join(', ')}`).toBeGreaterThanOrEqual(0)
+    // Two words can be written alike (sein: be, his); the options tell which one is asked.
+    const isRight = (option: string) => (entry: (typeof words)[number]) =>
+      entry.headword === shown && entry.englishTerms.includes(option)
+    const rights = options.filter((option) => words.some(isRight(option)))
+    expect(rights, `${shown}: ${options.join(', ')}`).toHaveLength(1)
+    const right = options.indexOf(rights[0])
+    const word = words.find(isRight(rights[0]))!
 
     if (word.batch <= known) await choose(right)
     else await page.getByTestId('placement-test-unknown').click()

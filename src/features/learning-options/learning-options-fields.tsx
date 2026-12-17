@@ -100,6 +100,9 @@ export function LearningOptionsFields({
           data-testid="learning-options-batch"
           defaultValue={String(defaults.batch)}
           id={`${baseId}-batch`}
+          // After a save React resets the form, and a list would go back to the batch the page
+          // loaded with. A new one starts from the batch just saved.
+          key={defaults.batch}
           name="batch"
           onChange={() => setSuggested(null)}
           ref={batchField}

@@ -55,6 +55,11 @@ describe.skipIf(!url)('the words of the placement test (real Postgres)', () => {
     await word('Haus', { batch: 2, rank: 150 }, ['house'], { gender: 'das', headword: 'das Haus', wordType: 'noun' })
     await word('gehen', { batch: 2, rank: 160 }, ['go'])
     await word('kommen', { batch: 3, rank: 210 }, ['come'])
+    await word('seinPronoun', { batch: 3, rank: 211 }, ['his', 'its'], {
+      headword: 'sein',
+      meanings: [{ englishTerms: [{ term: "one's" }] }],
+      wordType: 'article-determiner',
+    })
     // None of these is ever asked.
     await word('vulgär', { batch: 2, rank: 170 }, ['vulgar word'], { usageLabels: ['colloquial', 'vulgar'] })
     await word('beleidigend', { batch: 2, rank: 171 }, ['offensive in one meaning'], {
@@ -82,7 +87,7 @@ describe.skipIf(!url)('the words of the placement test (real Postgres)', () => {
       { askable: 2, batch: 1, words: 2 },
       // Das Haus and gehen can be asked; the vulgar, the offensive, das Hotel and the one without English cannot.
       { askable: 2, batch: 2, words: 6 },
-      { askable: 1, batch: 3, words: 1 },
+      { askable: 2, batch: 3, words: 2 },
     ])
   })
 
@@ -96,6 +101,15 @@ describe.skipIf(!url)('the words of the placement test (real Postgres)', () => {
     expect(new Set(sagen.meanings)).toEqual(new Set(['say', 'tell', 'state', 'mean']))
   })
 
+  test('the meanings of another word written alike count too: the learner cannot tell which is meant', async () => {
+    const [verb] = await words.findByIds([id.sein])
+    const [determiner] = await words.findByIds([id.seinPronoun])
+
+    expect(verb.meanings).toEqual(['be', 'exist', 'his', 'its', "one's"])
+    expect(determiner.meanings[0]).toBe('his')
+    expect(determiner.meanings).toContain('be')
+  })
+
   test('never gives out a vulgar, offensive, archived or unpublished word, one without English, or one its spelling gives away', async () => {
     expect(headwords(await words.findBatchWords(2)).sort()).toEqual(['das Haus', 'gehen'])
     expect(headwords(await words.findByIds(Object.values(id))).sort()).toEqual([
@@ -103,6 +117,7 @@ describe.skipIf(!url)('the words of the placement test (real Postgres)', () => {
       'gehen',
       'kommen',
       'sagen',
+      'sein',
       'sein',
     ])
     expect(await words.findByIds([])).toEqual([])
