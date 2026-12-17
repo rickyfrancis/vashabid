@@ -19,7 +19,10 @@
   (`collections/hooks/login-limit.ts`) see them all. `limitFailedLogins` runs
   before the operation and takes a place; `forgetSuccessfulLogin` runs after it,
   only when it succeeded, and gives the place back
-  (`SlidingWindowRateLimiter.giveBack`).
+  (`SlidingWindowRateLimiter.giveBack`). It is the very place this sign-in took,
+  remembered by the arguments of the login, so a failure that came later keeps
+  counting for its whole window. A hook on `users` that replaces the arguments
+  of a login would lose the place, and the sign-in would count.
 - **Count first**: taking the place and checking the limit is one step without
   a wait in between, so attempts sent at once can't get past it.
 - The visitor is the hash of the address that sign-up and reports use too.

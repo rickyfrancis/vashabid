@@ -28,6 +28,8 @@ export function createLoginLimit(now?: () => number) {
     },
     now,
   )
+  /** The place each login under way took, by its arguments: one request can carry several logins. */
+  const places = new WeakMap<object, number>()
 
   /**
    * Takes a place before the password is checked, so that attempts sent at once can't get past the limit.
@@ -37,7 +39,7 @@ export function createLoginLimit(now?: () => number) {
     const visitor = operation === 'login' ? visitorOf(req) : null
     if (!visitor) return args
 
-    const { allowed, retryAfterMs } = limiter.consume(visitor)
+    const { allowed, place, retryAfterMs } = limiter.consume(visitor)
     if (!allowed) {
       throw new APIError(
         'Too many sign-in attempts. Please try again later.',
@@ -46,13 +48,15 @@ export function createLoginLimit(now?: () => number) {
         true,
       )
     }
+    if (place !== undefined) places.set(args, place)
     return args
   }
 
   /** Runs only after a login that succeeded: every refusal, also of a suspended account, is thrown before. */
-  const forgetSuccessfulLogin: CollectionAfterOperationHook = ({ operation, req, result }) => {
+  const forgetSuccessfulLogin: CollectionAfterOperationHook = ({ args, operation, req, result }) => {
     const visitor = operation === 'login' ? visitorOf(req) : null
-    if (visitor) limiter.giveBack(visitor)
+    const place = places.get(args)
+    if (visitor && place !== undefined) limiter.giveBack(visitor, place)
     return result
   }
 

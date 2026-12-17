@@ -24,9 +24,10 @@ describe('SlidingWindowRateLimiter', () => {
   test('allows hits up to the limit', () => {
     const { subject } = limiter(3)
 
-    expect(subject.consume('a')).toEqual({ allowed: true, retryAfterMs: 0 })
-    expect(subject.consume('a')).toEqual({ allowed: true, retryAfterMs: 0 })
-    expect(subject.consume('a')).toEqual({ allowed: true, retryAfterMs: 0 })
+    const allowed = { allowed: true, place: 1_000_000, retryAfterMs: 0 }
+    expect(subject.consume('a')).toEqual(allowed)
+    expect(subject.consume('a')).toEqual(allowed)
+    expect(subject.consume('a')).toEqual(allowed)
   })
 
   test('blocks the hit that would exceed the limit', () => {
@@ -59,7 +60,7 @@ describe('SlidingWindowRateLimiter', () => {
     subject.consume('a')
     time.advance(10_001)
 
-    expect(subject.consume('a')).toEqual({ allowed: true, retryAfterMs: 0 })
+    expect(subject.consume('a')).toEqual({ allowed: true, place: 1_010_001, retryAfterMs: 0 })
   })
 
   test('lets a partially aged window through without a full reset', () => {
@@ -121,39 +122,41 @@ describe('SlidingWindowRateLimiter', () => {
 
     expect(subject.consume('a')).toEqual({ allowed: false, retryAfterMs: 10_000 })
   })
-  test('a hit that is given back leaves its place free', () => {
+  /** A hit that is allowed, and the place it took. */
+  const placeOf = (subject: SlidingWindowRateLimiter, key: string) => subject.consume(key).place as number
+
+  test('a place that is given back is free', () => {
     const { subject } = limiter(2)
     subject.consume('a')
-    subject.consume('a')
 
-    subject.giveBack('a')
+    subject.giveBack('a', placeOf(subject, 'a'))
 
     expect(subject.consume('a').allowed).toBe(true)
     expect(subject.consume('a').allowed).toBe(false)
   })
 
-  test('giving back leaves the older hits, and the other keys, as they were', () => {
+  test('giving back leaves the later hits, and the other keys, as they were', () => {
     const { subject, time } = limiter(2, 10_000)
     subject.consume('b')
     subject.consume('b')
-    subject.consume('a')
+    const place = placeOf(subject, 'a')
     time.advance(4_000)
     subject.consume('a')
 
-    subject.giveBack('a')
+    subject.giveBack('a', place)
 
     subject.consume('a')
-    expect(subject.consume('a')).toEqual({ allowed: false, retryAfterMs: 6_000 })
+    expect(subject.consume('a')).toEqual({ allowed: false, retryAfterMs: 10_000 })
     expect(subject.consume('b').allowed).toBe(false)
   })
 
-  test('keeps nothing of a key whose only hit is given back', () => {
+  test('keeps nothing of a key whose only hit is given back, also twice', () => {
     const store = new Map<string, number[]>()
     const subject = new SlidingWindowRateLimiter({ limit: 2, windowMs: 10_000 }, clock().now, store)
-    subject.consume('a')
+    const place = placeOf(subject, 'a')
 
-    subject.giveBack('a')
-    subject.giveBack('a')
+    subject.giveBack('a', place)
+    subject.giveBack('a', place)
 
     expect(store.size).toBe(0)
   })
