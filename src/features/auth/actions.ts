@@ -195,7 +195,8 @@ export async function submitOnboarding(
   // the cached layout output is stale the moment onboarding changes it.
   revalidatePath('/', 'layout')
 
-  redirect(`/${locale}`)
+  // Everybody with a new account comes through here, so this is where most people arrive for the first time.
+  redirect(await landingPage(session.user, locale))
 }
 
 /**

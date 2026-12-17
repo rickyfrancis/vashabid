@@ -899,6 +899,38 @@ the page's data from one view-model function, `ProgressService.getProgress`
 - **The microphone** is open to this page alone (`recordingPages` in the security headers). A browser takes that from
   the page it loads, not from one `Link` moves to, so every link to it is a `ShadowingLink`, a plain `<a>`.
 
+### Voice samples (#133)
+
+`/[locale]/exam/voice-samples` guides a learner through three recordings to test speech recognition with. All of it is
+in `src/features/voice-samples`.
+
+- **Who**: `access.ts` says whose account has the page (the exam feature). For everybody else it is the normal not-found
+  page, and the sound answers 404. Admins get the sound too, by its address. When an admin switches the feature off, the
+  page stays with the list and Delete as long as the account has samples: deleting needs only their learner.
+- **The agreement** is stored with the time it was given, and stands as long as there are samples. Deleting the last one
+  withdraws it, and the page asks again. The server refuses a sample without either (`not-agreed`), so a second tab that
+  is still open can't go on with the old agreement: it keeps the recording and asks.
+- **The recorder is shadowing's** (`BrowserRecorder`). `use-recording.ts` adds the limit of two minutes, the time really
+  recorded (not while the device sleeps), and a wake lock, so the phone's screen stays on while the learner speaks. It
+  stops when the page goes out of view, as with a call: what was recorded until then can be sent.
+- **Upload and sound are routes of the page** (`audio/route.ts`, `audio/[sample]/route.ts`), not under `/api`, which
+  public hosts don't answer, and not a server action, which takes 1 MB. The body is the sound alone; its size is in the
+  address too, as Next.js cuts a body above 10 MB on its way through the proxy without a word. The sound is sent in the
+  parts a browser asks for (`Range`), which iPhones need.
+- **One upload at a time for each account**; the next one gets a 429. This limits the files, rows and work a script can
+  cause on the server, not its memory: Next.js has read up to 10 MB before the route runs. Limiting that is up to the
+  reverse proxy.
+- **The type is what the first bytes say**: WebM, Ogg or MP4. The length is the browser's word; 10 MB is the hard limit.
+- **Files and rows**: the sound is in `MEDIA_DIR/voice-samples` under a random name, everything else in
+  `collections/VoiceSamples.ts`. The file is written first and the row deleted last. `deletedAt` says that a sample is
+  gone for everybody while its file is still there.
+- **Cleaning up** (`instrumentation.ts`, `clean-up.ts`): when the server starts and every hour it removes samples older
+  than 30 days, deleted ones whose file is still there, and files without a row, such as a deleted account can leave.
+- **The image route can't reach the folder**: Payload serves files in folders below an upload folder, so the images
+  refuse every file name with a slash in it.
+- **The microphone** follows the page the browser loaded. After signing in, the app moves here without loading;
+  `use-own-policy.ts` notices and loads the page again.
+
 ## i18n approach
 
 The public UI is bilingual from the first public UI phase.
@@ -1427,15 +1459,21 @@ The learner pages of exam practice (#136): `/exam` (Today), `/exam/practise`, `/
 
 - **Access.** Every page, its `generateMetadata` and every action starts with `requireFeature('exam')`, because a layout
   does not guard an action. `access.test.ts` finds the pages, routes and action files by itself and calls each one without the feature,
-  so a new one that forgets it fails. `landing.server.ts` decides where signing in leads.
+  so a new one that forgets it fails. One page opens without
+  it: the voice samples, for an account that still has some to delete. `landing.server.ts` decides where signing in and the
+  first questions lead.
 - **Days** (`days.ts`) are those of `Europe/Berlin`, where the exam is, stored as midnight UTC of that date. The review
   keeps its UTC day.
 - **The plan for the day** (`plan.ts`) is pure: what there is to do (`DayBasis`), the day and the minutes give the same
   plan every time. `today.server.ts` asks the review, the grammar path, the reading pool, shadowing, the speaking tasks and `item-tasks/`. The first
-  visit of a day stores that basis in the exam profile, so the plan stays while its entries get done; the next day's
-  overwrites it with the ticks, so nothing piles up.
+  visit of a day stores that basis in the exam profile, so the plan stays while its entries get done. Later visits replace
+  only what is gone. The profile also keeps what the plan has `shown`, in that order: what arrives later only gets free
+  time. What was ticked stays with any time, also after the tick is taken back. The next day's plan overwrites all this, so
+  nothing piles up. Cards are counted as the review page counts them, but until the day ends (`endOfSiteDay`). The entry
+  says when the next ones come if the review page has none right now (`ReviewService.nextCardsAt`).
 - **Speaking for two** (`speaking/`). `run.ts` is a pure state machine: steps, who is A and B, and a clock that takes the
-  time as a parameter. The screen adds the ticking and, where the browser has it, the wake lock. Possible answers
+  time as a parameter. The screen adds the ticking and, where the browser has it, the wake lock. Whatever
+  comes onto the page gets the focus and is in view (`use-arrival.ts`). Possible answers
   are fetched by an action only when somebody asks. Names and speech never leave the browser; finishing stores the task and the day.
 - **Tasks with exam items** (`item-tasks/`, #139) knows nothing of reading, so that listening and whole exams can use it.
   - `ItemTaskService` begins an attempt, keeps answers as they are given, and checks them. What it returns before
@@ -1748,6 +1786,11 @@ rather than hidden:
   provider and should absorb this.
 - Addresses are hashed immediately and **never persisted**. No network identifier
   reaches the database.
+
+**A limiter that counts for everybody is made with `oncePerProcess(name, make)`**, never as a plain module variable.
+The server loads a module once for each bundle that has it, and Payload's hooks and endpoints run in the bundle that
+started Payload first (the instrumentation, the API or a page). With a module variable they counted apart from the
+site's actions, and the limits were doubled. The same goes for anything else that must exist once, such as a queue.
 
 `FEEDBACK_RATE_LIMIT` and `FEEDBACK_RATE_LIMIT_WINDOW_MS` override the defaults, as
 `SIGNUP_…`, `LOGIN_…` and `API_RATE_LIMIT` with their `…_WINDOW_MS` do for the other limits.

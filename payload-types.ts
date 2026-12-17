@@ -78,6 +78,7 @@ export interface Config {
     'read-marks': ReadMark;
     'progress-snapshots': ProgressSnapshot;
     'shadowed-sentences': ShadowedSentence;
+    'voice-samples': VoiceSample;
     'exam-profiles': ExamProfile;
     'exam-attempts': ExamAttempt;
     media: Media;
@@ -125,6 +126,7 @@ export interface Config {
     'read-marks': ReadMarksSelect<false> | ReadMarksSelect<true>;
     'progress-snapshots': ProgressSnapshotsSelect<false> | ProgressSnapshotsSelect<true>;
     'shadowed-sentences': ShadowedSentencesSelect<false> | ShadowedSentencesSelect<true>;
+    'voice-samples': VoiceSamplesSelect<false> | VoiceSamplesSelect<true>;
     'exam-profiles': ExamProfilesSelect<false> | ExamProfilesSelect<true>;
     'exam-attempts': ExamAttemptsSelect<false> | ExamAttemptsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
@@ -2274,6 +2276,41 @@ export interface ShadowedSentence {
   createdAt: string;
 }
 /**
+ * Recordings learners sent to test speech recognition with. To get one, open /en/exam/voice-samples/audio/ followed by its ID. They are deleted 30 days after sending.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "voice-samples".
+ */
+export interface VoiceSample {
+  id: number;
+  /**
+   * The learner this belongs to. Set from the request.
+   */
+  learner: number | User;
+  step: 'read-aloud' | 'introduction' | 'weekend';
+  type: 'audio/mp4' | 'audio/ogg' | 'audio/webm';
+  /**
+   * As the browser measured it.
+   */
+  seconds: number;
+  bytes: number;
+  /**
+   * When the learner agreed to samples being kept.
+   */
+  agreedAt: string;
+  sentAt: string;
+  /**
+   * The name of the file.
+   */
+  file: string;
+  /**
+   * Deleted then, but the file could not be removed yet. The server tries again every hour.
+   */
+  deletedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * How a learner with the exam feature prepares for the exam. Written by the server.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2314,11 +2351,23 @@ export interface ExamProfile {
     | boolean
     | null;
   /**
+   * What that plan has shown, in the order in which it came. It is not pushed out by what comes later.
+   */
+  shown?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
    * That day has only half the minutes.
    */
   shortDay?: boolean | null;
   /**
-   * What was ticked off that day.
+   * What was ticked off that day; false where the tick was taken back.
    */
   ticked?:
     | {
@@ -4019,6 +4068,10 @@ export interface PayloadLockedDocument {
         value: number | ShadowedSentence;
       } | null)
     | ({
+        relationTo: 'voice-samples';
+        value: number | VoiceSample;
+      } | null)
+    | ({
         relationTo: 'exam-profiles';
         value: number | ExamProfile;
       } | null)
@@ -4417,6 +4470,23 @@ export interface ShadowedSentencesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "voice-samples_select".
+ */
+export interface VoiceSamplesSelect<T extends boolean = true> {
+  learner?: T;
+  step?: T;
+  type?: T;
+  seconds?: T;
+  bytes?: T;
+  agreedAt?: T;
+  sentAt?: T;
+  file?: T;
+  deletedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "exam-profiles_select".
  */
 export interface ExamProfilesSelect<T extends boolean = true> {
@@ -4426,6 +4496,7 @@ export interface ExamProfilesSelect<T extends boolean = true> {
   focus?: T;
   plannedDay?: T;
   plannedFrom?: T;
+  shown?: T;
   shortDay?: T;
   ticked?: T;
   updatedAt?: T;

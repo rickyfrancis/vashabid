@@ -22,15 +22,23 @@ const adminSources: Directives = {
 }
 
 /**
- * The pages where the learner records themself, by address: shadowing (#87). Only they may ask for the microphone, for
- * this site alone, and play what was recorded, which is a `blob:` address within the page.
+ * The pages where the learner records themself, by address, and what plays there: shadowing (#87) and the voice samples
+ * (#133). Only they may ask for the microphone, for this site alone, and play what was recorded, which is a `blob:`
+ * address within the page. The samples a learner has sent come from this site.
  *
- * The browser takes both policies from the page it *loads* and keeps them while `Link` moves on from there. So a link to
- * a page on this list must be a plain `<a>` (`ShadowingLink`), or the microphone stays off.
+ * The browser takes both policies from the page it *loads* and keeps them while `Link` moves on from there. So these pages
+ * allow what every page plays too, and a link to a page on this list must be a plain `<a>` (`ShadowingLink`), or the microphone stays off. Who can't choose how they
+ * arrive, such as after signing in, needs `useOwnPolicy`.
  */
-const recordingPages: readonly RegExp[] = [/^\/(?:en|bn)\/shadowing$/]
+const recordingPages: readonly { media: readonly string[]; page: RegExp }[] = [
+  { media: [...recordingHosts, 'blob:'], page: /^\/(?:en|bn)\/shadowing$/ },
+  { media: [...recordingHosts, "'self'", 'blob:'], page: /^\/(?:en|bn)\/exam\/voice-samples$/ },
+]
 
-const recordsOn = (pathname: string) => recordingPages.some((page) => page.test(pathname))
+const recordingPage = (pathname: string) => recordingPages.find(({ page }) => page.test(pathname))
+
+/** Whether the learner can record themself on the page with this address. */
+export const recordsOn = (pathname: string): boolean => recordingPage(pathname) !== undefined
 
 /**
  * The content security policy of the pages: the browser loads what is named here and nothing else.
@@ -49,7 +57,7 @@ export function contentSecurityPolicy(
     'style-src': ["'self'", "'unsafe-inline'"],
     'img-src': ["'self'"],
     'font-src': ["'self'"],
-    'media-src': area === 'site' && recordsOn(pathname) ? [...recordingHosts, 'blob:'] : recordingHosts,
+    'media-src': (area === 'site' && recordingPage(pathname)?.media) || recordingHosts,
     'connect-src': ["'self'"],
     'form-action': ["'self'"],
     'base-uri': ["'none'"],

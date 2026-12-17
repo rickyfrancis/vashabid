@@ -120,6 +120,16 @@ export async function fillAccount(payload: Payload, { email, id }: TestAccount, 
   await make(payload, 'grammar-done-marks', { ...own, done: true, topic: content.topic })
   await make(payload, 'read-marks', { ...own, sentence: content.sentence })
   await make(payload, 'shadowed-sentences', { ...own, day: '2026-12-01T00:00:00.000Z', rating: 'ok', sentence: 'Der Strand ist lang.' })
+  await make(payload, 'voice-samples', {
+    ...own,
+    agreedAt: AT,
+    bytes: 1652,
+    file: `no-such-file-of-${id}.webm`,
+    seconds: 61,
+    sentAt: AT,
+    step: 'read-aloud',
+    type: 'audio/webm',
+  })
   await make(payload, 'progress-snapshots', { ...own, day: '2026-12-01T00:00:00.000Z', wordsLearning: 2 })
   await make(payload, 'ai-consents', { ...own, givenAt: AT, provider: 'fake' })
   const tokens = { cacheReadTokens: 0, cacheWriteTokens: 0, inputTokens: 40, outputTokens: 25 }

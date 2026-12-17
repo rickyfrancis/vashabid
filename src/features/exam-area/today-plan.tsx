@@ -1,13 +1,15 @@
 'use client'
 
-import { useTranslations } from 'next-intl'
+import { useFormatter, useTranslations } from 'next-intl'
 import { useOptimistic, useState, useTransition } from 'react'
 
 import { Card } from '@/components/ui'
 import { examParts } from '@/features/exam/parts'
 import { Link } from '@/features/i18n/navigation'
+import { ShadowingLink } from '@/features/shadowing/shadowing-link'
 import { isSessionEnded } from '@/lib/private-installation/session-ended'
 import { cn } from '@/lib/cn'
+import { SITE_TIME_ZONE } from './days'
 import type { DayBasis, PlanKind } from './plan'
 import { setShortDay, tickPlanEntry } from './today-actions'
 import type { TodayView } from './today-service'
@@ -62,10 +64,10 @@ export function TodayPlan({ today }: { today: TodayView }) {
                     />
                   </label>
                   <div className="min-w-0 flex-1 py-3">
-                    <Link className={cn('break-words text-lg font-semibold underline underline-offset-4', ticked ? 'text-muted' : 'text-foreground')} href={href}>
+                    <EntryLink className={cn('break-words text-lg font-semibold underline underline-offset-4', ticked ? 'text-muted' : 'text-foreground')} href={href} kind={kind}>
                       {name}
-                    </Link>
-                    {kind === 'review' ? <p className="text-sm text-muted">{t('cards', { count: today.basis.cards })}</p> : null}
+                    </EntryLink>
+                    {kind === 'review' ? <p className="text-sm text-muted"><Cards today={today} /></p> : null}
                   </div>
                   <span className="shrink-0 text-sm tabular-nums text-muted">{t('entryMinutes', { minutes })}</span>
                 </li>
@@ -76,6 +78,17 @@ export function TodayPlan({ today }: { today: TodayView }) {
       ) : (
         <p>{t('nothing')}</p>
       )}
+
+      {today.leftOut.length > 0 ? (
+        <div className="text-sm text-muted">
+          <p id="left-out-title">{t('withMore')}</p>
+          <ul aria-labelledby="left-out-title" className="list-disc pl-5">
+            {today.leftOut.map(({ kind, minutes }) => (
+              <li key={kind}>{t('needs', { entry: entryName(t, kind, today.basis), minutes })}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       {entries.length > 0 && entries.every(({ ticked }) => ticked) ? <p className="font-semibold text-success" role="status">{t('allDone')}</p> : null}
       {failed ? <p className="text-error dark:text-accent-300" role="alert">{t('changeFailed')}</p> : null}
@@ -95,6 +108,23 @@ export function TodayPlan({ today }: { today: TodayView }) {
       <p className="text-sm text-muted">{t('noCatchUp')}</p>
     </section>
   )
+}
+
+/** How many cards the day has, and where there are none right now, when the next ones come: the review would only say "nothing". */
+function Cards({ today: { basis, nextCards } }: { today: TodayView }) {
+  const t = useTranslations('ExamArea.today')
+  const format = useFormatter()
+  const count = basis.cards
+  if (nextCards === 'now') return t('cards', { count })
+  if (nextCards === null) return t('cardsNoneLeft', { count })
+  const time = format.dateTime(new Date(nextCards), { hour: '2-digit', hourCycle: 'h23', minute: '2-digit', timeZone: SITE_TIME_ZONE })
+  return t('cardsFrom', { count, time })
+}
+
+/** Shadowing is a page to load, not to go to within the site: only then may it ask for the microphone. */
+function EntryLink({ children, className, href, kind }: { children: string; className: string; href: string; kind: PlanKind }) {
+  if (kind === 'shadowing') return <ShadowingLink className={className}>{children}</ShadowingLink>
+  return <Link className={className} href={href}>{children}</Link>
 }
 
 function entryName(t: ReturnType<typeof useTranslations<'ExamArea.today'>>, kind: PlanKind, { grammar, lesen, speaking }: DayBasis): string {

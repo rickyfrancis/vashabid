@@ -77,10 +77,20 @@ describe('the page Results (#136)', () => {
     await click(screen.getByRole('button', { name: 'Save points' }))
 
     expect(screen.getByLabelText(/^Listening and reading/)).toHaveValue('46')
+    expect(screen.getByLabelText(/^Listening and reading/)).toHaveFocus()
+    expect(screen.getAllByRole('alert')).toHaveLength(2)
     expect(screen.getByLabelText(/^Listening and reading/)).toHaveAccessibleDescription(/Enter a whole number from 0 to 45\./)
     expect(screen.getByLabelText(/^Speaking/)).toHaveValue('74,2')
     expect(screen.getByLabelText(/^Speaking/)).toHaveAccessibleDescription(/in steps of half a point/)
     expect(screen.getByLabelText(/^Writing/)).not.toHaveAttribute('aria-invalid', 'true')
+  })
+
+  test('with no points at all the first field says so', async () => {
+    actions.savePaper.mockResolvedValue({ errors: { points: true }, status: 'invalid', values: { day: '2026-06-10', 'hoeren-lesen': '', name: '', schreiben: '', sprechen: '' } })
+    show([])
+    await click(screen.getByRole('button', { name: 'Save points' }))
+    expect(screen.getByLabelText(/^Listening and reading/)).toHaveFocus()
+    expect(screen.getByLabelText(/^Listening and reading/)).toHaveAccessibleDescription(/Enter the points of at least one part\./)
   })
 
   test('points are corrected in a form that holds them', async () => {

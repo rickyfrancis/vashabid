@@ -1256,13 +1256,13 @@
   "Account": {
     "title": "Your account",
     "downloadTitle": "Download your data",
-    "downloadDescription": "One file (JSON) with your profile, vocabulary, review cards and review log, exercise results, done grammar topics, read sentences, progress, your own memory hooks and your exam practice, and the reports you sent while signed in. Your password is not in it.",
+    "downloadDescription": "One file (JSON) with your profile, vocabulary, review cards and review log, exercise results, done grammar topics, read sentences, progress, your own memory hooks, your voice samples and your exam practice, and the reports you sent while signed in. Your password is not in it.",
     "download": "Download my data",
     "deleteTitle": "Delete your account",
     "deleteIntro": "This is deleted at once:",
     "deletesAccount": "your account: name, email address, password and settings",
     "deletesWords": "your vocabulary, review cards, review log and own memory hooks",
-    "deletesGrammar": "your exercise results, done grammar topics, read sentences and progress",
+    "deletesGrammar": "your exercise results, done grammar topics, read sentences, progress and voice samples",
     "deletesExam": "your exam date, plan for the day, finished speaking tasks, answers to exam tasks and points of practice exams",
     "deleteFinality": "This can't be undone. You are signed out on every device.",
     "reportsStay": "Reports you sent while signed in stay, but no longer say that they are yours, and the email address you gave is removed. Reports sent without signing in were never linked to your account and stay as they are.",
@@ -1387,6 +1387,7 @@
     "notices": {
       "attempt-failed": "Your attempt could not be played. You can record another one.",
       "microphone-missing": "No microphone is available here. The session works without one.",
+      "microphone-busy": "The microphone is busy: another app or a call is using it. End it and try again. The session works without a microphone too.",
       "microphone-refused": "The microphone is blocked. The session works without one; you can allow it in your browser's settings for this site.",
       "nothing-recorded": "Nothing was recorded. You can try again.",
       "recording-failed": "A recording could not be loaded, so its sentence was left out."
@@ -1429,6 +1430,92 @@
     "shadowSentence": "Shadow",
     "shadowSentenceLabel": "Shadow “{sentence}”"
   },
+  "VoiceSamples": {
+    "metadataTitle": "Voice samples",
+    "metadataDescription": "Record three short voice samples to test speech recognition.",
+    "title": "Three short recordings",
+    "intro": "Please make three recordings of about one minute each. This page shows you what to do, step by step.",
+    "switchedOff": "This page is switched off for your account, so you can't make new recordings.",
+    "switchedOffKept": "You can still delete those you sent. Any you leave are deleted by themselves, on the date below at the latest.",
+    "aboutTitle": "What happens to your recordings",
+    "about": {
+      "purpose": "We use them to test how well speech recognition understands people who are learning German. Nobody grades them.",
+      "place": "They are stored on this site's own server. Only you and an admin can listen to them, and the app passes them on to no other service.",
+      "time": "They are deleted after 30 days, and you can delete them earlier at any time, on this page. A copy in a backup of the whole server can last a little longer."
+    },
+    "hintsTitle": "Before you begin",
+    "hints": {
+      "room": "Find a quiet room.",
+      "phone": "Hold the phone about a hand's width from your mouth.",
+      "voice": "Speak as you always do.",
+      "mistakes": "Mistakes are welcome: please don't practise before, don't write anything down, and don't start again because of a mistake.",
+      "names": "You may make up names and addresses."
+    },
+    "agree": "I agree that my recordings are stored for up to 30 days and used to test speech recognition.",
+    "agreeFirst": "Please tick the box first. Without your agreement nothing is recorded or sent.",
+    "begin": "Go to the first recording",
+    "position": "Recording {number} of {total}",
+    "steps": {
+      "read-aloud": {
+        "title": "Read aloud",
+        "instruction": "Read the text aloud, at your own speed. If you get stuck, just go on."
+      },
+      "introduction": {
+        "title": "Introduce yourself",
+        "instruction": "Introduce yourself in German. Speak freely for about a minute. These words can help you:"
+      },
+      "weekend": {
+        "title": "Tell us about your weekend",
+        "instruction": "Answer these questions in German. Speak freely for about a minute:"
+      }
+    },
+    "start": "Start recording",
+    "asking": "Please allow the microphone.",
+    "recording": "Recording: please speak now.",
+    "stop": "Stop recording",
+    "time": "{time} of {limit}",
+    "recorded": "Your recording is ready. It has not been sent yet. Listen to it if you like, then send it.",
+    "stoppedAtLimit": "Two minutes are over, so the recording stopped. That is fine: you can send it.",
+    "stoppedAway": "The recording stopped because you left this page or the screen went off. You can send it, or record again.",
+    "yourRecording": "Your recording",
+    "again": "Record again",
+    "send": "Send recording",
+    "sending": "Sending… Please keep this page open.",
+    "sendAgain": "Send again",
+    "keepSent": "Keep the recording I sent",
+    "sent": "Recording {number} has been sent.",
+    "deleted": "The recording has been deleted.",
+    "deletedLater": "The recording has been deleted from your list, and nobody can listen to it any more. Its file could not be removed yet; this is tried again by itself.",
+    "notices": {
+      "microphone-missing": "No microphone was found. If you opened this page inside another app, open it in Chrome, Safari or Firefox. On a computer, connect a microphone. Then try again.",
+      "microphone-busy": "The microphone is busy: another app or a call is using it. End it, then try again.",
+      "microphone-refused": "The microphone is blocked. Allow it for this site in your browser's settings, then try again.",
+      "insecure": "The microphone works only on a secure page. Open this page with an address that starts with https://.",
+      "nothing-recorded": "Nothing was recorded. Please try again.",
+      "too-large": "The recording is too large to send (more than 10 MB). Please record again and speak for about a minute.",
+      "too-long": "The recording is longer than two minutes. Please record again and speak for about a minute.",
+      "not-audio": "The server can't read this recording. Please record again, or use another browser.",
+      "lost-connection": "The recording could not be sent: the connection was lost. It is still here. Check your internet connection and send it again.",
+      "signed-out": "You are not signed in any more. Your recording is still here: sign in again in another tab, then come back and send it again.",
+      "not-agreed": "None of your sent recordings is left, so your agreement has ended. Your recording is still here: agree again below, then send it.",
+      "switched-off": "This page has been switched off for your account, so the recording was not sent. To delete recordings you sent before, load this page again.",
+      "still-sending": "Another recording of yours is still arriving. This one is still here: wait a moment, then send it again.",
+      "send-failed": "Something went wrong and the recording was not sent. It is still here: please send it again.",
+      "delete-failed": "The recording you sent could not be deleted. Check your internet connection and that you are signed in, then try again."
+    },
+    "doneTitle": "Thank you!",
+    "done": "All three recordings have arrived. You don't need to do anything else: we now use them to test speech recognition. They are deleted by themselves after 30 days.",
+    "sentTitle": "Your sent recordings",
+    "sentFacts": "Length {time}. Deleted on {date} at the latest.",
+    "playLabel": "Play: {title}",
+    "replace": "Replace",
+    "replaceLabel": "Replace: {title}",
+    "delete": "Delete",
+    "deleteLabel": "Delete: {title}",
+    "deleteQuestion": "Delete this recording for good?",
+    "deleteYes": "Yes, delete",
+    "deleteNo": "No, keep it"
+  },
   "ExamArea": {
     "area": "Exam practice",
     "restOfSite": "All of Vashabid",
@@ -1456,7 +1543,9 @@
         "reading": "Read and listen to sentences",
         "lesen": "Reading task: {part}"
       },
-      "cards": "{count, plural, one {# card is waiting} other {# cards are waiting}}",
+      "cards": "{count, plural, one {# card} other {# cards}} today",
+      "cardsFrom": "{count, plural, one {# card} other {# cards}} today, the next from {time}",
+      "cardsNoneLeft": "{count, plural, one {# card} other {# cards}} today, none left",
       "tick": "Done: {entry}",
       "allDone": "You have done everything for today.",
       "nothing": "There is nothing to do right now. Have a look at Practise.",
@@ -1474,7 +1563,9 @@
       "saving": "Saving…",
       "saved": "Saved.",
       "errorExamDate": "Enter a date that exists, or leave it empty.",
-      "errorMinutesPerDay": "Enter a whole number from {min, number} to {max, number}, or leave it empty."
+      "errorMinutesPerDay": "Enter a whole number from {min, number} to {max, number}, or leave it empty.",
+      "withMore": "With more time also:",
+      "needs": "{entry}, from {minutes, number} min"
     },
     "practise": {
       "title": "Practise",
@@ -1496,13 +1587,16 @@
       "again": "Do one again",
       "allTasks": "All tasks ({count, number})",
       "notDone": "Not done yet",
-      "timesDone": "{count, plural, one {Done once} other {Done # times}}",
+      "timesDone": "{count, plural, one {Done on # day} other {Done on # days}}",
       "noTasks": "There are no speaking tasks here yet. Once they have been added, you can practise them here.",
       "noTasksInPart": "There is no task for this part yet.",
       "officialTitle": "Official practice exams",
       "officialIntro": "The makers of the exam (g.a.s.t.) offer two whole practice exams with audio for free. Do one on paper, then enter your points under Results.",
       "officialLink": "Go to the official practice exams",
       "opensInNewTab": "opens in a new tab",
+      "voiceTitle": "Voice samples",
+      "voiceIntro": "Three short recordings help us test how well a computer understands people who are learning German. Taking part is up to you.",
+      "voiceLink": "Go to the recordings",
       "readingTitle": "Reading",
       "readingIntro": "All five parts of the reading exam: practise with explanations, or against the clock.",
       "noReadingTasks": "There are no reading tasks here yet. Once they have been added, you can practise them here.",
@@ -1659,21 +1753,28 @@
       "identity": "your display name, your email address and whether you confirmed it, your password as a salted hash and never as you typed it, your language settings, your role, whether the account is active, the parts of the site an admin switched on for you, and when it was created, last changed and last given a new password through a link",
       "signIns": "each sign-in as a random number with its start and its end after 7 days, removed when you sign out or, once it has ended, when you next sign in; and how many wrong passwords in a row were entered, as five of them lock the account for 10 minutes",
       "profile": "what you told us about your learning: the languages you want explanations in, your goal, how you like to practise, your minutes a day, your German level and your learning options",
-      "learning": "your vocabulary, your review cards and each answer you gave in a review, your exercise results, the grammar topics you marked as done, the sentences you marked as read, the sentences you shadowed on each day and how hard you found them if you said so, and your progress of each day you were active",
+      "learning": "your vocabulary, your review cards and each answer you gave in a review, your exercise results, the grammar topics you marked as done, the sentences you marked as read, the sentences you shadowed on each day and how hard you found them if you said so, the voice samples you sent, and your progress of each day you were active",
       "exam": "for exam practice, if it is switched on for you: your exam date, your minutes a day for it and whether signing in starts there, today's plan with what you ticked off, and, each with its day, the speaking tasks you finished, your answers to exam tasks with when you began and ended and what was right, and the points of practice exams you entered; nothing of what you say",
       "hooks": "the memory hooks you write yourself",
       "ai": "if you use features with AI: when you agreed that your texts and pictures go to an AI provider and when you withdrew that; and for each request its day, its purpose, the provider and its AI model, its size, its cost and how it ended, but never its content",
       "links": "a hash of the links we sent you by email and when they expire, until you use the link or a new one replaces it; a new address or password can end it earlier",
       "invited": "If an admin made the account for you, they entered your name and email address.",
       "access": "Other learners see none of this. Editors can see your name, your email address, your settings and what you told us about your learning. Admins can also see the rest, but never your password.",
-      "kept": "All of this stays until the account is deleted, by you in the settings or by an admin. An account you no longer use is not deleted by itself.",
+      "kept": "Voice samples are deleted after 30 days. All the rest stays until the account is deleted, by you in the settings or by an admin. An account you no longer use is not deleted by itself.",
       "deletion": "Deletion takes effect at once and covers everything in this list. Reports you sent while signed in stay, without the link to your account and without the email address you gave. Copies in backups remain until those backups are replaced."
     },
     "recording": {
       "title": "When you record yourself",
-      "microphone": "You can record your voice only on the shadowing page. Your browser asks for the microphone only when you choose to record, and the page turns it off after each attempt.",
-      "stays": "The recording is only for you to compare with the native one. It is neither sent nor stored: it stays in the memory of the open page and is gone when you go on to the next sentence or leave the page. Shadowing works without a microphone too.",
+      "microphone": "You can record your voice only on the shadowing page and, if it is switched on for your account, on the page for voice samples. Your browser asks for the microphone only when you choose to record, and the page turns it off after each recording.",
+      "stays": "On the shadowing page the recording is only for you to compare with the native one. It is neither sent nor stored: it stays in the memory of the open page and is gone when you go on to the next sentence or leave the page. Shadowing works without a microphone too.",
       "visitors": "Without an account, we do not keep which sentences you shadowed."
+    },
+    "samples": {
+      "title": "When you send voice samples",
+      "purpose": "If the page for voice samples is switched on for your account, you can send us up to three recordings. We use them to test how well speech recognition understands people who are learning German. This is voluntary, and nothing depends on it.",
+      "stored": "A recording is sent only when you have agreed and press “Send recording”. We store its sound, which of the three it is, its length, size and file type, when you sent it and the date you agreed.",
+      "access": "Only you and admins can listen to your voice samples. The app passes them on to no other service.",
+      "kept": "A voice sample is deleted 30 days after you sent it. You can delete or replace it at any time on that page; that is also how you withdraw your agreement. If its file can't be removed at once, nobody can listen to it any more and the app tries again every hour. Copies in backups remain until those backups are replaced."
     },
     "cookies": {
       "title": "Cookies",
@@ -1806,6 +1907,7 @@
     "smaller": "Less text",
     "noAdFits": "no ad fits",
     "wordsHint": "Tap a word for its meaning.",
+    "wordsHintKeyboard": "With the keyboard, the arrow keys go from word to word.",
     "meaning": "Meaning",
     "meaningLoading": "Looking it up…",
     "meaningFailed": "The meaning could not be loaded. Please try again.",
@@ -1833,7 +1935,6 @@
       "again": "Only what was wrong ({count, plural, one {# question} other {# questions}})",
       "againHint": "Some days have gone by: see whether you know it now. With explanations, without a clock."
     },
-    "wordsHintKeyboard": "With the keyboard, the arrow keys go from word to word.",
     "comesBack": "What was wrong comes back under Practise in a few days."
   }
 }

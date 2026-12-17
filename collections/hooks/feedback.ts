@@ -19,6 +19,7 @@ import {
 } from '../../src/features/feedback/validation'
 import {
   SlidingWindowRateLimiter,
+  oncePerProcess,
   positiveIntFromEnv,
   resolveClientKey,
 } from '../../src/lib/rate-limit'
@@ -46,7 +47,7 @@ export function createFeedbackRateLimiter(
   )
 }
 
-const sharedLimiter = createFeedbackRateLimiter()
+const sharedLimiter = oncePerProcess('reports', () => createFeedbackRateLimiter())
 
 /** Admins and editors write through the admin panel. Visitors and learners send reports, under the same rules. */
 function isEditorial(user: unknown): boolean {

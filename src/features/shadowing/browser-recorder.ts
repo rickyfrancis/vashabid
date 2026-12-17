@@ -1,4 +1,13 @@
 import type { AttemptHeard, AttemptRecorder } from './attempt-recorder'
+import type { NoAttemptReason } from './session'
+
+/** What the browser's errors mean. The last two: another app or a call has the microphone. */
+const failures: Partial<Record<string, NoAttemptReason>> = {
+  NotAllowedError: 'refused',
+  SecurityError: 'refused',
+  AbortError: 'busy',
+  NotReadableError: 'busy',
+}
 
 /**
  * Records attempts with the browser's `MediaRecorder`, into memory. The
@@ -71,7 +80,7 @@ export class BrowserRecorder implements AttemptRecorder {
     }
     record().catch((error: unknown) => {
       const { name } = error as Error
-      if (finish()) heard.onFail(name === 'NotAllowedError' || name === 'SecurityError' ? 'refused' : 'missing')
+      if (finish()) heard.onFail(failures[name] ?? 'missing')
     })
   }
 }

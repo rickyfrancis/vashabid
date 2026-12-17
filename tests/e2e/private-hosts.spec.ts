@@ -7,6 +7,9 @@ import { emailEnv } from '../../src/features/account-links/test-support/env'
 import { hasBuild, send, startApp, type Answer } from './support/app-server'
 import { SITE_PAGES } from './support/site-pages'
 
+/** Only an account with the exam feature has this page (#133). */
+const FOR_OTHERS = ['no page: exam/voice-samples']
+
 const ADMIN = { email: 'admin@vashabid.local', password: 'change-me-in-development' }
 
 // One server with PRIVATE_HOSTS set, called by two names: `localhost` is listed, `127.0.0.1` is a public host.
@@ -403,7 +406,7 @@ test.describe('on a public host', () => {
     test.slow()
     const page = await publicPage(browser)
     expect(SITE_PAGES.length).toBeGreaterThan(20)
-    expect(await openEveryPage(page)).toEqual([])
+    expect(await openEveryPage(page)).toEqual(FOR_OTHERS)
 
     await page.goto('/en/words/der-mann')
     await page.getByTestId('feedback-disclosure').click()
@@ -443,7 +446,7 @@ test.describe('on a public host', () => {
     await page.getByTestId('feedback-submit').click()
     await expect(page.getByTestId('feedback-success')).toBeVisible()
 
-    expect(await openEveryPage(page)).toEqual([])
+    expect(await openEveryPage(page)).toEqual(FOR_OTHERS)
 
     await page.goto('/en')
     await page.getByTestId('logout').click()

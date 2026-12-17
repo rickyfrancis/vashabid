@@ -66,13 +66,19 @@ export const ExamProfiles: CollectionConfig = {
       label: 'Planned from',
     },
     {
+      name: 'shown',
+      type: 'json',
+      admin: { description: 'What that plan has shown, in the order in which it came. It is not pushed out by what comes later.' },
+      label: 'Shown',
+    },
+    {
       name: 'shortDay',
       type: 'checkbox',
       admin: { description: 'That day has only half the minutes.' },
       defaultValue: false,
       label: 'Short day',
     },
-    { name: 'ticked', type: 'json', admin: { description: 'What was ticked off that day.' }, label: 'Ticked off' },
+    { name: 'ticked', type: 'json', admin: { description: 'What was ticked off that day; false where the tick was taken back.' }, label: 'Ticked off' },
   ],
   hooks: {
     beforeValidate: [forceLearnerOwner],

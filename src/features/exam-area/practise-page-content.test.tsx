@@ -10,7 +10,7 @@ import type { PractisedSpeakingTask } from './speaking/order'
 
 vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => (
-    <a href={String(href)} {...props}>
+    <a data-router-link="" href={String(href)} {...props}>
       {children}
     </a>
   ),
@@ -35,7 +35,7 @@ describe('the page Practise (#136)', () => {
     expect(screen.getByRole('link', { name: 'Start: Sprechen Teil 1' })).toHaveAttribute('href', '/exam/practise/speaking/5')
     const photo = screen.getByRole('region', { name: /Sprechen Teil 2/ })
     expect(within(photo).getByRole('link', { name: 'Start: Sprechen Teil 2' })).toHaveAttribute('href', '/exam/practise/speaking/6')
-    expect(within(photo).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['EinkaufenNot done yet', 'ArbeitDone 2 times'])
+    expect(within(photo).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['EinkaufenNot done yet', 'ArbeitDone on 2 days'])
     expect(within(screen.getByRole('region', { name: /Sprechen Teil 3/ })).getByText('There is no task for this part yet.')).toBeVisible()
   })
 
@@ -64,7 +64,7 @@ describe('the page Practise (#136)', () => {
     expect(screen.getAllByRole('region', { name: /Lesen Teil/ })).toHaveLength(5)
     expect(screen.getByRole('link', { name: 'Start: Lesen Teil 2' })).toHaveAttribute('href', '/exam/practise/reading/21')
     const ads = screen.getByRole('region', { name: /Lesen Teil 2/ })
-    expect(within(ads).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['FreizeitNot done yet', 'WohnenDone once'])
+    expect(within(ads).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['FreizeitNot done yet', 'WohnenDone on 1 day'])
     expect(within(screen.getByRole('region', { name: /Lesen Teil 4/ })).getByText('There is no task for this part yet.')).toBeVisible()
   })
 
@@ -88,5 +88,15 @@ describe('the page Practise (#136)', () => {
     show([], locale)
     expect(screen.getByText(message)).toBeVisible()
     expect(screen.queryByRole('region', { name: /Lesen Teil/ })).toBeNull()
+  })
+
+  test.each([
+    ['en', 'Go to the recordings'],
+    ['bn', 'রেকর্ডিং করতে যান'],
+  ] as const)('the voice samples open as a page of their own, or the browser would not give them the microphone (%s)', (locale, name) => {
+    show([], locale)
+    const link = screen.getByRole('link', { name })
+    expect(link).toHaveAttribute('href', `/${locale}/exam/voice-samples`)
+    expect(link).not.toHaveAttribute('data-router-link')
   })
 })

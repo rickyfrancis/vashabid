@@ -11,22 +11,24 @@ const { actions } = vi.hoisted(() => ({ actions: { saveExamProfile: vi.fn(), set
 vi.mock('./today-actions', () => actions)
 vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => (
-    <a href={String(href)} {...props}>
+    <a data-router-link="" href={String(href)} {...props}>
       {children}
     </a>
   ),
 }))
 
 const today: TodayView = {
-  basis: { cards: 12, grammar: { name: 'Adjektivendungen', slug: 'adjective-endings' }, readingBatch: null, shadowing: false, speaking: { id: 9, part: 'sprechen-2' } },
+  basis: { cards: 12, grammar: { name: 'Adjektivendungen', slug: 'adjective-endings' }, lesen: null, readingBatch: null, shadowing: false, speaking: { id: 9, part: 'sprechen-2' } },
   day: '2026-06-01',
   daysLeft: 10,
+  leftOut: [],
   entries: [
     { href: '/review', kind: 'review', minutes: 3, ticked: true },
     { href: '/grammar/adjective-endings', kind: 'grammar', minutes: 40, ticked: false },
     { href: '/exam/practise/speaking/9', kind: 'speaking', minutes: 20, ticked: false },
   ],
   minutes: 120,
+  nextCards: 'now',
   profile: { examDate: '2026-06-11', focus: true, minutesPerDay: null },
   shortDay: false,
 }
@@ -52,7 +54,7 @@ describe('the page Today (#136)', () => {
       ['Grammar: Adjektivendungen', '/grammar/adjective-endings'],
       ['Speaking for two: Sprechen Teil 2', '/exam/practise/speaking/9'],
     ])
-    expect(within(plan).getByText('12 cards are waiting')).toBeVisible()
+    expect(within(plan).getByText('12 cards today')).toBeVisible()
     expect(within(plan).getByText('40 min')).toBeVisible()
     expect(screen.getByText('About 63 of 120 minutes')).toBeVisible()
   })
@@ -61,6 +63,32 @@ describe('the page Today (#136)', () => {
     const entries = [{ href: '/exam/practise/reading/21', kind: 'lesen' as const, minutes: 20, ticked: false }]
     show({ basis: { ...today.basis, lesen: { id: 21, part: 'lesen-4' } }, entries })
     expect(screen.getByRole('link', { name: 'Reading task: Lesen Teil 4' })).toHaveAttribute('href', '/exam/practise/reading/21')
+  })
+
+  test.each([
+    ['en', 'now', '12 cards today'],
+    ['en', '2026-06-01T16:10:00.000Z', '12 cards today, the next from 18:10'],
+    ['en', null, '12 cards today, none left'],
+    ['bn', 'now', 'আজ ১২টি কার্ড'],
+    ['bn', '2026-06-01T16:10:00.000Z', 'আজ ১২টি কার্ড, পরেরটি ১৮:১০ থেকে'],
+    ['bn', null, 'আজ ১২টি কার্ড, আর বাকি নেই'],
+  ] as const)('says what is true of the cards before somebody goes there (%s, %s)', (locale, nextCards, text) => {
+    show({ nextCards }, locale)
+    expect(screen.getByText(text)).toBeVisible()
+  })
+
+  test('shadowing opens as a page of its own, or the browser would not give it the microphone', () => {
+    show({ entries: [{ href: '/shadowing', kind: 'shadowing', minutes: 5, ticked: false }] })
+    const link = screen.getByRole('link', { name: 'Listen and repeat sentences' })
+    expect(link).toHaveAttribute('href', '/en/shadowing')
+    expect(link).not.toHaveAttribute('data-router-link')
+  })
+
+  test('says what there is no time for, and how long it takes', () => {
+    const leftOut = [{ kind: 'grammar', minutes: 15 }, { kind: 'speaking', minutes: 10 }] as const
+    show({ entries: today.entries.slice(0, 1), leftOut: [...leftOut] })
+    const more = screen.getByRole('list', { name: 'With more time also:' })
+    expect(within(more).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Grammar: Adjektivendungen, from 15 min', 'Speaking for two: Sprechen Teil 2, from 10 min'])
   })
 
   test.each([
@@ -123,6 +151,8 @@ describe('the page Today (#136)', () => {
     const minutes = screen.getByLabelText('Minutes a day')
     expect(minutes).toHaveValue('5')
     expect(minutes).toBeInvalid()
+    expect(minutes).toHaveFocus()
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter a whole number from 10 to 600')
     expect(minutes).toHaveAccessibleDescription(/Enter a whole number from 10 to 600/)
     expect(screen.getByLabelText('Exam date')).toHaveValue('2026-07-01')
     expect(screen.getByLabelText('Go to Exam practice after signing in')).not.toBeChecked()

@@ -2,48 +2,73 @@ import 'server-only'
 
 import type { Session } from '@/features/auth/types'
 import { GrammarRepository } from '@/features/grammar/repository'
+import { getLearningSetup } from '@/features/learning-options/learning-setup.server'
 import { grammarPathEngineFor } from '@/features/learning/grammar-path.server'
 import { actingUser, getLearnerState } from '@/features/learning/learner-state.server'
+import type { ReviewPreview } from '@/features/learning/review-engine'
 import { reviewForSession } from '@/features/learning/review.server'
 import { ReadingSentenceRepository } from '@/features/reading/repository'
 import { getShadowingSentences } from '@/features/shadowing/shadowing.server'
+import { endOfSiteDay } from './days'
 import { nextTopic } from './next-topic'
 import type { DayBasis } from './plan'
 import { PayloadExamProfiles } from './profile-repository'
 import { readingServiceFor } from './reading/service'
 import { speakingServiceFor } from './speaking/service'
-import { TodayService } from './today-service'
+import { taskOfTheDay } from './speaking/turn'
+import { TodayService, type DaySource } from './today-service'
 
-async function waitingCards(): Promise<number> {
+/** Everything a review brings, as the review page counts it. */
+const cardsIn = ({ dueCards, newCollocationCards = 0, newFormCards = 0, newWords }: ReviewPreview) => dueCards + newWords + newCollocationCards + newFormCards
+
+/** The cards of a whole day. */
+export async function cardsUntilTheEndOf(day: string): Promise<number> {
   const review = await reviewForSession()
   if (!review) return 0
-  const { dueCards, newWords } = await review.service.preview(review.learner)
-  return dueCards + newWords
+  return cardsIn(await review.service.preview(review.learner, endOfSiteDay(day)))
+}
+
+/** When there is something to review, as the review page finds it; null if there is nothing until that day ends. */
+async function nextCards(now: Date, day: string): Promise<'now' | Date | null> {
+  const review = await reviewForSession()
+  if (!review) return null
+  const { learner, service } = review
+  return cardsIn(await service.preview(learner, now)) > 0 ? 'now' : service.nextCardsAt(learner, endOfSiteDay(day))
 }
 
 /** The next grammar topic. The exam needs all of them, so it doesn't matter whether the learner chose the grammar path. */
-async function nextGrammar(session: Session): Promise<DayBasis['grammar']> {
-  const [state, topics] = await Promise.all([getLearnerState(), new GrammarRepository().findPublishedTitles()])
-  return state && nextTopic(topics, await grammarPathEngineFor(actingUser(session)).load(state))
+async function grammarFor(session: Session, kept: DayBasis['grammar']): Promise<DayBasis['grammar']> {
+  const topics = await new GrammarRepository().findPublishedTitles()
+  if (kept && topics.some(({ slug }) => slug === kept.slug)) return kept
+  const [state, { options }] = await Promise.all([getLearnerState(), getLearningSetup()])
+  // A topic's page has its "Mark as done" only with the grammar path on.
+  return state && nextTopic(topics, await grammarPathEngineFor(actingUser(session)).load(state), options.grammarPath)
 }
 
-async function batchToRead(): Promise<null | number> {
-  const batch = (await getLearnerState())?.currentBatch() ?? null
-  return batch !== null && (await new ReadingSentenceRepository().findPublishedByBatch(batch)).length > 0 ? batch : null
+async function batchToRead(kept: null | number): Promise<null | number> {
+  const sentences = new ReadingSentenceRepository()
+  for (const batch of [kept, (await getLearnerState())?.currentBatch() ?? null]) {
+    if (batch !== null && (await sentences.findPublishedByBatch(batch)).length > 0) return batch
+  }
+  return null
 }
 
-/** What there is to do now for the signed-in learner, from the parts of the site that know it. */
-async function basisNow(session: Session): Promise<DayBasis> {
-  const [cards, grammar, readingBatch, shadowing, tasks, lesen] = await Promise.all([
-    waitingCards(),
-    nextGrammar(session),
-    batchToRead(),
-    getShadowingSentences({}).then(({ sentences }) => sentences.length > 0),
-    speakingServiceFor(session.user).tasks(),
-    readingServiceFor(session.user).items.suggestion(new Date()),
-  ])
-  return { cards, grammar, lesen, readingBatch, shadowing, speaking: tasks[0] ? { id: tasks[0].id, part: tasks[0].part } : null }
+async function speakingFor(session: Session, day: string, kept: DayBasis['speaking']): Promise<DayBasis['speaking']> {
+  const tasks = await speakingServiceFor(session.user).tasks()
+  const task = tasks.find(({ id }) => id === kept?.id) ?? taskOfTheDay(tasks, day)
+  return task && { id: task.id, part: task.part }
 }
+
+/** Asks the site itself. */
+export const sourceFor = (session: Session): DaySource => ({
+  cards: cardsUntilTheEndOf,
+  grammar: (kept) => grammarFor(session, kept),
+  lesen: (kept) => readingServiceFor(session.user).items.suggestion(new Date(), kept),
+  nextCards,
+  readingBatch: batchToRead,
+  shadowing: async () => (await getShadowingSentences({})).sentences.length > 0,
+  speaking: (day, kept) => speakingFor(session, day, kept),
+})
 
 export const todayServiceFor = (session: Session): TodayService =>
-  new TodayService(new PayloadExamProfiles(session.user), () => basisNow(session))
+  new TodayService(new PayloadExamProfiles(session.user), sourceFor(session))

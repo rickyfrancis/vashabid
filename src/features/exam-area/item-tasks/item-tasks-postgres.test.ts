@@ -170,6 +170,11 @@ describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postg
       await service.save(again, { 0: 'a' }, morning)
       expect((await service.overview(morning)).tasks[0]).toMatchObject({ id: ids['frei-5'], timesDone: 1 })
       expect(await service.suggestion(morning)).toEqual({ id: ids['frei-5'], part: 'lesen-5' })
+      expect(await service.suggestion(morning, { id: ids['frei-1'], part: 'lesen-1' })).toEqual({ id: ids['frei-5'], part: 'lesen-5' })
+      // Of two that are begun, the one of the plan stays.
+      await begin(learner, 'frei-1')
+      expect(await service.suggestion(morning, { id: ids['frei-5'], part: 'lesen-5' })).toEqual({ id: ids['frei-5'], part: 'lesen-5' })
+      expect(await service.suggestion(morning, { id: ids['frei-1'], part: 'lesen-1' })).toEqual({ id: ids['frei-1'], part: 'lesen-1' })
     })
 
     test('two windows answering different items at once lose nothing', async () => {
@@ -255,7 +260,9 @@ describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postg
       await service.finish(await begin(learner, 'frei-4'), { 0: 'richtig', 1: 'falsch', 2: 'falsch' }, morning)
       await begin(learner, 'frei-1')
       expect((await service.overview(morning)).firstTry).toMatchObject({ 'lesen-1': none, 'lesen-4': { isEnough: false, right: 1, total: 3 } })
-      expect((await service.overview(morning)).tasks.find(({ id }) => id === ids['frei-4'])).toMatchObject({ timesDone: 2 })
+      expect((await service.overview(morning)).tasks.find(({ id }) => id === ids['frei-4'])).toMatchObject({ timesDone: 1 })
+      // The list says on how many days, the page of the task how many times.
+      expect(await service.task(ids['frei-4'], morning)).toMatchObject({ timesDone: 2 })
     })
 
     test('for today there is a task of the part that needs it most, what is due first', async () => {
@@ -268,6 +275,10 @@ describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postg
       for (const key of ['frei-2', 'beispiel-lesen-3', 'frei-5']) await done(key, {}, morning)
       expect(await service.suggestion(morning)).toEqual({ id: ids['frei-4'], part: 'lesen-4' })
       await done('frei-4', { 0: 'richtig', 1: 'falsch', 2: 'falsch' }, morning)
+      // The one of the day's plan stays, also when it is done, unless another is begun or it is gone.
+      const ofThePlan = { id: ids['frei-1'], part: 'lesen-1' as const }
+      expect(await service.suggestion(morning, ofThePlan)).toEqual(ofThePlan)
+      expect(await service.suggestion(morning, { id: 999_999, part: 'lesen-1' })).not.toMatchObject({ id: 999_999 })
       // Every task is done; three days later the wrong ones are due, and Teil 3 is known least of those.
       expect(await service.suggestion(at('04T10:00:00'))).toEqual({ id: ids['beispiel-lesen-3'], part: 'lesen-3' })
     })

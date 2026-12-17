@@ -1,6 +1,7 @@
 import { levelAreas, type LevelArea } from '@/features/exam/parts'
 import { areaLevel, levelAreaPoints, overallResult, type ExamLevel } from '@/features/exam/scoring'
 import type { Day } from '../days'
+import { latinDigits } from '../latin-digits'
 import { isDay } from '../profile-input'
 
 /** Points per level area; null for a part that was not done. */
@@ -36,7 +37,7 @@ export function parsePaper(form: FormData, today: Day): { errors: PaperErrors } 
   const typed = levelAreas.filter((area) => text(form, area) !== '')
   for (const area of typed) {
     try {
-      points[area] = pointsIn(text(form, area), area)
+      points[area] = pointsIn(latinDigits(text(form, area)), area)
     } catch {
       errors[area] = true
     }

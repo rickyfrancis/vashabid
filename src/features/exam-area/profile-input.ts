@@ -1,4 +1,5 @@
 import type { Day } from './days'
+import { latinDigits } from './latin-digits'
 import { MAX_MINUTES_PER_DAY, MIN_MINUTES_PER_DAY } from './minutes'
 
 /** What a learner sets for their exam; null for what they leave empty. */
@@ -24,7 +25,7 @@ export function isDay(value: unknown): value is Day {
 
 export function parseExamProfile(form: FormData): { errors: ExamProfileErrors } | { profile: ExamProfileInput } {
   const examDate = text(form, 'examDate')
-  const minutes = text(form, 'minutesPerDay')
+  const minutes = latinDigits(text(form, 'minutesPerDay'))
   const minutesPerDay = /^\d{1,4}$/.test(minutes) ? Number(minutes) : null
 
   const errors: ExamProfileErrors = {}

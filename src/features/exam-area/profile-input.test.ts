@@ -32,4 +32,9 @@ describe('the exam date and the minutes a day, as typed in (#136)', () => {
   test.each(['10', '600'])('takes %s minutes', (minutesPerDay) => {
     expect(parseExamProfile(form({ examDate: '', minutesPerDay }))).toMatchObject({ profile: { minutesPerDay: Number(minutesPerDay) } })
   })
+
+  test('minutes can be written in Bangla digits', () => {
+    expect(parseExamProfile(form({ examDate: '', minutesPerDay: '৯০' }))).toMatchObject({ profile: { minutesPerDay: 90 } })
+    expect(parseExamProfile(form({ examDate: '', minutesPerDay: '৯' }))).toEqual({ errors: { minutesPerDay: true } })
+  })
 })

@@ -13,6 +13,11 @@ import { ItemTaskRepository, PayloadItemAttempts, type StoredItemAttempt } from 
 import { attemptModes, cleanChanges, deadlineFor, endedByTime, graded, isOver, msLeft, type AnswerableTask, type AttemptMode } from './rules'
 import type { AttemptView, ItemTaskView, ListedItemTask, SavedAnswers } from './types'
 
+export interface SuggestedTask {
+  id: number
+  part: ExamPart
+}
+
 export interface ItemTaskOverview {
   /** Tasks with items that were wrong and are to be done again now, with how many. */
   again: (ListedItemTask & { items: number })[]
@@ -20,7 +25,7 @@ export interface ItemTaskOverview {
   firstTry: Partial<Record<ExamPart, FirstTry>>
   /** The attempts that are begun and not finished. */
   open: { attempt: number; part: ExamPart }[]
-  /** Every task for practice: what is begun first, then those never seen. */
+  /** Every task for practice: what is begun first, then those never seen; `timesDone` is on how many days. */
   tasks: Practised<ListedItemTask>[]
 }
 
@@ -47,7 +52,7 @@ export class ItemTaskService {
     const finished = attempts.flatMap(finishedAttempt)
     const isOpen = (task: number) => attempts.some((attempt) => attempt.task === task && attempt.finishedAt === null)
     const offered = inPractiseOrder(tasks.map(({ id, part, topic }) => ({ id, part, topic })), seen)
-      .map((task) => ({ ...task, timesDone: finishedOf(attempts, task.id).length }))
+      .map((task) => ({ ...task, timesDone: new Set(finished.filter((attempt) => attempt.task === task.id).map(({ day }) => day)).size }))
       .sort((a, b) => Number(isOpen(b.id)) - Number(isOpen(a.id)))
     return {
       again: tasks.flatMap(({ size, ...task }) => {
@@ -62,12 +67,13 @@ export class ItemTaskService {
 
   /**
    * A task of the part that needs practice most: one that is begun, else one with something due again, else one never
-   * seen; null without tasks.
+   * seen; null without tasks. `kept`, the one of the day's plan, stays while it is there, unless only others are begun.
    */
-  async suggestion(now: Date): Promise<null | { id: number; part: ExamPart }> {
+  async suggestion(now: Date, kept: null | SuggestedTask = null): Promise<null | SuggestedTask> {
     const { again, firstTry: first, open, tasks: all } = await this.overview(now)
     const begun = all.slice(0, open.length)
     const tasks = begun.length > 0 ? begun : all
+    if (kept && tasks.some(({ id }) => id === kept.id)) return kept
     const offered = begun.length > 0 ? begun : [...again, ...tasks]
     const part = partToPractise(
       this.parts.flatMap((key) => {

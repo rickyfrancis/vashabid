@@ -5,12 +5,24 @@ import { sql } from '@payloadcms/db-postgres/drizzle'
 import type { ActingLearner } from '@/features/learning/repository'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import { dayOfStored, storedDay, type Day } from './days'
-import type { DayBasis, PlanKind } from './plan'
+import { planKinds, type DayBasis, type PlanKind } from './plan'
 import type { ExamProfileInput } from './profile-input'
 
+/** A plan's day, what it was made from and what became of it. */
+export interface StoredPlan {
+  basis: DayBasis
+  day: Day
+  /** What was ticked that day, also if the tick was taken back. */
+  held: PlanKind[]
+  shortDay: boolean
+  /** What it has shown, in the order in which it came. */
+  shown: PlanKind[]
+  ticked: PlanKind[]
+}
+
 export interface StoredExamProfile extends ExamProfileInput {
-  /** The plan's day, what it was made from and what became of it; null before the first one. */
-  planned: { basis: DayBasis; day: Day; shortDay: boolean; ticked: string[] } | null
+  /** Null before the first plan. */
+  planned: null | StoredPlan
 }
 
 interface DrizzleExecutor {
@@ -41,6 +53,7 @@ export class PayloadExamProfiles {
     })
     const found = docs[0]
     if (!found) return null
+    const ticks = (found.ticked ?? {}) as Partial<Record<PlanKind, boolean>>
     return {
       examDate: found.examDate ? dayOfStored(found.examDate) : null,
       focus: found.focus !== false,
@@ -50,8 +63,10 @@ export class PayloadExamProfiles {
           ? {
               basis: found.plannedFrom as unknown as DayBasis,
               day: dayOfStored(found.plannedDay),
+              held: planKinds.filter((kind) => kind in ticks),
               shortDay: found.shortDay === true,
-              ticked: Array.isArray(found.ticked) ? found.ticked.map(String) : [],
+              shown: (found.shown ?? []) as PlanKind[],
+              ticked: planKinds.filter((kind) => ticks[kind]),
             }
           : null,
     }
@@ -69,18 +84,33 @@ export class PayloadExamProfiles {
   /** Begins a day: yesterday's plan and ticks go. A day that has begun stays as it is. */
   async beginDay(day: Day, basis: DayBasis): Promise<void> {
     await this.execute(sql`
-      INSERT INTO "exam_profiles" ("learner_id", "focus", "planned_day", "planned_from", "short_day", "ticked", "updated_at", "created_at")
-      VALUES (${Number(this.learner.id)}, true, ${storedDay(day)}::timestamptz, ${JSON.stringify(basis)}::jsonb, false, '[]'::jsonb, now(), now())
+      INSERT INTO "exam_profiles" ("learner_id", "focus", "planned_day", "planned_from", "shown", "short_day", "ticked", "updated_at", "created_at")
+      VALUES (${Number(this.learner.id)}, true, ${storedDay(day)}::timestamptz, ${JSON.stringify(basis)}::jsonb, '[]'::jsonb, false, '{}'::jsonb, now(), now())
       ON CONFLICT ("learner_id") DO UPDATE SET "planned_day" = EXCLUDED."planned_day", "planned_from" = EXCLUDED."planned_from",
-        "short_day" = false, "ticked" = '[]'::jsonb, "updated_at" = now()
+        "shown" = EXCLUDED."shown", "short_day" = false, "ticked" = EXCLUDED."ticked", "updated_at" = now()
       WHERE "exam_profiles"."planned_day" IS DISTINCT FROM EXCLUDED."planned_day"
     `)
   }
 
-  async tick(day: Day, kind: PlanKind, ticked: boolean): Promise<void> {
-    const added = ticked ? sql` || to_jsonb(${kind}::text)` : sql``
+  /** Replaces what the plan of a day is made from; its ticks stay. */
+  async changeBasis(day: Day, basis: DayBasis): Promise<void> {
     await this.execute(sql`
-      UPDATE "exam_profiles" SET "ticked" = ("ticked" - ${kind}::text)${added}, "updated_at" = now()
+      UPDATE "exam_profiles" SET "planned_from" = ${JSON.stringify(basis)}::jsonb, "updated_at" = now()
+      WHERE "learner_id" = ${Number(this.learner.id)} AND "planned_day" = ${storedDay(day)}::timestamptz
+    `)
+  }
+
+  async keepShown(day: Day, kinds: readonly PlanKind[]): Promise<void> {
+    await this.execute(sql`
+      UPDATE "exam_profiles" SET "shown" = ${JSON.stringify(kinds)}::jsonb, "updated_at" = now()
+      WHERE "learner_id" = ${Number(this.learner.id)} AND "planned_day" = ${storedDay(day)}::timestamptz
+    `)
+  }
+
+  /** A tick that is taken back stays as `false`, so that it can be set again. */
+  async tick(day: Day, kind: PlanKind, ticked: boolean): Promise<void> {
+    await this.execute(sql`
+      UPDATE "exam_profiles" SET "ticked" = "ticked" || jsonb_build_object(${kind}::text, ${ticked}::boolean), "updated_at" = now()
       WHERE "learner_id" = ${Number(this.learner.id)} AND "planned_day" = ${storedDay(day)}::timestamptz
     `)
   }

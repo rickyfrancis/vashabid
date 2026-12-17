@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import { daysLeft, siteDay } from './days'
+import { daysLeft, endOfSiteDay, siteDay } from './days'
 
 describe('the day it is where the exam is', () => {
   test.each([
@@ -29,4 +29,14 @@ describe('the days left until the exam', () => {
   ])('%s', (_when, exam, now, left) => {
     expect(daysLeft(exam, new Date(now))).toBe(left)
   })
+})
+
+test.each([
+  ['in winter', '2026-01-10', '2026-01-10T22:59:59.999Z'],
+  ['in summer', '2026-07-10', '2026-07-10T21:59:59.999Z'],
+  ['on the day the clocks go forward', '2026-03-29', '2026-03-29T21:59:59.999Z'],
+  ['on the day the clocks go back', '2026-10-25', '2026-10-25T22:59:59.999Z'],
+])('the last moment of a day %s', (_when, day, end) => {
+  expect(endOfSiteDay(day).toISOString()).toBe(end)
+  expect(siteDay(endOfSiteDay(day))).toBe(day)
 })
