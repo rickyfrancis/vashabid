@@ -313,7 +313,6 @@ OPERATOR_EMAIL=contact@example.com
   change, set the page's date in `src/features/legal/last-changed.ts`.
 - **A new cookie or another outside host** goes into `src/features/legal/browser-contacts.ts` and the texts. A test fails
   until it does. The same goes for a new collection with data of an account.
-- The privacy policy says that limits count for up to an hour. Longer `…_RATE_LIMIT_WINDOW_MS` settings make that wrong.
 
 ### Uploaded images
 

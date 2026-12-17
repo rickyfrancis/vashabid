@@ -5,9 +5,12 @@ import { describe, expect, test, vi } from 'vitest'
 
 import { Users } from '../../../collections/Users'
 import { accountData, emptiedWithAccount } from '@/features/account/account-data'
+import { SIGNUP_RATE_LIMIT_WINDOW_MS } from '@/features/auth/constants'
+import { FEEDBACK_RATE_LIMIT_WINDOW_MS } from '@/features/feedback/constants'
 import { routing } from '@/features/i18n/routing'
 import { SUPPORT_MODE_COOKIE, SUPPORT_MODE_COOKIE_MAX_AGE } from '@/features/i18n/support-mode'
 import { LEARNING_OPTIONS_COOKIE, LEARNING_OPTIONS_COOKIE_MAX_AGE } from '@/features/learning-options/options'
+import { API_RATE_LIMIT_WINDOW_MS } from '@/lib/api-limits/limits'
 import { contentSecurityPolicy } from '@/lib/security-headers'
 import { screen, within } from '@/test/render'
 import { PrivacyPageContent } from './privacy-page-content'
@@ -36,23 +39,62 @@ const siteCode = ['app', 'collections', 'globals', 'src']
 
 describe('the cookies in the privacy policy', () => {
   /**
-   * Every file that reads or writes cookies or other storage of the browser, and the cookies it can set. A file missing
-   * here is new: add the cookie it sets to `siteCookies` and to the texts, then the file here.
+   * Every file that reads or writes cookies or other storage of the browser, and the cookie of each write in it. A file
+   * or a write missing here is new: add its cookie to `siteCookies` and to the texts, then here.
    */
   const cookieFiles: Record<string, string[]> = {
-    'src/features/auth/cookies.server.ts': ['payload-token'],
+    'src/features/auth/cookies.server.ts': ['payload-token', 'payload-token'],
     'src/features/i18n/support-mode-provider.tsx': [SUPPORT_MODE_COOKIE],
     'src/features/i18n/support-mode.server.ts': [],
     'src/features/learning-options/learning-setup.server.ts': [LEARNING_OPTIONS_COOKIE],
   }
   const touchesBrowserStorage =
-    /\bcookies\(\)|document\.cookie|\.cookies\b|cookieStore|['"]set-cookie|\b(?:localStorage|sessionStorage|indexedDB)\b|navigator\.(?:storage|serviceWorker)/i
+    /\bcookies\(\)|document\.cookie|\.cookies\b|cookieStore|['"`]set-cookie|\b(?:localStorage|sessionStorage|indexedDB)\b|navigator\.(?:storage|serviceWorker)/i
 
   test('are set in known places only', () => {
     expect(siteCode.length).toBeGreaterThan(300)
     expect(siteCode.filter((file) => touchesBrowserStorage.test(readFileSync(file, 'utf8'))).sort()).toEqual(
       Object.keys(cookieFiles).sort(),
     )
+  })
+
+  /** The cookie behind each name, function or constant that the code gives to a write. */
+  const cookieOf: Record<string, string> = {
+    LEARNING_OPTIONS_COOKIE,
+    generateExpiredPayloadCookie: 'payload-token',
+    generatePayloadCookie: 'payload-token',
+    serializeSupportModeCookie: SUPPORT_MODE_COOKIE,
+  }
+
+  /** The cookie of each write in this code; what it says instead where the test can't tell the name. */
+  function cookieWrites(code: string): string[] {
+    const statements = code.replace(/\/\*[^]*?\*\/|^\s*\/\/.*$/gm, '')
+    return [...statements.matchAll(/document\W+cookie\W*?=(?!=)\s*([^(;\n]+)|\b(?:set|append)\b\W*?\(\s*([^,)]+)|\b(?:set|append)\b/g)].map(
+      ({ 0: write, 1: assigned, 2: argument, index }) => {
+        const name = (assigned ?? argument ?? write).trim()
+        // `cookie.name`: what made `cookie`, last before here.
+        const variable = /^(\w+)\.name$/.exec(name)?.[1]
+        const maker = variable && [...statements.slice(0, index).matchAll(new RegExp(`\\b${variable} = (\\w+)\\(`, 'g'))].at(-1)?.[1]
+        return cookieOf[maker || name] ?? `unknown: ${name}`
+      },
+    )
+  }
+
+  test.each(Object.entries(cookieFiles))('are the known ones in each write of %s', (file, cookies) => {
+    expect(cookieWrites(readFileSync(file, 'utf8'))).toEqual(cookies)
+  })
+
+  test.each([
+    ["store.set('tracker', '1')", "unknown: 'tracker'"],
+    ["store.set({ name: 'tracker', value: '1' })", "unknown: { name: 'tracker'"],
+    ['store.set(name, value)', 'unknown: name'],
+    ["const cookie = generatePayloadCookie()\nstore.set(cookie.name + '-seen', '1')", "unknown: cookie.name + '-seen'"],
+    ['const other = makeCookie()\nstore.set(other.name, other.value)', 'unknown: other.name'],
+    ["const { set } = await cookies()", 'unknown: set'],
+    ["document.cookie = 'tracker=1'", "unknown: 'tracker=1'"],
+    ["document['cookie'] = `tracker=${id}`", 'unknown: `tracker=${id}`'],
+  ])('are recognised as unknown in %s', (code, found) => {
+    expect(cookieWrites(code)).toEqual([found])
   })
 
   /** The cookies the installed Payload has: their names start with `cookiePrefix`, which is `payload` here. */
@@ -90,6 +132,30 @@ describe('the cookies in the privacy policy', () => {
     const year = 365 * 24 * 60 * 60
     expect([SUPPORT_MODE_COOKIE_MAX_AGE, LEARNING_OPTIONS_COOKIE_MAX_AGE, (routing.localeCookie as { maxAge: number }).maxAge]).toEqual([year, year, year])
     for (const name of [SUPPORT_MODE_COOKIE, LEARNING_OPTIONS_COOKIE, 'NEXT_LOCALE']) expect(named.get(name)).toContain('1 year')
+  })
+})
+
+describe('the limits in the privacy policy', () => {
+  test.each([
+    ['en', 'Such a request counts for a limited time, normally up to an hour.'],
+    ['bn', 'এমন একটি অনুরোধ সীমিত সময়ের জন্য গোনা হয়, সাধারণত সর্বোচ্চ এক ঘণ্টা।'],
+  ] as const)('promise no fixed time, as the settings can change it (%s)', (locale, sentence) => {
+    const { container } = renderIn(locale, <PrivacyPageContent operator={null} />)
+    expect(container).toHaveTextContent(sentence)
+  })
+
+  test('are an hour or less without settings', () => {
+    const hour = 60 * 60 * 1000
+    for (const time of [SIGNUP_RATE_LIMIT_WINDOW_MS, FEEDBACK_RATE_LIMIT_WINDOW_MS, API_RATE_LIMIT_WINDOW_MS]) {
+      expect(time).toBeLessThanOrEqual(hour)
+    }
+  })
+})
+
+describe('the service providers in the privacy policy', () => {
+  test.each(languages)('do not include the maker of Payload, who gets no reports (%s)', (locale) => {
+    const { container } = renderIn(locale, <PrivacyPageContent operator={null} />)
+    expect(container).not.toHaveTextContent('Payload')
   })
 })
 

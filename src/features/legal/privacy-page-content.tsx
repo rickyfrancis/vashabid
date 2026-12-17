@@ -75,7 +75,6 @@ export function PrivacyPageContent({ operator }: { operator: Operator | null }) 
         <p>{t('providers.intro')}</p>
         <Points>{[t('providers.hosting'), t('providers.network'), t('providers.email')]}</Points>
         <p>{t('providers.abroad')}</p>
-        <p>{t('providers.payload')}</p>
       </Section>
 
       <Section title={t('rights.title')}>
