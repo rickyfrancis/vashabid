@@ -1,4 +1,4 @@
-import { BookOpenText, Flame, Gauge, Layers, LogIn, NotebookPen, Repeat, Signal, Sprout } from 'lucide-react'
+import { AudioLines, BookOpenText, Flame, Gauge, Layers, LogIn, NotebookPen, Repeat, Signal, Sprout } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 
@@ -7,6 +7,7 @@ import { Card } from '@/components/ui'
 import { usePercent } from '@/features/batches/coverage-format'
 import { Link } from '@/features/i18n/navigation'
 import type { Coverage } from '@/features/learning/coverage'
+import { ShadowingLink } from '@/features/shadowing/shadowing-link'
 import type { Day } from './review-days'
 import type { CoverageHistory, ProgressView } from './service'
 
@@ -255,11 +256,65 @@ function CoverageSection({ coverage, history }: { coverage: Coverage | null; his
   )
 }
 
-function Reviews({ reviews }: { reviews: ProgressView['reviews'] }) {
+/** A count on each day: as bars (decorative) and as a table that says the same. */
+function PerDay({
+  caption,
+  column,
+  days,
+  note,
+  summary,
+}: {
+  caption: string
+  column: string
+  days: { count: number; day: Day }[]
+  note: string
+  summary: string
+}) {
   const t = useTranslations('Progress')
   const format = useFormatter()
   const day = useDay()
-  const most = Math.max(1, ...reviews.days.map((entry) => entry.reviews))
+  const most = Math.max(1, ...days.map((entry) => entry.count))
+
+  return (
+    <>
+      <div aria-hidden="true" className="mt-5 flex h-28 items-end gap-1 rounded-xl border border-border bg-surface-muted p-2">
+        {days.map((entry) => (
+          <span
+            className="block flex-1 rounded-t bg-brand-700 dark:bg-brand-300"
+            key={entry.day}
+            style={{ height: `${entry.count === 0 ? 2 : Math.max(6, (entry.count / most) * 100)}%`, opacity: entry.count === 0 ? 0.25 : 1 }}
+          />
+        ))}
+      </div>
+      <p className="mt-3 text-sm leading-6 text-muted">{note}</p>
+      <details className="mt-4">
+        <summary className="cursor-pointer text-sm font-semibold text-foreground">{summary}</summary>
+        <div className="mt-3 overflow-x-auto">
+          <table className={tableStyles}>
+            <caption className="sr-only">{caption}</caption>
+            <thead>
+              <tr>
+                <th className={headStyles} scope="col">{t('dayColumn')}</th>
+                <th className={headStyles} scope="col">{column}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {days.map((entry) => (
+                <tr key={entry.day}>
+                  <th className={cellStyles} scope="row">{day(entry.day)}</th>
+                  <td className={cellStyles}>{format.number(entry.count)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </>
+  )
+}
+
+function Reviews({ reviews }: { reviews: ProgressView['reviews'] }) {
+  const t = useTranslations('Progress')
 
   return (
     <Section icon={<Repeat aria-hidden="true" size={22} />} id="reviews" title={t('reviewsTitle')}>
@@ -272,38 +327,37 @@ function Reviews({ reviews }: { reviews: ProgressView['reviews'] }) {
           {t('reviewsTotal', { count: reviews.total })}
         </p>
       </div>
-      <div aria-hidden="true" className="mt-5 flex h-28 items-end gap-1 rounded-xl border border-border bg-surface-muted p-2">
-        {reviews.days.map((entry) => (
-          <span
-            className="block flex-1 rounded-t bg-brand-700 dark:bg-brand-300"
-            key={entry.day}
-            style={{ height: `${entry.reviews === 0 ? 2 : Math.max(6, (entry.reviews / most) * 100)}%`, opacity: entry.reviews === 0 ? 0.25 : 1 }}
-          />
-        ))}
-      </div>
-      <p className="mt-3 text-sm leading-6 text-muted">{t('dayNote')}</p>
-      <details className="mt-4">
-        <summary className="cursor-pointer text-sm font-semibold text-foreground">{t('reviewsTable')}</summary>
-        <div className="mt-3 overflow-x-auto">
-          <table className={tableStyles}>
-            <caption className="sr-only">{t('reviewsCaption')}</caption>
-            <thead>
-              <tr>
-                <th className={headStyles} scope="col">{t('dayColumn')}</th>
-                <th className={headStyles} scope="col">{t('reviewsColumn')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {reviews.days.map((entry) => (
-                <tr key={entry.day}>
-                  <th className={cellStyles} scope="row">{day(entry.day)}</th>
-                  <td className={cellStyles}>{format.number(entry.reviews)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </details>
+      <PerDay
+        caption={t('reviewsCaption')}
+        column={t('reviewsColumn')}
+        days={reviews.days.map((entry) => ({ count: entry.reviews, day: entry.day }))}
+        note={t('dayNote')}
+        summary={t('reviewsTable')}
+      />
+    </Section>
+  )
+}
+
+/** Sentences shadowed (#87): no part of the reviews or the streak. */
+function Shadowing({ shadowing }: { shadowing: ProgressView['shadowing'] }) {
+  const t = useTranslations('Progress')
+
+  return (
+    <Section icon={<AudioLines aria-hidden="true" size={22} />} id="shadowing" title={t('shadowingTitle')}>
+      <p className="mt-3 leading-7 text-muted">{t('shadowingIntro')}</p>
+      <p className="mt-4 font-display text-2xl font-semibold text-foreground" data-testid="progress-shadowing-total">
+        {t('shadowingTotal', { count: shadowing.total })}
+      </p>
+      <PerDay
+        caption={t('shadowingCaption')}
+        column={t('shadowingColumn')}
+        days={shadowing.days.map((entry) => ({ count: entry.sentences, day: entry.day }))}
+        note={t('shadowingNote')}
+        summary={t('shadowingTable')}
+      />
+      <p className="mt-3">
+        <ShadowingLink className={linkStyles}>{t('shadowingLink')}</ShadowingLink>
+      </p>
     </Section>
   )
 }
@@ -447,6 +501,7 @@ export function ProgressPageContent({ progress }: { progress: null | ProgressVie
             <Vocabulary vocabulary={progress.vocabulary} />
             <CoverageSection coverage={progress.coverage} history={progress.coverageHistory} />
             <Reviews reviews={progress.reviews} />
+            <Shadowing shadowing={progress.shadowing} />
             <Batches batches={progress.batches} />
             <CefrLevels levels={progress.cefrLevels} />
             <Grammar grammar={progress.grammar} />

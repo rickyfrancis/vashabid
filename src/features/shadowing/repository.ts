@@ -5,6 +5,7 @@ import type { ActingLearner } from '@/features/learning/repository'
 import type { LearnerId } from '@/features/learning/types'
 import { hiddenUsageLabels } from '@/features/learning-options/hidden-words'
 import type { Day } from '@/features/progress/review-days'
+import type { ShadowedDay, ShadowedDaysPort } from '@/features/progress/types'
 import { sentenceRecordingSelect, toSentenceRecording } from '@/features/recordings/sentence-recording'
 import { cleanText } from '@/lib/content'
 import { getPayloadClient } from '@/lib/payload/getPayload'
@@ -135,7 +136,7 @@ export class PayloadShadowingSentences implements ShadowingSentencesPort {
  * Learners cannot write them through the API, so the server writes them for
  * the learner `own` checked.
  */
-export class PayloadShadowedSentences implements ShadowedSentencesPort {
+export class PayloadShadowedSentences implements ShadowedDaysPort, ShadowedSentencesPort {
   constructor(
     private readonly learner: ActingLearner,
     private readonly payload = getPayloadClient,
@@ -155,6 +156,16 @@ export class PayloadShadowedSentences implements ShadowedSentencesPort {
       FROM "shadowed_sentences" WHERE "learner_id" = ${learner} GROUP BY "sentence"
     `)
     return new Map(((rows ?? []) as { day: Day; sentence: string }[]).map(({ day, sentence }) => [sentence, day]))
+  }
+
+  async findShadowedDays(learnerId: LearnerId, since: Day): Promise<ShadowedDay[]> {
+    const learner = this.own(learnerId)
+    const { rows } = await drizzleOf(await this.payload()).execute(sql`
+      SELECT to_char("day" AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS "day", count(*) AS "sentences"
+      FROM "shadowed_sentences" WHERE "learner_id" = ${learner} AND "day" >= ${`${since}T00:00:00.000Z`}::timestamptz
+      GROUP BY 1 ORDER BY 1
+    `)
+    return ((rows ?? []) as { day: Day; sentences: number | string }[]).map(({ day, sentences }) => ({ day, sentences: Number(sentences) }))
   }
 
   /**

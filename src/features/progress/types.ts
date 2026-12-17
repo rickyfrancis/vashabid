@@ -15,6 +15,18 @@ export interface ReviewDaysPort {
   findReviewDays(learnerId: LearnerId): Promise<ReviewDay[]>
 }
 
+/** How many sentences a learner shadowed (#87) on one day. */
+export interface ShadowedDay {
+  day: Day
+  sentences: number
+}
+
+/** A learner's shadowed sentences, counted per UTC day. */
+export interface ShadowedDaysPort {
+  /** Every day from `since` on with a shadowed sentence, oldest first. */
+  findShadowedDays(learnerId: LearnerId, since: Day): Promise<ShadowedDay[]>
+}
+
 /**
  * A learner's progress snapshot of one day (the coverage history, #40): the
  * latest coverage and vocabulary of that day.

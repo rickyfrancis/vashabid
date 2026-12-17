@@ -5,7 +5,7 @@ import bnMessages from '../../../messages/bn.json'
 import enMessages from '../../../messages/en.json'
 import { render, screen, within } from '@/test/render'
 import { ProgressPageContent } from './progress-page-content'
-import { reviewsPerDay } from './review-days'
+import { lastDays, reviewsPerDay } from './review-days'
 import type { ProgressView } from './service'
 
 vi.mock('@/features/i18n/navigation', () => ({
@@ -58,6 +58,10 @@ const view: ProgressView = {
     ),
     streak: 3,
     total: 16,
+  },
+  shadowing: {
+    days: lastDays(NOW, 30).map((day) => ({ day, sentences: day === '2026-12-11' ? 3 : 0 })),
+    total: 3,
   },
   today: '2026-12-11',
   vocabulary: { known: 2, learning: 2, learnt: 1, retired: 1, total: 5 },
@@ -127,6 +131,21 @@ describe('the progress page', () => {
     expect(within(table).getAllByRole('row')[30]).toHaveTextContent('Dec 11, 2026')
     expect(within(table).getAllByRole('row')[30]).toHaveTextContent('2')
     expect(within(reviews).getByText(/UTC/)).toBeInTheDocument()
+  })
+
+  test('shows sentences shadowed per day as a figure of their own (#87)', () => {
+    const { unmount } = renderIn('en', view)
+
+    const shadowing = section('Shadowing')
+    expect(within(shadowing).getByTestId('progress-shadowing-total')).toHaveTextContent('3 sentences in the last 30 days')
+    const rows = within(within(shadowing).getByRole('table', { name: 'Sentences shadowed per day' })).getAllByRole('row')
+    expect(rows).toHaveLength(31)
+    expect(rows[30]).toHaveTextContent('Dec 11, 20263')
+    expect(within(shadowing).getByRole('link', { name: 'Start shadowing' })).toHaveAttribute('href', '/en/shadowing')
+    unmount()
+
+    renderIn('bn', view)
+    expect(within(section('শ্যাডোয়িং')).getByTestId('progress-shadowing-total')).toHaveTextContent('গত ৩০ দিনে ৩টি বাক্য')
   })
 
   test('shows progress per batch, with a link to each batch', () => {

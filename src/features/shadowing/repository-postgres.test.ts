@@ -155,10 +155,15 @@ describe.skipIf(!url)('shadowing (real Postgres)', () => {
       { day: '2026-12-17T00:00:00.000Z', learner: anna.id, rating: 'hard', sentence: 'Wortsatz.' },
     ])
     expect(await own.findLastDays(anna.id)).toEqual(new Map([['Wortsatz.', '2026-12-17']]))
+
+    await own.save(anna.id, { ...today, sentence: 'Lesesatz.' }, null)
+    expect(await own.findShadowedDays(anna.id, '2026-12-16')).toEqual([{ day: '2026-12-17', sentences: 2 }])
+    expect(await own.findShadowedDays(anna.id, '2026-12-15')).toHaveLength(2)
   })
 
   test("never touches another learner's records", async () => {
     await expect(shadowedBy(anna).save(ben.id, { day: '2026-12-17', sentence: 'x' }, null)).rejects.toThrow(/another learner/)
     await expect(shadowedBy(anna).findLastDays(ben.id)).rejects.toThrow(/another learner/)
+    await expect(shadowedBy(anna).findShadowedDays(ben.id, '2026-12-17')).rejects.toThrow(/another learner/)
   })
 })

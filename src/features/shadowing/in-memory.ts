@@ -1,4 +1,5 @@
 import type { Day } from '@/features/progress/review-days'
+import type { ShadowedDay, ShadowedDaysPort } from '@/features/progress/types'
 import type { LearnerId } from '@/features/learning/types'
 import { refOf, type RecordedSentence, type SentenceRef } from './choice'
 import type { ShadowingRating } from './ratings'
@@ -40,7 +41,7 @@ export class InMemoryShadowingSentences implements ShadowingSentencesPort {
 }
 
 /** Learners' shadowed sentences in memory, for tests: one per learner, sentence and day, as in Postgres. */
-export class InMemoryShadowedSentences implements ShadowedSentencesPort {
+export class InMemoryShadowedSentences implements ShadowedDaysPort, ShadowedSentencesPort {
   private readonly kept = new Map<string, ShadowedSentence & { learner: string; rating: null | ShadowingRating }>()
 
   get count(): number {
@@ -57,6 +58,14 @@ export class InMemoryShadowedSentences implements ShadowedSentencesPort {
     const days = new Map<string, Day>()
     for (const { day, sentence } of this.of(learnerId)) if (day > (days.get(sentence) ?? '')) days.set(sentence, day)
     return days
+  }
+
+  async findShadowedDays(learnerId: LearnerId, since: Day): Promise<ShadowedDay[]> {
+    const days = Map.groupBy(this.of(learnerId), ({ day }) => day)
+    return [...days]
+      .filter(([day]) => day >= since)
+      .map(([day, sentences]) => ({ day, sentences: sentences.length }))
+      .sort((a, b) => a.day.localeCompare(b.day))
   }
 
   async save(learnerId: LearnerId, { day, sentence }: ShadowedSentence, rating: null | ShadowingRating): Promise<void> {
