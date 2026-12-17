@@ -387,10 +387,16 @@ or hard) if they said so. A sentence is its German text, as in the sibling rule;
 neither the streak nor the reviews.
 _Avoid_: shadowing result, score, attempt (an attempt is what the learner records of their voice)
 
+**Voice sample**:
+A recording of about a minute that a learner with the exam feature sends to test speech recognition with: a text read
+aloud, an introduction, or an account of their weekend. One for each of the three, with the date the learner agreed. It
+is deleted 30 days after sending, with the account, or when the learner deletes it.
+_Avoid_: attempt (that is shadowing's, and never leaves the page), audio upload, speaking test
+
 **Account data**:
 Everything Vashabid keeps that belongs to one account: the learner profile, vocabulary, review cards and review log,
-exercise results, done and read marks, shadowed sentences, progress snapshots and the learner's own memory hooks. The learner can download
-it and it is deleted with the account. The feedback they sent while signed in is in the download too, but stays when the
+exercise results, done and read marks, shadowed sentences, voice samples, progress snapshots and the learner's own memory hooks. The learner
+can download it and it is deleted with the account. The feedback they sent while signed in is in the download too, but stays when the
 account goes, without its sender and the address they gave.
 _Avoid_: user data, personal data export
 

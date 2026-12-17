@@ -344,7 +344,7 @@ function SentSamples({
                     time: clockTime(sample.seconds),
                   })}
                 </p>
-                <audio aria-label={t('playLabel', { title })} className="w-full" controls preload="none" src={`/${locale}/exam/voice-samples/audio/${sample.id}`} />
+                <SentSound address={`/${locale}/exam/voice-samples/audio/${sample.id}`} label={t('playLabel', { title })} />
                 {asked === sample.id ? (
                   <Choice>
                     <p className="font-semibold text-foreground">{t('deleteQuestion')}</p>
@@ -372,6 +372,24 @@ function SentSamples({
       </Card>
     </section>
   )
+}
+
+/**
+ * Plays a sample from its address. Where the browser can't, it gets the whole
+ * file and plays that: phones differ in what they ask of a server.
+ */
+function SentSound({ address, label }: { address: string; label: string }) {
+  const [whole, setWhole] = useState<null | string>(null)
+  const asked = useRef(false)
+  useEffect(() => () => void (whole && URL.revokeObjectURL(whole)), [whole])
+
+  const loadWhole = async () => {
+    if (asked.current) return
+    asked.current = true
+    const response = await fetch(address).catch(() => null)
+    if (response?.ok) setWhole(URL.createObjectURL(await response.blob()))
+  }
+  return <audio aria-label={label} autoPlay={whole !== null} className="w-full" controls onError={loadWhole} preload="none" src={whole ?? address} />
 }
 
 const Choice = ({ children }: { children: ReactNode }) => <div className="flex flex-wrap items-center gap-3">{children}</div>

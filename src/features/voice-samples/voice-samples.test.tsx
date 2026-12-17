@@ -260,6 +260,20 @@ describe('coming back', () => {
     expect(container.querySelector('audio')).toHaveAttribute('src', '/en/exam/voice-samples/audio/3')
   })
 
+  test('a browser that can not play a sent one from its address gets it whole', async () => {
+    const { container } = open({ samples: [sample(3, 'read-aloud')] })
+    const player = () => container.querySelector('audio')!
+    send.mockResolvedValueOnce(new Response(speech()))
+    fireEvent.error(player())
+    await pass(0)
+    expect(send.mock.calls.map(([address]) => address)).toEqual(['/en/exam/voice-samples/audio/3'])
+    expect(player()).toHaveAttribute('src', 'blob:1')
+    // That one fails too: it is not asked for again and again.
+    fireEvent.error(player())
+    await pass(0)
+    expect(send).toHaveBeenCalledTimes(1)
+  })
+
   test('says thanks when all three are there', () => {
     open({ samples: [sample(1, 'read-aloud'), sample(2, 'introduction'), sample(3, 'weekend')] })
     expect(heading()).toBe('Thank you!')

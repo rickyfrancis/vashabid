@@ -46,7 +46,10 @@ export async function receiveSample(request: Request, visitor: null | Visitor, s
   return Response.json({ sample: result.sample } satisfies UploadAnswer, { headers: PRIVATE, status: 201 })
 }
 
-/** The sound of a sample, or the part of it the browser asks for: Safari plays nothing without. */
+/**
+ * The sound of a sample, or the part of it the browser asks for: Safari plays nothing without. The size of the whole is
+ * in `Content-Range`; a `Content-Length` would not arrive, as Next.js takes it off what a route answers.
+ */
 export async function answerSound(request: Request, id: string, visitor: null | Visitor, service: VoiceSampleService): Promise<Response> {
   if (!visitor || !(visitor.mayRecord || visitor.admin) || !/^[1-9]\d{0,8}$/.test(id)) return plainNotFound()
   const sound = await service.listen(visitor, Number(id))
@@ -66,7 +69,6 @@ export async function answerSound(request: Request, id: string, visitor: null | 
   return new Response(new Uint8Array(sound.bytes.subarray(start, end + 1)), {
     headers: {
       ...headers,
-      'Content-Length': String(end - start + 1),
       ...(part && { 'Content-Range': `bytes ${start}-${end}/${size}` }),
     },
     status: part ? 206 : 200,

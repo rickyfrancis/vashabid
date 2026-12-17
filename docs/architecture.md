@@ -868,6 +868,30 @@ the page's data from one view-model function, `ProgressService.getProgress`
 - **The microphone** is open to this page alone (`recordingPages` in the security headers). A browser takes that from
   the page it loads, not from one `Link` moves to, so every link to it is a `ShadowingLink`, a plain `<a>`.
 
+### Voice samples (#133)
+
+`/[locale]/exam/voice-samples` guides a learner through three recordings to test speech recognition with. All of it is
+in `src/features/voice-samples`.
+
+- **Who**: `access.ts` says whose account has the page. For everybody else it is the normal not-found page, and the
+  sound answers 404. Admins get the sound too, by its address.
+- **The recorder is shadowing's** (`BrowserRecorder`). `use-recording.ts` adds the limit of two minutes, the time, and a
+  wake lock, so the phone's screen stays on while the learner speaks.
+- **Upload and sound are routes of the page** (`audio/route.ts`, `audio/[sample]/route.ts`), not under `/api`, which
+  public hosts don't answer, and not a server action, which takes 1 MB. The body is the sound alone; its size is in the
+  address too, as Next.js cuts a body above 10 MB on its way through the proxy without a word. The sound is sent in the
+  parts a browser asks for (`Range`), which iPhones need.
+- **The type is what the first bytes say**: WebM, Ogg or MP4. The length is the browser's word; 10 MB is the hard limit.
+- **Files and rows**: the sound is in `MEDIA_DIR/voice-samples` under a random name, everything else in
+  `collections/VoiceSamples.ts`. The file is written first and the row deleted last. `deletedAt` says that a sample is
+  gone for everybody while its file is still there.
+- **Cleaning up** (`instrumentation.ts`, `clean-up.ts`): when the server starts and every hour it removes samples older
+  than 30 days, deleted ones whose file is still there, and files without a row, such as a deleted account can leave.
+- **The image route can't reach the folder**: Payload serves files in folders below an upload folder, so the images
+  refuse every file name with a slash in it.
+- **The microphone** follows the page the browser loaded. After signing in, the app moves here without loading;
+  `use-own-policy.ts` notices and loads the page again.
+
 ## i18n approach
 
 The public UI is bilingual from the first public UI phase.

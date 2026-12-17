@@ -87,7 +87,6 @@ describe('the sound of a sample', () => {
       'cache-control': 'private, no-store',
       // Opened by itself it is a file: the page's player does not mind.
       'content-disposition': 'attachment; filename="voice-sample-1-read-aloud.webm"',
-      'content-length': '1652',
       'content-type': 'audio/webm',
     })
     expect(Buffer.from(await answer.arrayBuffer())).toEqual(tone('webm'))
@@ -105,7 +104,6 @@ describe('the sound of a sample', () => {
     const answer = await listen('1', range)
     expect(answer.status).toBe(206)
     expect(answer.headers.get('content-range')).toBe(`bytes ${start}-${end}/1652`)
-    expect(answer.headers.get('content-length')).toBe(String(end - start + 1))
     expect(Buffer.from(await answer.arrayBuffer())).toEqual(tone('webm').subarray(start, end + 1))
   })
 

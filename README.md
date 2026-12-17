@@ -212,6 +212,7 @@ PRIVATE_HOSTS=admin.example.internal
 | `/admin` | Admin area | 404, the site's not-found page |
 | `/api` | API | 404 |
 | Uploaded images (`/api/media/file/…`) | Yes | Yes |
+| Voice samples (`/en/exam/voice-samples/audio/…`), for their learner and admins | Yes | Yes |
 | The site: sign-up, login, settings, review, feedback | Yes | Yes |
 
 - **Unset or empty**, the admin area and the API answer on every host.
@@ -331,6 +332,9 @@ source and license; the files are in the folder `MEDIA_DIR` names.
 - **Back it up with the database**: a `pg_dump` does not hold the files, and one without the other is an image that
   doesn't load or a file nothing names.
 - Changing `MEDIA_DIR` moves nothing: copy the files over first.
+- Its folder `voice-samples` holds what learners recorded to test speech recognition with. No image address reaches it.
+  The app deletes these files after 30 days, when it starts and every hour; leave them out of backups, which would keep
+  them longer. One database to a folder: files the database doesn't know are removed.
 
 ### Vercel
 
