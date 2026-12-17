@@ -1428,6 +1428,10 @@ export interface ReviewCard {
    */
   noun?: (number | null) | Word;
   /**
+   * The adjective, beside the noun, where the pattern is an adjective ending.
+   */
+  adjective?: (number | null) | Word;
+  /**
    * A collocation card's other word: the pair is the word and its partner.
    */
   partner?: (number | null) | Word;
@@ -1820,6 +1824,10 @@ export interface ReviewLog {
    * The noun the pattern card asked with.
    */
   noun?: (number | null) | Word;
+  /**
+   * The adjective, beside the noun, where the pattern is an adjective ending.
+   */
+  adjective?: (number | null) | Word;
   /**
    * The sentence the card showed, with shared-sentence cards on (#88): the sibling rule reads the day’s.
    */
@@ -3703,6 +3711,7 @@ export interface ReviewCardsSelect<T extends boolean = true> {
   cardType?: T;
   pattern?: T;
   noun?: T;
+  adjective?: T;
   partner?: T;
   gapped?: T;
   lastExample?: T;
@@ -3733,6 +3742,7 @@ export interface ReviewLogsSelect<T extends boolean = true> {
   reviewNumber?: T;
   pattern?: T;
   noun?: T;
+  adjective?: T;
   example?: T;
   before?:
     | T
