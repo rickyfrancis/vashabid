@@ -5,7 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vit
 import { realPayload } from '@/lib/worter-import/test-support/real-payload'
 import { restApi, type ApiAccount } from '@/test/rest-api'
 import type { DayBasis } from './plan'
-import type { TodayService } from './today-service'
+import type { DaySource, TodayService } from './today-service'
 
 // Read when the collections are loaded.
 vi.hoisted(() => Object.assign(process.env, { API_RATE_LIMIT: '1000', SIGNUP_RATE_LIMIT: '1000' }))
@@ -19,8 +19,17 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
   let other: ApiAccount
   let made = 0
   let serviceOf: (account: ApiAccount) => TodayService
-  const full: DayBasis = { cards: 60, grammar: { name: 'Artikel', slug: 'articles' }, readingBatch: 1, shadowing: true, speaking: null }
-  const basis = vi.fn(async () => full)
+  const articles = { name: 'Artikel', slug: 'articles' }
+  const perfect = { name: 'Perfekt', slug: 'perfect' }
+  /** What there is to do now; `gone` are the topics and tasks that are no longer there. */
+  let there: DayBasis & { gone: (number | string)[] }
+  const source: DaySource = {
+    cards: vi.fn(async () => there.cards),
+    grammar: async (kept) => (kept && !there.gone.includes(kept.slug) ? kept : there.grammar),
+    readingBatch: async (kept) => kept ?? there.readingBatch,
+    shadowing: async () => there.shadowing,
+    speaking: async (_day, kept) => (kept && !there.gone.includes(kept.id) ? kept : there.speaking),
+  }
   const monday = new Date('2026-06-01T10:00:00Z')
   const tuesday = new Date('2026-06-02T10:00:00Z')
 
@@ -29,11 +38,11 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
     api = restApi(payload)
     const { TodayService } = await import('./today-service')
     const { PayloadExamProfiles } = await import('./profile-repository')
-    serviceOf = (account) => new TodayService(new PayloadExamProfiles({ id: account.id }, async () => payload), basis)
+    serviceOf = (account) => new TodayService(new PayloadExamProfiles({ id: account.id }, async () => payload), source)
   }, 180_000)
   afterAll(() => close?.())
   beforeEach(async () => {
-    basis.mockClear().mockResolvedValue(full)
+    there = { cards: 60, gone: [], grammar: articles, readingBatch: 1, shadowing: true, speaking: null }
     made += 1
     learner = await api.account(`today-learner-${made}`, 'learner')
     other = await api.account(`today-other-${made}`, 'learner')
@@ -71,10 +80,40 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
 
   test('the plan stays the same all day, whatever has been done meanwhile', async () => {
     const before = await serviceOf(learner).today(monday)
-    basis.mockResolvedValue({ ...full, cards: 0, grammar: null })
+    there = { ...there, cards: 0, grammar: null }
     expect(await serviceOf(learner).today(new Date('2026-06-01T21:59:00Z'))).toEqual(before)
     // Midnight in Germany.
     expect((await serviceOf(learner).today(new Date('2026-06-01T22:00:00Z'))).entries.map(({ kind }) => kind)).toEqual(['shadowing', 'reading'])
+  })
+
+  const named = async (now = monday) => (await serviceOf(learner).today(now)).entries.map(({ href, kind, ticked: done }) => [kind, href, done])
+
+  test('cards are counted to the end of the day here, and asked for again only while there are none', async () => {
+    const cards = vi.mocked(source.cards).mockClear()
+    there.cards = 0
+    // Five minutes after midnight in Germany nothing is due yet.
+    expect((await named(new Date('2026-05-31T22:05:00Z'))).map(([kind]) => kind)).not.toContain('review')
+    expect(cards).toHaveBeenLastCalledWith('2026-06-01')
+    there.cards = 8
+    expect(await named()).toContainEqual(['review', '/review', false])
+    cards.mockClear()
+    await named()
+    expect(cards).not.toHaveBeenCalled()
+  })
+
+  test('a topic or task that is gone is replaced, and a task that arrives gets its entry', async () => {
+    expect(await named()).toContainEqual(['grammar', '/grammar/articles', false])
+    there = { ...there, gone: ['articles'], grammar: perfect, speaking: { id: 9, part: 'sprechen-2' } }
+    expect(await named()).toEqual(expect.arrayContaining([['grammar', '/grammar/perfect', false], ['speaking', '/exam/practise/speaking/9', false]]))
+    there = { ...there, gone: ['articles', 'perfect', 9], grammar: null, speaking: null }
+    expect((await named()).map(([kind]) => kind)).toEqual(['review', 'shadowing', 'reading'])
+  })
+
+  test('what was ticked stays as it was, also when it is gone', async () => {
+    await named()
+    await serviceOf(learner).tick('2026-06-01', 'grammar', true)
+    there = { ...there, gone: ['articles'], grammar: perfect }
+    expect(await named()).toContainEqual(['grammar', '/grammar/articles', true])
   })
 
   test('entries are ticked off and back for the day, and several at once', async () => {
@@ -127,8 +166,8 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
   })
 
   test('without anything to do the plan is empty', async () => {
-    basis.mockResolvedValue({ cards: 0, grammar: null, readingBatch: null, shadowing: false, speaking: null })
-    expect((await serviceOf(learner).today(monday)).entries).toEqual([])
+    there = { cards: 0, gone: [], grammar: null, readingBatch: null, shadowing: false, speaking: null }
+    expect(await serviceOf(learner).today(monday)).toMatchObject({ entries: [], leftOut: [] })
   })
 
   test('the API shows a profile to its learner only, and lets nobody but the server write it', async () => {

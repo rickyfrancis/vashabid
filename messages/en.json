@@ -1473,7 +1473,10 @@
       "saving": "Saving…",
       "saved": "Saved.",
       "errorExamDate": "Enter a date that exists, or leave it empty.",
-      "errorMinutesPerDay": "Enter a whole number from {min, number} to {max, number}, or leave it empty."
+      "errorMinutesPerDay": "Enter a whole number from {min, number} to {max, number}, or leave it empty.",
+      "tooShort": "{minutes, number} minutes are too short for what is left today.",
+      "withMore": "With more time also:",
+      "needs": "{entry}, from {minutes, number} min"
     },
     "practise": {
       "title": "Practise",
@@ -1490,7 +1493,7 @@
       "again": "Do one again",
       "allTasks": "All tasks ({count, number})",
       "notDone": "Not done yet",
-      "timesDone": "{count, plural, one {Done once} other {Done # times}}",
+      "timesDone": "{count, plural, one {Done on # day} other {Done on # days}}",
       "noTasks": "There are no speaking tasks here yet. Once they have been added, you can practise them here.",
       "noTasksInPart": "There is no task for this part yet.",
       "officialTitle": "Official practice exams",

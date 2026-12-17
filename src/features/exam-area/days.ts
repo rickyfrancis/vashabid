@@ -21,6 +21,14 @@ const midnight = (day: Day) => Date.parse(`${day}T00:00:00.000Z`)
 export const storedDay = (day: Day): string => new Date(midnight(day)).toISOString()
 export const dayOfStored = (stored: string): Day => stored.slice(0, 10)
 
+const HOUR = 3_600_000
+
+/** The last moment of a day in the site's time zone, which is one hour behind UTC's in winter and two in summer. */
+export function endOfSiteDay(day: Day): Date {
+  const inWinter = new Date(midnight(day) + 23 * HOUR - 1)
+  return siteDay(inWinter) === day ? inWinter : new Date(inWinter.getTime() - HOUR)
+}
+
 /** Calendar days, counted without hours, so a day with 23 or 25 of them is one day. */
 export const dayNumber = (day: Day): number => midnight(day) / 86_400_000
 

@@ -1473,7 +1473,10 @@
       "saving": "সংরক্ষণ হচ্ছে…",
       "saved": "সংরক্ষণ করা হয়েছে।",
       "errorExamDate": "সঠিক একটি তারিখ দিন, অথবা খালি রাখুন।",
-      "errorMinutesPerDay": "{min, number} থেকে {max, number}-এর মধ্যে একটি পূর্ণ সংখ্যা দিন, অথবা খালি রাখুন।"
+      "errorMinutesPerDay": "{min, number} থেকে {max, number}-এর মধ্যে একটি পূর্ণ সংখ্যা দিন, অথবা খালি রাখুন।",
+      "tooShort": "আজ যা বাকি আছে, তার জন্য {minutes, number} মিনিট যথেষ্ট নয়।",
+      "withMore": "আরও সময় থাকলে এগুলোও:",
+      "needs": "{entry}, অন্তত {minutes, number} মিনিট"
     },
     "practise": {
       "title": "অনুশীলন",
@@ -1490,7 +1493,7 @@
       "again": "আবার একটি করুন",
       "allTasks": "সব টাস্ক ({count, number})",
       "notDone": "এখনো করা হয়নি",
-      "timesDone": "{count, plural, one {একবার করা হয়েছে} other {# বার করা হয়েছে}}",
+      "timesDone": "{count, plural, one {# দিন করা হয়েছে} other {# দিন করা হয়েছে}}",
       "noTasks": "এখানে এখনো কথা বলার কোনো টাস্ক নেই। যোগ করা হলে এখানেই অনুশীলন করতে পারবেন।",
       "noTasksInPart": "এই অংশের জন্য এখনো কোনো টাস্ক নেই।",
       "officialTitle": "অফিসিয়াল অনুশীলন পরীক্ষা",

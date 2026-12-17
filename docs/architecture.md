@@ -1427,15 +1427,18 @@ The learner pages of exam practice (#136): `/exam` (Today), `/exam/practise`, `/
 
 - **Access.** Every page, its `generateMetadata` and every action starts with `requireFeature('exam')`, because a layout
   does not guard an action. `access.test.ts` finds the pages, routes and action files by itself and calls each one without the feature,
-  so a new one that forgets it fails. `landing.server.ts` decides where signing in leads.
+  so a new one that forgets it fails. `landing.server.ts` decides where signing in and the
+  first questions lead.
 - **Days** (`days.ts`) are those of `Europe/Berlin`, where the exam is, stored as midnight UTC of that date. The review
   keeps its UTC day.
 - **The plan for the day** (`plan.ts`) is pure: what there is to do (`DayBasis`), the day and the minutes give the same
   plan every time. `today.server.ts` asks the review, the grammar path, the reading pool, shadowing and the speaking tasks. The first
-  visit of a day stores that basis in the exam profile, so the plan stays while its entries get done; the next day's
-  overwrites it with the ticks, so nothing piles up.
+  visit of a day stores that basis in the exam profile, so the plan stays while its entries get done. Later visits replace
+  only what is gone and add what has arrived; what is ticked stays. The next day's plan overwrites it with the ticks, so
+  nothing piles up. Cards are counted as the review page counts them, but until the day ends (`endOfSiteDay`).
 - **Speaking for two** (`speaking/`). `run.ts` is a pure state machine: steps, who is A and B, and a clock that takes the
-  time as a parameter. The screen adds the ticking and, where the browser has it, the wake lock. Possible answers
+  time as a parameter. The screen adds the ticking and, where the browser has it, the wake lock. Whatever
+  comes onto the page gets the focus and is in view (`use-arrival.ts`). Possible answers
   are fetched by an action only when somebody asks. Names and speech never leave the browser; finishing stores the task and the day.
 - **Results** (`results/`). `paper.ts` checks the typed points by the table of `src/features/exam/scoring.ts` and takes
   levels and the overall result from there. What is missing for B1 is found by asking that module about every way up, so the rule

@@ -77,6 +77,14 @@ export class PayloadExamProfiles {
     `)
   }
 
+  /** Replaces what the plan of a day is made from; its ticks stay. */
+  async changeBasis(day: Day, basis: DayBasis): Promise<void> {
+    await this.execute(sql`
+      UPDATE "exam_profiles" SET "planned_from" = ${JSON.stringify(basis)}::jsonb, "updated_at" = now()
+      WHERE "learner_id" = ${Number(this.learner.id)} AND "planned_day" = ${storedDay(day)}::timestamptz
+    `)
+  }
+
   async tick(day: Day, kind: PlanKind, ticked: boolean): Promise<void> {
     const added = ticked ? sql` || to_jsonb(${kind}::text)` : sql``
     await this.execute(sql`

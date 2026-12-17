@@ -58,6 +58,8 @@ async function fitsTheScreen(page: Page) {
 }
 
 test('two people do a speaking task of each part on one phone', async ({ browser, page }) => {
+  // Three tasks and one in Bangla, and no step takes a tap in its first half second.
+  test.slow()
   const ids = await asAdmin(browser, speakingTasks)
   try {
     await signIn(page, await account(browser, 'exam-speaking', ['exam']))
@@ -80,12 +82,17 @@ test('two people do a speaking task of each part on one phone', async ({ browser
       await expect(page.getByRole('region', { name: 'Possible answers' })).toBeVisible()
       await fitsTheScreen(page)
       await page.screenshot({ fullPage: true, path: `test-results/speaking-${part}-step.png` })
-      for (let step = 1; step < steps; step += 1) await page.getByRole('button', { exact: true, name: 'Next' }).click()
+      for (let step = 2; step <= steps; step += 1) {
+        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+        await page.getByRole('button', { exact: true, name: 'Next' }).click()
+        await expect(page.getByText(`Step ${step} of ${steps}`)).toBeInViewport({ ratio: 1 })
+        await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+      }
       await page.getByRole('button', { name: 'Finish' }).click()
       await expect(page.getByText('It is noted as done for today.')).toBeVisible()
     }
     await page.getByRole('link', { name: 'Back to Practise' }).click()
-    await expect(page.getByText('Done once').first()).toBeAttached()
+    await expect(page.getByText('Done on 1 day').first()).toBeAttached()
 
     // Bangla has the longer words: the screen has to hold them, on the last step too.
     await page.goto(`/bn/exam/practise/speaking/${ids[0]}`)

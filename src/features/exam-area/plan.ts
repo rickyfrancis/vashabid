@@ -1,9 +1,12 @@
 import type { SpeakingPart } from './speaking/run'
 import { dayNumber, type Day } from './days'
 
-/** What there is to do when a day begins. It is kept for the day, so that the plan does not move while one works on it. */
+/**
+ * What there is to do on a day. It is kept for the day, so that the plan does not move while one works on it; only what is
+ * gone is replaced, and what arrives is added.
+ */
 export interface DayBasis {
-  /** Review cards that wait, new words among them. */
+  /** Review cards that come up until the day ends, the new ones among them. */
   cards: number
   /** The next grammar topic. */
   grammar: { name: string; slug: string } | null
@@ -40,27 +43,61 @@ const rules: Record<PlanKind, (basis: DayBasis) => { href: null | string; least:
   speaking: ({ speaking }) => ({ href: speaking && `/exam/practise/speaking/${speaking.id}`, least: 10, most: 20 }),
 }
 
+/** The fewest minutes worth giving to anything, where there is no time for its usual ones. */
+const SHORTEST = 5
+
+interface PlannedDay {
+  basis: DayBasis
+  day: Day
+  minutes: number
+  shortDay: boolean
+  /** The entries that are ticked off. They keep their place when others arrive during the day. */
+  ticked?: readonly string[]
+}
+
 /**
  * The plan for a day, from nothing but what is passed in. Reviews come first, as they wait for nobody; the rest takes
- * turns from day to day, so with little time everything has its day. First each gets its fewest minutes while they fit,
- * then the time that is left is handed out in the same order. Earlier days play no part: nothing piles up.
+ * turns from day to day, so with little time everything has its day: whatever has the turn makes do with the time there
+ * is. First each gets its fewest minutes while they fit, then the time that is left is handed out in the same order.
+ * Earlier days play no part: nothing piles up.
  */
-export function planDay({ basis, day, minutes, shortDay }: { basis: DayBasis; day: Day; minutes: number; shortDay: boolean }): PlanEntry[] {
-  let free = shortDay ? Math.floor(minutes / 2) : minutes
+export function planDay({ basis, day, minutes, shortDay, ticked = [] }: PlannedDay): PlanEntry[] {
+  const time = shortDay ? Math.floor(minutes / 2) : minutes
   const others = planKinds.filter((kind) => kind !== 'review')
   const turn = dayNumber(day) % others.length
+  const inTurn = [...others.slice(turn), ...others.slice(0, turn)].filter((kind) => rules[kind](basis).href !== null)
+  const order: PlanKind[] = ['review', ...inTurn]
 
-  const chosen: (PlanEntry & { most: number })[] = []
-  for (const kind of ['review' as const, ...others.slice(turn), ...others.slice(0, turn)]) {
-    const { href, least, most } = rules[kind](basis)
-    if (href === null || least > free) continue
-    chosen.push({ href, kind, minutes: least, most })
-    free -= least
+  const choose = (kinds: PlanKind[], short: readonly string[]) => {
+    let free = time
+    const chosen: (PlanEntry & { most: number })[] = []
+    for (const kind of kinds) {
+      const { href, least, most } = rules[kind](basis)
+      const needed = short.includes(kind) ? Math.min(least, SHORTEST) : kind === inTurn[0] ? Math.min(least, Math.max(SHORTEST, free)) : least
+      if (href === null || needed > free) continue
+      chosen.push({ href, kind, minutes: needed, most })
+      free -= needed
+    }
+    for (const entry of chosen.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))) {
+      const more = Math.min(entry.most - entry.minutes, free)
+      entry.minutes += more
+      free -= more
+    }
+    return chosen
   }
-  for (const entry of chosen) {
-    const more = Math.min(entry.most - entry.minutes, free)
-    entry.minutes += more
-    free -= more
+
+  let chosen = choose(order, [])
+  const done = order.filter((kind) => ticked.includes(kind))
+  if (done.some((kind) => !chosen.some((entry) => entry.kind === kind))) {
+    chosen = choose([...done, ...order.filter((kind) => !done.includes(kind))], done)
   }
   return planKinds.flatMap((kind) => chosen.filter((entry) => entry.kind === kind).map(({ href, minutes: long }) => ({ href, kind, minutes: long })))
+}
+
+/** What there would be to do besides these entries, with the fewest minutes it usually needs. */
+export function leftOut(basis: DayBasis, entries: readonly PlanEntry[]): { kind: PlanKind; minutes: number }[] {
+  return planKinds.flatMap((kind) => {
+    const { href, least } = rules[kind](basis)
+    return href === null || entries.some((entry) => entry.kind === kind) ? [] : [{ kind, minutes: least }]
+  })
 }

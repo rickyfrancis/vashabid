@@ -29,13 +29,13 @@ See "Exam area" in `docs/architecture.md` and "Exam practice" in the glossary. I
 
 - `access.test.ts` finds every page, route and action of the area in the files and calls each one as a visitor and as an admin
   without the feature.
-- `plan`, `days`, `next-topic`, `profile-input`, `run`, `order`, `paper`: the rules, with fixed days and times.
+- `plan`, `days`, `next-topic`, `today-cards`, `profile-input`, `run`, `order`, `turn`, `paper`: the rules, with fixed days and times.
 - `today-postgres`, `speaking-postgres`, `results-postgres` (real Postgres): one profile with two requests at once, a new day,
   finished tasks, points; nobody reads or changes another account's.
 - `speaking-screen`, `today-page-content`, `results-page-content`, `practise-page-content`, `exam-header`: what is seen,
   in both languages, also with no exam tasks and with a lost connection.
 - `tests/e2e/exam-area.spec.ts` at 360 px: sign in, speaking for two in all three parts, the exam date, the plan, points,
-  switched off, and an account without the feature.
+  switched off, and an account without the feature. `private-installation.spec.ts`: from an invitation to the exam area.
 
 ## What can be learned
 
@@ -44,11 +44,19 @@ See "Exam area" in `docs/architecture.md` and "Exam practice" in the glossary. I
 - **`cn` joins classes and does not merge them.** `px-3` on a large button loses to the size's own `px-6`.
 - **A number field sends nothing when what was typed is no number**, which would count as "left empty". The fields are text
   with a numeric keyboard, and the server says what is wrong. They take a comma for half points too.
+- **Invited people never sign in without the first questions.** The landing after signing in was tested, the one after
+  those questions was not, and that is the way everybody with a new account comes. An e2e test from the link on shows it.
+- **"Today" needs its end, not only its beginning.** Cards that were due "now" made an empty plan for the whole day just
+  after midnight. They are counted until the day ends.
+- **A new step on the same page is not seen by itself.** The focus and the place on the page have to be moved, at once: the
+  site's smooth scrolling stopped half-way when the page changed under it.
 - **A page under a loading state answers 200** even when it ends in "not found", so a browser test has to look at the page.
 
 ## Known follow-ups
 
 - The example bundle has one speaking task for practice (Teil 2). Teil 1 and 3 need a real bundle.
+- A grammar topic without exercises is in the plan only for learners who have the grammar path on, because only they can
+  mark it as done.
 - Finishing a speaking task does not tick it off on Today; the learner does that.
 - The minutes per speaking part are ours: the official description only gives about 16 minutes for the whole of *Sprechen*.
 - `exam-attempts` can take attempts made on the screen (#51) as a third kind.

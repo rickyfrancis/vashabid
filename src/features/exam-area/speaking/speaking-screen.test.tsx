@@ -36,12 +36,21 @@ function show(part: SpeakingPart = 'sprechen-1', locale: 'bn' | 'en' = 'en', nex
     </NextIntlClientProvider>,
   )
 }
-const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+/** Two people at one device don't tap twice within half a second; what comes of it when they do has its own test. */
+const press = (name: string) => {
+  act(() => void vi.advanceTimersByTime(500))
+  fireEvent.click(screen.getByRole('button', { name }))
+}
 const settle = () => act(async () => void (await vi.advanceTimersByTimeAsync(0)))
 const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms))
+const scrolledTo: Element[] = []
 const clock = () => screen.getByRole('timer').textContent
 
 beforeEach(() => {
+  scrolledTo.length = 0
+  Element.prototype.scrollIntoView = function () {
+    scrolledTo.push(this)
+  }
   vi.useFakeTimers({ now: new Date('2026-06-01T10:00:00Z') })
   actions.finishSpeakingTask.mockReset().mockResolvedValue(true)
   actions.showPossibleAnswers.mockReset().mockResolvedValue(['Ich heiße Elif.'])
@@ -117,7 +126,7 @@ describe('speaking practice for two (#136)', () => {
     press('Begin')
     press('Start the time')
     // No timer fired while it was locked.
-    vi.setSystemTime(new Date('2026-06-01T10:00:40Z'))
+    vi.setSystemTime(Date.now() + 40_000)
     act(() => void document.dispatchEvent(new Event('visibilitychange')))
     expect(clock()).toBe('0:20')
   })
@@ -128,6 +137,84 @@ describe('speaking practice for two (#136)', () => {
     press('Next')
     press('Back')
     expect(screen.getByText('Step 1 of 4')).toBeVisible()
+  })
+
+  /** The heading that has the focus, in view: what a screen reader says, and what both see. */
+  const arrivedAt = () => {
+    const heading = document.activeElement as HTMLElement
+    expect(scrolledTo.some((element) => element.contains(heading))).toBe(true)
+    return heading
+  }
+
+  test('each new step is in view and has the focus, so that a screen reader says it', async () => {
+    show()
+    expect(document.body).toHaveFocus()
+    press('Begin')
+    expect(arrivedAt()).toBe(screen.getByRole('heading', { name: 'A speaks' }))
+    expect(arrivedAt()).toHaveAccessibleDescription('Step 1 of 4')
+    scrolledTo.length = 0
+    press('Next')
+    expect(arrivedAt()).toHaveAccessibleDescription('Step 2 of 4')
+    scrolledTo.length = 0
+    press('Back')
+    expect(arrivedAt()).toHaveAccessibleDescription('Step 1 of 4')
+
+    scrolledTo.length = 0
+    press('Show possible answers')
+    await settle()
+    expect(arrivedAt()).toBe(screen.getByRole('heading', { name: 'Possible answers' }))
+    press('Hide possible answers')
+    expect(screen.getByRole('button', { name: 'Show possible answers' })).toHaveFocus()
+
+    press('Next')
+    press('Next')
+    press('Next')
+    scrolledTo.length = 0
+    press('Finish')
+    await settle()
+    expect(arrivedAt()).toBe(screen.getByRole('heading', { name: 'Done!' }))
+    scrolledTo.length = 0
+    press('Again, with A and B swapped')
+    expect(arrivedAt()).toBe(screen.getByRole('heading', { name: 'Who is A, and who is B?' }))
+  })
+
+  test('that the time is up stands with the buttons, which are always in view', () => {
+    show()
+    press('Begin')
+    press('Start the time')
+    wait(60_000)
+    const said = screen.getByRole('status')
+    expect(said).toHaveTextContent('Time is up.')
+    expect(said.closest('.sticky')).toContainElement(screen.getByRole('button', { name: 'Next' }))
+  })
+
+  test('a double tap goes one step on, and never finishes the task', async () => {
+    show()
+    press('Begin')
+    press('Next')
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    expect(screen.getByText('Step 2 of 4')).toBeVisible()
+    press('Next')
+    press('Next')
+    fireEvent.click(screen.getByRole('button', { name: 'Finish' }))
+    await settle()
+    expect(screen.getByText('Step 4 of 4')).toBeVisible()
+    expect(actions.finishSpeakingTask).not.toHaveBeenCalled()
+  })
+
+  test('somebody who finished too early goes back', async () => {
+    show()
+    await finish()
+    press('Back')
+    expect(screen.getByText('Step 4 of 4')).toBeVisible()
+  })
+
+  test('labels of the interface are not marked as German', () => {
+    show('sprechen-2')
+    press('Begin')
+    expect(screen.getByRole('region', { name: 'Task sheet' }).closest('[lang=de]')).toBeNull()
+    expect(screen.getByText(/CC0 1\.0/).closest('[lang=de]')).toBeNull()
+    expect(screen.getByRole('img', { name: 'Ein Marktstand.' })).toHaveAttribute('lang', 'de')
   })
 
   test('possible answers come only when somebody asks, and are gone in the next step', async () => {

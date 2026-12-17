@@ -172,6 +172,15 @@ describe('ReviewService', () => {
     expect(await service.preview(learner)).toEqual({ dueCards: 0, newWords: 2 })
   })
 
+  test('previews a session later in the day, with the cards that are due by then (#136)', async () => {
+    const { service } = setup()
+    const [card] = (await service.start(learner)).cards
+    await service.answer(learner, { cardId: card.id, rating: 'again', reps: 0, wordId: card.wordId })
+
+    const { dueCards } = await service.preview(learner)
+    expect((await service.preview(learner, new Date('2100-01-01T00:00:00Z'))).dueCards).toBe(dueCards + 1)
+  })
+
   test('answers a card, once', async () => {
     const { cards, service } = setup()
     const [card] = (await service.start(learner)).cards

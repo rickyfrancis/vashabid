@@ -74,11 +74,12 @@ export class ReviewService {
    * What a session started now would bring. With shared-sentence cards on
    * (#88), the due cards are the ones the session would show: the same
    * choice of sentences, so a card the sibling rule leaves out today is not
-   * counted.
+   * counted. `at` asks for a session at another time, such as the end of the
+   * day (#136).
    */
-  async preview(learner: Learner): Promise<ReviewPreview> {
-    if (!learner.review?.sharedSentenceCards || !this.options.sentences) return this.engine.preview(learner, this.now())
-    const { preview, session } = await this.engine.previewSession(learner, this.now())
+  async preview(learner: Learner, at: Date = this.now()): Promise<ReviewPreview> {
+    if (!learner.review?.sharedSentenceCards || !this.options.sentences) return this.engine.preview(learner, at)
+    const { preview, session } = await this.engine.previewSession(learner, at)
     return { ...preview, dueCards: (await this.sessionCards(learner, session)).cards.length }
   }
 
