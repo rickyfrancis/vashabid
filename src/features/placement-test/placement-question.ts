@@ -25,15 +25,25 @@ const smallWords = new Set([
   'a', 'an', 'be', 'of', 'oneself', 'sb', 'somebody', 'someone', 'something', 'sth', 'the', 'to',
 ])
 
-/** A meaning as the set of its words: lower case, without brackets, punctuation and small words. */
-function wordsOf(meaning: string): Set<string> {
-  const bare = meaning.replace(/\([^)]*\)/g, ' ')
-  const words = (bare.trim() ? bare : meaning)
+/** A text as the set of its words: lower case, without punctuation and small words. */
+function wordsOf(text: string): Set<string> {
+  const words = text
     .toLowerCase()
     .split(/[^\p{L}\p{N}'’-]+/u)
     .filter(Boolean)
   const telling = words.filter((word) => !smallWords.has(word))
   return new Set(telling.length > 0 ? telling : words)
+}
+
+/**
+ * What a meaning says, without its brackets: the whole of it, and each of the
+ * alternatives it holds ("state/government", "content or satisfied"). The whole
+ * still counts: "go down" is in "go up or down the stairs", but in neither half.
+ */
+function readingsOf(meaning: string): Set<string>[] {
+  const bare = meaning.replace(/\([^)]*\)/g, ' ')
+  const alternatives = (bare.trim() ? bare : meaning).split(/\/|\s+or\s+/i)
+  return [alternatives.join(' '), ...alternatives].map(wordsOf)
 }
 
 const contains = (outer: Set<string>, inner: Set<string>) =>
@@ -48,9 +58,9 @@ export function sharesMeaning(
   one: Pick<PlacementWord, 'meanings'>,
   other: Pick<PlacementWord, 'meanings'>,
 ): boolean {
-  const others = other.meanings.map(wordsOf)
+  const others = other.meanings.flatMap(readingsOf)
   return one.meanings
-    .map(wordsOf)
+    .flatMap(readingsOf)
     .some((mine) => others.some((theirs) => contains(mine, theirs) || contains(theirs, mine)))
 }
 

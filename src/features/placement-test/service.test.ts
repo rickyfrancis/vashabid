@@ -96,6 +96,29 @@ describe('PlacementTestService', () => {
     expect(result.question.options).toHaveLength(4)
   })
 
+  test('no wrong option shares one of several alternatives with the right one', async () => {
+    const pool = ['government/administration', 'state/government', 'door', 'tree or bush', 'river']
+    const words = pool.map((meaning, index) => ({
+      batch: index === 0 ? 1 : 2,
+      headword: `Wort${index + 1}`,
+      id: index + 1,
+      meanings: [meaning],
+      rank: index + 1,
+      wordType: 'noun' as const,
+    }))
+    const service = new PlacementTestService(new InMemoryPlacementWords(words))
+    for (let run = 0; run < 20; run++) {
+      const result = await service.next({ answers: [] })
+      if (result.kind !== 'question') throw new Error(result.kind)
+      expect([...result.question.options].sort()).toEqual([
+        'door',
+        'government/administration',
+        'river',
+        'tree or bush',
+      ])
+    }
+  })
+
   test('a list too small for four options ends the test with batch 1', async () => {
     const words = wordList(2).filter(({ id }) => id === 1 || id === 2 || id === 13)
     const result = await new PlacementTestService(new InMemoryPlacementWords(words)).next({ answers: [] })

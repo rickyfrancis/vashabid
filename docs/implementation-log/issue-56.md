@@ -21,7 +21,9 @@
 - **A group ends when it is decided**: after the fourth right or the second wrong answer. This pays for the extra
   groups.
 - **A wrong option never shares a meaning** with the right one or another option, in any of their English meanings. A
-  meaning inside a longer one counts too ("finish", "finish work").
+  meaning inside a longer one counts too ("finish", "finish work"), and so does each alternative of a meaning that holds
+  several ("government/administration", "state/government"). Checked on every pair of words of one part of speech within
+  300 places of each other in the Wörter database: none with an alternative in common gets through.
 - **Words written alike** (*sein*: be, his) look the same to the learner. A question takes the meanings of all of them
   into account, and the test does not ask both if it can help it.
 - **Words spelt like their meaning are not asked** (*das Hotel*): about 1,200 of 15,000, which everybody gets right.
@@ -50,6 +52,7 @@ The worst guessing run of 30,400 landed 67 batches too high. 2.5 % landed above 
   test could not have led to.
 - `placement-question.test.ts`: shared meanings, the four options, the place of the right one.
 - `service.test.ts`: the whole test on words in memory, where wrong options come from, untrusted input.
+- `actions.test.ts`: a failure is logged by its kind only.
 - `repository-postgres.test.ts` (real Postgres): which words it may ask.
 - `placement-test-field.test.tsx`: the dialog in the form, focus, failed requests, Bangla.
 - `tests/e2e/placement-test.spec.ts`: from sign-up to a saved starting batch and a visitor on a phone, both in
