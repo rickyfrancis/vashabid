@@ -121,9 +121,14 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
     expect(data.shadowedSentences).toEqual([
       expect.objectContaining({ day: '2026-12-01T00:00:00.000Z', rating: 'ok', sentence: 'Der Strand ist lang.' }),
     ])
-    expect(data.voiceSamples).toEqual([expect.objectContaining({ agreedAt: at, seconds: 61, sentAt: at, step: 'read-aloud' })])
     expect(data.examProfile).toEqual([expect.objectContaining({ examDate: '2026-12-31T00:00:00.000Z', minutesPerDay: 60 })])
-    expect(data.examAttempts).toEqual([expect.objectContaining({ day: '2026-12-01T00:00:00.000Z', kind: 'paper', sprechen: 74.5 })])
+    expect(data.examAttempts).toEqual([
+      expect.objectContaining({ day: '2026-12-01T00:00:00.000Z', kind: 'paper', sprechen: 74.5 }),
+      expect.objectContaining({ answeredAt: { 0: 1, 1: 2 }, answers: { 0: 'a', 1: 'x' }, kind: 'items', mode: 'exam', part: 'lesen-2', results: { 0: true, 1: false }, task: content.examTask }),
+    ])
+    // The title of an exam task may tell what happens in it, and an attempt can still be open.
+    expect(JSON.stringify(data)).not.toContain('Alle finden einen Kurs')
+    expect(data.voiceSamples).toEqual([expect.objectContaining({ agreedAt: at, seconds: 61, sentAt: at, step: 'read-aloud' })])
     expect(data.examSubmissions).toEqual([
       expect.objectContaining({ handedInAt: at, state: 'done', text: 'Brief von own-learner@example.com', verdict: expect.objectContaining({ aboutTask: true }), version: 1 }),
     ])

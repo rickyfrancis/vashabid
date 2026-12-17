@@ -104,6 +104,13 @@ describe.skipIf(!process.env.DATABASE_URL)('where the plan for the day comes fro
     expect(await source.speaking(days[1], { id: 999_999, part: 'sprechen-1' })).toEqual(tasks[1])
   })
 
+  test('reading: there is a task of the part that needs it most, and the one of the plan stays (#139)', async () => {
+    const kept = { id: speakingIds['beispiel-lesen-3'], part: 'lesen-3' as const }
+    expect(await source.lesen(null)).toEqual(kept)
+    expect(await source.lesen(kept)).toEqual(kept)
+    expect(await source.lesen({ id: 999_999, part: 'lesen-1' })).toEqual(kept)
+  })
+
   test('grammar: a topic that can only be marked as done comes only where the grammar path offers that', async () => {
     expect(await source.grammar(null)).toEqual({ name: 'without-exercises', slug: 'without-exercises' })
     request.grammarPath = false

@@ -1,0 +1,119 @@
+import type { ExamPart } from '@/features/exam/parts'
+import { hoerenLesenPoints } from '@/features/exam/scoring'
+import type { ExamItemView } from '@/features/exam/types'
+
+/**
+ * The rules for doing an exam task that has exam items (*Hören*, *Lesen*) on the screen (#139), pure: what can be an
+ * answer, what is right, and the time under exam conditions. Items are named by their place in the task, from 0.
+ */
+export const attemptModes = ['practice', 'exam'] as const
+export type AttemptMode = (typeof attemptModes)[number]
+
+/** Answers by item; null for one that was emptied again. */
+export type GivenAnswers = Record<string, null | string>
+/** When each answer was given, in ms. */
+export type AnsweredAt = Record<string, number>
+/** The answers of an attempt as the server has them. */
+export interface KeptAnswers {
+  answeredAt: AnsweredAt
+  answers: GivenAnswers
+}
+/**
+ * An answer as a page gives it. `at` is when, by the server's clock, and always more than any `at` the page knows for
+ * this item. So among two windows and requests that arrive late, the answer given last counts.
+ */
+export interface Change {
+  answer: null | string
+  at: number
+}
+export type Changes = Record<string, Change>
+/** Whether each item that was asked is right. */
+export type ItemResults = Record<string, boolean>
+
+/** What the rules need to know of a task. `targets`: how many ads or statements there are to match. */
+export interface AnswerableTask {
+  items: readonly ExamItemView[]
+  part: ExamPart
+  targets: number
+}
+
+export const NONE_FITS = 'x'
+export const trueFalseAnswers = ['richtig', 'falsch'] as const
+
+export const letterOf = (index: number): string => String.fromCharCode('a'.charCodeAt(0) + index)
+const letters = (count: number) => Array.from({ length: count }, (_, index) => letterOf(index))
+
+export function acceptedAnswers(item: ExamItemView, { part, targets }: Pick<AnswerableTask, 'part' | 'targets'>): string[] {
+  if (item.type === 'choice') return letters(item.options.length)
+  if (item.type === 'true-false') return [...trueFalseAnswers]
+  return [...letters(targets), ...(part === 'lesen-2' ? [NONE_FITS] : [])]
+}
+
+/** Of what the browser sends, the answers that can be ones to the items of this attempt. */
+export function cleanChanges(sent: unknown, task: AnswerableTask, asked: readonly number[]): Changes {
+  if (typeof sent !== 'object' || sent === null || Array.isArray(sent)) return {}
+  return Object.fromEntries(
+    asked.flatMap((index) => {
+      const item = task.items[index]
+      const { answer, at } = ((sent as Record<string, unknown>)[index] ?? {}) as Partial<Change>
+      if (!item || answer === undefined || !Number.isSafeInteger(at) || at! <= 0) return []
+      return answer === null || acceptedAnswers(item, task).includes(answer) ? [[String(index), { answer, at: at! }]] : []
+    }),
+  )
+}
+
+/** What the server has after these changes: an older one than it has does not replace anything. */
+export function withChanges({ answeredAt, answers }: KeptAnswers, changes: Changes): KeptAnswers {
+  const newer = Object.entries(changes).filter(([item, { at }]) => at >= (answeredAt[item] ?? 0))
+  return {
+    answeredAt: { ...answeredAt, ...Object.fromEntries(newer.map(([item, { at }]) => [item, at])) },
+    answers: { ...answers, ...Object.fromEntries(newer.map(([item, { answer }]) => [item, answer])) },
+  }
+}
+
+/** The changes that the server still has to get: it has neither exactly them nor newer ones. */
+export function notKept(changes: Changes, { answeredAt, answers }: KeptAnswers): Changes {
+  return Object.fromEntries(
+    Object.entries(changes).filter(([item, { answer, at }]) => {
+      const keptAt = answeredAt[item] ?? 0
+      return keptAt < at || (keptAt === at && answers[item] !== answer)
+    }),
+  )
+}
+
+/** Of the changes a page made, the answers the result was not made with, unless a newer one took their place. */
+export const notCounted = (changes: Changes, result: KeptAnswers): GivenAnswers =>
+  Object.fromEntries(Object.entries(notKept(changes, result)).flatMap(([item, { answer }]) => (answer === (result.answers[item] ?? null) ? [] : [[item, answer]])))
+
+/** An item without an answer is wrong, as in the exam. One that the task does not have any more is neither. */
+export function graded(asked: readonly number[], rightAnswers: readonly string[], given: GivenAnswers): ItemResults {
+  return Object.fromEntries(asked.filter((index) => index < rightAnswers.length).map((index) => [index, hoerenLesenPoints([rightAnswers[index]], [given[index]]) === 1]))
+}
+
+/**
+ * The minutes for one task under exam conditions. The exam gives 45 minutes for all of *Lesen*; how they are shared out
+ * here is ours. The three texts of Teil 3 have their minutes each.
+ */
+export const minutesUnderExamConditions: Partial<Record<ExamPart, number>> = {
+  'lesen-1': 8,
+  'lesen-2': 10,
+  'lesen-3': 4,
+  'lesen-4': 7,
+  'lesen-5': 8,
+}
+
+/** The last answer is on its way when the time ends, and the page's clock ends a moment before the server's. */
+export const GRACE_MS = 5000
+
+export function deadlineFor(part: ExamPart, begun: Date): Date {
+  const minutes = minutesUnderExamConditions[part]
+  if (minutes === undefined) throw new Error(`No time under exam conditions for ${part}`)
+  return new Date(begun.getTime() + minutes * 60_000)
+}
+
+export const msLeft = (deadline: Date, now: Date): number => Math.max(0, deadline.getTime() - now.getTime())
+
+/** Whether answers are refused: the time is over, and the grace too. */
+export const isOver = (deadline: Date | null, now: Date): boolean => deadline !== null && deadline.getTime() + GRACE_MS < now.getTime()
+/** Whether the end of the time ended an attempt, and not the learner. */
+export const endedByTime = (deadline: Date | null, finished: Date): boolean => deadline !== null && finished.getTime() > deadline.getTime() - GRACE_MS

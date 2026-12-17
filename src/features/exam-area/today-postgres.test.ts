@@ -26,6 +26,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
   const source: DaySource = {
     cards: vi.fn(async () => there.cards),
     grammar: async (kept) => (kept && !there.gone.includes(kept.slug) ? kept : there.grammar),
+    lesen: vi.fn(async (kept) => (kept && !there.gone.includes(kept.id) ? kept : there.lesen)),
     readingBatch: async (kept) => kept ?? there.readingBatch,
     shadowing: async () => there.shadowing,
     nextCards: vi.fn(async () => there.nextCards),
@@ -44,7 +45,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
   }, 180_000)
   afterAll(() => close?.())
   beforeEach(async () => {
-    there = { cards: 60, gone: [], grammar: articles, nextCards: 'now', readingBatch: 1, shadowing: true, speaking: null, writing: null }
+    there = { cards: 60, gone: [], grammar: articles, lesen: null, nextCards: 'now', readingBatch: 1, shadowing: true, speaking: null, writing: null }
     made += 1
     learner = await api.account(`today-learner-${made}`, 'learner')
     other = await api.account(`today-other-${made}`, 'learner')
@@ -171,6 +172,35 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
     expect((await named()).map(([kind]) => kind)).toEqual(['review', 'shadowing', 'reading'])
   })
 
+  test('a reading task stays for the day, is replaced when it is gone, and stays when it was ticked (#139)', async () => {
+    there = { ...there, lesen: { id: 21, part: 'lesen-1' } }
+    expect(await named()).toContainEqual(['lesen', '/exam/practise/reading/21', false])
+    there = { ...there, lesen: { id: 22, part: 'lesen-2' } }
+    expect(await named()).toContainEqual(['lesen', '/exam/practise/reading/21', false])
+    there = { ...there, gone: [21] }
+    expect(await named()).toContainEqual(['lesen', '/exam/practise/reading/22', false])
+    await serviceOf(learner).tick('2026-06-01', 'lesen', true)
+    there = { ...there, gone: [21, 22], lesen: null }
+    expect(await named()).toContainEqual(['lesen', '/exam/practise/reading/22', true])
+  })
+
+  test('a day that began before there was reading practice gets its task too, once', async () => {
+    await named()
+    await payload.db.updateOne({
+      collection: 'exam-profiles',
+      data: { plannedFrom: { cards: 60, grammar: articles, readingBatch: 1, shadowing: true, speaking: null } },
+      where: { learner: { equals: learner.id } },
+    })
+    expect((await named()).map(([kind]) => kind)).toEqual(['review', 'grammar', 'shadowing', 'reading'])
+    expect(source.lesen).toHaveBeenLastCalledWith(null)
+    const changed = async () => (await api.call('GET', 'exam-profiles', learner)).body.docs[0].updatedAt
+    const before = await changed()
+    await named()
+    expect(await changed()).toBe(before)
+    there = { ...there, lesen: { id: 21, part: 'lesen-1' } }
+    expect(await named()).toContainEqual(['lesen', '/exam/practise/reading/21', false])
+  })
+
   test('what was ticked stays as it was, also when it is gone', async () => {
     await named()
     await serviceOf(learner).tick('2026-06-01', 'grammar', true)
@@ -228,7 +258,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
   })
 
   test('without anything to do the plan is empty', async () => {
-    there = { cards: 0, gone: [], grammar: null, nextCards: null, readingBatch: null, shadowing: false, speaking: null, writing: null }
+    there = { cards: 0, gone: [], grammar: null, lesen: null, nextCards: null, readingBatch: null, shadowing: false, speaking: null, writing: null }
     expect(await serviceOf(learner).today(monday)).toMatchObject({ entries: [], leftOut: [] })
   })
 
