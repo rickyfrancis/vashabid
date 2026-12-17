@@ -277,6 +277,6 @@ function hear(state: ShadowingState, event: PlayerEvent): ShadowingState {
 /** The session after an event. Pure: the player carries out `effectOf` what comes back. */
 export function step(state: ShadowingState, event: SessionEvent): ShadowingState {
   if ('run' in event) return hear(state, event)
-  if (event.type === 'interrupt') return isUnderWay(state) ? rest(state) : state
+  if (event.type === 'interrupt') return isUnderWay(state) ? rest({ ...state, hasAttempt: false }) : state
   return act(state, event)
 }
