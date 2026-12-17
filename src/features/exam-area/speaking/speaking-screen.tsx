@@ -261,6 +261,7 @@ function Finished({ kept, nextTaskId, onAgain, onBack, onKeep }: {
   const t = useTranslations('ExamSpeaking')
   const common = useTranslations('Common')
   const takesTaps = useTakesTaps()
+  const waits = takesTaps ? undefined : true
   // Its links too: those would leave the page.
   const swallow = (event: MouseEvent) => {
     event.preventDefault()
@@ -277,23 +278,23 @@ function Finished({ kept, nextTaskId, onAgain, onBack, onKeep }: {
       </div>
       {kept === 'failed' || kept === 'signed-out' ? (
         <div className="flex flex-wrap items-center gap-3">
-          <Button onClick={onKeep} variant="secondary">{common('retry')}</Button>
+          <Button aria-disabled={waits} onClick={onKeep} variant="secondary">{common('retry')}</Button>
           {kept === 'signed-out' ? <SignInInNewTab /> : null}
         </div>
       ) : null}
       <div className="grid gap-2">
         {nextTaskId === null ? null : (
-          <Link className={buttonStyles({ size: 'lg' })} href={`/exam/practise/speaking/${nextTaskId}`}>{t('nextTask')}</Link>
+          <Link aria-disabled={waits} className={buttonStyles({ size: 'lg' })} href={`/exam/practise/speaking/${nextTaskId}`}>{t('nextTask')}</Link>
         )}
-        <Button onClick={onAgain} size="lg" variant="secondary">
+        <Button aria-disabled={waits} onClick={onAgain} size="lg" variant="secondary">
           <ArrowLeftRight aria-hidden="true" size={18} />
           {t('again')}
         </Button>
-        <Button onClick={onBack} size="lg" variant="ghost">
+        <Button aria-disabled={waits} onClick={onBack} size="lg" variant="ghost">
           <ChevronLeft aria-hidden="true" size={18} />
           {t('back')}
         </Button>
-        <Link className={buttonStyles({ size: 'lg', variant: 'ghost' })} href="/exam/practise">{t('toPractise')}</Link>
+        <Link aria-disabled={waits} className={buttonStyles({ size: 'lg', variant: 'ghost' })} href="/exam/practise">{t('toPractise')}</Link>
       </div>
     </Card>
   )

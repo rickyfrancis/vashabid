@@ -1625,7 +1625,7 @@
       "saving": "Saving…",
       "saved": "Saved.",
       "saveFailed": "This practice exam is no longer there. Reload the page.",
-      "errors": {
+      "notValid": {
         "day": "Enter a day that is not in the future.",
         "name": "The name can have up to {max, number} characters.",
         "points": "Enter the points of at least one part.",

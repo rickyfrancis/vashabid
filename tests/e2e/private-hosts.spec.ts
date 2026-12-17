@@ -7,12 +7,16 @@ import { emailEnv } from '../../src/features/account-links/test-support/env'
 import { hasBuild, send, startApp, type Answer } from './support/app-server'
 import { SITE_PAGES } from './support/site-pages'
 
-/** Only an account with the exam feature has these pages (#133, #139). */
+/** Only an account with the exam feature has these pages (#133, #136, #139). */
 const FOR_OTHERS = [
-  'no page: exam/practise/reading/1',
-  'no page: exam/practise/reading/attempt/1',
-  'no page: exam/voice-samples',
-]
+  'exam',
+  'exam/practise',
+  'exam/practise/reading/1',
+  'exam/practise/reading/attempt/1',
+  'exam/practise/speaking/[task]',
+  'exam/results',
+  'exam/voice-samples',
+].map((page) => `no page: ${page}`)
 
 const ADMIN = { email: 'admin@vashabid.local', password: 'change-me-in-development' }
 

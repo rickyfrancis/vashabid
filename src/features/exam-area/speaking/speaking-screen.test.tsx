@@ -188,15 +188,39 @@ describe('speaking practice for two (#136)', () => {
     expect(said.closest('.sticky')).toContainElement(screen.getByRole('button', { name: 'Next' }))
   })
 
+  test('a step is brought into view again once the browser has settled, and then left alone', () => {
+    show()
+    press('Begin')
+    press('Next')
+    const arrived = screen.getByRole('heading', { name: 'A speaks' }).parentElement
+    scrolledTo.length = 0
+    wait(100)
+    expect(scrolledTo.length).toBeGreaterThan(0)
+    expect(scrolledTo.every((element) => element === arrived)).toBe(true)
+    scrolledTo.length = 0
+    wait(2000)
+    expect(scrolledTo).toEqual([])
+  })
+
   test('the finished screen takes no tap in its first half second either', async () => {
     show()
     for (const name of ['Begin', 'Next', 'Next', 'Next', 'Finish']) press(name)
     await settle()
+    const ways = () => [
+      screen.getByRole('link', { name: 'Next task' }),
+      screen.getByRole('button', { name: 'Again, with A and B swapped' }),
+      screen.getByRole('button', { name: 'Back' }),
+      screen.getByRole('link', { name: 'Back to Practise' }),
+    ]
+    // It can be heard and waited for, not only noticed.
+    for (const way of ways()) expect(way).toHaveAttribute('aria-disabled', 'true')
     const again = screen.getByRole('button', { name: 'Again, with A and B swapped' })
     fireEvent.click(again)
     // A link that is not followed says so by preventing the browser's own way.
     expect(fireEvent.click(screen.getByRole('link', { name: 'Back to Practise' }))).toBe(false)
     expect(screen.getByRole('heading', { name: 'Done!' })).toBeVisible()
+    wait(500)
+    for (const way of ways()) expect(way).not.toHaveAttribute('aria-disabled', 'true')
     press('Again, with A and B swapped')
     expect(screen.getByRole('heading', { name: 'Who is A, and who is B?' })).toBeVisible()
   })
