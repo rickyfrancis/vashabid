@@ -66,7 +66,7 @@ export const Users: CollectionConfig = {
     // Stated rather than inherited, because the signup and login rules below
     // depend on them. Seven days suits a learning app that people return to a
     // few times a week; the lockout is Payload's own brute-force defence and
-    // complements the per-client signup limiter.
+    // complements the per-client limiters of signups and failed logins.
     lockTime: 10 * 60 * 1000,
     maxLoginAttempts: 5,
     tokenExpiration: 60 * 60 * 24 * 7,
