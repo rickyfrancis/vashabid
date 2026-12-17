@@ -10,7 +10,9 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { SEED_CONTEXT_FLAG } from '../../../collections/hooks/users'
 import { readExamBundle } from '@/lib/exam-import/bundle'
 import { loadExamBundle } from '@/lib/exam-import/load'
+import { bundleCopy } from '@/lib/exam-import/test-support/bundle-copy'
 import { realPayload } from '@/lib/worter-import/test-support/real-payload'
+import { examPartKeys, examParts } from './parts'
 import type { ExamService } from './service'
 
 /**
@@ -48,7 +50,10 @@ describe.skipIf(!url)('reading exam tasks (real Postgres)', () => {
       })
       tokens[role] = (await payload.login({ collection: 'users', data: { email, password } })).token
     }
-    await loadExamBundle(payload, readExamBundle(example))
+    const copy = bundleCopy()
+    copy.addWholeForm(1)
+    await loadExamBundle(payload, readExamBundle(copy.directory))
+    copy.drop()
     // Imported late: it loads the Payload config, which takes the database as it finds it.
     service = new (await import('./service')).ExamService(async () => payload)
   }, 180_000)
@@ -93,18 +98,28 @@ describe.skipIf(!url)('reading exam tasks (real Postgres)', () => {
       for (const route of ['import-conflicts', 'import-runs']) expect((await call('GET', route, role)).status).toBe(403)
     })
 
-    test('a learner gets nothing over GraphQL either', async () => {
+    test('GraphQL gives an editor the tasks, and the same query gives a learner nothing', async () => {
       const config = (await import('../../../payload.config')).default
-      const response = await GRAPHQL_POST(config)(
-        new Request('http://localhost/api/graphql', {
-          body: JSON.stringify({ query: '{ ExamTasks { docs { title items { answer } } } }' }),
-          headers: headersOf('learner'),
-          method: 'POST',
-        }),
-      )
-      const body = await response.json()
-      expect(body.errors).toBeDefined()
-      expect(body.data?.ExamTasks ?? null).toBeNull()
+      const ask = async (as: Role) => {
+        const response = await GRAPHQL_POST(config)(
+          new Request('http://localhost/api/graphql', {
+            body: JSON.stringify({
+              query: '{ ExamTasks(where: { importKey: { equals: "beispiel-hoeren-1" } }) { docs { title items { answer } } } }',
+            }),
+            headers: headersOf(as),
+            method: 'POST',
+          }),
+        )
+        return response.json()
+      }
+      expect(await ask('editor')).toEqual({
+        data: { ExamTasks: { docs: [{ items: [{ answer: 'c' }], title: 'Die Werkstatt braucht länger' }] } },
+      })
+      for (const role of ['learner', 'visitor'] as const) {
+        const body = await ask(role)
+        expect(body.errors[0].message).toBe('You are not allowed to perform this action.')
+        expect(body.data?.ExamTasks ?? null).toBeNull()
+      }
     })
 
     test('a learner writes none', async () => {
@@ -227,14 +242,36 @@ describe.skipIf(!url)('reading exam tasks (real Postgres)', () => {
       })
     })
 
-    test('a form comes with its tasks in exam order, without answers', async () => {
-      const form = await service.getForm(99)
-      expect(form).toMatchObject({ number: 99, title: 'Beispielprüfung (Auszug)' })
-      expect(form?.tasks.map(({ part }) => part)).toEqual([
-        'hoeren-4', 'lesen-1', 'lesen-2', 'lesen-4', 'lesen-5', 'sprechen-1', 'sprechen-3',
-      ])
-      expect(JSON.stringify(form)).not.toMatch(/"(answer|explanation|transcript|script)"/)
-      expect(await service.getForm(1)).toBeNull()
+    test('a whole form comes with its tasks in exam order, without answers', async () => {
+      const result = await service.getForm(1)
+      if (result?.kind !== 'whole') throw new Error(`Form 1 is ${result?.kind}`)
+      expect(result.form).toMatchObject({ number: 1, title: 'Probeprüfung 1' })
+      expect(result.form.tasks.map(({ part }) => part)).toEqual(
+        examPartKeys.flatMap((part) => Array.from({ length: examParts[part].tasksPerForm }, () => part)),
+      )
+      expect(JSON.stringify(result)).not.toMatch(/"(answer|explanation|transcript|script)"/)
+      expect(await service.getForm(2)).toBeNull()
+    })
+
+    test('a form without all its parts is incomplete: its points would lead to no level', async () => {
+      expect(await service.getForm(99)).toEqual({ kind: 'incomplete' })
+    })
+
+    test('a form is incomplete while one of its tasks is retired, unpublished or deleted', async () => {
+      const update = (id: number, data: object) =>
+        payload.update({ collection: 'exam-tasks', data, id, overrideAccess: true })
+      const id = await idOf('form-1-hoeren-2-3')
+      for (const [gone, back] of [
+        [{ lifecycleStatus: 'archived' }, { lifecycleStatus: 'active' }],
+        [{ _status: 'draft' }, { _status: 'published' }],
+      ]) {
+        await update(id, gone)
+        expect(await service.getForm(1)).toEqual({ kind: 'incomplete' })
+        await update(id, back)
+        expect(await service.getForm(1)).toMatchObject({ kind: 'whole' })
+      }
+      await payload.delete({ collection: 'exam-tasks', id, overrideAccess: true })
+      expect(await service.getForm(1)).toEqual({ kind: 'incomplete' })
     })
 
     test('an editor’s draft and a retired task are not given out', async () => {

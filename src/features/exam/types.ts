@@ -77,3 +77,11 @@ export interface ExamFormView {
   tasks: ExamTaskView[]
   title: string
 }
+
+/**
+ * What asking for a practice exam gives. Incomplete: a part misses tasks, or
+ * the form names one that learners can't get (retired, unpublished). The
+ * points from which A2 and B1 are reached only hold for a whole exam, so an
+ * incomplete one comes without its tasks.
+ */
+export type ExamFormResult = { form: ExamFormView; kind: 'whole' } | { kind: 'incomplete' }

@@ -3,8 +3,9 @@ import 'server-only'
 import type { ExamTask } from '@payload-types'
 import type { Payload } from 'payload'
 
+import { examPartKeys, examParts } from './parts'
 import { ExamRepository, type ExamTaskWithoutAnswers } from './repository'
-import type { ExamFormView, ExamPhotoView, ExamTaskView, ExamTaskWithAnswers } from './types'
+import type { ExamFormResult, ExamPhotoView, ExamTaskView, ExamTaskWithAnswers } from './types'
 
 const textsOf = (rows: { text: string }[] | null | undefined) => (rows ?? []).map(({ text }) => text)
 
@@ -90,17 +91,18 @@ export class ExamService {
     return task ? toViewWithAnswers(task) : null
   }
 
-  /** A whole practice exam by its number, its tasks in exam order and without answers. */
-  async getForm(number: number): Promise<ExamFormView | null> {
+  /** A whole practice exam by its number, its tasks in exam order and without answers; null for no such exam. */
+  async getForm(number: number): Promise<ExamFormResult | null> {
     const form = await this.repository.findForm(number)
     if (!form) return null
     const ids = form.tasks.map((task) => (typeof task === 'object' ? task.id : task))
-    const tasks = new Map((await this.repository.findTasks(ids)).map((task) => [task.id, toView(task)]))
-    return {
-      id: form.id,
-      number: form.number,
-      tasks: ids.flatMap((id) => tasks.get(id) ?? []),
-      title: form.title,
-    }
+    const found = new Map((await this.repository.findTasks(ids)).map((task) => [task.id, toView(task)]))
+    const tasks = ids.flatMap((id) => found.get(id) ?? [])
+    // Counted per part too: a deleted task is gone from the form's own list.
+    const whole =
+      tasks.length === ids.length &&
+      examPartKeys.every((key) => tasks.filter(({ part }) => part === key).length === examParts[key].tasksPerForm)
+    if (!whole) return { kind: 'incomplete' }
+    return { form: { id: form.id, number: form.number, tasks, title: form.title }, kind: 'whole' }
   }
 }
