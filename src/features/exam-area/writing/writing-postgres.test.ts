@@ -244,6 +244,21 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
       expect((await opened()).first!.state).toBe('done')
     })
 
+    test('is done once, with one reservation each, by two copies of the program: instrumentation has its own of every module', async () => {
+      vi.resetModules()
+      const [copy, { AiService: CopyOfAi }] = await Promise.all([import('./runner'), import('@/lib/ai/service')])
+      const getPayload = async () => payload
+      const second = new copy.GradingRunner({ ai: new CopyOfAi({ getPayload, limits: { dailyRequests: 200, dailyUsd: 2, monthlyUsd: 1_000 }, provider }), payload: getPayload })
+      const original = runner()
+      expect(second.constructor).not.toBe(original.constructor)
+
+      provider.next = { outcome: 'answered', text: verdict('B1') }
+      await handedIn()
+      await Promise.all([original.work(), second.work(), original.work(), second.work()])
+      expect(await usage()).toHaveLength(1)
+      expect((await opened()).first!.state).toBe('done')
+    })
+
     test('that failed keeps its reason, and is only tried again when the learner asks', async () => {
       provider.next = { outcome: 'refused' }
       const id = await handedIn()
