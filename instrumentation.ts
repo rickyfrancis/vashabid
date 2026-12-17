@@ -4,7 +4,7 @@ import { parsePrivateHosts } from '@/lib/private-hosts'
 import { parseHttpsOnly } from '@/lib/security-headers'
 
 /** Runs once when the server starts. A setting that can't be followed stops the app here, with the reason in its log. */
-export function register() {
+export async function register() {
   if (process.env.NEXT_RUNTIME !== 'nodejs') return
 
   try {
@@ -17,4 +17,9 @@ export function register() {
     console.error(error instanceof Error ? error.message : error)
     process.exit(1)
   }
+  // A build runs this too, without a database.
+  if (process.env.NEXT_PHASE === 'phase-production-build') return
+  const { cleanUpEveryHour } = await import('@/features/voice-samples/clean-up')
+  const { voiceSampleService } = await import('@/features/voice-samples/create-service')
+  cleanUpEveryHour(() => voiceSampleService().cleanUp())
 }

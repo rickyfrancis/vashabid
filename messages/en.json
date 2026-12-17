@@ -1405,6 +1405,85 @@
     "shadowSentence": "Shadow",
     "shadowSentenceLabel": "Shadow “{sentence}”"
   },
+  "VoiceSamples": {
+    "metadataTitle": "Voice samples",
+    "metadataDescription": "Record three short voice samples to test speech recognition.",
+    "title": "Three short recordings",
+    "intro": "Please make three recordings of about one minute each. This page shows you what to do, step by step.",
+    "aboutTitle": "What happens to your recordings",
+    "about": {
+      "purpose": "We use them to test how well speech recognition understands people who are learning German. Nobody grades them.",
+      "place": "They are stored on this site's own server. Only you and an admin can listen to them, and they go to no other service.",
+      "time": "They are deleted after 30 days. You can delete them earlier at any time, on this page."
+    },
+    "hintsTitle": "Before you begin",
+    "hints": {
+      "room": "Find a quiet room.",
+      "phone": "Hold the phone about a hand's width from your mouth.",
+      "voice": "Speak as you always do.",
+      "mistakes": "Mistakes are welcome: please don't practise before, don't write anything down, and don't start again because of a mistake.",
+      "names": "You may make up names and addresses."
+    },
+    "agree": "I agree that my recordings are stored for up to 30 days and used to test speech recognition.",
+    "agreeFirst": "Please tick the box first. Without your agreement nothing is recorded or sent.",
+    "begin": "Go to the first recording",
+    "position": "Recording {number} of {total}",
+    "steps": {
+      "read-aloud": {
+        "title": "Read aloud",
+        "instruction": "Read the text aloud, at your own speed. If you get stuck, just go on."
+      },
+      "introduction": {
+        "title": "Introduce yourself",
+        "instruction": "Introduce yourself in German. Speak freely for about a minute. These words can help you:"
+      },
+      "weekend": {
+        "title": "Tell us about your weekend",
+        "instruction": "Answer these questions in German. Speak freely for about a minute:"
+      }
+    },
+    "start": "Start recording",
+    "asking": "Please allow the microphone.",
+    "recording": "Recording: please speak now.",
+    "stop": "Stop recording",
+    "time": "{time} of {limit}",
+    "recorded": "Your recording is ready. It has not been sent yet. Listen to it if you like, then send it.",
+    "stoppedAtLimit": "Two minutes are over, so the recording stopped. That is fine: you can send it.",
+    "yourRecording": "Your recording",
+    "again": "Record again",
+    "send": "Send recording",
+    "sending": "Sending… Please keep this page open.",
+    "sendAgain": "Send again",
+    "keepSent": "Keep the recording I sent",
+    "sent": "Recording {number} has been sent.",
+    "deleted": "The recording has been deleted.",
+    "deletedLater": "The recording has been deleted from your list, and nobody can listen to it any more. Its file could not be removed yet; this is tried again by itself.",
+    "notices": {
+      "microphone-missing": "No microphone was found. If you opened this page inside another app, open it in Chrome, Safari or Firefox. On a computer, connect a microphone. Then try again.",
+      "microphone-refused": "The microphone is blocked. Allow it for this site in your browser's settings, then try again.",
+      "insecure": "The microphone works only on a secure page. Open this page with an address that starts with https://.",
+      "nothing-recorded": "Nothing was recorded. Please try again.",
+      "too-large": "The recording is too large to send (more than 10 MB). Please record again and speak for about a minute.",
+      "too-long": "The recording is longer than two minutes. Please record again and speak for about a minute.",
+      "not-audio": "The server can't read this recording. Please record again, or use another browser.",
+      "lost-connection": "The recording could not be sent: the connection was lost. It is still here. Check your internet connection and send it again.",
+      "signed-out": "You are not signed in any more. Your recording is still here: sign in again in another tab, then come back and send it again.",
+      "send-failed": "Something went wrong and the recording was not sent. It is still here: please send it again.",
+      "delete-failed": "The recording could not be deleted. Check your internet connection and that you are signed in, then try again."
+    },
+    "doneTitle": "Thank you!",
+    "done": "All three recordings have arrived. You don't need to do anything else: we now use them to test speech recognition. They are deleted by themselves after 30 days.",
+    "sentTitle": "Your sent recordings",
+    "sentFacts": "Length {time}. Deleted on {date} at the latest.",
+    "playLabel": "Play: {title}",
+    "replace": "Replace",
+    "replaceLabel": "Replace: {title}",
+    "delete": "Delete",
+    "deleteLabel": "Delete: {title}",
+    "deleteQuestion": "Delete this recording for good?",
+    "deleteYes": "Yes, delete",
+    "deleteNo": "No, keep it"
+  },
   "Legal": {
     "eyebrow": "About this site",
     "lastChanged": "Last changed on {date}.",

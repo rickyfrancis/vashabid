@@ -37,7 +37,14 @@ describe("the site's content security policy", () => {
     expect(policy).toEqual({ ...others, 'media-src': ['https://upload.wikimedia.org', 'https://tatoeba.org', 'blob:'] })
   })
 
-  it.each(['/en', '/en/shadowing/more', '/fr/shadowing', '/shadowing', '/en/batches/1/reading'])('plays only the recording hosts on %s', (pathname) => {
+  it.each(['/en/exam/voice-samples', '/bn/exam/voice-samples'])('lets %s play the samples recorded and sent there (#133), and nothing from elsewhere', (pathname) => {
+    const policy = directives(contentSecurityPolicy('site', { development: false, nonce: 'abc', pathname }))
+    const others = directives(contentSecurityPolicy('site', { development: false, nonce: 'abc', pathname: '/en' }))
+
+    expect(policy).toEqual({ ...others, 'media-src': ["'self'", 'blob:'] })
+  })
+
+  it.each(['/en', '/en/exam', '/en/exam/voice-samples/audio/1', '/exam/voice-samples', '/en/shadowing/more', '/fr/shadowing', '/shadowing', '/en/batches/1/reading'])('plays only the recording hosts on %s', (pathname) => {
     const policy = directives(contentSecurityPolicy('site', { development: false, nonce: 'abc', pathname }))
 
     expect(policy['media-src']).toEqual(['https://upload.wikimedia.org', 'https://tatoeba.org'])
@@ -105,6 +112,14 @@ describe('the permissions policy', () => {
     expect(permissionsPolicy('/en/shadowing')).toBe('camera=(), geolocation=(), microphone=(self)')
     expect(permissionsPolicy('/bn/shadowing')).toBe('camera=(), geolocation=(), microphone=(self)')
     for (const pathname of ['/shadowing', '/fr/shadowing', '/en/shadowing/more', '/en/words/shadowing']) {
+      expect(permissionsPolicy(pathname)).toBe('camera=(), geolocation=(), microphone=()')
+    }
+  })
+
+  it('and to the page for voice samples (#133)', () => {
+    expect(permissionsPolicy('/en/exam/voice-samples')).toBe('camera=(), geolocation=(), microphone=(self)')
+    expect(permissionsPolicy('/bn/exam/voice-samples')).toBe('camera=(), geolocation=(), microphone=(self)')
+    for (const pathname of ['/exam/voice-samples', '/en/exam', '/en/exam/voice-samples/audio', '/en/exam/voice-samples/audio/1']) {
       expect(permissionsPolicy(pathname)).toBe('camera=(), geolocation=(), microphone=()')
     }
   })
