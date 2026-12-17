@@ -80,7 +80,8 @@ describe('the AI of the app', () => {
     expect(await ai().text({ ...request, data: [] })).toEqual({ kind: 'not-available' })
     expect(await ai().consent({ id: 1 })).toEqual({ kind: 'not-available' })
     expect(ai()).toBe(ai())
-  })
+    // It loads Payload with every collection.
+  }, 30_000)
 
   test.each([
     ['fake', ''],
