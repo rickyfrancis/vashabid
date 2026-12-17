@@ -1445,7 +1445,7 @@
     },
     "visit": {
       "title": "When you visit the site",
-      "reading": "You can read the German content without an account. The site has no advertising and collects no visitor statistics.",
+      "reading": "{readers, select, members {This site is only for people with an account.} other {You can read the German content without an account.}} The site has no advertising and collects no visitor statistics.",
       "address": "Your browser sends your IP address with every request, as on any site. The app does not save it in its database. To limit how often one visitor can sign up, try to sign in, send a report, ask for an email or use the programming interface (API), it keeps a code computed from the address (a hash) in its working memory. Such a request counts for a limited time, normally up to an hour. The code is dropped with a later request of that kind, at the latest when the app restarts.",
       "search": "The app does not save what you search for or translate. It is part of the page's address, though, so it can appear in your browser's history and in the logs of our service providers.",
       "errors": "When something fails, the app writes an error message to its log so that we can repair it. The message can contain details of the request. How long logs are kept depends on the hosting."
@@ -1458,12 +1458,13 @@
     "account": {
       "title": "When you have an account",
       "intro": "The account lets you sign in and keeps your learning on every device. For this we store:",
-      "identity": "your display name, your email address and whether you confirmed it, your password as a salted hash and never as you typed it, your language settings, your role, whether the account is active, and when it was created, last changed and last given a new password through a link",
+      "identity": "your display name, your email address and whether you confirmed it, your password as a salted hash and never as you typed it, your language settings, your role, whether the account is active, the parts of the site an admin switched on for you, and when it was created, last changed and last given a new password through a link",
       "signIns": "each sign-in as a random number with its start and its end after 7 days, removed when you sign out or, once it has ended, when you next sign in; and how many wrong passwords in a row were entered, as five of them lock the account for 10 minutes",
       "profile": "what you told us about your learning: the languages you want explanations in, your goal, how you like to practise, your minutes a day, your German level and your learning options",
       "learning": "your vocabulary, your review cards and each answer you gave in a review, your exercise results, the grammar topics you marked as done, the sentences you marked as read, the sentences you shadowed on each day and how hard you found them if you said so, and your progress of each day you were active",
       "hooks": "the memory hooks you write yourself",
       "links": "a hash of the links we sent you by email and when they expire, until you use the link or a new one replaces it; a new address or password can end it earlier",
+      "invited": "If an admin made the account for you, they entered your name and email address.",
       "access": "Other learners see none of this. Editors can see your name, your email address, your settings and what you told us about your learning. Admins can also see the rest, but never your password.",
       "kept": "All of this stays until the account is deleted, by you in the settings or by an admin. An account you no longer use is not deleted by itself.",
       "deletion": "Deletion takes effect at once and covers everything in this list. Reports you sent while signed in stay, without the link to your account and without the email address you gave. Copies in backups remain until those backups are replaced."
@@ -1488,7 +1489,7 @@
     },
     "emails": {
       "title": "Emails",
-      "sent": "If this site is set up for email, it sends you a link to confirm your address after you sign up (it works for 3 days), a link to set a new password when somebody asks for one (1 hour), and a notice when such a link has set a new password. It sends nothing else by itself, such as a newsletter.",
+      "sent": "If this site is set up for email, it sends you a link to confirm your address after you sign up (it works for 3 days), an invitation with a link to set your password when an admin makes an account for you or sends it again (it works for 7 days), a link to set a new password when somebody asks for one (1 hour), and a notice when such a link has set a new password. It sends nothing else by itself, such as a newsletter.",
       "provider": "An email delivery service gets your address and the text of the email to deliver it. To limit how many emails one address gets, the app keeps the address in its working memory, where it counts for an hour and is dropped like the code from your IP address."
     },
     "hosts": {
@@ -1528,12 +1529,12 @@
     "description": "What this site offers and the terms on which you may use it.",
     "offer": {
       "title": "What the site offers",
-      "text": "This site helps you learn German, with explanations in English and Bangla: words, grammar, phrases, example sentences, exercises and reviews. You can read the German content without an account, and there is nothing to buy. Who runs the site is in the <legal>legal notice</legal>; “we” on this page means them."
+      "text": "This site helps you learn German, with explanations in English and Bangla: words, grammar, phrases, example sentences, exercises and reviews. {readers, select, members {You need an account to use it} other {You can read the German content without an account}}, and there is nothing to buy. Who runs the site is in the <legal>legal notice</legal>; “we” on this page means them."
     },
     "accounts": {
       "title": "Accounts",
       "need": "You need an account to collect words, review them and see your progress.",
-      "own": "Sign up with an email address of your own, and keep your password to yourself.",
+      "own": "{signup, select, open {Sign up with an email address of your own, and keep your password to yourself.} other {Accounts on this site are by invitation. Keep your password to yourself.}}",
       "delete": "You can delete your account in the settings at any time. What happens to your data then is in the <privacy>privacy policy</privacy>.",
       "suspend": "We can suspend or delete an account that is used against these terms."
     },

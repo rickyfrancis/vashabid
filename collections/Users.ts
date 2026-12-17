@@ -13,9 +13,10 @@ import {
   nobodyField,
   userRoles,
 } from '../src/lib/payload/access'
+import type { AccountFeature } from '../src/features/account-features/features'
 import { locales } from '../src/features/i18n/types'
 import { supportModes } from '../src/features/i18n/support-mode'
-import { decideOnAddress } from '../src/lib/payload/old-address'
+import { noteDecisions } from '../src/lib/payload/old-decisions'
 import { forgottenPasswordEndpoints } from './endpoints/forgotten-password'
 import { invitationEndpoint } from './endpoints/invitation'
 import { keepPasswordUnknown, sendInvitation } from './hooks/invitations'
@@ -82,8 +83,8 @@ export const Users: CollectionConfig = {
   hooks: {
     afterChange: [sendInvitation],
     afterOperation: [forgetSuccessfulLogin],
-    // `decideOnAddress` last: it looks at what the others made of the address.
-    beforeChange: [endOpenLinks, decideOnAddress],
+    // `noteDecisions` last: it looks at what the others made of the data.
+    beforeChange: [endOpenLinks, noteDecisions],
     beforeLogin: [rejectSuspendedLogin],
     beforeDelete: [removeAccountData],
     beforeOperation: [refuseClosedSignup, enforceSignupRateLimit, limitFailedLogins, keepLastAdmin],
@@ -171,6 +172,25 @@ export const Users: CollectionConfig = {
       type: 'date',
       access: { create: nobodyField, update: nobodyField },
       hidden: true,
+    },
+    {
+      // Not in the session token: `hasFeature` asks the user from the database, so a change counts at once.
+      name: 'features',
+      type: 'select',
+      access: {
+        create: canManageUserSecurityFields,
+        read: canManageUserSecurityFields,
+        update: canManageUserSecurityFields,
+      },
+      admin: {
+        description: 'Parts of the site only this account gets. An admin gets none by being one.',
+        position: 'sidebar',
+      },
+      hasMany: true,
+      options: [
+        { label: 'Exam area', value: 'exam' },
+        { label: 'AI', value: 'ai' },
+      ] satisfies { label: string; value: AccountFeature }[],
     },
     {
       name: 'uiLocale',

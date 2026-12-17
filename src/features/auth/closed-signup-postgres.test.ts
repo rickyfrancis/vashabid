@@ -45,7 +45,7 @@ describe.skipIf(!process.env.DATABASE_URL)('with SIGNUP=invitation (real Postgre
     let as: ApiAccount | null = null
     if (who === 'suspended admin') {
       as = await api.account(`by-${who}`, 'admin')
-      await payload.db.updateOne({ collection: 'users', data: { accountStatus: 'suspended' }, id: as.id })
+      await payload.update({ collection: 'users', data: { accountStatus: 'suspended' }, id: as.id, overrideAccess: true })
     } else if (who !== 'visitor') as = await api.account(`by-${who}`, who)
     const before = await accounts()
     const data = someone(`made-by-${who.replace(' ', '-')}`)

@@ -9,7 +9,7 @@ import {
 } from 'payload'
 
 import { transactionOf } from '@/lib/worter-import/conflict-lock'
-import { withoutOldAddress } from './old-address'
+import { withoutOldDecisions } from './old-decisions'
 import { withoutOldCredentials } from './old-credentials'
 
 /**
@@ -34,8 +34,8 @@ export async function lockUser(req: PayloadRequest, id: number | string, to: 'de
  * that overlaps the deletion would insert the account again, with its email
  * and password hash. Here an update of a user locks the row first, and writes
  * nothing when it is gone, nor credentials from before a password reset
- * (`withoutOldCredentials`), nor an address it is not there to change
- * (`withoutOldAddress`).
+ * (`withoutOldCredentials`), nor an address, role, status or feature it is
+ * not there to change (`withoutOldDecisions`).
  */
 export function keepDeletedUsersDeleted<T extends BaseDatabaseAdapter>(adapter: DatabaseAdapterObj<T>): DatabaseAdapterObj<T> {
   return {
@@ -52,7 +52,7 @@ export function keepDeletedUsersDeleted<T extends BaseDatabaseAdapter>(adapter: 
         try {
           let updated = null
           if (await lockUser(req, update.id, 'update')) {
-            const data = await withoutOldAddress(req, update.id, await withoutOldCredentials(req, update.id, update.data))
+            const data = await withoutOldDecisions(req, update.id, await withoutOldCredentials(req, update.id, update.data))
             updated = await updateOne.call(database, { ...update, data, req })
           }
           if (startedHere) await commitTransaction(req)

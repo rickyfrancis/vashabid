@@ -76,7 +76,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the API of a site for members only (
     const ended = await api.account('api-ended', 'learner')
     const suspended = await api.account('api-suspended', 'learner')
     await payload.update({ collection: 'users', data: { password: 'another-long-password' }, id: ended.id, overrideAccess: true })
-    await payload.db.updateOne({ collection: 'users', data: { accountStatus: 'suspended' }, id: suspended.id })
+    await payload.update({ collection: 'users', data: { accountStatus: 'suspended' }, id: suspended.id, overrideAccess: true })
 
     expect((await api.call('GET', 'words', ended)).status).toBe(401)
     expect((await api.call('GET', 'words', suspended)).status).toBe(401)

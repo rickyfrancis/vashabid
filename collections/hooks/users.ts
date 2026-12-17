@@ -212,6 +212,7 @@ export const forceLearnerDefaults: CollectionBeforeValidateHook = ({
     ...(data ?? {}),
     accountStatus: 'active',
     addressConfirmed: false,
+    features: [],
     role: 'learner',
   }
 }

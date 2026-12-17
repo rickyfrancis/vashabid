@@ -3,9 +3,12 @@ import { createHash } from 'node:crypto'
 import { sql } from '@payloadcms/db-postgres/drizzle'
 import { drizzle } from '@payloadcms/db-postgres/drizzle/node-postgres'
 import { jwtVerify } from 'jose'
+import type { NextRequest } from 'next/server'
 
 /** The cookie Payload keeps the session in. */
-export const SESSION_COOKIE = 'payload-token'
+const SESSION_COOKIE = 'payload-token'
+
+export const sessionToken = (request: NextRequest) => request.cookies.get(SESSION_COOKIE)?.value
 
 let database: ReturnType<typeof connect> | undefined
 

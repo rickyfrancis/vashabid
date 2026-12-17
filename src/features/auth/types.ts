@@ -1,3 +1,4 @@
+import type { AccountFeature } from '@/features/account-features/features'
 import type { SupportMode } from '@/features/i18n/support-mode'
 import type { Locale } from '@/features/i18n/types'
 import type { UserRole } from '@/lib/payload/access'
@@ -29,6 +30,8 @@ export interface SessionUser {
   addressConfirmed: boolean
   displayName: string
   email: string
+  /** What an admin switched on for this account (#130); ask `hasFeature`. */
+  features: AccountFeature[]
   id: number | string
   role: UserRole
   supportMode: SupportMode

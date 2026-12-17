@@ -39,8 +39,8 @@ export default async function proxy(request: NextRequest) {
 async function isClosed(request: NextRequest, answered: Response): Promise<boolean> {
   // A redirect, to the address with its language, shows nothing and is followed by a request that is asked again.
   if (isOpenToEverybody(request.nextUrl.pathname) || answered.headers.has('location')) return false
-  const { isMember, SESSION_COOKIE } = await import('@/lib/private-installation/member')
-  return !(await isMember(request.cookies.get(SESSION_COOKIE)?.value))
+  const { isMember, sessionToken } = await import('@/lib/private-installation/member')
+  return !(await isMember(sessionToken(request)))
 }
 
 function answer(request: NextRequest): Response {

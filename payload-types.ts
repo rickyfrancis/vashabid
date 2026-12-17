@@ -201,6 +201,10 @@ export interface User {
    */
   addressConfirmed?: boolean | null;
   passwordResetAt?: string | null;
+  /**
+   * Parts of the site only this account gets. An admin gets none by being one.
+   */
+  features?: ('exam' | 'ai')[] | null;
   uiLocale: 'en' | 'bn';
   supportMode: 'en' | 'bn' | 'both';
   updatedAt: string;
@@ -3654,6 +3658,7 @@ export interface UsersSelect<T extends boolean = true> {
   accountStatus?: T;
   addressConfirmed?: T;
   passwordResetAt?: T;
+  features?: T;
   uiLocale?: T;
   supportMode?: T;
   updatedAt?: T;
