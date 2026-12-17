@@ -131,7 +131,7 @@ pnpm run ci        # Full CI pipeline: lint → test → build → seed → e2e
 ```
 
 The CI pipeline runs the idempotent seed command after the production build and
-before Playwright. In GitHub Actions this initializes the disposable PostgreSQL
+before Playwright. In GitHub Actions this initializes each job's disposable PostgreSQL
 service while `DATABASE_PUSH=true`; the subsequent `next start` process still
 runs with production schema push disabled. Staging and production deployments
 continue to use committed migrations rather than schema push or CI seeding.
@@ -162,7 +162,10 @@ FEEDBACK_RATE_LIMIT=1000 SIGNUP_RATE_LIMIT=1000 LOGIN_RATE_LIMIT=1000 API_RATE_L
 servers of their own from the last production build, on free ports, to test settings. Run `pnpm build` first; without a build they are skipped.
 
 Use `pnpm run ci` because `pnpm ci` is pnpm's built-in frozen-install command.
-The package script is the verification pipeline used by GitHub Actions. Coolify
+It runs every check one after another. GitHub Actions runs the same steps in
+parallel jobs (`.github/workflows/ci.yml`): lint, the unit tests in 2 shards and
+the browser tests in 5, each on a database of its own. The last job, `verify`,
+passes only if all of them did. A step added to one belongs in the other. Coolify
 builds the application with `pnpm build`; its production start command applies
 pending migrations before starting Next.js.
 
