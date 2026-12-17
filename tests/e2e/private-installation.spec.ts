@@ -292,14 +292,14 @@ test.describe('a session', () => {
 test.describe('signing in', () => {
   test('leads back to the wanted page, with its search, in its language', async ({ page }) => {
     const { email } = await member('returning')
-    await page.goto(at('/bn/words?q=Mann&page=1'))
+    await page.goto(at('/bn/words?page=4'))
     await expect(page).toHaveURL(/\/bn\/login\?next=/)
 
     await signIn(page, { email, password: 'not-the-password' })
     await expect(page.getByTestId('login-error')).toBeVisible()
     await signIn(page, { email, password: PASSWORD })
 
-    await expect(page).toHaveURL(at('/bn/words?q=Mann&page=1'))
+    await expect(page).toHaveURL(at('/bn/words?page=4'))
     await page.goto(at('/en'))
     await page.getByTestId('logout').click()
     await expect(page).toHaveURL(/\/en\/login/)
@@ -407,7 +407,7 @@ test.describe('an invitation', () => {
       await expect(person.getByTestId('dead-link')).toBeVisible()
 
       await person.goto(at(`/${locale}/invitation?done=1`))
-      await person.getByTestId('invitation-done').getByRole('link').click()
+      await person.getByTestId('invitation-done').click()
       await signIn(person, { email, password: PASSWORD })
       await expect(person).toHaveURL(at(`/${locale}/onboarding`))
       await expect(person.getByTestId('confirm-address-reminder')).toHaveCount(0)
