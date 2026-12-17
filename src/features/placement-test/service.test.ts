@@ -7,10 +7,10 @@ import type { GivenAnswer } from './types'
 
 const types = ['noun', 'verb', 'adjective'] as const
 
-/** 12 words a batch of three parts of speech, each with a meaning of its own. */
-function wordList(batches: number): PlacementWord[] {
-  return Array.from({ length: batches * 12 }, (_, index) => ({
-    batch: Math.floor(index / 12) + 1,
+/** Words of three parts of speech, each with a meaning of its own. */
+function wordList(batches: number, perBatch = 12): PlacementWord[] {
+  return Array.from({ length: batches * perBatch }, (_, index) => ({
+    batch: Math.floor(index / perBatch) + 1,
     headword: `Wort${index + 1}`,
     id: index + 1,
     meanings: [`meaning${index + 1}`, `other${index + 1}`],
@@ -51,7 +51,7 @@ describe('PlacementTestService', () => {
   })
 
   test('two words written alike are not both asked while there are others', async () => {
-    const words = wordList(40).map((word) => ({ ...word, headword: `Wort${Math.ceil(word.id / 2)}` }))
+    const words = wordList(40, 40).map((word) => ({ ...word, headword: `Wort${Math.ceil(word.id / 2)}` }))
     for (let known = 0; known <= 40; known += 4) {
       const { asked } = await takeTest(words, (word) => word.batch <= known)
       expect(new Set(asked.map(({ headword }) => headword)).size).toBe(asked.length)
