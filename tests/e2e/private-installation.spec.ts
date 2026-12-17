@@ -526,6 +526,31 @@ test.describe('an invitation', () => {
   })
 })
 
+test('an invited person with the exam feature comes from the link to the exam area, and back to it (#136)', async ({ page }) => {
+  const email = uniqueEmail('invited-exam')
+  const made = await api(
+    'POST',
+    'users',
+    { displayName: 'Invited', email, features: ['exam'], role: 'learner', supportMode: 'en', uiLocale: 'en' },
+    cookieOf(await tokenOf(ADMIN)),
+  )
+  expect(made.status).toBe(201)
+  await page.goto(linkIn((await mail.to(email))[0]))
+  await page.locator('input[name="password"]').fill(PASSWORD)
+  await page.getByTestId('new-password-submit').click()
+  await page.getByTestId('invitation-done').click()
+  await signIn(page, { email, password: PASSWORD })
+  await expect(page).toHaveURL(at('/en/onboarding'))
+  await page.getByTestId('onboarding-submit').click()
+  await expect(page).toHaveURL(at('/en/exam'))
+  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
+
+  await page.context().clearCookies()
+  await page.goto(at('/en/login'))
+  await signIn(page, { email, password: PASSWORD })
+  await expect(page).toHaveURL(at('/en/exam'))
+})
+
 test('an admin switches a feature on for one account, and nobody else sees it', async ({ browser, page }) => {
   const { admin, email, id, token } = await member('features')
   await signInToAdmin(page)
