@@ -2,7 +2,16 @@ import { NextRequest, NextResponse } from 'next/server'
 import createMiddleware from 'next-intl/middleware'
 import { routing } from '@/features/i18n/routing'
 import { isPrivateHost, isUploadedImage, plainNotFound } from '@/lib/private-hosts'
-import { contentSecurityPolicy, httpsOnlyHeader, isHttpsOnly, permissionsPolicy, tokenPageHeaders } from '@/lib/security-headers'
+import { isMembersOnly } from '@/lib/private-installation'
+import { isOpenToEverybody, signInFirst } from '@/lib/private-installation/members-only'
+import {
+  contentSecurityPolicy,
+  httpsOnlyHeader,
+  isHttpsOnly,
+  noIndexHeader,
+  permissionsPolicy,
+  tokenPageHeaders,
+} from '@/lib/security-headers'
 
 const localize = createMiddleware(routing)
 
@@ -13,15 +22,32 @@ const localizeInPlace = createMiddleware({
   localePrefix: 'never',
 })
 
-export default function proxy(request: NextRequest) {
-  const response = answer(request)
-  // `HTTPS_ONLY` is a setting of the running app, so `next.config.ts`, which is fixed at build, can't do this.
+export default async function proxy(request: NextRequest) {
+  const membersOnly = isMembersOnly()
+  const answered = answer(request)
+  const response = membersOnly && (await isClosed(request, answered)) ? signInFirst(request) : answered
+  // These are settings of the running app, so `next.config.ts`, which is fixed at build, can't do this.
   if (isHttpsOnly(request.headers)) response.headers.set(httpsOnlyHeader.key, httpsOnlyHeader.value)
+  if (membersOnly) response.headers.set(noIndexHeader.key, noIndexHeader.value)
   return response
+}
+
+/**
+ * Whether the request has to be refused on a site for members only (#130). Every page, its data and every server action
+ * comes through here on its way, on a first visit and on each step within the site, and each time the database is asked.
+ */
+async function isClosed(request: NextRequest, answered: Response): Promise<boolean> {
+  // A redirect, to the address with its language, shows nothing and is followed by a request that is asked again.
+  if (isOpenToEverybody(request.nextUrl.pathname) || answered.headers.has('location')) return false
+  const { isMember, SESSION_COOKIE } = await import('@/lib/private-installation/member')
+  return !(await isMember(request.cookies.get(SESSION_COOKIE)?.value))
 }
 
 function answer(request: NextRequest): Response {
   const { pathname } = request.nextUrl
+
+  // No page: the headers of `next.config.ts` fit.
+  if (/^\/_next\/(?:static\/|image$)/.test(pathname)) return NextResponse.next()
 
   if (isUnder('/api', pathname)) {
     const path = pathname.split('/').slice(2)
@@ -44,7 +70,7 @@ function answer(request: NextRequest): Response {
 const DOWNLOAD = new RegExp(`^/(?:${routing.locales.join('|')})/settings/data$`)
 
 /** The pages a link from an email opens (#107): whoever has their address can use the link. */
-const HOLDS_TOKEN = /\/(?:reset-password|confirm-address)\/?$/
+const HOLDS_TOKEN = /\/(?:reset-password|confirm-address|invitation)\/?$/
 
 /** Files, and addresses that look like one. Next.js answers some of these with a page too, such as `/en/no.such`. */
 const NOT_LOCALIZED = /^\/(?:_next|_vercel)|\./
@@ -94,8 +120,8 @@ function isUnder(route: string, pathname: string) {
 
 export const config = {
   matcher: [
-    // Everything that can be a page. `/admin` and `/api` have entries of their own.
-    '/((?!api(?:/|$)|admin(?:/|$)|_next/static/|_next/image).*)',
+    // Everything that can be a page, and the files. `/admin` and `/api` have entries of their own.
+    '/((?!api(?:/|$)|admin(?:/|$)).*)',
     '/admin/:path*',
     // All but large and chunked bodies: Next.js cuts a body the proxy sees at 10 MB, and the API would get a broken one.
     // The API's own route file checks every request, those too.
