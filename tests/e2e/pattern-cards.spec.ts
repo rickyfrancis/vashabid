@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
+import { keepFirstAnswer } from './support/sent'
+
 // Pattern cards (#94). The seed fixture has three masculine nouns with their
 // cases, Mann, Moment and Angsthase. The learner knows all three, so with two
 // slots a day the first two patterns that they fit get a card: the definite
@@ -51,13 +53,14 @@ test('pattern cards in English: one answered wrong, one right; both in the log, 
 
   await page.goto('/en/review')
   await expect(page.getByTestId('review-preview')).toHaveText('No cards due · no new words today · 2 new form cards today')
-  const started = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/en/review'))
+  const sent = await keepFirstAnswer(page, '/en/review')
   await page.getByRole('button', { name: 'Start review' }).click()
 
   // The definite article first. What the server sent has the question, not the answer.
   const card = page.getByTestId('review-card')
   await expect(card.getByText('Card 1 of 2')).toBeVisible()
-  expect(await (await started).text()).not.toMatch(/\bden (Mann|Moment|Angsthasen)/)
+  expect(sent()).toMatch(/"noun":"der (Mann|Moment|Angsthase)"/)
+  expect(sent()).not.toMatch(/\bden (Mann|Moment|Angsthasen)/)
   await expect(card).toContainText('Akkusativ, definite article (der/die/das)')
   const first = await nounAsked(page, singular)
   const field = page.getByRole('textbox', { name: 'Article and noun' })

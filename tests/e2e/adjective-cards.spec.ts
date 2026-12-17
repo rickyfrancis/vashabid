@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
+import { keepFirstAnswer } from './support/sent'
+
 // Pattern cards about adjective endings (#95). In the seed fixture the
 // learner's three masculine nouns have no collocation with an adjective of
 // theirs, so they are asked with gut or schön, which suit most nouns. They fit
@@ -34,15 +36,7 @@ async function startWithAdjectiveCards(page: Page, locale: 'bn' | 'en') {
   await expect(page.getByTestId('learning-options-saved')).toBeVisible()
 
   await page.goto(`/${locale}/review`)
-  // What the server sends, read on its way: the browser may drop a response's body before a test reads it.
-  let sent = ''
-  await page.route(`**/${locale}/review`, async (route) => {
-    if (route.request().method() !== 'POST') return route.fallback()
-    const response = await route.fetch()
-    const body = await response.text()
-    sent ||= body
-    await route.fulfill({ body, response })
-  })
+  const sent = await keepFirstAnswer(page, `/${locale}/review`)
   await page.getByRole('button', { name: locale === 'en' ? 'Start review' : 'রিভিউ শুরু করুন' }).click()
   // The article patterns: each left empty, which is recorded as again.
   const card = page.getByTestId('review-card')
@@ -53,8 +47,7 @@ async function startWithAdjectiveCards(page: Page, locale: 'bn' | 'en') {
     await expect(page.getByTestId('review-answer')).toBeVisible()
     await page.keyboard.press('Space')
   }
-  await page.unroute(`**/${locale}/review`)
-  return sent
+  return sent()
 }
 
 /** The question as shown, its gap's name for screen readers left out. */
