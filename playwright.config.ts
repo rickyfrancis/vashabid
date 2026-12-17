@@ -22,6 +22,8 @@ const E2E_ENV = {
   SIGNUP_RATE_LIMIT: '1000',
   // And for API requests: here every sign-in and every visitor has one address.
   API_RATE_LIMIT: '1000',
+  // And for failed sign-ins.
+  LOGIN_RATE_LIMIT: '1000',
 }
 
 export default defineConfig({

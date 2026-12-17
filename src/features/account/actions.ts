@@ -1,5 +1,6 @@
 'use server'
 
+import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 
 import { clearAuthCookie } from '@/features/auth/cookies.server'
@@ -26,7 +27,11 @@ export async function deleteAccount(
 
   let result: DeleteAccountResult
   try {
-    result = await new AccountService().deleteOwnAccount(session.user, typeof password === 'string' ? password : '')
+    result = await new AccountService().deleteOwnAccount(
+      session.user,
+      typeof password === 'string' ? password : '',
+      await headers(),
+    )
   } catch (error) {
     console.error('Could not delete an account', error)
     return { status: 'failed' }
