@@ -76,7 +76,7 @@ describe('read marks', () => {
   test('go with the learner when the account is deleted', async () => {
     expect(Users.hooks?.beforeDelete).toContain(removeAccountData)
     const deleteMany = vi.fn(async () => {})
-    const req = { payload: { db: { deleteMany } } } as unknown as PayloadRequest
+    const req = { payload: { db: { deleteMany, find: async () => ({ docs: [] }) } } } as unknown as PayloadRequest
 
     await removeAccountData({ collection: Users as never, context: {}, id: 17, req })
 
