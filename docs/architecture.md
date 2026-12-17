@@ -1422,8 +1422,8 @@ are the exam area, below.
 
 ## Exam area
 
-The learner pages of exam practice (#136): `/exam` (Today), `/exam/practise`, `/exam/practise/speaking/<task>` and
-`/exam/results`, in `src/features/exam-area/`. "Words" leads to the review the site already has.
+The learner pages of exam practice (#136): `/exam` (Today), `/exam/practise`, `/exam/practise/speaking/<task>`,
+`/exam/practise/reading/<task>` with `/exam/practise/reading/attempt/<attempt>` (#139) and `/exam/results`, in `src/features/exam-area/`. "Words" leads to the review the site already has.
 
 - **Access.** Every page, its `generateMetadata` and every action starts with `requireFeature('exam')`, because a layout
   does not guard an action. `access.test.ts` finds the pages, routes and action files by itself and calls each one without the feature,
@@ -1431,17 +1431,33 @@ The learner pages of exam practice (#136): `/exam` (Today), `/exam/practise`, `/
 - **Days** (`days.ts`) are those of `Europe/Berlin`, where the exam is, stored as midnight UTC of that date. The review
   keeps its UTC day.
 - **The plan for the day** (`plan.ts`) is pure: what there is to do (`DayBasis`), the day and the minutes give the same
-  plan every time. `today.server.ts` asks the review, the grammar path, the reading pool, shadowing and the speaking tasks. The first
+  plan every time. `today.server.ts` asks the review, the grammar path, the reading pool, shadowing, the speaking tasks and `item-tasks/`. The first
   visit of a day stores that basis in the exam profile, so the plan stays while its entries get done; the next day's
   overwrites it with the ticks, so nothing piles up.
 - **Speaking for two** (`speaking/`). `run.ts` is a pure state machine: steps, who is A and B, and a clock that takes the
   time as a parameter. The screen adds the ticking and, where the browser has it, the wake lock. Possible answers
   are fetched by an action only when somebody asks. Names and speech never leave the browser; finishing stores the task and the day.
+- **Tasks with exam items** (`item-tasks/`, #139) knows nothing of reading, so that listening and whole exams can use it.
+  - `ItemTaskService` begins an attempt, keeps answers as they are given, and checks them. What it returns before
+    checking has no right answer, explanation or title; a Postgres test looks for every one of them, and the e2e test does so in
+    everything the browser receives.
+  - `rules.ts` holds what is accepted as an answer and the minutes of each part under exam conditions, the 45 minutes of
+    *Lesen* shared out in one table. The deadline is a time in the database. Answers are refused from 5 seconds after it.
+  - No job runs at the deadline: the screen hands in by itself, and an attempt that nobody came back to is handed in at the next
+    read, as of its deadline.
+  - Beginning and saving are one SQL statement each and finishing locks the row, so two windows can't begin one task twice or lose
+    an answer. A task has at most one open attempt, and beginning it again goes on with that.
+  - `progress.ts` is pure: right at first try, when what was wrong comes back (after 3 days, then after 10), and which part
+    needs practice most.
+  - `use-attempt.ts` keeps answers on the screen while the connection is gone, and sends them again.
+- **Reading** (`reading/`) adds the page: the texts beside the items, the words of a text that Vashabid has (found by the token
+  linker of the examples; only their slug goes to the browser, the meaning on request and in practice only), and the **proving
+  passage**. The task has no field for it, so a quotation in the explanation is marked where it stands exactly once in the texts.
 - **Results** (`results/`). `paper.ts` checks the typed points by the table of `src/features/exam/scoring.ts` and takes
   levels and the overall result from there. What is missing for B1 is found by asking that module about every way up, so the rule
   is written down once.
-- **Collections** `exam-profiles` (one per learner) and `exam-attempts` (`kind`: `speaking` or `paper`; attempts on
-  screen, #51, can become a third). Learners read their own through the API; only the site writes them.
+- **Collections** `exam-profiles` (one per learner) and `exam-attempts` (`kind`: `speaking`,
+  `paper` or `items`, the answers to one task). Learners read their own through the API; only the site writes them.
 
 ## CMS content foundations
 

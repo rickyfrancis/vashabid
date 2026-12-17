@@ -43,7 +43,8 @@ import, and comes back when its file does.
   addresses; no real people, and no phone numbers that could be somebody's.
 - **Letters go by place.** Options, statements and ads have no letters in the file: the first is `a`, the second `b`.
 - **Every item has an explanation**: `english`, and `german` in simple German (about A2). Say why the answer is right
-  and, where it helps, why the tempting one is wrong. No Bangla.
+  and, where it helps, why the tempting one is wrong. No Bangla. Where the text proves it, quote its words exactly, in quotation
+  marks: after checking, Vashabid marks them in the text if they stand there once.
 - **Line breaks** in a text are `\n`. Texts are plain text: no Markdown, no HTML.
 - **Spread the right answers** over the options, and `richtig` and `falsch` too.
 
