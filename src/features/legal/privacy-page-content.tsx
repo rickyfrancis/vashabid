@@ -1,6 +1,7 @@
 import { useTranslations } from 'next-intl'
 
 import type { Operator } from '@/lib/operator'
+import { isMembersOnly } from '@/lib/private-installation'
 import { outsideHosts, siteCookies } from './browser-contacts'
 import { lastChanged } from './last-changed'
 import { EmailLink, LegalPage, NamedPoints, OperatorDetails, Points, Section, TextLink } from './legal-page'
@@ -11,6 +12,7 @@ import { EmailLink, LegalPage, NamedPoints, OperatorDetails, Points, Section, Te
  */
 export function PrivacyPageContent({ operator }: { operator: Operator | null }) {
   const t = useTranslations('Privacy')
+  const readers = isMembersOnly() ? 'members' : 'everybody'
 
   return (
     <LegalPage changed={lastChanged.privacy} description={t('description')} title={t('title')}>
@@ -20,7 +22,7 @@ export function PrivacyPageContent({ operator }: { operator: Operator | null }) 
       </Section>
 
       <Section title={t('visit.title')}>
-        <p>{t('visit.reading')}</p>
+        <p>{t('visit.reading', { readers })}</p>
         <p>{t('visit.address')}</p>
         <p>{t('visit.search')}</p>
         <p>{t('visit.errors')}</p>
@@ -43,6 +45,7 @@ export function PrivacyPageContent({ operator }: { operator: Operator | null }) 
             t('account.links'),
           ]}
         </Points>
+        <p>{t('account.invited')}</p>
         <p>{t('account.access')}</p>
         <p>{t('account.kept')}</p>
         <p>{t('account.deletion')}</p>

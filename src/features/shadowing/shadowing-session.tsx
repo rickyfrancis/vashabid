@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, typ
 
 import { Button, Card, buttonStyles } from '@/components/ui'
 import { FormAlert } from '@/features/auth/auth-form-parts'
+import { SignInInNewTab } from '@/features/auth/sign-in-in-new-tab'
 import { Link } from '@/features/i18n/navigation'
 import { RecordingCredit } from '@/features/recordings/recording-credit'
 import { SupportSnippet } from '@/features/words/support-snippet'
@@ -433,9 +434,12 @@ function SavingNotices({ kept }: { kept: ReturnType<typeof useKeptSentences> }) 
     return (
       <div className="mt-5 space-y-2">
         <FormAlert testId="shadowing-signed-out">{t('signedOut')}</FormAlert>
-        <Link className={linkStyles} href="/login">
-          {t('signIn')}
-        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button onClick={kept.retry} size="sm" variant="secondary">
+            {t('tryAgain')}
+          </Button>
+          <SignInInNewTab />
+        </div>
       </div>
     )
   }

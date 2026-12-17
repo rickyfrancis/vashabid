@@ -94,6 +94,22 @@ describe('a sentence whose first save failed', () => {
   })
 })
 
+describe('a session that has ended', () => {
+  test.each([
+    ['the action', () => actions.keepShadowedSentence.mockResolvedValueOnce('visitor')],
+    ['a site for members only', () => actions.keepShadowedSentence.mockRejectedValueOnce(new Error('session-ended'))],
+  ])('loses nothing, when %s says so: the sentence is kept after signing in', async (_who, refuse) => {
+    refuse()
+    const kept = open()
+    await act(async () => kept.current.keep('example-1'))
+    expect([kept.current.signedOut, kept.current.unsaved]).toEqual([true, 1])
+
+    await act(async () => kept.current.retry())
+    expect([kept.current.signedOut, kept.current.unsaved]).toEqual([false, 0])
+    expect(shadowed.of(7)).toEqual([{ day: '2026-12-17', rating: null, sentence: SENTENCE }])
+  })
+})
+
 describe('a rating that could not be saved', () => {
   test('is tried again for the same record, after midnight too, with the last one given', async () => {
     actions.rateShadowedSentence.mockResolvedValueOnce('error')

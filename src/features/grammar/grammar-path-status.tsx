@@ -7,11 +7,11 @@ import { useFormStatus } from 'react-dom'
 
 import { buttonStyles, Card } from '@/components/ui'
 import { FormAlert } from '@/features/auth/auth-form-parts'
+import { SignInInNewTab } from '@/features/auth/sign-in-in-new-tab'
 import type { GrammarDoneFormState } from '@/features/learning/grammar-done-form-state'
 import { setGrammarTopicDone } from '@/features/learning/grammar-path-actions'
 import { GrammarMark } from './grammar-mark'
 import type { GrammarPathTopicViewModel } from './grammar-path-view'
-import { SignInToSave } from './exercises/kept-results'
 
 const explanations = {
   done: 'doneExplained',
@@ -93,7 +93,7 @@ export function GrammarPathStatus({ path, slug }: { path: GrammarPathTopicViewMo
         {state.status === 'visitor' ? (
           <div className="mt-3 space-y-3" data-testid="grammar-done-signed-out">
             <FormAlert testId="grammar-done-signed-out-alert">{t('doneSignedOut')}</FormAlert>
-            <SignInToSave />
+            <SignInInNewTab />
           </div>
         ) : null}
       </Card>

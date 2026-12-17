@@ -3,8 +3,12 @@
 import { useTranslations } from 'next-intl'
 import { PageContainer } from '@/components/layout'
 import { Button, ErrorState } from '@/components/ui'
+import { isSessionEnded } from '@/lib/private-installation/session-ended'
 
-export default function ErrorPage({ reset }: { reset: () => void }) {
+export default function ErrorPage({ error, reset }: { error: Error; reset: () => void }) {
+  // For the boundary in the layout, which stands around the header too: an action there can be refused as well.
+  if (isSessionEnded(error)) throw error
+
   const errors = useTranslations('Errors')
   const common = useTranslations('Common')
 

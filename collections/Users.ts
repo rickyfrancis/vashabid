@@ -13,10 +13,13 @@ import {
   nobodyField,
   userRoles,
 } from '../src/lib/payload/access'
+import type { AccountFeature } from '../src/features/account-features/features'
 import { locales } from '../src/features/i18n/types'
 import { supportModes } from '../src/features/i18n/support-mode'
-import { decideOnAddress } from '../src/lib/payload/old-address'
+import { noteDecisions } from '../src/lib/payload/old-decisions'
 import { forgottenPasswordEndpoints } from './endpoints/forgotten-password'
+import { invitationEndpoint } from './endpoints/invitation'
+import { keepPasswordUnknown, sendInvitation } from './hooks/invitations'
 import { forgetSuccessfulLogin, limitFailedLogins } from './hooks/login-limit'
 import {
   confirmEditorialAddress,
@@ -25,6 +28,7 @@ import {
   enforceSignupSubmission,
   forceLearnerDefaults,
   keepLastAdmin,
+  refuseClosedSignup,
   rejectSuspendedLogin,
   removeAccountData,
 } from './hooks/users'
@@ -44,6 +48,9 @@ import {
  *   access deletes a value the caller may not write rather than raising, so an
  *   injected `role: 'admin'` is gone before any collection hook runs.
  * - `forceLearnerDefaults` then sets the trusted values outright.
+ *
+ * With `SIGNUP=invitation` or `MEMBERS_ONLY=true` only an admin makes accounts:
+ * `refuseClosedSignup` sees every way to make one (#130).
  *
  * There is deliberately no first-user promotion. Admins are provisioned by
  * `pnpm seed`; nothing reachable from the network can mint one.
@@ -72,20 +79,30 @@ export const Users: CollectionConfig = {
     tokenExpiration: 60 * 60 * 24 * 7,
     verify: false,
   },
-  endpoints: forgottenPasswordEndpoints,
+  endpoints: [...forgottenPasswordEndpoints, invitationEndpoint],
   hooks: {
+    afterChange: [sendInvitation],
     afterOperation: [forgetSuccessfulLogin],
-    // `decideOnAddress` last: it looks at what the others made of the address.
-    beforeChange: [endOpenLinks, decideOnAddress],
+    // `noteDecisions` last: it looks at what the others made of the data.
+    beforeChange: [endOpenLinks, noteDecisions],
     beforeLogin: [rejectSuspendedLogin],
     beforeDelete: [removeAccountData],
-    beforeOperation: [enforceSignupRateLimit, limitFailedLogins, keepLastAdmin],
+    beforeOperation: [refuseClosedSignup, enforceSignupRateLimit, limitFailedLogins, keepLastAdmin],
     // Order matters: validate the payload, then force the trusted role and
     // status, which runs after field access has already stripped any injected
     // value. Whether the address counts as confirmed follows from the role.
-    beforeValidate: [enforceSignupSubmission, forceLearnerDefaults, confirmEditorialAddress],
+    // On a site with accounts by invitation it is not confirmed until the person has used theirs.
+    beforeValidate: [enforceSignupSubmission, forceLearnerDefaults, confirmEditorialAddress, keepPasswordUnknown],
   },
   fields: [
+    {
+      name: 'invitation',
+      type: 'ui',
+      admin: {
+        components: { Field: '/src/components/admin/users/invitation-field#InvitationField' },
+        disableListColumn: true,
+      },
+    },
     {
       name: 'email',
       type: 'email',
@@ -155,6 +172,25 @@ export const Users: CollectionConfig = {
       type: 'date',
       access: { create: nobodyField, update: nobodyField },
       hidden: true,
+    },
+    {
+      // Not in the session token: `hasFeature` asks the user from the database, so a change counts at once.
+      name: 'features',
+      type: 'select',
+      access: {
+        create: canManageUserSecurityFields,
+        read: canManageUserSecurityFields,
+        update: canManageUserSecurityFields,
+      },
+      admin: {
+        description: 'Parts of the site only this account gets. An admin gets none by being one.',
+        position: 'sidebar',
+      },
+      hasMany: true,
+      options: [
+        { label: 'Exam area', value: 'exam' },
+        { label: 'AI', value: 'ai' },
+      ] satisfies { label: string; value: AccountFeature }[],
     },
     {
       name: 'uiLocale',

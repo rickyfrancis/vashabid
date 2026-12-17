@@ -4,6 +4,7 @@ import { headers } from 'next/headers'
 import { cache } from 'react'
 
 import type { LearnerProfile } from '@payload-types'
+import { accountFeatures } from '@/features/account-features/features'
 import { isLocale } from '@/features/i18n/types'
 import { isSupportMode } from '@/features/i18n/support-mode'
 import {
@@ -35,6 +36,7 @@ function toSessionUser(user: Record<string, unknown>): SessionUser | null {
         ? user.displayName
         : String(user.email ?? ''),
     email: String(user.email ?? ''),
+    features: accountFeatures.filter((feature) => Array.isArray(user.features) && user.features.includes(feature)),
     id: active.id,
     role: active.role,
     supportMode: isSupportMode(supportMode) ? supportMode : 'en',

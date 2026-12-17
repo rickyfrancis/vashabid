@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 
+import { isSessionEnded } from '@/lib/private-installation/session-ended'
 import type { SentenceRef } from './choice'
 import type { ShadowingRating } from './ratings'
 import { keepShadowedSentence, rateShadowedSentence } from './shadowing-actions'
@@ -21,7 +22,8 @@ interface Kept {
  * One request at a time for each sentence: a rating goes to the record its
  * completion made, whatever day it is by then, so it waits for that. Only
  * when there is none, because the save failed, is the sentence kept with its
- * rating. What could not be saved stays in `unsaved` until a retry saves it.
+ * rating. What could not be saved, also because the session has ended, stays
+ * in `unsaved` until a retry saves it.
  */
 export function useKeptSentences() {
   const [sentences] = useState(() => new Map<SentenceRef, Kept>())
@@ -34,10 +36,10 @@ export function useKeptSentences() {
     // Kept meanwhile, and not rated: there is nothing left to send.
     if (record !== null && rating === null) return
     const request = record !== null && rating !== null ? rateShadowedSentence({ rating, record }) : keepShadowedSentence({ rating, ref })
-    const outcome = await request.catch(() => 'error' as const)
+    const outcome = await request.catch((error: unknown) => (isSessionEnded(error) ? ('visitor' as const) : ('error' as const)))
     if (typeof outcome === 'object') kept.record = outcome.record
     setSignedOut(outcome === 'visitor')
-    setUnsaved((current) => [...current.filter((other) => other !== ref), ...(outcome === 'error' ? [ref] : [])])
+    setUnsaved((current) => [...current.filter((other) => other !== ref), ...(typeof outcome === 'string' ? [ref] : [])])
   }
 
   const save = (ref: SentenceRef, rating: null | ShadowingRating = null) => {
