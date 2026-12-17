@@ -1,9 +1,9 @@
 import type { Payload } from 'payload'
 
 import { getActivePayloadUser } from '@/lib/payload/access/values'
-import { bundleCollections, type BundleCollection } from '@/lib/worter-import/bundle'
 import { openConflictOfDocument, openConflictOfGlobal } from '@/lib/worter-import/conflict-view'
 import { isConflictedGlobal } from '@/lib/worter-import/imported-rules'
+import { importedCollections, type ImportedCollectionSlug } from '@/lib/worter-import/imported-slugs'
 import { ConflictPanel } from './conflict-panel'
 
 interface BannerProps {
@@ -21,8 +21,8 @@ export function mayResolveConflicts(user: unknown): boolean {
   return active?.role === 'admin' || active?.role === 'editor'
 }
 
-function isImportedCollection(slug: string | undefined): slug is BundleCollection {
-  return (bundleCollections as readonly string[]).includes(slug ?? '')
+function isImportedCollection(slug: string | undefined): slug is ImportedCollectionSlug {
+  return (importedCollections as readonly string[]).includes(slug ?? '')
 }
 
 /**

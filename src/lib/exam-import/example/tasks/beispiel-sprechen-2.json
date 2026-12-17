@@ -1,0 +1,39 @@
+{
+  "key": "beispiel-sprechen-2",
+  "part": "sprechen-2",
+  "title": "Auf dem Markt",
+  "topic": "einkaufen",
+  "level": "B1",
+  "pool": "practice",
+  "photo": {
+    "file": "photos/markt.png",
+    "alt": "Eine Verkäuferin steht auf dem Markt hinter einem Stand mit Obst. Vor dem Stand steht ein Kunde mit einer Tasche.",
+    "credit": {
+      "attribution": "Vashabid",
+      "licenseName": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+  },
+  "script": [
+    {
+      "stage": "2A",
+      "role": "examiner",
+      "text": "Sie haben ein Foto bekommen. Was sehen Sie auf dem Foto? Was für eine Situation ist das?"
+    },
+    {
+      "stage": "2A",
+      "role": "partner",
+      "text": "Auf dem Foto sehe ich einen Markt. Links steht ein Mann mit einer Tasche, er möchte vielleicht Obst kaufen. Rechts steht die Verkäuferin hinter dem Stand. Es gibt rote und grüne Äpfel und Orangen."
+    },
+    {
+      "stage": "2B",
+      "role": "examiner",
+      "text": "Wo kaufen Sie ein? Erzählen Sie bitte. Wie ist das in Ihrem Heimatland?"
+    },
+    {
+      "stage": "2B",
+      "role": "partner",
+      "text": "Meistens kaufe ich im Supermarkt ein, weil er abends lange offen ist. In meinem Heimatland gehen wir fast jeden Tag auf den Markt und sprechen über den Preis. Das vermisse ich ein bisschen."
+    }
+  ]
+}

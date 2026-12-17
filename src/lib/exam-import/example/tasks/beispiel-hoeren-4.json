@@ -1,0 +1,97 @@
+{
+  "key": "beispiel-hoeren-4",
+  "part": "hoeren-4",
+  "title": "Handys in der Schule",
+  "topic": "kinder",
+  "level": "B1",
+  "pool": "form-99",
+  "situation": "Im Radio sprechen Menschen über das Thema: Sollen Kinder ihr Handy in die Schule mitnehmen?",
+  "transcript": {
+    "place": "Radio, Umfrage",
+    "speakers": [
+      {
+        "key": "beispiel",
+        "name": "Frau Adler",
+        "ageGroup": "senior",
+        "gender": "female"
+      },
+      {
+        "key": "vater",
+        "name": "Herr Demir",
+        "ageGroup": "adult",
+        "gender": "male"
+      },
+      {
+        "key": "lehrerin",
+        "name": "Frau Novak",
+        "ageGroup": "adult",
+        "gender": "female"
+      },
+      {
+        "key": "schueler",
+        "name": "Timo",
+        "ageGroup": "teenager",
+        "gender": "male"
+      }
+    ],
+    "turns": [
+      {
+        "speaker": "beispiel",
+        "text": "Früher hatten wir gar kein Handy und haben in der Pause zusammen gespielt. Heute schauen alle nur auf ihr Display. Ich finde, in der Pause sollen Kinder miteinander reden und nicht tippen."
+      },
+      {
+        "speaker": "vater",
+        "text": "Meine Tochter fährt jeden Morgen allein mit dem Bus. Wenn der Bus nicht kommt, kann sie mich anrufen. Das ist für mich das Wichtigste. Ohne Handy hätte ich keine ruhige Minute."
+      },
+      {
+        "speaker": "lehrerin",
+        "text": "In meinem Unterricht benutzen wir die Handys oft. Die Kinder suchen Informationen, machen Fotos und drehen kleine Filme. Das Gerät ist doch ein gutes Werkzeug, wenn man damit richtig arbeitet."
+      },
+      {
+        "speaker": "schueler",
+        "text": "Manche in meiner Klasse haben ein ganz neues, teures Handy und geben damit an. Wer ein altes hat, über den wird gelacht. Deshalb wäre es mir lieber, wenn alle ihr Handy zu Hause lassen."
+      }
+    ]
+  },
+  "statements": [
+    "Mit dem Handy können Kinder im Unterricht etwas lernen.",
+    "Kinder sollen in der Pause miteinander sprechen.",
+    "Handys machen Kinder müde.",
+    "Mit dem Handy sind Kinder auf dem Weg sicherer.",
+    "Teure Handys führen zu Streit und Spott.",
+    "Die Schule soll allen Kindern ein Handy kaufen."
+  ],
+  "example": {
+    "speaker": "beispiel",
+    "answer": "b"
+  },
+  "items": [
+    {
+      "type": "match",
+      "speaker": "vater",
+      "answer": "d",
+      "explanation": {
+        "english": "He cares about the way to school: his daughter can call him when the bus does not come.",
+        "german": "Ihm ist der Schulweg wichtig. Seine Tochter kann ihn anrufen, wenn der Bus nicht kommt."
+      }
+    },
+    {
+      "type": "match",
+      "speaker": "lehrerin",
+      "answer": "a",
+      "explanation": {
+        "english": "She calls the phone a good tool and uses it in her lessons.",
+        "german": "Sie benutzt Handys im Unterricht. Für sie sind sie ein gutes Werkzeug."
+      }
+    },
+    {
+      "type": "match",
+      "speaker": "schueler",
+      "answer": "e",
+      "explanation": {
+        "english": "He says that children show off with expensive phones and laugh at old ones.",
+        "german": "Er sagt: Manche geben mit teuren Handys an und lachen über alte Handys."
+      }
+    }
+  ]
+}

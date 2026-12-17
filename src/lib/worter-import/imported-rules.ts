@@ -1,4 +1,5 @@
-import type { BundleCollection, BundleGlobal } from './bundle'
+import { importedExamForms, importedExamTasks } from '../exam-import/imported-exam'
+import type { BundleGlobal } from './bundle'
 import { importedCefrMilestones } from './cefr-milestones'
 import { importedBatches } from './batches'
 import { importedExamples } from './examples'
@@ -9,6 +10,7 @@ import { importedGrammarExercises } from './grammar-exercises'
 import { importedGrammarMistakes } from './grammar-mistakes'
 import { importedGrammarTopics } from './grammar-topics'
 import type { ImportedCollection } from './imported-collection'
+import type { ImportedCollectionSlug } from './imported-slugs'
 import { importedLearnerErrors } from './learner-errors'
 import { importedPhrases } from './phrases'
 import { importedReadingPool } from './reading-pool'
@@ -26,6 +28,8 @@ type AnyImportedCollection = ImportedCollection<{ importKey: string }>
  */
 export const importedCollectionRules = {
   batches: importedBatches,
+  'exam-forms': importedExamForms,
+  'exam-tasks': importedExamTasks,
   examples: importedExamples,
   'false-friends': importedFalseFriends,
   'gender-rules': importedGenderRules,
@@ -39,9 +43,9 @@ export const importedCollectionRules = {
   sources: importedSources,
   'topic-tags': importedTopicTags,
   words: importedWords,
-} satisfies Record<BundleCollection, { collection: BundleCollection }>
+} satisfies Record<ImportedCollectionSlug, { collection: ImportedCollectionSlug }>
 
-export function rulesOf(collection: BundleCollection): AnyImportedCollection {
+export function rulesOf(collection: ImportedCollectionSlug): AnyImportedCollection {
   return importedCollectionRules[collection] as unknown as AnyImportedCollection
 }
 
