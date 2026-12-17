@@ -347,6 +347,18 @@ The German content comes from the Wörter import, a one-off command run in the
 app container after a deploy (backup first, `DATABASE_PUSH=false`, a 4 GB Node
 heap). Follow the runbook: [`docs/runbooks/worter-import.md`](docs/runbooks/worter-import.md).
 
+### Exam tasks
+
+The exam tasks are not in this repository (ADR 0008). They come from a private folder, described in
+[`docs/exam-bundle.md`](docs/exam-bundle.md):
+
+```bash
+pnpm exam:check <folder>    # finds mistakes; needs no database
+pnpm import:exam <folder>   # checks, then imports; run it again after every change
+```
+
+The seed loads a small invented example. The first real import retires it, and later seeds leave it retired.
+
 ## VPS Postgres hardening
 
 Before real data entry on an internet-accessible database:
