@@ -1445,8 +1445,8 @@
       "examOver": "The exam was on {date}.",
       "noDate": "Set the date of your exam to see how many days are left.",
       "planTitle": "Your plan for today",
-      "planTime": "About {planned} of {minutes} minutes",
-      "entryMinutes": "{minutes} min",
+      "planTime": "About {planned, number} of {minutes, number} minutes",
+      "entryMinutes": "{minutes, number} min",
       "entries": {
         "review": "Review your words",
         "grammar": "Grammar: {name}",
@@ -1465,14 +1465,14 @@
       "settingsTitle": "Exam date and time",
       "examDate": "Exam date",
       "minutesPerDay": "Minutes a day",
-      "minutesHint": "Empty: {minutes} minutes.",
+      "minutesHint": "Empty: {minutes, number} minutes.",
       "focus": "Go to Exam practice after signing in",
       "optional": "You can leave both empty.",
       "save": "Save",
       "saving": "Saving…",
       "saved": "Saved.",
       "errorExamDate": "Enter a date that exists, or leave it empty.",
-      "errorMinutesPerDay": "Enter a whole number from {min} to {max}, or leave it empty."
+      "errorMinutesPerDay": "Enter a whole number from {min, number} to {max, number}, or leave it empty."
     },
     "practise": {
       "title": "Practise",
@@ -1487,7 +1487,7 @@
       "start": "Start",
       "startLabel": "Start: {part}",
       "again": "Do one again",
-      "allTasks": "All tasks ({count})",
+      "allTasks": "All tasks ({count, number})",
       "notDone": "Not done yet",
       "timesDone": "{count, plural, one {Done once} other {Done # times}}",
       "noTasks": "There are no speaking tasks here yet. Once they have been added, you can practise them here.",
@@ -1499,7 +1499,55 @@
     },
     "results": {
       "title": "Results",
-      "description": "Points from practice exams."
+      "description": "Points and levels of your practice exams.",
+      "intro": "Do a practice exam on paper, then enter your points here.",
+      "addTitle": "Enter the points of a practice exam",
+      "day": "Day",
+      "name": "Name (optional)",
+      "nameHint": "For example: Übungssatz 1",
+      "areas": {
+        "hoeren-lesen": "Listening and reading",
+        "schreiben": "Writing",
+        "sprechen": "Speaking"
+      },
+      "pointsHint": "0 to {max, number} points",
+      "halfPointsHint": "0 to {max, number} points, also half points",
+      "emptyHint": "Leave a part empty if you did not do it.",
+      "save": "Save points",
+      "saving": "Saving…",
+      "saved": "Saved.",
+      "saveFailed": "This practice exam is no longer there. Reload the page.",
+      "errors": {
+        "day": "Enter a day that is not in the future.",
+        "name": "The name can have up to {max, number} characters.",
+        "points": "Enter the points of at least one part.",
+        "whole": "Enter a whole number from 0 to {max, number}.",
+        "half": "Enter a number from 0 to {max, number}, in steps of half a point."
+      },
+      "listTitle": "Your practice exams",
+      "none": "You have not entered any points yet.",
+      "unnamed": "Practice exam",
+      "overall": "Overall result: {level}",
+      "noOverall": "No overall result, because a part is missing.",
+      "levels": {
+        "B1": "B1",
+        "A2": "A2",
+        "below-A2": "below A2"
+      },
+      "points": "{points, number} of {max, number}",
+      "notDone": "not done",
+      "toNext": "{points, plural, one {# point} other {# points}} to {level}",
+      "missingTitle": "The shortest way to B1 overall:",
+      "missing": "{area}: {points, plural, one {# point} other {# points}} more, for {level}",
+      "correct": "Correct",
+      "correctLabel": "Correct: {name}",
+      "delete": "Delete",
+      "deleteLabel": "Delete: {name}",
+      "deleteQuestion": "Delete these points for good?",
+      "deleteYes": "Yes, delete",
+      "deleteNo": "No, keep them",
+      "deleteFailed": "That could not be deleted. Please try again.",
+      "unofficial": "The levels follow the official points table. Only the real exam counts."
     }
   },
   "ExamSpeaking": {
@@ -1515,7 +1563,7 @@
     "namesOptional": "You can leave the names empty. They stay on this page and are not sent.",
     "swap": "Swap A and B",
     "begin": "Begin",
-    "step": "Step {number} of {total}",
+    "step": "Step {number, number} of {total, number}",
     "speaks": "{name} speaks",
     "bothSpeak": "{a} and {b} talk with each other",
     "readsAloud": "{name} is the examiner and reads aloud:",

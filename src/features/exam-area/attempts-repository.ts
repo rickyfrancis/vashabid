@@ -1,11 +1,15 @@
 import 'server-only'
 
 import { sql } from '@payloadcms/db-postgres/drizzle'
+import type { Where } from 'payload'
 
 import type { ActingLearner } from '@/features/learning/repository'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import { dayOfStored, storedDay, type Day } from './days'
+import type { Paper } from './results/paper'
 import type { SpeakingDone } from './speaking/order'
+
+export type StoredPaper = Paper & { id: number }
 
 interface DrizzleExecutor {
   execute(query: unknown): Promise<{ rows?: unknown[] }>
@@ -41,5 +45,43 @@ export class PayloadExamAttempts {
       VALUES (${Number(this.learner.id)}, 'speaking', ${task}, ${storedDay(day)}::timestamptz, now(), now())
       ON CONFLICT ("learner_id", "task_id", "day") DO NOTHING
     `)
+  }
+  private ownPaper(id: number): Where {
+    return { and: [{ id: { equals: id } }, { learner: { equals: this.learner.id } }, { kind: { equals: 'paper' } }] }
+  }
+
+  /** The practice exams on paper, the latest first. */
+  async findPapers(): Promise<StoredPaper[]> {
+    const { docs } = await (await this.payload()).find({
+      collection: 'exam-attempts',
+      depth: 0,
+      overrideAccess: true,
+      pagination: false,
+      sort: ['-day', '-id'],
+      where: { and: [{ learner: { equals: this.learner.id } }, { kind: { equals: 'paper' } }] },
+    })
+    return docs.map(({ day, hoerenLesen, id, name, schreiben, sprechen }) => ({
+      day: dayOfStored(day),
+      id,
+      name: name ?? null,
+      points: { 'hoeren-lesen': hoerenLesen ?? null, schreiben: schreiben ?? null, sprechen: sprechen ?? null },
+    }))
+  }
+
+  /** Keeps a new practice exam (no id) or corrects one of the learner's; false when they have no such one. */
+  async savePaper(id: null | number, { day, name, points }: Paper): Promise<boolean> {
+    const payload = await this.payload()
+    const data = { day: storedDay(day), hoerenLesen: points['hoeren-lesen'], name, schreiben: points.schreiben, sprechen: points.sprechen }
+    if (id === null) {
+      await payload.create({ collection: 'exam-attempts', data: { ...data, kind: 'paper', learner: Number(this.learner.id) }, overrideAccess: true })
+      return true
+    }
+    const { docs } = await payload.update({ collection: 'exam-attempts', data, overrideAccess: true, where: this.ownPaper(id) })
+    return docs.length > 0
+  }
+
+  async deletePaper(id: number): Promise<boolean> {
+    const { docs } = await (await this.payload()).delete({ collection: 'exam-attempts', overrideAccess: true, where: this.ownPaper(id) })
+    return docs.length > 0
   }
 }

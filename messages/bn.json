@@ -1445,8 +1445,8 @@
       "examOver": "পরীক্ষা ছিল {date}।",
       "noDate": "আর কত দিন বাকি তা দেখতে পরীক্ষার তারিখ দিন।",
       "planTitle": "আপনার আজকের পরিকল্পনা",
-      "planTime": "{minutes} মিনিটের মধ্যে প্রায় {planned} মিনিট",
-      "entryMinutes": "{minutes} মিনিট",
+      "planTime": "{minutes, number} মিনিটের মধ্যে প্রায় {planned, number} মিনিট",
+      "entryMinutes": "{minutes, number} মিনিট",
       "entries": {
         "review": "শব্দ রিভিউ করুন",
         "grammar": "ব্যাকরণ: {name}",
@@ -1465,14 +1465,14 @@
       "settingsTitle": "পরীক্ষার তারিখ ও সময়",
       "examDate": "পরীক্ষার তারিখ",
       "minutesPerDay": "দিনে কত মিনিট",
-      "minutesHint": "খালি রাখলে: {minutes} মিনিট।",
+      "minutesHint": "খালি রাখলে: {minutes, number} মিনিট।",
       "focus": "সাইন ইন করার পর “পরীক্ষার প্রস্তুতি” পাতায় যান",
       "optional": "দুটি ঘরই খালি রাখতে পারেন।",
       "save": "সংরক্ষণ করুন",
       "saving": "সংরক্ষণ হচ্ছে…",
       "saved": "সংরক্ষণ করা হয়েছে।",
       "errorExamDate": "সঠিক একটি তারিখ দিন, অথবা খালি রাখুন।",
-      "errorMinutesPerDay": "{min} থেকে {max}-এর মধ্যে একটি পূর্ণ সংখ্যা দিন, অথবা খালি রাখুন।"
+      "errorMinutesPerDay": "{min, number} থেকে {max, number}-এর মধ্যে একটি পূর্ণ সংখ্যা দিন, অথবা খালি রাখুন।"
     },
     "practise": {
       "title": "অনুশীলন",
@@ -1487,7 +1487,7 @@
       "start": "শুরু করুন",
       "startLabel": "শুরু করুন: {part}",
       "again": "আবার একটি করুন",
-      "allTasks": "সব টাস্ক ({count})",
+      "allTasks": "সব টাস্ক ({count, number})",
       "notDone": "এখনো করা হয়নি",
       "timesDone": "{count, plural, one {একবার করা হয়েছে} other {# বার করা হয়েছে}}",
       "noTasks": "এখানে এখনো কথা বলার কোনো টাস্ক নেই। যোগ করা হলে এখানেই অনুশীলন করতে পারবেন।",
@@ -1499,7 +1499,55 @@
     },
     "results": {
       "title": "ফলাফল",
-      "description": "অনুশীলন পরীক্ষার পয়েন্ট।"
+      "description": "আপনার অনুশীলন পরীক্ষার পয়েন্ট ও স্তর।",
+      "intro": "কাগজে একটি অনুশীলন পরীক্ষা দিন, তারপর এখানে আপনার পয়েন্ট লিখুন।",
+      "addTitle": "অনুশীলন পরীক্ষার পয়েন্ট লিখুন",
+      "day": "তারিখ",
+      "name": "নাম (ঐচ্ছিক)",
+      "nameHint": "যেমন: Übungssatz 1",
+      "areas": {
+        "hoeren-lesen": "শোনা ও পড়া",
+        "schreiben": "লেখা",
+        "sprechen": "কথা বলা"
+      },
+      "pointsHint": "০ থেকে {max, number} পয়েন্ট",
+      "halfPointsHint": "০ থেকে {max, number} পয়েন্ট, অর্ধেক পয়েন্টও হতে পারে",
+      "emptyHint": "কোনো অংশ না করে থাকলে ঘরটি খালি রাখুন।",
+      "save": "পয়েন্ট সংরক্ষণ করুন",
+      "saving": "সংরক্ষণ হচ্ছে…",
+      "saved": "সংরক্ষণ করা হয়েছে।",
+      "saveFailed": "এই অনুশীলন পরীক্ষাটি আর নেই। পাতাটি আবার লোড করুন।",
+      "errors": {
+        "day": "এমন একটি তারিখ দিন যা ভবিষ্যতের নয়।",
+        "name": "নামে সর্বোচ্চ {max, number}টি অক্ষর থাকতে পারে।",
+        "points": "অন্তত একটি অংশের পয়েন্ট লিখুন।",
+        "whole": "০ থেকে {max, number}-এর মধ্যে একটি পূর্ণ সংখ্যা লিখুন।",
+        "half": "০ থেকে {max, number}-এর মধ্যে একটি সংখ্যা লিখুন, অর্ধেক পয়েন্টও চলবে।"
+      },
+      "listTitle": "আপনার অনুশীলন পরীক্ষা",
+      "none": "আপনি এখনো কোনো পয়েন্ট লেখেননি।",
+      "unnamed": "অনুশীলন পরীক্ষা",
+      "overall": "মোট ফলাফল: {level}",
+      "noOverall": "একটি অংশ বাকি আছে, তাই মোট ফলাফল নেই।",
+      "levels": {
+        "B1": "B1",
+        "A2": "A2",
+        "below-A2": "A2-এর নিচে"
+      },
+      "points": "{max, number}-এর মধ্যে {points, number}",
+      "notDone": "করা হয়নি",
+      "toNext": "{level} পেতে আর {points, plural, one {# পয়েন্ট} other {# পয়েন্ট}}",
+      "missingTitle": "মোট ফলাফলে B1 পাওয়ার সবচেয়ে ছোট পথ:",
+      "missing": "{area}: {level}-এর জন্য আর {points, plural, one {# পয়েন্ট} other {# পয়েন্ট}}",
+      "correct": "সংশোধন করুন",
+      "correctLabel": "সংশোধন করুন: {name}",
+      "delete": "মুছুন",
+      "deleteLabel": "মুছুন: {name}",
+      "deleteQuestion": "এই পয়েন্টগুলো স্থায়ীভাবে মুছবেন?",
+      "deleteYes": "হ্যাঁ, মুছুন",
+      "deleteNo": "না, থাকুক",
+      "deleteFailed": "এটি মোছা যায়নি। আবার চেষ্টা করুন।",
+      "unofficial": "স্তরগুলো অফিসিয়াল পয়েন্ট তালিকা অনুযায়ী। শুধু আসল পরীক্ষার ফলাফলই গণ্য হয়।"
     }
   },
   "ExamSpeaking": {
@@ -1515,7 +1563,7 @@
     "namesOptional": "নাম না লিখলেও চলবে। নাম এই পাতাতেই থাকে, কোথাও পাঠানো হয় না।",
     "swap": "A ও B বদল করুন",
     "begin": "শুরু করুন",
-    "step": "ধাপ {number}, মোট {total}",
+    "step": "ধাপ {number, number}, মোট {total, number}",
     "speaks": "{name} কথা বলবেন",
     "bothSpeak": "{a} ও {b} একে অন্যের সঙ্গে কথা বলবেন",
     "readsAloud": "{name} পরীক্ষক, জোরে পড়ে শোনাবেন:",
