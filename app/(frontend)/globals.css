@@ -37,6 +37,18 @@ html[lang="bn"] .font-display {
   color: var(--color-neutral-950);
 }
 
+/* The pause to repeat in (#87): it fills while it lasts; the session sets how long. */
+.shadowing-pause {
+  animation: shadowing-pause linear both;
+  transform-origin: left;
+}
+
+@keyframes shadowing-pause {
+  from {
+    transform: scaleX(0);
+  }
+}
+
 @media (max-width: 639px) {
   .workbook-canvas {
     background-image: repeating-linear-gradient(0deg, transparent 0, transparent 2rem, var(--paper-rule) 2rem, var(--paper-rule) calc(2rem + 1px));

@@ -30,6 +30,19 @@ describe("the site's content security policy", () => {
     })
   })
 
+  it.each(['/en/shadowing', '/bn/shadowing'])('also lets %s play what the learner recorded there (#87), and nothing more', (pathname) => {
+    const policy = directives(contentSecurityPolicy('site', { development: false, nonce: 'abc', pathname }))
+    const others = directives(contentSecurityPolicy('site', { development: false, nonce: 'abc', pathname: '/en' }))
+
+    expect(policy).toEqual({ ...others, 'media-src': ['https://upload.wikimedia.org', 'https://tatoeba.org', 'blob:'] })
+  })
+
+  it.each(['/en', '/en/shadowing/more', '/fr/shadowing', '/shadowing', '/en/batches/1/reading'])('plays only the recording hosts on %s', (pathname) => {
+    const policy = directives(contentSecurityPolicy('site', { development: false, nonce: 'abc', pathname }))
+
+    expect(policy['media-src']).toEqual(['https://upload.wikimedia.org', 'https://tatoeba.org'])
+  })
+
   it('allows eval in development only, where React needs it for its error messages', () => {
     const inDevelopment = directives(contentSecurityPolicy('site', { development: true, nonce: 'abc' }))
 
@@ -88,11 +101,11 @@ describe('the permissions policy', () => {
     expect(permissionsPolicy(pathname)).toBe('camera=(), geolocation=(), microphone=()')
   })
 
-  it('leaves the microphone to the pages listed for it', () => {
-    const pages = [/^\/(en|bn)\/speaking$/]
-
-    expect(permissionsPolicy('/en/speaking', pages)).toBe('camera=(), geolocation=(), microphone=(self)')
-    expect(permissionsPolicy('/bn/speaking', pages)).toBe('camera=(), geolocation=(), microphone=(self)')
-    expect(permissionsPolicy('/en', pages)).toBe('camera=(), geolocation=(), microphone=()')
+  it('leaves the microphone to the shadowing page (#87), for this site only', () => {
+    expect(permissionsPolicy('/en/shadowing')).toBe('camera=(), geolocation=(), microphone=(self)')
+    expect(permissionsPolicy('/bn/shadowing')).toBe('camera=(), geolocation=(), microphone=(self)')
+    for (const pathname of ['/shadowing', '/fr/shadowing', '/en/shadowing/more', '/en/words/shadowing']) {
+      expect(permissionsPolicy(pathname)).toBe('camera=(), geolocation=(), microphone=()')
+    }
   })
 })

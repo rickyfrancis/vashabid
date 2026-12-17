@@ -18,7 +18,8 @@
     "account": "Account",
     "learningOptions": "Learning options",
     "review": "Review",
-    "progress": "Progress"
+    "progress": "Progress",
+    "shadowing": "Shadowing"
   },
   "Shell": {
     "skipToContent": "Skip to content",
@@ -1131,7 +1132,15 @@
     "visitorPrompt": "Your progress follows your vocabulary, which is kept with your account.",
     "signin": "Sign in",
     "or": "or",
-    "signup": "Sign up"
+    "signup": "Sign up",
+    "shadowingTitle": "Shadowing",
+    "shadowingIntro": "Sentences you have repeated after their recording, in all four steps. They do not count as reviews or for your streak.",
+    "shadowingTotal": "{count, plural, =0 {No sentences} one {# sentence} other {# sentences}} in the last 30 days",
+    "shadowingCaption": "Sentences shadowed per day",
+    "shadowingTable": "Show sentences shadowed per day as a table",
+    "shadowingColumn": "Sentences",
+    "shadowingNote": "A sentence counts once per UTC day.",
+    "shadowingLink": "Start shadowing"
   },
   "Sources": {
     "metadataTitle": "Sources and licenses | Vashabid",
@@ -1288,6 +1297,94 @@
     "reminderSending": "Sending…",
     "reminderSent": "A link is on its way to {email}. It works for 3 days. Nothing after a few minutes? Look in your spam folder, or try again in an hour."
   },
+  "Shadowing": {
+    "fullStop": ".",
+    "metadataTitle": "Shadowing",
+    "metadataDescription": "Repeat German sentences after native recordings: listen, repeat, speak along and repeat from memory.",
+    "eyebrow": "Listen and speak",
+    "title": "Shadowing",
+    "intro": "Repeat German sentences after native recordings. Each sentence goes through four steps.",
+    "stepsTitle": "The four steps",
+    "steps": {
+      "listen": "Listen",
+      "repeat": "Repeat",
+      "shadow": "Speak along",
+      "repeat-hidden": "Repeat from memory"
+    },
+    "stepDescriptions": {
+      "listen": "Hear the sentence and read it.",
+      "repeat": "Say it in the pause, which is as long as the recording.",
+      "shadow": "Speak at the same time as the recording.",
+      "repeat-hidden": "Say it once more, with the text hidden."
+    },
+    "microphoneNote": "You can also record yourself and hear your attempt right after the native recording. Your voice stays on this page: it is never sent or stored.",
+    "visitorNote": "Without an account, Vashabid does not keep which sentences you have shadowed.",
+    "signIn": "Sign in",
+    "sentenceCount": "{count, plural, one {# sentence} other {# sentences}} in this session",
+    "start": "Start shadowing",
+    "session": "Shadowing session",
+    "sentencePosition": "Sentence {number, number} of {total, number}",
+    "stepPosition": "Step {number, number} of {total, number}: {step}",
+    "doing": {
+      "asking": "Allow the microphone to record yourself.",
+      "blocked": "Your browser did not start the recording. Press Play.",
+      "comparing-attempt": "Your attempt is playing.",
+      "comparing-native": "The native recording is playing; your attempt comes next.",
+      "done": "You have shadowed this sentence.",
+      "listen": "Listen to the sentence.",
+      "pausing": "Your turn: say the sentence.",
+      "recording": "Recording: say the sentence, then stop.",
+      "replay": "Listen again.",
+      "saving": "One moment.",
+      "shadow": "Speak along with the recording.",
+      "waiting": "Go on when you are ready."
+    },
+    "textHidden": "The text is hidden: say the sentence from memory.",
+    "notices": {
+      "attempt-failed": "Your attempt could not be played. You can record another one.",
+      "microphone-missing": "No microphone is available here. The session works without one.",
+      "microphone-refused": "The microphone is blocked. The session works without one; you can allow it in your browser's settings for this site.",
+      "nothing-recorded": "Nothing was recorded. You can try again.",
+      "recording-failed": "A recording could not be loaded, so its sentence was left out."
+    },
+    "controls": "Controls",
+    "play": "Play",
+    "replay": "Replay",
+    "loop": "Loop",
+    "skip": "Skip sentence",
+    "next": "Next step",
+    "nextSentence": "Next sentence",
+    "finish": "Finish",
+    "speed": "Speed",
+    "speedOption": "{speed, number}×",
+    "attempt": "Your voice",
+    "record": "Record yourself",
+    "stop": "Stop recording",
+    "compare": "Compare again",
+    "translation": "Translation",
+    "rating": "How was it?",
+    "ratings": {
+      "easy": "Easy",
+      "ok": "OK",
+      "hard": "Hard"
+    },
+    "saveFailed": "{count, plural, one {# sentence} other {# sentences}} could not be saved to your progress.",
+    "tryAgain": "Try again",
+    "signedOut": "Your session has ended. Sign in so that the sentences you shadow are kept.",
+    "summaryTitle": "Session finished",
+    "summaryShadowed": "You shadowed {shadowed, number} of {total, plural, one {# sentence} other {# sentences}}.",
+    "summaryFailed": "{count, plural, one {# sentence was} other {# sentences were}} left out because the recording could not be loaded.",
+    "continue": "Shadow more sentences",
+    "loadingMore": "Loading more sentences…",
+    "moreFailed": "More sentences could not be loaded. Try again.",
+    "noMore": "There are no more recorded sentences for you right now.",
+    "progressLink": "See your progress",
+    "emptyTitle": "No recorded sentences yet",
+    "empty": "There is no recorded sentence at your level yet. You can read sentences in the meantime.",
+    "readingLink": "Go to reading",
+    "shadowSentence": "Shadow",
+    "shadowSentenceLabel": "Shadow “{sentence}”"
+  },
   "Legal": {
     "eyebrow": "About this site",
     "lastChanged": "Last changed on {date}.",
@@ -1331,12 +1428,18 @@
       "identity": "your display name, your email address and whether you confirmed it, your password as a salted hash and never as you typed it, your language settings, your role, whether the account is active, and when it was created, last changed and last given a new password through a link",
       "signIns": "each sign-in as a random number with its start and its end after 7 days, removed when you sign out or, once it has ended, when you next sign in; and how many wrong passwords in a row were entered, as five of them lock the account for 10 minutes",
       "profile": "what you told us about your learning: the languages you want explanations in, your goal, how you like to practise, your minutes a day, your German level and your learning options",
-      "learning": "your vocabulary, your review cards and each answer you gave in a review, your exercise results, the grammar topics you marked as done, the sentences you marked as read, and your progress of each day you were active",
+      "learning": "your vocabulary, your review cards and each answer you gave in a review, your exercise results, the grammar topics you marked as done, the sentences you marked as read, the sentences you shadowed on each day and how hard you found them if you said so, and your progress of each day you were active",
       "hooks": "the memory hooks you write yourself",
       "links": "a hash of the links we sent you by email and when they expire, until you use the link or a new one replaces it; a new address or password can end it earlier",
       "access": "Other learners see none of this. Editors can see your name, your email address, your settings and what you told us about your learning. Admins can also see the rest, but never your password.",
       "kept": "All of this stays until the account is deleted, by you in the settings or by an admin. An account you no longer use is not deleted by itself.",
       "deletion": "Deletion takes effect at once and covers everything in this list. Reports you sent while signed in stay, without the link to your account and without the email address you gave. Copies in backups remain until those backups are replaced."
+    },
+    "recording": {
+      "title": "When you record yourself",
+      "microphone": "You can record your voice only on the shadowing page. Your browser asks for the microphone only when you choose to record, and the page turns it off after each attempt.",
+      "stays": "The recording is only for you to compare with the native one. It is neither sent nor stored: it stays in the memory of the open page and is gone when you go on to the next sentence or leave the page. Shadowing works without a microphone too.",
+      "visitors": "Without an account, we do not keep which sentences you shadowed."
     },
     "cookies": {
       "title": "Cookies",
@@ -1359,7 +1462,7 @@
       "title": "Requests to other sites",
       "intro": "Your browser gets the pages, fonts and images from this site. It contacts other sites only in these cases:",
       "wikimedia": "Wikimedia Commons: when you play the recording of a word.",
-      "tatoeba": "Tatoeba: when you play the recording of a sentence.",
+      "tatoeba": "Tatoeba: when you play the recording of a sentence, or a shadowing session plays one.",
       "jsdelivr": "jsDelivr: only in the admin area, for the editor of some fields.",
       "learns": "The other site then learns your IP address, what you asked it for and at most the address of this site, not the page you were on. The same is true when you follow a link to another site; links to dictionaries and the like contain the word you looked at. What those sites do with it is in their own privacy policies."
     },

@@ -23,6 +23,7 @@ export interface WordDetailExampleViewModel extends SentenceRecording {
   germanSentence: string
   /** "Grammar in this sentence" (#31). */
   grammarTopics: ExampleGrammarTopicViewModel[]
+  id: number
   kind: Exclude<ExampleKind, 'news-sentence'>
   /** The number of the word's meaning it shows, as the meanings section numbers them. */
   meaningNumber: null | number
@@ -41,6 +42,7 @@ export interface WordDetailNewsSentenceViewModel extends SentenceRecording {
   germanSentence: string
   /** "Grammar in this sentence" (#31). */
   grammarTopics: ExampleGrammarTopicViewModel[]
+  id: number
   /** The sentence with each linked word as a link to its word page (#24). */
   segments: SentenceSegment[]
   /** The news site, from the article link (derstandard.at). */
@@ -136,6 +138,7 @@ export function toExamplesViewModel(
         englishTranslation,
         germanSentence,
         grammarTopics: toExampleGrammarTopics(example),
+        id: example.id,
         ...toSentenceRecording(example),
         segments,
         source: siteOf(articleUrl),
@@ -147,6 +150,7 @@ export function toExamplesViewModel(
       englishTranslation,
       germanSentence,
       grammarTopics: toExampleGrammarTopics(example),
+      id: example.id,
       kind: example.kind,
       meaningNumber: (example.meaningId && meaningNumbers.get(example.meaningId)) || null,
       ...toSentenceRecording(example),

@@ -1,4 +1,5 @@
 import {
+  AudioLines,
   BookMarked,
   Languages,
   Layers,
@@ -14,6 +15,7 @@ import type { Session } from '@/features/auth/types'
 import { LanguageSwitcher } from '@/features/i18n/language-switcher'
 import { Link } from '@/features/i18n/navigation'
 import { SupportModeSwitcher } from '@/features/i18n/support-mode-switcher'
+import { ShadowingLink } from '@/features/shadowing/shadowing-link'
 import { Badge } from '../ui'
 import { PageContainer } from './page-container'
 
@@ -100,6 +102,10 @@ export function Header({ session }: { session: Session | null }) {
                 />
                 {navigation('scenarios')}
               </Link>
+              <ShadowingLink className={navLinkStyles}>
+                <AudioLines aria-hidden="true" size={17} strokeWidth={1.8} />
+                {navigation('shadowing')}
+              </ShadowingLink>
               <Link
                 className={navLinkStyles}
                 href="/search"

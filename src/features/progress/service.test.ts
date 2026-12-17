@@ -17,6 +17,7 @@ import type {
   VocabularyRepositoryPort,
   WordReviewState,
 } from '@/features/learning/types'
+import { InMemoryShadowedSentences } from '@/features/shadowing/in-memory'
 import type { JudgedSentence } from './comprehensible-count'
 import { InMemoryProgressSnapshots, InMemoryReviewDays, InMemorySentenceIndex } from './in-memory'
 import type { ReviewDay } from './review-days'
@@ -107,11 +108,15 @@ async function setup({
   entries = [entry(1, { known: true }), entry(2, { known: true }), entry(3), entry(4), entry(12), entry(5, { retired: true })],
   reviewDays = [] as ReviewDay[],
   reviews = [review(3, 40), review(4, 5), review(12, 1)],
+  shadowed = [] as { day: string; sentence: string }[],
 } = {}) {
   const vocabulary = new InMemoryVocabularyRepository()
   for (const item of entries) await vocabulary.add(LEARNER_ID, item)
   const grammarProgress = new InMemoryGrammarProgress()
   const snapshots = new InMemoryProgressSnapshots()
+  const shadowedSentences = new InMemoryShadowedSentences()
+  for (const item of shadowed) await shadowedSentences.save(LEARNER_ID, item, null)
+  await shadowedSentences.save(8, { day: '2026-12-11', sentence: "Another learner's." }, null)
   const heldVocabulary = new HeldVocabulary(vocabulary)
   const engine = new LearningEngine({
     content: new InMemoryContentIndex(WORDS),
@@ -141,12 +146,36 @@ async function setup({
       sentence('reading', [2, 4, 12]),
       sentence('reading', [15, 16]),
     ]),
+    shadowedDays: shadowedSentences,
     snapshots,
   })
   return { engine, grammarProgress, heldVocabulary, keeper: new SnapshotKeeper({ engine, snapshots }), service, snapshots, vocabulary }
 }
 
 describe('the progress view', () => {
+  test('shows the sentences shadowed on each of the last 30 days (#87), which are no reviews and no streak', async () => {
+    const { service } = await setup({
+      shadowed: [
+        { day: '2026-12-11', sentence: 'Ich bin müde.' },
+        { day: '2026-12-11', sentence: 'Es regnet.' },
+        { day: '2026-12-10', sentence: 'Ich bin müde.' },
+        { day: '2026-11-12', sentence: 'Na los!' },
+        { day: '2026-11-11', sentence: 'Zu lange her.' },
+      ],
+    })
+
+    const { reviews, shadowing } = await service.getProgress(learner(), NOW)
+
+    expect(shadowing.days).toHaveLength(30)
+    expect(shadowing.days.filter((day) => day.sentences > 0)).toEqual([
+      { day: '2026-11-12', sentences: 1 },
+      { day: '2026-12-10', sentences: 1 },
+      { day: '2026-12-11', sentences: 2 },
+    ])
+    expect(shadowing.total).toBe(4)
+    expect(reviews).toMatchObject({ streak: 0, total: 0 })
+  })
+
   test('shows each figure for a learner with some reviews', async () => {
     const { grammarProgress, service } = await setup({
       reviewDays: [

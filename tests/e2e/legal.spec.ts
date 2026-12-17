@@ -13,12 +13,12 @@ const operator = {
 
 const pages = {
   bn: [
-    { heading: 'গোপনীয়তা নীতি', path: 'privacy', sections: 9 },
+    { heading: 'গোপনীয়তা নীতি', path: 'privacy', sections: 10 },
     { heading: 'আইনি তথ্য (Impressum)', path: 'legal-notice', sections: 2 },
     { heading: 'ব্যবহারের শর্ত', path: 'terms', sections: 6 },
   ],
   en: [
-    { heading: 'Privacy policy', path: 'privacy', sections: 9 },
+    { heading: 'Privacy policy', path: 'privacy', sections: 10 },
     { heading: 'Legal notice (Impressum)', path: 'legal-notice', sections: 2 },
     { heading: 'Terms of use', path: 'terms', sections: 6 },
   ],
