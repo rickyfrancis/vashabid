@@ -1,6 +1,6 @@
 import path from 'node:path'
 
-import { expect, test, type Browser, type Page } from '@playwright/test'
+import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test'
 
 import { hasBuild, startApp } from './support/app-server'
 
@@ -12,22 +12,35 @@ const password = 'a-long-enough-password'
 const written = 'Sehr geehrte Frau Lorenz,\n\nleider ich kann nächste Woche nicht kommen, weil ich bin krank. Ich fehle eine Woche. Was kann ich zu Hause üben? Welches Material brauche ich?\n\nMit freundlichen Grüßen\nAda'
 const better = written.replace('weil ich bin krank', 'weil ich krank bin')
 
-async function account(browser: Browser, baseURL: string, features: string[]) {
-  const email = `exam-writing-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`
+async function asAdmin<T>(browser: Browser, baseURL: string, work: (request: APIRequestContext) => Promise<T>): Promise<T> {
   const context = await browser.newContext({ baseURL })
   try {
-    await context.request.post('/api/users/login', { data: { email: 'admin@vashabid.local', password: 'change-me-in-development' } })
-    const created = await context.request.post('/api/users', {
+    const signedIn = await context.request.post('/api/users/login', { data: { email: 'admin@vashabid.local', password: 'change-me-in-development' } })
+    expect(signedIn.ok()).toBe(true)
+    return await work(context.request)
+  } finally {
+    await context.close()
+  }
+}
+
+async function account(browser: Browser, baseURL: string, features: string[]) {
+  const email = `exam-writing-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`
+  await asAdmin(browser, baseURL, async (request) => {
+    const created = await request.post('/api/users', {
       data: { accountStatus: 'active', displayName: 'Exam writer', email, features, password, role: 'learner', supportMode: 'en', uiLocale: 'en' },
     })
     expect(created.status()).toBe(201)
     // On a site for members only the first password is nobody's: an invitation would lead to one of their own.
-    await context.request.patch(`/api/users/${(await created.json()).doc.id}`, { data: { password } })
-  } finally {
-    await context.close()
-  }
+    await request.patch(`/api/users/${(await created.json()).doc.id}`, { data: { password } })
+  })
   return email
 }
+
+const setFeatures = (browser: Browser, baseURL: string, email: string, features: string[]) =>
+  asAdmin(browser, baseURL, async (request) => {
+    const changed = await request.patch(`/api/users?where[email][equals]=${encodeURIComponent(email)}`, { data: { features } })
+    expect((await changed.json()).docs).toHaveLength(1)
+  })
 
 async function signIn(page: Page, email: string) {
   await page.goto('/en/login')
@@ -129,7 +142,7 @@ test.describe('with AI', () => {
     const { context, email, page } = await writer(browser)
     await context.setOffline(true)
     await letter(page).fill('Ohne Netz geschrieben.')
-    await expect(page.getByText(/^No connection/)).toBeVisible()
+    await expect(page.getByText(/^Your text can't be saved right now/)).toBeVisible()
     await context.setOffline(false)
     await expect(page.getByText('Saved.')).toBeVisible({ timeout: 15_000 })
 
@@ -196,4 +209,41 @@ test('without AI the learner keeps the text and gets a checklist and the model l
   await expect(page.getByRole('textbox', { name: 'আপনার চিঠি' })).toHaveValue(written)
   await fitsTheScreen(page)
   await shot(page, 'bn-second')
+})
+
+test('the text stays on the page when a save hangs, the session ends or the exam area is switched off', async ({ browser, baseURL, context, page }) => {
+  test.setTimeout(90_000)
+  const email = await account(browser, baseURL!, ['exam'])
+  await signIn(page, email)
+  await page.goto('/en/exam/practise')
+  await page.getByRole('link', { name: 'Start: Schreiben' }).click()
+  await page.getByRole('button', { name: 'Plan and write' }).click()
+
+  const requests = '**/writing/requests'
+  await page.route(requests, () => {})
+  await letter(page).fill('Beim Hängen geschrieben.')
+  await expect(page.getByText(/^Your text can't be saved right now/)).toBeVisible({ timeout: 20_000 })
+  await page.unroute(requests)
+  await expect(page.getByText('Saved.')).toBeVisible({ timeout: 20_000 })
+
+  const cookies = await context.cookies()
+  await context.clearCookies()
+  await letter(page).fill('Ohne Sitzung geschrieben.')
+  await expect(page.getByText(/^You are not signed in any more/)).toBeVisible()
+  await page.getByRole('button', { name: 'Hand in' }).click()
+  await expect(page.getByText(/^You are not signed in any more/)).toBeVisible()
+  await expect(letter(page)).toHaveValue('Ohne Sitzung geschrieben.')
+  await context.addCookies(cookies)
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await expect(page.getByText('Saved.')).toBeVisible()
+
+  await setFeatures(browser, baseURL!, email, [])
+  await letter(page).fill('Nach dem Abschalten geschrieben.')
+  await expect(page.getByText(/^The exam area is switched off/)).toBeVisible()
+  await expect(letter(page)).toHaveValue('Nach dem Abschalten geschrieben.')
+  await fitsTheScreen(page)
+  await shot(page, 'switched-off')
+  await setFeatures(browser, baseURL!, email, ['exam'])
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await expect(page.getByText('Saved.')).toBeVisible()
 })

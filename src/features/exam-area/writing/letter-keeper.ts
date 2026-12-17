@@ -1,7 +1,7 @@
-import { isSessionEnded } from '@/lib/private-installation/session-ended'
 import { parseLetter, type Letter } from './letter'
 import { letterBackup } from './letter-backup'
-import type { LetterView, SaveResult, SentLetter } from './types'
+import { whyRefused } from './requests'
+import type { LetterView, RefusedWhy, SaveResult, SentLetter } from './types'
 
 /** After the last key, in milliseconds. */
 const PAUSE = 1_500
@@ -11,7 +11,7 @@ const RETRY = 5_000
 const MAX_KNOWN = 40
 
 /** `unsaved`: there is something that is not sent yet. `closed`: it is no draft any more. */
-export type KeepStatus = 'closed' | 'offline' | 'other-copy' | 'saved' | 'saving' | 'signed-out' | 'unsaved'
+export type KeepStatus = 'closed' | 'offline' | 'other-copy' | 'saved' | 'saving' | 'unsaved' | RefusedWhy
 
 export interface KeeperState {
   letter: Letter
@@ -92,7 +92,7 @@ export class LetterKeeper {
 
   /** Where saving waits for something that may have happened: a connection, a new session. */
   readonly tryNow = (): void => {
-    if (this.state.status === 'offline' || this.state.status === 'signed-out') void this.save()
+    if (['offline', 'signed-out', 'switched-off'].includes(this.state.status)) void this.save()
   }
 
   private readonly saveBeforeLeaving = (): void => {
@@ -112,10 +112,9 @@ export class LetterKeeper {
     try {
       ;({ kind } = await this.request(this.server.save))
     } catch (error) {
-      if (isSessionEnded(error)) return this.update({ status: 'signed-out' })
-      this.update({ status: 'offline' })
-      return this.schedule(RETRY)
+      return this.waitAfter(error)
     }
+    if (kind === 'closed') return this.close()
     if (kind !== 'saved') return this.update({ status: kind })
     if (this.state.letter === letter) {
       letterBackup.drop(this.id)
@@ -124,6 +123,19 @@ export class LetterKeeper {
     letterBackup.keep(this.id, { known: this.known, letter: this.state.letter })
     this.update({ status: 'unsaved' })
     this.schedule(PAUSE)
+  }
+
+  /** The text stays; saving goes on by itself, or when somebody comes back who may. */
+  private waitAfter(error: unknown): void {
+    const refused = whyRefused(error)
+    this.update({ status: refused ?? 'offline' })
+    if (!refused) this.schedule(RETRY)
+  }
+
+  /** It can't be saved any more: the text stays on the page only. */
+  private close(): void {
+    letterBackup.drop(this.id)
+    this.update({ status: 'closed' })
   }
 
   /** Sends the letter as it is now, and remembers the new revision whether or not an answer comes. */
@@ -152,17 +164,17 @@ export class LetterKeeper {
       const answer = await this.request(handIn)
       if (answer.kind === 'handed-in') letterBackup.drop(this.id)
       if (answer.kind === 'other-copy') this.update({ status: 'other-copy' })
+      if (answer.kind === 'closed') this.close()
       return answer
     } catch (error) {
-      this.update({ status: isSessionEnded(error) ? 'signed-out' : 'offline' })
-      if (this.state.status === 'offline') this.schedule(RETRY)
+      this.waitAfter(error)
       throw error
     }
   }
 
   async takeOther(): Promise<void> {
     const other = await this.server.load()
-    if (!other) return this.update({ status: 'closed' })
+    if (!other) return this.close()
     letterBackup.drop(this.id)
     this.known = [other.revision]
     this.update({ letter: { plan: other.plan, text: other.text }, status: other.state === 'draft' ? 'saved' : 'closed' })
@@ -170,7 +182,7 @@ export class LetterKeeper {
 
   async keepMine(): Promise<void> {
     const other = await this.server.load()
-    if (other?.state !== 'draft') return this.update({ status: 'closed' })
+    if (other?.state !== 'draft') return this.close()
     this.known = [other.revision]
     await this.save()
   }

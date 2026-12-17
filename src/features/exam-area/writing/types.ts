@@ -52,3 +52,15 @@ export type HandInResult = { kind: 'closed' | 'handed-in' | 'other-copy' | 'unch
 
 /** Whether the learner can have letters graded; `ask`: once they agree that these go to the provider. */
 export type GradingOffer = { kind: 'agreed' | 'ask'; provider: string } | { kind: 'unavailable' }
+
+/** What the page of a letter asks the server for. */
+export type WritingRequest =
+  | { letter: number; task: number; what: 'grade-again' }
+  | { mode: string; task: number; what: 'begin' }
+  | { provider: string; what: 'agree' }
+  | { sent: SentLetter; task: number; what: 'hand-in' }
+  | { sent: SentLetter; what: 'save' }
+  | { task: number; what: 'begin-second' | 'read' }
+
+/** Why the server does nothing for whoever asks. */
+export type RefusedWhy = 'signed-out' | 'switched-off'

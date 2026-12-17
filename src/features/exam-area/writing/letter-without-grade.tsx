@@ -4,8 +4,9 @@ import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 
 import { Button, Card } from '@/components/ui'
-import { gradeLetterAgain } from './actions'
 import { ConsentQuestion } from './consent-question'
+import { problemOf, RequestProblem, type Problem } from './request-problem'
+import { gradeLetterAgain } from './requests'
 import type { GradingFailure } from './states'
 import type { GradingOffer, WritingView } from './types'
 
@@ -21,7 +22,7 @@ export function LetterWithoutGrade({ failure, letter, offer, onAgreed, onView, t
   task: number
 }) {
   const t = useTranslations('ExamWriting')
-  const [state, setState] = useState<'busy' | 'failed' | 'idle'>('idle')
+  const [state, setState] = useState<'busy' | 'idle' | Problem>('idle')
   const asks = failure === 'no-consent' && offer.kind === 'ask'
 
   async function again() {
@@ -29,8 +30,8 @@ export function LetterWithoutGrade({ failure, letter, offer, onAgreed, onView, t
     try {
       onView(await gradeLetterAgain(task, letter))
       setState('idle')
-    } catch {
-      setState('failed')
+    } catch (error) {
+      setState(problemOf(error))
     }
   }
 
@@ -41,7 +42,7 @@ export function LetterWithoutGrade({ failure, letter, offer, onAgreed, onView, t
         <p className="leading-7">{t.has(`failure.reasons.${failure}`) ? t(`failure.reasons.${failure}`) : t('failure.reasons.failed')}</p>
         <p className="text-muted">{t('failure.kept')}</p>
         {asks || failure === 'not-allowed' ? null : <Button disabled={state === 'busy'} onClick={again} variant="secondary">{t('failure.again')}</Button>}
-        {state === 'failed' ? <p className="font-semibold text-error dark:text-accent-300" role="alert">{t('failure.actionFailed')}</p> : null}
+        {state === 'idle' || state === 'busy' ? null : <RequestProblem problem={state} />}
       </Card>
       {asks ? (
         <ConsentQuestion

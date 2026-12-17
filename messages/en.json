@@ -1648,7 +1648,8 @@
       "handIn": "Hand in",
       "handingIn": "Handing in…",
       "unchanged": "This is still your first text. Change something, then hand it in.",
-      "handInFailed": "Your letter could not be handed in. It is still here. Check your connection and try again."
+      "handInFailed": "Your letter could not be handed in. It is still here. Check your connection and try again.",
+      "timeUpNotArrived": "Time is up. Your last changes have not arrived yet. They are still here: leave this page open, it goes on trying."
     },
     "phrasePurposes": {
       "open": "Begin",
@@ -1663,12 +1664,14 @@
       "saved": "Saved.",
       "saving": "Saving…",
       "unsaved": "Saving…",
-      "offline": "No connection. Keep writing: your text stays in this browser and is saved as soon as that works again.",
+      "offline": "Your text can't be saved right now. Keep writing: it stays in this browser and is saved as soon as that works again.",
       "signed-out": "You are not signed in any more. Your text stays in this browser. Sign in again in another tab, then come back here.",
       "other-copy": "This letter was changed in another window. Which text do you want to keep?",
-      "closed": "This letter has been handed in already.",
+      "closed": "This letter has been handed in already. If the text here is different, copy what you want to keep.",
       "keepMine": "Keep the text on this page",
-      "takeOther": "Take the other text"
+      "takeOther": "Take the other text",
+      "switched-off": "The exam area is switched off for your account. Your text stays in this browser. An admin can switch it on again.",
+      "showHandedIn": "Show the letter that was handed in"
     },
     "consent": {
       "title": "May an AI grade your letter?",
@@ -1693,7 +1696,8 @@
       "title": "Your letter is being graded",
       "text": "This takes a few minutes. You can leave this page: the grade will be here when you come back.",
       "lost": "This page can't ask for the grade right now. It goes on trying.",
-      "signed-out": "You are not signed in any more. Sign in again in another tab, and the grade will appear here."
+      "signed-out": "You are not signed in any more. Sign in again in another tab, and the grade will appear here.",
+      "switched-off": "The exam area is switched off for your account. An admin can switch it on again."
     },
     "version": {
       "1": "First version",
@@ -1747,8 +1751,7 @@
         "failed": "Something went wrong while grading. Ask for the grade again. If it fails again, tell an admin.",
         "interrupted": "The server was restarted while your letter was being graded. Ask for the grade again."
       },
-      "again": "Ask for the grade again",
-      "actionFailed": "That did not work. Check your connection and try again."
+      "again": "Ask for the grade again"
     },
     "checklist": {
       "title": "Check it yourself",
@@ -1776,7 +1779,12 @@
       "show": "Show the model letter",
       "why": "Why it is good"
     },
-    "anew": "Write this letter from the beginning again"
+    "anew": "Write this letter from the beginning again",
+    "problem": {
+      "failed": "That did not work. Check your connection and try again.",
+      "signed-out": "You are not signed in any more. Sign in again in another tab, then try again here.",
+      "switched-off": "The exam area is switched off for your account. An admin can switch it on again."
+    }
   },
   "Legal": {
     "eyebrow": "About this site",

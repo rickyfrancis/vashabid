@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
-import { SESSION_ENDED } from '@/lib/private-installation/session-ended'
 import { emptyPlan } from './letter'
 import { LetterKeeper } from './letter-keeper'
+import { Refused } from './requests'
 import type { SaveResult, SentLetter } from './types'
 
 const plan = emptyPlan()
@@ -85,12 +85,13 @@ describe('keeping a letter while it is written', () => {
     expect(save).toHaveBeenCalledTimes(2)
   })
 
-  test('after the session has ended waits for the learner to come back from signing in', async () => {
-    save.mockRejectedValueOnce(new Error(SESSION_ENDED))
+  test.each(['signed-out', 'switched-off'] as const)('%s: keeps the text and waits for the learner to come back', async (why) => {
+    save.mockRejectedValueOnce(new Refused(why))
     const keeper = open()
     write(keeper, 'x')
     await pass(2_000)
-    expect(keeper.state.status).toBe('signed-out')
+    expect(keeper.state).toMatchObject({ letter: { text: 'x' }, status: why })
+    expect(localStorage).toHaveLength(1)
     await pass(60_000)
     expect(save).toHaveBeenCalledTimes(1)
     window.dispatchEvent(new Event('focus'))
@@ -160,7 +161,14 @@ describe('keeping a letter while it is written', () => {
     const keeper = open()
     write(keeper, 'x')
     await pass(2_000)
-    expect(keeper.state.status).toBe('closed')
+    expect(keeper.state).toMatchObject({ letter: { text: 'x' }, status: 'closed' })
+  })
+
+  test('keeps the text in view when it was handed in elsewhere before', async () => {
+    const keeper = open()
+    write(keeper, 'too late')
+    expect(await keeper.send(vi.fn().mockResolvedValue({ kind: 'closed' }))).toEqual({ kind: 'closed' })
+    expect(keeper.state).toMatchObject({ letter: { text: 'too late' }, status: 'closed' })
   })
 
   test('hands in what is written now, after the request that is on its way', async () => {

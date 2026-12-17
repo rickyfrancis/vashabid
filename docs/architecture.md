@@ -1444,6 +1444,10 @@ The learner pages of exam practice (#136): `/exam` (Today), `/exam/practise`, `/
   version; both versions and an attempt to begin again are rows of `exam-submissions` (round, version).
   - *Saving.* `letter-keeper.ts` saves while the learner writes. Each save names the revision it builds on, so an old window
     never overwrites a newer text. What isn't saved yet also lies in the browser's `localStorage`, and only until it is.
+    The page asks one route (`writing/requests`, `answer-request.ts`) and no server actions: Next.js sends actions one after
+    another, so one that hangs would hold up the next save. `requests.ts` breaks a request off after 10 seconds, and it is tried
+    again. A session that ended or a feature that was switched off is an answer, never `notFound()`, which would replace the page
+    and the text on it.
   - *Grading* runs outside of page requests. Handing in sets the row to `waiting`; `GradingRunner` (`runner.ts`) takes it with
     a lease, after the answer (`after`), at the server's start and every minute (`instrumentation.ts`). All of its state is in
     the database, because the code at the start has its own copy of every module. When a lease runs out, the letter waits

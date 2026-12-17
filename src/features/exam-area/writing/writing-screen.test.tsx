@@ -5,6 +5,7 @@ import { act, fireEvent, render, screen, within } from '@/test/render'
 import bnMessages from '../../../../messages/bn.json'
 import enMessages from '../../../../messages/en.json'
 import { gradeOf, tooShortVerdict, type Verdict } from './grade'
+import { Refused } from './requests'
 import type { GradingOffer, LetterView, WritingView } from './types'
 import { WritingScreen } from './writing-screen'
 
@@ -13,7 +14,7 @@ const { actions } = vi.hoisted(() => ({
     agreeToAi: vi.fn(), beginSecondVersion: vi.fn(), beginWriting: vi.fn(), gradeLetterAgain: vi.fn(), handInLetter: vi.fn(), readWriting: vi.fn(), saveLetter: vi.fn(),
   },
 }))
-vi.mock('./actions', () => actions)
+vi.mock('./requests', async (load) => ({ ...(await load<typeof import('./requests')>()), ...actions }))
 vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => <a href={String(href)} {...props}>{children}</a>,
 }))
@@ -99,8 +100,56 @@ describe('writing a letter (#140)', () => {
     show({ first: letter(), mode: 'practice' })
     write('x')
     await pass(2_000)
-    expect(screen.getByText(/^No connection. Keep writing/)).toBeVisible()
+    expect(screen.getByText(/^Your text can't be saved right now. Keep writing/)).toBeVisible()
     expect(screen.getByRole('textbox', { name: 'Your letter' })).toHaveValue('x')
+  })
+})
+
+describe('a text that did not arrive', () => {
+  test('when the time is up stays in view, and the page says so and goes on trying', async () => {
+    actions.saveLetter.mockRejectedValue(new TypeError('Failed to fetch'))
+    show({ first: letter({ text }), mode: 'exam', secondsLeft: 10 })
+    write(`${text} Ende.`)
+    await pass(12_000)
+    expect(screen.getByRole('textbox')).toHaveValue(`${text} Ende.`)
+    expect(screen.getByRole('alert')).toHaveTextContent(/^Time is up. Your last changes have not arrived yet/)
+    actions.saveLetter.mockResolvedValue({ kind: 'saved' })
+    await pass(10_000)
+    expect(screen.getByRole('alert')).toHaveTextContent('Time is up. Hand in what you have.')
+  })
+
+  test.each([
+    ['signed-out', /^You are not signed in any more/],
+    ['switched-off', /^The exam area is switched off/],
+  ] as const)('stays in view when handing in is refused: %s', async (why, said) => {
+    actions.handInLetter.mockRejectedValue(new Refused(why))
+    show({ first: letter({ text }), mode: 'practice' })
+    await press('Hand in')
+    expect(screen.getByRole('textbox', { name: 'Your letter' })).toHaveValue(text)
+    expect(screen.getByText(said)).toBeVisible()
+    expect(screen.queryByText(/Check your connection/)).not.toBeInTheDocument()
+  })
+
+  test('stays in view when the letter was handed in elsewhere, until the learner goes on', async () => {
+    const other = { ...empty, first: letter({ grade: grade(), state: 'done', text: 'elsewhere' }), mode: 'practice' as const }
+    actions.handInLetter.mockResolvedValue({ kind: 'closed', view: other })
+    actions.readWriting.mockResolvedValue(other)
+    show({ first: letter({ text }), mode: 'practice' })
+    await press('Hand in')
+    expect(screen.getByRole('textbox', { name: 'Your letter' })).toHaveValue(text)
+    expect(screen.getByText(/^This letter has been handed in already/)).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Hand in' })).not.toBeInTheDocument()
+    await press('Show the letter that was handed in')
+    expect(screen.getByRole('heading', { name: 'Your grade' })).toBeVisible()
+  })
+
+  test.each(['signed-out', 'switched-off'] as const)('also stays when agreeing is refused: %s', async (why) => {
+    actions.agreeToAi.mockRejectedValue(new Refused(why))
+    show({ first: letter({ text }), mode: 'practice' }, { kind: 'ask', provider: 'anthropic' })
+    await press('Hand in')
+    await press('Yes, have it graded by AI')
+    expect(screen.getByRole('textbox', { name: 'Your letter' })).toHaveValue(text)
+    expect(screen.getByRole('alert')).toHaveTextContent(why === 'signed-out' ? /^You are not signed in/ : /^The exam area is switched off/)
   })
 })
 

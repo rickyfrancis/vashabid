@@ -4,20 +4,20 @@ import { X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useId, useState } from 'react'
 
-import { Button, buttonStyles, Card } from '@/components/ui'
+import { buttonStyles, Card } from '@/components/ui'
 import { SignInInNewTab } from '@/features/auth/sign-in-in-new-tab'
 import { examParts } from '@/features/exam/parts'
 import { Link } from '@/features/i18n/navigation'
-import { isSessionEnded } from '@/lib/private-installation/session-ended'
-import { beginSecondVersion, beginWriting, readWriting } from './actions'
+import { ActionButton } from './action-button'
 import { EXAM_MINUTES } from './letter'
 import { LetterEditor } from './letter-editor'
 import { Corrections, LetterGrade } from './letter-grade'
 import { LetterWithoutGrade } from './letter-without-grade'
 import type { GradeComparison } from './grade'
+import { beginSecondVersion, beginWriting, readWriting, whyRefused } from './requests'
 import type { SubmissionMode } from './states'
 import { TaskSheet } from './task-sheet'
-import type { GradingOffer, LetterView, WritingView } from './types'
+import type { GradingOffer, LetterView, RefusedWhy, WritingView } from './types'
 
 /** How often the page asks for a grade that is on its way. */
 const ASK_EVERY = 4_000
@@ -105,32 +105,6 @@ export function WritingScreen({ offer: firstOffer, view: firstView }: { offer: G
   )
 }
 
-/** A button that changes what is on the server and shows what it is like then. */
-function ActionButton({ children, onAct, onView, variant }: {
-  children: string
-  onAct: () => Promise<null | WritingView>
-  onView: (view: null | WritingView) => void
-  variant?: 'secondary'
-}) {
-  const t = useTranslations('ExamWriting')
-  const [state, setState] = useState<'busy' | 'failed' | 'idle'>('idle')
-  async function act() {
-    setState('busy')
-    try {
-      onView(await onAct())
-      setState('idle')
-    } catch {
-      setState('failed')
-    }
-  }
-  return (
-    <>
-      <Button className="w-full" disabled={state === 'busy'} onClick={act} size="lg" variant={variant}>{children}</Button>
-      {state === 'failed' ? <p className="font-semibold text-error dark:text-accent-300" role="alert">{t('failure.actionFailed')}</p> : null}
-    </>
-  )
-}
-
 function Beginning({ onView, task }: { onView: (view: null | WritingView) => void; task: number }) {
   const t = useTranslations('ExamWriting.start')
   return (
@@ -147,7 +121,7 @@ function Beginning({ onView, task }: { onView: (view: null | WritingView) => voi
 
 function Waiting({ onView, task }: { onView: (view: null | WritingView) => void; task: number }) {
   const t = useTranslations('ExamWriting.waiting')
-  const [problem, setProblem] = useState<'lost' | 'signed-out' | null>(null)
+  const [problem, setProblem] = useState<'lost' | null | RefusedWhy>(null)
 
   useEffect(() => {
     let isHere = true
@@ -162,7 +136,7 @@ function Waiting({ onView, task }: { onView: (view: null | WritingView) => void;
           onView(view)
         }
       } catch (error) {
-        if (isHere) setProblem(isSessionEnded(error) ? 'signed-out' : 'lost')
+        if (isHere) setProblem(whyRefused(error) ?? 'lost')
       }
       if (isHere) timer = setTimeout(ask, ASK_EVERY)
     }

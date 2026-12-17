@@ -5,11 +5,12 @@ import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react
 
 import { Button, Card, Input, Textarea } from '@/components/ui'
 import { SignInInNewTab } from '@/features/auth/sign-in-in-new-tab'
-import { handInLetter, readWriting, saveLetter } from './actions'
+import { ActionButton } from './action-button'
 import { ConsentQuestion } from './consent-question'
 import { countWords, MAX_NOTE_LENGTH, MAX_TEXT_LENGTH, type LetterPlan } from './letter'
 import { LetterKeeper } from './letter-keeper'
 import { letterPhrases } from './phrases'
+import { handInLetter, readWriting, saveLetter, whyRefused } from './requests'
 import type { GradingOffer, LetterView, WritingView } from './types'
 
 /** Where a letter is written: as practice with a plan, phrases and a word count, or with only the clock of the exam. */
@@ -39,6 +40,8 @@ export function LetterEditor({ children, draft, offer, onAgreed, onView, seconds
   const left = useTimeLeft(secondsLeft)
   const isExam = secondsLeft !== null
   const isOver = left === 0
+  const isClosed = status === 'closed'
+  const hasNotArrived = status === 'offline' || status === 'signed-out' || status === 'switched-off'
   // Its corrections take the place of the plan.
   const isSecond = Boolean(children)
 
@@ -52,9 +55,11 @@ export function LetterEditor({ children, draft, offer, onAgreed, onView, seconds
     try {
       const { kind, view } = await keeper.send((sent) => handInLetter(task.id, sent))
       setStep(kind === 'unchanged' ? 'unchanged' : 'writing')
-      if (kind === 'handed-in' || kind === 'closed') onView(view)
-    } catch {
-      setStep('failed')
+      // A letter that was handed in elsewhere must not take the place of the text here.
+      if (kind === 'handed-in') onView(view)
+    } catch (error) {
+      // What is wrong with the session or the account stands below the text.
+      setStep(whyRefused(error) ? 'writing' : 'failed')
     }
   }
 
@@ -99,7 +104,7 @@ export function LetterEditor({ children, draft, offer, onAgreed, onView, seconds
           lang="de"
           maxLength={MAX_TEXT_LENGTH}
           onChange={(event) => keeper.change({ ...letter, text: event.target.value })}
-          readOnly={isOver || step === 'busy'}
+          readOnly={isOver || isClosed || step === 'busy'}
           rows={12}
           spellCheck={false}
           value={letter.text}
@@ -122,11 +127,13 @@ export function LetterEditor({ children, draft, offer, onAgreed, onView, seconds
         ) : null}
       </div>
 
-      {isOver ? <p className="font-semibold text-warning dark:text-accent-300" role="alert">{t('write.timeUp')}</p> : null}
+      {isOver ? <p className="font-semibold text-warning dark:text-accent-300" role="alert">{t(hasNotArrived ? 'write.timeUpNotArrived' : 'write.timeUp')}</p> : null}
       {step === 'unchanged' ? <p className="font-semibold text-warning dark:text-accent-300" role="alert">{t('write.unchanged')}</p> : null}
       {step === 'failed' ? <p className="font-semibold text-error dark:text-accent-300" role="alert">{t('write.handInFailed')}</p> : null}
 
-      {step === 'asking' && offer.kind === 'ask' ? (
+      {isClosed ? (
+        <ActionButton onAct={() => readWriting(task.id)} onView={onView}>{t('keep.showHandedIn')}</ActionButton>
+      ) : step === 'asking' && offer.kind === 'ask' ? (
         <ConsentQuestion
           onAgreed={async () => {
             onAgreed()

@@ -5,7 +5,8 @@ import { useId, useState } from 'react'
 
 import { Button, Card } from '@/components/ui'
 import { Link } from '@/features/i18n/navigation'
-import { agreeToAi } from './actions'
+import { problemOf, RequestProblem, type Problem } from './request-problem'
+import { agreeToAi } from './requests'
 
 const known = ['anthropic', 'fake'] as const
 type Known = (typeof known)[number]
@@ -17,13 +18,17 @@ type Known = (typeof known)[number]
 export function ConsentQuestion({ onAgreed, onDecline, provider }: { onAgreed: () => Promise<void> | void; onDecline?: () => Promise<void> | void; provider: string }) {
   const t = useTranslations('ExamWriting')
   const titleId = useId()
-  const [state, setState] = useState<'asking' | 'busy' | 'failed'>('asking')
+  const [state, setState] = useState<'asking' | 'busy' | Problem>('asking')
   // A provider without words of its own can't be agreed to.
   if (!known.includes(provider as Known)) return null
 
   const answer = (work: () => Promise<boolean>) => async () => {
     setState('busy')
-    setState((await work().catch(() => false)) ? 'asking' : 'failed')
+    try {
+      setState((await work()) ? 'asking' : 'failed')
+    } catch (error) {
+      setState(problemOf(error))
+    }
   }
   const agree = answer(async () => {
     if ((await agreeToAi(provider)).kind !== 'agreed') return false
@@ -53,6 +58,7 @@ export function ConsentQuestion({ onAgreed, onDecline, provider }: { onAgreed: (
         {onDecline ? <Button disabled={state === 'busy'} onClick={decline} size="lg" variant="secondary">{t('consent.decline')}</Button> : null}
       </div>
       {state === 'failed' ? <p className="font-semibold text-error dark:text-accent-300" role="alert">{t('consent.failed')}</p> : null}
+      {state === 'signed-out' || state === 'switched-off' ? <RequestProblem problem={state} /> : null}
     </Card>
   )
 }
