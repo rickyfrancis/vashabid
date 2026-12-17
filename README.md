@@ -63,6 +63,7 @@ The frontend lives at [http://localhost:3000](http://localhost:3000).
 | `HTTPS_ONLY` | Unset: off | Unset | `true` only when nothing else under the same host name is served over plain HTTP; see [Security headers](#security-headers) |
 | `PRIVATE_HOSTS` | Unset: the admin area and the API answer on every host | Unset | Host names that may use the admin area and the API; see [Admin area on private addresses](#admin-area-on-private-addresses) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`, `EMAIL_FROM_NAME`, `SITE_URL` | Unset: no email | Unset | All seven or none; see [Email](#email) |
+| `OPERATOR_NAME`, `OPERATOR_ADDRESS`, `OPERATOR_EMAIL` | Unset: the pages say that the details are missing | Unset | All three or none; see [Legal pages](#legal-pages) |
 
 Never point local development at your VPS database while `DATABASE_PUSH=true`. Push auto-syncs schema changes and can alter or drop columns destructively.
 
@@ -291,6 +292,28 @@ Without one the site works, and shows nothing of this.
 
 **To try it locally**, run a mail catcher such as Mailpit and set `SMTP_HOST=localhost`, its port, any user and password,
 and `SITE_URL=http://localhost:3000`. Only a mail server on the same machine may do without TLS.
+
+### Legal pages
+
+Every page links to a privacy policy (`/privacy`), a legal notice (`/legal-notice`) and terms of use (`/terms`). The
+texts are short drafts that describe what the software does. **Have them checked before you rely on them.**
+
+Say who runs the site; the details appear on the legal notice and the privacy policy:
+
+```bash
+OPERATOR_NAME="Erika Mustermann"
+OPERATOR_ADDRESS="Example Street 1 | 12345 Example Town | Germany"   # | between the lines
+OPERATOR_EMAIL=contact@example.com
+```
+
+- **All three or none.** A half-filled set, or a value that can't be right, stops the app at start, and the log says
+  which. Without them the pages say that the details have not been entered yet.
+- The app reads them while it runs: change them and restart, no new build needed.
+- **The texts are in `messages/en.json` and `messages/bn.json`** (`Privacy`, `LegalNotice`, `Terms`, `Legal`). With every
+  change, set the page's date in `src/features/legal/last-changed.ts`.
+- **A new cookie or another outside host** goes into `src/features/legal/browser-contacts.ts` and the texts. A test fails
+  until it does. The same goes for a new collection with data of an account.
+- The privacy policy says that limits count for up to an hour. Longer `…_RATE_LIMIT_WINDOW_MS` settings make that wrong.
 
 ### Uploaded images
 

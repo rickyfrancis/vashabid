@@ -1353,7 +1353,7 @@
       "hosting": "hosting, for the servers with the app, the database and the backups",
       "network": "network services, through which your requests reach the site",
       "email": "email delivery",
-      "abroad": "They can see your IP address and may keep logs of their own. Some of them may process data outside the European Union.",
+      "abroad": "Hosting and network services see your IP address and may keep logs of their own. Some providers may process data outside the European Union.",
       "payload": "The software behind this site, Payload, also reports to its maker when the app starts and when somebody opens the admin area: technical details of the installation and, for the admin area, codes computed from the site's address and that person's account number."
     },
     "rights": {
