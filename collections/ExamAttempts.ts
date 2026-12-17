@@ -1,5 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
+import { attemptModes } from '../src/features/exam-area/item-tasks/rules'
+import { examPartKeys, examParts } from '../src/features/exam/parts'
 import { levelAreaPoints } from '../src/features/exam/scoring'
 import {
   canAccessAdminPanel,
@@ -13,11 +15,13 @@ import { learnerField } from './grammar-path-fields'
 import { forceLearnerOwner } from './hooks/grammar-path'
 
 const isPaper = (data: { kind?: string }) => data?.kind === 'paper'
+const isOnScreen = (data: { kind?: string }) => data?.kind === 'items'
 
 /**
- * What a learner has finished for the exam (#136): a speaking task on a day, or a practice exam on paper with the
- * points they typed in. Levels are not stored, they follow from the points (`src/features/exam/scoring.ts`). Owned like
- * read marks: a learner reads their own and writes them through the server, never the API.
+ * What a learner did for the exam: a speaking task on a day (#136), a practice exam on paper with the points they typed
+ * in, or a task with exam items on the screen (#139), begun or finished. Levels are not stored, they follow from the
+ * points (`src/features/exam/scoring.ts`). Owned like read marks: a learner reads their own and writes them through the
+ * server, never the API. So nothing here may tell a right answer before the attempt is finished.
  */
 export const ExamAttempts: CollectionConfig = {
   slug: 'exam-attempts',
@@ -30,7 +34,7 @@ export const ExamAttempts: CollectionConfig = {
   },
   admin: {
     defaultColumns: ['learner', 'kind', 'day'],
-    description: 'Speaking tasks and practice exams that learners have finished. Written by the server.',
+    description: 'Speaking tasks, tasks on the screen and practice exams that learners have done. Written by the server.',
     group: 'Learners',
   },
   fields: [
@@ -43,6 +47,7 @@ export const ExamAttempts: CollectionConfig = {
       options: [
         { label: 'Speaking task', value: 'speaking' },
         { label: 'Practice exam on paper', value: 'paper' },
+        { label: 'Task with items on the screen (Hören, Lesen)', value: 'items' },
       ],
       required: true,
     },
@@ -56,7 +61,7 @@ export const ExamAttempts: CollectionConfig = {
     {
       name: 'task',
       type: 'relationship',
-      admin: { condition: (data) => data?.kind === 'speaking' },
+      admin: { condition: (data) => !isPaper(data) },
       label: 'Exam task',
       maxDepth: 0,
       relationTo: 'exam-tasks',
@@ -76,10 +81,54 @@ export const ExamAttempts: CollectionConfig = {
         { name: 'sprechen', type: 'number', label: 'Sprechen', max: levelAreaPoints.sprechen.max, min: 0 },
       ],
     },
+    {
+      type: 'row',
+      admin: { condition: isOnScreen },
+      fields: [
+        {
+          name: 'part',
+          type: 'select',
+          admin: { description: 'Kept here, so that results stay when a task goes.' },
+          label: 'Part of the exam',
+          options: examPartKeys.map((value) => ({ label: examParts[value].label, value })),
+        },
+        {
+          name: 'mode',
+          type: 'select',
+          label: 'Mode',
+          options: attemptModes.map((value) => ({ label: value === 'exam' ? 'Exam conditions' : 'Practice', value })),
+        },
+        {
+          name: 'attemptNumber',
+          type: 'number',
+          admin: { description: '1: the learner had never seen the task. From 2 on it is a repetition.' },
+          defaultValue: 1,
+          label: 'Attempt',
+        },
+      ],
+    },
+    {
+      type: 'row',
+      admin: { condition: isOnScreen },
+      fields: [
+        { name: 'startedAt', type: 'date', label: 'Begun' },
+        { name: 'deadline', type: 'date', admin: { description: 'Exam conditions: no answer is taken after it.' }, label: 'Deadline' },
+        { name: 'finishedAt', type: 'date', admin: { description: 'Empty while the learner is at it.' }, label: 'Finished' },
+      ],
+    },
+    { name: 'asked', type: 'json', admin: { condition: isOnScreen, description: 'The items asked, by their place from 0.' }, label: 'Items' },
+    { name: 'answers', type: 'json', admin: { condition: isOnScreen, description: 'The answers given, by item.' }, label: 'Answers' },
+    {
+      name: 'results',
+      type: 'json',
+      admin: { condition: isOnScreen, description: 'Right or not, by item. Only once it is finished: the learner can read this.' },
+      label: 'Results',
+    },
   ],
   hooks: {
     beforeValidate: [forceLearnerOwner],
   },
-  // Speaking only: a practice exam on paper has no task, and Postgres takes no two empty values for the same.
-  indexes: [{ fields: ['learner', 'task', 'day'], unique: true }],
+  // A speaking task once a day; on the screen two clicks at once begin one attempt. A practice exam on paper has no task,
+  // and Postgres takes no two empty values for the same.
+  indexes: [{ fields: ['learner', 'task', 'day', 'attemptNumber'], unique: true }],
 }

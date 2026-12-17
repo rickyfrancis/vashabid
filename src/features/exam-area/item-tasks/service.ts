@@ -1,0 +1,159 @@
+import 'server-only'
+
+import type { Payload } from 'payload'
+
+import { practicePool, type ExamPart } from '@/features/exam/parts'
+import { ExamService } from '@/features/exam/service'
+import type { ExamTaskView } from '@/features/exam/types'
+import type { ActingLearner } from '@/features/learning/repository'
+import { siteDay } from '../days'
+import { inPractiseOrder, type Practised } from '../speaking/order'
+import { ItemTaskRepository, PayloadItemAttempts, type StoredItemAttempt } from './repository'
+import { attemptModes, cleanChanges, deadlineFor, graded, isOver, msLeft, type AnswerableTask, type AttemptMode } from './rules'
+import type { AttemptView, ItemTaskView, ListedItemTask, SavedAnswers } from './types'
+
+export interface ItemTaskOverview {
+  /** Every task for practice, those never seen first. */
+  tasks: Practised<ListedItemTask>[]
+}
+
+/** Postgres' `integer`, which ids are. */
+const isId = (value: unknown): value is number => Number.isInteger(value) && Number(value) > 0 && Number(value) < 2 ** 31
+
+const answerable = ({ items, part, statements, texts }: ExamTaskView): AnswerableTask => ({ items, part, targets: part === 'hoeren-4' ? statements.length : texts.length })
+
+/**
+ * Exam tasks with exam items on the screen (#139), for the given parts of the exam. A task is only shown in an attempt,
+ * and its right answers and explanations only in a finished one. Everything the browser sends is checked here.
+ */
+export class ItemTaskService {
+  constructor(
+    private readonly parts: readonly ExamPart[],
+    private readonly exam: ExamService,
+    private readonly tasks: ItemTaskRepository,
+    private readonly attempts: PayloadItemAttempts,
+  ) {}
+
+  async overview(now: Date): Promise<ItemTaskOverview> {
+    const [tasks, attempts] = await Promise.all([this.tasks.findAll(this.parts), this.attemptsAt(now)])
+    const seen = attempts.flatMap(({ startedAt, task }) => (task === null ? [] : [{ day: siteDay(startedAt), task }]))
+    return { tasks: inPractiseOrder(tasks, seen).map((task) => ({ ...task, timesDone: finishedOf(attempts, task.id).length })) }
+  }
+
+  /** A task to begin, without what is in it; null when there is none for practice. */
+  async task(id: unknown, now: Date): Promise<ItemTaskView | null> {
+    const task = await this.findTask(id)
+    if (!task) return null
+    const attempts = (await this.attemptsAt(now)).filter((attempt) => attempt.task === task.id)
+    return {
+      id: task.id,
+      open: attempts.find(({ finishedAt }) => finishedAt === null)?.id ?? null,
+      part: task.part,
+      timesDone: finishedOf(attempts, task.id).length,
+      topic: task.topic,
+    }
+  }
+
+  /** The id of the attempt that begins, or of the open one at this task; null when there is no such task. */
+  async begin(id: unknown, mode: unknown, now: Date): Promise<null | number> {
+    if (!attemptModes.includes(mode as AttemptMode)) return null
+    const task = await this.findTask(id)
+    if (!task) return null
+    await this.attemptsAt(now)
+    return this.attempts.begin({
+      asked: task.items.map((_, index) => index),
+      deadline: mode === 'exam' ? deadlineFor(task.part, now) : null,
+      mode: mode as AttemptMode,
+      now,
+      part: task.part,
+      task: task.id,
+    })
+  }
+
+  /** An attempt of the learner, to go on with or with what was right; null when there is none. */
+  async attempt(id: unknown, now: Date): Promise<AttemptView | null> {
+    const stored = await this.findAttempt(id, now)
+    if (!stored?.task) return null
+    // Right answers are only read for a finished attempt.
+    if (stored.finishedAt === null) {
+      const task = await this.findTask(stored.task)
+      return task && { ...baseOf(stored, task), kind: 'open', msLeft: stored.deadline && msLeft(stored.deadline, now) }
+    }
+    const found = await this.exam.getTaskWithAnswers(stored.task)
+    if (!found || !this.isOffered(found.task)) return null
+    const isRight = graded(stored.asked, found.answers, stored.answers)
+    const checked = Object.fromEntries(
+      stored.asked.flatMap((index) =>
+        found.task.items[index]
+          ? [[index, { explanation: found.explanations[index], given: stored.answers[index] ?? null, isRight: isRight[index], right: found.answers[index] }]]
+          : [],
+      ),
+    )
+    return { ...baseOf(stored, found.task), checked, kind: 'finished', timeUp: stored.deadline !== null && stored.finishedAt >= stored.deadline }
+  }
+
+  /** Keeps answers as they are given. With none it tells what is kept and how much time is left. */
+  async save(id: unknown, changes: unknown, now: Date): Promise<SavedAnswers> {
+    const stored = await this.findAttempt(id, now)
+    const task = stored && (await this.findTask(stored.task))
+    if (!stored || !task) return { kind: 'gone' }
+    const saved = await this.attempts.save(stored.id, cleanChanges(changes, answerable(task), stored.asked), now)
+    return saved ? { answers: saved.answers, kind: 'open', msLeft: saved.deadline && msLeft(saved.deadline, now) } : { kind: 'finished' }
+  }
+
+  /** Hands an attempt in, with the last answers if they are in time. False when there is none. */
+  async finish(id: unknown, changes: unknown, now: Date): Promise<boolean> {
+    const stored = isId(id) ? await this.attempts.find(id) : null
+    return stored !== null && (await this.handIn(stored, changes, now))
+  }
+
+  private async handIn(stored: StoredItemAttempt, changes: unknown, now: Date): Promise<boolean> {
+    if (stored.finishedAt !== null) return true
+    const found = stored.task === null ? null : await this.exam.getTaskWithAnswers(stored.task)
+    if (!found || !this.isOffered(found.task)) return false
+    const clean = cleanChanges(changes, answerable(found.task), stored.asked)
+    await this.attempts.finish(stored.id, clean, (answers) => graded(stored.asked, found.answers, answers), now)
+    return true
+  }
+
+  /** Every attempt of the learner. One whose time ran out while nobody looked is handed in first. */
+  private async attemptsAt(now: Date): Promise<StoredItemAttempt[]> {
+    const attempts = await this.attempts.findAll()
+    const over = attempts.filter((attempt) => attempt.finishedAt === null && isOver(attempt.deadline, now))
+    if (over.length === 0) return attempts
+    for (const attempt of over) await this.handIn(attempt, {}, now)
+    return this.attempts.findAll()
+  }
+
+  private async findAttempt(id: unknown, now: Date): Promise<null | StoredItemAttempt> {
+    if (!isId(id)) return null
+    const stored = await this.attempts.find(id)
+    if (stored?.finishedAt !== null || !isOver(stored.deadline, now)) return stored
+    await this.handIn(stored, {}, now)
+    return this.attempts.find(id)
+  }
+
+  private async findTask(id: unknown): Promise<ExamTaskView | null> {
+    const task = isId(id) ? await this.exam.getTask(id) : null
+    return task && this.isOffered(task) ? task : null
+  }
+
+  /** Nobody sees a task of a practice exam before that exam. */
+  private isOffered({ part, pool }: ExamTaskView): boolean {
+    return pool === practicePool && this.parts.includes(part)
+  }
+}
+
+const finishedOf = (attempts: readonly StoredItemAttempt[], task: number) => attempts.filter((attempt) => attempt.task === task && attempt.finishedAt !== null)
+
+const baseOf = ({ answers, asked, id, mode, number }: StoredItemAttempt, task: ExamTaskView) => ({
+  answers,
+  id,
+  items: asked.flatMap((index) => (task.items[index] ? [{ ...task.items[index], index, number: index + 1 }] : [])),
+  mode,
+  repetition: number > 1,
+  task,
+})
+
+export const itemTaskServiceFor = (learner: ActingLearner, parts: readonly ExamPart[], payload?: () => Promise<Payload>): ItemTaskService =>
+  new ItemTaskService(parts, new ExamService(payload), new ItemTaskRepository(payload), new PayloadItemAttempts(learner, payload))

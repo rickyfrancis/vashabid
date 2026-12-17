@@ -1,0 +1,48 @@
+import type { ExamPart, ExamTopic } from '@/features/exam/parts'
+import type { ExamExplanation, ExamItemView, ExamTaskView } from '@/features/exam/types'
+import type { AttemptMode, GivenAnswers } from './rules'
+
+/** An exam task with exam items, as a list names it. */
+export interface ListedItemTask {
+  id: number
+  part: ExamPart
+  topic: ExamTopic
+}
+
+/** A task before it is begun: nothing of what is in it, so nobody sees it without an attempt. */
+export interface ItemTaskView extends ListedItemTask {
+  /** The attempt that goes on; a task has one at a time. */
+  open: null | number
+  timesDone: number
+}
+
+/** An exam item of an attempt; `number` is its number in the task. */
+export interface AskedItem extends ExamItemView {
+  index: number
+  number: number
+}
+
+/** An exam item after checking. */
+export interface CheckedItem {
+  explanation: ExamExplanation
+  given: null | string
+  isRight: boolean
+  right: string
+}
+
+interface AttemptBase {
+  answers: GivenAnswers
+  id: number
+  items: AskedItem[]
+  mode: AttemptMode
+  repetition: boolean
+  task: ExamTaskView
+}
+
+/** Only a finished attempt has right answers and explanations. */
+export type AttemptView =
+  | (AttemptBase & { checked: Record<string, CheckedItem>; kind: 'finished'; timeUp: boolean })
+  | (AttemptBase & { kind: 'open'; msLeft: null | number })
+
+/** What became of answers that were sent. `finished`: they came too late, or another window has handed in. */
+export type SavedAnswers = { answers: GivenAnswers; kind: 'open'; msLeft: null | number } | { kind: 'finished' | 'gone' }

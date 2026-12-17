@@ -2327,7 +2327,7 @@ export interface ExamProfile {
   createdAt: string;
 }
 /**
- * Speaking tasks and practice exams that learners have finished. Written by the server.
+ * Speaking tasks, tasks on the screen and practice exams that learners have done. Written by the server.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "exam-attempts".
@@ -2338,7 +2338,7 @@ export interface ExamAttempt {
    * The learner this belongs to. Set from the request.
    */
   learner: number | User;
-  kind: 'speaking' | 'paper';
+  kind: 'speaking' | 'paper' | 'items';
   /**
    * The day in Germany, stored at midnight UTC.
    */
@@ -2351,6 +2351,76 @@ export interface ExamAttempt {
   hoerenLesen?: number | null;
   schreiben?: number | null;
   sprechen?: number | null;
+  /**
+   * Kept here, so that results stay when a task goes.
+   */
+  part?:
+    | (
+        | 'hoeren-1'
+        | 'hoeren-2'
+        | 'hoeren-3'
+        | 'hoeren-4'
+        | 'lesen-1'
+        | 'lesen-2'
+        | 'lesen-3'
+        | 'lesen-4'
+        | 'lesen-5'
+        | 'schreiben'
+        | 'sprechen-1'
+        | 'sprechen-2'
+        | 'sprechen-3'
+      )
+    | null;
+  mode?: ('practice' | 'exam') | null;
+  /**
+   * 1: the learner had never seen the task. From 2 on it is a repetition.
+   */
+  attemptNumber?: number | null;
+  startedAt?: string | null;
+  /**
+   * Exam conditions: no answer is taken after it.
+   */
+  deadline?: string | null;
+  /**
+   * Empty while the learner is at it.
+   */
+  finishedAt?: string | null;
+  /**
+   * The items asked, by their place from 0.
+   */
+  asked?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * The answers given, by item.
+   */
+  answers?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * Right or not, by item. Only once it is finished: the learner can read this.
+   */
+  results?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -4285,6 +4355,15 @@ export interface ExamAttemptsSelect<T extends boolean = true> {
   hoerenLesen?: T;
   schreiben?: T;
   sprechen?: T;
+  part?: T;
+  mode?: T;
+  attemptNumber?: T;
+  startedAt?: T;
+  deadline?: T;
+  finishedAt?: T;
+  asked?: T;
+  answers?: T;
+  results?: T;
   updatedAt?: T;
   createdAt?: T;
 }
