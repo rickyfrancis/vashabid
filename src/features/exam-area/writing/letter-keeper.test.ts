@@ -389,6 +389,31 @@ describe('two windows', () => {
     expect(mine.state).toMatchObject({ letter: { text: 'not sent' }, other: { letter: { text: 'sent' } }, status: 'other-copy' })
   })
 
+  test('that both open without a connection can not be changed, and both read the letter once it is back', async () => {
+    server.isOffline = true
+    const a = keeperFor()
+    a.start()
+    const b = keeperFor()
+    b.start()
+    await pass()
+    write(a, 'typed in A')
+    write(b, 'typed in B')
+    expect([a.state, b.state]).toMatchObject([
+      { isRead: false, letter: { text: '' }, status: 'unreachable' },
+      { isRead: false, letter: { text: '' }, status: 'unreachable' },
+    ])
+    server.isOffline = false
+    window.dispatchEvent(new Event('online'))
+    await pass(6_000)
+    expect([a.state, b.state]).toMatchObject([
+      { isRead: true, other: null, status: 'saved' },
+      { isRead: true, other: null, status: 'saved' },
+    ])
+    write(a, 'typed in A')
+    await pass(2_000)
+    expect(server.letter.text).toBe('typed in A')
+  })
+
   test('a window that opens while another is still writing takes nothing away from it', async () => {
     const mine = await open()
     write(mine, 'abc')
