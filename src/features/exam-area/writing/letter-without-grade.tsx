@@ -4,16 +4,18 @@ import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 
 import { Button, Card } from '@/components/ui'
+import { Checklist } from './checklist'
 import { ConsentQuestion } from './consent-question'
+import { PartHeading } from './part-heading'
 import { problemOf, RequestProblem, type Problem } from './request-problem'
 import { gradeLetterAgain } from './requests'
 import type { GradingFailure } from './states'
 import type { GradingOffer, WritingView } from './types'
 
-const checks = ['points', 'frame', 'address', 'verb', 'link', 'capitals', 'endings'] as const
-
 /** Why a letter has no grade and what to do about it; until then the learner checks it themselves. */
-export function LetterWithoutGrade({ failure, letter, offer, onAgreed, onView, task }: {
+export function LetterWithoutGrade({ account, arrives, failure, letter, offer, onAgreed, onView, task }: {
+  account: number
+  arrives: boolean
   failure: GradingFailure
   letter: number
   offer: GradingOffer
@@ -28,7 +30,7 @@ export function LetterWithoutGrade({ failure, letter, offer, onAgreed, onView, t
   async function again() {
     setState('busy')
     try {
-      onView(await gradeLetterAgain(task, letter))
+      onView(await gradeLetterAgain(account, task, letter))
       setState('idle')
     } catch (error) {
       setState(problemOf(error))
@@ -38,14 +40,15 @@ export function LetterWithoutGrade({ failure, letter, offer, onAgreed, onView, t
   return (
     <>
       <Card className="space-y-3 p-5">
-        <h2 className="font-display text-2xl font-semibold text-foreground">{t('failure.title')}</h2>
+        <PartHeading arrives={arrives}>{t('failure.title')}</PartHeading>
         <p className="leading-7">{t.has(`failure.reasons.${failure}`) ? t(`failure.reasons.${failure}`) : t('failure.reasons.failed')}</p>
         <p className="text-muted">{t('failure.kept')}</p>
-        {asks || failure === 'not-allowed' ? null : <Button disabled={state === 'busy'} onClick={again} variant="secondary">{t('failure.again')}</Button>}
+        {asks || (failure === 'not-allowed' && offer.kind === 'unavailable') ? null : <Button disabled={state === 'busy'} onClick={again} variant="secondary">{t('failure.again')}</Button>}
         {state === 'idle' || state === 'busy' ? null : <RequestProblem problem={state} />}
       </Card>
       {asks ? (
         <ConsentQuestion
+          account={account}
           onAgreed={async () => {
             onAgreed()
             await again()
@@ -53,19 +56,7 @@ export function LetterWithoutGrade({ failure, letter, offer, onAgreed, onView, t
           provider={offer.provider}
         />
       ) : null}
-      <Card aria-label={t('checklist.title')} className="p-5" role="region">
-        <h2 className="font-display text-2xl font-semibold text-foreground">{t('checklist.title')}</h2>
-        <ul className="mt-2 divide-y divide-border">
-          {checks.map((check) => (
-            <li key={check}>
-              <label className="flex min-h-12 items-start gap-3 py-3 leading-7">
-                <input className="mt-1 size-5 shrink-0 accent-brand-700 dark:accent-brand-300" type="checkbox" />
-                {t(`checklist.items.${check}`)}
-              </label>
-            </li>
-          ))}
-        </ul>
-      </Card>
+      <Checklist />
     </>
   )
 }

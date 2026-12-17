@@ -29,8 +29,9 @@ export type ExamTaskWithoutAnswers = Pick<
   items?: Pick<NonNullable<ExamTask['items']>[number], 'options' | 'prompt' | 'type'>[] | null
 }
 
+const published: Where = { _status: { equals: 'published' } }
 /** What learners may be given: published and not retired. */
-const given: Where = { and: [{ _status: { equals: 'published' } }, { lifecycleStatus: { equals: 'active' } }] }
+const given: Where = { and: [published, { lifecycleStatus: { equals: 'active' } }] }
 
 /**
  * Reads the exam content for the site. The API refuses learners
@@ -52,14 +53,17 @@ export class ExamRepository {
     return docs
   }
 
-  /** The stored task with its right answers, explanations and transcript. */
-  async findTaskWithAnswers(id: number): Promise<ExamTask | null> {
+  /**
+   * The stored task with its right answers, explanations and transcript. `retired`: also when it is given to nobody new
+   * any more, for somebody who has begun it.
+   */
+  async findTaskWithAnswers(id: number, { retired = false } = {}): Promise<ExamTask | null> {
     const { docs } = await (await this.payload()).find({
       collection: 'exam-tasks',
       depth: 1,
       limit: 1,
       overrideAccess: true,
-      where: { and: [{ id: { equals: id } }, given] },
+      where: { and: [{ id: { equals: id } }, retired ? published : given] },
     })
     return docs[0] ?? null
   }

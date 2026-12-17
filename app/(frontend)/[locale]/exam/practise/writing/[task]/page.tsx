@@ -27,7 +27,7 @@ export default async function WritingPage({ params }: WritingPageProps) {
 
   return (
     <PageContainer className="py-5 sm:py-10" size="narrow">
-      <WritingScreen key={view.task.id} offer={offer} view={view} />
+      <WritingScreen account={Number(user.id)} key={view.task.id} offer={offer} view={view} />
     </PageContainer>
   )
 }

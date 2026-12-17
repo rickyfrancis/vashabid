@@ -11,8 +11,9 @@ vi.mock('@/features/auth/session.server', () => ({ getSession }))
 vi.mock('./service', () => ({ writingServiceFor }))
 
 const user = { accountStatus: 'active', features: ['exam'], id: 7, role: 'learner', uiLocale: 'en' }
-const ask = async (body: unknown) => {
-  const response = await answerWritingRequest(new Request('http://localhost/x', { body: typeof body === 'string' ? body : JSON.stringify(body), method: 'POST' }))
+const ask = async (body: unknown, type = 'application/json') => {
+  const sent = typeof body === 'string' ? body : JSON.stringify({ account: 7, ...(body as object) })
+  const response = await answerWritingRequest(new Request('http://localhost/x', { body: sent, headers: { 'Content-Type': type }, method: 'POST' }))
   return { body: await response.json(), status: response.status }
 }
 
@@ -40,10 +41,27 @@ test('saves, and hands in with the view that follows', async () => {
   expect(service.open).toHaveBeenCalledWith(9)
 })
 
+test.each([8, '7', undefined])('does nothing for a page that was made for another account: %j', async (account) => {
+  for (const what of ['save', 'read', 'agree']) expect(await ask({ account, provider: 'anthropic', sent: { id: 1 }, what })).toEqual({ body: { refused: 'other-account' }, status: 404 })
+  expect(writingServiceFor).not.toHaveBeenCalled()
+})
+
+test('an error says nothing of the letter in the log: the database puts every value into its message', async () => {
+  const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+  service.save.mockRejectedValue(new Error('Failed query: UPDATE … params: Sehr geehrte Frau Lorenz, ich bin krank', { cause: { code: '22P05' } }))
+  expect(await ask({ sent: {}, what: 'save' })).toEqual({ body: {}, status: 500 })
+  expect(logged.mock.calls).toEqual([['A request of a letter page failed (22P05).']])
+})
+
+test.each(['text/plain', 'application/x-www-form-urlencoded', 'text/plain; application/json'])('takes no other type, such as the form of another site has: %s', async (type) => {
+  expect((await ask({ sent: {}, what: 'save' }, type)).status).toBe(415)
+  expect(service.save).not.toHaveBeenCalled()
+})
+
 test('an account without AI agrees to nothing', async () => {
   expect((await ask({ provider: 'anthropic', what: 'agree' })).body).toEqual({ kind: 'failed' })
 })
 
-test.each([['no JSON'], [{}], [{ what: 'toString' }], [{ what: 'constructor' }], ['null']])('refuses what it does not know: %j', async (body) => {
+test.each([['no JSON'], [{}], [{ what: 'toString' }], [{ what: 'constructor' }]])('refuses what it does not know: %j', async (body) => {
   expect((await ask(body)).status).toBe(400)
 })

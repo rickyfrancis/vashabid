@@ -13,7 +13,7 @@ export function RequestProblem({ problem }: { problem: Problem }) {
   return (
     <>
       <p className="font-semibold text-error dark:text-accent-300" role="alert">{t(problem)}</p>
-      {problem === 'signed-out' ? <SignInInNewTab /> : null}
+      {problem === 'signed-out' || problem === 'other-account' ? <SignInInNewTab /> : null}
     </>
   )
 }

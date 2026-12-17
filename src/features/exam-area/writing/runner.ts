@@ -1,16 +1,21 @@
 import { sql, type SQL } from '@payloadcms/db-postgres/drizzle'
 import type { Payload } from 'payload'
 
+import { hasFeature } from '@/features/account-features/features'
 import { ExamService } from '@/features/exam/service'
-import { ai as sharedAi, type AiResult, type AiService } from '@/lib/ai'
+import { ai as sharedAi, type AiFailure, type AiResult, type AiService } from '@/lib/ai'
 import { databaseOf } from '@/lib/ai/spending'
 import { kindOf } from '@/lib/error-kind'
 import { getPayloadClient } from '@/lib/payload/getPayload'
+import { oncePerProcess } from '@/lib/rate-limit'
 import type { Verdict } from './grade'
 import { gradeLetter, GRADING_VERSION } from './grader'
 
 /** How long a letter stays with a server that says nothing. It says something three times as often. */
 const LEASE_MS = 2 * 60_000
+
+/** The leases of the letters that this server is grading, whichever copy of this module does. */
+const atWork = oncePerProcess('letters-being-graded', () => new Set<string>())
 
 interface Claimed {
   id: number
@@ -25,7 +30,8 @@ interface Claimed {
  *
  * A letter is taken with a lease, so that no two servers take the same one, and the lease is renewed while its grade is
  * on the way. A lease that has run out means that the server stopped. If the AI layer had not sent anything yet, the
- * letter waits again. Otherwise its grade may have been paid for, and only the learner decides to ask again.
+ * letter waits again. Otherwise its grade may have been paid for, and only the learner decides to ask again. A server
+ * never takes back what it is grading itself, and asks whether the letter is still its own right before anything is sent.
  */
 export class GradingRunner {
   private readonly ai: AiService
@@ -60,20 +66,22 @@ export class GradingRunner {
   private async takeBack(): Promise<void> {
     const mayBePaid = sql`EXISTS (
       SELECT 1 FROM "ai_usage" WHERE "ai_usage"."learner_id" = "exam_submissions"."learner_id" AND "purpose" = 'grading'
-        AND "ai_usage"."created_at" >= "claimed_at" - interval '5 seconds'
+        AND "ai_usage"."created_at" >= "claimed_at"
     )`
     await this.run(sql`
       UPDATE "exam_submissions" SET "updated_at" = now(),
         "state" = CASE WHEN ${mayBePaid} THEN 'failed' ELSE 'waiting' END::enum_exam_submissions_state,
         "failure" = CASE WHEN ${mayBePaid} THEN 'interrupted' END
-      WHERE "state" = 'running' AND "lease_until" < now()
+      WHERE "state" = 'running' AND "lease_until" < now() AND NOT "lease" = ANY(${sql.param([...atWork])}::text[])
     `)
   }
 
   private async claim(): Promise<Claimed | null> {
     const lease = crypto.randomUUID()
+    // By the clock of this server, as the AI layer's books are, which it is compared with.
+    const claimedAt = new Date().toISOString()
     const [row] = await this.run(sql`
-      UPDATE "exam_submissions" SET "state" = 'running', "lease" = ${lease}, "claimed_at" = now(), "lease_until" = ${this.leaseEnd}, "updated_at" = now()
+      UPDATE "exam_submissions" SET "state" = 'running', "lease" = ${lease}, "claimed_at" = ${claimedAt}, "lease_until" = ${this.leaseEnd}, "updated_at" = now()
       WHERE "id" = (SELECT "id" FROM "exam_submissions" WHERE "state" = 'waiting' ORDER BY "updated_at", "id" LIMIT 1 FOR UPDATE SKIP LOCKED)
       RETURNING "id", "learner_id", "task_id", "text"
     `)
@@ -81,22 +89,47 @@ export class GradingRunner {
   }
 
   private async grade(claimed: Claimed): Promise<void> {
-    const renewal = setInterval(() => {
-      // One that fails is made up for by the next.
-      this.run(sql`UPDATE "exam_submissions" SET "lease_until" = ${this.leaseEnd} WHERE "lease" = ${claimed.lease} AND "state" = 'running'`).catch(() => {})
-    }, this.leaseMs / 3)
+    atWork.add(claimed.lease)
+    // One that fails is made up for by the next.
+    const renewal = setInterval(() => void this.renew(claimed).catch(() => {}), this.leaseMs / 3)
     try {
       await this.keep(claimed, await this.verdict(claimed))
     } finally {
       clearInterval(renewal)
+      atWork.delete(claimed.lease)
     }
   }
 
-  private async verdict({ learner, task, text }: Claimed): Promise<AiResult<Verdict>> {
-    // The task may have been retired since.
-    const found = await new ExamService(this.payload).getTask(task)
+  /** False when the letter is another server's, or nobody's, by now. */
+  private async renew({ lease }: Claimed): Promise<boolean> {
+    const rows = await this.run(sql`UPDATE "exam_submissions" SET "lease_until" = ${this.leaseEnd} WHERE "lease" = ${lease} AND "state" = 'running' RETURNING "id"`)
+    return rows.length > 0
+  }
+
+  /** Why the letter should not be sent after all. The AI layer itself asks for the feature `ai` and the agreement. */
+  private async objection(claimed: Claimed): Promise<AiFailure | null> {
+    if (!(await this.renew(claimed))) return 'failed'
+    const user = await (await this.payload()).findByID({
+      collection: 'users',
+      depth: 0,
+      disableErrors: true,
+      id: claimed.learner,
+      overrideAccess: true,
+      select: { accountStatus: true, features: true },
+    })
+    return hasFeature(user, 'exam') ? null : 'not-allowed'
+  }
+
+  private async verdict(claimed: Claimed): Promise<AiResult<Verdict>> {
+    const found = await new ExamService(this.payload).getTaskWithAnswers(claimed.task, { retired: true })
     if (!found) return { kind: 'failed' }
-    return gradeLetter(this.ai, { account: { id: learner }, task: { points: found.points, situation: found.situation ?? '' }, text })
+    const { points, situation } = found.task
+    return gradeLetter(this.ai, {
+      account: { id: claimed.learner },
+      objection: () => this.objection(claimed),
+      task: { points, situation: situation ?? '' },
+      text: claimed.text,
+    })
   }
 
   /**

@@ -1,4 +1,4 @@
-import type { AiAccount, AiResult, AiService } from '@/lib/ai'
+import type { AiAccount, AiRequest, AiResult, AiService } from '@/lib/ai'
 import { gradingSchema, type Verdict } from './grade'
 import { gradingInstructions } from './instructions'
 
@@ -26,7 +26,7 @@ export function gradingRequest(task: LetterTask, text: string) {
 /** The AI's verdict on a letter, checked against the letter. Can take minutes: never inside a page request. */
 export function gradeLetter(
   ai: Pick<AiService, 'structured'>,
-  { account, task, text }: { account: AiAccount; task: LetterTask; text: string },
+  { account, objection, task, text }: { account: AiAccount; objection?: AiRequest['objection']; task: LetterTask; text: string },
 ): Promise<AiResult<Verdict>> {
-  return ai.structured({ account, ...gradingRequest(task, text) })
+  return ai.structured({ account, objection, ...gradingRequest(task, text) })
 }

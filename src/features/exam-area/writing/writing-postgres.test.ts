@@ -10,6 +10,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vit
 import { createAccount, type TestAccount } from '@/features/account/test-support/accounts'
 import { FakeProvider } from '@/lib/ai/fake/adapter'
 import type { AiService } from '@/lib/ai/service'
+import { Spending } from '@/lib/ai/spending'
 import { readExamBundle } from '@/lib/exam-import/bundle'
 import { loadExamBundle } from '@/lib/exam-import/load'
 import { bundleCopy } from '@/lib/exam-import/test-support/bundle-copy'
@@ -76,6 +77,9 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
   const run = (query: ReturnType<typeof sql>) => (payload.db as unknown as { drizzle: { execute: (query: unknown) => Promise<{ rows: Record<string, unknown>[] }> } }).drizzle.execute(query)
   const usage = async () => (await payload.find({ collection: 'ai-usage', pagination: false, where: { learner: { equals: learner.id } } })).docs
 
+  /** A stored document as one can be made from: without the ids of its own and of its rows. */
+  const withoutIds = <T,>(document: T): T => JSON.parse(JSON.stringify(document, (key, value) => (key === 'id' ? undefined : value)))
+
   const judged = (level: string, quote = 'weil ich bin krank') => ({ level, quotes: [quote], reason: { english: 'Why.', german: 'Warum.' } })
   const verdict = (level: string, quote?: string) =>
     JSON.stringify({ aboutTask: true, communication: judged(level), correctness: judged(level), corrections: [], task: judged(level, quote), vocabulary: judged(level) })
@@ -88,7 +92,7 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
   }
   async function handedIn(service = serviceOf(learner), written = text) {
     const { id, revision } = await begun(service)
-    expect(await service.handIn({ id, known: [revision], letter: { plan, text: written }, revision: 'r-end' })).toEqual({ kind: 'handed-in' })
+    expect(await service.handIn({ id, base: revision, letter: { plan, text: written }, revision: 'r-end' })).toEqual({ kind: 'handed-in' })
     return id
   }
   const opened = async (service = serviceOf(learner)) => (await service.open(task))!
@@ -96,7 +100,7 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
   describe('a letter', () => {
     test('can be picked and read, without the model letter', async () => {
       const service = serviceOf(learner)
-      expect(await service.tasks()).toEqual([{ id: task, points: null, status: 'new', topic: 'unterricht' }])
+      expect(await service.tasks()).toEqual([{ id: task, isRetired: false, points: null, status: 'new', topic: 'unterricht' }])
       const view = await opened(service)
       expect(view).toMatchObject({ first: null, mode: null, model: null, second: null })
       expect(view.task.points).toHaveLength(4)
@@ -116,27 +120,38 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
     test('is saved with its plan while one writes, and is there again later', async () => {
       const service = serviceOf(learner)
       const { id, revision } = await begun(service)
-      expect(await service.save({ id, known: [revision], letter: { plan, text: 'Sehr' }, revision: 'r1' })).toEqual({ kind: 'saved' })
+      expect(await service.save({ id, base: revision, letter: { plan, text: 'Sehr' }, revision: 'r1' })).toEqual({ kind: 'saved' })
       expect((await opened(service)).first).toMatchObject({ plan, revision: 'r1', state: 'draft', text: 'Sehr' })
     })
 
-    test('is saved when an earlier answer got lost on the way, and never over the text of another window', async () => {
+    test('is saved again when the answer got lost on the way, and never over a text that the window does not know', async () => {
       const service = serviceOf(learner)
       const { id, revision } = await begun(service)
-      await service.save({ id, known: [revision], letter: { plan, text: 'eins' }, revision: 'r1' })
-      // The window never heard that r1 was saved.
-      expect(await service.save({ id, known: [revision, 'r1'], letter: { plan, text: 'eins zwei' }, revision: 'r2' })).toEqual({ kind: 'saved' })
-      // Another window still knows the beginning only.
-      expect(await service.save({ id, known: [revision], letter: { plan, text: 'anders' }, revision: 'x1' })).toEqual({ kind: 'other-copy' })
-      expect((await opened(service)).first!.text).toBe('eins zwei')
+      const one = { base: revision, id, letter: { plan, text: 'eins' }, revision: 'r1' }
+      expect([await service.save(one), await service.save(one)]).toEqual([{ kind: 'saved' }, { kind: 'saved' }])
+      expect(await service.save({ base: 'r1', id, letter: { plan, text: 'eins zwei' }, revision: 'r2' })).toEqual({ kind: 'saved' })
+      // A save that arrives late, or from another window that still knows the beginning only.
+      for (const late of [one, { ...one, letter: { plan, text: 'anders' }, revision: 'x1' }]) expect(await service.save(late)).toEqual({ kind: 'other-copy' })
+      const { first } = await opened(service)
+      expect(first).toMatchObject({ revision: 'r2', text: 'eins zwei' })
+      expect(Math.abs(first!.savedAt - Date.now())).toBeLessThan(60_000)
+    })
+
+    test('with half an emoji is saved and handed in all the same', async () => {
+      const service = serviceOf(learner, ['exam'])
+      const { id, revision } = await begun(service)
+      const half = { plan: { ...plan, points: ['\uD83D', '', '', ''] }, text: `${text} \uD83D` }
+      expect(await service.save({ base: revision, id, letter: half, revision: 'r1' })).toEqual({ kind: 'saved' })
+      expect(await service.handIn({ base: 'r1', id, letter: half, revision: 'r2' })).toEqual({ kind: 'handed-in' })
+      expect((await opened(service)).first!.text).toBe(`${text} \uFFFD`)
     })
 
     test('of somebody else can be neither read, nor saved, nor handed in', async () => {
       const { id, revision } = await begun()
       const other = serviceOf(await createAccount(payload, `Other ${number}`, { features: ['ai', 'exam'] }))
       expect((await other.open(task))!.first).toBeNull()
-      expect(await other.save({ id, known: [revision], letter: { plan, text: 'x' }, revision: 'x' })).toEqual({ kind: 'closed' })
-      expect(await other.handIn({ id, known: [revision], letter: { plan, text }, revision: 'x' })).toEqual({ kind: 'closed' })
+      expect(await other.save({ id, base: revision, letter: { plan, text: 'x' }, revision: 'x' })).toEqual({ kind: 'closed' })
+      expect(await other.handIn({ id, base: revision, letter: { plan, text }, revision: 'x' })).toEqual({ kind: 'closed' })
       provider.next = { outcome: 'answered', text: verdict('B1') }
       await handIn(id, revision)
       await runner().work()
@@ -145,7 +160,7 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
       expect((await opened()).first).toMatchObject({ state: 'done' })
       expect((await other.open(task))!.second).toBeNull()
     })
-    const handIn = (id: number, revision: string) => serviceOf(learner).handIn({ id, known: [revision], letter: { plan, text }, revision: 'h' })
+    const handIn = (id: number, revision: string) => serviceOf(learner).handIn({ id, base: revision, letter: { plan, text }, revision: 'h' })
 
     test('is in the API for its learner only, without what the server keeps for itself, and nobody can write it there', async () => {
       const { id } = await begun()
@@ -173,9 +188,35 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
       expect((await opened(service)).secondsLeft).toBe(0)
     })
 
+    test('of a task that was retired meanwhile can be finished, graded and read, and the task is given to nobody else', async () => {
+      const retire = (lifecycleStatus: 'active' | 'archived') => payload.update({ collection: 'exam-tasks', data: { lifecycleStatus }, id: task, overrideAccess: true })
+      const { id, revision } = await begun()
+      await retire('archived')
+      try {
+        const other = serviceOf(await createAccount(payload, `Late ${number}`, { features: ['ai', 'exam'] }))
+        expect(await other.open(task)).toBeNull()
+        expect(await other.tasks()).toEqual([])
+
+        expect(await opened()).toMatchObject({ first: { state: 'draft' }, isRetired: true })
+        expect((await serviceOf(learner).tasks())[0]).toMatchObject({ id: task, isRetired: true, status: 'open' })
+        provider.next = { outcome: 'answered', text: verdict('B1') }
+        expect(await handIn(id, revision)).toEqual({ kind: 'handed-in' })
+        await runner().work()
+        expect((await opened()).first).toMatchObject({ grade: { points: 16 }, state: 'done' })
+        await serviceOf(learner).beginSecond(task)
+        const { second } = await opened()
+        expect(await serviceOf(learner).handIn({ base: second!.revision, id: second!.id, letter: { plan, text: 'kurz' }, revision: 's' })).toEqual({ kind: 'handed-in' })
+        expect((await serviceOf(learner).tasks())[0]).toMatchObject({ isRetired: true, status: 'done' })
+        await serviceOf(learner).begin(task, 'practice')
+        expect((await opened()).second).toMatchObject({ state: 'done' })
+      } finally {
+        await retire('active')
+      }
+    })
+
     test('once handed in can be changed no more', async () => {
       const id = await handedIn()
-      expect(await serviceOf(learner).save({ id, known: ['r-end'], letter: { plan, text: 'late' }, revision: 'r9' })).toEqual({ kind: 'closed' })
+      expect(await serviceOf(learner).save({ id, base: 'r-end', letter: { plan, text: 'late' }, revision: 'r9' })).toEqual({ kind: 'closed' })
       expect((await opened()).first).toMatchObject({ state: 'waiting', text })
     })
   })
@@ -213,10 +254,53 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
       expect(second).toMatchObject({ state: 'draft', text })
     })
 
-    test('too few words get 0 points by our own rule', async () => {
+    test('too few words are not graded, by our own rule, and the model letter is there', async () => {
       await handedIn(serviceOf(learner), 'Hallo Frau Lorenz, ich bin krank.')
-      expect((await opened()).first).toMatchObject({ grade: { points: 0, zero: 'too-short' }, state: 'done' })
+      const { first, model } = await opened()
+      expect(first).toMatchObject({ grade: { points: 0, zero: 'too-short' }, state: 'done' })
+      expect(model?.text).toContain('Nähkurs')
       expect(gradeSoon).not.toHaveBeenCalled()
+      expect((await serviceOf(learner).tasks())[0]).toMatchObject({ points: null, status: 'done' })
+
+      // There is nothing to compare the second version with.
+      await serviceOf(learner).beginSecond(task)
+      const { second } = await opened()
+      await serviceOf(learner).handIn({ base: second!.revision, id: second!.id, letter: { plan, text }, revision: 's' })
+      provider.next = { outcome: 'answered', text: verdict('B1') }
+      await runner().work()
+      expect(await opened()).toMatchObject({ comparison: null, second: { grade: { points: 16 } } })
+    })
+
+    test('a letter that is finished without a grade is finished, until somebody writes it anew', async () => {
+      const service = serviceOf(learner, ['exam'])
+      await handedIn(service)
+      expect((await service.tasks())[0].status).toBe('done')
+      await service.beginSecond(task)
+      expect((await service.tasks())[0].status).toBe('open')
+    })
+
+    test('the letters that are done take turns: the one that was done longest ago comes first', async () => {
+      const service = serviceOf(learner, ['exam'])
+      const { createdAt: _, updatedAt: __, ...copied } = withoutIds(await payload.findByID({ collection: 'exam-tasks', depth: 0, id: task }))
+      const ids = [task]
+      for (const key of ['copy-a', 'copy-b']) {
+        const items = { ...copied, _status: 'published' as const, importKey: key, title: key }
+        ids.push((await payload.create({ collection: 'exam-tasks', data: items as never, overrideAccess: true })).id)
+      }
+      try {
+        const order = async () => (await service.tasks()).map(({ id }) => id)
+        const done = async (id: number) => {
+          await service.begin(id, 'practice')
+          const { first } = (await service.open(id))!
+          await service.handIn({ base: first!.revision, id: first!.id, letter: { plan, text }, revision: 'x' })
+        }
+        for (const id of [ids[1], ids[0], ids[2]]) await done(id)
+        expect(await order()).toEqual([ids[1], ids[0], ids[2]])
+        await done(ids[1])
+        expect(await order()).toEqual([ids[0], ids[2], ids[1]])
+      } finally {
+        for (const id of ids.slice(1)) await payload.delete({ collection: 'exam-tasks', id, overrideAccess: true })
+      }
     })
   })
 
@@ -232,7 +316,7 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
       const view = await opened()
       expect(view.first).toMatchObject({ failure: null, grade: { level: 'B1', points: 16 }, state: 'done' })
       expect(view.model).toBeNull()
-      expect(await payload.findByID({ collection: 'exam-submissions', id })).toMatchObject({ gradingVersion: '1', model: 'fake', provider: 'fake' })
+      expect(await payload.findByID({ collection: 'exam-submissions', id })).toMatchObject({ gradingVersion: '2', model: 'fake', provider: 'fake' })
       expect((await serviceOf(learner).tasks())[0]).toMatchObject({ points: 16, status: 'open' })
     })
 
@@ -310,6 +394,88 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
       expect(provider.last).toBeUndefined()
     })
 
+    test.each([-60, 60])('the same when the clock of the server is %i minutes off that of the database', async (minutes) => {
+      vi.useFakeTimers({ now: Date.now() + minutes * 60_000, toFake: ['Date'] })
+      // Its books take the same clock.
+      ai = makeAi()
+      try {
+        const id = await handedIn()
+        vi.spyOn(provider, 'prepare').mockImplementation(() => {
+          throw new Error('The server stops here')
+        })
+        const reserving = vi.spyOn(Spending.prototype, 'reserve')
+        await runner().work()
+        expect(reserving).not.toHaveBeenCalled()
+        // As if it had stopped before it asked for anything, and then after.
+        const stopped = sql`UPDATE "exam_submissions" SET "state" = 'running', "lease" = 'gone', "lease_until" = now() - interval '1 minute' WHERE "id" = ${id}`
+        vi.mocked(provider.prepare).mockRestore()
+        await run(stopped)
+        provider.next = { outcome: 'answered', text: verdict('B1') }
+        await runner().work()
+        expect((await opened()).first!.state).toBe('done')
+        await run(stopped)
+        await runner().work()
+        expect((await opened()).first).toMatchObject({ failure: 'interrupted', state: 'failed' })
+        expect(await usage()).toHaveLength(1)
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    /** Lets something happen after the runner has taken the letter and before anything is sent. */
+    const whileReserving = (happens: () => Promise<unknown>) => {
+      const reserve = Spending.prototype.reserve
+      vi.spyOn(Spending.prototype, 'reserve').mockImplementation(async function (this: Spending, ...planned) {
+        await happens()
+        return reserve.apply(this, planned)
+      })
+    }
+
+    test('is not asked for when another server has taken the letter since', async () => {
+      const id = await handedIn()
+      whileReserving(() => run(sql`UPDATE "exam_submissions" SET "lease" = 'of another server' WHERE "id" = ${id}`))
+      await runner().work()
+      expect(provider.last).toBeUndefined()
+      expect(await usage()).toHaveLength(0)
+      expect((await opened()).first!.state).toBe('running')
+    })
+
+    test('is not asked for when the exam area was switched off meanwhile', async () => {
+      await handedIn()
+      whileReserving(() => payload.update({ collection: 'users', data: { features: ['ai'] }, id: learner.id, overrideAccess: true }))
+      await runner().work()
+      expect(provider.last).toBeUndefined()
+      expect((await opened()).first).toMatchObject({ failure: 'not-allowed', state: 'failed' })
+    })
+
+    test('of a letter that this server is working on is not taken back by it, however late it is', async () => {
+      const id = await handedIn()
+      provider.next = { outcome: 'answered', text: verdict('B1') }
+      whileReserving(async () => {
+        await run(sql`UPDATE "exam_submissions" SET "lease_until" = now() - interval '1 minute' WHERE "id" = ${id}`)
+        await runner().work()
+      })
+      await runner().work()
+      expect((await opened()).first!.state).toBe('done')
+      expect(await usage()).toHaveLength(1)
+    })
+
+    test('that can not be stored leaves nothing of the letter in the log', async () => {
+      await handedIn()
+      provider.next = { outcome: 'answered', text: verdict('B1') }
+      const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+      await run(sql`CREATE FUNCTION "refuse_grade"() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+        IF NEW."state" = 'done' THEN RAISE EXCEPTION 'refused'; END IF; RETURN NEW; END $$`)
+      await run(sql`CREATE TRIGGER "refuse_grade" BEFORE UPDATE ON "exam_submissions" FOR EACH ROW EXECUTE FUNCTION "refuse_grade"()`)
+      try {
+        await runner().work()
+      } finally {
+        await run(sql`DROP FUNCTION "refuse_grade" CASCADE`)
+      }
+      expect(logged).toHaveBeenCalled()
+      expect(JSON.stringify(logged.mock.calls.map((said) => said.map(String)))).not.toMatch(/krank|Warum/)
+    })
+
     test('that takes longer than its lease stays with the server that does it', async () => {
       let answer = () => {}
       const slow = new Promise<void>((resolve) => (answer = resolve))
@@ -356,7 +522,7 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
       expect(second).toMatchObject({ plan, state: 'draft', text })
       expect(model).toBeNull()
 
-      const sent = { id: second!.id, known: [second!.revision] }
+      const sent = { id: second!.id, base: second!.revision }
       expect(await service.handIn({ ...sent, letter: { plan, text }, revision: 's1' })).toEqual({ kind: 'unchanged' })
       expect(await service.handIn({ ...sent, letter: { plan, text: better }, revision: 's2' })).toEqual({ kind: 'handed-in' })
       expect((await opened()).model).toBeNull()
@@ -374,7 +540,7 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
       const service = serviceOf(learner, ['exam'])
       await handedIn(service)
       await service.begin(task, 'exam')
-      expect(await opened(service)).toMatchObject({ first: { state: 'draft', text: '' }, mode: 'exam', model: null, second: null })
+      expect(await opened(service)).toMatchObject({ earlier: [{ failure: 'not-allowed', text, version: 1 }], first: { state: 'draft', text: '' }, mode: 'exam', model: null, second: null })
       expect((await payload.find({ collection: 'exam-submissions', where: { learner: { equals: learner.id } } })).docs).toHaveLength(2)
     })
   })

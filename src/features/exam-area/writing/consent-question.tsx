@@ -5,6 +5,7 @@ import { useId, useState } from 'react'
 
 import { Button, Card } from '@/components/ui'
 import { Link } from '@/features/i18n/navigation'
+import { PartHeading } from './part-heading'
 import { problemOf, RequestProblem, type Problem } from './request-problem'
 import { agreeToAi } from './requests'
 
@@ -15,7 +16,13 @@ type Known = (typeof known)[number]
  * Asks before the first text goes to the provider of AI: what is sent, to whom, what for and for how long. What it says
  * of the provider is what its own pages say (docs/implementation-log/issue-140.md); the privacy policy says the same.
  */
-export function ConsentQuestion({ onAgreed, onDecline, provider }: { onAgreed: () => Promise<void> | void; onDecline?: () => Promise<void> | void; provider: string }) {
+export function ConsentQuestion({ account, arrives = false, onAgreed, onDecline, provider }: {
+  account: number
+  arrives?: boolean
+  onAgreed: () => Promise<void> | void
+  onDecline?: () => Promise<void> | void
+  provider: string
+}) {
   const t = useTranslations('ExamWriting')
   const titleId = useId()
   const [state, setState] = useState<'asking' | 'busy' | Problem>('asking')
@@ -31,7 +38,7 @@ export function ConsentQuestion({ onAgreed, onDecline, provider }: { onAgreed: (
     }
   }
   const agree = answer(async () => {
-    if ((await agreeToAi(provider)).kind !== 'agreed') return false
+    if ((await agreeToAi(account, provider)).kind !== 'agreed') return false
     await onAgreed()
     return true
   })
@@ -42,7 +49,7 @@ export function ConsentQuestion({ onAgreed, onDecline, provider }: { onAgreed: (
 
   return (
     <Card aria-labelledby={titleId} className="space-y-3 p-5" role="region">
-      <h2 className="font-display text-2xl font-semibold text-foreground" id={titleId}>{t('consent.title')}</h2>
+      <PartHeading arrives={arrives} id={titleId}>{t('consent.title')}</PartHeading>
       <ul className="list-disc space-y-2 pl-5 leading-7">
         <li>{t('consent.what')}</li>
         <li>{t('consent.whom', { provider: t(`providers.${provider as Known}`) })}</li>
@@ -58,7 +65,7 @@ export function ConsentQuestion({ onAgreed, onDecline, provider }: { onAgreed: (
         {onDecline ? <Button disabled={state === 'busy'} onClick={decline} size="lg" variant="secondary">{t('consent.decline')}</Button> : null}
       </div>
       {state === 'failed' ? <p className="font-semibold text-error dark:text-accent-300" role="alert">{t('consent.failed')}</p> : null}
-      {state === 'signed-out' || state === 'switched-off' ? <RequestProblem problem={state} /> : null}
+      {state !== 'asking' && state !== 'busy' && state !== 'failed' ? <RequestProblem problem={state} /> : null}
     </Card>
   )
 }

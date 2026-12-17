@@ -6,6 +6,7 @@ import { useId, useState } from 'react'
 import { Badge, Button, Card } from '@/components/ui'
 import { germanCriteria, IS_CALIBRATED, type Grade } from './grade'
 import { MIN_WORDS } from './letter'
+import { PartHeading } from './part-heading'
 
 /** How many corrections are shown at first: more at once only discourage. */
 const FIRST = 5
@@ -20,20 +21,31 @@ function Explained({ english, german }: { english: string; german: string }) {
   )
 }
 
+/** For a letter that nobody was asked to grade, as it has too few words (`MIN_WORDS`). */
+export function TooShort({ arrives }: { arrives: boolean }) {
+  const t = useTranslations('ExamWriting.tooShort')
+  return (
+    <Card className="p-5">
+      <PartHeading arrives={arrives}>{t('title')}</PartHeading>
+      <p className="mt-2 leading-7">{t('text', { words: MIN_WORDS })}</p>
+    </Card>
+  )
+}
+
 /** Points and level, and how they come about. */
-export function LetterGrade({ grade }: { grade: Grade }) {
+export function LetterGrade({ arrives = false, grade }: { arrives?: boolean; grade: Grade }) {
   const t = useTranslations('ExamWriting')
   const areas = useTranslations('ExamArea.results')
   return (
     <section className="space-y-4">
       <Card className="p-5">
-        <h2 className="font-display text-2xl font-semibold text-foreground">{t('grade.title')}</h2>
+        <PartHeading arrives={arrives}>{t('grade.title')}</PartHeading>
         <p className="mt-2 flex flex-wrap items-center gap-3">
           <span className="text-3xl font-semibold tabular-nums text-foreground">{t('grade.points', { max: grade.max, points: grade.points })}</span>
           <Badge tone={grade.level === 'B1' ? 'brand' : 'neutral'}>{areas(`levels.${grade.level}`)}</Badge>
         </p>
         {IS_CALIBRATED ? null : <p className="mt-2 text-sm leading-6 text-muted">{t('grade.estimate')}</p>}
-        {grade.zero ? <p className="mt-3 font-semibold leading-7 text-warning dark:text-accent-300">{t(`grade.${grade.zero}`, { words: MIN_WORDS })}</p> : null}
+        {grade.zero ? <p className="mt-3 font-semibold leading-7 text-warning dark:text-accent-300">{t('grade.other-topic')}</p> : null}
       </Card>
       {grade.zero ? null : grade.criteria.map((criterion) => <CriterionCard criterion={criterion} key={criterion.criterion} />)}
     </section>

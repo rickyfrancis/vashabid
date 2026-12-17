@@ -10,6 +10,7 @@ import { getPayloadClient } from '@/lib/payload/getPayload'
 import type { StoredVerdict } from './grade'
 import type { Letter } from './letter'
 import type { GradingFailure, SubmissionMode, SubmissionState } from './states'
+import type { SentLetter } from './types'
 
 /** One version of a letter, as it is stored. */
 export interface Submission extends Letter {
@@ -18,6 +19,8 @@ export interface Submission extends Letter {
   mode: SubmissionMode
   revision: string
   round: number
+  /** When it was last changed. */
+  savedAt: number
   /** Since it was begun. */
   secondsOld: number
   state: SubmissionState
@@ -30,7 +33,7 @@ export interface Submission extends Letter {
 export type HandedIn = { failure: GradingFailure; state: 'failed' } | { state: 'done'; verdict: StoredVerdict } | { state: 'waiting' }
 
 const columns = sql`"id", "task_id", "round", "version", "mode", "state", "plan", "text", "verdict", "failure", "revision",
-  EXTRACT(EPOCH FROM now() - "created_at")::int AS "seconds_old"`
+  EXTRACT(EPOCH FROM now() - "created_at")::int AS "seconds_old", EXTRACT(EPOCH FROM "updated_at") * 1000 AS "saved_at"`
 
 const toSubmission = (row: Record<string, unknown>): Submission => ({
   failure: row.failure as GradingFailure | null,
@@ -39,6 +42,7 @@ const toSubmission = (row: Record<string, unknown>): Submission => ({
   plan: row.plan as Letter['plan'],
   revision: String(row.revision),
   round: Number(row.round),
+  savedAt: Math.round(Number(row.saved_at)),
   secondsOld: Number(row.seconds_old),
   state: row.state as SubmissionState,
   task: Number(row.task_id),
@@ -46,8 +50,6 @@ const toSubmission = (row: Record<string, unknown>): Submission => ({
   verdict: row.verdict as null | StoredVerdict,
   version: Number(row.version) === 2 ? 2 : 1,
 })
-
-const list = (values: readonly string[]): SQL => sql.join(values.map((value) => sql`${value}`), sql`, `)
 
 /**
  * The letters of one signed-in learner. Every statement names the learner, and each change is one statement that also
@@ -103,15 +105,18 @@ export class SubmissionRepository {
     `)
   }
 
-  /** Stores a draft, if it still is one and has a revision that the window knows. */
-  async save(id: number, known: readonly string[], { plan, text }: Letter, revision: string, handedIn?: HandedIn): Promise<boolean> {
+  /**
+   * Stores a draft, if it still is one and has the revision that the new one builds on, or has the new one already: the
+   * answer to an earlier try got lost. A save that arrives late therefore changes nothing.
+   */
+  async save({ base, id, letter: { plan, text }, revision }: SentLetter, handedIn?: HandedIn): Promise<boolean> {
     const state = handedIn?.state ?? 'draft'
     const verdict = handedIn?.state === 'done' ? JSON.stringify(handedIn.verdict) : null
     const rows = await this.run(sql`
       UPDATE "exam_submissions" SET "plan" = ${JSON.stringify(plan)}::jsonb, "text" = ${text}, "revision" = ${revision}, "updated_at" = now(),
         "state" = ${state}, "verdict" = ${verdict}::jsonb, "failure" = ${handedIn?.state === 'failed' ? handedIn.failure : null},
         "handed_in_at" = ${handedIn ? sql`now()` : sql`NULL`}
-      WHERE ${this.own} AND "id" = ${id} AND "state" = 'draft' AND "revision" IN (${list(known)})
+      WHERE ${this.own} AND "id" = ${id} AND "state" = 'draft' AND "revision" IN (${base}, ${revision})
       RETURNING "id"
     `)
     return rows.length > 0
@@ -129,26 +134,26 @@ export class SubmissionRepository {
 
 export interface ListedLetterTask {
   id: number
+  isRetired: boolean
   topic: ExamTopic
 }
 
-/** The letter tasks for practice: published, not retired, and not in a practice exam. */
+/** The letter tasks for practice: published, and not in a practice exam. The retired ones are for who has begun them. */
 export async function findLetterTasks(payload: Payload): Promise<ListedLetterTask[]> {
   const { docs } = await payload.find({
     collection: 'exam-tasks',
     depth: 0,
     overrideAccess: true,
     pagination: false,
-    select: { topic: true },
+    select: { lifecycleStatus: true, topic: true },
     sort: 'id',
     where: {
       and: [
         { part: { equals: 'schreiben' } },
         { pool: { equals: practicePool } },
         { _status: { equals: 'published' } },
-        { lifecycleStatus: { equals: 'active' } },
       ],
     },
   })
-  return docs.map(({ id, topic }) => ({ id, topic }))
+  return docs.map(({ id, lifecycleStatus, topic }) => ({ id, isRetired: lifecycleStatus !== 'active', topic }))
 }

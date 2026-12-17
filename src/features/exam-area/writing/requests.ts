@@ -3,7 +3,7 @@ import type { HandInResult, RefusedWhy, SaveResult, SentLetter, WritingRequest, 
 /** How long a request may take. After that it is broken off, so that it can be tried again. */
 const PATIENCE = 10_000
 
-/** The server doesn't do it for whoever asks now: they are signed out, or their account has no exam area any more. */
+/** The server doesn't do it for whoever asks now (`RefusedWhy`). */
 export class Refused extends Error {
   constructor(readonly why: RefusedWhy) {
     super(why)
@@ -40,11 +40,13 @@ async function ask<T>(request: WritingRequest): Promise<T> {
 
 type View = null | WritingView
 
+// Each names the account that the page was made for (`account`): the server does nothing for another one.
+
 /** The task and the learner's letters as they are now; null when there is no such task. */
-export const readWriting = (task: number) => ask<View>({ task, what: 'read' })
-export const beginWriting = (task: number, mode: string) => ask<View>({ mode, task, what: 'begin' })
-export const beginSecondVersion = (task: number) => ask<View>({ task, what: 'begin-second' })
-export const saveLetter = (sent: SentLetter) => ask<SaveResult>({ sent, what: 'save' })
-export const handInLetter = (task: number, sent: SentLetter) => ask<HandInResult & { view: View }>({ sent, task, what: 'hand-in' })
-export const gradeLetterAgain = (task: number, letter: number) => ask<View>({ letter, task, what: 'grade-again' })
-export const agreeToAi = (provider: string) => ask<{ kind: 'agreed' | 'failed' }>({ provider, what: 'agree' })
+export const readWriting = (account: number, task: number) => ask<View>({ account, task, what: 'read' })
+export const beginWriting = (account: number, task: number, mode: string) => ask<View>({ account, mode, task, what: 'begin' })
+export const beginSecondVersion = (account: number, task: number) => ask<View>({ account, task, what: 'begin-second' })
+export const saveLetter = (account: number, sent: SentLetter) => ask<SaveResult>({ account, sent, what: 'save' })
+export const handInLetter = (account: number, task: number, sent: SentLetter) => ask<HandInResult & { view: View }>({ account, sent, task, what: 'hand-in' })
+export const gradeLetterAgain = (account: number, task: number, letter: number) => ask<View>({ account, letter, task, what: 'grade-again' })
+export const agreeToAi = (account: number, provider: string) => ask<{ kind: 'agreed' | 'failed' }>({ account, provider, what: 'agree' })

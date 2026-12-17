@@ -1787,7 +1787,7 @@
       "adminTheme": "Only in the admin area: remembers a light or dark display. Set when somebody chooses one there.",
       "adminLanguage": "Only in the admin area: remembers its language. Set when somebody chooses one there.",
       "lifetime": "Lasts {days, plural, =7 {7 days} =365 {1 year} one {# day} other {# days}}.",
-      "remain": "All but the first stay after you sign out or delete your account. You can delete them in your browser at any time. The site's pages use no other storage in your browser except its cache of files and a letter that could not be saved yet, for as long as that lasts; the admin area also keeps some working data there."
+      "remain": "All but the first stay after you sign out or delete your account. You can delete them in your browser at any time. The site's pages use no other storage in your browser except its cache of files and a letter you are writing, as long as it is not saved on the site. That is kept for your account only. It goes as soon as it is saved or you delete it; otherwise it stays, also after you sign out or delete your account, until you open this site more than 30 days after you last changed it. The admin area also keeps some working data there."
     },
     "emails": {
       "title": "Emails",
@@ -1883,7 +1883,7 @@
     },
     "plan": {
       "title": "1. Plan",
-      "intro": "A few words for each point are enough. Only you see these notes; they are not graded.",
+      "intro": "A few words for each point are enough. The notes are not graded, and no AI reads them. Admins can read them, as they can your letters.",
       "greeting": "Greeting",
       "closing": "Closing"
     },
@@ -1900,7 +1900,8 @@
       "handingIn": "Handing in…",
       "unchanged": "This is still your first text. Change something, then hand it in.",
       "handInFailed": "Your letter could not be handed in. It is still here. Check your connection and try again.",
-      "timeUpNotArrived": "Time is up. Your last changes have not arrived yet. They are still here: leave this page open, it goes on trying."
+      "timeUpNotArrived": "Time is up. Your last changes have not arrived yet. They are still here: leave this page open, it goes on trying.",
+      "minutesLeft": "{minutes, plural, one {# minute} other {# minutes}} left"
     },
     "phrasePurposes": {
       "open": "Begin",
@@ -1915,14 +1916,15 @@
       "saved": "Saved.",
       "saving": "Saving…",
       "unsaved": "Saving…",
-      "offline": "Your text can't be saved right now. Keep writing: it stays in this browser and is saved as soon as that works again.",
-      "signed-out": "You are not signed in any more. Your text stays in this browser. Sign in again in another tab, then come back here.",
-      "other-copy": "This letter was changed in another window. Which text do you want to keep?",
-      "closed": "This letter has been handed in already. If the text here is different, copy what you want to keep.",
-      "keepMine": "Keep the text on this page",
-      "takeOther": "Take the other text",
-      "switched-off": "The exam area is switched off for your account. Your text stays in this browser. An admin can switch it on again.",
-      "showHandedIn": "Show the letter that was handed in"
+      "offline": "Your text can't be saved right now. You can keep writing: it is saved as soon as that works again.",
+      "signed-out": "You are not signed in any more. Sign in again in another tab, then come back here.",
+      "closed": "This letter can't be changed any more. Copy what you want to keep.",
+      "switched-off": "The exam area is switched off for your account. An admin can switch it on again.",
+      "opening": "Loading the latest version of your letter…",
+      "handed-in": "Handed in.",
+      "other-account": "Another account is signed in now. This letter belongs to the account that opened this page, so nothing of it is shown or sent. Sign in with that account in another tab, then come back here.",
+      "inBrowser": "Until then your text stays in this browser.",
+      "notInBrowser": "This browser can't keep it either: leave this page open until your text is saved, or copy it."
     },
     "consent": {
       "title": "May an AI grade your letter?",
@@ -1948,7 +1950,8 @@
       "text": "This takes a few minutes. You can leave this page: the grade will be here when you come back.",
       "lost": "This page can't ask for the grade right now. It goes on trying.",
       "signed-out": "You are not signed in any more. Sign in again in another tab, and the grade will appear here.",
-      "switched-off": "The exam area is switched off for your account. An admin can switch it on again."
+      "switched-off": "The exam area is switched off for your account. An admin can switch it on again.",
+      "other-account": "Another account is signed in now. Sign in with the account that opened this page in another tab, and the grade will appear here."
     },
     "version": {
       "1": "First version",
@@ -1959,7 +1962,6 @@
       "title": "Your grade",
       "points": "{points, number} of {max, number} points",
       "estimate": "Practice estimate by an AI. The exam can turn out differently.",
-      "too-short": "This text is too short to be graded: 0 points. Write at least {words, number} words, better about 80.",
       "other-topic": "The letter is not about the task. The exam then gives 0 points for everything. Read the situation again.",
       "criteria": {
         "task": "The task: is every point in it?",
@@ -1975,7 +1977,8 @@
         "A1": "A1",
         "none": "not reached"
       },
-      "evidence": "From your letter:"
+      "evidence": "From your letter:",
+      "arrived": "Your grade is here: {points, number} of {max, number} points."
     },
     "corrections": {
       "title": "What to improve first",
@@ -2023,7 +2026,9 @@
       "better": "{points, plural, one {# point} other {# points}} more than before",
       "same": "The same number of points as before",
       "worse": "{points, plural, one {# point} other {# points}} fewer than before",
-      "change": "{first, number} before, {second, number} now"
+      "change": "{first, number} before, {second, number} now",
+      "firstAndGrade": "Your first version and its grade",
+      "firstOnly": "Your first version"
     },
     "model": {
       "title": "Model letter",
@@ -2034,7 +2039,38 @@
     "problem": {
       "failed": "That did not work. Check your connection and try again.",
       "signed-out": "You are not signed in any more. Sign in again in another tab, then try again here.",
-      "switched-off": "The exam area is switched off for your account. An admin can switch it on again."
-    }
+      "switched-off": "The exam area is switched off for your account. An admin can switch it on again.",
+      "other-account": "Another account is signed in now. Sign in with the account that opened this page in another tab, then try again here."
+    },
+    "texts": {
+      "title": "There are two texts of this letter",
+      "intro": "The letter was changed in two places. Choose the text to go on with. You can still copy from the other one.",
+      "mine": "The text on this page",
+      "server": "The text from another window",
+      "browser": "An earlier text in this browser",
+      "about": "{time} · {count, plural, one {# word} other {# words}}",
+      "notes": "Notes",
+      "empty": "(no text)",
+      "choose": "Go on with this text",
+      "copy": "Copy",
+      "copied": "Copied.",
+      "copyFailed": "That did not work. Select the text and copy it yourself.",
+      "notChosen": "The other text",
+      "forget": "I don't need it any more",
+      "notHandedIn": "A text that was not handed in",
+      "notHandedInIntro": "You typed this here, but the letter had already been handed in. It is only in this browser, for at most {days, number} days. Copy what you want to keep.",
+      "notHandedInHere": "You typed this here, but the letter had already been handed in. This browser can't keep it: copy what you want to keep before you leave.",
+      "delete": "Delete this text here"
+    },
+    "tooShort": {
+      "title": "This letter is too short",
+      "text": "With so few words there is too little to look at, so it was not graded. Write at least {words, number} words, better about 80. The checklist helps you."
+    },
+    "earlier": {
+      "title": "What you wrote before",
+      "graded": "{date} · {version} · {points, number} of {max, number} points",
+      "ungraded": "{date} · {version} · no grade"
+    },
+    "retired": "This task is no longer given. You can still finish and read your letter."
   }
 }

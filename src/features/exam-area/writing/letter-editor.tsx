@@ -4,17 +4,23 @@ import { useTranslations } from 'next-intl'
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 
 import { Button, Card, Input, Textarea } from '@/components/ui'
+import { cn } from '@/lib/cn'
 import { SignInInNewTab } from '@/features/auth/sign-in-in-new-tab'
-import { ActionButton } from './action-button'
 import { ConsentQuestion } from './consent-question'
 import { countWords, MAX_NOTE_LENGTH, MAX_TEXT_LENGTH, type LetterPlan } from './letter'
 import { LetterKeeper } from './letter-keeper'
+import { NotChosen, TwoTexts } from './letter-texts'
+import { PartHeading } from './part-heading'
 import { letterPhrases } from './phrases'
 import { handInLetter, readWriting, saveLetter, whyRefused } from './requests'
 import type { GradingOffer, LetterView, WritingView } from './types'
 
 /** Where a letter is written: as practice with a plan, phrases and a word count, or with only the clock of the exam. */
-export function LetterEditor({ children, draft, offer, onAgreed, onView, secondsLeft, task }: {
+export function LetterEditor({ account, arrives, children, draft, offer, onAgreed, onView, secondsLeft, task }: {
+  account: number
+  /** It has just taken the place of another part of the page. */
+  arrives: boolean
+  /** What helps with a second version; its place is that of the plan. */
   children?: ReactNode
   draft: LetterView
   offer: GradingOffer
@@ -25,25 +31,32 @@ export function LetterEditor({ children, draft, offer, onAgreed, onView, seconds
   task: WritingView['task']
 }) {
   const t = useTranslations('ExamWriting')
+  const [clock, setClock] = useState({ seconds: secondsLeft })
   const [keeper] = useState(
     () =>
-      new LetterKeeper(draft, {
+      new LetterKeeper(draft, { account, task: task.id }, {
+        closed: onView,
         load: async () => {
-          const view = await readWriting(task.id)
-          return [view?.first, view?.second].find((letter) => letter?.id === draft.id) ?? null
+          const view = await readWriting(account, task.id)
+          // The page may be an old one, and the time goes by the server.
+          if (view && secondsLeft !== null && view.secondsLeft !== null) setClock({ seconds: view.secondsLeft })
+          return view
         },
-        save: saveLetter,
+        save: (sent) => saveLetter(account, sent),
       }),
   )
-  const { letter, status } = useSyncExternalStore(keeper.subscribe, keeper.current, keeper.current)
+  const state = useSyncExternalStore(keeper.subscribe, keeper.current, keeper.current)
+  const { isKept, letter, notChosen, status } = state
   const [step, setStep] = useState<'asking' | 'busy' | 'failed' | 'unchanged' | 'writing'>('writing')
-  const left = useTimeLeft(secondsLeft)
+  const left = useTimeLeft(clock)
   const isExam = secondsLeft !== null
+  // The two texts have just made room for the one to go on with.
+  const hasChosen = notChosen !== null
   const isOver = left === 0
-  const isClosed = status === 'closed'
-  const hasNotArrived = status === 'offline' || status === 'signed-out' || status === 'switched-off'
-  // Its corrections take the place of the plan.
   const isSecond = Boolean(children)
+  // Seen, but not read out each time.
+  const isCalm = ['handed-in', 'opening', 'saved', 'saving', 'unsaved'].includes(status)
+  const isWaitingForSomething = ['offline', 'other-account', 'signed-out', 'switched-off'].includes(status)
 
   useEffect(() => {
     keeper.start()
@@ -53,34 +66,54 @@ export function LetterEditor({ children, draft, offer, onAgreed, onView, seconds
   async function handIn() {
     setStep('busy')
     try {
-      const { kind, view } = await keeper.send((sent) => handInLetter(task.id, sent))
-      setStep(kind === 'unchanged' ? 'unchanged' : 'writing')
-      // A letter that was handed in elsewhere must not take the place of the text here.
-      if (kind === 'handed-in') onView(view)
+      const answer = await keeper.send((sent) => handInLetter(account, task.id, sent))
+      setStep(answer.kind === 'unchanged' ? 'unchanged' : 'writing')
+      if ('view' in answer && answer.kind === 'handed-in') onView(answer.view)
     } catch (error) {
       // What is wrong with the session or the account stands below the text.
       setStep(whyRefused(error) ? 'writing' : 'failed')
     }
   }
 
+  const problem = (
+    <div className="space-y-1 font-semibold text-warning dark:text-accent-300" role="status">
+      {isCalm || status === 'other-copy' ? null : <p>{t(`keep.${status}`)}</p>}
+      {isWaitingForSomething ? <p>{t(isKept ? 'keep.inBrowser' : 'keep.notInBrowser')}</p> : null}
+    </div>
+  )
+  // Whoever is here now is not the one who wrote it.
+  if (status === 'other-account') {
+    return (
+      <Card className="space-y-3 p-5">
+        {problem}
+        <SignInInNewTab />
+      </Card>
+    )
+  }
+  if (status === 'other-copy') return <TwoTexts choose={(which) => keeper.choose(which)} state={state} />
+
   const changePlan = (plan: Partial<LetterPlan>) => keeper.change({ ...letter, plan: { ...letter.plan, ...plan } })
+  const isLocked = status === 'opening' || status === 'closed' || step === 'busy'
   const note = (label: string, value: string, change: (value: string) => void, isGerman = false) => (
     <label className="block text-sm font-semibold text-foreground" key={label}>
       <span lang={isGerman ? 'de' : undefined}>{label}</span>
-      <Input autoComplete="off" className="mt-1 font-normal" lang="de" maxLength={MAX_NOTE_LENGTH} onChange={(event) => change(event.target.value)} value={value} />
+      <Input autoComplete="off" className="mt-1 font-normal" lang="de" maxLength={MAX_NOTE_LENGTH} onChange={(event) => change(event.target.value)} readOnly={isLocked} value={value} />
     </label>
   )
 
   return (
     <div className="space-y-5">
       {isExam ? (
-        <div className="sticky top-2 z-20 ml-auto w-fit rounded-xl border border-border-strong bg-surface px-3 py-1 text-3xl font-semibold tabular-nums shadow-sm" role="timer" aria-label={t('write.timeLeft')}>
-          {clockOf(left ?? 0)}
-        </div>
+        <>
+          <div className="sticky top-2 z-20 ml-auto w-fit rounded-xl border border-border-strong bg-surface px-3 py-1 text-xl font-semibold tabular-nums shadow-sm sm:text-3xl" role="timer" aria-label={t('write.timeLeft')}>
+            {clockOf(left ?? 0)}
+          </div>
+          <p className="sr-only" role="status">{TOLD.includes(minutesOf(left)) ? t('write.minutesLeft', { minutes: minutesOf(left) }) : null}</p>
+        </>
       ) : isSecond ? null : (
         <Card aria-label={t('plan.title')} className="space-y-4 p-5" role="region">
           <div>
-            <h2 className="font-display text-2xl font-semibold text-foreground">{t('plan.title')}</h2>
+            <PartHeading arrives={arrives || hasChosen}>{t('plan.title')}</PartHeading>
             <p className="mt-1 leading-7 text-muted">{t('plan.intro')}</p>
           </div>
           {note(t('plan.greeting'), letter.plan.greeting, (greeting) => changePlan({ greeting }))}
@@ -92,7 +125,9 @@ export function LetterEditor({ children, draft, offer, onAgreed, onView, seconds
       )}
 
       <div className="space-y-3">
-        {isExam ? null : <h2 className="font-display text-2xl font-semibold text-foreground">{t(isSecond ? 'write.titleSecond' : 'write.title')}</h2>}
+        <PartHeading arrives={(arrives || hasChosen) && (isExam || isSecond)} className={isExam ? 'sr-only' : undefined}>
+          {t(isExam ? 'write.label' : isSecond ? 'write.titleSecond' : 'write.title')}
+        </PartHeading>
         {children}
         {isExam ? null : <Phrases />}
         <Textarea
@@ -100,11 +135,11 @@ export function LetterEditor({ children, draft, offer, onAgreed, onView, seconds
           autoCapitalize="sentences"
           autoComplete="off"
           autoCorrect="off"
-          className="min-h-80 text-lg leading-8"
+          className={cn('min-h-80 text-lg leading-8', isExam && 'scroll-mt-16')}
           lang="de"
           maxLength={MAX_TEXT_LENGTH}
           onChange={(event) => keeper.change({ ...letter, text: event.target.value })}
-          readOnly={isOver || isClosed || step === 'busy'}
+          readOnly={isOver || isLocked}
           rows={12}
           spellCheck={false}
           value={letter.text}
@@ -115,26 +150,19 @@ export function LetterEditor({ children, draft, offer, onAgreed, onView, seconds
             <span>{t('write.target')}</span>
           </p>
         )}
-        <p className={status === 'saved' || status === 'saving' || status === 'unsaved' ? 'text-sm text-muted' : 'font-semibold text-warning dark:text-accent-300'} role="status">
-          {t(`keep.${status}`)}
-        </p>
+        {isCalm ? <p className="text-sm text-muted">{t(`keep.${status}`)}</p> : null}
+        {problem}
         {status === 'signed-out' ? <SignInInNewTab /> : null}
-        {status === 'other-copy' ? (
-          <div className="grid gap-2 sm:grid-cols-2">
-            <Button onClick={() => void keeper.keepMine().catch(() => {})} variant="secondary">{t('keep.keepMine')}</Button>
-            <Button onClick={() => void keeper.takeOther().catch(() => {})} variant="secondary">{t('keep.takeOther')}</Button>
-          </div>
-        ) : null}
       </div>
 
-      {isOver ? <p className="font-semibold text-warning dark:text-accent-300" role="alert">{t(hasNotArrived ? 'write.timeUpNotArrived' : 'write.timeUp')}</p> : null}
+      {isOver ? <p className="font-semibold text-warning dark:text-accent-300" role="alert">{t(isWaitingForSomething ? 'write.timeUpNotArrived' : 'write.timeUp')}</p> : null}
       {step === 'unchanged' ? <p className="font-semibold text-warning dark:text-accent-300" role="alert">{t('write.unchanged')}</p> : null}
       {step === 'failed' ? <p className="font-semibold text-error dark:text-accent-300" role="alert">{t('write.handInFailed')}</p> : null}
 
-      {isClosed ? (
-        <ActionButton onAct={() => readWriting(task.id)} onView={onView}>{t('keep.showHandedIn')}</ActionButton>
-      ) : step === 'asking' && offer.kind === 'ask' ? (
+      {status === 'closed' ? null : step === 'asking' && offer.kind === 'ask' ? (
         <ConsentQuestion
+          account={account}
+          arrives
           onAgreed={async () => {
             onAgreed()
             await handIn()
@@ -145,13 +173,14 @@ export function LetterEditor({ children, draft, offer, onAgreed, onView, seconds
       ) : (
         <Button
           className="w-full"
-          disabled={step === 'busy' || status === 'other-copy' || (!isExam && letter.text.trim() === '')}
+          disabled={isLocked || (!isExam && letter.text.trim() === '')}
           onClick={() => (offer.kind === 'ask' ? setStep('asking') : void handIn())}
           size="lg"
         >
           {t(step === 'busy' ? 'write.handingIn' : 'write.handIn')}
         </Button>
       )}
+      {notChosen ? <NotChosen letter={notChosen} onForget={() => keeper.forgetNotChosen()} /> : null}
     </div>
   )
 }
@@ -181,20 +210,27 @@ function Phrases() {
 }
 
 /** The seconds that are left, by the time of day: a page that slept does not stop the clock. */
-function useTimeLeft(seconds: null | number): null | number {
-  const [left, setLeft] = useState(seconds)
+function useTimeLeft(clock: { seconds: null | number }): null | number {
+  const [left, setLeft] = useState(clock.seconds)
   useEffect(() => {
+    const { seconds } = clock
     if (seconds === null) return
     const end = Date.now() + seconds * 1_000
-    const timer = setInterval(() => {
+    const tick = () => {
       const now = Math.max(0, Math.ceil((end - Date.now()) / 1_000))
       setLeft(now)
       if (now === 0) clearInterval(timer)
-    }, 500)
+    }
+    const timer = setInterval(tick, 500)
     return () => clearInterval(timer)
-  }, [seconds])
+  }, [clock])
   return left
 }
+
+/** At how many minutes left the clock says so, for whoever does not see it. */
+const TOLD = [10, 5, 1]
+/** The full minute that has just been reached: it counts as long as it takes to say it. */
+const minutesOf = (left: null | number): number => (left !== null && left % 60 > 30 ? Math.ceil(left / 60) : left !== null && left % 60 === 0 ? left / 60 : 0)
 
 /** `1:05`. */
 const clockOf = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`

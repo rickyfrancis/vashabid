@@ -75,13 +75,13 @@ function LetterCard({ letters }: { letters: ListedWritingTask[] }) {
           <span className="block text-sm font-semibold text-muted" lang="de">{label}</span>
           <span className="block text-lg font-semibold text-foreground">{t('writingPart')}</span>
         </h3>
-        <Link
+        {first.isRetired && first.status === 'done' ? null : <Link
           aria-label={t(first.status === 'open' ? 'goOnLabel' : 'startLabel', { part: label })}
           className={buttonStyles({ className: 'shrink-0', size: 'lg' })}
           href={hrefOf(first.id)}
         >
           {t(first.status === 'open' ? 'goOn' : first.status === 'done' ? 'again' : 'start')}
-        </Link>
+        </Link>}
       </div>
       <details className="mt-2">
         <summary className="cursor-pointer py-3 text-sm font-semibold text-brand-700 dark:text-brand-300">

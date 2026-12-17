@@ -59,9 +59,9 @@ async function speakingFor(session: Session, day: string, kept: DayBasis['speaki
   return task && { id: task.id, part: task.part }
 }
 
-/** The letter that is open, or else the next new one; `kept` stays while its task is there. */
+/** The letter that is open, or else the next new one, or else the one done longest ago; `kept` stays while its task is there. */
 async function writingFor(session: Session, kept: DayBasis['writing']): Promise<DayBasis['writing']> {
-  const tasks = await writingServiceFor(session.user).tasks()
+  const tasks = (await writingServiceFor(session.user).tasks()).filter(({ isRetired, status }) => !isRetired || status === 'open')
   const task = tasks.find(({ id }) => id === kept?.id) ?? tasks[0]
   return task ? { id: task.id } : null
 }

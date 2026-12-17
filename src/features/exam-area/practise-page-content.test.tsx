@@ -40,9 +40,9 @@ describe('the page Practise (#136)', () => {
 
   test('offers the letter to go on with, and all others with what became of them (#140)', () => {
     show([], 'en', [
-      { id: 8, points: null, status: 'open', topic: 'wohnen' },
-      { id: 7, points: null, status: 'new', topic: 'arbeit' },
-      { id: 9, points: 16, status: 'done', topic: 'kinder' },
+      { id: 8, isRetired: false, points: null, status: 'open', topic: 'wohnen' },
+      { id: 7, isRetired: false, points: null, status: 'new', topic: 'arbeit' },
+      { id: 9, isRetired: false, points: 16, status: 'done', topic: 'kinder' },
     ])
 
     const letters = screen.getByRole('region', { name: /^Schreiben/ })
@@ -52,6 +52,12 @@ describe('the page Practise (#136)', () => {
       'ArbeitNot done yet',
       'Betreuung und Ausbildung der KinderDone · 16 of 20 points',
     ])
+  })
+
+  test('offers no task again that is given no more, but its letter can be read (#140)', () => {
+    show([], 'en', [{ id: 8, isRetired: true, points: 12, status: 'done', topic: 'wohnen' }])
+    const letters = screen.getByRole('region', { name: /^Schreiben/ })
+    expect(within(letters).getAllByRole('link').map((link) => link.textContent)).toEqual(['WohnenDone · 12 of 20 points'])
   })
 
   test('without a letter task it says so (#140)', () => {

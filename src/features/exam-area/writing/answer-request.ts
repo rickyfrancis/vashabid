@@ -4,8 +4,9 @@ import { hasFeature } from '@/features/account-features/features'
 import { getSession } from '@/features/auth/session.server'
 import type { SessionUser } from '@/features/auth/types'
 import { ai } from '@/lib/ai'
+import { kindOf } from '@/lib/error-kind'
 import { writingServiceFor, type WritingService } from './service'
-import type { WritingRequest } from './types'
+import type { RefusedWhy, WritingRequest } from './types'
 
 type Answers = { [What in WritingRequest['what']]: (service: WritingService, asked: Extract<WritingRequest, { what: What }>, user: SessionUser) => Promise<unknown> }
 
@@ -36,18 +37,32 @@ const answers: Answers = {
 
 const answer = (body: unknown, status = 200) => Response.json(body, { headers: { 'Cache-Control': 'private, no-store' }, status })
 
+const refuse = (refused: RefusedWhy) => answer({ refused }, 404)
+
 /**
  * Answers the page of a letter (`requests.ts`). It is a route and not server actions, because Next.js sends those one
  * after another and can't break one off: a save that hangs would hold up the next. Somebody who may not be here is told
  * why, as `notFound()` would replace the page and the text on it.
+ *
+ * The form of another site can't send JSON, and its scripts may not without our leave. What fails is logged by its kind
+ * alone: the message of the database holds every value, and so the letter.
  */
 export async function answerWritingRequest(request: Request): Promise<Response> {
-  const session = await getSession()
-  if (!session) return answer({ refused: 'signed-out' }, 404)
-  if (!hasFeature(session.user, 'exam')) return answer({ refused: 'switched-off' }, 404)
+  try {
+    const session = await getSession()
+    if (!session) return refuse('signed-out')
+    const isJson = request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() === 'application/json'
+    const asked = isJson ? ((await request.json().catch(() => null)) as null | WritingRequest) : null
+    // Somebody else has signed in since the page was made.
+    if (asked && asked.account !== Number(session.user.id)) return refuse('other-account')
+    if (!hasFeature(session.user, 'exam')) return refuse('switched-off')
+    if (!isJson) return answer({}, 415)
+    if (!asked || !Object.hasOwn(answers, asked.what)) return answer({}, 400)
 
-  const asked = (await request.json().catch(() => null)) as null | WritingRequest
-  if (!asked || !Object.hasOwn(answers, asked.what)) return answer({}, 400)
-  const work = answers[asked.what] as (service: WritingService, asked: WritingRequest, user: SessionUser) => Promise<unknown>
-  return answer(await work(writingServiceFor(session.user), asked, session.user))
+    const work = answers[asked.what] as (service: WritingService, asked: WritingRequest, user: SessionUser) => Promise<unknown>
+    return answer(await work(writingServiceFor(session.user), asked, session.user))
+  } catch (error) {
+    console.error(`A request of a letter page failed (${kindOf(error)}).`)
+    return answer({}, 500)
+  }
 }

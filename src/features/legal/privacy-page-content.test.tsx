@@ -11,6 +11,7 @@ import { routing } from '@/features/i18n/routing'
 import { SUPPORT_MODE_COOKIE, SUPPORT_MODE_COOKIE_MAX_AGE } from '@/features/i18n/support-mode'
 import { LEARNING_OPTIONS_COOKIE, LEARNING_OPTIONS_COOKIE_MAX_AGE } from '@/features/learning-options/options'
 import { API_RATE_LIMIT_WINDOW_MS } from '@/lib/api-limits/limits'
+import { KEPT_DAYS } from '@/features/exam-area/writing/letter-backup'
 import { SAMPLE_DAYS } from '@/features/voice-samples/steps'
 import { contentSecurityPolicy } from '@/lib/security-headers'
 import { screen, within } from '@/test/render'
@@ -251,11 +252,12 @@ describe('the AI in the privacy policy (#140)', () => {
   })
 
   test.each([
-    ['en', /a letter that could not be saved yet/],
-    ['bn', /যে চিঠি এখনো সংরক্ষণ করা যায়নি/],
+    ['en', [/a letter you are writing, as long as it is not saved on the site/, /for your account only/, /30 days after you last changed it/, /after you sign out/]],
+    ['bn', [/যে চিঠি লিখছেন/, /৩০ দিন/, /সাইন আউট/]],
   ] as const)('says what stays in the browser meanwhile (%s)', (locale, said) => {
     const { container } = renderIn(locale, <PrivacyPageContent operator={null} />)
-    expect(container).toHaveTextContent(said)
+    for (const text of said) expect(container).toHaveTextContent(text)
+    expect(KEPT_DAYS).toBe(30)
   })
 })
 
