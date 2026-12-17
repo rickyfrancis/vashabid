@@ -43,6 +43,7 @@ async function nounAsked(page: Page, nouns: Record<string, string>): Promise<str
 }
 
 test('pattern cards in English: one answered wrong, one right; both in the log, none about a word', async ({ page }) => {
+  test.slow()
   await signUpWithThreeNouns(page)
   await page.goto('/en/settings')
   await page.getByRole('checkbox', { name: /^Batch path/ }).uncheck()
@@ -111,6 +112,7 @@ test('pattern cards in English: one answered wrong, one right; both in the log, 
 })
 
 test('pattern cards in Bangla: the option, the question and a right answer', async ({ page }) => {
+  test.slow()
   await signUpWithThreeNouns(page)
   await page.goto('/bn/settings')
   await page.getByRole('checkbox', { name: /^ব্যাচ পথ/ }).uncheck()

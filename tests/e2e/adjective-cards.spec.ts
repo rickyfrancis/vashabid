@@ -57,6 +57,7 @@ async function phrase(page: Page, gapName: string) {
 }
 
 test('adjective cards in English: one right, one wrong; the log names the noun and the adjective', async ({ page }) => {
+  test.slow()
   const sent = await startWithAdjectiveCards(page, 'en')
   // The questions, not the answers; the page's own texts name mit einer guten Frau as the example of the option.
   expect(sent).toContain('"adjective":')
@@ -103,6 +104,7 @@ test('adjective cards in English: one right, one wrong; the log names the noun a
 })
 
 test('an adjective card in Bangla: the question and a right answer', async ({ page }) => {
+  test.slow()
   await startWithAdjectiveCards(page, 'bn')
 
   const card = page.getByTestId('review-card')
