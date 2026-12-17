@@ -621,6 +621,50 @@ like the collocation ones (`profileFormCardOptions`,
   under it, one tab stop per field, writing at the cursor and keeping the
   focus. Enter checks; then 2–4 rate, or Space goes on.
 
+### Pattern cards (#94)
+
+The form cards' option also brings cards about a grammar **pattern** instead of
+a word: the article and noun in one case (*mit ___ (die Frau)*, Dativ, definite
+→ *der Frau*). They share the option, its daily limit and the typed grading.
+
+- **Patterns** (`patterns.ts`): an open set of keys,
+  `article:<case>:<definite|indefinite>:<gender or plural>`, 24 in all, in the
+  order they are introduced. `askPattern(key, noun)` gives the question and
+  every right answer, or null when the noun doesn't fit: definite forms are the
+  imported cell's in the pattern's gender, indefinite ones the same noun form
+  after a fixed article table (a noun declined like an adjective has its own
+  after *ein*: *ein Bestes*). A noun whose article Wörter brackets
+  (*(das) Deutsch*) fits none. Another kind of pattern (#95) adds its keys after
+  these and answers through the same function.
+- **Stored in `review_cards`**: card type `pattern`, `word` null, `pattern` (the
+  key, text) and `noun` (the noun it asks with now). A check
+  (`review_cards_word_or_pattern_check`) refuses a card with both a word and a
+  pattern, or neither; a partial unique index (`review_cards_pattern_unique`)
+  keeps one per learner and pattern. The same table, so the review log, the
+  reviews per day, the streak, the download and account deletion need nothing
+  of their own. A log entry names the pattern and noun instead of a word, taken
+  from the card by `requireOwnCard`, never from the request.
+- **In the engine** a pattern card's `wordId` is its noun, the word it is shown
+  for, as an answer names it. Whatever is about a *word's* cards therefore goes
+  by the card type (`isWordCardType`): card sets, the learning stage, sentences,
+  memory hooks.
+- **New cards** (`pattern-cards.ts`, `newPatternCards`): the next patterns that
+  at least three nouns of the vocabulary fit (known words too; not retired,
+  hidden or archived ones), within the form cards' limit, in turns with the
+  verbs' cards (`shareSlots`).
+- **The noun** is chosen on the server and stored, so the answer is graded
+  against what was asked: another noun in the answer is `not-found`. It stays
+  until it is answered right (the card's `lastRating`); the next session then
+  stores another at random, if one fits. `setNouns` changes only a card that is
+  still as it was read, so of two sessions at once the first decides and both
+  ask the same. The preview chooses without storing.
+- **Reading the nouns** (`patterns-repository.ts`): one query per session or
+  preview, for the whole vocabulary, only with the option on and a pattern card
+  due or a pattern still without one. With the option off review makes the
+  queries it made before.
+- **Screen** (`pattern-card.tsx`): the typed fields and the checked answer of
+  the form cards, with one field, described by the question for screen readers.
+
 ### Retired words and coverage
 
 A word a later Wörter import archives (#41) stays in every learner's

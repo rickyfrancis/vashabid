@@ -289,7 +289,7 @@ export interface LearnerProfile {
    */
   genderImages?: boolean | null;
   /**
-   * Cards that ask a verb's irregular present forms as typed answers. Off by default.
+   * Cards with typed answers: a verb's irregular present forms, and the article and noun in each case. Off by default.
    */
   formCards?: boolean | null;
   /**
