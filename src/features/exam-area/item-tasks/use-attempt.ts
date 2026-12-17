@@ -2,12 +2,12 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 
-import { isSessionEnded } from '@/lib/private-installation/session-ended'
-import type { GivenAnswers } from './rules'
-import type { SavedAnswers } from './types'
+import { GRACE_MS, type GivenAnswers } from './rules'
+import type { AttemptReply } from './types'
 
-export type Sending = 'failed' | 'saved' | 'saving' | 'signed-out'
-export type Ending = 'failed' | 'no' | 'running' | 'signed-out'
+/** What is known of the answers on the page; the last three are why the server refuses them. */
+export type Sending = 'failed' | 'gone' | 'saved' | 'saving' | 'signed-out' | 'switched-off'
+export type Ending = 'failed' | 'no' | 'running'
 
 const TICK_MS = 250
 const RETRY_MS = 3000
@@ -16,68 +16,105 @@ const RETRY_MS = 3000
  * An open attempt on this page (#139). Every answer goes to the server as it is given; what did not get there stays here
  * and is sent again. The server holds the time: it says how much is left when the page opens, with every answer and when
  * somebody comes back to the page. At the end the attempt is handed in, again and again until that has worked.
+ *
+ * One request is on its way at a time. `ask` has to give it up when its signal says so.
  */
-export function useAttempt({ answers: kept, finish, id, msLeft, onEnded, save }: {
+export function useAttempt<Result>({ answers: kept, ask, msLeft, onResult, onTimed }: {
   answers: GivenAnswers
-  finish: (id: number, unsaved: GivenAnswers) => Promise<boolean>
-  id: number
+  /** Sends answers, with `end` to hand in. */
+  ask: (answers: GivenAnswers, end: boolean, signal: AbortSignal) => Promise<AttemptReply<Result>>
   msLeft: null | number
-  /** It was finished elsewhere, or is not there any more. */
-  onEnded: () => void
-  save: (id: number, unsaved: GivenAnswers) => Promise<SavedAnswers>
+  /** `sent`: the answers given here that the server had not confirmed. They may be in the result or not. */
+  onResult: (result: Result, sent: GivenAnswers) => void
+  /** Another window has begun it under exam conditions. */
+  onTimed: () => void
 }) {
   const [answers, setAnswers] = useState(kept)
   const [sending, setSending] = useState<Sending>('saved')
   const [ending, setEnding] = useState<Ending>('no')
   const [left, setLeft] = useState(msLeft)
+  const [tooLate, setTooLate] = useState<null | number>(null)
   const unsaved = useRef<GivenAnswers>({})
+  /** The newest answers to items of requests that were given up: such a request may still arrive, after a newer one. */
+  const doubtful = useRef<GivenAnswers>({})
+  const request = useRef<{ controller: AbortController; isEnd: boolean } | null>(null)
+  const retryAtOnce = useRef(false)
   const endsAt = useRef<null | number>(null)
-  const isSending = useRef(false)
-  const isEnding = useRef(false)
-  const lastTry = useRef(-Infinity)
+  const lastEnd = useRef(-Infinity)
 
-  async function send() {
-    // The one on its way takes along what came meanwhile.
-    if (isSending.current || isEnding.current) return
-    isSending.current = true
+  const unconfirmed = () => ({ ...doubtful.current, ...unsaved.current })
+
+  /** Null when another request has taken the place of this one. */
+  async function exchange(sent: GivenAnswers, isEnd: boolean): Promise<'failed' | AttemptReply<Result> | null> {
+    request.current?.controller.abort()
+    const mine = { controller: new AbortController(), isEnd }
+    request.current = mine
+    retryAtOnce.current = false
+    let reply: 'failed' | AttemptReply<Result>
     try {
-      do {
-        const sent = { ...unsaved.current }
-        // Counted from before the request, so that this page never believes it has more time than the server gives.
-        const asked = Date.now()
-        const result = await save(id, sent)
-        if (result.kind !== 'open') return onEnded()
-        for (const [item, answer] of Object.entries(sent)) if (unsaved.current[item] === answer) delete unsaved.current[item]
-        endsAt.current = result.msLeft === null ? null : asked + result.msLeft
-        setAnswers({ ...result.answers, ...unsaved.current })
-      } while (Object.keys(unsaved.current).length > 0)
-      setSending('saved')
-    } catch (error) {
-      setSending(isSessionEnded(error) ? 'signed-out' : 'failed')
-    } finally {
-      isSending.current = false
+      reply = await ask(sent, isEnd, mine.controller.signal)
+    } catch {
+      reply = 'failed'
+      for (const item of Object.keys(sent)) doubtful.current[item] = unconfirmed()[item] ?? sent[item]
     }
+    if (request.current !== mine) return null
+    request.current = null
+    return reply
   }
 
-  async function end() {
-    if (isEnding.current) return
-    isEnding.current = true
-    lastTry.current = Date.now()
-    setEnding('running')
-    try {
-      if (!(await finish(id, { ...unsaved.current }))) onEnded()
-    } catch (error) {
-      setEnding(isSessionEnded(error) ? 'signed-out' : 'failed')
-      isEnding.current = false
+  async function send(): Promise<void> {
+    if (request.current) return
+    const sent = { ...unsaved.current }
+    // Counted from before the request, so that this page never believes it has more time than the server gives.
+    const asked = Date.now()
+    const reply = await exchange(sent, false)
+    if (reply === null) return
+    if (reply === 'failed') {
+      if (retryAtOnce.current) return send()
+      return setSending('failed')
     }
+    // Too late, or handed in from another window.
+    if (reply.kind === 'finished' || reply.kind === 'result') return end()
+    if (reply.kind !== 'open') return setSending(reply.kind)
+
+    for (const [item, answer] of Object.entries(sent)) if (unsaved.current[item] === answer) delete unsaved.current[item]
+    for (const [item, answer] of Object.entries(doubtful.current)) if ((reply.answers[item] ?? null) !== answer) unsaved.current[item] = answer
+    endsAt.current = reply.msLeft === null ? null : asked + reply.msLeft
+    setAnswers({ ...reply.answers, ...unsaved.current })
+    if (reply.msLeft !== null && msLeft === null) onTimed()
+    if (Object.keys(unsaved.current).length > 0) return send()
+    setSending('saved')
+  }
+
+  async function end(): Promise<void> {
+    if (request.current?.isEnd) return
+    lastEnd.current = Date.now()
+    setEnding('running')
+    const reply = await exchange(unconfirmed(), true)
+    if (reply === null) return
+    if (reply === 'failed') {
+      if (retryAtOnce.current) return end()
+      return setEnding('failed')
+    }
+    if (reply.kind === 'result') return onResult(reply.result, unconfirmed())
+    setEnding('no')
+    if (reply.kind !== 'open' && reply.kind !== 'finished') setSending(reply.kind)
   }
 
   const sync = useEffectEvent(() => void send())
+  const reconnect = useEffectEvent(() => {
+    if (!request.current) return void send()
+    retryAtOnce.current = true
+    request.current.controller.abort()
+  })
   const look = useEffectEvent(() => {
     if (endsAt.current === null) return
     const now = Date.now()
     setLeft(Math.max(0, endsAt.current - now))
-    if (endsAt.current <= now && now - lastTry.current >= RETRY_MS) void end()
+    if (endsAt.current > now) return
+    // From here on the server takes nothing any more.
+    if (now > endsAt.current + GRACE_MS) setTooLate(Object.keys(unsaved.current).length)
+    if (now - lastEnd.current >= RETRY_MS) void end()
   })
 
   const hasClock = msLeft !== null
@@ -87,10 +124,10 @@ export function useAttempt({ answers: kept, finish, id, msLeft, onEnded, save }:
     sync()
     const comeBack = () => document.visibilityState === 'visible' && sync()
     document.addEventListener('visibilitychange', comeBack)
-    window.addEventListener('online', sync)
+    window.addEventListener('online', reconnect)
     return () => {
       document.removeEventListener('visibilitychange', comeBack)
-      window.removeEventListener('online', sync)
+      window.removeEventListener('online', reconnect)
     }
   }, [msLeft])
 
@@ -100,7 +137,7 @@ export function useAttempt({ answers: kept, finish, id, msLeft, onEnded, save }:
     return () => clearInterval(timer)
   }, [hasClock])
 
-  const mustRetry = sending === 'failed' || sending === 'signed-out'
+  const mustRetry = sending !== 'saved' && sending !== 'saving'
   useEffect(() => {
     if (!mustRetry) return
     const timer = setInterval(sync, RETRY_MS)
@@ -110,6 +147,7 @@ export function useAttempt({ answers: kept, finish, id, msLeft, onEnded, save }:
   return {
     answer(index: number, answer: null | string) {
       unsaved.current[index] = answer
+      if (index in doubtful.current) doubtful.current[index] = answer
       setAnswers((current) => ({ ...current, [index]: answer }))
       if (!mustRetry) setSending('saving')
       void send()
@@ -120,5 +158,7 @@ export function useAttempt({ answers: kept, finish, id, msLeft, onEnded, save }:
     isTimeUp: left === 0,
     left,
     sending,
+    /** Once nothing is taken any more: how many answers did not arrive. */
+    tooLate,
   }
 }

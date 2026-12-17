@@ -9,7 +9,7 @@ import { itemTaskServiceFor, type ItemTaskService } from '../item-tasks/service'
 import { provingPassages } from './proving-passages'
 import { textPieces } from './text-pieces'
 import { wordsOfTexts } from './text-words'
-import { isReadingPart, readingParts, type ReadingAttemptView, type TappedWord } from './types'
+import { isReadingPart, readingParts, type ReadingAttemptView, type ReadingResult, type TappedWord } from './types'
 
 const MEANINGS_SHOWN = 3
 
@@ -23,7 +23,7 @@ export class ReadingService {
   async attempt(id: unknown, now: Date): Promise<null | ReadingAttemptView> {
     const attempt = await this.items.attempt(id, now)
     if (!attempt || !isReadingPart(attempt.task.part)) return null
-    const { answers, items, mode, repetition, task } = attempt
+    const { answers, isWhole, items, mode, repetition, task } = attempt
     const part = attempt.task.part
     const bodies = task.texts.map(({ body }) => body)
     // Help is for practice only.
@@ -36,6 +36,7 @@ export class ReadingService {
     const view = {
       answers,
       id: attempt.id,
+      isWhole,
       items,
       mode,
       part,
@@ -50,6 +51,14 @@ export class ReadingService {
     return attempt.kind === 'finished'
       ? { ...view, checked: attempt.checked, kind: 'finished', timeUp: attempt.timeUp }
       : { ...view, kind: 'open', msLeft: attempt.msLeft }
+  }
+
+  /** An attempt with what comes after it: the next task of its part, once it is finished. */
+  async result(id: unknown, now: Date): Promise<null | ReadingResult> {
+    const attempt = await this.attempt(id, now)
+    if (!attempt) return null
+    const tasks = attempt.kind === 'finished' ? (await this.items.overview(now)).tasks : []
+    return { attempt, nextTaskId: tasks.find((task) => task.part === attempt.part && task.id !== attempt.task)?.id ?? null }
   }
 
   /** The first meanings of a word that has a page; null for any other. */

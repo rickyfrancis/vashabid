@@ -16,6 +16,8 @@ export interface ReadingText {
 interface ReadingAttemptBase {
   answers: GivenAnswers
   id: number
+  /** Whether every item of the task is asked. */
+  isWhole: boolean
   items: AskedItem[]
   mode: AttemptMode
   part: ReadingPart
@@ -30,6 +32,12 @@ interface ReadingAttemptBase {
 export type ReadingAttemptView =
   | (ReadingAttemptBase & { checked: Record<string, CheckedItem>; kind: 'finished'; timeUp: boolean })
   | (ReadingAttemptBase & { kind: 'open'; msLeft: null | number })
+
+/** A finished attempt, and the task of the same part to go on with. */
+export interface ReadingResult {
+  attempt: ReadingAttemptView
+  nextTaskId: null | number
+}
 
 /** A word somebody tapped, with a few of its meanings. */
 export type TappedWord = Pick<WordDetailRelatedWordViewModel, 'article' | 'headword' | 'slug' | 'support'>

@@ -1,35 +1,50 @@
 'use client'
 
 import { ExternalLink, X } from 'lucide-react'
-import { useTranslations } from 'next-intl'
-import { useEffect, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui'
 import { Link } from '@/features/i18n/navigation'
 import { SupportSnippet } from '@/features/words/support-snippet'
-import { wordMeaning } from './actions'
+import { askServer } from '../item-tasks/ask-server'
 import type { TappedWord } from './types'
 
-/** The meaning of a tapped word, under the thumb. The text stays where it is, and so does the focus. */
+/**
+ * The meaning of a tapped word, under the thumb. The text stays where it is. The focus comes here, as the panel stands far
+ * from the word in the page; Escape closes it from anywhere.
+ */
 export function WordPanel({ onClose, slug }: { onClose: () => void; slug: string }) {
   const t = useTranslations('ExamReading')
   const [word, setWord] = useState<'failed' | 'loading' | TappedWord>('loading')
 
+  const locale = useLocale()
+  const panel = useRef<HTMLElement>(null)
+  const onKey = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key === 'Escape') onClose()
+  })
+
   useEffect(() => {
-    let isShown = true
-    wordMeaning(slug).then(
-      (found) => isShown && setWord(found ?? 'failed'),
-      () => isShown && setWord('failed'),
+    panel.current?.focus({ preventScroll: true })
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
+
+  useEffect(() => {
+    const gone = new AbortController()
+    askServer<null | TappedWord>(`/${locale}/exam/practise/reading/words/${encodeURIComponent(slug)}`, {}, gone.signal).then(
+      (found) => setWord(found && 'headword' in found ? found : 'failed'),
+      () => gone.signal.aborted || setWord('failed'),
     )
-    return () => {
-      isShown = false
-    }
-  }, [slug])
+    return () => gone.abort()
+  }, [locale, slug])
 
   return (
     <section
       aria-label={t('meaning')}
-      className="fixed inset-x-2 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-lg rounded-2xl border border-border-strong bg-surface p-4 shadow-lg sm:bottom-4"
+      className="fixed inset-x-2 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-lg rounded-2xl border border-border-strong bg-surface p-4 shadow-lg focus:outline-none sm:bottom-4"
+      ref={panel}
+      tabIndex={-1}
     >
       <div className="flex items-start justify-between gap-3">
         <div aria-live="polite" className="min-w-0">

@@ -16,16 +16,11 @@ export const generateMetadata = ({ params }: ReadingAttemptPageProps): Promise<M
 export default async function ReadingAttemptPage({ params }: ReadingAttemptPageProps) {
   const { user } = await requireFeature('exam')
   const { attempt: id } = await params
-  const service = readingServiceFor(user)
-  const attempt = /^\d+$/.test(id) ? await service.attempt(Number(id), new Date()) : null
-  if (!attempt) notFound()
-
-  // Only for the link after the result.
-  const tasks = attempt.kind === 'finished' ? (await service.items.overview(new Date())).tasks : []
-  const next = tasks.find((task) => task.part === attempt.part && task.id !== attempt.task)
+  const found = /^\d+$/.test(id) ? await readingServiceFor(user).result(Number(id), new Date()) : null
+  if (!found) notFound()
   return (
     <PageContainer className="py-5 sm:py-8" size="narrow">
-      <ReadingScreen attempt={attempt} key={attempt.id} nextTaskId={next?.id ?? null} />
+      <ReadingScreen key={found.attempt.id} {...found} />
     </PageContainer>
   )
 }

@@ -1767,7 +1767,7 @@
     "saved": "Your answers are saved.",
     "saving": "Saving…",
     "notSaved": "Not saved yet. Keep this page open: it tries again by itself.",
-    "sessionEnded": "You are not signed in any more. Sign in again in another tab, then go on here.",
+    "sessionEnded": "You are not signed in any more. Your answers stay on this page. Sign in again in another tab, then go on here.",
     "timeLeft": "Time left",
     "lastMinute": "One minute left.",
     "timeOver": "Time is up. Your answers are being handed in…",
@@ -1789,7 +1789,12 @@
     "rightAnswer": "Right answer",
     "explanation": "Why",
     "showInText": "Show in the text",
-    "timeUp": "Time was up, so your answers were handed in."
+    "timeUp": "Time was up, so your answers were handed in.",
+    "switchedOff": "Exam practice is switched off for your account. Your answers stay on this page. They are sent by themselves once it is switched on again.",
+    "gone": "This task is not there any more for the account you are signed in with. Your answers stay on this page, but they can not be saved now.",
+    "timeOverWaiting": "Time is up. {count, plural, =0 {} one {# answer did not arrive in time and does not count. } other {# answers did not arrive in time and do not count. }}The result comes as soon as there is a connection.",
+    "notCounted": "{count, plural, one {# of your answers did not arrive in time and does not count.} other {# of your answers did not arrive in time and do not count.}}",
+    "notCountedAnswer": "Not counted"
   },
   "ExamReading": {
     "metadataTitle": "Reading practice",
@@ -1812,7 +1817,8 @@
       "lesen-2": "Which ad fits which person? No ad fits twice, and for one person there is none.",
       "lesen-3": "Read the text. Is the sentence right or wrong, and which answer fits?",
       "lesen-4": "Read the text. Are the sentences right or wrong?",
-      "lesen-5": "Choose the word that fits in each gap."
+      "lesen-5": "Choose the word that fits in each gap.",
+      "lesen-2-again": "Which ad fits which person? No ad fits twice."
     },
     "repetition": "You had seen this task before, so it does not count as a first try.",
     "nextTask": "Next task",

@@ -47,10 +47,14 @@ export function cleanChanges(sent: unknown, task: AnswerableTask, asked: readonl
   )
 }
 
-/** An item without an answer is wrong, as in the exam. */
+/** An item without an answer is wrong, as in the exam. One that the task does not have any more is neither. */
 export function graded(asked: readonly number[], rightAnswers: readonly string[], given: GivenAnswers): ItemResults {
-  return Object.fromEntries(asked.map((index) => [index, hoerenLesenPoints([rightAnswers[index]], [given[index]]) === 1]))
+  return Object.fromEntries(asked.filter((index) => index < rightAnswers.length).map((index) => [index, hoerenLesenPoints([rightAnswers[index]], [given[index]]) === 1]))
 }
+
+/** Of the answers somebody gave, those the result was not made with. */
+export const notCounted = (given: GivenAnswers, counted: GivenAnswers): GivenAnswers =>
+  Object.fromEntries(Object.entries(given).filter(([item, answer]) => answer !== (counted[item] ?? null)))
 
 /**
  * The minutes for one task under exam conditions. The exam gives 45 minutes for all of *Lesen*; how they are shared out
@@ -65,7 +69,7 @@ export const minutesUnderExamConditions: Partial<Record<ExamPart, number>> = {
 }
 
 /** The last answer is on its way when the time ends, and the page's clock ends a moment before the server's. */
-const GRACE_MS = 5000
+export const GRACE_MS = 5000
 
 export function deadlineFor(part: ExamPart, begun: Date): Date {
   const minutes = minutesUnderExamConditions[part]

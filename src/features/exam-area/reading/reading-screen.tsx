@@ -1,8 +1,8 @@
 'use client'
 
 import { ChevronDown, ChevronUp, X } from 'lucide-react'
-import { useTranslations } from 'next-intl'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
 import { Button, buttonStyles } from '@/components/ui'
 import { examParts } from '@/features/exam/parts'
@@ -11,20 +11,26 @@ import { cn } from '@/lib/cn'
 import { AttemptClock, EndAttempt } from '../item-tasks/attempt-controls'
 import { CheckedItemCard } from '../item-tasks/checked-item'
 import { GapField, ItemField, type MatchTargets } from '../item-tasks/item-fields'
-import { letterOf } from '../item-tasks/rules'
+import { askServer } from '../item-tasks/ask-server'
+import { letterOf, notCounted, type GivenAnswers } from '../item-tasks/rules'
+import type { AttemptReply } from '../item-tasks/types'
 import { useAttempt } from '../item-tasks/use-attempt'
-import { finishReading, saveReadingAnswers } from './actions'
 import { passageOf, ReadingTexts } from './reading-text'
-import type { ReadingAttemptView } from './types'
+import type { ReadingAttemptView, ReadingResult } from './types'
 import { WordPanel } from './word-panel'
 
 type Open = Extract<ReadingAttemptView, { kind: 'open' }>
 type Finished = Extract<ReadingAttemptView, { kind: 'finished' }>
 
-/** An attempt at a reading task (#139): first to answer, then with what was right and why. */
-export function ReadingScreen({ attempt, nextTaskId }: { attempt: ReadingAttemptView; nextTaskId: null | number }) {
+/**
+ * An attempt at a reading task (#139): first to answer, then with what was right and why. The result comes as the answer to
+ * handing in, so the page stays, with what it knows of answers that did not arrive.
+ */
+export function ReadingScreen(page: ReadingResult) {
   const t = useTranslations('ExamReading')
-  const [sawItOpen] = useState(attempt.kind === 'open')
+  const [ended, setEnded] = useState<{ late: GivenAnswers; result: ReadingResult } | null>(null)
+  const [sawItOpen] = useState(page.attempt.kind === 'open')
+  const { attempt, nextTaskId } = ended?.result ?? page
 
   return (
     <div className="space-y-4">
@@ -35,7 +41,11 @@ export function ReadingScreen({ attempt, nextTaskId }: { attempt: ReadingAttempt
           {t('leave')}
         </Link>
       </div>
-      {attempt.kind === 'open' ? <OpenAttempt attempt={attempt} /> : <FinishedAttempt attempt={attempt} hasJustEnded={sawItOpen} nextTaskId={nextTaskId} />}
+      {attempt.kind === 'open' ? (
+        <OpenAttempt attempt={attempt} onResult={(result, sent) => setEnded({ late: notCounted(sent, result.attempt.answers), result })} />
+      ) : (
+        <FinishedAttempt attempt={attempt} hasJustEnded={sawItOpen} late={ended?.late ?? {}} nextTaskId={nextTaskId} />
+      )}
     </div>
   )
 }
@@ -47,17 +57,22 @@ function useTargets({ part, texts }: ReadingAttemptView): MatchTargets | undefin
   return { labels: texts.map(({ heading, pieces }) => heading ?? pieces.map(({ text }) => text).join('').slice(0, 30)), none: t('noAdFits') }
 }
 
-function OpenAttempt({ attempt }: { attempt: Open }) {
+function OpenAttempt({ attempt, onResult }: { attempt: Open; onResult: (result: ReadingResult, sent: GivenAnswers) => void }) {
   const t = useTranslations('ExamReading')
+  const locale = useLocale()
   const router = useRouter()
   const targets = useTargets(attempt)
-  const { answer, answers, end, ending, isTimeUp, left, sending } = useAttempt({
+  const { answer, answers, end, ending, isTimeUp, left, sending, tooLate } = useAttempt<ReadingResult>({
     answers: attempt.answers,
-    finish: finishReading,
-    id: attempt.id,
+    ask: (changes, end, signal) =>
+      askServer<AttemptReply<ReadingResult>>(
+        `/${locale}/exam/practise/reading/attempt/${attempt.id}/answers`,
+        { body: JSON.stringify({ answers: changes, end }), headers: { 'Content-Type': 'application/json' }, method: 'POST' },
+        signal,
+      ),
     msLeft: attempt.msLeft,
-    onEnded: () => router.refresh(),
-    save: saveReadingAnswers,
+    onResult,
+    onTimed: () => router.refresh(),
   })
   const isLocked = isTimeUp || ending === 'running'
   const field = (index: number) => ({ answer: answers[index] ?? null, disabled: isLocked, onAnswer: (given: null | string) => answer(index, given) })
@@ -66,7 +81,7 @@ function OpenAttempt({ attempt }: { attempt: Open }) {
   return (
     <>
       <div className="space-y-2 leading-7">
-        <p className="text-muted">{t(`instructions.${attempt.part}`)}</p>
+        <p className="text-muted">{t(attempt.part === 'lesen-2' && !attempt.isWhole ? 'instructions.lesen-2-again' : `instructions.${attempt.part}`)}</p>
         {attempt.situation ? <p className="font-semibold text-foreground" lang="de">{attempt.situation}</p> : null}
       </div>
       <TextBesideItems
@@ -89,6 +104,7 @@ function OpenAttempt({ attempt }: { attempt: Open }) {
           mode={attempt.mode}
           onEnd={end}
           sending={sending}
+          tooLate={tooLate}
           total={attempt.items.length}
         />
       </TextBesideItems>
@@ -96,7 +112,7 @@ function OpenAttempt({ attempt }: { attempt: Open }) {
   )
 }
 
-function FinishedAttempt({ attempt, hasJustEnded, nextTaskId }: { attempt: Finished; hasJustEnded: boolean; nextTaskId: null | number }) {
+function FinishedAttempt({ attempt, hasJustEnded, late, nextTaskId }: { attempt: Finished; hasJustEnded: boolean; late: GivenAnswers; nextTaskId: null | number }) {
   const t = useTranslations('ExamReading')
   const items = useTranslations('ExamItems')
   const targets = useTargets(attempt)
@@ -121,6 +137,7 @@ function FinishedAttempt({ attempt, hasJustEnded, nextTaskId }: { attempt: Finis
           {items('result', { right: checked.filter(({ checked: { isRight } }) => isRight).length, total: checked.length })}
         </h2>
         {attempt.timeUp ? <p>{items('timeUp')}</p> : null}
+        {Object.keys(late).length > 0 ? <p className="font-semibold text-error dark:text-accent-300">{items('notCounted', { count: Object.keys(late).length })}</p> : null}
         {checked.some(({ checked: { isRight } }) => !isRight) ? <p>{t('comesBack')}</p> : null}
         {attempt.repetition ? <p className="text-muted">{t('repetition')}</p> : null}
       </div>
@@ -136,7 +153,7 @@ function FinishedAttempt({ attempt, hasJustEnded, nextTaskId }: { attempt: Finis
         }
       >
         {checked.map(({ checked: each, item }) => (
-          <CheckedItemCard checked={each} item={item} key={item.index} onShowInText={proven.has(item.number) ? () => showPassage(item.number) : undefined} targets={targets} />
+          <CheckedItemCard checked={each} item={item} key={item.index} late={late[item.index]} onShowInText={proven.has(item.number) ? () => showPassage(item.number) : undefined} targets={targets} />
         ))}
         <div className="grid gap-2">
           {nextTaskId === null ? null : <Link className={buttonStyles({ size: 'lg' })} href={`/exam/practise/reading/${nextTaskId}`}>{t('nextTask')}</Link>}
@@ -150,6 +167,10 @@ function FinishedAttempt({ attempt, hasJustEnded, nextTaskId }: { attempt: Finis
 const rightWord = ({ checked, item }: { checked: Finished['checked'][string]; item: Finished['items'][number] }) =>
   item.options.find((_, index) => letterOf(index) === checked.right)
 
+/** With the question above it, as far as there is room. */
+const BELOW_TEXT =
+  'max-lg:[&_input]:scroll-mt-[min(var(--text-height)+5.75rem,100dvh-8.5rem)] max-lg:[&_select]:scroll-mt-[min(var(--text-height)+5.75rem,100dvh-8.5rem)]'
+
 /**
  * The text stays in sight while one goes through the items: on a phone in a window of its own above them, on a wide
  * screen beside them. A letter with gaps has its items inside and stands as it is, under the clock.
@@ -160,6 +181,15 @@ function TextBesideItems({ attempt, children, clock, gap }: { attempt: ReadingAt
   const [tapped, setTapped] = useState<{ element: HTMLElement; slug: string } | null>(null)
   const hasWords = attempt.texts.some(({ pieces }) => pieces.some(({ word }) => word))
   const name = t(attempt.part === 'lesen-2' ? 'ads' : 'text')
+  const pane = useRef<HTMLDivElement>(null)
+  const [paneHeight, setPaneHeight] = useState(0)
+
+  useEffect(() => {
+    if (!pane.current) return
+    const observer = new ResizeObserver(([entry]) => setPaneHeight(Math.round(entry.borderBoxSize[0].blockSize)))
+    observer.observe(pane.current)
+    return () => observer.disconnect()
+  }, [])
 
   const hint = hasWords ? (
     <p className="text-sm text-muted">
@@ -193,9 +223,9 @@ function TextBesideItems({ attempt, children, clock, gap }: { attempt: ReadingAt
     )
   }
   return (
-    <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
+    <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-6" style={{ '--text-height': `${paneHeight}px` } as CSSProperties}>
       {hint ? <div className="lg:col-span-2">{hint}</div> : null}
-      <div className="sticky top-0 z-20 -mx-1 bg-background px-1 pb-3 pt-2">
+      <div className="sticky top-0 z-20 -mx-1 bg-background px-1 pb-3 pt-2" ref={pane}>
         <div className="mb-1 flex min-h-11 items-center justify-between gap-3">
           {clock ?? <span className="font-semibold text-foreground">{name}</span>}
           <Button aria-expanded={isLarge} className="lg:hidden" onClick={() => setIsLarge(!isLarge)} variant="ghost">
@@ -207,7 +237,8 @@ function TextBesideItems({ attempt, children, clock, gap }: { attempt: ReadingAt
           aria-label={name}
           className={cn(
             'overflow-y-auto rounded-2xl border border-border-strong bg-surface-raised p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus lg:max-h-[calc(100dvh-6rem)]',
-            isLarge ? 'max-h-[70dvh]' : 'max-h-[38dvh]',
+            // Below the larger one there is still room for one item, above the navigation.
+            isLarge ? 'max-h-[min(70dvh,100dvh-17rem)]' : 'max-h-[38dvh]',
           )}
           // A keyboard scrolls what has the focus.
           tabIndex={0}
@@ -215,8 +246,8 @@ function TextBesideItems({ attempt, children, clock, gap }: { attempt: ReadingAt
           {texts}
         </section>
       </div>
-      {/* What gets the focus comes to a stop below the window with the text and above the navigation. */}
-      <div className="space-y-3 lg:pt-2 max-lg:[&_input]:scroll-mt-[calc(38dvh+10rem)] max-lg:[&_select]:scroll-mt-[calc(38dvh+10rem)] [&_input]:scroll-mb-24 [&_select]:scroll-mb-24">{children}</div>
+      {/* What gets the focus comes to a stop below the text, however large that is, and above the navigation. */}
+      <div className={cn('space-y-3 lg:pt-2 [&_input]:scroll-mb-[4.5rem] [&_select]:scroll-mb-[4.5rem]', BELOW_TEXT)}>{children}</div>
       {panel}
     </div>
   )

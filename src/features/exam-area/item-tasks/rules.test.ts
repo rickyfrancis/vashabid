@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 
 import { examParts, type ExamPart } from '@/features/exam/parts'
 import type { ExamItemView } from '@/features/exam/types'
-import { acceptedAnswers, cleanChanges, deadlineFor, graded, isOver, minutesUnderExamConditions, msLeft } from './rules'
+import { acceptedAnswers, cleanChanges, deadlineFor, graded, isOver, minutesUnderExamConditions, msLeft, notCounted } from './rules'
 
 const choice: ExamItemView = { options: ['1. Stock', '2. Stock', 'anderer Stock'], prompt: 'Wohin?', type: 'choice' }
 const trueFalse: ExamItemView = { options: [], prompt: 'Es regnet.', type: 'true-false' }
@@ -29,6 +29,16 @@ describe('grading', () => {
     expect(graded([0, 1, 2], ['a', 'x', 'c'], { 0: 'a', 1: 'b' })).toEqual({ 0: true, 1: false, 2: false })
     expect(graded([1], ['a', 'x', 'c'], { 0: 'a', 1: 'x' })).toEqual({ 1: true })
   })
+})
+
+test('an item that the task does not have any more counts as nothing', () => {
+  expect(graded([0, 1, 5], ['a', 'b'], { 0: 'a' })).toEqual({ 0: true, 1: false })
+})
+
+test('answers that are not in the result, or another one is, were not counted', () => {
+  expect(notCounted({ 0: 'a', 1: 'b', 2: 'c', 3: null }, { 0: 'a', 1: 'a', 3: null })).toEqual({ 1: 'b', 2: 'c' })
+  expect(notCounted({ 0: null }, {})).toEqual({})
+  expect(notCounted({ 0: null }, { 0: 'a' })).toEqual({ 0: null })
 })
 
 describe('the time under exam conditions', () => {

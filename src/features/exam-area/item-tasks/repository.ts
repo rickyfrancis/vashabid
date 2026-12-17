@@ -15,13 +15,14 @@ import type { ListedItemTask } from './types'
 export class ItemTaskRepository {
   constructor(private readonly payload = getPayloadClient) {}
 
-  async findAll(parts: readonly ExamPart[]): Promise<ListedItemTask[]> {
+  /** `size`: how many items a task has. */
+  async findAll(parts: readonly ExamPart[]): Promise<(ListedItemTask & { size: number })[]> {
     const { docs } = await (await this.payload()).find({
       collection: 'exam-tasks',
       depth: 0,
       overrideAccess: true,
       pagination: false,
-      select: { part: true, topic: true },
+      select: { items: { type: true }, part: true, topic: true },
       sort: 'id',
       where: {
         and: [
@@ -32,7 +33,7 @@ export class ItemTaskRepository {
         ],
       },
     })
-    return docs.map(({ id, part, topic }) => ({ id, part, topic }))
+    return docs.map(({ id, items, part, topic }) => ({ id, part, size: items?.length ?? 0, topic }))
   }
 }
 
@@ -114,7 +115,10 @@ export class PayloadItemAttempts {
     return (await this.findWhere({ id: { equals: id } }))[0] ?? null
   }
 
-  /** Begins an attempt, unless one at this task is open: then that one goes on. Of two requests at once one begins. */
+  /**
+   * Begins an attempt, unless one at this task is open: then that one goes on. Of two requests at once one begins. Open
+   * practice without an answer begins anew, in whatever way is chosen now.
+   */
   async begin({ asked, deadline, mode, now, part, task }: {
     asked: readonly number[]
     deadline: Date | null
@@ -123,7 +127,14 @@ export class PayloadItemAttempts {
     part: ExamPart
     task: number
   }): Promise<null | number> {
-    await (await this.drizzle()).execute(sql`
+    const drizzle = await this.drizzle()
+    await drizzle.execute(sql`
+      UPDATE "exam_attempts" SET "mode" = ${mode}, "asked" = ${JSON.stringify(asked)}::jsonb, "day" = ${storedDay(siteDay(now))}::timestamptz,
+        "started_at" = ${now.toISOString()}::timestamptz, "deadline" = ${deadline?.toISOString() ?? null}::timestamptz, "updated_at" = now()
+      WHERE "learner_id" = ${this.learnerId} AND "kind" = 'items' AND "task_id" = ${task} AND "finished_at" IS NULL
+        AND "mode" = 'practice' AND "answers" = '{}'::jsonb
+    `)
+    await drizzle.execute(sql`
       INSERT INTO "exam_attempts" ("learner_id", "kind", "task_id", "part", "mode", "attempt_number", "asked", "answers", "day", "started_at", "deadline", "updated_at", "created_at")
       SELECT ${this.learnerId}, 'items', ${task}, ${part}, ${mode}, coalesce(max("attempt_number"), 0) + 1, ${JSON.stringify(asked)}::jsonb, '{}'::jsonb,
         ${storedDay(siteDay(now))}::timestamptz, ${now.toISOString()}::timestamptz, ${deadline?.toISOString() ?? null}::timestamptz, now(), now()

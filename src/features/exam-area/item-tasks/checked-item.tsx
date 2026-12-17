@@ -10,9 +10,11 @@ import { letterOf, NONE_FITS } from './rules'
 import type { AskedItem, CheckedItem } from './types'
 
 /** An exam item after checking: right or not, the right answer, and why. */
-export function CheckedItemCard({ checked, item, onShowInText, targets }: {
+export function CheckedItemCard({ checked, item, late, onShowInText, targets }: {
   checked: CheckedItem
   item: AskedItem
+  /** An answer that did not arrive in time; null for an emptied one. */
+  late?: null | string
   /** Where the explanation quotes the text. */
   onShowInText?: () => void
   targets?: MatchTargets
@@ -68,6 +70,13 @@ export function CheckedItemCard({ checked, item, onShowInText, targets }: {
         </dl>
       ) : null}
 
+      {late === undefined ? null : (
+        <p>
+          <span className="mr-2 text-sm font-semibold text-error dark:text-accent-300">{t('notCountedAnswer')}:</span>
+          <span lang={late ? 'de' : undefined}>{late ? answerText(item, late, textOf) : t('noAnswer')}</span>
+        </p>
+      )}
+
       <div className="space-y-2 border-l-4 border-brand-200 pl-3 leading-7 dark:border-brand-800">
         <h4 className="text-sm font-semibold text-muted">{t('explanation')}</h4>
         <p lang="de">{explanation.german}</p>
@@ -77,3 +86,6 @@ export function CheckedItemCard({ checked, item, onShowInText, targets }: {
     </article>
   )
 }
+
+const answerText = ({ options, type }: AskedItem, answer: string, textOf: (answer: string) => string) =>
+  type === 'choice' ? `${answer} ${options[answer.charCodeAt(0) - 'a'.charCodeAt(0)] ?? ''}` : textOf(answer)

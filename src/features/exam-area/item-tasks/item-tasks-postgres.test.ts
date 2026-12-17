@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { sql } from '@payloadcms/db-postgres/drizzle'
 import type { Payload } from 'payload'
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 
@@ -80,7 +81,7 @@ describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postg
       const id = await begin(learner, 'beispiel-lesen-3')
 
       const open = await service.attempt(id, morning)
-      expect(open).toMatchObject({ answers: {}, kind: 'open', mode: 'practice', msLeft: null, repetition: false })
+      expect(open).toMatchObject({ answers: {}, isWhole: true, kind: 'open', mode: 'practice', msLeft: null, repetition: false })
       expect(open?.items.map(({ number, prompt }) => [number, prompt])).toEqual([
         [1, 'In der Woche gibt es kein warmes Wasser.'],
         [2, 'Was sollen die Mieter am 8. Mai machen?'],
@@ -143,6 +144,34 @@ describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postg
       expect((await service.overview(morning)).open).toEqual([])
     })
 
+    test('a practice attempt without an answer can be begun anew in another way, and any other goes on', async () => {
+      const service = serviceOf(learner)
+      const id = await begin(learner, 'frei-4')
+      expect(await service.task(ids['frei-4'], morning)).toMatchObject({ open: null })
+      expect(await begin(learner, 'frei-4', 'exam', at('01T10:05:00'))).toBe(id)
+      expect(await service.attempt(id, at('01T10:05:00'))).toMatchObject({ mode: 'exam', msLeft: 420_000, repetition: false })
+      // The clock does not begin again, and there is no way back to practice.
+      expect(await begin(learner, 'frei-4', 'exam', at('01T10:06:00'))).toBe(id)
+      expect(await begin(learner, 'frei-4', 'practice', at('01T10:06:00'))).toBe(id)
+      expect(await service.attempt(id, at('01T10:06:00'))).toMatchObject({ mode: 'exam', msLeft: 360_000 })
+      expect(await service.task(ids['frei-4'], at('01T10:06:00'))).toMatchObject({ open: id })
+
+      const answered = await begin(learner, 'frei-5')
+      await service.save(answered, { 0: 'a' }, morning)
+      expect(await service.task(ids['frei-5'], morning)).toMatchObject({ open: answered })
+      expect(await begin(learner, 'frei-5', 'exam')).toBe(answered)
+      expect(await service.attempt(answered, morning)).toMatchObject({ answers: { 0: 'a' }, mode: 'practice', msLeft: null })
+    })
+
+    test('what is begun comes before anything new, in the list and for today', async () => {
+      const service = serviceOf(learner)
+      await service.finish(await begin(learner, 'frei-5'), {}, morning)
+      const again = await begin(learner, 'frei-5')
+      await service.save(again, { 0: 'a' }, morning)
+      expect((await service.overview(morning)).tasks[0]).toMatchObject({ id: ids['frei-5'], timesDone: 1 })
+      expect(await service.suggestion(morning)).toEqual({ id: ids['frei-5'], part: 'lesen-5' })
+    })
+
     test('two windows answering different items at once lose nothing', async () => {
       const service = serviceOf(learner)
       const id = await begin(learner, 'frei-1')
@@ -188,6 +217,24 @@ describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postg
         expect((await serviceOf(other).overview(day(4))).again).toEqual([])
       })
 
+      test('an item that is gone from the task is not due, and not in the result', async () => {
+        const service = serviceOf(learner)
+        const { id: task, items } = await payload.findByID({ collection: 'exam-tasks', id: ids['frei-4'] })
+        const open = await begin(learner, 'frei-4', 'practice', day(1))
+        await service.finish(await begin(other, 'frei-4', 'practice', day(1)), { 0: 'richtig', 1: 'falsch' }, day(1))
+        // The admin refuses a published task with too few items, so it is done underneath.
+        const { drizzle } = payload.db as unknown as { drizzle: { execute(query: unknown): Promise<unknown> } }
+        await drizzle.execute(sql`DELETE FROM "exam_tasks_items" WHERE "_parent_id" = ${task} AND "_order" = 3`)
+        try {
+          await service.finish(open, { 0: 'richtig', 1: 'falsch', 2: 'falsch' }, day(1))
+          expect((await service.overview(day(1))).firstTry['lesen-4']).toMatchObject({ right: 2, total: 2 })
+          expect((await serviceOf(other).overview(day(5))).again).toEqual([])
+          expect(await serviceOf(other).task(task, day(5))).toMatchObject({ again: 0 })
+        } finally {
+          await payload.update({ collection: 'exam-tasks', data: { items }, id: task })
+        }
+      })
+
       test('only the items asked again take answers and are checked', async () => {
         const service = serviceOf(learner)
         await service.finish(await begin(learner, 'frei-4', 'practice', day(1)), { 0: 'richtig' }, day(1))
@@ -195,7 +242,7 @@ describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postg
         await service.save(id, { 0: 'falsch', 1: 'falsch' }, day(4))
         await service.finish(id, {}, day(4))
         const finished = await service.attempt(id, day(4))
-        expect(finished).toMatchObject({ answers: { 1: 'falsch' }, mode: 'practice', repetition: true })
+        expect(finished).toMatchObject({ answers: { 1: 'falsch' }, isWhole: false, mode: 'practice', repetition: true })
         expect(finished?.kind === 'finished' && Object.keys(finished.checked)).toEqual(['1', '2'])
       })
     })
