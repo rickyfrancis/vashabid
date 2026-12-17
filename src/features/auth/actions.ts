@@ -10,7 +10,7 @@ import { defaultLocale, isLocale } from '@/features/i18n/types'
 import { writeLearningSetupCookie } from '@/features/learning-options/learning-setup.server'
 import { learningSetupFromForm } from '@/features/learning-options/options'
 import { parseEmailSettings } from '@/lib/email'
-import { isSignupOpen, RETURN_PARAMETER, returnAddress } from '@/lib/private-installation'
+import { isMembersOnly, isSignupOpen, RETURN_PARAMETER, returnAddress } from '@/lib/private-installation'
 import { resolveClientKey } from '@/lib/rate-limit'
 import { clearAuthCookie, setAuthCookie } from './cookies.server'
 import { HONEYPOT_FIELD } from './constants'
@@ -146,7 +146,8 @@ export async function logout(formData: FormData): Promise<void> {
   await new AuthService().logout(await headers())
   await clearAuthCookie()
 
-  redirect(`/${locale}`)
+  // The home page is closed to them now on a site for members only.
+  redirect(`/${locale}${isMembersOnly() ? '/login' : ''}`)
 }
 
 export async function submitOnboarding(

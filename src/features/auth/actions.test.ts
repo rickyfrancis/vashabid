@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
-const { service } = vi.hoisted(() => ({ service: { login: vi.fn(), signup: vi.fn() } }))
+const { service } = vi.hoisted(() => ({ service: { login: vi.fn(), logout: vi.fn(), signup: vi.fn() } }))
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('next/headers', () => ({ headers: async () => new Headers() }))
@@ -18,12 +18,13 @@ vi.mock('./session.server', () => ({ getSession: vi.fn() }))
 vi.mock('./service', () => ({
   AuthService: class {
     login = service.login
+    logout = service.logout
     signup = service.signup
   },
   OnboardingService: class {},
 }))
 
-import { login, signup } from './actions'
+import { login, logout, signup } from './actions'
 
 function form(fields: Record<string, string>) {
   const data = new FormData()
@@ -53,6 +54,16 @@ describe('the sign-up action', () => {
     await expect(signup({ status: 'idle' }, form({ displayName: 'Learner' }))).rejects.toThrow('redirect to /bn/onboarding')
     expect(service.signup).toHaveBeenCalled()
   })
+})
+
+test.each([
+  ['the home page', '', '/bn'],
+  ['the sign-in page of a site for members only, where the home page is closed to them now', 'true', '/bn/login'],
+])('signing out ends at %s', async (_where, membersOnly, arrives) => {
+  vi.stubEnv('MEMBERS_ONLY', membersOnly)
+
+  await expect(logout(form({}))).rejects.toThrow(new Error(`redirect to ${arrives}`))
+  expect(service.logout).toHaveBeenCalled()
 })
 
 describe('after signing in', () => {

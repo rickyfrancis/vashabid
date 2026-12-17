@@ -62,6 +62,8 @@ The frontend lives at [http://localhost:3000](http://localhost:3000).
 | `MEDIA_DIR` | Unset: the checkout's `media/` folder (git-ignored) | Unset | Absolute path outside the checkout, on storage that survives a redeploy; see [Uploaded images](#uploaded-images) |
 | `HTTPS_ONLY` | Unset: off | Unset | `true` only when nothing else under the same host name is served over plain HTTP; see [Security headers](#security-headers) |
 | `PRIVATE_HOSTS` | Unset: the admin area and the API answer on every host | Unset | Host names that may use the admin area and the API; see [Admin area on private addresses](#admin-area-on-private-addresses) |
+| `SIGNUP` | Unset or `open`: anybody can sign up | Unset | `invitation`: only an admin makes accounts; see [Private installations](#private-installations) |
+| `MEMBERS_ONLY` | Unset: everybody can read the site | Unset | `true`: only people with an account see the site; see [Private installations](#private-installations) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`, `EMAIL_FROM_NAME`, `SITE_URL` | Unset: no email | Unset | All seven or none; see [Email](#email) |
 | `OPERATOR_NAME`, `OPERATOR_ADDRESS`, `OPERATOR_EMAIL` | Unset: the pages say that the details are missing | Unset | All three or none; see [Legal pages](#legal-pages) |
 
@@ -158,7 +160,7 @@ the window part-way through. A server you started yourself needs the same:
 FEEDBACK_RATE_LIMIT=1000 SIGNUP_RATE_LIMIT=1000 LOGIN_RATE_LIMIT=1000 API_RATE_LIMIT=1000 pnpm dev
 ```
 
-`private-hosts.spec.ts`, `security-headers.spec.ts` and a test each of `api-limits.spec.ts` and `auth.spec.ts` start
+`private-hosts.spec.ts`, `private-installation.spec.ts`, `account-links.spec.ts`, `security-headers.spec.ts` and a test each of `api-limits.spec.ts` and `auth.spec.ts` start
 servers of their own from the last production build, on free ports, to test settings. Run `pnpm build` first; without a build they are skipped.
 
 Use `pnpm run ci` because `pnpm ci` is pnpm's built-in frozen-install command.
@@ -224,6 +226,37 @@ PRIVATE_HOSTS=admin.example.internal
   gets the login page. So the proxy must not serve that name to the internet, and the app's own port must not be open
   to it either.
 
+### Private installations
+
+Two settings make a site private. Both are off by default, and nothing changes then.
+
+| Setting | What it does |
+|---|---|
+| `SIGNUP=invitation` | Only an admin makes accounts. The sign-up page says so, and no link leads there. The form, the server action and the API refuse everybody else |
+| `MEMBERS_ONLY=true` | Only people with an account see the site. Everybody else is sent to sign in, and then on to the page they wanted. Search engines are told on every answer to list nothing. It closes sign-up too, whatever `SIGNUP` says: otherwise anybody could make themselves a member |
+
+- Any other value stops the app at start, and the log says which. The app reads them at start: change them and restart,
+  no new build needed.
+- **Make the first admin before you need them**: the seed (`pnpm seed`) still can, whatever the settings say.
+- **To invite somebody**, make their account in the admin area (Users, Create New) and pick their interface language. You
+  set no password. They get an email with a link that works once, for 7 days; with it they choose a password, which also
+  confirms their address. Their account in the admin area shows whether a link is open, and has a button to send another.
+  The link before that one stops working.
+- **This needs the [email settings](#email).** Without them the admin area says that nothing was sent. Set a password with
+  "Change Password" then and hand it over.
+- **Stay open on a site for members only**: signing in, a forgotten and a new password, confirming an address, the
+  invitation, the privacy policy, the legal notice, the terms, the app's own files (scripts, styles, icons) and
+  **uploaded images**. The image optimizer fetches images without an account, so whoever has or guesses an image's
+  address can open it too. Upload nothing that has to stay secret.
+- **The API** answers visitors only for signing in and out and a forgotten password. The admin area has its sign-in page
+  as always; [`PRIVATE_HOSTS`](#admin-area-on-private-addresses) can hide both.
+- **A session is checked in the database on every request.** Signing out, a suspension, a deletion and a new password
+  through a link count from the next one.
+- A monitor that asks for `/en` gets a redirect to `/en/login`; let it ask for that page.
+
+**Features for one account**: an admin can switch on the exam area and AI for single accounts, under "Features" on the
+account. Nobody has one until then, admins included, and nobody else can see or change them.
+
 ### Security headers
 
 The app sends them itself, from `src/lib/security-headers`; the proxy needs to add none.
@@ -265,7 +298,8 @@ value is.
 
 ### Email
 
-With a mail server, learners confirm their address after sign-up and can set a new password when they forget theirs.
+With a mail server, learners confirm their address after sign-up, can set a new password when they forget theirs, and
+get the [invitation](#private-installations) to an account an admin made for them.
 Without one the site works, and shows nothing of this.
 
 | Variable | Value |
