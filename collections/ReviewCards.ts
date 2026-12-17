@@ -11,12 +11,13 @@ import {
   isAdminField,
 } from '../src/lib/payload/access'
 import { forceReviewOwner } from './hooks/review'
-import { schedulerStateFields } from './review-fields'
+import { patternFields, schedulerStateFields } from './review-fields'
 
 const cardTypeLabels: Record<ReviewCardType, string> = {
   collocation: 'Collocation',
   'gender-and-plural': 'Gender and plural',
   meaning: 'Meaning',
+  pattern: 'Pattern',
   'present-forms': 'Present forms',
   'principal-parts': 'Principal parts',
 }
@@ -29,8 +30,11 @@ const ratingLabels: Record<ReviewRating, string> = { again: 'Again', easy: 'Easy
  * A learner's review cards (spec #15): one per learner, word and card type,
  * each with its FSRS state; a collocation card (#88) is one per learner and
  * word pair (its word and its partner, the lower id first), and a form card
- * (#93) one per learner, word and card type. The uniques are
- * partial indexes (`collections/schema-indexes.ts`). Owned by the learner,
+ * (#93) one per learner, word and card type. A pattern card (#94) is about no
+ * word but a grammar pattern, one per learner and pattern, and asks with a
+ * noun that changes. The uniques are partial indexes, and the database itself
+ * refuses a card with both a word and a pattern, or neither
+ * (`collections/schema-indexes.ts`). Owned by the learner,
  * like the vocabulary: the owner is stamped from the request and only an
  * admin repoints a card. Current state, not editorial content: no drafts.
  */
@@ -44,8 +48,8 @@ export const ReviewCards: CollectionConfig = {
     update: canUpdateReviewCards,
   },
   admin: {
-    defaultColumns: ['learner', 'word', 'cardType', 'due', 'stability', 'reps', 'state'],
-    description: 'What each learner is asked to recall about a word, with its FSRS state.',
+    defaultColumns: ['learner', 'word', 'pattern', 'cardType', 'due', 'stability', 'reps', 'state'],
+    description: 'What each learner is asked to recall about a word, or a grammar pattern, with its FSRS state.',
     group: 'Learners',
   },
   fields: [
@@ -68,7 +72,8 @@ export const ReviewCards: CollectionConfig = {
           name: 'word',
           type: 'relationship',
           access: { update: isAdminField },
-          admin: { width: '33%' },
+          // Required, but for a pattern card, which has none (#94): a condition makes the column nullable.
+          admin: { condition: (data) => data?.cardType !== 'pattern', width: '33%' },
           hasMany: false,
           index: true,
           label: 'Word',
@@ -87,6 +92,11 @@ export const ReviewCards: CollectionConfig = {
         },
       ],
     },
+    ...patternFields({
+      access: { create: isAdminField, update: isAdminField },
+      isPattern: (data) => data?.cardType === 'pattern',
+      nounDescription: 'The noun the card asks with now. Another is chosen after a right answer.',
+    }),
     {
       type: 'row',
       fields: [
@@ -137,7 +147,7 @@ export const ReviewCards: CollectionConfig = {
         {
           name: 'lastRating',
           type: 'select',
-          admin: { description: 'The rating given with that sentence.', width: '50%' },
+          admin: { description: 'The rating given with that sentence, or on a pattern card with its noun.', width: '50%' },
           label: 'Last rating',
           options: reviewRatings.map((value) => ({ label: ratingLabels[value], value })),
         },

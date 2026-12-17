@@ -1,13 +1,13 @@
 import type { PostgresAdapterArgs } from '@payloadcms/db-postgres'
 import { sql } from '@payloadcms/db-postgres/drizzle'
-import { index, uniqueIndex } from '@payloadcms/db-postgres/drizzle/pg-core'
+import { check, index, uniqueIndex } from '@payloadcms/db-postgres/drizzle/pg-core'
 
 import { wordCardTypes } from '../src/features/learning/review-types'
 
 type SchemaHook = NonNullable<PostgresAdapterArgs['afterSchemaInit']>[number]
 
 /**
- * Indexes Payload's collection config cannot declare (#88), added to the
+ * Indexes and checks Payload's collection config cannot declare (#88), added to the
  * Drizzle schema, so push and the migrations both carry them:
  *
  * - **Review cards' uniques**, partial: one card per learner, word and card
@@ -25,6 +25,15 @@ type SchemaHook = NonNullable<PostgresAdapterArgs['afterSchemaInit']>[number]
  *   nor a collocation card. It names those older types, so the migration that
  *   adds a form card type can create it. (The pair index covers form cards
  *   too, but without a partner, and Postgres counts nulls as different.)
+ * - **Pattern cards' unique** (#94): one per learner and pattern. They have no
+ *   word, so none of the indexes above says anything about them (Postgres
+ *   counts nulls as different).
+ * - **A word or a pattern**, a check: a pattern card has its pattern and noun
+ *   and no word, every other card its word and neither of those. A review log
+ *   entry the same. Their columns are nullable, so this is also what a word's
+ *   `NOT NULL` was before: a word that cards or answers name can't be deleted.
+ *   The card type is compared as text, which a check may do (an index
+ *   predicate may not), so the migration that adds the type can make it.
  * - **Examples' token links**, a GIN index (`jsonb_path_ops`): shared-sentence
  *   cards find the examples that contain a word (`token_links @> '[{"word": n}]'`)
  *   among the 133,000 examples of the full import.
@@ -55,8 +64,24 @@ export const schemaIndexes: SchemaHook = ({ extendTable, schema }) => {
       review_cards_form_card_unique: uniqueIndex('review_cards_form_card_unique')
         .on(table.learner, table.word, table.cardType)
         .where(sql`${table.cardType} NOT IN ${sql.raw(NO_FORM_CARD_TYPES_SQL)}`),
+      review_cards_pattern_unique: uniqueIndex('review_cards_pattern_unique')
+        .on(table.learner, table.pattern)
+        .where(sql`${table.pattern} IS NOT NULL`),
+      review_cards_word_or_pattern_check: check(
+        'review_cards_word_or_pattern_check',
+        sql`CASE WHEN ${table.cardType}::text = 'pattern' THEN ${table.word} IS NULL AND ${table.pattern} IS NOT NULL AND ${table.noun} IS NOT NULL ELSE ${table.word} IS NOT NULL AND ${table.pattern} IS NULL AND ${table.noun} IS NULL END`,
+      ),
     }),
     table: schema.tables.review_cards,
+  })
+  extendTable({
+    extraConfig: (table) => ({
+      review_logs_word_or_pattern_check: check(
+        'review_logs_word_or_pattern_check',
+        sql`CASE WHEN ${table.pattern} IS NULL THEN ${table.word} IS NOT NULL AND ${table.noun} IS NULL ELSE ${table.word} IS NULL AND ${table.noun} IS NOT NULL END`,
+      ),
+    }),
+    table: schema.tables.review_logs,
   })
   extendTable({
     extraConfig: (table) => ({
