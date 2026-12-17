@@ -64,7 +64,7 @@ export function sharesMeaning(
     .some((mine) => others.some((theirs) => contains(mine, theirs) || contains(theirs, mine)))
 }
 
-function shuffled<Item>(items: readonly Item[], random: () => number): Item[] {
+export function shuffled<Item>(items: readonly Item[], random: () => number): Item[] {
   const result = [...items]
   for (let index = result.length - 1; index > 0; index--) {
     const other = Math.floor(random() * (index + 1))

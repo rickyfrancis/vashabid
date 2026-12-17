@@ -367,6 +367,8 @@ onboarding and settings. Accepting fills in the field; saving the form applies i
   answers the test could not have led to: over 30, a word twice, a word it never asks, a batch it did not ask about.
 - **Which words it may ask** is decided in one place, the SQL of `repository.ts`: listed words with an English meaning,
   not hidden by the rule of `isHiddenWord`, and not spelt like their meaning (*das Hotel*).
+- **Wrong options are of the same part of speech**, from the words nearest in rank. A word with too few of its own kind
+  (*nicht*) is passed over for another of its batch. Options of other kinds are the last resort of a tiny word list.
 - **Batches come from the words**, as in the learning engine, not from the batch list. On the full import the two are
   the same; the seed fixture lists only batch 1 but has words of seven batches.
 

@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from 'vitest'
 
+import fixtureWords from '@/lib/worter-import/fixture/words.json'
 import { InMemoryPlacementWords } from './in-memory'
 import type { PlacementWord } from './placement-question'
 import { PlacementTestService } from './service'
@@ -19,18 +20,31 @@ function wordList(batches: number, perBatch = 12): PlacementWord[] {
   }))
 }
 
+/** The words of the seed fixture the test can ask, as the repository reads them. */
+const fixture: PlacementWord[] = (
+  fixtureWords as (Omit<PlacementWord, 'id' | 'meanings'> & { englishTerms: string[]; lemma: string })[]
+)
+  .map((word, index, all) => ({
+    ...word,
+    id: index + 1,
+    meanings: [word, ...all.filter((other) => other !== word && other.headword === word.headword)].flatMap(
+      ({ englishTerms }) => englishTerms,
+    ),
+  }))
+  .filter(({ englishTerms, lemma }) => englishTerms[0] && englishTerms[0].toLowerCase() !== lemma.toLowerCase())
+
 /** Takes the whole test; answers are checked by the service, from the options it showed. */
 async function takeTest(words: PlacementWord[], knows: (word: PlacementWord) => boolean) {
   const service = new PlacementTestService(new InMemoryPlacementWords(words))
   const answers: GivenAnswer[] = []
-  const asked: PlacementWord[] = []
+  const questions: { options: string[]; word: PlacementWord }[] = []
   for (;;) {
     const result = await service.next({ answers })
-    if (result.kind !== 'question') return { asked, result }
+    if (result.kind !== 'question') return { asked: questions.map(({ word }) => word), questions, result }
     expect(result.number).toBe(answers.length + 1)
     const word = words.find(({ id }) => id === result.question.wordId)!
     const right = result.question.options.find((option) => word.meanings.includes(option))!
-    asked.push(word)
+    questions.push({ options: result.question.options, word })
     answers.push({ choice: knows(word) ? right : null, wordId: word.id })
   }
 }
@@ -82,18 +96,38 @@ describe('PlacementTestService', () => {
     }
   })
 
-  test('with too few words of one part of speech they come from other ones', async () => {
-    const words = wordList(3).map((word, index) => ({
-      ...word,
-      wordType: index === 12 ? ('numeral' as const) : word.wordType,
-    }))
-    // The first random number picks the word: the numeral, the first of batch 2.
-    const service = new PlacementTestService(new InMemoryPlacementWords(words), () => 0)
-    const result = await service.next({ answers: [] })
+  test('on the seed fixture no question mixes parts of speech: another word of the batch is asked', async () => {
+    const isOfKind = (option: string, { wordType }: PlacementWord) =>
+      fixture.some(({ meanings, wordType: other }) => meanings[0] === option && other === wordType)
 
-    if (result.kind !== 'question') throw new Error(result.kind)
-    expect(result.question.wordId).toBe(13)
-    expect(result.question.options).toHaveLength(4)
+    for (let run = 0; run < 100; run++) {
+      for (const known of [0, 1, 74]) {
+        const { questions } = await takeTest(fixture, (word) => word.batch <= known)
+        for (const { options, word } of questions) {
+          expect(
+            options.filter((option) => !isOfKind(option, word)),
+            `${word.headword}: ${options.join(', ')}`,
+          ).toEqual([])
+        }
+      }
+    }
+  })
+
+  test('a word with too few of its kind comes last, with options of other kinds, and the group still ends', async () => {
+    // Batch 1 holds a numeral, a particle and four nouns; a group is five words.
+    const words = wordList(2, 6).map((word) => ({
+      ...word,
+      wordType: word.id === 1 ? ('numeral' as const) : word.id === 2 ? ('particle' as const) : ('noun' as const),
+    }))
+    for (let run = 0; run < 50; run++) {
+      let number = 0
+      // One wrong answer, so that the group takes all five.
+      const { questions, result } = await takeTest(words, () => ++number !== 2)
+
+      expect(questions.map(({ word }) => word.wordType === 'noun')).toEqual([true, true, true, true, false])
+      expect(questions[4].options).toHaveLength(4)
+      expect(result).toEqual({ batch: 2, kind: 'suggestion', wordsBefore: 6 })
+    }
   })
 
   test('no wrong option shares one of several alternatives with the right one', async () => {

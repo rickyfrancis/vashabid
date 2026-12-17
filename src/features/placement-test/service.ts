@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { placementQuestion, type PlacementQuestion, type PlacementWord } from './placement-question'
+import { placementQuestion, shuffled, type PlacementQuestion, type PlacementWord } from './placement-question'
 import { MAX_PLACEMENT_QUESTIONS, nextPlacementStep } from './placement-test'
 import type { PlacementTestResult, PlacementWordsPort } from './types'
 
@@ -23,13 +23,8 @@ const inputSchema = z.object({
   stopped: z.boolean().optional(),
 })
 
-/** Where wrong options come from: first words most like the one asked, then wider. */
-const searches = [
-  { limit: 30, sameType: true },
-  { limit: 300, sameType: true },
-  { limit: 30, sameType: false },
-  { limit: 300, sameType: false },
-] as const
+/** How many of the nearest words wrong options come from: first those most like the one asked, then more. */
+const nearest = [30, 300] as const
 
 /**
  * One step of the placement test. The browser sends every answer given so far
@@ -71,21 +66,31 @@ export class PlacementTestService {
       : { kind: 'invalid' }
   }
 
+  /**
+   * A question about any word the batch has left. Wrong options of another part
+   * of speech would give the answer away, so a word with too few of its own
+   * (nicht) is passed over for another. It still counts as a word to ask, and
+   * once only such words are left, they are asked with options of any kind.
+   */
   private async question(
     batch: number,
     asked: ReadonlyMap<number, PlacementWord>,
   ): Promise<PlacementQuestion | null> {
     const left = (await this.words.findBatchWords(batch)).filter(({ id }) => !asked.has(id))
-    if (left.length === 0) return null
-    // Another word written alike would look like the same question again.
+    // Another word written alike would look like the same question again: those come last.
     const headwords = new Set([...asked.values()].map(({ headword }) => headword))
-    const unseen = left.filter(({ headword }) => !headwords.has(headword))
-    const words = unseen.length > 0 ? unseen : left
-    const word = words[Math.floor(this.random() * words.length)]
+    const words = shuffled(left, this.random).sort(
+      (one, other) => Number(headwords.has(one.headword)) - Number(headwords.has(other.headword)),
+    )
 
-    for (const search of searches) {
-      const question = placementQuestion(word, await this.words.findNear(word, search), this.random)
-      if (question) return question
+    for (const sameType of [true, false]) {
+      for (const word of words) {
+        for (const limit of nearest) {
+          const others = await this.words.findNear(word, { limit, sameType })
+          const question = placementQuestion(word, others, this.random)
+          if (question) return question
+        }
+      }
     }
     return null
   }
