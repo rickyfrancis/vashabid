@@ -138,7 +138,7 @@ describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postg
         // A number is how many were right at first try.
         expect(given).not.toMatch(/"(answer|right|results|explanation|checked|isRight)":(?!null|\d)/)
       }
-    })
+    }, 30_000)
 
     test('once checked, no answer is taken any more', async () => {
       const service = serviceOf(learner)

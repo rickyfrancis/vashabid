@@ -123,6 +123,6 @@ describe.skipIf(!process.env.DATABASE_URL)('speaking practice (real Postgres)', 
       expect((await api.call('POST', 'exam-attempts', learner, { day: '2026-06-01', kind: 'paper' })).status).toBe(403)
       expect((await api.call('PATCH', `exam-attempts/${id}`, learner, { day: '2026-06-01' })).status).toBe(403)
       expect((await api.call('DELETE', `exam-attempts/${id}`, learner)).status).toBe(403)
-    })
+    }, 30_000)
   })
 })
