@@ -79,6 +79,8 @@ export interface Config {
     'progress-snapshots': ProgressSnapshot;
     'shadowed-sentences': ShadowedSentence;
     'voice-samples': VoiceSample;
+    'exam-profiles': ExamProfile;
+    'exam-attempts': ExamAttempt;
     media: Media;
     'topic-tags': TopicTag;
     words: Word;
@@ -125,6 +127,8 @@ export interface Config {
     'progress-snapshots': ProgressSnapshotsSelect<false> | ProgressSnapshotsSelect<true>;
     'shadowed-sentences': ShadowedSentencesSelect<false> | ShadowedSentencesSelect<true>;
     'voice-samples': VoiceSamplesSelect<false> | VoiceSamplesSelect<true>;
+    'exam-profiles': ExamProfilesSelect<false> | ExamProfilesSelect<true>;
+    'exam-attempts': ExamAttemptsSelect<false> | ExamAttemptsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     'topic-tags': TopicTagsSelect<false> | TopicTagsSelect<true>;
     words: WordsSelect<false> | WordsSelect<true>;
@@ -2307,6 +2311,301 @@ export interface VoiceSample {
   createdAt: string;
 }
 /**
+ * How a learner with the exam feature prepares for the exam. Written by the server.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-profiles".
+ */
+export interface ExamProfile {
+  id: number;
+  /**
+   * The learner this belongs to. Set from the request.
+   */
+  learner: number | User;
+  /**
+   * The day of the exam, stored at midnight UTC.
+   */
+  examDate?: string | null;
+  /**
+   * Empty: the usual number.
+   */
+  minutesPerDay?: number | null;
+  /**
+   * Signing in leads to the exam area.
+   */
+  focus?: boolean | null;
+  /**
+   * The day the plan below is for, stored at midnight UTC.
+   */
+  plannedDay?: string | null;
+  /**
+   * What there was to do when that day began. The plan follows from it.
+   */
+  plannedFrom?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * What that plan has shown, in the order in which it came. It is not pushed out by what comes later.
+   */
+  shown?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * That day has only half the minutes.
+   */
+  shortDay?: boolean | null;
+  /**
+   * What was ticked off that day; false where the tick was taken back.
+   */
+  ticked?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Speaking tasks and practice exams that learners have finished. Written by the server.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-attempts".
+ */
+export interface ExamAttempt {
+  id: number;
+  /**
+   * The learner this belongs to. Set from the request.
+   */
+  learner: number | User;
+  kind: 'speaking' | 'paper';
+  /**
+   * The day in Germany, stored at midnight UTC.
+   */
+  day: string;
+  task?: (number | null) | ExamTask;
+  /**
+   * What the learner calls this practice exam.
+   */
+  name?: string | null;
+  hoerenLesen?: number | null;
+  schreiben?: number | null;
+  sprechen?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * The tasks of the exam (DTZ), from the exam bundle. Learners cannot list them.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-tasks".
+ */
+export interface ExamTask {
+  id: number;
+  /**
+   * For editors only: learners don’t see it before they have answered.
+   */
+  title: string;
+  part:
+    | 'hoeren-1'
+    | 'hoeren-2'
+    | 'hoeren-3'
+    | 'hoeren-4'
+    | 'lesen-1'
+    | 'lesen-2'
+    | 'lesen-3'
+    | 'lesen-4'
+    | 'lesen-5'
+    | 'schreiben'
+    | 'sprechen-1'
+    | 'sprechen-2'
+    | 'sprechen-3';
+  topic:
+    | 'aemter'
+    | 'arbeit'
+    | 'arbeitssuche'
+    | 'ausbildung'
+    | 'banken'
+    | 'einkaufen'
+    | 'freizeit'
+    | 'gesundheit'
+    | 'kinder'
+    | 'medien'
+    | 'mobilitaet'
+    | 'person'
+    | 'unterricht'
+    | 'wohnen';
+  level: 'A2' | 'B1';
+  /**
+   * "practice", or the key of the exam form the task belongs to ("form-1").
+   */
+  pool: string;
+  /**
+   * What the learner reads first, in German.
+   */
+  situation?: string | null;
+  /**
+   * What is heard. Learners see it only after they have answered.
+   */
+  transcript?: {
+    place?: string | null;
+    speakers?:
+      | {
+          key: string;
+          name: string;
+          ageGroup: 'child' | 'teenager' | 'adult' | 'senior';
+          gender: 'female' | 'male';
+          id?: string | null;
+        }[]
+      | null;
+    turns?:
+      | {
+          /**
+           * The key of a speaker above.
+           */
+          speaker: string;
+          text: string;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  /**
+   * The text to read; in Lesen Teil 2 the ads a to h. In Lesen Teil 5 the gaps are {{1}} to {{6}}.
+   */
+  texts?:
+    | {
+        heading?: string | null;
+        body: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * The statements a to f.
+   */
+  statements?:
+    | {
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * The example that the exam solves itself. Learners see its answer.
+   */
+  example?: {
+    speaker?: string | null;
+    answer?: ('a' | 'b' | 'c' | 'd' | 'e' | 'f') | null;
+  };
+  /**
+   * The photo to describe. The task can only be published once the photo has a license name.
+   */
+  photo?: (number | null) | Media;
+  /**
+   * What stands on the sheet: the points to write or to talk about.
+   */
+  points?:
+    | {
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  items?:
+    | {
+        type: 'choice' | 'true-false' | 'match';
+        /**
+         * The first option is a, the second b. x: no ad fits.
+         */
+        answer: 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'x' | 'richtig' | 'falsch';
+        /**
+         * The question, statement or situation. Empty for a gap and for an opinion.
+         */
+        prompt?: string | null;
+        /**
+         * Hören Teil 4: the key of the speaker whose opinion it is.
+         */
+        speaker?: string | null;
+        options?:
+          | {
+              text: string;
+              id?: string | null;
+            }[]
+          | null;
+        /**
+         * Why this is right, in English and in simple German. Learners see it after they have answered.
+         */
+        explanation: {
+          english: string;
+          german: string;
+        };
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * A letter a good learner could write. Learners see it after they have written theirs.
+   */
+  modelAnswer?: string | null;
+  /**
+   * Why this is right, in English and in simple German. Learners see it after they have answered.
+   */
+  explanation?: {
+    english?: string | null;
+    german?: string | null;
+  };
+  /**
+   * What the examiner says and what the partner could answer, per step.
+   */
+  script?:
+    | {
+        stage: '1A' | '1B' | '2A' | '2B' | '3';
+        role: 'examiner' | 'partner';
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Archive instead of deleting: archived tasks are no longer given to learners.
+   */
+  lifecycleStatus: 'active' | 'archived';
+  /**
+   * The task’s key in the exam bundle: how the exam import recognises it. Empty for tasks written here.
+   */
+  importKey?: string | null;
+  /**
+   * A hash of the values the last exam import wrote.
+   */
+  importFingerprint?: string | null;
+  importFingerprintFields?: string[];
+  /**
+   * Changed in Vashabid since the last exam import (or an unpublished draft is waiting). The next import leaves it as it is.
+   */
+  edited?: boolean | null;
+  /**
+   * A newer exam import brings other values for this edited document: see the conflict above the fields.
+   */
+  openImportConflict?: boolean | null;
+  /**
+   * Archived because the exam bundle no longer has it; restored if a later version brings it back.
+   */
+  archivedByImport?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
  */
@@ -3092,202 +3391,6 @@ export interface Scenario {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * The tasks of the exam (DTZ), from the exam bundle. Learners cannot list them.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "exam-tasks".
- */
-export interface ExamTask {
-  id: number;
-  /**
-   * For editors only: learners don’t see it before they have answered.
-   */
-  title: string;
-  part:
-    | 'hoeren-1'
-    | 'hoeren-2'
-    | 'hoeren-3'
-    | 'hoeren-4'
-    | 'lesen-1'
-    | 'lesen-2'
-    | 'lesen-3'
-    | 'lesen-4'
-    | 'lesen-5'
-    | 'schreiben'
-    | 'sprechen-1'
-    | 'sprechen-2'
-    | 'sprechen-3';
-  topic:
-    | 'aemter'
-    | 'arbeit'
-    | 'arbeitssuche'
-    | 'ausbildung'
-    | 'banken'
-    | 'einkaufen'
-    | 'freizeit'
-    | 'gesundheit'
-    | 'kinder'
-    | 'medien'
-    | 'mobilitaet'
-    | 'person'
-    | 'unterricht'
-    | 'wohnen';
-  level: 'A2' | 'B1';
-  /**
-   * "practice", or the key of the exam form the task belongs to ("form-1").
-   */
-  pool: string;
-  /**
-   * What the learner reads first, in German.
-   */
-  situation?: string | null;
-  /**
-   * What is heard. Learners see it only after they have answered.
-   */
-  transcript?: {
-    place?: string | null;
-    speakers?:
-      | {
-          key: string;
-          name: string;
-          ageGroup: 'child' | 'teenager' | 'adult' | 'senior';
-          gender: 'female' | 'male';
-          id?: string | null;
-        }[]
-      | null;
-    turns?:
-      | {
-          /**
-           * The key of a speaker above.
-           */
-          speaker: string;
-          text: string;
-          id?: string | null;
-        }[]
-      | null;
-  };
-  /**
-   * The text to read; in Lesen Teil 2 the ads a to h. In Lesen Teil 5 the gaps are {{1}} to {{6}}.
-   */
-  texts?:
-    | {
-        heading?: string | null;
-        body: string;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * The statements a to f.
-   */
-  statements?:
-    | {
-        text: string;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * The example that the exam solves itself. Learners see its answer.
-   */
-  example?: {
-    speaker?: string | null;
-    answer?: ('a' | 'b' | 'c' | 'd' | 'e' | 'f') | null;
-  };
-  /**
-   * The photo to describe. The task can only be published once the photo has a license name.
-   */
-  photo?: (number | null) | Media;
-  /**
-   * What stands on the sheet: the points to write or to talk about.
-   */
-  points?:
-    | {
-        text: string;
-        id?: string | null;
-      }[]
-    | null;
-  items?:
-    | {
-        type: 'choice' | 'true-false' | 'match';
-        /**
-         * The first option is a, the second b. x: no ad fits.
-         */
-        answer: 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'x' | 'richtig' | 'falsch';
-        /**
-         * The question, statement or situation. Empty for a gap and for an opinion.
-         */
-        prompt?: string | null;
-        /**
-         * Hören Teil 4: the key of the speaker whose opinion it is.
-         */
-        speaker?: string | null;
-        options?:
-          | {
-              text: string;
-              id?: string | null;
-            }[]
-          | null;
-        /**
-         * Why this is right, in English and in simple German. Learners see it after they have answered.
-         */
-        explanation: {
-          english: string;
-          german: string;
-        };
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * A letter a good learner could write. Learners see it after they have written theirs.
-   */
-  modelAnswer?: string | null;
-  /**
-   * Why this is right, in English and in simple German. Learners see it after they have answered.
-   */
-  explanation?: {
-    english?: string | null;
-    german?: string | null;
-  };
-  /**
-   * What the examiner says and what the partner could answer, per step.
-   */
-  script?:
-    | {
-        stage: '1A' | '1B' | '2A' | '2B' | '3';
-        role: 'examiner' | 'partner';
-        text: string;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * Archive instead of deleting: archived tasks are no longer given to learners.
-   */
-  lifecycleStatus: 'active' | 'archived';
-  /**
-   * The task’s key in the exam bundle: how the exam import recognises it. Empty for tasks written here.
-   */
-  importKey?: string | null;
-  /**
-   * A hash of the values the last exam import wrote.
-   */
-  importFingerprint?: string | null;
-  importFingerprintFields?: string[];
-  /**
-   * Changed in Vashabid since the last exam import (or an unpublished draft is waiting). The next import leaves it as it is.
-   */
-  edited?: boolean | null;
-  /**
-   * A newer exam import brings other values for this edited document: see the conflict above the fields.
-   */
-  openImportConflict?: boolean | null;
-  /**
-   * Archived because the exam bundle no longer has it; restored if a later version brings it back.
-   */
-  archivedByImport?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
-}
-/**
  * Whole practice exams (DTZ), each with its exam tasks in exam order. Learners cannot list them.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3899,6 +4002,14 @@ export interface PayloadLockedDocument {
         value: number | VoiceSample;
       } | null)
     | ({
+        relationTo: 'exam-profiles';
+        value: number | ExamProfile;
+      } | null)
+    | ({
+        relationTo: 'exam-attempts';
+        value: number | ExamAttempt;
+      } | null)
+    | ({
         relationTo: 'media';
         value: number | Media;
       } | null)
@@ -4301,6 +4412,39 @@ export interface VoiceSamplesSelect<T extends boolean = true> {
   sentAt?: T;
   file?: T;
   deletedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-profiles_select".
+ */
+export interface ExamProfilesSelect<T extends boolean = true> {
+  learner?: T;
+  examDate?: T;
+  minutesPerDay?: T;
+  focus?: T;
+  plannedDay?: T;
+  plannedFrom?: T;
+  shown?: T;
+  shortDay?: T;
+  ticked?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-attempts_select".
+ */
+export interface ExamAttemptsSelect<T extends boolean = true> {
+  learner?: T;
+  kind?: T;
+  day?: T;
+  task?: T;
+  name?: T;
+  hoerenLesen?: T;
+  schreiben?: T;
+  sprechen?: T;
   updatedAt?: T;
   createdAt?: T;
 }

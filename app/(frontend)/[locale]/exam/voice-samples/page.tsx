@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: VoiceSamplesPageProps): Promi
   return { description: t('metadataDescription'), robots: { follow: false, index: false }, title: t('metadataTitle') }
 }
 
-/** Guided voice samples (#133). No page links here: an admin passes the address on. */
+/** Guided voice samples (#133). Practise in the exam area leads here (#136), by a plain `<a>`. */
 export default async function VoiceSamplesPage() {
   const page = await pageOfAccount()
   if (!page) notFound()

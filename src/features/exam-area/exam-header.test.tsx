@@ -1,0 +1,95 @@
+import { NextIntlClientProvider } from 'next-intl'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
+
+import { AppShell } from '@/components/layout'
+import type { AccountFeature } from '@/features/account-features/features'
+import type { Session } from '@/features/auth/types'
+import { SupportModeProvider } from '@/features/i18n/support-mode-provider'
+import { render, screen, within } from '@/test/render'
+import bnMessages from '../../../messages/bn.json'
+import enMessages from '../../../messages/en.json'
+
+const { pathname } = vi.hoisted(() => ({ pathname: vi.fn() }))
+vi.mock('@/features/i18n/navigation', () => ({
+  Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => (
+    <a href={String(href)} {...props}>
+      {children}
+    </a>
+  ),
+  usePathname: pathname,
+  useRouter: () => ({ replace: vi.fn() }),
+}))
+vi.mock('@/features/auth/actions', () => ({ logout: vi.fn() }))
+
+const session = (features: AccountFeature[]): Session => ({
+  profile: null,
+  user: {
+    accountStatus: 'active', addressConfirmed: true, displayName: 'Learner', email: 'learner@example.com', features, id: 7,
+    role: 'learner', supportMode: 'en', uiLocale: 'en',
+  },
+})
+
+function show(at: string, who: null | Session, locale: 'bn' | 'en' = 'en') {
+  pathname.mockReturnValue(at)
+  render(
+    <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
+      <SupportModeProvider initialMode="en">
+        <AppShell session={who}>the page</AppShell>
+      </SupportModeProvider>
+    </NextIntlClientProvider>,
+  )
+}
+const linksIn = (element: HTMLElement) => within(element).getAllByRole('link').map((link) => [link.textContent?.trim(), link.getAttribute('href')])
+const linksToExam = () => screen.queryAllByRole('link').filter((link) => link.getAttribute('href')?.startsWith('/exam'))
+
+beforeEach(() => void vi.clearAllMocks())
+
+describe('the navigation of the exam area (#136)', () => {
+  test.each([
+    ['en', 'Exam practice', ['Today', 'Practise', 'Words', 'Results'], 'All of Vashabid'],
+    ['bn', 'পরীক্ষার প্রস্তুতি', ['আজ', 'অনুশীলন', 'শব্দ', 'ফলাফল'], 'পুরো ভাষাবিদ'],
+  ] as const)('holds four links and one to the rest of the site (%s)', (locale, label, names, rest) => {
+    show('/exam', session(['exam']), locale)
+
+    expect(linksIn(screen.getByRole('navigation', { name: label }))).toEqual([
+      [names[0], '/exam'],
+      [names[1], '/exam/practise'],
+      [names[2], '/review'],
+      [names[3], '/exam/results'],
+    ])
+    expect(screen.getByRole('link', { name: rest })).toHaveAttribute('href', '/')
+    // It stands in the place of the site's own header.
+    expect(screen.queryByTestId('site-header')).toBeNull()
+  })
+
+  test.each([
+    ['/exam', 'Today'],
+    ['/exam/practise', 'Practise'],
+    ['/exam/practise/speaking/12', 'Practise'],
+    ['/exam/results', 'Results'],
+  ])('marks where one is: %s', (at, name) => {
+    show(at, session(['exam']))
+
+    const current = within(screen.getByRole('navigation', { name: 'Exam practice' })).getAllByRole('link').filter((link) => link.hasAttribute('aria-current'))
+    expect(current.map((link) => link.textContent?.trim())).toEqual([name])
+  })
+
+  test('one link leads back from the rest of the site', () => {
+    show('/words', session(['exam']))
+
+    expect(screen.getByTestId('site-header')).toBeInTheDocument()
+    expect(linksToExam().map((link) => [link.textContent?.trim(), link.getAttribute('href')])).toEqual([['Exam practice', '/exam']])
+  })
+
+  test.each([
+    ['a visitor', null],
+    ['an account without the feature', session(['ai'])],
+  ])('%s sees the normal site everywhere, and no link', (_who, who) => {
+    for (const at of ['/words', '/exam']) {
+      document.body.innerHTML = ''
+      show(at, who)
+      expect(screen.getByTestId('site-header')).toBeInTheDocument()
+      expect(linksToExam()).toEqual([])
+    }
+  })
+})

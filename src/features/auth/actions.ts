@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation'
 import { after } from 'next/server'
 
 import { AccountLinkService } from '@/features/account-links/service'
+import { landingPage } from '@/features/exam-area/landing.server'
 import { defaultLocale, isLocale } from '@/features/i18n/types'
 import { writeLearningSetupCookie } from '@/features/learning-options/learning-setup.server'
 import { learningSetupFromForm } from '@/features/learning-options/options'
@@ -132,7 +133,7 @@ export async function login(
   }
 
   await setAuthCookie(result.token)
-  redirect(returnAddress(formData.get(RETURN_PARAMETER)) ?? `/${locale}`)
+  redirect(returnAddress(formData.get(RETURN_PARAMETER)) ?? (await landingPage(result.user, locale)))
 }
 
 /**
@@ -194,7 +195,8 @@ export async function submitOnboarding(
   // the cached layout output is stale the moment onboarding changes it.
   revalidatePath('/', 'layout')
 
-  redirect(`/${locale}`)
+  // Everybody with a new account comes through here, so this is where most people arrive for the first time.
+  redirect(await landingPage(session.user, locale))
 }
 
 /**

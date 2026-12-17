@@ -1,3 +1,4 @@
+import type { User } from '@payload-types'
 import { createLocalReq, logoutOperation } from 'payload'
 import {
   payloadStartingBatch,
@@ -92,7 +93,7 @@ export class AuthService {
   async login(
     input: unknown,
     headers?: Headers,
-  ): Promise<LoginResult & { token?: string }> {
+  ): Promise<LoginResult & { token?: string; user?: Pick<User, 'accountStatus' | 'features' | 'id'> }> {
     const parsed = parseLogin(input)
 
     if (!parsed.success) {
@@ -102,7 +103,7 @@ export class AuthService {
     const payload = await this.getPayload()
 
     try {
-      const { token } = await payload.login({
+      const { token, user } = await payload.login({
         collection: 'users',
         data: {
           email: parsed.data.email,
@@ -113,7 +114,7 @@ export class AuthService {
 
       if (!token) return { kind: 'invalid-credentials' }
 
-      return { kind: 'success', token }
+      return { kind: 'success', token, user }
     } catch (error) {
       if (statusOf(error) === 429) return { kind: 'rate-limited' }
 

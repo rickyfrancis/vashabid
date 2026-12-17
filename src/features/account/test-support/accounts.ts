@@ -132,6 +132,9 @@ export async function fillAccount(payload: Payload, { email, id }: TestAccount, 
   const tokens = { cacheReadTokens: 0, cacheWriteTokens: 0, inputTokens: 40, outputTokens: 25 }
   await make(payload, 'ai-usage', { ...own, ...tokens, costUsd: 0.00066, day: '2026-12-01', model: 'fake', outcome: 'answered', provider: 'fake', purpose: 'grading' })
 
+  await make(payload, 'exam-profiles', { ...own, examDate: '2026-12-31T00:00:00.000Z', minutesPerDay: 60 })
+  await make(payload, 'exam-attempts', { ...own, day: '2026-12-01T00:00:00.000Z', kind: 'paper', name: `paper of ${email}`, sprechen: 74.5 })
+
   await make(payload, 'account-links', { expiresAt: AT, kind: 'confirm-address', tokenHash: `hash of the link of ${id}`, user: id })
 
   const user = { relationTo: 'users', value: id }

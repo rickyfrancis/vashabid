@@ -1,0 +1,119 @@
+import { NextIntlClientProvider } from 'next-intl'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
+
+import { act, fireEvent, render, screen, within } from '@/test/render'
+import bnMessages from '../../../../messages/bn.json'
+import enMessages from '../../../../messages/en.json'
+import type { StoredPaper } from '../attempts-repository'
+import { ResultsPageContent } from './results-page-content'
+
+const { actions } = vi.hoisted(() => ({ actions: { deletePaper: vi.fn(), savePaper: vi.fn() } }))
+vi.mock('./actions', () => actions)
+
+const whole: StoredPaper = { day: '2026-06-01', id: 5, name: 'Satz 1', points: { 'hoeren-lesen': 30, schreiben: 6, sprechen: 74.5 } }
+const partly: StoredPaper = { day: '2026-05-01', id: 4, name: null, points: { 'hoeren-lesen': 33, schreiben: null, sprechen: null } }
+
+const show = (papers: StoredPaper[], locale: 'bn' | 'en' = 'en') =>
+  render(
+    <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
+      <ResultsPageContent papers={papers} today="2026-06-10" />
+    </NextIntlClientProvider>,
+  )
+const click = (element: HTMLElement) => act(async () => void fireEvent.click(element))
+
+beforeEach(() => {
+  actions.savePaper.mockReset().mockResolvedValue({ status: 'saved' })
+  actions.deletePaper.mockReset().mockResolvedValue(true)
+})
+
+describe('the page Results (#136)', () => {
+  test('shows the level per area, the overall result, and what is missing', () => {
+    show([whole])
+    const card = screen.getByRole('article', { name: 'Satz 1' })
+    expect(within(card).getByText('Overall result: A2')).toBeVisible()
+    const rows = within(card).getAllByRole('row').map((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent))
+    expect(rows).toEqual([
+      ['30 of 45', 'A2', '3 points to B1'],
+      ['6 of 20', 'below A2', '1 point to A2'],
+      ['74.5 of 100', 'A2', '0.5 points to B1'],
+    ])
+    expect(within(card).getAllByRole('rowheader').map((header) => header.textContent)).toEqual(['Listening and readingHören + Lesen', 'WritingSchreiben', 'SpeakingSprechen'])
+    const way = within(card).getByRole('list', { name: 'The shortest way to B1 overall:' })
+    expect(within(way).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'Listening and reading: 3 points more, for B1',
+      'Writing: 1 point more, for A2',
+      'Speaking: 0.5 points more, for B1',
+    ])
+  })
+
+  test('a part that was not done gives no overall result', () => {
+    show([partly])
+    const card = screen.getByRole('article', { name: 'Practice exam' })
+    expect(within(card).getByText('No overall result, because a part is missing.')).toBeVisible()
+    expect(within(card).getAllByText('not done')).toHaveLength(2)
+    expect(within(card).queryByText(/^Overall result/)).toBeNull()
+  })
+
+  test('without any points it says so, and offers to enter some for today', () => {
+    show([])
+    expect(screen.getByText('You have not entered any points yet.')).toBeVisible()
+    expect(screen.getByLabelText('Day')).toHaveValue('2026-06-10')
+    expect(screen.getByLabelText('Day')).toHaveAttribute('max', '2026-06-10')
+  })
+
+  test('refused points stay in their fields, each with what is wrong', async () => {
+    const values = { day: '2026-06-10', 'hoeren-lesen': '46', name: 'Satz 2', schreiben: '', sprechen: '74,2' }
+    actions.savePaper.mockResolvedValue({ errors: { 'hoeren-lesen': true, sprechen: true }, status: 'invalid', values })
+    show([])
+    await click(screen.getByRole('button', { name: 'Save points' }))
+
+    expect(screen.getByLabelText(/^Listening and reading/)).toHaveValue('46')
+    expect(screen.getByLabelText(/^Listening and reading/)).toHaveFocus()
+    expect(screen.getAllByRole('alert')).toHaveLength(2)
+    expect(screen.getByLabelText(/^Listening and reading/)).toHaveAccessibleDescription(/Enter a whole number from 0 to 45\./)
+    expect(screen.getByLabelText(/^Speaking/)).toHaveValue('74,2')
+    expect(screen.getByLabelText(/^Speaking/)).toHaveAccessibleDescription(/in steps of half a point/)
+    expect(screen.getByLabelText(/^Writing/)).not.toHaveAttribute('aria-invalid', 'true')
+  })
+
+  test('with no points at all the first field says so', async () => {
+    actions.savePaper.mockResolvedValue({ errors: { points: true }, status: 'invalid', values: { day: '2026-06-10', 'hoeren-lesen': '', name: '', schreiben: '', sprechen: '' } })
+    show([])
+    await click(screen.getByRole('button', { name: 'Save points' }))
+    expect(screen.getByLabelText(/^Listening and reading/)).toHaveFocus()
+    expect(screen.getByLabelText(/^Listening and reading/)).toHaveAccessibleDescription(/Enter the points of at least one part\./)
+  })
+
+  test('points are corrected in a form that holds them', async () => {
+    show([whole])
+    await click(screen.getByRole('button', { name: 'Correct: Satz 1' }))
+    const card = screen.getByRole('article', { name: 'Satz 1' })
+    expect(within(card).getByLabelText(/^Speaking/)).toHaveValue('74.5')
+    await click(within(card).getByRole('button', { name: 'Save points' }))
+    expect(actions.savePaper.mock.calls[0][0]).toBe(5)
+  })
+
+  test('are deleted only after asking', async () => {
+    show([whole])
+    await click(screen.getByRole('button', { name: 'Delete: Satz 1' }))
+    expect(actions.deletePaper).not.toHaveBeenCalled()
+    await click(screen.getByRole('button', { name: 'No, keep them' }))
+    await click(screen.getByRole('button', { name: 'Delete: Satz 1' }))
+    await click(screen.getByRole('button', { name: 'Yes, delete' }))
+    expect(actions.deletePaper).toHaveBeenCalledExactlyOnceWith(5)
+  })
+
+  test('says when deleting did not work', async () => {
+    actions.deletePaper.mockRejectedValue(new Error('Failed to fetch'))
+    show([whole])
+    await click(screen.getByRole('button', { name: 'Delete: Satz 1' }))
+    await click(screen.getByRole('button', { name: 'Yes, delete' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('That could not be deleted. Please try again.')
+  })
+
+  test('keeps the German names of the parts in Bangla', () => {
+    show([whole], 'bn')
+    expect(screen.getAllByText('Hören + Lesen')[0]).toBeVisible()
+    expect(screen.getByText('মোট ফলাফল: A2')).toBeVisible()
+  })
+})

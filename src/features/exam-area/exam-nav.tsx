@@ -1,0 +1,47 @@
+'use client'
+
+import { CalendarCheck, ChartNoAxesColumn, Dumbbell, Repeat } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+
+import { Link, usePathname } from '@/features/i18n/navigation'
+import { cn } from '@/lib/cn'
+
+/** Words has no page here: the review and the vocabulary are the site's own. */
+const items = [
+  { href: '/exam', icon: CalendarCheck, name: 'today' },
+  { href: '/exam/practise', icon: Dumbbell, name: 'practise' },
+  { href: '/review', icon: Repeat, name: 'words' },
+  { href: '/exam/results', icon: ChartNoAxesColumn, name: 'results' },
+] as const
+
+/** The exam area's own navigation: on a phone at the bottom, where the thumb is (the last place of the shell's column). */
+export function ExamNav() {
+  const t = useTranslations('ExamArea')
+  const pathname = usePathname()
+  const isCurrent = (href: string) => pathname === href || (href !== '/exam' && pathname.startsWith(`${href}/`))
+
+  return (
+    <nav
+      aria-label={t('area')}
+      className="sticky bottom-0 z-30 order-last border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] sm:static sm:order-none sm:border-b sm:border-t-0"
+    >
+      <ul className="mx-auto grid max-w-4xl grid-cols-4 sm:px-8">
+        {items.map(({ href, icon: Icon, name }) => (
+          <li key={href}>
+            <Link
+              aria-current={isCurrent(href) ? 'page' : undefined}
+              className={cn(
+                'flex min-h-14 flex-col items-center justify-center gap-1 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus sm:min-h-12 sm:flex-row sm:gap-2 sm:text-sm',
+                isCurrent(href) ? 'text-brand-700 dark:text-brand-300' : 'text-muted',
+              )}
+              href={href}
+            >
+              <Icon aria-hidden="true" size={19} strokeWidth={1.8} />
+              {t(`nav.${name}`)}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}

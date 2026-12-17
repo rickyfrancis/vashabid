@@ -1,6 +1,9 @@
 import { useTranslations } from 'next-intl'
 import { Footer } from './footer'
+import { hasFeature } from '@/features/account-features/features'
 import type { Session } from '@/features/auth/types'
+import { ExamHeader } from '@/features/exam-area/exam-header'
+import { HeaderSwitch } from '@/features/exam-area/header-switch'
 import { Header } from './header'
 
 export function AppShell({
@@ -23,7 +26,11 @@ export function AppShell({
       >
         {shell('skipToContent')}
       </a>
-      <Header session={session} />
+      {hasFeature(session?.user, 'exam') ? (
+        <HeaderSwitch exam={<ExamHeader />} site={<Header session={session} />} />
+      ) : (
+        <Header session={session} />
+      )}
       {notice}
       <main className="relative z-10 flex flex-1 flex-col" id="main-content">
         {children}
