@@ -1,6 +1,6 @@
 import type { CollectionConfig, Field } from 'payload'
 
-import { bundleCollections } from '../src/lib/worter-import/bundle'
+import { importedCollections } from '../src/lib/worter-import/imported-slugs'
 
 /**
  * The open import conflict above a document's fields: what Wörter would
@@ -15,10 +15,10 @@ export const importConflictBannerField: Field = {
   label: 'Import conflict',
 }
 
-const imported = new Set<string>(bundleCollections)
+const imported = new Set<string>(importedCollections)
 
 /**
- * Every collection the Wörter import writes gets the conflict banner as its
+ * Every collection the Wörter import or the exam import writes gets the conflict banner as its
  * first field and the open-conflict mark as a list column (after the title); other
  * collections are left as they are. Applied once, where the config lists
  * the collections.

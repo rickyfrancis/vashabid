@@ -1,0 +1,196 @@
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+
+import type { Payload } from 'payload'
+
+import { imageFileName, imageTypeOf } from '../../../collections/media/image-files'
+import { withDocumentLock } from '../worter-import/conflict-lock'
+import { canonicalJson } from '../worter-import/fingerprint'
+import { examCollections, type ExamCollection } from '../worter-import/imported-slugs'
+import { importWrite, loadImportedCollection, type CollectionLoadResult } from '../worter-import/update-rules'
+import { formatFindings, hasErrors, type ExamBundle } from './bundle'
+import { importedExamForms, importedExamTasks, type ExamTaskRow } from './imported-exam'
+import type { ExamPhoto, ExamTaskFile } from './schema'
+
+interface LoadedCollection extends Pick<CollectionLoadResult, 'archived' | 'conflicts' | 'counts'> {
+  collection: ExamCollection
+}
+
+interface Named {
+  importKey: string
+  title: string
+}
+
+export interface ExamImportResult {
+  collections: LoadedCollection[]
+  /** Documents an editor has changed and the folder brings nothing new for: kept as they are. */
+  edited: Named[]
+  /**
+   * Documents that left the folder and that learners still get: they have an
+   * editor's unpublished draft, and the import archives only that (ADR 0001).
+   */
+  stillPublished: Named[]
+}
+
+/**
+ * The stored image of a photo, uploaded the first time. Its file name holds
+ * a hash of the picture with its description and credit: a photo that
+ * changes in the folder is a new image, and an editor's correction on the
+ * stored one stays.
+ */
+async function storedPhoto(payload: Payload, directory: string, photo: ExamPhoto): Promise<number> {
+  const data = readFileSync(path.join(directory, photo.file))
+  const hash = createHash('sha256').update(data).update(canonicalJson([photo.alt, photo.credit])).digest('hex').slice(0, 16)
+  const { docs } = await payload.find({
+    collection: 'media',
+    depth: 0,
+    limit: 1,
+    overrideAccess: true,
+    // Payload adds a number to a name whose file is already there.
+    where: { filename: { like: `exam-${hash}` } },
+  })
+  if (docs[0]) return docs[0].id
+  const type = imageTypeOf(data)
+  if (!type) throw new Error(`${photo.file} is not a picture`)
+  const created = await payload.create({
+    ...importWrite,
+    collection: 'media',
+    data: { alt: photo.alt, source: photo.credit },
+    file: { data, mimetype: type, name: imageFileName(`exam-${hash}`, type), size: data.length },
+  })
+  return created.id
+}
+
+async function taskRow(payload: Payload, directory: string, file: ExamTaskFile): Promise<ExamTaskRow> {
+  const task = file.part === 'sprechen-2' ? { ...file, photo: await storedPhoto(payload, directory, file.photo) } : file
+  return { importKey: file.key, task }
+}
+
+/**
+ * Brings an exam bundle in by the re-import rules of the Wörter import
+ * (ADR 0001, 0008): the tasks first, then the forms that point at them. A
+ * bundle with errors writes nothing. An import that stops half-way leaves
+ * what it wrote, and the next one finishes it. Two imports at once run one
+ * after the other.
+ */
+export async function loadExamBundle(payload: Payload, bundle: ExamBundle): Promise<ExamImportResult> {
+  if (hasErrors(bundle)) throw new Error(`The exam bundle has errors:\n${formatFindings(bundle)}`)
+  return withImportLock(payload, () => loadLocked(payload, bundle, true))
+}
+
+/**
+ * Brings in the example bundle, retiring nothing, unless the database holds
+ * exam tasks of another bundle: then null. Asked under the import's lock, so
+ * an import that is running counts as well.
+ */
+export async function loadExampleBundle(payload: Payload, bundle: ExamBundle): Promise<ExamImportResult | null> {
+  return withImportLock(payload, async () => {
+    const { totalDocs } = await payload.count({
+      collection: 'exam-tasks',
+      overrideAccess: true,
+      where: { and: [{ importKey: { exists: true } }, { importKey: { not_in: bundle.tasks.map(({ key }) => key) } }] },
+    })
+    return totalDocs > 0 ? null : loadLocked(payload, bundle, false)
+  })
+}
+
+/** One exam import at a time. The lock's transaction only holds the lock: every write keeps its own, so what is written stays. */
+const withImportLock = <T>(payload: Payload, work: () => Promise<T>) => withDocumentLock(payload, 'exam-import', work)
+
+async function loadLocked(payload: Payload, bundle: ExamBundle, archiveMissing: boolean): Promise<ExamImportResult> {
+  const version = createHash('sha256').update(canonicalJson([bundle.tasks, bundle.forms])).digest('hex').slice(0, 12)
+
+  const taskRows: ExamTaskRow[] = []
+  for (const task of bundle.tasks) taskRows.push(await taskRow(payload, bundle.directory, task))
+  const tasks = await loadImportedCollection(payload, importedExamTasks, taskRows, {
+    archiveMissing,
+    importKeyIDs: {},
+    worterVersion: version,
+  })
+  const formRows = bundle.forms.map((form) => ({ form, importKey: form.key }))
+  const forms = await loadImportedCollection(payload, importedExamForms, formRows, {
+    archiveMissing,
+    importKeyIDs: { 'exam-tasks': tasks.ids },
+    worterVersion: version,
+  })
+
+  const inBundle = new Set([...tasks.ids.keys(), ...forms.ids.keys()])
+  return {
+    collections: [
+      { collection: 'exam-tasks', ...tasks },
+      { collection: 'exam-forms', ...forms },
+    ],
+    edited: await keptEdits(payload, inBundle),
+    stillPublished: archiveMissing ? await missingButPublished(payload, inBundle) : [],
+  }
+}
+
+/** After the import has archived what is missing, what is still published and active has the archiving on a draft. */
+async function missingButPublished(payload: Payload, inBundle: ReadonlySet<string>): Promise<Named[]> {
+  const published: Named[] = []
+  for (const collection of examCollections) {
+    const { docs } = await payload.find({
+      collection,
+      depth: 0,
+      overrideAccess: true,
+      pagination: false,
+      select: { importKey: true, title: true },
+      where: {
+        and: [
+          { importKey: { exists: true } },
+          { _status: { equals: 'published' } },
+          { lifecycleStatus: { equals: 'active' } },
+        ],
+      },
+    })
+    for (const { importKey, title } of docs) if (importKey && !inBundle.has(importKey)) published.push({ importKey, title })
+  }
+  return published
+}
+
+async function keptEdits(payload: Payload, inBundle: ReadonlySet<string>): Promise<Named[]> {
+  const kept: Named[] = []
+  for (const collection of examCollections) {
+    const { docs } = await payload.find({
+      collection,
+      depth: 0,
+      draft: true,
+      overrideAccess: true,
+      pagination: false,
+      select: { importKey: true, title: true },
+      where: { and: [{ edited: { equals: true } }, { openImportConflict: { not_equals: true } }] },
+    })
+    for (const { importKey, title } of docs) if (importKey && inBundle.has(importKey)) kept.push({ importKey, title })
+  }
+  return kept
+}
+
+const labels: Record<ExamCollection, string> = { 'exam-forms': 'Exam forms', 'exam-tasks': 'Exam tasks' }
+
+/** What the import did, as the command prints it. */
+export function formatExamImport({ collections, edited, stillPublished }: ExamImportResult): string {
+  const published = new Set(stillPublished.map(({ importKey }) => importKey))
+  const retired = ({ archived }: LoadedCollection) => archived.filter(({ importKey }) => !published.has(importKey))
+  const list = (heading: string, documents: Named[]) =>
+    documents.length > 0 ? [heading, ...documents.map(({ importKey, title }) => `  ${importKey} (${title})`)] : []
+  return [
+    ...collections.map((loaded) => {
+      const { collection, counts } = loaded
+      return (
+        `${labels[collection]}: ${counts.inBundle} in the folder, ${counts.created} created, ${counts.updated} updated, ` +
+        `${counts.untouched} untouched, ${retired(loaded).length} retired, ${counts.conflicts} import conflicts.`
+      )
+    }),
+    ...list(
+      'Edited in Vashabid, and the folder brings other values: kept as they are. Settle each import conflict in the admin area:',
+      collections.flatMap(({ conflicts }) => conflicts),
+    ),
+    ...list('Edited in Vashabid, and kept as they are:', edited),
+    ...list('Retired, because they are no longer in the folder:', collections.flatMap(retired)),
+    ...list(
+      'No longer in the folder, but still published, because of an unpublished draft: learners get them until somebody publishes the draft, or discards it and imports again:',
+      stillPublished,
+    ),
+  ].join('\n')
+}

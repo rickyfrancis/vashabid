@@ -448,3 +448,50 @@ _Avoid_: solution, sample answer
 **Estimated CEFR level**:
 A CEFR level guessed from a word's rank because no curated level exists for it.
 _Avoid_: default level, computed level
+
+### Exam practice
+
+**Exam**:
+The *Deutsch-Test für Zuwanderer* (DTZ), the A2 to B1 exam that Vashabid practises. Its parts keep their German names:
+*Hören*, *Lesen*, *Schreiben* and *Sprechen*, each *Teil* with its number (*Hören Teil 1*).
+_Avoid_: test (the placement test is something else), quiz
+
+**Level area**:
+What the exam gives one level for: *Hören* and *Lesen* together (45 points), *Schreiben* (20) or *Sprechen* (100).
+_Avoid_: exam area (the part of the site for exam practice), section, skill, module
+
+**Exam task**:
+One task of one part of the exam, with all that belongs to it: an announcement and its question, a set of ads and its
+situations, a letter to write, a photo to talk about.
+_Avoid_: exercise (a grammar exercise is something else), question, item
+
+**Exam item**:
+One question inside an exam task of *Hören* or *Lesen*, worth one point, with its right answer and its explanation.
+_Avoid_: question, exam task
+
+**Transcript**:
+What is said in an exam task of *Hören*: the place, the speakers with their age group and gender, and who says what. A
+learner sees it only where a page asks for it on purpose, like right answers and explanations.
+_Avoid_: script (what the examiner and the partner say in *Sprechen*), subtitles
+
+**Exam form**:
+One whole numbered practice exam: its exam tasks of every part, in exam order.
+_Avoid_: mock exam, test set, paper
+
+**Pool**:
+Where an exam task is used: for practice, or in one exam form, so that nobody has seen a form's tasks before.
+_Avoid_: category, reading pool (sentences to read after a batch)
+
+**Exam bundle**:
+The private folder the exam tasks and exam forms come from. It is not in the repository, except for a small invented
+example (ADR 0008).
+_Avoid_: prepared bundle (Wörter's), seed fixture
+
+**Exam import**:
+Bringing an exam bundle into Vashabid, for the first time or again, by the rules of the Wörter import.
+_Avoid_: upload, sync
+
+**Exam level**:
+What a level area or the whole exam came out as: B1, A2 or below A2. The **overall result** follows from the levels of the
+three level areas.
+_Avoid_: grade, estimated CEFR level

@@ -1,0 +1,76 @@
+{
+  "key": "beispiel-hoeren-3",
+  "part": "hoeren-3",
+  "title": "Schichten tauschen",
+  "topic": "arbeit",
+  "level": "B1",
+  "pool": "practice",
+  "transcript": {
+    "place": "Pausenraum in einer Großküche",
+    "speakers": [
+      {
+        "key": "mira",
+        "name": "Mira",
+        "ageGroup": "adult",
+        "gender": "female"
+      },
+      {
+        "key": "jonas",
+        "name": "Jonas",
+        "ageGroup": "adult",
+        "gender": "male"
+      }
+    ],
+    "turns": [
+      {
+        "speaker": "mira",
+        "text": "Jonas, hast du kurz Zeit? Ich habe eine Bitte."
+      },
+      {
+        "speaker": "jonas",
+        "text": "Klar, meine Pause dauert noch zehn Minuten. Was ist denn los?"
+      },
+      {
+        "speaker": "mira",
+        "text": "Am Freitag habe ich die Spätschicht, aber in der Schule von meinem Sohn ist Elternabend. Könntest du mit mir tauschen?"
+      },
+      {
+        "speaker": "jonas",
+        "text": "Am Freitag arbeite ich eigentlich früh. Wenn du meine Frühschicht nimmst, kann ich am Abend kommen. Aber wir müssen zuerst die Chefin fragen."
+      },
+      {
+        "speaker": "mira",
+        "text": "Das mache ich gleich, sie ist noch im Büro. Vielen Dank, du hilfst mir sehr!"
+      },
+      {
+        "speaker": "jonas",
+        "text": "Kein Problem. Bring mir dafür am Montag einen Kaffee mit."
+      }
+    ]
+  },
+  "items": [
+    {
+      "type": "true-false",
+      "prompt": "Mira und Jonas arbeiten zusammen.",
+      "answer": "richtig",
+      "explanation": {
+        "english": "They work in the same kitchen: they talk about their shifts and their boss.",
+        "german": "Sie sprechen über ihre Schichten und ihre Chefin. Sie sind also Kollegen."
+      }
+    },
+    {
+      "type": "choice",
+      "prompt": "Was möchte Mira?",
+      "options": [
+        "Am Freitag früher arbeiten.",
+        "Am Freitag frei haben.",
+        "Am Montag tauschen."
+      ],
+      "answer": "a",
+      "explanation": {
+        "english": "She cannot do the late shift because of the parents' evening, so she takes the early shift from Jonas. She still works on Friday.",
+        "german": "Am Abend ist Elternabend. Deshalb möchte sie die Frühschicht von Jonas. Sie arbeitet am Freitag also trotzdem."
+      }
+    }
+  ]
+}

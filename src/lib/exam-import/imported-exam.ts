@@ -1,0 +1,137 @@
+import type { ImportedCollection } from '../worter-import/imported-collection'
+import type { ExamFormFile, StoredExamTask } from './schema'
+
+/**
+ * How an exam task and an exam form are stored, and how they take part in
+ * the re-import rules (ADR 0001). A task's stored fields read back as its
+ * file: the fingerprint covers that, and the checker's rules apply to it.
+ */
+
+type Data = Record<string, unknown>
+
+export interface ExamTaskRow {
+  importKey: string
+  task: StoredExamTask
+}
+
+export interface ExamFormRow {
+  form: ExamFormFile
+  importKey: string
+}
+
+const rows = (value: unknown): Data[] => (Array.isArray(value) ? (value as Data[]) : [])
+const group = (value: unknown): Data => (value !== null && typeof value === 'object' ? (value as Data) : {})
+const relationID = (value: unknown) => (value !== null && typeof value === 'object' ? (value as Data).id : value)
+const textRows = (value: unknown) => ((value as string[] | undefined) ?? []).map((text) => ({ text }))
+
+/** Every field a task can have: the ones its part doesn't have are emptied, so an update leaves nothing behind. */
+function taskFields(task: StoredExamTask) {
+  const given = task as Data
+  const transcript = group(given.transcript)
+  const example = group(given.example)
+  const explanation = group(given.explanation)
+  return {
+    example: { answer: example.answer ?? null, speaker: example.speaker ?? null },
+    explanation: { english: explanation.english ?? null, german: explanation.german ?? null },
+    items: rows(given.items).map((item) => ({
+      answer: item.answer,
+      explanation: item.explanation,
+      options: textRows(item.options),
+      prompt: item.prompt ?? null,
+      speaker: item.speaker ?? null,
+      type: item.type,
+    })),
+    level: task.level,
+    modelAnswer: given.modelAnswer ?? null,
+    part: task.part,
+    photo: given.photo ?? null,
+    points: textRows(given.points),
+    pool: task.pool,
+    script: rows(given.script).map(({ role, stage, text }) => ({ role, stage, text })),
+    situation: given.situation ?? null,
+    statements: textRows(given.statements),
+    texts: rows(given.texts).map(({ body, heading }) => ({ body, heading: heading ?? null })),
+    title: task.title,
+    topic: task.topic,
+    transcript: {
+      place: transcript.place ?? null,
+      speakers: rows(transcript.speakers).map(({ ageGroup, gender, key, name }) => ({ ageGroup, gender, key, name })),
+      turns: rows(transcript.turns).map(({ speaker, text }) => ({ speaker, text })),
+    },
+  }
+}
+
+/** The fields that hold something; undefined for none at all. */
+function filled(value: Data): Data | undefined {
+  const entries = Object.entries(value).filter(
+    ([, entry]) => entry !== undefined && entry !== null && entry !== '' && !(Array.isArray(entry) && entry.length === 0),
+  )
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined
+}
+
+const pick = (source: Data, ...keys: string[]) => Object.fromEntries(keys.map((key) => [key, source[key]]))
+const texts = (value: unknown) => rows(value).map(({ text }) => text)
+
+/** A stored task as its file would hold it, with the id of its photo; what the part doesn't have stays visible. */
+export function taskOfDocument(source: Data): Data {
+  const transcript = group(source.transcript)
+  return (
+    filled({
+      ...pick(source, 'level', 'modelAnswer', 'part', 'pool', 'situation', 'title', 'topic'),
+      example: filled(pick(group(source.example), 'answer', 'speaker')),
+      explanation: filled(pick(group(source.explanation), 'english', 'german')),
+      items: rows(source.items).map((item) =>
+        filled({
+          ...pick(item, 'answer', 'prompt', 'speaker', 'type'),
+          explanation: filled(pick(group(item.explanation), 'english', 'german')),
+          options: texts(item.options),
+        }),
+      ),
+      photo: relationID(source.photo),
+      points: texts(source.points),
+      script: rows(source.script).map((line) => filled(pick(line, 'role', 'stage', 'text'))),
+      statements: texts(source.statements),
+      texts: rows(source.texts).map((text) => filled(pick(text, 'body', 'heading'))),
+      transcript: filled({
+        place: transcript.place,
+        speakers: rows(transcript.speakers).map((speaker) => filled(pick(speaker, 'ageGroup', 'gender', 'key', 'name'))),
+        turns: rows(transcript.turns).map((turn) => filled(pick(turn, 'speaker', 'text'))),
+      }),
+    }) ?? {}
+  )
+}
+
+const title = (doc: Data) => String(doc.title ?? '')
+// Published as reviewed, like Wörter's content (ADR 0005, 0008).
+const created = (importKey: string) => ({ _status: 'published', importKey, lifecycleStatus: 'active' })
+
+export const importedExamTasks: ImportedCollection<ExamTaskRow> = {
+  collection: 'exam-tasks',
+  createData: ({ importKey, task }) => ({ ...taskFields(task), ...created(importKey) }),
+  importedValues: taskOfDocument,
+  title,
+  updateData: ({ task }) => taskFields(task),
+}
+
+/** The tasks of a form as the ids of the tasks loaded before it. */
+const formFields: ImportedCollection<ExamFormRow>['updateData'] = ({ form }, references) => ({
+  number: Number(form.key.replace('form-', '')),
+  tasks: form.tasks.map((key) => {
+    const id = references['exam-tasks']?.get(key)
+    if (id === undefined) throw new Error(`${form.key}: the exam task ${key} is not stored`)
+    return id
+  }),
+  title: form.title,
+})
+
+export const importedExamForms: ImportedCollection<ExamFormRow> = {
+  collection: 'exam-forms',
+  createData: (row, references) => ({ ...formFields(row, references), ...created(row.importKey) }),
+  importedValues: (source) => ({
+    number: source.number ?? null,
+    tasks: Array.isArray(source.tasks) ? source.tasks.map(relationID) : [],
+    title: source.title ?? null,
+  }),
+  title,
+  updateData: formFields,
+}

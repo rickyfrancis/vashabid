@@ -1,0 +1,20 @@
+{
+  "key": "beispiel-schreiben",
+  "part": "schreiben",
+  "title": "Den Kurs verpassen",
+  "topic": "unterricht",
+  "level": "B1",
+  "pool": "practice",
+  "situation": "Sie besuchen einen Nähkurs an der Volkshochschule. Nächste Woche können Sie nicht kommen. Schreiben Sie an Ihre Kursleiterin, Frau Lorenz.",
+  "points": [
+    "Grund für Ihr Schreiben",
+    "Wie lange Sie fehlen",
+    "Was Sie zu Hause üben können",
+    "Frage nach dem Material für die nächste Stunde"
+  ],
+  "modelAnswer": "Sehr geehrte Frau Lorenz,\n\nleider kann ich nächste Woche nicht zum Nähkurs kommen, weil meine Mutter operiert wird und ich ihr helfen muss. Ich fehle nur einmal, am 14. Mai bin ich wieder da.\n\nIch möchte nicht zu viel verpassen. Könnten Sie mir bitte schreiben, was ich zu Hause üben kann? Außerdem möchte ich wissen, welches Material ich für die nächste Stunde brauche.\n\nVielen Dank für Ihre Hilfe!\n\nMit freundlichen Grüßen\nDaniela Costa",
+  "explanation": {
+    "english": "All four points are there, each with at least one sentence. The letter has a formal greeting and close, uses \"Sie\" throughout and asks politely with \"könnten Sie\".",
+    "german": "Alle vier Punkte kommen vor. Anrede und Gruß sind formell, und die Bitte ist höflich: „Könnten Sie …?“"
+  }
+}

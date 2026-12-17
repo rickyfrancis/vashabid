@@ -1,0 +1,38 @@
+{
+  "key": "beispiel-sprechen-3",
+  "part": "sprechen-3",
+  "title": "Ein Fest im Hof planen",
+  "topic": "wohnen",
+  "level": "B1",
+  "pool": "form-99",
+  "situation": "In Ihrem Haus wohnen viele neue Familien. Sie möchten zusammen mit Ihrer Partnerin oder Ihrem Partner ein Fest im Hof organisieren, damit sich alle kennenlernen. Planen Sie, was Sie machen möchten.",
+  "points": [
+    "Wann?",
+    "Essen und Getränke?",
+    "Wer hilft?",
+    "Musik und Spiele?",
+    "Einladung?"
+  ],
+  "script": [
+    {
+      "stage": "3",
+      "role": "examiner",
+      "text": "Sie möchten zusammen ein Fest im Hof organisieren. Auf dem Blatt stehen einige Punkte. Sprechen Sie miteinander und machen Sie einen Plan."
+    },
+    {
+      "stage": "3",
+      "role": "partner",
+      "text": "Ich schlage vor, dass wir das Fest an einem Samstag machen. Was meinst du?"
+    },
+    {
+      "stage": "3",
+      "role": "partner",
+      "text": "Das ist eine gute Idee, aber nicht jeder isst Fleisch. Vielleicht bringt jede Familie etwas mit."
+    },
+    {
+      "stage": "3",
+      "role": "partner",
+      "text": "Einverstanden. Dann schreibe ich die Einladung, und du fragst die Nachbarn nach Tischen."
+    }
+  ]
+}

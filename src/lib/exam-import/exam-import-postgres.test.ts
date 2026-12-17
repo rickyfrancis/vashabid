@@ -1,0 +1,434 @@
+// @vitest-environment node
+import { mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+
+import { sql } from '@payloadcms/db-postgres/drizzle'
+import type { Payload } from 'payload'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
+
+import { openConflictOfDocument } from '../worter-import/conflict-view'
+import { resolveImportConflict } from '../worter-import/conflict-actions'
+import { realPayload } from '../worter-import/test-support/real-payload'
+import { readExamBundle } from './bundle'
+import { formatExamImport, loadExamBundle } from './load'
+import { seedExamTasks } from '../payload/seed/seedExamTasks'
+import { bundleCopy } from './test-support/bundle-copy'
+
+/** The exam import on a real Postgres. Runs where a database server is configured (locally `.env.local`). */
+const url = process.env.DATABASE_URL
+
+type Data = Record<string, unknown>
+const announcement = 'tasks/beispiel-hoeren-1.json'
+
+describe.skipIf(!url)('the exam import (real Postgres)', () => {
+  let payload: Payload
+  let close: () => Promise<void>
+  let media: string
+  let copy: ReturnType<typeof bundleCopy>
+  const mediaDirBefore = process.env.MEDIA_DIR
+
+  beforeAll(async () => {
+    media = mkdtempSync(path.join(tmpdir(), 'vashabid-exam-media-'))
+    process.env.MEDIA_DIR = media
+    ;({ close, payload } = await realPayload('exam_import'))
+  }, 180_000)
+
+  afterAll(async () => {
+    await close?.()
+    if (mediaDirBefore === undefined) delete process.env.MEDIA_DIR
+    else process.env.MEDIA_DIR = mediaDirBefore
+    rmSync(media, { force: true, recursive: true })
+  })
+
+  beforeEach(async () => {
+    copy = bundleCopy()
+    for (const collection of ['exam-forms', 'exam-tasks', 'import-conflicts', 'media'] as const) {
+      await payload.delete({ collection, overrideAccess: true, where: { id: { exists: true } } })
+    }
+  })
+  afterEach(() => copy.drop())
+
+  const load = () => loadExamBundle(payload, readExamBundle(copy.directory))
+  const counts = ({ collections }: Awaited<ReturnType<typeof load>>) =>
+    Object.fromEntries(
+      collections.map(({ collection, counts: { archived, conflicts, created, untouched, updated } }) => [
+        collection,
+        { archived, conflicts, created, untouched, updated },
+      ]),
+    )
+  const none = { archived: 0, conflicts: 0, created: 0, untouched: 0, updated: 0 }
+
+  async function stored(collection: 'exam-forms' | 'exam-tasks', key: string, draft = false) {
+    const { docs } = await payload.find({
+      collection,
+      depth: 0,
+      draft,
+      overrideAccess: true,
+      where: { importKey: { equals: key } },
+    })
+    expect(docs).toHaveLength(1)
+    return docs[0] as unknown as Data & { id: number }
+  }
+
+  const edit = (id: number, data: Data, collection: 'exam-forms' | 'exam-tasks' = 'exam-tasks', draft = false) =>
+    payload.update({ collection, data: data as never, draft, id, overrideAccess: true })
+
+  const idsOf = (keys: string[]) => Promise.all(keys.map(async (key) => (await stored('exam-tasks', key)).id))
+
+  /** An editor takes what the bundle brings for a document with an open import conflict. */
+  async function take(collection: 'exam-forms' | 'exam-tasks', id: number) {
+    const conflict = (await openConflictOfDocument(payload, collection, id))!
+    const req = { payload, transactionID: (await payload.db.beginTransaction())! }
+    await resolveImportConflict(payload, {
+      action: 'take',
+      conflict: conflict.conflictID,
+      incomingFingerprint: conflict.incomingFingerprint,
+      req,
+      user: { accountStatus: 'active', collection: 'users', id: await anEditor(), role: 'editor' },
+    })
+    await payload.db.commitTransaction(req.transactionID)
+  }
+
+  test('brings in every task and the form with its tasks in order, published', async () => {
+    const result = await load()
+    expect(counts(result)).toEqual({
+      'exam-forms': { ...none, created: 1 },
+      'exam-tasks': { ...none, created: 13 },
+    })
+
+    const task = await stored('exam-tasks', 'beispiel-hoeren-3')
+    expect(task).toMatchObject({
+      _status: 'published',
+      level: 'B1',
+      lifecycleStatus: 'active',
+      part: 'hoeren-3',
+      pool: 'practice',
+      topic: 'arbeit',
+      transcript: {
+        place: 'Pausenraum in einer Großküche',
+        speakers: [
+          { ageGroup: 'adult', gender: 'female', key: 'mira', name: 'Mira' },
+          { ageGroup: 'adult', gender: 'male', key: 'jonas', name: 'Jonas' },
+        ],
+      },
+    })
+    expect(task.items).toMatchObject([
+      { answer: 'richtig', type: 'true-false' },
+      { answer: 'a', options: [{ text: 'Am Freitag früher arbeiten.' }, {}, {}], type: 'choice' },
+    ])
+
+    const form = await stored('exam-forms', 'form-99')
+    const ids = await Promise.all(copy.read('forms/form-99.json').tasks.map(async (key: string) => (await stored('exam-tasks', key)).id))
+    expect(form).toMatchObject({ number: 99, tasks: ids, title: 'Beispielprüfung (Auszug)' })
+  })
+
+  test('the photo is stored once, with its description and credit', async () => {
+    await load()
+    await load()
+    const { docs } = await payload.find({ collection: 'media', overrideAccess: true })
+    expect(docs).toHaveLength(1)
+    expect(docs[0]).toMatchObject({
+      alt: expect.stringContaining('Markt'),
+      source: { attribution: 'Vashabid', licenseName: 'CC0 1.0' },
+    })
+    expect(readdirSync(media)).toContain(docs[0].filename)
+    expect((await stored('exam-tasks', 'beispiel-sprechen-2')).photo).toBe(docs[0].id)
+  })
+
+  test('a second import of the same folder writes nothing', async () => {
+    await load()
+    const before = await stored('exam-tasks', 'beispiel-lesen-2')
+    const writes = [vi.spyOn(payload, 'create'), vi.spyOn(payload, 'update')]
+    expect(counts(await load())).toEqual({
+      'exam-forms': { ...none, untouched: 1 },
+      'exam-tasks': { ...none, untouched: 13 },
+    })
+    for (const write of writes) expect(write).not.toHaveBeenCalled()
+    expect(await stored('exam-tasks', 'beispiel-lesen-2')).toEqual(before)
+  })
+
+  test('a changed task is updated, and a field it no longer has is emptied', async () => {
+    copy.change(announcement, (task) => (task.situation = 'Sie hören eine Nachricht.'))
+    await load()
+    const { id } = await stored('exam-tasks', 'beispiel-hoeren-1')
+
+    copy.change(announcement, (task) => {
+      delete task.situation
+      task.items[0].options[0] = 'Den Preis fragen.'
+    })
+    expect(counts(await load())['exam-tasks']).toEqual({ ...none, untouched: 12, updated: 1 })
+    const task = await stored('exam-tasks', 'beispiel-hoeren-1')
+    expect(task).toMatchObject({ edited: false, id, situation: null })
+    expect((task.items as Data[])[0].options).toMatchObject([{ text: 'Den Preis fragen.' }, {}, {}])
+  })
+
+  test('a new credit on a photo reaches the task', async () => {
+    await load()
+    copy.change('tasks/beispiel-sprechen-2.json', (task) => (task.photo.credit.attribution = 'Somebody else'))
+    expect(counts(await load())['exam-tasks']).toMatchObject({ updated: 1 })
+    const { photo } = await stored('exam-tasks', 'beispiel-sprechen-2')
+    expect(await payload.findByID({ collection: 'media', id: photo as number, overrideAccess: true })).toMatchObject({
+      source: { attribution: 'Somebody else' },
+    })
+  })
+
+  test('an edited task is kept and reported; a new version of it is an import conflict', async () => {
+    await load()
+    const { id } = await stored('exam-tasks', 'beispiel-hoeren-1')
+    await edit(id, { title: 'Von einer Redakteurin geändert' })
+
+    const same = await load()
+    expect(counts(same)['exam-tasks']).toEqual({ ...none, untouched: 13 })
+    expect(same.edited).toEqual([{ importKey: 'beispiel-hoeren-1', title: 'Von einer Redakteurin geändert' }])
+    expect(formatExamImport(same)).toContain('beispiel-hoeren-1 (Von einer Redakteurin geändert)')
+
+    copy.change(announcement, (task) => (task.level = 'B1'))
+    const changed = await load()
+    expect(counts(changed)['exam-tasks']).toEqual({ ...none, conflicts: 1, untouched: 12 })
+    expect(changed.edited).toEqual([])
+    expect(formatExamImport(changed)).toContain('import conflict')
+    expect(await stored('exam-tasks', 'beispiel-hoeren-1')).toMatchObject({
+      edited: true,
+      level: 'A2',
+      openImportConflict: true,
+      title: 'Von einer Redakteurin geändert',
+    })
+
+    // The editor sees what the bundle brings, and takes it.
+    const conflict = (await openConflictOfDocument(payload, 'exam-tasks', id))!
+    expect(conflict).toMatchObject({ source: 'the exam bundle', status: 'open' })
+    expect(conflict.changes.map(({ path: field }) => field).sort()).toEqual(['Level', 'Title'])
+    await take('exam-tasks', id)
+    expect(await stored('exam-tasks', 'beispiel-hoeren-1')).toMatchObject({ edited: false, level: 'B1', title: 'Die Werkstatt braucht länger' })
+  })
+
+  async function anEditor() {
+    const { id } = await payload.create({
+      collection: 'users',
+      data: {
+        accountStatus: 'active',
+        displayName: 'Exam Editor',
+        email: `exam-editor-${Date.now()}@example.com`,
+        password: 'a-long-enough-password',
+        role: 'editor',
+        uiLocale: 'en',
+      } as never,
+      overrideAccess: true,
+    })
+    return id
+  }
+
+  test('a task that left the folder is retired, not deleted, and comes back with its file', async () => {
+    await load()
+    const { id } = await stored('exam-tasks', 'beispiel-hoeren-1')
+    const file = copy.read(announcement)
+    copy.remove(announcement)
+
+    const result = await load()
+    expect(counts(result)['exam-tasks']).toEqual({ ...none, archived: 1, untouched: 12 })
+    expect(formatExamImport(result)).toContain('Retired')
+    expect(await stored('exam-tasks', 'beispiel-hoeren-1')).toMatchObject({ archivedByImport: true, id, lifecycleStatus: 'archived' })
+    expect(counts(await load())['exam-tasks']).toEqual({ ...none, untouched: 12 })
+
+    copy.write(announcement, file)
+    expect(counts(await load())['exam-tasks']).toEqual({ ...none, untouched: 12, updated: 1 })
+    expect(await stored('exam-tasks', 'beispiel-hoeren-1')).toMatchObject({ archivedByImport: false, id, lifecycleStatus: 'active' })
+  })
+
+  test('a retired task with an editor’s draft is listed as still published, on every import, until the draft is published', async () => {
+    await load()
+    const { id } = await stored('exam-tasks', 'beispiel-hoeren-1')
+    await edit(id, { title: 'Ein Entwurf' }, 'exam-tasks', true)
+    copy.remove(announcement)
+
+    for (let time = 0; time < 2; time += 1) {
+      const result = await load()
+      expect(result.stillPublished).toEqual([{ importKey: 'beispiel-hoeren-1', title: 'Die Werkstatt braucht länger' }])
+      const printed = formatExamImport(result)
+      expect(printed).toContain(
+        'No longer in the folder, but still published, because of an unpublished draft: learners get them until somebody publishes the draft, or discards it and imports again:\n' +
+          '  beispiel-hoeren-1 (Die Werkstatt braucht länger)',
+      )
+      expect(printed).toContain('Exam tasks: 12 in the folder, 0 created, 0 updated, 12 untouched, 0 retired,')
+      expect(printed).not.toContain('Retired')
+      expect(await stored('exam-tasks', 'beispiel-hoeren-1')).toMatchObject({ _status: 'published', lifecycleStatus: 'active' })
+    }
+
+    await edit(id, { _status: 'published' }, 'exam-tasks', false)
+    expect((await load()).stillPublished).toEqual([])
+  })
+
+  test('a still published task is retired by the import after the draft was discarded', async () => {
+    await load()
+    const { id } = await stored('exam-tasks', 'beispiel-hoeren-1')
+    await edit(id, { title: 'Ein Entwurf' }, 'exam-tasks', true)
+    copy.remove(announcement)
+    await load()
+    // As the admin area discards a draft: it publishes what is published again.
+    const published = await stored('exam-tasks', 'beispiel-hoeren-1')
+    await edit(id, { ...published, _status: 'published' })
+    expect(await stored('exam-tasks', 'beispiel-hoeren-1')).toMatchObject({ lifecycleStatus: 'active' })
+
+    const result = await load()
+    expect(result.stillPublished).toEqual([])
+    expect(formatExamImport(result)).toContain('Retired, because they are no longer in the folder:\n  beispiel-hoeren-1')
+    expect(await stored('exam-tasks', 'beispiel-hoeren-1')).toMatchObject({ lifecycleStatus: 'archived' })
+  })
+
+  describe('forms imported again', () => {
+    const form = 'forms/form-99.json'
+    const replaced = 'beispiel-lesen-4'
+
+    /** Puts another task of the same part in the place of one of the form's, and drops that one. */
+    function replaceTask() {
+      const task = copy.read(`tasks/${replaced}.json`)
+      copy.remove(`tasks/${replaced}.json`)
+      copy.write('tasks/neu.json', { ...task, key: 'neu', title: 'Ein neuer Text' })
+      copy.change(form, (json) => json.tasks.splice(json.tasks.indexOf(replaced), 1, 'neu'))
+    }
+
+    test('a form whose tasks change is updated', async () => {
+      await load()
+      const { id } = await stored('exam-forms', 'form-99')
+      replaceTask()
+      expect(counts(await load())).toEqual({
+        'exam-forms': { ...none, updated: 1 },
+        'exam-tasks': { ...none, archived: 1, created: 1, untouched: 12 },
+      })
+      expect(await stored('exam-forms', 'form-99')).toMatchObject({
+        edited: false,
+        id,
+        tasks: await idsOf(copy.read(form).tasks),
+      })
+    })
+
+    test('an edited form keeps its tasks, the dropped one too, until an editor takes the folder’s', async () => {
+      await load()
+      const { id } = await stored('exam-forms', 'form-99')
+      const before = await idsOf(copy.read(form).tasks)
+      await edit(id, { title: 'Von einer Redakteurin geändert' }, 'exam-forms')
+
+      replaceTask()
+      const result = await load()
+      expect(counts(result)).toEqual({
+        'exam-forms': { ...none, conflicts: 1 },
+        'exam-tasks': { ...none, archived: 1, created: 1, untouched: 12 },
+      })
+      expect(formatExamImport(result)).toContain('form-99 (Von einer Redakteurin geändert)')
+      expect(await stored('exam-forms', 'form-99')).toMatchObject({ openImportConflict: true, tasks: before })
+      expect(await stored('exam-tasks', replaced)).toMatchObject({ lifecycleStatus: 'archived' })
+
+      await take('exam-forms', id)
+      expect(await stored('exam-forms', 'form-99')).toMatchObject({
+        edited: false,
+        openImportConflict: false,
+        tasks: await idsOf(copy.read(form).tasks),
+        title: 'Beispielprüfung (Auszug)',
+      })
+    })
+
+    test('a form that left the folder is retired and comes back', async () => {
+      await load()
+      const { id } = await stored('exam-forms', 'form-99')
+      const file = copy.read(form)
+      const pools = (pool: string) => {
+        for (const key of file.tasks) copy.change(`tasks/${key}.json`, (task) => (task.pool = pool))
+      }
+      copy.remove(form)
+      pools('practice')
+      expect(counts(await load())['exam-forms']).toEqual({ ...none, archived: 1 })
+      expect(await stored('exam-forms', 'form-99')).toMatchObject({ archivedByImport: true, id, lifecycleStatus: 'archived' })
+
+      copy.write(form, file)
+      pools('form-99')
+      expect(counts(await load())['exam-forms']).toEqual({ ...none, updated: 1 })
+      expect(await stored('exam-forms', 'form-99')).toMatchObject({ archivedByImport: false, id, lifecycleStatus: 'active' })
+    })
+  })
+
+  test('two imports at once run one after the other', async () => {
+    const [first, second] = (await Promise.all([load(), load()])).map(counts)
+    const done = { 'exam-forms': { ...none, created: 1 }, 'exam-tasks': { ...none, created: 13 } }
+    const idle = { 'exam-forms': { ...none, untouched: 1 }, 'exam-tasks': { ...none, untouched: 13 } }
+    expect([first, second]).toEqual(expect.arrayContaining([done, idle]))
+    expect((await payload.count({ collection: 'media', overrideAccess: true })).totalDocs).toBe(1)
+  })
+
+  test('a broken folder is refused before anything is written', async () => {
+    copy.change('tasks/beispiel-sprechen-3.json', (task) => task.points.splice(0))
+    await expect(load()).rejects.toThrow('tasks/beispiel-sprechen-3.json')
+    for (const collection of ['exam-tasks', 'exam-forms', 'media'] as const) {
+      expect((await payload.count({ collection, overrideAccess: true })).totalDocs).toBe(0)
+    }
+  })
+
+  const locks = async () => {
+    const { drizzle } = payload.db as unknown as { drizzle: { execute(query: unknown): Promise<{ rows: unknown[] }> } }
+    const query = sql`SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`
+    return (await drizzle.execute(query)).rows.length
+  }
+
+  test('an import that stops half-way releases the lock and is finished by the next one', async () => {
+    const create = payload.create.bind(payload)
+    let tasks = 0
+    const spy = vi.spyOn(payload, 'create').mockImplementation((async (args: Parameters<Payload['create']>[0]) => {
+      if (args.collection === 'exam-tasks' && (tasks += 1) > 5) {
+        expect(await locks()).toBe(1)
+        throw new Error('the database is gone')
+      }
+      return create(args as never)
+    }) as never)
+    await expect(load()).rejects.toThrow('the database is gone')
+    spy.mockRestore()
+    expect(await locks()).toBe(0)
+    expect((await payload.count({ collection: 'exam-forms', overrideAccess: true })).totalDocs).toBe(0)
+
+    expect(counts(await load())).toEqual({
+      'exam-forms': { ...none, created: 1 },
+      'exam-tasks': { ...none, created: 8, untouched: 5 },
+    })
+  })
+
+  describe('the seed', () => {
+    test('loads the example, and leaves it alone the next time', async () => {
+      expect(await seedExamTasks(payload)).toMatchObject({ created: 14, skipped: false, untouched: 0 })
+      expect(await seedExamTasks(payload)).toMatchObject({ created: 0, skipped: false, untouched: 14 })
+    })
+
+    test('stays away during the first import of a real exam bundle, too', async () => {
+      for (const file of readdirSync(path.join(copy.directory, 'tasks'))) {
+        copy.change(`tasks/${file}`, (task) => Object.assign(task, { key: task.key.replace('beispiel', 'echt'), pool: 'practice' }))
+      }
+      copy.remove('forms')
+      const create = payload.create.bind(payload)
+      let seeding: ReturnType<typeof seedExamTasks> | undefined
+      const spy = vi.spyOn(payload, 'create').mockImplementation((async (args: Parameters<Payload['create']>[0]) => {
+        if (!seeding && args.collection === 'exam-tasks') {
+          seeding = seedExamTasks(payload)
+          // Time for the seed to look, while no task is stored yet.
+          await new Promise((resolve) => setTimeout(resolve, 300))
+        }
+        return create(args as never)
+      }) as never)
+      await load()
+      expect(await seeding).toEqual({ created: 0, skipped: true, untouched: 0 })
+      spy.mockRestore()
+      expect((await payload.count({ collection: 'exam-tasks', overrideAccess: true })).totalDocs).toBe(13)
+    })
+
+    test('stays away where a real exam bundle was imported, so the example never mixes with it', async () => {
+      await seedExamTasks(payload)
+      const task = copy.read(announcement)
+      copy.remove('tasks')
+      copy.remove('forms')
+      mkdirSync(path.join(copy.directory, 'tasks'))
+      copy.write('tasks/echt.json', { ...task, key: 'echt' })
+      await load()
+
+      expect(await seedExamTasks(payload)).toEqual({ created: 0, skipped: true, untouched: 0 })
+      expect(await stored('exam-tasks', 'beispiel-hoeren-1')).toMatchObject({ lifecycleStatus: 'archived' })
+      expect(await stored('exam-tasks', 'echt')).toMatchObject({ lifecycleStatus: 'active' })
+    })
+  })
+})

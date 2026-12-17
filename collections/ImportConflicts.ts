@@ -1,9 +1,9 @@
 import type { Access, CollectionConfig } from 'payload'
 
 import { canAccessAdminPanel, isAdminOrEditor } from '../src/lib/payload/access'
-import { bundleCollections } from '../src/lib/worter-import/bundle'
 import { conflictActionEndpoints } from '../src/lib/worter-import/conflict-endpoints'
 import { importedGlobalRules } from '../src/lib/worter-import/imported-rules'
+import { importedCollections } from '../src/lib/worter-import/imported-slugs'
 
 /**
  * open: Wörter brings other values for an edited document. taken / kept: the
@@ -75,7 +75,7 @@ export const ImportConflicts: CollectionConfig = {
       index: true,
       admin: { description: 'The imported collection, or the imported global, the conflict is on.' },
       label: 'Collection',
-      options: [...bundleCollections, ...Object.keys(importedGlobalRules)],
+      options: [...importedCollections, ...Object.keys(importedGlobalRules)],
       required: true,
     },
     {
@@ -93,7 +93,7 @@ export const ImportConflicts: CollectionConfig = {
         description: 'The edited document, left as it is (none for a global).',
       },
       label: 'Edited document',
-      relationTo: [...bundleCollections],
+      relationTo: [...importedCollections],
       // Required for a collection's conflict; a global's links no document.
       validate: (value: unknown, { siblingData }: { siblingData: { collection?: unknown } }) =>
         value || Object.hasOwn(importedGlobalRules, String(siblingData?.collection))
