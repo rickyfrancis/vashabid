@@ -3,6 +3,9 @@ import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } fro
 
 import { register } from '../../../instrumentation'
 
+const { keepGrading } = vi.hoisted(() => ({ keepGrading: vi.fn() }))
+vi.mock('@/features/exam-area/writing/keep-grading', () => ({ keepGrading }))
+
 const key = 'sk-ant-test-4711'
 
 describe('the AI settings at start', () => {
@@ -17,16 +20,29 @@ describe('the AI settings at start', () => {
   })
   afterEach(() => void vi.unstubAllEnvs())
 
-  test('say nothing without a provider', () => {
-    register()
+  test('say nothing without a provider', async () => {
+    await register()
 
     expect(exit).not.toHaveBeenCalled()
     expect(said).toEqual([])
   })
 
-  test('warn once, and do not stop the app, when the key is missing', () => {
+  test.each([
+    ['a server that starts', 'nodejs', 'phase-production-server', 1],
+    ['a build, which has no database', 'nodejs', 'phase-production-build', 0],
+    ['any other runtime', 'edge', 'phase-production-server', 0],
+  ])('letters that wait for a grade are looked for by %s: %s, %s (#140)', async (_who, runtime, phase, times) => {
+    keepGrading.mockReset()
+    vi.stubEnv('NEXT_RUNTIME', runtime)
+    vi.stubEnv('NEXT_PHASE', phase)
+    await register()
+
+    expect(keepGrading).toHaveBeenCalledTimes(times)
+  })
+
+  test('warn once, and do not stop the app, when the key is missing', async () => {
     vi.stubEnv('AI_PROVIDER', 'anthropic')
-    register()
+    await register()
 
     expect(exit).not.toHaveBeenCalled()
     expect(said).toEqual([[expect.stringMatching(/^AI is not available: .*ANTHROPIC_API_KEY/)]])
@@ -36,12 +52,12 @@ describe('the AI settings at start', () => {
     ['AI_MODEL_GRADING', 'best', 'production'],
     ['AI_PROVIDER', key, 'production'],
     ['AI_PROVIDER', 'fake', 'production'],
-  ])('stop the app when %s is %s, without the key in the log', (name, value, mode) => {
+  ])('stop the app when %s is %s, without the key in the log', async (name, value, mode) => {
     vi.stubEnv('AI_PROVIDER', 'anthropic')
     vi.stubEnv('ANTHROPIC_API_KEY', key)
     vi.stubEnv('NODE_ENV', mode)
     vi.stubEnv(name, value)
-    register()
+    await register()
 
     expect(exit).toHaveBeenCalledWith(1)
     expect(said).toEqual([[expect.stringMatching(new RegExp(`^${name} is not valid`))]])

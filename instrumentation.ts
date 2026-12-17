@@ -6,7 +6,7 @@ import { parseMembersOnly, parseSignupSetting } from '@/lib/private-installation
 import { parseHttpsOnly } from '@/lib/security-headers'
 
 /** Runs once when the server starts. A setting that can't be followed stops the app here, with the reason in its log. */
-export function register() {
+export async function register() {
   if (process.env.NEXT_RUNTIME !== 'nodejs') return
 
   try {
@@ -23,4 +23,9 @@ export function register() {
     console.error(error instanceof Error ? error.message : error)
     process.exit(1)
   }
+  // A build runs this too, without a database.
+  if (process.env.NEXT_PHASE === 'phase-production-build') return
+  const { keepGrading } = await import('@/features/exam-area/writing/keep-grading')
+  const { gradingRunner } = await import('@/features/exam-area/writing/runner')
+  keepGrading(() => gradingRunner().work())
 }

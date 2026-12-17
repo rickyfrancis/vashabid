@@ -2,7 +2,7 @@ import { sql, type SQL } from '@payloadcms/db-postgres/drizzle'
 import type { Payload } from 'payload'
 
 import { ExamService } from '@/features/exam/service'
-import type { AiResult, AiService } from '@/lib/ai'
+import { ai as sharedAi, type AiResult, type AiService } from '@/lib/ai'
 import { databaseOf } from '@/lib/ai/spending'
 import { kindOf } from '@/lib/error-kind'
 import { getPayloadClient } from '@/lib/payload/getPayload'
@@ -115,3 +115,6 @@ export class GradingRunner {
     await store().catch(store)
   }
 }
+
+/** The runner of this installation. */
+export const gradingRunner = () => new GradingRunner({ ai: sharedAi() })
