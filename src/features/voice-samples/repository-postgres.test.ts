@@ -191,7 +191,8 @@ describe.skipIf(!url)('voice samples (real Postgres)', () => {
     expect((await read(null)).docs).toBeUndefined()
     for (const as of [null, own, admin]) expect((await api.call('DELETE', `voice-samples/${id}`, as)).status).toBe(403)
     expect(await files()).toHaveLength(1)
-  })
+    // It loads every route of the API.
+  }, 30_000)
 
   test('are never served by the route for images, however their folder is written', async () => {
     const { REST_GET } = await import('@payloadcms/next/routes')
