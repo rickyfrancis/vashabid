@@ -1,0 +1,41 @@
+{
+  "key": "beispiel-hoeren-2",
+  "part": "hoeren-2",
+  "title": "Wetter am Wochenende",
+  "topic": "medien",
+  "level": "A2",
+  "pool": "practice",
+  "transcript": {
+    "place": "Radio, Wetterbericht",
+    "speakers": [
+      {
+        "key": "sprecher",
+        "name": "Radiosprecher",
+        "ageGroup": "adult",
+        "gender": "male"
+      }
+    ],
+    "turns": [
+      {
+        "speaker": "sprecher",
+        "text": "Und nun das Wetter für das Wochenende. Am Samstag bleibt es bei uns trocken, aber es ist windig und kühl, höchstens zwölf Grad. In der Nacht kommen dann von Westen die Wolken, und am Sonntag regnet es fast den ganzen Tag. Wer einen Ausflug plant, sollte also lieber schon am Samstag fahren und eine warme Jacke mitnehmen."
+      }
+    ]
+  },
+  "items": [
+    {
+      "type": "choice",
+      "prompt": "Wie wird das Wetter am Samstag?",
+      "options": [
+        "Es regnet.",
+        "Es gibt keinen Regen.",
+        "Es wird warm."
+      ],
+      "answer": "b",
+      "explanation": {
+        "english": "\"Trocken\" means no rain. The rain comes on Sunday, and at twelve degrees Saturday is cool, not warm.",
+        "german": "„Trocken“ heißt: kein Regen. Der Regen kommt erst am Sonntag. Am Samstag ist es kühl."
+      }
+    }
+  ]
+}

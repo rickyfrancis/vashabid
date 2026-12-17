@@ -1,0 +1,94 @@
+{
+  "key": "beispiel-lesen-5",
+  "part": "lesen-5",
+  "title": "Beschwerde über eine Lampe",
+  "topic": "einkaufen",
+  "level": "B1",
+  "pool": "form-99",
+  "texts": [
+    {
+      "heading": "Reklamation",
+      "body": "Sehr {{1}} Damen und Herren,\n\nam 3. März habe ich in Ihrem Geschäft eine Lampe gekauft. Leider funktioniert sie nicht mehr, {{2}} ich sie erst zweimal benutzt habe. Ich habe schon eine neue Birne gekauft, aber das hat nicht {{3}}.\n\nIch bitte Sie deshalb, mir eine neue Lampe zu schicken {{4}} mir das Geld zurückzugeben. Eine Kopie der Rechnung finden Sie in diesem Brief. Bitte teilen Sie mir mit, {{5}} ich die kaputte Lampe zurückschicken soll.\n\nIch freue mich {{6}} Ihre Antwort.\n\nMit freundlichen Grüßen\nAmira Haddad"
+    }
+  ],
+  "items": [
+    {
+      "type": "choice",
+      "options": [
+        "geehrte",
+        "liebe",
+        "geehrten"
+      ],
+      "answer": "a",
+      "explanation": {
+        "english": "A formal letter opens with \"Sehr geehrte Damen und Herren\". After no article the plural ending is -e.",
+        "german": "So beginnt ein formeller Brief: „Sehr geehrte Damen und Herren“."
+      }
+    },
+    {
+      "type": "choice",
+      "options": [
+        "weil",
+        "obwohl",
+        "damit"
+      ],
+      "answer": "b",
+      "explanation": {
+        "english": "\"Obwohl\" (although): one does not expect a lamp to break after two uses.",
+        "german": "Die Lampe ist fast neu und trotzdem kaputt. Dafür braucht man „obwohl“."
+      }
+    },
+    {
+      "type": "choice",
+      "options": [
+        "helfen",
+        "hilft",
+        "geholfen"
+      ],
+      "answer": "c",
+      "explanation": {
+        "english": "The perfect tense needs the participle: hat … geholfen.",
+        "german": "Das ist Perfekt: „hat“ und das Partizip „geholfen“."
+      }
+    },
+    {
+      "type": "choice",
+      "options": [
+        "oder",
+        "sondern",
+        "denn"
+      ],
+      "answer": "a",
+      "explanation": {
+        "english": "Two possibilities are joined with \"oder\". \"Sondern\" needs a \"nicht\" before it.",
+        "german": "Es gibt zwei Möglichkeiten: eine neue Lampe oder das Geld."
+      }
+    },
+    {
+      "type": "choice",
+      "options": [
+        "dass",
+        "wann",
+        "ob"
+      ],
+      "answer": "c",
+      "explanation": {
+        "english": "She does not know whether she should send it back: an indirect yes/no question takes \"ob\".",
+        "german": "Die Frage ist: Soll ich die Lampe zurückschicken? Ja oder nein? Im Nebensatz steht dann „ob“."
+      }
+    },
+    {
+      "type": "choice",
+      "options": [
+        "über",
+        "auf",
+        "für"
+      ],
+      "answer": "b",
+      "explanation": {
+        "english": "\"Sich freuen auf\" is for something still to come, \"sich freuen über\" for something that has happened.",
+        "german": "Die Antwort kommt erst noch. Deshalb: „sich freuen auf“."
+      }
+    }
+  ]
+}

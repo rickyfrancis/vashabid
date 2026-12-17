@@ -1,0 +1,87 @@
+{
+  "key": "beispiel-lesen-1",
+  "part": "lesen-1",
+  "title": "Wegweiser im Bürgerhaus",
+  "topic": "aemter",
+  "level": "A2",
+  "pool": "form-99",
+  "situation": "Sie sind im Bürgerhaus und lesen den Wegweiser. In welchen Stock gehen Sie?",
+  "texts": [
+    {
+      "heading": "Bürgerhaus Lindental",
+      "body": "4. Stock: Standesamt, Trauzimmer, Dachterrasse\n3. Stock: Wohngeld, Wohnberechtigungsschein, Mietberatung\n2. Stock: Kindergeldberatung, Anmeldung für Kitas, Jugendamt\n1. Stock: Meldeamt, Ausweise und Pässe, Führungszeugnis\nErdgeschoss: Information, Fundbüro, Kasse, Café\nUntergeschoss: Stadtbücherei, Toiletten, Garage\n\nAlle Ämter sind von Montag bis Freitag von 8 bis 12 Uhr geöffnet, am Donnerstag auch von 14 bis 18 Uhr."
+    }
+  ],
+  "items": [
+    {
+      "type": "choice",
+      "prompt": "Sie sind umgezogen und möchten Ihre neue Adresse melden.",
+      "options": [
+        "1. Stock",
+        "2. Stock",
+        "anderer Stock"
+      ],
+      "answer": "a",
+      "explanation": {
+        "english": "The residents' registration office (Meldeamt) is on the first floor.",
+        "german": "Eine neue Adresse meldet man beim Meldeamt. Es ist im 1. Stock."
+      }
+    },
+    {
+      "type": "choice",
+      "prompt": "Sie haben gestern im Bus Ihre Tasche verloren.",
+      "options": [
+        "4. Stock",
+        "Untergeschoss",
+        "anderer Stock"
+      ],
+      "answer": "c",
+      "explanation": {
+        "english": "The lost property office (Fundbüro) is on the ground floor, which is not among the options.",
+        "german": "Das Fundbüro ist im Erdgeschoss. Das steht nicht in den Antworten."
+      }
+    },
+    {
+      "type": "choice",
+      "prompt": "Sie suchen für Ihren Sohn einen Platz im Kindergarten.",
+      "options": [
+        "1. Stock",
+        "2. Stock",
+        "anderer Stock"
+      ],
+      "answer": "b",
+      "explanation": {
+        "english": "Children are registered for daycare (Kita) on the second floor.",
+        "german": "Kita ist ein anderes Wort für Kindergarten. Die Anmeldung ist im 2. Stock."
+      }
+    },
+    {
+      "type": "choice",
+      "prompt": "Sie möchten im nächsten Sommer heiraten.",
+      "options": [
+        "3. Stock",
+        "4. Stock",
+        "anderer Stock"
+      ],
+      "answer": "b",
+      "explanation": {
+        "english": "Weddings are the job of the registry office (Standesamt) on the fourth floor.",
+        "german": "Heiraten kann man beim Standesamt. Es ist im 4. Stock."
+      }
+    },
+    {
+      "type": "choice",
+      "prompt": "Ihre Wohnung ist teuer, und Sie brauchen Geld für die Miete.",
+      "options": [
+        "3. Stock",
+        "Erdgeschoss",
+        "anderer Stock"
+      ],
+      "answer": "a",
+      "explanation": {
+        "english": "Housing benefit (Wohngeld) is on the third floor. The Kasse on the ground floor is where people pay.",
+        "german": "Hilfe bei der Miete heißt Wohngeld. Das ist im 3. Stock. An der Kasse bezahlt man."
+      }
+    }
+  ]
+}

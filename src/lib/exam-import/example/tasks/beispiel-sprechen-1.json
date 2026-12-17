@@ -1,0 +1,38 @@
+{
+  "key": "beispiel-sprechen-1",
+  "part": "sprechen-1",
+  "title": "Sich vorstellen",
+  "topic": "person",
+  "level": "A2",
+  "pool": "form-99",
+  "points": [
+    "Name",
+    "Geburtsort",
+    "Wohnort",
+    "Arbeit oder Beruf",
+    "Familie",
+    "Sprachen"
+  ],
+  "script": [
+    {
+      "stage": "1A",
+      "role": "examiner",
+      "text": "Würden Sie sich bitte vorstellen? Erzählen Sie uns etwas über sich. Die Wörter auf dem Blatt helfen Ihnen."
+    },
+    {
+      "stage": "1A",
+      "role": "partner",
+      "text": "Mein Name ist Elif Aydin. Ich bin in Izmir geboren und wohne seit drei Jahren in Kassel. Ich arbeite als Verkäuferin und habe zwei Kinder. Ich spreche Türkisch, Englisch und ein bisschen Deutsch."
+    },
+    {
+      "stage": "1B",
+      "role": "examiner",
+      "text": "Sie haben gesagt, dass Sie als Verkäuferin arbeiten. Was gefällt Ihnen an dieser Arbeit?"
+    },
+    {
+      "stage": "1B",
+      "role": "partner",
+      "text": "Ich mag den Kontakt mit den Menschen. Manchmal ist es anstrengend, weil ich lange stehen muss, aber meine Kolleginnen sind sehr nett."
+    }
+  ]
+}

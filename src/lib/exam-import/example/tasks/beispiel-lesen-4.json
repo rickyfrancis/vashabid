@@ -1,0 +1,43 @@
+{
+  "key": "beispiel-lesen-4",
+  "part": "lesen-4",
+  "title": "Regeln der Stadtbücherei",
+  "topic": "medien",
+  "level": "B1",
+  "pool": "form-99",
+  "texts": [
+    {
+      "heading": "So benutzen Sie die Stadtbücherei",
+      "body": "Anmeldung\nFür die Anmeldung brauchen Sie einen Ausweis und eine Adresse in der Stadt. Kinder und Jugendliche unter 16 Jahren bringen außerdem die Unterschrift ihrer Eltern mit. Die Karte kostet für Erwachsene 18 Euro im Jahr, für Kinder und Jugendliche ist sie kostenlos.\n\nAusleihen\nBücher können Sie vier Wochen behalten, Filme und Spiele zwei Wochen. Brauchen Sie ein Buch länger, dann verlängern Sie es im Internet oder am Telefon, höchstens zweimal. Das geht nur, wenn niemand anderes auf das Buch wartet.\n\nZurückgeben\nWenn die Bücherei geschlossen ist, werfen Sie die Bücher einfach in den Kasten neben der Tür. Filme und Spiele geben Sie bitte immer an der Information ab, weil sie im Kasten kaputtgehen können. Kommen Sie zu spät, bezahlen Sie pro Tag und Medium 20 Cent.\n\nLesen und Lernen\nIm ersten Stock finden Sie ruhige Arbeitsplätze und Computer. Essen ist dort nicht erlaubt, Wasser in einer Flasche dürfen Sie mitbringen."
+    }
+  ],
+  "items": [
+    {
+      "type": "true-false",
+      "prompt": "Ein zehnjähriges Kind bezahlt nichts für die Karte.",
+      "answer": "richtig",
+      "explanation": {
+        "english": "The card is free for children and young people; only adults pay 18 euros.",
+        "german": "Für Kinder ist die Karte kostenlos. Nur Erwachsene bezahlen 18 Euro."
+      }
+    },
+    {
+      "type": "true-false",
+      "prompt": "Man kann jedes Buch so oft verlängern, wie man möchte.",
+      "answer": "falsch",
+      "explanation": {
+        "english": "Twice at most, and only if nobody else is waiting for the book.",
+        "german": "Man kann ein Buch höchstens zweimal verlängern, und nur, wenn niemand darauf wartet."
+      }
+    },
+    {
+      "type": "true-false",
+      "prompt": "Filme darf man in den Kasten neben der Tür werfen.",
+      "answer": "falsch",
+      "explanation": {
+        "english": "The box is for books. Films and games go to the information desk because they can break.",
+        "german": "In den Kasten kommen nur Bücher. Filme gibt man an der Information ab."
+      }
+    }
+  ]
+}

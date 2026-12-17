@@ -1,0 +1,41 @@
+{
+  "key": "beispiel-hoeren-1",
+  "part": "hoeren-1",
+  "title": "Die Werkstatt braucht länger",
+  "topic": "mobilitaet",
+  "level": "A2",
+  "pool": "practice",
+  "transcript": {
+    "place": "Nachricht auf dem Anrufbeantworter, aus einer Fahrradwerkstatt",
+    "speakers": [
+      {
+        "key": "werkstatt",
+        "name": "Mitarbeiterin der Werkstatt",
+        "ageGroup": "adult",
+        "gender": "female"
+      }
+    ],
+    "turns": [
+      {
+        "speaker": "werkstatt",
+        "text": "Guten Tag, Herr Okoye, hier ist die Fahrradwerkstatt Speiche. Ihr Fahrrad ist leider heute noch nicht fertig. Wir warten auf ein neues Rad, und das kommt erst morgen früh. Bitte holen Sie Ihr Fahrrad also nicht heute ab, sondern am Donnerstag ab zehn Uhr. Der Preis bleibt gleich. Auf Wiederhören!"
+      }
+    ]
+  },
+  "items": [
+    {
+      "type": "choice",
+      "prompt": "Was soll Herr Okoye machen?",
+      "options": [
+        "Ein neues Rad bezahlen.",
+        "Heute in der Werkstatt anrufen.",
+        "Sein Fahrrad am Donnerstag abholen."
+      ],
+      "answer": "c",
+      "explanation": {
+        "english": "The bike is not ready today: he should collect it on Thursday from ten. The price stays the same, and nobody asks him to call.",
+        "german": "Das Fahrrad ist heute nicht fertig. Er soll es am Donnerstag ab zehn Uhr holen. Der Preis bleibt gleich."
+      }
+    }
+  ]
+}

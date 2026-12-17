@@ -1,0 +1,39 @@
+{
+  "key": "beispiel-lesen-3",
+  "part": "lesen-3",
+  "title": "Ein Brief vom Vermieter",
+  "topic": "wohnen",
+  "level": "B1",
+  "pool": "practice",
+  "texts": [
+    {
+      "heading": "Arbeiten an der Heizung",
+      "body": "Liebe Mieterinnen und Mieter,\n\nin der Woche vom 6. bis zum 10. Mai wird in unserem Haus die Heizung erneuert. Die Wohnungen bleiben in dieser Zeit leider kalt, warmes Wasser haben Sie aber wie immer. Am Mittwoch, dem 8. Mai, müssen die Arbeiter auch in Ihre Wohnung. Bitte sorgen Sie dafür, dass an diesem Tag zwischen 8 und 13 Uhr jemand zu Hause ist. Sie können den Schlüssel auch beim Hausmeister abgeben.\n\nMit freundlichen Grüßen\nIhre Hausverwaltung"
+    }
+  ],
+  "items": [
+    {
+      "type": "true-false",
+      "prompt": "In der Woche gibt es kein warmes Wasser.",
+      "answer": "falsch",
+      "explanation": {
+        "english": "Only the heating is off: \"warmes Wasser haben Sie aber wie immer\".",
+        "german": "Nur die Heizung funktioniert nicht. Warmes Wasser gibt es wie immer."
+      }
+    },
+    {
+      "type": "choice",
+      "prompt": "Was sollen die Mieter am 8. Mai machen?",
+      "options": [
+        "Die Arbeiter anrufen.",
+        "Die Wohnung öffnen lassen.",
+        "Die Heizung bezahlen."
+      ],
+      "answer": "b",
+      "explanation": {
+        "english": "The workers must get in: someone is at home, or the caretaker has the key.",
+        "german": "Die Arbeiter müssen in die Wohnung. Jemand ist zu Hause, oder der Hausmeister hat den Schlüssel."
+      }
+    }
+  ]
+}
