@@ -188,6 +188,19 @@ describe('speaking practice for two (#136)', () => {
     expect(said.closest('.sticky')).toContainElement(screen.getByRole('button', { name: 'Next' }))
   })
 
+  test('the finished screen takes no tap in its first half second either', async () => {
+    show()
+    for (const name of ['Begin', 'Next', 'Next', 'Next', 'Finish']) press(name)
+    await settle()
+    const again = screen.getByRole('button', { name: 'Again, with A and B swapped' })
+    fireEvent.click(again)
+    // A link that is not followed says so by preventing the browser's own way.
+    expect(fireEvent.click(screen.getByRole('link', { name: 'Back to Practise' }))).toBe(false)
+    expect(screen.getByRole('heading', { name: 'Done!' })).toBeVisible()
+    press('Again, with A and B swapped')
+    expect(screen.getByRole('heading', { name: 'Who is A, and who is B?' })).toBeVisible()
+  })
+
   test('a double tap goes one step on, and never finishes the task', async () => {
     show()
     press('Begin')

@@ -2,7 +2,7 @@
 
 import { ArrowLeftRight, ChevronLeft, ChevronRight, Pause, Play, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useState, type MouseEvent } from 'react'
 
 import { Button, buttonStyles, Card, Input } from '@/components/ui'
 import { SignInInNewTab } from '@/features/auth/sign-in-in-new-tab'
@@ -89,6 +89,16 @@ export function SpeakingScreen({ nextTaskId, task }: { nextTaskId: null | number
 /** A second tap within this time is the same tap twice, not the wish to go on again. */
 const DOUBLE_TAP_MS = 500
 
+/** Whether what has just come onto the page may take a tap yet. */
+function useTakesTaps(): boolean {
+  const [takesTaps, setTakesTaps] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setTakesTaps(true), DOUBLE_TAP_MS)
+    return () => clearTimeout(timer)
+  }, [])
+  return takesTaps
+}
+
 /** The buttons of a step, always in view, and with them that the time is up. Each step has its own. */
 function Controls({ isRunning, left, onBack, onNext, onPause, onStart, run }: {
   isRunning: boolean
@@ -100,11 +110,7 @@ function Controls({ isRunning, left, onBack, onNext, onPause, onStart, run }: {
   run: SpeakingRun
 }) {
   const t = useTranslations('ExamSpeaking')
-  const [isReady, setIsReady] = useState(false)
-  useEffect(() => {
-    const timer = setTimeout(() => setIsReady(true), DOUBLE_TAP_MS)
-    return () => clearTimeout(timer)
-  }, [])
+  const takesTaps = useTakesTaps()
 
   return (
     <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 rounded-2xl border border-border bg-surface p-2 shadow-lg sm:bottom-4">
@@ -124,7 +130,7 @@ function Controls({ isRunning, left, onBack, onNext, onPause, onStart, run }: {
             {t(run.used > 0 ? 'goOn' : 'start')}
           </Button>
         )}
-        <Button aria-disabled={!isReady} className="px-3!" onClick={isReady ? onNext : undefined} size="lg" variant="secondary">
+        <Button aria-disabled={!takesTaps} className="px-3!" onClick={takesTaps ? onNext : undefined} size="lg" variant="secondary">
           {t(run.index === run.steps.length - 1 ? 'finish' : 'next')}
           <ChevronRight aria-hidden="true" size={18} />
         </Button>
@@ -254,10 +260,16 @@ function Finished({ kept, nextTaskId, onAgain, onBack, onKeep }: {
   const heading = useArrival<HTMLHeadingElement>()
   const t = useTranslations('ExamSpeaking')
   const common = useTranslations('Common')
+  const takesTaps = useTakesTaps()
+  // Its links too: those would leave the page.
+  const swallow = (event: MouseEvent) => {
+    event.preventDefault()
+    event.stopPropagation()
+  }
   const message = { failed: 'saveFailed', saved: 'saved', saving: 'saving', 'signed-out': 'sessionEnded' } as const
 
   return (
-    <Card className="space-y-5 p-5">
+    <Card className="space-y-5 p-5" onClickCapture={takesTaps ? undefined : swallow}>
       <div className="scroll-mt-4">
         <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground outline-none" ref={heading} tabIndex={-1}>{t('doneTitle')}</h1>
         <p className="mt-2 text-lg leading-8">{t('done')}</p>
