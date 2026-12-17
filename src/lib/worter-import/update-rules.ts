@@ -1,6 +1,5 @@
 import type { CollectionSlug, Payload, PayloadRequest } from 'payload'
 
-import type { BundleCollection, BundleTarget } from './bundle'
 import { documentLockKey, withDocumentLock } from './conflict-lock'
 import { WORTER_IMPORT_CONTEXT } from './context'
 import {
@@ -13,6 +12,7 @@ import {
   type ImportedCollection,
   type ImportReferences,
 } from './imported-collection'
+import type { ImportedCollectionSlug, ImportedTarget } from './imported-slugs'
 
 type Data = Record<string, unknown>
 
@@ -28,13 +28,13 @@ export interface CollectionCounts {
 
 /** A link to an imported document, as a polymorphic relationship stores it. */
 export interface ImportedDocumentLink {
-  relationTo: BundleCollection
+  relationTo: ImportedCollectionSlug
   value: number
 }
 
 /** An import conflict as the import run lists it. */
 export interface ConflictEntry {
-  collection: BundleCollection
+  collection: ImportedCollectionSlug
   /** The import conflict document holding the incoming values. */
   conflict: number
   document: ImportedDocumentLink
@@ -44,7 +44,7 @@ export interface ConflictEntry {
 
 /** A document the import archived, as the import run lists it. */
 export interface ArchivedEntry {
-  collection: BundleCollection
+  collection: ImportedCollectionSlug
   document: ImportedDocumentLink
   /** Archived edited documents are marked, so an operator notices them. */
   edited: boolean
@@ -85,7 +85,7 @@ export interface LoadCollectionOptions {
   ids?: Map<string, number>
   /** The collections loaded before this one, for relations. */
   importKeyIDs: ImportReferences
-  /** The Wörter version of the bundle, stored on the conflicts it raises. */
+  /** The Wörter version of the bundle (or the exam bundle's), stored on the conflicts it raises. */
   worterVersion: string
 }
 
@@ -115,7 +115,7 @@ export interface StoredConflict {
 /** Open import conflicts of a collection (or global), by import key. */
 export async function openConflicts(
   payload: Payload,
-  collection: BundleTarget,
+  collection: ImportedTarget,
 ): Promise<Map<string, StoredConflict>> {
   const result = await payload.find({
     collection: 'import-conflicts',
@@ -144,7 +144,7 @@ type StoredIndexEntry = Pick<StoredImportedDoc, 'id' | 'importKey' | 'lifecycleS
  */
 async function storedImportedIndex(
   payload: Payload,
-  collection: BundleCollection,
+  collection: ImportedCollectionSlug,
 ): Promise<Map<string, StoredIndexEntry>> {
   const result = await payload.find({
     collection: collection as CollectionSlug,
@@ -170,7 +170,7 @@ async function storedImportedIndex(
  */
 async function storedImportedDocs(
   payload: Payload,
-  collection: BundleCollection,
+  collection: ImportedCollectionSlug,
   importKeys: readonly string[],
   derivedFields: readonly string[] = [],
 ): Promise<Map<string, StoredImportedDoc>> {
@@ -348,7 +348,7 @@ function writes(decision: Decision, incoming: Incoming, openConflict: StoredConf
 /** The document's (or global's) open conflict as it is now (in the caller's transaction). */
 export async function openConflictOf(
   payload: Payload,
-  collection: BundleTarget,
+  collection: ImportedTarget,
   importKey: string,
   req: PayloadRequest | undefined,
 ): Promise<StoredConflict | undefined> {

@@ -95,6 +95,8 @@ export interface Config {
     phrases: Phrase;
     sources: Source;
     scenarios: Scenario;
+    'exam-tasks': ExamTask;
+    'exam-forms': ExamForm;
     feedback: Feedback;
     'import-runs': ImportRun;
     'import-conflicts': ImportConflict;
@@ -135,6 +137,8 @@ export interface Config {
     phrases: PhrasesSelect<false> | PhrasesSelect<true>;
     sources: SourcesSelect<false> | SourcesSelect<true>;
     scenarios: ScenariosSelect<false> | ScenariosSelect<true>;
+    'exam-tasks': ExamTasksSelect<false> | ExamTasksSelect<true>;
+    'exam-forms': ExamFormsSelect<false> | ExamFormsSelect<true>;
     feedback: FeedbackSelect<false> | FeedbackSelect<true>;
     'import-runs': ImportRunsSelect<false> | ImportRunsSelect<true>;
     'import-conflicts': ImportConflictsSelect<false> | ImportConflictsSelect<true>;
@@ -3041,6 +3045,245 @@ export interface Scenario {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * The tasks of the exam (DTZ), from the exam bundle. Learners cannot list them.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-tasks".
+ */
+export interface ExamTask {
+  id: number;
+  /**
+   * For editors only: learners don’t see it before they have answered.
+   */
+  title: string;
+  part:
+    | 'hoeren-1'
+    | 'hoeren-2'
+    | 'hoeren-3'
+    | 'hoeren-4'
+    | 'lesen-1'
+    | 'lesen-2'
+    | 'lesen-3'
+    | 'lesen-4'
+    | 'lesen-5'
+    | 'schreiben'
+    | 'sprechen-1'
+    | 'sprechen-2'
+    | 'sprechen-3';
+  topic:
+    | 'aemter'
+    | 'arbeit'
+    | 'arbeitssuche'
+    | 'ausbildung'
+    | 'banken'
+    | 'einkaufen'
+    | 'freizeit'
+    | 'gesundheit'
+    | 'kinder'
+    | 'medien'
+    | 'mobilitaet'
+    | 'person'
+    | 'unterricht'
+    | 'wohnen';
+  level: 'A2' | 'B1';
+  /**
+   * "practice", or the key of the exam form the task belongs to ("form-1").
+   */
+  pool: string;
+  /**
+   * What the learner reads first, in German.
+   */
+  situation?: string | null;
+  /**
+   * What is heard. Learners see it only after they have answered.
+   */
+  transcript?: {
+    place?: string | null;
+    speakers?:
+      | {
+          key: string;
+          name: string;
+          ageGroup: 'child' | 'teenager' | 'adult' | 'senior';
+          gender: 'female' | 'male';
+          id?: string | null;
+        }[]
+      | null;
+    turns?:
+      | {
+          /**
+           * The key of a speaker above.
+           */
+          speaker: string;
+          text: string;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  /**
+   * The text to read; in Lesen Teil 2 the ads a to h. In Lesen Teil 5 the gaps are {{1}} to {{6}}.
+   */
+  texts?:
+    | {
+        heading?: string | null;
+        body: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * The statements a to f.
+   */
+  statements?:
+    | {
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * The example that the exam solves itself. Learners see its answer.
+   */
+  example?: {
+    speaker?: string | null;
+    answer?: ('a' | 'b' | 'c' | 'd' | 'e' | 'f') | null;
+  };
+  /**
+   * The photo to describe. The task can only be published once the photo has a license name.
+   */
+  photo?: (number | null) | Media;
+  /**
+   * What stands on the sheet: the points to write or to talk about.
+   */
+  points?:
+    | {
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  items?:
+    | {
+        type: 'choice' | 'true-false' | 'match';
+        /**
+         * The first option is a, the second b. x: no ad fits.
+         */
+        answer: 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'x' | 'richtig' | 'falsch';
+        /**
+         * The question, statement or situation. Empty for a gap and for an opinion.
+         */
+        prompt?: string | null;
+        /**
+         * Hören Teil 4: the key of the speaker whose opinion it is.
+         */
+        speaker?: string | null;
+        options?:
+          | {
+              text: string;
+              id?: string | null;
+            }[]
+          | null;
+        /**
+         * Why this is right, in English and in simple German. Learners see it after they have answered.
+         */
+        explanation: {
+          english: string;
+          german: string;
+        };
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * A letter a good learner could write. Learners see it after they have written theirs.
+   */
+  modelAnswer?: string | null;
+  /**
+   * Why this is right, in English and in simple German. Learners see it after they have answered.
+   */
+  explanation?: {
+    english?: string | null;
+    german?: string | null;
+  };
+  /**
+   * What the examiner says and what the partner could answer, per step.
+   */
+  script?:
+    | {
+        stage: '1A' | '1B' | '2A' | '2B' | '3';
+        role: 'examiner' | 'partner';
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Archive instead of deleting: archived tasks are no longer given to learners.
+   */
+  lifecycleStatus: 'active' | 'archived';
+  /**
+   * The task’s key in the exam bundle: how the exam import recognises it. Empty for tasks written here.
+   */
+  importKey?: string | null;
+  /**
+   * A hash of the values the last exam import wrote.
+   */
+  importFingerprint?: string | null;
+  importFingerprintFields?: string[];
+  /**
+   * Changed in Vashabid since the last exam import (or an unpublished draft is waiting). The next import leaves it as it is.
+   */
+  edited?: boolean | null;
+  /**
+   * A newer exam import brings other values for this edited document: see the conflict above the fields.
+   */
+  openImportConflict?: boolean | null;
+  /**
+   * Archived because the exam bundle no longer has it; restored if a later version brings it back.
+   */
+  archivedByImport?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Whole practice exams (DTZ), each with its exam tasks in exam order. Learners cannot list them.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-forms".
+ */
+export interface ExamForm {
+  id: number;
+  title: string;
+  number: number;
+  /**
+   * In exam order: Hören, Lesen, Schreiben (task A, then B), Sprechen.
+   */
+  tasks: (number | ExamTask)[];
+  /**
+   * Archive instead of deleting: archived forms are no longer given to learners.
+   */
+  lifecycleStatus: 'active' | 'archived';
+  /**
+   * The form’s key in the exam bundle: how the exam import recognises it. Empty for forms made here.
+   */
+  importKey?: string | null;
+  /**
+   * A hash of the values the last exam import wrote.
+   */
+  importFingerprint?: string | null;
+  importFingerprintFields?: string[];
+  /**
+   * Changed in Vashabid since the last exam import (or an unpublished draft is waiting). The next import leaves it as it is.
+   */
+  edited?: boolean | null;
+  /**
+   * A newer exam import brings other values for this edited document: see the conflict above the fields.
+   */
+  openImportConflict?: boolean | null;
+  /**
+   * Archived because the exam bundle no longer has it; restored if a later version brings it back.
+   */
+  archivedByImport?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
  * Learner-reported problems with published content. Submissions arrive as New; triage them and record what happened in the moderation notes.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3228,7 +3471,9 @@ export interface ImportRun {
       | 'reading-pool'
       | 'graded-input-links'
       | 'phrases'
-      | 'sources';
+      | 'sources'
+      | 'exam-tasks'
+      | 'exam-forms';
     document: {
       relationTo:
         | 'gender-rules'
@@ -3244,7 +3489,9 @@ export interface ImportRun {
         | 'reading-pool'
         | 'graded-input-links'
         | 'phrases'
-        | 'sources';
+        | 'sources'
+        | 'exam-tasks'
+        | 'exam-forms';
       value: number;
     };
     importKey: string;
@@ -3266,7 +3513,9 @@ export interface ImportRun {
       | 'reading-pool'
       | 'graded-input-links'
       | 'phrases'
-      | 'sources';
+      | 'sources'
+      | 'exam-tasks'
+      | 'exam-forms';
     document: {
       relationTo:
         | 'gender-rules'
@@ -3282,7 +3531,9 @@ export interface ImportRun {
         | 'reading-pool'
         | 'graded-input-links'
         | 'phrases'
-        | 'sources';
+        | 'sources'
+        | 'exam-tasks'
+        | 'exam-forms';
       value: number;
     };
     importKey: string;
@@ -3332,6 +3583,8 @@ export interface ImportConflict {
     | 'graded-input-links'
     | 'phrases'
     | 'sources'
+    | 'exam-tasks'
+    | 'exam-forms'
     | 'cefr-milestones';
   importKey: string;
   /**
@@ -3393,6 +3646,14 @@ export interface ImportConflict {
     | ({
         relationTo: 'sources';
         value: number | Source;
+      } | null)
+    | ({
+        relationTo: 'exam-tasks';
+        value: number | ExamTask;
+      } | null)
+    | ({
+        relationTo: 'exam-forms';
+        value: number | ExamForm;
       } | null);
   /**
    * The values the Wörter version brings, as the import would write them.
@@ -3581,6 +3842,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'scenarios';
         value: number | Scenario;
+      } | null)
+    | ({
+        relationTo: 'exam-tasks';
+        value: number | ExamTask;
+      } | null)
+    | ({
+        relationTo: 'exam-forms';
+        value: number | ExamForm;
       } | null)
     | ({
         relationTo: 'feedback';
@@ -4892,6 +5161,130 @@ export interface ScenariosSelect<T extends boolean = true> {
         englishReviewed?: T;
         banglaReviewed?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-tasks_select".
+ */
+export interface ExamTasksSelect<T extends boolean = true> {
+  title?: T;
+  part?: T;
+  topic?: T;
+  level?: T;
+  pool?: T;
+  situation?: T;
+  transcript?:
+    | T
+    | {
+        place?: T;
+        speakers?:
+          | T
+          | {
+              key?: T;
+              name?: T;
+              ageGroup?: T;
+              gender?: T;
+              id?: T;
+            };
+        turns?:
+          | T
+          | {
+              speaker?: T;
+              text?: T;
+              id?: T;
+            };
+      };
+  texts?:
+    | T
+    | {
+        heading?: T;
+        body?: T;
+        id?: T;
+      };
+  statements?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
+  example?:
+    | T
+    | {
+        speaker?: T;
+        answer?: T;
+      };
+  photo?: T;
+  points?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
+  items?:
+    | T
+    | {
+        type?: T;
+        answer?: T;
+        prompt?: T;
+        speaker?: T;
+        options?:
+          | T
+          | {
+              text?: T;
+              id?: T;
+            };
+        explanation?:
+          | T
+          | {
+              english?: T;
+              german?: T;
+            };
+        id?: T;
+      };
+  modelAnswer?: T;
+  explanation?:
+    | T
+    | {
+        english?: T;
+        german?: T;
+      };
+  script?:
+    | T
+    | {
+        stage?: T;
+        role?: T;
+        text?: T;
+        id?: T;
+      };
+  lifecycleStatus?: T;
+  importKey?: T;
+  importFingerprint?: T;
+  importFingerprintFields?: T;
+  edited?: T;
+  openImportConflict?: T;
+  archivedByImport?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-forms_select".
+ */
+export interface ExamFormsSelect<T extends boolean = true> {
+  title?: T;
+  number?: T;
+  tasks?: T;
+  lifecycleStatus?: T;
+  importKey?: T;
+  importFingerprint?: T;
+  importFingerprintFields?: T;
+  edited?: T;
+  openImportConflict?: T;
+  archivedByImport?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;

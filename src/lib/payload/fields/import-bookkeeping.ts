@@ -18,16 +18,17 @@ const readOnlyAccess = {
 /**
  * The fields every imported collection keeps for the re-import rules
  * (ADR 0001): the fingerprint and the fields it covers, the edited flag, the open import conflict and
- * whether the import archived the document. Read-only in the admin.
+ * whether the import archived the document. Read-only in the admin. The
+ * descriptions name the import the collection belongs to.
  */
-export function createImportBookkeepingFields(): Field[] {
+export function createImportBookkeepingFields({ importName = 'Wörter import', source = 'Wörter version' } = {}): Field[] {
   return [
     {
       name: 'importFingerprint',
       type: 'text',
       access: readOnlyAccess,
       admin: {
-        description: 'A hash of the values the last Wörter import wrote.',
+        description: `A hash of the values the last ${importName} wrote.`,
         readOnly: true,
       },
       label: 'Import fingerprint',
@@ -51,7 +52,7 @@ export function createImportBookkeepingFields(): Field[] {
       admin: {
         components: markCell,
         description:
-          'Changed in Vashabid since the last Wörter import (or an unpublished draft is waiting). The next import leaves it as it is.',
+          `Changed in Vashabid since the last ${importName} (or an unpublished draft is waiting). The next import leaves it as it is.`,
         readOnly: true,
       },
       defaultValue: false,
@@ -65,7 +66,7 @@ export function createImportBookkeepingFields(): Field[] {
       admin: {
         components: markCell,
         description:
-          'A newer Wörter import brings other values for this edited document: see the conflict above the fields.',
+          `A newer ${importName} brings other values for this edited document: see the conflict above the fields.`,
         readOnly: true,
       },
       defaultValue: false,
@@ -78,7 +79,7 @@ export function createImportBookkeepingFields(): Field[] {
       access: readOnlyAccess,
       admin: {
         description:
-          'Archived because the Wörter version no longer has it; restored if a later version brings it back.',
+          `Archived because the ${source} no longer has it; restored if a later version brings it back.`,
         readOnly: true,
       },
       defaultValue: false,
