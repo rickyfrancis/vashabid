@@ -6,6 +6,7 @@ import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react'
 
 import { PageContainer } from '@/components/layout/page-container'
 import { Button, buttonStyles, Card } from '@/components/ui'
+import { SignupLink } from '@/features/auth/signup-link'
 import { Link } from '@/features/i18n/navigation'
 import { GenderImage, MemoryHook } from '@/features/memory-hooks/memory-hook'
 import { grammaticalCaseNames } from '@/features/words/forms'
@@ -525,9 +526,7 @@ export function ReviewPageContent({
             <p className="mt-4 leading-7 text-muted" data-testid="review-signup-prompt">
               <UserPlus aria-hidden="true" className="mr-2 inline" size={16} />
               {t('visitorPrompt')}{' '}
-              <Link className="font-semibold text-foreground underline underline-offset-4" href="/signup">
-                {t('signup')}
-              </Link>
+              <SignupLink className="font-semibold text-foreground underline underline-offset-4">{t('signup')}</SignupLink>
             </p>
           </>
         )}

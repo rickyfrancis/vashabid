@@ -7,7 +7,7 @@ import { useFormStatus } from 'react-dom'
 
 import { buttonStyles } from '@/components/ui'
 import { FormAlert } from '@/features/auth/auth-form-parts'
-import { Link } from '@/features/i18n/navigation'
+import { SignupLink } from '@/features/auth/signup-link'
 import { addToVocabulary } from './vocabulary-actions'
 import type { VocabularyFormState } from './vocabulary-form-state'
 import type { VocabularyStatus } from './vocabulary-service'
@@ -53,9 +53,7 @@ export function VocabularyControls({ slug, status }: { slug: string; status: Voc
       <p className="text-sm leading-6 text-muted" data-testid="vocabulary-signup-prompt">
         <UserPlus aria-hidden="true" className="mr-2 inline" size={16} />
         {t('visitorPrompt')}{' '}
-        <Link className="font-semibold text-foreground underline underline-offset-4" href="/signup">
-          {t('signup')}
-        </Link>
+        <SignupLink className="font-semibold text-foreground underline underline-offset-4">{t('signup')}</SignupLink>
       </p>
     )
   }

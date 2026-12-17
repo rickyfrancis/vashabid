@@ -644,6 +644,8 @@
     "noAccount": "New to Vashabid?",
     "loginLink": "Sign in",
     "signupLink": "Create an account",
+    "invitationOnlyTitle": "Accounts are by invitation",
+    "invitationOnly": "New accounts on this site are by invitation. If you are invited, you get an email with a link to set your password.",
     "accountLabel": "Account",
     "signedInAs": "Signed in as {name}",
     "logout": "Sign out",

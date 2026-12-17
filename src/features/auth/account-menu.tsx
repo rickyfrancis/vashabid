@@ -3,6 +3,7 @@ import { useLocale, useTranslations } from 'next-intl'
 
 import { Link } from '@/features/i18n/navigation'
 import { logout } from './actions'
+import { SignupLink, WhenSignupOpen } from './signup-link'
 import type { Session } from './types'
 
 /**
@@ -32,9 +33,9 @@ export function AccountMenu({
           <LogIn aria-hidden="true" size={17} strokeWidth={1.8} />
           {navigation('login')}
         </Link>
-        <Link className={linkClassName} href="/signup">
-          {navigation('signup')}
-        </Link>
+        <WhenSignupOpen>
+          <SignupLink className={linkClassName}>{navigation('signup')}</SignupLink>
+        </WhenSignupOpen>
         <Link className={linkClassName} data-testid="learning-options-link" href="/settings">
           <SlidersHorizontal aria-hidden="true" size={17} strokeWidth={1.8} />
           {navigation('learningOptions')}
