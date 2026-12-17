@@ -69,4 +69,33 @@ describe.skipIf(!url)('how many sign-ins a visitor may fail (real Postgres)', { 
     const [account] = await someAccounts(1)
     for (let time = 0; time < 21; time += 1) expect((await signIn(from, account)).status).toBe(200)
   })
+  test('calls of our own code, without any request, are not limited', async () => {
+    const [account, ...tried] = await someAccounts(6)
+    const logIn = ({ email }: TestAccount, password: string) =>
+      payload.login({ collection: 'users', data: { email, password } }).then(() => 200, ({ status }) => status)
+
+    for (let attempt = 0; attempt < 20; attempt += 1) expect(await logIn(tried[attempt % 5], WRONG)).toBe(401)
+    expect(await logIn(account, PASSWORD)).toBe(200)
+  })
+  test('the sign-in page, the API and the deletion of an account share the limit', async () => {
+    const from = visitor()
+    const [own, ...tried] = await someAccounts(6)
+    // Imported once the database is this test's own: the modules read the Payload config.
+    const { AccountService } = await import('@/features/account/service')
+    const { AuthService } = await import('./service')
+    const onThePage = ({ email }: TestAccount, password: string) =>
+      new AuthService().login({ email, password }, new Headers(from))
+    const deleting = (password: string) => new AccountService().deleteOwnAccount(own, password, new Headers(from))
+
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      expect(await onThePage(tried[attempt % 5], WRONG)).toEqual({ kind: 'invalid-credentials' })
+    }
+    for (let attempt = 0; attempt < 6; attempt += 1) expect((await signIn(from, tried[attempt % 5], WRONG)).status).toBe(401)
+    for (let attempt = 0; attempt < 4; attempt += 1) expect(await deleting(WRONG)).toEqual({ kind: 'wrong-password' })
+
+    expect(await onThePage(tried[0], PASSWORD)).toEqual({ kind: 'rate-limited' })
+    expect((await signIn(from, tried[0])).status).toBe(429)
+    expect(await deleting(PASSWORD)).toEqual({ kind: 'rate-limited' })
+    expect(await wrongPasswords([own])).toEqual([4])
+  })
 })

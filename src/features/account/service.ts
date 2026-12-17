@@ -5,7 +5,7 @@ import { getPayloadClient } from '@/lib/payload'
 import { lockUser } from '@/lib/payload/deleted-users'
 import { ownData } from './own-data'
 
-export type DeleteAccountResult = { kind: 'deleted' | 'last-admin' | 'locked' | 'wrong-password' }
+export type DeleteAccountResult = { kind: 'deleted' | 'last-admin' | 'locked' | 'rate-limited' | 'wrong-password' }
 
 /**
  * Lets one task run at a time. While a deletion holds its transaction, Payload
@@ -38,18 +38,27 @@ export class AccountService {
    * The password goes through Payload's own login, so a wrong one counts
    * toward the lock. Login and deletion share one transaction: the session a
    * login starts is gone with the account, or rolled back with a deletion
-   * that fails.
+   * that fails. The headers of the request say who asks, for the limit of
+   * failed sign-ins.
    */
-  async deleteOwnAccount(account: { email: string; id: number | string }, password: string): Promise<DeleteAccountResult> {
+  async deleteOwnAccount(
+    account: { email: string; id: number | string },
+    password: string,
+    headers?: Headers,
+  ): Promise<DeleteAccountResult> {
     // Payload answers an empty password with a validation error.
     if (password.trim() === '') return { kind: 'wrong-password' }
 
-    return this.turns.take(() => this.logInAndDelete(account, password))
+    return this.turns.take(() => this.logInAndDelete(account, password, headers))
   }
 
-  private async logInAndDelete(account: { email: string; id: number | string }, password: string): Promise<DeleteAccountResult> {
+  private async logInAndDelete(
+    account: { email: string; id: number | string },
+    password: string,
+    headers?: Headers,
+  ): Promise<DeleteAccountResult> {
     const payload = await this.getPayload()
-    const req = await createLocalReq({}, payload)
+    const req = await createLocalReq({ req: { headers } }, payload)
 
     await initTransaction(req)
     try {
@@ -87,13 +96,14 @@ export class AccountService {
     req: PayloadRequest,
     { email, id }: { email: string; id: number | string },
     password: string,
-  ): Promise<'locked' | 'wrong-password' | null> {
+  ): Promise<'locked' | 'rate-limited' | 'wrong-password' | null> {
     try {
       const { user } = await payload.login({ collection: 'users', data: { email, password }, req })
       return user && String(user.id) === String(id) ? null : 'wrong-password'
     } catch (error) {
       // By name: an error loses its prototype across module boundaries, and Payload sets the names explicitly.
-      const { name } = error as Error
+      const { name, status } = error as Error & { status?: number }
+      if (status === 429) return 'rate-limited'
       if (name === 'LockedAuth') return 'locked'
       if (name === 'AuthenticationError') return 'wrong-password'
       throw error

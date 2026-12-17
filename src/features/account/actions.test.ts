@@ -7,6 +7,7 @@ const { clearAuthCookie, deleteOwnAccount, getSession } = vi.hoisted(() => ({
   getSession: vi.fn(),
 }))
 
+vi.mock('next/headers', () => ({ headers: async () => new Headers({ 'x-forwarded-for': '203.0.113.7' }) }))
 vi.mock('next/navigation', () => ({
   redirect: (to: string) => {
     throw new Error(`redirect to ${to}`)
@@ -39,8 +40,15 @@ beforeEach(() => {
 test('deletes the account of the session, whatever else the form says', async () => {
   await expect(submit({ email: 'other@example.com', id: '8', userId: '8' })).rejects.toThrow('redirect to /bn?account=deleted')
 
-  expect(deleteOwnAccount).toHaveBeenCalledExactlyOnceWith(user, 'secret-password')
+  expect(deleteOwnAccount).toHaveBeenCalledExactlyOnceWith(user, 'secret-password', expect.any(Headers))
   expect(clearAuthCookie).toHaveBeenCalledOnce()
+})
+
+test('says who asks, for the limit of failed sign-ins', async () => {
+  deleteOwnAccount.mockResolvedValueOnce({ kind: 'rate-limited' })
+
+  expect(await submit({})).toEqual({ status: 'rate-limited' })
+  expect(deleteOwnAccount.mock.calls[0][2].get('x-forwarded-for')).toBe('203.0.113.7')
 })
 
 test('sends a visitor to the login page', async () => {
