@@ -46,7 +46,7 @@ export function LetterEditor({ account, arrives, children, draft, offer, onAgree
       }),
   )
   const state = useSyncExternalStore(keeper.subscribe, keeper.current, keeper.current)
-  const { isKept, isRead, letter, notChosen, offered, status } = state
+  const { isKept, isRead, isUnsaved, letter, notChosen, offered, status } = state
   const [step, setStep] = useState<'asking' | 'busy' | 'failed' | 'unchanged' | 'writing'>('writing')
   const left = useTimeLeft(clock)
   const isExam = secondsLeft !== null
@@ -58,6 +58,9 @@ export function LetterEditor({ account, arrives, children, draft, offer, onAgree
   const isCalm = ['handed-in', 'opening', 'saved', 'saving', 'unsaved'].includes(status)
   const isWaitingForSomething = ['offline', 'other-account', 'signed-out', 'switched-off'].includes(status)
   const isRefused = ['not-taken', 'other-account', 'signed-out', 'switched-off'].includes(status)
+  // Tried again by itself only when the page is shown again or online: the learner can ask sooner.
+  const canTryAgain = ['other-account', 'signed-out', 'switched-off', 'unreachable'].includes(status)
+  const timeUp = !isRead ? 'write.timeUpUnread' : isRefused ? 'write.timeUpRefused' : isWaitingForSomething ? 'write.timeUpNotArrived' : 'write.timeUp'
 
   useEffect(() => {
     keeper.start()
@@ -79,8 +82,8 @@ export function LetterEditor({ account, arrives, children, draft, offer, onAgree
   const problem = (
     <div className="space-y-1 font-semibold text-warning dark:text-accent-300" role="status">
       {isCalm || status === 'other-copy' ? null : <p>{t(`keep.${status}`)}</p>}
-      {isWaitingForSomething ? <p>{t(isKept ? 'keep.inBrowser' : 'keep.notInBrowser')}</p> : null}
-      {status === 'unreachable' ? (
+      {isUnsaved && (isWaitingForSomething || !isRead) ? <p>{t(isKept ? 'keep.inBrowser' : 'keep.notInBrowser')}</p> : null}
+      {canTryAgain ? (
         <Button onClick={() => keeper.tryNow()} size="sm" variant="secondary">{t('keep.tryAgain')}</Button>
       ) : null}
     </div>
@@ -161,7 +164,7 @@ export function LetterEditor({ account, arrives, children, draft, offer, onAgree
         {offered ? <OfferedText offered={offered} onForget={() => keeper.forgetOffered()} onTake={() => keeper.takeOffered()} /> : null}
       </div>
 
-      {isOver ? <p className="font-semibold text-warning dark:text-accent-300" role="alert">{t(isRefused ? 'write.timeUpRefused' : isWaitingForSomething ? 'write.timeUpNotArrived' : 'write.timeUp')}</p> : null}
+      {isOver ? <p className="font-semibold text-warning dark:text-accent-300" role="alert">{t(timeUp)}</p> : null}
       {step === 'unchanged' ? <p className="font-semibold text-warning dark:text-accent-300" role="alert">{t('write.unchanged')}</p> : null}
       {step === 'failed' ? <p className="font-semibold text-error dark:text-accent-300" role="alert">{t('write.handInFailed')}</p> : null}
 

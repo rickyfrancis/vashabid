@@ -93,6 +93,7 @@ const titleOf = { here: 'mine', kept: 'keptMine', saved: 'savedMine' } as const
 /** The letter was changed in two places: the learner reads both texts before one of them goes. */
 export function TwoTexts({ choose, state: { at, letter, origin, other } }: { choose: (which: 'mine' | 'other') => void; state: KeeperState }) {
   const t = useTranslations('ExamWriting.texts')
+  // Only this text still has to arrive: the other one is saved.
   const choice = t(useIsOffline() ? 'chooseOffline' : 'choose')
   if (!other) return null
   return (
@@ -103,7 +104,7 @@ export function TwoTexts({ choose, state: { at, letter, origin, other } }: { cho
         <Button onClick={() => choose('mine')}>{choice}</Button>
       </TextCard>
       <TextCard at={other.at} letter={other.letter} title={t('server')}>
-        <Button onClick={() => choose('other')}>{choice}</Button>
+        <Button onClick={() => choose('other')}>{t('choose')}</Button>
       </TextCard>
     </section>
   )

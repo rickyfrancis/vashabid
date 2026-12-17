@@ -1917,7 +1917,8 @@
       "handInFailed": "Your letter could not be handed in. It is still here. Check your connection and try again.",
       "timeUpNotArrived": "Time is up. Your last changes have not arrived yet. They are still here: leave this page open, it goes on trying.",
       "minutesLeft": "{minutes, plural, one {# minute} other {# minutes}} left",
-      "timeUpRefused": "Time is up. Your last changes have not arrived yet. Do what it says above. Until then they are still here, on this page."
+      "timeUpRefused": "Time is up. Your last changes have not arrived yet. Do what it says above. Until then they are still here, on this page.",
+      "timeUpUnread": "Time is up. This page can hand in your letter only once it has loaded it."
     },
     "phrasePurposes": {
       "open": "Begin",

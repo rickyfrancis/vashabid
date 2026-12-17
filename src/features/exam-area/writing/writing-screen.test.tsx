@@ -130,6 +130,37 @@ describe('a page that can not read its letter at first', () => {
     expect(screen.getByRole('textbox', { name: 'Your letter' })).not.toHaveAttribute('readonly')
     expect(screen.queryByText(/^This page can't reach the site/)).not.toBeInTheDocument()
   })
+
+  test('that is refused says what to do, and can be tried again', async () => {
+    actions.readWriting.mockRejectedValue(new Refused('signed-out'))
+    await show({ first: letter({ text }), mode: 'practice' })
+    expect(screen.getByRole('textbox', { name: 'Your letter' })).toHaveAttribute('readonly')
+    expect(screen.getByText(/^You are not signed in any more/)).toBeVisible()
+    actions.readWriting.mockResolvedValue({ ...empty, first: letter({ text }), mode: 'practice' })
+    await press('Try again')
+    expect(screen.getByRole('textbox', { name: 'Your letter' })).not.toHaveAttribute('readonly')
+  })
+
+  test('when the time is up says that it can not hand it in yet, not to hand it in', async () => {
+    actions.readWriting.mockRejectedValue(new TypeError('Failed to fetch'))
+    await show({ first: letter({ text }), mode: 'exam', secondsLeft: 10 })
+    await pass(12_000)
+    expect(screen.getByRole('alert')).toHaveTextContent(/^Time is up. This page can hand in your letter only once it has loaded it/)
+    expect(screen.getByRole('button', { name: 'Hand in' })).toBeDisabled()
+  })
+
+  test('that comes back out of the history with a text typed here says that the text stays in this browser', async () => {
+    actions.saveLetter.mockRejectedValue(new TypeError('Failed to fetch'))
+    await show({ first: letter(), mode: 'practice' })
+    write('Hier getippt.')
+    await pass(2_000)
+    actions.readWriting.mockRejectedValue(new TypeError('Failed to fetch'))
+    act(() => void window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true })))
+    await pass(1_000)
+    expect(screen.getByText(/^This page can't reach the site right now/)).toBeVisible()
+    expect(screen.getByText('Until then your text stays in this browser.')).toBeVisible()
+    expect(screen.getByRole('textbox', { name: 'Your letter' })).toHaveValue('Hier getippt.')
+  })
 })
 
 describe('a text that another page left in this browser', () => {
@@ -309,7 +340,10 @@ describe('a text that did not arrive', () => {
       await conflict()
       const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
       act(() => void window.dispatchEvent(new Event('offline')))
-      expect(screen.getAllByRole('button', { name: 'Go on with this text (it is saved once you are online)' })).toHaveLength(2)
+      // The other text is saved already.
+      const [mine, other] = ['The text on this page', 'The text from another window'].map((name) => within(screen.getByRole('region', { name })))
+      expect(mine.getByRole('button', { name: 'Go on with this text (it is saved once you are online)' })).toBeVisible()
+      expect(other.getByRole('button', { name: 'Go on with this text' })).toBeVisible()
       online.mockRestore()
     })
 
