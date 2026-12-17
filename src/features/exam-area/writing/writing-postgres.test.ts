@@ -137,6 +137,15 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
       expect(Math.abs(first!.savedAt - Date.now())).toBeLessThan(60_000)
     })
 
+    test('that is longer than any letter is not taken, and the page is told so', async () => {
+      const service = serviceOf(learner, ['exam'])
+      const { id, revision } = await begun(service)
+      const long = { base: revision, id, letter: { plan, text: 'x'.repeat(4_001) }, revision: 'r1' }
+      expect(await service.save(long)).toEqual({ kind: 'not-taken' })
+      expect(await service.handIn(long)).toEqual({ kind: 'not-taken' })
+      expect((await opened(service)).first).toMatchObject({ revision, state: 'draft' })
+    })
+
     test('with half an emoji is saved and handed in all the same', async () => {
       const service = serviceOf(learner, ['exam'])
       const { id, revision } = await begun(service)

@@ -117,7 +117,8 @@ export class WritingService {
 
   async save(value: unknown): Promise<SaveResult> {
     const sent = parseSent(value)
-    if (!sent) return { kind: 'closed' }
+    // The page checks the same, so the text came from a page of another version of the site. It must not be lost.
+    if (!sent) return { kind: 'not-taken' }
     if (await this.submissions.save(sent)) return { kind: 'saved' }
     return { kind: (await this.submissions.findOne(sent.id))?.state === 'draft' ? 'other-copy' : 'closed' }
   }
@@ -125,8 +126,9 @@ export class WritingService {
   /** Ends the writing. The letter waits for its grade, or is kept with the reason why there is none. */
   async handIn(value: unknown): Promise<HandInResult> {
     const sent = parseSent(value)
-    const stored = sent && (await this.submissions.findOne(sent.id))
-    if (!sent || !stored) return { kind: 'closed' }
+    if (!sent) return { kind: 'not-taken' }
+    const stored = await this.submissions.findOne(sent.id)
+    if (!stored) return { kind: 'closed' }
     if (stored.version === 2 && (await this.isUnchanged(stored, sent.letter.text))) return { kind: 'unchanged' }
 
     const handedIn = await this.next(sent.letter.text)
