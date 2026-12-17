@@ -471,9 +471,8 @@ word's card types) and `SchedulerProvider` (`scheduler.ts`).
   a retry.
 - **Learnt**: a word's review state is introduced at its first card and has
   the lowest stability of its card set (one `GROUP BY` query over the card
-  types of `wordCardTypes`: collocation and form cards don't count);
-  `learningStageOf`
-  makes it learnt from 21 days. The lowest, because a word is only solidly
+  types of `wordCardTypes`: collocation, form and pattern cards don't count);
+  `learningStageOf` makes it learnt from 21 days. The lowest, because a word is only solidly
   remembered when every part of it is (a noun whose meaning is at 30 days but
   whose plural is at 5 is still being learnt); a lapse brings it back to
   learning.
@@ -659,7 +658,8 @@ a word: the article and noun in one case (*mit ___ (die Frau)*, Dativ, definite
   still as it was read, so of two sessions at once the first decides and both
   ask the same. The preview chooses without storing.
 - **Reading the nouns** (`patterns-repository.ts`): one query per session or
-  preview, for the whole vocabulary, only with the option on and a pattern card
+  preview (two in a session that adds words to the vocabulary), for the whole
+  vocabulary, only with the option on and a pattern card
   due or a pattern still without one. With the option off review makes the
   queries it made before.
 - **Screen** (`pattern-card.tsx`): the typed fields and the checked answer of
