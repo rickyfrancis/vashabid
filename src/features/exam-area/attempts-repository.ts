@@ -7,7 +7,7 @@ import type { ActingLearner } from '@/features/learning/repository'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import { dayOfStored, storedDay, type Day } from './days'
 import type { Paper } from './results/paper'
-import type { SpeakingDone } from './speaking/order'
+import type { TaskDone } from './speaking/order'
 
 export type StoredPaper = Paper & { id: number }
 
@@ -25,7 +25,7 @@ export class PayloadExamAttempts {
     private readonly payload = getPayloadClient,
   ) {}
 
-  async findSpeaking(): Promise<SpeakingDone[]> {
+  async findSpeaking(): Promise<TaskDone[]> {
     const { docs } = await (await this.payload()).find({
       collection: 'exam-attempts',
       depth: 0,
@@ -41,9 +41,9 @@ export class PayloadExamAttempts {
   async saveSpeaking(task: number, day: Day): Promise<void> {
     const { drizzle } = (await this.payload()).db as unknown as { drizzle: DrizzleExecutor }
     await drizzle.execute(sql`
-      INSERT INTO "exam_attempts" ("learner_id", "kind", "task_id", "day", "updated_at", "created_at")
-      VALUES (${Number(this.learner.id)}, 'speaking', ${task}, ${storedDay(day)}::timestamptz, now(), now())
-      ON CONFLICT ("learner_id", "task_id", "day") DO NOTHING
+      INSERT INTO "exam_attempts" ("learner_id", "kind", "task_id", "day", "attempt_number", "updated_at", "created_at")
+      VALUES (${Number(this.learner.id)}, 'speaking', ${task}, ${storedDay(day)}::timestamptz, 1, now(), now())
+      ON CONFLICT ("learner_id", "task_id", "day", "attempt_number") DO NOTHING
     `)
   }
   private ownPaper(id: number): Where {

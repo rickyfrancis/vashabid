@@ -5,6 +5,7 @@ import { act, fireEvent, render, screen, within } from '@/test/render'
 import bnMessages from '../../../../messages/bn.json'
 import enMessages from '../../../../messages/en.json'
 import type { StoredPaper } from '../attempts-repository'
+import type { ItemTaskOverview } from '../item-tasks/service'
 import { ResultsPageContent } from './results-page-content'
 
 const { actions } = vi.hoisted(() => ({ actions: { deletePaper: vi.fn(), savePaper: vi.fn() } }))
@@ -13,10 +14,10 @@ vi.mock('./actions', () => actions)
 const whole: StoredPaper = { day: '2026-06-01', id: 5, name: 'Satz 1', points: { 'hoeren-lesen': 30, schreiben: 6, sprechen: 74.5 } }
 const partly: StoredPaper = { day: '2026-05-01', id: 4, name: null, points: { 'hoeren-lesen': 33, schreiben: null, sprechen: null } }
 
-const show = (papers: StoredPaper[], locale: 'bn' | 'en' = 'en') =>
+const show = (papers: StoredPaper[], locale: 'bn' | 'en' = 'en', reading: ItemTaskOverview['firstTry'] = {}) =>
   render(
     <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
-      <ResultsPageContent papers={papers} today="2026-06-10" />
+      <ResultsPageContent papers={papers} reading={reading} today="2026-06-10" />
     </NextIntlClientProvider>,
   )
 const click = (element: HTMLElement) => act(async () => void fireEvent.click(element))
@@ -44,6 +45,14 @@ describe('the page Results (#136)', () => {
       'Writing: 1 point more, for A2',
       'Speaking: 0.5 points more, for B1',
     ])
+  })
+
+  test.each([
+    ['en', 'Reading: right at first try', ['Lesen Teil 1not enough yet', 'Lesen Teil 28 of 11 right', 'Lesen Teil 3not enough yet', 'Lesen Teil 4not enough yet', 'Lesen Teil 5not enough yet']],
+    ['bn', 'পড়া: প্রথম চেষ্টায় সঠিক', ['Lesen Teil 1এখনো যথেষ্ট নয়', 'Lesen Teil 2১১টির মধ্যে ৮টি সঠিক', 'Lesen Teil 3এখনো যথেষ্ট নয়', 'Lesen Teil 4এখনো যথেষ্ট নয়', 'Lesen Teil 5এখনো যথেষ্ট নয়']],
+  ] as const)('says for each part of reading how much was right at first try, and where there is too little to say (#139, %s)', (locale, name, rows) => {
+    show([], locale, { 'lesen-1': { isEnough: false, right: 4, total: 5 }, 'lesen-2': { isEnough: true, right: 8, total: 11 } })
+    expect(within(screen.getByRole('table', { name })).getAllByRole('row').map((row) => row.textContent)).toEqual(rows)
   })
 
   test('a part that was not done gives no overall result', () => {

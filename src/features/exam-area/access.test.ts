@@ -62,7 +62,8 @@ describe.each([
       const call = loaded[name] as (...args: unknown[]) => unknown
       expect(await isNotFound(() => (/^[A-Z]+$/.test(name) ? call(request, props()) : call(props()))), name).toBe(true)
     }
-  })
+    // The first one loads most of the site.
+  }, 30_000)
 
   test.each(actionFiles)('no action of %s does anything', async (file) => {
     getSession.mockResolvedValue(session)

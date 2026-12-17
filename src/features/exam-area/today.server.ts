@@ -13,6 +13,7 @@ import { endOfSiteDay } from './days'
 import { nextTopic } from './next-topic'
 import type { DayBasis } from './plan'
 import { PayloadExamProfiles } from './profile-repository'
+import { readingServiceFor } from './reading/service'
 import { speakingServiceFor } from './speaking/service'
 import { taskOfTheDay } from './speaking/turn'
 import { TodayService, type DaySource } from './today-service'
@@ -62,6 +63,7 @@ async function speakingFor(session: Session, day: string, kept: DayBasis['speaki
 export const sourceFor = (session: Session): DaySource => ({
   cards: cardsUntilTheEndOf,
   grammar: (kept) => grammarFor(session, kept),
+  lesen: (kept) => readingServiceFor(session.user).items.suggestion(new Date(), kept),
   nextCards,
   readingBatch: batchToRead,
   shadowing: async () => (await getShadowingSentences({})).sentences.length > 0,

@@ -2,29 +2,67 @@ import { ExternalLink } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 
 import { buttonStyles, Card } from '@/components/ui'
-import { examParts, examTopics } from '@/features/exam/parts'
+import { examParts, examTopics, type ExamTopic } from '@/features/exam/parts'
 import { Link } from '@/features/i18n/navigation'
 import { ExamPageFrame } from './exam-page-frame'
-import type { PractisedSpeakingTask } from './speaking/order'
+import type { ItemTaskOverview } from './item-tasks/service'
+import { readingParts, type ReadingPart } from './reading/types'
+import type { Practised, PractisedSpeakingTask } from './speaking/order'
 import { speakingParts, type SpeakingPart } from './speaking/run'
 
 /** The makers' page with their practice exams: linked to, never copied. */
 const OFFICIAL_PRACTICE =
   'https://www.gast.de/de/forschung-entwicklung/entwicklung/auftraege/deutsch-test-fuer-zuwanderer-dtz/der-dtz-auf-einen-blick'
 
-export function PractisePageContent({ tasks }: { tasks: PractisedSpeakingTask[] }) {
+export function PractisePageContent({ reading, tasks }: { reading: ItemTaskOverview; tasks: PractisedSpeakingTask[] }) {
   const t = useTranslations('ExamArea.practise')
   const locale = useLocale()
 
   return (
     <ExamPageFrame title={t('title')}>
+      <section aria-labelledby="reading-title" className="space-y-4">
+        <div>
+          <h2 className="font-display text-2xl font-semibold text-foreground" id="reading-title">
+            {t('readingTitle')} <span className="text-base font-normal text-muted" lang="de">(Lesen)</span>
+          </h2>
+          <p className="mt-1 leading-7 text-muted">{t(reading.tasks.length > 0 ? 'readingIntro' : 'noReadingTasks')}</p>
+        </div>
+        {reading.open.map(({ attempt, part }) => (
+          <Link
+            className={buttonStyles({ className: 'w-full', size: 'lg' })}
+            href={`/exam/practise/reading/attempt/${attempt}`}
+            key={attempt}
+          >
+            {t('goOnLabel', { part: examParts[part].label })}
+          </Link>
+        ))}
+        {reading.again.length > 0 ? (
+          <Card className="p-4">
+            <h3 className="text-lg font-semibold text-foreground" id="again-title">{t('againTitle')}</h3>
+            <ul aria-labelledby="again-title" className="divide-y divide-border">
+              {reading.again.map(({ id, items, part, topic }) => (
+                <li key={id}>
+                  <Link className="flex min-h-12 items-center justify-between gap-3 py-2" href={`/exam/practise/reading/${id}`}>
+                    <span className="font-semibold text-foreground underline underline-offset-4" lang="de">{examParts[part].label}: {examTopics[topic]}</span>
+                    <span className="shrink-0 text-sm text-muted">{t('againItems', { count: items })}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        ) : null}
+        {reading.tasks.length > 0
+          ? readingParts.map((part) => <PartCard area="reading" key={part} part={part} tasks={reading.tasks.filter((task) => task.part === part)} />)
+          : null}
+      </section>
+
       <section aria-labelledby="speaking-title" className="space-y-4">
         <div>
           <h2 className="font-display text-2xl font-semibold text-foreground" id="speaking-title">{t('speakingTitle')}</h2>
           <p className="mt-1 leading-7 text-muted">{t(tasks.length > 0 ? 'speakingIntro' : 'noTasks')}</p>
         </div>
         {tasks.length > 0
-          ? speakingParts.map((part) => <PartCard key={part} part={part} tasks={tasks.filter((task) => task.part === part)} />)
+          ? speakingParts.map((part) => <PartCard area="speaking" key={part} part={part} tasks={tasks.filter((task) => task.part === part)} />)
           : null}
       </section>
 
@@ -50,13 +88,13 @@ export function PractisePageContent({ tasks }: { tasks: PractisedSpeakingTask[] 
   )
 }
 
-/** One part of *Sprechen*: the task to do next, and all of them in the same order. */
-function PartCard({ part, tasks }: { part: SpeakingPart; tasks: PractisedSpeakingTask[] }) {
+/** One part of the exam: the task to do next, and all of them in the same order. */
+function PartCard({ area, part, tasks }: { area: 'reading' | 'speaking'; part: ReadingPart | SpeakingPart; tasks: Practised<{ id: number; topic: ExamTopic }>[] }) {
   const t = useTranslations('ExamArea.practise')
   const titleId = `${part}-title`
   const { label } = examParts[part]
   const [first] = tasks
-  const hrefOf = (id: number) => `/exam/practise/speaking/${id}`
+  const hrefOf = (id: number) => `/exam/practise/${area}/${id}`
 
   return (
     <Card aria-labelledby={titleId} className="p-4" role="region">

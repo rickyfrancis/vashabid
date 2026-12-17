@@ -1454,8 +1454,8 @@ are the exam area, below.
 
 ## Exam area
 
-The learner pages of exam practice (#136): `/exam` (Today), `/exam/practise`, `/exam/practise/speaking/<task>` and
-`/exam/results`, in `src/features/exam-area/`. "Words" leads to the review the site already has.
+The learner pages of exam practice (#136): `/exam` (Today), `/exam/practise`, `/exam/practise/speaking/<task>`,
+`/exam/practise/reading/<task>` with `/exam/practise/reading/attempt/<attempt>` (#139) and `/exam/results`, in `src/features/exam-area/`. "Words" leads to the review the site already has.
 
 - **Access.** Every page, its `generateMetadata` and every action starts with `requireFeature('exam')`, because a layout
   does not guard an action. `access.test.ts` finds the pages, routes and action files by itself and calls each one without the feature,
@@ -1465,7 +1465,7 @@ The learner pages of exam practice (#136): `/exam` (Today), `/exam/practise`, `/
 - **Days** (`days.ts`) are those of `Europe/Berlin`, where the exam is, stored as midnight UTC of that date. The review
   keeps its UTC day.
 - **The plan for the day** (`plan.ts`) is pure: what there is to do (`DayBasis`), the day and the minutes give the same
-  plan every time. `today.server.ts` asks the review, the grammar path, the reading pool, shadowing and the speaking tasks. The first
+  plan every time. `today.server.ts` asks the review, the grammar path, the reading pool, shadowing, the speaking tasks and `item-tasks/`. The first
   visit of a day stores that basis in the exam profile, so the plan stays while its entries get done. Later visits replace
   only what is gone. The profile also keeps what the plan has `shown`, in that order: what arrives later only gets free
   time. What was ticked stays with any time, also after the tick is taken back. The next day's plan overwrites all this, so
@@ -1475,11 +1475,37 @@ The learner pages of exam practice (#136): `/exam` (Today), `/exam/practise`, `/
   time as a parameter. The screen adds the ticking and, where the browser has it, the wake lock. Whatever
   comes onto the page gets the focus and is in view (`use-arrival.ts`). Possible answers
   are fetched by an action only when somebody asks. Names and speech never leave the browser; finishing stores the task and the day.
+- **Tasks with exam items** (`item-tasks/`, #139) knows nothing of reading, so that listening and whole exams can use it.
+  - `ItemTaskService` begins an attempt, keeps answers as they are given, and checks them. What it returns before
+    checking has no right answer, explanation or title; a Postgres test looks for every one of them, and the e2e test does so in
+    everything the browser receives.
+  - `rules.ts` holds what is accepted as an answer and the minutes of each part under exam conditions, the 45 minutes of
+    *Lesen* shared out in one table. The deadline is a time in the database. Answers are refused from 5 seconds after it.
+  - No job runs at the deadline: the screen hands in by itself, and an attempt that nobody came back to is handed in at the next
+    read, as of its deadline.
+  - Beginning is decided in one SQL statement, saving and finishing lock the row, so two windows can't begin one task twice or
+    lose an answer. A task has at most one open attempt.
+  - `progress.ts` is pure: right at first try, when what was wrong comes back (after 3 days, then after 10), and which part
+    needs practice most.
+  - The page sends answers to a route and not to a server action: `ask-server.ts` gives up a request after 10 seconds, and
+    Next.js would let every later action wait for one that hangs. The route takes JSON only. It says why it refuses (signed out, feature
+    switched off) instead of "not found", and answers handing in with the result, so the page never reloads with answers in it.
+  - Of two windows, or of requests that arrive late, the answer **given last** counts. Each change carries the time it was made
+    at (`answeredAt`), by the server's clock and always more than any the page knows for that item. The server keeps the time
+    with the answer, under a lock on the attempt, and refuses an older one (`withChanges`).
+  - `use-attempt.ts` only keeps the changes made on the page that the server has not confirmed (`notKept`), and sends them
+    until it has: at once when there is a connection again, else every 3 seconds. One request is on its way at a time. For the
+    rest the page shows what the server has. Once the time is over, the page says what may not have arrived; only the result
+    says what does not count.
+  - Practice without an answer yet can begin anew, also under exam conditions. Any other open attempt goes on as it is.
+- **Reading** (`reading/`) adds the page: the texts beside the items, the words of a text that Vashabid has (found by the token
+  linker of the examples; only their slug goes to the browser, the meaning on request and in practice only), and the **proving
+  passage**. The task has no field for it, so a quotation in the explanation is marked where it stands exactly once in the texts.
 - **Results** (`results/`). `paper.ts` checks the typed points by the table of `src/features/exam/scoring.ts` and takes
   levels and the overall result from there. What is missing for B1 is found by asking that module about every way up, so the rule
   is written down once.
-- **Collections** `exam-profiles` (one per learner) and `exam-attempts` (`kind`: `speaking` or `paper`; attempts on
-  screen, #51, can become a third). Learners read their own through the API; only the site writes them.
+- **Collections** `exam-profiles` (one per learner) and `exam-attempts` (`kind`: `speaking`,
+  `paper` or `items`, the answers to one task). Learners read their own through the API; only the site writes them.
 
 ## CMS content foundations
 

@@ -529,6 +529,21 @@ Tomorrow has a plan of its own, so nothing piles up. A **short day** has half th
 _Avoid_: schedule, streak, batch path
 
 **Exam attempt**:
-Something a learner did for the exam on one day: a speaking task they finished, or a practice exam on paper with the
-points they typed in. A level area that was not done has no points, and then there is no overall result.
+Something a learner did for the exam on one day: a speaking task they finished, their answers to a task with exam items
+from beginning it to having it checked, or a practice exam on paper with the points they typed in. A level area that was
+not done has no points, and then there is no overall result.
 _Avoid_: exercise result, score
+
+**Right at first try**:
+How many exam items of one part the learner answered right in tasks they had never begun before. A **repetition**, the whole
+task once more or only what was wrong, never changes it. With fewer than 10 items it says "not enough yet".
+_Avoid_: score, success rate, average over several parts
+
+**Exam conditions**:
+Doing an exam task as in the exam: with a time limit that the server holds, without the meanings of words, and handed in by
+itself at the end. Everything else is practice, which has no clock.
+_Avoid_: exam mode, test mode
+
+**Proving passage**:
+The words in the text of an exam task that show why an answer is right, marked after checking.
+_Avoid_: evidence, solution

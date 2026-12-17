@@ -18,7 +18,7 @@ vi.mock('@/features/i18n/navigation', () => ({
 }))
 
 const today: TodayView = {
-  basis: { cards: 12, grammar: { name: 'Adjektivendungen', slug: 'adjective-endings' }, readingBatch: null, shadowing: false, speaking: { id: 9, part: 'sprechen-2' } },
+  basis: { cards: 12, grammar: { name: 'Adjektivendungen', slug: 'adjective-endings' }, lesen: null, readingBatch: null, shadowing: false, speaking: { id: 9, part: 'sprechen-2' } },
   day: '2026-06-01',
   daysLeft: 10,
   leftOut: [],
@@ -57,6 +57,12 @@ describe('the page Today (#136)', () => {
     expect(within(plan).getByText('12 cards today')).toBeVisible()
     expect(within(plan).getByText('40 min')).toBeVisible()
     expect(screen.getByText('About 63 of 120 minutes')).toBeVisible()
+  })
+
+  test('a reading task is named by its part (#139)', () => {
+    const entries = [{ href: '/exam/practise/reading/21', kind: 'lesen' as const, minutes: 20, ticked: false }]
+    show({ basis: { ...today.basis, lesen: { id: 21, part: 'lesen-4' } }, entries })
+    expect(screen.getByRole('link', { name: 'Reading task: Lesen Teil 4' })).toHaveAttribute('href', '/exam/practise/reading/21')
   })
 
   test.each([

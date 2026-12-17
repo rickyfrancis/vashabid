@@ -1,3 +1,4 @@
+import type { ExamPart } from '@/features/exam/parts'
 import type { SpeakingPart } from './speaking/run'
 import { dayNumber, type Day } from './days'
 
@@ -10,6 +11,8 @@ export interface DayBasis {
   cards: number
   /** The next grammar topic. */
   grammar: { name: string; slug: string } | null
+  /** A task of *Lesen*, in the part that needs it most (#139). */
+  lesen: { id: number; part: ExamPart } | null
   /** The batch whose sentences there are to read. */
   readingBatch: null | number
   /** Whether there are sentences to repeat. */
@@ -17,7 +20,7 @@ export interface DayBasis {
   speaking: { id: number; part: SpeakingPart } | null
 }
 
-export const planKinds = ['review', 'grammar', 'speaking', 'shadowing', 'reading'] as const
+export const planKinds = ['review', 'grammar', 'lesen', 'speaking', 'shadowing', 'reading'] as const
 export type PlanKind = (typeof planKinds)[number]
 
 export interface PlanEntry {
@@ -34,6 +37,7 @@ const CARDS_PER_MINUTE = 4
  */
 const rules: Record<PlanKind, (basis: DayBasis) => { href: null | string; least: number; most: number }> = {
   grammar: ({ grammar }) => ({ href: grammar && `/grammar/${grammar.slug}`, least: 15, most: 40 }),
+  lesen: ({ lesen }) => ({ href: lesen ? `/exam/practise/reading/${lesen.id}` : null, least: 10, most: 20 }),
   reading: ({ readingBatch }) => ({ href: readingBatch === null ? null : `/batches/${readingBatch}/reading`, least: 5, most: 15 }),
   review: ({ cards }) => {
     const needed = Math.ceil(cards / CARDS_PER_MINUTE)

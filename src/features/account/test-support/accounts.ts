@@ -13,6 +13,8 @@ export interface TestAccount {
 
 /** The content the accounts' data points at. */
 export interface TestContent {
+  /** An exam task whose title tells what happens in it. */
+  examTask: number
   example: number
   exercise: number
   partner: number
@@ -70,6 +72,7 @@ export async function createContent(payload: Payload): Promise<TestContent> {
   const [first, partner] = [await word('der Strand', 'Strand'), await word('die Angst', 'Angst')]
   const topic = await make(payload, 'grammar-topics', { englishTitle: 'Dative', name: 'Dativ', slug: 'dativ' }, draft)
   return {
+    examTask: await make(payload, 'exam-tasks', { level: 'A2', part: 'lesen-2', pool: 'practice', title: 'Alle finden einen Kurs', topic: 'freizeit' }, draft),
     example: await make(payload, 'examples', { germanSentence: 'Der Strand ist lang.', kind: 'learner-sentence', word: first }, draft),
     exercise: await make(payload, 'grammar-exercises', { prompt: 'Ich helfe ___ Mann.', topic }, draft),
     partner,
@@ -134,6 +137,10 @@ export async function fillAccount(payload: Payload, { email, id }: TestAccount, 
 
   await make(payload, 'exam-profiles', { ...own, examDate: '2026-12-31T00:00:00.000Z', minutesPerDay: 60 })
   await make(payload, 'exam-attempts', { ...own, day: '2026-12-01T00:00:00.000Z', kind: 'paper', name: `paper of ${email}`, sprechen: 74.5 })
+  await make(payload, 'exam-attempts', {
+    ...own, answeredAt: { 0: 1, 1: 2 }, answers: { 0: 'a', 1: 'x' }, asked: [0, 1], attemptNumber: 1, day: '2026-12-02T00:00:00.000Z', finishedAt: AT, kind: 'items',
+    mode: 'exam', part: 'lesen-2', results: { 0: true, 1: false }, startedAt: AT, task: content.examTask,
+  })
 
   await make(payload, 'account-links', { expiresAt: AT, kind: 'confirm-address', tokenHash: `hash of the link of ${id}`, user: id })
 

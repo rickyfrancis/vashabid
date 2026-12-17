@@ -35,6 +35,7 @@ export interface DaySource {
   /** All cards that come up until that day ends. */
   cards(day: Day): Promise<number>
   grammar(kept: DayBasis['grammar']): Promise<DayBasis['grammar']>
+  lesen(kept: DayBasis['lesen']): Promise<DayBasis['lesen']>
   /** When there are cards to review, until that day ends. */
   nextCards(now: Date, day: Day): Promise<'now' | Date | null>
   readingBatch(kept: DayBasis['readingBatch']): Promise<DayBasis['readingBatch']>
@@ -42,7 +43,7 @@ export interface DaySource {
   speaking(day: Day, kept: DayBasis['speaking']): Promise<DayBasis['speaking']>
 }
 
-const nothingYet: DayBasis = { cards: 0, grammar: null, readingBatch: null, shadowing: false, speaking: null }
+const nothingYet: DayBasis = { cards: 0, grammar: null, lesen: null, readingBatch: null, shadowing: false, speaking: null }
 
 const MINUTE = 60_000
 
@@ -81,7 +82,8 @@ export class TodayService {
   private async planOf(day: Day): Promise<StoredExamProfile & { planned: StoredPlan }> {
     let stored = await this.profiles.find()
     const before = stored?.planned?.day === day ? stored.planned : null
-    const basis = await this.basisOf(day, before?.basis ?? nothingYet, before?.ticked ?? [])
+    // A day that began before there was something new to do has no field for it.
+    const basis = await this.basisOf(day, { ...nothingYet, ...before?.basis }, before?.ticked ?? [])
     if (!before || !isDeepStrictEqual(basis, before.basis)) {
       await (before ? this.profiles.changeBasis(day, basis) : this.profiles.beginDay(day, basis))
       stored = await this.profiles.find()
@@ -94,14 +96,15 @@ export class TodayService {
   private async basisOf(day: Day, kept: DayBasis, ticked: readonly PlanKind[]): Promise<DayBasis> {
     const done = (kind: PlanKind) => ticked.includes(kind)
     const { source } = this
-    const [cards, grammar, readingBatch, shadowing, speaking] = await Promise.all([
+    const [cards, grammar, lesen, readingBatch, shadowing, speaking] = await Promise.all([
       kept.cards > 0 ? kept.cards : source.cards(day),
       done('grammar') ? kept.grammar : source.grammar(kept.grammar),
+      done('lesen') ? kept.lesen : source.lesen(kept.lesen),
       done('reading') ? kept.readingBatch : source.readingBatch(kept.readingBatch),
       done('shadowing') ? kept.shadowing : source.shadowing(),
       done('speaking') ? kept.speaking : source.speaking(day, kept.speaking),
     ])
-    return { cards, grammar, readingBatch, shadowing, speaking }
+    return { cards, grammar, lesen, readingBatch, shadowing, speaking }
   }
 
   saveProfile(profile: ExamProfileInput): Promise<void> {
