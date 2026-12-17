@@ -559,8 +559,8 @@ task once more or only what was wrong, never changes it. With fewer than 10 item
 _Avoid_: score, success rate, average over several parts
 
 **Exam conditions**:
-Doing an exam task as in the exam: with a time limit that the server holds, without the meanings of words, and handed in by
-itself at the end. Everything else is practice, which has no clock.
+Doing an exam task as in the exam: with a time limit and without the meanings of words. A reading task is handed in by itself
+when the server's time is up; a letter locks at 0:00 and stays a draft until the learner hands it in. Everything else is practice, which has no clock.
 _Avoid_: exam mode, test mode
 
 **Proving passage**:
