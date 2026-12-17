@@ -8,7 +8,7 @@ import type { ExamTaskView } from '@/features/exam/types'
 import type { ActingLearner } from '@/features/learning/repository'
 import { siteDay, type Day } from '../days'
 import { inPractiseOrder, type Practised } from '../speaking/order'
-import { againOn, firstTry, type FinishedAttempt, type FirstTry } from './progress'
+import { againOn, firstTry, partToPractise, type FinishedAttempt, type FirstTry } from './progress'
 import { ItemTaskRepository, PayloadItemAttempts, type StoredItemAttempt } from './repository'
 import { attemptModes, cleanChanges, deadlineFor, graded, isOver, msLeft, type AnswerableTask, type AttemptMode } from './rules'
 import type { AttemptView, ItemTaskView, ListedItemTask, SavedAnswers } from './types'
@@ -55,6 +55,23 @@ export class ItemTaskService {
       open: attempts.flatMap(({ finishedAt, id, part, task }) => (finishedAt === null && tasks.some((offered) => offered.id === task) ? [{ attempt: id, part }] : [])),
       tasks: inPractiseOrder(tasks, seen).map((task) => ({ ...task, timesDone: finishedOf(attempts, task.id).length })),
     }
+  }
+
+  /** A task of the part that needs practice most: one with something due again first, then one never seen; null without tasks. */
+  async suggestion(now: Date): Promise<null | { id: number; part: ExamPart }> {
+    const { again, firstTry: first, tasks } = await this.overview(now)
+    const offered = [...again, ...tasks]
+    const part = partToPractise(
+      this.parts.flatMap((key) => {
+        const ofPart = tasks.filter((task) => task.part === key)
+        const result = first[key]
+        return ofPart.length > 0 && result
+          ? [{ firstTry: result, hasNew: again.some((task) => task.part === key) || ofPart.some(({ timesDone }) => timesDone === 0), part: key }]
+          : []
+      }),
+    )
+    const task = offered.find((each) => each.part === part)
+    return task ? { id: task.id, part: task.part } : null
   }
 
   /** A task to begin, without what is in it; null when there is none for practice. */

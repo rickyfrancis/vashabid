@@ -97,8 +97,9 @@ export function TodayPlan({ today }: { today: TodayView }) {
   )
 }
 
-function entryName(t: ReturnType<typeof useTranslations<'ExamArea.today'>>, kind: PlanKind, { grammar, speaking }: DayBasis): string {
+function entryName(t: ReturnType<typeof useTranslations<'ExamArea.today'>>, kind: PlanKind, { grammar, lesen, speaking }: DayBasis): string {
   if (kind === 'grammar') return t('entries.grammar', { name: grammar?.name ?? '' })
+  if (kind === 'lesen') return t('entries.lesen', { part: lesen ? examParts[lesen.part].label : '' })
   if (kind === 'speaking') return t('entries.speaking', { part: speaking ? examParts[speaking.part].label : '' })
   return t(`entries.${kind}`)
 }

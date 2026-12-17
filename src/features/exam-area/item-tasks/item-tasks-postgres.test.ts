@@ -40,6 +40,7 @@ describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postg
   test('without exam tasks there is nothing to do, and nothing to begin', async () => {
     const service = serviceOf(learner)
     expect((await service.overview(morning)).tasks).toEqual([])
+    expect(await service.suggestion(morning)).toBeNull()
     expect(await service.begin(1, 'practice', morning)).toBeNull()
     expect(await service.attempt(1, morning)).toBeNull()
     expect(await service.save(1, { 0: 'a' }, morning)).toEqual({ kind: 'gone' })
@@ -208,6 +209,20 @@ describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postg
       await begin(learner, 'frei-1')
       expect((await service.overview(morning)).firstTry).toMatchObject({ 'lesen-1': none, 'lesen-4': { isEnough: false, right: 1, total: 3 } })
       expect((await service.overview(morning)).tasks.find(({ id }) => id === ids['frei-4'])).toMatchObject({ timesDone: 2 })
+    })
+
+    test('for today there is a task of the part that needs it most, what is due first', async () => {
+      const service = serviceOf(learner)
+      const done = async (key: string, answers: object, now: Date) => service.finish(await begin(learner, key, 'practice', now), answers, now)
+      // Nothing is known yet: the first part. Then the parts that are known least.
+      expect(await service.suggestion(morning)).toEqual({ id: ids['frei-1'], part: 'lesen-1' })
+      await done('frei-1', { 0: 'a', 1: 'c', 2: 'b', 3: 'b', 4: 'a' }, morning)
+      expect(await service.suggestion(morning)).toEqual({ id: ids['frei-2'], part: 'lesen-2' })
+      for (const key of ['frei-2', 'beispiel-lesen-3', 'frei-5']) await done(key, {}, morning)
+      expect(await service.suggestion(morning)).toEqual({ id: ids['frei-4'], part: 'lesen-4' })
+      await done('frei-4', { 0: 'richtig', 1: 'falsch', 2: 'falsch' }, morning)
+      // Every task is done; three days later the wrong ones are due, and Teil 3 is known least of those.
+      expect(await service.suggestion(at('04T10:00:00'))).toEqual({ id: ids['beispiel-lesen-3'], part: 'lesen-3' })
     })
 
     describe('under exam conditions', () => {

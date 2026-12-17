@@ -57,6 +57,12 @@ describe('the page Today (#136)', () => {
     expect(screen.getByText('About 63 of 120 minutes')).toBeVisible()
   })
 
+  test('a reading task is named by its part (#139)', () => {
+    const entries = [{ href: '/exam/practise/reading/21', kind: 'lesen' as const, minutes: 20, ticked: false }]
+    show({ basis: { ...today.basis, lesen: { id: 21, part: 'lesen-4' } }, entries })
+    expect(screen.getByRole('link', { name: 'Reading task: Lesen Teil 4' })).toHaveAttribute('href', '/exam/practise/reading/21')
+  })
+
   test.each([
     [10, '10 days until the exam'],
     [1, '1 day until the exam'],

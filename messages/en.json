@@ -1453,7 +1453,8 @@
         "grammar": "Grammar: {name}",
         "speaking": "Speaking for two: {part}",
         "shadowing": "Listen and repeat sentences",
-        "reading": "Read and listen to sentences"
+        "reading": "Read and listen to sentences",
+        "lesen": "Reading task: {part}"
       },
       "cards": "{count, plural, one {# card is waiting} other {# cards are waiting}}",
       "tick": "Done: {entry}",

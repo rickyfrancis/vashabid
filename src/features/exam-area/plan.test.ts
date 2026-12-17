@@ -5,11 +5,12 @@ import { planDay, type DayBasis } from './plan'
 const everything: DayBasis = {
   cards: 60,
   grammar: { name: 'Adjektivendungen', slug: 'adjective-endings' },
+  lesen: { id: 21, part: 'lesen-4' },
   readingBatch: 3,
   shadowing: true,
   speaking: { id: 9, part: 'sprechen-2' },
 }
-const nothing: DayBasis = { cards: 0, grammar: null, readingBatch: null, shadowing: false, speaking: null }
+const nothing: DayBasis = { cards: 0, grammar: null, lesen: null, readingBatch: null, shadowing: false, speaking: null }
 const day = '2026-06-01'
 const sum = (entries: { minutes: number }[]) => entries.reduce((total, { minutes }) => total + minutes, 0)
 
@@ -18,6 +19,7 @@ describe('the plan for a day (#136)', () => {
     expect(planDay({ basis: everything, day, minutes: 120, shortDay: false }).map(({ href, kind }) => [kind, href])).toEqual([
       ['review', '/review'],
       ['grammar', '/grammar/adjective-endings'],
+      ['lesen', '/exam/practise/reading/21'],
       ['speaking', '/exam/practise/speaking/9'],
       ['shadowing', '/shadowing'],
       ['reading', '/batches/3/reading'],
@@ -27,8 +29,14 @@ describe('the plan for a day (#136)', () => {
   test('leaves out what there is nothing of', () => {
     const kinds = (basis: Partial<DayBasis>) => planDay({ basis: { ...everything, ...basis }, day, minutes: 120, shortDay: false }).map(({ kind }) => kind)
     expect(kinds({ cards: 0 })).not.toContain('review')
-    expect(kinds({ speaking: null })).toEqual(['review', 'grammar', 'shadowing', 'reading'])
+    expect(kinds({ speaking: null })).toEqual(['review', 'grammar', 'lesen', 'shadowing', 'reading'])
+    expect(kinds({ lesen: null })).not.toContain('lesen')
     expect(planDay({ basis: nothing, day, minutes: 120, shortDay: false })).toEqual([])
+  })
+
+  test('a day that began before there was reading practice keeps its plan', () => {
+    const { lesen: _, ...before } = everything
+    expect(planDay({ basis: before as DayBasis, day, minutes: 120, shortDay: false }).map(({ kind }) => kind)).toEqual(['review', 'grammar', 'speaking', 'shadowing', 'reading'])
   })
 
   test('a review takes as long as its cards: four a minute, at most 40 minutes', () => {
@@ -61,9 +69,9 @@ describe('the plan for a day (#136)', () => {
   })
 
   test('with little time the reviews stay, and the rest takes turns from day to day', () => {
-    const days = ['2026-06-01', '2026-06-02', '2026-06-03', '2026-06-04']
+    const days = ['2026-06-01', '2026-06-02', '2026-06-03', '2026-06-04', '2026-06-05']
     const plans = days.map((date) => planDay({ basis: everything, day: date, minutes: 20, shortDay: false }).map(({ kind }) => kind))
     expect(plans.every((kinds) => kinds[0] === 'review')).toBe(true)
-    expect(new Set(plans.flat())).toEqual(new Set(['review', 'grammar', 'speaking', 'shadowing', 'reading']))
+    expect(new Set(plans.flat())).toEqual(new Set(['review', 'grammar', 'lesen', 'speaking', 'shadowing', 'reading']))
   })
 })

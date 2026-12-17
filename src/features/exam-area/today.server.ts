@@ -10,6 +10,7 @@ import { getShadowingSentences } from '@/features/shadowing/shadowing.server'
 import { nextTopic } from './next-topic'
 import type { DayBasis } from './plan'
 import { PayloadExamProfiles } from './profile-repository'
+import { readingServiceFor } from './reading/service'
 import { speakingServiceFor } from './speaking/service'
 import { TodayService } from './today-service'
 
@@ -33,14 +34,15 @@ async function batchToRead(): Promise<null | number> {
 
 /** What there is to do now for the signed-in learner, from the parts of the site that know it. */
 async function basisNow(session: Session): Promise<DayBasis> {
-  const [cards, grammar, readingBatch, shadowing, tasks] = await Promise.all([
+  const [cards, grammar, readingBatch, shadowing, tasks, lesen] = await Promise.all([
     waitingCards(),
     nextGrammar(session),
     batchToRead(),
     getShadowingSentences({}).then(({ sentences }) => sentences.length > 0),
     speakingServiceFor(session.user).tasks(),
+    readingServiceFor(session.user).items.suggestion(new Date()),
   ])
-  return { cards, grammar, readingBatch, shadowing, speaking: tasks[0] ? { id: tasks[0].id, part: tasks[0].part } : null }
+  return { cards, grammar, lesen, readingBatch, shadowing, speaking: tasks[0] ? { id: tasks[0].id, part: tasks[0].part } : null }
 }
 
 export const todayServiceFor = (session: Session): TodayService =>
