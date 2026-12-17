@@ -104,6 +104,9 @@ export interface Config {
     'import-conflicts': ImportConflict;
     'account-links': AccountLink;
     'email-counts': EmailCount;
+    'ai-usage': AiUsage;
+    'ai-consents': AiConsent;
+    'ai-spending': AiSpending;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -148,6 +151,9 @@ export interface Config {
     'import-conflicts': ImportConflictsSelect<false> | ImportConflictsSelect<true>;
     'account-links': AccountLinksSelect<false> | AccountLinksSelect<true>;
     'email-counts': EmailCountsSelect<false> | EmailCountsSelect<true>;
+    'ai-usage': AiUsageSelect<false> | AiUsageSelect<true>;
+    'ai-consents': AiConsentsSelect<false> | AiConsentsSelect<true>;
+    'ai-spending': AiSpendingSelect<false> | AiSpendingSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -3804,6 +3810,77 @@ export interface EmailCount {
   createdAt: string;
 }
 /**
+ * Each request to an AI provider, without its content. Written by the server.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ai-usage".
+ */
+export interface AiUsage {
+  id: number;
+  /**
+   * The learner this belongs to. Set from the request.
+   */
+  learner: number | User;
+  /**
+   * The UTC day, such as 2026-12-17.
+   */
+  day: string;
+  purpose: 'grading' | 'handwriting' | 'explanation' | 'conversation';
+  provider: string;
+  model: string;
+  /**
+   * Without those of the provider’s cache.
+   */
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadTokens: number;
+  cacheWriteTokens: number;
+  /**
+   * US dollars. The highest possible cost while the request runs, and when nobody can tell what it cost.
+   */
+  costUsd: number;
+  outcome:
+    | 'started'
+    | 'answered'
+    | 'refused'
+    | 'cut-off'
+    | 'timeout'
+    | 'busy'
+    | 'wrong-key'
+    | 'spent'
+    | 'failed'
+    | 'invalid-answer';
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Who agreed that their data goes to an AI provider. Written by the server when a learner decides.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ai-consents".
+ */
+export interface AiConsent {
+  id: number;
+  /**
+   * The learner this belongs to. Set from the request.
+   */
+  learner: number | User;
+  provider: string;
+  givenAt: string;
+  withdrawnAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ai-spending".
+ */
+export interface AiSpending {
+  id: number;
+  month: string;
+  costUsd: number;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -3974,6 +4051,18 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'email-counts';
         value: number | EmailCount;
+      } | null)
+    | ({
+        relationTo: 'ai-usage';
+        value: number | AiUsage;
+      } | null)
+    | ({
+        relationTo: 'ai-consents';
+        value: number | AiConsent;
+      } | null)
+    | ({
+        relationTo: 'ai-spending';
+        value: number | AiSpending;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -5521,6 +5610,45 @@ export interface EmailCountsSelect<T extends boolean = true> {
   sent?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ai-usage_select".
+ */
+export interface AiUsageSelect<T extends boolean = true> {
+  learner?: T;
+  day?: T;
+  purpose?: T;
+  provider?: T;
+  model?: T;
+  inputTokens?: T;
+  outputTokens?: T;
+  cacheReadTokens?: T;
+  cacheWriteTokens?: T;
+  costUsd?: T;
+  outcome?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ai-consents_select".
+ */
+export interface AiConsentsSelect<T extends boolean = true> {
+  learner?: T;
+  provider?: T;
+  givenAt?: T;
+  withdrawnAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ai-spending_select".
+ */
+export interface AiSpendingSelect<T extends boolean = true> {
+  month?: T;
+  costUsd?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

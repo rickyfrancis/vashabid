@@ -6,6 +6,9 @@ import { buildConfig } from 'payload'
 import sharp from 'sharp'
 
 import { AccountLinks } from './collections/AccountLinks'
+import { AiConsents } from './collections/AiConsents'
+import { AiSpending } from './collections/AiSpending'
+import { AiUsage } from './collections/AiUsage'
 import { Batches } from './collections/Batches'
 import { EmailCounts } from './collections/EmailCounts'
 import { Examples } from './collections/Examples'
@@ -110,6 +113,9 @@ const config = buildConfig({
     ImportConflicts,
     AccountLinks,
     EmailCounts,
+    AiUsage,
+    AiConsents,
+    AiSpending,
   ]).map(withNestedFieldsKept),
   globals: [CefrMilestones, OutsideLinks, GenderImages].map(withNestedFieldsKept),
   editor: lexicalEditor(),
