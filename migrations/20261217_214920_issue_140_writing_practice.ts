@@ -42,13 +42,15 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
 }
 
 export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
+  // The site without letters knows no such entry of a day's plan.
+  await db.execute(sql`UPDATE "exam_profiles" SET "shown" = "shown" - 'writing', "ticked" = "ticked" - 'writing';`)
+  // The constraint first: dropping the table takes it along, and dropping it then fails.
   await db.execute(sql`
-   ALTER TABLE "exam_submissions" DISABLE ROW LEVEL SECURITY;
-  DROP TABLE "exam_submissions" CASCADE;
   ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_exam_submissions_fk";
-  
   DROP INDEX "payload_locked_documents_rels_exam_submissions_id_idx";
   ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "exam_submissions_id";
+  ALTER TABLE "exam_submissions" DISABLE ROW LEVEL SECURITY;
+  DROP TABLE "exam_submissions" CASCADE;
   DROP TYPE "public"."enum_exam_submissions_mode";
   DROP TYPE "public"."enum_exam_submissions_state";`)
 }
