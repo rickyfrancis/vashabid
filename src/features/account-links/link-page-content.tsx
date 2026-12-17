@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server'
 
 import { buttonStyles } from '@/components/ui'
 import { AuthPageFrame } from '@/features/auth/auth-page-frame'
+import { getSession } from '@/features/auth/session.server'
 import { Link } from '@/features/i18n/navigation'
 import type { Locale } from '@/features/i18n/types'
 import { parseEmailSettings } from '@/lib/email'
@@ -44,8 +45,8 @@ export async function LinkPageContent({ done, kind, locale, token }: { done: boo
     )
   }
 
-  const works = await new AccountLinkService().linkWorks(kind, token)
-  const form = kind === 'confirm-address' ? <ConfirmAddressForm token={token} /> : <NewPasswordForm kind={kind} token={token} />
+  const [works, session] = await Promise.all([new AccountLinkService().linkWorks(kind, token), getSession()])
+  const form = kind === 'confirm-address' ? <ConfirmAddressForm token={token} /> : <NewPasswordForm kind={kind} signedInAs={session?.user.displayName} token={token} />
   return (
     <AuthPageFrame description={t(`${key}Description`)} title={t(`${key}Title`)}>
       {works ? form : <DeadLink kind={kind} />}

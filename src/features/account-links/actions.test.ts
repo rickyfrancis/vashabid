@@ -1,10 +1,11 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
-const { calls, clearAuthCookie, getSession, service, tasks } = vi.hoisted(() => ({
+const { calls, clearAuthCookie, getSession, logout, service, tasks } = vi.hoisted(() => ({
   calls: [] as unknown[][],
   clearAuthCookie: vi.fn(),
   getSession: vi.fn(),
+  logout: vi.fn(),
   service: { acceptInvitation: vi.fn(), confirmAddress: vi.fn(), resetPassword: vi.fn() },
   tasks: [] as (() => Promise<void>)[],
 }))
@@ -22,6 +23,7 @@ vi.mock('next/navigation', () => ({
 }))
 vi.mock('@/features/auth/cookies.server', () => ({ clearAuthCookie }))
 vi.mock('@/features/auth/session.server', () => ({ getSession }))
+vi.mock('@/features/auth/service', () => ({ AuthService: class { logout = logout } }))
 vi.mock('./service', () => {
   const sends = (name: string) =>
     async (...args: unknown[]) => void calls.push([name, ...args])
@@ -54,6 +56,7 @@ beforeEach(() => {
   calls.splice(0)
   tasks.splice(0)
   clearAuthCookie.mockReset()
+  logout.mockReset()
   getSession.mockReset().mockResolvedValue(null)
   service.acceptInvitation.mockReset().mockResolvedValue({ kind: 'accepted' })
   service.confirmAddress.mockReset().mockResolvedValue({ kind: 'confirmed' })
@@ -92,15 +95,6 @@ describe('setting a new password', () => {
     expect(calls).toEqual([['sendPasswordChanged', account]])
   })
 
-  test("drops this browser's cookie when its session has ended, and keeps somebody else's", async () => {
-    await expect(submit()).rejects.toThrow('redirect')
-    expect(clearAuthCookie).toHaveBeenCalledOnce()
-
-    getSession.mockResolvedValue({ profile: null, user: { email: 'other@example.com', id: 8 } })
-    await expect(submit()).rejects.toThrow('redirect')
-    expect(clearAuthCookie).toHaveBeenCalledOnce()
-  })
-
   test.each([
     [{ kind: 'dead-link' }, { status: 'dead-link' }],
     [{ error: 'errorPasswordTooShort', kind: 'invalid' }, { error: 'errorPasswordTooShort', status: 'invalid' }],
@@ -118,6 +112,37 @@ describe('setting a new password', () => {
 
     expect(await submit()).toEqual({ status: 'failed' })
     expect(JSON.stringify(log.mock.calls)).not.toMatch(/example\.com|the-token/)
+  })
+})
+
+describe.each([
+  ['a new password', setNewPassword, () => service.resetPassword],
+  ['an invitation', acceptInvitation, () => service.acceptInvitation],
+] as const)('%s set with a link', (_what, action, work) => {
+  const submit = () => action({ status: 'idle' }, form({ password: 'another-long-password', token: 'the-token' }))
+
+  test("ends the session of this browser, somebody else's too", async () => {
+    await expect(submit()).rejects.toThrow('redirect')
+
+    expect(logout).toHaveBeenCalledExactlyOnceWith(expect.any(Headers))
+    expect(clearAuthCookie).toHaveBeenCalledOnce()
+    expect(work().mock.invocationCallOrder[0]).toBeLessThan(logout.mock.invocationCallOrder[0])
+  })
+
+  test('leaves the session alone when the link does not work', async () => {
+    work().mockResolvedValue({ kind: 'dead-link' })
+
+    expect(await submit()).toEqual({ status: 'dead-link' })
+    expect([logout, clearAuthCookie].map((called) => called.mock.calls.length)).toEqual([0, 0])
+  })
+
+  test('is set, and the browser signed out, also when the old session could not be ended', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    logout.mockRejectedValue(new Error('connection lost for learner@example.com'))
+
+    await expect(submit()).rejects.toThrow('redirect')
+    expect(clearAuthCookie).toHaveBeenCalledOnce()
+    expect(JSON.stringify(log.mock.calls)).not.toContain('example.com')
   })
 })
 

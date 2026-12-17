@@ -1,5 +1,5 @@
 // @vitest-environment node
-import type { Payload } from 'payload'
+import type { Payload, Where } from 'payload'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { createAccount, everyTable, PASSWORD } from '@/features/account/test-support/accounts'
@@ -234,7 +234,7 @@ describe.skipIf(!process.env.DATABASE_URL)('an invitation (real Postgres)', () =
 
     expect([answer.status, answer.body.status]).toEqual([502, 'failed'])
     expect(await state(id)).toEqual({ kind: 'refused' })
-    const open = { and: [{ user: { equals: id } }, { expiresAt: { greater_than: new Date().toISOString() } }] }
+    const open: Where = { and: [{ user: { equals: id } }, { expiresAt: { greater_than: new Date().toISOString() } }] }
     expect((await payload.count({ collection: 'account-links', overrideAccess: true, where: open })).totalDocs).toBe(0)
     app.mail.setMood('accepts')
     expect((await send(id)).status).toBe(200)

@@ -6,6 +6,7 @@ import { notFound, redirect } from 'next/navigation'
 import { after } from 'next/server'
 
 import { clearAuthCookie } from '@/features/auth/cookies.server'
+import { AuthService } from '@/features/auth/service'
 import { getSession } from '@/features/auth/session.server'
 import { parseEmail } from '@/features/auth/validation'
 import { defaultLocale, isLocale } from '@/features/i18n/types'
@@ -72,8 +73,13 @@ export async function acceptInvitation(_previousState: NewPasswordFormState, for
 }
 
 async function leaveForm(formData: FormData, page: 'invitation' | 'reset-password'): Promise<never> {
-  // This browser may have been signed in to the account, and that has ended. Somebody else's session goes on.
-  if (!(await getSession())) await clearAuthCookie()
+  // Whoever this browser is signed in as, the next person here is the one with the link.
+  try {
+    await new AuthService().logout(await headers())
+  } catch (error) {
+    console.error(`A session could not be ended (${kindOf(error)}).`)
+  }
+  await clearAuthCookie()
   revalidatePath('/', 'layout')
   redirect(`/${localeOf(formData)}/${page}?done=1`)
 }

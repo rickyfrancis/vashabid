@@ -1328,7 +1328,8 @@
     "inviteDoneTitle": "Your account is ready",
     "inviteDoneDescription": "Sign in with your email address and the password you have just chosen.",
     "inviteDead": "It was used already, is older than 7 days, or a newer invitation has replaced it. Nothing was changed.",
-    "inviteDeadHelp": "If you have chosen a password already, sign in with it. If not, ask the person who invited you for a new invitation."
+    "inviteDeadHelp": "If you have chosen a password already, sign in with it. If not, ask the person who invited you for a new invitation.",
+    "signedInHere": "This browser is signed in as {name}. Saving this password signs {name} out here, and the sign-in form comes next."
   },
   "Shadowing": {
     "fullStop": ".",

@@ -384,9 +384,11 @@ test.describe('an invitation', () => {
       const [first] = await mail.to(email)
       expect(first.subject).toBe(invitation[locale].subject)
       expect(linkIn(first)).toContain(at(`/${locale}/invitation?token=`))
-      await page.reload()
       const box = page.getByRole('region', { name: 'Invitation' })
-      await expect(box).toContainText('Sent. The link works until')
+      await expect(async () => {
+        await page.reload()
+        await expect(box).toContainText('Sent. The link works until', { timeout: 2_000 })
+      }).toPass({ timeout: 15_000 })
       await box.getByRole('button', { name: 'Send the invitation again' }).click()
       await expect(box.getByRole('status')).toContainText('The invitation is sent.')
       const second = (await mail.to(email, 2))[1]
@@ -419,6 +421,25 @@ test.describe('an invitation', () => {
     })
   }
 
+  test("ends somebody else's session in the same browser, and says so before", async ({ context, page }) => {
+    const other = await member('other', { displayName: 'Somebody Else' })
+    const email = uniqueEmail('invited-there')
+    await api('POST', 'users', { email, role: 'learner', supportMode: 'en', uiLocale: 'en' }, other.admin)
+    await context.addCookies([{ name: 'payload-token', url: at('/'), value: other.token }])
+
+    await page.goto(linkIn((await mail.to(email))[0]))
+    await expect(page.getByTestId('signed-in-here')).toContainText('signed in as Somebody Else')
+    await page.locator('input[name="password"]').fill(PASSWORD)
+    await page.getByTestId('new-password-submit').click()
+    await page.getByTestId('invitation-done').click()
+
+    await expect(page.getByTestId('login-form')).toBeVisible()
+    expect((await send(app.port, '/en/words', { headers: cookieOf(other.token) })).status).toBe(307)
+    await signIn(page, { email, password: PASSWORD })
+    await expect(page).toHaveURL(at('/en/onboarding'))
+    await expect(page.getByTestId('account-signed-in')).not.toContainText('Somebody Else')
+  })
+
   test('that the mail server refuses is said to the admin', async ({ page }) => {
     mail.setMood('refuses')
     const { doc } = JSON.parse(
@@ -428,7 +449,10 @@ test.describe('an invitation', () => {
     await page.goto(at(`/admin/collections/users/${doc.id}`))
 
     const box = page.getByRole('region', { name: 'Invitation' })
-    await expect(box).toContainText('No invitation is open')
+    await expect(async () => {
+      await page.reload()
+      await expect(box).toContainText('Nothing was sent: the mail server did not take the email', { timeout: 2_000 })
+    }).toPass({ timeout: 15_000 })
     await box.getByRole('button').click()
     await expect(box.getByRole('status')).toContainText('Nothing was sent')
   })

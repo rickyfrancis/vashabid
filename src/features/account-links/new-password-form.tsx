@@ -13,7 +13,12 @@ import type { NewPasswordFormState } from './types'
 const initialState: NewPasswordFormState = { status: 'idle' }
 
 /** Sets the password of an account: a new one with a reset link, the first one with an invitation. */
-export function NewPasswordForm({ kind, token }: { kind: Exclude<LinkKind, 'confirm-address'>; token: string }) {
+export function NewPasswordForm({ kind, signedInAs, token }: {
+  kind: Exclude<LinkKind, 'confirm-address'>
+  /** The name of whoever is signed in in this browser; their session ends. */
+  signedInAs?: string
+  token: string
+}) {
   const locale = useLocale()
   const t = useTranslations('AccountLinks')
   const auth = useTranslations('Auth')
@@ -49,6 +54,12 @@ export function NewPasswordForm({ kind, token }: { kind: Exclude<LinkKind, 'conf
         </p>
         {invalid ? <FieldError id={`${id}-error`} messageKey={state.error} /> : null}
       </div>
+
+      {signedInAs ? (
+        <p className="text-sm leading-6 text-muted" data-testid="signed-in-here">
+          {t('signedInHere', { name: signedInAs })}
+        </p>
+      ) : null}
 
       <Button className="w-full" data-testid="new-password-submit" disabled={pending} type="submit">
         {pending ? t('resetSubmitting') : t(kind === 'invitation' ? 'inviteSubmit' : 'resetSubmit')}
