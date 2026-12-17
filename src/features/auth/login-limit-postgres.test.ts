@@ -63,6 +63,7 @@ describe.skipIf(!url)('how many sign-ins a visitor may fail (real Postgres)', { 
     const { body, status } = await signIn(from, untouched)
     expect(status).toBe(429)
     expect(body.errors[0].message).toBe('Too many sign-in attempts. Please try again later.')
+    expect((await signIn(visitor(), untouched)).status).toBe(200)
   })
   test('signing in successfully uses nothing up', async () => {
     const from = visitor()
@@ -97,5 +98,33 @@ describe.skipIf(!url)('how many sign-ins a visitor may fail (real Postgres)', { 
     expect((await signIn(from, tried[0])).status).toBe(429)
     expect(await deleting(PASSWORD)).toEqual({ kind: 'rate-limited' })
     expect(await wrongPasswords([own])).toEqual([4])
+  })
+  test('50 at once lead to 20 password checks, and the refused ones don’t count toward a lock', async () => {
+    const from = visitor()
+    const tried = await someAccounts(50)
+
+    const statuses = await Promise.all(tried.map(async (account) => (await signIn(from, account, WRONG)).status))
+
+    expect(statuses.filter((status) => status === 401)).toHaveLength(20)
+    expect(statuses.filter((status) => status === 429)).toHaveLength(30)
+    // A checked wrong password counts toward the lock of its account.
+    expect(await wrongPasswords(tried)).toEqual(statuses.map((status) => (status === 401 ? 1 : 0)))
+  })
+
+  test('an unknown address, a suspended account and a locked one count as a wrong password does', async () => {
+    const from = visitor()
+    const [locked, account] = await someAccounts(2)
+    const [suspended] = await someAccounts(1, { accountStatus: 'suspended' })
+    for (let attempt = 0; attempt < 5; attempt += 1) await signIn(from, locked, WRONG)
+
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      expect((await signIn(from, { email: 'nobody@example.com' })).status).toBe(401)
+      expect((await signIn(from, suspended)).status).toBe(401)
+      expect((await signIn(from, locked)).status).not.toBe(200)
+    }
+
+    for (const { email } of [account, suspended, locked, { email: 'nobody@example.com' }]) {
+      expect((await signIn(from, { email })).status).toBe(429)
+    }
   })
 })

@@ -1,9 +1,12 @@
-import { APIError, type CollectionAfterOperationHook, type CollectionBeforeOperationHook, type PayloadRequest } from 'payload'
+import {
+  APIError,
+  type CollectionAfterOperationHook,
+  type CollectionBeforeOperationHook,
+  type PayloadRequest,
+} from 'payload'
 
 import { LOGIN_RATE_LIMIT, LOGIN_RATE_LIMIT_WINDOW_MS } from '../../src/features/auth/constants'
-import { resolveClientKey, SlidingWindowRateLimiter } from '../../src/lib/rate-limit'
-
-const limiter = new SlidingWindowRateLimiter({ limit: LOGIN_RATE_LIMIT, windowMs: LOGIN_RATE_LIMIT_WINDOW_MS })
+import { positiveIntFromEnv, resolveClientKey, SlidingWindowRateLimiter } from '../../src/lib/rate-limit'
 
 /** Who signs in; null for a call of our own code that passes no request on, such as a script's. */
 function visitorOf(req: PayloadRequest): null | string {
@@ -12,28 +15,48 @@ function visitorOf(req: PayloadRequest): null | string {
 }
 
 /**
- * Takes a place before the password is checked, so that attempts sent at once can't get past the limit.
- * `forgetSuccessfulLogin` gives it back.
+ * Limits how many sign-ins one visitor may fail, over all accounts. Every password check is Payload's login operation
+ * (the sign-in page, the admin area, the API, the deletion of an account), so hooks on the collection see them all.
+ *
+ * Exported as a factory so that tests can set the time.
  */
-export const limitFailedLogins: CollectionBeforeOperationHook = ({ args, operation, req }) => {
-  const visitor = operation === 'login' ? visitorOf(req) : null
-  if (!visitor) return args
+export function createLoginLimit(now?: () => number) {
+  const limiter = new SlidingWindowRateLimiter(
+    {
+      limit: positiveIntFromEnv(process.env.LOGIN_RATE_LIMIT, LOGIN_RATE_LIMIT),
+      windowMs: positiveIntFromEnv(process.env.LOGIN_RATE_LIMIT_WINDOW_MS, LOGIN_RATE_LIMIT_WINDOW_MS),
+    },
+    now,
+  )
 
-  const { allowed, retryAfterMs } = limiter.consume(visitor)
-  if (!allowed) {
-    throw new APIError(
-      'Too many sign-in attempts. Please try again later.',
-      429,
-      { retryAfterSeconds: Math.ceil(retryAfterMs / 1000) },
-      true,
-    )
+  /**
+   * Takes a place before the password is checked, so that attempts sent at once can't get past the limit.
+   * `forgetSuccessfulLogin` gives it back.
+   */
+  const limitFailedLogins: CollectionBeforeOperationHook = ({ args, operation, req }) => {
+    const visitor = operation === 'login' ? visitorOf(req) : null
+    if (!visitor) return args
+
+    const { allowed, retryAfterMs } = limiter.consume(visitor)
+    if (!allowed) {
+      throw new APIError(
+        'Too many sign-in attempts. Please try again later.',
+        429,
+        { retryAfterSeconds: Math.ceil(retryAfterMs / 1000) },
+        true,
+      )
+    }
+    return args
   }
-  return args
+
+  /** Runs only after a login that succeeded: every refusal, also of a suspended account, is thrown before. */
+  const forgetSuccessfulLogin: CollectionAfterOperationHook = ({ operation, req, result }) => {
+    const visitor = operation === 'login' ? visitorOf(req) : null
+    if (visitor) limiter.giveBack(visitor)
+    return result
+  }
+
+  return { forgetSuccessfulLogin, limitFailedLogins }
 }
 
-/** Runs only after a login that succeeded: every refusal of Payload and of `rejectSuspendedLogin` is thrown before. */
-export const forgetSuccessfulLogin: CollectionAfterOperationHook = ({ operation, req, result }) => {
-  const visitor = operation === 'login' ? visitorOf(req) : null
-  if (visitor) limiter.giveBack(visitor)
-  return result
-}
+export const { forgetSuccessfulLogin, limitFailedLogins } = createLoginLimit()

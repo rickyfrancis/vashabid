@@ -4,9 +4,10 @@ import type {
   SelectField,
 } from 'payload'
 import { AuthenticationError } from 'payload'
-import { describe, expect, test, vi } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import { Users } from '../../../collections/Users'
+import { createLoginLimit } from '../../../collections/hooks/login-limit'
 import {
   createSignupRateLimitHook,
   enforceSignupSubmission,
@@ -163,6 +164,48 @@ describe('signup rate limiting', () => {
     hook({ args: {}, operation: 'update', req: request() } as never)
 
     expect(consume).not.toHaveBeenCalled()
+  })
+})
+
+describe('limiting failed sign-ins', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  /** The limit at a time the test sets, and one more failed sign-in of a visitor: the status of a refusal, or null. */
+  function loginLimit() {
+    let now = 1_000_000
+    const { limitFailedLogins } = createLoginLimit(() => now)
+    const fail = (address = '203.0.113.7') => {
+      const req = { headers: new Headers({ 'x-forwarded-for': address }), payloadAPI: 'REST' }
+      try {
+        limitFailedLogins({ args: {}, operation: 'login', req } as never)
+        return null
+      } catch (error) {
+        return (error as { status: number }).status
+      }
+    }
+    return { advance: (ms: number) => (now += ms), fail }
+  }
+
+  test('lets a visitor fail 20 times in 15 minutes, and again when they have passed', () => {
+    const { advance, fail } = loginLimit()
+    for (let attempt = 0; attempt < 20; attempt += 1) expect(fail()).toBeNull()
+
+    advance(15 * 60 * 1000 - 1)
+    expect(fail()).toBe(429)
+    expect(fail('203.0.113.8')).toBeNull()
+
+    advance(1)
+    expect(fail()).toBeNull()
+  })
+
+  test('takes other numbers from the environment', () => {
+    vi.stubEnv('LOGIN_RATE_LIMIT', '2')
+    vi.stubEnv('LOGIN_RATE_LIMIT_WINDOW_MS', '5000')
+    const { advance, fail } = loginLimit()
+
+    expect([fail(), fail(), fail()]).toEqual([null, null, 429])
+    advance(5000)
+    expect(fail()).toBeNull()
   })
 })
 
