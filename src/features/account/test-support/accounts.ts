@@ -118,6 +118,9 @@ export async function fillAccount(payload: Payload, { email, id }: TestAccount, 
   await make(payload, 'read-marks', { ...own, sentence: content.sentence })
   await make(payload, 'shadowed-sentences', { ...own, day: '2026-12-01T00:00:00.000Z', rating: 'ok', sentence: 'Der Strand ist lang.' })
   await make(payload, 'progress-snapshots', { ...own, day: '2026-12-01T00:00:00.000Z', wordsLearning: 2 })
+  await make(payload, 'ai-consents', { ...own, givenAt: AT, provider: 'fake' })
+  const tokens = { cacheReadTokens: 0, cacheWriteTokens: 0, inputTokens: 40, outputTokens: 25 }
+  await make(payload, 'ai-usage', { ...own, ...tokens, costUsd: 0.00066, day: '2026-12-01', model: 'fake', outcome: 'answered', provider: 'fake', purpose: 'grading' })
 
   await make(payload, 'account-links', { expiresAt: AT, kind: 'confirm-address', tokenHash: `hash of the link of ${id}`, user: id })
 

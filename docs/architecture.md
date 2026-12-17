@@ -1740,6 +1740,23 @@ suite.
   database identifiers — so Phase 24's real API provider can be swapped in
   without retesting the UI.
 
+**AI** (#131, ADR 0009; `src/lib/ai`, settings in the README). `ai()` gives features `structured`, `text` and
+`converse`; each returns an `AiResult` and never throws. Grading and
+handwriting can take minutes and must not run inside a page request.
+
+- `AiService` runs the checks for every request, the repeated one too: `access.ts` (`hasFeature(user, 'ai')`, with the
+  user read anew), `consent.ts`, `spending.ts`.
+- `spending.ts` reserves the highest cost under one lock, in `ai-usage` (by account and day) and `ai-spending` (by month,
+  without the account), and settles both with the real cost. One left by a crash stays in the month at its highest
+  cost; for the account's day it counts for 13 minutes, longer than any request runs.
+- The adapter sends a request once and says with `again` whether the provider did nothing with it. The service sends it
+  again, up to twice, after all checks and within the time for the purpose.
+- `checked()` refuses texts, conversations and schemas (`schema.ts`) that a provider would refuse or could only answer with
+  nothing. Every adapter calls it, so a mistake shows with the fake too.
+- An adapter (`AiProvider`) turns a request into one for its provider, says what it can cost at most, and turns every
+  failure into an outcome. `describeAdapter()` is the contract suite. `AnthropicProvider` is tested against a local
+  server that speaks the API's format; the fake one needs no network.
+
 The Phase 14 translator at `/[locale]/translate` is the first learner tool
 rather than a content surface, but it reuses the same spine: a GET form carries
 `text`, `from`, and `to`; `TranslatorService` normalizes those untrusted params
