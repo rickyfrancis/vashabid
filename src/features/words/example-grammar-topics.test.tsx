@@ -20,6 +20,7 @@ const sehen: WordDetailExamplesViewModel = {
     {
       englishTranslation: 'I see the dog.',
       germanSentence: 'Ich sehe den Hund.',
+      id: 6,
       segments: [{ text: 'Ich sehe den Hund.' }],
       grammarTopics: [
         { slug: 'noun-gender', title: 'Noun gender' },
@@ -33,6 +34,7 @@ const sehen: WordDetailExamplesViewModel = {
     {
       englishTranslation: 'I see.',
       germanSentence: 'Ich sehe.',
+      id: 5,
       segments: [{ text: 'Ich sehe.' }],
       grammarTopics: [],
       kind: 'learner-sentence',
@@ -48,6 +50,7 @@ const sehen: WordDetailExamplesViewModel = {
       date: '2024-06-20',
       englishTranslation: null,
       germanSentence: 'Man sieht den Unterschied.',
+      id: 4,
       segments: [{ text: 'Man sieht den Unterschied.' }],
       grammarTopics: [{ slug: 'accusative', title: 'The accusative case' }],
       recordingCredit: null,

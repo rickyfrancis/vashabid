@@ -11,6 +11,7 @@ import { cleanText } from '@/lib/content'
 export interface GrammarTopicExampleViewModel extends SentenceRecording {
   englishTranslation: null | string
   germanSentence: string
+  id: number
   /** The sentence with each linked word as a link to its word page (#24). */
   segments: SentenceSegment[]
 }
@@ -45,6 +46,7 @@ export function toGrammarTopicExamples(
         {
           englishTranslation: cleanText(example.english?.translation),
           germanSentence,
+          id: example.id,
           ...toSentenceRecording(example),
           segments: sentenceSegments(germanSentence, trimmedLinks(example), wordsByID, null),
         },

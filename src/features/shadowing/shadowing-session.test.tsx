@@ -170,7 +170,7 @@ describe('a shadowing session', () => {
   test('works without a microphone, and says so when the learner wants to record', async () => {
     open()
     click('Start shadowing')
-    recordingEnds()
+    act(() => audio.end(60))
     press('m')
     expect(await screen.findByText(/No microphone is available here/)).toBeInTheDocument()
     expect(said()).toContain('Your turn')

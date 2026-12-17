@@ -8,6 +8,7 @@ import { Badge, Card } from '@/components/ui'
 import { Link } from '@/features/i18n/navigation'
 import { RecordingCredit } from '@/features/recordings/recording-credit'
 import type { RecordingCredit as RecordingCreditViewModel } from '@/features/recordings/sentence-recording'
+import { ShadowSentenceLink } from '@/features/shadowing/shadowing-link'
 import { ComprehensibleInputNote, ComprehensionBadge } from './comprehension'
 import { ExampleGrammarTopics } from './example-grammar-topics'
 import type {
@@ -83,6 +84,7 @@ function ExampleItem({
             {example.recordingUrl ? (
               <Recording
                 credit={example.recordingCredit}
+                id={example.id}
                 sentence={example.germanSentence}
                 url={example.recordingUrl}
               />
@@ -94,13 +96,15 @@ function ExampleItem({
   )
 }
 
-/** A recording link, played in a plain audio element (Vashabid stores no audio), with its credit (#54). */
+/** A recording link, played in a plain audio element (Vashabid stores no audio), with its credit (#54) and the way to shadow it (#87). */
 function Recording({
   credit,
+  id,
   sentence,
   url,
 }: {
   credit: null | RecordingCreditViewModel
+  id: number
   sentence: string
   url: string
 }) {
@@ -115,6 +119,7 @@ function Recording({
         src={url}
       />
       <RecordingCredit credit={credit} />
+      <ShadowSentenceLink germanSentence={sentence} sentence={`example-${id}`} />
     </div>
   )
 }
@@ -158,7 +163,7 @@ function NewsItem({ hintID, sentence }: { hintID: string; sentence: WordDetailNe
       </p>
       {sentence.recordingUrl ? (
         <div className="mt-3">
-          <Recording credit={sentence.recordingCredit} sentence={sentence.germanSentence} url={sentence.recordingUrl} />
+          <Recording credit={sentence.recordingCredit} id={sentence.id} sentence={sentence.germanSentence} url={sentence.recordingUrl} />
         </div>
       ) : null}
       {sentence.grammarTopics.length > 0 ? (

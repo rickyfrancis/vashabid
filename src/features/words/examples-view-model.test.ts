@@ -74,6 +74,8 @@ const gehenExamples: Example[] = [
   example({ germanSentence: '   ', order: 10 }),
 ]
 
+const idOf = (germanSentence: string) => gehenExamples.find((entry) => entry.germanSentence.trim() === germanSentence)?.id
+
 /** An in-memory example repository: the published, active examples of a word. */
 function exampleRepository(examples: Example[]) {
   return {
@@ -116,6 +118,7 @@ describe('word page: examples', () => {
         englishTranslation: "I'm not going.",
         germanSentence: 'Ich gehe nicht.',
         grammarTopics: [],
+        id: idOf('Ich gehe nicht.'),
         kind: 'learner-sentence',
         meaningNumber: 1,
         // Its license requires the credit wherever the recording plays (#54).
@@ -133,6 +136,7 @@ describe('word page: examples', () => {
         englishTranslation: "The coffee dispenser doesn't work.",
         germanSentence: 'Der Kaffeeautomat geht nicht.',
         grammarTopics: [],
+        id: idOf('Der Kaffeeautomat geht nicht.'),
         kind: 'dictionary-example',
         meaningNumber: 2,
         recordingCredit: null,
@@ -144,6 +148,7 @@ describe('word page: examples', () => {
         englishTranslation: "I'm going home.",
         germanSentence: 'Ich geh nach Hause.',
         grammarTopics: [],
+        id: idOf('Ich geh nach Hause.'),
         kind: 'film-tv-line',
         meaningNumber: null,
         recordingCredit: null,
@@ -165,6 +170,7 @@ describe('word page: examples', () => {
         englishTranslation: null,
         germanSentence: 'Warum ist das so, und wie geht das?',
         grammarTopics: [],
+        id: idOf('Warum ist das so, und wie geht das?'),
         recordingCredit: null,
         recordingUrl: null,
         segments: [{ text: 'Warum ist das so, und wie geht das?' }],

@@ -31,12 +31,14 @@ const judged: WordDetailExamplesViewModel = {
       ...example,
       comprehension: { comprehensible: true, unknownWords: 0 },
       germanSentence: 'Ich gehe.',
+      id: 2,
       segments: [{ headword: 'ich', slug: 'ich', text: 'Ich' }, { text: ' ' }, { current: true, mark: 'new-word', text: 'gehe' }, { text: '.' }],
     },
     {
       ...example,
       comprehension: { comprehensible: false, unknownWords: 2 },
       germanSentence: 'Tom geht nach Hause.',
+      id: 1,
       segments: [
         { mark: 'unknown', text: 'Tom' },
         { text: ' ' },

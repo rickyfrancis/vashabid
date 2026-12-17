@@ -6,14 +6,15 @@ import { useId } from 'react'
 
 import { Link } from '@/features/i18n/navigation'
 import { RecordingCredit } from '@/features/recordings/recording-credit'
+import { ShadowSentenceLink } from '@/features/shadowing/shadowing-link'
 import { LinkedSentence } from '@/features/words/linked-sentence'
 import type { GrammarTopicExampleViewModel } from './view-model'
 
 /**
  * A grammar topic's own example sentences (#31), in Wörter's order, each with
  * its translation and a plain audio element for its recording link (Vashabid
- * stores no audio) with the recording's credit (#54). Every linked word opens its word page (#24), a sentence
- * being one tab stop. When the learning options hide sentences, it says how
+ * stores no audio) with the recording's credit (#54) and the way to shadow it
+ * (#87). Every linked word opens its word page (#24), a sentence being one tab stop. When the learning options hide sentences, it says how
  * many, with a link to the settings. Nothing when the topic has none.
  */
 export function GrammarTopicExamples({
@@ -89,6 +90,7 @@ export function GrammarTopicExamples({
                     src={example.recordingUrl}
                   />
                   <RecordingCredit credit={example.recordingCredit} />
+                  <ShadowSentenceLink germanSentence={example.germanSentence} sentence={`example-${example.id}`} />
                 </div>
               ) : null}
             </li>

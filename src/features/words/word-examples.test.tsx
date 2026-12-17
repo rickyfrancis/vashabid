@@ -19,6 +19,7 @@ const gehen: WordDetailExamplesViewModel = {
     {
       englishTranslation: "I'm not going.",
       germanSentence: 'Ich gehe nicht.',
+      id: 745,
       grammarTopics: [],
       segments: [{ text: 'Ich gehe nicht.' }],
       kind: 'learner-sentence',
@@ -34,6 +35,7 @@ const gehen: WordDetailExamplesViewModel = {
     {
       englishTranslation: null,
       germanSentence: 'Ich gehe über die Straße.',
+      id: 746,
       grammarTopics: [],
       segments: [{ text: 'Ich gehe über die Straße.' }],
       kind: 'dictionary-example',
@@ -44,6 +46,7 @@ const gehen: WordDetailExamplesViewModel = {
     {
       englishTranslation: "I'm going home.",
       germanSentence: 'Ich geh nach Hause.',
+      id: 747,
       grammarTopics: [],
       segments: [{ text: 'Ich geh nach Hause.' }],
       kind: 'film-tv-line',
@@ -59,6 +62,7 @@ const gehen: WordDetailExamplesViewModel = {
       date: '2024-06-20',
       englishTranslation: null,
       germanSentence: 'Warum ist das so, und wie geht das?',
+      id: 748,
       grammarTopics: [],
       segments: [{ text: 'Warum ist das so, und wie geht das?' }],
       recordingCredit: null,
@@ -113,6 +117,15 @@ describe('word examples', () => {
       'https://creativecommons.org/licenses/by-nc/4.0/',
     )
     expect(screen.getAllByTestId('recording-credit')).toHaveLength(1)
+  })
+
+  test('opens shadowing on an example with a recording (#87), loading the page: the browser grants it the microphone only then', () => {
+    renderExamples()
+
+    const links = screen.getAllByRole('link', { name: /^Shadow/ })
+    expect(links).toHaveLength(1)
+    expect(links[0]).toHaveAccessibleName('Shadow “Ich gehe nicht.”')
+    expect(links[0]).toHaveAttribute('href', '/en/shadowing?sentence=example-745')
   })
 
   test('plays the recording of a news sentence that has one', () => {
