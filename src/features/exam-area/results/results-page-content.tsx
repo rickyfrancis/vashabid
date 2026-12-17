@@ -14,7 +14,7 @@ export function ResultsPageContent({ papers, today }: { papers: StoredPaper[]; t
     <ExamPageFrame intro={t('intro')} title={t('title')}>
       <Card className="p-4">
         <details open={papers.length === 0}>
-          <summary className="flex min-h-11 cursor-pointer items-center text-lg font-semibold text-foreground">{t('addTitle')}</summary>
+          <summary className="cursor-pointer py-2 text-lg font-semibold text-foreground">{t('addTitle')}</summary>
           <div className="mt-2">
             <PaperForm id={null} today={today} values={emptyFormValues(today)} />
           </div>

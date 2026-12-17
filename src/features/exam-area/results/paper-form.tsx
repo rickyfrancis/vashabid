@@ -37,7 +37,7 @@ export function PaperForm({ id, today, values }: { id: null | number; today: Day
           />
         )
       })}
-      {errors.points ? <p className="text-sm font-medium text-error" role="alert">{t('errors.points')}</p> : null}
+      {errors.points ? <p className="text-sm font-medium text-error dark:text-accent-300" role="alert">{t('errors.points')}</p> : null}
       <Field defaultValue={shown.day} error={errors.day && t('errors.day')} label={t('day')} max={today} name="day" type="date" />
       <Field
         defaultValue={shown.name}
@@ -65,7 +65,7 @@ function Field({ error, hint, label, ...input }: ComponentProps<'input'> & { err
       <label className="mb-1 block text-sm font-semibold text-foreground" htmlFor={id}>{label}</label>
       <Input {...input} aria-describedby={described || undefined} aria-invalid={error ? true : undefined} id={id} />
       {hint ? <p className="mt-1 text-sm text-muted" id={`${id}-hint`}>{hint}</p> : null}
-      {error ? <p className="mt-1 text-sm font-medium text-error" id={`${id}-error`}>{error}</p> : null}
+      {error ? <p className="mt-1 text-sm font-medium text-error dark:text-accent-300" id={`${id}-error`}>{error}</p> : null}
     </div>
   )
 }

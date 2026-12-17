@@ -63,7 +63,7 @@ function PartCard({ part, tasks }: { part: SpeakingPart; tasks: PractisedSpeakin
       </div>
       {first ? (
         <details className="mt-2">
-          <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand-700 dark:text-brand-300">
+          <summary className="cursor-pointer py-3 text-sm font-semibold text-brand-700 dark:text-brand-300">
             {t('allTasks', { count: tasks.length })}
           </summary>
           <ul className="divide-y divide-border">

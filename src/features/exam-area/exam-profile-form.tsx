@@ -19,7 +19,7 @@ export function ExamProfileForm({ profile }: { profile: ExamProfileInput }) {
 
   return (
     <details className="rounded-2xl border border-border bg-surface-raised px-4" open={profile.examDate === null || state.status !== 'idle'}>
-      <summary className="flex min-h-14 cursor-pointer items-center font-semibold text-foreground">{t('settingsTitle')}</summary>
+      <summary className="cursor-pointer py-4 font-semibold text-foreground">{t('settingsTitle')}</summary>
       <form action={save} className="space-y-4 pb-5" noValidate>
         <p className="text-sm text-muted">{t('optional')}</p>
         <div>
@@ -32,7 +32,7 @@ export function ExamProfileForm({ profile }: { profile: ExamProfileInput }) {
             name="examDate"
             type="date"
           />
-          {refused?.errors.examDate ? <p className="mt-1 text-sm font-medium text-error" id={`${id}-date-error`}>{t('errorExamDate')}</p> : null}
+          {refused?.errors.examDate ? <p className="mt-1 text-sm font-medium text-error dark:text-accent-300" id={`${id}-date-error`}>{t('errorExamDate')}</p> : null}
         </div>
         <div>
           <label className="mb-1 block text-sm font-semibold text-foreground" htmlFor={`${id}-minutes`}>{t('minutesPerDay')}</label>
@@ -47,7 +47,7 @@ export function ExamProfileForm({ profile }: { profile: ExamProfileInput }) {
           />
           <p className="mt-1 text-sm text-muted" id={`${id}-minutes-hint`}>{t('minutesHint', { minutes: DEFAULT_MINUTES_PER_DAY })}</p>
           {refused?.errors.minutesPerDay ? (
-            <p className="mt-1 text-sm font-medium text-error" id={`${id}-minutes-error`}>
+            <p className="mt-1 text-sm font-medium text-error dark:text-accent-300" id={`${id}-minutes-error`}>
               {t('errorMinutesPerDay', { max: MAX_MINUTES_PER_DAY, min: MIN_MINUTES_PER_DAY })}
             </p>
           ) : null}

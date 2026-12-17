@@ -89,7 +89,7 @@ export function PaperCard({ paper, today }: { paper: StoredPaper; today: Day }) 
             <Button disabled={deleting} onClick={remove} variant="danger">{t('deleteYes')}</Button>
             <Button onClick={() => setOpen(null)} variant="secondary">{t('deleteNo')}</Button>
           </div>
-          {failed ? <p className="text-sm font-medium text-error" role="alert">{t('deleteFailed')}</p> : null}
+          {failed ? <p className="text-sm font-medium text-error dark:text-accent-300" role="alert">{t('deleteFailed')}</p> : null}
         </div>
       ) : (
         <div className="flex flex-wrap gap-2">

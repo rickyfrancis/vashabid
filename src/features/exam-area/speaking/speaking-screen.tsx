@@ -64,21 +64,21 @@ export function SpeakingScreen({ nextTaskId, task }: { nextTaskId: null | number
         <>
           <StepView isRunning={isRunning} key={run.index} left={left} nameOf={nameOf} number={run.index + 1} step={step} task={task} total={run.steps.length} />
           <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 grid grid-cols-[auto_1fr_auto] gap-2 whitespace-nowrap rounded-2xl border border-border bg-surface p-2 shadow-lg sm:bottom-4">
-            <Button aria-label={t('back')} className="px-3" disabled={run.index === 0} onClick={back} size="lg" variant="secondary">
+            <Button aria-label={t('back')} className="px-3!" disabled={run.index === 0} onClick={back} size="lg" variant="secondary">
               <ChevronLeft aria-hidden="true" size={20} />
             </Button>
             {isRunning ? (
-              <Button className="px-3" onClick={pause} size="lg" variant="secondary">
+              <Button className="px-3!" onClick={pause} size="lg" variant="secondary">
                 <Pause aria-hidden="true" size={18} />
                 {t('pause')}
               </Button>
             ) : (
-              <Button className="px-3" onClick={start} size="lg">
+              <Button className="px-3!" onClick={start} size="lg">
                 <Play aria-hidden="true" size={18} />
                 {t(run.used > 0 ? 'goOn' : 'start')}
               </Button>
             )}
-            <Button className="px-4" onClick={goOn} size="lg" variant="secondary">
+            <Button className="px-3!" onClick={goOn} size="lg" variant="secondary">
               {t(run.index === run.steps.length - 1 ? 'finish' : 'next')}
               <ChevronRight aria-hidden="true" size={18} />
             </Button>

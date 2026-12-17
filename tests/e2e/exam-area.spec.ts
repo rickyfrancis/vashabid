@@ -86,6 +86,20 @@ test('two people do a speaking task of each part on one phone', async ({ browser
     }
     await page.getByRole('link', { name: 'Back to Practise' }).click()
     await expect(page.getByText('Done once').first()).toBeAttached()
+
+    // Bangla has the longer words: the screen has to hold them, on the last step too.
+    await page.goto(`/bn/exam/practise/speaking/${ids[0]}`)
+    await fitsTheScreen(page)
+    await page.getByRole('button', { exact: true, name: 'শুরু করুন' }).click()
+    for (let step = 1; step < 4; step += 1) {
+      await fitsTheScreen(page)
+      await page.getByRole('button', { exact: true, name: 'এরপর' }).click()
+    }
+    await page.getByRole('button', { name: 'সময় শুরু করুন' }).click()
+    await fitsTheScreen(page)
+    await page.getByRole('button', { name: 'থামুন' }).click()
+    await fitsTheScreen(page)
+    await page.screenshot({ path: 'test-results/speaking-bn.png' })
   } finally {
     await asAdmin(browser, async (request) => {
       for (const id of ids) await request.delete(`/api/exam-tasks/${id}`)
