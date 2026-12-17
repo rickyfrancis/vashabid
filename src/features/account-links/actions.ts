@@ -10,8 +10,9 @@ import { getSession } from '@/features/auth/session.server'
 import { parseEmail } from '@/features/auth/validation'
 import { defaultLocale, isLocale } from '@/features/i18n/types'
 import { parseEmailSettings } from '@/lib/email'
+import { kindOf } from '@/lib/error-kind'
 import { resolveClientKey } from '@/lib/rate-limit'
-import { AccountLinkService, kindOf, type ConfirmAddressResult, type ResetPasswordResult } from './service'
+import { AccountLinkService, type ConfirmAddressResult, type ResetPasswordResult } from './service'
 import type { ConfirmAddressFormState, ForgotPasswordFormState, NewPasswordFormState, ReminderState } from './types'
 
 function text(formData: FormData, field: string): string {

@@ -1,6 +1,7 @@
 import { newPasswordError, parseEmail, type AuthErrorMessageKey } from '@/features/auth/validation'
 import { isLocale } from '@/features/i18n/types'
 import { parseEmailSettings } from '@/lib/email'
+import { kindOf } from '@/lib/error-kind'
 import { getPayloadClient } from '@/lib/payload'
 import type { User } from '@payload-types'
 import { accountEmail, type AccountEmailKind } from './emails'
@@ -136,11 +137,4 @@ export class AccountLinkService {
       to: { address: email, name: '' },
     })
   }
-}
-
-/** The codes of an error, such as `EENVELOPE 550`, or its name. */
-export function kindOf(error: unknown): string {
-  const { cause, code, name, responseCode } = (error ?? {}) as Record<string, unknown>
-  const codes = [code, responseCode, (cause as { code?: unknown } | undefined)?.code].filter((part) => /^\w+$/.test(String(part ?? '')))
-  return codes.length > 0 ? codes.join(' ') : String(name ?? 'unknown')
 }

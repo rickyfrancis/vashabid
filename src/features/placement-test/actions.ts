@@ -1,5 +1,6 @@
 'use server'
 
+import { kindOf } from '@/lib/error-kind'
 import type { PlacementTestState } from './types'
 
 /**
@@ -14,7 +15,8 @@ export async function nextPlacementQuestion(input: unknown): Promise<PlacementTe
       import('./service'),
     ])
     return await new PlacementTestService(new PayloadPlacementWords()).next(input)
-  } catch {
+  } catch (error) {
+    console.error(`The next step of a placement test could not be found (${kindOf(error)}).`)
     return { kind: 'error' }
   }
 }
