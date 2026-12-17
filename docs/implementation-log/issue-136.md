@@ -53,7 +53,9 @@ See "Exam area" in `docs/architecture.md` and "Exam practice" in the glossary. I
 - **A plan that is computed again has to know what it has shown.** A pure rule with new input gives a new plan, and an
   entry somebody was working on made room for one that had just arrived.
 - **A new step on the same page is not seen by itself.** The focus and the place on the page have to be moved, at once: the
-  site's smooth scrolling stopped half-way when the page changed under it.
+  site's smooth scrolling stopped half-way when the page changed under it. Once is not enough: while one step is swapped
+  for the next, the page seems to stand at its top, and a frame later it is back where it was. On a busy machine one step
+  in nine ended out of view.
 - **A page under a loading state answers 200** even when it ends in "not found", so a browser test has to look at the page.
 
 ## Known follow-ups
