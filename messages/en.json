@@ -1496,7 +1496,19 @@
       "officialTitle": "Official practice exams",
       "officialIntro": "The makers of the exam (g.a.s.t.) offer two whole practice exams with audio for free. Do one on paper, then enter your points under Results.",
       "officialLink": "Go to the official practice exams",
-      "opensInNewTab": "opens in a new tab"
+      "opensInNewTab": "opens in a new tab",
+      "writingTitle": "Writing a letter",
+      "writingIntro": "Plan, write, see how it was, and write it again.",
+      "writingNone": "There are no letter tasks here yet. Once they have been added, you can practise them here.",
+      "writingPart": "Letter or email",
+      "goOn": "Go on",
+      "writingStatus": {
+        "done": "Done",
+        "new": "Not done yet",
+        "open": "Begun"
+      },
+      "writingPoints": "{points, number} of {max, number} points",
+      "goOnLabel": "Go on: {part}"
     },
     "results": {
       "title": "Results",
@@ -1598,6 +1610,167 @@
     "again": "Again, with A and B swapped",
     "nextTask": "Next task",
     "toPractise": "Back to Practise"
+  },
+  "ExamWriting": {
+    "metadataTitle": "Write a letter",
+    "metadataDescription": "A letter task of the exam.",
+    "toPractise": "Back to Practise",
+    "chooseTitle": "Write a letter",
+    "sheet": "Task sheet",
+    "wordCount": "{count, plural, one {# word} other {# words}}",
+    "start": {
+      "practice": "Plan and write",
+      "practiceHint": "With notes for each point and phrases to look up. Take as long as you like.",
+      "exam": "Write as in the exam",
+      "examHint": "Only the task and a clock: {minutes, number} minutes, without help. The time starts at once and can't be stopped."
+    },
+    "plan": {
+      "title": "1. Plan",
+      "intro": "A few words for each point are enough. Only you see these notes; they are not graded.",
+      "greeting": "Greeting",
+      "closing": "Closing"
+    },
+    "write": {
+      "title": "2. Write",
+      "titleSecond": "Your second version",
+      "introSecond": "Here is your first text. Improve it, then have it looked at again.",
+      "label": "Your letter",
+      "target": "Aim for about 80 words.",
+      "phrases": "Phrases to look up",
+      "timeLeft": "Time left",
+      "timeUp": "Time is up. Hand in what you have.",
+      "handIn": "Hand in",
+      "handingIn": "Handing in…",
+      "unchanged": "This is still your first text. Change something, then hand it in.",
+      "handInFailed": "Your letter could not be handed in. It is still here. Check your connection and try again."
+    },
+    "phrasePurposes": {
+      "open": "Begin",
+      "reason": "Say why you are writing",
+      "apologise": "Apologise",
+      "ask": "Ask for something",
+      "suggest": "Suggest something",
+      "link": "Link sentences",
+      "close": "End"
+    },
+    "keep": {
+      "saved": "Saved.",
+      "saving": "Saving…",
+      "unsaved": "Saving…",
+      "offline": "No connection. Keep writing: your text stays in this browser and is saved as soon as that works again.",
+      "signed-out": "You are not signed in any more. Your text stays in this browser. Sign in again in another tab, then come back here.",
+      "other-copy": "This letter was changed in another window. Which text do you want to keep?",
+      "closed": "This letter has been handed in already.",
+      "keepMine": "Keep the text on this page",
+      "takeOther": "Take the other text"
+    },
+    "consent": {
+      "title": "May an AI grade your letter?",
+      "what": "What is sent: your letter and the task. Not your name, email address or account. So write no real names, addresses or phone numbers in the letter.",
+      "whom": "To whom: {provider}.",
+      "why": "What for: to grade the letter and suggest corrections.",
+      "kept": {
+        "anthropic": "How long: Anthropic deletes it within 30 days, or later if the law or a breach of its rules of use requires it. It is stored in the USA and not used to train AI.",
+        "fake": "How long: nothing leaves this server. This is a test."
+      },
+      "withdraw": "You can take this back in the settings at any time. Nothing is sent after that.",
+      "more": "More in the privacy policy",
+      "agree": "Yes, have it graded by AI",
+      "decline": "No, go on without AI",
+      "failed": "That did not work. Nothing was sent. Please try again."
+    },
+    "providers": {
+      "anthropic": "Anthropic, a company in the USA with its AI Claude",
+      "fake": "Test provider"
+    },
+    "waiting": {
+      "title": "Your letter is being graded",
+      "text": "This takes a few minutes. You can leave this page: the grade will be here when you come back.",
+      "lost": "This page can't ask for the grade right now. It goes on trying.",
+      "signed-out": "You are not signed in any more. Sign in again in another tab, and the grade will appear here."
+    },
+    "version": {
+      "1": "First version",
+      "2": "Second version"
+    },
+    "yourText": "Your text",
+    "grade": {
+      "title": "Your grade",
+      "points": "{points, number} of {max, number} points",
+      "estimate": "Practice estimate by an AI. The exam can turn out differently.",
+      "too-short": "This text is too short to be graded: 0 points. Write at least {words, number} words, better about 80.",
+      "other-topic": "The letter is not about the task. The exam then gives 0 points for everything. Read the situation again.",
+      "criteria": {
+        "task": "The task: is every point in it?",
+        "communication": "Does it work as a letter?",
+        "correctness": "Grammar and spelling",
+        "vocabulary": "Words"
+      },
+      "levels": {
+        "B1-good": "B1, clearly",
+        "B1": "B1",
+        "A2-good": "A2, clearly",
+        "A2": "A2",
+        "A1": "A1",
+        "none": "not reached"
+      },
+      "evidence": "From your letter:"
+    },
+    "corrections": {
+      "title": "What to improve first",
+      "none": "No corrections.",
+      "yours": "You wrote:",
+      "better": "Better:",
+      "all": "Show all {count, number} corrections"
+    },
+    "failure": {
+      "title": "There is no grade",
+      "kept": "Your text is saved.",
+      "reasons": {
+        "not-available": "There is no AI here at the moment. Use the checklist and the model letter below, or ask for a grade later.",
+        "not-allowed": "AI is not switched on for your account. Use the checklist and the model letter below. An admin can switch it on.",
+        "no-consent": "You have not agreed that an AI reads your letter, so nothing was sent. Use the checklist and the model letter below, or agree here.",
+        "too-large": "This letter is too large for the AI. Make it shorter in your second version.",
+        "account-limit": "You have used all of today's AI requests. Ask for the grade tomorrow.",
+        "site-limit": "This site has used up its AI budget for the month. Ask for the grade next month, or tell an admin.",
+        "refused": "The AI did not want to grade this letter. Take out what does not belong to the task, and hand it in as your second version.",
+        "cut-off": "The AI's answer was too long and broke off. Ask for the grade again.",
+        "invalid-answer": "The AI's answer did not fit your letter, twice. We don't show you such a grade. Ask for it again.",
+        "timeout": "The AI took too long. Ask for the grade again in a few minutes.",
+        "busy": "The AI has too much to do right now. Ask for the grade again in a few minutes.",
+        "failed": "Something went wrong while grading. Ask for the grade again. If it fails again, tell an admin.",
+        "interrupted": "The server was restarted while your letter was being graded. Ask for the grade again."
+      },
+      "again": "Ask for the grade again",
+      "actionFailed": "That did not work. Check your connection and try again."
+    },
+    "checklist": {
+      "title": "Check it yourself",
+      "items": {
+        "points": "All four points are in the letter, each with two sentences if possible.",
+        "frame": "There is a greeting and a closing, and both fit the reader.",
+        "address": "It says Sie or du all the way through, never both.",
+        "verb": "The verb is in second place, and at the end after weil, dass and wenn.",
+        "link": "Some sentences are linked: weil, deshalb, aber, dass.",
+        "capitals": "Nouns and the polite Sie, Ihnen, Ihr start with a capital letter.",
+        "endings": "Articles, endings and verb forms are right."
+      }
+    },
+    "second": {
+      "start": "Write the second version",
+      "hint": "The model letter comes after that.",
+      "compareTitle": "Compared with your first version",
+      "better": "{points, plural, one {# point} other {# points}} more than before",
+      "same": "The same number of points as before",
+      "worse": "{points, plural, one {# point} other {# points}} fewer than before",
+      "change": "{first, number} before, {second, number} now"
+    },
+    "model": {
+      "title": "Model letter",
+      "show": "Show the model letter",
+      "why": "Why it is good"
+    },
+    "anew": "Write this letter from the beginning again"
   },
   "Legal": {
     "eyebrow": "About this site",

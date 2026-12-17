@@ -23,6 +23,7 @@ export const accountData: readonly UserField[] = [
   { collection: 'read-marks', download: 'readMarks', field: 'learner' },
   { collection: 'shadowed-sentences', download: 'shadowedSentences', field: 'learner' },
   { collection: 'exam-attempts', download: 'examAttempts', field: 'learner' },
+  { collection: 'exam-submissions', download: 'examSubmissions', field: 'learner' },
   { collection: 'exam-profiles', download: 'examProfile', field: 'learner' },
   { collection: 'progress-snapshots', download: 'progressSnapshots', field: 'learner' },
   { collection: 'review-logs', download: 'reviewLog', field: 'learner' },

@@ -1,0 +1,58 @@
+'use client'
+
+import { useTranslations } from 'next-intl'
+import { useId, useState } from 'react'
+
+import { Button, Card } from '@/components/ui'
+import { Link } from '@/features/i18n/navigation'
+import { agreeToAi } from './actions'
+
+const known = ['anthropic', 'fake'] as const
+type Known = (typeof known)[number]
+
+/**
+ * Asks before the first text goes to the provider of AI: what is sent, to whom, what for and for how long. What it says
+ * of the provider is what its own pages say (docs/implementation-log/issue-140.md); the privacy policy says the same.
+ */
+export function ConsentQuestion({ onAgreed, onDecline, provider }: { onAgreed: () => Promise<void> | void; onDecline?: () => Promise<void> | void; provider: string }) {
+  const t = useTranslations('ExamWriting')
+  const titleId = useId()
+  const [state, setState] = useState<'asking' | 'busy' | 'failed'>('asking')
+  // A provider without words of its own can't be agreed to.
+  if (!known.includes(provider as Known)) return null
+
+  const answer = (work: () => Promise<boolean>) => async () => {
+    setState('busy')
+    setState((await work().catch(() => false)) ? 'asking' : 'failed')
+  }
+  const agree = answer(async () => {
+    if ((await agreeToAi(provider)).kind !== 'agreed') return false
+    await onAgreed()
+    return true
+  })
+  const decline = answer(async () => {
+    await onDecline?.()
+    return true
+  })
+
+  return (
+    <Card aria-labelledby={titleId} className="space-y-3 p-5" role="region">
+      <h2 className="font-display text-2xl font-semibold text-foreground" id={titleId}>{t('consent.title')}</h2>
+      <ul className="list-disc space-y-2 pl-5 leading-7">
+        <li>{t('consent.what')}</li>
+        <li>{t('consent.whom', { provider: t(`providers.${provider as Known}`) })}</li>
+        <li>{t('consent.why')}</li>
+        <li>{t(`consent.kept.${provider as Known}`)}</li>
+      </ul>
+      <p className="leading-7">{t('consent.withdraw')}</p>
+      <p>
+        <Link className="font-semibold text-brand-800 underline underline-offset-4 dark:text-brand-200" href="/privacy" target="_blank">{t('consent.more')}</Link>
+      </p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <Button disabled={state === 'busy'} onClick={agree} size="lg">{t('consent.agree')}</Button>
+        {onDecline ? <Button disabled={state === 'busy'} onClick={decline} size="lg" variant="secondary">{t('consent.decline')}</Button> : null}
+      </div>
+      {state === 'failed' ? <p className="font-semibold text-error dark:text-accent-300" role="alert">{t('consent.failed')}</p> : null}
+    </Card>
+  )
+}

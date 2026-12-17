@@ -1,0 +1,48 @@
+import type { CollectionConfig, Field } from 'payload'
+
+import { submissionModes, submissionStates } from '../src/features/exam-area/writing/states'
+import { canAccessAdminPanel, canReadGrammarProgress, nobody, nobodyField } from '../src/lib/payload/access'
+import { learnerField } from './grammar-path-fields'
+
+/** Only for the server's own work: in no answer of the API and in no download. */
+const internal = (field: Field): Field => ({ ...field, access: { read: nobodyField }, admin: { hidden: true } }) as Field
+
+/**
+ * The letters a learner writes for the exam (#140): a first version, and a second one after its grade. `round` counts how
+ * often they began the same task anew. What is stored of a grade is what the AI judged; the points follow from it
+ * (`src/features/exam-area/writing/grade.ts`).
+ *
+ * A letter that waits for its grade is taken by the grading runner (`writing/runner.ts`), which holds it with a lease.
+ * Written by the server only; a learner reads their own.
+ */
+export const ExamSubmissions: CollectionConfig = {
+  slug: 'exam-submissions',
+  access: { admin: canAccessAdminPanel, create: nobody, delete: nobody, read: canReadGrammarProgress, update: nobody },
+  admin: {
+    defaultColumns: ['learner', 'task', 'version', 'state', 'updatedAt'],
+    description: 'Letters that learners wrote for the exam, with their grades. Written by the server.',
+    group: 'Learners',
+  },
+  fields: [
+    learnerField,
+    { name: 'task', type: 'relationship', label: 'Exam task', maxDepth: 0, relationTo: 'exam-tasks' },
+    { name: 'round', type: 'number', admin: { description: 'How often the learner has begun this task.' }, min: 1, required: true },
+    { name: 'version', type: 'number', max: 2, min: 1, required: true },
+    { name: 'mode', type: 'select', options: [...submissionModes], required: true },
+    { name: 'state', type: 'select', index: true, options: [...submissionStates], required: true },
+    { name: 'plan', type: 'json' },
+    { name: 'text', type: 'textarea' },
+    { name: 'handedInAt', type: 'date' },
+    { name: 'verdict', type: 'json', admin: { description: 'The level of each criterion, with quotes, reasons and corrections.' } },
+    // Texts, so that another provider or reason needs no migration.
+    { name: 'failure', type: 'text', admin: { description: 'Why there is no grade.' } },
+    { name: 'provider', type: 'text' },
+    { name: 'model', type: 'text' },
+    { name: 'gradingVersion', type: 'text', admin: { description: 'The version of the instructions for grading.' } },
+    internal({ name: 'revision', type: 'text' }),
+    internal({ name: 'lease', type: 'text' }),
+    internal({ name: 'claimedAt', type: 'date' }),
+    internal({ name: 'leaseUntil', type: 'date' }),
+  ],
+  indexes: [{ fields: ['learner', 'task', 'round', 'version'], unique: true }],
+}

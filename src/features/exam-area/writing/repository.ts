@@ -1,0 +1,154 @@
+import 'server-only'
+
+import { sql, type SQL } from '@payloadcms/db-postgres/drizzle'
+import type { Payload } from 'payload'
+
+import { practicePool, type ExamTopic } from '@/features/exam/parts'
+import type { ActingLearner } from '@/features/learning/repository'
+import { databaseOf } from '@/lib/ai/spending'
+import { getPayloadClient } from '@/lib/payload/getPayload'
+import type { StoredVerdict } from './grade'
+import type { Letter } from './letter'
+import type { GradingFailure, SubmissionMode, SubmissionState } from './states'
+
+/** One version of a letter, as it is stored. */
+export interface Submission extends Letter {
+  failure: GradingFailure | null
+  id: number
+  mode: SubmissionMode
+  revision: string
+  round: number
+  /** Since it was begun. */
+  secondsOld: number
+  state: SubmissionState
+  task: number
+  verdict: null | StoredVerdict
+  version: 1 | 2
+}
+
+/** What becomes of a letter when it is handed in. */
+export type HandedIn = { failure: GradingFailure; state: 'failed' } | { state: 'done'; verdict: StoredVerdict } | { state: 'waiting' }
+
+const columns = sql`"id", "task_id", "round", "version", "mode", "state", "plan", "text", "verdict", "failure", "revision",
+  EXTRACT(EPOCH FROM now() - "created_at")::int AS "seconds_old"`
+
+const toSubmission = (row: Record<string, unknown>): Submission => ({
+  failure: row.failure as GradingFailure | null,
+  id: Number(row.id),
+  mode: row.mode as SubmissionMode,
+  plan: row.plan as Letter['plan'],
+  revision: String(row.revision),
+  round: Number(row.round),
+  secondsOld: Number(row.seconds_old),
+  state: row.state as SubmissionState,
+  task: Number(row.task_id),
+  text: String(row.text ?? ''),
+  verdict: row.verdict as null | StoredVerdict,
+  version: Number(row.version) === 2 ? 2 : 1,
+})
+
+const list = (values: readonly string[]): SQL => sql.join(values.map((value) => sql`${value}`), sql`, `)
+
+/**
+ * The letters of one signed-in learner. Every statement names the learner, and each change is one statement that also
+ * says from which state: two taps, two windows or the grading runner at the same moment never undo each other.
+ */
+export class SubmissionRepository {
+  constructor(
+    private readonly learner: ActingLearner,
+    private readonly payload: () => Promise<Payload> = getPayloadClient,
+  ) {}
+
+  private async run(query: SQL): Promise<Record<string, unknown>[]> {
+    return (await databaseOf(await this.payload()).execute(query)).rows as Record<string, unknown>[]
+  }
+
+  private get own(): SQL {
+    return sql`"learner_id" = ${Number(this.learner.id)}`
+  }
+
+  /** All letters, or those of one task; the latest first. */
+  async find(task?: number): Promise<Submission[]> {
+    const ofTask = task === undefined ? sql`"task_id" IS NOT NULL` : sql`"task_id" = ${task}`
+    const rows = await this.run(sql`SELECT ${columns} FROM "exam_submissions" WHERE ${this.own} AND ${ofTask} ORDER BY "round" DESC, "version" DESC`)
+    return rows.map(toSubmission)
+  }
+
+  async findOne(id: number): Promise<null | Submission> {
+    const [row] = await this.run(sql`SELECT ${columns} FROM "exam_submissions" WHERE ${this.own} AND "id" = ${id}`)
+    return row ? toSubmission(row) : null
+  }
+
+  /** Begins the task (again), unless the learner is still at it. */
+  async begin(task: number, mode: SubmissionMode, { plan, text }: Letter, revision: string): Promise<void> {
+    await this.run(sql`
+      INSERT INTO "exam_submissions" ("learner_id", "task_id", "round", "version", "mode", "state", "plan", "text", "revision", "updated_at", "created_at")
+      SELECT ${Number(this.learner.id)}::int, ${task}::int, COALESCE(MAX("round"), 0) + 1, 1, ${mode}::enum_exam_submissions_mode, 'draft',
+        ${JSON.stringify(plan)}::jsonb, ${text}::text, ${revision}::text, now(), now()
+      FROM "exam_submissions" WHERE ${this.own} AND "task_id" = ${task}
+      HAVING COUNT(*) FILTER (WHERE "state" IN ('draft', 'waiting', 'running')) = 0
+      ON CONFLICT ("learner_id", "task_id", "round", "version") DO NOTHING
+    `)
+  }
+
+  /** Begins the second version with what the first one says, once the first has been dealt with. */
+  async beginSecond(task: number, revision: string): Promise<void> {
+    await this.run(sql`
+      INSERT INTO "exam_submissions" ("learner_id", "task_id", "round", "version", "mode", "state", "plan", "text", "revision", "updated_at", "created_at")
+      SELECT "learner_id", "task_id", "round", 2, 'practice', 'draft', "plan", "text", ${revision}::text, now(), now()
+      FROM "exam_submissions" WHERE "id" = (
+        SELECT "id" FROM "exam_submissions" WHERE ${this.own} AND "task_id" = ${task} AND "version" = 1 ORDER BY "round" DESC LIMIT 1
+      ) AND "state" IN ('done', 'failed')
+      ON CONFLICT ("learner_id", "task_id", "round", "version") DO NOTHING
+    `)
+  }
+
+  /** Stores a draft, if it still is one and has a revision that the window knows. */
+  async save(id: number, known: readonly string[], { plan, text }: Letter, revision: string, handedIn?: HandedIn): Promise<boolean> {
+    const state = handedIn?.state ?? 'draft'
+    const verdict = handedIn?.state === 'done' ? JSON.stringify(handedIn.verdict) : null
+    const rows = await this.run(sql`
+      UPDATE "exam_submissions" SET "plan" = ${JSON.stringify(plan)}::jsonb, "text" = ${text}, "revision" = ${revision}, "updated_at" = now(),
+        "state" = ${state}, "verdict" = ${verdict}::jsonb, "failure" = ${handedIn?.state === 'failed' ? handedIn.failure : null},
+        "handed_in_at" = ${handedIn ? sql`now()` : sql`NULL`}
+      WHERE ${this.own} AND "id" = ${id} AND "state" = 'draft' AND "revision" IN (${list(known)})
+      RETURNING "id"
+    `)
+    return rows.length > 0
+  }
+
+  /** Sends a letter without a grade back to be graded, or keeps the new reason why that can't be. */
+  async gradeAgain(id: number, failure: GradingFailure | null): Promise<boolean> {
+    const rows = await this.run(sql`
+      UPDATE "exam_submissions" SET "state" = ${failure ? 'failed' : 'waiting'}, "failure" = ${failure}, "updated_at" = now()
+      WHERE ${this.own} AND "id" = ${id} AND "state" = 'failed' RETURNING "id"
+    `)
+    return rows.length > 0 && failure === null
+  }
+}
+
+export interface ListedLetterTask {
+  id: number
+  topic: ExamTopic
+}
+
+/** The letter tasks for practice: published, not retired, and not in a practice exam. */
+export async function findLetterTasks(payload: Payload): Promise<ListedLetterTask[]> {
+  const { docs } = await payload.find({
+    collection: 'exam-tasks',
+    depth: 0,
+    overrideAccess: true,
+    pagination: false,
+    select: { topic: true },
+    sort: 'id',
+    where: {
+      and: [
+        { part: { equals: 'schreiben' } },
+        { pool: { equals: practicePool } },
+        { _status: { equals: 'published' } },
+        { lifecycleStatus: { equals: 'active' } },
+      ],
+    },
+  })
+  return docs.map(({ id, topic }) => ({ id, topic }))
+}

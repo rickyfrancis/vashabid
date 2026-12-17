@@ -6,6 +6,7 @@ import bnMessages from '../../../messages/bn.json'
 import enMessages from '../../../messages/en.json'
 import { PractisePageContent } from './practise-page-content'
 import type { PractisedSpeakingTask } from './speaking/order'
+import type { ListedWritingTask } from './writing/types'
 
 vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => (
@@ -15,10 +16,10 @@ vi.mock('@/features/i18n/navigation', () => ({
   ),
 }))
 
-const show = (tasks: PractisedSpeakingTask[], locale: 'bn' | 'en' = 'en') =>
+const show = (tasks: PractisedSpeakingTask[], locale: 'bn' | 'en' = 'en', letters: ListedWritingTask[] = []) =>
   render(
     <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
-      <PractisePageContent tasks={tasks} />
+      <PractisePageContent letters={letters} tasks={tasks} />
     </NextIntlClientProvider>,
   )
 
@@ -35,6 +36,27 @@ describe('the page Practise (#136)', () => {
     expect(within(photo).getByRole('link', { name: 'Start: Sprechen Teil 2' })).toHaveAttribute('href', '/exam/practise/speaking/6')
     expect(within(photo).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['EinkaufenNot done yet', 'ArbeitDone 2 times'])
     expect(within(screen.getByRole('region', { name: /Sprechen Teil 3/ })).getByText('There is no task for this part yet.')).toBeVisible()
+  })
+
+  test('offers the letter to go on with, and all others with what became of them (#140)', () => {
+    show([], 'en', [
+      { id: 8, points: null, status: 'open', topic: 'wohnen' },
+      { id: 7, points: null, status: 'new', topic: 'arbeit' },
+      { id: 9, points: 16, status: 'done', topic: 'kinder' },
+    ])
+
+    const letters = screen.getByRole('region', { name: /^Schreiben/ })
+    expect(within(letters).getByRole('link', { name: 'Go on: Schreiben' })).toHaveAttribute('href', '/exam/practise/writing/8')
+    expect(within(letters).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'WohnenBegun',
+      'ArbeitNot done yet',
+      'Betreuung und Ausbildung der KinderDone · 16 of 20 points',
+    ])
+  })
+
+  test('without a letter task it says so (#140)', () => {
+    show([])
+    expect(screen.getByText(/^There are no letter tasks here yet/)).toBeVisible()
   })
 
   test.each([

@@ -3,20 +3,30 @@ import { useTranslations } from 'next-intl'
 
 import { buttonStyles, Card } from '@/components/ui'
 import { examParts, examTopics } from '@/features/exam/parts'
+import { levelAreaPoints } from '@/features/exam/scoring'
 import { Link } from '@/features/i18n/navigation'
 import { ExamPageFrame } from './exam-page-frame'
 import type { PractisedSpeakingTask } from './speaking/order'
 import { speakingParts, type SpeakingPart } from './speaking/run'
+import type { ListedWritingTask } from './writing/types'
 
 /** The makers' page with their practice exams: linked to, never copied. */
 const OFFICIAL_PRACTICE =
   'https://www.gast.de/de/forschung-entwicklung/entwicklung/auftraege/deutsch-test-fuer-zuwanderer-dtz/der-dtz-auf-einen-blick'
 
-export function PractisePageContent({ tasks }: { tasks: PractisedSpeakingTask[] }) {
+export function PractisePageContent({ letters, tasks }: { letters: ListedWritingTask[]; tasks: PractisedSpeakingTask[] }) {
   const t = useTranslations('ExamArea.practise')
 
   return (
     <ExamPageFrame title={t('title')}>
+      <section aria-labelledby="writing-title" className="space-y-4">
+        <div>
+          <h2 className="font-display text-2xl font-semibold text-foreground" id="writing-title">{t('writingTitle')}</h2>
+          <p className="mt-1 leading-7 text-muted">{t(letters.length > 0 ? 'writingIntro' : 'writingNone')}</p>
+        </div>
+        {letters.length > 0 ? <LetterCard letters={letters} /> : null}
+      </section>
+
       <section aria-labelledby="speaking-title" className="space-y-4">
         <div>
           <h2 className="font-display text-2xl font-semibold text-foreground" id="speaking-title">{t('speakingTitle')}</h2>
@@ -37,6 +47,51 @@ export function PractisePageContent({ tasks }: { tasks: PractisedSpeakingTask[] 
         </a>
       </section>
     </ExamPageFrame>
+  )
+}
+
+/** The letter tasks: the one to go on with or to do next, and all of them in the same order (#140). */
+function LetterCard({ letters }: { letters: ListedWritingTask[] }) {
+  const t = useTranslations('ExamArea.practise')
+  const { label } = examParts.schreiben
+  const [first] = letters
+  const hrefOf = (id: number) => `/exam/practise/writing/${id}`
+  const { max } = levelAreaPoints.schreiben
+
+  return (
+    <Card aria-labelledby="schreiben-title" className="p-4" role="region">
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="min-w-0" id="schreiben-title">
+          <span className="block text-sm font-semibold text-muted" lang="de">{label}</span>
+          <span className="block text-lg font-semibold text-foreground">{t('writingPart')}</span>
+        </h3>
+        <Link
+          aria-label={t(first.status === 'open' ? 'goOnLabel' : 'startLabel', { part: label })}
+          className={buttonStyles({ className: 'shrink-0', size: 'lg' })}
+          href={hrefOf(first.id)}
+        >
+          {t(first.status === 'open' ? 'goOn' : first.status === 'done' ? 'again' : 'start')}
+        </Link>
+      </div>
+      <details className="mt-2">
+        <summary className="cursor-pointer py-3 text-sm font-semibold text-brand-700 dark:text-brand-300">
+          {t('allTasks', { count: letters.length })}
+        </summary>
+        <ul className="divide-y divide-border">
+          {letters.map(({ id, points, status, topic }) => (
+            <li key={id}>
+              <Link className="flex min-h-12 items-center justify-between gap-3 py-2" href={hrefOf(id)}>
+                <span className="font-semibold text-foreground underline underline-offset-4" lang="de">{examTopics[topic]}</span>
+                <span className="text-right text-sm text-muted">
+                  {t(`writingStatus.${status}`)}
+                  {points === null ? null : ` · ${t('writingPoints', { max, points })}`}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </details>
+    </Card>
   )
 }
 

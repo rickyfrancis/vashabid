@@ -14,6 +14,7 @@ import { EmailCounts } from './collections/EmailCounts'
 import { Examples } from './collections/Examples'
 import { ExamProfiles } from './collections/ExamProfiles'
 import { ExamAttempts } from './collections/ExamAttempts'
+import { ExamSubmissions } from './collections/ExamSubmissions'
 import { ExamForms } from './collections/ExamForms'
 import { ExamTasks } from './collections/ExamTasks'
 import { ReadingPool } from './collections/ReadingPool'
@@ -89,6 +90,7 @@ const config = buildConfig({
     ShadowedSentences,
     ExamProfiles,
     ExamAttempts,
+    ExamSubmissions,
     Media,
     TopicTags,
     Words,
