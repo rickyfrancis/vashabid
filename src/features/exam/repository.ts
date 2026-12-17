@@ -70,6 +70,7 @@ export class ExamRepository {
       depth: 0,
       limit: 1,
       overrideAccess: true,
+      sort: 'id',
       where: { and: [{ number: { equals: number } }, given] },
     })
     return docs[0] ?? null

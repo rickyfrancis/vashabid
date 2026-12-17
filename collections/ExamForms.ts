@@ -31,7 +31,7 @@ export const ExamForms: CollectionConfig = {
   defaultSort: 'number',
   fields: [
     { name: 'title', type: 'text', label: 'Title', required: true },
-    { name: 'number', type: 'number', label: 'Number', min: 1, required: true, unique: true },
+    { name: 'number', type: 'number', label: 'Number', index: true, min: 1, required: true },
     {
       name: 'tasks',
       type: 'relationship',

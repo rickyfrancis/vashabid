@@ -145,8 +145,34 @@ describe.skipIf(!url)('who publishes, over REST (real Postgres)', () => {
       return field.type === 'text' || field.type === 'textarea' ? [parent + field.name] : []
     })
 
+  /** Data whose fields must fit each other, as an exam task's: nothing the config says alone makes it. */
+  const fitting: Partial<Record<CollectionSlug, () => Data>> = {
+    'exam-tasks': () => ({
+      items: [
+        {
+          answer: 'a',
+          explanation: { english: 'Why', german: 'Warum' },
+          options: [{ text: 'Eins' }, { text: 'Zwei' }, { text: 'Drei' }],
+          prompt: 'Was hören Sie?',
+          type: 'choice',
+        },
+      ],
+      level: 'A2',
+      part: 'hoeren-1',
+      title: `Beispiel ${(made += 1)}`,
+      topic: 'arbeit',
+      transcript: {
+        place: 'Bahnhof',
+        speakers: [{ ageGroup: 'adult', gender: 'female', key: 'ansage', name: 'Ansage' }],
+        turns: [{ speaker: 'ansage', text: 'Der Zug kommt später.' }],
+      },
+    }),
+  }
+
   /** The fields a document of the collection needs before it can be published, as publishing asks for them. */
   function needed(slug: CollectionSlug): Promise<string[]> {
+    const made = fitting[slug]?.()
+    if (made) return Promise.resolve(Object.keys(made))
     const refusal = async (paths: string[]) => {
       const { body, status } = await call('POST', slug, 'admin', { ...(await complete(slug, paths)), _status: 'published' })
       return status === 201 ? null : (body.errors as { data?: { errors?: { path: string }[] }; message: string }[])
@@ -177,6 +203,8 @@ describe.skipIf(!url)('who publishes, over REST (real Postgres)', () => {
 
   /** New data, with nothing but the fields publishing needs. */
   async function complete(slug: CollectionSlug, paths?: string[]): Promise<Data> {
+    const made = fitting[slug]?.()
+    if (made) return Object.fromEntries(Object.entries(made).filter(([path]) => !paths || paths.includes(path)))
     let data: Data = {}
     for (const path of paths ?? (await needed(slug))) {
       data = await filled(collectionOf(slug).flattenedFields, data, path.split('.'))
@@ -219,7 +247,15 @@ describe.skipIf(!url)('who publishes, over REST (real Postgres)', () => {
     return { documents: documents.docs, versions: versions.docs }
   }
 
-  const seenByVisitors = (slug: CollectionSlug, id: number) => call('GET', `${slug}/${id}?depth=0`, 'visitor')
+  /** Exam content is read by editors and admins only (ADR 0008): for it, what the site gives out, the published document. */
+  const unseenByVisitors = new Set<CollectionSlug>(['exam-forms', 'exam-tasks'])
+
+  async function seenByVisitors(slug: CollectionSlug, id: number) {
+    if (!unseenByVisitors.has(slug)) return call('GET', `${slug}/${id}?depth=0`, 'visitor')
+    expect((await call('GET', `${slug}/${id}?depth=0`, 'visitor')).status).toBe(403)
+    const answer = await call('GET', `${slug}/${id}?depth=0`, 'admin')
+    return answer.body._status === 'published' ? answer : { ...answer, status: 404 }
+  }
 
   describe.each(ruled)('%s', (slug) => {
     /** A published document with a draft on top, and one never published. */
