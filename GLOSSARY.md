@@ -395,9 +395,9 @@ _Avoid_: attempt (that is shadowing's, and never leaves the page), audio upload,
 
 **Account data**:
 Everything Vashabid keeps that belongs to one account: the learner profile, vocabulary, review cards and review log,
-exercise results, done and read marks, shadowed sentences, voice samples, progress snapshots and the learner's own memory hooks. The learner
-can download it and it is deleted with the account. The feedback they sent while signed in is in the download too, but stays when the
-account goes, without its sender and the address they gave.
+exercise results, done and read marks, shadowed sentences, voice samples, progress snapshots and the learner's own
+memory hooks. The learner can download it and it is deleted with the account. The feedback they sent while signed in
+is in the download too, but stays when the account goes, without its sender and the address they gave.
 _Avoid_: user data, personal data export
 
 **Ready topic**:
