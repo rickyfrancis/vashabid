@@ -287,10 +287,10 @@ export class LearnerState {
   }
 
   /**
-   * Whether a word counts for a collocation card (#88): in the vocabulary
-   * (known words too), not retired, and not hidden from this learner. A
-   * collocation card comes up while both its words do, so it retires with
-   * either of them.
+   * Whether a word counts for a collocation card (#88) or as a pattern card's
+   * noun (#94): in the vocabulary (known words too), not retired, and not
+   * hidden from this learner. A collocation card comes up while both its words
+   * do, so it retires with either of them.
    */
   pairsWith(wordId: WordId): boolean {
     const entry = this.entries.get(key(wordId))
@@ -298,7 +298,7 @@ export class LearnerState {
     return Boolean(entry && word && !entry.retired && !this.hides(word))
   }
 
-  /** The words `pairsWith` counts, for finding their pairs. */
+  /** The words `pairsWith` counts, for finding their pairs and the pattern cards' nouns. */
   pairableWordIds(): WordId[] {
     return [...this.entries.values()].map((entry) => entry.wordId).filter((wordId) => this.pairsWith(wordId))
   }
@@ -377,15 +377,15 @@ export class LearningEngine {
     return comesUp(learner, entry, word)
   }
 
-  /** Whether a collocation card's two words both still count for it (an answer, #88). */
-  async pairComesUp(
-    learner: Extract<LearnerContext, { kind: 'learner' }>,
-    wordId: WordId,
-    partnerId: WordId,
-  ): Promise<boolean> {
+  /**
+   * Whether these words all still count for a card (an answer): a collocation
+   * card's two (#88), a pattern card's noun (#94); `pairsWith` without
+   * loading the whole learner state.
+   */
+  async allCount(learner: Extract<LearnerContext, { kind: 'learner' }>, wordIds: readonly WordId[]): Promise<boolean> {
     const [entries, words] = await Promise.all([
-      Promise.all([wordId, partnerId].map((id) => this.ports.vocabulary.findEntry(learner.id, id))),
-      Promise.all([wordId, partnerId].map((id) => this.ports.content.findWord(id))),
+      Promise.all(wordIds.map((id) => this.ports.vocabulary.findEntry(learner.id, id))),
+      Promise.all(wordIds.map((id) => this.ports.content.findWord(id))),
     ])
     return entries.every((entry, index) => {
       const word = words[index]

@@ -9,10 +9,11 @@ export type ExampleId = number | string
  * What a review card asks (spec #15): a word's meaning (German → English);
  * a noun's gender and plural; a strong, irregular or mixed verb's principal
  * parts; with collocation cards on (#88), a word pair with one word gapped
- * (a **collocation card**); and, with form cards on (#93), a verb's du and
- * er/sie/es form (a **form card**).
+ * (a **collocation card**); and, with form cards on, a verb's du and er/sie/es
+ * form (a **form card**, #93) or, about no word, a grammar pattern such as the
+ * dative of a feminine noun (a **pattern card**, #94).
  */
-export const reviewCardTypes = ['meaning', 'gender-and-plural', 'principal-parts', 'collocation', 'present-forms'] as const
+export const reviewCardTypes = ['meaning', 'gender-and-plural', 'principal-parts', 'collocation', 'present-forms', 'pattern'] as const
 export type ReviewCardType = (typeof reviewCardTypes)[number]
 
 /**
@@ -23,8 +24,8 @@ export type ReviewCardType = (typeof reviewCardTypes)[number]
 export const wordCardTypes = ['meaning', 'gender-and-plural', 'principal-parts'] as const satisfies readonly ReviewCardType[]
 export type WordCardType = (typeof wordCardTypes)[number]
 
-/** The card types the learning option "form cards" brings, sharing its daily limit. */
-export const formCardTypes = ['present-forms'] as const satisfies readonly ReviewCardType[]
+/** The card types the learning option "form cards" brings, sharing its daily limit: their answers are typed. */
+export const formCardTypes = ['present-forms', 'pattern'] as const satisfies readonly ReviewCardType[]
 export type FormCardType = (typeof formCardTypes)[number]
 
 export const isWordCardType = (cardType: ReviewCardType): cardType is WordCardType =>
@@ -36,7 +37,7 @@ export const isFormCardType = (cardType: ReviewCardType): cardType is FormCardTy
 /** Which word of a collocation card's pair is gapped: the card's word, or its partner. */
 export type GappedWord = 'partner' | 'word'
 
-/** One review card of a learner: a word, what it asks and its scheduling state. */
+/** One review card of a learner: a word (or, on a pattern card, a pattern), what it asks and its scheduling state. */
 export interface ReviewCard {
   cardType: ReviewCardType
   /** When the card was made; a word's first card is when the word was introduced into review. */
@@ -46,11 +47,22 @@ export interface ReviewCard {
   id: ReviewCardId
   /** The example a meaning card showed at its last answer, with shared-sentence cards on (#88). */
   lastExample?: ExampleId | null
-  /** The rating of that answer: sentence rotation moves on only after a successful one (not again). */
+  /**
+   * The rating of that answer: sentence rotation moves on only after a
+   * successful one (not again). On a pattern card (#94) the rating its noun
+   * was answered with, null while it waits for an answer.
+   */
   lastRating?: ReviewRating | null
   /** A collocation card's other word; the pair is the card's word and its partner, the lower id first. */
   partnerId?: WordId | null
+  /** A pattern card's pattern (#94), a key of `patterns.ts`. */
+  pattern?: null | string
   scheduling: SchedulerState
+  /**
+   * The word the card is about. A pattern card (#94) is about none: here it is
+   * the noun it asks with now, which changes, so whatever counts a word's
+   * cards goes by the card type.
+   */
   wordId: WordId
 }
 
@@ -63,6 +75,8 @@ export interface RecordedAnswer {
   cardId: ReviewCardId
   rating: ReviewRating
   reviewedAt: Date
+  /** A pattern card's pattern (#94); `wordId` is then the noun it asked with. */
+  pattern?: string
   /** The word the card was shown for: nothing is written if the card is on another word by now (#41). */
   wordId: WordId
   /**
@@ -76,6 +90,12 @@ export interface RecordedAnswer {
 
 export type ReviewLogEntry = RecordedAnswer
 
+/** The next noun of a pattern card (#94), for the card as it was read. */
+export interface NextNoun {
+  card: ReviewCard
+  nounId: WordId
+}
+
 /**
  * A learner's review cards. As a `ReviewStatePort` it gives each word's
  * review state (introduced at its first card, the lowest stability of its
@@ -85,11 +105,11 @@ export interface ReviewCardRepositoryPort extends ReviewStatePort {
   /** The learner's cards due by `now`, by due time, then in the order they were made. */
   findDue(learnerId: LearnerId, now: Date): Promise<ReviewCard[]>
   findCard(learnerId: LearnerId, cardId: ReviewCardId): Promise<ReviewCard | null>
-  /** The word card types the learner has for each of these words (#41: complete card sets); collocation and form cards not counted. */
+  /** The word card types the learner has for each of these words (#41: complete card sets); the other types not counted. */
   findCardTypes(learnerId: LearnerId, wordIds: readonly WordId[]): Promise<{ cardType: ReviewCardType; wordId: WordId }[]>
   /** The learner's collocation cards (#88), whether due or not. */
   findCollocationCards(learnerId: LearnerId): Promise<ReviewCard[]>
-  /** The learner's form cards (#93), whether due or not. */
+  /** The learner's form cards (#93) and pattern cards (#94), whether due or not. */
   findFormCards(learnerId: LearnerId): Promise<ReviewCard[]>
   /**
    * Every sentence the learner was shown on a card answered at or after
@@ -99,9 +119,16 @@ export interface ReviewCardRepositoryPort extends ReviewStatePort {
   findSentencesShownSince(learnerId: LearnerId, since: Date): Promise<SentenceShown[]>
   /**
    * Makes cards; a card the learner already has for that word and type (a
-   * collocation card: for that pair) is skipped. Resolves to how many were made.
+   * collocation card: for that pair; a pattern card: for that pattern) is
+   * skipped. Resolves to how many were made.
    */
   addMany(learnerId: LearnerId, cards: NewReviewCard[]): Promise<number>
+  /**
+   * Gives pattern cards (#94) their next noun, each only if its card is still
+   * as it was read: of two sessions started at once the first decides.
+   * Resolves to the noun each card then has, by card id.
+   */
+  setNouns(learnerId: LearnerId, next: readonly NextNoun[]): Promise<Map<ReviewCardId, WordId>>
   /**
    * Writes the card's new state and its review log entry together, only if
    * the card is still in the `before` state (counted by its reviews) and
