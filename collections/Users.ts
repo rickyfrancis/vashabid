@@ -25,6 +25,7 @@ import {
   enforceSignupSubmission,
   forceLearnerDefaults,
   keepLastAdmin,
+  refuseClosedSignup,
   rejectSuspendedLogin,
   removeAccountData,
 } from './hooks/users'
@@ -44,6 +45,9 @@ import {
  *   access deletes a value the caller may not write rather than raising, so an
  *   injected `role: 'admin'` is gone before any collection hook runs.
  * - `forceLearnerDefaults` then sets the trusted values outright.
+ *
+ * With `SIGNUP=invitation` or `MEMBERS_ONLY=true` only an admin makes accounts:
+ * `refuseClosedSignup` sees every way to make one (#130).
  *
  * There is deliberately no first-user promotion. Admins are provisioned by
  * `pnpm seed`; nothing reachable from the network can mint one.
@@ -79,7 +83,7 @@ export const Users: CollectionConfig = {
     beforeChange: [endOpenLinks, decideOnAddress],
     beforeLogin: [rejectSuspendedLogin],
     beforeDelete: [removeAccountData],
-    beforeOperation: [enforceSignupRateLimit, limitFailedLogins, keepLastAdmin],
+    beforeOperation: [refuseClosedSignup, enforceSignupRateLimit, limitFailedLogins, keepLastAdmin],
     // Order matters: validate the payload, then force the trusted role and
     // status, which runs after field access has already stripped any injected
     // value. Whether the address counts as confirmed follows from the role.

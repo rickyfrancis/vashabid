@@ -22,6 +22,7 @@ import {
 } from '../../src/features/auth/validation'
 import { getActivePayloadUser } from '../../src/lib/payload/access/values'
 import { lockUser } from '../../src/lib/payload/deleted-users'
+import { isSignupOpen } from '../../src/lib/private-installation'
 import { documentLockKey, lockDocumentInRequest, transactionOf } from '../../src/lib/worter-import/conflict-lock'
 import {
   SlidingWindowRateLimiter,
@@ -39,6 +40,19 @@ interface UserHookData {
   id: number | string
   role?: 'admin' | 'editor' | 'learner' | null
   accountStatus?: 'active' | 'suspended' | null
+}
+
+/**
+ * Refuses every new account but those an admin or the seed makes, unless the site takes sign-ups (#130).
+ *
+ * A hook, not only `canCreateUsers`: every way to make an account ends in this operation, also those that pass access
+ * control by, such as Payload's endpoint for the first account of an empty site.
+ */
+export const refuseClosedSignup: CollectionBeforeOperationHook = ({ args, context, operation, req }) => {
+  if (operation !== 'create' || isSignupOpen() || context?.[SEED_CONTEXT_FLAG] === true) return args
+  if (getActivePayloadUser(req.user)?.role === 'admin') return args
+
+  throw new APIError('Accounts on this site are by invitation.', 403, null, true)
 }
 
 /**
