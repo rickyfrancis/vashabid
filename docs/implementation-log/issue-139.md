@@ -49,10 +49,11 @@ See "Exam area" in `docs/architecture.md` and "Exam practice" in the glossary. I
   deadline. That has to count as "time was up" too.
 - **A browser test that reads every response must wait only for those that arrive.** The body of a link fetched ahead and given
   up never comes.
-
 - **"No connection" has three faces**: refused at once, refused by the server, and no answer at all. Only the first is easy to
   test with `setOffline`. A request that hangs needs a time limit, and may still arrive after a newer one.
 - **`notFound()` in a server action takes the page away**, with everything typed into it.
+- **An error of drizzle holds every parameter of its statement**, and Next.js logs errors whole, those of pages too. So the
+  repository lets only the kind of an error out, and the routes and the action answer with a result.
 - **A generated `down` can fail on real rows**: the kind it takes away was in use.
 
 ## Known follow-ups
