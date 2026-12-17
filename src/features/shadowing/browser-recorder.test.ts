@@ -78,7 +78,7 @@ describe('the microphone', () => {
 
   test('is released at once when it is allowed after the learner moved on', async () => {
     const track = new FakeTrack()
-    let allow = (value: unknown) => void value
+    let allow: (value: unknown) => void = () => {}
     microphone(() => new Promise((resolve) => (allow = resolve)))
     const recorder = new BrowserRecorder()
     const attempt = heard()
