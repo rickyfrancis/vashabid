@@ -28,3 +28,6 @@ export type PlacementTestResult =
   | { kind: 'invalid' }
   | { kind: 'question'; number: number; question: PlacementQuestion }
   | { batch: number; kind: 'suggestion'; wordsBefore: number }
+
+/** What the server action answers: a result, or that it failed. */
+export type PlacementTestState = PlacementTestResult | { kind: 'error' }
