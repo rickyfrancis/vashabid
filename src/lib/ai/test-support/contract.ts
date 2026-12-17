@@ -1,12 +1,14 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { z } from 'zod'
 
-import { noTokens, type AiProvider, type ProviderRequest } from '../provider'
+import { AiRequestError, noTokens, type AiProvider, type ProviderRequest } from '../provider'
 
 /** How the world outside an adapter behaves. */
 export type Behaviour =
   | { answers: string }
   | 'cuts the answer off'
+  | 'has spent our money'
+  | 'is broken'
   | 'is busy'
   | 'is silent'
   | 'refuses'
@@ -14,6 +16,8 @@ export type Behaviour =
 
 /** An adapter with its outside world: the provider's server, or what stands in for it. */
 export interface OutsideWorld {
+  /** How many requests the provider got. */
+  asked(): number
   behave(behaviour: Behaviour): void
   close(): Promise<void>
   provider: AiProvider
@@ -120,12 +124,36 @@ export function describeAdapter(name: string, open: () => Promise<OutsideWorld>)
     })
 
     test.each([
-      ['is busy', 'busy'],
-      ['rejects the key', 'wrong-key'],
-    ] as const)('when the provider %s, costs nothing', async (behaviour, outcome) => {
+      ['is busy', 'busy', true],
+      ['is broken', 'failed', true],
+      ['rejects the key', 'wrong-key', false],
+      ['has spent our money', 'spent', false],
+    ] as const)('when the provider %s, costs nothing, and says whether asking again can help', async (behaviour, outcome, again) => {
       world.behave(behaviour)
 
-      expect(await ask()).toMatchObject({ costUsd: 0, outcome, text: '', tokens: noTokens })
+      const answer = await ask()
+
+      expect(answer).toMatchObject({ costUsd: 0, outcome, text: '', tokens: noTokens })
+      expect(answer.again !== undefined).toBe(again)
+    })
+
+    test('sends nothing when the time is up before, which costs nothing', async () => {
+      world.behave({ answers: 'Zu spät.' })
+
+      expect(await ask({}, AbortSignal.abort())).toMatchObject({ costUsd: 0, outcome: 'timeout', text: '', tokens: noTokens })
+      expect(world.asked()).toBe(0)
+    })
+
+    test.each([
+      ['without a message', { messages: [] }, /no data/],
+      ['without anything in a message', { messages: [{ from: 'learner', parts: [] }] }, /no data/],
+      ['with an empty text', { messages: [{ from: 'learner', parts: ['Guten Tag.', ' \n'] }] }, /empty text/],
+      ['without instructions', { instructions: '' }, /empty text/],
+      ['that begins with the AI', { messages: [{ from: 'ai', parts: ['Hallo!'] }, { from: 'learner', parts: ['Hallo.'] }] }, /begin with the learner/],
+      ['that ends with the AI', { messages: [{ from: 'learner', parts: ['Hallo.'] }, { from: 'ai', parts: ['Hallo!'] }] }, /end with the learner/],
+    ] as [string, Partial<ProviderRequest>, RegExp][])('takes no request %s: a mistake in the program', (_, changes, reason) => {
+      expect(() => world.provider.prepare({ ...request, ...changes })).toThrow(AiRequestError)
+      expect(() => world.provider.prepare({ ...request, ...changes })).toThrow(reason)
     })
 
     test('stops waiting in time, and counts the highest cost, as the provider may charge for it', async () => {

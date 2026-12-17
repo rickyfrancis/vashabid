@@ -2,7 +2,7 @@ import Anthropic from '@anthropic-ai/sdk'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 
 import { kindOf } from '@/lib/error-kind'
-import { noTokens, usd, type AiProvider, type PreparedRequest, type ProviderAnswer, type ProviderRequest, type Tokens } from '../provider'
+import { checked, noTokens, usd, type AiProvider, type PreparedRequest, type ProviderAnswer, type ProviderRequest, type Tokens } from '../provider'
 import type { Purpose } from '../types'
 import { plans, prices } from './models'
 
@@ -13,7 +13,16 @@ const IMAGE_TOKENS = 4_784
 const EXTRA_TOKENS = 1_000
 
 /** Where a connection fails before anything was sent. */
-const NEVER_SENT = /ECONNREFUSED|ENOTFOUND|EAI_AGAIN|ENETUNREACH|EHOSTUNREACH/
+const NEVER_SENT = /ECONNREFUSED|ENOTFOUND|EAI_AGAIN|ENETUNREACH|EHOSTUNREACH|UND_ERR_CONNECT_TIMEOUT/
+
+/** The month of our tier or our contract is used up. */
+const SPENT_CODES = new Set(['enforced_spend_limit_reached', 'contract_spend_limit_reached'])
+
+/**
+ * A limit that we set in the Console is reached. The API gives it no code, so its words are all there is to tell it by:
+ * https://platform.claude.com/docs/en/api/rate-limits#setting-your-own-spend-limit
+ */
+const OUR_LIMIT = /^You have reached your specified (?:workspace )?API usage limits/
 
 interface Options {
   apiKey: string
@@ -32,24 +41,30 @@ export class AnthropicProvider implements AiProvider {
   private readonly client: Anthropic
 
   constructor(private readonly options: Options) {
-    this.client = new Anthropic({
-      apiKey: options.apiKey,
-      // Not from the environment, and neither are the next two: consent is for Anthropic, and only a log level of
-      // `off` and no traces make sure that nothing a learner wrote gets into either.
-      baseURL: options.baseURL ?? 'https://api.anthropic.com',
-      logLevel: 'off',
-      openTelemetry: false,
-    })
+    this.client = withoutCustomHeaders(
+      () =>
+        new Anthropic({
+          apiKey: options.apiKey,
+          // Not from the environment, and neither are the next two: consent is for Anthropic, and only a log level of
+          // `off` and no traces make sure that nothing a learner wrote gets into either.
+          baseURL: options.baseURL ?? 'https://api.anthropic.com',
+          logLevel: 'off',
+          // The service asks again, as it checks consent and limits before each request.
+          maxRetries: 0,
+          openTelemetry: false,
+        }),
+    )
   }
 
   prepare(request: ProviderRequest): PreparedRequest {
+    checked(request)
     const plan = plans[request.purpose]
     const model = this.options.models[request.purpose] ?? plan.model
     const price = prices.get(model)
     if (!price) throw new Error(`No price for the model of ${request.purpose}`)
 
     const format = request.schema && zodOutputFormat(request.schema)
-    const body: Anthropic.MessageCreateParamsNonStreaming = {
+    const body: Anthropic.MessageStreamParams = {
       max_tokens: plan.maxTokens,
       messages: request.messages.map(({ from, parts }) => ({ content: parts.map(block), role: from === 'ai' ? 'assistant' : 'user' })),
       model,
@@ -66,10 +81,10 @@ export class AnthropicProvider implements AiProvider {
       maxCostUsd,
       model,
       send: async (signal) => {
+        if (signal.aborted) return failed('timeout', 0)
         try {
-          // The deadline is the signal's and ends all tries together. The SDK's own limit would count for each try, and
-          // after it the request is sent again, although the API may charge for the first one too.
-          return answer(await this.client.messages.create(body, { signal }), cost)
+          // As a stream, because a connection on which nothing happens for minutes may be cut on its way.
+          return answer(await this.client.messages.stream(body, { signal }).finalMessage(), cost)
         } catch (error) {
           return failure(error, signal, maxCostUsd)
         }
@@ -84,7 +99,7 @@ function block(part: ProviderRequest['messages'][number]['parts'][number]): Anth
 }
 
 /** More tokens than the request can have: no token is shorter than a byte. */
-function mostTokens(request: ProviderRequest, { output_config, system }: Anthropic.MessageCreateParamsNonStreaming): number {
+function mostTokens(request: ProviderRequest, { output_config, system }: Anthropic.MessageStreamParams): number {
   const parts = request.messages.flatMap(({ parts }) => parts)
   const text = JSON.stringify([system, output_config, parts.filter((part) => typeof part === 'string')])
   const images = parts.filter((part) => typeof part !== 'string').length
@@ -110,17 +125,50 @@ function answer({ content, stop_reason, usage }: Anthropic.Message, cost: (token
   return stop_reason === 'end_turn' && text.trim() !== '' ? result('answered', text) : result('failed')
 }
 
-function failure(error: unknown, signal: AbortSignal, maxCostUsd: number): ProviderAnswer {
-  const result = (outcome: ProviderAnswer['outcome'], costUsd: number, detail?: string) => ({ costUsd, detail, outcome, text: '', tokens: noTokens })
+const failed = (outcome: ProviderAnswer['outcome'], costUsd: number, detail?: string, again?: ProviderAnswer['again']): ProviderAnswer => ({
+  again,
+  costUsd,
+  detail,
+  outcome,
+  text: '',
+  tokens: noTokens,
+})
 
-  if (signal.aborted || error instanceof Anthropic.APIConnectionTimeoutError) return result('timeout', maxCostUsd)
-  if (error instanceof Anthropic.APIError && error.status !== undefined) {
-    const detail = code(error.status, error.type, error.requestID)
-    if (error.status === 429 || error.status === 529) return result('busy', 0, detail)
-    if (error.status === 401 || error.status === 403) return result('wrong-key', 0, detail)
-    return result('failed', 0, detail)
-  }
+function failure(error: unknown, signal: AbortSignal, maxCostUsd: number): ProviderAnswer {
+  // What Anthropic said stands, also when the time is up by now.
+  if (error instanceof Anthropic.APIError && error.status !== undefined) return refusal(error, error.status)
+
   // The SDK puts the error of the connection, which has the code, one level down.
-  const kind = kindOf(error instanceof Anthropic.APIConnectionError ? error.cause : error)
-  return result('failed', NEVER_SENT.test(kind) ? 0 : maxCostUsd, kind)
+  const kind = kindOf((error as Error).cause ?? error)
+  if (NEVER_SENT.test(kind)) return failed('failed', 0, kind, {})
+  // From here on Anthropic has the request and may charge for it, so it is not sent again.
+  if (signal.aborted) return failed('timeout', maxCostUsd)
+  if (error instanceof Anthropic.APIError && error.type) {
+    // It came in the middle of an answer.
+    return failed(error.type === 'overloaded_error' ? 'busy' : 'failed', maxCostUsd, code(error.type, error.requestID))
+  }
+  return failed('failed', maxCostUsd, kind)
+}
+
+/** An error instead of an answer, which Anthropic doesn't charge for. */
+function refusal({ apiMessage, errorCode, headers, requestID, type }: InstanceType<typeof Anthropic.APIError>, status: number): ProviderAnswer {
+  const detail = code(status, type, errorCode, requestID)
+  if (SPENT_CODES.has(errorCode ?? '') || OUR_LIMIT.test(apiMessage ?? '')) return failed('spent', 0, detail)
+  if (status === 401 || status === 403) return failed('wrong-key', 0, detail)
+
+  const busy = status === 429 || status === 529
+  const seconds = headers?.get('retry-after')
+  const again = (busy || status >= 500) && headers?.get('x-should-retry') !== 'false'
+  return failed(busy ? 'busy' : 'failed', 0, detail, again ? (/^\d+$/.test(seconds ?? '') ? { afterMs: Number(seconds) * 1_000 } : {}) : undefined)
+}
+
+/** The SDK adds the headers in `ANTHROPIC_CUSTOM_HEADERS` to every request and has no option against it. */
+function withoutCustomHeaders<T>(make: () => T): T {
+  const { ANTHROPIC_CUSTOM_HEADERS: headers } = process.env
+  delete process.env.ANTHROPIC_CUSTOM_HEADERS
+  try {
+    return make()
+  } finally {
+    if (headers !== undefined) process.env.ANTHROPIC_CUSTOM_HEADERS = headers
+  }
 }

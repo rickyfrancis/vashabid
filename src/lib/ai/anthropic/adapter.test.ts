@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { z } from 'zod'
 
 import { noTokens, type ProviderRequest } from '../provider'
-import { anthropicServer, message, problem, type AnthropicServer } from '../test-support/anthropic-server'
+import { anthropicServer, beginning, message, problem, problemInside, type AnthropicServer } from '../test-support/anthropic-server'
 import { purposes } from '../types'
 import { AnthropicProvider } from './adapter'
 
@@ -27,11 +27,11 @@ describe('what Anthropic is asked', () => {
   test('is the model and effort of the purpose, with room for thinking', async () => {
     for (const purpose of purposes) await send({ purpose })
 
-    expect(server.requests.map(({ body }) => [body.model, body.output_config, Number(body.max_tokens) >= 4_000])).toEqual([
-      ['claude-opus-5-5', { effort: 'medium' }, true],
-      ['claude-opus-5-5', { effort: 'medium' }, true],
-      ['claude-sonnet-5-5', { effort: 'medium' }, true],
-      ['claude-sonnet-5-5', { effort: 'low' }, true],
+    expect(server.requests.map(({ body }) => [body.model, body.output_config, body.max_tokens])).toEqual([
+      ['claude-opus-5-5', { effort: 'medium' }, 12_000],
+      ['claude-opus-5-5', { effort: 'medium' }, 6_000],
+      ['claude-sonnet-5-5', { effort: 'medium' }, 8_000],
+      ['claude-sonnet-5-5', { effort: 'low' }, 4_000],
     ])
   })
 
@@ -49,8 +49,17 @@ describe('what Anthropic is asked', () => {
     expect(path).toBe('/v1/messages')
     expect(headers.authorization).toBe(`Bearer ${key}`)
     expect(headers['anthropic-beta']).toBeUndefined()
-    expect(Object.keys(body).sort()).toEqual(['max_tokens', 'messages', 'model', 'output_config', 'system'])
+    expect(Object.keys(body).sort()).toEqual(['max_tokens', 'messages', 'model', 'output_config', 'stream', 'system'])
     expect(body.output_config).toMatchObject({ effort: 'medium', format: { type: 'json_schema' } })
+  })
+
+  test('is nothing that the environment adds', async () => {
+    vi.stubEnv('ANTHROPIC_CUSTOM_HEADERS', 'x-from-outside: 1\nauthorization: Bearer another-key')
+    await send()
+    vi.unstubAllEnvs()
+
+    expect(server.requests[0].headers).not.toHaveProperty('x-from-outside')
+    expect(server.requests[0].headers.authorization).toBe(`Bearer ${key}`)
   })
 
   test('has the fixed instructions marked for the cache, and nothing else', async () => {
@@ -92,43 +101,87 @@ describe('what an answer of Anthropic costs', () => {
     const most = (parts: ProviderRequest['messages'][number]['parts']) =>
       provider().prepare({ ...request, messages: [{ from: 'learner', parts }] }).maxCostUsd
 
-    // 16,000 tokens of output at $20 a million
-    expect(most([''])).toBeGreaterThan(0.32)
-    expect(most([''])).toBeLessThan(0.34)
+    // 12,000 tokens of output at $20 a million
+    expect(most(['.'])).toBeGreaterThan(0.24)
+    expect(most(['.'])).toBeLessThan(0.26)
     // A token for each byte, written to the cache at $5 a million
-    expect(most([text]) - most([''])).toBeCloseTo((Buffer.byteLength(text) * 5) / 1_000_000, 5)
+    expect(most([text]) - most(['.'])).toBeCloseTo((Buffer.byteLength(text) * 5) / 1_000_000, 4)
     // The most a picture can have on these models is 4,784 tokens
-    expect(most([image, image]) - most([])).toBeCloseTo((2 * 4_784 * 5) / 1_000_000, 4)
+    expect(most(['.', image, image]) - most(['.'])).toBeCloseTo((2 * 4_784 * 5) / 1_000_000, 4)
   })
 
-  test('counts once when a request had to be repeated', async () => {
-    server.reply(problem(529, 'overloaded_error'), problem(500, 'api_error'), message('Gut.'))
+  test('is nothing for an error, which is not asked about again here: the service does that', async () => {
+    for (const [reply, expected] of [
+      [problem(529, 'overloaded_error'), { again: {}, outcome: 'busy' }],
+      [problem(429, 'rate_limit_error', { headers: { 'retry-after': '7' } }), { again: { afterMs: 7_000 }, outcome: 'busy' }],
+      [problem(503, 'api_error', { headers: { 'retry-after': 'soon' } }), { again: {}, outcome: 'failed' }],
+      [problem(500, 'api_error', { headers: { 'x-should-retry': 'false' } }), { again: undefined, outcome: 'failed' }],
+      [problem(400, 'invalid_request_error'), { again: undefined, outcome: 'failed' }],
+      [problem(402, 'billing_error'), { again: undefined, outcome: 'failed' }],
+    ] as const) {
+      server.reply(reply)
+      server.requests.length = 0
 
-    const answer = await provider().prepare(request).send(signal)
+      const answer = await provider().prepare(request).send(signal)
 
-    expect(server.requests).toHaveLength(3)
-    // 40 × $4 + 25 × $20
-    expect(answer).toMatchObject({ costUsd: 0.00066, outcome: 'answered' })
+      expect(answer).toMatchObject({ costUsd: 0, outcome: expected.outcome, tokens: noTokens })
+      expect(answer.again).toEqual(expected.again)
+      expect(server.requests).toHaveLength(1)
+    }
   })
 
   test.each([
-    ['of an error of the server', problem(500, 'api_error')],
-    ['of a request it does not accept', problem(400, 'invalid_request_error')],
-    ['of an account without money', problem(402, 'billing_error')],
-  ])('is nothing because %s', async (_, reply) => {
+    ['the month of our tier', problem(429, 'rate_limit_error', { code: 'enforced_spend_limit_reached' })],
+    ['our contract', problem(429, 'rate_limit_error', { code: 'contract_spend_limit_reached' })],
+    ['the limit we set', problem(400, 'invalid_request_error', { text: 'You have reached your specified API usage limits. You will regain access on 2027-01-01 at 00:00 UTC.' })],
+    ['the limit of our workspace', problem(400, 'invalid_request_error', { text: 'You have reached your specified workspace API usage limits. You will regain access on 2027-01-01 at 00:00 UTC.' })],
+  ])('is nothing when %s is spent, which has an outcome of its own', async (_, reply) => {
     server.reply(reply)
 
-    expect(await provider().prepare(request).send(signal)).toMatchObject({ costUsd: 0, outcome: 'failed', tokens: noTokens })
+    const answer = await provider().prepare(request).send(signal)
+
+    expect(answer).toMatchObject({ costUsd: 0, outcome: 'spent' })
+    expect(answer.again).toBeUndefined()
   })
 
-  test('is nothing when Anthropic could not be reached, and the most when the connection broke off', async () => {
+  test('stays nothing for an error that was there before the time was up', async () => {
+    const late = new AbortController()
     const prepared = provider().prepare(request)
-    server.reply('hang up')
-    expect(await prepared.send(signal)).toMatchObject({ costUsd: prepared.maxCostUsd, outcome: 'failed' })
+    server.reply(problem(529, 'overloaded_error'))
+    // The time is up while the error is on its way from the SDK to us.
+    const { text } = Response.prototype
+    vi.spyOn(Response.prototype, 'text').mockImplementation(async function (this: Response) {
+      const body = await text.call(this)
+      late.abort()
+      return body
+    })
 
+    expect(await prepared.send(late.signal)).toMatchObject({ costUsd: 0, outcome: 'busy' })
+    expect(late.signal.aborted).toBe(true)
+  })
+
+  test('is nothing when Anthropic could not be reached, which can be tried again', async () => {
     await server.close()
-    expect(await prepared.send(signal)).toMatchObject({ costUsd: 0, outcome: 'failed' })
-  }, 20_000)
+
+    expect(await provider().prepare(request).send(signal)).toMatchObject({ again: {}, costUsd: 0, outcome: 'failed' })
+  })
+
+  test.each([
+    ['the connection broke before the answer', 'hang up', 'failed'],
+    ['the connection broke in the answer', beginning('hang up'), 'failed'],
+    ['an error came in the answer', problemInside('api_error'), 'failed'],
+    ['Anthropic was too busy in the middle of the answer', problemInside('overloaded_error'), 'busy'],
+    ['the time was up in the middle of the answer', beginning('silence'), 'timeout'],
+  ] as const)('is the most when %s, and it is not asked again', async (_, reply, outcome) => {
+    server.reply(reply)
+    const prepared = provider().prepare(request)
+
+    const answer = await prepared.send(AbortSignal.timeout(500))
+
+    expect(answer).toMatchObject({ costUsd: prepared.maxCostUsd, outcome, text: '' })
+    expect(answer.again).toBeUndefined()
+    expect(server.requests).toHaveLength(1)
+  })
 
   test('is there for an answer without text, which is a failure', async () => {
     server.reply(message(' '))
@@ -147,9 +200,9 @@ describe('the key and the text of the learner', () => {
     const answers = []
 
     for (const reply of [
-      problem(401, 'authentication_error', `invalid x-api-key: ${key}`),
-      problem(400, 'invalid_request_error', 'messages: Mein geheimer Text.'),
-      problem(429, 'rate_limit_error', key),
+      problem(401, 'authentication_error', { text: `invalid x-api-key: ${key}` }),
+      problem(400, 'invalid_request_error', { code: key, text: 'messages: Mein geheimer Text.' }),
+      problem(429, 'rate_limit_error', { text: key }),
       message('', { stop_reason: key }),
     ]) {
       server.reply(reply)

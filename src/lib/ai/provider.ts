@@ -25,9 +25,14 @@ export interface Tokens {
   output: number
 }
 
-export const providerOutcomes = ['answered', 'refused', 'cut-off', 'timeout', 'busy', 'wrong-key', 'failed'] as const
+export const providerOutcomes = ['answered', 'refused', 'cut-off', 'timeout', 'busy', 'wrong-key', 'spent', 'failed'] as const
 
 export interface ProviderAnswer {
+  /**
+   * There when the provider did nothing and charged nothing, so that the same request may be sent again: after
+   * `afterMs`, if the provider said when. The adapter itself sends a request once.
+   */
+  again?: { afterMs?: number }
   /** What the request cost, at most; when nobody can tell, the highest possible cost. */
   costUsd: number
   /** What the log may say about a failure: the provider's codes, never its words, which could repeat the request. */
@@ -44,8 +49,9 @@ export interface PreparedRequest {
   maxCostUsd: number
   model: string
   /**
-   * Sends it. Whatever goes wrong is an outcome: it never throws, and no error of the provider's leaves the adapter, as
-   * it could hold the key or what a learner wrote. An abort is a `timeout`.
+   * Sends it, once. Whatever goes wrong is an outcome: it never throws, and no error of the provider's leaves the adapter, as
+   * it could hold the key or what a learner wrote. An abort is a `timeout`, which costs nothing if nothing
+   * was sent yet. An error that the provider answered with stays what it is, also when the abort comes after it.
    */
   send(signal: AbortSignal): Promise<ProviderAnswer>
 }
@@ -57,6 +63,7 @@ export interface PreparedRequest {
 export interface AiProvider {
   /** Its name in the settings, the usage and the consent. */
   name: string
+  /** Throws an `AiRequestError` for a request that no provider takes (`checked`). */
   prepare(request: ProviderRequest): PreparedRequest
 }
 
@@ -64,3 +71,18 @@ export const noTokens: Tokens = { cacheRead: 0, cacheWrite: 0, input: 0, output:
 
 /** US dollars from millionths of one, rounded up to whole millionths. */
 export const usd = (millionths: number) => Math.ceil(Number(millionths.toFixed(3))) / 1_000_000
+
+/** A mistake in the program that asks. Its message names the mistake and never holds data, so the log may have it. */
+export class AiRequestError extends Error {
+  override readonly name = 'AiRequestError'
+}
+
+/** Refuses what providers refuse, before anything is sent. Every adapter's `prepare` begins with it. */
+export function checked({ instructions, messages }: ProviderRequest): void {
+  if (messages.length === 0 || messages.some(({ parts }) => parts.length === 0)) throw new AiRequestError('There is no data in the request.')
+  for (const text of [instructions, ...messages.flatMap(({ parts }) => parts)]) {
+    if (typeof text === 'string' && text.trim() === '') throw new AiRequestError('There is an empty text in the request.')
+  }
+  if (messages[0].from !== 'learner') throw new AiRequestError('A conversation must begin with the learner.')
+  if (messages.at(-1)!.from !== 'learner') throw new AiRequestError('A conversation must end with the learner.')
+}

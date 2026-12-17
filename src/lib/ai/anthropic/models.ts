@@ -28,6 +28,6 @@ interface Plan {
 export const plans: Record<Purpose, Plan> = {
   conversation: { effort: 'low', maxTokens: 4_000, model: 'claude-sonnet-5-5' },
   explanation: { effort: 'medium', maxTokens: 8_000, model: 'claude-sonnet-5-5' },
-  grading: { effort: 'medium', maxTokens: 16_000, model: 'claude-opus-5-5' },
-  handwriting: { effort: 'medium', maxTokens: 16_000, model: 'claude-opus-5-5' },
+  grading: { effort: 'medium', maxTokens: 12_000, model: 'claude-opus-5-5' },
+  handwriting: { effort: 'medium', maxTokens: 6_000, model: 'claude-opus-5-5' },
 }

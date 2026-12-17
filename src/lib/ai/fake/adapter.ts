@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { noTokens, usd, type AiProvider, type PreparedRequest, type ProviderAnswer, type ProviderRequest } from '../provider'
+import { checked, noTokens, usd, type AiProvider, type PreparedRequest, type ProviderAnswer, type ProviderRequest } from '../provider'
 
 const OUTPUT_TOKENS = 1_000
 
@@ -15,10 +15,11 @@ export class FakeProvider implements AiProvider {
   readonly name = 'fake'
   /** The last request, for tests. */
   last?: ProviderRequest
-  /** What happens to the next requests. Without a text it makes one up. */
-  next: { outcome: ProviderAnswer['outcome']; text?: string } = { outcome: 'answered' }
+  /** What happens to the next requests. Without a text it makes one up. `busy` and `failed` can be asked again at once. */
+  next: { again?: ProviderAnswer['again']; outcome: ProviderAnswer['outcome']; text?: string } = { outcome: 'answered' }
 
   prepare(request: ProviderRequest): PreparedRequest {
+    checked(request)
     const parts = request.messages.flatMap(({ parts }) => parts)
     const input = request.instructions.length + parts.reduce((sum, part) => sum + (typeof part === 'string' ? part.length : 1_000), 0)
     const cost = (tokens: number) => usd(tokens * PRICE)
@@ -28,13 +29,17 @@ export class FakeProvider implements AiProvider {
       maxCostUsd,
       model: 'fake',
       send: async (signal) => {
+        if (signal.aborted) return { costUsd: 0, outcome: 'timeout', text: '', tokens: noTokens }
         this.last = request
         const { outcome, text } = this.next
         if (outcome === 'timeout') {
-          await new Promise<void>((resolve) => (signal.aborted ? resolve() : signal.addEventListener('abort', () => resolve(), { once: true })))
+          await new Promise<void>((resolve) => signal.addEventListener('abort', () => resolve(), { once: true }))
           return { costUsd: maxCostUsd, outcome, text: '', tokens: noTokens }
         }
-        if (outcome !== 'answered' && outcome !== 'refused' && outcome !== 'cut-off') return { costUsd: 0, outcome, text: '', tokens: noTokens }
+        if (outcome !== 'answered' && outcome !== 'refused' && outcome !== 'cut-off') {
+          const again = this.next.again ?? (outcome === 'busy' || outcome === 'failed' ? { afterMs: 0 } : undefined)
+          return { again, costUsd: 0, outcome, text: '', tokens: noTokens }
+        }
 
         const answer = text ?? (request.schema ? JSON.stringify(sample(z.toJSONSchema(request.schema))) : 'An answer of the fake provider.')
         const output = Math.min(answer.length, OUTPUT_TOKENS)

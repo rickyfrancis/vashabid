@@ -9,6 +9,7 @@ import { describeAdapter } from './test-support/contract'
 describeAdapter('Anthropic', async () => {
   const server = await anthropicServer()
   return {
+    asked: () => server.requests.length,
     behave: (behaviour) => behaveLike(server, behaviour),
     close: server.close,
     provider: new AnthropicProvider({ apiKey: 'test-key', baseURL: server.baseURL, models: {} }),
@@ -16,16 +17,25 @@ describeAdapter('Anthropic', async () => {
   }
 })
 
+const outcomes = {
+  'cuts the answer off': 'cut-off',
+  'has spent our money': 'spent',
+  'is broken': 'failed',
+  'is busy': 'busy',
+  'is silent': 'timeout',
+  refuses: 'refused',
+  'rejects the key': 'wrong-key',
+} as const
+
 describeAdapter('fake', async () => {
   const provider = new FakeProvider()
   return {
+    asked: () => (provider.last ? 1 : 0),
     behave(behaviour) {
       if (typeof behaviour === 'object') provider.next = { outcome: 'answered', text: behaviour.answers }
       else
         provider.next = {
-          outcome: ({ 'cuts the answer off': 'cut-off', 'is busy': 'busy', 'is silent': 'timeout', refuses: 'refused', 'rejects the key': 'wrong-key' } as const)[
-            behaviour
-          ],
+          outcome: outcomes[behaviour],
         }
     },
     close: async () => {},
