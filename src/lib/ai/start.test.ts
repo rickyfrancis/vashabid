@@ -5,6 +5,10 @@ import { register } from '../../../instrumentation'
 
 const { keepGrading } = vi.hoisted(() => ({ keepGrading: vi.fn() }))
 vi.mock('@/features/exam-area/writing/keep-grading', () => ({ keepGrading }))
+// Both load Payload, which these tests have no settings for.
+vi.mock('@/features/exam-area/writing/runner', () => ({ gradingRunner: vi.fn() }))
+vi.mock('@/features/voice-samples/clean-up', () => ({ cleanUpEveryHour: vi.fn() }))
+vi.mock('@/features/voice-samples/create-service', () => ({ voiceSampleService: vi.fn() }))
 
 const key = 'sk-ant-test-4711'
 

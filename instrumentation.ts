@@ -25,6 +25,9 @@ export async function register() {
   }
   // A build runs this too, without a database.
   if (process.env.NEXT_PHASE === 'phase-production-build') return
+  const { cleanUpEveryHour } = await import('@/features/voice-samples/clean-up')
+  const { voiceSampleService } = await import('@/features/voice-samples/create-service')
+  cleanUpEveryHour(() => voiceSampleService().cleanUp())
   const { keepGrading } = await import('@/features/exam-area/writing/keep-grading')
   const { gradingRunner } = await import('@/features/exam-area/writing/runner')
   keepGrading(() => gradingRunner().work())

@@ -61,13 +61,14 @@ function answer(request: NextRequest): Response {
       : withPagePolicy('site', request, siteNotFound)
   }
 
-  // The learner's own data (#106) is a file: it keeps the closed policy of `next.config.ts`.
+  // The learner's own data (#106) and the sound of their voice samples (#133) are files: they keep the closed policy of
+  // `next.config.ts`.
   if (DOWNLOAD.test(pathname)) return localize(request)
 
   return withPagePolicy('site', request, NOT_LOCALIZED.test(pathname) ? passOn : localize)
 }
 
-const DOWNLOAD = new RegExp(`^/(?:${routing.locales.join('|')})/settings/data$`)
+const DOWNLOAD = new RegExp(`^/(?:${routing.locales.join('|')})/(?:settings/data|exam/voice-samples/audio(?:/[^/]*)?)$`)
 
 /** The pages a link from an email opens (#107): whoever has their address can use the link. */
 const HOLDS_TOKEN = /\/(?:reset-password|confirm-address|invitation)\/?$/

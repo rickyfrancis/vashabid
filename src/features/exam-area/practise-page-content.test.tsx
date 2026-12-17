@@ -10,7 +10,7 @@ import type { ListedWritingTask } from './writing/types'
 
 vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => (
-    <a href={String(href)} {...props}>
+    <a data-router-link="" href={String(href)} {...props}>
       {children}
     </a>
   ),
@@ -34,7 +34,7 @@ describe('the page Practise (#136)', () => {
     expect(screen.getByRole('link', { name: 'Start: Sprechen Teil 1' })).toHaveAttribute('href', '/exam/practise/speaking/5')
     const photo = screen.getByRole('region', { name: /Sprechen Teil 2/ })
     expect(within(photo).getByRole('link', { name: 'Start: Sprechen Teil 2' })).toHaveAttribute('href', '/exam/practise/speaking/6')
-    expect(within(photo).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['EinkaufenNot done yet', 'ArbeitDone 2 times'])
+    expect(within(photo).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['EinkaufenNot done yet', 'ArbeitDone on 2 days'])
     expect(within(screen.getByRole('region', { name: /Sprechen Teil 3/ })).getByText('There is no task for this part yet.')).toBeVisible()
   })
 
@@ -70,5 +70,15 @@ describe('the page Practise (#136)', () => {
     expect(official.getAttribute('href')).toMatch(/^https:\/\/www\.gast\.de\/.+dtz/)
     expect(official).toHaveAttribute('target', '_blank')
     expect(official.getAttribute('rel')).toContain('noopener')
+  })
+
+  test.each([
+    ['en', 'Go to the recordings'],
+    ['bn', 'রেকর্ডিং করতে যান'],
+  ] as const)('the voice samples open as a page of their own, or the browser would not give them the microphone (%s)', (locale, name) => {
+    show([], locale)
+    const link = screen.getByRole('link', { name })
+    expect(link).toHaveAttribute('href', `/${locale}/exam/voice-samples`)
+    expect(link).not.toHaveAttribute('data-router-link')
   })
 })

@@ -1,5 +1,5 @@
 import { ExternalLink } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 
 import { buttonStyles, Card } from '@/components/ui'
 import { examParts, examTopics } from '@/features/exam/parts'
@@ -16,6 +16,7 @@ const OFFICIAL_PRACTICE =
 
 export function PractisePageContent({ letters, tasks }: { letters: ListedWritingTask[]; tasks: PractisedSpeakingTask[] }) {
   const t = useTranslations('ExamArea.practise')
+  const locale = useLocale()
 
   return (
     <ExamPageFrame title={t('title')}>
@@ -44,6 +45,15 @@ export function PractisePageContent({ letters, tasks }: { letters: ListedWriting
           {t('officialLink')}
           <ExternalLink aria-hidden="true" size={16} />
           <span className="sr-only"> ({t('opensInNewTab')})</span>
+        </a>
+      </section>
+
+      <section aria-labelledby="voice-title">
+        <h2 className="font-display text-2xl font-semibold text-foreground" id="voice-title">{t('voiceTitle')}</h2>
+        <p className="mt-1 leading-7 text-muted">{t('voiceIntro')}</p>
+        {/* Not a `Link`: only a page that is loaded by its own address may ask for the microphone (`recordingPages`). */}
+        <a className={buttonStyles({ className: 'mt-3', variant: 'secondary' })} href={`/${locale}/exam/voice-samples`}>
+          {t('voiceLink')}
         </a>
       </section>
     </ExamPageFrame>

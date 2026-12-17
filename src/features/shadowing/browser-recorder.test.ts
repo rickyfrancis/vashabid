@@ -184,7 +184,9 @@ describe('the microphone', () => {
     ['NotAllowedError', 'refused'],
     ['SecurityError', 'refused'],
     ['NotFoundError', 'missing'],
-    ['NotReadableError', 'missing'],
+    // Another app, or a call, has it.
+    ['NotReadableError', 'busy'],
+    ['AbortError', 'busy'],
   ])('that answers %s is %s', async (name, reason) => {
     microphone(async () => {
       throw new DOMException('no', name)

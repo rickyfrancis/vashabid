@@ -22,6 +22,8 @@ export const accountData: readonly UserField[] = [
   { collection: 'grammar-done-marks', download: 'grammarDoneMarks', field: 'learner' },
   { collection: 'read-marks', download: 'readMarks', field: 'learner' },
   { collection: 'shadowed-sentences', download: 'shadowedSentences', field: 'learner' },
+  // Their files go with them (`removeAccountData`).
+  { collection: 'voice-samples', download: 'voiceSamples', field: 'learner' },
   { collection: 'exam-attempts', download: 'examAttempts', field: 'learner' },
   { collection: 'exam-submissions', download: 'examSubmissions', field: 'learner' },
   { collection: 'exam-profiles', download: 'examProfile', field: 'learner' },

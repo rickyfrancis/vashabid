@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
-const { findExamFocus, service } = vi.hoisted(() => ({ findExamFocus: vi.fn(), service: { login: vi.fn(), logout: vi.fn(), signup: vi.fn() } }))
+const { findExamFocus, getSession, service } = vi.hoisted(() => ({ findExamFocus: vi.fn(), getSession: vi.fn(), service: { introduce: vi.fn(), login: vi.fn(), logout: vi.fn(), signup: vi.fn() } }))
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('next/headers', () => ({ headers: async () => new Headers() }))
@@ -15,17 +15,19 @@ vi.mock('@/features/account-links/service', () => ({ AccountLinkService: class {
 vi.mock('@/features/learning-options/learning-setup.server', () => ({ writeLearningSetupCookie: vi.fn() }))
 vi.mock('@/features/exam-area/focus.server', () => ({ findExamFocus }))
 vi.mock('./cookies.server', () => ({ clearAuthCookie: vi.fn(), setAuthCookie: vi.fn() }))
-vi.mock('./session.server', () => ({ getSession: vi.fn() }))
+vi.mock('./session.server', () => ({ getSession }))
 vi.mock('./service', () => ({
   AuthService: class {
     login = service.login
     logout = service.logout
     signup = service.signup
   },
-  OnboardingService: class {},
+  OnboardingService: class {
+    submit = service.introduce
+  },
 }))
 
-import { login, logout, signup } from './actions'
+import { login, logout, signup, submitOnboarding } from './actions'
 
 function form(fields: Record<string, string>) {
   const data = new FormData()
@@ -92,5 +94,21 @@ describe('after signing in, an account with the exam feature (#136)', () => {
     findExamFocus.mockResolvedValue(focus)
 
     await expect(login({ status: 'idle' }, form(next === undefined ? {} : { next }))).rejects.toThrow(new Error(`redirect to ${arrives}`))
+  })
+})
+
+describe('after the first questions, which an invited person comes to first (#136)', () => {
+  const withExam = { accountStatus: 'active', features: ['exam'], id: 7 } as const
+
+  test.each([
+    ['the exam area with the feature', withExam, true, '/bn/exam'],
+    ['the home page when that is switched off', withExam, false, '/bn'],
+    ['the home page without the feature', { ...withExam, features: [] }, true, '/bn'],
+  ] as const)('a person arrives at %s', async (_where, user, focus, arrives) => {
+    getSession.mockResolvedValue({ profile: null, user })
+    service.introduce.mockResolvedValue({ kind: 'success' })
+    findExamFocus.mockResolvedValue(focus)
+
+    await expect(submitOnboarding({ status: 'idle' }, form({}))).rejects.toThrow(new Error(`redirect to ${arrives}`))
   })
 })

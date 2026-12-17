@@ -2,9 +2,15 @@ import { APIError, executeAuthStrategies, formatErrors, getPayload, type Sanitiz
 
 import { getActivePayloadUser } from '@/lib/payload/access/values'
 import { isUploadedImage } from '@/lib/private-hosts'
-import { positiveIntFromEnv, resolveClientKey, SlidingWindowRateLimiter } from '@/lib/rate-limit'
+import { oncePerProcess, positiveIntFromEnv, resolveClientKey, SlidingWindowRateLimiter } from '@/lib/rate-limit'
 
 import { API_RATE_LIMIT, API_RATE_LIMIT_WINDOW_MS } from './limits'
+
+const createApiRateLimiter = () =>
+  new SlidingWindowRateLimiter({
+    limit: positiveIntFromEnv(process.env.API_RATE_LIMIT, API_RATE_LIMIT),
+    windowMs: positiveIntFromEnv(process.env.API_RATE_LIMIT_WINDOW_MS, API_RATE_LIMIT_WINDOW_MS),
+  })
 
 /**
  * Counts the API requests of every client, and answers the ones above the limit with a 429; null lets a request pass.
@@ -12,12 +18,10 @@ import { API_RATE_LIMIT, API_RATE_LIMIT_WINDOW_MS } from './limits'
  * Two kinds are not counted: those of signed-in editors and admins, because the admin sends many, and those for
  * uploaded images, because a page shows many and the image optimizer fetches them from inside the app.
  */
-export function createRequestLimit(config: Promise<SanitizedConfig> | SanitizedConfig) {
-  const limiter = new SlidingWindowRateLimiter({
-    limit: positiveIntFromEnv(process.env.API_RATE_LIMIT, API_RATE_LIMIT),
-    windowMs: positiveIntFromEnv(process.env.API_RATE_LIMIT_WINDOW_MS, API_RATE_LIMIT_WINDOW_MS),
-  })
-
+export function createRequestLimit(
+  config: Promise<SanitizedConfig> | SanitizedConfig,
+  limiter: Pick<SlidingWindowRateLimiter, 'consume'> = oncePerProcess('api-requests', createApiRateLimiter),
+) {
   /** `path` is what follows `/api`. */
   return async function refuseAboveLimit(request: Request, path: string[]): Promise<null | Response> {
     if (isUploadedImage(request.method, path) || (await isEditorial(request.headers, config))) return null

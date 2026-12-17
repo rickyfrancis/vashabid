@@ -22,7 +22,10 @@ describe('the address to return to after signing in', () => {
     ['/bn/settings/data?x=1', '/bn/settings'],
     ['/en/settings/data/', '/en/settings'],
     ['/en/settings/./data', '/en/settings'],
-  ])('is the settings page instead of the download there: %s', (address, page) => {
+    ['/en/exam/voice-samples/audio/12', '/en/exam/voice-samples'],
+    ['/bn/exam/voice-samples/audio/12/', '/bn/exam/voice-samples'],
+    ['/en/exam/voice-samples/audio', '/en/exam/voice-samples'],
+  ])('is the page instead of a download there: %s', (address, page) => {
     expect(returnAddress(address)).toBe(page)
   })
 

@@ -66,10 +66,10 @@ The dump holds the database only, not the uploaded image files. Take a copy of t
 (README, "Uploaded images"), so a restored database finds the images it names:
 
 ```bash
-tar -czf vashabid-$(date +%Y%m%d-%H%M)-media.tar.gz -C "$MEDIA_DIR" .
+tar -czf vashabid-$(date +%Y%m%d-%H%M)-media.tar.gz --exclude=./voice-samples -C "$MEDIA_DIR" .
 ```
 
-The import itself never touches images. After a restore, unpack the archive into `MEDIA_DIR` only if images were
+The learners' voice samples stay out: they are promised to be gone after 30 days. The import itself never touches images. After a restore, unpack the archive into `MEDIA_DIR` only if images were
 deleted or replaced since the dump.
 
 To restore (into the same database, replacing what the import wrote):

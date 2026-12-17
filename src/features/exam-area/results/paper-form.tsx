@@ -1,12 +1,13 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useActionState, useId, type ComponentProps, type ReactNode } from 'react'
+import { useActionState } from 'react'
 
-import { Button, Input } from '@/components/ui'
+import { Button } from '@/components/ui'
 import { levelAreas } from '@/features/exam/parts'
 import { levelAreaPoints } from '@/features/exam/scoring'
 import type { Day } from '../days'
+import { FormField, useFirstMistake } from '../form-field'
 import { savePaper, type PaperFormState } from './actions'
 import { MAX_NAME_LENGTH } from './paper'
 import { germanAreaNames, type PaperFormValues } from './paper-form-values'
@@ -18,17 +19,18 @@ export function PaperForm({ id, today, values }: { id: null | number; today: Day
   const errors = state.status === 'invalid' ? state.errors : {}
   // React empties the form after an answer, back to these.
   const shown = state.status === 'invalid' ? state.values : values
+  const form = useFirstMistake(state.status === 'invalid' ? state : null)
 
   return (
-    <form action={save} className="space-y-4" noValidate>
+    <form action={save} className="space-y-4" noValidate ref={form}>
       <p className="text-sm text-muted">{t('emptyHint')}</p>
-      {levelAreas.map((area) => {
+      {levelAreas.map((area, index) => {
         const { max, step } = levelAreaPoints[area]
         const half = step < 1
         return (
-          <Field
+          <FormField
             defaultValue={shown[area]}
-            error={errors[area] && t(half ? 'errors.half' : 'errors.whole', { max })}
+            error={errors[area] ? t(half ? 'errors.half' : 'errors.whole', { max }) : index === 0 && errors.points ? t('errors.points') : undefined}
             hint={t(half ? 'halfPointsHint' : 'pointsHint', { max })}
             inputMode={half ? 'decimal' : 'numeric'}
             key={area}
@@ -37,9 +39,8 @@ export function PaperForm({ id, today, values }: { id: null | number; today: Day
           />
         )
       })}
-      {errors.points ? <p className="text-sm font-medium text-error dark:text-accent-300" role="alert">{t('errors.points')}</p> : null}
-      <Field defaultValue={shown.day} error={errors.day && t('errors.day')} label={t('day')} max={today} name="day" type="date" />
-      <Field
+      <FormField defaultValue={shown.day} error={errors.day && t('errors.day')} label={t('day')} max={today} name="day" type="date" />
+      <FormField
         defaultValue={shown.name}
         error={errors.name && t('errors.name', { max: MAX_NAME_LENGTH })}
         hint={t('nameHint')}
@@ -54,18 +55,5 @@ export function PaperForm({ id, today, values }: { id: null | number; today: Day
         </p>
       </div>
     </form>
-  )
-}
-
-function Field({ error, hint, label, ...input }: ComponentProps<'input'> & { error?: ReactNode; hint?: string; label: ReactNode }) {
-  const id = useId()
-  const described = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ')
-  return (
-    <div>
-      <label className="mb-1 block text-sm font-semibold text-foreground" htmlFor={id}>{label}</label>
-      <Input {...input} aria-describedby={described || undefined} aria-invalid={error ? true : undefined} id={id} />
-      {hint ? <p className="mt-1 text-sm text-muted" id={`${id}-hint`}>{hint}</p> : null}
-      {error ? <p className="mt-1 text-sm font-medium text-error dark:text-accent-300" id={`${id}-error`}>{error}</p> : null}
-    </div>
   )
 }

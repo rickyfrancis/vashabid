@@ -35,14 +35,15 @@ function Credit({ credit }: { credit: ImageCredit }) {
   )
 }
 
-/** An image with its credit, wherever an image shows (#86). */
-export function CreditedImage({ image, small = false }: { image: HookImage; small?: boolean }) {
+/** An image with its credit, wherever an image shows (#86). `altLang`: the language of its description, if it is not the interface's. */
+export function CreditedImage({ altLang, image, small = false }: { altLang?: string; image: HookImage; small?: boolean }) {
   return (
     <div>
       <Image
         alt={image.alt}
         className={cn('h-auto w-auto max-w-full rounded-xl', small ? 'max-h-32' : 'max-h-64')}
         height={image.height}
+        lang={altLang}
         sizes="(min-width: 640px) 24rem, 100vw"
         src={image.src}
         width={image.width}

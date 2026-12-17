@@ -1,8 +1,8 @@
 import { locales, type Locale } from '@/features/i18n/types'
 
 const OF_THE_SITE = new RegExp(`^/(?:${locales.join('|')})(?:/|$)`)
-/** A file. The person would stay on the sign-in page, and it would look as if nothing had happened. */
-const DOWNLOAD = /^(\/[^/]+\/settings)\/data\/?$/
+/** Files, with the pages that offer them. The person would stay on the sign-in page, and it would look as if nothing had happened. */
+const DOWNLOAD = /^(\/[^/]+\/(?:settings(?=\/data\/?$)|exam\/voice-samples(?=\/audio(?:\/|$))))/
 const MAX_LENGTH = 2000
 
 /** The search parameter of the sign-in page that holds the address. */

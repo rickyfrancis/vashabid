@@ -34,6 +34,7 @@ import { withNestedFieldsKept } from './collections/nested-fields-kept'
 import { ImportRuns } from './collections/ImportRuns'
 import { LearnerProfiles } from './collections/LearnerProfiles'
 import { Vocabulary } from './collections/Vocabulary'
+import { VoiceSamples } from './collections/VoiceSamples'
 import { LearnerHooks } from './collections/LearnerHooks'
 import { ReviewCards } from './collections/ReviewCards'
 import { schemaIndexes } from './collections/schema-indexes'
@@ -88,6 +89,7 @@ const config = buildConfig({
     ReadMarks,
     ProgressSnapshots,
     ShadowedSentences,
+    VoiceSamples,
     ExamProfiles,
     ExamAttempts,
     ExamSubmissions,

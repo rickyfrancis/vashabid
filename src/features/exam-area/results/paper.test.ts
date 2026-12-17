@@ -25,6 +25,11 @@ describe('the points of a practice exam on paper, as typed in (#136)', () => {
     expect(parsePaper(form({ sprechen: '74,5' }), today)).toMatchObject({ paper: { points: points(null, null, 74.5) } })
   })
 
+  test('points can be written in Bangla digits', () => {
+    expect(parsePaper(form({ 'hoeren-lesen': '৩৩', sprechen: '৭৪.৫' }), today)).toMatchObject({ paper: { points: points(33, null, 74.5) } })
+    expect(parsePaper(form({ 'hoeren-lesen': '৪৬' }), today)).toEqual({ errors: { 'hoeren-lesen': true } })
+  })
+
   test.each([
     ['hoeren-lesen', '46'],
     ['hoeren-lesen', '32.5'],
