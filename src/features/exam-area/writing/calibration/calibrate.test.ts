@@ -72,6 +72,15 @@ test('prints levels and points next to the known ones, how far they are off, the
   expect(code).toBe(0)
 })
 
+test('says what was spent also when the provider answers no more', async () => {
+  put('a.json', rated())
+  const given = [{ outcome: 'answered', text: verdict('A2-good') }, { outcome: 'wrong-key' }]
+  Object.defineProperty(provider, 'next', { get: () => given.shift() })
+  const lines: string[] = []
+  await expect(runCalibration([folder, '--yes'], { print: (line) => lines.push(line), provider: () => provider })).rejects.toThrow('wrong-key')
+  expect(lines.at(-1)).toMatch(/^Tokens: .* Cost: \$0\.\d*[1-9]\d*\.$/)
+})
+
 test('passes when every level is right and no text moves by more than 2 points', async () => {
   put('a.json', rated({ known: { level: 'A2' } }))
   answers = [verdict('A2'), verdict('B1'), verdict('A2-good')]

@@ -44,6 +44,19 @@ describe('what the AI answers about a letter', () => {
     expect(accepts(answer({ task: judged('B1', [quote]) }))).toBe(true)
   })
 
+  test.each([
+    ['a piece of a word', 'ann nicht'],
+    ['a word cut at its end', 'weil ich bin kran'],
+    ['one word out of a sentence', 'krank'],
+    ['one word of it with its full stop', 'krank.'],
+  ])('may not quote %s', (_what, quote) => {
+    expect(accepts(answer({ task: judged('B1', [quote]) }))).toBe(false)
+  })
+
+  test.each(['Ada', 'bin krank', 'weil ich bin krank.'])('may quote two words, or a whole line that is shorter: %s', (quote) => {
+    expect(accepts(answer({ task: judged('B1', [quote]) }))).toBe(true)
+  })
+
   test('needs no quote only where there is nothing to quote', () => {
     expect(accepts(answer({ task: judged('A1', []) }))).toBe(false)
     expect(accepts(answer({ task: judged('none', []) }))).toBe(true)

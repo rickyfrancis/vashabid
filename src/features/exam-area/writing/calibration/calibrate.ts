@@ -88,21 +88,27 @@ async function calibrate(texts: RatedText[], prepare: (text: RatedText) => Prepa
   const { model } = prepare(texts[0])
   print(`\n${model}`)
 
-  for (const text of texts) {
-    const { known } = text
-    print(`${text.file}: known ${known.level}${known.points ? `, ${pointsOf(criteria.map((criterion) => known.points![criterion]), schreibenPoints(known.points))}` : ''}`)
-    const grades: Graded[] = []
-    for (let time = 1; time <= repeat; time += 1) {
-      const grade = isTooShort(text.text) ? gradeOf(tooShortVerdict) : await ask(text, () => prepare(text), spent)
-      grades.push(grade)
-      print(`  ${time}: ${typeof grade === 'string' ? `no grade (${grade})` : `${grade.level}, ${pointsOf(grade.criteria.map(({ points }) => points), grade.points)}`}`)
-    }
-    print(`  spread ${count(spreadOf(grades), 'point')}`)
-    all.push({ grades, known })
+  try {
+    for (const text of texts) all.push(await gradeOften(text, () => prepare(text), repeat, spent, print))
+    summarize(model, all, print)
+  } finally {
+    // Also when it stops early: what was asked for is paid for.
+    const { cacheRead, cacheWrite, input, output } = spent.tokens
+    print(`Tokens: ${number(input + cacheWrite)} in, ${number(output)} out, ${number(cacheRead)} from the cache. Cost: $${spent.costUsd.toFixed(4)}.`)
   }
-  summarize(model, all, print)
-  const { cacheRead, cacheWrite, input, output } = spent.tokens
-  print(`Tokens: ${number(input + cacheWrite)} in, ${number(output)} out, ${number(cacheRead)} from the cache. Cost: $${spent.costUsd.toFixed(4)}.`)
+}
+
+async function gradeOften(text: RatedText, prepare: () => PreparedRequest, repeat: number, spent: Spent, print: (text: string) => void) {
+  const { known } = text
+  print(`${text.file}: known ${known.level}${known.points ? `, ${pointsOf(criteria.map((criterion) => known.points![criterion]), schreibenPoints(known.points))}` : ''}`)
+  const grades: Graded[] = []
+  for (let time = 1; time <= repeat; time += 1) {
+    const grade = isTooShort(text.text) ? gradeOf(tooShortVerdict) : await ask(text, prepare, spent)
+    grades.push(grade)
+    print(`  ${time}: ${typeof grade === 'string' ? `no grade (${grade})` : `${grade.level}, ${pointsOf(grade.criteria.map(({ points }) => points), grade.points)}`}`)
+  }
+  print(`  spread ${count(spreadOf(grades), 'point')}`)
+  return { grades, known }
 }
 
 /** A grade, or why there is none. */

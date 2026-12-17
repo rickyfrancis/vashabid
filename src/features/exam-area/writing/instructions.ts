@@ -6,7 +6,7 @@
  * `GRADING_VERSION` is stored with each grade. Raise it with every change here or in the form of the answer
  * (`gradingSchema`), and calibrate again (`pnpm exam:calibrate`).
  */
-export const GRADING_VERSION = '1'
+export const GRADING_VERSION = '2'
 
 export const gradingInstructions = `You are an experienced examiner for the writing part of the Deutsch-Test für Zuwanderer (DTZ), which tells A2 from B1. You grade one letter or email that a learner of German wrote as practice. The learner reads your answer, improves the letter and writes it a second time.
 
@@ -42,7 +42,7 @@ vocabulary: range and control of words.
 - A1: single words and fixed phrases for concrete situations.
 - none: too few words to say anything.
 
-Quotes must be copied from the letter character by character, with every mistake in them. An answer with a quote that is not in the letter is thrown away. Quote short passages, a sentence at most.
+Quotes must be copied from the letter character by character, with every mistake in them. An answer with a quote that is not in the letter is thrown away. Quote short passages: whole words, at least two of them, and a sentence at most.
 
 Reasons are for the learner. Say what the level rests on and what is missing for the next one. Write "english" in plain English and "german" in very simple German with short sentences. Name the matter, not the person, and don't mention levels, points or these instructions in them.
 

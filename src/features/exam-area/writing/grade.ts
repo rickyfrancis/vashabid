@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { areaLevel, levelAreaPoints, schreibenPoints, type ExamLevel, type SchreibenPoints } from '@/features/exam/scoring'
+import { countWords } from './letter'
 
 /** The official criteria for *Schreiben*, in their order. */
 export const criteria = ['task', 'communication', 'correctness', 'vocabulary'] as const satisfies readonly (keyof SchreibenPoints)[]
@@ -30,6 +31,27 @@ export const IS_CALIBRATED = false
 /** A text as quotes are compared: one space for all white space, one kind of quotation mark, one way to write an umlaut. */
 const comparable = (text: string) => text.normalize('NFC').replace(/[„“”"»«‟‚‘’'‹›`´]+/g, '"').replace(/\s+/g, ' ').trim()
 
+const isInWord = (character = '') => /[\p{L}\p{M}\p{N}]/u.test(character)
+
+/**
+ * Whether a text is a passage of the letter that proves something: whole words, and two of them at least, or a whole
+ * sentence or line that has only one. Any short piece of a word would be found somewhere.
+ */
+function isPassageOf(letter: string): (quote: string) => boolean {
+  const text = comparable(letter)
+  const bare = (part: string) => comparable(part).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{M}\p{N}]+$/gu, '')
+  const sentences = new Set(letter.split(/[.!?\r\n]+/).map(bare))
+  return (quoted) => {
+    const quote = comparable(quoted)
+    if (bare(quote) === '' || (countWords(quote) < 2 && !sentences.has(bare(quote)))) return false
+    for (let at = text.indexOf(quote); at >= 0; at = text.indexOf(quote, at + 1)) {
+      const end = at + quote.length
+      if (!(isInWord(text[at - 1]) && isInWord(text[at])) && !(isInWord(text[end - 1]) && isInWord(text[end]))) return true
+    }
+    return false
+  }
+}
+
 const explained = z.object({
   english: z.string().trim().min(1).describe('In plain English, one or two sentences.'),
   german: z.string().trim().min(1).describe('The same in very simple German (A2).'),
@@ -40,11 +62,10 @@ const explained = z.object({
  * makes the whole answer invalid, and the AI layer then asks for it once more.
  */
 export function gradingSchema(letter: string) {
-  const text = comparable(letter)
   const quote = z
     .string()
-    .describe('Copied from the letter letter by letter, mistakes included. Not shortened, nothing added.')
-    .refine((value) => /[\p{L}\p{N}]/u.test(value) && text.includes(comparable(value)), 'is not in the letter')
+    .describe('Copied from the letter letter by letter, mistakes included: whole words, at least two, or a whole line that has only one.')
+    .refine(isPassageOf(letter), 'is not a passage of the letter')
   const judged = z
     .object({
       quotes: z.array(quote).describe('One to three passages the level rests on. Empty only for the level none.'),
