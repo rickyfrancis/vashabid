@@ -315,6 +315,37 @@ test('a visitor shadows sentences up to the batch they set; nothing is kept', as
   expect(bodies).toEqual([])
 })
 
+test('more sentences that arrive after the learner went to another page start nothing there', async ({ page }) => {
+  const asked = await serveRecordings(page)
+  await start(page)
+  for (let sentence = 1; sentence <= 10; sentence += 1) {
+    await expect(status(page)).toContainText(`Sentence ${sentence} of 10`)
+    await page.keyboard.press('s')
+  }
+  await expect(page.getByRole('heading', { name: 'Session finished' })).toBeVisible()
+
+  // The answer waits until the learner is elsewhere.
+  let letGo = () => {}
+  const elsewhere = new Promise<void>((resolve) => (letGo = resolve))
+  await page.route('**/en/shadowing', async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback()
+    await elsewhere
+    await route.continue()
+  })
+  const request = page.waitForRequest((sent) => sent.method() === 'POST' && sent.url().endsWith('/en/shadowing'))
+  await page.getByRole('button', { name: 'Shadow more sentences' }).click()
+  const answer = (await request).response()
+  await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Batches' }).click()
+  await expect(page).toHaveURL(/\/en\/batches$/)
+  await expect(session(page)).toHaveCount(0)
+
+  const before = asked.length
+  letGo()
+  await (await answer)?.finished()
+  await page.waitForTimeout(1000)
+  expect(asked).toHaveLength(before)
+})
+
 test('"Shadow" on a word, a grammar topic and a reading sentence opens the session on that sentence', async ({ page }) => {
   await serveRecordings(page)
   for (const path of ['/en/words/gehen', '/en/grammar/noun-gender', '/en/batches/10/reading']) {

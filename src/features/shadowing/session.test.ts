@@ -262,12 +262,20 @@ test('when the learner leaves the page, everything stops and the session waits',
     expect(effectOf(left)).toEqual({ kind: 'none' })
     expect(left.run).not.toBe(state.run)
   }
-  expect(after(startedSession(2), { type: 'interrupt' })).toEqual(startedSession(2))
+  expect(after(startedSession(2), { type: 'interrupt' }, { type: 'start' })).toMatchObject({ index: 0, phase: 'playing' })
+})
+
+test('more sentences that arrive after the learner left the summary change nothing; asked for again, they do', () => {
+  const summary = after(playing(), { type: 'skip' }, { type: 'skip' })
+  const left = after(summary, { type: 'interrupt' })
+  expect(left).toMatchObject({ phase: 'summary', shadowed: summary.shadowed, total: summary.total })
+  expect(after(left, { run: summary.run, total: 7, type: 'continue' })).toEqual(left)
+  expect(after(left, { run: left.run, total: 7, type: 'continue' })).toMatchObject({ phase: 'playing', total: 7 })
 })
 
 test('the learner goes on with more sentences after the summary, at the same speed', () => {
   const summary = after(playing(), { speed: 0.75, type: 'set-speed' }, { type: 'skip' }, { type: 'skip' })
-  expect(after(summary, { total: 7, type: 'continue' })).toMatchObject({
+  expect(after(summary, { run: summary.run, total: 7, type: 'continue' })).toMatchObject({
     index: 0,
     phase: 'playing',
     shadowed: [],

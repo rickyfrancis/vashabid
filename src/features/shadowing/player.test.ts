@@ -111,7 +111,7 @@ describe('playing a session', () => {
     player.send({ type: 'start' })
     player.send({ type: 'skip' })
     player.send({ type: 'skip' })
-    player.goOnWith([{ recordingUrl: 'https://tatoeba.org/audio/download/3' }])
+    expect(player.goOnWith([{ recordingUrl: 'https://tatoeba.org/audio/download/3' }], player.state.run)).toBe(true)
     expect(player.state).toMatchObject({ index: 0, phase: 'playing', total: 1 })
     expect(audio.plays.at(-1)?.src).toBe('https://tatoeba.org/audio/download/3')
   })
@@ -289,5 +289,87 @@ describe('an attempt', () => {
     // Back on the page, the session goes on.
     all.player.send({ type: 'replay' })
     expect(all.audio.plays.at(-1)?.src).toBe(URLS[0])
+  })
+})
+
+describe('once the learner has left the page, nothing that arrives late starts sound, recording or a save', () => {
+  type Setup = ReturnType<typeof setup>
+  const MORE = [{ recordingUrl: 'https://tatoeba.org/audio/download/3' }]
+
+  /** Each takes the session somewhere and returns what arrives late. */
+  const late: Record<string, (all: Setup) => () => unknown> = {
+    'a microphone allowed': ({ player, recorder }) => {
+      player.send({ type: 'start' })
+      player.send({ type: 'record' })
+      const { heard } = recorder
+      return () => heard?.onStart()
+    },
+    'a microphone refused': ({ player, recorder }) => {
+      player.send({ type: 'start' })
+      player.send({ type: 'record' })
+      const { heard } = recorder
+      return () => heard?.onFail('refused')
+    },
+    'a pause that is over, the last of the sentence': ({ audio, clock, player }) => {
+      player.send({ type: 'start' })
+      audio.end(2)
+      clock.advance(2000)
+      audio.end(2)
+      return () => clock.advance(2000)
+    },
+    'a recording that ends': ({ audio, player }) => {
+      player.send({ type: 'start' })
+      return () => audio.end(2)
+    },
+    'a recording that fails to load': ({ audio, clock, player }) => {
+      player.send({ type: 'start' })
+      return () => {
+        audio.fail()
+        clock.advance(LOAD_LIMIT_MS)
+      }
+    },
+    'a recording the browser refuses': ({ audio, player }) => {
+      audio.refuseWith = 'NotSupportedError'
+      player.send({ type: 'start' })
+      return settled
+    },
+    'an attempt': ({ player, recorder }) => {
+      player.send({ type: 'start' })
+      player.send({ type: 'record' })
+      recorder.heard?.onStart()
+      player.send({ type: 'stop-recording' })
+      const { heard } = recorder
+      return () => heard?.onStop(speech())
+    },
+    'more sentences': ({ player }) => {
+      player.send({ type: 'start' })
+      player.send({ type: 'skip' })
+      player.send({ type: 'skip' })
+      const { run } = player.state
+      return () => player.goOnWith(MORE, run)
+    },
+  }
+
+  test.each(Object.keys(late))('%s', async (what) => {
+    const all = setup()
+    const { audio, clock, kept, onShadowed, player, recorder } = all
+    const arrive = late[what](all)
+    player.leave()
+    const left = player.state
+    const [plays, started] = [audio.plays.length, recorder.started]
+
+    await arrive()
+    expect(player.state).toEqual(left)
+    expect(audio.plays).toHaveLength(plays)
+    expect(recorder.started).toBe(started)
+    expect(onShadowed).not.toHaveBeenCalled()
+    expect(kept.size).toBe(0)
+    expect(clock.waiting).toBe(0)
+
+    // Shown again by the browser's "back", the session still works.
+    if (left.phase === 'summary') player.goOnWith(MORE, player.state.run)
+    else player.send({ type: 'replay' })
+    expect(player.state.phase).toBe('playing')
+    expect(audio.plays).toHaveLength(plays + 1)
   })
 })

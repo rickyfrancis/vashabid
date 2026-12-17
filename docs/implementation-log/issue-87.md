@@ -46,6 +46,8 @@ See "Shadowing (#87)" in `docs/architecture.md`. In short:
   page now notes every step for the test.
 - **A click before React has taken over the page is lost.** A test that ran many times showed it. The start button is
   disabled until then.
+- **Whatever the learner waits for can arrive after they have left.** More sentences did, and played on the next page.
+  All news now carries the number of what it answers, and leaving always makes that number old.
 
 ## Measured on the full import
 

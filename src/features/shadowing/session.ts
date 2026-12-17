@@ -79,7 +79,6 @@ export interface ShadowingState {
 /** What the learner does. */
 export type LearnerEvent =
   | { speed: ShadowingSpeed; type: 'set-speed' }
-  | { total: number; type: 'continue' }
   | { type: 'compare' }
   | { type: 'next' }
   | { type: 'record' }
@@ -100,8 +99,12 @@ export type PlayerEvent = { run: number } & (
   | { type: 'recording' }
 )
 
-/** `interrupt`: the learner leaves the page. */
-export type SessionEvent = { type: 'interrupt' } | LearnerEvent | PlayerEvent
+/**
+ * - `continue`: more sentences have arrived for the summary with this `run`.
+ * - `interrupt`: the learner leaves the page. Whatever they were waiting for
+ *   is news of something left behind from then on, also if they come back.
+ */
+export type SessionEvent = { run: number; total: number; type: 'continue' } | { type: 'interrupt' } | LearnerEvent | PlayerEvent
 
 /** What the player does in a state. */
 export type SessionEffect =
@@ -229,9 +232,6 @@ function act(state: ShadowingState, event: LearnerEvent): ShadowingState {
       return { ...state, loop: !state.loop }
     case 'start':
       return state.phase === 'intro' ? beginStep(state, 'listen') : state
-    case 'continue':
-      if (state.phase !== 'summary') return state
-      return beginStep({ ...startedSession(event.total), loop: state.loop, run: state.run, speed: state.speed }, 'listen')
   }
   if (!isUnderWay(state)) return state
 
@@ -274,9 +274,20 @@ function hear(state: ShadowingState, event: PlayerEvent): ShadowingState {
   }
 }
 
+/** The learner goes on with other sentences, at the same speed. */
+function goOn(state: ShadowingState, event: { run: number; total: number }): ShadowingState {
+  if (state.phase !== 'summary' || event.run !== state.run) return state
+  return beginStep({ ...startedSession(event.total), loop: state.loop, run: state.run, speed: state.speed }, 'listen')
+}
+
+/** The session is left: nothing runs, and nothing that arrives later is heeded. */
+const leave = (state: ShadowingState): ShadowingState =>
+  isUnderWay(state) ? rest({ ...state, hasAttempt: false }) : begin(state, {})
+
 /** The session after an event. Pure: the player carries out `effectOf` what comes back. */
 export function step(state: ShadowingState, event: SessionEvent): ShadowingState {
+  if (event.type === 'continue') return goOn(state, event)
   if ('run' in event) return hear(state, event)
-  if (event.type === 'interrupt') return isUnderWay(state) ? rest({ ...state, hasAttempt: false }) : state
+  if (event.type === 'interrupt') return leave(state)
   return act(state, event)
 }

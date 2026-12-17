@@ -88,11 +88,17 @@ export class ShadowingPlayer<Sentence extends { recordingUrl: string }> {
 
   send = (event: LearnerEvent): void => this.apply(event)
 
-  /** Other sentences, after the summary. */
-  goOnWith(sentences: readonly Sentence[]): void {
-    if (this.state.phase !== 'summary') return
+  /**
+   * Other sentences, after the summary. `run` is the state's when they were
+   * asked for: false, and nothing happens, when the learner has left the page
+   * since, also when they are back.
+   */
+  goOnWith(sentences: readonly Sentence[], run: number): boolean {
+    const event = { run, total: sentences.length, type: 'continue' } as const
+    if (step(this.state, event) === this.state) return false
     this.sentences = sentences
-    this.apply({ total: sentences.length, type: 'continue' })
+    this.apply(event)
+    return true
   }
 
   /** The learner leaves the page: no sound, no microphone, and no attempt is kept. */

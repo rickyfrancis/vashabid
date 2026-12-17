@@ -1,4 +1,5 @@
 import { NextIntlClientProvider } from 'next-intl'
+import { StrictMode } from 'react'
 import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
@@ -235,10 +236,11 @@ describe('what is kept', () => {
 
 describe('after the last sentence', () => {
   async function finished(initial: ShadowingSentences) {
-    open({ initial })
+    const view = open({ initial })
     click('Start shadowing')
     await shadowOne()
     click('Finish')
+    return view
   }
   const one = { more: true, sentences: [sentence(1, 'Ich bin müde.')] }
 
@@ -256,6 +258,50 @@ describe('after the last sentence', () => {
 
     press('s')
     expect(screen.getByText('There are no more recorded sentences for you right now.')).toBeInTheDocument()
+  })
+
+  describe('and leaves before more have arrived', () => {
+    const more = { more: false, sentences: [sentence(5, 'Na los!')] }
+
+    /** At the summary, with more asked for; returns the server's late answer. */
+    async function askedForMore() {
+      let answer: (next: ShadowingSentences) => void = () => {}
+      actions.moreShadowingSentences.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+      const view = await finished(one)
+      click('Shadow more sentences')
+      return { answer: () => act(async () => answer(more)), plays: audio.plays.length, view }
+    }
+
+    test('for another page: they start nothing there', async () => {
+      const { answer, plays, view } = await askedForMore()
+      view.unmount()
+      await answer()
+      expect(audio.plays).toHaveLength(plays)
+    })
+
+    test('and comes back to the page as it was: they start nothing by themselves, but can be asked for again', async () => {
+      const { answer, plays } = await askedForMore()
+      fireEvent(window, new Event('pagehide'))
+      fireEvent(window, new Event('pageshow'))
+      await answer()
+      expect(audio.plays).toHaveLength(plays)
+
+      actions.moreShadowingSentences.mockResolvedValueOnce(more)
+      click('Shadow more sentences')
+      expect(await screen.findByText('Na los!')).toBeInTheDocument()
+      expect(actions.moreShadowingSentences).toHaveBeenLastCalledWith(['example-1'])
+      expect(audio.plays).toHaveLength(plays + 1)
+    })
+  })
+
+  test('works when React runs its effects twice, as in development', async () => {
+    actions.moreShadowingSentences.mockResolvedValue({ more: false, sentences: [sentence(5, 'Na los!')] })
+    render(<StrictMode>{page({ initial: one })}</StrictMode>)
+    click('Start shadowing')
+    press('s')
+    click('Shadow more sentences')
+    expect(await screen.findByText('Na los!')).toBeInTheDocument()
+    expect(audio.plays.at(-1)?.src).toBe('https://tatoeba.org/audio/download/5')
   })
 
   test('hears when more could not be loaded, and can try again', async () => {

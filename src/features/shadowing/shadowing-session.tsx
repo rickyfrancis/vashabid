@@ -61,14 +61,15 @@ export function ShadowingSession({ initial, signedIn }: { initial: ShadowingSent
   }, [player])
 
   const goOn = async () => {
+    const { run } = player.getState()
     setLoading('loading')
     const next = await moreShadowingSentences(seen).catch(() => null)
     setLoading(next ? 'idle' : 'failed')
     if (!next) return
+    // Not if the learner has left the page meanwhile: back on it, they can ask again.
+    if (next.sentences.length > 0 && !player.goOnWith(next.sentences, run)) return
     setMore(next.more)
-    if (next.sentences.length === 0) return
     setSeen((current) => [...current, ...next.sentences.map(({ ref }) => ref)])
-    player.goOnWith(next.sentences)
   }
 
   if (state.phase === 'intro') return <Introduction count={state.total} signedIn={signedIn} start={() => player.send({ type: 'start' })} />
