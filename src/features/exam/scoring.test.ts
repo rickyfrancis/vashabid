@@ -10,7 +10,7 @@ import {
   type ExamLevel,
 } from './scoring'
 
-describe('the level of an exam area', () => {
+describe('the level in each level area', () => {
   test.each([
     ['hoeren-lesen', 0, 'below-A2'],
     ['hoeren-lesen', 19, 'below-A2'],

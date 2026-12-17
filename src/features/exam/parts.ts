@@ -5,11 +5,11 @@ import type { CefrLevel } from '@/lib/content/cefr'
  * how many tasks a practice exam has of each, and how long the German text
  * of a task may be. The limits are for the checker, which only warns.
  */
-export const examAreas = ['hoeren-lesen', 'schreiben', 'sprechen'] as const
-export type ExamArea = (typeof examAreas)[number]
+export const levelAreas = ['hoeren-lesen', 'schreiben', 'sprechen'] as const
+export type LevelArea = (typeof levelAreas)[number]
 
 interface ExamPartRules {
-  area: ExamArea
+  area: LevelArea
   label: string
   tasksPerForm: number
   /**

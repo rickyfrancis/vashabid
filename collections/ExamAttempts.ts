@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
-import { examAreaPoints } from '../src/features/exam/scoring'
+import { levelAreaPoints } from '../src/features/exam/scoring'
 import {
   canAccessAdminPanel,
   canCreateGrammarProgress,
@@ -71,9 +71,9 @@ export const ExamAttempts: CollectionConfig = {
       type: 'row',
       admin: { condition: isPaper },
       fields: [
-        { name: 'hoerenLesen', type: 'number', label: 'Hören and Lesen', max: examAreaPoints['hoeren-lesen'].max, min: 0 },
-        { name: 'schreiben', type: 'number', label: 'Schreiben', max: examAreaPoints.schreiben.max, min: 0 },
-        { name: 'sprechen', type: 'number', label: 'Sprechen', max: examAreaPoints.sprechen.max, min: 0 },
+        { name: 'hoerenLesen', type: 'number', label: 'Hören and Lesen', max: levelAreaPoints['hoeren-lesen'].max, min: 0 },
+        { name: 'schreiben', type: 'number', label: 'Schreiben', max: levelAreaPoints.schreiben.max, min: 0 },
+        { name: 'sprechen', type: 'number', label: 'Sprechen', max: levelAreaPoints.sprechen.max, min: 0 },
       ],
     },
   ],

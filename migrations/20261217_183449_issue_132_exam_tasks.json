@@ -2,6 +2,89 @@
   "version": "7",
   "dialect": "postgresql",
   "tables": {
+    "public.users_features": {
+      "name": "users_features",
+      "schema": "",
+      "columns": {
+        "order": {
+          "name": "order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "enum_users_features",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "users_features_order_idx": {
+          "name": "users_features_order_idx",
+          "columns": [
+            {
+              "expression": "order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "users_features_parent_idx": {
+          "name": "users_features_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "users_features_parent_fk": {
+          "name": "users_features_parent_fk",
+          "tableFrom": "users_features",
+          "tableTo": "users",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.users_sessions": {
       "name": "users_sessions",
       "schema": "",
@@ -31196,6 +31279,13 @@
           "primaryKey": false,
           "notNull": true
         },
+        "delivery": {
+          "name": "delivery",
+          "type": "enum_account_links_delivery",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
         "updated_at": {
           "name": "updated_at",
           "type": "timestamp(3) with time zone",
@@ -34305,6 +34395,14 @@
     }
   },
   "enums": {
+    "public.enum_users_features": {
+      "name": "enum_users_features",
+      "schema": "public",
+      "values": [
+        "exam",
+        "ai"
+      ]
+    },
     "public.enum_users_role": {
       "name": "enum_users_role",
       "schema": "public",
@@ -36995,7 +37093,16 @@
       "schema": "public",
       "values": [
         "reset-password",
-        "confirm-address"
+        "confirm-address",
+        "invitation"
+      ]
+    },
+    "public.enum_account_links_delivery": {
+      "name": "enum_account_links_delivery",
+      "schema": "public",
+      "values": [
+        "sent",
+        "refused"
       ]
     },
     "public.enum_cefr_milestones_milestones_cefr_level": {
@@ -37055,6 +37162,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "920c72fc-e420-46e9-b321-d8747933ff50",
+  "id": "33aa75c1-1969-4aac-9425-2e3066f9b39b",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

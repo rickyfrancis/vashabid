@@ -1416,7 +1416,8 @@ no learner pages yet.
   transcript and title, and don't ask the database for them; `getForm` says `incomplete` and gives no tasks when a part
   misses some or a task is retired or unpublished, because the levels only hold for a whole exam.
   `getTaskWithAnswers` returns everything, for grading and for a learner who has answered.
-- **Scoring** (`src/features/exam/scoring.ts`) is pure: answers → points → level per exam area → overall result, by § 10
+  The service asks nobody who they are: a page or an action that uses it starts with `requireFeature('exam')`.
+- **Scoring** (`src/features/exam/scoring.ts`) is pure: answers → points → a level for each level area → overall result, by § 10
   IntTestV as in force since 1 November 2026. It also takes points a person types in.
 
 ## CMS content foundations
