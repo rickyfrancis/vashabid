@@ -22,6 +22,16 @@ The person or organisation that runs one installation of Vashabid and answers fo
 (Impressum) and in its privacy policy.
 _Avoid_: owner, admin, provider
 
+**AI provider**:
+The company whose AI answers for Vashabid. Features don't name it; they ask for a **purpose**: grading, handwriting,
+explanation or conversation.
+_Avoid_: model, bot, LLM
+
+**AI consent**:
+An account's agreement that its data goes to one AI provider, with its date. It can be withdrawn; another provider needs
+a new one.
+_Avoid_: opt-in, permission
+
 ### Content from Wörter
 
 **Wörter**:

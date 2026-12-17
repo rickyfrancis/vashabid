@@ -22,4 +22,5 @@ export const AiConsents: CollectionConfig = {
     { name: 'givenAt', type: 'date', required: true },
     { name: 'withdrawnAt', type: 'date' },
   ],
+  labels: { plural: 'AI consents', singular: 'AI consent' },
 }

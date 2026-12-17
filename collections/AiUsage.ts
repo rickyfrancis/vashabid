@@ -35,5 +35,6 @@ export const AiUsage: CollectionConfig = {
     amount('costUsd', 'US dollars. The highest possible cost while the request runs, and when nobody can tell what it cost.'),
     { name: 'outcome', type: 'select', options: ['started', ...providerOutcomes, 'invalid-answer'], required: true },
   ],
+  labels: { plural: 'AI usage', singular: 'AI usage' },
   indexes: [{ fields: ['learner', 'day'] }],
 }
