@@ -7,6 +7,8 @@ export interface RateLimitOptions {
 
 export interface RateLimitDecision {
   allowed: boolean
+  /** The place the hit took, for `giveBack`. Only when allowed. */
+  place?: number
   /** Milliseconds until the oldest hit in the window expires. `0` when allowed. */
   retryAfterMs: number
 }
@@ -53,7 +55,20 @@ export class SlidingWindowRateLimiter {
     recent.push(timestamp)
     this.hits.set(key, recent)
 
-    return { allowed: true, retryAfterMs: 0 }
+    return { allowed: true, place: timestamp, retryAfterMs: 0 }
+  }
+
+  /**
+   * Frees the place one hit took, as it turned out not to count; nothing if that has expired. A place is the time of its
+   * hit: which of two at the same time goes makes no difference.
+   */
+  giveBack(key: string, place: number): void {
+    const hits = this.hits.get(key) ?? []
+    const index = hits.indexOf(place)
+    if (index === -1) return
+
+    if (hits.length === 1) this.hits.delete(key)
+    else this.hits.set(key, hits.toSpliced(index, 1))
   }
 
   /**

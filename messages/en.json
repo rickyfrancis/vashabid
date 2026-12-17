@@ -1328,7 +1328,7 @@
     "visit": {
       "title": "When you visit the site",
       "reading": "You can read the German content without an account. The site has no advertising and collects no visitor statistics.",
-      "address": "Your browser sends your IP address with every request, as on any site. The app does not save it in its database. To limit how often one visitor can sign up, send a report, ask for an email or use the programming interface (API), it keeps a code computed from the address (a hash) in its working memory. Such a request counts for a limited time, normally up to an hour. The code is dropped with a later request of that kind, at the latest when the app restarts.",
+      "address": "Your browser sends your IP address with every request, as on any site. The app does not save it in its database. To limit how often one visitor can sign up, try to sign in, send a report, ask for an email or use the programming interface (API), it keeps a code computed from the address (a hash) in its working memory. Such a request counts for a limited time, normally up to an hour. The code is dropped with a later request of that kind, at the latest when the app restarts.",
       "search": "The app does not save what you search for or translate. It is part of the page's address, though, so it can appear in your browser's history and in the logs of our service providers.",
       "errors": "When something fails, the app writes an error message to its log so that we can repair it. The message can contain details of the request. How long logs are kept depends on the hosting."
     },
