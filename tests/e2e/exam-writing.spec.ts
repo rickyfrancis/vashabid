@@ -80,7 +80,8 @@ test.describe('with AI', () => {
     await page.goto('/en/exam/practise')
     await page.getByRole('link', { name: 'Start: Schreiben' }).click()
     await page.getByRole('button', { name: 'Plan and write' }).click()
-    await expect(letter(page)).toBeVisible()
+    // Read first: until then the letter can't be changed.
+    await expect(letter(page)).toBeEditable()
     return { context, email, page }
   }
 
