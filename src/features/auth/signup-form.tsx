@@ -29,6 +29,14 @@ function SubmitButton() {
   )
 }
 
+function TextLink({ children, href }: { children: React.ReactNode; href: string }) {
+  return (
+    <Link className="font-semibold text-brand-700 underline underline-offset-2 dark:text-brand-300" href={href}>
+      {children}
+    </Link>
+  )
+}
+
 /**
  * The public signup form.
  *
@@ -148,16 +156,18 @@ export function SignupForm() {
         )}
       </div>
 
+      <p className="text-sm text-muted">
+        {t.rich('signupTerms', {
+          privacy: (text) => <TextLink href="/privacy">{text}</TextLink>,
+          terms: (text) => <TextLink href="/terms">{text}</TextLink>,
+        })}
+      </p>
+
       <SubmitButton />
 
       <p className="text-sm text-muted">
         {t('haveAccount')}{' '}
-        <Link
-          className="font-semibold text-brand-700 underline underline-offset-2 dark:text-brand-300"
-          href="/login"
-        >
-          {t('loginLink')}
-        </Link>
+        <TextLink href="/login">{t('loginLink')}</TextLink>
       </p>
     </form>
   )

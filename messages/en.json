@@ -24,7 +24,11 @@
     "skipToContent": "Skip to content",
     "tagline": "A clear path into German, supported by English, Bangla, or both.",
     "languagePromise": "German at the center",
-    "sources": "Sources and licenses"
+    "sources": "Sources and licenses",
+    "about": "About this site",
+    "privacy": "Privacy policy",
+    "legalNotice": "Legal notice (Impressum)",
+    "terms": "Terms of use"
   },
   "Home": {
     "eyebrow": "German, clearly connected",
@@ -651,7 +655,8 @@
     "errorInvalidCredentials": "That email and password do not match an account.",
     "errorRateLimited": "That is a lot of attempts in a short time. Please try again in a few minutes.",
     "errorSecondaryLanguageDuplicate": "Choose a different second language, or leave it blank.",
-    "errorSubmissionInvalid": "That value is not valid. Please reload the page and try again."
+    "errorSubmissionInvalid": "That value is not valid. Please reload the page and try again.",
+    "signupTerms": "By creating an account you accept the <terms>terms of use</terms>; the <privacy>privacy policy</privacy> says which data is stored."
   },
   "Onboarding": {
     "title": "Tell us how you learn",
@@ -1363,6 +1368,43 @@
       "settings": "With an account you can do two of these yourself at any time: in the <settings>settings</settings> you download your data as a file (JSON) and delete your account.",
       "contact": "For everything else, write to <email></email>.",
       "contactMissing": "For everything else, write to the operator, once the details are at the top of this page."
+    }
+  },
+  "Terms": {
+    "metadataTitle": "Terms of use | Vashabid",
+    "metadataDescription": "What this site offers and the terms on which you may use it.",
+    "title": "Terms of use",
+    "description": "What this site offers and the terms on which you may use it.",
+    "offer": {
+      "title": "What the site offers",
+      "text": "This site helps you learn German, with explanations in English and Bangla: words, grammar, phrases, example sentences, exercises and reviews. You can read the German content without an account, and there is nothing to buy. Who runs the site is in the <legal>legal notice</legal>; “we” on this page means them."
+    },
+    "accounts": {
+      "title": "Accounts",
+      "need": "You need an account to collect words, review them and see your progress.",
+      "own": "Sign up with an email address of your own, and keep your password to yourself.",
+      "delete": "You can delete your account in the settings at any time. What happens to your data then is in the <privacy>privacy policy</privacy>.",
+      "suspend": "We can suspend or delete an account that is used against these terms."
+    },
+    "use": {
+      "title": "Acceptable use",
+      "intro": "Please do not:",
+      "access": "try to get into other people's accounts or into parts of the site that are not open to you",
+      "disturb": "disturb the site for others, for example with masses of automated requests",
+      "reports": "send reports that are insulting or illegal, or that contain other people's personal data"
+    },
+    "content": {
+      "title": "Content and licenses",
+      "sources": "The German content was made from many sources, and each keeps its own license. They are listed on the <sources>sources page</sources>; recordings, grammar explanations and exercises are also credited where they are shown. If you use content elsewhere, follow its license.",
+      "yours": "What you write stays yours. Other learners do not see your memory hooks. We may use your reports to correct the content."
+    },
+    "guarantee": {
+      "title": "No guarantee",
+      "text": "The content can contain mistakes or be incomplete. Do not rely on it alone where a mistake could do harm, for example in a contract or a medical matter. We do not promise that the site is always available or that saved data is never lost."
+    },
+    "changes": {
+      "title": "Changes and end of the service",
+      "text": "We can change the site and these terms, and we can end the service. The date at the top says when this text last changed. If you want to keep a copy of your data, download it in the <settings>settings</settings>."
     }
   }
 }
