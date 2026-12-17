@@ -8,8 +8,8 @@
 - **After checking** each item says whether it was right, what is right and why, in English and simple German. Where the
   explanation quotes the text, the passage is marked and one press leads to it.
 - **In practice a word can be tapped for its meaning** when Vashabid has it.
-- **Exam conditions**: a time limit that the server holds, no help, and an end by itself. A reload or a lost connection costs
-  no answer.
+- **Exam conditions**: a time limit that the server holds, no help, and an end by itself. A reload, a lost connection or an
+  ended session costs no answer. One that misses the end is shown as not counted.
 - **Results** say for each part how much was right at first try, or "not enough yet". What was wrong comes back after 3 days
   and once more after 10, without the rest of the task.
 - **Today** offers a reading task from the part that needs it most. Download, deletion and privacy policy cover the answers.
@@ -22,6 +22,9 @@ See "Exam area" in `docs/architecture.md` and "Exam practice" in the glossary. I
   answers, the fields for an item. `reading/` adds the texts, the words in them and the page.
 - **Attempts are a third kind in `exam-attempts`**, with the items asked, the answers, the deadline and what was right.
 - **The page of a task to begin does not show the task.** It is shown in an attempt, so "never seen before" is simply the first one.
+- **Answers go to a route, not to a server action**, with a time limit of 10 seconds. The answer to handing in is the result.
+- **On Today it is a source of the day's plan** like the others: the task stays for the day while it is there, unless another
+  one is begun.
 - **Right answers are read from the database only for a finished attempt**, through #132's types without answers for the rest.
 
 ## Tests added
@@ -31,8 +34,11 @@ See "Exam area" in `docs/architecture.md` and "Exam practice" in the glossary. I
   accounts, the deadline, repetition, what is due, and a search for every answer and explanation in all that comes back.
 - `reading-screen`, `begin-page-content`, and more in `practise-page-content`, `results-page-content`,
   `today-page-content`, `plan`: what is seen and sent, a lost connection, the clock.
+- `routes`: what the page is told when it is refused. `migration-issue-139` (real Postgres): up, down and up again with
+  attempts of every kind.
 - `tests/e2e/exam-reading.spec.ts` at 360 px: one task of each part with the keyboard, a search for the answers in everything the
-  browser receives, a tapped word, a reload and a lost connection under exam conditions, and the end of the time.
+  browser receives, a tapped word, the focus below the text, a reload, a lost connection and requests that hang under exam
+  conditions, the end of the time, and a session that ends.
 
 ## What can be learned
 
@@ -44,9 +50,13 @@ See "Exam area" in `docs/architecture.md` and "Exam practice" in the glossary. I
 - **A browser test that reads every response must wait only for those that arrive.** The body of a link fetched ahead and given
   up never comes.
 
+- **"No connection" has three faces**: refused at once, refused by the server, and no answer at all. Only the first is easy to
+  test with `setOffline`. A request that hangs needs a time limit, and may still arrive after a newer one.
+- **`notFound()` in a server action takes the page away**, with everything typed into it.
+- **A generated `down` can fail on real rows**: the kind it takes away was in use.
+
 ## Known follow-ups
 
-- The migration for the new fields of `exam-attempts` comes last, on top of the branches this one builds on.
 - The minutes for each part are ours: the exam only gives 45 for the whole of *Lesen*.
 - An exam task has no field for the proving passage, nor for why each other option is wrong. Vashabid shows what the
   explanation says and marks what it quotes.

@@ -1484,10 +1484,15 @@ The learner pages of exam practice (#136): `/exam` (Today), `/exam/practise`, `/
   - No job runs at the deadline: the screen hands in by itself, and an attempt that nobody came back to is handed in at the next
     read, as of its deadline.
   - Beginning and saving are one SQL statement each and finishing locks the row, so two windows can't begin one task twice or lose
-    an answer. A task has at most one open attempt, and beginning it again goes on with that.
+    an answer. A task has at most one open attempt.
   - `progress.ts` is pure: right at first try, when what was wrong comes back (after 3 days, then after 10), and which part
     needs practice most.
-  - `use-attempt.ts` keeps answers on the screen while the connection is gone, and sends them again.
+  - The page sends answers to a route and not to a server action: `ask-server.ts` gives up a request after 10 seconds, and
+    Next.js would let every later action wait for one that hangs. The route says why it refuses (signed out, feature
+    switched off) instead of "not found", and answers handing in with the result, so the page never reloads with answers in it.
+  - `use-attempt.ts` has one request on its way at a time, keeps answers on the screen until the server has them, and sends
+    them again. Answers that miss the end don't count, and the result says which.
+  - Practice without an answer yet can begin anew, also under exam conditions. Any other open attempt goes on as it is.
 - **Reading** (`reading/`) adds the page: the texts beside the items, the words of a text that Vashabid has (found by the token
   linker of the examples; only their slug goes to the browser, the meaning on request and in practice only), and the **proving
   passage**. The task has no field for it, so a quotation in the explanation is marked where it stands exactly once in the texts.
