@@ -1,10 +1,29 @@
+import { createContext, useContext, useEffect, useReducer } from 'react'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import { emailEnv } from '@/features/account-links/test-support/env'
 import { fireEvent, render, screen, waitFor } from '@/test/render'
 
-const { dispatchFields } = vi.hoisted(() => ({ dispatchFields: vi.fn() }))
-vi.mock('@payloadcms/ui', () => ({ useForm: () => ({ dispatchFields }) }))
+type Fields = Record<string, { value?: string }>
+interface Update {
+  path: string
+  value: string
+}
+const form = vi.hoisted(() => ({ context: undefined as unknown }))
+vi.mock('@payloadcms/ui', () => ({ useAllFormFields: () => useContext(form.context as typeof FormContext) }))
+const FormContext = createContext<[Fields, (update: Update) => void]>([{}, () => {}])
+form.context = FormContext
+
+/** Payload's form as far as it matters here: once everything in it is shown, it starts its fields anew. */
+function Form({ children, seen }: { children: React.ReactNode; seen: (fields: Fields) => void }) {
+  const [fields, change] = useReducer(
+    (state: Fields, update: 'anew' | Update) => (update === 'anew' ? {} : { ...state, [update.path]: { value: update.value } }),
+    {},
+  )
+  useEffect(() => change('anew'), [])
+  useEffect(() => seen(fields))
+  return <FormContext value={[fields, change]}>{children}</FormContext>
+}
 
 import { InvitationField } from './invitation-field'
 
@@ -12,18 +31,19 @@ const admin = { accountStatus: 'active', collection: 'users', id: 1, role: 'admi
 const invited = { accountStatus: 'active', addressConfirmed: false }
 const open = [{ expiresAt: '2026-12-24T10:00:00.000Z' }]
 
+const seen = vi.fn<(fields: Fields) => void>()
+
 async function show({ data = invited, email = true, links = open as object[], making = false, signup = 'invitation', user = admin as object } = {}) {
   vi.stubEnv('SIGNUP', signup)
   if (email) for (const [name, value] of Object.entries(emailEnv(2525))) vi.stubEnv(name, value)
   const find = vi.fn(async () => ({ docs: links }))
-  render(<>{await InvitationField({ data, id: making ? undefined : 7, payload: { find }, user } as never)}</>)
+  render(<Form seen={seen}>{await InvitationField({ data, id: making ? undefined : 7, payload: { find }, user } as never)}</Form>)
   return find
 }
 
 afterEach(() => {
   vi.unstubAllEnvs()
   vi.unstubAllGlobals()
-  dispatchFields.mockReset()
 })
 
 describe('the invitation on an account in the admin area', () => {
@@ -95,10 +115,9 @@ describe('the invitation while an admin makes an account', () => {
     await show({ data: {} as never, making: true })
 
     expect(screen.getByRole('region')).toHaveTextContent('gets an email with a link to choose their password')
-    const filled = dispatchFields.mock.calls.map(([action]) => action)
-    expect(filled.map(({ path }) => path)).toEqual(['password', 'confirm-password'])
-    expect(filled[0].value).toBe(filled[1].value)
-    expect(filled[0].value.length).toBeGreaterThan(30)
+    const { password, ...others } = seen.mock.lastCall?.[0] ?? {}
+    expect(password?.value?.length).toBeGreaterThan(30)
+    expect(others).toEqual({ 'confirm-password': password })
   })
 
   test('says beforehand that nothing will be sent without email settings', async () => {
