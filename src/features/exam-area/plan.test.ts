@@ -35,8 +35,9 @@ describe('the plan for a day (#136)', () => {
   })
 
   test('a day that began before there was reading practice keeps its plan', () => {
-    const { lesen: _, ...before } = everything
-    expect(planDay({ basis: before as DayBasis, day, minutes: 120, shortDay: false }).map(({ kind }) => kind)).toEqual(['review', 'grammar', 'speaking', 'shadowing', 'reading'])
+    const before = { ...everything }
+    delete before.lesen
+    expect(planDay({ basis: before, day, minutes: 120, shortDay: false }).map(({ kind }) => kind)).toEqual(['review', 'grammar', 'speaking', 'shadowing', 'reading'])
   })
 
   test('a review takes as long as its cards: four a minute, at most 40 minutes', () => {

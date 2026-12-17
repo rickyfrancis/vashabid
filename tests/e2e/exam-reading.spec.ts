@@ -19,6 +19,14 @@ async function asAdmin<T>(browser: Browser, work: (request: APIRequestContext) =
   }
 }
 
+async function logIn(page: Page, email: string) {
+  await page.goto('/en/login')
+  await page.locator('input[name=email]').fill(email)
+  await page.locator('input[name=password]').fill(password)
+  await page.getByTestId('login-submit').click()
+  await expect(page).toHaveURL(/\/en\/exam$/)
+}
+
 async function signIn(browser: Browser, page: Page, name: string) {
   const email = `${name}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`
   await asAdmin(browser, async (request) => {
@@ -27,11 +35,8 @@ async function signIn(browser: Browser, page: Page, name: string) {
     })
     expect(created.status()).toBe(201)
   })
-  await page.goto('/en/login')
-  await page.locator('input[name=email]').fill(email)
-  await page.locator('input[name=password]').fill(password)
-  await page.getByTestId('login-submit').click()
-  await expect(page).toHaveURL(/\/en\/exam$/)
+  await logIn(page, email)
+  return email
 }
 
 /** The example's reading tasks belong to its practice exam, except Teil 3: a test brings copies for practice. */
@@ -227,4 +232,91 @@ test('when the time is over, the attempt is handed in by itself', async ({ brows
   await page.reload()
   await expect(page.getByText('Time was up, so your answers were handed in.')).toBeVisible({ timeout: 15_000 })
   await expect(page.getByRole('heading', { name: '1 of 2 right' })).toBeVisible()
+})
+
+/** The page's requests about its answers get no answer at all, as on a very poor connection. */
+const ANSWERS = '**/attempt/*/answers'
+const hang = (page: Page) => page.route(ANSWERS, () => {})
+
+test('requests that hang cost no answer, and one that misses the end is shown as not counted', async ({ browser, page }) => {
+  test.setTimeout(120_000)
+  await signIn(browser, page, 'reading-hang')
+  await page.goto(`/en/exam/practise/reading/${tasks[3]}`)
+  await page.getByRole('button', { name: 'As in the exam' }).click()
+  await expect(page.getByText('Your answers are saved.')).toBeVisible()
+  const wrong = page.getByRole('radio', { name: 'falsch' })
+  const option = page.getByRole('radio', { name: /^b / })
+
+  await hang(page)
+  await wrong.check()
+  await expect(page.getByText(/Not saved yet/)).toBeVisible({ timeout: 15_000 })
+  await page.unroute(ANSWERS)
+  await expect(page.getByText('Your answers are saved.')).toBeVisible({ timeout: 15_000 })
+  const attempt = page.url().match(/(\d+)$/)?.[1]
+  await asAdmin(browser, async (request) => {
+    const moved = await request.patch(`/api/exam-attempts/${attempt}`, { data: { deadline: new Date(Date.now() + 8000).toISOString() } })
+    expect(moved.status()).toBe(200)
+  })
+  await page.reload()
+  await expect(wrong).toBeChecked()
+  await expect(page.getByText('Your answers are saved.')).toBeVisible()
+
+  await hang(page)
+  await option.check()
+  await expect(page.getByText(/Time is up\. 1 answer did not arrive in time and does not count\./)).toBeVisible({ timeout: 25_000 })
+  await expect(page.getByText(/tries again/)).toHaveCount(0)
+  await page.unroute(ANSWERS)
+  await expect(page.getByRole('heading', { name: '1 of 2 right' })).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText('1 of your answers did not arrive in time and does not count.')).toBeVisible()
+  await expect(page.getByRole('article').nth(1)).toContainText('Not counted:b Die Wohnung öffnen lassen.')
+  await page.screenshot({ fullPage: true, path: 'test-results/reading-late.png' })
+})
+
+test('when the session ends, the page keeps the answers and goes on after signing in elsewhere', async ({ browser, context, page }) => {
+  const email = await signIn(browser, page, 'reading-session')
+  await page.goto(`/en/exam/practise/reading/${tasks[4]}`)
+  await page.getByRole('button', { name: 'Practise' }).click()
+  const answerOf = (index: number, name: string) => page.getByRole('group', { name: exampleTask(4).items[index].prompt }).getByRole('radio', { name })
+  await answerOf(0, 'richtig').check()
+  await expect(page.getByText('Your answers are saved.')).toBeVisible()
+
+  await context.clearCookies()
+  await answerOf(1, 'falsch').check()
+  await expect(page.getByText(/You are not signed in any more\. Your answers stay on this page\./)).toBeVisible()
+  await page.getByRole('button', { name: 'Check answers' }).click()
+  await page.getByRole('button', { name: 'Yes, check' }).click()
+  await expect(answerOf(1, 'falsch')).toBeChecked()
+  await page.screenshot({ path: 'test-results/reading-signed-out.png' })
+
+  const elsewhere = await context.newPage()
+  await logIn(elsewhere, email)
+  await expect(page.getByText('Your answers are saved.')).toBeVisible({ timeout: 10_000 })
+  await page.reload()
+  await expect(answerOf(0, 'richtig')).toBeChecked()
+  await expect(answerOf(1, 'falsch')).toBeChecked()
+})
+
+test('what has the focus is in sight below the text, also when the text is made larger', async ({ browser, page }) => {
+  await signIn(browser, page, 'reading-focus')
+  await page.goto(`/en/exam/practise/reading/${tasks[1]}`)
+  await page.getByRole('button', { name: 'Practise' }).click()
+  await page.getByRole('button', { name: 'More text' }).click()
+  const top = async () => (await page.getByRole('region', { name: 'Text' }).boundingBox())!
+  const navigation = (await page.getByRole('navigation', { name: 'Exam practice' }).boundingBox())!
+  const inSight = async (name: string) => {
+    await page.waitForTimeout(700)
+    const focused = await page.evaluate(() => document.activeElement!.getBoundingClientRect().toJSON() as DOMRect)
+    const text = await top()
+    expect(focused.top, name).toBeGreaterThanOrEqual(text.y + text.height)
+    expect(focused.bottom, name).toBeLessThanOrEqual(navigation.y)
+  }
+  const { items } = exampleTask(1) as { items: Item[] }
+  for (const { prompt } of items) {
+    await page.getByRole('group', { name: prompt }).getByRole('radio').first().focus()
+    await inSight(`down to ${prompt}`)
+  }
+  for (const { prompt } of [...items].reverse()) {
+    await page.getByRole('group', { name: prompt }).getByRole('radio').first().focus()
+    await inSight(`up to ${prompt}`)
+  }
 })
