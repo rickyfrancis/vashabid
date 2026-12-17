@@ -18,6 +18,16 @@ export async function consentSince(payload: Payload, account: AiAccount, provide
   return docs[0] ? new Date(docs[0].givenAt) : null
 }
 
+/** Whether the account agrees that its data goes to any provider, also to one that is not used here any more. */
+export async function hasConsent(payload: Payload, account: AiAccount): Promise<boolean> {
+  const { totalDocs } = await payload.count({
+    collection: 'ai-consents',
+    overrideAccess: true,
+    where: { learner: { equals: account.id }, withdrawnAt: { exists: false } },
+  })
+  return totalDocs > 0
+}
+
 export async function giveConsent(payload: Payload, account: AiAccount, provider: string): Promise<void> {
   if (await consentSince(payload, account, provider)) return
   await payload.create({

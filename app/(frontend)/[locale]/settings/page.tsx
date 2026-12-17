@@ -33,7 +33,7 @@ export default async function SettingsPage({ params }: SettingsPageProps) {
     getBatchNumbers(),
   ])
 
-  const agreesToAi = session !== null && (await ai().consent(session.user)).kind === 'agreed'
+  const agreesToAi = session !== null && (await ai().hasConsent(session.user))
 
   return (
     <SettingsPageContent

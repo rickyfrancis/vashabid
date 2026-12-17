@@ -26,6 +26,11 @@ export interface AiRequest {
   data: AiData[]
   /** Vashabid's own words, the same for every request of a feature: providers charge less for a beginning they know. */
   instructions: string
+  /**
+   * Asked each time right before something is sent and paid for, as the request may have waited for minutes: why it
+   * should not be sent after all, or null.
+   */
+  objection?: () => Promise<AiFailure | null>
   purpose: Purpose
 }
 
