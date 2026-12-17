@@ -44,6 +44,7 @@ import * as migration_20261215_160625_issue_107_account_links from './20261215_1
 import * as migration_20261217_062545_issue_94_pattern_cards from './20261217_062545_issue_94_pattern_cards';
 import * as migration_20261217_080256_issue_95_adjective_cards from './20261217_080256_issue_95_adjective_cards';
 import * as migration_20261217_114249_issue_87_shadowed_sentences from './20261217_114249_issue_87_shadowed_sentences';
+import * as migration_20261217_155916_issue_131_ai from './20261217_155916_issue_131_ai';
 
 export const migrations = [
   {
@@ -274,6 +275,11 @@ export const migrations = [
   {
     up: migration_20261217_114249_issue_87_shadowed_sentences.up,
     down: migration_20261217_114249_issue_87_shadowed_sentences.down,
-    name: '20261217_114249_issue_87_shadowed_sentences'
+    name: '20261217_114249_issue_87_shadowed_sentences',
+  },
+  {
+    up: migration_20261217_155916_issue_131_ai.up,
+    down: migration_20261217_155916_issue_131_ai.down,
+    name: '20261217_155916_issue_131_ai'
   },
 ];
