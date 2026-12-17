@@ -188,7 +188,7 @@ describe('a text that did not arrive', () => {
     actions.saveLetter.mockRejectedValue(new Refused(why))
     write(`${text} Ende.`)
     await pass(12_000)
-    expect(screen.getByRole('alert')).toHaveTextContent(/^Time is up. Your last changes have not arrived yet. Do what it says above/)
+    expect(screen.getByRole('alert')).toHaveTextContent(/^Time is up. Your last changes have not arrived yet. Do what it says above. Until then they are still here/)
     expect(screen.getByRole('alert')).not.toHaveTextContent(/goes on trying/)
   })
 
