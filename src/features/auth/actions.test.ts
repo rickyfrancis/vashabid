@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
-const { service } = vi.hoisted(() => ({ service: { login: vi.fn(), logout: vi.fn(), signup: vi.fn() } }))
+const { findExamFocus, service } = vi.hoisted(() => ({ findExamFocus: vi.fn(), service: { login: vi.fn(), logout: vi.fn(), signup: vi.fn() } }))
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('next/headers', () => ({ headers: async () => new Headers() }))
@@ -13,6 +13,7 @@ vi.mock('next/navigation', () => ({
 vi.mock('next/server', () => ({ after: vi.fn() }))
 vi.mock('@/features/account-links/service', () => ({ AccountLinkService: class {} }))
 vi.mock('@/features/learning-options/learning-setup.server', () => ({ writeLearningSetupCookie: vi.fn() }))
+vi.mock('@/features/exam-pages/focus.server', () => ({ findExamFocus }))
 vi.mock('./cookies.server', () => ({ clearAuthCookie: vi.fn(), setAuthCookie: vi.fn() }))
 vi.mock('./session.server', () => ({ getSession: vi.fn() }))
 vi.mock('./service', () => ({
@@ -75,5 +76,21 @@ describe('after signing in', () => {
     ['the home page instead of another site behind a backslash', '/\\evil.example', '/bn'],
   ])('a person arrives at %s', async (_where, next, arrives) => {
     await expect(login({ status: 'idle' }, form(next === undefined ? {} : { next }))).rejects.toThrow(`redirect to ${arrives}`)
+  })
+})
+
+describe('after signing in, an account with the exam feature (#136)', () => {
+  const withExam = { accountStatus: 'active', features: ['exam'], id: 7 } as const
+
+  test.each([
+    ['in the exam pages', withExam, true, undefined, '/bn/exam'],
+    ['at the page it was on its way to', withExam, true, '/en/words/der-mann', '/en/words/der-mann'],
+    ['on the home page when it switched that off', withExam, false, undefined, '/bn'],
+    ['on the home page without the feature', { ...withExam, features: ['ai'] }, true, undefined, '/bn'],
+  ] as const)('arrives %s', async (_where, user, focus, next, arrives) => {
+    service.login.mockResolvedValue({ kind: 'success', token: 'a-token', user })
+    findExamFocus.mockResolvedValue(focus)
+
+    await expect(login({ status: 'idle' }, form(next === undefined ? {} : { next }))).rejects.toThrow(new Error(`redirect to ${arrives}`))
   })
 })

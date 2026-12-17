@@ -9,6 +9,7 @@ import { AccountLinks } from './collections/AccountLinks'
 import { Batches } from './collections/Batches'
 import { EmailCounts } from './collections/EmailCounts'
 import { Examples } from './collections/Examples'
+import { ExamProfiles } from './collections/ExamProfiles'
 import { ExamForms } from './collections/ExamForms'
 import { ExamTasks } from './collections/ExamTasks'
 import { ReadingPool } from './collections/ReadingPool'
@@ -82,6 +83,7 @@ const config = buildConfig({
     ReadMarks,
     ProgressSnapshots,
     ShadowedSentences,
+    ExamProfiles,
     Media,
     TopicTags,
     Words,

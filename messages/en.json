@@ -19,7 +19,8 @@
     "learningOptions": "Learning options",
     "review": "Review",
     "progress": "Progress",
-    "shadowing": "Shadowing"
+    "shadowing": "Shadowing",
+    "exam": "Exam practice"
   },
   "Shell": {
     "skipToContent": "Skip to content",
@@ -1426,6 +1427,28 @@
     "readingLink": "Go to reading",
     "shadowSentence": "Shadow",
     "shadowSentenceLabel": "Shadow “{sentence}”"
+  },
+  "ExamPages": {
+    "area": "Exam practice",
+    "restOfSite": "All of Vashabid",
+    "nav": {
+      "today": "Today",
+      "practise": "Practise",
+      "words": "Words",
+      "results": "Results"
+    },
+    "today": {
+      "title": "Today",
+      "description": "Your plan for today."
+    },
+    "practise": {
+      "title": "Practise",
+      "description": "Exercises for the exam."
+    },
+    "results": {
+      "title": "Results",
+      "description": "Points from practice exams."
+    }
   },
   "Legal": {
     "eyebrow": "About this site",

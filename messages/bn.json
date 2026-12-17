@@ -19,7 +19,8 @@
     "learningOptions": "শেখার বিকল্প",
     "review": "রিভিউ",
     "progress": "অগ্রগতি",
-    "shadowing": "শ্যাডোয়িং"
+    "shadowing": "শ্যাডোয়িং",
+    "exam": "পরীক্ষার প্রস্তুতি"
   },
   "Shell": {
     "skipToContent": "মূল কনটেন্টে যান",
@@ -1426,6 +1427,28 @@
     "readingLink": "পড়তে যান",
     "shadowSentence": "শ্যাডোয়িং করুন",
     "shadowSentenceLabel": "শ্যাডোয়িং করুন: “{sentence}”"
+  },
+  "ExamPages": {
+    "area": "পরীক্ষার প্রস্তুতি",
+    "restOfSite": "পুরো ভাষাবিদ",
+    "nav": {
+      "today": "আজ",
+      "practise": "অনুশীলন",
+      "words": "শব্দ",
+      "results": "ফলাফল"
+    },
+    "today": {
+      "title": "আজ",
+      "description": "আপনার আজকের পরিকল্পনা।"
+    },
+    "practise": {
+      "title": "অনুশীলন",
+      "description": "পরীক্ষার জন্য অনুশীলন।"
+    },
+    "results": {
+      "title": "ফলাফল",
+      "description": "অনুশীলন পরীক্ষার পয়েন্ট।"
+    }
   },
   "Legal": {
     "eyebrow": "এই সাইট সম্পর্কে",

@@ -1,6 +1,7 @@
 import {
   AudioLines,
   BookMarked,
+  GraduationCap,
   Languages,
   Layers,
   LibraryBig,
@@ -11,6 +12,7 @@ import {
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { AccountMenu } from '@/features/auth/account-menu'
+import { hasFeature } from '@/features/account-features/features'
 import type { Session } from '@/features/auth/types'
 import { LanguageSwitcher } from '@/features/i18n/language-switcher'
 import { Link } from '@/features/i18n/navigation'
@@ -63,6 +65,12 @@ export function Header({ session }: { session: Session | null }) {
               aria-label={navigation('primary')}
               className="mt-4 flex flex-wrap gap-2"
             >
+              {hasFeature(session?.user, 'exam') ? (
+                <Link className={navLinkStyles} href="/exam">
+                  <GraduationCap aria-hidden="true" size={17} strokeWidth={1.8} />
+                  {navigation('exam')}
+                </Link>
+              ) : null}
               <Link
                 className={navLinkStyles}
                 href="/words"

@@ -78,6 +78,7 @@ export interface Config {
     'read-marks': ReadMark;
     'progress-snapshots': ProgressSnapshot;
     'shadowed-sentences': ShadowedSentence;
+    'exam-profiles': ExamProfile;
     media: Media;
     'topic-tags': TopicTag;
     words: Word;
@@ -120,6 +121,7 @@ export interface Config {
     'read-marks': ReadMarksSelect<false> | ReadMarksSelect<true>;
     'progress-snapshots': ProgressSnapshotsSelect<false> | ProgressSnapshotsSelect<true>;
     'shadowed-sentences': ShadowedSentencesSelect<false> | ShadowedSentencesSelect<true>;
+    'exam-profiles': ExamProfilesSelect<false> | ExamProfilesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     'topic-tags': TopicTagsSelect<false> | TopicTagsSelect<true>;
     words: WordsSelect<false> | WordsSelect<true>;
@@ -2264,6 +2266,65 @@ export interface ShadowedSentence {
   createdAt: string;
 }
 /**
+ * How a learner with the exam feature prepares for the exam. Written by the server.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-profiles".
+ */
+export interface ExamProfile {
+  id: number;
+  /**
+   * The learner this belongs to. Set from the request.
+   */
+  learner: number | User;
+  /**
+   * The day of the exam, stored at midnight UTC.
+   */
+  examDate?: string | null;
+  /**
+   * Empty: the usual number.
+   */
+  minutesPerDay?: number | null;
+  /**
+   * Signing in leads to the exam pages.
+   */
+  focus?: boolean | null;
+  /**
+   * The day the plan below is for, stored at midnight UTC.
+   */
+  plannedDay?: string | null;
+  /**
+   * What there was to do when that day began. The plan follows from it.
+   */
+  plannedFrom?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * That day has only half the minutes.
+   */
+  shortDay?: boolean | null;
+  /**
+   * What was ticked off that day.
+   */
+  ticked?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
  */
@@ -3781,6 +3842,10 @@ export interface PayloadLockedDocument {
         value: number | ShadowedSentence;
       } | null)
     | ({
+        relationTo: 'exam-profiles';
+        value: number | ExamProfile;
+      } | null)
+    | ({
         relationTo: 'media';
         value: number | Media;
       } | null)
@@ -4154,6 +4219,22 @@ export interface ShadowedSentencesSelect<T extends boolean = true> {
   sentence?: T;
   day?: T;
   rating?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-profiles_select".
+ */
+export interface ExamProfilesSelect<T extends boolean = true> {
+  learner?: T;
+  examDate?: T;
+  minutesPerDay?: T;
+  focus?: T;
+  plannedDay?: T;
+  plannedFrom?: T;
+  shortDay?: T;
+  ticked?: T;
   updatedAt?: T;
   createdAt?: T;
 }
