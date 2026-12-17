@@ -9,7 +9,7 @@ import type { PractisedSpeakingTask } from './speaking/order'
 
 vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => (
-    <a href={String(href)} {...props}>
+    <a data-router-link="" href={String(href)} {...props}>
       {children}
     </a>
   ),
@@ -48,5 +48,15 @@ describe('the page Practise (#136)', () => {
     expect(official.getAttribute('href')).toMatch(/^https:\/\/www\.gast\.de\/.+dtz/)
     expect(official).toHaveAttribute('target', '_blank')
     expect(official.getAttribute('rel')).toContain('noopener')
+  })
+
+  test.each([
+    ['en', 'Go to the recordings'],
+    ['bn', 'রেকর্ডিং করতে যান'],
+  ] as const)('the voice samples open as a page of their own, or the browser would not give them the microphone (%s)', (locale, name) => {
+    show([], locale)
+    const link = screen.getByRole('link', { name })
+    expect(link).toHaveAttribute('href', `/${locale}/exam/voice-samples`)
+    expect(link).not.toHaveAttribute('data-router-link')
   })
 })

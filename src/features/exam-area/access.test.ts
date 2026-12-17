@@ -4,8 +4,10 @@ import path from 'node:path'
 
 import { describe, expect, test, vi } from 'vitest'
 
-const { getSession } = vi.hoisted(() => ({ getSession: vi.fn() }))
+const { getSession, keptSamples } = vi.hoisted(() => ({ getSession: vi.fn(), keptSamples: vi.fn(async (): Promise<object[]> => []) }))
 vi.mock('@/features/auth/session.server', () => ({ getSession }))
+// The one thing that is looked up before: an account that lost the feature can still delete the recordings it sent (#133).
+vi.mock('@/features/voice-samples/create-service', () => ({ voiceSampleService: () => ({ list: keptSamples }) }))
 // Nothing is read for somebody who may not be here, so nothing can leak either.
 vi.mock('@/lib/payload/getPayload', () => ({
   getPayloadClient: async () => {
@@ -70,4 +72,15 @@ describe.each([
       expect(await isNotFound(() => (action as (...args: unknown[]) => unknown)(1, new FormData())), name).toBe(true)
     }
   })
+})
+
+test('only the page of the voice samples opens without the feature, and only while there are some to delete', async () => {
+  getSession.mockResolvedValue({ profile: null, user })
+  keptSamples.mockResolvedValue([{ id: 1 }])
+  const open: string[] = []
+  for (const file of routeFiles.filter((each) => each.endsWith('page.tsx'))) {
+    const { default: page } = (await load(file)) as { default: (props: unknown) => unknown }
+    if (!(await isNotFound(() => page(props())))) open.push(file)
+  }
+  expect(open).toEqual([`${PAGES}/voice-samples/page.tsx`])
 })

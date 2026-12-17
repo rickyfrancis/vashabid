@@ -80,10 +80,11 @@ test.describe('the headers', () => {
         const answer = await send(app.port, `/${locale}/${page}`.replace(/\/$/, ''), { headers: onPublicHost() })
         // The address of these holds a secret.
         const referrer = ['confirm-address', 'invitation', 'reset-password'].includes(page) ? 'no-referrer' : 'strict-origin-when-cross-origin'
-        // Here the learner records themself and hears it (#87).
-        const recording = page === 'shadowing' && {
+        // Here the learner records themself and hears it (#87), also from the server (#133).
+        const media = { 'exam/voice-samples': "https://upload.wikimedia.org https://tatoeba.org 'self' blob:", shadowing: 'https://upload.wikimedia.org https://tatoeba.org blob:' }[page]
+        const recording = media && {
           permissions: 'camera=(), geolocation=(), microphone=(self)',
-          policy: SITE_POLICY.replace('https://tatoeba.org', 'https://tatoeba.org blob:'),
+          policy: SITE_POLICY.replace(/media-src [^;]+/, `media-src ${media}`),
         }
         expect({ page, ...securityHeaders(answer) }).toEqual({ page, ...withPolicy(SITE_POLICY), ...recording, referrer })
       }

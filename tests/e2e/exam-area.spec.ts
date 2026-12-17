@@ -67,6 +67,12 @@ test('two people do a speaking task of each part on one phone', async ({ browser
     await page.getByRole('navigation', { name: 'Exam practice' }).getByRole('link', { name: 'Practise' }).click()
     await expect(page.getByRole('heading', { name: 'Speaking for two' })).toBeVisible()
     await fitsTheScreen(page)
+    // The page it leads to is loaded by its own address, or it would have no microphone.
+    const loads = page.waitForResponse((response) => response.url().endsWith('/en/exam/voice-samples') && response.request().isNavigationRequest())
+    await page.getByRole('link', { name: 'Go to the recordings' }).click()
+    expect((await loads).headers()['permissions-policy']).toContain('microphone=(self)')
+    await expect(page.getByRole('heading', { level: 1, name: 'Three short recordings' })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Exam practice' })).toBeVisible()
 
     for (const [part, steps] of [[1, 4], [2, 4], [3, 1]] as const) {
       await page.goto('/en/exam/practise')
@@ -181,7 +187,7 @@ test('an account without the feature finds no exam area and no link to it', asyn
   await signIn(page, await account(browser, 'exam-without', []))
   await expect(page).toHaveURL(/\/en$/)
   await expect(page.locator('a[href*="/exam"]')).toHaveCount(0)
-  for (const path of ['', '/practise', '/practise/speaking/1', '/results']) {
+  for (const path of ['', '/practise', '/practise/speaking/1', '/results', '/voice-samples']) {
     // The status is sent before the page is known, as everywhere on the site with a loading state.
     await page.goto(`/en/exam${path}`)
     await expect(page.getByRole('heading', { name: 'Page not found' }), path).toBeVisible()

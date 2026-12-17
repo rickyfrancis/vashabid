@@ -35,15 +35,17 @@ export type ShadowingPhase =
 /** What went wrong, for the learner to read; it stays until their next move. */
 export type ShadowingNotice =
   | 'attempt-failed'
+  | 'microphone-busy'
   | 'microphone-missing'
   | 'microphone-refused'
   | 'nothing-recorded'
   | 'recording-failed'
 
-/** Why there is no attempt: the learner said no, there is no microphone to use, or nothing was recorded. */
-export type NoAttemptReason = 'empty' | 'missing' | 'refused'
+/** Why there is no attempt: the learner said no, there is no microphone or something else uses it, or nothing was recorded. */
+export type NoAttemptReason = 'busy' | 'empty' | 'missing' | 'refused'
 
 const noAttemptNotice: Record<NoAttemptReason, ShadowingNotice> = {
+  busy: 'microphone-busy',
   empty: 'nothing-recorded',
   missing: 'microphone-missing',
   refused: 'microphone-refused',
