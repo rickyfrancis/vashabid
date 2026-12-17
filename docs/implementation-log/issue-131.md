@@ -35,6 +35,10 @@ See ADR 0008, "Provider interfaces" in `docs/architecture.md` and "AI" in the RE
 - **Repetitions inside the SDK skip our checks.** Consent can be withdrawn between two tries, a try after a time-out may be
   charged twice, and a 429 that came before the deadline looked like a time-out at the highest cost. With `maxRetries: 0`
   each try is a request of its own.
+- **The SDK makes one error of every time-out**, of connecting and of a request under way, and drops the cause. Only Node's
+  own error says which it was, so the adapter reads it in a `fetch` of its own.
+- **A `z.record` can only be answered with `{}`**, as Anthropic wants every key of an object named. That passes every check
+  and is paid for, so such schemas are refused before anything is sent, by the fake too.
 - **Payload's update of many documents doesn't throw when it fails.** It lists the errors, so a failed withdrawal of
   consent looked like a success.
 - **A spending limit set in Anthropic's Console comes as a 400 without a code.** Only the start of its message tells it

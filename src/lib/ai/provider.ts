@@ -1,6 +1,7 @@
 import type { z } from 'zod'
 
-import type { AiImage, Purpose } from './types'
+import { checkSchema } from './schema'
+import { AiRequestError, type AiImage, type Purpose } from './types'
 
 /** What an adapter is asked: `instructions` are Vashabid's, everything in `messages` is data. */
 export interface ProviderRequest {
@@ -72,13 +73,9 @@ export const noTokens: Tokens = { cacheRead: 0, cacheWrite: 0, input: 0, output:
 /** US dollars from millionths of one, rounded up to whole millionths. */
 export const usd = (millionths: number) => Math.ceil(Number(millionths.toFixed(3))) / 1_000_000
 
-/** A mistake in the program that asks. Its message names the mistake and never holds data, so the log may have it. */
-export class AiRequestError extends Error {
-  override readonly name = 'AiRequestError'
-}
-
 /** Refuses what providers refuse, before anything is sent. Every adapter's `prepare` begins with it. */
-export function checked({ instructions, messages }: ProviderRequest): void {
+export function checked({ instructions, messages, schema }: ProviderRequest): void {
+  if (schema) checkSchema(schema)
   if (messages.length === 0 || messages.some(({ parts }) => parts.length === 0)) throw new AiRequestError('There is no data in the request.')
   for (const text of [instructions, ...messages.flatMap(({ parts }) => parts)]) {
     if (typeof text === 'string' && text.trim() === '') throw new AiRequestError('There is an empty text in the request.')

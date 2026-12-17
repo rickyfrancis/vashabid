@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { z } from 'zod'
 
-import { AiRequestError, noTokens, type AiProvider, type ProviderRequest } from '../provider'
+import { noTokens, type AiProvider, type ProviderRequest } from '../provider'
+import { AiRequestError } from '../types'
 
 /** How the world outside an adapter behaves. */
 export type Behaviour =
@@ -30,6 +31,13 @@ const request: ProviderRequest = {
   messages: [{ from: 'learner', parts: ['Ich habe gegangen.'] }],
   purpose: 'explanation',
 }
+
+const nested = z.object({
+  get parts() {
+    return z.array(nested)
+  },
+  text: z.string(),
+})
 
 /** What every adapter must do. Run it for each, with a way to make its outside world misbehave. */
 export function describeAdapter(name: string, open: () => Promise<OutsideWorld>) {
@@ -154,6 +162,40 @@ export function describeAdapter(name: string, open: () => Promise<OutsideWorld>)
     ] as [string, Partial<ProviderRequest>, RegExp][])('takes no request %s: a mistake in the program', (_, changes, reason) => {
       expect(() => world.provider.prepare({ ...request, ...changes })).toThrow(AiRequestError)
       expect(() => world.provider.prepare({ ...request, ...changes })).toThrow(reason)
+    })
+
+    // Without this a provider could send `{}` for ever, or throw where the fake does not.
+    test.each([
+      ['an object with any keys', z.object({ points: z.record(z.string(), z.number()) }), /keys/],
+      ['an object that lets more keys through', z.looseObject({ points: z.number() }), /keys/],
+      ['an object without keys', z.object({ points: z.object({}) }), /keys/],
+      ['a change of the answer', z.object({ points: z.string().transform(Number) }), /Transforms/],
+      ['a date', z.object({ day: z.date() }), /Date/],
+      ['any value', z.array(z.unknown()), /any value/],
+      ['a list with a form for each place', z.object({ pair: z.tuple([z.string(), z.number()]) }), /tuple/],
+      ['a form inside itself', nested, /[Cc]ycle/],
+    ] as [string, z.ZodType, RegExp][])('takes no schema with %s: a mistake in the program', (_, schema, reason) => {
+      const prepare = () => world.provider.prepare({ ...request, schema })
+      expect(prepare).toThrow(AiRequestError)
+      expect(prepare).toThrow(reason)
+    })
+
+    test('takes a schema with everything that may be in one', async () => {
+      const word = z.string().min(1).max(40).meta({ id: `Word of ${name}` })
+      const schema = z.object({
+        errors: z.array(z.discriminatedUnion('kind', [z.object({ kind: z.literal('case'), word }), z.object({ kind: z.literal('order'), words: z.array(word).min(2) })])),
+        hint: z.string().nullable(),
+        level: z.enum(['A1', 'A2']),
+        note: z.string().optional(),
+        points: z.number().int().min(0).max(20).refine((points) => points !== 13),
+        score: z.union([z.number(), z.string()]),
+      })
+      const value = { errors: [{ kind: 'case', word: 'dem' }], hint: null, level: 'A1', points: 12, score: 1 }
+      world.behave({ answers: JSON.stringify(value) })
+
+      const answer = await ask({ schema })
+
+      expect(schema.parse(JSON.parse(answer.text))).toEqual(value)
     })
 
     test('stops waiting in time, and counts the highest cost, as the provider may charge for it', async () => {

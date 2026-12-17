@@ -12,9 +12,6 @@ const IMAGE_TOKENS = 4_784
 /** For what the API adds to a request of its own, such as its words around a schema. */
 const EXTRA_TOKENS = 1_000
 
-/** Where a connection fails before anything was sent. */
-const NEVER_SENT = /ECONNREFUSED|ENOTFOUND|EAI_AGAIN|ENETUNREACH|EHOSTUNREACH|UND_ERR_CONNECT_TIMEOUT/
-
 /** The month of our tier or our contract is used up. */
 const SPENT_CODES = new Set(['enforced_spend_limit_reached', 'contract_spend_limit_reached'])
 
@@ -49,6 +46,7 @@ export class AnthropicProvider implements AiProvider {
           // `off` and no traces make sure that nothing a learner wrote gets into either.
           baseURL: options.baseURL ?? 'https://api.anthropic.com',
           logLevel: 'off',
+          fetch: connecting,
           // The service asks again, as it checks consent and limits before each request.
           maxRetries: 0,
           openTelemetry: false,
@@ -139,15 +137,44 @@ function failure(error: unknown, signal: AbortSignal, maxCostUsd: number): Provi
   if (error instanceof Anthropic.APIError && error.status !== undefined) return refusal(error, error.status)
 
   // The SDK puts the error of the connection, which has the code, one level down.
-  const kind = kindOf((error as Error).cause ?? error)
-  if (NEVER_SENT.test(kind)) return failed('failed', 0, kind, {})
-  // From here on Anthropic has the request and may charge for it, so it is not sent again.
-  if (signal.aborted) return failed('timeout', maxCostUsd)
+  const cause = (error as Error).cause ?? error
+  if (cause instanceof NeverConnected) return failed('failed', 0, cause.code, {})
+  // From here on Anthropic may have the request and charge for it, so it counts at its highest and is not sent again.
+  // That includes two cases in which it never got there, as nothing tells them apart for certain: a TLS handshake that
+  // fails, and a deadline that passes while connecting.
+  if (signal.aborted || error instanceof Anthropic.APIConnectionTimeoutError) return failed('timeout', maxCostUsd)
   if (error instanceof Anthropic.APIError && error.type) {
     // It came in the middle of an answer.
     return failed(error.type === 'overloaded_error' ? 'busy' : 'failed', maxCostUsd, code(error.type, error.requestID))
   }
-  return failed('failed', maxCostUsd, kind)
+  return failed('failed', maxCostUsd, kindOf(cause))
+}
+
+/** The connection was never made, so Anthropic got nothing. Without the word that makes the SDK drop it (`connecting`). */
+class NeverConnected extends Error {
+  constructor(readonly code: string) {
+    super('Never connected')
+  }
+}
+
+/**
+ * Node's fetch, which says when the connection was never made. The SDK can't: it makes one error of every time-out, that
+ * of connecting and that of a request under way, and drops what caused it.
+ */
+const connecting: typeof fetch = async (input, init) => {
+  try {
+    return await fetch(input, init)
+  } catch (error) {
+    const { cause } = error as Error
+    throw neverConnected(cause) ? new NeverConnected(kindOf(cause)) : error
+  }
+}
+
+function neverConnected(cause: unknown): boolean {
+  const { code, errors, syscall } = (cause ?? {}) as { code?: string; errors?: unknown[]; syscall?: string }
+  // Node tries every address of a name and lists what went wrong with each.
+  if (errors?.length) return errors.every(neverConnected)
+  return code === 'UND_ERR_CONNECT_TIMEOUT' || syscall === 'connect' || syscall === 'getaddrinfo'
 }
 
 /** An error instead of an answer, which Anthropic doesn't charge for. */

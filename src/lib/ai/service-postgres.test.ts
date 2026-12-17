@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { sql } from '@payloadcms/db-postgres/drizzle'
 import type { Payload } from 'payload'
-import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest'
 import { z } from 'zod'
 
 import { createAccount, everyTable, type TestAccount } from '@/features/account/test-support/accounts'
@@ -49,18 +49,21 @@ describe.skipIf(!process.env.DATABASE_URL)('the AI layer (real Postgres)', () =>
     (await payload.find({ collection: 'ai-usage', depth: 0, overrideAccess: true, pagination: false, sort: 'id', where: { learner: { equals: id } } })).docs
 
   /** Postgres refuses to change this table, the first `times` or always, until the function it gives is called. */
-  async function refuseUpdates(table: string, times = 1_000_000) {
+  async function refuse(change: 'DELETE' | 'UPDATE', table: string, times = 1_000_000) {
     const { drizzle } = payload.db as unknown as { drizzle: { execute: (query: unknown) => Promise<unknown> } }
     const run = (query: string) => drizzle.execute(sql.raw(query))
     // A sequence counts on when the statement that asked it is undone.
     await run('CREATE SEQUENCE "refusals"')
     await run(`CREATE FUNCTION "refuse"() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
-      IF nextval('refusals') <= ${times} THEN RAISE EXCEPTION 'refused'; END IF; RETURN NEW; END $$`)
-    await run(`CREATE TRIGGER "refuse" BEFORE UPDATE ON "${table}" FOR EACH ROW EXECUTE FUNCTION "refuse"()`)
-    return async () => {
-      await run('DROP FUNCTION "refuse" CASCADE')
-      await run('DROP SEQUENCE "refusals"')
+      IF nextval('refusals') <= ${times} THEN RAISE EXCEPTION 'refused'; END IF; RETURN COALESCE(NEW, OLD); END $$`)
+    await run(`CREATE TRIGGER "refuse" BEFORE ${change} ON "${table}" FOR EACH ROW EXECUTE FUNCTION "refuse"()`)
+    const recover = async () => {
+      await run('DROP FUNCTION IF EXISTS "refuse" CASCADE')
+      await run('DROP SEQUENCE IF EXISTS "refusals"')
     }
+    // Also when the test fails before it asks for that.
+    onTestFinished(recover)
+    return recover
   }
 
   /** The provider gives these answers, one after the other; the last one stays. */
@@ -177,20 +180,41 @@ describe.skipIf(!process.env.DATABASE_URL)('the AI layer (real Postgres)', () =>
       ])
     })
 
-    test('when consent is withdrawn while the cost is reserved, and gives the reservation back', async () => {
-      const before = await everyTable(payload)
+    /** Consent goes just after the cost was reserved. */
+    function withdrawWhileReserving() {
       const create = payload.create.bind(payload)
       vi.spyOn(payload, 'create').mockImplementation((async (args: Parameters<typeof create>[0]) => {
         const made = await create(args)
         if (args.collection === 'ai-usage') await service().withdrawConsent(learner)
         return made
       }) as never)
+      return service({ getPayload: async () => payload }).text(request())
+    }
 
-      expect(await service({ getPayload: async () => payload }).text(request())).toEqual({ kind: 'no-consent' })
+    test.each([0, 1])('when consent is withdrawn while the cost is reserved, and gives the reservation back (refused %i times)', async (times) => {
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+      const before = await everyTable(payload)
+      const recover = await refuse('DELETE', 'ai_usage', times)
+
+      expect(await withdrawWhileReserving()).toEqual({ kind: 'no-consent' })
+      await recover()
+      expect(log).not.toHaveBeenCalled()
 
       expect(provider.last).toBeUndefined()
       const after = await everyTable(payload)
       expect([after.ai_usage, after.ai_spending]).toEqual([before.ai_usage, before.ai_spending])
+    })
+
+    test('and says so in the log when the reservation cannot be given back', async () => {
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+      const recover = await refuse('DELETE', 'ai_usage')
+
+      expect(await withdrawWhileReserving()).toEqual({ kind: 'no-consent' })
+
+      await recover()
+      expect(provider.last).toBeUndefined()
+      expect(await outcomesOf(learner)).toEqual(['started'])
+      expect(log.mock.calls).toEqual([[expect.stringMatching(/^The cost of an AI request could not be stored \(\w+\)/)]])
     })
 
     test('with more or larger pictures than allowed', async () => {
@@ -247,7 +271,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the AI layer (real Postgres)', () =>
   describe('consent, when the database refuses', () => {
     test('is not reported as withdrawn', async () => {
       const log = vi.spyOn(console, 'error').mockImplementation(() => {})
-      const recover = await refuseUpdates('ai_consents')
+      const recover = await refuse('UPDATE', 'ai_consents')
 
       expect(await service().withdrawConsent(learner)).toEqual({ kind: 'failed' })
 
@@ -315,13 +339,10 @@ describe.skipIf(!process.env.DATABASE_URL)('the AI layer (real Postgres)', () =>
       expect((await usageOf(learner)).map(({ outcome }) => outcome)).toEqual(['invalid-answer', 'answered'])
     })
 
-    test.each([
-      ['check', z.object({ points: z.number().refine(() => mistake()) })],
-      ['change', z.object({ points: z.number().transform(() => mistake()) })],
-    ])('is also one on which the %s of a schema throws', async (_, throwing) => {
+    test('is also one on which a check of the schema throws', async () => {
       answers('{"points":12}')
 
-      expect(await service().structured({ ...request(), schema: throwing })).toEqual({ kind: 'invalid-answer' })
+      expect(await service().structured({ ...request(), schema: z.object({ points: z.number().refine(() => mistake()) }) })).toEqual({ kind: 'invalid-answer' })
       expect(await outcomesOf(learner)).toEqual(['invalid-answer', 'invalid-answer'])
     })
 
@@ -433,6 +454,17 @@ describe.skipIf(!process.env.DATABASE_URL)('the AI layer (real Postgres)', () =>
       expect(await usageOf(learner)).toMatchObject([{ costUsd: 0, outcome: 'busy' }])
     })
 
+    test('unless less than a quarter of the time would be left for it', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const asking = (afterMs: number) => {
+        answersWith({ again: { afterMs }, outcome: 'busy' }, answered)
+        return service({ patience: { grading: 2_000 } }).text(request())
+      }
+
+      expect(await asking(1_600)).toEqual({ kind: 'busy' })
+      expect(await asking(800)).toMatchObject({ kind: 'answered' })
+    })
+
     test('with every check before it', async () => {
       answersWith({ again: { afterMs: 300 }, outcome: 'busy' }, answered)
       const withdrawn = service().text(request())
@@ -452,12 +484,29 @@ describe.skipIf(!process.env.DATABASE_URL)('the AI layer (real Postgres)', () =>
   test('each purpose has its time, and a structured answer that is asked for once more has it again', async () => {
     const given = vi.spyOn(AbortSignal, 'timeout')
     for (const purpose of purposes) await service().text({ ...request(), purpose })
-    expect(given.mock.calls.map(([time]) => time)).toEqual([240_000, 240_000, 60_000, 45_000])
+    expect(given.mock.calls.map(([time]) => time)).toEqual([330_000, 330_000, 60_000, 45_000])
 
     given.mockClear()
     answersWith({ outcome: 'answered', text: 'no JSON' })
     await service().structured({ ...request(), schema: z.object({ points: z.number() }) })
-    expect(given.mock.calls).toEqual([[240_000], [240_000]])
+    expect(given.mock.calls).toEqual([[330_000], [330_000]])
+  })
+
+  test.each(['conversation', 'explanation'] as const)('a page never waits 90 seconds, also when a structured answer is asked for twice (%s)', async (purpose) => {
+    const given = vi.spyOn(AbortSignal, 'timeout')
+    const { now } = Date
+    let passed = 0
+    vi.spyOn(Date, 'now').mockImplementation(() => now() + passed)
+    vi.spyOn(provider, 'next', 'get').mockImplementation(() => {
+      passed += 44_000
+      return { outcome: 'answered', text: 'no JSON' }
+    })
+
+    await service().structured({ ...request(), purpose, schema: z.object({ points: z.number() }) })
+
+    const [, [second]] = given.mock.calls
+    expect(second).toBeGreaterThan(30_000)
+    expect(44_000 + second).toBeLessThan(90_000)
   })
 
   test('a request is sent as a method of what the provider prepared', async () => {
@@ -476,7 +525,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the AI layer (real Postgres)', () =>
   describe('when the cost of an answer cannot be stored', () => {
     test('once, stores it the second time', async () => {
       const log = vi.spyOn(console, 'error').mockImplementation(() => {})
-      const recover = await refuseUpdates('ai_usage', 1)
+      const recover = await refuse('UPDATE', 'ai_usage', 1)
 
       expect(await service().text(request())).toMatchObject({ kind: 'answered' })
 
@@ -487,7 +536,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the AI layer (real Postgres)', () =>
 
     test('at all, the learner still gets the answer, and the highest cost stays', async () => {
       const log = vi.spyOn(console, 'error').mockImplementation(() => {})
-      const recover = await refuseUpdates('ai_usage')
+      const recover = await refuse('UPDATE', 'ai_usage')
 
       expect(await service().text(request())).toMatchObject({ kind: 'answered' })
 
@@ -604,8 +653,8 @@ describe.skipIf(!process.env.DATABASE_URL)('the AI layer (real Postgres)', () =>
       await vi.waitFor(async () => expect(await usageOf(learner)).toMatchObject([{ costUsd: 0.1, outcome: 'started' }]), 5_000)
       vi.mocked(provider.prepare).mockRestore()
 
-      // Two tries of 4 minutes each.
-      expect(await asking(start + 8 * 60_000, { dailyUsd: 0.105 })).toEqual({ kind: 'account-limit' })
+      // Two tries of 5 and a half minutes each.
+      expect(await asking(start + 11 * 60_000, { dailyUsd: 0.105 })).toEqual({ kind: 'account-limit' })
       expect(await asking(start + 15 * 60_000, { dailyUsd: 0.105 })).toMatchObject({ kind: 'answered' })
       // Nobody knows what it cost, so the limit of the installation takes the most.
       expect(await asking(start + DAY, { monthlyUsd: 0.105 })).toEqual({ kind: 'site-limit' })

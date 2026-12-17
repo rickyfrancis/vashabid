@@ -4,10 +4,11 @@ import { kindOf } from '@/lib/error-kind'
 import { getPayloadClient } from '@/lib/payload'
 import { mayUseAi } from './access'
 import { consentSince, giveConsent, withdrawConsent } from './consent'
-import { AiRequestError, type AiProvider, type ProviderAnswer, type ProviderMessage, type ProviderRequest } from './provider'
+import type { AiProvider, ProviderAnswer, ProviderMessage, ProviderRequest } from './provider'
 import type { AiSettings } from './settings'
-import { Spending, type Reservation, type Spent } from './spending'
+import { Spending, type Spent } from './spending'
 import {
+  AiRequestError,
   pictureLimits,
   type AiAccount,
   type AiConsent,
@@ -19,11 +20,17 @@ import {
   type StructuredRequest,
 } from './types'
 
-/** How long an answer may take, with every repetition, in milliseconds. A structured one that is asked for once more has it twice. */
-const PATIENCE: Record<Purpose, number> = { conversation: 45_000, explanation: 60_000, grading: 240_000, handwriting: 240_000 }
+/** How long an answer may take, with every repetition, in milliseconds. A structured one that is asked for once more has it again. */
+const PATIENCE: Record<Purpose, number> = { conversation: 45_000, explanation: 60_000, grading: 330_000, handwriting: 330_000 }
+
+/** How long both answers may take together where a page waits for them. Proxies give up after 100 seconds. */
+const PAGE_PATIENCE: Partial<Record<Purpose, number>> = { conversation: 85_000, explanation: 85_000 }
 
 /** How long a reservation counts for an account's day: longer than any request runs. */
 const RESERVED_FOR = 2 * Math.max(...Object.values(PATIENCE)) + 2 * 60_000
+
+/** How much of its time must be left to send a request again. With less, it would only be paid for and cut off. */
+const WORTH_IT = 1 / 4
 
 /** How often a request is sent again when the provider did nothing with it. */
 const REPETITIONS = 2
@@ -60,7 +67,7 @@ interface Attempt<T> {
  * The AI, for features: they name a purpose and get an answer, or a reason they can explain to the learner. No method
  * throws.
  *
- * **Grading and handwriting must not run inside a page request**: they can take 8 minutes, and proxies give up after
+ * **Grading and handwriting must not run inside a page request**: they can take 11 minutes, and proxies give up after
  * 100 seconds. The feature stores the work first and shows the result when it is there. An explanation or a turn of a
  * conversation can be waited for.
  */
@@ -156,24 +163,33 @@ export class AiService {
     if (!picturesFit(data)) return { kind: 'too-large' }
     try {
       const request = { instructions: `${filled(instructions)}\n\n${DATA_RULE}`, messages: messages(), purpose, schema }
-      const result = await this.answer(this.provider, account, request, read)
-      return result.kind === 'invalid-answer' ? await this.answer(this.provider, account, request, read) : result
+      const started = Date.now()
+      const patience = this.patience[purpose]
+      const result = await this.answer(this.provider, account, request, read, patience)
+      if (result.kind !== 'invalid-answer') return result
+      const left = (PAGE_PATIENCE[purpose] ?? Infinity) - (Date.now() - started)
+      return left < patience * WORTH_IT ? result : await this.answer(this.provider, account, request, read, Math.min(patience, left))
     } catch (error) {
       console.error(`An AI request failed (${error instanceof AiRequestError ? error.message : kindOf(error)}).`)
       return { kind: 'failed' }
     }
   }
 
-  /** An answer in the time for its purpose. The request is sent again only if the provider did nothing with it. */
-  private async answer<T>(provider: AiProvider, account: AiAccount, request: ProviderRequest, read: Read<T>): Promise<AiResult<T>> {
-    const patience = this.patience[request.purpose]
+  /** An answer in this time. The request is sent again only if the provider did nothing with it. */
+  private async answer<T>(
+    provider: AiProvider,
+    account: AiAccount,
+    request: ProviderRequest,
+    read: Read<T>,
+    patience: number,
+  ): Promise<AiResult<T>> {
     const end = Date.now() + patience
     const signal = AbortSignal.timeout(patience)
 
     for (let repetition = 0; ; repetition += 1) {
       const { again, problem, result } = await this.attempt(provider, account, request, read, signal)
       const pause = again?.afterMs ?? PAUSE * 2 ** repetition
-      if (!again || repetition === REPETITIONS || Date.now() + pause >= end) {
+      if (!again || repetition === REPETITIONS || end - Date.now() - pause < patience * WORTH_IT) {
         if (problem) console.error(problem)
         return result
       }
@@ -204,25 +220,25 @@ export class AiService {
     try {
       agreed = (await consentSince(payload, account, provider.name)) !== null
     } finally {
-      if (!agreed) await this.spending.release(payload, reservation)
+      if (!agreed) await store(() => this.spending.release(payload, reservation))
     }
     if (!agreed) return { result: { kind: 'no-consent' } }
 
     const answer = await prepared.send(signal)
     const found = answer.outcome === 'answered' ? await read(answer.text) : null
     const outcome = answer.outcome === 'answered' && !found ? 'invalid-answer' : answer.outcome
-    await this.settle(payload, reservation, { ...answer, outcome })
+    await store(() => this.spending.settle(payload, reservation, { ...answer, outcome }))
     return found ? { result: { kind: 'answered', ...found } } : { again: answer.again, ...failure<T>(outcome, answer.detail) }
   }
+}
 
-  /** Never throws: the answer is there and paid for, so the learner gets it, whatever happens to our books. */
-  private async settle(payload: Awaited<ReturnType<typeof getPayloadClient>>, reservation: Reservation, spent: Spent): Promise<void> {
-    for (const last of [false, true]) {
-      try {
-        return await this.spending.settle(payload, reservation, spent)
-      } catch (error) {
-        if (last) console.error(`The cost of an AI request could not be stored (${kindOf(error)}). It counts at its highest.`)
-      }
+/** Writes to our books, twice if need be. Never throws: the learner gets the answer that is paid for, whatever happens here. */
+async function store(write: () => Promise<void>): Promise<void> {
+  for (const last of [false, true]) {
+    try {
+      return await write()
+    } catch (error) {
+      if (last) console.error(`The cost of an AI request could not be stored (${kindOf(error)}). It counts at its highest.`)
     }
   }
 }

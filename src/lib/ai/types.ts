@@ -30,6 +30,13 @@ export interface AiRequest {
 }
 
 export interface StructuredRequest<T> extends AiRequest {
+  /**
+   * The form of the answer, of what JSON has: objects, lists, texts, numbers, booleans, null, literals and enums, choices
+   * between them, and optional fields. An object must name all its keys, so no `z.record` (use a list of keys and values),
+   * no `z.looseObject` and no tuples. Nothing that changes the answer either: no `.transform()`, no dates. A form can't
+   * contain itself. Checks such as `.max()` and `.refine()` are fine: the answer is checked here. Other schemas are refused
+   * as a mistake in the program. Keep it small: providers also refuse very complex ones.
+   */
   schema: z.ZodType<T>
 }
 
@@ -83,3 +90,8 @@ export type AiConsent =
   | { givenAt: Date; kind: 'agreed'; provider: string }
   | { kind: 'failed' | 'not-available' }
   | { kind: 'not-agreed'; provider: string }
+
+/** A mistake in the program that asks. Its message names the mistake and never holds data, so the log may have it. */
+export class AiRequestError extends Error {
+  override readonly name = 'AiRequestError'
+}

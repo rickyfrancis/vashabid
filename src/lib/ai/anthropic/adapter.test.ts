@@ -166,6 +166,39 @@ describe('what an answer of Anthropic costs', () => {
     expect(await provider().prepare(request).send(signal)).toMatchObject({ again: {}, costUsd: 0, outcome: 'failed' })
   })
 
+  const failing = (cause: object) => {
+    const error = (details: object) => Object.assign(new Error((details as { code?: string }).code ?? 'failed'), details)
+    const errors = (cause as { errors?: object[] }).errors?.map(error)
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(Object.assign(new TypeError('fetch failed'), { cause: error({ ...cause, ...(errors && { errors }) }) }))
+    return provider().prepare(request)
+  }
+
+  // As Node's fetch throws them.
+  test.each([
+    ['not made in time', { code: 'UND_ERR_CONNECT_TIMEOUT', name: 'ConnectTimeoutError' }],
+    ['refused', { code: 'ECONNREFUSED', syscall: 'connect' }],
+    ['not possible without a route', { code: 'EHOSTUNREACH', syscall: 'connect' }],
+    ['not possible without an address', { code: 'ENOTFOUND', syscall: 'getaddrinfo' }],
+    ['not possible to any address', { code: 'ETIMEDOUT', errors: [{ code: 'ETIMEDOUT', syscall: 'connect' }, { code: 'ENETUNREACH', syscall: 'connect' }] }],
+  ])('is nothing when the connection was %s, which can be tried again', async (_, cause) => {
+    expect(await failing(cause).send(signal)).toMatchObject({ again: {}, costUsd: 0, detail: cause.code, outcome: 'failed' })
+  })
+
+  test.each([
+    ['lost its route', { code: 'EHOSTUNREACH', syscall: 'read' }, 'failed'],
+    ['was reset', { code: 'ECONNRESET', syscall: 'read' }, 'failed'],
+    ['went silent', { code: 'ETIMEDOUT', syscall: 'read' }, 'timeout'],
+    ['brought no answer in the time Node gives it', { code: 'UND_ERR_HEADERS_TIMEOUT', name: 'HeadersTimeoutError' }, 'timeout'],
+    ['failed at one address, after being open at another', { errors: [{ syscall: 'connect' }, { syscall: 'read' }] }, 'failed'],
+  ] as const)('is the most when an open connection %s', async (_, cause, outcome) => {
+    const prepared = failing(cause)
+
+    const answer = await prepared.send(signal)
+
+    expect(answer).toMatchObject({ costUsd: prepared.maxCostUsd, outcome })
+    expect(answer.again).toBeUndefined()
+  })
+
   test.each([
     ['the connection broke before the answer', 'hang up', 'failed'],
     ['the connection broke in the answer', beginning('hang up'), 'failed'],
