@@ -1,0 +1,80 @@
+// @vitest-environment node
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+
+import { register } from '../../../instrumentation'
+
+const key = 'sk-ant-test-4711'
+
+describe('the AI settings at start', () => {
+  let exit: ReturnType<typeof vi.spyOn>
+  const said: unknown[][] = []
+
+  beforeEach(() => {
+    vi.stubEnv('NEXT_RUNTIME', 'nodejs')
+    said.length = 0
+    for (const method of ['error', 'warn'] as const) vi.spyOn(console, method).mockImplementation((...line) => void said.push(line))
+    exit = vi.spyOn(process, 'exit').mockImplementation((() => {}) as never)
+  })
+  afterEach(() => void vi.unstubAllEnvs())
+
+  test('say nothing without a provider', () => {
+    register()
+
+    expect(exit).not.toHaveBeenCalled()
+    expect(said).toEqual([])
+  })
+
+  test('warn once, and do not stop the app, when the key is missing', () => {
+    vi.stubEnv('AI_PROVIDER', 'anthropic')
+    register()
+
+    expect(exit).not.toHaveBeenCalled()
+    expect(said).toEqual([[expect.stringMatching(/^AI is not available: .*ANTHROPIC_API_KEY/)]])
+  })
+
+  test.each([
+    ['AI_MODEL_GRADING', 'best', 'production'],
+    ['AI_PROVIDER', key, 'production'],
+    ['AI_PROVIDER', 'fake', 'production'],
+  ])('stop the app when %s is %s, without the key in the log', (name, value, mode) => {
+    vi.stubEnv('AI_PROVIDER', 'anthropic')
+    vi.stubEnv('ANTHROPIC_API_KEY', key)
+    vi.stubEnv('NODE_ENV', mode)
+    vi.stubEnv(name, value)
+    register()
+
+    expect(exit).toHaveBeenCalledWith(1)
+    expect(said).toEqual([[expect.stringMatching(new RegExp(`^${name} is not valid`))]])
+    expect(JSON.stringify(said)).not.toContain(key)
+  })
+})
+
+describe('the AI of the app', () => {
+  const request = { account: { id: 1 }, data: [], instructions: 'Grade it.', purpose: 'grading' } as const
+  beforeEach(() => void vi.resetModules())
+  afterEach(() => void vi.unstubAllEnvs())
+
+  test('is not available without settings, and needs no database to say so', async () => {
+    const { ai } = await import('.')
+
+    expect(await ai().text({ ...request, data: [] })).toEqual({ kind: 'not-available' })
+    expect(await ai().consent({ id: 1 })).toBeNull()
+    expect(ai()).toBe(ai())
+  })
+
+  test.each([
+    ['fake', ''],
+    ['anthropic', key],
+  ])('has the provider of the settings (%s), and nobody may use it yet', async (provider, apiKey) => {
+    vi.stubEnv('AI_PROVIDER', provider)
+    vi.stubEnv('ANTHROPIC_API_KEY', apiKey)
+    const { ai } = await import('.')
+
+    expect(await ai().text({ ...request, data: [] })).toEqual({ kind: 'not-allowed' })
+  })
+})
+
+test('no test can call Anthropic, nor find a key in the environment', async () => {
+  expect([process.env.AI_PROVIDER, process.env.ANTHROPIC_API_KEY]).toEqual([undefined, undefined])
+  await expect(fetch('https://api.anthropic.com/v1/models')).rejects.toThrow(/No test may call/)
+})

@@ -1,3 +1,4 @@
+import { parseAiSettings } from '@/lib/ai/settings'
 import { parseEmailSettings } from '@/lib/email/settings'
 import { parseOperator } from '@/lib/operator'
 import { parsePrivateHosts } from '@/lib/private-hosts'
@@ -12,6 +13,8 @@ export function register() {
     parseHttpsOnly(process.env.HTTPS_ONLY)
     parseEmailSettings(process.env)
     parseOperator(process.env)
+    const { warning } = parseAiSettings(process.env)
+    if (warning) console.warn(warning)
   } catch (error) {
     // An error thrown here only goes to the log: Next.js keeps running and answers every request with a 500.
     console.error(error instanceof Error ? error.message : error)

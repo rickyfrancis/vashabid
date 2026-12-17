@@ -58,6 +58,14 @@ describe.skipIf(!process.env.DATABASE_URL)('the AI layer (real Postgres)', () =>
       expect(await service().text({ ...request(), purpose: 'explanation' })).toEqual({ kind: 'answered', value: 'Das Verb steht am Ende.' })
     })
 
+    test('about a picture', async () => {
+      const picture = { image: new Uint8Array([1, 2, 3]), type: 'image/jpeg' } as const
+
+      await service().text({ ...request(), data: [{ name: 'task', text: 'Write a letter.' }, picture], purpose: 'handwriting' })
+
+      expect(provider.last?.messages).toEqual([{ from: 'learner', parts: ['{"task":"Write a letter."}', picture] }])
+    })
+
     test('with the next turn of a conversation', async () => {
       provider.next = { outcome: 'answered', text: 'Gern. Noch etwas?' }
 
@@ -151,6 +159,19 @@ describe.skipIf(!process.env.DATABASE_URL)('the AI layer (real Postgres)', () =>
       await asked.withdrawConsent(learner)
       expect(await service().text(request())).toEqual({ kind: 'no-consent' })
     })
+  })
+
+  test('nobody writes consent or usage through the API, for themselves or for others, admins neither', async () => {
+    const data = { 'ai-consents': { givenAt: new Date().toISOString(), provider: 'fake' }, 'ai-usage': { costUsd: 0 } }
+    for (const role of ['admin', 'learner'] as const) {
+      const user = { accountStatus: 'active', collection: 'users', id: learner.id, role }
+      for (const collection of ['ai-consents', 'ai-usage'] as const) {
+        const asUser = { collection, overrideAccess: false, user } as const
+        await expect(payload.create({ ...asUser, data: { ...data[collection], learner: learner.id } } as never)).rejects.toThrow(/not allowed/)
+        await expect(payload.update({ ...asUser, data: data[collection], where: {} } as never)).rejects.toThrow(/not allowed/)
+        await expect(payload.delete({ ...asUser, where: {} } as never)).rejects.toThrow(/not allowed/)
+      }
+    }
   })
 
   describe('keeps the data of a learner apart from the instructions', () => {

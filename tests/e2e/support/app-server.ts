@@ -17,6 +17,8 @@ export async function startApp(settings: Record<string, string> | ((port: number
   const app = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-p', String(port)], {
     env: {
       ...process.env,
+      // No test calls a provider of AI.
+      AI_PROVIDER: '',
       API_RATE_LIMIT: '1000',
       FEEDBACK_RATE_LIMIT: '1000',
       LOGIN_RATE_LIMIT: '1000',
