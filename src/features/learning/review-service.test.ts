@@ -181,6 +181,20 @@ describe('ReviewService', () => {
     expect((await service.preview(learner, new Date('2100-01-01T00:00:00Z'))).dueCards).toBe(dueCards + 1)
   })
 
+  test('says when the next cards come, as a session at that time would have them (#136)', async () => {
+    const { cards, service } = setup([word(1, 'ja'), word(2, 'nein')])
+    // New words come as soon as a new UTC day has begun.
+    const tomorrow = new Date('2100-01-01T20:00:00Z')
+    expect(await service.nextCardsAt(learner, tomorrow)).toEqual(new Date('2100-01-01T00:00:00Z'))
+
+    const [card, ...others] = (await service.start(learner)).cards
+    await service.answer(learner, { cardId: card.id, rating: 'again', reps: 0, wordId: card.wordId })
+    for (const other of others) await service.answer(learner, { cardId: other.id, rating: 'easy', reps: 0, wordId: other.wordId })
+    const dues = (await cards.findDue(learner.id, tomorrow)).map(({ scheduling }) => scheduling.due.getTime())
+    expect(await service.nextCardsAt(learner, new Date(Math.min(...dues) - 1))).toBeNull()
+    expect(await service.nextCardsAt(learner, new Date(Math.min(...dues)))).toEqual(new Date(Math.min(...dues)))
+  })
+
   test('answers a card, once', async () => {
     const { cards, service } = setup()
     const [card] = (await service.start(learner)).cards

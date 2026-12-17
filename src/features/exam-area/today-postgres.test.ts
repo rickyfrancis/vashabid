@@ -22,12 +22,13 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
   const articles = { name: 'Artikel', slug: 'articles' }
   const perfect = { name: 'Perfekt', slug: 'perfect' }
   /** What there is to do now; `gone` are the topics and tasks that are no longer there. */
-  let there: DayBasis & { gone: (number | string)[] }
+  let there: DayBasis & { gone: (number | string)[]; nextCards: 'now' | Date | null }
   const source: DaySource = {
     cards: vi.fn(async () => there.cards),
     grammar: async (kept) => (kept && !there.gone.includes(kept.slug) ? kept : there.grammar),
     readingBatch: async (kept) => kept ?? there.readingBatch,
     shadowing: async () => there.shadowing,
+    nextCards: vi.fn(async () => there.nextCards),
     speaking: async (_day, kept) => (kept && !there.gone.includes(kept.id) ? kept : there.speaking),
   }
   const monday = new Date('2026-06-01T10:00:00Z')
@@ -42,7 +43,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
   }, 180_000)
   afterAll(() => close?.())
   beforeEach(async () => {
-    there = { cards: 60, gone: [], grammar: articles, readingBatch: 1, shadowing: true, speaking: null }
+    there = { cards: 60, gone: [], grammar: articles, nextCards: 'now', readingBatch: 1, shadowing: true, speaking: null }
     made += 1
     learner = await api.account(`today-learner-${made}`, 'learner')
     other = await api.account(`today-other-${made}`, 'learner')
@@ -99,6 +100,53 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
     cards.mockClear()
     await named()
     expect(cards).not.toHaveBeenCalled()
+  })
+
+  test('says whether there are cards to review now, or when the next ones come', async () => {
+    const nextCards = vi.mocked(source.nextCards).mockClear()
+    const next = async () => (await serviceOf(learner).today(monday)).nextCards
+    expect(await next()).toBe('now')
+    expect(nextCards).toHaveBeenLastCalledWith(monday, '2026-06-01')
+    // With the minute it names begun, they are there.
+    there.nextCards = new Date('2026-06-01T16:09:20Z')
+    expect(await next()).toBe('2026-06-01T16:10:00.000Z')
+    there.nextCards = null
+    expect(await next()).toBeNull()
+
+    nextCards.mockClear()
+    there.cards = 0
+    expect((await serviceOf(other).today(monday)).nextCards).toBeNull()
+    expect(nextCards).not.toHaveBeenCalled()
+  })
+
+  test('what was shown stays for the day; what arrives waits for free time', async () => {
+    const service = serviceOf(learner)
+    await service.saveProfile({ examDate: null, focus: true, minutesPerDay: 10 })
+    there = { ...there, cards: 0 }
+    const before = await named()
+    there = { ...there, cards: 60, speaking: { id: 9, part: 'sprechen-2' } }
+    expect(await named()).toEqual(before)
+    expect((await service.today(monday)).leftOut.map(({ kind }) => kind)).toContain('review')
+
+    await service.saveProfile({ examDate: null, focus: true, minutesPerDay: 120 })
+    expect((await named()).map(([kind]) => kind)).toEqual(['review', 'grammar', 'speaking', 'shadowing', 'reading'])
+    await service.saveProfile({ examDate: null, focus: true, minutesPerDay: 10 })
+    expect(await named()).toEqual(before)
+  })
+
+  test('a ticked entry stays with any time, and a tick by mistake can be taken back and set again', async () => {
+    const service = serviceOf(learner)
+    await named()
+    await service.tick('2026-06-01', 'reading', true)
+    await service.saveProfile({ examDate: null, focus: true, minutesPerDay: 10 })
+    await service.setShortDay('2026-06-01', true)
+    expect(await named()).toContainEqual(['reading', '/batches/1/reading', true])
+    await service.tick('2026-06-01', 'reading', false)
+    expect(await named()).toContainEqual(['reading', '/batches/1/reading', false])
+    await service.tick('2026-06-01', 'reading', true)
+    expect(await named()).toContainEqual(['reading', '/batches/1/reading', true])
+    // The next day knows nothing of it.
+    expect((await named(tuesday)).every(([, , done]) => !done)).toBe(true)
   })
 
   test('a topic or task that is gone is replaced, and a task that arrives gets its entry', async () => {
@@ -166,7 +214,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
   })
 
   test('without anything to do the plan is empty', async () => {
-    there = { cards: 0, gone: [], grammar: null, readingBatch: null, shadowing: false, speaking: null }
+    there = { cards: 0, gone: [], grammar: null, nextCards: null, readingBatch: null, shadowing: false, speaking: null }
     expect(await serviceOf(learner).today(monday)).toMatchObject({ entries: [], leftOut: [] })
   })
 

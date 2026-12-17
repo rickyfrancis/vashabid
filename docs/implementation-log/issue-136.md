@@ -12,6 +12,7 @@
   step shows what to say or do, with a clock. Possible answers appear only on request.
 - **Points of a practice exam on paper become levels**, the overall result and the shortest way to B1. They can be corrected and
   deleted. A part that was not done stays empty.
+- **Practise leads to the voice samples** (#133) and to the makers' official practice exams.
 - **Download, deletion and privacy policy** cover the new data.
 
 ## How it was implemented
@@ -30,12 +31,13 @@ See "Exam area" in `docs/architecture.md` and "Exam practice" in the glossary. I
 - `access.test.ts` finds every page, route and action of the area in the files and calls each one as a visitor and as an admin
   without the feature.
 - `plan`, `days`, `next-topic`, `today-cards`, `profile-input`, `run`, `order`, `turn`, `paper`: the rules, with fixed days and times.
-- `today-postgres`, `speaking-postgres`, `results-postgres` (real Postgres): one profile with two requests at once, a new day,
-  finished tasks, points; nobody reads or changes another account's.
+- `today-postgres`, `today-source-postgres`, `speaking-postgres`, `results-postgres` (real Postgres): one profile with two requests at once, a new day,
+  where the plan comes from, finished tasks, points; nobody reads or changes another account's.
 - `speaking-screen`, `today-page-content`, `results-page-content`, `practise-page-content`, `exam-header`: what is seen,
   in both languages, also with no exam tasks and with a lost connection.
+- `migration-issue-136.test.ts`: up, down and up again.
 - `tests/e2e/exam-area.spec.ts` at 360 px: sign in, speaking for two in all three parts, the exam date, the plan, points,
-  switched off, and an account without the feature. `private-installation.spec.ts`: from an invitation to the exam area.
+  the way to the voice samples with a microphone, switched off, and an account without the feature. `private-installation.spec.ts`: from an invitation to the exam area.
 
 ## What can be learned
 
@@ -47,7 +49,9 @@ See "Exam area" in `docs/architecture.md` and "Exam practice" in the glossary. I
 - **Invited people never sign in without the first questions.** The landing after signing in was tested, the one after
   those questions was not, and that is the way everybody with a new account comes. An e2e test from the link on shows it.
 - **"Today" needs its end, not only its beginning.** Cards that were due "now" made an empty plan for the whole day just
-  after midnight. They are counted until the day ends.
+  after midnight. They are counted until the day ends, and the entry says from when there are some.
+- **A plan that is computed again has to know what it has shown.** A pure rule with new input gives a new plan, and an
+  entry somebody was working on made room for one that had just arrived.
 - **A new step on the same page is not seen by itself.** The focus and the place on the page have to be moved, at once: the
   site's smooth scrolling stopped half-way when the page changed under it.
 - **A page under a loading state answers 200** even when it ends in "not found", so a browser test has to look at the page.

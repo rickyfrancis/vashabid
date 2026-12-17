@@ -46,40 +46,50 @@ const rules: Record<PlanKind, (basis: DayBasis) => { href: null | string; least:
 /** The fewest minutes worth giving to anything, where there is no time for its usual ones. */
 const SHORTEST = 5
 
+/** In which order a day gives its time away: reviews wait for nobody, the rest takes turns from day to day. */
+function turnsOn(day: Day): PlanKind[] {
+  const others = planKinds.filter((kind) => kind !== 'review')
+  const turn = dayNumber(day) % others.length
+  return ['review', ...others.slice(turn), ...others.slice(0, turn)]
+}
+
 interface PlannedDay {
   basis: DayBasis
   day: Day
+  /** What has been ticked today, also if the tick was taken back: it stays, whatever happens to the time. */
+  held?: readonly PlanKind[]
   minutes: number
   shortDay: boolean
-  /** The entries that are ticked off. They keep their place when others arrive during the day. */
-  ticked?: readonly string[]
+  /** What the plan has shown today (`shownKinds`). It goes before whatever arrives later. */
+  shown?: readonly PlanKind[]
 }
 
 /**
- * The plan for a day, from nothing but what is passed in. Reviews come first, as they wait for nobody; the rest takes
- * turns from day to day, so with little time everything has its day: whatever has the turn makes do with the time there
- * is. First each gets its fewest minutes while they fit, then the time that is left is handed out in the same order.
- * Earlier days play no part: nothing piles up.
+ * The plan for a day, from nothing but what is passed in. Reviews come first; the rest takes turns, so with little time
+ * everything has its day: whatever has the turn makes do with the time there is. First each gets its fewest minutes while
+ * they fit, then the time that is left is handed out in the same order. Earlier days play no part: nothing piles up.
  */
-export function planDay({ basis, day, minutes, shortDay, ticked = [] }: PlannedDay): PlanEntry[] {
+export function planDay({ basis, day, held = [], minutes, shortDay, shown = [] }: PlannedDay): PlanEntry[] {
   const time = shortDay ? Math.floor(minutes / 2) : minutes
-  const others = planKinds.filter((kind) => kind !== 'review')
-  const turn = dayNumber(day) % others.length
-  const inTurn = [...others.slice(turn), ...others.slice(0, turn)].filter((kind) => rules[kind](basis).href !== null)
-  const order: PlanKind[] = ['review', ...inTurn]
+  const turns = turnsOn(day)
+  const order = [...new Set([...shown, ...turns])].filter((kind) => rules[kind](basis).href !== null)
+  const first = order.find((kind) => kind !== 'review')
 
-  const choose = (kinds: PlanKind[], short: readonly string[]) => {
+  /** `squeezed` are in the plan in any case, if need be with a share of the time. */
+  const choose = (kinds: readonly PlanKind[], squeezed: readonly PlanKind[]) => {
     let free = time
+    let toSqueeze = squeezed.length
     const chosen: (PlanEntry & { most: number })[] = []
     for (const kind of kinds) {
       const { href, least, most } = rules[kind](basis)
-      const needed = short.includes(kind) ? Math.min(least, SHORTEST) : kind === inTurn[0] ? Math.min(least, Math.max(SHORTEST, free)) : least
-      if (href === null || needed > free) continue
-      chosen.push({ href, kind, minutes: needed, most })
+      let needed = kind === first ? Math.min(least, Math.max(SHORTEST, free)) : least
+      if (squeezed.includes(kind)) needed = Math.max(1, Math.min(least, SHORTEST, Math.floor(free / toSqueeze--)))
+      else if (needed > free) continue
+      chosen.push({ href: href!, kind, minutes: needed, most })
       free -= needed
     }
-    for (const entry of chosen.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))) {
-      const more = Math.min(entry.most - entry.minutes, free)
+    for (const entry of chosen.sort((a, b) => turns.indexOf(a.kind) - turns.indexOf(b.kind))) {
+      const more = Math.max(0, Math.min(entry.most - entry.minutes, free))
       entry.minutes += more
       free -= more
     }
@@ -87,11 +97,20 @@ export function planDay({ basis, day, minutes, shortDay, ticked = [] }: PlannedD
   }
 
   let chosen = choose(order, [])
-  const done = order.filter((kind) => ticked.includes(kind))
-  if (done.some((kind) => !chosen.some((entry) => entry.kind === kind))) {
-    chosen = choose([...done, ...order.filter((kind) => !done.includes(kind))], done)
+  const stays = order.filter((kind) => held.includes(kind))
+  if (stays.some((kind) => !chosen.some((entry) => entry.kind === kind))) {
+    chosen = choose([...stays, ...order.filter((kind) => !stays.includes(kind))], stays)
   }
   return planKinds.flatMap((kind) => chosen.filter((entry) => entry.kind === kind).map(({ href, minutes: long }) => ({ href, kind, minutes: long })))
+}
+
+/**
+ * What the plan has shown today, in the order in which it came, with these entries. What there is nothing of any more
+ * loses its place. Only so can `planDay` let nothing push out what somebody has already seen.
+ */
+export function shownKinds(day: Day, basis: DayBasis, shown: readonly PlanKind[], entries: readonly PlanEntry[]): PlanKind[] {
+  const arrived = turnsOn(day).filter((kind) => entries.some((entry) => entry.kind === kind))
+  return [...new Set([...shown.filter((kind) => rules[kind](basis).href !== null), ...arrived])]
 }
 
 /** What there would be to do besides these entries, with the fewest minutes it usually needs. */

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import { leftOut, planDay, type DayBasis } from './plan'
+import { leftOut, planDay, shownKinds, type DayBasis, type PlanKind } from './plan'
 
 const everything: DayBasis = {
   cards: 60,
@@ -87,15 +87,69 @@ describe('the plan for a day (#136)', () => {
     }
   })
 
-  test('what is ticked keeps its place, whatever arrives later in the day', () => {
-    const plan = (basis: DayBasis, ticked: string[]) => planDay({ basis, day, minutes: 15, shortDay: false, ticked }).map(({ kind }) => kind)
-    for (const date of ['2026-06-01', '2026-06-02', '2026-06-03', '2026-06-04']) {
-      const early = { ...everything, cards: 0 }
-      for (const { kind } of planDay({ basis: early, day: date, minutes: 15, shortDay: false })) {
-        expect(planDay({ basis: everything, day: date, minutes: 15, shortDay: false, ticked: [kind] }).map((entry) => entry.kind)).toContain(kind)
+  /** Looks at the plan again and again during one day, as the page does, with what there is and the time at each look. */
+  const looks = (date: string, steps: { basis: DayBasis; held?: PlanKind[]; minutes: number; shortDay?: boolean }[]) => {
+    let shown: PlanKind[] = []
+    return steps.map(({ basis, held, minutes, shortDay = false }) => {
+      const entries = planDay({ basis, day: date, held, minutes, shortDay, shown })
+      shown = shownKinds(date, basis, shown, entries)
+      return entries
+    })
+  }
+  const kindsOf = (entries: { kind: PlanKind }[]) => entries.map(({ kind }) => kind)
+  const fourDays = ['2026-06-01', '2026-06-02', '2026-06-03', '2026-06-04']
+
+  test('what arrives during the day never pushes out what is shown: it only gets time that is free', () => {
+    const early: DayBasis = { ...everything, cards: 0, speaking: null }
+    for (const date of fourDays) {
+      for (const minutes of [10, 15, 20, 30, 45, 60, 120]) {
+        const [before, after] = looks(date, [{ basis: early, minutes }, { basis: everything, minutes }])
+        expect(kindsOf(after)).toEqual(expect.arrayContaining(kindsOf(before)))
+        expect(sum(after)).toBeLessThanOrEqual(minutes)
+      }
+      // With time left, both come.
+      expect(kindsOf(looks(date, [{ basis: early, minutes: 120 }, { basis: everything, minutes: 120 }])[1])).toEqual(['review', 'grammar', 'speaking', 'shadowing', 'reading'])
+    }
+  })
+
+  test('what comes back after it was gone waits for free time too', () => {
+    const only = (kind: 'grammar' | 'shadowing'): DayBasis => ({ ...nothing, [kind]: everything[kind] })
+    const both: DayBasis = { ...nothing, grammar: everything.grammar, shadowing: true }
+    for (const date of fourDays) {
+      const plans = looks(date, [only('grammar'), only('shadowing'), both].map((basis) => ({ basis, minutes: 10 })))
+      expect(kindsOf(plans[2])).toContain('shadowing')
+    }
+  })
+
+  test('a short day taken back shows again what there was', () => {
+    for (const date of fourDays) {
+      const [before, , after] = looks(date, [false, true, false].map((shortDay) => ({ basis: everything, minutes: 40, shortDay })))
+      expect(after).toEqual(before)
+    }
+  })
+
+  test('what has been ticked today stays, with any time, and the plan still fits it', () => {
+    const held: PlanKind[] = ['review', 'grammar', 'speaking', 'shadowing', 'reading']
+    for (const date of fourDays) {
+      for (const kind of held) {
+        const [, short] = looks(date, [{ basis: everything, minutes: 120 }, { basis: everything, held: [kind], minutes: 10, shortDay: true }])
+        expect(kindsOf(short)).toContain(kind)
+        expect(sum(short)).toBeLessThanOrEqual(5)
+      }
+      const [, all] = looks(date, [{ basis: everything, minutes: 120 }, { basis: everything, held, minutes: 10, shortDay: true }])
+      expect(kindsOf(all)).toEqual(held)
+      expect(sum(all)).toBeLessThanOrEqual(5)
+      expect(all.every(({ minutes }) => minutes > 0)).toBe(true)
+    }
+  })
+
+  test('ticking something changes nothing else in the plan', () => {
+    for (const date of fourDays) {
+      for (const minutes of [10, 20, 45, 120]) {
+        const [plan] = looks(date, [{ basis: everything, minutes }])
+        for (const { kind } of plan) expect(looks(date, [{ basis: everything, minutes }, { basis: everything, held: [kind], minutes }])[1]).toEqual(plan)
       }
     }
-    expect(plan(everything, [])).toEqual(plan(everything, ['review']))
   })
 
   test('says what there was no time for, and how much it needs', () => {

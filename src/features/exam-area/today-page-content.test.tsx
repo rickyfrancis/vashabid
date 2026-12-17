@@ -28,6 +28,7 @@ const today: TodayView = {
     { href: '/exam/practise/speaking/9', kind: 'speaking', minutes: 20, ticked: false },
   ],
   minutes: 120,
+  nextCards: 'now',
   profile: { examDate: '2026-06-11', focus: true, minutesPerDay: null },
   shortDay: false,
 }
@@ -53,9 +54,21 @@ describe('the page Today (#136)', () => {
       ['Grammar: Adjektivendungen', '/grammar/adjective-endings'],
       ['Speaking for two: Sprechen Teil 2', '/exam/practise/speaking/9'],
     ])
-    expect(within(plan).getByText('12 cards are waiting')).toBeVisible()
+    expect(within(plan).getByText('12 cards today')).toBeVisible()
     expect(within(plan).getByText('40 min')).toBeVisible()
     expect(screen.getByText('About 63 of 120 minutes')).toBeVisible()
+  })
+
+  test.each([
+    ['en', 'now', '12 cards today'],
+    ['en', '2026-06-01T16:10:00.000Z', '12 cards today, the next from 18:10'],
+    ['en', null, '12 cards today, none left'],
+    ['bn', 'now', 'আজ ১২টি কার্ড'],
+    ['bn', '2026-06-01T16:10:00.000Z', 'আজ ১২টি কার্ড, পরেরটি ১৮:১০ থেকে'],
+    ['bn', null, 'আজ ১২টি কার্ড, আর বাকি নেই'],
+  ] as const)('says what is true of the cards before somebody goes there (%s, %s)', (locale, nextCards, text) => {
+    show({ nextCards }, locale)
+    expect(screen.getByText(text)).toBeVisible()
   })
 
   test('shadowing opens as a page of its own, or the browser would not give it the microphone', () => {
@@ -67,14 +80,9 @@ describe('the page Today (#136)', () => {
 
   test('says what there is no time for, and how long it takes', () => {
     const leftOut = [{ kind: 'grammar', minutes: 15 }, { kind: 'speaking', minutes: 10 }] as const
-    const { unmount } = show({ entries: today.entries.slice(0, 1), leftOut: [...leftOut] })
+    show({ entries: today.entries.slice(0, 1), leftOut: [...leftOut] })
     const more = screen.getByRole('list', { name: 'With more time also:' })
     expect(within(more).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Grammar: Adjektivendungen, from 15 min', 'Speaking for two: Sprechen Teil 2, from 10 min'])
-    unmount()
-
-    show({ entries: [], leftOut: [...leftOut], minutes: 5 })
-    expect(screen.getByText('5 minutes are too short for what is left today.')).toBeVisible()
-    expect(screen.queryByText(/There is nothing to do/)).toBeNull()
   })
 
   test.each([

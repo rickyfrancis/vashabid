@@ -4,9 +4,9 @@ import { isDeepStrictEqual } from 'node:util'
 
 import { daysLeft, siteDay, type Day } from './days'
 import { DEFAULT_MINUTES_PER_DAY } from './minutes'
-import { leftOut, planDay, planKinds, type DayBasis, type PlanEntry, type PlanKind } from './plan'
+import { leftOut, planDay, planKinds, shownKinds, type DayBasis, type PlanEntry, type PlanKind } from './plan'
 import { isDay, type ExamProfileInput } from './profile-input'
-import type { PayloadExamProfiles } from './profile-repository'
+import type { PayloadExamProfiles, StoredExamProfile, StoredPlan } from './profile-repository'
 
 /** What a plan's entry is about, as far as its name needs it. */
 export type TodayEntry = PlanEntry & { ticked: boolean }
@@ -21,6 +21,8 @@ export interface TodayView {
   leftOut: { kind: PlanKind; minutes: number }[]
   /** The minutes today's plan may take. */
   minutes: number
+  /** When there are cards to review: now, from that time on (ISO), or not any more today. */
+  nextCards: 'now' | null | string
   profile: ExamProfileInput
   shortDay: boolean
 }
@@ -33,12 +35,19 @@ export interface DaySource {
   /** All cards that come up until that day ends. */
   cards(day: Day): Promise<number>
   grammar(kept: DayBasis['grammar']): Promise<DayBasis['grammar']>
+  /** When there are cards to review, until that day ends. */
+  nextCards(now: Date, day: Day): Promise<'now' | Date | null>
   readingBatch(kept: DayBasis['readingBatch']): Promise<DayBasis['readingBatch']>
   shadowing(): Promise<boolean>
   speaking(day: Day, kept: DayBasis['speaking']): Promise<DayBasis['speaking']>
 }
 
 const nothingYet: DayBasis = { cards: 0, grammar: null, readingBatch: null, shadowing: false, speaking: null }
+
+const MINUTE = 60_000
+
+/** The page names a time by its minute: the one at which the cards are certainly there. */
+const nextMinute = (at: 'now' | Date | null) => (at instanceof Date ? new Date(Math.ceil(at.getTime() / MINUTE) * MINUTE).toISOString() : at)
 
 /** The page Today (#136). */
 export class TodayService {
@@ -49,38 +58,40 @@ export class TodayService {
 
   async today(now: Date): Promise<TodayView> {
     const day = siteDay(now)
-    let stored = await this.profiles.find()
-    if (stored?.planned?.day === day) {
-      const { basis: before, ticked } = stored.planned
-      const basis = await this.basisOf(day, before, ticked)
-      if (!isDeepStrictEqual(basis, before)) {
-        await this.profiles.changeBasis(day, basis)
-        stored = await this.profiles.find()
-      }
-    } else {
-      await this.profiles.beginDay(day, await this.basisOf(day, nothingYet, []))
-      stored = await this.profiles.find()
-    }
-    if (!stored?.planned) throw new Error('The plan of the day was not kept')
-
-    const { examDate, focus, minutesPerDay, planned } = stored
-    const { basis, shortDay, ticked } = planned
-    const usual = minutesPerDay ?? DEFAULT_MINUTES_PER_DAY
-    const entries = planDay({ basis, day, minutes: usual, shortDay, ticked })
+    const { planned, ...profile } = await this.planOf(day)
+    const { basis, held, shortDay, shown, ticked } = planned
+    const usual = profile.minutesPerDay ?? DEFAULT_MINUTES_PER_DAY
+    const entries = planDay({ basis, day, held, minutes: usual, shortDay, shown })
+    const nowShown = shownKinds(day, basis, shown, entries)
+    if (!isDeepStrictEqual(nowShown, shown)) await this.profiles.keepShown(day, nowShown)
     return {
       basis,
       day,
-      daysLeft: examDate === null ? null : daysLeft(examDate, now),
+      daysLeft: profile.examDate === null ? null : daysLeft(profile.examDate, now),
       entries: entries.map((entry) => ({ ...entry, ticked: ticked.includes(entry.kind) })),
       leftOut: leftOut(basis, entries),
       minutes: shortDay ? Math.floor(usual / 2) : usual,
-      profile: { examDate, focus, minutesPerDay },
+      nextCards: basis.cards > 0 ? nextMinute(await this.source.nextCards(now, day)) : null,
+      profile,
       shortDay,
     }
   }
 
+  /** The profile with the plan of this day, begun or brought up to date. */
+  private async planOf(day: Day): Promise<StoredExamProfile & { planned: StoredPlan }> {
+    let stored = await this.profiles.find()
+    const before = stored?.planned?.day === day ? stored.planned : null
+    const basis = await this.basisOf(day, before?.basis ?? nothingYet, before?.ticked ?? [])
+    if (!before || !isDeepStrictEqual(basis, before.basis)) {
+      await (before ? this.profiles.changeBasis(day, basis) : this.profiles.beginDay(day, basis))
+      stored = await this.profiles.find()
+    }
+    if (!stored?.planned) throw new Error('The plan of the day was not kept')
+    return { ...stored, planned: stored.planned }
+  }
+
   /** What was ticked stays as it was; the rest is asked for what is still there. Cards are only counted while there are none. */
-  private async basisOf(day: Day, kept: DayBasis, ticked: readonly string[]): Promise<DayBasis> {
+  private async basisOf(day: Day, kept: DayBasis, ticked: readonly PlanKind[]): Promise<DayBasis> {
     const done = (kind: PlanKind) => ticked.includes(kind)
     const { source } = this
     const [cards, grammar, readingBatch, shadowing, speaking] = await Promise.all([

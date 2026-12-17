@@ -5,7 +5,7 @@ export type Day = string
  * The site's time zone for everything about the exam (#136): the exam takes place in Germany, and a day's plan ends at
  * midnight there. The review and the progress keep their UTC days.
  */
-const SITE_TIME_ZONE = 'Europe/Berlin'
+export const SITE_TIME_ZONE = 'Europe/Berlin'
 
 const dayFormat = new Intl.DateTimeFormat('en-CA', { day: '2-digit', month: '2-digit', timeZone: SITE_TIME_ZONE, year: 'numeric' })
 

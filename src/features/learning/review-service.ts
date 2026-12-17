@@ -4,7 +4,7 @@ import { MAX_ANSWER_LENGTH } from '@/features/grammar/exercises/grading'
 import { hidesExample } from '@/features/learning-options/hidden-words'
 import type { MemoryHookService } from '@/features/memory-hooks/service'
 
-import { cardPairs, pairKey, type CardPair, type CollocationPairsPort, type HiddenWordsPort } from './collocation-cards'
+import { cardPairs, pairKey, utcDayStart, type CardPair, type CollocationPairsPort, type HiddenWordsPort } from './collocation-cards'
 import type { CheckedForm } from './form-cards'
 import type { ReviewContentPort } from './review-content'
 import { chooseSentences, type SharedSentencesPort } from './shared-sentences'
@@ -81,6 +81,24 @@ export class ReviewService {
     if (!learner.review?.sharedSentenceCards || !this.options.sentences) return this.engine.preview(learner, at)
     const { preview, session } = await this.engine.previewSession(learner, at)
     return { ...preview, dueCards: (await this.sessionCards(learner, session)).cards.length }
+  }
+
+  /**
+   * The earliest time until `until` at which a session has cards (#136); null without any until then. New cards come
+   * with a UTC day, so this asks for the day of `until`.
+   */
+  async nextCardsAt(learner: Learner, until: Date): Promise<Date | null> {
+    const { preview, session } = await this.engine.previewSession(learner, until)
+    const times = (await this.countedCards(learner, session)).map(({ scheduling }) => scheduling.due.getTime())
+    if (preview.newWords + (preview.newCollocationCards ?? 0) + (preview.newFormCards ?? 0) > 0) times.push(utcDayStart(until))
+    return times.length > 0 ? new Date(Math.min(...times)) : null
+  }
+
+  /** The due cards `preview` counts. */
+  private async countedCards(learner: Learner, session: ReviewSession): Promise<ReviewCard[]> {
+    if (!learner.review?.sharedSentenceCards || !this.options.sentences) return session.cards
+    const shown = new Set((await this.sessionCards(learner, session)).cards.map(({ id }) => id))
+    return session.cards.filter(({ id }) => shown.has(id))
   }
 
   /**

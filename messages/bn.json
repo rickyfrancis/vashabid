@@ -1542,7 +1542,9 @@
         "shadowing": "বাক্য শুনে শুনে বলুন",
         "reading": "বাক্য পড়ুন ও শুনুন"
       },
-      "cards": "{count, plural, one {#টি কার্ড অপেক্ষা করছে} other {#টি কার্ড অপেক্ষা করছে}}",
+      "cards": "আজ {count, number}টি কার্ড",
+      "cardsFrom": "আজ {count, number}টি কার্ড, পরেরটি {time} থেকে",
+      "cardsNoneLeft": "আজ {count, number}টি কার্ড, আর বাকি নেই",
       "tick": "করা হয়েছে: {entry}",
       "allDone": "আজকের সবকিছু করা হয়ে গেছে।",
       "nothing": "এই মুহূর্তে করার কিছু নেই। “অনুশীলন” পাতাটি দেখতে পারেন।",
@@ -1561,7 +1563,6 @@
       "saved": "সংরক্ষণ করা হয়েছে।",
       "errorExamDate": "সঠিক একটি তারিখ দিন, অথবা খালি রাখুন।",
       "errorMinutesPerDay": "{min, number} থেকে {max, number}-এর মধ্যে একটি পূর্ণ সংখ্যা দিন, অথবা খালি রাখুন।",
-      "tooShort": "আজ যা বাকি আছে, তার জন্য {minutes, number} মিনিট যথেষ্ট নয়।",
       "withMore": "আরও সময় থাকলে এগুলোও:",
       "needs": "{entry}, অন্তত {minutes, number} মিনিট"
     },

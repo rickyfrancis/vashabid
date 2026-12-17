@@ -48,7 +48,7 @@ import * as migration_20261217_173614_issue_130_invitations_and_features from '.
 import * as migration_20261217_183449_issue_132_exam_tasks from './20261217_183449_issue_132_exam_tasks';
 import * as migration_20261217_184501_issue_131_ai from './20261217_184501_issue_131_ai';
 import * as migration_20261217_190106_issue_133_voice_samples from './20261217_190106_issue_133_voice_samples';
-import * as migration_20261217_194352_issue_136_exam_area from './20261217_194352_issue_136_exam_area';
+import * as migration_20261217_195825_issue_136_exam_area from './20261217_195825_issue_136_exam_area';
 
 export const migrations = [
   {
@@ -302,8 +302,8 @@ export const migrations = [
     name: '20261217_190106_issue_133_voice_samples',
   },
   {
-    up: migration_20261217_194352_issue_136_exam_area.up,
-    down: migration_20261217_194352_issue_136_exam_area.down,
-    name: '20261217_194352_issue_136_exam_area'
+    up: migration_20261217_195825_issue_136_exam_area.up,
+    down: migration_20261217_195825_issue_136_exam_area.down,
+    name: '20261217_195825_issue_136_exam_area'
   },
 ];

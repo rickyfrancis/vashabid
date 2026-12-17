@@ -1542,7 +1542,9 @@
         "shadowing": "Listen and repeat sentences",
         "reading": "Read and listen to sentences"
       },
-      "cards": "{count, plural, one {# card is waiting} other {# cards are waiting}}",
+      "cards": "{count, plural, one {# card} other {# cards}} today",
+      "cardsFrom": "{count, plural, one {# card} other {# cards}} today, the next from {time}",
+      "cardsNoneLeft": "{count, plural, one {# card} other {# cards}} today, none left",
       "tick": "Done: {entry}",
       "allDone": "You have done everything for today.",
       "nothing": "There is nothing to do right now. Have a look at Practise.",
@@ -1561,7 +1563,6 @@
       "saved": "Saved.",
       "errorExamDate": "Enter a date that exists, or leave it empty.",
       "errorMinutesPerDay": "Enter a whole number from {min, number} to {max, number}, or leave it empty.",
-      "tooShort": "{minutes, number} minutes are too short for what is left today.",
       "withMore": "With more time also:",
       "needs": "{entry}, from {minutes, number} min"
     },

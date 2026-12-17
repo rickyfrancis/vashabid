@@ -1467,8 +1467,10 @@ The learner pages of exam practice (#136): `/exam` (Today), `/exam/practise`, `/
 - **The plan for the day** (`plan.ts`) is pure: what there is to do (`DayBasis`), the day and the minutes give the same
   plan every time. `today.server.ts` asks the review, the grammar path, the reading pool, shadowing and the speaking tasks. The first
   visit of a day stores that basis in the exam profile, so the plan stays while its entries get done. Later visits replace
-  only what is gone and add what has arrived; what is ticked stays. The next day's plan overwrites it with the ticks, so
-  nothing piles up. Cards are counted as the review page counts them, but until the day ends (`endOfSiteDay`).
+  only what is gone. The profile also keeps what the plan has `shown`, in that order: what arrives later only gets free
+  time. What was ticked stays with any time, also after the tick is taken back. The next day's plan overwrites all this, so
+  nothing piles up. Cards are counted as the review page counts them, but until the day ends (`endOfSiteDay`). The entry
+  says when the next ones come if the review page has none right now (`ReviewService.nextCardsAt`).
 - **Speaking for two** (`speaking/`). `run.ts` is a pure state machine: steps, who is A and B, and a clock that takes the
   time as a parameter. The screen adds the ticking and, where the browser has it, the wake lock. Whatever
   comes onto the page gets the focus and is in view (`use-arrival.ts`). Possible answers

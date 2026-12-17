@@ -11,6 +11,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	"focus" boolean DEFAULT true,
   	"planned_day" timestamp(3) with time zone,
   	"planned_from" jsonb,
+  	"shown" jsonb,
   	"short_day" boolean DEFAULT false,
   	"ticked" jsonb,
   	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,

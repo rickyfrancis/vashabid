@@ -2351,11 +2351,23 @@ export interface ExamProfile {
     | boolean
     | null;
   /**
+   * What that plan has shown, in the order in which it came. It is not pushed out by what comes later.
+   */
+  shown?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
    * That day has only half the minutes.
    */
   shortDay?: boolean | null;
   /**
-   * What was ticked off that day.
+   * What was ticked off that day; false where the tick was taken back.
    */
   ticked?:
     | {
@@ -4414,6 +4426,7 @@ export interface ExamProfilesSelect<T extends boolean = true> {
   focus?: T;
   plannedDay?: T;
   plannedFrom?: T;
+  shown?: T;
   shortDay?: T;
   ticked?: T;
   updatedAt?: T;

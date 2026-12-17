@@ -3070,6 +3070,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "shown": {
+          "name": "shown",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
         "short_day": {
           "name": "short_day",
           "type": "boolean",
@@ -38288,6 +38294,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "b2b9dfc5-9539-42f2-9a1e-1628012503d9",
+  "id": "c31cc25c-7e37-48c6-a4ec-dba5c6b6addb",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }
