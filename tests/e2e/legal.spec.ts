@@ -61,6 +61,12 @@ test('every kind of page has the links in its footer', async ({ page }) => {
   }
 })
 
+test('the long texts are sent with their own page only', async ({ request }) => {
+  const sentence = 'This site sets only these, and none of them is for advertising'
+  expect(await (await request.get('/en/privacy')).text()).toContain(sentence)
+  for (const path of ['', '/terms', '/login']) expect(await (await request.get(`/en${path}`)).text(), path).not.toContain(sentence)
+})
+
 test('sign-up leads to the terms and the privacy policy, by keyboard too', async ({ page }) => {
   await page.goto('/en/signup')
   const form = page.getByTestId('signup-form')

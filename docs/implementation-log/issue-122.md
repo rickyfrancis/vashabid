@@ -15,6 +15,8 @@
 - `src/lib/operator` reads the three settings; `instrumentation.ts` checks them at start, as it does the email settings.
 - `src/features/legal` has the pages. `legal-page.tsx` is their common frame, `last-changed.ts` their dates.
 - `browser-contacts.ts` lists the cookies and outside hosts; the privacy policy shows that list with a text for each.
+- **The browser gets the interface's messages with every page**, but not these long texts: `client-messages.ts` leaves
+  them out, as only server components show them.
 
 ## Tests added
 
@@ -26,7 +28,7 @@
 - `legal-notice-page-content.test.tsx`, `terms-page-content.test.tsx`, `footer.test.tsx`, `signup-form.test.tsx`.
 - `tests/e2e/legal.spec.ts`: all pages from the footer in both languages, on a desktop and a phone; headings and
   regions; sign-up by keyboard; the cookies a browser really has after using the site and the admin area; details set,
-  missing and half-filled on the production build.
+  missing and half-filled on the production build; the long texts are sent with their own page only.
 
 ## What can be learned
 
@@ -36,6 +38,8 @@
   limit per visitor exists as a constant that nothing uses.
 - The e2e check of real cookies and the search through the code complement each other: one misses a cookie nobody
   triggers in the test, the other one that a package sets.
+- **Every message is in every page.** The first version put the whole privacy policy into each page of the site.
+  `private-hosts.spec.ts` noticed: it takes the word "Payload" on a public page for the admin area.
 
 ## Known follow-ups
 

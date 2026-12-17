@@ -13,6 +13,7 @@ import { AppShell } from '@/components/layout'
 import { ConfirmAddressReminder } from '@/features/account-links/confirm-address-reminder'
 import { persistSupportMode } from '@/features/auth/actions'
 import { getSession } from '@/features/auth/session.server'
+import { clientMessages } from '@/features/i18n/client-messages'
 import { SupportModeProvider } from '@/features/i18n/support-mode-provider'
 import { getInitialSupportMode } from '@/features/i18n/support-mode.server'
 import { routing } from '@/features/i18n/routing'
@@ -101,7 +102,7 @@ export default async function LocaleLayout({
       className={`${geistSans.variable} ${geistMono.variable} ${newsreader.variable} ${notoSansBengali.variable} ${notoSerifBengali.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
-        <NextIntlClientProvider locale={typedLocale} messages={messages}>
+        <NextIntlClientProvider locale={typedLocale} messages={clientMessages(messages)}>
           {/*
             Keyed by the resolved mode as well as the locale. The provider seeds
             `useState` from `initialMode`, which React then ignores on
