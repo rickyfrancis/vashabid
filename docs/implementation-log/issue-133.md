@@ -47,6 +47,10 @@ See "Voice samples (#133)" in `docs/architecture.md`. In short:
   seconds, and the page refused to send it. The time is counted while the page runs, and a gap doesn't count.
 - **`Link` takes the policy of the page it leaves along.** A page that may load less than the others breaks the next one:
   the recordings of the words were blocked after this page. Its policy now adds to the site's, and takes nothing away.
+- **A variable of a module is not there once in the server.** Payload keeps the config of the bundle that starts it first,
+  and the clean-up made that the instrumentation: its hooks and endpoints counted in their own variables, the site's
+  actions in others, and every limit was doubled. It had been so before whenever the first request after a start went to
+  the API. What counts for the whole process is now made with `oncePerProcess` (`src/lib/rate-limit`).
 - **A failed start was kept for good**: `getPayloadClient` remembered the rejected promise. It matters now that the
   server asks the database right when it starts; the next call tries again.
 

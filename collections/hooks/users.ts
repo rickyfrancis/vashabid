@@ -28,6 +28,7 @@ import { isSignupOpen } from '../../src/lib/private-installation'
 import { documentLockKey, lockDocumentInRequest, transactionOf } from '../../src/lib/worter-import/conflict-lock'
 import {
   SlidingWindowRateLimiter,
+  oncePerProcess,
   positiveIntFromEnv,
   resolveClientKey,
 } from '../../src/lib/rate-limit'
@@ -80,7 +81,7 @@ export function createSignupRateLimiter(
   )
 }
 
-const sharedSignupLimiter = createSignupRateLimiter()
+const sharedSignupLimiter = oncePerProcess('sign-ups', () => createSignupRateLimiter())
 
 /**
  * Rate-limits anonymous account creation.

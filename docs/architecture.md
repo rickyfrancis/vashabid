@@ -1771,6 +1771,11 @@ rather than hidden:
 - Addresses are hashed immediately and **never persisted**. No network identifier
   reaches the database.
 
+**A limiter that counts for everybody is made with `oncePerProcess(name, make)`**, never as a plain module variable.
+The server loads a module once for each bundle that has it, and Payload's hooks and endpoints run in the bundle that
+started Payload first (the instrumentation, the API or a page). With a module variable they counted apart from the
+site's actions, and the limits were doubled. The same goes for anything else that must exist once, such as a queue.
+
 `FEEDBACK_RATE_LIMIT` and `FEEDBACK_RATE_LIMIT_WINDOW_MS` override the defaults, as
 `SIGNUP_…`, `LOGIN_…` and `API_RATE_LIMIT` with their `…_WINDOW_MS` do for the other limits.
 The Playwright config raises the limit for the browser suite, because on localhost

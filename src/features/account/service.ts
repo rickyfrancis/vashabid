@@ -3,6 +3,7 @@ import { commitTransaction, createLocalReq, initTransaction, killTransaction, ty
 import { LAST_ADMIN_ERROR } from '../../../collections/hooks/users'
 import { getPayloadClient } from '@/lib/payload'
 import { lockUser } from '@/lib/payload/deleted-users'
+import { oncePerProcess } from '@/lib/rate-limit'
 import { ownData } from './own-data'
 
 export type DeleteAccountResult = { kind: 'deleted' | 'last-admin' | 'locked' | 'rate-limited' | 'wrong-password' }
@@ -23,7 +24,7 @@ export class Turns {
   }
 }
 
-const sharedTurns = new Turns()
+const sharedTurns = oncePerProcess('account-deletions', () => new Turns())
 
 export class AccountService {
   constructor(

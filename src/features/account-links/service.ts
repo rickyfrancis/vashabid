@@ -3,6 +3,7 @@ import { isLocale } from '@/features/i18n/types'
 import { parseEmailSettings } from '@/lib/email'
 import { kindOf } from '@/lib/error-kind'
 import { getPayloadClient } from '@/lib/payload'
+import { oncePerProcess } from '@/lib/rate-limit'
 import type { User } from '@payload-types'
 import { accountEmail, type AccountEmailKind } from './emails'
 import { mayBeInvited, type LinkKind } from './kinds'
@@ -30,8 +31,8 @@ export interface ConfirmAddressResult {
 const mayReset = (user: User) => user.accountStatus === 'active' && user.addressConfirmed === true
 const mayConfirm = (user: User) => user.accountStatus === 'active' && user.addressConfirmed !== true
 
-/** Shared by the process. */
-const sharedLimits = new EmailLimits()
+/** Shared by the process: the site's actions and Payload's endpoints count together. */
+const sharedLimits = oncePerProcess('account-emails', () => new EmailLimits())
 
 /**
  * What an account does by email: a new password, the confirmation of its address (#107) and its invitation (#130).
