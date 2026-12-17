@@ -31,6 +31,9 @@ function silence(seconds: number): Buffer {
   return Buffer.concat([header, Buffer.alloc(samples, 128)])
 }
 
+/** Long enough to act while a recording plays, however slowly this test looks. */
+const LONG = { seconds: 2 }
+
 /** Serves every recording from here, except those that `fail`. Returns which were asked for. */
 async function serveRecordings(page: Page, { fail = [] as string[], seconds = 0.4 } = {}) {
   const asked: string[] = []
@@ -43,6 +46,27 @@ async function serveRecordings(page: Page, { fail = [] as string[], seconds = 0.
     })
   }
   return asked
+}
+
+/**
+ * Notes every step of the session as it comes, and whether the German text
+ * shows in it. A step lasts as long as a short recording, so looking for it
+ * now and then can miss it.
+ */
+async function watchSteps(page: Page) {
+  await page.addInitScript(() => {
+    const steps: string[] = []
+    Object.assign(window, { steps })
+    new MutationObserver(() => {
+      const session = document.querySelector('[data-testid="shadowing-session"]')
+      const step = /Sentence \d+ of 10\. Step \d of 4: [^.]+/.exec(session?.querySelector('[role="status"]')?.textContent ?? '')?.[0]
+      if (!session || !step) return
+      const ended = session.getAttribute('data-phase') === 'done' ? ', done' : ''
+      const noted = `${step}${ended}${session.querySelector('p[lang="de"]') ? '' : ', text hidden'}`
+      if (steps.at(-1) !== noted) steps.push(noted)
+    }).observe(document, { attributes: true, characterData: true, childList: true, subtree: true })
+  })
+  return () => page.evaluate(() => (window as unknown as { steps: string[] }).steps)
 }
 
 /** Notes the page's microphone tracks and object URLs, to see that none is left. */
@@ -100,7 +124,7 @@ async function signUp(page: Page, locale: 'bn' | 'en' = 'en') {
 
 const session = (page: Page): Locator => page.getByTestId('shadowing-session')
 const status = (page: Page): Locator => page.getByTestId('shadowing-status')
-const finished = (page: Page) => expect(session(page)).toHaveAttribute('data-phase', 'done')
+const finished = (page: Page) => expect(session(page)).toHaveAttribute('data-phase', 'done', { timeout: 20_000 })
 const total = (page: Page): Locator => page.getByTestId('progress-shadowing-total')
 
 async function start(page: Page, path = '/en/shadowing') {
@@ -111,25 +135,29 @@ async function start(page: Page, path = '/en/shadowing') {
 test('a learner shadows ten sentences by keyboard, rates one, and sees them in their progress', async ({ page }) => {
   test.slow()
   await serveRecordings(page)
+  const steps = await watchSteps(page)
   await signUp(page)
 
   await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Shadowing' }).click()
   await expect(page.getByText('10 sentences in this session')).toBeVisible()
+  // A key, unlike a click, does not wait for the button.
+  await expect(page.getByRole('button', { name: 'Start shadowing' })).toBeEnabled()
   await page.getByRole('button', { name: 'Start shadowing' }).press('Enter')
   await expect(session(page)).toBeFocused()
 
-  await expect(status(page)).toContainText('Sentence 1 of 10. Step 1 of 4: Listen.')
   // Batch 1's, the comprehensible ones first: new learners have comprehensible input on.
+  await finished(page)
+  expect(await steps()).toEqual([
+    'Sentence 1 of 10. Step 1 of 4: Listen',
+    'Sentence 1 of 10. Step 2 of 4: Repeat',
+    'Sentence 1 of 10. Step 3 of 4: Speak along',
+    'Sentence 1 of 10. Step 4 of 4: Repeat from memory, text hidden',
+    'Sentence 1 of 10. Step 4 of 4: Repeat from memory, done',
+  ])
   const german = session(page).locator('p[lang="de"]')
   const first = await german.innerText()
   await page.keyboard.press('t')
   await expect(session(page).locator('p[lang="en"]:not([data-testid])')).toBeVisible()
-  await expect(status(page)).toContainText('Step 2 of 4: Repeat. Your turn')
-  await expect(status(page)).toContainText('Step 3 of 4: Speak along.')
-  await expect(status(page)).toContainText('Step 4 of 4: Repeat from memory.')
-  await expect(german).toHaveCount(0)
-  await finished(page)
-  await expect(german).toHaveText(first)
   await page.getByRole('button', { name: 'Hard' }).click()
   await expect(page.getByRole('button', { name: 'Hard' })).toHaveAttribute('aria-pressed', 'true')
 
@@ -170,8 +198,9 @@ test('a learner shadows ten sentences by keyboard, rates one, and sees them in t
 })
 
 test('a learner records an attempt, hears it after the native recording, and it never leaves the page', async ({ context, page }) => {
+  test.slow()
   const bodies = sentBodies(context)
-  const asked = await serveRecordings(page)
+  const asked = await serveRecordings(page, LONG)
   const watched = await watchRecording(page)
   await signUp(page)
   await start(page)
@@ -240,7 +269,7 @@ test('a learner who refuses the microphone is told so, and the session goes on',
   const browser = await playwright.chromium.launch(browserWhere('denied'))
   try {
     const page = await browser.newPage({ baseURL })
-    await serveRecordings(page)
+    await serveRecordings(page, LONG)
     await start(page)
     await expect(status(page)).toContainText('Step 2 of 4')
     await page.getByRole('button', { name: 'Record yourself' }).click()
@@ -252,7 +281,7 @@ test('a learner who refuses the microphone is told so, and the session goes on',
 })
 
 test('without a microphone, on a plain http address, the session works and says so when one is asked for', async ({ baseURL, page }) => {
-  await serveRecordings(page)
+  await serveRecordings(page, LONG)
   const address = new URL('/en/shadowing', baseURL)
   address.hostname = PLAIN_HTTP_HOST
   await start(page, address.href)

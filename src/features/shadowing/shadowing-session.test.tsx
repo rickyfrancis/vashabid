@@ -1,4 +1,5 @@
 import { NextIntlClientProvider } from 'next-intl'
+import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { SupportModeProvider } from '@/features/i18n/support-mode-provider'
@@ -31,16 +32,18 @@ const sentence = (id: number, germanSentence: string): ShadowingSentence => ({
 })
 const two: ShadowingSentences = { more: false, sentences: [sentence(1, 'Ich bin müde.'), sentence(2, 'Es regnet.')] }
 
-function open({ initial = two, locale = 'en', signedIn = true }: { initial?: ShadowingSentences; locale?: 'bn' | 'en'; signedIn?: boolean } = {}) {
-  return render(
+function page({ initial = two, locale = 'en', signedIn = true }: { initial?: ShadowingSentences; locale?: 'bn' | 'en'; signedIn?: boolean } = {}) {
+  return (
     <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
       <SupportModeProvider initialMode={locale} persist={async () => {}}>
         <input aria-label="Some field" />
         <ShadowingSession initial={initial} signedIn={signedIn} />
       </SupportModeProvider>
-    </NextIntlClientProvider>,
+    </NextIntlClientProvider>
   )
 }
+
+const open = (options?: Parameters<typeof page>[0]) => render(page(options))
 
 const button = (name: RegExp | string) => screen.getByRole('button', { name })
 const click = (name: RegExp | string) => fireEvent.click(button(name))
@@ -70,6 +73,16 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('a shadowing session', () => {
+  test('can be started as soon as the page can answer the click, and not before', () => {
+    const sentByTheServer = document.createElement('div')
+    sentByTheServer.innerHTML = renderToString(page())
+    const sent = within(sentByTheServer).getByRole('button', { name: 'Start shadowing' })
+    expect(sent).toBeDisabled()
+
+    open()
+    expect(screen.getByRole('button', { name: 'Start shadowing' })).toBeEnabled()
+  })
+
   test('begins with a button, and takes a sentence through its four steps', async () => {
     open()
     expect(screen.queryByText('Ich bin müde.')).toBeNull()

@@ -19,6 +19,8 @@ import { moreShadowingSentences } from './shadowing-actions'
 import type { ShadowingSentence, ShadowingSentences } from './types'
 import { useKeptSentences } from './use-kept-sentences'
 
+const neverChanges = () => () => {}
+
 const linkStyles = 'font-semibold text-foreground underline underline-offset-4'
 
 /**
@@ -94,6 +96,8 @@ export function ShadowingSession({ initial, signedIn }: { initial: ShadowingSent
 
 function Introduction({ count, signedIn, start }: { count: number; signedIn: boolean; start: () => void }) {
   const t = useTranslations('Shadowing')
+  // Before React has taken over the server's page, a click would be lost.
+  const answers = useSyncExternalStore(neverChanges, () => true, () => false)
 
   return (
     <Card className="p-6 sm:p-8">
@@ -119,7 +123,7 @@ function Introduction({ count, signedIn, start }: { count: number; signedIn: boo
         </p>
       )}
       <div className="mt-6 flex flex-wrap items-center gap-4">
-        <Button onClick={start} size="lg">
+        <Button disabled={!answers} onClick={start} size="lg">
           <Play aria-hidden="true" size={18} />
           {t('start')}
         </Button>
