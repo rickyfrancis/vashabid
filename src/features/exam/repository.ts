@@ -1,0 +1,77 @@
+import 'server-only'
+
+import type { ExamForm, ExamTask } from '@payload-types'
+import type { Payload, Where } from 'payload'
+
+import { getPayloadClient } from '@/lib/payload/getPayload'
+
+/** The fields the normal reader asks the database for: no right answers, explanations, transcript or title. */
+const withoutAnswers = {
+  example: { answer: true },
+  items: { options: { text: true }, prompt: true, type: true },
+  level: true,
+  part: true,
+  photo: true,
+  points: true,
+  pool: true,
+  situation: true,
+  statements: true,
+  texts: true,
+  topic: true,
+} as const
+
+/** A stored task as the normal reader gets it. */
+export type ExamTaskWithoutAnswers = Pick<
+  ExamTask,
+  'id' | 'level' | 'part' | 'photo' | 'points' | 'pool' | 'situation' | 'statements' | 'texts' | 'topic'
+> & {
+  example?: { answer?: NonNullable<ExamTask['example']>['answer'] }
+  items?: Pick<NonNullable<ExamTask['items']>[number], 'options' | 'prompt' | 'type'>[] | null
+}
+
+/** What learners may be given: published and not retired. */
+const given: Where = { and: [{ _status: { equals: 'published' } }, { lifecycleStatus: { equals: 'active' } }] }
+
+/**
+ * Reads the exam content for the site. The API refuses learners
+ * (`collections/ExamTasks.ts`), so these reads go past access control, and
+ * each says itself what it leaves out.
+ */
+export class ExamRepository {
+  constructor(private readonly payload: () => Promise<Payload> = getPayloadClient) {}
+
+  async findTasks(ids: readonly number[]): Promise<ExamTaskWithoutAnswers[]> {
+    const { docs } = await (await this.payload()).find({
+      collection: 'exam-tasks',
+      depth: 1,
+      overrideAccess: true,
+      pagination: false,
+      select: withoutAnswers,
+      where: { and: [{ id: { in: [...ids] } }, given] },
+    })
+    return docs
+  }
+
+  /** The stored task with its right answers, explanations and transcript. */
+  async findTaskWithAnswers(id: number): Promise<ExamTask | null> {
+    const { docs } = await (await this.payload()).find({
+      collection: 'exam-tasks',
+      depth: 1,
+      limit: 1,
+      overrideAccess: true,
+      where: { and: [{ id: { equals: id } }, given] },
+    })
+    return docs[0] ?? null
+  }
+
+  async findForm(number: number): Promise<ExamForm | null> {
+    const { docs } = await (await this.payload()).find({
+      collection: 'exam-forms',
+      depth: 0,
+      limit: 1,
+      overrideAccess: true,
+      where: { and: [{ number: { equals: number } }, given] },
+    })
+    return docs[0] ?? null
+  }
+}
