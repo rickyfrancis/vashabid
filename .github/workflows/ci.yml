@@ -1,18 +1,60 @@
 name: CI
 
+# The steps of `pnpm run ci`, split over parallel jobs. Change both together.
+
 on:
   push:
+    branches: [main]
   pull_request:
+
+# A new commit cancels the older run of its pull request. Every run on main has a group of its own and finishes.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
-  verify:
+  lint:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
+    steps:
+      - &checkout
+        name: Check out repository
+        uses: actions/checkout@v4
 
-    services:
+      - &pnpm
+        name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.15.1
+          run_install: false
+
+      - &node
+        name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - &install
+        name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+  unit:
+    name: unit (${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+
+    services: &services
       postgres:
         image: postgres:17
         env:
@@ -27,32 +69,61 @@ jobs:
           --health-timeout 5s
           --health-retries 5
 
-    env:
+    env: &env
       DATABASE_URL: postgresql://payload:payload@localhost:5432/vashabid_test
       DATABASE_PUSH: 'true'
       PAYLOAD_SECRET: phase-1-ci-only-payload-secret
 
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
+      - *checkout
+      - *pnpm
+      - *node
+      - *install
 
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 11.15.1
-          run_install: false
+      - name: Unit and Postgres tests
+        run: pnpm test:unit --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
+  # Each job builds the app (which also checks the types) and seeds a database of its own. Waiting for one shared build
+  # would take longer, and anyone could download it. A shard is whole spec files, in the order of a full run.
+  e2e:
+    name: e2e (${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
+    services: *services
+    env: *env
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+    steps:
+      - *checkout
+      - *pnpm
+      - *node
+      - *install
 
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
 
-      - name: Run CI quality gate
-        run: pnpm run ci
+      - name: Build
+        run: pnpm build
+
+      - name: Seed
+        run: pnpm seed
+
+      - name: Browser tests
+        run: pnpm test:e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+
+  # The one result to look at: it fails unless every other job succeeded. List every job in `needs`.
+  verify:
+    if: always()
+    needs: [lint, unit, e2e]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check that every job succeeded
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
+          jq -e 'length > 0 and all(.[]; .result == "success")' <<< "$NEEDS"
