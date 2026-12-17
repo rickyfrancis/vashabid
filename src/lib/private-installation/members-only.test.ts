@@ -145,6 +145,12 @@ describe('on a site for members only', () => {
     }
   })
 
+  test('a database that does not answer shows nobody the page', async () => {
+    isMember.mockRejectedValue(new Error('timeout'))
+
+    await expect(ask('/en/words', { headers: { cookie: 'payload-token=a-session' } })).rejects.toThrow('timeout')
+  })
+
   test('a server action that is refused tells the page so, and leads nowhere: the page may hold answers', async () => {
     const response = await ask('/bn/review', { headers: { 'next-action': 'a1' }, method: 'POST' })
 

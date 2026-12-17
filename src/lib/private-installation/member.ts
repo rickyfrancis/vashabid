@@ -11,6 +11,9 @@ const SESSION_COOKIE = 'payload-token'
 
 export const sessionToken = (request: NextRequest) => request.cookies.get(SESSION_COOKIE)?.value
 
+/** How long the database may take for a connection, and for the answer, in milliseconds. Then the request fails. */
+const PATIENCE = 5_000
+
 let database: ReturnType<typeof connect> | undefined
 
 /**
@@ -18,7 +21,9 @@ let database: ReturnType<typeof connect> | undefined
  * a second one, with limits and caches that the app does not share.
  */
 function connect() {
-  const opened = drizzle({ connection: { connectionString: process.env.DATABASE_URL, max: 3 } })
+  const opened = drizzle({
+    connection: { connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: PATIENCE, max: 3, query_timeout: PATIENCE },
+  })
   // Without a listener a connection lost while idle would stop the app. The next question opens a new one.
   opened.$client.on('error', () => {})
   return opened
@@ -29,7 +34,7 @@ const key = () => new TextEncoder().encode(createHash('sha256').update(process.e
 
 /**
  * Whether this is the session of an active account, as Payload itself would say: signed by this site, not expired, and
- * still in the database. So signing out, a new password, a suspension and a deletion count from the next request.
+ * still in the database. It fails if the database does not say, and then nobody gets the page. So signing out, a new password, a suspension and a deletion count from the next request.
  */
 export async function isMember(token: string | undefined): Promise<boolean> {
   const session = token ? await sessionIn(token) : null

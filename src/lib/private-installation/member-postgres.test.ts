@@ -1,9 +1,10 @@
 // @vitest-environment node
 import { createHash } from 'node:crypto'
+import { connect, createServer, type AddressInfo, type Socket } from 'node:net'
 
 import { SignJWT } from 'jose'
 import { JWT_AUTH_VERSION, type Payload } from 'payload'
-import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
 
 import { createAccount, PASSWORD, type TestAccount } from '@/features/account/test-support/accounts'
 import { realPayload } from '@/lib/worter-import/test-support/real-payload'
@@ -94,6 +95,53 @@ describe.skipIf(!process.env.DATABASE_URL)('a member (real Postgres)', () => {
     const sessions = (user.sessions ?? []).map((session) => ({ ...session, expiresAt: new Date(Date.now() - 1000).toISOString() }))
     await payload.db.updateOne({ collection: 'users', data: { ...user, sessions }, id: account.id })
     expect(await isMember(token)).toBe(false)
+  })
+
+  describe('when the database does not answer', () => {
+    /** Stands between the check and the database, and can fall silent as one does that hangs. */
+    async function between() {
+      const real = new URL(process.env.DATABASE_URL!)
+      const sockets = new Set<Socket>()
+      let silent = false
+      const server = createServer((client) => {
+        const database = connect(Number(real.port), real.hostname)
+        for (const socket of [client, database]) {
+          sockets.add(socket)
+          socket.on('error', () => {})
+        }
+        client.on('data', (data) => silent || database.write(data))
+        database.on('data', (data) => silent || client.write(data))
+      })
+      await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+      const { port } = server.address() as AddressInfo
+      await closeMemberCheck()
+      vi.stubEnv('DATABASE_URL', Object.assign(new URL(real), { hostname: '127.0.0.1', port: String(port) }).href)
+      return {
+        close: async () => {
+          await closeMemberCheck()
+          vi.unstubAllEnvs()
+          for (const socket of sockets) socket.destroy()
+          await new Promise((resolve) => server.close(resolve))
+        },
+        fallSilent: () => void (silent = true),
+      }
+    }
+
+    test.each(['before a connection is there', 'on a connection that worked'])('is an error within seconds: %s', async (moment) => {
+      const { token } = await member()
+      const database = await between()
+      try {
+        if (moment === 'on a connection that worked') expect(await isMember(token)).toBe(true)
+        database.fallSilent()
+        const asked = Date.now()
+
+        await expect(isMember(token)).rejects.toThrow()
+        expect(Date.now() - asked).toBeLessThan(7_000)
+      } finally {
+        await database.close()
+      }
+      expect(await isMember(token)).toBe(true)
+    }, 30_000)
   })
 
   test('is not a token for another session, another account, another collection or none', async () => {
