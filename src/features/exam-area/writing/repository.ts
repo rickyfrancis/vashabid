@@ -125,7 +125,7 @@ export class SubmissionRepository {
   /** Sends a letter without a grade back to be graded, or keeps the new reason why that can't be. */
   async gradeAgain(id: number, failure: GradingFailure | null): Promise<boolean> {
     const rows = await this.run(sql`
-      UPDATE "exam_submissions" SET "state" = ${failure ? 'failed' : 'waiting'}, "failure" = ${failure}, "updated_at" = now()
+      UPDATE "exam_submissions" SET "state" = ${failure ? 'failed' : 'waiting'}, "failure" = ${failure}, "lease" = NULL, "updated_at" = now()
       WHERE ${this.own} AND "id" = ${id} AND "state" = 'failed' RETURNING "id"
     `)
     return rows.length > 0 && failure === null

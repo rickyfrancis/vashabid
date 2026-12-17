@@ -440,6 +440,48 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
       expect((await opened()).first!.state).toBe('running')
     })
 
+    test('is not asked for when AI was switched off meanwhile', async () => {
+      await handedIn()
+      whileReserving(() => payload.update({ collection: 'users', data: { features: ['exam'] }, id: learner.id, overrideAccess: true }))
+      await runner().work()
+      expect(provider.last).toBeUndefined()
+      expect((await opened()).first).toMatchObject({ failure: 'not-allowed', state: 'failed' })
+    })
+
+    /** A request of the AI layer that may have been paid for, by the clock of this server. */
+    const paidFor = () =>
+      payload.create({
+        collection: 'ai-usage',
+        data: { cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0.2, day: '2026-12-17', inputTokens: 0, learner: learner.id, model: 'fake', outcome: 'started', outputTokens: 0, provider: 'fake', purpose: 'grading' },
+        overrideAccess: true,
+      })
+    const leaseOf = async (id: number) => (await run(sql`SELECT "lease" FROM "exam_submissions" WHERE "id" = ${id}`)).rows[0].lease
+
+    test('taken back belongs to no server any more, so that a late one can write nothing over it', async () => {
+      const id = await handedIn()
+      await run(sql`UPDATE "exam_submissions" SET "state" = 'running', "lease" = 'gone', "claimed_at" = now() - interval '9 minutes', "lease_until" = now() - interval '1 minute' WHERE "id" = ${id}`)
+      await paidFor()
+      await runner().work()
+      expect((await opened()).first).toMatchObject({ failure: 'interrupted', state: 'failed' })
+      expect(await leaseOf(id)).toBeNull()
+      // A letter that failed earlier, when a lease stayed behind.
+      await run(sql`UPDATE "exam_submissions" SET "lease" = 'gone' WHERE "id" = ${id}`)
+      await serviceOf(learner).gradeAgain(id)
+      expect(await leaseOf(id)).toBeNull()
+    })
+
+    test('counts as maybe paid for also when the clock of the server went back a little meanwhile', async () => {
+      const id = await handedIn()
+      await paidFor()
+      await run(sql`
+        UPDATE "exam_submissions" SET "state" = 'running', "lease" = 'gone', "lease_until" = now() - interval '1 minute',
+          "claimed_at" = (SELECT "created_at" FROM "ai_usage" ORDER BY "id" DESC LIMIT 1) + interval '2 seconds'
+        WHERE "id" = ${id}
+      `)
+      await runner().work()
+      expect((await opened()).first).toMatchObject({ failure: 'interrupted', state: 'failed' })
+    })
+
     test('is not asked for when the exam area was switched off meanwhile', async () => {
       await handedIn()
       whileReserving(() => payload.update({ collection: 'users', data: { features: ['ai'] }, id: learner.id, overrideAccess: true }))

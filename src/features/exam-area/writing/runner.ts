@@ -13,6 +13,8 @@ import { gradeLetter, GRADING_VERSION } from './grader'
 
 /** How long a letter stays with a server that says nothing. It says something three times as often. */
 const LEASE_MS = 2 * 60_000
+/** How far the clock of a server may go back between taking a letter and asking the AI layer, which uses the same clock. */
+const CLOCK_SLACK_MS = 10_000
 
 /** The leases of the letters that this server is grading, whichever copy of this module does. */
 const atWork = oncePerProcess('letters-being-graded', () => new Set<string>())
@@ -66,12 +68,14 @@ export class GradingRunner {
   private async takeBack(): Promise<void> {
     const mayBePaid = sql`EXISTS (
       SELECT 1 FROM "ai_usage" WHERE "ai_usage"."learner_id" = "exam_submissions"."learner_id" AND "purpose" = 'grading'
-        AND "ai_usage"."created_at" >= "claimed_at"
+        AND "ai_usage"."created_at" >= "claimed_at" - ${CLOCK_SLACK_MS / 1_000} * interval '1 second'
     )`
     await this.run(sql`
       UPDATE "exam_submissions" SET "updated_at" = now(),
         "state" = CASE WHEN ${mayBePaid} THEN 'failed' ELSE 'waiting' END::enum_exam_submissions_state,
-        "failure" = CASE WHEN ${mayBePaid} THEN 'interrupted' END
+        "failure" = CASE WHEN ${mayBePaid} THEN 'interrupted' END,
+        -- Nobody's: the server that had it can't store anything over it, however late it comes.
+        "lease" = NULL
       WHERE "state" = 'running' AND "lease_until" < now() AND NOT "lease" = ANY(${sql.param([...atWork])}::text[])
     `)
   }
@@ -106,7 +110,10 @@ export class GradingRunner {
     return rows.length > 0
   }
 
-  /** Why the letter should not be sent after all. The AI layer itself asks for the feature `ai` and the agreement. */
+  /**
+   * Why the letter should not be sent after all. Asked after the cost was reserved, which can wait for a lock: meanwhile
+   * the lease may have gone, or a feature. The AI layer asks for the agreement itself.
+   */
   private async objection(claimed: Claimed): Promise<AiFailure | null> {
     if (!(await this.renew(claimed))) return 'failed'
     const user = await (await this.payload()).findByID({
@@ -117,7 +124,7 @@ export class GradingRunner {
       overrideAccess: true,
       select: { accountStatus: true, features: true },
     })
-    return hasFeature(user, 'exam') ? null : 'not-allowed'
+    return hasFeature(user, 'exam') && hasFeature(user, 'ai') ? null : 'not-allowed'
   }
 
   private async verdict(claimed: Claimed): Promise<AiResult<Verdict>> {
