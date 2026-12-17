@@ -70,17 +70,26 @@ describe("a learner's sentences", () => {
     expect(choose(sentences, learner({ sortsByComprehension: true }))).toEqual(['Zweiter.', 'Dritter.', 'Erster.'])
   })
 
-  test('are new ones before those shadowed already, the longest ago first', () => {
+  test('of the batch and of the others each begin with new ones; those shadowed already follow, the longest ago first', () => {
     const sentences = [
       sentence('Gestern.', [ICH], { batch: 3 }),
       sentence('Vor einer Woche.', [ICH], { batch: 3 }),
-      sentence('Neu.', [ICH], { batch: 1 }),
+      sentence('Neu.', [ICH], { batch: 3 }),
+      sentence('Auch gestern.', [ICH], { batch: 2 }),
+      sentence('Neu, aus Batch 1.', [ICH], { batch: 1 }),
     ]
     const lastShadowed = new Map([
       ['Gestern.', '2026-12-16'],
+      ['Auch gestern.', '2026-12-16'],
       ['Vor einer Woche.', '2026-12-10'],
     ])
-    expect(choose(sentences, learner({ lastShadowed }))).toEqual(['Neu.', 'Vor einer Woche.', 'Gestern.'])
+    expect(choose(sentences, learner({ lastShadowed }))).toEqual([
+      'Neu.',
+      'Vor einer Woche.',
+      'Gestern.',
+      'Neu, aus Batch 1.',
+      'Auch gestern.',
+    ])
   })
 
   test('are only the comprehensible ones when every batch is in their vocabulary', () => {

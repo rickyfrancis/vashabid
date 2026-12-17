@@ -53,9 +53,9 @@ export function parseSentenceRef(value: unknown): { id: number; source: Sentence
  * A learner gets the recorded sentences of their current batch, then the
  * others that are comprehensible to them, judged as the progress view counts
  * them. A visitor gets batches 1 to their current one. Nearer batches come
- * before farther ones, then Wörter's order. Sentences a learner has shadowed
- * come after the others, the longest ago first, so the next session has new
- * ones. A sentence the learner asked for opens the session.
+ * before farther ones, then Wörter's order. Of the batch and of the others,
+ * sentences the learner has shadowed come last, the longest ago first, so the
+ * next session has new ones. A sentence the learner asked for opens the session.
  */
 export function chooseSentences(
   recorded: readonly RecordedSentence[],
@@ -78,13 +78,10 @@ export function chooseSentences(
     return sentence.tokens.length > 0 && judgeSentence(sentence.tokens, shadower.knownWords, null).comprehensible
   }
 
-  const usual = byFreshness(
-    [
-      ...byComprehension(shown.filter(ofBatch).sort(inWorterOrder(currentBatch)), shadower),
-      ...shown.filter((sentence) => !ofBatch(sentence) && isOffered(sentence)).sort(inWorterOrder(currentBatch)),
-    ],
-    shadower.lastShadowed,
-  )
+  const inOrder = (sentences: RecordedSentence[]) => sentences.sort(inWorterOrder(currentBatch))
+  const ofTheBatch = byComprehension(inOrder(shown.filter(ofBatch)), shadower)
+  const others = inOrder(shown.filter((sentence) => !ofBatch(sentence) && isOffered(sentence)))
+  const usual = [ofTheBatch, others].flatMap((sentences) => byFreshness(sentences, shadower.lastShadowed))
   const first = shown.filter((sentence) => refOf(sentence) === asked)
 
   const refs = new Set(seen)

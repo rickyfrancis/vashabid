@@ -751,7 +751,7 @@ the page's data from one view-model function, `ProgressService.getProgress`
 - **The choice** (`choice.ts`) is pure too. One query reads every published, active sentence with a recording (about
   5,800 in the full import: a full read, no limit to get wrong), then the sentences are chosen in memory: a learner's
   current batch first, then what `judgeSentence` calls comprehensible; a visitor's batches 1 to their current one. Each
-  German text once (`sentenceIdentity`), sentences shadowed before after the others, hidden words left out.
+  German text once (`sentenceIdentity`), in each group new ones before those shadowed already, hidden words left out.
 - **Shadowed Sentences** (`collections/ShadowedSentences.ts`): one document per learner, German text and UTC day,
   written by the server with `INSERT … ON CONFLICT`. The learner comes from the session, the day from the server's
   clock, and the sentence must be one a session can have. The progress view counts them per day.
