@@ -11,6 +11,7 @@ import {
 } from 'payload'
 import { APIError, ValidationError } from 'payload'
 
+import { mayBeInvited, type LinkKind } from '../../src/features/account-links/kinds'
 import { accountData, namesUser } from '../../src/features/account/account-data'
 import {
   SIGNUP_RATE_LIMIT,
@@ -224,7 +225,8 @@ export const confirmEditorialAddress: CollectionBeforeValidateHook = ({ data, op
 /**
  * A new address is not confirmed, whoever sets it, and no open link to the old one works any more. A new password ends
  * the open reset link: whoever asked for it may be why the password was changed. It ends the invitation too: the account
- * has a password its holder knows now.
+ * has a password its holder knows now. So does what makes an account one that nobody can be invited to: otherwise the
+ * link would work again once that is undone (#130).
  *
  * The account is locked first, as everything that changes its links does.
  */
@@ -233,14 +235,20 @@ export const endOpenLinks: CollectionBeforeChangeHook = async ({ data, operation
 
   const address = (value: unknown) => (typeof value === 'string' ? value.trim().toLowerCase() : null)
   const moved = address(data.email) !== null && address(data.email) !== address(originalDoc.email)
-  if (!moved && !data.password) return data
+  const before = { accountStatus: originalDoc.accountStatus, addressConfirmed: originalDoc.addressConfirmed }
+  const uninvited = mayBeInvited(before) && !mayBeInvited({
+    accountStatus: data.accountStatus ?? before.accountStatus,
+    addressConfirmed: data.addressConfirmed ?? before.addressConfirmed,
+  })
+  if (!moved && !data.password && !uninvited) return data
 
   await lockUser(req, originalDoc.id, 'update')
   const own: Where = { user: { equals: originalDoc.id } }
+  const ended: LinkKind[] = data.password ? ['reset-password', 'invitation'] : ['invitation']
   await req.payload.db.deleteMany({
     collection: 'account-links',
     req,
-    where: moved ? own : { and: [own, { kind: { in: ['reset-password', 'invitation'] } }] },
+    where: moved ? own : { and: [own, { kind: { in: ended } }] },
   })
   return moved ? { ...data, addressConfirmed: false } : data
 }

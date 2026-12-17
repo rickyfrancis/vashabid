@@ -4,6 +4,7 @@ import { sql } from '@payloadcms/db-postgres/drizzle'
 import { drizzle } from '@payloadcms/db-postgres/drizzle/node-postgres'
 import { jwtVerify } from 'jose'
 import type { NextRequest } from 'next/server'
+import { JWT_AUTH_VERSION } from 'payload'
 
 /** The cookie Payload keeps the session in. */
 const SESSION_COOKIE = 'payload-token'
@@ -45,7 +46,8 @@ export async function isMember(token: string | undefined): Promise<boolean> {
 
 async function sessionIn(token: string): Promise<{ id: string; user: number } | null> {
   try {
-    const { payload } = await jwtVerify(token, key(), { algorithms: ['HS256'] })
+    const { payload, protectedHeader } = await jwtVerify(token, key(), { algorithms: ['HS256'] })
+    if (protectedHeader.authVersion !== JWT_AUTH_VERSION) return null
     const { collection, id, sid } = payload
     const named = collection === 'users' && typeof sid === 'string' && typeof id === 'number'
     // The column is a Postgres integer.

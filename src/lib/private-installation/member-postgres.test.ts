@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto'
 
 import { SignJWT } from 'jose'
-import type { Payload } from 'payload'
+import { JWT_AUTH_VERSION, type Payload } from 'payload'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 
 import { createAccount, PASSWORD, type TestAccount } from '@/features/account/test-support/accounts'
@@ -33,8 +33,8 @@ describe.skipIf(!process.env.DATABASE_URL)('a member (real Postgres)', () => {
   const signedIn = async (token: string) =>
     (await payload.auth({ headers: new Headers({ cookie: `payload-token=${token}` }) })).user?.accountStatus === 'active'
   const claims = (token: string) => JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()) as Record<string, unknown>
-  const sign = (data: Record<string, unknown>, secret = payload.secret, expires: number | string = '1h') =>
-    new SignJWT(data).setProtectedHeader({ alg: 'HS256', authVersion: 1, typ: 'JWT' }).setIssuedAt().setExpirationTime(expires).sign(new TextEncoder().encode(secret))
+  const sign = (data: Record<string, unknown>, secret = payload.secret, expires: number | string = '1h', header: object = { authVersion: JWT_AUTH_VERSION }) =>
+    new SignJWT(data).setProtectedHeader({ alg: 'HS256', ...header, typ: 'JWT' }).setIssuedAt().setExpirationTime(expires).sign(new TextEncoder().encode(secret))
 
   test.each(['learner', 'editor', 'admin'])('is a signed-in %s, on each of their devices', async (role) => {
     const { account, token } = await member({ role })
@@ -69,6 +69,17 @@ describe.skipIf(!process.env.DATABASE_URL)('a member (real Postgres)', () => {
     ]) {
       expect(await isMember(forged)).toBe(false)
       expect(await signedIn(forged)).toBe(false)
+    }
+  })
+
+  test("is not somebody with a token of another version of Payload's", async () => {
+    const { token } = await member()
+    const { exp, iat, ...own } = claims(token)
+    expect([typeof exp, typeof iat]).toEqual(['number', 'number'])
+
+    for (const header of [{}, { authVersion: JWT_AUTH_VERSION + 1 }, { authVersion: String(JWT_AUTH_VERSION) }, { authVersion: null }]) {
+      const other = await sign(own, payload.secret, '1h', header)
+      expect([header, await isMember(other), await signedIn(other)]).toEqual([header, false, false])
     }
   })
 

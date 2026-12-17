@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl'
 import { buttonStyles } from '@/components/ui'
 import { Link } from '@/features/i18n/navigation'
 import type { LinkKind } from './kinds'
+import { textLink } from './styles'
 
 const texts = {
   'confirm-address': { help: 'confirmDeadHelp', href: '/login', label: 'signIn', why: 'confirmDead' },
@@ -23,6 +24,11 @@ export function DeadLink({ kind }: { kind: LinkKind }) {
       <Link className={buttonStyles({ className: 'w-full' })} href={href}>
         {t(label)}
       </Link>
+      {kind === 'invitation' ? (
+        <Link className={textLink} href="/forgot-password">
+          {t('forgotLink')}
+        </Link>
+      ) : null}
     </div>
   )
 }

@@ -226,6 +226,23 @@ describe.skipIf(!process.env.DATABASE_URL)('an invitation (real Postgres)', () =
     expect(await state(id)).toMatchObject({ kind: 'sent' })
   })
 
+  test.each([
+    ['their address is confirmed by hand', { addressConfirmed: true }],
+    ['the account is suspended', { accountStatus: 'suspended' }],
+  ])('ends when %s, for good', async (how, change) => {
+    const { email, id } = await invite(`ended-${Object.keys(change)[0].toLowerCase()}`)
+    const token = tokenIn((await app.mail.to(email))[0])
+
+    // Saving something else, as the admin area does with the whole account, ends nothing.
+    await api.call('PATCH', `users/${id}`, admin, { accountStatus: 'active', addressConfirmed: false, displayName: how })
+    expect(await app.service.linkWorks('invitation', token)).toBe(true)
+    expect((await api.call('PATCH', `users/${id}`, admin, change)).status).toBe(200)
+
+    expect(await app.service.linkWorks('invitation', token)).toBe(false)
+    await api.call('PATCH', `users/${id}`, admin, { accountStatus: 'active', addressConfirmed: false })
+    expect(await app.service.acceptInvitation(token, NEW_PASSWORD)).toEqual({ kind: 'dead-link' })
+  })
+
   test('that the mail server refuses is reported to the admin, and no link stays open', async () => {
     const { email, id } = await invite('refused')
     app.mail.setMood('refuses')
