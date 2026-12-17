@@ -31,7 +31,7 @@ export interface PatternQuestion {
 
 const cases = ['accusative', 'dative', 'genitive'] as const
 const articleKinds = ['definite', 'indefinite'] as const
-const genders = ['masculine', 'feminine', 'neuter', 'plural'] as const satisfies readonly DeclensionGender[]
+export const patternGenders = ['masculine', 'feminine', 'neuter', 'plural'] as const satisfies readonly DeclensionGender[]
 
 type PatternCase = (typeof cases)[number]
 
@@ -42,11 +42,11 @@ interface ArticlePattern {
 }
 
 /** A preposition that takes only this case. */
-const prepositions: Record<PatternCase, string> = { accusative: 'für', dative: 'mit', genitive: 'wegen' }
+export const prepositions: Record<PatternCase, string> = { accusative: 'für', dative: 'mit', genitive: 'wegen' }
 
-const nominativeArticles: Record<DeclensionGender, NounArticle> = { feminine: 'die', masculine: 'der', neuter: 'das', plural: 'die' }
+export const nominativeArticles: Record<DeclensionGender, NounArticle> = { feminine: 'die', masculine: 'der', neuter: 'das', plural: 'die' }
 
-const articles: Record<ArticleKind, Record<PatternCase, Record<DeclensionGender, string>>> = {
+export const articles: Record<ArticleKind, Record<PatternCase, Record<DeclensionGender, string>>> = {
   definite: {
     accusative: { feminine: 'die', masculine: 'den', neuter: 'das', plural: 'die' },
     dative: { feminine: 'der', masculine: 'dem', neuter: 'dem', plural: 'den' },
@@ -63,13 +63,13 @@ const articles: Record<ArticleKind, Record<PatternCase, Record<DeclensionGender,
 /**
  * Every pattern by its key, in the order they are introduced: accusative,
  * dative, genitive; within each, definite before indefinite. The key is what
- * a card stores, so it never changes; its first part is the kind of pattern,
- * and another kind (#95: adjective endings) adds its own keys after these.
+ * a card stores, so it never changes; its first part is the kind of pattern.
+ * The adjective endings (`adjective-patterns.ts`) come after these.
  */
 const patterns: ReadonlyMap<string, ArticlePattern> = new Map(
   cases.flatMap((grammaticalCase) =>
     articleKinds.flatMap((articleKind) =>
-      genders.map((gender) => [
+      patternGenders.map((gender) => [
         `article:${grammaticalCase}:${articleKind}:${gender}`,
         { articleKind, gender, grammaticalCase },
       ] as const),
@@ -80,11 +80,11 @@ const patterns: ReadonlyMap<string, ArticlePattern> = new Map(
 export const patternKeys: readonly string[] = [...patterns.keys()]
 
 /** A cell's forms with this article, the article taken off: dem Mann / dem Manne → Mann, Manne. */
-const formsAfter = (cell: null | string | undefined, article: string): string[] =>
+export const formsAfter = (cell: null | string | undefined, article: string): string[] =>
   formAlternatives(cell).flatMap((form) => (form.startsWith(`${article} `) ? [form.slice(article.length + 1)] : []))
 
 /** Wörter puts the article in brackets where the noun mostly goes without one: (das) Deutsch. */
-const mostlyWithoutArticle = (cell: null | string | undefined) => cell?.includes('(') === true
+export const mostlyWithoutArticle = (cell: null | string | undefined) => cell?.includes('(') === true
 
 /**
  * What a pattern asks with this noun, and every answer that is right, the

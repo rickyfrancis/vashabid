@@ -39,6 +39,8 @@ export type GappedWord = 'partner' | 'word'
 
 /** One review card of a learner: a word (or, on a pattern card, a pattern), what it asks and its scheduling state. */
 export interface ReviewCard {
+  /** On a pattern card about adjective endings (#95) the adjective it asks with now, beside its noun. */
+  adjectiveId?: WordId | null
   cardType: ReviewCardType
   /** When the card was made; a word's first card is when the word was introduced into review. */
   createdAt: Date
@@ -70,6 +72,8 @@ export type NewReviewCard = Omit<ReviewCard, 'id'>
 
 /** An answer, with the card's scheduling state before and after it: one review log entry. */
 export interface RecordedAnswer {
+  /** The adjective a pattern card asked with (#95), beside its noun; absent on every other card. */
+  adjectiveId?: WordId
   after: SchedulerState
   before: SchedulerState
   cardId: ReviewCardId
@@ -90,10 +94,15 @@ export interface RecordedAnswer {
 
 export type ReviewLogEntry = RecordedAnswer
 
-/** The next noun of a pattern card (#94), for the card as it was read. */
-export interface NextNoun {
+/** What a pattern card asks with: its noun (#94), and the adjective where it asks for an ending (#95). */
+export interface PatternWords {
+  adjectiveId?: WordId | null
+  wordId: WordId
+}
+
+/** The next words of a pattern card, for the card as it was read. */
+export interface NextPatternWords extends PatternWords {
   card: ReviewCard
-  nounId: WordId
 }
 
 /**
@@ -124,11 +133,13 @@ export interface ReviewCardRepositoryPort extends ReviewStatePort {
    */
   addMany(learnerId: LearnerId, cards: NewReviewCard[]): Promise<number>
   /**
-   * Gives pattern cards (#94) their next noun, each only if its card is still
-   * as it was read: of two sessions started at once the first decides.
-   * Resolves to the noun each card then has, by card id.
+   * Gives pattern cards (#94) their next noun, and adjective (#95), each only
+   * if its card is still as it was read: of two sessions started at once the
+   * first decides. Resolves to the words each card then has, by card id.
    */
-  setNouns(learnerId: LearnerId, next: readonly NextNoun[]): Promise<Map<ReviewCardId, WordId>>
+  setPatternWords(learnerId: LearnerId, next: readonly NextPatternWords[]): Promise<Map<ReviewCardId, PatternWords>>
+  /** Which of these cards were ever answered right (hard, good or easy), from the review log. */
+  findAnsweredRight(learnerId: LearnerId, cardIds: readonly ReviewCardId[]): Promise<ReviewCardId[]>
   /**
    * Writes the card's new state and its review log entry together, only if
    * the card is still in the `before` state (counted by its reviews) and

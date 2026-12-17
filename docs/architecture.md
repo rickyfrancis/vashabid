@@ -660,8 +660,8 @@ a word: the article and noun in one case (*mit ___ (die Frau)*, Dativ, definite
   imported cell's in the pattern's gender, indefinite ones the same noun form
   after a fixed article table (a noun declined like an adjective has its own
   after *ein*: *ein Bestes*). A noun whose article Wörter brackets
-  (*(das) Deutsch*) fits none. Another kind of pattern (#95) adds its keys after
-  these and answers through the same function.
+  (*(das) Deutsch*) fits none. The adjective endings (#95, below) are a second
+  set of keys, introduced after these.
 - **Stored in `review_cards`**: card type `pattern`, `word` null, `pattern` (the
   key, text) and `noun` (the noun it asks with now). A check
   (`review_cards_word_or_pattern_check`) refuses a card with both a word and a
@@ -691,6 +691,42 @@ a word: the article and noun in one case (*mit ___ (die Frau)*, Dativ, definite
   queries it made before.
 - **Screen** (`pattern-card.tsx`): the typed fields and the checked answer of
   the form cards, with one field, described by the question for screen readers.
+
+#### Adjective endings (#95)
+
+Pattern cards also ask for an adjective's ending: *mit einer ___ Frau (gut)* →
+*guten*. Card type, option, daily limit, grading and log are those above.
+
+- **Patterns** (`adjective-patterns.ts`):
+  `adjective:<weak|mixed|strong>:<case>:<gender or plural>`, 48 in all, after
+  the article patterns. `askAdjectivePattern(key, noun, adjective)` takes the
+  adjective's forms from its imported declension, the article taken off; a cell
+  in which any listed form isn't one word after that article isn't used.
+- **Nothing shows the ending.** The question has the noun without its
+  nominative article (*der Wein* would give *guter Wein* away), and no English.
+  Not asked: an adjective whose basic form is the answer (*die ___ Frau
+  (müde)*), and nouns declined like adjectives (*ein ___ Beamter*).
+- **No wrong German.** A strong genitive needs a noun with its own -s (*wegen
+  guten Wetters*, not *guten Jungen*). Words Wörter gives endings that standard
+  German doesn't (*rosa, orange, okay, leid* and the like) aren't asked, and
+  *verschieden, zahlreich* and the like only in the plural.
+- **The pair** (`adjective-cards.ts`, `AdjectivePairs`): a collocation (not a
+  weak one, listed with either word) whose two words are in the vocabulary;
+  else a noun of the vocabulary with one of six adjectives that suit most
+  nouns, in the vocabulary or not. It changes after a right answer: another
+  collocation first, and another noun before the same.
+- **Stored**: `adjective` beside `noun`, on the card and its log entries. A
+  check on both tables (`review_cards_adjective_check`,
+  `review_logs_adjective_check`) wants one exactly where the pattern starts
+  with `adjective:`. An answer names both words: another pair is `not-found`.
+- **Introduction**: in the order of the keys, in the slots the article patterns
+  leave, once three nouns fit. All but the nominative wait until an article
+  pattern of the same case and gender was answered right once: the definite one
+  for weak and strong, the indefinite one for mixed. The card says so while its
+  last rating is still on it; else the review log is asked, in one query.
+- **Reading the adjectives** (`PayloadPatternAdjectives`): one query more than
+  the nouns', made only when an adjective card is due or one may be introduced,
+  so not while the article patterns take every slot.
 
 ### Retired words and coverage
 

@@ -334,7 +334,9 @@ _Avoid_: drill, conjugation card, typing card
 **Pattern**:
 A grammar rule that all nouns of one gender share, scheduled as one thing to learn: the article and noun in one case
 (accusative, dative, genitive), for one gender or the plural, with the definite or the indefinite article (*kein* in the
-plural). There are 24.
+plural); or an adjective's ending, in one declension (weak, mixed, strong) and case (the nominative too), for one gender
+or the plural. There are 24 of the first kind, the **article patterns**, and 48 of the second, the **adjective
+patterns**.
 _Avoid_: rule, gender rule (predicts a noun's gender), collocation pattern (the parts of speech in a collocation)
 
 **Pattern card**:
@@ -342,7 +344,10 @@ A review card about a pattern and no word: a noun after a preposition that takes
 definite), its article and noun typed (*der Frau*) and graded like a form card. The noun comes from the learner's
 vocabulary, known words included, and changes after every right answer when another fits. One per pattern per learner,
 with its own schedule, made once three nouns fit. It comes with the form card option, shares its daily limit and doesn't
-count toward any word's learning stage.
+count toward any word's learning stage. An **adjective card** asks for an adjective's ending the same way (*mit einer
+___ Frau (gut)* → *guten*), with a noun and an adjective Wörter lists as a collocation when the vocabulary has both,
+else with a noun and an adjective that suits most nouns (*gut, neu, alt, groß, klein, schön*); it is made once its
+article pattern (same case and gender) was answered right, a nominative one without waiting.
 _Avoid_: case card, article card, declension card
 
 **Present change**:
