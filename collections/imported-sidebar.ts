@@ -3,15 +3,24 @@ import type { Field, FieldAccess } from 'payload'
 import { isAdminField } from '../src/lib/payload/access'
 import { createImportBookkeepingFields } from '../src/lib/payload/fields'
 
-/** The import key: written only by the Wörter import (`overrideAccess`). */
+/** The import key: written only by the imports (`overrideAccess`). */
 export const writtenByWorterImport: FieldAccess = () => false
 
 /**
- * The sidebar every imported collection of #33 shares: the public lifecycle
+ * The sidebar the imported collections of #33 and the exam import share: the public lifecycle
  * (archive instead of deleting), the read-only import key and the import's
  * bookkeeping.
  */
-export function importedSidebar({ archived, importKey }: { archived: string; importKey: string }): Field {
+export function importedSidebar({
+  archived,
+  importKey,
+  names,
+}: {
+  archived: string
+  importKey: string
+  /** The import that writes the collection; the Wörter import unless named. */
+  names?: Parameters<typeof createImportBookkeepingFields>[0]
+}): Field {
   return {
     type: 'collapsible',
     admin: { initCollapsed: false, position: 'sidebar' },
@@ -39,7 +48,7 @@ export function importedSidebar({ archived, importKey }: { archived: string; imp
         label: 'Import key',
         unique: true,
       },
-      ...createImportBookkeepingFields(),
+      ...createImportBookkeepingFields(names),
     ],
     label: 'Review and publishing',
   }

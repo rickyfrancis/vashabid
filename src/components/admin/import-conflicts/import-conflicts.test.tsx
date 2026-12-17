@@ -20,6 +20,7 @@ const openView: ConflictView = {
   resolvedBy: null,
   status: 'open',
   title: 'der Mann',
+  source: 'Wörter',
   worterVersion: 'db-2026-12-01',
 }
 
@@ -41,6 +42,15 @@ describe('the conflict panel', () => {
     ])
     expect(within(panel).getByRole('button', { name: "Take Wörter's version" })).toBeVisible()
     expect(within(panel).getByRole('button', { name: 'Keep mine' })).toBeVisible()
+  })
+
+  test('names the exam bundle where that brings the values', () => {
+    render(<ConflictPanel view={{ ...openView, source: 'the exam bundle', worterVersion: '1f2e3d4c5b6a' }} />)
+
+    const panel = screen.getByRole('region', { name: 'Import conflict' })
+    expect(panel).toHaveTextContent('Import conflict: the exam bundle 1f2e3d4c5b6a brings other values')
+    expect(panel).not.toHaveTextContent('Wörter')
+    expect(within(panel).getByRole('button', { name: "Take the exam bundle's version" })).toBeVisible()
   })
 
   test('on the conflict page it links the document', () => {
@@ -104,7 +114,7 @@ describe('the conflict action buttons', () => {
       ),
     )
     const reload = vi.fn()
-    render(<ConflictActionButtons conflictID={12} incomingFingerprint="f1" onDone={reload} />)
+    render(<ConflictActionButtons conflictID={12} incomingFingerprint="f1" onDone={reload} source="Wörter" />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Keep mine' }))
 

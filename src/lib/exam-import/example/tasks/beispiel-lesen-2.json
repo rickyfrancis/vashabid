@@ -1,0 +1,89 @@
+{
+  "key": "beispiel-lesen-2",
+  "part": "lesen-2",
+  "title": "Anzeigen: Kurse und Hilfe",
+  "topic": "freizeit",
+  "level": "B1",
+  "pool": "form-99",
+  "texts": [
+    {
+      "heading": "Schwimmen für Erwachsene",
+      "body": "Sie können noch nicht schwimmen? In kleinen Gruppen lernen Sie es ohne Stress. Immer dienstags um 19 Uhr im Hallenbad Nord."
+    },
+    {
+      "heading": "Rad & Tat",
+      "body": "Wir reparieren Ihr Fahrrad nicht, wir zeigen Ihnen, wie es geht! Werkzeug ist da. Jeden Samstag, Eintritt frei."
+    },
+    {
+      "heading": "Nachhilfe Mathematik",
+      "body": "Student gibt Schülern ab Klasse 5 Nachhilfe in Mathematik und Physik, auch am Wochenende. Ich komme gern zu Ihnen nach Hause."
+    },
+    {
+      "heading": "Chor Klangfarben",
+      "body": "Wir singen Lieder aus der ganzen Welt. Noten lesen müssen Sie nicht können. Proben am Mittwochabend in der Schule am Park."
+    },
+    {
+      "heading": "Kochen wie im Urlaub",
+      "body": "An einem Abend kochen Sie mit unserem Koch ein Menü aus Italien, Vietnam oder Marokko. Preis mit Essen und Getränken: 45 Euro."
+    },
+    {
+      "heading": "Haus-Engel",
+      "body": "Wir gießen Ihre Blumen, leeren den Briefkasten und füttern die Katze, während Sie verreist sind. Rufen Sie rechtzeitig an!"
+    },
+    {
+      "heading": "Computer leicht gemacht",
+      "body": "Kurs für Seniorinnen und Senioren: E-Mails schreiben, im Internet suchen, Fotos speichern. Vormittags, Geräte sind vorhanden."
+    },
+    {
+      "heading": "Umzug Blitz",
+      "body": "Zwei starke Männer, ein großer Wagen: Wir bringen Ihre Möbel schnell und günstig in die neue Wohnung. Auch am Samstag."
+    }
+  ],
+  "items": [
+    {
+      "type": "match",
+      "prompt": "Frau Petrov fährt drei Wochen in die Ferien und sucht jemanden für ihre Pflanzen.",
+      "answer": "f",
+      "explanation": {
+        "english": "The service in ad f waters the flowers while people are away.",
+        "german": "In Anzeige f gießt jemand die Blumen, wenn man nicht zu Hause ist."
+      }
+    },
+    {
+      "type": "match",
+      "prompt": "Herr Sander singt gern, kann aber keine Noten lesen.",
+      "answer": "d",
+      "explanation": {
+        "english": "The choir in ad d says that nobody needs to read music.",
+        "german": "Im Chor (Anzeige d) muss man keine Noten lesen können."
+      }
+    },
+    {
+      "type": "match",
+      "prompt": "Frau Yilmaz möchte ihr Fahrrad in eine Werkstatt bringen und repariert abholen.",
+      "answer": "x",
+      "explanation": {
+        "english": "Ad b does not repair bikes: it only shows people how to do it themselves. No other ad fits.",
+        "german": "In Anzeige b muss man sein Fahrrad selbst reparieren. Das möchte Frau Yilmaz nicht. Keine Anzeige passt."
+      }
+    },
+    {
+      "type": "match",
+      "prompt": "Die Tochter von Familie Berg ist 13 und hat Probleme in Physik.",
+      "answer": "c",
+      "explanation": {
+        "english": "The student in ad c helps pupils with mathematics and physics.",
+        "german": "Der Student in Anzeige c hilft auch in Physik."
+      }
+    },
+    {
+      "type": "match",
+      "prompt": "Herr Wolf ist 70 und möchte seinen Enkeln E-Mails schreiben.",
+      "answer": "g",
+      "explanation": {
+        "english": "The course in ad g is for older people and covers writing emails.",
+        "german": "Der Kurs in Anzeige g ist für ältere Menschen. Dort lernt man, E-Mails zu schreiben."
+      }
+    }
+  ]
+}

@@ -134,7 +134,7 @@ pnpm run ci        # Full CI pipeline: lint → test → build → seed → e2e
 ```
 
 The CI pipeline runs the idempotent seed command after the production build and
-before Playwright. In GitHub Actions this initializes the disposable PostgreSQL
+before Playwright. In GitHub Actions this initializes each job's disposable PostgreSQL
 service while `DATABASE_PUSH=true`; the subsequent `next start` process still
 runs with production schema push disabled. Staging and production deployments
 continue to use committed migrations rather than schema push or CI seeding.
@@ -165,7 +165,10 @@ FEEDBACK_RATE_LIMIT=1000 SIGNUP_RATE_LIMIT=1000 LOGIN_RATE_LIMIT=1000 API_RATE_L
 servers of their own from the last production build, on free ports, to test settings. Run `pnpm build` first; without a build they are skipped.
 
 Use `pnpm run ci` because `pnpm ci` is pnpm's built-in frozen-install command.
-The package script is the verification pipeline used by GitHub Actions. Coolify
+It runs every check one after another. GitHub Actions runs the same steps in
+parallel jobs (`.github/workflows/ci.yml`): lint, the unit tests in 2 shards and
+the browser tests in 5, each on a database of its own. The last job, `verify`,
+passes only if all of them did. A step added to one belongs in the other. Coolify
 builds the application with `pnpm build`; its production start command applies
 pending migrations before starting Next.js.
 
@@ -430,6 +433,18 @@ build instead. Keep migration files small.
 The German content comes from the Wörter import, a one-off command run in the
 app container after a deploy (backup first, `DATABASE_PUSH=false`, a 4 GB Node
 heap). Follow the runbook: [`docs/runbooks/worter-import.md`](docs/runbooks/worter-import.md).
+
+### Exam tasks
+
+The exam tasks are not in this repository (ADR 0008). They come from a private folder, described in
+[`docs/exam-bundle.md`](docs/exam-bundle.md):
+
+```bash
+pnpm exam:check <folder>    # finds mistakes; needs no database
+pnpm import:exam <folder>   # checks, then imports; run it again after every change
+```
+
+The seed loads a small invented example. The first real import retires it, and later seeds leave it retired.
 
 ## VPS Postgres hardening
 

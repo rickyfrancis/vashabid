@@ -1,5 +1,5 @@
-import type { BundleCollection } from './bundle'
 import { fingerprintFields, importFingerprint, matchesFingerprint } from './fingerprint'
+import type { ImportedCollectionSlug } from './imported-slugs'
 
 type Data = Record<string, unknown>
 
@@ -7,17 +7,17 @@ type Data = Record<string, unknown>
  * Import key → Payload id of the collections loaded before this one, for
  * relations between imported documents (a noun's gender rule).
  */
-export type ImportReferences = Partial<Record<BundleCollection, Map<string, number>>>
+export type ImportReferences = Partial<Record<ImportedCollectionSlug, Map<string, number>>>
 
 /**
- * What a collection declares to take part in Wörter re-imports: its import
+ * What a collection declares to take part in re-imports (Wörter's, and the exam import's): its import
  * key (on every prepared row), the data the import writes and how to read the
  * imported fields back from a stored document. The update rules
  * (`loadImportedCollection`) and the edited flag (`computeEdited`) are built
  * once on top of it, for every imported collection.
  */
 export interface ImportedCollection<TRow extends { importKey: string }> {
-  collection: BundleCollection
+  collection: ImportedCollectionSlug
   /** The new document: published, with its create-only fields (a locked slug). */
   createData(row: TRow, references: ImportReferences): Data
   /**
