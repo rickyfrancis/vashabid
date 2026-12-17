@@ -46,6 +46,7 @@ import * as migration_20261217_080256_issue_95_adjective_cards from './20261217_
 import * as migration_20261217_114249_issue_87_shadowed_sentences from './20261217_114249_issue_87_shadowed_sentences';
 import * as migration_20261217_173614_issue_130_invitations_and_features from './20261217_173614_issue_130_invitations_and_features';
 import * as migration_20261217_183449_issue_132_exam_tasks from './20261217_183449_issue_132_exam_tasks';
+import * as migration_20261217_184501_issue_131_ai from './20261217_184501_issue_131_ai';
 
 export const migrations = [
   {
@@ -286,6 +287,11 @@ export const migrations = [
   {
     up: migration_20261217_183449_issue_132_exam_tasks.up,
     down: migration_20261217_183449_issue_132_exam_tasks.down,
-    name: '20261217_183449_issue_132_exam_tasks'
+    name: '20261217_183449_issue_132_exam_tasks',
+  },
+  {
+    up: migration_20261217_184501_issue_131_ai.up,
+    down: migration_20261217_184501_issue_131_ai.down,
+    name: '20261217_184501_issue_131_ai'
   },
 ];
