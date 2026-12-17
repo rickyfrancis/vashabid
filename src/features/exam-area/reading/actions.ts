@@ -5,12 +5,19 @@ import { notFound } from 'next/navigation'
 import { requireFeature } from '@/features/account-features/require-feature.server'
 import { redirect } from '@/features/i18n/navigation'
 import { defaultLocale, isLocale } from '@/features/i18n/types'
+import { kindOf } from '@/lib/error-kind'
 import { readingServiceFor } from './service'
 
 /** Begins a task, or goes on with its open attempt. The task is only shown there. */
-export async function beginReading(task: number, mode: string, locale: string): Promise<void> {
+export async function beginReading(task: number, mode: string, locale: string): Promise<{ kind: 'failed' }> {
   const { user } = await requireFeature('exam')
-  const attempt = await readingServiceFor(user).items.begin(task, mode, new Date())
+  let attempt: null | number
+  try {
+    attempt = await readingServiceFor(user).items.begin(task, mode, new Date())
+  } catch (error) {
+    console.error(`A reading task could not begin (${kindOf(error)}).`)
+    return { kind: 'failed' }
+  }
   if (attempt === null) notFound()
-  redirect({ href: `/exam/practise/reading/attempt/${attempt}`, locale: isLocale(locale) ? locale : defaultLocale })
+  return redirect({ href: `/exam/practise/reading/attempt/${attempt}`, locale: isLocale(locale) ? locale : defaultLocale })
 }

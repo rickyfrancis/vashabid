@@ -6,6 +6,7 @@ import type { Where } from 'payload'
 
 import { practicePool, type ExamPart } from '@/features/exam/parts'
 import type { ActingLearner } from '@/features/learning/repository'
+import { kindOf } from '@/lib/error-kind'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import { siteDay, storedDay } from '../days'
 import { earliestOpenDeadline, isOver, type AttemptMode, type GivenAnswers, type ItemResults } from './rules'
@@ -57,6 +58,18 @@ interface DrizzleExecutor {
   execute(query: unknown): Promise<{ rows: Record<string, unknown>[] }>
 }
 
+/**
+ * An error of drizzle or Postgres holds what was to be written: answers and results. Pages write too, when the time is
+ * over, and Next.js logs an error of a page whole. So only its kind leaves this file.
+ */
+async function withoutAnswers<T>(work: Promise<T>): Promise<T> {
+  try {
+    return await work
+  } catch (error) {
+    throw new Error(`An attempt at an exam task could not be read or written (${kindOf(error)}).`)
+  }
+}
+
 const dateOf = (value: unknown) => (value ? new Date(value as string) : null)
 
 /**
@@ -75,6 +88,10 @@ export class PayloadItemAttempts {
 
   private async drizzle() {
     return ((await this.payload()).db as unknown as { drizzle: DrizzleExecutor & { transaction<T>(work: (tx: DrizzleExecutor) => Promise<T>): Promise<T> } }).drizzle
+  }
+
+  private async execute(query: unknown) {
+    return withoutAnswers((await this.drizzle()).execute(query))
   }
 
   private async findWhere(where: Where): Promise<StoredItemAttempt[]> {
@@ -127,14 +144,13 @@ export class PayloadItemAttempts {
     part: ExamPart
     task: number
   }): Promise<null | number> {
-    const drizzle = await this.drizzle()
-    await drizzle.execute(sql`
+    await this.execute(sql`
       UPDATE "exam_attempts" SET "mode" = ${mode}, "asked" = ${JSON.stringify(asked)}::jsonb, "day" = ${storedDay(siteDay(now))}::timestamptz,
         "started_at" = ${now.toISOString()}::timestamptz, "deadline" = ${deadline?.toISOString() ?? null}::timestamptz, "updated_at" = now()
       WHERE "learner_id" = ${this.learnerId} AND "kind" = 'items' AND "task_id" = ${task} AND "finished_at" IS NULL
         AND "mode" = 'practice' AND "answers" = '{}'::jsonb
     `)
-    await drizzle.execute(sql`
+    await this.execute(sql`
       INSERT INTO "exam_attempts" ("learner_id", "kind", "task_id", "part", "mode", "attempt_number", "asked", "answers", "day", "started_at", "deadline", "updated_at", "created_at")
       SELECT ${this.learnerId}, 'items', ${task}, ${part}, ${mode}, coalesce(max("attempt_number"), 0) + 1, ${JSON.stringify(asked)}::jsonb, '{}'::jsonb,
         ${storedDay(siteDay(now))}::timestamptz, ${now.toISOString()}::timestamptz, ${deadline?.toISOString() ?? null}::timestamptz, now(), now()
@@ -148,7 +164,7 @@ export class PayloadItemAttempts {
 
   /** Adds answers to an open attempt in one statement; null when it is finished, over or not there. */
   async save(id: number, changes: GivenAnswers, now: Date): Promise<null | { answers: GivenAnswers; deadline: Date | null }> {
-    const { rows } = await (await this.drizzle()).execute(sql`
+    const { rows } = await this.execute(sql`
       UPDATE "exam_attempts" SET "answers" = coalesce("answers", '{}'::jsonb) || ${JSON.stringify(changes)}::jsonb, "updated_at" = now()
       WHERE "id" = ${id} AND "learner_id" = ${this.learnerId} AND "kind" = 'items' AND "finished_at" IS NULL
         AND ("deadline" IS NULL OR "deadline" >= ${earliestOpenDeadline(now).toISOString()}::timestamptz)
@@ -163,7 +179,8 @@ export class PayloadItemAttempts {
    * meanwhile, so an answer from another window is either in the result or refused.
    */
   async finish(id: number, changes: GivenAnswers, grade: (answers: GivenAnswers) => ItemResults, now: Date): Promise<void> {
-    await (await this.drizzle()).transaction(async (tx) => {
+    const drizzle = await this.drizzle()
+    await withoutAnswers(drizzle.transaction(async (tx) => {
       const { rows } = await tx.execute(sql`
         SELECT "answers", "deadline" FROM "exam_attempts"
         WHERE "id" = ${id} AND "learner_id" = ${this.learnerId} AND "kind" = 'items' AND "finished_at" IS NULL FOR UPDATE
@@ -178,6 +195,6 @@ export class PayloadItemAttempts {
           "finished_at" = ${end.toISOString()}::timestamptz, "updated_at" = now()
         WHERE "id" = ${id}
       `)
-    })
+    }))
   }
 }

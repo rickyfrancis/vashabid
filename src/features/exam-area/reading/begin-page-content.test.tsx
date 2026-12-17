@@ -36,3 +36,14 @@ test('what was wrong can be done alone once it is due, and a repetition is calle
   await press('Only what was wrong (2 questions)')
   expect(beginReading.mock.calls[0].slice(0, 3)).toEqual([21, 'again', 'en'])
 })
+
+test('when it could not begin, the page says so and the same button tries again', async () => {
+  beginReading.mockResolvedValueOnce({ kind: 'failed' })
+  show()
+  expect(screen.queryByRole('alert')).toBeNull()
+  await press('As in the exam')
+  expect(screen.getByRole('alert')).toHaveTextContent('That did not work. Please try again.')
+  await press('As in the exam')
+  expect(beginReading).toHaveBeenCalledTimes(2)
+  expect(screen.queryByRole('alert')).toBeNull()
+})

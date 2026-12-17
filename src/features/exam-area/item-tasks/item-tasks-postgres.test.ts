@@ -1,4 +1,6 @@
 // @vitest-environment node
+import { inspect } from 'node:util'
+
 import { sql } from '@payloadcms/db-postgres/drizzle'
 import type { Payload } from 'payload'
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
@@ -100,6 +102,20 @@ describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postg
         },
         kind: 'finished',
       })
+    })
+
+    test('an error of the database names no answer: such errors are logged whole', async () => {
+      const { PayloadItemAttempts } = await import('./repository')
+      const attempts = new PayloadItemAttempts({ id: learner.id }, async () => payload)
+      const id = await begin(learner, 'beispiel-lesen-3')
+      // Postgres takes no such character.
+      const answers = { 0: 'what I chose\u0000' }
+      for (const write of [() => attempts.save(id, answers, morning), () => attempts.finish(id, answers, () => ({}), morning)]) {
+        const error: Error = await write().then(() => expect.fail('it was written'), (reason) => reason)
+        expect(inspect(error, { depth: 10, showHidden: true })).not.toContain('what I chose')
+        expect(error.message).toBe('An attempt at an exam task could not be read or written (22P05).')
+      }
+      expect((await serviceOf(learner).attempt(id, morning))).toMatchObject({ answers: {}, kind: 'open' })
     })
 
     test('before checking, no right answer and no explanation is in anything that comes back, nor in the API', async () => {

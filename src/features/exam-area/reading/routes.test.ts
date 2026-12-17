@@ -1,12 +1,13 @@
 // @vitest-environment node
-import { beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import { POST } from '../../../../app/(frontend)/[locale]/exam/practise/reading/attempt/[attempt]/answers/route'
 import { GET } from '../../../../app/(frontend)/[locale]/exam/practise/reading/words/[slug]/route'
+import { beginReading } from './actions'
 
 const { getSession, service } = vi.hoisted(() => ({
   getSession: vi.fn(),
-  service: { items: { finish: vi.fn(), save: vi.fn() }, result: vi.fn(), wordMeaning: vi.fn() },
+  service: { items: { begin: vi.fn(), finish: vi.fn(), save: vi.fn() }, result: vi.fn(), wordMeaning: vi.fn() },
 }))
 vi.mock('@/features/auth/session.server', () => ({ getSession }))
 vi.mock('./service', () => ({ readingServiceFor: () => service }))
@@ -19,6 +20,7 @@ const send = async (body: unknown, attempt = '11') => {
   return { body: await response.json(), caches: response.headers.get('cache-control'), status: response.status }
 }
 
+afterEach(() => void vi.restoreAllMocks())
 beforeEach(() => {
   getSession.mockReset().mockResolvedValue(learner)
   service.items.save.mockReset().mockResolvedValue({ answers: { 0: 'a' }, kind: 'open', msLeft: null })
@@ -55,6 +57,34 @@ test.each([
 test.each(['no json', 'null', '7'])('a body that is no answer is refused: %s', async (body) => {
   expect((await send(body)).status).toBe(400)
   expect(service.items.save).not.toHaveBeenCalled()
+})
+
+test('when something breaks, the page is told so, and the log holds nothing of the answers', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const broken = Object.assign(new Error('Failed query: update … params: what I chose'), { cause: { code: '08006' }, params: ['what I chose'] })
+  const failed = { body: { kind: 'failed' }, caches: 'private, no-store', status: 500 }
+
+  service.items.save.mockRejectedValueOnce(broken)
+  expect(await send({ answers: { 0: 'what I chose' } })).toEqual(failed)
+  service.items.finish.mockRejectedValueOnce(broken)
+  expect(await send({ answers: { 0: 'what I chose' }, end: true })).toEqual(failed)
+  service.result.mockRejectedValueOnce(broken)
+  expect(await send({ answers: { 0: 'what I chose' }, end: true })).toEqual(failed)
+  getSession.mockRejectedValueOnce(broken)
+  expect(await send({ answers: { 0: 'what I chose' } })).toEqual(failed)
+  service.wordMeaning.mockRejectedValueOnce(broken)
+  expect((await GET(new Request('http://localhost/x'), { params: Promise.resolve({ slug: 'kalt' }) })).status).toBe(500)
+  service.items.begin.mockRejectedValueOnce(broken)
+  expect(await beginReading(21, 'practice', 'en')).toEqual({ kind: 'failed' })
+
+  expect(log.mock.calls).toEqual([
+    ['Answers to a reading task could not be kept (08006).'],
+    ['Answers to a reading task could not be kept (08006).'],
+    ['Answers to a reading task could not be kept (08006).'],
+    ['Answers to a reading task could not be kept (08006).'],
+    ['The meaning of a word could not be read (08006).'],
+    ['A reading task could not begin (08006).'],
+  ])
 })
 
 test('a word that has no page has no meaning', async () => {
