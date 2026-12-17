@@ -48,8 +48,8 @@ const everything = [
 
 const TAGS = 105
 
-/** Payload's own store and what the emails need (#107), which nobody may read over the API. */
-const closed: CollectionSlug[] = ['account-links', 'email-counts', 'payload-kv']
+/** Payload's own store, what the emails need (#107) and the sum of the AI's costs (#131), which nobody may read over the API. */
+const closed: CollectionSlug[] = ['account-links', 'ai-spending', 'email-counts', 'payload-kv']
 
 describe.skipIf(!url)('what one API request may read (real Postgres)', () => {
   let payload: Payload
