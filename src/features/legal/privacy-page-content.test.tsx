@@ -11,6 +11,7 @@ import { routing } from '@/features/i18n/routing'
 import { SUPPORT_MODE_COOKIE, SUPPORT_MODE_COOKIE_MAX_AGE } from '@/features/i18n/support-mode'
 import { LEARNING_OPTIONS_COOKIE, LEARNING_OPTIONS_COOKIE_MAX_AGE } from '@/features/learning-options/options'
 import { API_RATE_LIMIT_WINDOW_MS } from '@/lib/api-limits/limits'
+import { SAMPLE_DAYS } from '@/features/voice-samples/steps'
 import { contentSecurityPolicy } from '@/lib/security-headers'
 import { screen, within } from '@/test/render'
 import { PrivacyPageContent } from './privacy-page-content'
@@ -200,6 +201,7 @@ describe('the account data in the privacy policy', () => {
     'review-logs': /each answer you gave in a review/,
     'shadowed-sentences': /sentences you shadowed on each day and how hard you found them/,
     vocabulary: /vocabulary/,
+    'voice-samples': /voice samples you sent/,
   }
   // Editors' and admins' work in the admin area, not a learner's data.
   const editorial = ['import-conflicts', 'payload-locked-documents', 'payload-preferences']
@@ -214,8 +216,9 @@ describe('the account data in the privacy policy', () => {
 
   test('says that deletion leaves copies in backups, and what becomes of reports', () => {
     renderIn('en', <PrivacyPageContent operator={null} />)
-    expect(screen.getByText(/Copies in backups remain until those backups are replaced/)).toBeInTheDocument()
-    expect(screen.getByText(/Reports you sent while signed in stay, without the link to your account/)).toBeInTheDocument()
+    const account = screen.getByRole('region', { name: 'When you have an account' })
+    expect(account).toHaveTextContent(/Copies in backups remain until those backups are replaced/)
+    expect(account).toHaveTextContent(/Reports you sent while signed in stay, without the link to your account/)
   })
 })
 
@@ -223,9 +226,19 @@ describe('the microphone in the privacy policy', () => {
   test('has its own part: asked for only to record, the recording never sent or stored', () => {
     renderIn('en', <PrivacyPageContent operator={null} />)
     const part = screen.getByRole('region', { name: 'When you record yourself' })
-    expect(part).toHaveTextContent(/only on the shadowing page/)
+    expect(part).toHaveTextContent(/only on the shadowing page and, if it is switched on for your account, on the page for voice samples/)
     expect(part).toHaveTextContent(/asks for the microphone only when you choose to record/)
     expect(part).toHaveTextContent(/neither sent nor stored/)
+  })
+
+  test.each([
+    ['en', 'When you send voice samples', [/only when you have agreed and press “Send recording”/, /test how well speech recognition understands/, /Only you and admins can listen/, /no other service/, /deleted 30 days after you sent/, /at any time on that page/, /date you agreed/, /withdraw/]],
+    ['bn', 'যখন কণ্ঠের নমুনা পাঠান', [/সম্মতি/, /৩০ দিন/, /অ্যাডমিন/]],
+  ] as const)('says what becomes of voice samples (%s)', (locale, name, said) => {
+    renderIn(locale, <PrivacyPageContent operator={null} />)
+    const part = screen.getByRole('region', { name })
+    for (const text of said) expect(part).toHaveTextContent(text)
+    expect(SAMPLE_DAYS).toBe(30)
   })
 
   test('has it in Bangla too', () => {
