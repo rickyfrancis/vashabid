@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
-const mocks = vi.hoisted(() => ({ getSession: vi.fn(), keep: vi.fn(), sentencesForRequest: vi.fn() }))
+const mocks = vi.hoisted(() => ({ getSession: vi.fn(), keep: vi.fn(), rate: vi.fn(), sentencesForRequest: vi.fn() }))
 
 vi.mock('@/features/auth/session.server', () => ({ getSession: mocks.getSession }))
 vi.mock('@/features/learning/learner-state.server', () => ({
@@ -8,10 +8,10 @@ vi.mock('@/features/learning/learner-state.server', () => ({
 }))
 vi.mock('./shadowing.server', () => ({
   getShadowingSentences: mocks.sentencesForRequest,
-  shadowingService: () => ({ keep: mocks.keep }),
+  shadowingService: () => ({ keep: mocks.keep, rate: mocks.rate }),
 }))
 
-const { keepShadowedSentence, moreShadowingSentences } = await import('./shadowing-actions')
+const { keepShadowedSentence, moreShadowingSentences, rateShadowedSentence } = await import('./shadowing-actions')
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -21,10 +21,10 @@ beforeEach(() => {
 
 describe('keepShadowedSentence', () => {
   test("keeps it for the learner of the session, on the server's day, whatever the request says", async () => {
-    mocks.keep.mockResolvedValue('kept')
+    mocks.keep.mockResolvedValue({ record: 5 })
     const before = Date.now()
     const input = { day: '2020-01-01', learner: 99, rating: 'easy', ref: 'example-12' }
-    expect(await keepShadowedSentence(input as never)).toBe('kept')
+    expect(await keepShadowedSentence(input as never)).toEqual({ record: 5 })
     const [sentence, learner, now] = mocks.keep.mock.calls[0]
     expect(sentence).toEqual({ rating: 'easy', ref: 'example-12' })
     expect(learner).toEqual({ collection: 'users', id: 7 })
@@ -42,6 +42,26 @@ describe('keepShadowedSentence', () => {
     mocks.keep.mockRejectedValue(new Error('database down'))
     expect(await keepShadowedSentence({ rating: null, ref: 'example-12' })).toBe('error')
     expect(await keepShadowedSentence(null as never)).toBe('error')
+  })
+})
+
+describe('rateShadowedSentence', () => {
+  test('rates a record for the learner of the session, and passes on nothing else the request says', async () => {
+    mocks.rate.mockResolvedValue({ record: 5 })
+    const input = { day: '2020-01-01', learner: 99, rating: 'easy', record: 5, ref: 'example-12' }
+    expect(await rateShadowedSentence(input as never)).toEqual({ record: 5 })
+    expect(mocks.rate.mock.calls).toEqual([[{ rating: 'easy', record: 5 }, { collection: 'users', id: 7 }]])
+    expect(mocks.keep).not.toHaveBeenCalled()
+  })
+
+  test('tells a learner whose session has ended, and answers an error when it cannot be saved', async () => {
+    mocks.rate.mockRejectedValue(new Error('database down'))
+    expect(await rateShadowedSentence({ rating: 'easy', record: 5 })).toBe('error')
+    expect(await rateShadowedSentence(null as never)).toBe('error')
+    mocks.getSession.mockResolvedValue(null)
+    mocks.rate.mockResolvedValue('visitor')
+    expect(await rateShadowedSentence({ rating: 'easy', record: 5 })).toBe('visitor')
+    expect(mocks.rate.mock.lastCall?.[1]).toBeNull()
   })
 })
 

@@ -42,7 +42,7 @@ export class InMemoryShadowingSentences implements ShadowingSentencesPort {
 
 /** Learners' shadowed sentences in memory, for tests: one per learner, sentence and day, as in Postgres. */
 export class InMemoryShadowedSentences implements ShadowedDaysPort, ShadowedSentencesPort {
-  private readonly kept = new Map<string, ShadowedSentence & { learner: string; rating: null | ShadowingRating }>()
+  private readonly kept = new Map<string, ShadowedSentence & { id: number; learner: string; rating: null | ShadowingRating }>()
 
   get count(): number {
     return this.kept.size
@@ -68,8 +68,17 @@ export class InMemoryShadowedSentences implements ShadowedDaysPort, ShadowedSent
       .sort((a, b) => a.day.localeCompare(b.day))
   }
 
-  async save(learnerId: LearnerId, { day, sentence }: ShadowedSentence, rating: null | ShadowingRating): Promise<void> {
+  async rate(learnerId: LearnerId, record: number, rating: ShadowingRating): Promise<boolean> {
+    const kept = [...this.kept.values()].find(({ id, learner }) => id === record && learner === String(learnerId))
+    if (kept) kept.rating = rating
+    return kept !== undefined
+  }
+
+  async save(learnerId: LearnerId, { day, sentence }: ShadowedSentence, rating: null | ShadowingRating): Promise<number> {
     const key = JSON.stringify([String(learnerId), sentence, day])
-    this.kept.set(key, { day, learner: String(learnerId), rating: rating ?? this.kept.get(key)?.rating ?? null, sentence })
+    const before = this.kept.get(key)
+    const id = before?.id ?? this.kept.size + 1
+    this.kept.set(key, { day, id, learner: String(learnerId), rating: rating ?? before?.rating ?? null, sentence })
+    return id
   }
 }

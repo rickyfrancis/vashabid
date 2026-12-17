@@ -10,7 +10,7 @@ import enMessages from '../../../messages/en.json'
 import { FakeAudio } from './test-support'
 import type { ShadowingSentence, ShadowingSentences } from './types'
 
-const actions = vi.hoisted(() => ({ keepShadowedSentence: vi.fn(), moreShadowingSentences: vi.fn() }))
+const actions = vi.hoisted(() => ({ keepShadowedSentence: vi.fn(), moreShadowingSentences: vi.fn(), rateShadowedSentence: vi.fn() }))
 vi.mock('./shadowing-actions', () => actions)
 vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => (
@@ -62,7 +62,8 @@ async function shadowOne() {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  actions.keepShadowedSentence.mockResolvedValue('kept')
+  actions.keepShadowedSentence.mockResolvedValue({ record: 31 })
+  actions.rateShadowedSentence.mockResolvedValue({ record: 31 })
   vi.stubGlobal(
     'Audio',
     vi.fn(function () {
@@ -192,14 +193,15 @@ describe('a shadowing session', () => {
 })
 
 describe('what is kept', () => {
-  test('is the rating the learner gives', async () => {
+  test('is the rating the learner gives, in the record of the sentence', async () => {
     open()
     click('Start shadowing')
     await shadowOne()
     const rating = screen.getByRole('group', { name: 'How was it?' })
     fireEvent.click(within(rating).getByRole('button', { name: 'Hard' }))
     expect(within(rating).getByRole('button', { name: 'Hard' })).toHaveAttribute('aria-pressed', 'true')
-    expect(actions.keepShadowedSentence).toHaveBeenLastCalledWith({ rating: 'hard', ref: 'example-1' })
+    await waitFor(() => expect(actions.rateShadowedSentence.mock.calls).toEqual([[{ rating: 'hard', record: 31 }]]))
+    expect(actions.keepShadowedSentence).toHaveBeenCalledTimes(1)
   })
 
   test('is tried again when it could not be saved', async () => {

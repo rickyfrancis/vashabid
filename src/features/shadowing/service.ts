@@ -34,7 +34,7 @@ export class ShadowingService {
 
   /**
    * Keeps that the learner shadowed a sentence today, with their rating if
-   * they gave one. The learner comes from the session and the day from the
+   * they gave one before it was kept. The learner comes from the session and the day from the
    * server's clock; the sentence must be one a session can have.
    */
   async keep(input: { rating: unknown; ref: unknown }, learner: ActingLearner | null, now: Date): Promise<KeepOutcome> {
@@ -45,9 +45,22 @@ export class ShadowingService {
     if (!sentence) return 'error'
 
     const shadowed = { day: utcDay(now), sentence: sentenceIdentity(sentence.germanSentence) }
-    await this.shadowedBy(learner).save(learner.id, shadowed, input.rating)
-    return 'kept'
+    return { record: await this.shadowedBy(learner).save(learner.id, shadowed, input.rating) }
+  }
+
+  /**
+   * Rates what the learner has shadowed, in the record `keep` answered: a
+   * rating given after midnight belongs to the day before. It only changes a
+   * record the learner has, so a request cannot make one for another day.
+   */
+  async rate(input: { rating: unknown; record: unknown }, learner: ActingLearner | null): Promise<KeepOutcome> {
+    if (!learner) return 'visitor'
+    const { rating, record } = input
+    if (!isRating(rating) || !isRecordId(record)) return 'error'
+    return (await this.shadowedBy(learner).rate(learner.id, record, rating)) ? { record } : 'error'
   }
 }
 
+/** Postgres' `integer`, which ids are. */
+const isRecordId = (value: unknown): value is number => Number.isInteger(value) && Number(value) > 0 && Number(value) < 2 ** 31
 const isRating = (value: unknown): value is ShadowingRating => (shadowingRatings as readonly unknown[]).includes(value)

@@ -158,7 +158,10 @@ test('a learner shadows ten sentences by keyboard, rates one, and sees them in t
   const first = await german.innerText()
   await page.keyboard.press('t')
   await expect(session(page).locator('p[lang="en"]:not([data-testid])')).toBeVisible()
+  // The rating names the record the server made of the sentence, never a day.
+  const rated = page.waitForResponse((response) => /^\[\{"rating":"hard","record":\d+\}\]$/.test(response.request().postData() ?? ''))
   await page.getByRole('button', { name: 'Hard' }).click()
+  expect(await (await rated).text()).toMatch(/\{"record":\d+\}/)
   await expect(page.getByRole('button', { name: 'Hard' })).toHaveAttribute('aria-pressed', 'true')
 
   await page.keyboard.press('n')

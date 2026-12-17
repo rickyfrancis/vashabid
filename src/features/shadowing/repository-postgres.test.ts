@@ -161,7 +161,26 @@ describe.skipIf(!url)('shadowing (real Postgres)', () => {
     expect(await own.findShadowedDays(anna.id, '2026-12-15')).toHaveLength(2)
   })
 
+  test("a rating changes one existing record of the learner's, of its own day, and makes none", async () => {
+    const own = shadowedBy(ben)
+    const before = await own.save(ben.id, { day: '2026-11-17', sentence: 'Mitternacht.' }, null)
+    expect(await own.save(ben.id, { day: '2026-11-17', sentence: 'Mitternacht.' }, null)).toBe(before)
+    const after = await own.save(ben.id, { day: '2026-11-18', sentence: 'Mitternacht.' }, null)
+    const ratings = async () => {
+      const where = { sentence: { equals: 'Mitternacht.' } }
+      const { docs } = await payload.find({ collection: 'shadowed-sentences', depth: 0, overrideAccess: true, sort: 'day', where })
+      return docs.map(({ day, id, rating }) => [id, day.slice(0, 10), rating])
+    }
+
+    expect(await own.rate(ben.id, before, 'hard')).toBe(true)
+    expect(await ratings()).toEqual([[before, '2026-11-17', 'hard'], [after, '2026-11-18', null]])
+    expect(await own.rate(ben.id, after + 1000, 'easy')).toBe(false)
+    expect(await shadowedBy(anna).rate(anna.id, after, 'easy')).toBe(false)
+    expect(await ratings()).toEqual([[before, '2026-11-17', 'hard'], [after, '2026-11-18', null]])
+  })
+
   test("never touches another learner's records", async () => {
+    await expect(shadowedBy(anna).rate(ben.id, 1, 'easy')).rejects.toThrow(/another learner/)
     await expect(shadowedBy(anna).save(ben.id, { day: '2026-12-17', sentence: 'x' }, null)).rejects.toThrow(/another learner/)
     await expect(shadowedBy(anna).findLastDays(ben.id)).rejects.toThrow(/another learner/)
     await expect(shadowedBy(anna).findShadowedDays(ben.id, '2026-12-17')).rejects.toThrow(/another learner/)

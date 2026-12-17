@@ -168,17 +168,28 @@ export class PayloadShadowedSentences implements ShadowedDaysPort, ShadowedSente
     return ((rows ?? []) as { day: Day; sentences: number | string }[]).map(({ day, sentences }) => ({ day, sentences: Number(sentences) }))
   }
 
+  async rate(learnerId: LearnerId, record: number, rating: ShadowingRating): Promise<boolean> {
+    const learner = this.own(learnerId)
+    const { rows } = await drizzleOf(await this.payload()).execute(sql`
+      UPDATE "shadowed_sentences" SET "rating" = ${rating}::"enum_shadowed_sentences_rating", "updated_at" = now()
+      WHERE "id" = ${record} AND "learner_id" = ${learner} RETURNING "id"
+    `)
+    return (rows ?? []).length > 0
+  }
+
   /**
    * One `INSERT … ON CONFLICT`: two requests at once meet the unique index on
    * learner, sentence and day, and one record stays.
    */
-  async save(learnerId: LearnerId, { day, sentence }: ShadowedSentence, rating: null | ShadowingRating): Promise<void> {
+  async save(learnerId: LearnerId, { day, sentence }: ShadowedSentence, rating: null | ShadowingRating): Promise<number> {
     const learner = this.own(learnerId)
-    await drizzleOf(await this.payload()).execute(sql`
+    const { rows } = await drizzleOf(await this.payload()).execute(sql`
       INSERT INTO "shadowed_sentences" ("learner_id", "sentence", "day", "rating", "updated_at", "created_at")
       VALUES (${learner}, ${sentence}, ${`${day}T00:00:00.000Z`}::timestamptz, ${rating}::"enum_shadowed_sentences_rating", now(), now())
       ON CONFLICT ("learner_id", "sentence", "day") DO UPDATE
       SET "rating" = coalesce(EXCLUDED."rating", "shadowed_sentences"."rating"), "updated_at" = now()
+      RETURNING "id"
     `)
+    return Number((rows as { id: number }[])[0].id)
   }
 }

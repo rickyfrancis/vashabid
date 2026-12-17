@@ -45,9 +45,11 @@ export interface ShadowedSentence {
 export interface ShadowedSentencesPort {
   /** The last day the learner shadowed each sentence. */
   findLastDays(learnerId: LearnerId): Promise<Map<string, Day>>
-  /** Keeps the day's one record; without a rating the one it has stays. */
-  save(learnerId: LearnerId, shadowed: ShadowedSentence, rating: null | ShadowingRating): Promise<void>
+  /** Rates a record of the learner's, of whatever day; false, and nothing is made, when they have no such record. */
+  rate(learnerId: LearnerId, record: number, rating: ShadowingRating): Promise<boolean>
+  /** Keeps the day's one record and answers its id; without a rating the one it has stays. */
+  save(learnerId: LearnerId, shadowed: ShadowedSentence, rating: null | ShadowingRating): Promise<number>
 }
 
-/** `visitor`: nothing was kept, also for a learner whose session has ended. */
-export type KeepOutcome = 'error' | 'kept' | 'visitor'
+/** The record something is kept in. `visitor`: nothing was kept, also for a learner whose session has ended. */
+export type KeepOutcome = 'error' | 'visitor' | { record: number }

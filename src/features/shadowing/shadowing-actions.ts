@@ -12,7 +12,7 @@ const SEEN_LIMIT = 1000
 
 /**
  * Keeps that the learner has shadowed a sentence today, and how they found
- * it. The learner comes from the session and the day from the server; the
+ * it if they said so before it was kept; answers the record to rate. The learner comes from the session and the day from the server; the
  * browser names the sentence. No page is revalidated: the session runs in the
  * browser, and the progress view reads the records when it is opened.
  */
@@ -23,6 +23,18 @@ export async function keepShadowedSentence(input: { rating: null | ShadowingRati
     return await shadowingService().keep({ rating, ref }, session ? actingUser(session) : null, new Date())
   } catch (error) {
     console.error('Could not keep a shadowed sentence', error)
+    return 'error'
+  }
+}
+
+/** Rates what `keepShadowedSentence` kept. The browser names the record, never a day. */
+export async function rateShadowedSentence(input: { rating: ShadowingRating; record: number }): Promise<KeepOutcome> {
+  try {
+    const session = await getSession()
+    const { rating, record } = input
+    return await shadowingService().rate({ rating, record }, session ? actingUser(session) : null)
+  } catch (error) {
+    console.error('Could not rate a shadowed sentence', error)
     return 'error'
   }
 }

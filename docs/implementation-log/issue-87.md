@@ -48,6 +48,10 @@ See "Shadowing (#87)" in `docs/architecture.md`. In short:
   disabled until then.
 - **Whatever the learner waits for can arrive after they have left.** More sentences did, and played on the next page.
   All news now carries the number of what it answers, and leaving always makes that number old.
+- **"Today" can change between two requests that belong together.** A rating after midnight UTC made a second record. The
+  first request now answers its record, and the rating names that; it can change a record but never make one.
+- **Stopped is not dropped.** The recorder kept the last attempt's audio until the next one. Whether memory is let go can
+  be tested: a `WeakRef` and the garbage collector, which Node turns on at run time.
 
 ## Measured on the full import
 
@@ -66,6 +70,7 @@ The number of queries depends on neither the vocabulary nor the number of senten
 ## Known follow-ups
 
 - The Bangla texts need a native check. They cover the interface only: the sentences' translations stay English (#43).
-- A rating given just after midnight UTC makes a record for the new day.
+- If a first save reached the server but its answer was lost, and the learner rates or tries again only after midnight
+  UTC, the sentence is kept for both days: the browser cannot know the record, and may not name a day.
 - The choice reads every recorded sentence for each session. That is fine at today's number of them; with many times
   more it would want a limit per batch.
