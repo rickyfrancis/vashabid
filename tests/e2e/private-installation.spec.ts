@@ -85,6 +85,14 @@ async function signInToAdmin(page: Page) {
   await expect(page).toHaveURL(/\/admin$/)
 }
 
+/** Payload takes a moment to check what was typed, and refuses to save until then. */
+async function saveAccount(page: Page) {
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(page.getByText('Updated successfully')).toBeVisible({ timeout: 2_000 })
+  }).toPass({ timeout: 15_000 })
+}
+
 test.describe('a visitor', () => {
   test('gets no page but those they need to sign in, and no search engine is to list any', async () => {
     expect(SITE_PAGES.filter((page) => OPEN.includes(page))).toEqual(OPEN)
@@ -232,7 +240,8 @@ test.describe('a visitor', () => {
     for (const [path, status, headers] of [
       ['/', 307], ['/words', 307], ['/favicon.ico', 200], ['/gender-images/neuter.svg', 200], [`/_next/static/chunks/${chunk}`, 200],
       ['/_next/static/no-such-chunk.js', 404], ['/admin', 200], ['/admin/login', 200], ['/robots.txt', 307], ['/sitemap.xml', 307],
-      ['/en', 200, admin], [WORD, 200, admin], ['/en/no-such-page', 200, admin], ['/en/settings/data', 200, admin], ['/api/words?limit=1', 200, admin],
+      ['/en', 200, admin], [WORD, 200, admin], // Next.js has begun the page before it knows that there is none.
+      ['/en/no-such-page', 200, admin], ['/en/settings/data', 200, admin], ['/api/words?limit=1', 200, admin],
     ] as [string, number, Record<string, string>?][]) {
       const answer = await send(app.port, path, { headers })
       expect({ path, robots: answer.headers['x-robots-tag'], status: answer.status }).toEqual({ path, robots: NO_INDEX, status })
@@ -431,8 +440,7 @@ test('an admin switches a feature on for one account, and nobody else sees it', 
   await page.goto(at(`/admin/collections/users/${id}`))
   await page.locator('#field-features').getByRole('combobox').click()
   await page.getByRole('option', { name: 'AI' }).click()
-  await page.getByRole('button', { name: 'Save' }).click()
-  await expect(page.getByText('Updated successfully')).toBeVisible()
+  await saveAccount(page)
 
   expect(JSON.parse((await api('GET', `users/${id}`, undefined, admin)).body).features).toEqual(['ai'])
   expect(JSON.parse((await api('GET', 'users/me', undefined, cookieOf(token))).body).user).not.toHaveProperty('features')
@@ -523,8 +531,7 @@ test.describe('closed sign-up alone, without email settings', () => {
     await page.getByRole('button', { name: 'Change Password' }).click()
     await page.locator('input[name="password"]').fill(PASSWORD)
     await page.locator('input[name="confirm-password"]').fill(PASSWORD)
-    await page.getByRole('button', { name: 'Save' }).click()
-    await expect(page.getByText('Updated successfully')).toBeVisible()
+    await saveAccount(page)
     expect(await tokenOf({ email, password: PASSWORD }, open.port)).toBeTruthy()
   })
 })
