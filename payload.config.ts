@@ -34,6 +34,7 @@ import { ExerciseResults } from './collections/ExerciseResults'
 import { GrammarDoneMarks } from './collections/GrammarDoneMarks'
 import { ReadMarks } from './collections/ReadMarks'
 import { ProgressSnapshots } from './collections/ProgressSnapshots'
+import { ShadowedSentences } from './collections/ShadowedSentences'
 import { MemoryHooks } from './collections/MemoryHooks'
 import { Media } from './collections/Media'
 import { Scenarios } from './collections/Scenarios'
@@ -78,6 +79,7 @@ const config = buildConfig({
     GrammarDoneMarks,
     ReadMarks,
     ProgressSnapshots,
+    ShadowedSentences,
     Media,
     TopicTags,
     Words,
