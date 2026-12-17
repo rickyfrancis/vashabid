@@ -1483,7 +1483,12 @@
       "parts": {
         "sprechen-1": "Introduce yourself",
         "sprechen-2": "Talk about a photo",
-        "sprechen-3": "Plan something together"
+        "sprechen-3": "Plan something together",
+        "lesen-1": "Find the right place in a list",
+        "lesen-2": "Find the ad that fits",
+        "lesen-3": "Understand letters and articles",
+        "lesen-4": "Understand a longer text",
+        "lesen-5": "Fill the gaps in a letter"
       },
       "start": "Start",
       "startLabel": "Start: {part}",
@@ -1496,7 +1501,12 @@
       "officialTitle": "Official practice exams",
       "officialIntro": "The makers of the exam (g.a.s.t.) offer two whole practice exams with audio for free. Do one on paper, then enter your points under Results.",
       "officialLink": "Go to the official practice exams",
-      "opensInNewTab": "opens in a new tab"
+      "opensInNewTab": "opens in a new tab",
+      "readingTitle": "Reading",
+      "readingIntro": "All five parts of the reading exam: practise with explanations, or against the clock.",
+      "noReadingTasks": "There are no reading tasks here yet. Once they have been added, you can practise them here.",
+      "goOn": "Go on",
+      "goOnLabel": "Go on: {part}"
     },
     "results": {
       "title": "Results",
@@ -1739,6 +1749,73 @@
     "changes": {
       "title": "Changes and end of the service",
       "text": "We can change the site and these terms, and we can end the service. The date at the top says when this text last changed. If you want to keep a copy of your data, download it in the <settings>settings</settings>."
+    }
+  },
+  "ExamItems": {
+    "item": "Question {number, number}",
+    "gap": "Gap {number, number}",
+    "choose": "Choose …",
+    "answered": "{answered, number} of {total, number} answered",
+    "saved": "Your answers are saved.",
+    "saving": "Saving…",
+    "notSaved": "Not saved yet. Keep this page open: it tries again by itself.",
+    "sessionEnded": "You are not signed in any more. Sign in again in another tab, then go on here.",
+    "timeLeft": "Time left",
+    "lastMinute": "One minute left.",
+    "timeOver": "Time is up. Your answers are being handed in…",
+    "check": "Check answers",
+    "checking": "Checking…",
+    "handIn": "Hand in",
+    "handingIn": "Handing in…",
+    "missingCheck": "{count, plural, one {# question has} other {# questions have}} no answer. Check anyway?",
+    "missingHandIn": "{count, plural, one {# question has} other {# questions have}} no answer. Hand in anyway?",
+    "yesCheck": "Yes, check",
+    "yesHandIn": "Yes, hand in",
+    "no": "No, go on",
+    "endFailed": "That did not work. Please try again.",
+    "result": "{right, number} of {total, number} right",
+    "right": "Right",
+    "wrong": "Not right",
+    "yourAnswer": "Your answer",
+    "noAnswer": "none",
+    "rightAnswer": "Right answer",
+    "explanation": "Why",
+    "showInText": "Show in the text",
+    "timeUp": "Time was up, so your answers were handed in."
+  },
+  "ExamReading": {
+    "metadataTitle": "Reading practice",
+    "metadataDescription": "A reading task of the exam.",
+    "leave": "Leave",
+    "text": "Text",
+    "ads": "Ads",
+    "larger": "More text",
+    "smaller": "Less text",
+    "noAdFits": "no ad fits",
+    "wordsHint": "Tap a word for its meaning. With the keyboard, the arrow keys go from word to word.",
+    "meaning": "Meaning",
+    "meaningLoading": "Looking it up…",
+    "meaningFailed": "The meaning could not be loaded. Please try again.",
+    "wordPage": "Word page",
+    "opensInNewTab": "opens in a new tab",
+    "close": "Close",
+    "instructions": {
+      "lesen-1": "Read the questions and look for the right place in the list.",
+      "lesen-2": "Which ad fits which person? No ad fits twice, and for one person there is none.",
+      "lesen-3": "Read the text. Is the sentence right or wrong, and which answer fits?",
+      "lesen-4": "Read the text. Are the sentences right or wrong?",
+      "lesen-5": "Choose the word that fits in each gap."
+    },
+    "repetition": "You had seen this task before, so it does not count as a first try.",
+    "nextTask": "Next task",
+    "toPractise": "Back to Practise",
+    "begin": {
+      "practice": "Practise",
+      "practiceHint": "No clock. Tap words for their meaning. Then see what was right and why.",
+      "exam": "As in the exam",
+      "examHint": "{minutes, plural, one {# minute} other {# minutes}}, no help, and the result at the end. The clock does not stop when you leave the page.",
+      "doneBefore": "{count, plural, one {You have done this task once. A repetition does not count as a first try.} other {You have done this task # times. A repetition does not count as a first try.}}",
+      "topic": "Topic:"
     }
   }
 }

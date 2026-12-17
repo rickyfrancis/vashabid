@@ -1,0 +1,216 @@
+import { readFileSync } from 'node:fs'
+
+import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test'
+
+/** Reading practice (#139) on a narrow phone: a task of each part, and exam conditions. */
+test.use({ viewport: { height: 740, width: 360 } })
+
+const password = 'a-long-enough-password'
+const exampleTask = (part: number) => JSON.parse(readFileSync(`src/lib/exam-import/example/tasks/beispiel-lesen-${part}.json`, 'utf8'))
+
+async function asAdmin<T>(browser: Browser, work: (request: APIRequestContext) => Promise<T>): Promise<T> {
+  const context = await browser.newContext()
+  try {
+    const signedIn = await context.request.post('/api/users/login', { data: { email: 'admin@vashabid.local', password: 'change-me-in-development' } })
+    expect(signedIn.ok()).toBe(true)
+    return await work(context.request)
+  } finally {
+    await context.close()
+  }
+}
+
+async function signIn(browser: Browser, page: Page, name: string) {
+  const email = `${name}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`
+  await asAdmin(browser, async (request) => {
+    const created = await request.post('/api/users', {
+      data: { accountStatus: 'active', displayName: 'Exam learner', email, features: ['exam'], password, role: 'learner', supportMode: 'en', uiLocale: 'en' },
+    })
+    expect(created.status()).toBe(201)
+  })
+  await page.goto('/en/login')
+  await page.locator('input[name=email]').fill(email)
+  await page.locator('input[name=password]').fill(password)
+  await page.getByTestId('login-submit').click()
+  await expect(page).toHaveURL(/\/en\/exam$/)
+}
+
+/** The example's reading tasks belong to its practice exam, except Teil 3: a test brings copies for practice. */
+const tasks: Record<number, number> = {}
+test.beforeAll(async ({ browser }) => {
+  await asAdmin(browser, async (request) => {
+    for (const part of [1, 2, 3, 4, 5]) {
+      const { items, key, ...task } = exampleTask(part)
+      expect(key).toBeTruthy()
+      const created = await request.post('/api/exam-tasks', {
+        data: {
+          ...task,
+          _status: 'published',
+          items: items.map(({ options, ...item }: { options?: string[] }) => ({ ...item, ...(options ? { options: options.map((text) => ({ text })) } : {}) })),
+          pool: 'practice',
+        },
+      })
+      expect(created.status(), await created.text()).toBe(201)
+      tasks[part] = (await created.json()).doc.id
+    }
+  })
+})
+test.afterAll(async ({ browser }) => {
+  await asAdmin(browser, async (request) => {
+    for (const id of Object.values(tasks)) await request.delete(`/api/exam-tasks/${id}`)
+  })
+})
+
+async function fitsTheScreen(page: Page) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
+}
+
+/** Everything the browser receives, until `stop`. */
+function listen(page: Page) {
+  const bodies: Promise<string>[] = []
+  const onResponse = (response: { text: () => Promise<string>; url: () => string }) => {
+    if (!response.url().includes('/_next/static/')) bodies.push(response.text().catch(() => ''))
+  }
+  page.on('response', onResponse)
+  return async () => {
+    page.off('response', onResponse)
+    return (await Promise.all(bodies)).join('\n')
+  }
+}
+
+interface Item {
+  answer: string
+  explanation: { english: string; german: string }
+  options?: string[]
+  prompt?: string
+  type: 'choice' | 'match' | 'true-false'
+}
+
+/** Answers with the keyboard, as a learner without a mouse would. */
+async function answer(page: Page, part: number, number: number, item: Item, given: string) {
+  if (part === 5) {
+    await page.getByRole('combobox', { name: `Gap ${number}` }).selectOption(given)
+  } else if (item.type === 'match') {
+    await page.getByRole('combobox', { name: item.prompt }).selectOption(given)
+  } else {
+    const name = item.type === 'true-false' ? given : new RegExp(`^${given} `)
+    const radio = page.getByRole('group', { name: item.prompt }).getByRole('radio', { name })
+    await radio.focus()
+    await page.keyboard.press('Space')
+    await expect(radio).toBeChecked()
+  }
+}
+
+for (const part of [1, 2, 3, 4, 5]) {
+  test(`practises Lesen Teil ${part}, sees what was right and why, and nothing of that before`, async ({ browser, page }) => {
+    const { items, texts, title } = exampleTask(part) as { items: Item[]; texts: { body: string }[]; title: string }
+    await signIn(browser, page, `reading-${part}`)
+    const received = listen(page)
+    await page.goto(`/en/exam/practise/reading/${tasks[part]}`)
+    await fitsTheScreen(page)
+    await page.getByRole('button', { name: 'Practise' }).click()
+    await expect(page).toHaveURL(/\/reading\/attempt\/\d+$/)
+    await expect(page.getByRole('heading', { level: 1, name: `Lesen Teil ${part}` })).toBeVisible()
+    await expect(page.getByRole('timer')).toHaveCount(0)
+    await fitsTheScreen(page)
+    await page.screenshot({ path: `test-results/reading-${part}-open.png` })
+
+    // The first one wrong, the others right.
+    const wrong = items[0].type === 'true-false' ? (items[0].answer === 'richtig' ? 'falsch' : 'richtig') : items[0].answer === 'a' ? 'b' : 'a'
+    for (const [index, item] of items.entries()) await answer(page, part, index + 1, item, index === 0 ? wrong : item.answer)
+    await expect(page.getByText(`${items.length} of ${items.length} answered`)).toBeVisible()
+    await expect(page.getByText('Your answers are saved.')).toBeVisible()
+    // The text is still in sight at the last item.
+    if (part !== 5) await expect(page.getByRole('region', { name: part === 2 ? 'Ads' : 'Text' })).toBeInViewport({ ratio: 0.5 })
+    await page.screenshot({ path: `test-results/reading-${part}-answered.png` })
+
+    const before = await received()
+    expect(before).toContain(texts[0].body.slice(0, 10))
+    for (const text of [title, ...items.flatMap(({ explanation }) => [explanation.english, explanation.german])]) {
+      expect(before).not.toContain(text)
+      expect(before).not.toContain(JSON.stringify(text).slice(1, -1))
+      expect(before).not.toContain(JSON.stringify(JSON.stringify(text).slice(1, -1)).slice(1, -1))
+    }
+    expect(before).not.toMatch(/\\?"(isRight|rightAnswer|right|checked|explanation)\\?":/)
+
+    await page.getByRole('button', { name: 'Check answers' }).click()
+    await expect(page.getByRole('heading', { name: `${items.length - 1} of ${items.length} right` })).toBeFocused()
+    await expect(page.getByRole('article')).toHaveCount(items.length)
+    await expect(page.getByRole('article').first().getByText('Not right')).toBeVisible()
+    for (const [index, { explanation }] of items.entries()) {
+      await expect(page.getByRole('article').nth(index).getByText(explanation.english)).toBeVisible()
+      await expect(page.getByRole('article').nth(index).getByText(explanation.german)).toBeVisible()
+    }
+    await fitsTheScreen(page)
+    await page.screenshot({ fullPage: true, path: `test-results/reading-${part}-checked.png` })
+
+    await page.reload()
+    await expect(page.getByRole('heading', { name: `${items.length - 1} of ${items.length} right` })).toBeVisible()
+  })
+}
+
+test('a word of the text can be tapped in practice', async ({ browser, page }) => {
+  await signIn(browser, page, 'reading-words')
+  await page.goto(`/en/exam/practise/reading/${tasks[4]}`)
+  await page.getByRole('button', { name: 'Practise' }).click()
+  const word = page.getByRole('region', { name: 'Text' }).getByRole('button').first()
+  await word.click()
+  const panel = page.getByRole('region', { name: 'Meaning' })
+  await expect(panel.getByRole('link', { name: /Word page/ })).toBeVisible()
+  await fitsTheScreen(page)
+  await page.screenshot({ path: 'test-results/reading-word.png' })
+  await panel.getByRole('button', { name: 'Close' }).click()
+  await expect(word).toBeFocused()
+})
+
+const secondsOn = async (page: Page) => {
+  const [minutes, seconds] = (await page.getByRole('timer').innerText()).split(':').map(Number)
+  return minutes * 60 + seconds
+}
+
+test('under exam conditions a reload and a lost connection cost no answer, and the clock goes on', async ({ browser, context, page }) => {
+  await signIn(browser, page, 'reading-exam')
+  await page.goto(`/en/exam/practise/reading/${tasks[4]}`)
+  await page.getByRole('button', { name: 'As in the exam' }).click()
+  await expect(page.getByRole('timer')).toBeVisible()
+  expect(await secondsOn(page)).toBeGreaterThan(400)
+  await expect(page.getByRole('region', { name: 'Text' }).getByRole('button')).toHaveCount(0)
+  await page.screenshot({ path: 'test-results/reading-exam.png' })
+
+  const group = (index: number) => page.getByRole('group', { name: exampleTask(4).items[index].prompt })
+  await group(0).getByRole('radio', { name: 'richtig' }).check()
+  await expect(page.getByText('Your answers are saved.')).toBeVisible()
+  await page.waitForTimeout(2000)
+  const before = await secondsOn(page)
+  await page.reload()
+  await expect(group(0).getByRole('radio', { name: 'richtig' })).toBeChecked()
+  expect(await secondsOn(page)).toBeLessThanOrEqual(before)
+
+  await context.setOffline(true)
+  await group(1).getByRole('radio', { name: 'falsch' }).check()
+  await expect(page.getByText(/Not saved yet/)).toBeVisible()
+  await context.setOffline(false)
+  await expect(page.getByText('Your answers are saved.')).toBeVisible({ timeout: 10_000 })
+  await page.reload()
+  await expect(group(1).getByRole('radio', { name: 'falsch' })).toBeChecked()
+
+  await page.getByRole('button', { name: 'Hand in' }).click()
+  await page.getByRole('button', { name: 'Yes, hand in' }).click()
+  await expect(page.getByRole('heading', { name: '2 of 3 right' })).toBeVisible()
+})
+
+test('when the time is over, the attempt is handed in by itself', async ({ browser, page }) => {
+  await signIn(browser, page, 'reading-time')
+  await page.goto(`/en/exam/practise/reading/${tasks[3]}`)
+  await page.getByRole('button', { name: 'As in the exam' }).click()
+  await expect(page.getByRole('timer')).toBeVisible()
+  await page.getByRole('radio', { name: 'falsch' }).check()
+  await expect(page.getByText('Your answers are saved.')).toBeVisible()
+  const attempt = page.url().match(/(\d+)$/)?.[1]
+  await asAdmin(browser, async (request) => {
+    const moved = await request.patch(`/api/exam-attempts/${attempt}`, { data: { deadline: new Date(Date.now() + 6000).toISOString() } })
+    expect(moved.status()).toBe(200)
+  })
+  await page.reload()
+  await expect(page.getByText('Time was up, so your answers were handed in.')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByRole('heading', { name: '1 of 2 right' })).toBeVisible()
+})

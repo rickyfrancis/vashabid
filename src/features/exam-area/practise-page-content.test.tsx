@@ -5,6 +5,7 @@ import { render, screen, within } from '@/test/render'
 import bnMessages from '../../../messages/bn.json'
 import enMessages from '../../../messages/en.json'
 import { PractisePageContent } from './practise-page-content'
+import type { ItemTaskOverview } from './item-tasks/service'
 import type { PractisedSpeakingTask } from './speaking/order'
 
 vi.mock('@/features/i18n/navigation', () => ({
@@ -15,10 +16,11 @@ vi.mock('@/features/i18n/navigation', () => ({
   ),
 }))
 
-const show = (tasks: PractisedSpeakingTask[], locale: 'bn' | 'en' = 'en') =>
+const noReading: ItemTaskOverview = { open: [], tasks: [] }
+const show = (tasks: PractisedSpeakingTask[], locale: 'bn' | 'en' = 'en', reading = noReading) =>
   render(
     <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
-      <PractisePageContent tasks={tasks} />
+      <PractisePageContent reading={reading} tasks={tasks} />
     </NextIntlClientProvider>,
   )
 
@@ -48,5 +50,35 @@ describe('the page Practise (#136)', () => {
     expect(official.getAttribute('href')).toMatch(/^https:\/\/www\.gast\.de\/.+dtz/)
     expect(official).toHaveAttribute('target', '_blank')
     expect(official.getAttribute('rel')).toContain('noopener')
+  })
+
+  test('offers the five parts of reading: a task not done yet first, and any other to choose (#139)', () => {
+    show([], 'en', {
+      open: [],
+      tasks: [
+        { id: 21, part: 'lesen-2', timesDone: 0, topic: 'freizeit' },
+        { id: 20, part: 'lesen-2', timesDone: 1, topic: 'wohnen' },
+        { id: 23, part: 'lesen-5', timesDone: 1, topic: 'arbeit' },
+      ],
+    })
+    expect(screen.getAllByRole('region', { name: /Lesen Teil/ })).toHaveLength(5)
+    expect(screen.getByRole('link', { name: 'Start: Lesen Teil 2' })).toHaveAttribute('href', '/exam/practise/reading/21')
+    const ads = screen.getByRole('region', { name: /Lesen Teil 2/ })
+    expect(within(ads).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['FreizeitNot done yet', 'WohnenDone once'])
+    expect(within(screen.getByRole('region', { name: /Lesen Teil 4/ })).getByText('There is no task for this part yet.')).toBeVisible()
+  })
+
+  test('a reading task that is begun is the first thing to go on with', () => {
+    show([], 'en', { open: [{ attempt: 77, part: 'lesen-4' }], tasks: [{ id: 21, part: 'lesen-4', timesDone: 0, topic: 'medien' }] })
+    expect(screen.getByRole('link', { name: 'Go on: Lesen Teil 4' })).toHaveAttribute('href', '/exam/practise/reading/attempt/77')
+  })
+
+  test.each([
+    ['en', /^There are no reading tasks here yet/],
+    ['bn', /^এখানে এখনো পড়ার কোনো টাস্ক নেই/],
+  ] as const)('without any reading task it says so (%s)', (locale, message) => {
+    show([], locale)
+    expect(screen.getByText(message)).toBeVisible()
+    expect(screen.queryByRole('region', { name: /Lesen Teil/ })).toBeNull()
   })
 })

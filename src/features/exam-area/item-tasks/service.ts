@@ -13,6 +13,8 @@ import { attemptModes, cleanChanges, deadlineFor, graded, isOver, msLeft, type A
 import type { AttemptView, ItemTaskView, ListedItemTask, SavedAnswers } from './types'
 
 export interface ItemTaskOverview {
+  /** The attempts that are begun and not finished. */
+  open: { attempt: number; part: ExamPart }[]
   /** Every task for practice, those never seen first. */
   tasks: Practised<ListedItemTask>[]
 }
@@ -37,7 +39,10 @@ export class ItemTaskService {
   async overview(now: Date): Promise<ItemTaskOverview> {
     const [tasks, attempts] = await Promise.all([this.tasks.findAll(this.parts), this.attemptsAt(now)])
     const seen = attempts.flatMap(({ startedAt, task }) => (task === null ? [] : [{ day: siteDay(startedAt), task }]))
-    return { tasks: inPractiseOrder(tasks, seen).map((task) => ({ ...task, timesDone: finishedOf(attempts, task.id).length })) }
+    return {
+      open: attempts.flatMap(({ finishedAt, id, part, task }) => (finishedAt === null && tasks.some((offered) => offered.id === task) ? [{ attempt: id, part }] : [])),
+      tasks: inPractiseOrder(tasks, seen).map((task) => ({ ...task, timesDone: finishedOf(attempts, task.id).length })),
+    }
   }
 
   /** A task to begin, without what is in it; null when there is none for practice. */
