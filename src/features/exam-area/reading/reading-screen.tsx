@@ -160,11 +160,14 @@ function TextBesideItems({ attempt, children, clock, gap }: { attempt: ReadingAt
   const hasWords = attempt.texts.some(({ pieces }) => pieces.some(({ word }) => word))
   const name = t(attempt.part === 'lesen-2' ? 'ads' : 'text')
 
+  const hint = hasWords ? (
+    <p className="text-sm text-muted">
+      {t('wordsHint')}
+      <span className="sr-only"> {t('wordsHintKeyboard')}</span>
+    </p>
+  ) : null
   const texts = (
-    <>
-      {hasWords ? <p className="mb-2 text-sm text-muted">{t('wordsHint')}</p> : null}
-      <ReadingTexts gap={gap} lettered={attempt.part === 'lesen-2'} onWord={hasWords ? (slug, element) => setTapped({ element, slug }) : undefined} texts={attempt.texts} />
-    </>
+    <ReadingTexts gap={gap} lettered={attempt.part === 'lesen-2'} onWord={hasWords ? (slug, element) => setTapped({ element, slug }) : undefined} texts={attempt.texts} />
   )
   const panel = tapped ? (
     <WordPanel
@@ -181,6 +184,7 @@ function TextBesideItems({ attempt, children, clock, gap }: { attempt: ReadingAt
     return (
       <div className="space-y-4">
         {clock ? <div className="sticky top-0 z-20 flex justify-end bg-background py-2">{clock}</div> : null}
+        {hint}
         <section aria-label={name} className="rounded-2xl border border-border bg-surface-raised p-4">{texts}</section>
         {children}
         {panel}
@@ -189,6 +193,7 @@ function TextBesideItems({ attempt, children, clock, gap }: { attempt: ReadingAt
   }
   return (
     <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
+      {hint ? <div className="lg:col-span-2">{hint}</div> : null}
       <div className="sticky top-0 z-20 -mx-1 bg-background px-1 pb-3 pt-2">
         <div className="mb-1 flex min-h-11 items-center justify-between gap-3">
           {clock ?? <span className="font-semibold text-foreground">{name}</span>}
@@ -209,7 +214,8 @@ function TextBesideItems({ attempt, children, clock, gap }: { attempt: ReadingAt
           {texts}
         </section>
       </div>
-      <div className="space-y-3 lg:pt-2">{children}</div>
+      {/* What gets the focus comes to a stop below the window with the text and above the navigation. */}
+      <div className="space-y-3 lg:pt-2 max-lg:[&_input]:scroll-mt-[calc(38dvh+10rem)] max-lg:[&_select]:scroll-mt-[calc(38dvh+10rem)] [&_input]:scroll-mb-24 [&_select]:scroll-mb-24">{children}</div>
       {panel}
     </div>
   )

@@ -1792,7 +1792,7 @@
     "larger": "More text",
     "smaller": "Less text",
     "noAdFits": "no ad fits",
-    "wordsHint": "Tap a word for its meaning. With the keyboard, the arrow keys go from word to word.",
+    "wordsHint": "Tap a word for its meaning.",
     "meaning": "Meaning",
     "meaningLoading": "Looking it up…",
     "meaningFailed": "The meaning could not be loaded. Please try again.",
@@ -1816,6 +1816,7 @@
       "examHint": "{minutes, plural, one {# minute} other {# minutes}}, no help, and the result at the end. The clock does not stop when you leave the page.",
       "doneBefore": "{count, plural, one {You have done this task once. A repetition does not count as a first try.} other {You have done this task # times. A repetition does not count as a first try.}}",
       "topic": "Topic:"
-    }
+    },
+    "wordsHintKeyboard": "With the keyboard, the arrow keys go from word to word."
   }
 }

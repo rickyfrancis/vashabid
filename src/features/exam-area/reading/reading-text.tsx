@@ -20,6 +20,15 @@ function inPassages(pieces: TextPiece[]): { pieces: TextPiece[]; proves: string 
   return groups
 }
 
+/** An empty line is a small space here, or a letter with gaps, whose lines are high, would fall apart. */
+const inParagraphs = (text: string) =>
+  text.split(/\n{2,}/).map((paragraph, index) => (
+    <Fragment key={index}>
+      {index > 0 ? <span className="block h-3" /> : null}
+      {paragraph}
+    </Fragment>
+  ))
+
 /**
  * The German texts of a reading task. With `onWord`, the words Vashabid has can be tapped; all of them are one tab stop
  * and the arrow keys go from word to word, as in the site's sentences. Ads have their letters.
@@ -50,7 +59,7 @@ export function ReadingTexts({ gap, lettered, onWord, texts }: {
 
   const show = ({ gap: number, text, word }: TextPiece, key: number) => {
     if (number !== undefined) return <Fragment key={key}>{gap?.(number)}</Fragment>
-    if (!word || !onWord) return <Fragment key={key}>{text}</Fragment>
+    if (!word || !onWord) return <Fragment key={key}>{inParagraphs(text)}</Fragment>
     const index = wordIndex++
     // A span, as a button could not be broken like the text around it: a comma would begin the next line.
     return (
@@ -81,7 +90,7 @@ export function ReadingTexts({ gap, lettered, onWord, texts }: {
               {heading}
             </h2>
           ) : null}
-          <div className={`whitespace-pre-line break-words text-foreground ${gap ? 'leading-[3.25rem]' : 'leading-8'}`}>
+          <div className={`whitespace-pre-line break-words text-foreground ${gap ? 'leading-[3rem]' : 'leading-8'}`}>
             {inPassages(pieces).map(({ pieces: group, proves }, position) =>
               proves ? (
                 <mark className="rounded-sm bg-accent-200 text-neutral-950 focus:outline-2 focus:outline-focus" data-proves={proves} key={position} tabIndex={-1}>

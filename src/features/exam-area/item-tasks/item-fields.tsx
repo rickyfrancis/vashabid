@@ -46,7 +46,7 @@ function RadioField({ answer, disabled, item, onAnswer }: ItemFieldProps) {
           >
             <input checked={answer === value} className="size-5 shrink-0 accent-brand-700 dark:accent-brand-300" name={name} onChange={() => onAnswer(value)} type="radio" value={value} />
             <span className="min-w-0 break-words">
-              {letter ? <span className="mr-2 font-semibold">{letter}</span> : null}
+              {letter ? <><span className="mr-1 font-semibold">{letter}</span> </> : null}
               {text}
             </span>
           </label>

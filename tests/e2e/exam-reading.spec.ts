@@ -102,7 +102,7 @@ async function answer(page: Page, part: number, number: number, item: Item, give
 
 for (const part of [1, 2, 3, 4, 5]) {
   test(`practises Lesen Teil ${part}, sees what was right and why, and nothing of that before`, async ({ browser, page }) => {
-    const { items, texts, title } = exampleTask(part) as { items: Item[]; texts: { body: string }[]; title: string }
+    const { items, texts, title } = exampleTask(part) as { items: Item[]; texts: { heading: string }[]; title: string }
     await signIn(browser, page, `reading-${part}`)
     const received = listen(page)
     await page.goto(`/en/exam/practise/reading/${tasks[part]}`)
@@ -123,14 +123,19 @@ for (const part of [1, 2, 3, 4, 5]) {
     if (part !== 5) await expect(page.getByRole('region', { name: part === 2 ? 'Ads' : 'Text' })).toBeInViewport({ ratio: 0.5 })
     await page.screenshot({ path: `test-results/reading-${part}-answered.png` })
 
+    // The whole page once more, as its own document: the browser does not give the body of an action that leads elsewhere.
+    await page.reload()
+    await expect(page.getByText(`${items.length} of ${items.length} answered`)).toBeVisible()
     const before = await received()
-    expect(before).toContain(texts[0].body.slice(0, 10))
+    expect(before).toContain(texts[0].heading)
     for (const text of [title, ...items.flatMap(({ explanation }) => [explanation.english, explanation.german])]) {
       expect(before).not.toContain(text)
       expect(before).not.toContain(JSON.stringify(text).slice(1, -1))
       expect(before).not.toContain(JSON.stringify(JSON.stringify(text).slice(1, -1)).slice(1, -1))
     }
-    expect(before).not.toMatch(/\\?"(isRight|rightAnswer|right|checked|explanation)\\?":/)
+    // The field names of a checked attempt. Interface texts have some of these names, but hold words or other names.
+    const leaks = /.{20}\\?"(?:checked|explanation|isRight|proves|results|right)\\?":(?:\{\\?"(?:\d|english)|\[|true|false|\\?"(?:[a-hx]|richtig|falsch)\\?").{20}/
+    expect(before.match(leaks)?.[0]).toBeUndefined()
 
     await page.getByRole('button', { name: 'Check answers' }).click()
     await expect(page.getByRole('heading', { name: `${items.length - 1} of ${items.length} right` })).toBeFocused()
@@ -143,8 +148,11 @@ for (const part of [1, 2, 3, 4, 5]) {
     await fitsTheScreen(page)
     await page.screenshot({ fullPage: true, path: `test-results/reading-${part}-checked.png` })
 
+    // After a reload the result is there again; and the search above does find it where it is.
+    const receivedAfter = listen(page)
     await page.reload()
     await expect(page.getByRole('heading', { name: `${items.length - 1} of ${items.length} right` })).toBeVisible()
+    expect((await receivedAfter()).match(leaks)).not.toBeNull()
   })
 }
 

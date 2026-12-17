@@ -158,5 +158,91 @@ describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postg
       expect((await api.call('PATCH', `exam-attempts/${id}`, learner, { deadline: null })).status).toBe(403)
       expect(await serviceOf(learner).attempt(id, morning)).toMatchObject({ answers: {}, kind: 'open' })
     })
+
+    describe('what was wrong', () => {
+      const day = (date: number) => at(`${String(date).padStart(2, '0')}T10:00:00`)
+      const doAgain = async (account: ApiAccount, key: string, answers: object, now: Date) => {
+        const id = await serviceOf(account).begin(ids[key], 'again', now)
+        if (id === null) return null
+        const open = await serviceOf(account).attempt(id, now)
+        await serviceOf(account).finish(id, answers, now)
+        return open?.items.map(({ number }) => number)
+      }
+
+      test('comes back three days later, only that, and after it was right once more after ten', async () => {
+        const service = serviceOf(learner)
+        const first = await begin(learner, 'frei-4', 'practice', day(1))
+        await service.finish(first, { 0: 'richtig', 1: 'richtig', 2: 'falsch' }, day(1))
+
+        expect((await service.overview(day(3))).again).toEqual([])
+        expect(await service.begin(ids['frei-4'], 'again', day(3))).toBeNull()
+        expect((await service.overview(day(4))).again).toEqual([{ id: ids['frei-4'], items: 1, part: 'lesen-4', topic: 'medien' }])
+        expect(await service.task(ids['frei-4'], day(4))).toMatchObject({ again: 1 })
+
+        expect(await doAgain(learner, 'frei-4', { 1: 'falsch' }, day(4))).toEqual([2])
+        expect((await service.overview(day(13))).again).toEqual([])
+        expect(await doAgain(learner, 'frei-4', { 1: 'falsch' }, day(14))).toEqual([2])
+        expect((await service.overview(day(30))).again).toEqual([])
+        expect((await serviceOf(other).overview(day(4))).again).toEqual([])
+      })
+
+      test('only the items asked again take answers and are checked', async () => {
+        const service = serviceOf(learner)
+        await service.finish(await begin(learner, 'frei-4', 'practice', day(1)), { 0: 'richtig' }, day(1))
+        const id = await service.begin(ids['frei-4'], 'again', day(4))
+        await service.save(id, { 0: 'falsch', 1: 'falsch' }, day(4))
+        await service.finish(id, {}, day(4))
+        const finished = await service.attempt(id, day(4))
+        expect(finished).toMatchObject({ answers: { 1: 'falsch' }, mode: 'practice', repetition: true })
+        expect(finished?.kind === 'finished' && Object.keys(finished.checked)).toEqual(['1', '2'])
+      })
+    })
+
+    test('right at first try counts each task once: not a repetition, and not one that is only begun', async () => {
+      const service = serviceOf(learner)
+      const none = { isEnough: false, right: 0, total: 0 }
+      expect((await service.overview(morning)).firstTry).toEqual({ 'lesen-1': none, 'lesen-2': none, 'lesen-3': none, 'lesen-4': none, 'lesen-5': none })
+      await service.finish(await begin(learner, 'frei-4'), { 0: 'richtig', 1: 'richtig' }, morning)
+      await service.finish(await begin(learner, 'frei-4'), { 0: 'richtig', 1: 'falsch', 2: 'falsch' }, morning)
+      await begin(learner, 'frei-1')
+      expect((await service.overview(morning)).firstTry).toMatchObject({ 'lesen-1': none, 'lesen-4': { isEnough: false, right: 1, total: 3 } })
+      expect((await service.overview(morning)).tasks.find(({ id }) => id === ids['frei-4'])).toMatchObject({ timesDone: 2 })
+    })
+
+    describe('under exam conditions', () => {
+      test('the server holds the time: answers count until it is over, and a few seconds longer', async () => {
+        const service = serviceOf(learner)
+        const id = await begin(learner, 'frei-4', 'exam')
+        expect(await service.attempt(id, at('01T10:02:00'))).toMatchObject({ kind: 'open', mode: 'exam', msLeft: 300_000 })
+        expect(await service.save(id, { 0: 'richtig' }, at('01T10:06:59'))).toMatchObject({ kind: 'open', msLeft: 1000 })
+        expect(await service.save(id, { 1: 'falsch' }, at('01T10:07:04'))).toMatchObject({ kind: 'open', msLeft: 0 })
+        expect(await service.save(id, { 2: 'falsch' }, at('01T10:07:06'))).toEqual({ kind: 'finished' })
+        expect(await service.attempt(id, at('01T11:00:00'))).toMatchObject({
+          checked: { 0: { isRight: true }, 1: { isRight: true }, 2: { given: null, isRight: false } },
+          kind: 'finished',
+          timeUp: true,
+        })
+      })
+
+      test('handing in too late keeps what was saved, and nothing that comes with it', async () => {
+        const service = serviceOf(learner)
+        const id = await begin(learner, 'frei-4', 'exam')
+        await service.save(id, { 0: 'richtig' }, morning)
+        expect(await service.finish(id, { 1: 'falsch' }, at('01T10:07:10'))).toBe(true)
+        expect(await service.attempt(id, at('01T10:07:10'))).toMatchObject({ answers: { 0: 'richtig' }, checked: { 1: { given: null } } })
+      })
+
+      test('an attempt nobody came back to is handed in by itself, as of its end', async () => {
+        const service = serviceOf(learner)
+        const id = await begin(learner, 'frei-4', 'exam')
+        await service.save(id, { 0: 'richtig' }, morning)
+        const later = at('09T10:00:00')
+        const overview = await service.overview(later)
+        expect(overview.open).toEqual([])
+        expect(overview.firstTry['lesen-4']).toMatchObject({ right: 1, total: 3 })
+        expect((await api.call('GET', `exam-attempts/${id}`, learner)).body).toMatchObject({ finishedAt: '2026-06-01T10:07:00.000Z' })
+        expect(await service.task(ids['frei-4'], later)).toMatchObject({ again: 2, open: null })
+      })
+    })
   })
 })
