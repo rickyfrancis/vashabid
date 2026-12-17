@@ -30,6 +30,8 @@ export const accountData: readonly UserField[] = [
   { collection: 'learner-hooks', download: 'memoryHooks', field: 'learner' },
   { collection: 'vocabulary', download: 'vocabulary', field: 'learner' },
   { collection: 'learner-profiles', download: 'learnerProfile', field: 'user' },
+  { collection: 'ai-usage', download: 'aiUsage', field: 'learner' },
+  { collection: 'ai-consents', download: 'aiConsents', field: 'learner' },
   // Open links from emails; only the hash of their token is stored.
   { collection: 'account-links', download: null, field: 'user' },
   // The admin area's: how its lists look, the documents they have open, and an admin who has this account open.

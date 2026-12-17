@@ -46,7 +46,7 @@ async function genderImageIDs(req: PayloadRequest): Promise<unknown[]> {
   return genders.map((gender) => scheme[gender]?.image)
 }
 
-/** Refuses to empty the license name of an image that a published memory hook or the gender images show. */
+/** Refuses to empty the license name of an image that a published memory hook, a published exam task or the gender images show. */
 export const keepUsedImageLicense: CollectionBeforeChangeHook = async ({ data, operation, originalDoc, req }) => {
   if (operation !== 'update' || !originalDoc || isNonEmptyText(data.source?.licenseName)) return data
 
@@ -57,9 +57,17 @@ export const keepUsedImageLicense: CollectionBeforeChangeHook = async ({ data, o
     req,
     where: { and: [{ image: { equals: originalDoc.id } }, { _status: { equals: 'published' } }] },
   })
+  const { totalDocs: examTasks } = await req.payload.count({
+    collection: 'exam-tasks',
+    overrideAccess: true,
+    req,
+    where: { and: [{ photo: { equals: originalDoc.id } }, { _status: { equals: 'published' } }] },
+  })
   const shownBy =
     hooks > 0
       ? 'A published memory hook shows this image'
+      : examTasks > 0
+        ? 'A published exam task shows this image'
       : (await genderImageIDs(req)).includes(originalDoc.id)
         ? 'The gender images show this image'
         : null

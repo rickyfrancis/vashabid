@@ -1,8 +1,8 @@
 import type { CollectionSlug, GlobalSlug, Payload } from 'payload'
 
-import type { BundleCollection, BundleTarget } from './bundle'
 import { conflictChanges, type ConflictChange } from './conflict-changes'
 import { importedGlobalRules, isConflictedGlobal, rulesOf, type ConflictedGlobal } from './imported-rules'
+import { importSourceOf, type ImportedCollectionSlug, type ImportedTarget } from './imported-slugs'
 
 type Data = Record<string, unknown>
 
@@ -19,14 +19,16 @@ export interface ConflictView {
   raisedAt: null | string
   resolvedAt: null | string
   resolvedBy: null | number
+  /** What brings the values: Wörter, or the exam bundle. */
+  source: ReturnType<typeof importSourceOf>
   status: string
   title: string
   worterVersion: string
 }
 
 interface StoredConflict extends Data {
-  collection: BundleTarget
-  document?: { relationTo: BundleCollection; value: Data | number } | null
+  collection: ImportedTarget
+  document?: { relationTo: ImportedCollectionSlug; value: Data | number } | null
   id: number
   importKey: string
   incomingFingerprint: string
@@ -51,7 +53,7 @@ function collectionLabel(collection: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
-async function latest(payload: Payload, collection: BundleCollection, id: number): Promise<Data | undefined> {
+async function latest(payload: Payload, collection: ImportedCollectionSlug, id: number): Promise<Data | undefined> {
   const { docs } = await payload.find({
     collection: collection as CollectionSlug,
     depth: 0,
@@ -70,14 +72,14 @@ async function currentValues(payload: Payload, conflict: StoredConflict): Promis
     return importedGlobalRules[conflict.collection].importedValues(stored as unknown as Data)
   }
   const id = relationID(conflict.document?.value)
-  const doc = id === null ? undefined : await latest(payload, conflict.collection as BundleCollection, id)
-  return doc ? rulesOf(conflict.collection as BundleCollection).importedValues(doc) : null
+  const doc = id === null ? undefined : await latest(payload, conflict.collection as ImportedCollectionSlug, id)
+  return doc ? rulesOf(conflict.collection as ImportedCollectionSlug).importedValues(doc) : null
 }
 
 function incomingValues(conflict: StoredConflict): Data {
   return isConflictedGlobal(conflict.collection)
     ? importedGlobalRules[conflict.collection].importedValues(conflict.incomingValues)
-    : rulesOf(conflict.collection as BundleCollection).importedValues(conflict.incomingValues)
+    : rulesOf(conflict.collection as ImportedCollectionSlug).importedValues(conflict.incomingValues)
 }
 
 function documentLink(conflict: StoredConflict): ConflictView['document'] {
@@ -104,13 +106,14 @@ async function toView(payload: Payload, conflict: StoredConflict): Promise<Confl
     raisedAt: conflict.updatedAt ?? null,
     resolvedAt: conflict.resolvedAt ?? null,
     resolvedBy: relationID(conflict.resolvedBy),
+    source: importSourceOf(conflict.collection),
     status: conflict.status,
     title: conflict.title,
     worterVersion: conflict.worterVersion,
   }
 }
 
-async function findOpenConflict(payload: Payload, collection: BundleTarget, importKey: string) {
+async function findOpenConflict(payload: Payload, collection: ImportedTarget, importKey: string) {
   const { docs } = await payload.find({
     collection: 'import-conflicts',
     depth: 0,
@@ -130,7 +133,7 @@ async function findOpenConflict(payload: Payload, collection: BundleTarget, impo
 /** The open import conflict of a stored document, for its edit form; null when it has none. */
 export async function openConflictOfDocument(
   payload: Payload,
-  collection: BundleCollection,
+  collection: ImportedCollectionSlug,
   id: number | string,
 ): Promise<ConflictView | null> {
   const doc = await latest(payload, collection, Number(id))

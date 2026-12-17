@@ -1,7 +1,8 @@
 import type { Access, CollectionConfig, JSONField } from 'payload'
 
 import { canAccessAdminPanel, isAdminOrEditor } from '../src/lib/payload/access'
-import { bundleCollections, bundleTargets } from '../src/lib/worter-import/bundle'
+import { bundleTargets } from '../src/lib/worter-import/bundle'
+import { importedCollections } from '../src/lib/worter-import/imported-slugs'
 
 type JSONSchema4 = ReturnType<NonNullable<JSONField['typescriptSchema']>[number]>
 
@@ -37,12 +38,12 @@ function runListSchema(
       type: 'object',
       additionalProperties: false,
       properties: {
-        collection: { type: 'string', enum: [...bundleCollections] },
+        collection: { type: 'string', enum: [...importedCollections] },
         document: {
           type: 'object',
           additionalProperties: false,
           properties: {
-            relationTo: { type: 'string', enum: [...bundleCollections] },
+            relationTo: { type: 'string', enum: [...importedCollections] },
             value: { type: 'number' },
           },
           required: ['relationTo', 'value'],

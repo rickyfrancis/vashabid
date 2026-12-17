@@ -1,0 +1,961 @@
+# Exam bundle: the folder format of exam tasks
+
+Exam tasks are not in this repository (ADR 0008). They are written in a private folder, the **exam bundle**, and
+brought in with a command. This document is for whoever writes them, a person or an agent. The terms are in
+[`GLOSSARY.md`](../GLOSSARY.md), "Exam practice".
+
+```bash
+pnpm exam:check <folder>    # finds mistakes; needs no database
+pnpm import:exam <folder>   # checks, then imports into the database of DATABASE_URL
+```
+
+[`src/lib/exam-import/example/`](../src/lib/exam-import/example) is a small, complete bundle. Every example below is one of
+its files. The exact rules are the zod schema [`src/lib/exam-import/schema.ts`](../src/lib/exam-import/schema.ts); the
+numbers per part are the table [`src/features/exam/parts.ts`](../src/features/exam/parts.ts).
+
+## The folder
+
+```
+my-bundle/
+├── tasks/     one JSON file per exam task, in subfolders if you like
+├── forms/     one JSON file per exam form (a numbered practice exam)
+└── photos/    the pictures of Sprechen Teil 2 (JPEG, PNG, WebP or AVIF, up to 5 MB)
+```
+
+File names are free in `tasks/` and `forms/`; the key inside counts. Put the files themselves there: a link is an error. The
+folder is always the **whole** content: a task that is no longer in it is retired (archived, never deleted) at the next
+import, and comes back when its file does.
+
+## Rules for every task
+
+| Field | What it holds |
+| --- | --- |
+| `key` | Lower-case letters, digits and hyphens, unique in the folder. It is the task's identity: **never change it**, or the task counts as a new one. `beispiel-…` belongs to the example. |
+| `part` | `hoeren-1` to `hoeren-4`, `lesen-1` to `lesen-5`, `schreiben`, `sprechen-1` to `sprechen-3` |
+| `title` | For editors only, in German. Learners don't see it before they have answered, so it may say what happens. |
+| `topic` | `aemter`, `arbeit`, `arbeitssuche`, `ausbildung`, `banken`, `einkaufen`, `freizeit`, `gesundheit`, `kinder`, `medien`, `mobilitaet`, `person`, `unterricht`, `wohnen` |
+| `level` | `A2` or `B1`: the level a learner needs to do the task well |
+| `pool` | `practice`, or the key of the one form the task belongs to (`form-1`) |
+| `situation` | One or two German sentences that say where the learner is. Required in Hören 4, Schreiben and Sprechen 3; optional in the other parts of Hören and Lesen. |
+
+- **No other fields.** An unknown field is an error, so a typo never gets lost.
+- **Write everything yourself.** Never copy from official practice sets or books. Invent names, shops, offices and
+  addresses; no real people, and no phone numbers that could be somebody's.
+- **Letters go by place.** Options, statements and ads have no letters in the file: the first is `a`, the second `b`.
+- **Every item has an explanation**: `english`, and `german` in simple German (about A2). Say why the answer is right
+  and, where it helps, why the tempting one is wrong. No Bangla.
+- **Line breaks** in a text are `\n`. Texts are plain text: no Markdown, no HTML.
+- **Spread the right answers** over the options, and `richtig` and `falsch` too.
+
+## Hören
+
+Each text is heard once. A `transcript` holds everything a recording needs: the `place` (where one hears it, and from
+what), the `speakers` and the `turns` in order. A speaker has a `key` for the turns, a `name`, an `ageGroup` (`child`,
+`teenager`, `adult`, `senior`) and a `gender` (`female`, `male`), so that a fitting voice can be chosen. Audio files are
+not part of the format yet. A transcript has 1 to 6 speakers, each with at least one turn, and up to 60 turns.
+
+### Hören 1: one announcement, one item
+
+On the phone or in public. One `choice` item with 3 options.
+
+```json
+{
+  "key": "beispiel-hoeren-1",
+  "part": "hoeren-1",
+  "title": "Die Werkstatt braucht länger",
+  "topic": "mobilitaet",
+  "level": "A2",
+  "pool": "practice",
+  "transcript": {
+    "place": "Nachricht auf dem Anrufbeantworter, aus einer Fahrradwerkstatt",
+    "speakers": [
+      {
+        "key": "werkstatt",
+        "name": "Mitarbeiterin der Werkstatt",
+        "ageGroup": "adult",
+        "gender": "female"
+      }
+    ],
+    "turns": [
+      {
+        "speaker": "werkstatt",
+        "text": "Guten Tag, Herr Okoye, hier ist die Fahrradwerkstatt Speiche. Ihr Fahrrad ist leider heute noch nicht fertig. Wir warten auf ein neues Rad, und das kommt erst morgen früh. Bitte holen Sie Ihr Fahrrad also nicht heute ab, sondern am Donnerstag ab zehn Uhr. Der Preis bleibt gleich. Auf Wiederhören!"
+      }
+    ]
+  },
+  "items": [
+    {
+      "type": "choice",
+      "prompt": "Was soll Herr Okoye machen?",
+      "options": [
+        "Ein neues Rad bezahlen.",
+        "Heute in der Werkstatt anrufen.",
+        "Sein Fahrrad am Donnerstag abholen."
+      ],
+      "answer": "c",
+      "explanation": {
+        "english": "The bike is not ready today: he should collect it on Thursday from ten. The price stays the same, and nobody asks him to call.",
+        "german": "Das Fahrrad ist heute nicht fertig. Er soll es am Donnerstag ab zehn Uhr holen. Der Preis bleibt gleich."
+      }
+    }
+  ]
+}
+```
+
+### Hören 2: one radio item, one item
+
+Weather, traffic, news, a programme note. One `choice` item with 3 options.
+
+```json
+{
+  "key": "beispiel-hoeren-2",
+  "part": "hoeren-2",
+  "title": "Wetter am Wochenende",
+  "topic": "medien",
+  "level": "A2",
+  "pool": "practice",
+  "transcript": {
+    "place": "Radio, Wetterbericht",
+    "speakers": [
+      {
+        "key": "sprecher",
+        "name": "Radiosprecher",
+        "ageGroup": "adult",
+        "gender": "male"
+      }
+    ],
+    "turns": [
+      {
+        "speaker": "sprecher",
+        "text": "Und nun das Wetter für das Wochenende. Am Samstag bleibt es bei uns trocken, aber es ist windig und kühl, höchstens zwölf Grad. In der Nacht kommen dann von Westen die Wolken, und am Sonntag regnet es fast den ganzen Tag. Wer einen Ausflug plant, sollte also lieber schon am Samstag fahren und eine warme Jacke mitnehmen."
+      }
+    ]
+  },
+  "items": [
+    {
+      "type": "choice",
+      "prompt": "Wie wird das Wetter am Samstag?",
+      "options": [
+        "Es regnet.",
+        "Es gibt keinen Regen.",
+        "Es wird warm."
+      ],
+      "answer": "b",
+      "explanation": {
+        "english": "\"Trocken\" means no rain. The rain comes on Sunday, and at twelve degrees Saturday is cool, not warm.",
+        "german": "„Trocken“ heißt: kein Regen. Der Regen kommt erst am Sonntag. Am Samstag ist es kühl."
+      }
+    }
+  ]
+}
+```
+
+### Hören 3: one conversation, two items
+
+First `true-false` (`richtig` or `falsch`), then `choice` with 3 options.
+
+```json
+{
+  "key": "beispiel-hoeren-3",
+  "part": "hoeren-3",
+  "title": "Schichten tauschen",
+  "topic": "arbeit",
+  "level": "B1",
+  "pool": "practice",
+  "transcript": {
+    "place": "Pausenraum in einer Großküche",
+    "speakers": [
+      {
+        "key": "mira",
+        "name": "Mira",
+        "ageGroup": "adult",
+        "gender": "female"
+      },
+      {
+        "key": "jonas",
+        "name": "Jonas",
+        "ageGroup": "adult",
+        "gender": "male"
+      }
+    ],
+    "turns": [
+      {
+        "speaker": "mira",
+        "text": "Jonas, hast du kurz Zeit? Ich habe eine Bitte."
+      },
+      {
+        "speaker": "jonas",
+        "text": "Klar, meine Pause dauert noch zehn Minuten. Was ist denn los?"
+      },
+      {
+        "speaker": "mira",
+        "text": "Am Freitag habe ich die Spätschicht, aber in der Schule von meinem Sohn ist Elternabend. Könntest du mit mir tauschen?"
+      },
+      {
+        "speaker": "jonas",
+        "text": "Am Freitag arbeite ich eigentlich früh. Wenn du meine Frühschicht nimmst, kann ich am Abend kommen. Aber wir müssen zuerst die Chefin fragen."
+      },
+      {
+        "speaker": "mira",
+        "text": "Das mache ich gleich, sie ist noch im Büro. Vielen Dank, du hilfst mir sehr!"
+      },
+      {
+        "speaker": "jonas",
+        "text": "Kein Problem. Bring mir dafür am Montag einen Kaffee mit."
+      }
+    ]
+  },
+  "items": [
+    {
+      "type": "true-false",
+      "prompt": "Mira und Jonas arbeiten zusammen.",
+      "answer": "richtig",
+      "explanation": {
+        "english": "They work in the same kitchen: they talk about their shifts and their boss.",
+        "german": "Sie sprechen über ihre Schichten und ihre Chefin. Sie sind also Kollegen."
+      }
+    },
+    {
+      "type": "choice",
+      "prompt": "Was möchte Mira?",
+      "options": [
+        "Am Freitag früher arbeiten.",
+        "Am Freitag frei haben.",
+        "Am Montag tauschen."
+      ],
+      "answer": "a",
+      "explanation": {
+        "english": "She cannot do the late shift because of the parents' evening, so she takes the early shift from Jonas. She still works on Friday.",
+        "german": "Am Abend ist Elternabend. Deshalb möchte sie die Frühschicht von Jonas. Sie arbeitet am Freitag also trotzdem."
+      }
+    }
+  ]
+}
+```
+
+### Hören 4: three opinions and the example
+
+Six `statements` (a to f). The `example` names its speaker and its statement, which no item may use again. Each item names
+the speaker whose opinion it asks for, each once and not the one of the example, in the order in which they speak; two
+statements are left over.
+
+```json
+{
+  "key": "beispiel-hoeren-4",
+  "part": "hoeren-4",
+  "title": "Handys in der Schule",
+  "topic": "kinder",
+  "level": "B1",
+  "pool": "form-99",
+  "situation": "Im Radio sprechen Menschen über das Thema: Sollen Kinder ihr Handy in die Schule mitnehmen?",
+  "transcript": {
+    "place": "Radio, Umfrage",
+    "speakers": [
+      {
+        "key": "beispiel",
+        "name": "Frau Adler",
+        "ageGroup": "senior",
+        "gender": "female"
+      },
+      {
+        "key": "vater",
+        "name": "Herr Demir",
+        "ageGroup": "adult",
+        "gender": "male"
+      },
+      {
+        "key": "lehrerin",
+        "name": "Frau Novak",
+        "ageGroup": "adult",
+        "gender": "female"
+      },
+      {
+        "key": "schueler",
+        "name": "Timo",
+        "ageGroup": "teenager",
+        "gender": "male"
+      }
+    ],
+    "turns": [
+      {
+        "speaker": "beispiel",
+        "text": "Früher hatten wir gar kein Handy und haben in der Pause zusammen gespielt. Heute schauen alle nur auf ihr Display. Ich finde, in der Pause sollen Kinder miteinander reden und nicht tippen."
+      },
+      {
+        "speaker": "vater",
+        "text": "Meine Tochter fährt jeden Morgen allein mit dem Bus. Wenn der Bus nicht kommt, kann sie mich anrufen. Das ist für mich das Wichtigste. Ohne Handy hätte ich keine ruhige Minute."
+      },
+      {
+        "speaker": "lehrerin",
+        "text": "In meinem Unterricht benutzen wir die Handys oft. Die Kinder suchen Informationen, machen Fotos und drehen kleine Filme. Das Gerät ist doch ein gutes Werkzeug, wenn man damit richtig arbeitet."
+      },
+      {
+        "speaker": "schueler",
+        "text": "Manche in meiner Klasse haben ein ganz neues, teures Handy und geben damit an. Wer ein altes hat, über den wird gelacht. Deshalb wäre es mir lieber, wenn alle ihr Handy zu Hause lassen."
+      }
+    ]
+  },
+  "statements": [
+    "Mit dem Handy können Kinder im Unterricht etwas lernen.",
+    "Kinder sollen in der Pause miteinander sprechen.",
+    "Handys machen Kinder müde.",
+    "Mit dem Handy sind Kinder auf dem Weg sicherer.",
+    "Teure Handys führen zu Streit und Spott.",
+    "Die Schule soll allen Kindern ein Handy kaufen."
+  ],
+  "example": {
+    "speaker": "beispiel",
+    "answer": "b"
+  },
+  "items": [
+    {
+      "type": "match",
+      "speaker": "vater",
+      "answer": "d",
+      "explanation": {
+        "english": "He cares about the way to school: his daughter can call him when the bus does not come.",
+        "german": "Ihm ist der Schulweg wichtig. Seine Tochter kann ihn anrufen, wenn der Bus nicht kommt."
+      }
+    },
+    {
+      "type": "match",
+      "speaker": "lehrerin",
+      "answer": "a",
+      "explanation": {
+        "english": "She calls the phone a good tool and uses it in her lessons.",
+        "german": "Sie benutzt Handys im Unterricht. Für sie sind sie ein gutes Werkzeug."
+      }
+    },
+    {
+      "type": "match",
+      "speaker": "schueler",
+      "answer": "e",
+      "explanation": {
+        "english": "He says that children show off with expensive phones and laugh at old ones.",
+        "german": "Er sagt: Manche geben mit teuren Handys an und lachen über alte Handys."
+      }
+    }
+  ]
+}
+```
+
+## Lesen
+
+`texts` holds the German text, with an optional `heading`.
+
+### Lesen 1: a directory or list, five items
+
+One text, one line per entry. Five `choice` items with 3 options; the last option may be "anderer Stock" or the like.
+
+```json
+{
+  "key": "beispiel-lesen-1",
+  "part": "lesen-1",
+  "title": "Wegweiser im Bürgerhaus",
+  "topic": "aemter",
+  "level": "A2",
+  "pool": "form-99",
+  "situation": "Sie sind im Bürgerhaus und lesen den Wegweiser. In welchen Stock gehen Sie?",
+  "texts": [
+    {
+      "heading": "Bürgerhaus Lindental",
+      "body": "4. Stock: Standesamt, Trauzimmer, Dachterrasse\n3. Stock: Wohngeld, Wohnberechtigungsschein, Mietberatung\n2. Stock: Kindergeldberatung, Anmeldung für Kitas, Jugendamt\n1. Stock: Meldeamt, Ausweise und Pässe, Führungszeugnis\nErdgeschoss: Information, Fundbüro, Kasse, Café\nUntergeschoss: Stadtbücherei, Toiletten, Garage\n\nAlle Ämter sind von Montag bis Freitag von 8 bis 12 Uhr geöffnet, am Donnerstag auch von 14 bis 18 Uhr."
+    }
+  ],
+  "items": [
+    {
+      "type": "choice",
+      "prompt": "Sie sind umgezogen und möchten Ihre neue Adresse melden.",
+      "options": [
+        "1. Stock",
+        "2. Stock",
+        "anderer Stock"
+      ],
+      "answer": "a",
+      "explanation": {
+        "english": "The residents' registration office (Meldeamt) is on the first floor.",
+        "german": "Eine neue Adresse meldet man beim Meldeamt. Es ist im 1. Stock."
+      }
+    },
+    {
+      "type": "choice",
+      "prompt": "Sie haben gestern im Bus Ihre Tasche verloren.",
+      "options": [
+        "4. Stock",
+        "Untergeschoss",
+        "anderer Stock"
+      ],
+      "answer": "c",
+      "explanation": {
+        "english": "The lost property office (Fundbüro) is on the ground floor, which is not among the options.",
+        "german": "Das Fundbüro ist im Erdgeschoss. Das steht nicht in den Antworten."
+      }
+    },
+    {
+      "type": "choice",
+      "prompt": "Sie suchen für Ihren Sohn einen Platz im Kindergarten.",
+      "options": [
+        "1. Stock",
+        "2. Stock",
+        "anderer Stock"
+      ],
+      "answer": "b",
+      "explanation": {
+        "english": "Children are registered for daycare (Kita) on the second floor.",
+        "german": "Kita ist ein anderes Wort für Kindergarten. Die Anmeldung ist im 2. Stock."
+      }
+    },
+    {
+      "type": "choice",
+      "prompt": "Sie möchten im nächsten Sommer heiraten.",
+      "options": [
+        "3. Stock",
+        "4. Stock",
+        "anderer Stock"
+      ],
+      "answer": "b",
+      "explanation": {
+        "english": "Weddings are the job of the registry office (Standesamt) on the fourth floor.",
+        "german": "Heiraten kann man beim Standesamt. Es ist im 4. Stock."
+      }
+    },
+    {
+      "type": "choice",
+      "prompt": "Ihre Wohnung ist teuer, und Sie brauchen Geld für die Miete.",
+      "options": [
+        "3. Stock",
+        "Erdgeschoss",
+        "anderer Stock"
+      ],
+      "answer": "a",
+      "explanation": {
+        "english": "Housing benefit (Wohngeld) is on the third floor. The Kasse on the ground floor is where people pay.",
+        "german": "Hilfe bei der Miete heißt Wohngeld. Das ist im 3. Stock. An der Kasse bezahlt man."
+      }
+    }
+  ]
+}
+```
+
+### Lesen 2: eight ads, five situations
+
+Eight `texts` (a to h). Five `match` items; exactly one has the answer `x`: no ad fits. No ad is right twice.
+
+```json
+{
+  "key": "beispiel-lesen-2",
+  "part": "lesen-2",
+  "title": "Anzeigen: Kurse und Hilfe",
+  "topic": "freizeit",
+  "level": "B1",
+  "pool": "form-99",
+  "texts": [
+    {
+      "heading": "Schwimmen für Erwachsene",
+      "body": "Sie können noch nicht schwimmen? In kleinen Gruppen lernen Sie es ohne Stress. Immer dienstags um 19 Uhr im Hallenbad Nord."
+    },
+    {
+      "heading": "Rad & Tat",
+      "body": "Wir reparieren Ihr Fahrrad nicht, wir zeigen Ihnen, wie es geht! Werkzeug ist da. Jeden Samstag, Eintritt frei."
+    },
+    {
+      "heading": "Nachhilfe Mathematik",
+      "body": "Student gibt Schülern ab Klasse 5 Nachhilfe in Mathematik und Physik, auch am Wochenende. Ich komme gern zu Ihnen nach Hause."
+    },
+    {
+      "heading": "Chor Klangfarben",
+      "body": "Wir singen Lieder aus der ganzen Welt. Noten lesen müssen Sie nicht können. Proben am Mittwochabend in der Schule am Park."
+    },
+    {
+      "heading": "Kochen wie im Urlaub",
+      "body": "An einem Abend kochen Sie mit unserem Koch ein Menü aus Italien, Vietnam oder Marokko. Preis mit Essen und Getränken: 45 Euro."
+    },
+    {
+      "heading": "Haus-Engel",
+      "body": "Wir gießen Ihre Blumen, leeren den Briefkasten und füttern die Katze, während Sie verreist sind. Rufen Sie rechtzeitig an!"
+    },
+    {
+      "heading": "Computer leicht gemacht",
+      "body": "Kurs für Seniorinnen und Senioren: E-Mails schreiben, im Internet suchen, Fotos speichern. Vormittags, Geräte sind vorhanden."
+    },
+    {
+      "heading": "Umzug Blitz",
+      "body": "Zwei starke Männer, ein großer Wagen: Wir bringen Ihre Möbel schnell und günstig in die neue Wohnung. Auch am Samstag."
+    }
+  ],
+  "items": [
+    {
+      "type": "match",
+      "prompt": "Frau Petrov fährt drei Wochen in die Ferien und sucht jemanden für ihre Pflanzen.",
+      "answer": "f",
+      "explanation": {
+        "english": "The service in ad f waters the flowers while people are away.",
+        "german": "In Anzeige f gießt jemand die Blumen, wenn man nicht zu Hause ist."
+      }
+    },
+    {
+      "type": "match",
+      "prompt": "Herr Sander singt gern, kann aber keine Noten lesen.",
+      "answer": "d",
+      "explanation": {
+        "english": "The choir in ad d says that nobody needs to read music.",
+        "german": "Im Chor (Anzeige d) muss man keine Noten lesen können."
+      }
+    },
+    {
+      "type": "match",
+      "prompt": "Frau Yilmaz möchte ihr Fahrrad in eine Werkstatt bringen und repariert abholen.",
+      "answer": "x",
+      "explanation": {
+        "english": "Ad b does not repair bikes: it only shows people how to do it themselves. No other ad fits.",
+        "german": "In Anzeige b muss man sein Fahrrad selbst reparieren. Das möchte Frau Yilmaz nicht. Keine Anzeige passt."
+      }
+    },
+    {
+      "type": "match",
+      "prompt": "Die Tochter von Familie Berg ist 13 und hat Probleme in Physik.",
+      "answer": "c",
+      "explanation": {
+        "english": "The student in ad c helps pupils with mathematics and physics.",
+        "german": "Der Student in Anzeige c hilft auch in Physik."
+      }
+    },
+    {
+      "type": "match",
+      "prompt": "Herr Wolf ist 70 und möchte seinen Enkeln E-Mails schreiben.",
+      "answer": "g",
+      "explanation": {
+        "english": "The course in ad g is for older people and covers writing emails.",
+        "german": "Der Kurs in Anzeige g ist für ältere Menschen. Dort lernt man, E-Mails zu schreiben."
+      }
+    }
+  ]
+}
+```
+
+### Lesen 3: one text, two items
+
+A letter, an email or a short article. First `true-false`, then `choice` with 3 options.
+
+```json
+{
+  "key": "beispiel-lesen-3",
+  "part": "lesen-3",
+  "title": "Ein Brief vom Vermieter",
+  "topic": "wohnen",
+  "level": "B1",
+  "pool": "practice",
+  "texts": [
+    {
+      "heading": "Arbeiten an der Heizung",
+      "body": "Liebe Mieterinnen und Mieter,\n\nin der Woche vom 6. bis zum 10. Mai wird in unserem Haus die Heizung erneuert. Die Wohnungen bleiben in dieser Zeit leider kalt, warmes Wasser haben Sie aber wie immer. Am Mittwoch, dem 8. Mai, müssen die Arbeiter auch in Ihre Wohnung. Bitte sorgen Sie dafür, dass an diesem Tag zwischen 8 und 13 Uhr jemand zu Hause ist. Sie können den Schlüssel auch beim Hausmeister abgeben.\n\nMit freundlichen Grüßen\nIhre Hausverwaltung"
+    }
+  ],
+  "items": [
+    {
+      "type": "true-false",
+      "prompt": "In der Woche gibt es kein warmes Wasser.",
+      "answer": "falsch",
+      "explanation": {
+        "english": "Only the heating is off: \"warmes Wasser haben Sie aber wie immer\".",
+        "german": "Nur die Heizung funktioniert nicht. Warmes Wasser gibt es wie immer."
+      }
+    },
+    {
+      "type": "choice",
+      "prompt": "Was sollen die Mieter am 8. Mai machen?",
+      "options": [
+        "Die Arbeiter anrufen.",
+        "Die Wohnung öffnen lassen.",
+        "Die Heizung bezahlen."
+      ],
+      "answer": "b",
+      "explanation": {
+        "english": "The workers must get in: someone is at home, or the caretaker has the key.",
+        "german": "Die Arbeiter müssen in die Wohnung. Jemand ist zu Hause, oder der Hausmeister hat den Schlüssel."
+      }
+    }
+  ]
+}
+```
+
+### Lesen 4: one information text, three items
+
+Three `true-false` items.
+
+```json
+{
+  "key": "beispiel-lesen-4",
+  "part": "lesen-4",
+  "title": "Regeln der Stadtbücherei",
+  "topic": "medien",
+  "level": "B1",
+  "pool": "form-99",
+  "texts": [
+    {
+      "heading": "So benutzen Sie die Stadtbücherei",
+      "body": "Anmeldung\nFür die Anmeldung brauchen Sie einen Ausweis und eine Adresse in der Stadt. Kinder und Jugendliche unter 16 Jahren bringen außerdem die Unterschrift ihrer Eltern mit. Die Karte kostet für Erwachsene 18 Euro im Jahr, für Kinder und Jugendliche ist sie kostenlos.\n\nAusleihen\nBücher können Sie vier Wochen behalten, Filme und Spiele zwei Wochen. Brauchen Sie ein Buch länger, dann verlängern Sie es im Internet oder am Telefon, höchstens zweimal. Das geht nur, wenn niemand anderes auf das Buch wartet.\n\nZurückgeben\nWenn die Bücherei geschlossen ist, werfen Sie die Bücher einfach in den Kasten neben der Tür. Filme und Spiele geben Sie bitte immer an der Information ab, weil sie im Kasten kaputtgehen können. Kommen Sie zu spät, bezahlen Sie pro Tag und Medium 20 Cent.\n\nLesen und Lernen\nIm ersten Stock finden Sie ruhige Arbeitsplätze und Computer. Essen ist dort nicht erlaubt, Wasser in einer Flasche dürfen Sie mitbringen."
+    }
+  ],
+  "items": [
+    {
+      "type": "true-false",
+      "prompt": "Ein zehnjähriges Kind bezahlt nichts für die Karte.",
+      "answer": "richtig",
+      "explanation": {
+        "english": "The card is free for children and young people; only adults pay 18 euros.",
+        "german": "Für Kinder ist die Karte kostenlos. Nur Erwachsene bezahlen 18 Euro."
+      }
+    },
+    {
+      "type": "true-false",
+      "prompt": "Man kann jedes Buch so oft verlängern, wie man möchte.",
+      "answer": "falsch",
+      "explanation": {
+        "english": "Twice at most, and only if nobody else is waiting for the book.",
+        "german": "Man kann ein Buch höchstens zweimal verlängern, und nur, wenn niemand darauf wartet."
+      }
+    },
+    {
+      "type": "true-false",
+      "prompt": "Filme darf man in den Kasten neben der Tür werfen.",
+      "answer": "falsch",
+      "explanation": {
+        "english": "The box is for books. Films and games go to the information desk because they can break.",
+        "german": "In den Kasten kommen nur Bücher. Filme gibt man an der Information ab."
+      }
+    }
+  ]
+}
+```
+
+### Lesen 5: a formal letter with six gaps
+
+The gaps are `{{1}}` to `{{6}}` in the text, each once and in order. Item 1 belongs to gap 1; it is a `choice` with 3
+options and has no `prompt`.
+
+```json
+{
+  "key": "beispiel-lesen-5",
+  "part": "lesen-5",
+  "title": "Beschwerde über eine Lampe",
+  "topic": "einkaufen",
+  "level": "B1",
+  "pool": "form-99",
+  "texts": [
+    {
+      "heading": "Reklamation",
+      "body": "Sehr {{1}} Damen und Herren,\n\nam 3. März habe ich in Ihrem Geschäft eine Lampe gekauft. Leider funktioniert sie nicht mehr, {{2}} ich sie erst zweimal benutzt habe. Ich habe schon eine neue Birne gekauft, aber das hat nicht {{3}}.\n\nIch bitte Sie deshalb, mir eine neue Lampe zu schicken {{4}} mir das Geld zurückzugeben. Eine Kopie der Rechnung finden Sie in diesem Brief. Bitte teilen Sie mir mit, {{5}} ich die kaputte Lampe zurückschicken soll.\n\nIch freue mich {{6}} Ihre Antwort.\n\nMit freundlichen Grüßen\nAmira Haddad"
+    }
+  ],
+  "items": [
+    {
+      "type": "choice",
+      "options": [
+        "geehrte",
+        "liebe",
+        "geehrten"
+      ],
+      "answer": "a",
+      "explanation": {
+        "english": "A formal letter opens with \"Sehr geehrte Damen und Herren\". After no article the plural ending is -e.",
+        "german": "So beginnt ein formeller Brief: „Sehr geehrte Damen und Herren“."
+      }
+    },
+    {
+      "type": "choice",
+      "options": [
+        "weil",
+        "obwohl",
+        "damit"
+      ],
+      "answer": "b",
+      "explanation": {
+        "english": "\"Obwohl\" (although): one does not expect a lamp to break after two uses.",
+        "german": "Die Lampe ist fast neu und trotzdem kaputt. Dafür braucht man „obwohl“."
+      }
+    },
+    {
+      "type": "choice",
+      "options": [
+        "helfen",
+        "hilft",
+        "geholfen"
+      ],
+      "answer": "c",
+      "explanation": {
+        "english": "The perfect tense needs the participle: hat … geholfen.",
+        "german": "Das ist Perfekt: „hat“ und das Partizip „geholfen“."
+      }
+    },
+    {
+      "type": "choice",
+      "options": [
+        "oder",
+        "sondern",
+        "denn"
+      ],
+      "answer": "a",
+      "explanation": {
+        "english": "Two possibilities are joined with \"oder\". \"Sondern\" needs a \"nicht\" before it.",
+        "german": "Es gibt zwei Möglichkeiten: eine neue Lampe oder das Geld."
+      }
+    },
+    {
+      "type": "choice",
+      "options": [
+        "dass",
+        "wann",
+        "ob"
+      ],
+      "answer": "c",
+      "explanation": {
+        "english": "She does not know whether she should send it back: an indirect yes/no question takes \"ob\".",
+        "german": "Die Frage ist: Soll ich die Lampe zurückschicken? Ja oder nein? Im Nebensatz steht dann „ob“."
+      }
+    },
+    {
+      "type": "choice",
+      "options": [
+        "über",
+        "auf",
+        "für"
+      ],
+      "answer": "b",
+      "explanation": {
+        "english": "\"Sich freuen auf\" is for something still to come, \"sich freuen über\" for something that has happened.",
+        "german": "Die Antwort kommt erst noch. Deshalb: „sich freuen auf“."
+      }
+    }
+  ]
+}
+```
+
+## Schreiben
+
+One (semi-)formal letter or email with 4 `points` to cover. In the exam the learner chooses between two, so a form has two
+of these tasks: the first is task A, the second task B. The `modelAnswer` is a letter a good learner could write, and the
+`explanation` says what makes it good.
+
+```json
+{
+  "key": "beispiel-schreiben",
+  "part": "schreiben",
+  "title": "Den Kurs verpassen",
+  "topic": "unterricht",
+  "level": "B1",
+  "pool": "practice",
+  "situation": "Sie besuchen einen Nähkurs an der Volkshochschule. Nächste Woche können Sie nicht kommen. Schreiben Sie an Ihre Kursleiterin, Frau Lorenz.",
+  "points": [
+    "Grund für Ihr Schreiben",
+    "Wie lange Sie fehlen",
+    "Was Sie zu Hause üben können",
+    "Frage nach dem Material für die nächste Stunde"
+  ],
+  "modelAnswer": "Sehr geehrte Frau Lorenz,\n\nleider kann ich nächste Woche nicht zum Nähkurs kommen, weil meine Mutter operiert wird und ich ihr helfen muss. Ich fehle nur einmal, am 14. Mai bin ich wieder da.\n\nIch möchte nicht zu viel verpassen. Könnten Sie mir bitte schreiben, was ich zu Hause üben kann? Außerdem möchte ich wissen, welches Material ich für die nächste Stunde brauche.\n\nVielen Dank für Ihre Hilfe!\n\nMit freundlichen Grüßen\nDaniela Costa",
+  "explanation": {
+    "english": "All four points are there, each with at least one sentence. The letter has a formal greeting and close, uses \"Sie\" throughout and asks politely with \"könnten Sie\".",
+    "german": "Alle vier Punkte kommen vor. Anrede und Gruß sind formell, und die Bitte ist höflich: „Könnten Sie …?“"
+  }
+}
+```
+
+## Sprechen
+
+A `script` holds what the `examiner` says and what the `partner` could answer, because two people practise these tasks
+with each other. Every step (`stage`) needs at least one line of each, and a script has up to 60 lines. The points are what
+stands on the sheet: 4 to 10 in Sprechen 1, 3 to 8 in Sprechen 3.
+
+### Sprechen 1: introduce yourself (1A), a follow-up question (1B)
+
+```json
+{
+  "key": "beispiel-sprechen-1",
+  "part": "sprechen-1",
+  "title": "Sich vorstellen",
+  "topic": "person",
+  "level": "A2",
+  "pool": "form-99",
+  "points": [
+    "Name",
+    "Geburtsort",
+    "Wohnort",
+    "Arbeit oder Beruf",
+    "Familie",
+    "Sprachen"
+  ],
+  "script": [
+    {
+      "stage": "1A",
+      "role": "examiner",
+      "text": "Würden Sie sich bitte vorstellen? Erzählen Sie uns etwas über sich. Die Wörter auf dem Blatt helfen Ihnen."
+    },
+    {
+      "stage": "1A",
+      "role": "partner",
+      "text": "Mein Name ist Elif Aydin. Ich bin in Izmir geboren und wohne seit drei Jahren in Kassel. Ich arbeite als Verkäuferin und habe zwei Kinder. Ich spreche Türkisch, Englisch und ein bisschen Deutsch."
+    },
+    {
+      "stage": "1B",
+      "role": "examiner",
+      "text": "Sie haben gesagt, dass Sie als Verkäuferin arbeiten. Was gefällt Ihnen an dieser Arbeit?"
+    },
+    {
+      "stage": "1B",
+      "role": "partner",
+      "text": "Ich mag den Kontakt mit den Menschen. Manchmal ist es anstrengend, weil ich lange stehen muss, aber meine Kolleginnen sind sehr nett."
+    }
+  ]
+}
+```
+
+### Sprechen 2: describe a photo (2A), own experience (2B)
+
+One photo per task. In the exam the two partners get different photos, so a form has two of these tasks. `alt` describes the
+photo in German for those who can't see it. The `credit` says whose photo it is; the attribution and the name of the license
+are required, `licenseUrl` and `sourceUrl` are optional. The picture's name has only lower-case letters, digits and hyphens and
+ends in `.avif`, `.jpg`, `.jpeg`, `.png` or `.webp`. A photo's description is public and must give nothing away.
+
+```json
+{
+  "key": "beispiel-sprechen-2",
+  "part": "sprechen-2",
+  "title": "Auf dem Markt",
+  "topic": "einkaufen",
+  "level": "B1",
+  "pool": "practice",
+  "photo": {
+    "file": "photos/markt.png",
+    "alt": "Eine Verkäuferin steht auf dem Markt hinter einem Stand mit Obst. Vor dem Stand steht ein Kunde mit einer Tasche.",
+    "credit": {
+      "attribution": "Vashabid",
+      "licenseName": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+  },
+  "script": [
+    {
+      "stage": "2A",
+      "role": "examiner",
+      "text": "Sie haben ein Foto bekommen. Was sehen Sie auf dem Foto? Was für eine Situation ist das?"
+    },
+    {
+      "stage": "2A",
+      "role": "partner",
+      "text": "Auf dem Foto sehe ich einen Markt. Links steht ein Mann mit einer Tasche, er möchte vielleicht Obst kaufen. Rechts steht die Verkäuferin hinter dem Stand. Es gibt rote und grüne Äpfel und Orangen."
+    },
+    {
+      "stage": "2B",
+      "role": "examiner",
+      "text": "Wo kaufen Sie ein? Erzählen Sie bitte. Wie ist das in Ihrem Heimatland?"
+    },
+    {
+      "stage": "2B",
+      "role": "partner",
+      "text": "Meistens kaufe ich im Supermarkt ein, weil er abends lange offen ist. In meinem Heimatland gehen wir fast jeden Tag auf den Markt und sprechen über den Preis. Das vermisse ich ein bisschen."
+    }
+  ]
+}
+```
+
+### Sprechen 3: plan something together
+
+```json
+{
+  "key": "beispiel-sprechen-3",
+  "part": "sprechen-3",
+  "title": "Ein Fest im Hof planen",
+  "topic": "wohnen",
+  "level": "B1",
+  "pool": "form-99",
+  "situation": "In Ihrem Haus wohnen viele neue Familien. Sie möchten zusammen mit Ihrer Partnerin oder Ihrem Partner ein Fest im Hof organisieren, damit sich alle kennenlernen. Planen Sie, was Sie machen möchten.",
+  "points": [
+    "Wann?",
+    "Essen und Getränke?",
+    "Wer hilft?",
+    "Musik und Spiele?",
+    "Einladung?"
+  ],
+  "script": [
+    {
+      "stage": "3",
+      "role": "examiner",
+      "text": "Sie möchten zusammen ein Fest im Hof organisieren. Auf dem Blatt stehen einige Punkte. Sprechen Sie miteinander und machen Sie einen Plan."
+    },
+    {
+      "stage": "3",
+      "role": "partner",
+      "text": "Ich schlage vor, dass wir das Fest an einem Samstag machen. Was meinst du?"
+    },
+    {
+      "stage": "3",
+      "role": "partner",
+      "text": "Das ist eine gute Idee, aber nicht jeder isst Fleisch. Vielleicht bringt jede Familie etwas mit."
+    },
+    {
+      "stage": "3",
+      "role": "partner",
+      "text": "Einverstanden. Dann schreibe ich die Einladung, und du fragst die Nachbarn nach Tischen."
+    }
+  ]
+}
+```
+
+## Exam forms
+
+A form is one whole practice exam: the keys of its tasks in exam order. Every task in it has the form's key as its `pool`,
+and every task with that pool is in it. The number in the key is the number of the practice exam (`form-99` belongs to the
+example).
+
+| Part | Tasks in a form |
+| --- | --- |
+| Hören 1, 2, 3, 4 | 4, 5, 4, 1 |
+| Lesen 1, 2, 3, 4, 5 | 1, 1, 3, 1, 1 |
+| Schreiben | 2 (task A, task B) |
+| Sprechen 1, 2, 3 | 1, 2, 1 |
+
+Together that is 45 items in Hören and Lesen. A part may be missing altogether while you are still writing (the checker
+warns); a part that is there must be complete.
+
+```json
+{
+  "key": "form-99",
+  "title": "Beispielprüfung (Auszug)",
+  "tasks": [
+    "beispiel-hoeren-4",
+    "beispiel-lesen-1",
+    "beispiel-lesen-2",
+    "beispiel-lesen-4",
+    "beispiel-lesen-5",
+    "beispiel-sprechen-1",
+    "beispiel-sprechen-3"
+  ]
+}
+```
+
+## What the checker says
+
+`pnpm exam:check <folder>` lists its findings per file, with the field. **Errors** stop the import, and nothing of the folder
+is imported: a file that can't be read, a missing or unknown field, a wrong number of items or options, a missing explanation,
+an answer that is not among the options, the same option twice in one item, a speaker without a turn, a key used twice, a
+form that doesn't fit its tasks, a missing photo, a link instead of a file. **Warnings**
+don't stop it, but look at them:
+
+- **Length**, in words: Hören 1 and 2 30 to 90, Hören 3 60 to 170, each opinion of Hören 4 25 to 90, Lesen 1 40 to 220, each ad
+  15 to 70, Lesen 3 60 to 180, Lesen 4 130 to 350, Lesen 5 60 to 180, the model answer 50 to 160.
+- **Right answers** that sit too often in one place: more than 60 % at one of three options, or more than 70 % `richtig` or
+  `falsch`. In one task from 5 such items on (3 for true/false, which must not all be the same), and over all tasks of a part
+  in one pool from 6 on. From 10 on, also an answer that is never right. Each exam form is judged by the same numbers over
+  all its parts together, and over the parts that have too few items to be judged alone.
+- **Order**: the items of Hören 4 are not in the order in which the speakers are heard.
+- **Duplicates**: two tasks with the same text, or two items with the same question and the same options.
+
+## Importing again
+
+The rules are those of the Wörter import (ADR 0001): an unchanged task is not touched, a changed one is updated, and a task
+somebody has edited in Vashabid is kept and reported. If the folder brings something new for an edited task, that is an import
+conflict, which an editor settles in the admin area.
+
+A task that left the folder while somebody has an unpublished draft of it stays published: the import never publishes a draft,
+so it retires only the draft. Every import lists such tasks under a heading of their own. To retire one, publish the draft, or
+discard it and import again. Two imports at once run one after the other.

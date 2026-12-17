@@ -24,6 +24,8 @@
     "import:worter:prepare": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local src/lib/worter-import/cli.ts prepare",
     "import:worter:load": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local src/lib/worter-import/cli.ts load",
     "import:worter:fixture": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local src/lib/worter-import/cli.ts fixture",
+    "exam:check": "tsx src/lib/exam-import/cli.ts check",
+    "import:exam": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local src/lib/exam-import/cli.ts import",
     "test": "vitest run",
     "test:unit": "vitest run",
     "test:watch": "vitest",
@@ -31,6 +33,7 @@
     "ci": "pnpm lint && pnpm test:unit && pnpm build && pnpm seed && pnpm test:e2e"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.21.0",
     "@payloadcms/db-postgres": "^3.96.0",
     "@payloadcms/email-nodemailer": "^3.96.0",
     "@payloadcms/next": "^3.96.0",

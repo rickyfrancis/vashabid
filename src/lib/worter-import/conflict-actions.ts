@@ -1,10 +1,10 @@
 import type { CollectionSlug, Payload, PayloadRequest } from 'payload'
 
 import { getActivePayloadUser } from '../payload/access/values'
-import type { BundleCollection, BundleTarget } from './bundle'
 import { globalIncoming, globalIncomingWrite } from './imported-global'
 import { documentLockKey, lockDocument, lockImportConflict, transactionOf } from './conflict-lock'
 import { importedGlobalRules, isConflictedGlobal, rulesOf, type ConflictedGlobal } from './imported-rules'
+import { importSourceOf, type ImportedCollectionSlug, type ImportedTarget } from './imported-slugs'
 import { importWrite, incomingOf, incomingWrite } from './update-rules'
 
 type Data = Record<string, unknown>
@@ -46,8 +46,8 @@ export interface ResolveConflictOptions {
 }
 
 interface StoredConflict extends Data {
-  collection: BundleTarget
-  document: { relationTo: BundleCollection; value: number | Data } | null
+  collection: ImportedTarget
+  document: { relationTo: ImportedCollectionSlug; value: number | Data } | null
   id: number
   incomingFingerprint: string
   incomingValues: Data
@@ -144,7 +144,7 @@ export async function resolveImportConflict(
   }
   if (conflict.incomingFingerprint !== incomingFingerprint) {
     throw new ConflictActionError(
-      'Wörter brought newer values since this page was loaded: reload the page to see them, then choose again.',
+      `Since this page was loaded, ${importSourceOf(conflict.collection)} brought newer values: reload the page to see them, then choose again.`,
       409,
     )
   }
@@ -188,7 +188,7 @@ async function resolveOnDocument(
   action: ConflictAction,
   req: ResolveConflictOptions['req'],
 ): Promise<void> {
-  const rules = rulesOf(conflict.collection as BundleCollection)
+  const rules = rulesOf(conflict.collection as ImportedCollectionSlug)
   const collection = conflict.collection as CollectionSlug
   const id = documentID(conflict.document)
   const doc = id === null ? undefined : await findOne<StoredDoc>(payload, collection, id, req, true)

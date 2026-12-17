@@ -62,6 +62,8 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
 
     expect(Object.keys(data).sort()).toEqual([
       'account',
+      'aiConsents',
+      'aiUsage',
       'exerciseResults',
       'feedback',
       'grammarDoneMarks',
@@ -117,6 +119,10 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
       expect.objectContaining({ day: '2026-12-01T00:00:00.000Z', rating: 'ok', sentence: 'Der Strand ist lang.' }),
     ])
     expect(data.voiceSamples).toEqual([expect.objectContaining({ agreedAt: at, seconds: 61, sentAt: at, step: 'read-aloud' })])
+    expect(data.aiConsents).toEqual([expect.objectContaining({ givenAt: at, provider: 'fake', withdrawnAt: null })])
+    expect(data.aiUsage).toEqual([
+      expect.objectContaining({ costUsd: 0.00066, day: '2026-12-01', inputTokens: 40, model: 'fake', outcome: 'answered', purpose: 'grading' }),
+    ])
     expect(data.progressSnapshots).toEqual([expect.objectContaining({ day: '2026-12-01T00:00:00.000Z', wordsLearning: 2 })])
   })
 
@@ -134,6 +140,11 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
     expect([...keys].filter((key) => /password|hash|salt|token|session|role|status|lock|attempts$|learner$|user/i.test(key))).toEqual([
       // An exercise result's attempts, not the login's.
       'attempts',
+      // What an AI request took, not a login's.
+      'inputTokens',
+      'outputTokens',
+      'cacheReadTokens',
+      'cacheWriteTokens',
     ])
   })
 

@@ -1,3 +1,4 @@
+import { parseAiSettings } from '@/lib/ai/settings'
 import { parseEmailSettings } from '@/lib/email/settings'
 import { parseOperator } from '@/lib/operator'
 import { parsePrivateHosts } from '@/lib/private-hosts'
@@ -13,6 +14,8 @@ export async function register() {
     parseHttpsOnly(process.env.HTTPS_ONLY)
     parseEmailSettings(process.env)
     parseOperator(process.env)
+    const { warning } = parseAiSettings(process.env)
+    if (warning) console.warn(warning)
     parseSignupSetting(process.env.SIGNUP)
     parseMembersOnly(process.env.MEMBERS_ONLY)
   } catch (error) {

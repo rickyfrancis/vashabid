@@ -66,6 +66,7 @@ The frontend lives at [http://localhost:3000](http://localhost:3000).
 | `MEMBERS_ONLY` | Unset: everybody can read the site | Unset | `true`: only people with an account see the site; see [Private installations](#private-installations) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`, `EMAIL_FROM_NAME`, `SITE_URL` | Unset: no email | Unset | All seven or none; see [Email](#email) |
 | `OPERATOR_NAME`, `OPERATOR_ADDRESS`, `OPERATOR_EMAIL` | Unset: the pages say that the details are missing | Unset | All three or none; see [Legal pages](#legal-pages) |
+| `AI_PROVIDER`, `ANTHROPIC_API_KEY`, `AI_MODEL_<PURPOSE>`, `AI_DAILY_LIMIT_USD`, `AI_DAILY_REQUESTS`, `AI_MONTHLY_LIMIT_USD` | Unset: no AI; `fake` makes up answers | Unset | `anthropic` with its key (deploy secret); see [AI](#ai) |
 
 Never point local development at your VPS database while `DATABASE_PUSH=true`. Push auto-syncs schema changes and can alter or drop columns destructively.
 
@@ -133,7 +134,7 @@ pnpm run ci        # Full CI pipeline: lint → test → build → seed → e2e
 ```
 
 The CI pipeline runs the idempotent seed command after the production build and
-before Playwright. In GitHub Actions this initializes the disposable PostgreSQL
+before Playwright. In GitHub Actions this initializes each job's disposable PostgreSQL
 service while `DATABASE_PUSH=true`; the subsequent `next start` process still
 runs with production schema push disabled. Staging and production deployments
 continue to use committed migrations rather than schema push or CI seeding.
@@ -164,7 +165,10 @@ FEEDBACK_RATE_LIMIT=1000 SIGNUP_RATE_LIMIT=1000 LOGIN_RATE_LIMIT=1000 API_RATE_L
 servers of their own from the last production build, on free ports, to test settings. Run `pnpm build` first; without a build they are skipped.
 
 Use `pnpm run ci` because `pnpm ci` is pnpm's built-in frozen-install command.
-The package script is the verification pipeline used by GitHub Actions. Coolify
+It runs every check one after another. GitHub Actions runs the same steps in
+parallel jobs (`.github/workflows/ci.yml`): lint, the unit tests in 2 shards and
+the browser tests in 5, each on a database of its own. The last job, `verify`,
+passes only if all of them did. A step added to one belongs in the other. Coolify
 builds the application with `pnpm build`; its production start command applies
 pending migrations before starting Next.js.
 
@@ -363,6 +367,46 @@ OPERATOR_EMAIL=contact@example.com
 - **A new cookie or another outside host** goes into `src/features/legal/browser-contacts.ts` and the texts. A test fails
   until it does. The same goes for a new collection with data of an account.
 
+### AI
+
+Features with AI ask `src/lib/ai` for a purpose: grading, handwriting, explanation or conversation. **No feature uses it
+yet.** An admin switches AI on for each account (*Features* of the user). Without these settings the app works, and a
+feature learns that AI is not available.
+
+| Variable | Value |
+|---|---|
+| `AI_PROVIDER` | `anthropic`, or empty for no AI. `fake` makes up its answers, for development; in production it stops the app at start |
+| `ANTHROPIC_API_KEY` | The key (deploy secret), needed only while the app runs. Without it AI is not available, and the log says so at start |
+| `AI_MODEL_GRADING`, `AI_MODEL_HANDWRITING` | Optional, `claude-opus-5-5` |
+| `AI_MODEL_EXPLANATION`, `AI_MODEL_CONVERSATION` | Optional, `claude-sonnet-5-5` |
+| `AI_DAILY_LIMIT_USD` | US dollars an account may cost a day (UTC). Optional, 2 |
+| `AI_DAILY_REQUESTS` | Requests an account may make a day (UTC), whatever comes of them; one that is sent again counts again. Optional, 200 |
+| `AI_MONTHLY_LIMIT_USD` | US dollars the whole installation may cost a month (UTC). Optional, 60 |
+
+- The app reads them at start: change them and restart, no new build needed. A value that can't be right stops the app,
+  and the log says which, never the value.
+- **The limits hold before a request, not after it.** Its highest possible cost has to fit, about $0.25 for a grading,
+  although most cost much less. So the last part of a limit may stay unused. A request that gets no answer in time, or
+  that a crash or restart ends, counts at its highest cost for the month.
+- **Set a spending limit at the provider too**, as a second net. When it is reached, learners read the same as for the
+  monthly limit here, and the log says `The spending limit at the AI provider is reached`.
+- **Consent**: nothing is sent before the account has agreed that its data goes to this provider. Another provider needs
+  a new consent.
+- **Usage** is in the admin area (*AI usage*): account, day, purpose, model, tokens, cost and outcome, never the content.
+- **When requests fail**, the log has a line `An AI request failed (…)` with the provider's code and request id. A request
+  that the provider did nothing with is sent again first, up to twice.
+
+**To use another model**, add it with its prices to `src/lib/ai/anthropic/models.ts`. When Anthropic changes its prices,
+change them there too: the limits count with them.
+
+**To add a provider:**
+
+1. Write its adapter in `src/lib/ai/<name>/`: an `AiProvider` (`provider.ts`) that knows its models for the four purposes
+   and their prices. Let only this file import the provider's SDK, with a rule in `eslint.config.mjs` like Anthropic's.
+2. Run the contract tests against it in `src/lib/ai/adapters.test.ts`, with a local server that speaks its format, and
+   keep the tests away from the real one in `src/test/setup.ts`.
+3. Read its settings in `src/lib/ai/settings.ts` and make the adapter in `src/lib/ai/index.ts`.
+
 ### Uploaded images
 
 Editors upload images in the admin (JPEG, PNG, WebP or AVIF, up to 5 MB). The database holds their description,
@@ -393,6 +437,18 @@ build instead. Keep migration files small.
 The German content comes from the Wörter import, a one-off command run in the
 app container after a deploy (backup first, `DATABASE_PUSH=false`, a 4 GB Node
 heap). Follow the runbook: [`docs/runbooks/worter-import.md`](docs/runbooks/worter-import.md).
+
+### Exam tasks
+
+The exam tasks are not in this repository (ADR 0008). They come from a private folder, described in
+[`docs/exam-bundle.md`](docs/exam-bundle.md):
+
+```bash
+pnpm exam:check <folder>    # finds mistakes; needs no database
+pnpm import:exam <folder>   # checks, then imports; run it again after every change
+```
+
+The seed loads a small invented example. The first real import retires it, and later seeds leave it retired.
 
 ## VPS Postgres hardening
 

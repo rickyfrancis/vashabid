@@ -1418,6 +1418,36 @@ and steps aside — otherwise the hook would demote the very admin the seeder
 exists to create. The flag cannot be forged, because `createPayloadRequest`
 hardcodes `context: {}` for every REST request.
 
+## Exam content
+
+Exam practice (#51) starts with its content: the exam tasks of the DTZ, private and imported (#132, ADR 0008). There are
+no learner pages yet.
+
+- **The exam bundle** is a private folder: `tasks/`, `forms/` and `photos/`. Its format is described for authors in
+  [`docs/exam-bundle.md`](exam-bundle.md) and checked by the zod schema `src/lib/exam-import/schema.ts`, one strict shape
+  per part of the exam. `src/features/exam/parts.ts` holds the parts in order, the tasks per form and the usual text
+  lengths in one table. `src/lib/exam-import/example/` is a small invented bundle: the document's examples (a test keeps
+  them equal), the seed's content and the tests' fixture.
+- **The checker** (`bundle.ts`, `warnings.ts`; `pnpm exam:check <folder>`) reads the folder without a database. Errors
+  (form) name the file and the field and stop the import; warnings (length, right answers in one place, duplicates) don't.
+- **The import** (`load.ts`; `pnpm import:exam <folder>`) checks first, then uploads the photos, then loads the tasks and
+  the forms through `loadImportedCollection`, the re-import rules of the Wörter import. `imported-slugs.ts` lists the
+  exam's two collections beside Wörter's, so that the conflict actions and the admin's conflict view work for them too. The
+  conflict's version is a hash of the bundle. There is no import run for it: the command prints what it did,
+  with the retired documents that are still published because of a draft. An advisory lock lets one exam import run at a
+  time. A photo becomes one `media` document, recognised by a hash of its file, description and credit in the file name.
+- **Collections** `exam-tasks` (every part in one collection; the admin shows the fields of the chosen part) and
+  `exam-forms`. A task reads back as its file (`taskOfDocument`): the fingerprint covers that, and publishing in the admin
+  checks it with the same schema.
+- **Reading.** Only editors and admins read the collections through the API. The site uses `ExamService`
+  (`src/features/exam/service.ts`): `getTask` and `getForm` return types without right answers, explanations,
+  transcript and title, and don't ask the database for them; `getForm` says `incomplete` and gives no tasks when a part
+  misses some or a task is retired or unpublished, because the levels only hold for a whole exam.
+  `getTaskWithAnswers` returns everything, for grading and for a learner who has answered.
+  The service asks nobody who they are: a page or an action that uses it starts with `requireFeature('exam')`.
+- **Scoring** (`src/features/exam/scoring.ts`) is pure: answers → points → a level for each level area → overall result, by § 10
+  IntTestV as in force since 1 November 2026. It also takes points a person types in.
+
 ## CMS content foundations
 
 Reusable Payload field factories live in `src/lib/payload/fields/`. Content
@@ -1737,6 +1767,23 @@ suite.
   non-overlapping match spans that index the request text, a stable id, and no
   database identifiers — so Phase 24's real API provider can be swapped in
   without retesting the UI.
+
+**AI** (#131, ADR 0009; `src/lib/ai`, settings in the README). `ai()` gives features `structured`, `text` and
+`converse`; each returns an `AiResult` and never throws. Grading and
+handwriting can take minutes and must not run inside a page request.
+
+- `AiService` runs the checks for every request, the repeated one too: `access.ts` (`hasFeature(user, 'ai')`, with the
+  user read anew), `consent.ts`, `spending.ts`.
+- `spending.ts` reserves the highest cost under one lock, in `ai-usage` (by account and day) and `ai-spending` (by month,
+  without the account), and settles both with the real cost. One left by a crash stays in the month at its highest
+  cost; for the account's day it counts for 13 minutes, longer than any request runs.
+- The adapter sends a request once and says with `again` whether the provider did nothing with it. The service sends it
+  again, up to twice, after all checks and within the time for the purpose.
+- `checked()` refuses texts, conversations and schemas (`schema.ts`) that a provider would refuse or could only answer with
+  nothing. Every adapter calls it, so a mistake shows with the fake too.
+- An adapter (`AiProvider`) turns a request into one for its provider, says what it can cost at most, and turns every
+  failure into an outcome. `describeAdapter()` is the contract suite. `AnthropicProvider` is tested against a local
+  server that speaks the API's format; the fake one needs no network.
 
 The Phase 14 translator at `/[locale]/translate` is the first learner tool
 rather than a content surface, but it reuses the same spine: a GET form carries
