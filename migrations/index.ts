@@ -47,6 +47,7 @@ import * as migration_20261217_114249_issue_87_shadowed_sentences from './202612
 import * as migration_20261217_173614_issue_130_invitations_and_features from './20261217_173614_issue_130_invitations_and_features';
 import * as migration_20261217_183449_issue_132_exam_tasks from './20261217_183449_issue_132_exam_tasks';
 import * as migration_20261217_184501_issue_131_ai from './20261217_184501_issue_131_ai';
+import * as migration_20261217_190106_issue_133_voice_samples from './20261217_190106_issue_133_voice_samples';
 
 export const migrations = [
   {
@@ -292,6 +293,11 @@ export const migrations = [
   {
     up: migration_20261217_184501_issue_131_ai.up,
     down: migration_20261217_184501_issue_131_ai.down,
-    name: '20261217_184501_issue_131_ai'
+    name: '20261217_184501_issue_131_ai',
+  },
+  {
+    up: migration_20261217_190106_issue_133_voice_samples.up,
+    down: migration_20261217_190106_issue_133_voice_samples.down,
+    name: '20261217_190106_issue_133_voice_samples'
   },
 ];
