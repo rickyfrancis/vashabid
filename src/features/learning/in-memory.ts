@@ -12,6 +12,7 @@ import type {
 import type { SentenceWord } from '@/features/words/sentence-word-repository'
 import type { CollocationPair, CollocationPairsPort, HiddenWordsPort } from './collocation-cards'
 import type { PresentForms, PresentFormsPort } from './form-cards'
+import { suitsMostNouns, type PatternAdjective, type PatternAdjectivesPort } from './adjective-patterns'
 import type { PatternNoun, PatternNounsPort } from './patterns'
 import type { SentenceQuery, SharedSentence, SharedSentencesPort } from './shared-sentences'
 import { isFormCardType, isWordCardType } from './review-types'
@@ -19,7 +20,8 @@ import type {
   CardFacts,
   CardFactsPort,
   NewReviewCard,
-  NextNoun,
+  NextPatternWords,
+  PatternWords,
   RecordedAnswer,
   ReviewCard,
   ReviewCardId,
@@ -204,19 +206,25 @@ export class InMemoryReviewCards implements ReviewCardRepositoryPort {
     return added
   }
 
-  async setNouns(learnerId: LearnerId, next: readonly NextNoun[]): Promise<Map<ReviewCardId, WordId>> {
-    const nouns = new Map<ReviewCardId, WordId>()
-    for (const { card: read, nounId } of next) {
+  async setPatternWords(learnerId: LearnerId, next: readonly NextPatternWords[]): Promise<Map<ReviewCardId, PatternWords>> {
+    const words = new Map<ReviewCardId, PatternWords>()
+    for (const { adjectiveId, card: read, wordId } of next) {
       const card = this.of(learnerId).find((existing) => existing.id === read.id)
       if (!card) continue
       const unchanged =
         card.scheduling.reps === read.scheduling.reps &&
         card.wordId === read.wordId &&
+        (card.adjectiveId ?? null) === (read.adjectiveId ?? null) &&
         (card.lastRating ?? null) === (read.lastRating ?? null)
-      if (unchanged) Object.assign(card, { lastRating: null, wordId: nounId })
-      nouns.set(card.id, card.wordId)
+      if (unchanged) Object.assign(card, { lastRating: null, wordId, ...(adjectiveId == null ? {} : { adjectiveId }) })
+      words.set(card.id, { adjectiveId: card.adjectiveId, wordId: card.wordId })
     }
-    return nouns
+    return words
+  }
+
+  async findAnsweredRight(learnerId: LearnerId, cardIds: readonly ReviewCardId[]): Promise<ReviewCardId[]> {
+    const log = this.log.get(String(learnerId)) ?? []
+    return cardIds.filter((id) => log.some((entry) => entry.cardId === id && entry.rating !== 'again'))
   }
 
   async recordAnswer(
@@ -226,6 +234,7 @@ export class InMemoryReviewCards implements ReviewCardRepositoryPort {
     const card = this.of(learnerId).find((existing) => String(existing.id) === String(answer.cardId))
     if (!card || card.scheduling.reps !== answer.before.reps) return 'already-recorded'
     if (String(card.wordId) !== String(answer.wordId)) return 'already-recorded'
+    if (String(card.adjectiveId ?? '') !== String(answer.adjectiveId ?? '')) return 'already-recorded'
 
     card.scheduling = structuredClone(answer.after)
     if (answer.example !== undefined) {
@@ -288,6 +297,21 @@ export class InMemoryPatternNouns implements PatternNounsPort {
   async findNouns(wordIds: readonly WordId[]): Promise<PatternNoun[]> {
     const wanted = new Set(wordIds.map(String))
     return this.nouns.filter((noun) => wanted.has(String(noun.wordId)))
+  }
+}
+
+/** The adjectives of the engine's tests (#95): those that go with a noun asked for, and those that suit most nouns. */
+export class InMemoryPatternAdjectives implements PatternAdjectivesPort {
+  constructor(private readonly adjectives: PatternAdjective[]) {}
+
+  async findAdjectives(wordIds: readonly WordId[]): Promise<PatternAdjective[]> {
+    const wanted = new Set(wordIds.map(String))
+    return this.adjectives
+      .map((adjective) => ({
+        ...adjective,
+        nounIds: wanted.has(String(adjective.wordId)) ? adjective.nounIds.filter((id) => wanted.has(String(id))) : [],
+      }))
+      .filter((adjective) => Object.keys(adjective.forms).length > 0 && (adjective.nounIds.length > 0 || suitsMostNouns(adjective)))
   }
 }
 

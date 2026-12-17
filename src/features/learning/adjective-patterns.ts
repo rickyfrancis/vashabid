@@ -22,6 +22,22 @@ export interface PatternAdjective {
   wordId: WordId
 }
 
+/** The adjectives pattern cards (#95) ask with. */
+export interface PatternAdjectivesPort {
+  /**
+   * The published, active adjectives with a declension that Wörter lists as a
+   * collocation with a noun, both among these words; and, among them or not,
+   * those that suit most nouns.
+   */
+  findAdjectives(wordIds: readonly WordId[]): Promise<PatternAdjective[]>
+}
+
+/** The adjectives a noun without a collocation is asked with: they go with most nouns. */
+export const adjectivesForMostNouns = ['gut', 'neu', 'alt', 'groß', 'klein', 'schön'] as const
+
+export const suitsMostNouns = ({ lemma }: Pick<PatternAdjective, 'lemma'>): boolean =>
+  (adjectivesForMostNouns as readonly string[]).includes(lemma)
+
 /** What an adjective pattern card shows: mit einer ___ Frau (gut), Dativ, after ein. Never the answer. */
 export interface AdjectiveQuestion {
   /** The adjective's basic form. */
@@ -60,6 +76,8 @@ const patterns: ReadonlyMap<string, AdjectivePattern> = new Map(
 )
 
 export const adjectivePatternKeys: readonly string[] = [...patterns.keys()]
+
+export const isAdjectivePattern = (key: string): boolean => patterns.has(key)
 
 /** The article before the adjective: der, ein (kein in the plural), or none. */
 function articleOf({ declension, gender, grammaticalCase }: AdjectivePattern): null | string {

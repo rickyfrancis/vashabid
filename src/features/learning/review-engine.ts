@@ -2,6 +2,14 @@ import {
   DEFAULT_DAILY_NEW_FORM_CARD_LIMIT,
   defaultReviewCardOptions,
 } from '@/features/learning-options/review-card-options'
+import {
+  AdjectivePairs,
+  articlePatternBefore,
+  asksAdjective,
+  missingAdjectivePatterns,
+  waitsWithPair,
+} from './adjective-cards'
+import { suitsMostNouns, type PatternAdjectivesPort } from './adjective-patterns'
 import { completeCardSets } from './card-sets'
 import {
   cardPairs,
@@ -20,7 +28,7 @@ import {
   type PresentFormsPort,
   type TypedForms,
 } from './form-cards'
-import { hasEveryPattern, hasNoun, newPatternCards, nextNoun, waitsWith, type AskedPattern } from './pattern-cards'
+import { hasEveryArticlePattern, hasNoun, newPatternCards, nextNoun, type AskedPattern } from './pattern-cards'
 import { askPattern, type PatternNoun, type PatternNounsPort } from './patterns'
 import { cardTypesFor } from './review-cards'
 import { isFormCardType, isWordCardType } from './review-types'
@@ -28,6 +36,7 @@ import type {
   CardFactsPort,
   ExampleId,
   NewReviewCard,
+  PatternWords,
   ReviewCard,
   ReviewCardId,
   ReviewCardRepositoryPort,
@@ -103,6 +112,8 @@ export type CheckOutcome =
  * when shown, the word it was shown for, and the rating.
  */
 export interface Answer {
+  /** On a pattern card about adjective endings (#95) the adjective it asked with. */
+  adjectiveId?: WordId
   cardId: ReviewCardId
   /** With shared-sentence cards on (#88): the example the meaning card showed, null for none with an id. */
   example?: ExampleId | null
@@ -115,7 +126,7 @@ export interface Answer {
 }
 
 /** A form card's typed forms, with the card as it was shown. */
-export type TypedAnswer = Pick<Answer, 'cardId' | 'reps' | 'wordId'> & { typed: TypedForms }
+export type TypedAnswer = Pick<Answer, 'adjectiveId' | 'cardId' | 'reps' | 'wordId'> & { typed: TypedForms }
 
 /** One kind of card with its own daily limit: the learner's so far, those made today, and whether the option is on. */
 interface LimitedCards {
@@ -147,18 +158,43 @@ function comesUp(card: ReviewCard, state: LearnerState, extra: ExtraCardsToday):
   return state.pairsWith(card.wordId) && state.pairsWith(card.partnerId)
 }
 
-/** The nouns of a learner's vocabulary for pattern cards (#94), read when first asked for and again only once the vocabulary has changed. */
-class VocabularyNouns {
-  private read: { key: string; nouns: Promise<PatternNoun[]> } | null = null
+/** What the pattern cards (#94) of a vocabulary ask with. */
+interface PatternVocabulary {
+  nouns: PatternNoun[]
+  /** For adjective endings (#95). */
+  pairs: AdjectivePairs
+}
 
-  constructor(private readonly port: PatternNounsPort | undefined) {}
+/**
+ * The nouns of a learner's vocabulary for pattern cards (#94), and their pairs
+ * with adjectives (#95), each read when first asked for and again only once
+ * the vocabulary has changed.
+ */
+class VocabularyPatternWords {
+  private read: { key: string; nouns: Promise<PatternNoun[]>; pairs?: Promise<AdjectivePairs> } | null = null
 
-  async of(state: LearnerState): Promise<PatternNoun[]> {
-    if (!this.port) return []
+  constructor(
+    private readonly nounsPort: PatternNounsPort | undefined,
+    private readonly adjectivesPort: PatternAdjectivesPort | undefined,
+  ) {}
+
+  async nouns(state: LearnerState): Promise<PatternNoun[]> {
+    return this.of(state).nouns
+  }
+
+  async pairs(state: LearnerState): Promise<AdjectivePairs> {
+    const read = this.of(state)
+    read.pairs ??= Promise.all([read.nouns, this.adjectivesPort?.findAdjectives(state.pairableWordIds()) ?? []]).then(
+      ([nouns, adjectives]) => new AdjectivePairs(nouns, adjectives),
+    )
+    return read.pairs
+  }
+
+  private of(state: LearnerState) {
     const wordIds = state.pairableWordIds()
     const key = wordIds.join()
-    if (this.read?.key !== key) this.read = { key, nouns: this.port.findNouns(wordIds) }
-    return this.read.nouns
+    if (this.read?.key !== key) this.read = { key, nouns: this.nounsPort?.findNouns(wordIds) ?? Promise.resolve([]) }
+    return this.read
   }
 }
 
@@ -173,6 +209,8 @@ export class ReviewEngine {
       collocations?: CollocationPairsPort
       content: ContentIndexPort
       facts: CardFactsPort
+      /** The adjectives' declensions and nouns, for pattern cards about endings (#95). */
+      patternAdjectives?: PatternAdjectivesPort
       /** The nouns' case forms, for pattern cards (#94). */
       patternNouns?: PatternNounsPort
       /** The verbs with a present change, for form cards (#93). */
@@ -201,13 +239,13 @@ export class ReviewEngine {
    * should have gets it, new.
    */
   async start(learner: Learner, now: Date): Promise<ReviewSession> {
-    const nouns = new VocabularyNouns(this.ports.patternNouns)
+    const words = new VocabularyPatternWords(this.ports.patternNouns, this.ports.patternAdjectives)
     let extra = await this.extraCardsOf(learner, now)
     let before = await this.learning.load(extra.wordLearner)
     // Collocation cards (#88), form cards (#93) and pattern cards (#94) take their slots of the
     // daily new-word limit first, so the batch path, which always fills the
     // limit, leaves them some.
-    const made = await this.nextExtraCards(learner, before, extra, nouns, now)
+    const made = await this.nextExtraCards(learner, before, extra, words, now)
     if (made.length > 0) {
       await this.ports.cards.addMany(learner.id, made)
       extra = await this.extraCardsOf(learner, now)
@@ -250,7 +288,7 @@ export class ReviewEngine {
     }
 
     const state = introducing.length > 0 ? await this.learning.load(extra.wordLearner) : before
-    const findDue = async () => this.dueCards(learner, state, extra, nouns, now)
+    const findDue = async () => this.dueCards(learner, state, extra, words, now)
     let due = await findDue()
     // A word whose cards come up gets every card type it lacks (#41: a word
     // back after a move, or a successor whose cards were not all made).
@@ -260,7 +298,7 @@ export class ReviewEngine {
       ).values(),
     ]
     if ((await completeCardSets(this.ports, learner.id, dueWords, now)) > 0) due = await findDue()
-    const patterns = await this.askedPatterns(due, await this.patternNounsFor(due, state, nouns), learner)
+    const patterns = await this.askedPatterns(due, await this.patternWordsFor(due, state, words), learner)
     return this.sessionOf(learner, state, due, patterns, now)
   }
 
@@ -275,10 +313,10 @@ export class ReviewEngine {
    * service can count what the sibling rule leaves out (#88).
    */
   async previewSession(learner: Learner, now: Date): Promise<{ preview: ReviewPreview; session: ReviewSession }> {
-    const nouns = new VocabularyNouns(this.ports.patternNouns)
+    const words = new VocabularyPatternWords(this.ports.patternNouns, this.ports.patternAdjectives)
     const extra = await this.extraCardsOf(learner, now)
     let state = await this.learning.load(extra.wordLearner)
-    const newCards = await this.nextExtraCards(learner, state, extra, nouns, now)
+    const newCards = await this.nextExtraCards(learner, state, extra, words, now)
     // The words get the slots the new collocation and form cards leave: the same state, a lower limit.
     if (newCards.length > 0) {
       state = state.withLearner({
@@ -286,7 +324,7 @@ export class ReviewEngine {
         dailyNewWordLimit: Math.max(0, extra.wordLearner.dailyNewWordLimit - newCards.length),
       })
     }
-    const due = await this.dueCards(learner, state, extra, nouns, now)
+    const due = await this.dueCards(learner, state, extra, words, now)
     const preview: ReviewPreview = {
       dueCards: due.length,
       newWords: state.todaysNewWords(now).filter(({ word }) => !state.hasReviewCards(word.id)).length,
@@ -295,7 +333,7 @@ export class ReviewEngine {
       preview.newCollocationCards = newCards.filter((card) => card.cardType === 'collocation').length
     }
     if (extra.form.on) preview.newFormCards = newCards.filter((card) => isFormCardType(card.cardType)).length
-    const patterns = await this.askedPatterns(due, await this.patternNounsFor(due, state, nouns))
+    const patterns = await this.askedPatterns(due, await this.patternWordsFor(due, state, words))
     return { preview, session: await this.sessionOf(learner, state, due, patterns, now) }
   }
 
@@ -311,53 +349,73 @@ export class ReviewEngine {
     learner: Learner,
     state: LearnerState,
     extra: ExtraCardsToday,
-    vocabularyNouns: VocabularyNouns,
+    vocabularyWords: VocabularyPatternWords,
     now: Date,
   ): Promise<ReviewCard[]> {
     const due = (await this.ports.cards.findDue(learner.id, now)).filter((card) => comesUp(card, state, extra))
-    const [pairs, verbs, nouns] = await Promise.all([
+    const [pairs, verbs, words] = await Promise.all([
       this.availablePairs(due.filter((card) => card.cardType === 'collocation')),
       this.availableVerbs(due.filter((card) => card.cardType === 'present-forms')),
-      this.patternNounsFor(due, state, vocabularyNouns),
+      this.patternWordsFor(due, state, vocabularyWords),
     ])
     return due.filter((card) => {
-      if (card.cardType === 'pattern') return hasNoun(card, nouns)
+      if (asksAdjective(card)) return words.pairs.fits(card.pattern ?? '')
+      if (card.cardType === 'pattern') return hasNoun(card, words.nouns)
       if (card.cardType === 'collocation') return pairs.has(pairKey(card.wordId, card.partnerId ?? ''))
       if (card.cardType === 'present-forms') return verbs.has(String(card.wordId))
       return true
     })
   }
 
-  /** The nouns these cards' pattern cards (#94) can ask with; none are read when there is no such card. */
-  private async patternNounsFor(cards: readonly ReviewCard[], state: LearnerState, nouns: VocabularyNouns): Promise<PatternNoun[]> {
-    return cards.some((card) => card.cardType === 'pattern') ? nouns.of(state) : []
+  /** What these cards' pattern cards (#94) can ask with; nothing is read that none of them needs. */
+  private async patternWordsFor(
+    cards: readonly ReviewCard[],
+    state: LearnerState,
+    words: VocabularyPatternWords,
+  ): Promise<PatternVocabulary> {
+    const [nouns, pairs] = await Promise.all([
+      cards.some((card) => card.cardType === 'pattern' && !asksAdjective(card)) ? words.nouns(state) : [],
+      cards.some(asksAdjective) ? words.pairs(state) : new AdjectivePairs([], []),
+    ])
+    return { nouns, pairs }
   }
 
   /**
-   * What these cards' pattern cards (#94) ask, each with its noun, or the next
-   * one. For a session (with its `learner`) a next noun is stored first, so
-   * the answer is graded against the noun that was asked, and a reload or a
-   * second tab asks the same; a preview stores nothing.
+   * What these cards' pattern cards (#94) ask, each with its noun (and
+   * adjective, #95), or the next. For a session (with its `learner`) next
+   * words are stored first, so the answer is graded against the words that
+   * were asked, and a reload or a second tab asks the same; a preview stores
+   * nothing.
    */
   private async askedPatterns(
     cards: readonly ReviewCard[],
-    nouns: readonly PatternNoun[],
+    { nouns, pairs }: PatternVocabulary,
     learner?: Learner,
   ): Promise<ReadonlyMap<ReviewCardId, AskedPattern>> {
+    const nextWords = (card: ReviewCard): null | PatternWords => {
+      if (asksAdjective(card)) return pairs.next(card.pattern ?? '', card, this.random)
+      const wordId = nextNoun(card, nouns, this.random)
+      return wordId === null ? null : { wordId }
+    }
     const chosen = cards.flatMap((card) => {
-      if (card.cardType !== 'pattern') return []
-      const nounId = nextNoun(card, nouns, this.random)
-      return nounId === null ? [] : [{ card, nounId }]
+      const words = card.cardType === 'pattern' ? nextWords(card) : null
+      return words ? [{ card, ...words }] : []
     })
-    const changed = chosen.filter(({ card, nounId }) => !waitsWith(card, nounId))
-    const stored = learner && changed.length > 0 ? await this.ports.cards.setNouns(learner.id, changed) : null
+    const changed = chosen.filter(({ card, ...words }) => !waitsWithPair(card, words))
+    const stored = learner && changed.length > 0 ? await this.ports.cards.setPatternWords(learner.id, changed) : null
 
     const nounsById = new Map(nouns.map((noun) => [String(noun.wordId), noun]))
     return new Map(
-      chosen.flatMap(({ card, nounId }) => {
-        const noun = nounsById.get(String(stored?.get(card.id) ?? nounId))
-        const asked = noun && askPattern(card.pattern ?? '', noun)
-        return asked ? [[card.id, { question: asked.question, wordId: noun.wordId }] as const] : []
+      chosen.flatMap(({ card, ...next }): [ReviewCardId, AskedPattern][] => {
+        const { adjectiveId, wordId } = stored?.get(card.id) ?? next
+        const pattern = card.pattern ?? ''
+        if (adjectiveId != null) {
+          const asked = pairs.ask(pattern, { adjectiveId, wordId })
+          return asked ? [[card.id, { adjectiveId, question: asked.question, wordId }]] : []
+        }
+        const noun = nounsById.get(String(wordId))
+        const asked = noun && askPattern(pattern, noun)
+        return asked ? [[card.id, { question: asked.question, wordId: noun.wordId }]] : []
       }),
     )
   }
@@ -453,7 +511,7 @@ export class ReviewEngine {
     learner: Learner,
     state: LearnerState,
     { collocation, form, wordLearner }: ExtraCardsToday,
-    nouns: VocabularyNouns,
+    words: VocabularyPatternWords,
     now: Date,
   ): Promise<NewReviewCard[]> {
     if (!collocation.on && !form.on) return []
@@ -497,10 +555,14 @@ export class ReviewEngine {
           )
         : []
     const patternCards = form.cards.filter((card) => card.cardType === 'pattern')
-    const newPatterns =
-      form.on && formSlots > 0 && !hasEveryPattern(patternCards)
-        ? newPatternCards(await nouns.of(state), patternCards, formSlots, this.ports.scheduler, this.random, now)
+    const newArticleCards =
+      form.on && formSlots > 0 && !hasEveryArticlePattern(patternCards)
+        ? newPatternCards(await words.nouns(state), patternCards, formSlots, this.ports.scheduler, this.random, now)
         : []
+    // The adjective endings (#95) come after the article patterns: they take the slots those leave.
+    const newPatterns = form.on
+      ? [...newArticleCards, ...(await this.newAdjectiveCards(learner, state, patternCards, formSlots - newArticleCards.length, words, now))]
+      : []
     const formCards = shareSlots(
       { cards: verbCards, next: newVerbCards },
       { cards: patternCards, next: newPatterns },
@@ -516,6 +578,49 @@ export class ReviewEngine {
   }
 
   /**
+   * The next new pattern cards about adjective endings (#95), in the order of
+   * introduction, each with its first words: the patterns whose article
+   * pattern was answered right once and that enough nouns fit; at most `slots`.
+   */
+  private async newAdjectiveCards(
+    learner: Learner,
+    state: LearnerState,
+    patternCards: readonly ReviewCard[],
+    slots: number,
+    words: VocabularyPatternWords,
+    now: Date,
+  ): Promise<NewReviewCard[]> {
+    if (slots <= 0 || !this.ports.patternAdjectives) return []
+    const patterns = await this.introducible(learner, patternCards)
+    if (patterns.length === 0) return []
+    const pairs = await words.pairs(state)
+    const cards: NewReviewCard[] = []
+    for (const pattern of patterns) {
+      if (cards.length >= slots) break
+      const first = pairs.enoughFor(pattern) ? pairs.next(pattern, null, this.random) : null
+      if (!first) continue
+      cards.push({ ...first, cardType: 'pattern', createdAt: now, pattern, scheduling: this.ports.scheduler.initialState(now) })
+    }
+    return cards
+  }
+
+  /**
+   * The adjective patterns (#95) without a card that wait for nothing more.
+   * The review log says which article patterns were answered right; it is
+   * read only for the cards that don't say so themselves.
+   */
+  private async introducible(learner: Learner, patternCards: readonly ReviewCard[]): Promise<string[]> {
+    const missing = missingAdjectivePatterns(patternCards).map((pattern) => ({ before: articlePatternBefore(pattern), pattern }))
+    const awaited = new Set(missing.map(({ before }) => before))
+    const answered = patternCards.filter((card) => awaited.has(card.pattern ?? '') && card.scheduling.reps > 0)
+    const isRight = (card: ReviewCard) => card.lastRating != null && card.lastRating !== 'again'
+    const unsure = answered.filter((card) => !isRight(card)).map((card) => card.id)
+    const inLog = new Set(unsure.length > 0 ? await this.ports.cards.findAnsweredRight(learner.id, unsure) : [])
+    const right = new Set(answered.filter((card) => isRight(card) || inLog.has(card.id)).map((card) => card.pattern))
+    return missing.filter(({ before }) => before === null || right.has(before)).map(({ pattern }) => pattern)
+  }
+
+  /**
    * Answers a card: the scheduler gives its next state, and the card's new
    * state and its review log entry are written together. An answer to a card
    * no longer in the state it was shown in (a double submit, or a second tab)
@@ -527,7 +632,7 @@ export class ReviewEngine {
     const card = await this.shownCard(learner, answer)
     if ('status' in card) return card
     if (isFormCardType(card.cardType)) {
-      const forms = await this.gradedForms(card, answer.typed ?? [])
+      const forms = await this.gradedForms(learner, card, answer.typed ?? [])
       if (forms === 'not-found') return { status: 'not-found' }
       // The server's own verdict decides: a wrong answer is again, a right one hard, good or easy.
       if (!forms || forms.every((form) => form.right) === (answer.rating === 'again')) return { status: 'refused' }
@@ -545,7 +650,7 @@ export class ReviewEngine {
     const card = await this.shownCard(learner, answer)
     if ('status' in card) return card
     if (!isFormCardType(card.cardType)) return { status: 'not-found' }
-    const forms = await this.gradedForms(card, answer.typed)
+    const forms = await this.gradedForms(learner, card, answer.typed)
     if (forms === 'not-found') return { status: 'not-found' }
     if (!forms) return { status: 'refused' }
     if (forms.every((form) => form.right)) return { forms, status: 'right' }
@@ -558,7 +663,11 @@ export class ReviewEngine {
    * A form or pattern card's typed forms graded; null when they don't fit the
    * card, `not-found` once its verb has no present change, or its noun no such form.
    */
-  private async gradedForms(card: ReviewCard, typed: TypedForms): Promise<CheckedForm[] | 'not-found' | null> {
+  private async gradedForms(learner: Learner, card: ReviewCard, typed: TypedForms): Promise<CheckedForm[] | 'not-found' | null> {
+    if (asksAdjective(card)) {
+      const accepted = await this.adjectiveAnswers(learner, card)
+      return accepted ? gradeForms(typed, [accepted]) : 'not-found'
+    }
     if (card.cardType === 'pattern') {
       const [noun] = (await this.ports.patternNouns?.findNouns([card.wordId])) ?? []
       const asked = noun && askPattern(card.pattern ?? '', noun)
@@ -568,18 +677,33 @@ export class ReviewEngine {
     return verb ? gradeForms(typed, verb.accepted) : 'not-found'
   }
 
+  /** The right answers to an adjective pattern card (#95); null once its two words no longer make a pair of this learner's. */
+  private async adjectiveAnswers(learner: Learner, card: ReviewCard): Promise<null | string[]> {
+    const adjectiveId = card.adjectiveId ?? ''
+    const [nouns, adjectives] = await Promise.all([
+      this.ports.patternNouns?.findNouns([card.wordId]) ?? [],
+      this.ports.patternAdjectives?.findAdjectives([card.wordId, adjectiveId]) ?? [],
+    ])
+    const adjective = adjectives.find((candidate) => String(candidate.wordId) === String(adjectiveId))
+    if (!adjective) return null
+    // One that suits most nouns is asked whether it is in the vocabulary or not.
+    if (!suitsMostNouns(adjective) && !(await this.learning.allCount(learner, [adjectiveId]))) return null
+    return new AdjectivePairs(nouns, [adjective]).ask(card.pattern ?? '', card)?.accepted ?? null
+  }
+
   /** The card an answer is for, if it is still as it was shown and still comes up. */
   private async shownCard(
     learner: Learner,
-    answer: Pick<Answer, 'cardId' | 'reps' | 'wordId'>,
+    answer: Pick<Answer, 'adjectiveId' | 'cardId' | 'reps' | 'wordId'>,
   ): Promise<ReviewCard | { status: 'already-answered' } | { status: 'not-found' }> {
     const card = await this.ports.cards.findCard(learner.id, answer.cardId)
     if (!card) return { status: 'not-found' }
     // The card moved to another word since it was shown (#41), or its word no
     // longer comes up (removed, retired, known, hidden): the answer is not for
     // this card as it is now, so it is not logged.
-    // The same for a pattern card (#94) that asks with another noun by now.
+    // The same for a pattern card (#94) that asks with another noun by now, or another adjective (#95).
     if (String(card.wordId) !== String(answer.wordId)) return { status: 'not-found' }
+    if (String(card.adjectiveId ?? '') !== String(answer.adjectiveId ?? '')) return { status: 'not-found' }
     if (card.cardType === 'collocation') {
       // Collocation cards come up while the option is on and both words count (#88).
       if (!learner.review?.collocationCards || card.partnerId === null || card.partnerId === undefined) {
@@ -614,6 +738,7 @@ export class ReviewEngine {
       reviewedAt: now,
       wordId: card.wordId,
       ...(card.cardType === 'pattern' ? { pattern: card.pattern ?? '' } : {}),
+      ...(card.adjectiveId == null ? {} : { adjectiveId: card.adjectiveId }),
       ...(example === undefined ? {} : { example }),
     })
     return recorded === 'recorded' ? { scheduling: after, status: 'answered' } : { status: 'already-answered' }
