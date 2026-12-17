@@ -5,7 +5,7 @@ import { describe, expect, test, vi } from 'vitest'
 
 import { Users } from '../../../collections/Users'
 import { accountData, emptiedWithAccount } from '@/features/account/account-data'
-import { SIGNUP_RATE_LIMIT_WINDOW_MS } from '@/features/auth/constants'
+import { LOGIN_RATE_LIMIT_WINDOW_MS, SIGNUP_RATE_LIMIT_WINDOW_MS } from '@/features/auth/constants'
 import { FEEDBACK_RATE_LIMIT_WINDOW_MS } from '@/features/feedback/constants'
 import { routing } from '@/features/i18n/routing'
 import { SUPPORT_MODE_COOKIE, SUPPORT_MODE_COOKIE_MAX_AGE } from '@/features/i18n/support-mode'
@@ -144,9 +144,18 @@ describe('the limits in the privacy policy', () => {
     expect(container).toHaveTextContent(sentence)
   })
 
+  test.each([
+    ['en', 'how often one visitor can sign up, try to sign in, send a report, ask for an email or use the programming interface (API)'],
+    ['bn', 'একজন ব্যবহারকারী কতবার সাইন আপ করতে, সাইন ইন করার চেষ্টা করতে, রিপোর্ট পাঠাতে, ইমেইল চাইতে বা প্রোগ্রামিং ইন্টারফেস (API) ব্যবহার করতে পারেন'],
+  ] as const)('name all that is limited for each visitor (%s)', (locale, sentence) => {
+    const { container } = renderIn(locale, <PrivacyPageContent operator={null} />)
+    expect(container).toHaveTextContent(sentence)
+  })
+
   test('are an hour or less without settings', () => {
     const hour = 60 * 60 * 1000
-    for (const time of [SIGNUP_RATE_LIMIT_WINDOW_MS, FEEDBACK_RATE_LIMIT_WINDOW_MS, API_RATE_LIMIT_WINDOW_MS]) {
+    const windows = [SIGNUP_RATE_LIMIT_WINDOW_MS, LOGIN_RATE_LIMIT_WINDOW_MS, FEEDBACK_RATE_LIMIT_WINDOW_MS, API_RATE_LIMIT_WINDOW_MS]
+    for (const time of windows) {
       expect(time).toBeLessThanOrEqual(hour)
     }
   })

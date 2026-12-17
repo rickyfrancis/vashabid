@@ -204,6 +204,13 @@ from the `payload/shared` subpath, so the cookie name, `httpOnly`, `sameSite`,
 `secure`, and the expiry derived from `tokenExpiration` all follow the config
 rather than a hardcoded copy.
 
+**Failed logins are limited per visitor**, over all accounts (#125), besides Payload's lock of one account. Every
+password check is Payload's login operation, so two hooks on `users` (`collections/hooks/login-limit.ts`) cover the
+sign-in page, the admin area, the API and the deletion of an account. `limitFailedLogins` takes a place before the
+password is checked, so attempts sent at once can't get past the limit; `forgetSuccessfulLogin` gives it back. A caller
+of `payload.login()` that acts for a visitor must pass the request's headers on: without any, the call counts as our
+own code's and is not limited.
+
 Route protection lives in the page and layout server components, not in
 `proxy.ts`. The proxy stays locale routing only.
 
@@ -1583,7 +1590,8 @@ rather than hidden:
 - Addresses are hashed immediately and **never persisted**. No network identifier
   reaches the database.
 
-`FEEDBACK_RATE_LIMIT` and `FEEDBACK_RATE_LIMIT_WINDOW_MS` override the defaults.
+`FEEDBACK_RATE_LIMIT` and `FEEDBACK_RATE_LIMIT_WINDOW_MS` override the defaults, as
+`SIGNUP_…`, `LOGIN_…` and `API_RATE_LIMIT` with their `…_WINDOW_MS` do for the other limits.
 The Playwright config raises the limit for the browser suite, because on localhost
 every request shares the `unknown` bucket and the suite would otherwise exhaust
 the window part-way through; the limit itself is covered by hook unit tests driving

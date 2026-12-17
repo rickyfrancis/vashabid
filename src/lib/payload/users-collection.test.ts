@@ -4,9 +4,10 @@ import type {
   SelectField,
 } from 'payload'
 import { AuthenticationError } from 'payload'
-import { describe, expect, test, vi } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import { Users } from '../../../collections/Users'
+import { createLoginLimit } from '../../../collections/hooks/login-limit'
 import {
   createSignupRateLimitHook,
   enforceSignupSubmission,
@@ -163,6 +164,95 @@ describe('signup rate limiting', () => {
     hook({ args: {}, operation: 'update', req: request() } as never)
 
     expect(consume).not.toHaveBeenCalled()
+  })
+})
+
+describe('limiting failed sign-ins', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  /** The limit at a time the test sets, and one more failed sign-in of a visitor: the status of a refusal, or null. */
+  function loginLimit() {
+    let now = 1_000_000
+    const { limitFailedLogins } = createLoginLimit(() => now)
+    const fail = (address = '203.0.113.7') => {
+      const req = { headers: new Headers({ 'x-forwarded-for': address }), payloadAPI: 'REST' }
+      try {
+        limitFailedLogins({ args: {}, operation: 'login', req } as never)
+        return null
+      } catch (error) {
+        return (error as { status: number }).status
+      }
+    }
+    return { advance: (ms: number) => (now += ms), fail }
+  }
+
+  test('lets a visitor fail 20 times in 15 minutes, and again when they have passed', () => {
+    const { advance, fail } = loginLimit()
+    for (let attempt = 0; attempt < 20; attempt += 1) expect(fail()).toBeNull()
+
+    advance(15 * 60 * 1000 - 1)
+    expect(fail()).toBe(429)
+    expect(fail('203.0.113.8')).toBeNull()
+
+    advance(1)
+    expect(fail()).toBeNull()
+  })
+
+  test('takes other numbers from the environment', () => {
+    vi.stubEnv('LOGIN_RATE_LIMIT', '2')
+    vi.stubEnv('LOGIN_RATE_LIMIT_WINDOW_MS', '5000')
+    const { advance, fail } = loginLimit()
+
+    expect([fail(), fail(), fail()]).toEqual([null, null, 429])
+    advance(5000)
+    expect(fail()).toBeNull()
+  })
+
+  describe('gives back the place a successful one took, not that of a later failure', () => {
+    /** With two places in 1000 ms: starts a login at a time and returns how it succeeds at another. */
+    function twoPlaces() {
+      vi.stubEnv('LOGIN_RATE_LIMIT', '2')
+      vi.stubEnv('LOGIN_RATE_LIMIT_WINDOW_MS', '1000')
+      let now = 0
+      const { forgetSuccessfulLogin, limitFailedLogins } = createLoginLimit(() => now)
+      const request = () => ({ headers: new Headers({ 'x-forwarded-for': '203.0.113.7' }), payloadAPI: 'REST' })
+      const start = (at: number, req = request()) => {
+        now = at
+        const login = { args: {}, operation: 'login', req }
+        limitFailedLogins(login as never)
+        return (until: number) => {
+          now = until
+          forgetSuccessfulLogin({ ...login, result: {} } as never)
+        }
+      }
+      return { request, start }
+    }
+
+    test.each([
+      ['requests of their own', false],
+      ['one request', true],
+    ])('in %s', (_label, shared) => {
+      const { request, start } = twoPlaces()
+      const req = shared ? request() : undefined
+      const succeed = start(0, req)
+      start(500, req)
+      succeed(600)
+
+      // The failure of 500 counts until 1500, so beside it there is one place.
+      start(1200)
+      expect(() => start(1499)).toThrow(expect.objectContaining({ status: 429 }))
+      start(1500)
+    })
+
+    test('also when its own has expired', () => {
+      const { start } = twoPlaces()
+      const succeed = start(0)
+      start(1100)
+      succeed(1200)
+
+      start(1300)
+      expect(() => start(1400)).toThrow(expect.objectContaining({ status: 429 }))
+    })
   })
 })
 

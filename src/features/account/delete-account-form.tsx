@@ -16,7 +16,7 @@ const messages = {
   locked: 'errorLocked',
   unconfirmed: 'errorUnconfirmed',
   'wrong-password': 'errorWrongPassword',
-} as const satisfies Record<DeleteAccountRefusal, string>
+} as const satisfies Record<Exclude<DeleteAccountRefusal, 'rate-limited'>, string>
 
 /**
  * Says what goes and that it is for good, then asks for the password and a
@@ -26,6 +26,7 @@ const messages = {
 export function DeleteAccountForm() {
   const locale = useLocale()
   const t = useTranslations('Account')
+  const signIn = useTranslations('Auth')
   const [state, formAction, pending] = useActionState(deleteAccount, initialState)
   const id = useId()
   const ids = {
@@ -56,7 +57,9 @@ export function DeleteAccountForm() {
 
       {state.status === 'idle' ? null : (
         <div id={ids.error}>
-          <FormAlert testId="delete-account-error">{t(messages[state.status])}</FormAlert>
+          <FormAlert testId="delete-account-error">
+            {state.status === 'rate-limited' ? signIn('errorRateLimited') : t(messages[state.status])}
+          </FormAlert>
         </div>
       )}
 

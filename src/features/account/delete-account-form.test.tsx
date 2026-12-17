@@ -36,6 +36,7 @@ test('says nothing went wrong before it is sent', () => {
 test.each([
   ['wrong-password', 'That is not your password. Nothing was deleted.', 'এটি আপনার পাসওয়ার্ড নয়। কিছুই মোছা হয়নি।'],
   ['locked', /Try again in 10 minutes/, /১০ মিনিট পরে আবার চেষ্টা করুন/],
+  ['rate-limited', /a lot of attempts in a short time/, /অল্প সময়ে অনেকবার চেষ্টা করা হয়েছে/],
   ['last-admin', /last active admin/, /শেষ সক্রিয় অ্যাডমিন/],
   ['unconfirmed', /Tick the box/, /বাক্সে টিক দিন/],
   ['failed', /Nothing was changed/, /কিছুই বদলায়নি/],

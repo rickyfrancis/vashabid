@@ -64,7 +64,7 @@ export const DISPLAY_NAME_MAX_LENGTH = 80
 export const SIGNUP_RATE_LIMIT = 10
 export const SIGNUP_RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000
 
-/** Login attempts allowed per client within the window. */
+/** Failed logins allowed per client within the window, over all accounts. */
 export const LOGIN_RATE_LIMIT = 20
 export const LOGIN_RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000
 
