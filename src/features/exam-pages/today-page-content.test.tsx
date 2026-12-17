@@ -1,0 +1,136 @@
+import { NextIntlClientProvider } from 'next-intl'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
+
+import { act, fireEvent, render, screen, within } from '@/test/render'
+import bnMessages from '../../../messages/bn.json'
+import enMessages from '../../../messages/en.json'
+import { TodayPageContent } from './today-page-content'
+import type { TodayView } from './today-service'
+
+const { actions } = vi.hoisted(() => ({ actions: { saveExamProfile: vi.fn(), setShortDay: vi.fn(), tickPlanEntry: vi.fn() } }))
+vi.mock('./today-actions', () => actions)
+vi.mock('@/features/i18n/navigation', () => ({
+  Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => (
+    <a href={String(href)} {...props}>
+      {children}
+    </a>
+  ),
+}))
+
+const today: TodayView = {
+  basis: { cards: 12, grammar: { name: 'Adjektivendungen', slug: 'adjective-endings' }, readingBatch: null, shadowing: false, speaking: { id: 9, part: 'sprechen-2' } },
+  day: '2026-06-01',
+  daysLeft: 10,
+  entries: [
+    { href: '/review', kind: 'review', minutes: 3, ticked: true },
+    { href: '/grammar/adjective-endings', kind: 'grammar', minutes: 40, ticked: false },
+    { href: '/exam/practise/speaking/9', kind: 'speaking', minutes: 20, ticked: false },
+  ],
+  minutes: 120,
+  profile: { examDate: '2026-06-11', focus: true, minutesPerDay: null },
+  shortDay: false,
+}
+const show = (change: Partial<TodayView> = {}, locale: 'bn' | 'en' = 'en') =>
+  render(
+    <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
+      <TodayPageContent today={{ ...today, ...change }} />
+    </NextIntlClientProvider>,
+  )
+
+beforeEach(() => {
+  actions.saveExamProfile.mockReset()
+  actions.tickPlanEntry.mockReset().mockResolvedValue(undefined)
+  actions.setShortDay.mockReset().mockResolvedValue(undefined)
+})
+
+describe('the page Today (#136)', () => {
+  test('shows the plan with its minutes, each entry leading to its page', () => {
+    show()
+    const plan = screen.getByRole('list', { name: 'Your plan for today' })
+    expect(within(plan).getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['Review your words', '/review'],
+      ['Grammar: Adjektivendungen', '/grammar/adjective-endings'],
+      ['Speaking for two: Sprechen Teil 2', '/exam/practise/speaking/9'],
+    ])
+    expect(within(plan).getByText('12 cards are waiting')).toBeVisible()
+    expect(within(plan).getByText('40 min')).toBeVisible()
+    expect(screen.getByText('About 63 of 120 minutes')).toBeVisible()
+  })
+
+  test.each([
+    [10, '10 days until the exam'],
+    [1, '1 day until the exam'],
+    [0, 'Today is the exam. Good luck!'],
+    [-1, 'The exam was on June 11, 2026.'],
+    [null, 'Set the date of your exam to see how many days are left.'],
+  ])('with %s days left it says: %s', (daysLeft, text) => {
+    show({ daysLeft })
+    expect(screen.getByText(text)).toBeVisible()
+  })
+
+  test('an entry is ticked off and back', async () => {
+    show()
+    expect(screen.getByRole('checkbox', { name: 'Done: Review your words' })).toBeChecked()
+    await act(async () => void fireEvent.click(screen.getByRole('checkbox', { name: 'Done: Grammar: Adjektivendungen' })))
+    expect(actions.tickPlanEntry).toHaveBeenCalledExactlyOnceWith('2026-06-01', 'grammar', true)
+    await act(async () => void fireEvent.click(screen.getByRole('checkbox', { name: 'Done: Review your words' })))
+    expect(actions.tickPlanEntry).toHaveBeenLastCalledWith('2026-06-01', 'review', false)
+  })
+
+  test('a tick that could not be kept is taken back, and the page says so', async () => {
+    actions.tickPlanEntry.mockRejectedValue(new Error('Failed to fetch'))
+    show()
+    await act(async () => void fireEvent.click(screen.getByRole('checkbox', { name: 'Done: Grammar: Adjektivendungen' })))
+    expect(screen.getByRole('alert')).toHaveTextContent('That could not be saved. Please try again.')
+    expect(screen.getByRole('checkbox', { name: 'Done: Grammar: Adjektivendungen' })).not.toBeChecked()
+  })
+
+  test('a short day is chosen for today', async () => {
+    show()
+    await act(async () => void fireEvent.click(screen.getByRole('checkbox', { name: /^Short day/ })))
+    expect(actions.setShortDay).toHaveBeenCalledExactlyOnceWith('2026-06-01', true)
+  })
+
+  test('says when everything is done, and when there is nothing to do', () => {
+    show({ entries: today.entries.map((entry) => ({ ...entry, ticked: true })) }).unmount()
+    show({ entries: today.entries.map((entry) => ({ ...entry, ticked: true })) })
+    expect(screen.getByText('You have done everything for today.')).toBeVisible()
+    document.body.innerHTML = ''
+    show({ entries: [] })
+    expect(screen.getByText('There is nothing to do right now. Have a look at Practise.')).toBeVisible()
+  })
+
+  test('the settings show what is set, and the usual minutes where nothing is', () => {
+    show()
+    expect(screen.getByLabelText('Exam date')).toHaveValue('2026-06-11')
+    expect(screen.getByLabelText('Minutes a day')).toHaveValue('')
+    expect(screen.getByText('Empty: 120 minutes.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Go to Exam practice after signing in')).toBeChecked()
+  })
+
+  test('what could not be saved stays in its field, with what is wrong about it', async () => {
+    actions.saveExamProfile.mockResolvedValue({ errors: { minutesPerDay: true }, status: 'invalid', values: { examDate: '2026-07-01', focus: false, minutesPerDay: '5' } })
+    show()
+    fireEvent.change(screen.getByLabelText('Minutes a day'), { target: { value: '5' } })
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Save' })))
+
+    const minutes = screen.getByLabelText('Minutes a day')
+    expect(minutes).toHaveValue('5')
+    expect(minutes).toBeInvalid()
+    expect(minutes).toHaveAccessibleDescription(/Enter a whole number from 10 to 600/)
+    expect(screen.getByLabelText('Exam date')).toHaveValue('2026-07-01')
+    expect(screen.getByLabelText('Go to Exam practice after signing in')).not.toBeChecked()
+  })
+
+  test('says that the settings were saved', async () => {
+    actions.saveExamProfile.mockResolvedValue({ status: 'saved' })
+    show()
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Save' })))
+    expect(screen.getByRole('status')).toHaveTextContent('Saved.')
+  })
+
+  test('speaks Bangla, with the German name of the topic', () => {
+    show({}, 'bn')
+    expect(screen.getByRole('link', { name: 'ব্যাকরণ: Adjektivendungen' })).toBeVisible()
+  })
+})

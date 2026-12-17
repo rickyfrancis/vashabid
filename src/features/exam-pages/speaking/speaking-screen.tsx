@@ -63,22 +63,22 @@ export function SpeakingScreen({ nextTaskId, task }: { nextTaskId: null | number
       {run && step ? (
         <>
           <StepView isRunning={isRunning} key={run.index} left={left} nameOf={nameOf} number={run.index + 1} step={step} task={task} total={run.steps.length} />
-          <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 grid grid-cols-[auto_1fr_auto] gap-2 rounded-2xl border border-border bg-surface p-2 shadow-lg sm:bottom-4">
-            <Button aria-label={t('back')} disabled={run.index === 0} onClick={back} size="lg" variant="secondary">
+          <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 grid grid-cols-[auto_1fr_auto] gap-2 whitespace-nowrap rounded-2xl border border-border bg-surface p-2 shadow-lg sm:bottom-4">
+            <Button aria-label={t('back')} className="px-3" disabled={run.index === 0} onClick={back} size="lg" variant="secondary">
               <ChevronLeft aria-hidden="true" size={20} />
             </Button>
             {isRunning ? (
-              <Button onClick={pause} size="lg" variant="secondary">
+              <Button className="px-3" onClick={pause} size="lg" variant="secondary">
                 <Pause aria-hidden="true" size={18} />
                 {t('pause')}
               </Button>
             ) : (
-              <Button onClick={start} size="lg">
+              <Button className="px-3" onClick={start} size="lg">
                 <Play aria-hidden="true" size={18} />
                 {t(run.used > 0 ? 'goOn' : 'start')}
               </Button>
             )}
-            <Button onClick={goOn} size="lg" variant="secondary">
+            <Button className="px-4" onClick={goOn} size="lg" variant="secondary">
               {t(run.index === run.steps.length - 1 ? 'finish' : 'next')}
               <ChevronRight aria-hidden="true" size={18} />
             </Button>
@@ -115,7 +115,7 @@ function Setup({ names, onBegin, onNames, onSwap, together }: {
         <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground">{t('setupTitle')}</h1>
         <p className="mt-2 text-lg leading-8">{t(together ? 'setupTogether' : 'setupIntro')}</p>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-3">
         {(['A', 'B'] as const).map((person) => (
           <label className="block text-sm font-semibold text-foreground" key={person}>
             {t(`name${person}`)}
