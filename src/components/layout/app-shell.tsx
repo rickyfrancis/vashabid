@@ -2,8 +2,8 @@ import { useTranslations } from 'next-intl'
 import { Footer } from './footer'
 import { hasFeature } from '@/features/account-features/features'
 import type { Session } from '@/features/auth/types'
-import { ExamHeader } from '@/features/exam-pages/exam-header'
-import { HeaderSwitch } from '@/features/exam-pages/header-switch'
+import { ExamHeader } from '@/features/exam-area/exam-header'
+import { HeaderSwitch } from '@/features/exam-area/header-switch'
 import { Header } from './header'
 
 export function AppShell({

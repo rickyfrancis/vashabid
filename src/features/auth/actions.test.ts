@@ -13,7 +13,7 @@ vi.mock('next/navigation', () => ({
 vi.mock('next/server', () => ({ after: vi.fn() }))
 vi.mock('@/features/account-links/service', () => ({ AccountLinkService: class {} }))
 vi.mock('@/features/learning-options/learning-setup.server', () => ({ writeLearningSetupCookie: vi.fn() }))
-vi.mock('@/features/exam-pages/focus.server', () => ({ findExamFocus }))
+vi.mock('@/features/exam-area/focus.server', () => ({ findExamFocus }))
 vi.mock('./cookies.server', () => ({ clearAuthCookie: vi.fn(), setAuthCookie: vi.fn() }))
 vi.mock('./session.server', () => ({ getSession: vi.fn() }))
 vi.mock('./service', () => ({
@@ -83,7 +83,7 @@ describe('after signing in, an account with the exam feature (#136)', () => {
   const withExam = { accountStatus: 'active', features: ['exam'], id: 7 } as const
 
   test.each([
-    ['in the exam pages', withExam, true, undefined, '/bn/exam'],
+    ['in the exam area', withExam, true, undefined, '/bn/exam'],
     ['at the page it was on its way to', withExam, true, '/en/words/der-mann', '/en/words/der-mann'],
     ['on the home page when it switched that off', withExam, false, undefined, '/bn'],
     ['on the home page without the feature', { ...withExam, features: ['ai'] }, true, undefined, '/bn'],

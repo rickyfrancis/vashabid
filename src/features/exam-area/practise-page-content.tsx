@@ -13,7 +13,7 @@ const OFFICIAL_PRACTICE =
   'https://www.gast.de/de/forschung-entwicklung/entwicklung/auftraege/deutsch-test-fuer-zuwanderer-dtz/der-dtz-auf-einen-blick'
 
 export function PractisePageContent({ tasks }: { tasks: PractisedSpeakingTask[] }) {
-  const t = useTranslations('ExamPages.practise')
+  const t = useTranslations('ExamArea.practise')
 
   return (
     <ExamPageFrame title={t('title')}>
@@ -42,7 +42,7 @@ export function PractisePageContent({ tasks }: { tasks: PractisedSpeakingTask[] 
 
 /** One part of *Sprechen*: the task to do next, and all of them in the same order. */
 function PartCard({ part, tasks }: { part: SpeakingPart; tasks: PractisedSpeakingTask[] }) {
-  const t = useTranslations('ExamPages.practise')
+  const t = useTranslations('ExamArea.practise')
   const titleId = `${part}-title`
   const { label } = examParts[part]
   const [first] = tasks

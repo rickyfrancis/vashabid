@@ -5,9 +5,9 @@ import { LanguageSwitcher } from '@/features/i18n/language-switcher'
 import { Link } from '@/features/i18n/navigation'
 import { ExamNav } from './exam-nav'
 
-/** What stands above the exam pages instead of the site's header (#136): where one is, the way out and the language. */
+/** What stands above the exam area instead of the site's header (#136): where one is, the way out and the language. */
 export function ExamHeader() {
-  const t = useTranslations('ExamPages')
+  const t = useTranslations('ExamArea')
 
   return (
     <>

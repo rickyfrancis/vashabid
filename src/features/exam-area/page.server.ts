@@ -13,6 +13,6 @@ export async function examPageMetadata(
 ): Promise<Metadata> {
   await requireFeature('exam')
   const { locale } = await params
-  const t = await getTranslations({ locale, namespace: 'ExamPages' })
+  const t = await getTranslations({ locale, namespace: 'ExamArea' })
   return { description: t(`${page}.description`), title: `${t(`${page}.title`)} | ${t('area')}` }
 }

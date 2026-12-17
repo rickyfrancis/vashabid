@@ -4,8 +4,8 @@ import { getTranslations } from 'next-intl/server'
 
 import { PageContainer } from '@/components/layout/page-container'
 import { requireFeature } from '@/features/account-features/require-feature.server'
-import { speakingServiceFor } from '@/features/exam-pages/speaking/service'
-import { SpeakingScreen } from '@/features/exam-pages/speaking/speaking-screen'
+import { speakingServiceFor } from '@/features/exam-area/speaking/service'
+import { SpeakingScreen } from '@/features/exam-area/speaking/speaking-screen'
 import type { Locale } from '@/features/i18n/types'
 
 type SpeakingPageProps = { params: Promise<{ locale: Locale; task: string }> }

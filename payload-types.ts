@@ -2288,7 +2288,7 @@ export interface ExamProfile {
    */
   minutesPerDay?: number | null;
   /**
-   * Signing in leads to the exam pages.
+   * Signing in leads to the exam area.
    */
   focus?: boolean | null;
   /**

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 
 import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test'
 
-/** The exam pages (#136): two people with one phone, and nobody else. */
+/** The exam area (#136): two people with one phone, and nobody else. */
 test.use({ viewport: { height: 740, width: 360 } })
 
 const password = 'a-long-enough-password'

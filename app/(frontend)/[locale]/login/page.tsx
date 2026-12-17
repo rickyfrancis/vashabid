@@ -5,7 +5,7 @@ import { getTranslations } from 'next-intl/server'
 import { AccountDeletedNotice } from '@/features/account/account-deleted-notice'
 import { AuthPageContent } from '@/features/auth/auth-page-content'
 import { getSession } from '@/features/auth/session.server'
-import { landingPage } from '@/features/exam-pages/landing.server'
+import { landingPage } from '@/features/exam-area/landing.server'
 import type { Locale } from '@/features/i18n/types'
 import { RETURN_PARAMETER, returnAddress } from '@/lib/private-installation'
 

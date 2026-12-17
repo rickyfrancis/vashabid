@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
 
 import { requireFeature } from '@/features/account-features/require-feature.server'
-import { examPageMetadata } from '@/features/exam-pages/page.server'
-import { TodayPageContent } from '@/features/exam-pages/today-page-content'
-import { todayServiceFor } from '@/features/exam-pages/today.server'
+import { examPageMetadata } from '@/features/exam-area/page.server'
+import { TodayPageContent } from '@/features/exam-area/today-page-content'
+import { todayServiceFor } from '@/features/exam-area/today.server'
 import type { Locale } from '@/features/i18n/types'
 
 type TodayPageProps = { params: Promise<{ locale: Locale }> }

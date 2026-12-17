@@ -14,11 +14,11 @@ vi.mock('@/lib/payload/getPayload', () => ({
 }))
 
 /**
- * Who gets to the exam pages (#136). The lists come from the files: a page, a route or an action that somebody adds
+ * Who gets to the exam area (#136). The lists come from the files: a page, a route or an action that somebody adds
  * without asking for the feature fails here, without anybody thinking of it.
  */
 const PAGES = 'app/(frontend)/[locale]/exam'
-const FEATURE = 'src/features/exam-pages'
+const FEATURE = 'src/features/exam-area'
 
 const filesIn = (folder: string) => readdirSync(folder, { recursive: true }).map((file) => path.join(folder, String(file)))
 const routeFiles = filesIn(PAGES).filter((file) => /\/(?:page|route)\.tsx?$/.test(file))

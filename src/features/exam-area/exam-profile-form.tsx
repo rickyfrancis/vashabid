@@ -10,7 +10,7 @@ import { saveExamProfile, type ExamProfileFormState } from './today-actions'
 
 /** Exam date, minutes a day and where to start. Open while there is no date, and after saving to say what came of it. */
 export function ExamProfileForm({ profile }: { profile: ExamProfileInput }) {
-  const t = useTranslations('ExamPages.today')
+  const t = useTranslations('ExamArea.today')
   const id = useId()
   const [state, save, saving] = useActionState<ExamProfileFormState, FormData>(saveExamProfile, { status: 'idle' })
   const refused = state.status === 'invalid' ? state : null

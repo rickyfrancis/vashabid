@@ -6,7 +6,7 @@ import { TodayPlan } from './today-plan'
 import type { TodayView } from './today-service'
 
 export function TodayPageContent({ today }: { today: TodayView }) {
-  const t = useTranslations('ExamPages.today')
+  const t = useTranslations('ExamArea.today')
   return (
     <ExamPageFrame intro={<DaysLeft today={today} />} title={t('title')}>
       <TodayPlan today={today} />
@@ -16,7 +16,7 @@ export function TodayPageContent({ today }: { today: TodayView }) {
 }
 
 function DaysLeft({ today: { daysLeft, profile } }: { today: TodayView }) {
-  const t = useTranslations('ExamPages.today')
+  const t = useTranslations('ExamArea.today')
   const format = useFormatter()
   if (daysLeft === null || profile.examDate === null) return <p>{t('noDate')}</p>
   if (daysLeft < 0) {

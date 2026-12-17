@@ -16,7 +16,7 @@ const checkbox = 'size-6 shrink-0 accent-brand-700 dark:accent-brand-300'
 
 /** The plan of the day, to tick off. What is tapped shows at once and is taken back if it could not be kept. */
 export function TodayPlan({ today }: { today: TodayView }) {
-  const t = useTranslations('ExamPages.today')
+  const t = useTranslations('ExamArea.today')
   const [entries, showTick] = useOptimistic(today.entries, (current, change: { kind: PlanKind; ticked: boolean }) =>
     current.map((entry) => (entry.kind === change.kind ? { ...entry, ticked: change.ticked } : entry)),
   )
@@ -97,7 +97,7 @@ export function TodayPlan({ today }: { today: TodayView }) {
   )
 }
 
-function entryName(t: ReturnType<typeof useTranslations<'ExamPages.today'>>, kind: PlanKind, { grammar, speaking }: DayBasis): string {
+function entryName(t: ReturnType<typeof useTranslations<'ExamArea.today'>>, kind: PlanKind, { grammar, speaking }: DayBasis): string {
   if (kind === 'grammar') return t('entries.grammar', { name: grammar?.name ?? '' })
   if (kind === 'speaking') return t('entries.speaking', { part: speaking ? examParts[speaking.part].label : '' })
   return t(`entries.${kind}`)

@@ -6,7 +6,7 @@ import { redirect } from 'next/navigation'
 import { after } from 'next/server'
 
 import { AccountLinkService } from '@/features/account-links/service'
-import { landingPage } from '@/features/exam-pages/landing.server'
+import { landingPage } from '@/features/exam-area/landing.server'
 import { defaultLocale, isLocale } from '@/features/i18n/types'
 import { writeLearningSetupCookie } from '@/features/learning-options/learning-setup.server'
 import { learningSetupFromForm } from '@/features/learning-options/options'

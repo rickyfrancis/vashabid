@@ -44,7 +44,7 @@ const linksToExam = () => screen.queryAllByRole('link').filter((link) => link.ge
 
 beforeEach(() => void vi.clearAllMocks())
 
-describe('the navigation of the exam pages (#136)', () => {
+describe('the navigation of the exam area (#136)', () => {
   test.each([
     ['en', 'Exam practice', ['Today', 'Practise', 'Words', 'Results'], 'All of Vashabid'],
     ['bn', 'পরীক্ষার প্রস্তুতি', ['আজ', 'অনুশীলন', 'শব্দ', 'ফলাফল'], 'পুরো ভাষাবিদ'],

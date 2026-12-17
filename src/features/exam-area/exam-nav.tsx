@@ -14,9 +14,9 @@ const items = [
   { href: '/exam/results', icon: ChartNoAxesColumn, name: 'results' },
 ] as const
 
-/** The exam pages' own navigation: on a phone at the bottom, where the thumb is (the last place of the shell's column). */
+/** The exam area's own navigation: on a phone at the bottom, where the thumb is (the last place of the shell's column). */
 export function ExamNav() {
-  const t = useTranslations('ExamPages')
+  const t = useTranslations('ExamArea')
   const pathname = usePathname()
   const isCurrent = (href: string) => pathname === href || (href !== '/exam' && pathname.startsWith(`${href}/`))
 

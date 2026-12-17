@@ -1,6 +1,6 @@
 import type { CollectionConfig, Field } from 'payload'
 
-import { MAX_MINUTES_PER_DAY, MIN_MINUTES_PER_DAY } from '../src/features/exam-pages/minutes'
+import { MAX_MINUTES_PER_DAY, MIN_MINUTES_PER_DAY } from '../src/features/exam-area/minutes'
 import {
   canAccessAdminPanel,
   canCreateGrammarProgress,
@@ -49,9 +49,9 @@ export const ExamProfiles: CollectionConfig = {
     {
       name: 'focus',
       type: 'checkbox',
-      admin: { description: 'Signing in leads to the exam pages.' },
+      admin: { description: 'Signing in leads to the exam area.' },
       defaultValue: true,
-      label: 'Start with the exam pages',
+      label: 'Start with the exam area',
     },
     {
       name: 'plannedDay',
