@@ -62,6 +62,8 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
 
     expect(Object.keys(data).sort()).toEqual([
       'account',
+      'examAttempts',
+      'examProfile',
       'exerciseResults',
       'feedback',
       'grammarDoneMarks',
@@ -115,6 +117,8 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
     expect(data.shadowedSentences).toEqual([
       expect.objectContaining({ day: '2026-12-01T00:00:00.000Z', rating: 'ok', sentence: 'Der Strand ist lang.' }),
     ])
+    expect(data.examProfile).toEqual([expect.objectContaining({ examDate: '2026-12-31T00:00:00.000Z', minutesPerDay: 60 })])
+    expect(data.examAttempts).toEqual([expect.objectContaining({ day: '2026-12-01T00:00:00.000Z', kind: 'paper', sprechen: 74.5 })])
     expect(data.progressSnapshots).toEqual([expect.objectContaining({ day: '2026-12-01T00:00:00.000Z', wordsLearning: 2 })])
   })
 
@@ -130,8 +134,9 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
     const keys = new Set<string>()
     JSON.parse(text, (key, value) => (keys.add(key), value))
     expect([...keys].filter((key) => /password|hash|salt|token|session|role|status|lock|attempts$|learner$|user/i.test(key))).toEqual([
-      // An exercise result's attempts, not the login's.
+      // An exercise result's attempts and what was done for the exam, not the login's.
       'attempts',
+      'examAttempts',
     ])
   })
 

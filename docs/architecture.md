@@ -1392,8 +1392,8 @@ hardcodes `context: {}` for every REST request.
 
 ## Exam content
 
-Exam practice (#51) starts with its content: the exam tasks of the DTZ, private and imported (#132, ADR 0008). There are
-no learner pages yet.
+Exam practice (#51) starts with its content: the exam tasks of the DTZ, private and imported (#132, ADR 0008). Its pages
+are the exam area, below.
 
 - **The exam bundle** is a private folder: `tasks/`, `forms/` and `photos/`. Its format is described for authors in
   [`docs/exam-bundle.md`](exam-bundle.md) and checked by the zod schema `src/lib/exam-import/schema.ts`, one strict shape
@@ -1419,6 +1419,29 @@ no learner pages yet.
   The service asks nobody who they are: a page or an action that uses it starts with `requireFeature('exam')`.
 - **Scoring** (`src/features/exam/scoring.ts`) is pure: answers → points → a level for each level area → overall result, by § 10
   IntTestV as in force since 1 November 2026. It also takes points a person types in.
+
+## Exam area
+
+The learner pages of exam practice (#136): `/exam` (Today), `/exam/practise`, `/exam/practise/speaking/<task>` and
+`/exam/results`, in `src/features/exam-area/`. "Words" leads to the review the site already has.
+
+- **Access.** Every page, its `generateMetadata` and every action starts with `requireFeature('exam')`, because a layout
+  does not guard an action. `access.test.ts` finds the pages, routes and action files by itself and calls each one without the feature,
+  so a new one that forgets it fails. `landing.server.ts` decides where signing in leads.
+- **Days** (`days.ts`) are those of `Europe/Berlin`, where the exam is, stored as midnight UTC of that date. The review
+  keeps its UTC day.
+- **The plan for the day** (`plan.ts`) is pure: what there is to do (`DayBasis`), the day and the minutes give the same
+  plan every time. `today.server.ts` asks the review, the grammar path, the reading pool, shadowing and the speaking tasks. The first
+  visit of a day stores that basis in the exam profile, so the plan stays while its entries get done; the next day's
+  overwrites it with the ticks, so nothing piles up.
+- **Speaking for two** (`speaking/`). `run.ts` is a pure state machine: steps, who is A and B, and a clock that takes the
+  time as a parameter. The screen adds the ticking and, where the browser has it, the wake lock. Possible answers
+  are fetched by an action only when somebody asks. Names and speech never leave the browser; finishing stores the task and the day.
+- **Results** (`results/`). `paper.ts` checks the typed points by the table of `src/features/exam/scoring.ts` and takes
+  levels and the overall result from there. What is missing for B1 is found by asking that module about every way up, so the rule
+  is written down once.
+- **Collections** `exam-profiles` (one per learner) and `exam-attempts` (`kind`: `speaking` or `paper`; attempts on
+  screen, #51, can become a third). Learners read their own through the API; only the site writes them.
 
 ## CMS content foundations
 

@@ -119,6 +119,9 @@ export async function fillAccount(payload: Payload, { email, id }: TestAccount, 
   await make(payload, 'shadowed-sentences', { ...own, day: '2026-12-01T00:00:00.000Z', rating: 'ok', sentence: 'Der Strand ist lang.' })
   await make(payload, 'progress-snapshots', { ...own, day: '2026-12-01T00:00:00.000Z', wordsLearning: 2 })
 
+  await make(payload, 'exam-profiles', { ...own, examDate: '2026-12-31T00:00:00.000Z', minutesPerDay: 60 })
+  await make(payload, 'exam-attempts', { ...own, day: '2026-12-01T00:00:00.000Z', kind: 'paper', name: `paper of ${email}`, sprechen: 74.5 })
+
   await make(payload, 'account-links', { expiresAt: AT, kind: 'confirm-address', tokenHash: `hash of the link of ${id}`, user: id })
 
   const user = { relationTo: 'users', value: id }

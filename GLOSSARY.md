@@ -403,8 +403,8 @@ _Avoid_: shadowing result, score, attempt (an attempt is what the learner record
 
 **Account data**:
 Everything Vashabid keeps that belongs to one account: the learner profile, vocabulary, review cards and review log,
-exercise results, done and read marks, shadowed sentences, progress snapshots, the learner's own memory hooks and the account's features. The learner can download
-it and it is deleted with the account. The feedback they sent while signed in is in the download too, but stays when the
+exercise results, done and read marks, shadowed sentences, progress snapshots, the learner's own memory hooks, the exam profile and
+exam attempts, and the account's features. The learner can download it and it is deleted with the account. The feedback they sent while signed in is in the download too, but stays when the
 account goes, without its sender and the address they gave.
 _Avoid_: user data, personal data export
 
@@ -495,3 +495,23 @@ _Avoid_: upload, sync
 What a level area or the whole exam came out as: B1, A2 or below A2. The **overall result** follows from the levels of the
 three level areas.
 _Avoid_: grade, estimated CEFR level
+
+**Exam area**:
+The part of the site for exam practice, with a navigation of its own: Today, Practise, Words and Results. Only accounts
+with its **feature** find it.
+_Avoid_: level area (what the exam gives one level for), exam mode
+
+**Exam profile**:
+What a learner sets for their exam practice: the exam date, the minutes a day and whether signing in leads to the exam
+area. All of it can stay empty.
+_Avoid_: learner profile (how somebody learns on the whole site)
+
+**Plan for the day**:
+What the exam area suggests for today, from what there is to do now and the minutes a day; its entries can be ticked off.
+Tomorrow has a plan of its own, so nothing piles up. A **short day** has half the minutes.
+_Avoid_: schedule, streak, batch path
+
+**Exam attempt**:
+Something a learner did for the exam on one day: a speaking task they finished, or a practice exam on paper with the
+points they typed in. A level area that was not done has no points, and then there is no overall result.
+_Avoid_: exercise result, score

@@ -50,6 +50,7 @@ export function DeleteAccountForm() {
           <li>{t('deletesAccount')}</li>
           <li>{t('deletesWords')}</li>
           <li>{t('deletesGrammar')}</li>
+          <li>{t('deletesExam')}</li>
         </ul>
         <p className="font-semibold">{t('deleteFinality')}</p>
         <p className="text-muted">{t('reportsStay')}</p>

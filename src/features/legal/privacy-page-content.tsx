@@ -41,6 +41,7 @@ export function PrivacyPageContent({ operator }: { operator: Operator | null }) 
             t('account.signIns'),
             t('account.profile'),
             t('account.learning'),
+            t('account.exam'),
             t('account.hooks'),
             t('account.links'),
           ]}

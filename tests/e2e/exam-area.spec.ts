@@ -92,3 +92,78 @@ test('two people do a speaking task of each part on one phone', async ({ browser
     })
   }
 })
+
+/** The day this many days from today, where the exam is. */
+const dayFromNow = (days: number) => new Date(Date.now() + days * 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' })
+
+test('a learner sets the exam date, ticks off the plan and enters the points of a practice exam', async ({ browser, page }) => {
+  await signIn(page, await account(browser, 'exam-plan', ['exam']))
+  await expect(page).toHaveURL(/\/en\/exam$/)
+  await expect(page.getByText('Set the date of your exam to see how many days are left.')).toBeVisible()
+  await page.getByLabel('Exam date').fill(dayFromNow(10))
+  await page.getByLabel('Minutes a day').fill('5')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByText('Enter a whole number from 10 to 600, or leave it empty.')).toBeVisible()
+  await page.getByLabel('Minutes a day').fill('60')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByText('10 days until the exam')).toBeVisible()
+  await expect(page.getByText(/of 60 minutes/)).toBeVisible()
+
+  const first = page.getByRole('list', { name: 'Your plan for today' }).getByRole('checkbox').first()
+  await first.check()
+  await page.getByRole('checkbox', { name: /^Short day/ }).check()
+  await expect(page.getByText(/of 30 minutes/)).toBeVisible()
+  await page.reload()
+  await expect(first).toBeChecked()
+  await fitsTheScreen(page)
+  await page.screenshot({ fullPage: true, path: 'test-results/exam-today.png' })
+
+  await page.getByRole('navigation', { name: 'Exam practice' }).getByRole('link', { name: 'Results' }).click()
+  await page.getByLabel(/^Listening and reading/).fill('30')
+  await page.getByLabel(/^Writing/).fill('15')
+  await page.getByLabel(/^Speaking/).fill('74,2')
+  await page.getByLabel(/^Name/).fill('Satz 1')
+  await page.getByRole('button', { name: 'Save points' }).click()
+  await expect(page.getByText('Enter a number from 0 to 100, in steps of half a point.')).toBeVisible()
+  await page.getByLabel(/^Speaking/).fill('74,5')
+  await page.getByRole('button', { name: 'Save points' }).click()
+  const paper = page.getByRole('article', { name: 'Satz 1' })
+  await expect(paper.getByText('Overall result: A2')).toBeVisible()
+  await expect(paper.getByText('Speaking: 0.5 points more, for B1')).toBeVisible()
+  await fitsTheScreen(page)
+  await page.screenshot({ fullPage: true, path: 'test-results/exam-results.png' })
+
+  await paper.getByRole('button', { name: 'Correct: Satz 1' }).click()
+  await paper.getByLabel(/^Speaking/).fill('75')
+  await paper.getByRole('button', { name: 'Save points' }).click()
+  await expect(paper.getByText('Overall result: B1')).toBeVisible()
+  await paper.getByRole('button', { name: 'Delete: Satz 1' }).click()
+  await paper.getByRole('button', { name: 'Yes, delete' }).click()
+  await expect(paper).toHaveCount(0)
+})
+
+test('a learner who switched it off starts on the usual page, with a link to the exam area', async ({ browser, page }) => {
+  const email = await account(browser, 'exam-switched-off', ['exam'])
+  await signIn(page, email)
+  await expect(page).toHaveURL(/\/en\/exam$/)
+  await page.getByLabel('Go to Exam practice after signing in').uncheck()
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByText('Saved.', { exact: true })).toBeVisible()
+
+  await page.context().clearCookies()
+  await signIn(page, email)
+  await expect(page).toHaveURL(/\/en$/)
+  await expect(page.locator('a[href="/en/exam"]').first()).toBeAttached()
+})
+
+test('an account without the feature finds no exam area and no link to it', async ({ browser, page }) => {
+  await signIn(page, await account(browser, 'exam-without', []))
+  await expect(page).toHaveURL(/\/en$/)
+  await expect(page.locator('a[href*="/exam"]')).toHaveCount(0)
+  for (const path of ['', '/practise', '/practise/speaking/1', '/results']) {
+    // The status is sent before the page is known, as everywhere on the site with a loading state.
+    await page.goto(`/en/exam${path}`)
+    await expect(page.getByRole('heading', { name: 'Page not found' }), path).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Exam practice' }), path).toHaveCount(0)
+  }
+})
