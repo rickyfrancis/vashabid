@@ -61,6 +61,17 @@ describe('SignupForm', () => {
     expect(screen.getByLabelText('Password')).toBeRequired()
   })
 
+  test.each([
+    ['en', 'terms of use', 'privacy policy'],
+    ['bn', 'ব্যবহারের শর্ত', 'গোপনীয়তা নীতিতে'],
+  ] as const)('links to the terms and the privacy policy, without a box to tick (%s)', (locale, terms, privacy) => {
+    renderForm({ locale })
+
+    expect(screen.getByRole('link', { name: terms })).toHaveAttribute('href', '/terms')
+    expect(screen.getByRole('link', { name: privacy })).toHaveAttribute('href', '/privacy')
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+  })
+
   test('carries the locale so the redirect stays in the reader language', () => {
     const { container } = renderForm({ locale: 'bn' })
 

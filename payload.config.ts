@@ -123,6 +123,8 @@ const config = buildConfig({
     ),
   ),
   sharp,
+  // Payload would report each start, and who opens the admin area (as a hash), to its maker.
+  telemetry: false,
 })
 
 // After `buildConfig`, so the endpoints Payload adds itself are included.

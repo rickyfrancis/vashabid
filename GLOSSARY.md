@@ -17,6 +17,11 @@ A link sent to an account's address that does one thing, once, until it expires:
 address (3 days), a **reset link** sets a new password (1 hour). A new one replaces the last of its kind.
 _Avoid_: magic link, token
 
+**Operator**:
+The person or organisation that runs one installation of Vashabid and answers for it; named on its **legal notice**
+(Impressum) and in its privacy policy.
+_Avoid_: owner, admin, provider
+
 ### Content from Wörter
 
 **Wörter**:
