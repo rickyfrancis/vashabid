@@ -72,3 +72,12 @@ test('keeps the learner signed in when the account is still there', async () => 
   expect(await submit({})).toEqual({ status: 'failed' })
   expect(clearAuthCookie).not.toHaveBeenCalled()
 })
+
+test('says so on the sign-in page of a site for members only, where they can open nothing else', async () => {
+  vi.stubEnv('MEMBERS_ONLY', 'true')
+  try {
+    await expect(submit({})).rejects.toThrow('redirect to /bn/login?account=deleted')
+  } finally {
+    vi.unstubAllEnvs()
+  }
+})

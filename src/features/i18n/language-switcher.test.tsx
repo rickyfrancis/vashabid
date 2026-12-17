@@ -6,10 +6,11 @@ import { LanguageSwitcher } from './language-switcher'
 
 const mocks = vi.hoisted(() => ({
   replace: vi.fn(),
+  search: 'source=component-test',
 }))
 
 vi.mock('next/navigation', () => ({
-  useSearchParams: () => new URLSearchParams('source=component-test'),
+  useSearchParams: () => new URLSearchParams(mocks.search),
 }))
 
 vi.mock('./navigation', () => ({
@@ -53,5 +54,21 @@ describe('LanguageSwitcher', () => {
       '/words?source=component-test#entry',
       { locale: 'bn' },
     )
+  })
+
+  test.each([
+    ['next=%2Fen%2Fwords%3Fq%3Dmann&a=b', 'next=%2Fbn%2Fwords%3Fq%3Dmann&a=b'],
+    ['next=https%3A%2F%2Fevil.example', 'next=https%3A%2F%2Fevil.example'],
+  ])('switches the address to return to as well: %s', (search, expected) => {
+    mocks.search = search
+    window.history.replaceState({}, '', `/en/login?${search}`)
+    render(
+      <NextIntlClientProvider locale="en" messages={enMessages}>
+        <LanguageSwitcher />
+      </NextIntlClientProvider>,
+    )
+    fireEvent.change(screen.getByRole('combobox', { name: 'Interface language' }), { target: { value: 'bn' } })
+
+    expect(mocks.replace).toHaveBeenCalledWith(`/words?${expected}`, { locale: 'bn' })
   })
 })

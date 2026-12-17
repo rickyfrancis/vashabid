@@ -205,6 +205,10 @@ export interface User {
    */
   addressConfirmed?: boolean | null;
   passwordResetAt?: string | null;
+  /**
+   * Parts of the site only this account gets. An admin gets none by being one.
+   */
+  features?: ('exam' | 'ai')[] | null;
   uiLocale: 'en' | 'bn';
   supportMode: 'en' | 'bn' | 'both';
   updatedAt: string;
@@ -3690,9 +3694,10 @@ export interface ImportConflict {
 export interface AccountLink {
   id: number;
   user: number | User;
-  kind: 'reset-password' | 'confirm-address';
+  kind: 'reset-password' | 'confirm-address' | 'invitation';
   tokenHash: string;
   expiresAt: string;
+  delivery?: ('sent' | 'refused') | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -3923,6 +3928,7 @@ export interface UsersSelect<T extends boolean = true> {
   accountStatus?: T;
   addressConfirmed?: T;
   passwordResetAt?: T;
+  features?: T;
   uiLocale?: T;
   supportMode?: T;
   updatedAt?: T;
@@ -5371,6 +5377,7 @@ export interface AccountLinksSelect<T extends boolean = true> {
   kind?: T;
   tokenHash?: T;
   expiresAt?: T;
+  delivery?: T;
   updatedAt?: T;
   createdAt?: T;
 }

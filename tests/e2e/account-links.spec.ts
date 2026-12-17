@@ -223,7 +223,7 @@ test('the link starts with the configured address, whatever address the request 
 })
 
 test("the pages with a token tell nobody about it", async ({ page }) => {
-  for (const path of ['/en/reset-password', '/bn/reset-password', '/en/confirm-address', '/bn/confirm-address']) {
+  for (const path of ['/en/reset-password', '/bn/reset-password', '/en/confirm-address', '/bn/confirm-address', '/en/invitation', '/bn/invitation']) {
     const { headers } = await send(app.port, `${path}?token=secret`)
     expect(headers['referrer-policy'], path).toBe('no-referrer')
     expect(headers['x-robots-tag'], path).toBe('noindex, nofollow')
@@ -335,7 +335,7 @@ test.describe('without email settings', () => {
     const plain = await startApp(Object.fromEntries(Object.keys(emailEnv(0)).map((name) => [name, ''])))
     try {
       const home = `http://localhost:${plain.port}`
-      for (const path of ['forgot-password', 'reset-password?token=a', 'confirm-address?token=a']) {
+      for (const path of ['forgot-password', 'reset-password?token=a', 'confirm-address?token=a', 'invitation?token=a']) {
         await page.goto(`${home}/en/${path}`)
         await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible()
       }

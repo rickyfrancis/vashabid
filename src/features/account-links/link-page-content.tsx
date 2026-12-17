@@ -3,9 +3,11 @@ import { getTranslations } from 'next-intl/server'
 
 import { buttonStyles } from '@/components/ui'
 import { AuthPageFrame } from '@/features/auth/auth-page-frame'
+import { getSession } from '@/features/auth/session.server'
 import { Link } from '@/features/i18n/navigation'
 import type { Locale } from '@/features/i18n/types'
 import { parseEmailSettings } from '@/lib/email'
+import { RETURN_PARAMETER } from '@/lib/private-installation'
 import { ConfirmAddressForm } from './confirm-address-form'
 import { DeadLink } from './dead-link'
 import type { LinkKind } from './kinds'
@@ -13,8 +15,15 @@ import { NewPasswordForm } from './new-password-form'
 import { AccountLinkService } from './service'
 
 const pages = {
-  'confirm-address': { Form: ConfirmAddressForm, after: '/', afterLabel: 'continue', key: 'confirm', testId: 'confirm-address-done' },
-  'reset-password': { Form: NewPasswordForm, after: '/login', afterLabel: 'signIn', key: 'reset', testId: 'new-password-done' },
+  'confirm-address': { after: () => '/', afterLabel: 'continue', key: 'confirm', testId: 'confirm-address-done' },
+  // What a person says about their learning after signing up, an invited one says after their first sign-in.
+  invitation: {
+    after: (locale: Locale) => `/login?${RETURN_PARAMETER}=${encodeURIComponent(`/${locale}/onboarding`)}`,
+    afterLabel: 'signIn',
+    key: 'invite',
+    testId: 'invitation-done',
+  },
+  'reset-password': { after: () => '/login', afterLabel: 'signIn', key: 'reset', testId: 'new-password-done' },
 } as const
 
 /**
@@ -24,22 +33,23 @@ const pages = {
 export async function LinkPageContent({ done, kind, locale, token }: { done: boolean; kind: LinkKind; locale: Locale; token: string }) {
   if (!parseEmailSettings()) notFound()
   const t = await getTranslations({ locale, namespace: 'AccountLinks' })
-  const { after, afterLabel, Form, key, testId } = pages[kind]
+  const { after, afterLabel, key, testId } = pages[kind]
 
   if (done) {
     return (
       <AuthPageFrame description={t(`${key}DoneDescription`)} title={t(`${key}DoneTitle`)}>
-        <Link className={buttonStyles({ className: 'w-full' })} data-testid={testId} href={after}>
+        <Link className={buttonStyles({ className: 'w-full' })} data-testid={testId} href={after(locale)}>
           {t(afterLabel)}
         </Link>
       </AuthPageFrame>
     )
   }
 
-  const works = await new AccountLinkService().linkWorks(kind, token)
+  const [works, session] = await Promise.all([new AccountLinkService().linkWorks(kind, token), getSession()])
+  const form = kind === 'confirm-address' ? <ConfirmAddressForm token={token} /> : <NewPasswordForm kind={kind} signedInAs={session?.user.displayName} token={token} />
   return (
     <AuthPageFrame description={t(`${key}Description`)} title={t(`${key}Title`)}>
-      {works ? <Form token={token} /> : <DeadLink kind={kind} />}
+      {works ? form : <DeadLink kind={kind} />}
     </AuthPageFrame>
   )
 }

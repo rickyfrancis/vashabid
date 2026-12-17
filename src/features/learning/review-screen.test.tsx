@@ -231,6 +231,30 @@ describe('the review page', () => {
     expect(screen.getByText('Card 1 of 2')).toBeInTheDocument()
   })
 
+  test.each([
+    ['the action', () => answerReviewCard.mockResolvedValueOnce({ status: 'visitor' })],
+    ['a site for members only', () => answerReviewCard.mockRejectedValueOnce(new Error('session-ended'))],
+  ])('keeps the card and offers signing in when the session has ended, as %s says', async (_who, refuse) => {
+    refuse()
+    await startWith([mann, gehen])
+    fireEvent.click(screen.getByRole('button', { name: 'Show answer' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Good' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your session has ended')
+    expect(screen.getByRole('link', { name: /Sign in/ })).toHaveAttribute('target', '_blank')
+    fireEvent.click(screen.getByRole('button', { name: 'Good' }))
+    expect(await screen.findByText('Card 2 of 2')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  test('says so too when the review could not start because the session has ended', async () => {
+    startReview.mockRejectedValueOnce(new Error('session-ended'))
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: 'Start review' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your session has ended')
+  })
+
   test('after a failed save the answer stays shown and the learner can rate the same card again', async () => {
     answerReviewCard.mockResolvedValueOnce({ status: 'error' })
     await startWith([mann, gehen])

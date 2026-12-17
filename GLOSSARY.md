@@ -14,8 +14,22 @@ _Avoid_: verified email, activated account
 
 **Account link**:
 A link sent to an account's address that does one thing, once, until it expires: a **confirmation link** confirms the
-address (3 days), a **reset link** sets a new password (1 hour). A new one replaces the last of its kind.
+address (3 days), a **reset link** sets a new password (1 hour), an **invitation** sets the first one (7 days). A new one replaces the last of its kind.
 _Avoid_: magic link, token
+
+**Invitation**:
+The account link that brings a person to an account an admin made for them. Using it sets the password, which nobody
+knew before, and confirms the address. Where accounts are by invitation, nobody can sign up.
+_Avoid_: invite code, sign-up link
+
+**Member**:
+Somebody signed in to an active account, on a site that is for **members only**: nobody else sees its pages.
+_Avoid_: subscriber, registered user
+
+**Feature**:
+A part of the site that an admin switches on for a single account, such as the exam area. An account without it finds no
+page there.
+_Avoid_: permission, role, plan
 
 **Operator**:
 The person or organisation that runs one installation of Vashabid and answers for it; named on its **legal notice**
@@ -389,7 +403,7 @@ _Avoid_: shadowing result, score, attempt (an attempt is what the learner record
 
 **Account data**:
 Everything Vashabid keeps that belongs to one account: the learner profile, vocabulary, review cards and review log,
-exercise results, done and read marks, shadowed sentences, progress snapshots and the learner's own memory hooks. The learner can download
+exercise results, done and read marks, shadowed sentences, progress snapshots, the learner's own memory hooks and the account's features. The learner can download
 it and it is deleted with the account. The feedback they sent while signed in is in the download too, but stays when the
 account goes, without its sender and the address they gave.
 _Avoid_: user data, personal data export

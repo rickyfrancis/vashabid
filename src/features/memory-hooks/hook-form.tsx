@@ -5,6 +5,7 @@ import { useActionState, useId } from 'react'
 
 import { Button, Input, Textarea } from '@/components/ui'
 import { FormAlert } from '@/features/auth/auth-form-parts'
+import { isSessionEnded } from '@/lib/private-installation/session-ended'
 import { saveMemoryHook } from './actions'
 import { MAX_KEYWORD_LENGTH, MAX_SCENE_LENGTH } from './limits'
 import type { HookProblem, SaveHookResult } from './service'
@@ -41,7 +42,7 @@ export function HookForm({
   const baseId = useId()
   const [{ result, values }, formAction, pending] = useActionState(
     async (_previous: FormState, formData: FormData): Promise<FormState> => {
-      const saved = await saveMemoryHook(formData).catch((): SaveHookResult => ({ status: 'error' }))
+      const saved = await saveMemoryHook(formData).catch((error: unknown): SaveHookResult => ({ status: isSessionEnded(error) ? 'visitor' : 'error' }))
       if (saved.status === 'saved') onSaved()
       return {
         result: saved,
