@@ -78,6 +78,7 @@ export interface Config {
     'read-marks': ReadMark;
     'progress-snapshots': ProgressSnapshot;
     'shadowed-sentences': ShadowedSentence;
+    'voice-samples': VoiceSample;
     media: Media;
     'topic-tags': TopicTag;
     words: Word;
@@ -123,6 +124,7 @@ export interface Config {
     'read-marks': ReadMarksSelect<false> | ReadMarksSelect<true>;
     'progress-snapshots': ProgressSnapshotsSelect<false> | ProgressSnapshotsSelect<true>;
     'shadowed-sentences': ShadowedSentencesSelect<false> | ShadowedSentencesSelect<true>;
+    'voice-samples': VoiceSamplesSelect<false> | VoiceSamplesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     'topic-tags': TopicTagsSelect<false> | TopicTagsSelect<true>;
     words: WordsSelect<false> | WordsSelect<true>;
@@ -2270,6 +2272,41 @@ export interface ShadowedSentence {
   createdAt: string;
 }
 /**
+ * Recordings learners sent to test speech recognition with. To get one, open /en/exam/voice-samples/audio/ followed by its ID. They are deleted 30 days after sending.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "voice-samples".
+ */
+export interface VoiceSample {
+  id: number;
+  /**
+   * The learner this belongs to. Set from the request.
+   */
+  learner: number | User;
+  step: 'read-aloud' | 'introduction' | 'weekend';
+  type: 'audio/mp4' | 'audio/ogg' | 'audio/webm';
+  /**
+   * As the browser measured it.
+   */
+  seconds: number;
+  bytes: number;
+  /**
+   * When the learner agreed to samples being kept.
+   */
+  agreedAt: string;
+  sentAt: string;
+  /**
+   * The name of the file.
+   */
+  file: string;
+  /**
+   * Deleted then, but the file could not be removed yet. The server tries again every hour.
+   */
+  deletedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
  */
@@ -3858,6 +3895,10 @@ export interface PayloadLockedDocument {
         value: number | ShadowedSentence;
       } | null)
     | ({
+        relationTo: 'voice-samples';
+        value: number | VoiceSample;
+      } | null)
+    | ({
         relationTo: 'media';
         value: number | Media;
       } | null)
@@ -4243,6 +4284,23 @@ export interface ShadowedSentencesSelect<T extends boolean = true> {
   sentence?: T;
   day?: T;
   rating?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "voice-samples_select".
+ */
+export interface VoiceSamplesSelect<T extends boolean = true> {
+  learner?: T;
+  step?: T;
+  type?: T;
+  seconds?: T;
+  bytes?: T;
+  agreedAt?: T;
+  sentAt?: T;
+  file?: T;
+  deletedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }

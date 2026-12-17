@@ -75,6 +75,7 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
       'reviewLog',
       'shadowedSentences',
       'vocabulary',
+      'voiceSamples',
     ])
     expect(data.account).toEqual({
       addressConfirmed: false,
@@ -117,6 +118,7 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
     expect(data.shadowedSentences).toEqual([
       expect.objectContaining({ day: '2026-12-01T00:00:00.000Z', rating: 'ok', sentence: 'Der Strand ist lang.' }),
     ])
+    expect(data.voiceSamples).toEqual([expect.objectContaining({ agreedAt: at, seconds: 61, sentAt: at, step: 'read-aloud' })])
     expect(data.aiConsents).toEqual([expect.objectContaining({ givenAt: at, provider: 'fake', withdrawnAt: null })])
     expect(data.aiUsage).toEqual([
       expect.objectContaining({ costUsd: 0.00066, day: '2026-12-01', inputTokens: 40, model: 'fake', outcome: 'answered', purpose: 'grading' }),
