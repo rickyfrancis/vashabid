@@ -51,6 +51,8 @@ export interface KeeperState {
   isKept: boolean
   /** Whether the letter has been read since the page was opened: until then nobody may change it. */
   isRead: boolean
+  /** Whether this window has a text that the server does not have yet. */
+  isUnsaved: boolean
   letter: Letter
   /** The text that was not chosen, to copy something from. */
   notChosen: Letter | null
@@ -116,6 +118,7 @@ export class LetterKeeper {
       at: draft.savedAt,
       isKept: true,
       isRead: false,
+      isUnsaved: false,
       letter: letterOf(draft),
       notChosen: null,
       offered: null,
@@ -133,10 +136,11 @@ export class LetterKeeper {
   readonly current = () => this.state
 
   /** Tells the page only of what has changed, so that nothing is said twice. */
-  private update(change: Partial<KeeperState>): void {
-    const keys = Object.keys(change) as (keyof KeeperState)[]
-    if (keys.every((key) => this.state[key] === change[key])) return
-    this.state = { ...this.state, ...change }
+  /** What it says of the text that is not saved follows from the revisions, which change before. */
+  private update(change: Partial<Omit<KeeperState, 'isUnsaved'>>): void {
+    const next: KeeperState = { ...this.state, ...change, isUnsaved: !this.isConfirmed }
+    if ((Object.keys(next) as (keyof KeeperState)[]).every((key) => this.state[key] === next[key])) return
+    this.state = next
     this.listeners.forEach((listener) => listener())
   }
 
@@ -237,8 +241,11 @@ export class LetterKeeper {
     if (WAITS.includes(this.state.status) && this.state.status !== 'not-taken') void this.goOn()
   }
 
+  /** Saves before the page may go; tries again what waits when it is shown again, as after signing in in another tab. */
   private readonly saveBeforeLeaving = (): void => {
-    if (document.visibilityState === 'hidden' && this.state.status === 'unsaved') void this.goOn()
+    if (document.visibilityState === 'hidden') {
+      if (this.state.status === 'unsaved') void this.goOn()
+    } else this.tryNow()
   }
 
   /** The browser shows a page from its history as it was then. */
@@ -267,9 +274,15 @@ export class LetterKeeper {
     if (!this.isStopped) this.timer = setTimeout(() => void this.goOn(), ms)
   }
 
-  /** Does what is next: opens the letter, or saves it. Never throws. */
+  /**
+   * Does what is next: opens the letter, or saves it. Never throws. A letter that is not read comes next after what runs
+   * now, unless that ends in waiting: the page never stays unread with nothing that will read it.
+   */
   private goOn(): Promise<void> {
-    if (this.running) return this.running
+    if (this.running) {
+      if (this.hasOpened) return this.running
+      return this.running.then(() => (this.hasOpened || WAITS.includes(this.state.status) ? undefined : this.goOn()))
+    }
     if (this.isAtRest) return Promise.resolve()
     return this.alone(() => (this.hasOpened ? this.save() : this.open())).catch(() => {})
   }

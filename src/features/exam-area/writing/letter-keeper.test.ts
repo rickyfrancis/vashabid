@@ -225,6 +225,38 @@ describe('opening a letter', () => {
     expect(server.letter.text).toBe('typed now')
   })
 
+  test('that comes back out of the history of the browser while a save is on its way is read after that save', async () => {
+    const keeper = await open()
+    let arrive = () => {}
+    const save = server.save.getMockImplementation()!
+    server.save.mockImplementationOnce(async (sent) => {
+      await new Promise<void>((go) => (arrive = go))
+      return save(sent)
+    })
+    write(keeper, 'x')
+    await pass(2_000)
+    const loads = server.load.mock.calls.length
+    window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }))
+    await pass()
+    expect(keeper.state).toMatchObject({ isRead: false, status: 'opening' })
+    arrive()
+    await pass()
+    expect(server.load).toHaveBeenCalledTimes(loads + 1)
+    expect(keeper.state).toMatchObject({ isRead: true, letter: { text: 'x' }, status: 'saved' })
+  })
+
+  test('that is refused at first is read again when the page is shown again', async () => {
+    server.refuses = 'signed-out'
+    const keeper = keeperFor()
+    keeper.start()
+    await pass(60_000)
+    expect(keeper.state).toMatchObject({ isRead: false, status: 'signed-out' })
+    server.refuses = null
+    document.dispatchEvent(new Event('visibilitychange'))
+    await pass()
+    expect(keeper.state).toMatchObject({ isRead: true, status: 'saved' })
+  })
+
   test('is read when the learner asks, too', async () => {
     server.isOffline = true
     const keeper = await open()
@@ -260,6 +292,15 @@ describe('opening a letter', () => {
     server.isOffline = false
     await pass(5_000)
     expect(seen.at(-1)).toBe('saved')
+  })
+
+  test('a save that the site says it has no copy for, though it has what the save builds on, is not taken: it is not sent again and again', async () => {
+    const keeper = await open()
+    server.save.mockResolvedValueOnce({ kind: 'other-copy' })
+    write(keeper, 'x')
+    await pass(30_000)
+    expect(keeper.state).toMatchObject({ letter: { text: 'x' }, status: 'not-taken' })
+    expect(server.save).toHaveBeenCalledOnce()
   })
 
   test('a save that the site does not take says so, and is not tried again and again', async () => {
@@ -655,6 +696,29 @@ describe('handing in', () => {
 
 describe('a browser that stores nothing', () => {
   const unload = () => window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+
+  test('says so also when it stops storing while the page finds out what the site has', async () => {
+    const keeper = await open()
+    write(keeper, 'eins')
+    // The site has it; only its answer gets lost.
+    server.fate = ['answer-lost']
+    await pass(2_000)
+    write(keeper, 'eins zwei')
+    expect(keeper.state.isKept).toBe(true)
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('no', 'QuotaExceededError')
+    })
+    const load = server.load.getMockImplementation()!
+    // The site is gone right after it has said what it has.
+    server.load.mockImplementationOnce(async () => {
+      const view = await load()
+      server.isOffline = true
+      return view
+    })
+    await pass(6_000)
+    expect(keeper.state).toMatchObject({ isKept: false, letter: { text: 'eins zwei' }, status: 'offline' })
+    full.mockRestore()
+  })
 
   test('is no promise: the page knows it, warns before it is left, and still has the text within the site', async () => {
     const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
