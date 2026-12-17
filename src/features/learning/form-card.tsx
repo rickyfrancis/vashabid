@@ -10,9 +10,9 @@ import { Link } from '@/features/i18n/navigation'
 import { MemoryHook } from '@/features/memory-hooks/memory-hook'
 import { cn } from '@/lib/cn'
 import type { CheckedForm } from './form-cards'
-import type { PresentFormsCardView } from './review-view-model'
+import type { PatternCardView, PresentFormsCardView } from './review-view-model'
 
-/** A form card the server has checked, with what was typed. */
+/** A form card or pattern card (#94) the server has checked, with what was typed. */
 export interface CheckedFormCard {
   forms: CheckedForm[]
   status: 'right' | 'wrong'
@@ -26,7 +26,7 @@ const persons = ['du', 'er/sie/es'] as const
 const germanLetters = ['ä', 'ö', 'ü', 'ß'] as const
 
 /** A card's English: its meanings apart from the terms within one, the same one once. */
-const englishOf = (card: PresentFormsCardView) => [...new Set(card.meanings)].join('; ')
+const englishOf = (card: Pick<PresentFormsCardView, 'meanings'>) => [...new Set(card.meanings)].join('; ')
 
 /**
  * ä, ö, ü and ß for one field: each writes at the field's cursor and leaves
@@ -80,8 +80,23 @@ function GermanLetters({ field, label }: { field: RefObject<HTMLInputElement | n
   )
 }
 
-function FormField({ autoFocus = false, person }: { autoFocus?: boolean; person: (typeof persons)[number] }) {
-  const t = useTranslations('Review')
+/** One field of a typed card: its label, and what its letter buttons are called. */
+export interface TypedField {
+  label: string
+  /** The label's language, where it isn't the page's. */
+  labelLang?: 'de'
+  lettersLabel: string
+}
+
+function FormField({
+  autoFocus = false,
+  describedBy,
+  field: { label, labelLang, lettersLabel },
+}: {
+  autoFocus?: boolean
+  describedBy?: string
+  field: TypedField
+}) {
   const id = useId()
   const field = useRef<HTMLInputElement>(null)
 
@@ -92,10 +107,11 @@ function FormField({ autoFocus = false, person }: { autoFocus?: boolean; person:
 
   return (
     <div>
-      <label className="mb-1 block text-sm font-semibold text-foreground" htmlFor={id} lang="de">
-        {person}
+      <label className="mb-1 block text-sm font-semibold text-foreground" htmlFor={id} lang={labelLang}>
+        {label}
       </label>
       <Input
+        aria-describedby={describedBy}
         autoCapitalize="off"
         autoComplete="off"
         autoCorrect="off"
@@ -107,7 +123,7 @@ function FormField({ autoFocus = false, person }: { autoFocus?: boolean; person:
         spellCheck={false}
         type="text"
       />
-      <GermanLetters field={field} label={t('germanLetters', { person })} />
+      <GermanLetters field={field} label={lettersLabel} />
     </div>
   )
 }
@@ -126,11 +142,32 @@ export function FormCardPrompt({ card }: { card: PresentFormsCardView }) {
   )
 }
 
+interface CheckProps {
+  onCheck: (typed: string[]) => void
+  pending: boolean
+}
+
+/** A form card's two fields: du and er/sie/es. */
+export function FormCardFields(props: CheckProps) {
+  const t = useTranslations('Review')
+  const fields = persons.map((person) => ({ label: person, labelLang: 'de' as const, lettersLabel: t('germanLetters', { person }) }))
+  return <TypedFields {...props} fields={fields} />
+}
+
 /**
- * The two fields, checked together, empty ones too ("I don't know"). What is
- * typed stays in them while it is checked and when that fails.
+ * A typed card's fields, checked together, empty ones too ("I don't know").
+ * What is typed stays in them while it is checked and when that fails.
  */
-export function FormCardFields({ onCheck, pending }: { onCheck: (typed: string[]) => void; pending: boolean }) {
+export function TypedFields({
+  describedBy,
+  fields,
+  onCheck,
+  pending,
+}: CheckProps & {
+  /** The element that asks, read out with each field. */
+  describedBy?: string
+  fields: readonly TypedField[]
+}) {
   const t = useTranslations('Review')
   return (
     <form
@@ -140,9 +177,9 @@ export function FormCardFields({ onCheck, pending }: { onCheck: (typed: string[]
         onCheck(new FormData(event.currentTarget).getAll('form').map(String))
       }}
     >
-      <div className="grid gap-5 sm:grid-cols-2">
-        {persons.map((person, index) => (
-          <FormField autoFocus={index === 0} key={person} person={person} />
+      <div className={cn('grid gap-5', fields.length > 1 && 'sm:grid-cols-2')}>
+        {fields.map((field, index) => (
+          <FormField autoFocus={index === 0} describedBy={describedBy} field={field} key={field.label} />
         ))}
       </div>
       <Button aria-disabled={pending} className="mt-6" size="lg" type="submit">
@@ -152,12 +189,31 @@ export function FormCardFields({ onCheck, pending }: { onCheck: (typed: string[]
   )
 }
 
-/** The checked forms: each right or not, with the form to learn, and the verb's English, memory hook (#86) and word page. */
+/** A form card's checked forms, by person. */
 export function FormCardAnswer({ card, checked }: { card: PresentFormsCardView; checked: CheckedFormCard }) {
+  const t = useTranslations('Review')
+  return <TypedAnswer card={card} checked={checked} labels={persons} labelsLang="de" right={t('formsRight')} />
+}
+
+/** A typed card's checked forms: each right or not, with the form to learn, and the word's English, memory hook (#86) and word page. */
+export function TypedAnswer({
+  card,
+  checked,
+  labels,
+  labelsLang,
+  right: allRight,
+}: {
+  card: PatternCardView | PresentFormsCardView
+  checked: CheckedFormCard
+  labels: readonly string[]
+  labelsLang?: 'de'
+  /** What a right answer is told. */
+  right: string
+}) {
   const t = useTranslations('Review')
   return (
     <section aria-label={t('answer')} className="mt-6 border-t border-border pt-6" data-testid="review-answer">
-      <p className="font-semibold text-foreground">{t(checked.status === 'right' ? 'formsRight' : 'formsWrong')}</p>
+      <p className="font-semibold text-foreground">{checked.status === 'right' ? allRight : t('formsWrong')}</p>
       <dl className="mt-4 space-y-4">
         {checked.forms.map(({ accepted, right }, index) => {
           const typed = checked.typed[index]?.trim() ?? ''
@@ -166,9 +222,9 @@ export function FormCardAnswer({ card, checked }: { card: PresentFormsCardView; 
           const others = accepted.filter((form) => form !== shown)
           const Icon = right ? Check : X
           return (
-            <div className="flex flex-wrap gap-x-3" key={persons[index]}>
-              <dt className="min-w-24 pt-1 text-sm font-semibold text-muted" lang="de">
-                {persons[index]}
+            <div className="flex flex-wrap gap-x-3" key={labels[index]}>
+              <dt className="min-w-24 pt-1 text-sm font-semibold text-muted" lang={labelsLang}>
+                {labels[index]}
               </dt>
               <dd>
                 <p className="flex flex-wrap items-center gap-x-3">
