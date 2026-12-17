@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { PageContainer } from '@/components/layout'
 import { Card } from '@/components/ui'
 import { usePercent } from '@/features/batches/coverage-format'
+import { SignupLink, WhenSignupOpen } from '@/features/auth/signup-link'
 import { Link } from '@/features/i18n/navigation'
 import type { Coverage } from '@/features/learning/coverage'
 import { ShadowingLink } from '@/features/shadowing/shadowing-link'
@@ -517,11 +518,11 @@ export function ProgressPageContent({ progress }: { progress: null | ProgressVie
               {t('visitorPrompt')}{' '}
               <Link className={linkStyles} href="/login">
                 {t('signin')}
-              </Link>{' '}
-              {t('or')}{' '}
-              <Link className={linkStyles} href="/signup">
-                {t('signup')}
               </Link>
+              <WhenSignupOpen>
+                {' '}
+                {t('or')} <SignupLink className={linkStyles}>{t('signup')}</SignupLink>
+              </WhenSignupOpen>
             </p>
           </>
         )}

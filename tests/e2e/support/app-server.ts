@@ -43,7 +43,8 @@ export async function startApp(settings: Record<string, string> | ((port: number
 
   for (const deadline = Date.now() + 60_000; ; await wait(200)) {
     if (app.exitCode !== null) throw new Error(`The app stopped with exit code ${app.exitCode}:\n${output}`)
-    if (await send(port, '/en').then(({ status }) => status === 200, () => false)) break
+    // A site for members only sends a visitor to sign in.
+    if (await send(port, '/en').then(({ status }) => status === 200 || status === 307, () => false)) break
     if (Date.now() > deadline) {
       await stop()
       throw new Error(`The app did not answer:\n${output}`)

@@ -1,13 +1,13 @@
 'use client'
 
-import { ExternalLink } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useCallback, useRef, useState } from 'react'
 
 import { buttonStyles } from '@/components/ui'
 import { FormAlert } from '@/features/auth/auth-form-parts'
-import { Link } from '@/features/i18n/navigation'
+import { SignInInNewTab } from '@/features/auth/sign-in-in-new-tab'
 import { recordExerciseResult } from '@/features/learning/grammar-path-actions'
+import { isSessionEnded } from '@/lib/private-installation/session-ended'
 import type { ExerciseResult } from './grading'
 import { newAttemptId, reportedResultOf } from './reported-result'
 
@@ -22,8 +22,8 @@ interface GivenResult {
 async function save({ attemptId, result }: GivenResult): Promise<SaveOutcome> {
   try {
     return await recordExerciseResult(reportedResultOf(result, attemptId))
-  } catch {
-    return 'error'
+  } catch (error) {
+    return isSessionEnded(error) ? 'visitor' : 'error'
   }
 }
 
@@ -95,23 +95,6 @@ export function useKeptResults() {
   return { keep, refused: refused.size, saveAgain, saving, signedOut, unsaved: unsaved.size }
 }
 
-/** Sign in, in a new tab, so what is on the page stays to be saved again. */
-export function SignInToSave() {
-  const t = useTranslations('GrammarPath')
-  return (
-    <Link
-      className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-800 underline underline-offset-4 dark:text-brand-200"
-      href="/login"
-      rel="noopener"
-      target="_blank"
-    >
-      {t('signInToSave')}
-      <ExternalLink aria-hidden="true" size={14} />
-      <span className="sr-only"> {t('opensInNewTab')}</span>
-    </Link>
-  )
-}
-
 /**
  * "Your last answer wasn't saved", with Save again; a learner whose session
  * ended is asked to sign in first. Answers the server refused for good are
@@ -171,7 +154,7 @@ function Unsaved({
         >
           {saving ? t('savingAgain') : t('saveAgain')}
         </button>
-        {signedOut ? <SignInToSave /> : null}
+        {signedOut ? <SignInInNewTab /> : null}
       </div>
     </div>
   )

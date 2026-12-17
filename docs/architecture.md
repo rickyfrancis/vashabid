@@ -211,18 +211,20 @@ password is checked, so attempts sent at once can't get past the limit; `forgetS
 of `payload.login()` that acts for a visitor must pass the request's headers on: without any, the call counts as our
 own code's and is not limited.
 
-Route protection lives in the page and layout server components, not in
-`proxy.ts`. The proxy stays locale routing only.
+Route protection of single pages lives in the page and layout server components, not in
+`proxy.ts`. Only a site for members only is closed as a whole there; see [Private installations](#private-installations).
 
 ### Confirmed addresses and account links
 
-`src/features/account-links` sends a learner a link to confirm their address or to set a new password (#107). It exists
-only with email settings (`src/lib/email`); without them its pages are not found and nothing leads to them.
+`src/features/account-links` sends a person a link to confirm their address, to set a new password (#107) or to accept
+an invitation (#130). It exists only
+with email settings (`src/lib/email`); without them its pages are not found and nothing leads to them.
 
 - **Neither Payload's `verify` nor its reset is used.** `verify` would shut learners out until they confirm. The reset
   keeps its token as it is, takes the link's host from the request and sends before it answers. `endpoints` on `users`
   replace both of its routes, so `/admin/forgot` sends our link too.
-- **`account-links`** holds one link per account and kind: the SHA-256 of its token and when it expires. No API reads it.
+- **`account-links`** holds one link per account and kind: the SHA-256 of its token, when it expires and, for
+  an invitation, whether the mail server took the email. No API reads it.
   A new link replaces the last one, and using one deletes it, in the transaction that does its work. Both lock the user
   first, so of two requests at once one finds the link gone.
 - **Opening a link changes nothing**, as mail scanners open links too. The button on the page does the work and ends on
@@ -233,12 +235,41 @@ only with email settings (`src/lib/email`); without them its pages are not found
 - **A new password** ends every session and the wrong-password lock. Payload's login and logout write a whole, possibly
   old copy of the user, which could bring the old password back. `passwordResetAt` marks the reset:
   `withoutOldCredentials` drops password and sessions from a copy read before it.
-  The address and its confirmation are only written by an update that changes one of them: `decideOnAddress` notes it,
-  `withoutOldAddress` puts the current pair into every other write.
+  The address with its confirmation, the role, the status and the features are only written by an update that changes
+  them: `noteDecisions` notes it, `withoutOldDecisions` puts the current values into every other write.
 - **Nobody learns whether an address has an account.** Looking for it starts after the answer (`after`), so the answer is
   the same and takes as long. A slow or broken mail server is nobody's problem either. Sign-up still names an address
   that is taken.
 - **Limits**: `limits.ts`. The day's count is in `email-counts`, raised by one statement.
+- **An invitation** (#130) is the third kind of link. Where sign-up is closed, `keepPasswordUnknown` gives every account
+  an admin makes a random password, and `sendInvitation` makes the link in the same transaction and emails it after the
+  answer. `POST /api/users/:id/invitation` sends another one and tells the admin what came of it. `delivery` on the link
+  says whether the mail server took the email, and is empty until then; a refused one ends. An invitation also ends when
+  the address is confirmed or the account suspended.
+- **A password set with a link ends the session of that browser**, whoever it belongs to: the next person there is the
+  one with the link. The page says so before.
+
+### Private installations
+
+`src/lib/private-installation` (#130) reads `SIGNUP` and `MEMBERS_ONLY`. See the README for what they do.
+
+- **Closed sign-up** is one hook on `users` (`refuseClosedSignup`, `beforeOperation`), which every way to make an account
+  goes through. The pages, links and the action only say so nicely.
+- **Members only** is decided in `proxy.ts`, on every request, for every address that is not on the list in
+  `members-only.ts`: a new page is closed without anybody thinking of it. The cookie is not enough. `isMember` checks
+  its signature, version and end, and asks the database whether the session is still there and the account active. A
+  database that does not answer within 5 seconds makes the request fail.
+- **`isMember` has a small connection pool of its own.** `proxy.ts` is a bundle apart from the app; Payload in it would be
+  a second Payload, with limits and caches the app does not share.
+- **A server action** is refused with a 401 that Next.js turns into an error where the page called the action
+  (`isSessionEnded`). Exercises, shadowing, a review and memory hooks keep what they hold and offer signing in, in
+  another tab. What a page does not catch ends at `SessionEndBoundary`: in the layout it takes the place of the page;
+  around a `part` of a page that holds more, only of that part. An action that belongs to another page than the one it is
+  posted to goes through the proxy again.
+- **The API** checks in its own route file (`closed-api.ts`), as large uploads pass the proxy by.
+- **Features** are a field of `users` that only admins can read and change. They are not in the session token: ask
+  `hasFeature(user, feature)` with the user of `getSession()` or `req.user`, who is read from the database on every
+  request. A page or an action of a feature starts with `requireFeature(feature)`.
 
 ### Learner profiles
 

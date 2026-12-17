@@ -2,6 +2,7 @@ import { parseAiSettings } from '@/lib/ai/settings'
 import { parseEmailSettings } from '@/lib/email/settings'
 import { parseOperator } from '@/lib/operator'
 import { parsePrivateHosts } from '@/lib/private-hosts'
+import { parseMembersOnly, parseSignupSetting } from '@/lib/private-installation'
 import { parseHttpsOnly } from '@/lib/security-headers'
 
 /** Runs once when the server starts. A setting that can't be followed stops the app here, with the reason in its log. */
@@ -15,6 +16,8 @@ export function register() {
     parseOperator(process.env)
     const { warning } = parseAiSettings(process.env)
     if (warning) console.warn(warning)
+    parseSignupSetting(process.env.SIGNUP)
+    parseMembersOnly(process.env.MEMBERS_ONLY)
   } catch (error) {
     // An error thrown here only goes to the log: Next.js keeps running and answers every request with a 500.
     console.error(error instanceof Error ? error.message : error)

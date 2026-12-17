@@ -1,0 +1,79 @@
+// @vitest-environment node
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+
+const { service } = vi.hoisted(() => ({ service: { login: vi.fn(), logout: vi.fn(), signup: vi.fn() } }))
+
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
+vi.mock('next/headers', () => ({ headers: async () => new Headers() }))
+vi.mock('next/navigation', () => ({
+  redirect: (to: string) => {
+    throw new Error(`redirect to ${to}`)
+  },
+}))
+vi.mock('next/server', () => ({ after: vi.fn() }))
+vi.mock('@/features/account-links/service', () => ({ AccountLinkService: class {} }))
+vi.mock('@/features/learning-options/learning-setup.server', () => ({ writeLearningSetupCookie: vi.fn() }))
+vi.mock('./cookies.server', () => ({ clearAuthCookie: vi.fn(), setAuthCookie: vi.fn() }))
+vi.mock('./session.server', () => ({ getSession: vi.fn() }))
+vi.mock('./service', () => ({
+  AuthService: class {
+    login = service.login
+    logout = service.logout
+    signup = service.signup
+  },
+  OnboardingService: class {},
+}))
+
+import { login, logout, signup } from './actions'
+
+function form(fields: Record<string, string>) {
+  const data = new FormData()
+  for (const [name, value] of Object.entries({ email: 'learner@example.com', locale: 'bn', password: 'a-long-enough-password', ...fields })) data.set(name, value)
+  return data
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  service.login.mockResolvedValue({ kind: 'success', token: 'a-token' })
+  service.signup.mockResolvedValue({ kind: 'success' })
+})
+afterEach(() => void vi.unstubAllEnvs())
+
+describe('the sign-up action', () => {
+  test.each([
+    ['SIGNUP', 'invitation'],
+    ['MEMBERS_ONLY', 'true'],
+  ])('makes no account with %s=%s, and shows the page that says why', async (name, value) => {
+    vi.stubEnv(name, value)
+
+    await expect(signup({ status: 'idle' }, form({ displayName: 'Learner' }))).rejects.toThrow('redirect to /bn/signup')
+    expect(service.signup).not.toHaveBeenCalled()
+  })
+
+  test('makes one otherwise', async () => {
+    await expect(signup({ status: 'idle' }, form({ displayName: 'Learner' }))).rejects.toThrow('redirect to /bn/onboarding')
+    expect(service.signup).toHaveBeenCalled()
+  })
+})
+
+test.each([
+  ['the home page', '', '/bn'],
+  ['the sign-in page of a site for members only, where the home page is closed to them now', 'true', '/bn/login'],
+])('signing out ends at %s', async (_where, membersOnly, arrives) => {
+  vi.stubEnv('MEMBERS_ONLY', membersOnly)
+
+  await expect(logout(form({}))).rejects.toThrow(new Error(`redirect to ${arrives}`))
+  expect(service.logout).toHaveBeenCalled()
+})
+
+describe('after signing in', () => {
+  test.each([
+    ['the page they wanted', '/en/words/der-mann?tab=forms', '/en/words/der-mann?tab=forms'],
+    ['the home page without one', undefined, '/bn'],
+    ['the home page instead of another site', 'https://evil.example/en', '/bn'],
+    ['the home page instead of another site without a protocol', '//evil.example', '/bn'],
+    ['the home page instead of another site behind a backslash', '/\\evil.example', '/bn'],
+  ])('a person arrives at %s', async (_where, next, arrives) => {
+    await expect(login({ status: 'idle' }, form(next === undefined ? {} : { next }))).rejects.toThrow(`redirect to ${arrives}`)
+  })
+})

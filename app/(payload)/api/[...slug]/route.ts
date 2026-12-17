@@ -12,6 +12,7 @@ import {
 
 import { createRequestLimit } from '@/lib/api-limits'
 import { isPrivateHost, isUploadedImage, plainNotFound } from '@/lib/private-hosts'
+import { refuseVisitor, unlisted } from '@/lib/private-installation/closed-api'
 
 type Handler = ReturnType<typeof REST_GET>
 
@@ -21,14 +22,16 @@ const refuseAboveLimit = createRequestLimit(config)
  * The API, uploaded images aside, answers on private hosts only. `proxy.ts` says the same first, but not to every
  * request: large bodies pass it by. This check is the one nothing gets around.
  *
- * Then the client's requests are counted. What one request may read is limited in the Payload config.
+ * Then the client's requests are counted, and on a site for members only visitors are refused. What one request may read
+ * is limited in the Payload config.
  */
 function guarded(handler: Handler): Handler {
   return async (request, args) => {
     const path = (await args.params).slug ?? []
-    if (!isPrivateHost(request.headers) && !isUploadedImage(request.method, path)) return plainNotFound()
+    if (!isPrivateHost(request.headers) && !isUploadedImage(request.method, path)) return unlisted(plainNotFound())
 
-    return (await refuseAboveLimit(request, path)) ?? handler(request, args)
+    const refused = (await refuseAboveLimit(request, path)) ?? (await refuseVisitor(request, path, config))
+    return unlisted(refused ?? (await handler(request, args)))
   }
 }
 

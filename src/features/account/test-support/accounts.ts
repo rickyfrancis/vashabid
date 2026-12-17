@@ -1,6 +1,7 @@
 import { sql } from '@payloadcms/db-postgres/drizzle'
 import type { CollectionSlug, Payload } from 'payload'
 
+import type { AccountFeature } from '@/features/account-features/features'
 import { SEED_CONTEXT_FLAG } from '../../../../collections/hooks/users'
 
 export const PASSWORD = 'a-long-enough-password'
@@ -38,15 +39,16 @@ export async function createAccount(
   {
     accountStatus = 'active',
     addressConfirmed = false,
+    features = [],
     role = 'learner',
     uiLocale = 'bn',
-  }: { accountStatus?: string; addressConfirmed?: boolean; role?: string; uiLocale?: 'bn' | 'en' } = {},
+  }: { accountStatus?: string; addressConfirmed?: boolean; features?: AccountFeature[]; role?: string; uiLocale?: 'bn' | 'en' } = {},
 ): Promise<TestAccount> {
   const email = `${name.toLowerCase().replaceAll(' ', '-')}@example.com`
   const id = await make(
     payload,
     'users',
-    { accountStatus, addressConfirmed, displayName: name, email, password: PASSWORD, role, supportMode: 'both', uiLocale },
+    { accountStatus, addressConfirmed, displayName: name, email, features, password: PASSWORD, role, supportMode: 'both', uiLocale },
     // Without the seed's mark every new account is a learner; a visitor's sign-ups are limited.
     { context: { [SEED_CONTEXT_FLAG]: true }, user: { accountStatus: 'active', collection: 'users', id: 0, role: 'admin' } },
   )

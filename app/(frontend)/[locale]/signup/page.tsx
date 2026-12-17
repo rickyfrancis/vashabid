@@ -5,6 +5,7 @@ import { getTranslations } from 'next-intl/server'
 import { AuthPageContent } from '@/features/auth/auth-page-content'
 import { getSession } from '@/features/auth/session.server'
 import type { Locale } from '@/features/i18n/types'
+import { isSignupOpen } from '@/lib/private-installation'
 
 type SignupPageProps = {
   params: Promise<{ locale: Locale }>
@@ -16,7 +17,9 @@ export async function generateMetadata({
   const { locale } = await params
   const t = await getTranslations({ locale, namespace: 'Auth' })
 
-  return { description: t('signupDescription'), title: t('signupTitle') }
+  return isSignupOpen()
+    ? { description: t('signupDescription'), title: t('signupTitle') }
+    : { description: t('invitationOnly'), title: t('invitationOnlyTitle') }
 }
 
 export default async function SignupPage({ params }: SignupPageProps) {

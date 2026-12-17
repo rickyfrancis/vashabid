@@ -1,5 +1,6 @@
 import type { Access, CollectionConfig, FieldAccess, Where } from 'payload'
 
+import { isSignupOpen } from '../../private-installation'
 import { isAdmin } from './policies'
 import { getActivePayloadUser } from './values'
 
@@ -35,12 +36,13 @@ export const canAccessAdminPanel: AdminAccess = ({ req }) => {
 
 /**
  * Anyone may create an account, including an anonymous visitor: that is what
- * signup is. The privilege fields are guarded a layer down — `role` and
+ * signup is, unless the site takes none (`refuseClosedSignup` refuses first;
+ * this is what the admin area asks before it offers "Create new"). The privilege fields are guarded a layer down — `role` and
  * `accountStatus` carry admin-only field access, and `forceLearnerDefaults`
  * sets them — so opening this policy does not open privilege escalation with
  * it. See the collection comment in `collections/Users.ts`.
  */
-export const canCreateUsers: Access = () => true
+export const canCreateUsers: Access = ({ req }) => isSignupOpen() || getActivePayloadUser(req.user)?.role === 'admin'
 export const canDeleteUsers: Access = isAdmin
 export const canUnlockUsers: Access = isAdmin
 

@@ -2,6 +2,89 @@
   "version": "7",
   "dialect": "postgresql",
   "tables": {
+    "public.users_features": {
+      "name": "users_features",
+      "schema": "",
+      "columns": {
+        "order": {
+          "name": "order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "enum_users_features",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "users_features_order_idx": {
+          "name": "users_features_order_idx",
+          "columns": [
+            {
+              "expression": "order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "users_features_parent_idx": {
+          "name": "users_features_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "users_features_parent_fk": {
+          "name": "users_features_parent_fk",
+          "tableFrom": "users_features",
+          "tableTo": "users",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.users_sessions": {
       "name": "users_sessions",
       "schema": "",
@@ -28011,6 +28094,13 @@
           "primaryKey": false,
           "notNull": true
         },
+        "delivery": {
+          "name": "delivery",
+          "type": "enum_account_links_delivery",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
         "updated_at": {
           "name": "updated_at",
           "type": "timestamp(3) with time zone",
@@ -28204,363 +28294,6 @@
           "columns": [
             {
               "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.ai_usage": {
-      "name": "ai_usage",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "learner_id": {
-          "name": "learner_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "day": {
-          "name": "day",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "purpose": {
-          "name": "purpose",
-          "type": "enum_ai_usage_purpose",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "provider": {
-          "name": "provider",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "model": {
-          "name": "model",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "input_tokens": {
-          "name": "input_tokens",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "output_tokens": {
-          "name": "output_tokens",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "cache_read_tokens": {
-          "name": "cache_read_tokens",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "cache_write_tokens": {
-          "name": "cache_write_tokens",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "cost_usd": {
-          "name": "cost_usd",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "outcome": {
-          "name": "outcome",
-          "type": "enum_ai_usage_outcome",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "ai_usage_learner_idx": {
-          "name": "ai_usage_learner_idx",
-          "columns": [
-            {
-              "expression": "learner_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "ai_usage_updated_at_idx": {
-          "name": "ai_usage_updated_at_idx",
-          "columns": [
-            {
-              "expression": "updated_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "ai_usage_created_at_idx": {
-          "name": "ai_usage_created_at_idx",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "learner_day_1_idx": {
-          "name": "learner_day_1_idx",
-          "columns": [
-            {
-              "expression": "learner_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "day",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "ai_usage_learner_id_users_id_fk": {
-          "name": "ai_usage_learner_id_users_id_fk",
-          "tableFrom": "ai_usage",
-          "tableTo": "users",
-          "columnsFrom": [
-            "learner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.ai_consents": {
-      "name": "ai_consents",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "learner_id": {
-          "name": "learner_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "provider": {
-          "name": "provider",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "given_at": {
-          "name": "given_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "withdrawn_at": {
-          "name": "withdrawn_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "ai_consents_learner_idx": {
-          "name": "ai_consents_learner_idx",
-          "columns": [
-            {
-              "expression": "learner_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "ai_consents_updated_at_idx": {
-          "name": "ai_consents_updated_at_idx",
-          "columns": [
-            {
-              "expression": "updated_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "ai_consents_created_at_idx": {
-          "name": "ai_consents_created_at_idx",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "ai_consents_learner_id_users_id_fk": {
-          "name": "ai_consents_learner_id_users_id_fk",
-          "tableFrom": "ai_consents",
-          "tableTo": "users",
-          "columnsFrom": [
-            "learner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.ai_spending": {
-      "name": "ai_spending",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "month": {
-          "name": "month",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "cost_usd": {
-          "name": "cost_usd",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "reserved_until": {
-          "name": "reserved_until",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "ai_spending_month_idx": {
-          "name": "ai_spending_month_idx",
-          "columns": [
-            {
-              "expression": "month",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -28933,24 +28666,6 @@
         },
         "email_counts_id": {
           "name": "email_counts_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ai_usage_id": {
-          "name": "ai_usage_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ai_consents_id": {
-          "name": "ai_consents_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ai_spending_id": {
-          "name": "ai_spending_id",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
@@ -29496,51 +29211,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "payload_locked_documents_rels_ai_usage_id_idx": {
-          "name": "payload_locked_documents_rels_ai_usage_id_idx",
-          "columns": [
-            {
-              "expression": "ai_usage_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "payload_locked_documents_rels_ai_consents_id_idx": {
-          "name": "payload_locked_documents_rels_ai_consents_id_idx",
-          "columns": [
-            {
-              "expression": "ai_consents_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "payload_locked_documents_rels_ai_spending_id_idx": {
-          "name": "payload_locked_documents_rels_ai_spending_id_idx",
-          "columns": [
-            {
-              "expression": "ai_spending_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -29979,45 +29649,6 @@
           "tableTo": "email_counts",
           "columnsFrom": [
             "email_counts_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "payload_locked_documents_rels_ai_usage_fk": {
-          "name": "payload_locked_documents_rels_ai_usage_fk",
-          "tableFrom": "payload_locked_documents_rels",
-          "tableTo": "ai_usage",
-          "columnsFrom": [
-            "ai_usage_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "payload_locked_documents_rels_ai_consents_fk": {
-          "name": "payload_locked_documents_rels_ai_consents_fk",
-          "tableFrom": "payload_locked_documents_rels",
-          "tableTo": "ai_consents",
-          "columnsFrom": [
-            "ai_consents_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "payload_locked_documents_rels_ai_spending_fk": {
-          "name": "payload_locked_documents_rels_ai_spending_fk",
-          "tableFrom": "payload_locked_documents_rels",
-          "tableTo": "ai_spending",
-          "columnsFrom": [
-            "ai_spending_id"
           ],
           "columnsTo": [
             "id"
@@ -31511,6 +31142,14 @@
     }
   },
   "enums": {
+    "public.enum_users_features": {
+      "name": "enum_users_features",
+      "schema": "public",
+      "values": [
+        "exam",
+        "ai"
+      ]
+    },
     "public.enum_users_role": {
       "name": "enum_users_role",
       "schema": "public",
@@ -33891,32 +33530,16 @@
       "schema": "public",
       "values": [
         "reset-password",
-        "confirm-address"
+        "confirm-address",
+        "invitation"
       ]
     },
-    "public.enum_ai_usage_purpose": {
-      "name": "enum_ai_usage_purpose",
+    "public.enum_account_links_delivery": {
+      "name": "enum_account_links_delivery",
       "schema": "public",
       "values": [
-        "grading",
-        "handwriting",
-        "explanation",
-        "conversation"
-      ]
-    },
-    "public.enum_ai_usage_outcome": {
-      "name": "enum_ai_usage_outcome",
-      "schema": "public",
-      "values": [
-        "started",
-        "answered",
-        "refused",
-        "cut-off",
-        "timeout",
-        "busy",
-        "wrong-key",
-        "failed",
-        "invalid-answer"
+        "sent",
+        "refused"
       ]
     },
     "public.enum_cefr_milestones_milestones_cefr_level": {
@@ -33976,6 +33599,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "acb64f39-a2ad-4e5d-a529-df66c9c0ae5b",
+  "id": "f75bdfb5-de2e-435f-8a35-aaea204ab18a",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }
