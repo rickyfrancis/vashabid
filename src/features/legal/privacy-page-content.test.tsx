@@ -189,6 +189,7 @@ describe('the account data in the privacy policy', () => {
     'read-marks': /sentences you marked as read/,
     'review-cards': /review cards/,
     'review-logs': /each answer you gave in a review/,
+    'shadowed-sentences': /sentences you shadowed on each day and how hard you found them/,
     vocabulary: /vocabulary/,
   }
   // Editors' and admins' work in the admin area, not a learner's data.
@@ -206,6 +207,21 @@ describe('the account data in the privacy policy', () => {
     renderIn('en', <PrivacyPageContent operator={null} />)
     expect(screen.getByText(/Copies in backups remain until those backups are replaced/)).toBeInTheDocument()
     expect(screen.getByText(/Reports you sent while signed in stay, without the link to your account/)).toBeInTheDocument()
+  })
+})
+
+describe('the microphone in the privacy policy', () => {
+  test('has its own part: asked for only to record, the recording never sent or stored', () => {
+    renderIn('en', <PrivacyPageContent operator={null} />)
+    const part = screen.getByRole('region', { name: 'When you record yourself' })
+    expect(part).toHaveTextContent(/only on the shadowing page/)
+    expect(part).toHaveTextContent(/asks for the microphone only when you choose to record/)
+    expect(part).toHaveTextContent(/neither sent nor stored/)
+  })
+
+  test('has it in Bangla too', () => {
+    renderIn('bn', <PrivacyPageContent operator={null} />)
+    expect(screen.getByRole('region', { name: 'যখন নিজের কণ্ঠ রেকর্ড করেন' })).toHaveTextContent(/মাইক্রোফোন/)
   })
 })
 

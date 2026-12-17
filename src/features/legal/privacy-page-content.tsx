@@ -48,6 +48,12 @@ export function PrivacyPageContent({ operator }: { operator: Operator | null }) 
         <p>{t('account.deletion')}</p>
       </Section>
 
+      <Section title={t('recording.title')}>
+        <p>{t('recording.microphone')}</p>
+        <p>{t('recording.stays')}</p>
+        <p>{t('recording.visitors')}</p>
+      </Section>
+
       <Section title={t('cookies.title')}>
         <p>{t('cookies.intro')}</p>
         <NamedPoints

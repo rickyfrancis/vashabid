@@ -10,6 +10,7 @@
 - **"Shadow" on every recorded sentence**, on word, grammar topic and reading pages, opens the session on it.
 - **Sentences shadowed per day** are a figure of their own in the progress view. Reviews and the streak don't change.
 - **Visitors can use all of it**; nothing is kept for them.
+- **The privacy policy says so**: the shadowed sentences, and that a recorded voice is neither sent nor stored.
 
 ## How it was implemented
 
@@ -40,6 +41,11 @@ See "Shadowing (#87)" in `docs/architecture.md`. In short:
   headless Chromium answers "not supported", which looks like a missing microphone. `=deny` on the second refuses.
 - **The generated `down` fails** when a table goes with `CASCADE` before its constraints, as in #97 and #107. Running it
   up, down and up again finds it.
+
+- **A step as short as a test's recording is missed by looking now and then.** Playwright looks up to a second apart. The
+  page now notes every step for the test.
+- **A click before React has taken over the page is lost.** A test that ran many times showed it. The start button is
+  disabled until then.
 
 ## Measured on the full import
 
