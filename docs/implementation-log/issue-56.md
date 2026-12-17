@@ -22,7 +22,15 @@
   groups.
 - **A wrong option never shares a meaning** with the right one or another option, in any of their English meanings. A
   meaning inside a longer one counts too ("finish", "finish work").
+- **Words written alike** (*sein*: be, his) look the same to the learner. A question takes the meanings of all of them
+  into account, and the test does not ask both if it can help it.
 - **Words spelt like their meaning are not asked** (*das Hotel*): about 1,200 of 15,000, which everybody gets right.
+
+- **The batch field after a save.** React resets a form after its action, and the list went back to the batch the page
+  had loaded with, so that a second save would have stored that one. This also happened with a batch chosen by hand.
+  The field now starts anew from the saved batch.
+- **Speed**: on the full import (15,033 words) one step takes 49 ms at the median, 93 ms at most (486 steps). It reads
+  the words around the question only; nothing is cached.
 
 ## Accuracy, simulated on 151 batches
 
@@ -53,6 +61,7 @@ The worst guessing run of 30,400 landed 67 batches too high. 2.5 % landed above 
   only the guessing one showed its weakness.
 - **A condition in `FILTER (WHERE …)` runs row by row.** The same `EXISTS` conditions in the `WHERE` of a subquery
   become joins: 20 ms instead of 70 ms for half the word list.
+- **Repeat a test that draws words at random.** *sein* ("his") came up only in the second of three rounds.
 
 ## Known follow-ups
 
