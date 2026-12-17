@@ -49,11 +49,11 @@ describe.skipIf(!url)('issue 130 migration: invitations and features (real Postg
   }, 60_000)
 
   test('up changes no account or link, and gives nobody a feature', async () => {
-    const before = [await rows('users'), await rows('account_links')]
+    const [users, links] = [await rows('users'), await rows('account_links')]
 
     await run(at, 'up')
 
-    expect([await rows('users'), await rows('account_links')]).toEqual(before)
+    expect([await rows('users'), await rows('account_links')]).toEqual([users, links.map((link) => ({ ...link, delivery: null }))])
     expect(await rows('users_features')).toEqual([])
   })
 
@@ -63,7 +63,8 @@ describe.skipIf(!url)('issue 130 migration: invitations and features (real Postg
     await db.execute(sql`INSERT INTO "users_features" ("order", "parent_id", "value") VALUES (1, 1, 'exam'), (2, 1, 'ai')`)
 
     await run(at, 'down')
-    expect([await rows('users'), await rows('account_links')]).toEqual(before)
+    expect([await rows('users'), (await rows('account_links')).map((link) => ({ ...link, delivery: null }))]).toEqual(before)
+    expect((await rows('account_links')).some((link) => 'delivery' in link)).toBe(false)
     await run(at, 'up')
 
     expect([await rows('users'), await rows('account_links')]).toEqual(before)

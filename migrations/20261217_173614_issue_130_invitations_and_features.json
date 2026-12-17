@@ -28094,6 +28094,13 @@
           "primaryKey": false,
           "notNull": true
         },
+        "delivery": {
+          "name": "delivery",
+          "type": "enum_account_links_delivery",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
         "updated_at": {
           "name": "updated_at",
           "type": "timestamp(3) with time zone",
@@ -33527,6 +33534,14 @@
         "invitation"
       ]
     },
+    "public.enum_account_links_delivery": {
+      "name": "enum_account_links_delivery",
+      "schema": "public",
+      "values": [
+        "sent",
+        "refused"
+      ]
+    },
     "public.enum_cefr_milestones_milestones_cefr_level": {
       "name": "enum_cefr_milestones_milestones_cefr_level",
       "schema": "public",
@@ -33584,6 +33599,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "b5bd80d3-b096-4537-97ff-a52f9b738eff",
+  "id": "f75bdfb5-de2e-435f-8a35-aaea204ab18a",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }
