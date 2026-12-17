@@ -940,7 +940,7 @@ don't stop it, but look at them:
   15 to 70, Lesen 3 60 to 180, Lesen 4 130 to 350, Lesen 5 60 to 180, the model answer 50 to 160.
 - **Right answers** that sit too often in one place: more than 60 % at one of three options, or more than 70 % `richtig` or
   `falsch`. In one task from 5 such items on (3 for true/false, which must not all be the same), and over all tasks of a part
-  in one pool from 6 on.
+  in one pool from 6 on. From 10 on, also an answer that is never right.
 - **Duplicates**: two tasks with the same text, or two items with the same question and the same options.
 
 ## Importing again
