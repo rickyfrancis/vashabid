@@ -53,6 +53,23 @@ test('an error says nothing of the letter in the log: the database puts every va
   expect(logged.mock.calls).toEqual([['A request of a letter page failed (22P05).']])
 })
 
+test('takes no body larger than any letter, and reads no more of it than that', async () => {
+  const big = JSON.stringify({ account: 7, sent: { letter: { text: 'x'.repeat(70_000) } }, what: 'save' })
+  const send = (body: BodyInit, headers: Record<string, string> = {}) =>
+    answerWritingRequest(new Request('http://localhost/x', { body, duplex: 'half', headers: { 'Content-Type': 'application/json', ...headers }, method: 'POST' } as RequestInit))
+  expect((await send(big, { 'Content-Length': String(big.length) })).status).toBe(413)
+  let read = 0
+  const endless = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      read += 16_384
+      controller.enqueue(new TextEncoder().encode(' '.repeat(16_384)))
+    },
+  })
+  expect((await send(endless)).status).toBe(413)
+  expect(read).toBeLessThan(200_000)
+  expect(service.save).not.toHaveBeenCalled()
+})
+
 test.each(['text/plain', 'application/x-www-form-urlencoded', 'text/plain; application/json'])('takes no other type, such as the form of another site has: %s', async (type) => {
   expect((await ask({ sent: {}, what: 'save' }, type)).status).toBe(415)
   expect(service.save).not.toHaveBeenCalled()
