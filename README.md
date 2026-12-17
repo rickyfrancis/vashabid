@@ -251,7 +251,7 @@ Two settings make a site private. Both are off by default, and nothing changes t
 - **The API** answers visitors only for signing in and out and a forgotten password. The admin area has its sign-in page
   as always; [`PRIVATE_HOSTS`](#admin-area-on-private-addresses) can hide both.
 - **A session is checked in the database on every request.** Signing out, a suspension, a deletion and a new password
-  through a link count from the next one.
+  count from the next one.
 - A monitor that asks for `/en` gets a redirect to `/en/login`; let it ask for that page.
 
 **Features for one account**: an admin can switch on the exam area and AI for single accounts, under "Features" on the
