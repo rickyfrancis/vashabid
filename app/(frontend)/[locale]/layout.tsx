@@ -12,6 +12,7 @@ import { getMessages, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/layout'
 import { ConfirmAddressReminder } from '@/features/account-links/confirm-address-reminder'
 import { persistSupportMode } from '@/features/auth/actions'
+import { SessionEndBoundary } from '@/features/auth/session-end-boundary'
 import { getSession } from '@/features/auth/session.server'
 import { SignupProvider } from '@/features/auth/signup-link'
 import { clientMessages } from '@/features/i18n/client-messages'
@@ -118,16 +119,18 @@ export default async function LocaleLayout({
             persist={session ? persistSupportMode : undefined}
           >
             <SignupProvider open={isSignupOpen()}>
-              <AppShell
-                notice={
-                  session && !session.user.addressConfirmed && parseEmailSettings() ? (
-                    <ConfirmAddressReminder email={session.user.email} />
-                  ) : null
-                }
-                session={session}
-              >
-                {children}
-              </AppShell>
+              <SessionEndBoundary>
+                <AppShell
+                  notice={
+                    session && !session.user.addressConfirmed && parseEmailSettings() ? (
+                      <ConfirmAddressReminder email={session.user.email} />
+                    ) : null
+                  }
+                  session={session}
+                >
+                  {children}
+                </AppShell>
+              </SessionEndBoundary>
             </SignupProvider>
           </SupportModeProvider>
         </NextIntlClientProvider>

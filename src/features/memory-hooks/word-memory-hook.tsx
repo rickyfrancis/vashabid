@@ -8,6 +8,7 @@ import { Button } from '@/components/ui'
 import { FormAlert } from '@/features/auth/auth-form-parts'
 import { useSupportMode } from '@/features/i18n/support-mode-provider'
 import type { VocabularyStatus } from '@/features/learning/vocabulary-service'
+import { isSessionEnded } from '@/lib/private-installation/session-ended'
 import { removeMemoryHook } from './actions'
 import { HookForm } from './hook-form'
 import { GenderImage, MemoryHook, showsHook } from './memory-hook'
@@ -58,7 +59,7 @@ export function WordMemoryHook({
       setRemoveFailed(null)
       const formData = new FormData()
       formData.set('slug', slug)
-      const result = await removeMemoryHook(formData).catch(() => ({ status: 'error' as const }))
+      const result = await removeMemoryHook(formData).catch((error: unknown) => ({ status: isSessionEnded(error) ? ('visitor' as const) : ('error' as const) }))
       if (result.status === 'removed') finish('removed')
       else setRemoveFailed(result.status)
     })

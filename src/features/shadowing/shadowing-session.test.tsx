@@ -233,6 +233,12 @@ describe('what is kept', () => {
     click('Start shadowing')
     await shadowOne()
     expect(await screen.findByText(/Your session has ended/)).toBeInTheDocument()
+    // In a tab of its own: what is not saved yet is on this page.
+    expect(screen.getByRole('link', { name: /Sign in/ })).toHaveAttribute('target', '_blank')
+
+    actions.keepShadowedSentence.mockResolvedValue({ record: 1 })
+    click('Try again')
+    await waitFor(() => expect(screen.queryByText(/Your session has ended/)).toBeNull())
   }, 10_000)
 })
 

@@ -143,11 +143,12 @@ describe('on a site for members only', () => {
     }
   })
 
-  test('a server action that is refused leads to signing in', async () => {
+  test('a server action that is refused tells the page so, and leads nowhere: the page may hold answers', async () => {
     const response = await ask('/bn/review', { headers: { 'next-action': 'a1' }, method: 'POST' })
 
-    expect(response.headers.get('x-action-redirect')).toBe('/bn/login?next=%2Fbn%2Freview;push')
-    expect(response.headers.has('location')).toBe(false)
+    // Next.js makes an error of this in the page, with the body as its message, for this content type only.
+    expect([response.headers.get('content-type'), await response.text()]).toEqual(['text/plain', 'session-ended'])
+    expect(['location', 'x-action-redirect'].filter((name) => response.headers.has(name))).toEqual([])
   })
 })
 

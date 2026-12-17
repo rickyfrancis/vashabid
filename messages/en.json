@@ -721,6 +721,9 @@
   "Errors": {
     "genericTitle": "Something went wrong",
     "unexpected": "An unexpected error occurred.",
+    "sessionEndedTitle": "Your session has ended",
+    "sessionEnded": "What you just sent was not saved. Sign in, and you come back to this page.",
+    "sessionEndedHere": "Your session has ended, so this was not saved. Sign in, then try again here.",
     "notFoundTitle": "Page not found",
     "notFoundDescription": "The page you are looking for does not exist."
   },
@@ -911,6 +914,7 @@
     "wordPage": "Open the word page",
     "saveError": "Your answer could not be saved. Please try again.",
     "startError": "The review could not start. Please try again.",
+    "signedOut": "Your session has ended. Your review stays on this page: sign in, then go on here.",
     "doneTitle": "Session complete",
     "doneSummary": "{count, plural, one {You answered # card.} other {You answered # cards.}}",
     "doneRatings": "Again {again} · Hard {hard} · Good {good} · Easy {easy}",

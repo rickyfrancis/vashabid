@@ -11,8 +11,13 @@ import { act, fireEvent, render, screen, within } from '@/test/render'
 import { GrammarDetailPageContent } from './detail-page-content'
 import type { GrammarDetailPageViewModel } from './types'
 
-const { recordExerciseResult } = vi.hoisted(() => ({ recordExerciseResult: vi.fn(async () => 'kept') }))
-vi.mock('@/features/learning/grammar-path-actions', () => ({ recordExerciseResult, setGrammarTopicDone: vi.fn() }))
+const { recordExerciseResult, setGrammarTopicDone, submitFeedback } = vi.hoisted(() => ({
+  recordExerciseResult: vi.fn(async () => 'kept'),
+  setGrammarTopicDone: vi.fn(),
+  submitFeedback: vi.fn(),
+}))
+vi.mock('@/features/learning/grammar-path-actions', () => ({ recordExerciseResult, setGrammarTopicDone }))
+vi.mock('@/features/feedback/actions', () => ({ submitFeedback }))
 
 vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => (
@@ -589,9 +594,36 @@ describe('GrammarDetailPageContent when an answer is not saved', () => {
     expect(screen.getByRole('button', { name: 'Save again' })).toBeInTheDocument()
   })
 
-  test('asks a learner whose session ended to sign in, then save again', async () => {
+  test.each([
+    ['marking the topic done', setGrammarTopicDone, () => fireEvent.click(screen.getByRole('button', { name: 'Mark as done' }))],
+    ['sending a report', submitFeedback, () => fireEvent.submit(screen.getByTestId('feedback-form'))],
+  ])('%s after the session has ended leaves the answers on the page', async (_what, action, submit) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
     recordExerciseResult.mockReset()
-    recordExerciseResult.mockResolvedValueOnce('visitor')
+    recordExerciseResult.mockRejectedValueOnce(new Error('session-ended')).mockResolvedValueOnce('kept')
+    action.mockRejectedValueOnce(new Error('session-ended'))
+    renderDetail(withExercise(), 'en', true)
+    await answer()
+
+    await act(async () => submit())
+    const refused = await screen.findByTestId('session-ended-here')
+    expect(refused).toHaveTextContent('Your session has ended, so this was not saved.')
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save again' }))
+    })
+    expect(recordExerciseResult).toHaveBeenLastCalledWith(expect.objectContaining({ given: { blanks: ['habe'] } }))
+    expect(screen.queryByTestId('exercise-results-unsaved')).toBeNull()
+    fireEvent.click(within(refused.parentElement!).getByRole('button', { name: 'Try again' }))
+    expect(screen.queryByTestId('session-ended-here')).toBeNull()
+  })
+
+  test.each([
+    ['the action', () => recordExerciseResult.mockResolvedValueOnce('visitor')],
+    ['a site for members only', () => recordExerciseResult.mockRejectedValueOnce(new Error('session-ended'))],
+  ])('asks a learner whose session ended to sign in, then save again, when %s says so', async (_who, refuse) => {
+    recordExerciseResult.mockReset()
+    refuse()
     renderDetail(withExercise(), 'en', true)
 
     await answer()

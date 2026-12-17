@@ -6,6 +6,8 @@ import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react'
 
 import { PageContainer } from '@/components/layout/page-container'
 import { Button, buttonStyles, Card } from '@/components/ui'
+import { isSessionEnded } from '@/lib/private-installation/session-ended'
+import { SignInInNewTab } from '@/features/auth/sign-in-in-new-tab'
 import { SignupLink, useSignupOpen } from '@/features/auth/signup-link'
 import { Link } from '@/features/i18n/navigation'
 import { GenderImage, MemoryHook } from '@/features/memory-hooks/memory-hook'
@@ -30,8 +32,14 @@ export interface ReviewPreviewCounts {
 
 type Tally = Record<ReviewRating, number>
 
+/** Why something could not be saved. */
+type Trouble = 'failed' | 'signed-out'
+
+const troubleIn = (outcome: unknown): Trouble =>
+  isSessionEnded(outcome) || (outcome as { status?: string }).status === 'visitor' ? 'signed-out' : 'failed'
+
 type Screen =
-  | { kind: 'overview'; startError: boolean; starting: boolean }
+  | { kind: 'overview'; startError: false | Trouble; starting: boolean }
   | {
       cards: ReviewCardView[]
       /** A form card (#93) or pattern card (#94) the server has checked; its answer is then shown. */
@@ -40,7 +48,7 @@ type Screen =
       kind: 'card'
       pending: boolean
       revealed: boolean
-      saveError: boolean
+      saveError: false | Trouble
     }
   | { kind: 'done' }
 
@@ -250,15 +258,15 @@ function ReviewScreen({ preview }: { preview: ReviewPreviewCounts }) {
     setScreen({ kind: 'overview', startError: false, starting: true })
     try {
       const result = await startReview()
-      if (result.status !== 'started') throw new Error(result.status)
+      if (result.status !== 'started') return setScreen({ kind: 'overview', startError: troubleIn(result), starting: false })
       setTally(emptyTally())
       setScreen(
         result.cards.length > 0
           ? { cards: result.cards, index: 0, kind: 'card', pending: false, revealed: false, saveError: false }
           : { kind: 'done' },
       )
-    } catch {
-      setScreen({ kind: 'overview', startError: true, starting: false })
+    } catch (error) {
+      setScreen({ kind: 'overview', startError: troubleIn(error), starting: false })
     }
   }
 
@@ -289,8 +297,8 @@ function ReviewScreen({ preview }: { preview: ReviewPreviewCounts }) {
     let result: Awaited<ReturnType<typeof checkFormCard>>
     try {
       result = await checkFormCard({ ...asShown(card), typed })
-    } catch {
-      result = { status: 'error' }
+    } catch (error) {
+      return setScreen({ ...screen, pending: false, saveError: troubleIn(error) })
     }
 
     if (result.status === 'right' || result.status === 'wrong') {
@@ -298,7 +306,7 @@ function ReviewScreen({ preview }: { preview: ReviewPreviewCounts }) {
       if (result.status === 'wrong') setTally((current) => ({ ...current, again: current.again + 1 }))
       setScreen({ ...screen, checked: { ...result, typed }, pending: false, revealed: true, saveError: false })
     } else if (result.status === 'already-answered' || result.status === 'not-found') goOn(screen)
-    else setScreen({ ...screen, pending: false, saveError: true })
+    else setScreen({ ...screen, pending: false, saveError: troubleIn(result) })
   }
 
   const rate = useCallback(
@@ -307,18 +315,18 @@ function ReviewScreen({ preview }: { preview: ReviewPreviewCounts }) {
       const card = screen.cards[screen.index]
       setScreen({ ...screen, pending: true, saveError: false })
 
-      let saved = false
+      let trouble: false | Trouble = false
       try {
         const shown = card.cardType === 'meaning' && card.exampleId !== undefined ? { example: card.exampleId } : {}
         const typed = screen.checked ? { typed: screen.checked.typed } : {}
         const result = await answerReviewCard({ ...asShown(card), rating, ...shown, ...typed })
-        saved = result.status === 'answered' || result.status === 'already-answered' || result.status === 'not-found'
-      } catch {
-        saved = false
+        if (!['already-answered', 'answered', 'not-found'].includes(result.status)) trouble = troubleIn(result)
+      } catch (error) {
+        trouble = troubleIn(error)
       }
 
-      if (!saved) {
-        setScreen({ ...screen, pending: false, saveError: true })
+      if (trouble) {
+        setScreen({ ...screen, pending: false, saveError: trouble })
         return
       }
       setTally((current) => ({ ...current, [rating]: current[rating] + 1 }))
@@ -386,11 +394,7 @@ function ReviewScreen({ preview }: { preview: ReviewPreviewCounts }) {
             </Button>
           </>
         )}
-        {screen.startError ? (
-          <p className="mt-4 text-sm font-semibold text-error" role="alert">
-            {t('startError')}
-          </p>
-        ) : null}
+        <TroubleNote says={t('startError')} trouble={screen.startError} />
       </Card>
     )
   }
@@ -483,13 +487,23 @@ function ReviewScreen({ preview }: { preview: ReviewPreviewCounts }) {
         </Button>
       )}
 
-      {screen.saveError ? (
-        <p className="mt-4 text-sm font-semibold text-error" role="alert">
-          {t('saveError')}
-        </p>
-      ) : null}
+      <TroubleNote says={t('saveError')} trouble={screen.saveError} />
       <p className="mt-6 text-xs text-muted">{t(isTyped(card) ? 'keyboardHintForms' : 'keyboardHint')}</p>
     </Card>
+  )
+}
+
+/** Says that it did not work, or asks to sign in first: in another tab, as the review stays on this page. */
+function TroubleNote({ says, trouble }: { says: string; trouble: false | Trouble }) {
+  const t = useTranslations('Review')
+  if (!trouble) return null
+  return (
+    <div className="mt-4 space-y-2">
+      <p className="text-sm font-semibold text-error" role="alert">
+        {trouble === 'signed-out' ? t('signedOut') : says}
+      </p>
+      {trouble === 'signed-out' ? <SignInInNewTab /> : null}
+    </div>
   )
 }
 

@@ -20,6 +20,7 @@ import { Badge, Card, buttonStyles } from '@/components/ui'
 import { ExplanationCredit } from '@/features/credits/text-credits'
 import { FeedbackForm } from '@/features/feedback/feedback-form'
 import { Link } from '@/features/i18n/navigation'
+import { SessionEndBoundary } from '@/features/auth/session-end-boundary'
 import { useSignupOpen } from '@/features/auth/signup-link'
 import { useSupportMode } from '@/features/i18n/support-mode-provider'
 import { ScenarioSummaryCard } from '@/features/scenarios/scenario-summary-card'
@@ -391,7 +392,11 @@ export function GrammarDetailPageContent({
 
       <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-12">
         <div className="min-w-0 space-y-12">
-          {topic.grammarPath ? <GrammarPathStatus path={topic.grammarPath} slug={topic.slug} /> : null}
+          {topic.grammarPath ? (
+            <SessionEndBoundary part>
+              <GrammarPathStatus path={topic.grammarPath} slug={topic.slug} />
+            </SessionEndBoundary>
+          ) : null}
           <Prerequisites topic={topic} />
           <Explanation support={topic.support} />
           <GrammarTopicExamples examples={topic.grammarExamples} hidden={topic.hiddenGrammarExamples} />
@@ -520,7 +525,10 @@ export function GrammarDetailPageContent({
         </aside>
       </div>
 
-      <FeedbackForm contentType="grammar-topic" slug={topic.slug} />
+      {/* The exercises above may hold answers. */}
+      <SessionEndBoundary part>
+        <FeedbackForm contentType="grammar-topic" slug={topic.slug} />
+      </SessionEndBoundary>
     </PageContainer>
   )
 }

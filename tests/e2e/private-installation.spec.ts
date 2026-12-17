@@ -188,11 +188,7 @@ test.describe('a visitor', () => {
 
     for (const [id, { exportedName }] of ofTheSite) {
       const closed = await post('/en/words', id)
-      expect({ exportedName, status: closed.status, to: closed.headers['x-action-redirect'] }).toEqual({
-        exportedName,
-        status: 401,
-        to: `${signInFor('/en/words')};push`,
-      })
+      expect({ body: closed.body, exportedName, status: closed.status }).toEqual({ body: 'session-ended', exportedName, status: 401 })
     }
     // An open page runs only what is on it. Next.js passes the rest on to the page it belongs to, which is closed.
     const onOpenPages = ofTheSite.filter(([, { workers }]) => Object.keys(workers).some((page) => OPEN.some((open) => page.includes(`/${open}/page`))))
@@ -328,8 +324,45 @@ test.describe('signing in', () => {
     await api('PATCH', `users/${id}`, { accountStatus: 'suspended' }, admin)
     await page.getByTestId('feedback-submit').click()
 
+    await expect(page.getByRole('heading', { name: 'Your session has ended' })).toBeVisible()
+    await page.getByRole('link', { name: 'Sign in' }).click()
     await expect(page).toHaveURL(at(signInFor(WORD)))
     await expect(page.getByTestId('login-form')).toBeVisible()
+  })
+
+  test('that ends is said by a button of the header too', async ({ page }) => {
+    const { admin, email, id } = await member('leaving')
+    await page.goto(at('/en/login'))
+    await signIn(page, { email, password: PASSWORD })
+    await expect(page.getByTestId('account-signed-in')).toBeVisible()
+
+    await api('PATCH', `users/${id}`, { accountStatus: 'suspended' }, admin)
+    await page.getByTestId('logout').click()
+
+    await expect(page.getByRole('heading', { name: 'Your session has ended' })).toBeVisible()
+  })
+
+  test('that ends in the middle of an exercise loses no answer', async ({ context, page }) => {
+    const { admin, email, id } = await member('exercising')
+    await page.goto(at('/en/login?next=/en/grammar/personal-pronouns'))
+    await signIn(page, { email, password: PASSWORD })
+    const exercises = page.getByRole('region', { name: 'Exercises' })
+    await exercises.getByRole('textbox', { name: 'Blank 1' }).fill('ich')
+
+    // A new password ends every session.
+    const password = 'another-long-enough-password'
+    await api('PATCH', `users/${id}`, { password }, admin)
+    await exercises.getByRole('button', { name: 'Check' }).click()
+    const unsaved = page.getByTestId('exercise-results-unsaved')
+    await expect(unsaved).toContainText('You seem to be signed out')
+
+    const [other] = await Promise.all([context.waitForEvent('page'), unsaved.getByRole('link', { name: /Sign in/ }).click()])
+    await signIn(other, { email, password })
+    await expect(other.getByTestId('account-signed-in')).toBeVisible()
+    await unsaved.getByRole('button', { name: 'Save again' }).click()
+    await expect(unsaved).toHaveCount(0)
+    const kept = await api('GET', `exercise-results?where[learner][equals]=${id}`, undefined, admin)
+    expect(JSON.parse(kept.body).totalDocs).toBe(1)
   })
 
   test('opens every page, and leaving for good ends at the sign-in page', async ({ page }) => {
