@@ -53,8 +53,36 @@ describe('sending a sample', () => {
     ['an account without the feature', { ...learner, mayRecord: false }],
     ['an admin without the feature', admin],
   ])('is not there for %s', async (_, from) => {
-    expect((await receive(upload(), from)).status).toBe(404)
+    const answer = await receive(upload(), from)
+    expect(answer.status).toBe(404)
+    // Who is signed in learns that it is not their session: an admin can switch the page off meanwhile.
+    expect(answer.body).toEqual(from && { reason: 'switched-off' })
     expect(rows.rows).toEqual([])
+  })
+
+  test('keeps when the learner agreed', async () => {
+    const agreedAt = new Date(Date.now() - 60_000).toISOString()
+    await receive(upload(undefined, { agreedAt }))
+    expect(rows.rows[0].agreedAt.toISOString()).toBe(agreedAt)
+  })
+
+  test('is taken one at a time from an account, and again when that one is over, also when it broke', async () => {
+    let end = () => {}
+    const slow = (broken = false) =>
+      Object.assign(upload(), {
+        arrayBuffer: () =>
+          new Promise<ArrayBuffer>((resolve, reject) => {
+            end = () => (broken ? reject(new Error('aborted')) : resolve(new Uint8Array(tone('webm')).buffer))
+          }),
+      })
+    for (const broken of [true, false]) {
+      const first = receive(slow(broken))
+      expect(await receive(upload())).toEqual({ body: { reason: 'still-sending' }, status: 429 })
+      expect((await receive(upload(), { ...learner, id: 8 })).status).toBe(201)
+      end()
+      expect((await first).status).toBe(broken ? 400 : 201)
+    }
+    expect((await receive(upload())).status).toBe(201)
   })
 
   test.each([

@@ -12,32 +12,49 @@ export interface Visitor {
   mayRecord: boolean
 }
 
-export type UploadAnswer = { reason: 'incomplete' | SendRefusal } | { sample: SentSample }
+/** `still-sending`: another recording of this account is on its way. `switched-off`: the account has no such page. */
+type Refusal = 'incomplete' | 'still-sending' | 'switched-off' | SendRefusal
+export type UploadAnswer = { reason: Refusal } | { sample: SentSample }
 
 const PRIVATE = { 'Cache-Control': 'private, no-store' }
 
-const statusOf: Partial<Record<'incomplete' | SendRefusal, number>> = { 'not-audio': 415, 'too-large': 413 }
-const refuse = (reason: 'incomplete' | SendRefusal, status = statusOf[reason] ?? 400) =>
+const statusOf: Partial<Record<Refusal, number>> = { 'not-audio': 415, 'still-sending': 429, 'switched-off': 404, 'too-large': 413 }
+const refuse = (reason: Refusal, status = statusOf[reason] ?? 400) =>
   Response.json({ reason } satisfies UploadAnswer, { headers: PRIVATE, status })
+
+/** The accounts whose recording is on its way: one at a time, so that nobody fills the memory. */
+const sending = new Set<number>()
 
 /**
  * Takes a recording: the body is its sound and nothing else, the rest is in the address. Not a server action, which
  * takes 1 MB, and not under `/api`, which answers on private hosts only.
  */
 export async function receiveSample(request: Request, visitor: null | Visitor, service: VoiceSampleService): Promise<Response> {
-  if (!visitor?.mayRecord) return plainNotFound()
+  if (!visitor) return plainNotFound()
+  if (!visitor.mayRecord) return refuse('switched-off')
   // A form on another site can't send this type, and its scripts may not without our leave.
   if (request.headers.get('content-type') !== 'application/octet-stream') return refuse('invalid', 415)
 
   const facts = new URL(request.url).searchParams
   const size = Number(facts.get('size'))
   if (size > MAX_SAMPLE_BYTES || Number(request.headers.get('content-length')) > MAX_SAMPLE_BYTES) return refuse('too-large')
+  if (sending.has(visitor.id)) return refuse('still-sending')
+  sending.add(visitor.id)
+  try {
+    return await keep(request, visitor.id, size, facts, service)
+  } finally {
+    sending.delete(visitor.id)
+  }
+}
+
+async function keep(request: Request, learner: number, size: number, facts: URLSearchParams, service: VoiceSampleService): Promise<Response> {
   const bytes = await request.arrayBuffer().then((body) => Buffer.from(body), () => null)
   // Next.js cuts a body above 10 MB, and a connection can break: half a recording is none.
   if (bytes?.length !== size) return refuse('incomplete')
 
-  const result = await service.send(visitor.id, {
+  const result = await service.send(learner, {
     agreed: facts.get('agreed') === 'yes',
+    agreedAt: facts.get('agreedAt'),
     bytes,
     seconds: Number(facts.get('seconds') || Number.NaN),
     step: facts.get('step') ?? '',

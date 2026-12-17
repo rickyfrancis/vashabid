@@ -34,7 +34,7 @@ afterEach(async () => {
   await rm(root, { force: true, recursive: true })
 })
 
-const sound = (step: VoiceSampleStep = 'read-aloud') => ({ agreed: true, bytes: tone('webm'), seconds: 61.4, step })
+const sound = (step: VoiceSampleStep = 'read-aloud'): { agreed: boolean; agreedAt?: string; bytes: Buffer; seconds: number; step: string } => ({ agreed: true, bytes: tone('webm'), seconds: 61.4, step })
 const files = (): Promise<string[]> => readdir(folder).catch(() => [])
 async function send(from = LEARNER, sample: Partial<ReturnType<typeof sound>> = {}) {
   const result = await service.send(from, { ...sound(), ...sample })
@@ -59,6 +59,22 @@ describe('sending a sample', () => {
     expect(rows.rows).toEqual([
       { agreedAt: now, bytes: 1652, deletedAt: null, file: name, id: 1, learner: LEARNER, seconds: 61, sentAt: now, step: 'read-aloud', type: 'audio/webm' },
     ])
+  })
+
+  test.each([
+    ['the browser says when', '2026-12-01T08:58:30.000Z', '2026-12-01T08:58:30.000Z'],
+    ['it was a day ago', '2026-11-30T09:00:00.000Z', '2026-11-30T09:00:00.000Z'],
+    ['it was longer ago', '2026-11-30T08:59:59.000Z', '2026-12-01T09:00:00.000Z'],
+    ["the browser's clock is ahead", '2026-12-01T09:00:01.000Z', '2026-12-01T09:00:00.000Z'],
+    ['it is no time', 'yesterday', '2026-12-01T09:00:00.000Z'],
+  ])('keeps the time of the agreement, not of the sending: %s', async (_, agreedAt, kept) => {
+    await send(LEARNER, { agreedAt })
+    expect(rows.rows[0].agreedAt.toISOString()).toBe(kept)
+
+    // The agreement stands while there are samples.
+    now = new Date('2026-12-01T10:00:00.000Z')
+    await send(LEARNER, { agreedAt: '2026-12-01T09:59:00.000Z', step: 'weekend' })
+    expect(rows.rows[1].agreedAt.toISOString()).toBe(kept)
   })
 
   test.each(['webm', 'ogg', 'mp4'] as const)('takes what browsers record: %s', async (extension) => {

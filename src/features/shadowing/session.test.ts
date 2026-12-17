@@ -210,6 +210,8 @@ describe('recording an attempt', () => {
     const missing = after(playing(), record, { reason: 'missing', type: 'not-recorded' })
     expect(missing).toMatchObject({ notice: 'microphone-missing', phase: 'playing', step: 'listen' })
 
+    expect(after(playing(), record, { reason: 'busy', type: 'not-recorded' })).toMatchObject({ notice: 'microphone-busy' })
+
     const empty = after(inRepeat(), record, granted, stop, { reason: 'empty', type: 'not-recorded' })
     expect(empty).toMatchObject({ notice: 'nothing-recorded', phase: 'pausing' })
 

@@ -5,29 +5,35 @@ import { MAX_SAMPLE_SECONDS } from './steps'
 
 export interface Recording {
   blob: Blob
+  /** What ended it: the time was over, the page was no longer in view, or the learner (or the microphone). */
+  ended: 'away' | 'limit' | 'stopped'
+  /** The time that was recorded, at most the limit. */
   seconds: number
-  /** It ended because the time was over. */
-  stoppedAtLimit: boolean
   url: string
 }
 
-export type MicrophoneFailure = 'insecure' | 'microphone-missing' | 'microphone-refused' | 'nothing-recorded'
+export type MicrophoneFailure = 'insecure' | 'microphone-busy' | 'microphone-missing' | 'microphone-refused' | 'nothing-recorded'
+
+const TICK_MS = 250
+/** In view, the clock ticks far more often. After a longer gap the device was asleep, and recorded nothing. */
+const LONGEST_TICK_MS = 1000
 
 /**
  * One recording at a time, with the recorder of shadowing (#87). A recording
  * stays until another is finished, and is gone with the page. The microphone
- * is off whenever nothing is recorded, also when the learner leaves.
+ * is off whenever nothing is recorded, also when the learner leaves: out of
+ * view, phones record silence or nothing, and a call takes the microphone.
  */
 export function useRecording(createRecorder: () => AttemptRecorder, onFail: (reason: MicrophoneFailure) => void) {
   const [recorder] = useState(createRecorder)
   const [phase, setPhase] = useState<'asking' | 'idle' | 'recording'>('idle')
   const [elapsed, setElapsed] = useState(0)
   const [recording, setRecording] = useState<null | Recording>(null)
-  const limit = useRef<number | undefined>(undefined)
+  const clock = useRef<number | undefined>(undefined)
 
   useEffect(() => {
     const leave = () => {
-      window.clearTimeout(limit.current)
+      window.clearInterval(clock.current)
       recorder.cancel()
       setPhase('idle')
     }
@@ -48,41 +54,59 @@ export function useRecording(createRecorder: () => AttemptRecorder, onFail: (rea
     return () => void lock?.then((held) => held?.release()).catch(() => {})
   }, [phase])
 
+  const end = useRef<(how: Recording['ended']) => void>(() => {})
+  useEffect(() => {
+    if (phase !== 'recording') return
+    const look = () => {
+      if (document.visibilityState === 'hidden') end.current('away')
+    }
+    document.addEventListener('visibilitychange', look)
+    return () => document.removeEventListener('visibilitychange', look)
+  }, [phase])
+
   const start = () => {
-    let startedAt = 0
-    let stoppedAtLimit = false
+    let recorded = 0
+    let counted = 0
+    let ended: Recording['ended'] = 'stopped'
+    const count = () => {
+      const now = Date.now()
+      recorded = Math.min(MAX_SAMPLE_SECONDS * 1000, recorded + Math.min(LONGEST_TICK_MS, Math.max(0, now - counted)))
+      counted = now
+    }
+    window.clearInterval(clock.current)
     setPhase('asking')
     setElapsed(0)
     recorder.start({
       onFail: (reason) => {
         setPhase('idle')
         if (reason === 'refused') onFail('microphone-refused')
+        else if (reason === 'busy') onFail('microphone-busy')
         else onFail(window.isSecureContext ? 'microphone-missing' : 'insecure')
       },
       onStart: () => {
-        startedAt = Date.now()
-        limit.current = window.setTimeout(() => {
-          stoppedAtLimit = true
+        counted = Date.now()
+        end.current = (how) => {
+          window.clearInterval(clock.current)
+          count()
+          ended = how
           recorder.stop()
-        }, MAX_SAMPLE_SECONDS * 1000)
+        }
+        clock.current = window.setInterval(() => {
+          count()
+          setElapsed(Math.floor(recorded / 1000))
+          if (recorded >= MAX_SAMPLE_SECONDS * 1000) end.current('limit')
+        }, TICK_MS)
         setPhase('recording')
       },
       onStop: (blob) => {
-        window.clearTimeout(limit.current)
+        window.clearInterval(clock.current)
         setPhase('idle')
         if (blob.size === 0) return onFail('nothing-recorded')
-        const seconds = Math.round((Date.now() - startedAt) / 1000)
-        setRecording({ blob, seconds, stoppedAtLimit, url: URL.createObjectURL(blob) })
+        count()
+        setRecording({ blob, ended, seconds: Math.round(recorded / 1000), url: URL.createObjectURL(blob) })
       },
     })
   }
 
-  useEffect(() => {
-    if (phase !== 'recording') return
-    const since = Date.now()
-    const timer = window.setInterval(() => setElapsed(Math.min(MAX_SAMPLE_SECONDS, Math.floor((Date.now() - since) / 1000))), 250)
-    return () => window.clearInterval(timer)
-  }, [phase])
-
-  return { elapsed, phase, recording, start, stop: () => recorder.stop() }
+  return { elapsed, phase, recording, start, stop: () => end.current('stopped') }
 }

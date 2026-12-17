@@ -3,17 +3,24 @@ import { MAX_SAMPLE_BYTES, type VoiceSampleStep } from './steps'
 import type { SentSample } from './types'
 
 /** Why a recording was not sent, as a text of `VoiceSamples.notices`. */
-export type SendFailure = 'lost-connection' | 'not-audio' | 'nothing-recorded' | 'send-failed' | 'signed-out' | 'too-large' | 'too-long'
+export type SendFailure = 'lost-connection' | 'not-audio' | 'nothing-recorded' | 'send-failed' | 'signed-out' | 'still-sending' | 'switched-off' | 'too-large' | 'too-long'
 
 /** A phone with a poor connection takes a while for a few megabytes. */
 const PATIENCE_MS = 5 * 60 * 1000
 
 /** Sends a recording; the learner has agreed and pressed the button. */
 export async function sendRecording(
-  { locale, recording, seconds, step }: { locale: string; recording: Blob; seconds: number; step: VoiceSampleStep },
+  { agreedAt, locale, recording, seconds, step }: {
+    /** When the learner agreed; null when that was on an earlier visit, which the server knows. */
+    agreedAt: null | string
+    locale: string
+    recording: Blob
+    seconds: number
+    step: VoiceSampleStep
+  },
 ): Promise<SendFailure | SentSample> {
   if (recording.size > MAX_SAMPLE_BYTES) return 'too-large'
-  const facts = new URLSearchParams({ agreed: 'yes', seconds: String(seconds), size: String(recording.size), step })
+  const facts = new URLSearchParams({ agreed: 'yes', seconds: String(seconds), size: String(recording.size), step, ...(agreedAt && { agreedAt }) })
   let response: Response
   let answer: null | UploadAnswer
   try {
@@ -30,6 +37,7 @@ export async function sendRecording(
     return 'lost-connection'
   }
   if (answer && 'sample' in answer) return answer.sample
+  if (answer?.reason === 'switched-off') return 'switched-off'
   if (response.type === 'opaqueredirect' || response.status === 401 || response.status === 404) return 'signed-out'
   if (response.status === 413) return 'too-large'
   switch (answer?.reason) {
@@ -38,6 +46,7 @@ export async function sendRecording(
     case 'incomplete':
       return 'lost-connection'
     case 'not-audio':
+    case 'still-sending':
     case 'too-long':
       return answer.reason
     default:

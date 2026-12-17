@@ -10,7 +10,7 @@
 - **They can leave and come back.** Sent samples stay, the page opens on the first step that is missing, and each sample
   can be played, replaced and deleted.
 - **Samples are private and short-lived.** Only the learner and admins get the sound. It is gone after 30 days, with the
-  account, or when the learner deletes it, the file too.
+  account, or when the learner deletes it, the file too. Deleting works also after the feature was switched off.
 - **Only accounts with the exam feature have the page.** For everybody else it is the normal not-found page.
 
 ## How it was implemented
@@ -43,6 +43,10 @@ See "Voice samples (#133)" in `docs/architecture.md`. In short:
   recording is refused.
 - **Next.js takes `Content-Length` off what a route answers.** The size a player needs is in `Content-Range`. A browser
   that still can't play a sample from its address gets the whole file and plays that.
+- **A clock on the wall is no measure of a recording.** A closed lid or a call made one "too long" that held a few
+  seconds, and the page refused to send it. The time is counted while the page runs, and a gap doesn't count.
+- **`Link` takes the policy of the page it leaves along.** A page that may load less than the others breaks the next one:
+  the recordings of the words were blocked after this page. Its policy now adds to the site's, and takes nothing away.
 - **A failed start was kept for good**: `getPayloadClient` remembered the rejected promise. It matters now that the
   server asks the database right when it starts; the next call tries again.
 

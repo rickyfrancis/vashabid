@@ -904,14 +904,18 @@ the page's data from one view-model function, `ProgressService.getProgress`
 `/[locale]/exam/voice-samples` guides a learner through three recordings to test speech recognition with. All of it is
 in `src/features/voice-samples`.
 
-- **Who**: `access.ts` says whose account has the page. For everybody else it is the normal not-found page, and the
-  sound answers 404. Admins get the sound too, by its address.
-- **The recorder is shadowing's** (`BrowserRecorder`). `use-recording.ts` adds the limit of two minutes, the time, and a
-  wake lock, so the phone's screen stays on while the learner speaks.
+- **Who**: `access.ts` says whose account has the page (the exam feature). For everybody else it is the normal not-found
+  page, and the sound answers 404. Admins get the sound too, by its address. When an admin switches the feature off, the
+  page stays with the list and Delete as long as the account has samples: deleting needs only their learner.
+- **The agreement** is stored with the time it was given. Deleting the last sample withdraws it, and the page asks again.
+- **The recorder is shadowing's** (`BrowserRecorder`). `use-recording.ts` adds the limit of two minutes, the time really
+  recorded (not while the device sleeps), and a wake lock, so the phone's screen stays on while the learner speaks. It
+  stops when the page goes out of view, as with a call: what was recorded until then can be sent.
 - **Upload and sound are routes of the page** (`audio/route.ts`, `audio/[sample]/route.ts`), not under `/api`, which
   public hosts don't answer, and not a server action, which takes 1 MB. The body is the sound alone; its size is in the
   address too, as Next.js cuts a body above 10 MB on its way through the proxy without a word. The sound is sent in the
   parts a browser asks for (`Range`), which iPhones need.
+- **One upload at a time for each account**, so that a script can't fill the memory; the next one gets a 429.
 - **The type is what the first bytes say**: WebM, Ogg or MP4. The length is the browser's word; 10 MB is the hard limit.
 - **Files and rows**: the sound is in `MEDIA_DIR/voice-samples` under a random name, everything else in
   `collections/VoiceSamples.ts`. The file is written first and the row deleted last. `deletedAt` says that a sample is

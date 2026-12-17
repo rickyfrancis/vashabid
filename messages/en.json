@@ -1385,6 +1385,7 @@
     "notices": {
       "attempt-failed": "Your attempt could not be played. You can record another one.",
       "microphone-missing": "No microphone is available here. The session works without one.",
+      "microphone-busy": "The microphone is busy: another app or a call is using it. End it and try again. The session works without a microphone too.",
       "microphone-refused": "The microphone is blocked. The session works without one; you can allow it in your browser's settings for this site.",
       "nothing-recorded": "Nothing was recorded. You can try again.",
       "recording-failed": "A recording could not be loaded, so its sentence was left out."
@@ -1432,11 +1433,12 @@
     "metadataDescription": "Record three short voice samples to test speech recognition.",
     "title": "Three short recordings",
     "intro": "Please make three recordings of about one minute each. This page shows you what to do, step by step.",
+    "switchedOff": "This page is switched off for your account, so you can't make new recordings. You can still delete those you sent. Any you leave are deleted by themselves, on the date below at the latest.",
     "aboutTitle": "What happens to your recordings",
     "about": {
       "purpose": "We use them to test how well speech recognition understands people who are learning German. Nobody grades them.",
-      "place": "They are stored on this site's own server. Only you and an admin can listen to them, and they go to no other service.",
-      "time": "They are deleted after 30 days. You can delete them earlier at any time, on this page."
+      "place": "They are stored on this site's own server. Only you and an admin can listen to them, and the app passes them on to no other service.",
+      "time": "They are deleted after 30 days, and you can delete them earlier at any time, on this page. A copy in a backup of the whole server can last a little longer."
     },
     "hintsTitle": "Before you begin",
     "hints": {
@@ -1471,6 +1473,7 @@
     "time": "{time} of {limit}",
     "recorded": "Your recording is ready. It has not been sent yet. Listen to it if you like, then send it.",
     "stoppedAtLimit": "Two minutes are over, so the recording stopped. That is fine: you can send it.",
+    "stoppedAway": "The recording stopped because you left this page or the screen went off. You can send it, or record again.",
     "yourRecording": "Your recording",
     "again": "Record again",
     "send": "Send recording",
@@ -1482,6 +1485,7 @@
     "deletedLater": "The recording has been deleted from your list, and nobody can listen to it any more. Its file could not be removed yet; this is tried again by itself.",
     "notices": {
       "microphone-missing": "No microphone was found. If you opened this page inside another app, open it in Chrome, Safari or Firefox. On a computer, connect a microphone. Then try again.",
+      "microphone-busy": "The microphone is busy: another app or a call is using it. End it, then try again.",
       "microphone-refused": "The microphone is blocked. Allow it for this site in your browser's settings, then try again.",
       "insecure": "The microphone works only on a secure page. Open this page with an address that starts with https://.",
       "nothing-recorded": "Nothing was recorded. Please try again.",
@@ -1490,6 +1494,8 @@
       "not-audio": "The server can't read this recording. Please record again, or use another browser.",
       "lost-connection": "The recording could not be sent: the connection was lost. It is still here. Check your internet connection and send it again.",
       "signed-out": "You are not signed in any more. Your recording is still here: sign in again in another tab, then come back and send it again.",
+      "switched-off": "This page has been switched off for your account, so the recording was not sent. To delete recordings you sent before, load this page again.",
+      "still-sending": "Another recording of yours is still arriving. This one is still here: wait a moment, then send it again.",
       "send-failed": "Something went wrong and the recording was not sent. It is still here: please send it again.",
       "delete-failed": "The recording could not be deleted. Check your internet connection and that you are signed in, then try again."
     },

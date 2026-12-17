@@ -8,6 +8,8 @@ const KEPT_MS = SAMPLE_DAYS * 24 * HOUR
 
 interface Recording {
   agreed: boolean
+  /** When, as the browser says. */
+  agreedAt?: null | string
   bytes: Buffer
   /** As the browser measured it. */
   seconds: number
@@ -15,6 +17,12 @@ interface Recording {
 }
 
 const isStep = (step: string): step is VoiceSampleStep => (voiceSampleSteps as readonly string[]).includes(step)
+
+/** What the browser says when it can be true, as a clock can be wrong: within the last day. The server's time otherwise. */
+function timeOfAgreement(said: null | string | undefined, now: Date): Date {
+  const time = Date.parse(said ?? '')
+  return time <= now.getTime() && time >= now.getTime() - 24 * HOUR ? new Date(time) : now
+}
 
 /** Voice samples (#133): a learner's recordings, kept for 30 days to test speech recognition with. */
 export class VoiceSampleService {
@@ -30,7 +38,7 @@ export class VoiceSampleService {
   }
 
   /** Keeps a recording, in place of the one the learner sent for this step before. */
-  async send(learner: number, { agreed, bytes, seconds, step }: Recording): Promise<SendResult> {
+  async send(learner: number, { agreed, agreedAt: saidAt, bytes, seconds, step }: Recording): Promise<SendResult> {
     const refused = (reason: SendRefusal): SendResult => ({ kind: 'refused', reason })
     if (!agreed) return refused('not-agreed')
     if (!isStep(step) || !Number.isFinite(seconds) || seconds < 0) return refused('invalid')
@@ -43,7 +51,7 @@ export class VoiceSampleService {
     const sentAt = this.now()
     // The agreement stands while there are samples: its date stays that of the first.
     const agreements = (await this.current(learner)).map(({ agreedAt }) => agreedAt.getTime())
-    const agreedAt = new Date(Math.min(sentAt.getTime(), ...agreements))
+    const agreedAt = agreements.length > 0 ? new Date(Math.min(...agreements)) : timeOfAgreement(saidAt, sentAt)
     const file = await this.files.write(bytes, type)
     let result: Awaited<ReturnType<VoiceSamplesPort['replace']>>
     try {

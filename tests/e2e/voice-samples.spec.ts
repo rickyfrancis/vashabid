@@ -252,6 +252,55 @@ test('the microphone works when the learner comes from a page that may not use i
   await record(page)
 })
 
+test('from here a link leads on to a word, whose recording plays', async ({ context, page }) => {
+  const problems = policyErrors(context)
+  await page.route('https://upload.wikimedia.org/**', (route) => route.fulfill({ body: tone('ogg'), contentType: 'audio/ogg' }))
+  await logIn(page, await account('moving-on'))
+  await page.goto(PAGE)
+  await expect(page.getByRole('checkbox')).toBeEnabled()
+  // As a `Link` does: the browser keeps the policy of the page it loaded.
+  await page.evaluate(() => {
+    Object.assign(window, { stayed: true })
+    ;(window as unknown as { next: { router: { push(to: string): void } } }).next.router.push('/en/words/der-mann')
+  })
+  const player = page.locator('audio[src^="https://upload.wikimedia.org"]').first()
+  await expect(player).toBeVisible()
+  expect(await page.evaluate(() => 'stayed' in window)).toBe(true)
+  await player.evaluate((audio: HTMLAudioElement) => ((audio.muted = true), audio.play()))
+  await expect.poll(() => player.evaluate((audio: HTMLAudioElement) => audio.currentTime)).toBeGreaterThan(0)
+  expect(problems).toEqual([])
+})
+
+test('a learner can delete what they sent after an admin has switched the page off for them', async ({ page }) => {
+  const learner = await account('switched-off')
+  await logIn(page, learner)
+  await page.goto(PAGE)
+  await agreeAndBegin(page)
+  const agreed = Date.now()
+  await recordAndSend(page)
+  await expect(heading(page, 'Introduce yourself')).toBeVisible()
+  const [row] = (await (await admin.get(`/api/voice-samples?where[learner][equals]=${learner.id}`)).json()).docs
+  expect(Math.abs(Date.parse(row.agreedAt) - agreed)).toBeLessThan(2000)
+  expect(Date.parse(row.agreedAt)).toBeLessThan(Date.parse(row.sentAt))
+
+  // One waits to be sent when it happens.
+  await record(page)
+  expect((await admin.patch(`/api/users/${learner.id}`, { data: { features: [] } })).ok()).toBe(true)
+  await page.getByRole('button', { name: 'Send recording' }).click()
+  await expect(notice(page)).toContainText('This page has been switched off for your account')
+  expect((await page.request.get(`${PAGE}/audio/${row.id}`)).status()).toBe(404)
+
+  await page.reload()
+  await expect(page.getByText("you can't make new recordings")).toBeVisible()
+  await expect(page.getByRole('button', { name: /Start recording|Replace/ })).toHaveCount(0)
+  await sent(page).getByRole('button', { name: 'Delete: Read aloud' }).click()
+  await sent(page).getByRole('button', { name: 'Yes, delete' }).click()
+  await expect(page.getByText('The recording has been deleted.')).toBeVisible()
+  expect((await (await admin.get(`/api/voice-samples?where[learner][equals]=${learner.id}`)).json()).totalDocs).toBe(0)
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible()
+})
+
 test('for a visitor, an account without the feature and another learner there is no page and no sound', async ({ browser, page, request }) => {
   const [learner, other, without] = [await account('owner'), await account('other'), await account('without', { exam: false })]
   await logIn(page, learner)
@@ -275,7 +324,8 @@ test('for a visitor, an account without the feature and another learner there is
     // As for every address of the site without a page: Next.js has begun to answer by then, so the status is 200.
     const answer = await (await from.get(PAGE)).text()
     expect(answer).toContain('Page not found')
-    expect(answer).not.toContain('Three short recordings')
+    // Not its title: the texts of every page's client components go out with each page.
+    expect(answer).not.toContain('voice-samples-page')
     expect((await upload(from)).status()).toBe(404)
     expect((await from.get(sound)).status()).toBe(404)
   }

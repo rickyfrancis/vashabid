@@ -37,11 +37,12 @@ describe("the site's content security policy", () => {
     expect(policy).toEqual({ ...others, 'media-src': ['https://upload.wikimedia.org', 'https://tatoeba.org', 'blob:'] })
   })
 
-  it.each(['/en/exam/voice-samples', '/bn/exam/voice-samples'])('lets %s play the samples recorded and sent there (#133), and nothing from elsewhere', (pathname) => {
+  it.each(['/en/exam/voice-samples', '/bn/exam/voice-samples'])('also lets %s play the samples recorded and sent there (#133), and nothing more', (pathname) => {
     const policy = directives(contentSecurityPolicy('site', { development: false, nonce: 'abc', pathname }))
     const others = directives(contentSecurityPolicy('site', { development: false, nonce: 'abc', pathname: '/en' }))
 
-    expect(policy).toEqual({ ...others, 'media-src': ["'self'", 'blob:'] })
+    // The words' recordings too: the browser keeps this policy when a `Link` leads on to a word.
+    expect(policy).toEqual({ ...others, 'media-src': ['https://upload.wikimedia.org', 'https://tatoeba.org', "'self'", 'blob:'] })
   })
 
   it.each(['/en', '/en/exam', '/en/exam/voice-samples/audio/1', '/exam/voice-samples', '/en/shadowing/more', '/fr/shadowing', '/shadowing', '/en/batches/1/reading'])('plays only the recording hosts on %s', (pathname) => {

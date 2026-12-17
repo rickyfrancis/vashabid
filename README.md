@@ -401,7 +401,9 @@ Before real data entry on an internet-accessible database:
 - Require SSL: append `?sslmode=require` to `DATABASE_URL`
 - Restrict Postgres to known IPs (Coolify server, team VPN, Vercel egress if applicable)
 - Use a dedicated DB user with least privilege (not the `postgres` superuser)
-- Enable daily backups (`pg_dump` or VPS snapshots) before running migrations, with the `MEDIA_DIR` folder in them
+- Enable daily backups (`pg_dump`) before running migrations, with the `MEDIA_DIR` folder in them **without
+  `voice-samples`**. A snapshot of the whole disk holds those too: keep it for a few days only, or leave the volume with
+  `MEDIA_DIR` out of it. Learners are told that their recordings are gone after 30 days
 
 ## Project structure
 

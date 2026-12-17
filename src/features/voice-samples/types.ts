@@ -2,7 +2,7 @@ import type { AudioType } from './audio-type'
 import type { VoiceSampleStep } from './steps'
 
 export interface NewVoiceSample {
-  /** When the learner agreed, by the server's clock. */
+  /** When the learner agreed: the time of the agreement, not of the sending. */
   agreedAt: Date
   bytes: number
   /** The name of its file; nothing in it says whose it is. */

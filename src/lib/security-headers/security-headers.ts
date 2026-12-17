@@ -26,13 +26,13 @@ const adminSources: Directives = {
  * (#133). Only they may ask for the microphone, for this site alone, and play what was recorded, which is a `blob:`
  * address within the page. The samples a learner has sent come from this site.
  *
- * The browser takes both policies from the page it *loads* and keeps them while `Link` moves on from there. So a link to
- * a page on this list must be a plain `<a>` (`ShadowingLink`), or the microphone stays off. Who can't choose how they
+ * The browser takes both policies from the page it *loads* and keeps them while `Link` moves on from there. So these pages
+ * allow what every page plays too, and a link to a page on this list must be a plain `<a>` (`ShadowingLink`), or the microphone stays off. Who can't choose how they
  * arrive, such as after signing in, needs `useOwnPolicy`.
  */
 const recordingPages: readonly { media: readonly string[]; page: RegExp }[] = [
   { media: [...recordingHosts, 'blob:'], page: /^\/(?:en|bn)\/shadowing$/ },
-  { media: ["'self'", 'blob:'], page: /^\/(?:en|bn)\/exam\/voice-samples$/ },
+  { media: [...recordingHosts, "'self'", 'blob:'], page: /^\/(?:en|bn)\/exam\/voice-samples$/ },
 ]
 
 const recordingPage = (pathname: string) => recordingPages.find(({ page }) => page.test(pathname))
