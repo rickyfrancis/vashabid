@@ -32,17 +32,14 @@ const isListed = sql`
 
 /**
  * Which listed words the test may ask: not vulgar or offensive, as a word or in
- * one meaning (the rule of `isHiddenWord`), and with an English meaning that its
- * spelling does not give away (das Hotel).
+ * one meaning (the rule of `isHiddenWord`), and with a first English meaning, the
+ * one shown as its option, that its spelling does not give away (das Hotel).
  */
 const isAskable = sql`
   EXISTS (
-    SELECT 1 FROM (
-      SELECT e."meaning" FROM "words_english_meanings" e
-      WHERE e."_parent_id" = w."id" AND btrim(e."meaning") <> ''
-      ORDER BY e."_order" LIMIT 1
-    ) shown
-    WHERE lower(btrim(shown."meaning")) <> lower(btrim(w."lemma"))
+    SELECT 1 FROM "words_english_meanings" e
+    WHERE e."_parent_id" = w."id" AND e."_order" = 1
+      AND btrim(e."meaning") <> '' AND lower(btrim(e."meaning")) <> lower(btrim(w."lemma"))
   )
   AND NOT EXISTS (
     SELECT 1 FROM "words_usage_labels" l
@@ -94,9 +91,15 @@ export class PayloadPlacementWords implements PlacementWordsPort {
   }
 
   async findBatches(): Promise<PlacementBatch[]> {
+    // Counted apart and joined: as a FILTER, the conditions run word by word, four times as slow.
     const rows = await this.rows<Record<'askable' | 'batch' | 'words', number | string>>(sql`
-      SELECT w."batch", count(*) AS "words", count(*) FILTER (WHERE ${isAskable}) AS "askable"
-      FROM "words" w
+      WITH askable AS (
+        SELECT w."batch", count(*) AS "count" FROM "words" w
+        WHERE ${isListed} AND ${isAskable}
+        GROUP BY w."batch"
+      )
+      SELECT w."batch", count(*) AS "words", coalesce(max(askable."count"), 0) AS "askable"
+      FROM "words" w LEFT JOIN askable ON askable."batch" = w."batch"
       WHERE ${isListed}
       GROUP BY w."batch"
       ORDER BY w."batch"
