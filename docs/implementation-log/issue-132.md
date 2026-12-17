@@ -48,10 +48,17 @@ See "Exam content" in `docs/architecture.md`, ADR 0008 and the glossary's "Exam 
 - **The generated `down` fails** when a table goes with `CASCADE` before its constraints, as in #87, #97 and #107. It also
   can't go back while a row uses a value the enum loses.
 
+- **A check that skips what it can't read hides a loss.** The checker passed over links in the folder, and the import would
+  have retired their tasks. It reports them now.
+- **"Archived" on a document with a draft means only the draft.** The published version stays with learners. The import now
+  asks afterwards which documents are still published, instead of believing its own count.
+
 ## Known follow-ups
 
 - Audio for *Hören*, learner pages, timers and attempts come with later slices.
 - Whoever calls `ExamService` decides who may ask. A page must not hand on `getTaskWithAnswers` before the learner has
   answered.
 - Photos are `media`, which everyone can read through the API, with their description.
+- The seed's exam form is an excerpt, so `getForm(99)` is `incomplete`. Tests of a whole exam make one with
+  `bundleCopy().addWholeForm()`.
 - The rule for the overall result A2 is the exam handbook's; § 10 IntTestV only regulates B1.

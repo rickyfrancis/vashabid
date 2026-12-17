@@ -1374,14 +1374,16 @@ no learner pages yet.
 - **The import** (`load.ts`; `pnpm import:exam <folder>`) checks first, then uploads the photos, then loads the tasks and
   the forms through `loadImportedCollection`, the re-import rules of the Wörter import. `imported-slugs.ts` lists the
   exam's two collections beside Wörter's, so that the conflict actions and the admin's conflict view work for them too. The
-  conflict's version is a hash of the bundle. There is no import run for it: the command prints what it did. A photo becomes
+  conflict's version is a hash of the bundle. There is no import run for it: the command prints what it did,
+  with the retired documents that are still published because of a draft. An advisory lock lets one exam import run at a time. A photo becomes
   one `media` document, recognised by a hash of its file, description and credit in the file name.
 - **Collections** `exam-tasks` (every part in one collection; the admin shows the fields of the chosen part) and
   `exam-forms`. A task reads back as its file (`taskOfDocument`): the fingerprint covers that, and publishing in the admin
   checks it with the same schema.
 - **Reading.** Only editors and admins read the collections through the API. The site uses `ExamService`
   (`src/features/exam/service.ts`): `getTask` and `getForm` return types without right answers, explanations,
-  transcript and title, and don't ask the database for them; `getTaskWithAnswers` returns everything, for grading and for a
+  transcript and title, and don't ask the database for them; `getForm` says `incomplete` and gives no tasks when a part
+  misses some or a task is retired or unpublished, because the levels only hold for a whole exam; `getTaskWithAnswers` returns everything, for grading and for a
   learner who has answered.
 - **Scoring** (`src/features/exam/scoring.ts`) is pure: answers → points → level per exam area → overall result, by § 10
   IntTestV as in force since 1 November 2026. It also takes points a person types in.

@@ -5,6 +5,7 @@ import path from 'node:path'
 import type { Payload } from 'payload'
 
 import { imageFileName, imageTypeOf } from '../../../collections/media/image-files'
+import { withDocumentLock } from '../worter-import/conflict-lock'
 import { canonicalJson } from '../worter-import/fingerprint'
 import { examCollections, type ExamCollection } from '../worter-import/imported-slugs'
 import { importWrite, loadImportedCollection, type CollectionLoadResult } from '../worter-import/update-rules'
@@ -16,10 +17,20 @@ interface LoadedCollection extends Pick<CollectionLoadResult, 'archived' | 'conf
   collection: ExamCollection
 }
 
+interface Named {
+  importKey: string
+  title: string
+}
+
 export interface ExamImportResult {
   collections: LoadedCollection[]
   /** Documents an editor has changed and the folder brings nothing new for: kept as they are. */
-  edited: { importKey: string; title: string }[]
+  edited: Named[]
+  /**
+   * Documents that left the folder and that learners still get: they have an
+   * editor's unpublished draft, and the import archives only that (ADR 0001).
+   */
+  stillPublished: Named[]
 }
 
 /**
@@ -60,7 +71,8 @@ async function taskRow(payload: Payload, directory: string, file: ExamTaskFile):
  * Brings an exam bundle in by the re-import rules of the Wörter import
  * (ADR 0001, 0008): the tasks first, then the forms that point at them. A
  * bundle with errors writes nothing. An import that stops half-way leaves
- * what it wrote, and the next one finishes it.
+ * what it wrote, and the next one finishes it. Two imports at once run one
+ * after the other.
  */
 export async function loadExamBundle(
   payload: Payload,
@@ -68,6 +80,11 @@ export async function loadExamBundle(
   { archiveMissing = true }: { archiveMissing?: boolean } = {},
 ): Promise<ExamImportResult> {
   if (hasErrors(bundle)) throw new Error(`The exam bundle has errors:\n${formatFindings(bundle)}`)
+  // The lock's transaction only holds the lock: every write keeps its own, so what is written stays.
+  return withDocumentLock(payload, 'exam-import', () => loadLocked(payload, bundle, archiveMissing))
+}
+
+async function loadLocked(payload: Payload, bundle: ExamBundle, archiveMissing: boolean): Promise<ExamImportResult> {
   const version = createHash('sha256').update(canonicalJson([bundle.tasks, bundle.forms])).digest('hex').slice(0, 12)
 
   const taskRows: ExamTaskRow[] = []
@@ -84,17 +101,42 @@ export async function loadExamBundle(
     worterVersion: version,
   })
 
+  const inBundle = new Set([...tasks.ids.keys(), ...forms.ids.keys()])
   return {
     collections: [
       { collection: 'exam-tasks', ...tasks },
       { collection: 'exam-forms', ...forms },
     ],
-    edited: await keptEdits(payload, new Set([...tasks.ids.keys(), ...forms.ids.keys()])),
+    edited: await keptEdits(payload, inBundle),
+    stillPublished: archiveMissing ? await missingButPublished(payload, inBundle) : [],
   }
 }
 
-async function keptEdits(payload: Payload, inBundle: ReadonlySet<string>): Promise<ExamImportResult['edited']> {
-  const kept: ExamImportResult['edited'] = []
+/** After the import has archived what is missing, what is still published and active has the archiving on a draft. */
+async function missingButPublished(payload: Payload, inBundle: ReadonlySet<string>): Promise<Named[]> {
+  const published: Named[] = []
+  for (const collection of examCollections) {
+    const { docs } = await payload.find({
+      collection,
+      depth: 0,
+      overrideAccess: true,
+      pagination: false,
+      select: { importKey: true, title: true },
+      where: {
+        and: [
+          { importKey: { exists: true } },
+          { _status: { equals: 'published' } },
+          { lifecycleStatus: { equals: 'active' } },
+        ],
+      },
+    })
+    for (const { importKey, title } of docs) if (importKey && !inBundle.has(importKey)) published.push({ importKey, title })
+  }
+  return published
+}
+
+async function keptEdits(payload: Payload, inBundle: ReadonlySet<string>): Promise<Named[]> {
+  const kept: Named[] = []
   for (const collection of examCollections) {
     const { docs } = await payload.find({
       collection,
@@ -113,20 +155,28 @@ async function keptEdits(payload: Payload, inBundle: ReadonlySet<string>): Promi
 const labels: Record<ExamCollection, string> = { 'exam-forms': 'Exam forms', 'exam-tasks': 'Exam tasks' }
 
 /** What the import did, as the command prints it. */
-export function formatExamImport({ collections, edited }: ExamImportResult): string {
-  const list = (heading: string, documents: { importKey: string; title: string }[]) =>
+export function formatExamImport({ collections, edited, stillPublished }: ExamImportResult): string {
+  const published = new Set(stillPublished.map(({ importKey }) => importKey))
+  const retired = ({ archived }: LoadedCollection) => archived.filter(({ importKey }) => !published.has(importKey))
+  const list = (heading: string, documents: Named[]) =>
     documents.length > 0 ? [heading, ...documents.map(({ importKey, title }) => `  ${importKey} (${title})`)] : []
   return [
-    ...collections.map(
-      ({ collection, counts }) =>
+    ...collections.map((loaded) => {
+      const { collection, counts } = loaded
+      return (
         `${labels[collection]}: ${counts.inBundle} in the folder, ${counts.created} created, ${counts.updated} updated, ` +
-        `${counts.untouched} untouched, ${counts.archived} retired, ${counts.conflicts} import conflicts.`,
-    ),
+        `${counts.untouched} untouched, ${retired(loaded).length} retired, ${counts.conflicts} import conflicts.`
+      )
+    }),
     ...list(
       'Edited in Vashabid, and the folder brings other values: kept as they are. Settle each import conflict in the admin area:',
       collections.flatMap(({ conflicts }) => conflicts),
     ),
     ...list('Edited in Vashabid, and kept as they are:', edited),
-    ...list('Retired, because they are no longer in the folder:', collections.flatMap(({ archived }) => archived)),
+    ...list('Retired, because they are no longer in the folder:', collections.flatMap(retired)),
+    ...list(
+      'No longer in the folder, but still published, because of an unpublished draft: learners get them until somebody publishes or discards the draft in the admin area:',
+      stillPublished,
+    ),
   ].join('\n')
 }
