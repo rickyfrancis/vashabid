@@ -33,6 +33,7 @@ const session: Session = {
     addressConfirmed: true,
     displayName: 'Rifat',
     email: 'rifat@example.com',
+    features: [],
     id: 7,
     role: 'learner',
     supportMode: 'bn',

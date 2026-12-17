@@ -6,8 +6,10 @@ import { useFormStatus } from 'react-dom'
 
 import { Button, Input } from '@/components/ui'
 import { Link } from '@/features/i18n/navigation'
+import { RETURN_PARAMETER } from '@/lib/private-installation/return-address'
 import { login } from './actions'
 import { FieldError, FormAlert } from './auth-form-parts'
+import { SignupLink, WhenSignupOpen } from './signup-link'
 import type { AuthFieldErrors, LoginFormState } from './types'
 
 const initialState: LoginFormState = { status: 'idle' }
@@ -36,7 +38,9 @@ function SubmitButton() {
  * and a bad password all look the same from here, which is what keeps the form
  * from confirming whether an address is registered.
  */
-export function LoginForm({ offersReset = false }: {
+export function LoginForm({ next, offersReset = false }: {
+  /** The page to go to afterwards; the home page without one. */
+  next?: string
   /** Whether the site can send a link to set a new password. */
   offersReset?: boolean
 }) {
@@ -59,6 +63,7 @@ export function LoginForm({ offersReset = false }: {
   return (
     <form action={formAction} className="space-y-5" data-testid="login-form">
       <input name="locale" type="hidden" value={locale} />
+      {next ? <input name={RETURN_PARAMETER} type="hidden" value={next} /> : null}
 
       {state.status === 'invalid-credentials' ? (
         <FormAlert testId="login-error">
@@ -122,13 +127,12 @@ export function LoginForm({ offersReset = false }: {
       <SubmitButton />
 
       <p className="text-sm text-muted">
-        {t('noAccount')}{' '}
-        <Link
-          className="font-semibold text-brand-700 underline underline-offset-2 dark:text-brand-300"
-          href="/signup"
-        >
-          {t('signupLink')}
-        </Link>
+        <WhenSignupOpen otherwise={t('invitationOnly')}>
+          {t('noAccount')}{' '}
+          <SignupLink className="font-semibold text-brand-700 underline underline-offset-2 dark:text-brand-300">
+            {t('signupLink')}
+          </SignupLink>
+        </WhenSignupOpen>
       </p>
     </form>
   )

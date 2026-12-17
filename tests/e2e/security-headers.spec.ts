@@ -79,7 +79,7 @@ test.describe('the headers', () => {
       for (const page of [...SITE_PAGES, 'no-such-page', 'no-such.page']) {
         const answer = await send(app.port, `/${locale}/${page}`.replace(/\/$/, ''), { headers: onPublicHost() })
         // The address of these holds a secret.
-        const referrer = ['confirm-address', 'reset-password'].includes(page) ? 'no-referrer' : 'strict-origin-when-cross-origin'
+        const referrer = ['confirm-address', 'invitation', 'reset-password'].includes(page) ? 'no-referrer' : 'strict-origin-when-cross-origin'
         // Here the learner records themself and hears it (#87).
         const recording = page === 'shadowing' && {
           permissions: 'camera=(), geolocation=(), microphone=(self)',

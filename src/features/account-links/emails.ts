@@ -4,10 +4,11 @@ import type { Locale } from '@/features/i18n/types'
 import bn from '../../../messages/bn.json'
 import en from '../../../messages/en.json'
 
-export type AccountEmailKind = 'confirm-address' | 'password-changed' | 'reset-password'
+export type AccountEmailKind = 'confirm-address' | 'invitation' | 'password-changed' | 'reset-password'
 
 const keys = {
   'confirm-address': 'confirm',
+  invitation: 'invite',
   'password-changed': 'changed',
   'reset-password': 'reset',
 } as const satisfies Record<AccountEmailKind, string>

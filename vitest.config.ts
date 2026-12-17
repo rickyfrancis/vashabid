@@ -12,6 +12,8 @@ export default defineConfig({
     css: false,
     // Real-Postgres tests drop their database afterwards; with many at once that takes longer than the default 10 s.
     hookTimeout: 60_000,
+    // Node can't resolve the `next/server` its middleware imports; Vite can.
+    server: { deps: { inline: ['next-intl'] } },
   },
   resolve: {
     alias: {

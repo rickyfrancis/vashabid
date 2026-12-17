@@ -10,6 +10,7 @@ import { defaultLocale, isLocale } from '@/features/i18n/types'
 import { writeLearningSetupCookie } from '@/features/learning-options/learning-setup.server'
 import { learningSetupFromForm } from '@/features/learning-options/options'
 import { parseEmailSettings } from '@/lib/email'
+import { isMembersOnly, isSignupOpen, RETURN_PARAMETER, returnAddress } from '@/lib/private-installation'
 import { resolveClientKey } from '@/lib/rate-limit'
 import { clearAuthCookie, setAuthCookie } from './cookies.server'
 import { HONEYPOT_FIELD } from './constants'
@@ -55,6 +56,9 @@ export async function signup(
 ): Promise<SignupFormState> {
   const locale = localeOf(formData)
   const values = signupValues(formData)
+
+  // The page says that accounts are by invitation. The collection refuses a new one too, whoever asks it.
+  if (!isSignupOpen()) redirect(`/${locale}/signup`)
 
   // A bot that fills the hidden field is told everything went fine and nothing
   // is written, so it learns nothing from the response.
@@ -128,7 +132,7 @@ export async function login(
   }
 
   await setAuthCookie(result.token)
-  redirect(`/${locale}`)
+  redirect(returnAddress(formData.get(RETURN_PARAMETER)) ?? `/${locale}`)
 }
 
 /**
@@ -142,7 +146,8 @@ export async function logout(formData: FormData): Promise<void> {
   await new AuthService().logout(await headers())
   await clearAuthCookie()
 
-  redirect(`/${locale}`)
+  // The home page is closed to them now on a site for members only.
+  redirect(`/${locale}${isMembersOnly() ? '/login' : ''}`)
 }
 
 export async function submitOnboarding(

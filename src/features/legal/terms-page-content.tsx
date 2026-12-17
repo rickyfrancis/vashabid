@@ -1,11 +1,14 @@
 import { useTranslations } from 'next-intl'
 
+import { isMembersOnly, isSignupOpen } from '@/lib/private-installation'
 import { lastChanged } from './last-changed'
 import { LegalPage, Points, Section, TextLink } from './legal-page'
 
 /** The terms of use. */
 export function TermsPageContent() {
   const t = useTranslations('Terms')
+  const readers = isMembersOnly() ? 'members' : 'everybody'
+  const signup = isSignupOpen() ? 'open' : 'invitation'
   const linkTo = (href: string) =>
     function To(text: React.ReactNode) {
       return <TextLink href={href}>{text}</TextLink>
@@ -14,14 +17,14 @@ export function TermsPageContent() {
   return (
     <LegalPage changed={lastChanged.terms} description={t('description')} title={t('title')}>
       <Section title={t('offer.title')}>
-        <p>{t.rich('offer.text', { legal: linkTo('/legal-notice') })}</p>
+        <p>{t.rich('offer.text', { legal: linkTo('/legal-notice'), readers })}</p>
       </Section>
 
       <Section title={t('accounts.title')}>
         <Points>
           {[
             t('accounts.need'),
-            t('accounts.own'),
+            t('accounts.own', { signup }),
             t.rich('accounts.delete', { privacy: linkTo('/privacy') }),
             t('accounts.suspend'),
           ]}

@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation'
 import { clearAuthCookie } from '@/features/auth/cookies.server'
 import { getSession } from '@/features/auth/session.server'
 import { defaultLocale, isLocale } from '@/features/i18n/types'
+import { isMembersOnly } from '@/lib/private-installation'
 import { AccountService, type DeleteAccountResult } from './service'
 import type { DeleteAccountFormState } from './types'
 
@@ -39,5 +40,6 @@ export async function deleteAccount(
   if (result.kind !== 'deleted') return { status: result.kind }
 
   await clearAuthCookie()
-  redirect(`/${locale}?account=deleted`)
+  // The home page is closed to them now on a site for members only.
+  redirect(`/${locale}${isMembersOnly() ? '/login' : ''}?account=deleted`)
 }

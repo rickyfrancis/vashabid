@@ -3,11 +3,15 @@ import type { Payload, PayloadRequest, Where } from 'payload'
 
 import { lockUser } from '@/lib/payload/deleted-users'
 import { inTransaction } from '@/lib/payload/transaction'
-import type { User } from '@payload-types'
+import type { AccountLink, User } from '@payload-types'
 import { linkLife, type LinkKind } from './kinds'
+import type { InvitationState } from './types'
 
 /** What the database keeps of a token. It is random and long, so a plain hash cannot be guessed back. */
 const hashOf = (token: string) => createHash('sha256').update(token).digest('hex')
+
+/** Longer than the mail server may keep the app waiting. Who has not heard by then will not hear any more. */
+const SENDING_MS = 2 * 60_000
 
 /**
  * Makes, checks and uses up the links Vashabid emails. Whoever changes an account's links locks the account first, so
@@ -20,17 +24,38 @@ export class AccountLinks {
   issue(kind: LinkKind, userId: number, mayHave: (user: User) => boolean): Promise<{ token: string; user: User } | null> {
     return inTransaction(this.payload, async (req) => {
       const user = await this.lockedUser(req, userId)
-      if (!user || !mayHave(user)) return null
-
-      const token = randomBytes(32).toString('base64url')
-      await this.payload.db.deleteMany({ collection: 'account-links', req, where: ofUser(userId, kind) })
-      await this.payload.db.create({
-        collection: 'account-links',
-        data: { expiresAt: new Date(Date.now() + linkLife[kind]).toISOString(), kind, tokenHash: hashOf(token), user: userId },
-        req,
-      })
-      return { token, user }
+      return user && mayHave(user) ? this.issueWithin(req, kind, user) : null
     })
+  }
+
+  /** The same in the transaction of a request that has the account locked, or is just making it. */
+  async issueWithin(req: PayloadRequest, kind: LinkKind, user: User): Promise<{ token: string; user: User }> {
+    const token = randomBytes(32).toString('base64url')
+    await this.payload.db.deleteMany({ collection: 'account-links', req, where: ofUser(user.id, kind) })
+    await this.payload.db.create({
+      collection: 'account-links',
+      data: { expiresAt: new Date(Date.now() + linkLife[kind]).toISOString(), kind, tokenHash: hashOf(token), user: user.id },
+      req,
+    })
+    return { token, user }
+  }
+
+  /** Writes down that the mail server took the email with this link, or that it did not, which ends the link. */
+  async noteDelivery(token: string, delivery: 'refused' | 'sent'): Promise<void> {
+    await this.payload.db.updateMany({
+      collection: 'account-links',
+      data: delivery === 'refused' ? { delivery, expiresAt: new Date().toISOString() } : { delivery },
+      where: { tokenHash: { equals: hashOf(token) } },
+    })
+  }
+
+  /** How the last invitation of an account stands, for the admin who sent it. */
+  async invitationOf(userId: number): Promise<InvitationState> {
+    const link = await this.payload.db.findOne<AccountLink>({ collection: 'account-links', where: ofUser(userId, 'invitation') })
+    if (!link) return { kind: 'none' }
+    if (link.delivery === 'refused') return { kind: 'refused' }
+    if (link.delivery !== 'sent') return { kind: Date.now() - Date.parse(link.createdAt) < SENDING_MS ? 'sending' : 'interrupted' }
+    return Date.parse(link.expiresAt) > Date.now() ? { kind: 'sent', until: link.expiresAt } : { kind: 'over' }
   }
 
   /** Whether a link would work now. Changes nothing. */

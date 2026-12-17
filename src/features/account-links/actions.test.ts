@@ -1,11 +1,12 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
-const { calls, clearAuthCookie, getSession, service, tasks } = vi.hoisted(() => ({
+const { calls, clearAuthCookie, getSession, logout, service, tasks } = vi.hoisted(() => ({
   calls: [] as unknown[][],
   clearAuthCookie: vi.fn(),
   getSession: vi.fn(),
-  service: { confirmAddress: vi.fn(), resetPassword: vi.fn() },
+  logout: vi.fn(),
+  service: { acceptInvitation: vi.fn(), confirmAddress: vi.fn(), resetPassword: vi.fn() },
   tasks: [] as (() => Promise<void>)[],
 }))
 
@@ -22,11 +23,13 @@ vi.mock('next/navigation', () => ({
 }))
 vi.mock('@/features/auth/cookies.server', () => ({ clearAuthCookie }))
 vi.mock('@/features/auth/session.server', () => ({ getSession }))
+vi.mock('@/features/auth/service', () => ({ AuthService: class { logout = logout } }))
 vi.mock('./service', () => {
   const sends = (name: string) =>
     async (...args: unknown[]) => void calls.push([name, ...args])
   return {
     AccountLinkService: class {
+      acceptInvitation = service.acceptInvitation
       confirmAddress = service.confirmAddress
       requestConfirmation = sends('requestConfirmation')
       requestPasswordReset = sends('requestPasswordReset')
@@ -37,7 +40,7 @@ vi.mock('./service', () => {
 })
 
 import { resolveClientKey } from '@/lib/rate-limit'
-import { confirmAddress, requestPasswordReset, sendConfirmationAgain, setNewPassword } from './actions'
+import { acceptInvitation, confirmAddress, requestPasswordReset, sendConfirmationAgain, setNewPassword } from './actions'
 import { emailEnv } from './test-support/env'
 
 const visitor = resolveClientKey(new Headers({ 'x-forwarded-for': '203.0.113.7' }))
@@ -53,7 +56,9 @@ beforeEach(() => {
   calls.splice(0)
   tasks.splice(0)
   clearAuthCookie.mockReset()
+  logout.mockReset()
   getSession.mockReset().mockResolvedValue(null)
+  service.acceptInvitation.mockReset().mockResolvedValue({ kind: 'accepted' })
   service.confirmAddress.mockReset().mockResolvedValue({ kind: 'confirmed' })
   service.resetPassword.mockReset().mockResolvedValue({ account, kind: 'reset' })
   for (const [name, value] of Object.entries(emailEnv(2525))) vi.stubEnv(name, value)
@@ -90,15 +95,6 @@ describe('setting a new password', () => {
     expect(calls).toEqual([['sendPasswordChanged', account]])
   })
 
-  test("drops this browser's cookie when its session has ended, and keeps somebody else's", async () => {
-    await expect(submit()).rejects.toThrow('redirect')
-    expect(clearAuthCookie).toHaveBeenCalledOnce()
-
-    getSession.mockResolvedValue({ profile: null, user: { email: 'other@example.com', id: 8 } })
-    await expect(submit()).rejects.toThrow('redirect')
-    expect(clearAuthCookie).toHaveBeenCalledOnce()
-  })
-
   test.each([
     [{ kind: 'dead-link' }, { status: 'dead-link' }],
     [{ error: 'errorPasswordTooShort', kind: 'invalid' }, { error: 'errorPasswordTooShort', status: 'invalid' }],
@@ -116,6 +112,37 @@ describe('setting a new password', () => {
 
     expect(await submit()).toEqual({ status: 'failed' })
     expect(JSON.stringify(log.mock.calls)).not.toMatch(/example\.com|the-token/)
+  })
+})
+
+describe.each([
+  ['a new password', setNewPassword, () => service.resetPassword],
+  ['an invitation', acceptInvitation, () => service.acceptInvitation],
+] as const)('%s set with a link', (_what, action, work) => {
+  const submit = () => action({ status: 'idle' }, form({ password: 'another-long-password', token: 'the-token' }))
+
+  test("ends the session of this browser, somebody else's too", async () => {
+    await expect(submit()).rejects.toThrow('redirect')
+
+    expect(logout).toHaveBeenCalledExactlyOnceWith(expect.any(Headers))
+    expect(clearAuthCookie).toHaveBeenCalledOnce()
+    expect(work().mock.invocationCallOrder[0]).toBeLessThan(logout.mock.invocationCallOrder[0])
+  })
+
+  test('leaves the session alone when the link does not work', async () => {
+    work().mockResolvedValue({ kind: 'dead-link' })
+
+    expect(await submit()).toEqual({ status: 'dead-link' })
+    expect([logout, clearAuthCookie].map((called) => called.mock.calls.length)).toEqual([0, 0])
+  })
+
+  test('is set, and the browser signed out, also when the old session could not be ended', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    logout.mockRejectedValue(new Error('connection lost for learner@example.com'))
+
+    await expect(submit()).rejects.toThrow('redirect')
+    expect(clearAuthCookie).toHaveBeenCalledOnce()
+    expect(JSON.stringify(log.mock.calls)).not.toContain('example.com')
   })
 })
 
@@ -157,4 +184,27 @@ test('without email settings there is nothing to ask for', async () => {
   await expect(requestPasswordReset({ status: 'idle' }, form({ email: 'learner@example.com' }))).rejects.toThrow('not found')
   await expect(sendConfirmationAgain()).rejects.toThrow('not found')
   expect(tasks).toEqual([])
+})
+
+describe('accepting an invitation', () => {
+  const submit = () => acceptInvitation({ status: 'idle' }, form({ password: 'another-long-password', token: 'the-token' }))
+
+  test('ends on a page without the token, with no other email', async () => {
+    await expect(submit()).rejects.toThrow('redirect to /bn/invitation?done=1')
+
+    expect(service.acceptInvitation).toHaveBeenCalledExactlyOnceWith('the-token', 'another-long-password')
+    expect(tasks).toEqual([])
+  })
+
+  test('says why not, and names nobody in the log', async () => {
+    service.acceptInvitation.mockResolvedValue({ kind: 'dead-link' })
+    expect(await submit()).toEqual({ status: 'dead-link' })
+    service.acceptInvitation.mockResolvedValue({ error: 'errorPasswordTooShort', kind: 'invalid' })
+    expect(await submit()).toEqual({ error: 'errorPasswordTooShort', status: 'invalid' })
+
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    service.acceptInvitation.mockRejectedValue(new Error('Failed query … learner@example.com the-token'))
+    expect(await submit()).toEqual({ status: 'failed' })
+    expect(JSON.stringify(log.mock.calls)).not.toMatch(/example\.com|the-token/)
+  })
 })

@@ -89,7 +89,7 @@ describe('users collection auth config', () => {
     const names = (Users.hooks?.beforeValidate ?? []).map((hook) => hook.name)
 
     expect(names).not.toContain('promoteFirstUser')
-    expect(names).toEqual(['enforceSignupSubmission', 'forceLearnerDefaults', 'confirmEditorialAddress'])
+    expect(names).toEqual(['enforceSignupSubmission', 'forceLearnerDefaults', 'confirmEditorialAddress', 'keepPasswordUnknown'])
   })
 })
 
