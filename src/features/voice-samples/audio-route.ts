@@ -1,4 +1,5 @@
 import { plainNotFound } from '@/lib/private-hosts'
+import { oncePerProcess } from '@/lib/rate-limit'
 import { audioExtensions } from './audio-type'
 import type { VoiceSampleService } from './service'
 import { MAX_SAMPLE_BYTES } from './steps'
@@ -26,7 +27,7 @@ const refuse = (reason: Refusal, status = statusOf[reason] ?? 400) =>
  * The accounts whose recording is being kept, one at a time: it limits the files, rows and work a script can cause. Not
  * the memory, as Next.js has read the body by then.
  */
-const sending = new Set<number>()
+const sending = oncePerProcess('voice-samples-on-their-way', () => new Set<number>())
 
 /**
  * Takes a recording: the body is its sound and nothing else, the rest is in the address. Not a server action, which

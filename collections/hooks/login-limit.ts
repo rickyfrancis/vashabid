@@ -6,7 +6,7 @@ import {
 } from 'payload'
 
 import { LOGIN_RATE_LIMIT, LOGIN_RATE_LIMIT_WINDOW_MS } from '../../src/features/auth/constants'
-import { positiveIntFromEnv, resolveClientKey, SlidingWindowRateLimiter } from '../../src/lib/rate-limit'
+import { oncePerProcess, positiveIntFromEnv, resolveClientKey, SlidingWindowRateLimiter } from '../../src/lib/rate-limit'
 
 /** Who signs in; null for a call of our own code that passes no request on, such as a script's. */
 function visitorOf(req: PayloadRequest): null | string {
@@ -63,4 +63,4 @@ export function createLoginLimit(now?: () => number) {
   return { forgetSuccessfulLogin, limitFailedLogins }
 }
 
-export const { forgetSuccessfulLogin, limitFailedLogins } = createLoginLimit()
+export const { forgetSuccessfulLogin, limitFailedLogins } = oncePerProcess('failed-sign-ins', () => createLoginLimit())
