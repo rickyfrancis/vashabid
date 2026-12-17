@@ -23,7 +23,7 @@ export class ReadingService {
   async attempt(id: unknown, now: Date): Promise<null | ReadingAttemptView> {
     const attempt = await this.items.attempt(id, now)
     if (!attempt || !isReadingPart(attempt.task.part)) return null
-    const { answers, isWhole, items, mode, repetition, task } = attempt
+    const { answeredAt, answers, isWhole, items, mode, repetition, task } = attempt
     const part = attempt.task.part
     const bodies = task.texts.map(({ body }) => body)
     // Help is for practice only.
@@ -34,6 +34,7 @@ export class ReadingService {
         ? items.flatMap(({ index, number }) => provingPassages(attempt.checked[index].explanation, bodies).map((span) => ({ ...span, item: number })))
         : []
     const view = {
+      answeredAt,
       answers,
       id: attempt.id,
       isWhole,

@@ -12,7 +12,7 @@ import { AttemptClock, EndAttempt } from '../item-tasks/attempt-controls'
 import { CheckedItemCard } from '../item-tasks/checked-item'
 import { GapField, ItemField, type MatchTargets } from '../item-tasks/item-fields'
 import { askServer } from '../item-tasks/ask-server'
-import { letterOf, notCounted, type GivenAnswers } from '../item-tasks/rules'
+import { letterOf, notCounted, type Changes, type GivenAnswers } from '../item-tasks/rules'
 import type { AttemptReply } from '../item-tasks/types'
 import { useAttempt } from '../item-tasks/use-attempt'
 import { passageOf, ReadingTexts } from './reading-text'
@@ -42,7 +42,7 @@ export function ReadingScreen(page: ReadingResult) {
         </Link>
       </div>
       {attempt.kind === 'open' ? (
-        <OpenAttempt attempt={attempt} onResult={(result, sent) => setEnded({ late: notCounted(sent, result.attempt.answers), result })} />
+        <OpenAttempt attempt={attempt} onResult={(result, unconfirmed) => setEnded({ late: notCounted(unconfirmed, result.attempt), result })} />
       ) : (
         <FinishedAttempt attempt={attempt} hasJustEnded={sawItOpen} late={ended?.late ?? {}} nextTaskId={nextTaskId} />
       )}
@@ -57,19 +57,19 @@ function useTargets({ part, texts }: ReadingAttemptView): MatchTargets | undefin
   return { labels: texts.map(({ heading, pieces }) => heading ?? pieces.map(({ text }) => text).join('').slice(0, 30)), none: t('noAdFits') }
 }
 
-function OpenAttempt({ attempt, onResult }: { attempt: Open; onResult: (result: ReadingResult, sent: GivenAnswers) => void }) {
+function OpenAttempt({ attempt, onResult }: { attempt: Open; onResult: (result: ReadingResult, unconfirmed: Changes) => void }) {
   const t = useTranslations('ExamReading')
   const locale = useLocale()
   const router = useRouter()
   const targets = useTargets(attempt)
-  const { answer, answers, end, ending, isTimeUp, left, sending, tooLate } = useAttempt<ReadingResult>({
-    answers: attempt.answers,
+  const { answer, answers, end, ending, isTimeUp, left, mayBeLate, sending } = useAttempt<ReadingResult>({
     ask: (changes, end, signal) =>
       askServer<AttemptReply<ReadingResult>>(
         `/${locale}/exam/practise/reading/attempt/${attempt.id}/answers`,
         { body: JSON.stringify({ answers: changes, end }), headers: { 'Content-Type': 'application/json' }, method: 'POST' },
         signal,
       ),
+    kept: attempt,
     msLeft: attempt.msLeft,
     onResult,
     onTimed: () => router.refresh(),
@@ -101,10 +101,10 @@ function OpenAttempt({ attempt, onResult }: { attempt: Open; onResult: (result: 
           answered={attempt.items.filter(({ index }) => answers[index]).length}
           ending={ending}
           isTimeUp={isTimeUp}
+          mayBeLate={mayBeLate}
           mode={attempt.mode}
           onEnd={end}
           sending={sending}
-          tooLate={tooLate}
           total={attempt.items.length}
         />
       </TextBesideItems>
@@ -137,7 +137,7 @@ function FinishedAttempt({ attempt, hasJustEnded, late, nextTaskId }: { attempt:
           {items('result', { right: checked.filter(({ checked: { isRight } }) => isRight).length, total: checked.length })}
         </h2>
         {attempt.timeUp ? <p>{items('timeUp')}</p> : null}
-        {Object.keys(late).length > 0 ? <p className="font-semibold text-error dark:text-accent-300">{items('notCounted', { count: Object.keys(late).length })}</p> : null}
+        {Object.keys(late).length > 0 ? <p className="font-semibold text-error dark:text-accent-300">{items(attempt.timeUp ? 'notCounted' : 'notCountedUntimed', { count: Object.keys(late).length })}</p> : null}
         {checked.some(({ checked: { isRight } }) => !isRight) ? <p>{t('comesBack')}</p> : null}
         {attempt.repetition ? <p className="text-muted">{t('repetition')}</p> : null}
       </div>

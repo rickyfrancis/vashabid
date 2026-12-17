@@ -119,6 +119,12 @@ export const ExamAttempts: CollectionConfig = {
     { name: 'asked', type: 'json', admin: { condition: isOnScreen, description: 'The items asked, by their place from 0.' }, label: 'Items' },
     { name: 'answers', type: 'json', admin: { condition: isOnScreen, description: 'The answers given, by item.' }, label: 'Answers' },
     {
+      name: 'answeredAt',
+      type: 'json',
+      admin: { condition: isOnScreen, description: 'When each answer was given, in milliseconds, by item. An older one that arrives late does not replace it.' },
+      label: 'Answered at',
+    },
+    {
       name: 'results',
       type: 'json',
       admin: { condition: isOnScreen, description: 'Right or not, by item. Only once it is finished: the learner can read this.' },

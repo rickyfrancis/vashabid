@@ -3282,6 +3282,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "answered_at": {
+          "name": "answered_at",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
         "results": {
           "name": "results",
           "type": "jsonb",
@@ -38385,6 +38391,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "6834fbd8-5820-49a6-a66d-41e47ef157e7",
+  "id": "e180801a-360c-4d55-91d4-9633f0603e87",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

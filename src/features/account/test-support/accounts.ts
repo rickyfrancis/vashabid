@@ -138,7 +138,7 @@ export async function fillAccount(payload: Payload, { email, id }: TestAccount, 
   await make(payload, 'exam-profiles', { ...own, examDate: '2026-12-31T00:00:00.000Z', minutesPerDay: 60 })
   await make(payload, 'exam-attempts', { ...own, day: '2026-12-01T00:00:00.000Z', kind: 'paper', name: `paper of ${email}`, sprechen: 74.5 })
   await make(payload, 'exam-attempts', {
-    ...own, answers: { 0: 'a', 1: 'x' }, asked: [0, 1], attemptNumber: 1, day: '2026-12-02T00:00:00.000Z', finishedAt: AT, kind: 'items',
+    ...own, answeredAt: { 0: 1, 1: 2 }, answers: { 0: 'a', 1: 'x' }, asked: [0, 1], attemptNumber: 1, day: '2026-12-02T00:00:00.000Z', finishedAt: AT, kind: 'items',
     mode: 'exam', part: 'lesen-2', results: { 0: true, 1: false }, startedAt: AT, task: content.examTask,
   })
 

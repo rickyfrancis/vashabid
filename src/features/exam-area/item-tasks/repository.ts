@@ -9,7 +9,7 @@ import type { ActingLearner } from '@/features/learning/repository'
 import { kindOf } from '@/lib/error-kind'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import { siteDay, storedDay } from '../days'
-import { earliestOpenDeadline, isOver, type AttemptMode, type GivenAnswers, type ItemResults } from './rules'
+import { isOver, withChanges, type AnsweredAt, type AttemptMode, type Changes, type GivenAnswers, type ItemResults, type KeptAnswers } from './rules'
 import type { ListedItemTask } from './types'
 
 /** Which tasks there are to practise: published, not retired, and not in a practice exam. */
@@ -38,8 +38,7 @@ export class ItemTaskRepository {
   }
 }
 
-export interface StoredItemAttempt {
-  answers: GivenAnswers
+export interface StoredItemAttempt extends KeptAnswers {
   asked: number[]
   deadline: Date | null
   finishedAt: Date | null
@@ -60,21 +59,23 @@ interface DrizzleExecutor {
 
 /**
  * An error of drizzle or Postgres holds what was to be written: answers and results. Pages write too, when the time is
- * over, and Next.js logs an error of a page whole. So only its kind leaves this file.
+ * over, and Next.js logs an error of a page whole. So only its kind leaves this file, as the
+ * name of a new one, where `kindOf` finds it.
  */
 async function withoutAnswers<T>(work: Promise<T>): Promise<T> {
   try {
     return await work
   } catch (error) {
-    throw new Error(`An attempt at an exam task could not be read or written (${kindOf(error)}).`)
+    const kind = kindOf(error)
+    throw Object.assign(new Error(`An attempt at an exam task could not be read or written (${kind}).`), { name: kind })
   }
 }
 
 const dateOf = (value: unknown) => (value ? new Date(value as string) : null)
 
 /**
- * The attempts of one signed-in learner at tasks with exam items. Every statement names the learner. The deadline and the
- * end are checked in the statement that writes, so no answer slips in after them.
+ * The attempts of one signed-in learner at tasks with exam items. Every statement names the learner. Answers are written
+ * with the row locked, so none slips in after the deadline or the end, and of two at once the one given last stays.
  */
 export class PayloadItemAttempts {
   private readonly learnerId: number
@@ -107,6 +108,7 @@ export class PayloadItemAttempts {
       doc.part && doc.startedAt
         ? [
             {
+              answeredAt: (doc.answeredAt ?? {}) as AnsweredAt,
               answers: (doc.answers ?? {}) as GivenAnswers,
               asked: (doc.asked ?? []) as number[],
               deadline: dateOf(doc.deadline),
@@ -162,39 +164,47 @@ export class PayloadItemAttempts {
     return open?.id ?? null
   }
 
-  /** Adds answers to an open attempt in one statement; null when it is finished, over or not there. */
-  async save(id: number, changes: GivenAnswers, now: Date): Promise<null | { answers: GivenAnswers; deadline: Date | null }> {
-    const { rows } = await this.execute(sql`
-      UPDATE "exam_attempts" SET "answers" = coalesce("answers", '{}'::jsonb) || ${JSON.stringify(changes)}::jsonb, "updated_at" = now()
-      WHERE "id" = ${id} AND "learner_id" = ${this.learnerId} AND "kind" = 'items' AND "finished_at" IS NULL
-        AND ("deadline" IS NULL OR "deadline" >= ${earliestOpenDeadline(now).toISOString()}::timestamptz)
-      RETURNING "answers", "deadline"
-    `)
-    const row = rows[0]
-    return row ? { answers: row.answers as GivenAnswers, deadline: dateOf(row.deadline) } : null
+  /** Does something with an open attempt while nobody else can write it; null when it is finished or not there. */
+  private async whileLocked<T>(id: number, work: (tx: DrizzleExecutor, kept: KeptAnswers, deadline: Date | null) => Promise<T>): Promise<null | T> {
+    const drizzle = await this.drizzle()
+    return withoutAnswers(
+      drizzle.transaction(async (tx) => {
+        const { rows } = await tx.execute(sql`
+          SELECT "answers", "answered_at", "deadline" FROM "exam_attempts"
+          WHERE "id" = ${id} AND "learner_id" = ${this.learnerId} AND "kind" = 'items' AND "finished_at" IS NULL FOR UPDATE
+        `)
+        if (!rows[0]) return null
+        const { answered_at: answeredAt, answers, deadline } = rows[0]
+        return work(tx, { answeredAt: (answeredAt ?? {}) as AnsweredAt, answers: (answers ?? {}) as GivenAnswers }, dateOf(deadline))
+      }),
+    )
   }
 
-  /**
-   * Ends an open attempt and keeps what is right, with the last answers if they are in time. The row is locked
-   * meanwhile, so an answer from another window is either in the result or refused.
-   */
-  async finish(id: number, changes: GivenAnswers, grade: (answers: GivenAnswers) => ItemResults, now: Date): Promise<void> {
-    const drizzle = await this.drizzle()
-    await withoutAnswers(drizzle.transaction(async (tx) => {
-      const { rows } = await tx.execute(sql`
-        SELECT "answers", "deadline" FROM "exam_attempts"
-        WHERE "id" = ${id} AND "learner_id" = ${this.learnerId} AND "kind" = 'items' AND "finished_at" IS NULL FOR UPDATE
-      `)
-      if (!rows[0]) return
-      const deadline = dateOf(rows[0].deadline)
-      const saved = (rows[0].answers ?? {}) as GivenAnswers
-      const answers = isOver(deadline, now) ? saved : { ...saved, ...changes }
+  /** Keeps changes to an open attempt, and says what there is now; null when it is finished, over or not there. */
+  save(id: number, changes: Changes, now: Date): Promise<(KeptAnswers & { deadline: Date | null }) | null> {
+    return this.whileLocked(id, async (tx, before, deadline) => {
+      if (isOver(deadline, now)) return null
+      const kept = withChanges(before, changes)
+      if (Object.keys(changes).length > 0) {
+        await tx.execute(sql`
+          UPDATE "exam_attempts" SET "answers" = ${JSON.stringify(kept.answers)}::jsonb, "answered_at" = ${JSON.stringify(kept.answeredAt)}::jsonb, "updated_at" = now()
+          WHERE "id" = ${id}
+        `)
+      }
+      return { ...kept, deadline }
+    })
+  }
+
+  /** Ends an open attempt and keeps what is right, with the last changes if they are in time. */
+  async finish(id: number, changes: Changes, grade: (answers: GivenAnswers) => ItemResults, now: Date): Promise<void> {
+    await this.whileLocked(id, async (tx, before, deadline) => {
+      const { answeredAt, answers } = isOver(deadline, now) ? before : withChanges(before, changes)
       const end = deadline !== null && deadline < now ? deadline : now
       await tx.execute(sql`
-        UPDATE "exam_attempts" SET "answers" = ${JSON.stringify(answers)}::jsonb, "results" = ${JSON.stringify(grade(answers))}::jsonb,
-          "finished_at" = ${end.toISOString()}::timestamptz, "updated_at" = now()
+        UPDATE "exam_attempts" SET "answers" = ${JSON.stringify(answers)}::jsonb, "answered_at" = ${JSON.stringify(answeredAt)}::jsonb,
+          "results" = ${JSON.stringify(grade(answers))}::jsonb, "finished_at" = ${end.toISOString()}::timestamptz, "updated_at" = now()
         WHERE "id" = ${id}
       `)
-    }))
+    })
   }
 }

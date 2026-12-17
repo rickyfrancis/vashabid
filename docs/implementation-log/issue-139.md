@@ -23,6 +23,8 @@ See "Exam area" in `docs/architecture.md` and "Exam practice" in the glossary. I
 - **Attempts are a third kind in `exam-attempts`**, with the items asked, the answers, the deadline and what was right.
 - **The page of a task to begin does not show the task.** It is shown in an attempt, so "never seen before" is simply the first one.
 - **Answers go to a route, not to a server action**, with a time limit of 10 seconds. The answer to handing in is the result.
+- **The answer given last counts**, not the one that arrives last. Every change has a time, kept with the answer. The page holds
+  only what the server has not confirmed.
 - **On Today it is a source of the day's plan** like the others: the task stays for the day while it is there, unless another
   one is begun.
 - **Right answers are read from the database only for a finished attempt**, through #132's types without answers for the rest.
@@ -51,6 +53,10 @@ See "Exam area" in `docs/architecture.md` and "Exam practice" in the glossary. I
   up never comes.
 - **"No connection" has three faces**: refused at once, refused by the server, and no answer at all. Only the first is easy to
   test with `setOffline`. A request that hangs needs a time limit, and may still arrive after a newer one.
+- **One question instead of many cases.** The page first kept lists of answers that were unsaved, on their way or in doubt, and
+  each new way to fail slipped between them. Now it asks one thing: does the server have this change, or a newer one?
+- **A counter can't order the answers of two devices.** One that missed the last changes would number its newest answer too
+  low. The time can, if each page corrects its clock by the server's.
 - **`notFound()` in a server action takes the page away**, with everything typed into it.
 - **An error of drizzle holds every parameter of its statement**, and Next.js logs errors whole, those of pages too. So the
   repository lets only the kind of an error out, and the routes and the action answer with a result.

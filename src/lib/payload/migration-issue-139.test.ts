@@ -49,7 +49,7 @@ describe.skipIf(!url)('issue 139 migration: attempts with answers (real Postgres
       await admin.$client.end()
     }
     for (let index = 0; index < at; index++) await run(index, 'up')
-    await db.execute(sql`INSERT INTO "users" ("id", "email", "display_name", "role", "account_status") VALUES (1, 'a@example.com', 'A', 'learner', 'active')`)
+    await db.execute(sql`INSERT INTO "users" ("id", "email", "display_name", "role", "account_status") VALUES (1, 'a@example.com', 'A', 'learner', 'active'), (2, 'b@example.com', 'B', 'learner', 'active')`)
   }, 120_000)
 
   afterAll(async () => {
@@ -77,9 +77,18 @@ describe.skipIf(!url)('issue 139 migration: attempts with answers (real Postgres
     await attempt(2)
     await expect(attempt(2)).rejects.toThrow()
 
+    await db.execute(sql`
+      INSERT INTO "exam_profiles" ("learner_id", "shown", "ticked") VALUES (1, '["review", "lesen", "reading"]'::jsonb, '{"lesen": true, "review": true}'::jsonb), (2, null, null)
+    `)
+
     await run(at, 'down')
     expect(await schema()).toEqual(before)
     expect(await kept()).toEqual(rows)
+    // The site as it was knows no such entry of a day's plan.
+    expect((await db.execute(sql`SELECT "shown", "ticked" FROM "exam_profiles" ORDER BY "id"`)).rows).toEqual([
+      { shown: ['review', 'reading'], ticked: { review: true } },
+      { shown: null, ticked: null },
+    ])
 
     await run(at, 'up')
     expect(await schema()).toEqual(after)

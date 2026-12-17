@@ -21,6 +21,8 @@ export interface SuggestedTask {
 export interface ItemTaskOverview {
   /** Tasks with items that were wrong and are to be done again now, with how many. */
   again: (ListedItemTask & { items: number })[]
+  /** The tasks finished today. */
+  doneToday: number[]
   /** For each part, what was right in tasks the learner had never seen before. */
   firstTry: Partial<Record<ExamPart, FirstTry>>
   /** The attempts that are begun and not finished. */
@@ -59,6 +61,7 @@ export class ItemTaskService {
         const items = isOpen(task.id) ? 0 : dueItems(finished, task.id, size, siteDay(now)).length
         return items > 0 ? [{ ...task, items }] : []
       }),
+      doneToday: tasks.map(({ id }) => id).filter((id) => finished.some(({ day, task }) => task === id && day === siteDay(now))),
       firstTry: Object.fromEntries(this.parts.map((part) => [part, firstTry(finished, part)])),
       open: attempts.flatMap(({ finishedAt, id, part, task }) => (finishedAt === null && tasks.some((each) => each.id === task) ? [{ attempt: id, part }] : [])),
       tasks: offered,
@@ -67,13 +70,14 @@ export class ItemTaskService {
 
   /**
    * A task of the part that needs practice most: one that is begun, else one with something due again, else one never
-   * seen; null without tasks. `kept`, the one of the day's plan, stays while it is there, unless only others are begun.
+   * seen; null without tasks. `kept`, the one of the day's plan, stays while it is there, unless only others are begun;
+   * once it was done today, it stays even then.
    */
   async suggestion(now: Date, kept: null | SuggestedTask = null): Promise<null | SuggestedTask> {
-    const { again, firstTry: first, open, tasks: all } = await this.overview(now)
+    const { again, doneToday, firstTry: first, open, tasks: all } = await this.overview(now)
     const begun = all.slice(0, open.length)
     const tasks = begun.length > 0 ? begun : all
-    if (kept && tasks.some(({ id }) => id === kept.id)) return kept
+    if (kept && (tasks.some(({ id }) => id === kept.id) || doneToday.includes(kept.id))) return kept
     const offered = begun.length > 0 ? begun : [...again, ...tasks]
     const part = partToPractise(
       this.parts.flatMap((key) => {
@@ -154,7 +158,9 @@ export class ItemTaskService {
     const task = stored && (await this.findTask(stored.task))
     if (!stored || !task) return { kind: 'gone' }
     const saved = await this.attempts.save(stored.id, cleanChanges(changes, answerable(task), stored.asked), now)
-    return saved ? { answers: saved.answers, kind: 'open', msLeft: saved.deadline && msLeft(saved.deadline, now) } : { kind: 'finished' }
+    if (!saved) return { kind: 'finished' }
+    const { answeredAt, answers, deadline } = saved
+    return { answeredAt, answers, kind: 'open', msLeft: deadline && msLeft(deadline, now), now: now.getTime() }
   }
 
   /** Hands an attempt in, with the last answers if they are in time. False when there is none. */
@@ -209,7 +215,8 @@ const finishedAttempt = ({ finishedAt, number, part, results, task }: StoredItem
 const dueItems = (attempts: readonly FinishedAttempt[], task: number, size: number, today: Day): number[] =>
   Object.entries(againOn(attempts.filter((attempt) => attempt.task === task))).flatMap(([item, from]) => (from <= today && Number(item) < size ? [Number(item)] : []))
 
-const baseOf = ({ answers, asked, id, mode, number }: StoredItemAttempt, task: ExamTaskView) => ({
+const baseOf = ({ answeredAt, answers, asked, id, mode, number }: StoredItemAttempt, task: ExamTaskView) => ({
+  answeredAt,
   answers,
   id,
   isWhole: asked.length === task.items.length,

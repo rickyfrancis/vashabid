@@ -6,14 +6,20 @@ import type { Payload } from 'payload'
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { readExamBundle } from '@/lib/exam-import/bundle'
+import { kindOf } from '@/lib/error-kind'
 import { loadExamBundle } from '@/lib/exam-import/load'
 import { bundleCopy } from '@/lib/exam-import/test-support/bundle-copy'
 import { realPayload } from '@/lib/worter-import/test-support/real-payload'
 import { restApi, type ApiAccount } from '@/test/rest-api'
+import type { Changes, GivenAnswers } from './rules'
 import type { ItemTaskService } from './service'
 
 // Read when the collections are loaded.
 vi.hoisted(() => Object.assign(process.env, { API_RATE_LIMIT: '1000', SIGNUP_RATE_LIMIT: '1000' }))
+
+/** Answers as a page sends them, given at that time. */
+const given = (answers: GivenAnswers, at: Date): Changes =>
+  Object.fromEntries(Object.entries(answers).map(([item, answer]) => [item, { answer, at: at.getTime() }]))
 
 /** Exam tasks with exam items on the screen (#139), on a real Postgres with the example's reading tasks. */
 describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postgres)', () => {
@@ -46,7 +52,7 @@ describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postg
     expect(await service.suggestion(morning)).toBeNull()
     expect(await service.begin(1, 'practice', morning)).toBeNull()
     expect(await service.attempt(1, morning)).toBeNull()
-    expect(await service.save(1, { 0: 'a' }, morning)).toEqual({ kind: 'gone' })
+    expect(await service.save(1, given({ 0: 'a' }, morning), morning)).toEqual({ kind: 'gone' })
     expect(await service.finish(1, {}, morning)).toBe(false)
   })
 
@@ -89,8 +95,14 @@ describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postg
         [2, 'Was sollen die Mieter am 8. Mai machen?'],
       ])
 
-      expect(await service.save(id, { 0: 'richtig' }, morning)).toEqual({ answers: { 0: 'richtig' }, kind: 'open', msLeft: null })
-      expect(await service.save(id, { 1: 'b' }, morning)).toMatchObject({ answers: { 0: 'richtig', 1: 'b' } })
+      expect(await service.save(id, given({ 0: 'richtig' }, morning), morning)).toEqual({
+        answeredAt: { 0: morning.getTime() },
+        answers: { 0: 'richtig' },
+        kind: 'open',
+        msLeft: null,
+        now: morning.getTime(),
+      })
+      expect(await service.save(id, given({ 1: 'b' }, morning), morning)).toMatchObject({ answers: { 0: 'richtig', 1: 'b' } })
       expect((await service.attempt(id, morning))?.answers).toEqual({ 0: 'richtig', 1: 'b' })
 
       expect(await service.finish(id, {}, morning)).toBe(true)
@@ -104,15 +116,36 @@ describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postg
       })
     })
 
+    test('of two windows the answer given last counts, in whatever order they arrive', async () => {
+      const service = serviceOf(learner)
+      const id = await begin(learner, 'frei-1')
+      const [first, second, third] = ['01T10:00:01', '01T10:00:02', '01T10:00:03'].map(at)
+      const now = at('01T10:01:00')
+      await service.save(id, given({ 0: 'b', 1: 'a' }, second), now)
+      expect(await service.save(id, given({ 0: 'a', 2: 'c' }, first), now)).toMatchObject({
+        answeredAt: { 0: second.getTime(), 1: second.getTime(), 2: first.getTime() },
+        answers: { 0: 'b', 1: 'a', 2: 'c' },
+      })
+      // Emptied: what was there before does not come back.
+      await service.save(id, given({ 1: null }, third), now)
+      await service.save(id, given({ 1: 'a' }, second), now)
+      expect(await service.attempt(id, now)).toMatchObject({ answeredAt: { 1: third.getTime() }, answers: { 0: 'b', 1: null, 2: 'c' } })
+      await service.finish(id, given({ 0: 'a', 2: 'b' }, third), now)
+      await service.save(id, given({ 0: 'b' }, at('01T10:00:04')), now)
+      expect(await service.attempt(id, now)).toMatchObject({ answeredAt: { 0: third.getTime() }, answers: { 0: 'a', 1: null, 2: 'b' }, kind: 'finished' })
+    })
+
     test('an error of the database names no answer: such errors are logged whole', async () => {
       const { PayloadItemAttempts } = await import('./repository')
       const attempts = new PayloadItemAttempts({ id: learner.id }, async () => payload)
       const id = await begin(learner, 'beispiel-lesen-3')
       // Postgres takes no such character.
-      const answers = { 0: 'what I chose\u0000' }
+      const answers = given({ 0: 'what I chose\u0000' }, morning)
       for (const write of [() => attempts.save(id, answers, morning), () => attempts.finish(id, answers, () => ({}), morning)]) {
         const error: Error = await write().then(() => expect.fail('it was written'), (reason) => reason)
         expect(inspect(error, { depth: 10, showHidden: true })).not.toContain('what I chose')
+        // What the log names.
+        expect(kindOf(error)).toBe('22P05')
         expect(error.message).toBe('An attempt at an exam task could not be read or written (22P05).')
       }
       expect((await serviceOf(learner).attempt(id, morning))).toMatchObject({ answers: {}, kind: 'open' })
@@ -143,9 +176,9 @@ describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postg
     test('once checked, no answer is taken any more', async () => {
       const service = serviceOf(learner)
       const id = await begin(learner, 'beispiel-lesen-3')
-      await service.finish(id, { 0: 'richtig' }, morning)
-      expect(await service.save(id, { 0: 'falsch' }, morning)).toEqual({ kind: 'finished' })
-      expect(await service.finish(id, { 0: 'falsch' }, morning)).toBe(true)
+      await service.finish(id, given({ 0: 'richtig' }, morning), morning)
+      expect(await service.save(id, given({ 0: 'falsch' }, morning), morning)).toEqual({ kind: 'finished' })
+      expect(await service.finish(id, given({ 0: 'falsch' }, morning), morning)).toBe(true)
       expect(await service.attempt(id, morning)).toMatchObject({ checked: { 0: { given: 'richtig', isRight: false } } })
     })
 
@@ -173,7 +206,7 @@ describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postg
       expect(await service.task(ids['frei-4'], at('01T10:06:00'))).toMatchObject({ open: id })
 
       const answered = await begin(learner, 'frei-5')
-      await service.save(answered, { 0: 'a' }, morning)
+      await service.save(answered, given({ 0: 'a' }, morning), morning)
       expect(await service.task(ids['frei-5'], morning)).toMatchObject({ open: answered })
       expect(await begin(learner, 'frei-5', 'exam')).toBe(answered)
       expect(await service.attempt(answered, morning)).toMatchObject({ answers: { 0: 'a' }, mode: 'practice', msLeft: null })
@@ -183,7 +216,7 @@ describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postg
       const service = serviceOf(learner)
       await service.finish(await begin(learner, 'frei-5'), {}, morning)
       const again = await begin(learner, 'frei-5')
-      await service.save(again, { 0: 'a' }, morning)
+      await service.save(again, given({ 0: 'a' }, morning), morning)
       expect((await service.overview(morning)).tasks[0]).toMatchObject({ id: ids['frei-5'], timesDone: 1 })
       expect(await service.suggestion(morning)).toEqual({ id: ids['frei-5'], part: 'lesen-5' })
       expect(await service.suggestion(morning, { id: ids['frei-1'], part: 'lesen-1' })).toEqual({ id: ids['frei-5'], part: 'lesen-5' })
@@ -196,7 +229,7 @@ describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postg
     test('two windows answering different items at once lose nothing', async () => {
       const service = serviceOf(learner)
       const id = await begin(learner, 'frei-1')
-      await Promise.all([service.save(id, { 0: 'a' }, morning), service.save(id, { 1: 'b' }, morning), service.save(id, { 2: 'c' }, morning)])
+      await Promise.all([service.save(id, given({ 0: 'a' }, morning), morning), service.save(id, given({ 1: 'b' }, morning), morning), service.save(id, given({ 2: 'c' }, morning), morning)])
       expect((await service.attempt(id, morning))?.answers).toEqual({ 0: 'a', 1: 'b', 2: 'c' })
     })
 
@@ -204,7 +237,7 @@ describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postg
       const id = await begin(learner, 'beispiel-lesen-3')
       const stranger = serviceOf(other)
       expect(await stranger.attempt(id, morning)).toBeNull()
-      expect(await stranger.save(id, { 0: 'richtig' }, morning)).toEqual({ kind: 'gone' })
+      expect(await stranger.save(id, given({ 0: 'richtig' }, morning), morning)).toEqual({ kind: 'gone' })
       expect(await stranger.finish(id, {}, morning)).toBe(false)
       expect((await api.call('GET', 'exam-attempts', other)).body.docs).toEqual([])
       expect((await api.call('PATCH', `exam-attempts/${id}`, learner, { deadline: null })).status).toBe(403)
@@ -213,18 +246,18 @@ describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postg
 
     describe('what was wrong', () => {
       const day = (date: number) => at(`${String(date).padStart(2, '0')}T10:00:00`)
-      const doAgain = async (account: ApiAccount, key: string, answers: object, now: Date) => {
+      const doAgain = async (account: ApiAccount, key: string, answers: GivenAnswers, now: Date) => {
         const id = await serviceOf(account).begin(ids[key], 'again', now)
         if (id === null) return null
         const open = await serviceOf(account).attempt(id, now)
-        await serviceOf(account).finish(id, answers, now)
+        await serviceOf(account).finish(id, given(answers, now), now)
         return open?.items.map(({ number }) => number)
       }
 
       test('comes back three days later, only that, and after it was right once more after ten', async () => {
         const service = serviceOf(learner)
         const first = await begin(learner, 'frei-4', 'practice', day(1))
-        await service.finish(first, { 0: 'richtig', 1: 'richtig', 2: 'falsch' }, day(1))
+        await service.finish(first, given({ 0: 'richtig', 1: 'richtig', 2: 'falsch' }, day(1)), day(1))
 
         expect((await service.overview(day(3))).again).toEqual([])
         expect(await service.begin(ids['frei-4'], 'again', day(3))).toBeNull()
@@ -242,12 +275,12 @@ describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postg
         const service = serviceOf(learner)
         const { id: task, items } = await payload.findByID({ collection: 'exam-tasks', id: ids['frei-4'] })
         const open = await begin(learner, 'frei-4', 'practice', day(1))
-        await service.finish(await begin(other, 'frei-4', 'practice', day(1)), { 0: 'richtig', 1: 'falsch' }, day(1))
+        await service.finish(await begin(other, 'frei-4', 'practice', day(1)), given({ 0: 'richtig', 1: 'falsch' }, day(1)), day(1))
         // The admin refuses a published task with too few items, so it is done underneath.
         const { drizzle } = payload.db as unknown as { drizzle: { execute(query: unknown): Promise<unknown> } }
         await drizzle.execute(sql`DELETE FROM "exam_tasks_items" WHERE "_parent_id" = ${task} AND "_order" = 3`)
         try {
-          await service.finish(open, { 0: 'richtig', 1: 'falsch', 2: 'falsch' }, day(1))
+          await service.finish(open, given({ 0: 'richtig', 1: 'falsch', 2: 'falsch' }, day(1)), day(1))
           expect((await service.overview(day(1))).firstTry['lesen-4']).toMatchObject({ right: 2, total: 2 })
           expect((await serviceOf(other).overview(day(5))).again).toEqual([])
           expect(await serviceOf(other).task(task, day(5))).toMatchObject({ again: 0 })
@@ -258,9 +291,9 @@ describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postg
 
       test('only the items asked again take answers and are checked', async () => {
         const service = serviceOf(learner)
-        await service.finish(await begin(learner, 'frei-4', 'practice', day(1)), { 0: 'richtig' }, day(1))
+        await service.finish(await begin(learner, 'frei-4', 'practice', day(1)), given({ 0: 'richtig' }, day(1)), day(1))
         const id = await service.begin(ids['frei-4'], 'again', day(4))
-        await service.save(id, { 0: 'falsch', 1: 'falsch' }, day(4))
+        await service.save(id, given({ 0: 'falsch', 1: 'falsch' }, day(4)), day(4))
         await service.finish(id, {}, day(4))
         const finished = await service.attempt(id, day(4))
         expect(finished).toMatchObject({ answers: { 1: 'falsch' }, isWhole: false, mode: 'practice', repetition: true })
@@ -272,8 +305,8 @@ describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postg
       const service = serviceOf(learner)
       const none = { isEnough: false, right: 0, total: 0 }
       expect((await service.overview(morning)).firstTry).toEqual({ 'lesen-1': none, 'lesen-2': none, 'lesen-3': none, 'lesen-4': none, 'lesen-5': none })
-      await service.finish(await begin(learner, 'frei-4'), { 0: 'richtig', 1: 'richtig' }, morning)
-      await service.finish(await begin(learner, 'frei-4'), { 0: 'richtig', 1: 'falsch', 2: 'falsch' }, morning)
+      await service.finish(await begin(learner, 'frei-4'), given({ 0: 'richtig', 1: 'richtig' }, morning), morning)
+      await service.finish(await begin(learner, 'frei-4'), given({ 0: 'richtig', 1: 'falsch', 2: 'falsch' }, morning), morning)
       await begin(learner, 'frei-1')
       expect((await service.overview(morning)).firstTry).toMatchObject({ 'lesen-1': none, 'lesen-4': { isEnough: false, right: 1, total: 3 } })
       expect((await service.overview(morning)).tasks.find(({ id }) => id === ids['frei-4'])).toMatchObject({ timesDone: 1 })
@@ -283,7 +316,7 @@ describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postg
 
     test('for today there is a task of the part that needs it most, what is due first', async () => {
       const service = serviceOf(learner)
-      const done = async (key: string, answers: object, now: Date) => service.finish(await begin(learner, key, 'practice', now), answers, now)
+      const done = async (key: string, answers: GivenAnswers, now: Date) => service.finish(await begin(learner, key, 'practice', now), given(answers, now), now)
       // Nothing is known yet: the first part. Then the parts that are known least.
       expect(await service.suggestion(morning)).toEqual({ id: ids['frei-1'], part: 'lesen-1' })
       await done('frei-1', { 0: 'a', 1: 'c', 2: 'b', 3: 'b', 4: 'a' }, morning)
@@ -295,6 +328,11 @@ describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postg
       const ofThePlan = { id: ids['frei-1'], part: 'lesen-1' as const }
       expect(await service.suggestion(morning, ofThePlan)).toEqual(ofThePlan)
       expect(await service.suggestion(morning, { id: 999_999, part: 'lesen-1' })).not.toMatchObject({ id: 999_999 })
+      // Done today it stays as well, also when another one is begun. From another day it does not.
+      await begin(learner, 'frei-2')
+      expect(await service.suggestion(morning, ofThePlan)).toEqual(ofThePlan)
+      expect(await service.suggestion(at('02T10:00:00'), ofThePlan)).toEqual({ id: ids['frei-2'], part: 'lesen-2' })
+      await service.finish(await begin(learner, 'frei-2'), {}, morning)
       // Every task is done; three days later the wrong ones are due, and Teil 3 is known least of those.
       expect(await service.suggestion(at('04T10:00:00'))).toEqual({ id: ids['beispiel-lesen-3'], part: 'lesen-3' })
     })
@@ -304,9 +342,9 @@ describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postg
         const service = serviceOf(learner)
         const id = await begin(learner, 'frei-4', 'exam')
         expect(await service.attempt(id, at('01T10:02:00'))).toMatchObject({ kind: 'open', mode: 'exam', msLeft: 300_000 })
-        expect(await service.save(id, { 0: 'richtig' }, at('01T10:06:59'))).toMatchObject({ kind: 'open', msLeft: 1000 })
-        expect(await service.save(id, { 1: 'falsch' }, at('01T10:07:04'))).toMatchObject({ kind: 'open', msLeft: 0 })
-        expect(await service.save(id, { 2: 'falsch' }, at('01T10:07:06'))).toEqual({ kind: 'finished' })
+        expect(await service.save(id, given({ 0: 'richtig' }, at('01T10:06:59')), at('01T10:06:59'))).toMatchObject({ kind: 'open', msLeft: 1000 })
+        expect(await service.save(id, given({ 1: 'falsch' }, at('01T10:07:04')), at('01T10:07:04'))).toMatchObject({ kind: 'open', msLeft: 0 })
+        expect(await service.save(id, given({ 2: 'falsch' }, at('01T10:07:06')), at('01T10:07:06'))).toEqual({ kind: 'finished' })
         expect(await service.attempt(id, at('01T11:00:00'))).toMatchObject({
           checked: { 0: { isRight: true }, 1: { isRight: true }, 2: { given: null, isRight: false } },
           kind: 'finished',
@@ -317,8 +355,8 @@ describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postg
       test('handing in too late keeps what was saved, and nothing that comes with it', async () => {
         const service = serviceOf(learner)
         const id = await begin(learner, 'frei-4', 'exam')
-        await service.save(id, { 0: 'richtig' }, morning)
-        expect(await service.finish(id, { 1: 'falsch' }, at('01T10:07:10'))).toBe(true)
+        await service.save(id, given({ 0: 'richtig' }, morning), morning)
+        expect(await service.finish(id, given({ 1: 'falsch' }, at('01T10:07:10')), at('01T10:07:10'))).toBe(true)
         expect(await service.attempt(id, at('01T10:07:10'))).toMatchObject({ answers: { 0: 'richtig' }, checked: { 1: { given: null } } })
       })
 
@@ -336,7 +374,7 @@ describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postg
       test('an attempt nobody came back to is handed in by itself, as of its end', async () => {
         const service = serviceOf(learner)
         const id = await begin(learner, 'frei-4', 'exam')
-        await service.save(id, { 0: 'richtig' }, morning)
+        await service.save(id, given({ 0: 'richtig' }, morning), morning)
         const later = at('09T10:00:00')
         const overview = await service.overview(later)
         expect(overview.open).toEqual([])

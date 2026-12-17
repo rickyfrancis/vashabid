@@ -2465,6 +2465,18 @@ export interface ExamAttempt {
     | boolean
     | null;
   /**
+   * When each answer was given, in milliseconds, by item. An older one that arrives late does not replace it.
+   */
+  answeredAt?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
    * Right or not, by item. Only once it is finished: the learner can read this.
    */
   results?:
@@ -4523,6 +4535,7 @@ export interface ExamAttemptsSelect<T extends boolean = true> {
   finishedAt?: T;
   asked?: T;
   answers?: T;
+  answeredAt?: T;
   results?: T;
   updatedAt?: T;
   createdAt?: T;

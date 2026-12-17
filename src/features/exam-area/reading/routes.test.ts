@@ -1,8 +1,10 @@
 // @vitest-environment node
+import type { Payload } from 'payload'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import { POST } from '../../../../app/(frontend)/[locale]/exam/practise/reading/attempt/[attempt]/answers/route'
 import { GET } from '../../../../app/(frontend)/[locale]/exam/practise/reading/words/[slug]/route'
+import { PayloadItemAttempts } from '../item-tasks/repository'
 import { beginReading } from './actions'
 
 const { getSession, service } = vi.hoisted(() => ({
@@ -14,9 +16,9 @@ vi.mock('./service', () => ({ readingServiceFor: () => service }))
 
 /** What a page asks while it holds answers (#139): it is told why it was refused, and never sent elsewhere. */
 const learner = { profile: null, user: { accountStatus: 'active', features: ['exam'], id: 7, role: 'learner', uiLocale: 'en' } }
-const send = async (body: unknown, attempt = '11') => {
-  const request = new Request('http://localhost/x', { body: typeof body === 'string' ? body : JSON.stringify(body), method: 'POST' })
-  const response = await POST(request, { params: Promise.resolve({ attempt }) })
+const send = async (body: unknown, type = 'application/json') => {
+  const request = new Request('http://localhost/x', { body: typeof body === 'string' ? body : JSON.stringify(body), headers: { 'content-type': type }, method: 'POST' })
+  const response = await POST(request, { params: Promise.resolve({ attempt: '11' }) })
   return { body: await response.json(), caches: response.headers.get('cache-control'), status: response.status }
 }
 
@@ -59,9 +61,17 @@ test.each(['no json', 'null', '7'])('a body that is no answer is refused: %s', a
   expect(service.items.save).not.toHaveBeenCalled()
 })
 
+test('only JSON is taken, which no form of another site can send', async () => {
+  for (const type of ['text/plain', 'application/x-www-form-urlencoded', 'text/plain; application/json']) expect((await send({ answers: {} }, type)).status).toBe(415)
+  expect(service.items.save).not.toHaveBeenCalled()
+  expect((await send({ answers: {} }, 'application/json; charset=utf-8')).status).toBe(200)
+})
+
 test('when something breaks, the page is told so, and the log holds nothing of the answers', async () => {
   const log = vi.spyOn(console, 'error').mockImplementation(() => {})
-  const broken = Object.assign(new Error('Failed query: update … params: what I chose'), { cause: { code: '08006' }, params: ['what I chose'] })
+  const ofDrizzle = Object.assign(new Error('Failed query: update … params: what I chose'), { cause: { code: '08006' }, params: ['what I chose'] })
+  const payload = { db: { drizzle: { transaction: () => Promise.reject(ofDrizzle) } } } as unknown as Payload
+  const broken = await new PayloadItemAttempts({ id: 7 }, async () => payload).save(11, {}, new Date()).catch((error: unknown) => error)
   const failed = { body: { kind: 'failed' }, caches: 'private, no-store', status: 500 }
 
   service.items.save.mockRejectedValueOnce(broken)

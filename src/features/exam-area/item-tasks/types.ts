@@ -1,6 +1,6 @@
 import type { ExamPart, ExamTopic } from '@/features/exam/parts'
 import type { ExamExplanation, ExamItemView, ExamTaskView } from '@/features/exam/types'
-import type { AttemptMode, GivenAnswers } from './rules'
+import type { AttemptMode, KeptAnswers } from './rules'
 
 /** An exam task with exam items, as a list names it. */
 export interface ListedItemTask {
@@ -32,8 +32,7 @@ export interface CheckedItem {
   right: string
 }
 
-interface AttemptBase {
-  answers: GivenAnswers
+interface AttemptBase extends KeptAnswers {
   id: number
   /** Whether every item of the task is asked. */
   isWhole: boolean
@@ -49,7 +48,14 @@ export type AttemptView =
   | (AttemptBase & { kind: 'open'; msLeft: null | number })
 
 /** What became of answers that were sent. `finished`: they came too late, or another window has handed in. */
-export type SavedAnswers = { answers: GivenAnswers; kind: 'open'; msLeft: null | number } | { kind: 'finished' | 'gone' }
+export type SavedAnswers =
+  | (KeptAnswers & {
+      kind: 'open'
+      msLeft: null | number
+      /** The server's time in ms. */
+      now: number
+    })
+  | { kind: 'finished' | 'gone' }
 
 /** What the server answers to the page of an attempt. Handing in is answered with the result, which each part shapes itself. */
 export type AttemptReply<Result> = { kind: 'result'; result: Result } | { kind: 'signed-out' | 'switched-off' } | SavedAnswers

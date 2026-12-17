@@ -15,8 +15,9 @@ export function clockOf(ms: number): string {
 }
 
 const sendingTexts = { failed: 'notSaved', saved: 'saved', saving: 'saving' } as const
-/** Why the server takes nothing at the moment. The page keeps what is on it and goes on asking. */
+/** Why the server takes nothing at the moment. The page keeps what is on it and goes on asking; after the end, for the result. */
 const refusalTexts = { gone: 'gone', 'signed-out': 'sessionEnded', 'switched-off': 'switchedOff' } as const
+const refusalTextsAfterTheEnd = { gone: 'timeOverGone', 'signed-out': 'timeOverSignedOut', 'switched-off': 'timeOverSwitchedOff' } as const
 
 export function AttemptClock({ left }: { left: number }) {
   const t = useTranslations('ExamItems')
@@ -31,15 +32,15 @@ export function AttemptClock({ left }: { left: number }) {
 }
 
 /** Below the items: how far one is, whether the answers are kept, and the way to the result. */
-export function EndAttempt({ answered, ending, isTimeUp, mode, onEnd, sending, tooLate, total }: {
+export function EndAttempt({ answered, ending, isTimeUp, mayBeLate, mode, onEnd, sending, total }: {
   answered: number
   ending: Ending
   isTimeUp: boolean
+  /** Once nothing is taken any more: how many answers the server has not confirmed. */
+  mayBeLate: null | number
   mode: AttemptMode
   onEnd: () => void
   sending: Sending
-  /** Once nothing is taken any more: how many answers did not arrive. */
-  tooLate: null | number
   total: number
 }) {
   const t = useTranslations('ExamItems')
@@ -51,14 +52,24 @@ export function EndAttempt({ answered, ending, isTimeUp, mode, onEnd, sending, t
   const question = useRef<HTMLParagraphElement>(null)
   const button = useRef<HTMLButtonElement>(null)
   const asksAboutMissing = isAsking && missing > 0 && !isTimeUp
-  const hasAsked = useRef(false)
+  const hasPressed = useRef(false)
 
-  // The button that was pressed is gone: the focus goes to the question, and to the button again after a "no".
+  // The button that was pressed is gone: the focus goes to the question, and to the button again after a "no". Where the
+  // question goes because the last item was answered, the focus stays there.
   useEffect(() => {
+    if (!hasPressed.current) return
+    hasPressed.current = false
     if (asksAboutMissing) question.current?.focus()
-    else if (hasAsked.current) button.current?.focus()
-    hasAsked.current = asksAboutMissing
+    else button.current?.focus()
   }, [asksAboutMissing])
+  if (isAsking && missing === 0) setIsAsking(false)
+
+  function ask(asks: boolean) {
+    hasPressed.current = true
+    setIsAsking(asks)
+  }
+
+  const late = mayBeLate ? <p>{t('mayBeLate', { count: mayBeLate })}</p> : null
 
   return (
     <div className="space-y-3 rounded-2xl border border-border bg-surface p-4">
@@ -71,22 +82,28 @@ export function EndAttempt({ answered, ending, isTimeUp, mode, onEnd, sending, t
       </div>
       {refusal ? (
         <div className="space-y-2" role="alert">
-          <p className="font-semibold text-error dark:text-accent-300">{t(refusalTexts[refusal])}</p>
+          <p className="font-semibold text-error dark:text-accent-300">{t((isTimeUp ? refusalTextsAfterTheEnd : refusalTexts)[refusal])}</p>
+          {late}
           {refusal === 'signed-out' ? <SignInInNewTab /> : null}
         </div>
       ) : null}
       {isTimeUp ? (
-        <p className="font-semibold text-foreground" role="alert">{tooLate === null ? t('timeOver') : t('timeOverWaiting', { count: tooLate })}</p>
+        refusal ? null : (
+          <div className="space-y-2 font-semibold text-foreground" role="alert">
+            <p>{t(mayBeLate === null ? 'timeOver' : 'timeOverWaiting')}</p>
+            {late}
+          </div>
+        )
       ) : asksAboutMissing ? (
         <div className="space-y-3">
           <p className="font-semibold text-foreground focus:outline-none" ref={question} tabIndex={-1}>{t(isExam ? 'missingHandIn' : 'missingCheck', { count: missing })}</p>
           <div className="flex flex-wrap gap-2">
             <Button disabled={isRunning} onClick={onEnd} size="lg">{t(isExam ? 'yesHandIn' : 'yesCheck')}</Button>
-            <Button onClick={() => setIsAsking(false)} size="lg" variant="secondary">{t('no')}</Button>
+            <Button onClick={() => ask(false)} size="lg" variant="secondary">{t('no')}</Button>
           </div>
         </div>
       ) : (
-        <Button className="w-full" disabled={isRunning} onClick={() => (missing > 0 ? setIsAsking(true) : onEnd())} ref={button} size="lg">
+        <Button className="w-full" disabled={isRunning} onClick={() => (missing > 0 ? ask(true) : onEnd())} ref={button} size="lg">
           {isRunning ? t(isExam ? 'handingIn' : 'checking') : t(isExam ? 'handIn' : 'check')}
         </Button>
       )}

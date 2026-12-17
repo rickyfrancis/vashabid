@@ -1,6 +1,6 @@
 import type { ExamPart } from '@/features/exam/parts'
 import type { WordDetailRelatedWordViewModel } from '@/features/words/types'
-import type { AttemptMode, GivenAnswers } from '../item-tasks/rules'
+import type { AttemptMode, KeptAnswers } from '../item-tasks/rules'
 import type { AskedItem, CheckedItem } from '../item-tasks/types'
 import type { TextPiece } from './text-pieces'
 
@@ -13,8 +13,7 @@ export interface ReadingText {
   pieces: TextPiece[]
 }
 
-interface ReadingAttemptBase {
-  answers: GivenAnswers
+interface ReadingAttemptBase extends KeptAnswers {
   id: number
   /** Whether every item of the task is asked. */
   isWhole: boolean

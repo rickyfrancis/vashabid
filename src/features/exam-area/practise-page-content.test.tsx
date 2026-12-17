@@ -16,7 +16,7 @@ vi.mock('@/features/i18n/navigation', () => ({
   ),
 }))
 
-const noReading: ItemTaskOverview = { again: [], firstTry: {}, open: [], tasks: [] }
+const noReading: ItemTaskOverview = { again: [], doneToday: [], firstTry: {}, open: [], tasks: [] }
 const show = (tasks: PractisedSpeakingTask[], locale: 'bn' | 'en' = 'en', reading = noReading) =>
   render(
     <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">

@@ -263,7 +263,7 @@ test('requests that hang cost no answer, and one that misses the end is shown as
 
   await hang(page)
   await option.check()
-  await expect(page.getByText(/Time is up\. 1 answer did not arrive in time and does not count\./)).toBeVisible({ timeout: 25_000 })
+  await expect(page.getByText('1 answer may not have arrived in time.')).toBeVisible({ timeout: 25_000 })
   await expect(page.getByText(/tries again/)).toHaveCount(0)
   await page.unroute(ANSWERS)
   await expect(page.getByRole('heading', { name: '1 of 2 right' })).toBeVisible({ timeout: 20_000 })

@@ -25,6 +25,8 @@ async function answer(request: Request, attempt: string): Promise<Response> {
   const { refused, session } = await featureSession('exam')
   if (!session) return privateJson({ kind: refused } satisfies AttemptReply<never>, 404)
 
+  // A form on another site can send text, but not this.
+  if (!/^application\/json\s*(;|$)/i.test(request.headers.get('content-type') ?? '')) return privateJson(null, 415)
   const sent: unknown = await request.json().catch(() => null)
   if (typeof sent !== 'object' || sent === null) return privateJson(null, 400)
   const { answers, end } = sent as { answers?: unknown; end?: unknown }

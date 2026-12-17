@@ -14,6 +14,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   ALTER TABLE "exam_attempts" ADD COLUMN "finished_at" timestamp(3) with time zone;
   ALTER TABLE "exam_attempts" ADD COLUMN "asked" jsonb;
   ALTER TABLE "exam_attempts" ADD COLUMN "answers" jsonb;
+  ALTER TABLE "exam_attempts" ADD COLUMN "answered_at" jsonb;
   ALTER TABLE "exam_attempts" ADD COLUMN "results" jsonb;
   CREATE UNIQUE INDEX "learner_task_day_attemptNumber_idx" ON "exam_attempts" USING btree ("learner_id","task_id","day","attempt_number");`)
 }
@@ -21,6 +22,8 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
 export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
   // Attempts with answers have no place in the schema before; the generated statements would fail on them.
   await db.execute(sql`DELETE FROM "exam_attempts" WHERE "kind" = 'items';`)
+  // Nor does the site as it was know a reading task in the plan for the day.
+  await db.execute(sql`UPDATE "exam_profiles" SET "shown" = "shown" - 'lesen', "ticked" = "ticked" - 'lesen';`)
   await db.execute(sql`
    ALTER TABLE "exam_attempts" ALTER COLUMN "kind" SET DATA TYPE text;
   DROP TYPE "public"."enum_exam_attempts_kind";
@@ -36,6 +39,7 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   ALTER TABLE "exam_attempts" DROP COLUMN "finished_at";
   ALTER TABLE "exam_attempts" DROP COLUMN "asked";
   ALTER TABLE "exam_attempts" DROP COLUMN "answers";
+  ALTER TABLE "exam_attempts" DROP COLUMN "answered_at";
   ALTER TABLE "exam_attempts" DROP COLUMN "results";
   DROP TYPE "public"."enum_exam_attempts_part";
   DROP TYPE "public"."enum_exam_attempts_mode";`)

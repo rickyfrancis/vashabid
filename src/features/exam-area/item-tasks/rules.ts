@@ -11,6 +11,22 @@ export type AttemptMode = (typeof attemptModes)[number]
 
 /** Answers by item; null for one that was emptied again. */
 export type GivenAnswers = Record<string, null | string>
+/** When each answer was given, in ms. */
+export type AnsweredAt = Record<string, number>
+/** The answers of an attempt as the server has them. */
+export interface KeptAnswers {
+  answeredAt: AnsweredAt
+  answers: GivenAnswers
+}
+/**
+ * An answer as a page gives it. `at` is when, by the server's clock, and always more than any `at` the page knows for
+ * this item. So among two windows and requests that arrive late, the answer given last counts.
+ */
+export interface Change {
+  answer: null | string
+  at: number
+}
+export type Changes = Record<string, Change>
 /** Whether each item that was asked is right. */
 export type ItemResults = Record<string, boolean>
 
@@ -34,27 +50,45 @@ export function acceptedAnswers(item: ExamItemView, { part, targets }: Pick<Answ
 }
 
 /** Of what the browser sends, the answers that can be ones to the items of this attempt. */
-export function cleanChanges(sent: unknown, task: AnswerableTask, asked: readonly number[]): GivenAnswers {
+export function cleanChanges(sent: unknown, task: AnswerableTask, asked: readonly number[]): Changes {
   if (typeof sent !== 'object' || sent === null || Array.isArray(sent)) return {}
-  const changes = sent as Record<string, unknown>
   return Object.fromEntries(
     asked.flatMap((index) => {
       const item = task.items[index]
-      const answer = changes[index]
-      if (!item || answer === undefined) return []
-      return answer === null || acceptedAnswers(item, task).includes(answer as string) ? [[String(index), answer as null | string]] : []
+      const { answer, at } = ((sent as Record<string, unknown>)[index] ?? {}) as Partial<Change>
+      if (!item || answer === undefined || !Number.isSafeInteger(at) || at! <= 0) return []
+      return answer === null || acceptedAnswers(item, task).includes(answer) ? [[String(index), { answer, at: at! }]] : []
     }),
   )
 }
+
+/** What the server has after these changes: an older one than it has does not replace anything. */
+export function withChanges({ answeredAt, answers }: KeptAnswers, changes: Changes): KeptAnswers {
+  const newer = Object.entries(changes).filter(([item, { at }]) => at >= (answeredAt[item] ?? 0))
+  return {
+    answeredAt: { ...answeredAt, ...Object.fromEntries(newer.map(([item, { at }]) => [item, at])) },
+    answers: { ...answers, ...Object.fromEntries(newer.map(([item, { answer }]) => [item, answer])) },
+  }
+}
+
+/** The changes that the server still has to get: it has neither exactly them nor newer ones. */
+export function notKept(changes: Changes, { answeredAt, answers }: KeptAnswers): Changes {
+  return Object.fromEntries(
+    Object.entries(changes).filter(([item, { answer, at }]) => {
+      const keptAt = answeredAt[item] ?? 0
+      return keptAt < at || (keptAt === at && answers[item] !== answer)
+    }),
+  )
+}
+
+/** Of the changes a page made, the answers the result was not made with, unless a newer one took their place. */
+export const notCounted = (changes: Changes, result: KeptAnswers): GivenAnswers =>
+  Object.fromEntries(Object.entries(notKept(changes, result)).flatMap(([item, { answer }]) => (answer === (result.answers[item] ?? null) ? [] : [[item, answer]])))
 
 /** An item without an answer is wrong, as in the exam. One that the task does not have any more is neither. */
 export function graded(asked: readonly number[], rightAnswers: readonly string[], given: GivenAnswers): ItemResults {
   return Object.fromEntries(asked.filter((index) => index < rightAnswers.length).map((index) => [index, hoerenLesenPoints([rightAnswers[index]], [given[index]]) === 1]))
 }
-
-/** Of the answers somebody gave, those the result was not made with. */
-export const notCounted = (given: GivenAnswers, counted: GivenAnswers): GivenAnswers =>
-  Object.fromEntries(Object.entries(given).filter(([item, answer]) => answer !== (counted[item] ?? null)))
 
 /**
  * The minutes for one task under exam conditions. The exam gives 45 minutes for all of *Lesen*; how they are shared out
@@ -79,8 +113,7 @@ export function deadlineFor(part: ExamPart, begun: Date): Date {
 
 export const msLeft = (deadline: Date, now: Date): number => Math.max(0, deadline.getTime() - now.getTime())
 
-/** The earliest deadline that still takes answers now. */
-export const earliestOpenDeadline = (now: Date): Date => new Date(now.getTime() - GRACE_MS)
-export const isOver = (deadline: Date | null, now: Date): boolean => deadline !== null && deadline < earliestOpenDeadline(now)
+/** Whether answers are refused: the time is over, and the grace too. */
+export const isOver = (deadline: Date | null, now: Date): boolean => deadline !== null && deadline.getTime() + GRACE_MS < now.getTime()
 /** Whether the end of the time ended an attempt, and not the learner. */
 export const endedByTime = (deadline: Date | null, finished: Date): boolean => deadline !== null && finished.getTime() > deadline.getTime() - GRACE_MS

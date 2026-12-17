@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 
-import { GRACE_MS, type GivenAnswers } from './rules'
+import { GRACE_MS, notKept, type Changes, type GivenAnswers, type KeptAnswers } from './rules'
 import type { AttemptReply } from './types'
 
 /** What is known of the answers on the page; the last three are why the server refuses them. */
@@ -13,99 +13,102 @@ const TICK_MS = 250
 const RETRY_MS = 3000
 
 /**
- * An open attempt on this page (#139). Every answer goes to the server as it is given; what did not get there stays here
- * and is sent again. The server holds the time: it says how much is left when the page opens, with every answer and when
- * somebody comes back to the page. At the end the attempt is handed in, again and again until that has worked.
+ * An open attempt on this page (#139). The server says what the answers are. The page only keeps the changes made here
+ * that the server has not confirmed, each with the time it was made at, and sends them until it has: it has exactly that
+ * change then, or a newer one from elsewhere. So it doesn't matter which requests fail, hang or arrive late.
+ *
+ * The server holds the time too: it says how much is left when the page opens, with every answer and when somebody comes
+ * back to the page. At the end the attempt is handed in, again and again until that has worked.
  *
  * One request is on its way at a time. `ask` has to give it up when its signal says so.
  */
-export function useAttempt<Result>({ answers: kept, ask, msLeft, onResult, onTimed }: {
-  answers: GivenAnswers
-  /** Sends answers, with `end` to hand in. */
-  ask: (answers: GivenAnswers, end: boolean, signal: AbortSignal) => Promise<AttemptReply<Result>>
+export function useAttempt<Result>({ ask, kept, msLeft, onResult, onTimed }: {
+  /** Sends changes, with `end` to hand in. */
+  ask: (changes: Changes, end: boolean, signal: AbortSignal) => Promise<AttemptReply<Result>>
+  kept: KeptAnswers
   msLeft: null | number
-  /** `sent`: the answers given here that the server had not confirmed. They may be in the result or not. */
-  onResult: (result: Result, sent: GivenAnswers) => void
+  /** `unconfirmed`: the changes made here that the server had not confirmed. They may be in the result or not. */
+  onResult: (result: Result, unconfirmed: Changes) => void
   /** Another window has begun it under exam conditions. */
   onTimed: () => void
 }) {
-  const [answers, setAnswers] = useState(kept)
+  const [answers, setAnswers] = useState(kept.answers)
   const [sending, setSending] = useState<Sending>('saved')
   const [ending, setEnding] = useState<Ending>('no')
+  const [failures, setFailures] = useState(0)
   const [left, setLeft] = useState(msLeft)
-  const [tooLate, setTooLate] = useState<null | number>(null)
-  const unsaved = useRef<GivenAnswers>({})
-  /** The newest answers to items of requests that were given up: such a request may still arrive, after a newer one. */
-  const doubtful = useRef<GivenAnswers>({})
+  const [mayBeLate, setMayBeLate] = useState<null | number>(null)
+  const unconfirmed = useRef<Changes>({})
+  const answeredAt = useRef(kept.answeredAt)
+  /** How far the server's clock is ahead of this device's. */
+  const ahead = useRef(0)
   const request = useRef<{ controller: AbortController; isEnd: boolean } | null>(null)
-  const retryAtOnce = useRef(false)
   const endsAt = useRef<null | number>(null)
   const lastEnd = useRef(-Infinity)
 
-  const unconfirmed = () => ({ ...doubtful.current, ...unsaved.current })
+  const waiting = () => Object.keys(unconfirmed.current).length
+  const isOver = () => endsAt.current !== null && endsAt.current <= Date.now()
 
   /** Null when another request has taken the place of this one. */
-  async function exchange(sent: GivenAnswers, isEnd: boolean): Promise<'failed' | AttemptReply<Result> | null> {
+  async function exchange(isEnd: boolean): Promise<'failed' | AttemptReply<Result> | null> {
     request.current?.controller.abort()
     const mine = { controller: new AbortController(), isEnd }
     request.current = mine
-    retryAtOnce.current = false
-    let reply: 'failed' | AttemptReply<Result>
-    try {
-      reply = await ask(sent, isEnd, mine.controller.signal)
-    } catch {
-      reply = 'failed'
-      for (const item of Object.keys(sent)) doubtful.current[item] = unconfirmed()[item] ?? sent[item]
-    }
+    const reply = await ask(unconfirmed.current, isEnd, mine.controller.signal).catch(() => 'failed' as const)
     if (request.current !== mine) return null
     request.current = null
     return reply
   }
 
-  async function send(): Promise<void> {
-    if (request.current) return
-    const sent = { ...unsaved.current }
-    // Counted from before the request, so that this page never believes it has more time than the server gives.
-    const asked = Date.now()
-    const reply = await exchange(sent, false)
-    if (reply === null) return
-    if (reply === 'failed') {
-      if (retryAtOnce.current) return send()
-      return setSending('failed')
-    }
-    // Too late, or handed in from another window.
-    if (reply.kind === 'finished' || reply.kind === 'result') return end()
-    if (reply.kind !== 'open') return setSending(reply.kind)
-
-    for (const [item, answer] of Object.entries(sent)) if (unsaved.current[item] === answer) delete unsaved.current[item]
-    for (const [item, answer] of Object.entries(doubtful.current)) if ((reply.answers[item] ?? null) !== answer) unsaved.current[item] = answer
-    endsAt.current = reply.msLeft === null ? null : asked + reply.msLeft
-    setAnswers({ ...reply.answers, ...unsaved.current })
-    if (reply.msLeft !== null && msLeft === null) onTimed()
-    if (Object.keys(unsaved.current).length > 0) return send()
-    setSending('saved')
+  /** It didn't work: after a pause the page asks again. */
+  function pause(why: Sending) {
+    setSending(why === 'failed' && waiting() === 0 ? 'saved' : why)
+    setFailures((count) => count + 1)
   }
 
-  async function end(): Promise<void> {
-    if (request.current?.isEnd) return
+  /** `anew` gives up a request that is on its way. */
+  async function send(anew = false): Promise<void> {
+    if ((request.current && !anew) || isOver()) return
+    const sent = unconfirmed.current
+    if (waiting() > 0) setSending((now) => (now === 'saved' ? 'saving' : now))
+    // Counted from before the request, so that this page never believes it has more time than the server gives.
+    const asked = Date.now()
+    const reply = await exchange(false)
+    if (reply === null) return
+    if (reply === 'failed') return pause('failed')
+    // Too late, or handed in from another window.
+    if (reply.kind === 'finished' || reply.kind === 'result') return end()
+    if (reply.kind !== 'open') return pause(reply.kind)
+
+    answeredAt.current = reply.answeredAt
+    ahead.current = reply.now - asked
+    endsAt.current = reply.msLeft === null ? null : asked + reply.msLeft
+    const open = notKept(unconfirmed.current, reply)
+    unconfirmed.current = open
+    setAnswers({ ...reply.answers, ...answersOf(open) })
+    if (reply.msLeft !== null && msLeft === null) onTimed()
+    if (waiting() === 0) return setSending('saved')
+    // What was changed meanwhile goes at once; what the server did not take waits.
+    if (Object.entries(open).some(([item, change]) => sent[item] !== change)) return send()
+    pause('failed')
+  }
+
+  async function end(anew = false): Promise<void> {
+    if (request.current?.isEnd && !anew) return
     lastEnd.current = Date.now()
     setEnding('running')
-    const reply = await exchange(unconfirmed(), true)
+    const reply = await exchange(true)
     if (reply === null) return
-    if (reply === 'failed') {
-      if (retryAtOnce.current) return end()
-      return setEnding('failed')
-    }
-    if (reply.kind === 'result') return onResult(reply.result, unconfirmed())
-    setEnding('no')
-    if (reply.kind !== 'open' && reply.kind !== 'finished') setSending(reply.kind)
+    if (reply !== 'failed' && reply.kind === 'result') return onResult(reply.result, unconfirmed.current)
+    const why = reply === 'failed' || reply.kind === 'open' || reply.kind === 'finished' ? 'failed' : reply.kind
+    setEnding(why === 'failed' ? 'failed' : 'no')
+    pause(why)
   }
 
   const sync = useEffectEvent(() => void send())
   const reconnect = useEffectEvent(() => {
-    if (!request.current) return void send()
-    retryAtOnce.current = true
-    request.current.controller.abort()
+    lastEnd.current = -Infinity
+    void (request.current?.isEnd ? end(true) : send(true))
   })
   const look = useEffectEvent(() => {
     if (endsAt.current === null) return
@@ -113,7 +116,7 @@ export function useAttempt<Result>({ answers: kept, ask, msLeft, onResult, onTim
     setLeft(Math.max(0, endsAt.current - now))
     if (endsAt.current > now) return
     // From here on the server takes nothing any more.
-    if (now > endsAt.current + GRACE_MS) setTooLate(Object.keys(unsaved.current).length)
+    if (now > endsAt.current + GRACE_MS) setMayBeLate(waiting())
     if (now - lastEnd.current >= RETRY_MS) void end()
   })
 
@@ -137,19 +140,17 @@ export function useAttempt<Result>({ answers: kept, ask, msLeft, onResult, onTim
     return () => clearInterval(timer)
   }, [hasClock])
 
-  const mustRetry = sending !== 'saved' && sending !== 'saving'
   useEffect(() => {
-    if (!mustRetry) return
-    const timer = setInterval(sync, RETRY_MS)
-    return () => clearInterval(timer)
-  }, [mustRetry])
+    if (failures === 0) return
+    const timer = setTimeout(sync, RETRY_MS)
+    return () => clearTimeout(timer)
+  }, [failures])
 
   return {
     answer(index: number, answer: null | string) {
-      unsaved.current[index] = answer
-      if (index in doubtful.current) doubtful.current[index] = answer
+      const at = Math.max(Date.now() + ahead.current, (answeredAt.current[index] ?? 0) + 1, (unconfirmed.current[index]?.at ?? 0) + 1)
+      unconfirmed.current = { ...unconfirmed.current, [index]: { answer, at } }
       setAnswers((current) => ({ ...current, [index]: answer }))
-      if (!mustRetry) setSending('saving')
       void send()
     },
     answers,
@@ -157,8 +158,10 @@ export function useAttempt<Result>({ answers: kept, ask, msLeft, onResult, onTim
     ending,
     isTimeUp: left === 0,
     left,
+    /** Once nothing is taken any more: how many answers the server has not confirmed. */
+    mayBeLate,
     sending,
-    /** Once nothing is taken any more: how many answers did not arrive. */
-    tooLate,
   }
 }
+
+const answersOf = (changes: Changes): GivenAnswers => Object.fromEntries(Object.entries(changes).map(([item, { answer }]) => [item, answer]))

@@ -8,20 +8,50 @@ import { ReadingScreen } from './reading-screen'
 import type { ReadingAttemptView } from './types'
 
 const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }))
-/** The server behind `fetch`: what it does with answers, with handing in, and with a word. */
+/**
+ * The server behind `fetch`. What it has is in `kept`: for each item the answer given last, however late others arrive.
+ * `save` and `finish` see the answers and can answer something else, or not at all.
+ */
 const save = vi.fn()
 const finish = vi.fn()
 const wordMeaning = vi.fn()
+let kept: { answeredAt: Record<string, number>; answers: Record<string, null | string>; msLeft: null | number }
+/** How far the server's clock is ahead of this device's. */
+let ahead = 0
+type Sent = Record<string, { answer: null | string; at: number }>
+/** What was sent with each request, as it was sent. */
+let sent: Sent[]
+
+function arrive(changes: Sent) {
+  for (const [item, { answer, at }] of Object.entries(changes)) {
+    if (at < (kept.answeredAt[item] ?? 0)) continue
+    kept.answers[item] = answer
+    kept.answeredAt[item] = at
+  }
+}
+/** Somebody answers on another device, now. */
+const elsewhere = (answers: Record<string, null | string>) => arrive(changed(answers, Date.now() + ahead))
+const changed = (answers: Record<string, null | string>, at: number): Sent => Object.fromEntries(Object.entries(answers).map(([item, answer]) => [item, { answer, at }]))
+
 /** A request nobody ever answers. The page can only give it up. */
 const hangs = () => new Promise<never>(() => {})
 async function server(url: string, init: RequestInit = {}) {
   const word = /^\/(?:en|bn)\/exam\/practise\/reading\/words\/(.+)$/.exec(url)
   const attempt = /^\/(?:en|bn)\/exam\/practise\/reading\/attempt\/(\d+)\/answers$/.exec(url)
   if (!word && !attempt) throw new Error(`asked for ${url}`)
-  const { answers, end } = word ? {} as Record<string, never> : JSON.parse(String(init.body))
-  const work: Promise<unknown> = word ? wordMeaning(word[1]) : end ? finish(Number(attempt![1]), answers) : save(Number(attempt![1]), answers)
+  const work = async (): Promise<unknown> => {
+    if (word) return wordMeaning(word[1])
+    const { answers, end } = JSON.parse(String(init.body)) as { answers: Sent; end: boolean }
+    sent.push(answers)
+    const plain = Object.fromEntries(Object.entries(answers).map(([item, { answer }]) => [item, answer]))
+    if (end) return finish(Number(attempt![1]), plain)
+    const other: unknown = await save(Number(attempt![1]), plain)
+    if (other !== undefined) return other
+    arrive(answers)
+    return { ...structuredClone(kept), kind: 'open', now: Date.now() + ahead }
+  }
   const givenUp = new Promise<never>((_, reject) => init.signal?.addEventListener('abort', () => reject(new DOMException('given up', 'AbortError'))))
-  const reply = await Promise.race([work, givenUp])
+  const reply = await Promise.race([work(), givenUp])
   return reply instanceof Response ? reply : Response.json(reply)
 }
 
@@ -35,6 +65,7 @@ type Open = Extract<ReadingAttemptView, { kind: 'open' }>
 type Finished = Extract<ReadingAttemptView, { kind: 'finished' }>
 
 const letter: Open = {
+  answeredAt: {},
   answers: {},
   id: 11,
   isWhole: true,
@@ -84,13 +115,13 @@ const ui = (attempt: ReadingAttemptView, locale: 'bn' | 'en' = 'en') => (
 const resultOf = (attempt: Finished) => ({ kind: 'result', result: { attempt, nextTaskId: 9 } })
 const noConnection = () => Promise.reject(new TypeError('Failed to fetch'))
 
-/** A server that keeps what it is sent. */
-function keeping(msLeft: null | number = null, kept: object = {}) {
-  save.mockImplementation(async (_id: number, changes: object) => {
-    kept = { ...kept, ...changes }
-    return { answers: kept, kind: 'open', msLeft }
-  })
+/** A server that keeps what it is sent, and has these answers already. */
+function keeping(msLeft: null | number = null, answers: Record<string, null | string> = kept.answers) {
+  kept = { answeredAt: { ...Object.fromEntries(Object.keys(answers).map((item) => [item, 1])), ...kept.answeredAt }, answers: { ...answers }, msLeft }
+  save.mockReset().mockResolvedValue(undefined)
 }
+const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
+const choose = (name: RegExp | string) => fireEvent.click(screen.getByRole('radio', { name }))
 
 beforeEach(() => {
   vi.useRealTimers()
@@ -99,8 +130,10 @@ beforeEach(() => {
   vi.stubGlobal('ResizeObserver', class { disconnect() {} observe() {} })
   finish.mockReset().mockResolvedValue(resultOf(finishedLetter))
   refresh.mockReset()
-  save.mockReset()
   wordMeaning.mockReset()
+  ahead = 0
+  sent = []
+  kept = { answeredAt: {}, answers: {}, msLeft: null }
   keeping()
 })
 
@@ -116,6 +149,19 @@ describe('answering a reading task (#139)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Check answers' }))
     await waitFor(() => expect(finish).toHaveBeenCalledWith(11, {}))
+  })
+
+  test('answering the missing item while it asks leaves the focus there, and the question goes', async () => {
+    keeping(null, { 1: 'b' })
+    render(ui({ ...letter, answers: { 1: 'b' } }))
+    fireEvent.click(screen.getByRole('button', { name: 'Check answers' }))
+    expect(screen.getByText('1 question has no answer. Check anyway?')).toHaveFocus()
+    const radio = screen.getByRole('radio', { name: 'richtig' })
+    radio.focus()
+    fireEvent.click(radio)
+    expect(screen.getByRole('button', { name: 'Check answers' })).toBeVisible()
+    expect(radio).toHaveFocus()
+    await waitFor(() => expect(save).toHaveBeenCalledWith(11, { 0: 'richtig' }))
   })
 
   test('with items left empty it asks before checking', async () => {
@@ -264,22 +310,137 @@ describe('answering a reading task (#139)', () => {
     expect(finish).toHaveBeenCalledExactlyOnceWith(11, { 0: 'richtig' })
   })
 
-  test('an older answer that arrives late does not replace the newer one', async () => {
+  test('an older answer that arrives late does not replace the newer one, and the page knows', async () => {
     vi.useFakeTimers()
     render(ui(letter))
-    await act(() => vi.advanceTimersByTimeAsync(0))
+    await pass(0)
     save.mockImplementation(hangs)
-    fireEvent.click(screen.getByRole('radio', { name: 'richtig' }))
-    await act(() => vi.advanceTimersByTimeAsync(10_500))
+    choose('richtig')
+    await pass(10_500)
+    const late = sent.at(-1)!
     keeping()
-    fireEvent.click(screen.getByRole('radio', { name: 'falsch' }))
-    await act(() => vi.advanceTimersByTimeAsync(3500))
-    // The one that was given up gets to the server after all.
-    await save(11, { 0: 'richtig' })
+    choose('falsch')
+    await pass(3500)
+    const requests = save.mock.calls.length
+    arrive(late)
+    expect(kept.answers).toEqual({ 0: 'falsch' })
     fireEvent(window, new Event('online'))
-    await act(() => vi.advanceTimersByTimeAsync(100))
-    expect(save).toHaveBeenLastCalledWith(11, { 0: 'falsch' })
+    await pass(10_000)
     expect(screen.getByRole('radio', { name: 'falsch' })).toBeChecked()
+    expect(save.mock.calls.slice(requests)).toEqual([[11, {}]])
+  })
+
+  test('emptied while the answer still hangs: it is empty in the end, whatever arrives when', async () => {
+    vi.useFakeTimers()
+    render(ui(ads))
+    await pass(0)
+    save.mockImplementation(hangs)
+    const list = screen.getByRole('combobox', { name: /Herr Sander/ })
+    fireEvent.change(list, { target: { value: 'a' } })
+    await pass(1000)
+    const late = sent.at(-1)!
+    fireEvent.change(list, { target: { value: '' } })
+    await pass(9500)
+    // The one that was given up arrives, and after that the empty one.
+    arrive(late)
+    keeping()
+    await pass(3500)
+    expect(kept.answers).toEqual({ 0: null })
+    arrive(late)
+    fireEvent(window, new Event('online'))
+    await pass(100)
+    expect(kept.answers).toEqual({ 0: null })
+    expect(list).toHaveValue('')
+    expect(screen.getByText('Your answers are saved.')).toBeVisible()
+  })
+
+  test('when a save hangs and then checking fails, the answer is still sent, without another tap', async () => {
+    vi.useFakeTimers()
+    keeping(null, { 1: 'b' })
+    render(ui({ ...letter, answers: { 1: 'b' } }))
+    await pass(0)
+    save.mockImplementation(hangs)
+    finish.mockImplementation(noConnection)
+    choose('richtig')
+    await pass(1000)
+    fireEvent.click(screen.getByRole('button', { name: 'Check answers' }))
+    await pass(100)
+    expect(screen.getByText('That did not work. Please try again.')).toBeVisible()
+    expect(screen.getByText(/Not saved yet/)).toBeVisible()
+    expect(screen.queryByText('Saving…')).toBeNull()
+    keeping()
+    await pass(3000)
+    expect(kept.answers).toEqual({ 0: 'richtig', 1: 'b' })
+    expect(screen.getByText('Your answers are saved.')).toBeVisible()
+    expect(finish).toHaveBeenCalledTimes(1)
+  })
+
+  test('phone and laptop: what was given last stays, and an old window never sends again what is confirmed', async () => {
+    vi.useFakeTimers()
+    render(ui(letter))
+    await pass(0)
+    choose('richtig')
+    await pass(1000)
+    elsewhere({ 0: 'falsch', 1: 'c' })
+    fireEvent(document, new Event('visibilitychange'))
+    await pass(100)
+    expect(save).toHaveBeenLastCalledWith(11, {})
+    expect(screen.getByRole('radio', { name: 'falsch' })).toBeChecked()
+    expect(screen.getByRole('radio', { name: /^c / })).toBeChecked()
+    // Here nobody knew of the next one; but what is chosen here now is the newest.
+    elsewhere({ 1: 'a' })
+    await pass(1000)
+    choose(/^b /)
+    await pass(100)
+    expect(save).toHaveBeenLastCalledWith(11, { 1: 'b' })
+    expect(kept.answers).toEqual({ 0: 'falsch', 1: 'b' })
+  })
+
+  test('an answer from before a newer one on the other device is not sent for ever', async () => {
+    vi.useFakeTimers()
+    render(ui(letter))
+    await pass(0)
+    save.mockImplementation(noConnection)
+    choose('richtig')
+    await pass(1000)
+    elsewhere({ 0: 'falsch' })
+    keeping()
+    await pass(3000)
+    expect(kept.answers).toEqual({ 0: 'falsch' })
+    expect(screen.getByRole('radio', { name: 'falsch' })).toBeChecked()
+    expect(screen.getByText('Your answers are saved.')).toBeVisible()
+    const requests = save.mock.calls.length
+    await pass(20_000)
+    expect(save).toHaveBeenCalledTimes(requests)
+  })
+
+  test.each([['slow', 3_600_000], ['fast', -3_600_000]])('a device whose clock is an hour %s gives its answers the time of the server', async (_how, hour) => {
+    vi.useFakeTimers()
+    ahead = hour
+    render(ui(letter))
+    await pass(100)
+    elsewhere({ 0: 'falsch' })
+    await pass(1000)
+    choose('richtig')
+    await pass(100)
+    expect(kept.answers).toEqual({ 0: 'richtig' })
+    expect(Math.abs(sent.at(-1)![0].at - Date.now() - hour)).toBeLessThan(1000)
+  })
+
+  test('an answer the server drops is not called saved, and sent again with a pause', async () => {
+    vi.useFakeTimers()
+    render(ui(letter))
+    await pass(0)
+    save.mockImplementation(async () => ({ ...structuredClone(kept), kind: 'open', now: Date.now() }))
+    choose('richtig')
+    await pass(100)
+    expect(screen.getByText(/Not saved yet/)).toBeVisible()
+    expect(screen.getByRole('radio', { name: 'richtig' })).toBeChecked()
+    await pass(9000)
+    expect(save.mock.calls.length).toBeLessThanOrEqual(5)
+    keeping()
+    await pass(3000)
+    expect(screen.getByText('Your answers are saved.')).toBeVisible()
   })
 
   test('a word of the text shows its meaning', async () => {
@@ -369,8 +530,9 @@ describe('under exam conditions', () => {
     await act(() => vi.advanceTimersByTimeAsync(10_000))
     expect(screen.getByRole('alert')).toHaveTextContent('Time is up. Your answers are being handed in…')
     await act(() => vi.advanceTimersByTimeAsync(6000))
-    expect(screen.getByRole('alert')).toHaveTextContent('Time is up. 1 answer did not arrive in time and does not count. The result comes as soon as there is a connection.')
-    expect(screen.queryByText(/Not saved yet|tries again/)).toBeNull()
+    // Nobody knows yet.
+    expect(screen.getByRole('alert')).toHaveTextContent('Time is up. The result comes as soon as there is a connection.1 answer may not have arrived in time.')
+    expect(screen.queryByText(/Not saved yet|tries again|not count/)).toBeNull()
 
     finish.mockResolvedValue(resultOf({ ...answered, answers: {} }))
     await act(() => vi.advanceTimersByTimeAsync(4000))
@@ -378,6 +540,30 @@ describe('under exam conditions', () => {
     const [first, second] = screen.getAllByRole('article')
     expect(within(first).getByText(/Not counted/).parentElement).toHaveTextContent('falsch')
     expect(within(second).queryByText(/Not counted/)).toBeNull()
+  })
+
+  test.each([
+    ['signed-out', 'Time is up, and you are not signed in any more. Sign in again in another tab, then the result comes here.'],
+    ['switched-off', 'Time is up, and exam practice is switched off for your account. The result comes once it is switched on again.'],
+    ['gone', 'Time is up, and this task is not there any more for the account you are signed in with.'],
+  ])('after the end nothing promises to send, also when it is refused: %s', async (kind, text) => {
+    vi.useFakeTimers()
+    keeping(10_000)
+    render(ui({ ...exam, msLeft: 10_000 }))
+    await pass(1000)
+    save.mockResolvedValue({ kind })
+    finish.mockResolvedValue({ kind })
+    choose('falsch')
+    await pass(100)
+    expect(screen.getByRole('alert')).toHaveTextContent(/Your answers stay on this page/)
+    await pass(17_000)
+    expect(screen.getByRole('alert')).toHaveTextContent(`${text}1 answer may not have arrived in time.`)
+    expect(screen.queryByText(/are sent|go on here|stay on this page|handed in/)).toBeNull()
+    expect(screen.queryAllByRole('link', { name: /sign in/i })).toHaveLength(kind === 'signed-out' ? 1 : 0)
+
+    finish.mockResolvedValue(resultOf({ ...answered, answers: {} }))
+    await pass(4000)
+    expect(screen.getByText('1 of your answers did not arrive in time and does not count.')).toBeVisible()
   })
 
   test('answers that arrived with the end count, and nothing is said', async () => {
@@ -397,8 +583,18 @@ describe('under exam conditions', () => {
     save.mockResolvedValue({ kind: 'finished' })
     fireEvent.click(screen.getByRole('radio', { name: 'falsch' }))
     expect(await screen.findByRole('heading', { name: '1 of 2 right' })).toBeVisible()
-    // What was given here last is not in it.
-    expect(screen.getByText(/1 of your answers did not arrive in time/)).toBeVisible()
+    // What was given here last is not in it; the time had nothing to do with that.
+    expect(screen.getByText('1 of your answers did not arrive before the task was finished and does not count.')).toBeVisible()
+  })
+
+  test('an answer that a newer one from another device replaced is not called late', async () => {
+    render(ui(exam))
+    await waitFor(() => expect(save).toHaveBeenCalled())
+    save.mockResolvedValue({ kind: 'finished' })
+    finish.mockResolvedValue(resultOf({ ...finishedLetter, answeredAt: { 0: Date.now() + 60_000 } }))
+    choose('falsch')
+    expect(await screen.findByRole('heading', { name: '1 of 2 right' })).toBeVisible()
+    expect(screen.queryByText(/not count/i)).toBeNull()
   })
 
   test('begun under exam conditions in another window, the page follows', async () => {
