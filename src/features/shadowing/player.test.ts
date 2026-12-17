@@ -232,6 +232,16 @@ describe('an attempt', () => {
     expect(all.kept.size).toBe(0)
   })
 
+  test('made at the last sentence is not held by the audio element in the summary', () => {
+    const all = compared()
+    all.player.send({ type: 'skip' })
+    recordOne(all)
+    expect(all.audio.src).toBe('blob:attempt-2')
+    all.player.send({ type: 'skip' })
+    expect(all.player.state.phase).toBe('summary')
+    expect(all.audio.src).toBe('')
+  })
+
   test('stops by itself after a while', () => {
     const { clock, player, recorder } = setup()
     player.send({ type: 'start' })

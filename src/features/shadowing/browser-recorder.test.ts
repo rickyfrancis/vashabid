@@ -1,3 +1,5 @@
+import { setFlagsFromString } from 'node:v8'
+import { runInNewContext } from 'node:vm'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import { BrowserRecorder } from './browser-recorder'
@@ -35,6 +37,15 @@ function microphone(getUserMedia: () => Promise<unknown>) {
   vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: ask } })
   vi.stubGlobal('MediaRecorder', FakeMediaRecorder)
   return ask
+}
+
+/** Everything nothing holds any more is gone. */
+async function collectGarbage() {
+  setFlagsFromString('--expose_gc')
+  for (let round = 0; round < 3; round++) {
+    await settled()
+    ;(runInNewContext('gc') as () => void)()
+  }
 }
 
 const heard = () => ({ onFail: vi.fn(), onStart: vi.fn(), onStop: vi.fn() })
@@ -99,6 +110,74 @@ describe('the microphone', () => {
     FakeMediaRecorder.last.stop()
     expect(attempt.onStop).toHaveBeenCalledTimes(1)
     expect(track.stopped).toBe(true)
+  })
+
+  describe('once an attempt is over', () => {
+    /** Says what still exists of the recordings made here: the browser's recorder, and the sound it handed over. */
+    function watchMemory() {
+      const recorders: WeakRef<EventTarget>[] = []
+      const sounds: WeakRef<Blob>[] = []
+      class Watched extends FakeMediaRecorder {
+        constructor() {
+          super()
+          recorders.push(new WeakRef(this))
+        }
+        dispatchEvent(event: Event) {
+          if ('data' in event) sounds.push(new WeakRef(event.data as Blob))
+          return super.dispatchEvent(event)
+        }
+      }
+      vi.stubGlobal('MediaRecorder', Watched)
+      const alive = (refs: WeakRef<object>[]) => refs.filter((ref) => ref.deref()).length
+      return async () => {
+        await collectGarbage()
+        return { made: recorders.length, recorders: alive(recorders), sounds: alive(sounds) }
+      }
+    }
+
+    async function record(recorder: BrowserRecorder) {
+      const attempt = { ...heard(), onStop: () => {} }
+      recorder.start(attempt)
+      await settled()
+    }
+
+    test.each([
+      ['stopped', (recorder: BrowserRecorder) => recorder.stop()],
+      ['given up', (recorder: BrowserRecorder) => recorder.cancel()],
+      ['ended by the microphone', () => FakeMediaRecorder.last.stop()],
+    ])('because it was %s, nothing of it stays in memory', async (_, end) => {
+      microphone(async () => stream(new FakeTrack()))
+      const left = watchMemory()
+      const recorder = new BrowserRecorder()
+      await record(recorder)
+      end(recorder)
+      // Not even while something else holds the browser's recorder.
+      expect(await left()).toEqual({ made: 1, recorders: 1, sounds: 0 })
+      FakeMediaRecorder.last = undefined as never
+      expect(await left()).toEqual({ made: 1, recorders: 0, sounds: 0 })
+      // The recorder itself is still there to record again.
+      await record(recorder)
+      expect(FakeMediaRecorder.last.state).toBe('recording')
+    })
+
+    test('its late end does not let go of a newer one, which can still be stopped', async () => {
+      const tracks = [new FakeTrack(), new FakeTrack()]
+      let asked = 0
+      microphone(async () => stream(tracks[asked++]))
+      const recorder = new BrowserRecorder()
+      const [old, newer] = [heard(), heard()]
+      recorder.start(old)
+      await settled()
+      const oldRecorder = FakeMediaRecorder.last
+      recorder.start(newer)
+      await settled()
+      oldRecorder.dispatchEvent(new Event('stop'))
+
+      recorder.stop()
+      expect(tracks[1].stopped).toBe(true)
+      expect(newer.onStop).toHaveBeenCalledTimes(1)
+      expect(old.onStop).not.toHaveBeenCalled()
+    })
   })
 
   test.each([

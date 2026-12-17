@@ -105,6 +105,11 @@ export class ShadowingPlayer<Sentence extends { recordingUrl: string }> {
   leave = (): void => {
     this.apply({ type: 'interrupt' })
     this.halt()
+    this.unload()
+  }
+
+  /** The element lets go of what it loaded. */
+  private unload(): void {
     this.audio?.removeAttribute('src')
     this.audio?.load()
   }
@@ -230,6 +235,8 @@ export class ShadowingPlayer<Sentence extends { recordingUrl: string }> {
 
   private dropAttempt(): void {
     if (!this.attemptUrl) return
+    // It would keep the sound, though the address is gone.
+    if (this.audio?.src === this.attemptUrl) this.unload()
     this.parts.objectUrls.revoke(this.attemptUrl)
     this.attemptUrl = null
   }
