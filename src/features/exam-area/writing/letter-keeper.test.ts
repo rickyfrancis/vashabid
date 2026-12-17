@@ -4,7 +4,7 @@ import { emptyPlan, type Letter } from './letter'
 import { letterBackup } from './letter-backup'
 import { LetterKeeper } from './letter-keeper'
 import { Refused } from './requests'
-import type { LetterView, RefusedWhy, SentLetter, WritingView } from './types'
+import type { LetterView, RefusedWhy, SaveResult, SentLetter, WritingView } from './types'
 
 const plan = emptyPlan()
 const first: LetterView = { failure: null, grade: null, id: 7, plan, revision: 'r0', savedAt: 0, state: 'draft', text: '', version: 1 }
@@ -43,7 +43,7 @@ class FakeServer {
     if (fate === 'lost') throw new TypeError('Failed to fetch')
     const kind = this.store(sent) as 'closed' | 'other-copy' | 'saved'
     if (fate) throw new TypeError('Failed to fetch')
-    return { kind }
+    return { kind } as SaveResult
   })
   handIn = vi.fn(async (sent: SentLetter) => {
     this.meet()
@@ -211,14 +211,68 @@ describe('opening a letter', () => {
     expect(keeper.state).toMatchObject({ letter: { text: 'written meanwhile' }, status: 'saved' })
   })
 
-  test('lets one write without a connection, and sorts it out when it is back', async () => {
+  test('can not be changed until it has been read, and the page tries again by itself', async () => {
     server.isOffline = true
     const keeper = await open()
-    expect(keeper.state.status).toBe('offline')
+    expect(keeper.state).toMatchObject({ isRead: false, status: 'unreachable' })
     write(keeper, 'typed at once')
+    expect(keeper.state.letter.text).toBe('')
     server.isOffline = false
-    await pass(10_000)
-    expect(keeper.state).toMatchObject({ letter: { text: 'typed at once' }, status: 'saved' })
+    await pass(5_000)
+    expect(keeper.state).toMatchObject({ isRead: true, status: 'saved' })
+    write(keeper, 'typed now')
+    await pass(2_000)
+    expect(server.letter.text).toBe('typed now')
+  })
+
+  test('is read when the learner asks, too', async () => {
+    server.isOffline = true
+    const keeper = await open()
+    server.isOffline = false
+    keeper.tryNow()
+    await pass()
+    expect(keeper.state).toMatchObject({ isRead: true, status: 'saved' })
+  })
+
+  test('an old page whose reading fails shows its old text only to read, and then the one that is saved', async () => {
+    // An earlier page of this browser saved the newest text, so nothing of it is kept here.
+    server.letter = { ...first, revision: `${'a'.repeat(16)}-9`, text: 'newest' }
+    server.isOffline = true
+    const keeper = keeperFor(ACCOUNT, { ...first, text: 'old' })
+    keeper.start()
+    await pass()
+    expect(keeper.state).toMatchObject({ isRead: false, letter: { text: 'old' }, status: 'unreachable' })
+    write(keeper, 'old plus more')
+    expect(keeper.state.letter.text).toBe('old')
+    server.isOffline = false
+    await pass(6_000)
+    expect(keeper.state).toMatchObject({ letter: { text: 'newest' }, other: null, status: 'saved' })
+  })
+
+  test('says that it can not reach the site once, not at every try', async () => {
+    const keeper = await open()
+    const seen: string[] = []
+    keeper.subscribe(() => seen.push(keeper.state.status))
+    server.isOffline = true
+    write(keeper, 'x')
+    await pass(31_000)
+    expect(seen).toEqual(['unsaved', 'saving', 'offline'])
+    server.isOffline = false
+    await pass(5_000)
+    expect(seen.at(-1)).toBe('saved')
+  })
+
+  test('a save that the site does not take says so, and is not tried again and again', async () => {
+    const keeper = await open()
+    server.save.mockResolvedValueOnce({ kind: 'not-taken' })
+    write(keeper, 'x')
+    await pass(60_000)
+    expect(keeper.state.status).toBe('not-taken')
+    expect(server.save).toHaveBeenCalledOnce()
+    expect(kept()).toEqual(['x'])
+    write(keeper, 'xy')
+    await pass(2_000)
+    expect(keeper.state.status).toBe('saved')
   })
 
   test('has what an earlier page could not save, also if one of its saves had arrived', async () => {
@@ -253,11 +307,12 @@ describe('opening a letter', () => {
   })
 
   test('has it also after several pages without a connection', async () => {
-    server.isOffline = true
     for (const text of ['one', 'one two', 'one two three']) {
       const keeper = await open()
+      server.isOffline = true
       write(keeper, text)
       crash(keeper)
+      server.isOffline = false
     }
     server.isOffline = false
     const keeper = await open()
@@ -291,6 +346,18 @@ describe('two windows', () => {
     write(keeper, 'from the other window, and more')
     await pass(2_000)
     expect(keeper.state.status).toBe('saved')
+  })
+
+  test('going on with this one says whether this browser could keep it', async () => {
+    const keeper = await conflict()
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('no', 'QuotaExceededError')
+    })
+    server.isOffline = true
+    keeper.choose('mine')
+    await pass()
+    expect(keeper.state).toMatchObject({ isKept: false, status: 'offline' })
+    full.mockRestore()
   })
 
   test('going on with this one keeps the other to copy, also without a connection', async () => {
@@ -327,16 +394,18 @@ describe('two windows', () => {
     write(mine, 'abc')
     const second = await open()
     await pass()
-    expect(second.state).toMatchObject({ letter: { text: 'abc' }, other: null })
+    expect(mine.state.origin).toBe('here')
+    // Not "the text on this page": it was typed in another one.
+    expect(second.state).toMatchObject({ letter: { text: 'abc' }, origin: 'kept', other: null })
     write(mine, 'abcd')
     await pass(2_000)
     expect(mine.state).toMatchObject({ letter: { text: 'abcd' }, other: null, status: 'saved' })
   })
 
-  test('texts that two windows left behind are both shown', async () => {
-    server.isOffline = true
+  test('texts that two windows left behind are both shown, the older one beside the editor', async () => {
     const one = await open()
     const two = await open()
+    server.isOffline = true
     write(one, 'the older')
     await pass(1_000)
     write(two, 'the newer')
@@ -345,13 +414,113 @@ describe('two windows', () => {
     server.isOffline = false
     const keeper = await open()
     await pass(2_000)
-    expect(keeper.state).toMatchObject({ letter: { text: 'the newer' }, other: { from: 'browser', letter: { text: 'the older' } }, status: 'other-copy' })
+    expect(keeper.state).toMatchObject({ letter: { text: 'the newer' }, offered: { letter: { text: 'the older' } }, other: null, status: 'saved' })
     expect(server.letter.text).toBe('the newer')
-    keeper.choose('other')
+    keeper.takeOffered()
     await pass(2_000)
     expect(keeper.state).toMatchObject({ letter: { text: 'the older' }, notChosen: { text: 'the newer' }, status: 'saved' })
     expect(server.letter.text).toBe('the older')
     expect(localStorage).toHaveLength(0)
+  })
+})
+
+describe('a window that comes back while another one writes', () => {
+  /** What another window that is still open keeps here while it waits for its pause to end. */
+  function keptElsewhere(text: string, base = 'r0') {
+    letterBackup.keep({ account: ACCOUNT, id: 7, window: 'b'.repeat(16) }, { base, builtOn: {}, letter: { plan, text }, revision: `${'b'.repeat(16)}-1`, task: 9 })
+  }
+  const comesBack = () => window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }))
+
+  test('keeps what it typed itself, saves it, and shows the other text beside it', async () => {
+    const keeper = await open()
+    server.isOffline = true
+    write(keeper, 'only typed here')
+    await pass(1_000)
+    server.isOffline = false
+    vi.advanceTimersByTime(100)
+    keptElsewhere('typed in the other one')
+    comesBack()
+    await pass()
+    expect(keeper.state).toMatchObject({ letter: { text: 'only typed here' }, offered: { letter: { text: 'typed in the other one' } }, other: null, status: 'saved' })
+    expect(server.letter.text).toBe('only typed here')
+    expect(kept()).toEqual(['typed in the other one'])
+    write(keeper, 'only typed here, and more')
+    expect(keeper.state.letter.text).toBe('only typed here, and more')
+  })
+
+  test('asks the learner when the other one has saved meanwhile', async () => {
+    const keeper = await open()
+    server.isOffline = true
+    write(keeper, 'only typed here')
+    await pass(1_000)
+    server.isOffline = false
+    server.letter = { ...server.letter, revision: `${'b'.repeat(16)}-1`, savedAt: Date.now(), text: 'saved by the other one' }
+    comesBack()
+    await pass()
+    expect(keeper.state).toMatchObject({ letter: { text: 'only typed here' }, other: { from: 'server', letter: { text: 'saved by the other one' } }, status: 'other-copy' })
+    expect(kept()).toEqual(['only typed here'])
+  })
+
+  test('that could not read the letter at first takes the other text, and nothing is lost', async () => {
+    const other = await open()
+    server.isOffline = true
+    const keeper = await open()
+    write(keeper, 'can not be typed yet')
+    server.isOffline = false
+    write(other, 'typed in the other one')
+    window.dispatchEvent(new Event('focus'))
+    await pass()
+    expect(keeper.state).toMatchObject({ letter: { text: 'typed in the other one' }, origin: 'kept', status: 'saved' })
+    await pass(20_000)
+    expect(other.state).toMatchObject({ letter: { text: 'typed in the other one' }, status: 'saved' })
+    expect(server.letter.text).toBe('typed in the other one')
+    expect(kept()).toEqual([])
+  })
+
+  test('that has saved what it typed takes nothing over it: the other text waits beside it', async () => {
+    const keeper = await open()
+    write(keeper, 'mine')
+    await pass(2_000)
+    keptElsewhere('typed in the other one')
+    comesBack()
+    await pass(2_000)
+    expect(keeper.state).toMatchObject({ letter: { text: 'mine' }, offered: { letter: { text: 'typed in the other one' } }, origin: 'saved', status: 'saved' })
+    expect(server.letter.text).toBe('mine')
+  })
+
+  test('lets the learner go on with the other text, and keeps this one to copy', async () => {
+    const keeper = await open()
+    write(keeper, 'mine')
+    await pass(2_000)
+    keptElsewhere('typed in the other one')
+    comesBack()
+    await pass()
+    expect(keeper.state.offered).toMatchObject({ letter: { text: 'typed in the other one' } })
+    keeper.takeOffered()
+    await pass(2_000)
+    expect(keeper.state).toMatchObject({ letter: { text: 'typed in the other one' }, notChosen: { text: 'mine' }, offered: null, status: 'saved' })
+    expect(server.letter.text).toBe('typed in the other one')
+    expect(localStorage).toHaveLength(0)
+  })
+
+  test('forgets the other text when the learner says so', async () => {
+    const keeper = await open()
+    keptElsewhere('not needed')
+    comesBack()
+    await pass()
+    keeper.forgetOffered()
+    expect(keeper.state.offered).toBeNull()
+    expect(kept()).toEqual([])
+  })
+
+  test('takes the other text away from beside the editor once its own window has saved it', async () => {
+    const keeper = await open()
+    keptElsewhere('saved soon')
+    comesBack()
+    await pass()
+    letterBackup.drop({ account: ACCOUNT, id: 7, window: 'b'.repeat(16) }, `${'b'.repeat(16)}-1`)
+    window.dispatchEvent(new StorageEvent('storage', { key: `vashabid-letter-${ACCOUNT}-7-${'b'.repeat(16)}` }))
+    expect(keeper.state.offered).toBeNull()
   })
 })
 
@@ -468,6 +637,7 @@ describe('a browser that stores nothing', () => {
     })
     const keeper = await open()
     expect(unload()).toBe(true)
+    expect(keeper.state.isKept).toBe(true)
     server.isOffline = true
     write(keeper, 'x')
     await pass(2_000)

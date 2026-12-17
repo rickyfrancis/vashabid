@@ -1939,7 +1939,10 @@
       "handed-in": "Handed in.",
       "other-account": "Another account is signed in now. This letter belongs to the account that opened this page, so nothing of it is shown or sent. Sign in with that account in another tab, then come back here.",
       "inBrowser": "Until then your text stays in this browser.",
-      "notInBrowser": "This browser can't keep it either: leave this page open until your text is saved, or copy it."
+      "notInBrowser": "This browser can't keep it either: leave this page open until your text is saved, or copy it.",
+      "unreachable": "This page can't reach the site right now, so it can't load the latest version of your letter. Until then the letter can't be changed here. It tries again by itself.",
+      "not-taken": "The site can't save this text as it is. Copy it, and tell an admin if it happens again.",
+      "tryAgain": "Try again"
     },
     "consent": {
       "title": "May an AI grade your letter?",

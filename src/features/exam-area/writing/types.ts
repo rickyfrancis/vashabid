@@ -55,9 +55,10 @@ export interface SentLetter {
 }
 
 /** `closed`: there is no such draft (any more). */
-export type SaveResult = { kind: 'closed' | 'other-copy' | 'saved' }
+/** `not-taken`: the server can't store this text as it is (`parseSent`), however often it is sent. */
+export type SaveResult = { kind: 'closed' | 'not-taken' | 'other-copy' | 'saved' }
 /** `unchanged`: the second version says the same as the first. */
-export type HandInResult = { kind: 'closed' | 'handed-in' | 'other-copy' | 'unchanged' }
+export type HandInResult = { kind: 'closed' | 'handed-in' | 'not-taken' | 'other-copy' | 'unchanged' }
 
 /** Whether the learner can have letters graded; `ask`: once they agree that these go to the provider. */
 export type GradingOffer = { kind: 'agreed' | 'ask'; provider: string } | { kind: 'unavailable' }
