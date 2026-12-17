@@ -14,7 +14,8 @@
 - **Graded by the imported declension**, so *hohen*, *dunklen* and *teuren*
   are right and *hochen* isn't.
 - **Part of the option *Form cards***, whose text now says so. With it off,
-  review is unchanged: no existing test was changed.
+  review is unchanged: no existing review test was changed but #94's end to
+  end test, in how it reads the server's answer (below).
 
 ## How it was implemented
 
@@ -72,9 +73,10 @@ The design is in `docs/architecture.md`, "Adjective endings (#95)".
 On a database made from scratch, on a production build:
 
 - `pnpm lint`: 0 errors, 24 warnings.
-- `pnpm test:unit`: 393 files, 5,075 tests passed, none skipped.
+- `pnpm test:unit`: 398 files, 5,122 tests passed, none skipped.
 - `pnpm build` and `pnpm seed`: passed.
-- `pnpm test:e2e --workers=1`: 334 passed.
+- `pnpm test:e2e --workers=1`: 345 passed; both pattern card specs 20 times in
+  a row.
 - Over the 8,761 nouns of the Wörter snapshot: each pattern fits 1,818 to 7,717
   of them; 213 fit none.
 - Database queries of the review preview in the Postgres test: 7 with the
@@ -96,6 +98,10 @@ On a database made from scratch, on a production build:
 
 ## What can be learned
 
+- **A response's body can be gone before a Playwright test reads it**
+  (`Network.getResponseBody: No data found`), which failed #94's spec now and
+  then. `tests/e2e/support/sent.ts` keeps the text in a `page.route` handler,
+  on its way to the browser.
 - **Read generated language aloud before shipping it.** The table test of 48
   patterns passed while *für den unzähligen Stern* and *mit dem Verbe* could
   still be asked; random examples from the full import showed them.
