@@ -3,6 +3,7 @@ import type { GrammaticalCase } from '@/features/words/forms'
 import type { SentenceSegment } from '@/features/words/sentence-links-view-model'
 import type { CardPair } from './collocation-cards'
 import { meaningCardExample, type CandidateExample } from './meaning-card-example'
+import type { PatternQuestion } from './patterns'
 import { nounPartsAsked } from './review-cards'
 import type { ExampleId, ReviewCard, ReviewCardId } from './review-types'
 import type { WordId } from './types'
@@ -110,10 +111,22 @@ export interface PresentFormsCardView extends CardBase {
   meanings: string[]
 }
 
+/**
+ * A pattern card (#94): a noun after a preposition, whose article and form the
+ * learner types (mit ___ (die Frau)). The right answer is not in it: it comes
+ * with the checked answer. The English and the word page are its noun's.
+ */
+export interface PatternCardView extends CardBase {
+  cardType: 'pattern'
+  meanings: string[]
+  question: PatternQuestion
+}
+
 export type ReviewCardView =
   | CollocationCardView
   | GenderAndPluralCardView
   | MeaningCardView
+  | PatternCardView
   | PresentFormsCardView
   | PrincipalPartsCardView
 
@@ -159,6 +172,19 @@ export function toCollocationCardView(
     reps: card.scheduling.reps,
     slug: gapped.slug,
     wordId: card.wordId,
+  }
+}
+
+/** A pattern card with what it asks, from its noun's content. */
+export function toPatternCardView(card: ReviewCard, noun: ReviewWordContent, question: PatternQuestion): PatternCardView {
+  return {
+    cardType: 'pattern',
+    id: card.id,
+    meanings: meaningsOf(noun, null),
+    question,
+    reps: card.scheduling.reps,
+    slug: noun.slug,
+    wordId: noun.id,
   }
 }
 

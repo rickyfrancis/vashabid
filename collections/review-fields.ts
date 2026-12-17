@@ -1,4 +1,4 @@
-import type { Field } from 'payload'
+import type { Condition, Field, FieldAccess } from 'payload'
 
 import { schedulerCardStates, type SchedulerCardState } from '../src/features/learning/scheduler'
 
@@ -16,6 +16,48 @@ const number = (name: string, label: string, description: string): Field => ({
   label,
   required: true,
 })
+
+/**
+ * What a pattern card (#94) asks, on the card and on its review log entries:
+ * the pattern by its key (`src/features/learning/patterns.ts`, an open set, so
+ * no enum) and the noun it asks with. Written by the review, never by hand.
+ */
+export function patternFields({
+  access,
+  isPattern,
+  nounDescription,
+}: {
+  access?: { create: FieldAccess; update: FieldAccess }
+  isPattern: Condition
+  nounDescription: string
+}): Field[] {
+  return [
+    {
+      type: 'row',
+      fields: [
+        {
+          name: 'pattern',
+          type: 'text',
+          access,
+          admin: { condition: isPattern, description: 'The grammar pattern, such as article:dative:definite:feminine.', width: '50%' },
+          label: 'Pattern',
+          required: true,
+        },
+        {
+          name: 'noun',
+          type: 'relationship',
+          access,
+          admin: { condition: isPattern, description: nounDescription, width: '50%' },
+          hasMany: false,
+          label: 'Noun',
+          maxDepth: 0,
+          relationTo: 'words',
+          required: true,
+        },
+      ],
+    },
+  ]
+}
 
 /**
  * A review card's FSRS state (the scheduler provider's `SchedulerState`), as

@@ -310,7 +310,7 @@ export const LearnerProfiles: CollectionConfig = {
           name: 'formCards',
           type: 'checkbox',
           admin: {
-            description: "Cards that ask a verb's irregular present forms as typed answers. Off by default.",
+            description: "Cards with typed answers: a verb's irregular present forms, and the article and noun in each case. Off by default.",
             width: '50%',
           },
           defaultValue: false,

@@ -205,7 +205,7 @@ _Avoid_: free mode, random learning
 **Learning option**:
 A learning feature the learner chooses to switch on: the batch path, comprehensible input, the grammar path,
 coverage tracking, hiding vulgar and offensive words. A learner can also switch on shared-sentence cards,
-collocation cards and form cards (all off unless chosen).
+collocation cards and form cards, which bring the pattern cards too (all off unless chosen).
 _Avoid_: mode, setting, preference
 
 **Batch path**:
@@ -242,7 +242,7 @@ _Avoid_: quota, cap, new cards per day
 
 **Learning stage**:
 Where a word in a learner's vocabulary stands: learning, or learnt once it is solidly remembered (every one of its
-review cards at an FSRS stability of at least 21 days; collocation cards and form cards don't count). A known word
+review cards at an FSRS stability of at least 21 days; collocation, form and pattern cards don't count). A known word
 counts as learnt.
 _Avoid_: status, level, maturity
 
@@ -271,7 +271,8 @@ _Avoid_: skipped word, ignored word
 
 **Review card**:
 One thing a learner is asked to recall: a word's meaning, a noun's gender and plural, a verb's principal parts; as a
-collocation card, a pair of words; or, as a form card, a verb's irregular present forms. A word can have several.
+collocation card, a pair of words; as a form card, a verb's irregular present forms; or, as a pattern card, a grammar
+pattern and no word. A word can have several.
 _Avoid_: flashcard, item, note
 
 **Shared-sentence card**:
@@ -324,6 +325,20 @@ per learner, with its own schedule; it retires with its verb and doesn't count t
 limited per day (5 unless the learner chooses; with new collocation cards at most half of the daily new words), and
 each takes a slot of the daily new-word limit.
 _Avoid_: drill, conjugation card, typing card
+
+**Pattern**:
+A grammar rule that all nouns of one gender share, scheduled as one thing to learn: the article and noun in one case
+(accusative, dative, genitive), for one gender or the plural, with the definite or the indefinite article (*kein* in the
+plural). There are 24.
+_Avoid_: rule, gender rule (predicts a noun's gender), collocation pattern (the parts of speech in a collocation)
+
+**Pattern card**:
+A review card about a pattern and no word: a noun after a preposition that takes one case (*mit ___ (die Frau)*, Dativ,
+definite), its article and noun typed (*der Frau*) and graded like a form card. The noun comes from the learner's
+vocabulary, known words included, and changes after every right answer when another fits. One per pattern per learner,
+with its own schedule, made once three nouns fit. It comes with the form card option, shares its daily limit and doesn't
+count toward any word's learning stage.
+_Avoid_: case card, article card, declension card
 
 **Present change**:
 That a verb's *du* and *er/sie/es* forms don't follow from its infinitive (*fahren → du fährst, er fährt*), as Wörter

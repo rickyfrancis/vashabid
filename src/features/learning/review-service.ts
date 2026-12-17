@@ -13,6 +13,7 @@ import { reviewRatings } from './scheduler'
 import type { ReviewCard } from './review-types'
 import {
   toCollocationCardView,
+  toPatternCardView,
   toReviewCardView,
   usualExample,
   type ReviewCardView,
@@ -29,7 +30,7 @@ export type FormCardCheckResult =
   | { forms: CheckedForm[]; status: 'right' | 'wrong' }
   | { status: 'already-answered' | 'error' | 'not-found' }
 
-/** What was typed on a form card: one or two fields, each as long as an exercise's blank takes. */
+/** What was typed on a form card or pattern card: one or two fields, each as long as an exercise's blank takes. */
 const typedSchema = z.array(z.string().max(MAX_ANSWER_LENGTH)).min(1).max(2)
 
 const answerSchema = z.object({
@@ -90,7 +91,8 @@ export class ReviewService {
   /**
    * The cards with their words' memory hooks and gender images (#86), read
    * together for the whole session. A collocation card has none: it asks for
-   * a word pair, not for its word.
+   * a word pair, not for its word; nor has a pattern card (#94), whose noun
+   * only serves the pattern.
    */
   private async withMemoryHooks(
     learner: Learner,
@@ -98,14 +100,15 @@ export class ReviewService {
     words: ReadonlyMap<string, ReviewWordContent>,
   ): Promise<ReviewCardView[]> {
     if (!this.options.memoryHooks) return cards
-    const asked = new Set(cards.flatMap((card) => (card.cardType === 'collocation' ? [] : [String(card.wordId)])))
+    const ofNoWord = (card: ReviewCardView) => card.cardType === 'collocation' || card.cardType === 'pattern'
+    const asked = new Set(cards.flatMap((card) => (ofNoWord(card) ? [] : [String(card.wordId)])))
     const hooks = await this.options.memoryHooks.forWords(
       [...asked].flatMap((id) => words.get(id) ?? []),
       learner,
       { genderImages: learner.genderImages !== false },
     )
     return cards.map((card) => {
-      const ofWord = card.cardType === 'collocation' ? undefined : hooks.get(String(card.wordId))
+      const ofWord = ofNoWord(card) ? undefined : hooks.get(String(card.wordId))
       if (!ofWord) return card
       return {
         ...card,
@@ -130,6 +133,12 @@ export class ReviewService {
     const hidden = await this.hiddenExampleWords(learner, session, pairs)
     const exampleHidden = (pair: CardPair) => (pair.source.example?.words ?? []).some((key) => hidden.has(key))
     const cards = session.cards.flatMap((card) => {
+        if (card.cardType === 'pattern') {
+          // A pattern card (#94) shows with the noun this session chose for it, while that is published and active.
+          const asked = session.patterns?.get(card.id)
+          const noun = asked && words.get(String(asked.wordId))
+          return noun ? [toPatternCardView(card, noun, asked.question)] : []
+        }
         const word = words.get(String(card.wordId))
         if (!word) return []
         const sentence = chosen?.get(card.id)
@@ -237,10 +246,10 @@ export class ReviewService {
   }
 }
 
-/** The words a session's cards are on, collocation cards' partners too, each once. */
+/** The words a session's cards are on, collocation cards' partners and pattern cards' nouns too, each once. */
 function cardWordIds(session: ReviewSession): WordId[] {
   const ids = session.cards.flatMap((card) =>
-    card.cardType === 'collocation' && card.partnerId != null ? [card.wordId, card.partnerId] : [card.wordId],
+    card.cardType === 'pattern' ? (session.patterns?.get(card.id)?.wordId ?? []) : card.cardType === 'collocation' && card.partnerId != null ? [card.wordId, card.partnerId] : [card.wordId],
   )
   return [...new Map(ids.map((id) => [String(id), id])).values()]
 }

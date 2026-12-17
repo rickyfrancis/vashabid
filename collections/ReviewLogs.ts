@@ -8,7 +8,7 @@ import {
   nobody,
 } from '../src/lib/payload/access'
 import { forceReviewOwner, requireOwnCard } from './hooks/review'
-import { schedulerStateFields } from './review-fields'
+import { patternFields, schedulerStateFields } from './review-fields'
 
 const ratingLabels: Record<ReviewRating, string> = {
   again: 'Again',
@@ -35,7 +35,7 @@ export const ReviewLogs: CollectionConfig = {
     update: nobody,
   },
   admin: {
-    defaultColumns: ['learner', 'word', 'card', 'rating', 'reviewedAt'],
+    defaultColumns: ['learner', 'word', 'pattern', 'card', 'rating', 'reviewedAt'],
     description: 'Every review answer with the FSRS state before and after it. Read-only.',
     group: 'Learners',
   },
@@ -68,7 +68,8 @@ export const ReviewLogs: CollectionConfig = {
         {
           name: 'word',
           type: 'relationship',
-          admin: { description: "The card's word.", width: '33%' },
+          // Required, but for a pattern card's answer (#94), which names its pattern and noun instead.
+          admin: { condition: (data) => !data?.pattern, description: "The card's word.", width: '33%' },
           hasMany: false,
           index: true,
           label: 'Word',
@@ -107,6 +108,10 @@ export const ReviewLogs: CollectionConfig = {
         },
       ],
     },
+    ...patternFields({
+      isPattern: (data) => Boolean(data?.pattern),
+      nounDescription: 'The noun the pattern card asked with.',
+    }),
     {
       name: 'example',
       type: 'relationship',
