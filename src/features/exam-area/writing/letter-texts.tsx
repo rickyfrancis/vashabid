@@ -1,13 +1,13 @@
 'use client'
 
 import { useFormatter, useTranslations } from 'next-intl'
-import { useEffect, useId, useState, type ReactNode } from 'react'
+import { useEffect, useId, useState, useSyncExternalStore, type ReactNode } from 'react'
 
 import { Button, Card } from '@/components/ui'
 import { SITE_TIME_ZONE } from '../days'
 import { countWords, isSameLetter, type Letter } from './letter'
 import { KEPT_DAYS, letterBackup, type FoundLetter } from './letter-backup'
-import type { KeeperState } from './letter-keeper'
+import type { KeeperState, OfferedText as Offered } from './letter-keeper'
 import { PartHeading } from './part-heading'
 import type { WritingView } from './types'
 
@@ -73,21 +73,53 @@ function TextCard({ at, children, letter, title }: { at: number; children: React
   )
 }
 
+const onConnection = (change: () => void) => {
+  window.addEventListener('online', change)
+  window.addEventListener('offline', change)
+  return () => {
+    window.removeEventListener('online', change)
+    window.removeEventListener('offline', change)
+  }
+}
+
+/** Whether the browser knows of no connection: then what is chosen is saved later. */
+function useIsOffline(): boolean {
+  return useSyncExternalStore(onConnection, () => !navigator.onLine, () => false)
+}
+
+/** What the text on the page is called beside another one. */
+const titleOf = { here: 'mine', kept: 'keptMine', saved: 'savedMine' } as const
+
 /** The letter was changed in two places: the learner reads both texts before one of them goes. */
-export function TwoTexts({ choose, state: { at, letter, other } }: { choose: (which: 'mine' | 'other') => void; state: KeeperState }) {
+export function TwoTexts({ choose, state: { at, letter, origin, other } }: { choose: (which: 'mine' | 'other') => void; state: KeeperState }) {
   const t = useTranslations('ExamWriting.texts')
+  const choice = t(useIsOffline() ? 'chooseOffline' : 'choose')
   if (!other) return null
   return (
     <section className="space-y-4">
       <PartHeading arrives>{t('title')}</PartHeading>
       <p className="leading-7">{t('intro')}</p>
-      <TextCard at={at} letter={letter} title={t('mine')}>
-        <Button onClick={() => choose('mine')}>{t('choose')}</Button>
+      <TextCard at={at} letter={letter} title={t(titleOf[origin])}>
+        <Button onClick={() => choose('mine')}>{choice}</Button>
       </TextCard>
-      <TextCard at={other.at} letter={other.letter} title={t(other.from)}>
-        <Button onClick={() => choose('other')}>{t('choose')}</Button>
+      <TextCard at={other.at} letter={other.letter} title={t('server')}>
+        <Button onClick={() => choose('other')}>{choice}</Button>
       </TextCard>
     </section>
+  )
+}
+
+/** What another page left in this browser, beside the editor: it doesn't take the place of the text on the page. */
+export function OfferedText({ offered, onForget, onTake }: { offered: Offered; onForget: () => void; onTake: () => void }) {
+  const t = useTranslations('ExamWriting.texts')
+  return (
+    <TextCard at={offered.at} letter={offered.letter} title={t('offered')}>
+      <p className="leading-7 text-muted">{t('offeredIntro')}</p>
+      <div className="flex flex-wrap gap-3">
+        <Button onClick={onTake} size="sm">{t('choose')}</Button>
+        <Button onClick={onForget} size="sm" variant="secondary">{t('forget')}</Button>
+      </div>
+    </TextCard>
   )
 }
 

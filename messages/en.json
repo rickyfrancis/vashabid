@@ -1916,7 +1916,8 @@
       "unchanged": "This is still your first text. Change something, then hand it in.",
       "handInFailed": "Your letter could not be handed in. It is still here. Check your connection and try again.",
       "timeUpNotArrived": "Time is up. Your last changes have not arrived yet. They are still here: leave this page open, it goes on trying.",
-      "minutesLeft": "{minutes, plural, one {# minute} other {# minutes}} left"
+      "minutesLeft": "{minutes, plural, one {# minute} other {# minutes}} left",
+      "timeUpRefused": "Time is up. Your last changes have not arrived yet. Do what it says above, and they are sent. Until then they are still here."
     },
     "phrasePurposes": {
       "open": "Begin",
@@ -2065,7 +2066,6 @@
       "intro": "The letter was changed in two places. Choose the text to go on with. You can still copy from the other one.",
       "mine": "The text on this page",
       "server": "The text from another window",
-      "browser": "An earlier text in this browser",
       "about": "{time} · {count, plural, one {# word} other {# words}}",
       "notes": "Notes",
       "empty": "(no text)",
@@ -2076,9 +2076,14 @@
       "notChosen": "The other text",
       "forget": "I don't need it any more",
       "notHandedIn": "A text that was not handed in",
-      "notHandedInIntro": "You typed this here, but the letter had already been handed in. It is only in this browser, for at most {days, number} days. Copy what you want to keep.",
+      "notHandedInIntro": "You typed this here, but the letter had already been handed in. It is only in this browser. Copy what you want to keep: it goes when you delete it, or when you open this site more than {days, number} days after you last changed it.",
       "notHandedInHere": "You typed this here, but the letter had already been handed in. This browser can't keep it: copy what you want to keep before you leave.",
-      "delete": "Delete this text here"
+      "delete": "Delete this text here",
+      "keptMine": "A text from this browser that was not saved yet",
+      "savedMine": "The saved text",
+      "chooseOffline": "Go on with this text (it is saved once you are online)",
+      "offered": "Another text from this browser, not saved yet",
+      "offeredIntro": "Another page left this here before it could save it. Copy from it, or go on with it instead of the text above."
     },
     "tooShort": {
       "title": "This letter is too short",

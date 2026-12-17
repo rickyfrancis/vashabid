@@ -9,7 +9,7 @@ import { SignInInNewTab } from '@/features/auth/sign-in-in-new-tab'
 import { ConsentQuestion } from './consent-question'
 import { countWords, MAX_NOTE_LENGTH, MAX_TEXT_LENGTH, type LetterPlan } from './letter'
 import { LetterKeeper } from './letter-keeper'
-import { NotChosen, TwoTexts } from './letter-texts'
+import { NotChosen, OfferedText, TwoTexts } from './letter-texts'
 import { PartHeading } from './part-heading'
 import { letterPhrases } from './phrases'
 import { handInLetter, readWriting, saveLetter, whyRefused } from './requests'
@@ -46,7 +46,7 @@ export function LetterEditor({ account, arrives, children, draft, offer, onAgree
       }),
   )
   const state = useSyncExternalStore(keeper.subscribe, keeper.current, keeper.current)
-  const { isKept, letter, notChosen, status } = state
+  const { isKept, isRead, letter, notChosen, offered, status } = state
   const [step, setStep] = useState<'asking' | 'busy' | 'failed' | 'unchanged' | 'writing'>('writing')
   const left = useTimeLeft(clock)
   const isExam = secondsLeft !== null
@@ -57,6 +57,7 @@ export function LetterEditor({ account, arrives, children, draft, offer, onAgree
   // Seen, but not read out each time.
   const isCalm = ['handed-in', 'opening', 'saved', 'saving', 'unsaved'].includes(status)
   const isWaitingForSomething = ['offline', 'other-account', 'signed-out', 'switched-off'].includes(status)
+  const isRefused = ['not-taken', 'other-account', 'signed-out', 'switched-off'].includes(status)
 
   useEffect(() => {
     keeper.start()
@@ -79,6 +80,9 @@ export function LetterEditor({ account, arrives, children, draft, offer, onAgree
     <div className="space-y-1 font-semibold text-warning dark:text-accent-300" role="status">
       {isCalm || status === 'other-copy' ? null : <p>{t(`keep.${status}`)}</p>}
       {isWaitingForSomething ? <p>{t(isKept ? 'keep.inBrowser' : 'keep.notInBrowser')}</p> : null}
+      {status === 'unreachable' ? (
+        <Button onClick={() => keeper.tryNow()} size="sm" variant="secondary">{t('keep.tryAgain')}</Button>
+      ) : null}
     </div>
   )
   // Whoever is here now is not the one who wrote it.
@@ -93,7 +97,8 @@ export function LetterEditor({ account, arrives, children, draft, offer, onAgree
   if (status === 'other-copy') return <TwoTexts choose={(which) => keeper.choose(which)} state={state} />
 
   const changePlan = (plan: Partial<LetterPlan>) => keeper.change({ ...letter, plan: { ...letter.plan, ...plan } })
-  const isLocked = status === 'opening' || status === 'closed' || step === 'busy'
+  // Until the letter has been read, the page may be an old one.
+  const isLocked = !isRead || status === 'closed' || step === 'busy'
   const note = (label: string, value: string, change: (value: string) => void, isGerman = false) => (
     <label className="block text-sm font-semibold text-foreground" key={label}>
       <span lang={isGerman ? 'de' : undefined}>{label}</span>
@@ -153,9 +158,10 @@ export function LetterEditor({ account, arrives, children, draft, offer, onAgree
         {isCalm ? <p className="text-sm text-muted">{t(`keep.${status}`)}</p> : null}
         {problem}
         {status === 'signed-out' ? <SignInInNewTab /> : null}
+        {offered ? <OfferedText offered={offered} onForget={() => keeper.forgetOffered()} onTake={() => keeper.takeOffered()} /> : null}
       </div>
 
-      {isOver ? <p className="font-semibold text-warning dark:text-accent-300" role="alert">{t(isWaitingForSomething ? 'write.timeUpNotArrived' : 'write.timeUp')}</p> : null}
+      {isOver ? <p className="font-semibold text-warning dark:text-accent-300" role="alert">{t(isRefused ? 'write.timeUpRefused' : isWaitingForSomething ? 'write.timeUpNotArrived' : 'write.timeUp')}</p> : null}
       {step === 'unchanged' ? <p className="font-semibold text-warning dark:text-accent-300" role="alert">{t('write.unchanged')}</p> : null}
       {step === 'failed' ? <p className="font-semibold text-error dark:text-accent-300" role="alert">{t('write.handInFailed')}</p> : null}
 

@@ -82,6 +82,8 @@ describe('writing a letter (#140)', () => {
   test('as practice has a plan, phrases and a word count, and is saved', async () => {
     await show({ first: letter(), mode: 'practice' })
     for (const name of ['Greeting', 'Grund', 'Dauer', 'Übung', 'Material', 'Closing']) expect(screen.getByRole('textbox', { name })).toBeVisible()
+    // Nobody else? Admins can (fix 1a).
+    expect(screen.getByText(/no AI reads them\. Admins can read them/)).toBeVisible()
     expect(screen.getByText('Phrases to look up')).toBeVisible()
     fireEvent.change(screen.getByRole('textbox', { name: 'Grund' }), { target: { value: 'krank' } })
     write('Sehr geehrte Frau Lorenz')
@@ -116,6 +118,58 @@ describe('writing a letter (#140)', () => {
   })
 })
 
+describe('a page that can not read its letter at first', () => {
+  test('shows it only to read, says why, and reads it when the learner asks', async () => {
+    actions.readWriting.mockRejectedValue(new TypeError('Failed to fetch'))
+    await show({ first: letter({ text }), mode: 'practice' })
+    expect(screen.getByRole('textbox', { name: 'Your letter' })).toHaveAttribute('readonly')
+    expect(screen.getByRole('button', { name: 'Hand in' })).toBeDisabled()
+    expect(screen.getByText(/^This page can't reach the site right now/)).toBeVisible()
+    actions.readWriting.mockResolvedValue({ ...empty, first: letter({ text }), mode: 'practice' })
+    await press('Try again')
+    expect(screen.getByRole('textbox', { name: 'Your letter' })).not.toHaveAttribute('readonly')
+    expect(screen.queryByText(/^This page can't reach the site/)).not.toBeInTheDocument()
+  })
+})
+
+describe('a text that another page left in this browser', () => {
+  const keptHere = (base: string, words: string) =>
+    letterBackup.keep({ account: 5, id: 3, window: 'b'.repeat(16) }, { base, builtOn: {}, letter: { plan: letter().plan, text: words }, revision: `${'b'.repeat(16)}-1`, task: 9 })
+
+  test('that goes on from the saved one is taken over, and called what it is', async () => {
+    keptHere('r0', 'Aus dem anderen Tab.')
+    actions.saveLetter.mockResolvedValueOnce({ kind: 'other-copy' })
+    actions.readWriting.mockResolvedValueOnce({ ...empty, first: letter(), mode: 'practice' }).mockResolvedValue({ ...empty, first: letter({ revision: 'r5', text: 'Woanders.' }), mode: 'practice' })
+    await show({ first: letter(), mode: 'practice' })
+    await pass(2_000)
+    expect(within(screen.getByRole('region', { name: 'A text from this browser that was not saved yet' })).getByText('Aus dem anderen Tab.')).toBeVisible()
+    expect(screen.queryByRole('region', { name: 'The text on this page' })).not.toBeInTheDocument()
+  })
+
+  test('that does not waits beside the editor, without taking the focus', async () => {
+    keptHere('r-older', 'Aus dem anderen Tab.')
+    await show({ first: letter({ text }), mode: 'practice' })
+    expect(screen.getByRole('textbox', { name: 'Your letter' })).toHaveValue(text)
+    expect(document.body).toHaveFocus()
+    const offered = within(screen.getByRole('region', { name: 'Another text from this browser, not saved yet' }))
+    expect(offered.getByText('Aus dem anderen Tab.')).toBeVisible()
+    write(`${text} Weiter.`)
+    expect(screen.getByRole('textbox', { name: 'Your letter' })).toHaveValue(`${text} Weiter.`)
+    fireEvent.click(offered.getByRole('button', { name: 'Go on with this text' }))
+    await pass()
+    expect(screen.getByRole('textbox', { name: 'Your letter' })).toHaveValue('Aus dem anderen Tab.')
+    expect(within(screen.getByRole('region', { name: 'The other text' })).getByText(`${text} Weiter.`)).toBeVisible()
+  })
+
+  test('that is not needed can be deleted', async () => {
+    keptHere('r-older', 'Aus dem anderen Tab.')
+    await show({ first: letter({ text }), mode: 'practice' })
+    fireEvent.click(screen.getByRole('button', { name: "I don't need it any more" }))
+    expect(screen.queryByText('Aus dem anderen Tab.')).not.toBeInTheDocument()
+    expect(localStorage).toHaveLength(0)
+  })
+})
+
 describe('a text that did not arrive', () => {
   test('when the time is up stays in view, and the page says so and goes on trying', async () => {
     actions.saveLetter.mockRejectedValue(new TypeError('Failed to fetch'))
@@ -127,6 +181,24 @@ describe('a text that did not arrive', () => {
     actions.saveLetter.mockResolvedValue({ kind: 'saved' })
     await pass(10_000)
     expect(screen.getByRole('alert')).toHaveTextContent('Time is up. Hand in what you have.')
+  })
+
+  test.each(['signed-out', 'switched-off'] as const)('when the time is up says what to do: %s', async (why) => {
+    await show({ first: letter({ text }), mode: 'exam', secondsLeft: 10 })
+    actions.saveLetter.mockRejectedValue(new Refused(why))
+    write(`${text} Ende.`)
+    await pass(12_000)
+    expect(screen.getByRole('alert')).toHaveTextContent(/^Time is up. Your last changes have not arrived yet. Do what it says above/)
+    expect(screen.getByRole('alert')).not.toHaveTextContent(/goes on trying/)
+  })
+
+  test('that the site does not take says so, once', async () => {
+    actions.saveLetter.mockResolvedValue({ kind: 'not-taken' })
+    await show({ first: letter(), mode: 'practice' })
+    write('x')
+    await pass(30_000)
+    expect(screen.getByText(/^The site can't save this text as it is/)).toBeVisible()
+    expect(actions.saveLetter).toHaveBeenCalledOnce()
   })
 
   test.each([
@@ -158,6 +230,7 @@ describe('a text that did not arrive', () => {
     expect(screen.getByRole('heading', { name: 'Your grade' })).toBeVisible()
     const kept = within(screen.getByRole('region', { name: 'A text that was not handed in' }))
     expect(kept.getByText(text)).toBeVisible()
+    expect(kept.getByText(/when you open this site more than 30 days after you last changed it/)).toBeVisible()
     expect(kept.getByText(/11 words/)).toBeVisible()
     fireEvent.click(kept.getByRole('button', { name: 'Copy' }))
     await pass()
@@ -230,6 +303,14 @@ describe('a text that did not arrive', () => {
       expect(notChosen.getByText('Mein Text.')).toBeVisible()
       fireEvent.click(notChosen.getByRole('button', { name: "I don't need it any more" }))
       expect(screen.queryByText('Mein Text.')).not.toBeInTheDocument()
+    })
+
+    test('says before the choice when there is no connection', async () => {
+      await conflict()
+      const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+      act(() => void window.dispatchEvent(new Event('offline')))
+      expect(screen.getAllByRole('button', { name: 'Go on with this text (it is saved once you are online)' })).toHaveLength(2)
+      online.mockRestore()
     })
 
     test('is chosen without a connection too, and the page says that it has not arrived', async () => {
