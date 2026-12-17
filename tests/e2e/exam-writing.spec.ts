@@ -86,7 +86,7 @@ test.describe('with AI', () => {
 
   test('plan, write, agree, get a grade, write again, compare, read the model letter, and withdraw', async ({ browser }) => {
     test.setTimeout(120_000)
-    const { context, page } = await writer(browser)
+    const { context, email, page } = await writer(browser)
     await page.getByRole('textbox', { name: 'Grund für Ihr Schreiben' }).fill('krank')
     await page.getByText('Phrases to look up').click()
     await fitsTheScreen(page)
@@ -129,6 +129,8 @@ test.describe('with AI', () => {
     await fitsTheScreen(page)
     await shot(page, 'compared')
 
+    // The agreement can be withdrawn also when AI is switched off for the account.
+    await setFeatures(browser, baseURL, email, ['exam'])
     await page.goto('/en/settings')
     await page.getByRole('button', { name: 'Withdraw agreement' }).click()
     await expect(page.getByText(/^Withdrawn\. /)).toBeVisible()
@@ -219,6 +221,8 @@ test('the text stays on the page when a save hangs, the session ends or the exam
   await page.getByRole('link', { name: 'Start: Schreiben' }).click()
   await page.getByRole('button', { name: 'Plan and write' }).click()
 
+  // Read first: until then the letter can't be changed.
+  await expect(letter(page)).toBeEditable()
   const requests = '**/writing/requests'
   await page.route(requests, () => {})
   await letter(page).fill('Beim Hängen geschrieben.')
@@ -361,4 +365,17 @@ test('with the keyboard of a phone open, the text and the button to hand in can 
   // Nothing lies over it: the clock and the bar of the site stay where they are.
   await page.getByRole('button', { name: 'Hand in' }).click({ trial: true })
   await expect(page.getByRole('button', { name: 'Hand in' })).toBeInViewport({ ratio: 1 })
+})
+
+test('any page of the site removes a letter that stayed in this browser more than 30 days after it was last changed', async ({ page }) => {
+  await page.goto('/en/words')
+  const day = 24 * 60 * 60_000
+  await page.evaluate((day) => {
+    const entry = (at: number) =>
+      JSON.stringify({ at, base: 'r0', builtOn: {}, letter: { plan: { closing: '', greeting: '', points: ['', '', '', ''] }, text: 'Brief' }, revision: 'r1', task: 1, words: 1 })
+    localStorage.setItem(`vashabid-letter-1-1-${'a'.repeat(16)}`, entry(Date.now() - 31 * day))
+    localStorage.setItem(`vashabid-letter-1-2-${'a'.repeat(16)}`, entry(Date.now() - 29 * day))
+  }, day)
+  await page.goto('/en/grammar')
+  await expect.poll(() => kept(page)).toEqual([`vashabid-letter-1-2-${'a'.repeat(16)}`])
 })
