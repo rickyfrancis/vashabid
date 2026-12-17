@@ -324,24 +324,25 @@ test('more sentences that arrive after the learner went to another page start no
   }
   await expect(page.getByRole('heading', { name: 'Session finished' })).toBeVisible()
 
-  // The answer waits until the learner is elsewhere.
-  let letGo = () => {}
-  const elsewhere = new Promise<void>((resolve) => (letGo = resolve))
-  await page.route('**/en/shadowing', async (route) => {
-    if (route.request().method() !== 'POST') return route.fallback()
-    await elsewhere
-    await route.continue()
+  // The server's answer is there, but reaches the page only when the learner is elsewhere.
+  let handOver = async () => {}
+  const held = new Promise<void>((resolve) => {
+    void page.route('**/en/shadowing', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback()
+      const response = await route.fetch()
+      expect(await response.text()).toContain('tatoeba.org')
+      handOver = () => route.fulfill({ response })
+      resolve()
+    })
   })
-  const request = page.waitForRequest((sent) => sent.method() === 'POST' && sent.url().endsWith('/en/shadowing'))
   await page.getByRole('button', { name: 'Shadow more sentences' }).click()
-  const answer = (await request).response()
+  await held
   await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Batches' }).click()
   await expect(page).toHaveURL(/\/en\/batches$/)
   await expect(session(page)).toHaveCount(0)
 
   const before = asked.length
-  letGo()
-  await (await answer)?.finished()
+  await handOver()
   await page.waitForTimeout(1000)
   expect(asked).toHaveLength(before)
 })
