@@ -1732,11 +1732,6 @@ store, so it is testable without timers, and `resolveClientKey`, which hashes a
 client address into a bucket key. Three limitations are deliberate and documented
 rather than hidden:
 
-**A limiter that counts for everybody is made with `oncePerProcess(name, make)`**, never as a plain module variable.
-The server loads a module once for each bundle that has it, and Payload's hooks and endpoints run in the bundle that
-started Payload first (the instrumentation, the API or a page). With a module variable they counted apart from the
-site's actions, and the limits were doubled. The same goes for anything else that must exist once, such as a queue.
-
 - `x-forwarded-for` is a list each proxy appends to, so the **last** hop is read
   rather than the trivially spoofable first one. With no proxy the header is absent
   and everything shares one `unknown` bucket. `RATE_LIMIT_FORWARDED_HEADER`
@@ -1746,6 +1741,11 @@ site's actions, and the limits were doubled. The same goes for anything else tha
   provider and should absorb this.
 - Addresses are hashed immediately and **never persisted**. No network identifier
   reaches the database.
+
+**A limiter that counts for everybody is made with `oncePerProcess(name, make)`**, never as a plain module variable.
+The server loads a module once for each bundle that has it, and Payload's hooks and endpoints run in the bundle that
+started Payload first (the instrumentation, the API or a page). With a module variable they counted apart from the
+site's actions, and the limits were doubled. The same goes for anything else that must exist once, such as a queue.
 
 `FEEDBACK_RATE_LIMIT` and `FEEDBACK_RATE_LIMIT_WINDOW_MS` override the defaults, as
 `SIGNUP_…`, `LOGIN_…` and `API_RATE_LIMIT` with their `…_WINDOW_MS` do for the other limits.

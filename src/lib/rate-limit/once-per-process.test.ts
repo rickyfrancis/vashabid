@@ -94,7 +94,7 @@ describe('two copies count together', () => {
 
 test('two copies delete accounts one after the other', async () => {
   const copies = await twice(() => import('../../features/account/service'))
-  let end = (_: Error) => {}
+  let end: (reason: Error) => void = () => {}
   const first = vi.fn(() => new Promise<never>((_, reject) => (end = reject)))
   const second = vi.fn(() => Promise.reject(new Error('second')))
   const account = { email: 'anna@example.com', id: 1 }
