@@ -12,9 +12,12 @@ export function SignupProvider({ children, open }: { children: React.ReactNode; 
   return <SignupOpen value={open}>{children}</SignupOpen>
 }
 
+/** Whether visitors can sign up by themselves. */
+export const useSignupOpen = () => use(SignupOpen)
+
 /** Shows its content while the site takes sign-ups, and `otherwise` when accounts are by invitation. */
 export function WhenSignupOpen({ children, otherwise = null }: { children: React.ReactNode; otherwise?: React.ReactNode }) {
-  return use(SignupOpen) ? children : otherwise
+  return useSignupOpen() ? children : otherwise
 }
 
 /** A link to the sign-up page; to the sign-in page when accounts are by invitation. */

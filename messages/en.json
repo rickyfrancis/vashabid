@@ -645,7 +645,7 @@
     "loginLink": "Sign in",
     "signupLink": "Create an account",
     "invitationOnlyTitle": "Accounts are by invitation",
-    "invitationOnly": "New accounts on this site are by invitation. If you are invited, you get an email with a link to set your password.",
+    "invitationOnly": "New accounts on this site are by invitation. If you are invited, you get a link by email to set your password, or a password from the person who invites you.",
     "accountLabel": "Account",
     "signedInAs": "Signed in as {name}",
     "logout": "Sign out",
@@ -794,6 +794,7 @@
     "title": "Learning options",
     "pageDescription": "Switch each learning option on or off and choose your batch. Nothing is locked: every word, batch and grammar page stays open.",
     "visitorNote": "You are not signed in, so your options are kept in this browser. Sign up and they carry over to your account.",
+    "visitorNoteClosed": "You are not signed in, so your options are kept in this browser.",
     "signup": "Sign up",
     "save": "Save learning options",
     "saving": "Saving…",
@@ -841,6 +842,7 @@
     "known": "You know this word",
     "error": "The word could not be added. Please try again.",
     "visitorPrompt": "Sign up to add words to your own vocabulary and follow your progress.",
+    "visitorPromptClosed": "Sign in to add words to your own vocabulary and follow your progress.",
     "signup": "Sign up"
   },
   "Review": {
@@ -916,6 +918,7 @@
     "reviewAgain": "Check for more cards",
     "visitorTitle": "Review needs an account",
     "visitorPrompt": "Sign up to review the words you learn, each scheduled to come back at the right time.",
+    "visitorPromptClosed": "Sign in to review the words you learn, each scheduled to come back at the right time.",
     "signup": "Sign up"
   },
   "GrammarPath": {
@@ -936,6 +939,7 @@
     "saveFailed": "That didn't save. Please try again.",
     "sortedNote": "Sentences and exercises within your vocabulary come first.",
     "visitorResults": "Your results are not kept without an account. Sign up to keep them and track your topics.",
+    "visitorResultsClosed": "Your results are not kept without an account. Sign in to keep them and track your topics.",
     "lastRight": "Last time: right",
     "lastWrong": "Last time: not right",
     "lastAnswered": "Last time: answered",

@@ -20,6 +20,7 @@ import { Badge, Card, buttonStyles } from '@/components/ui'
 import { ExplanationCredit } from '@/features/credits/text-credits'
 import { FeedbackForm } from '@/features/feedback/feedback-form'
 import { Link } from '@/features/i18n/navigation'
+import { useSignupOpen } from '@/features/auth/signup-link'
 import { useSupportMode } from '@/features/i18n/support-mode-provider'
 import { ScenarioSummaryCard } from '@/features/scenarios/scenario-summary-card'
 import { SupportSnippet } from '@/features/words/support-snippet'
@@ -354,6 +355,7 @@ export function GrammarDetailPageContent({
 }) {
   const t = useTranslations('GrammarDetail')
   const tPath = useTranslations('GrammarPath')
+  const signupOpen = useSignupOpen()
 
   return (
     <PageContainer
@@ -401,7 +403,7 @@ export function GrammarDetailPageContent({
           ) : (
             <ExercisePlayer
               lastResults={topic.grammarPath?.lastResults}
-              notice={tPath('visitorResults')}
+              notice={tPath(signupOpen ? 'visitorResults' : 'visitorResultsClosed')}
               sets={topic.exerciseSets}
             />
           )}

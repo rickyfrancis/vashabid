@@ -6,7 +6,7 @@ import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react'
 
 import { PageContainer } from '@/components/layout/page-container'
 import { Button, buttonStyles, Card } from '@/components/ui'
-import { SignupLink } from '@/features/auth/signup-link'
+import { SignupLink, useSignupOpen } from '@/features/auth/signup-link'
 import { Link } from '@/features/i18n/navigation'
 import { GenderImage, MemoryHook } from '@/features/memory-hooks/memory-hook'
 import { grammaticalCaseNames } from '@/features/words/forms'
@@ -505,6 +505,7 @@ export function ReviewPageContent({
   retiredWords?: RetiredWordView[]
 }) {
   const t = useTranslations('Review')
+  const signupOpen = useSignupOpen()
 
   return (
     <PageContainer className="flex-1 py-12 sm:py-16" size="narrow">
@@ -525,7 +526,7 @@ export function ReviewPageContent({
             </h1>
             <p className="mt-4 leading-7 text-muted" data-testid="review-signup-prompt">
               <UserPlus aria-hidden="true" className="mr-2 inline" size={16} />
-              {t('visitorPrompt')}{' '}
+              {t(signupOpen ? 'visitorPrompt' : 'visitorPromptClosed')}{' '}
               <SignupLink className="font-semibold text-foreground underline underline-offset-4">{t('signup')}</SignupLink>
             </p>
           </>

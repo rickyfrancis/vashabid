@@ -3,6 +3,7 @@ import { describe, expect, test, vi } from 'vitest'
 
 import bnMessages from '../../../messages/bn.json'
 import enMessages from '../../../messages/en.json'
+import { SignupProvider } from '@/features/auth/signup-link'
 import type { SupportMode } from '@/features/i18n/support-mode'
 import { SupportModeProvider } from '@/features/i18n/support-mode-provider'
 import { richTextParagraphs } from '@/lib/payload/fields'
@@ -435,6 +436,25 @@ describe('GrammarDetailPageContent scenario links', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Blank 1' }), { target: { value: 'habe' } })
     fireEvent.click(screen.getByRole('button', { name: 'Check' }))
     expect(recordExerciseResult).not.toHaveBeenCalled()
+  })
+
+  test.each([
+    ['en', enMessages, /sign up/i],
+    ['bn', bnMessages, /সাইন আপ/],
+  ] as const)('tells a visitor to sign up for that only where they can (%s)', (locale, messages, words) => {
+    for (const open of [true, false]) {
+      const { container, unmount } = render(
+        <NextIntlClientProvider locale={locale} messages={messages}>
+          <SignupProvider open={open}>
+            <SupportModeProvider initialMode="en">
+              <GrammarDetailPageContent topic={topic({ exerciseSets: [{ exercises: [fillIn], set: 'vcp_01_01_fib' }] })} />
+            </SupportModeProvider>
+          </SignupProvider>
+        </NextIntlClientProvider>,
+      )
+      expect([open, words.test(container.textContent ?? '')]).toEqual([open, open])
+      unmount()
+    }
   })
 
   test('shows how the learner stands on the topic with the grammar path on, and nothing in the plain view', () => {

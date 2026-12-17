@@ -7,6 +7,9 @@ import { describe, expect, test, vi } from 'vitest'
 import bn from '../../../messages/bn.json'
 import en from '../../../messages/en.json'
 import { VocabularyControls } from '@/features/learning/vocabulary-controls'
+import { LearningOptionsForm } from '@/features/learning-options/learning-options-form'
+import { defaultLearningSetup } from '@/features/learning-options/options'
+import { ReviewPageContent } from '@/features/learning/review-screen'
 import { render, screen } from '@/test/render'
 import { AccountMenu } from './account-menu'
 import { LoginForm } from './login-form'
@@ -14,6 +17,9 @@ import { SignupLink, SignupProvider } from './signup-link'
 
 vi.mock('./actions', () => ({ login: vi.fn(), logout: vi.fn() }))
 vi.mock('@/features/learning/vocabulary-actions', () => ({ addToVocabulary: vi.fn() }))
+vi.mock('@/features/learning-options/actions', () => ({ saveLearningOptions: vi.fn() }))
+vi.mock('@/features/learning/review-actions', () => ({}))
+vi.mock('@/features/learning/retired-words-actions', () => ({}))
 vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, ...props }: React.ComponentProps<'a'>) => <a {...props}>{children}</a>,
 }))
@@ -43,6 +49,22 @@ describe('where visitors are asked to sign up', () => {
     expect(hrefs()).not.toContain('/signup')
   })
 
+  test.each(['en', 'bn'] as const)('nobody is told to sign up where nobody can (%s)', (locale) => {
+    const word = { bn: /সাইন আপ/, en: /sign up/i }[locale]
+    const texts = {
+      'a word page': places['a word page'],
+      'the learning options': <LearningOptionsForm batches={[1]} key="e" setup={defaultLearningSetup} signedIn={false} />,
+      'the review': <ReviewPageContent key="f" preview={null} />,
+    }
+    for (const [place, content] of Object.entries(texts)) {
+      for (const open of [true, false]) {
+        const { unmount } = show(open, content, locale)
+        expect([place, open, word.test(document.body.textContent ?? '')]).toEqual([place, open, open])
+        unmount()
+      }
+    }
+  })
+
   test('a closed one leads to signing in instead', () => {
     const { hrefs } = show(false, <SignupLink className="">Sign up</SignupLink>)
 
@@ -51,8 +73,8 @@ describe('where visitors are asked to sign up', () => {
   })
 
   test.each([
-    ['en', /by invitation/],
-    ['bn', /আমন্ত্রণের মাধ্যমে/],
+    ['en', /by invitation.*a link by email to set your password, or a password from the person/],
+    ['bn', /আমন্ত্রণের মাধ্যমে.*ইমেইল পাবেন, অথবা যিনি আমন্ত্রণ জানাচ্ছেন/],
   ] as const)('the sign-in form says that accounts are by invitation (%s)', (locale, text) => {
     show(false, <LoginForm />, locale)
 

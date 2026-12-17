@@ -7,7 +7,7 @@ import { useFormStatus } from 'react-dom'
 
 import { Button, Input } from '@/components/ui'
 import { FormAlert } from '@/features/auth/auth-form-parts'
-import { SignupLink } from '@/features/auth/signup-link'
+import { SignupLink, useSignupOpen } from '@/features/auth/signup-link'
 import { GenderImagesOption } from '@/features/memory-hooks/gender-images-option'
 import { saveLearningOptions } from './actions'
 import { LearningOptionsFields } from './learning-options-fields'
@@ -53,6 +53,7 @@ export function LearningOptionsForm({
 }) {
   const t = useTranslations('LearningOptions')
   const limitId = useId()
+  const signupOpen = useSignupOpen()
   const [state, formAction] = useActionState(saveLearningOptions, initialState)
 
   return (
@@ -62,7 +63,7 @@ export function LearningOptionsForm({
           className="rounded-xl border border-border bg-surface-muted p-4 text-sm leading-6 text-foreground"
           data-testid="learning-options-visitor-note"
         >
-          {t('visitorNote')}{' '}
+          {t(signupOpen ? 'visitorNote' : 'visitorNoteClosed')}{' '}
           <SignupLink className="font-semibold underline underline-offset-4">{t('signup')}</SignupLink>
         </p>
       )}
