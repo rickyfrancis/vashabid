@@ -1266,5 +1266,21 @@
     "reminderSend": "Send the link again",
     "reminderSending": "Sending…",
     "reminderSent": "A link is on its way to {email}. It works for 3 days. Nothing after a few minutes? Look in your spam folder, or try again in an hour."
+  },
+  "Legal": {
+    "eyebrow": "About this site",
+    "lastChanged": "Last changed on {date}.",
+    "precedence": "This page is available in English and Bangla. Where the two differ, the English text applies.",
+    "operatorMissing": "The operator of this site has not entered their name, address and email address yet.",
+    "email": "Email"
+  },
+  "LegalNotice": {
+    "metadataTitle": "Legal notice (Impressum) | Vashabid",
+    "metadataDescription": "Who runs this site and how to reach them.",
+    "title": "Legal notice (Impressum)",
+    "description": "Who runs this site and how to reach them.",
+    "operatorTitle": "Operator",
+    "contentTitle": "Content and mistakes",
+    "content": "Where the German content comes from, and under which licenses, is on the <sources>sources page</sources>. If you find a mistake in a word, a grammar topic or a scenario, you can report it at the end of its page."
   }
 }
