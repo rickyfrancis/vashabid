@@ -26,7 +26,7 @@ const persons = ['du', 'er/sie/es'] as const
 const germanLetters = ['ä', 'ö', 'ü', 'ß'] as const
 
 /** A card's English: its meanings apart from the terms within one, the same one once. */
-const englishOf = (card: Pick<PresentFormsCardView, 'meanings'>) => [...new Set(card.meanings)].join('; ')
+const englishOf = (card: { meanings: readonly string[] }) => [...new Set(card.meanings)].join('; ')
 
 /**
  * ä, ö, ü and ß for one field: each writes at the field's cursor and leaves
@@ -202,6 +202,7 @@ export function TypedAnswer({
   labels,
   labelsLang,
   right: allRight,
+  words,
 }: {
   card: PatternCardView | PresentFormsCardView
   checked: CheckedFormCard
@@ -209,8 +210,11 @@ export function TypedAnswer({
   labelsLang?: 'de'
   /** What a right answer is told. */
   right: string
+  /** Where the card asks with more than one word: each with its English and word page, in place of the card's. */
+  words?: readonly { headword: string; meanings: readonly string[]; slug: string }[]
 }) {
   const t = useTranslations('Review')
+  const pageLink = 'font-semibold text-foreground underline underline-offset-4'
   return (
     <section aria-label={t('answer')} className="mt-6 border-t border-border pt-6" data-testid="review-answer">
       <p className="font-semibold text-foreground">{checked.status === 'right' ? allRight : t('formsWrong')}</p>
@@ -256,18 +260,30 @@ export function TypedAnswer({
           )
         })}
       </dl>
-      <p className="mt-4 leading-7 text-muted">{englishOf(card)}</p>
+      {words ? (
+        <ul className="mt-4 leading-7 text-muted">
+          {words.map((word) => (
+            <li key={word.slug}>
+              <Link className={pageLink} href={`/words/${word.slug}`} lang="de">
+                {word.headword}
+              </Link>
+              : {englishOf(word)}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-4 leading-7 text-muted">{englishOf(card)}</p>
+      )}
       {card.memoryHook ? (
         <div className="mt-6">
           <MemoryHook hook={card.memoryHook} />
         </div>
       ) : null}
-      <Link
-        className="mt-4 inline-block text-sm font-semibold text-foreground underline underline-offset-4"
-        href={`/words/${card.slug}`}
-      >
-        {t('wordPage')}
-      </Link>
+      {words ? null : (
+        <Link className={cn('mt-4 inline-block text-sm', pageLink)} href={`/words/${card.slug}`}>
+          {t('wordPage')}
+        </Link>
+      )}
     </section>
   )
 }

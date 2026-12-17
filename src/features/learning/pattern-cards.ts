@@ -8,11 +8,10 @@ import type { WordId } from './types'
 export const PATTERN_NOUNS_NEEDED = 3
 
 /** What a pattern card (#94) asks in a session: its question, and the noun it asks with, for an ending (#95) the adjective too. */
-export interface AskedPattern {
-  adjectiveId?: WordId
-  question: AdjectiveQuestion | PatternQuestion
-  wordId: WordId
-}
+export type AskedPattern = { wordId: WordId } & (
+  | { adjectiveId: WordId; question: AdjectiveQuestion }
+  | { adjectiveId?: undefined; question: PatternQuestion }
+)
 
 const fitting = (pattern: null | string | undefined, nouns: readonly PatternNoun[]) =>
   nouns.filter((noun) => askPattern(pattern ?? '', noun) !== null)
