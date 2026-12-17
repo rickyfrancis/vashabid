@@ -24,6 +24,11 @@
   meaning inside a longer one counts too ("finish", "finish work"), and so does each alternative of a meaning that holds
   several ("government/administration", "state/government"). Checked on every pair of words of one part of speech within
   300 places of each other in the Wörter database: none with an alternative in common gets through.
+- **Wrong options are always of the same part of speech.** *nicht* is one of three particles, so with options of other
+  kinds the grammar gave it away. The test asks another word of the batch instead. Options of other kinds remain for a
+  tiny word list, where no word left in the batch has three of its own kind. On the full import that cannot happen:
+  only *nicht*, *nein* and *allzu* of 13,306 words lack them, every batch the test asks about has at least 77 words that
+  have them, and a test has at most 30 questions.
 - **Words written alike** (*sein*: be, his) look the same to the learner. A question takes the meanings of all of them
   into account, and the test does not ask both if it can help it.
 - **Words spelt like their meaning are not asked** (*das Hotel*): about 1,200 of 15,000, which everybody gets right.
@@ -31,7 +36,8 @@
 - **The batch field after a save.** React resets a form after its action, and the list went back to the batch the page
   had loaded with, so that a second save would have stored that one. This also happened with a batch chosen by hand.
   The field now starts anew from the saved batch.
-- **Speed**: on the full import (15,033 words) one step takes 49 ms at the median, 93 ms at most (486 steps). It reads
+- **Speed**: on the full import (15,033 words) one step took 39 ms at the median and 49 ms at most on a quiet machine, 49 ms and
+  93 ms on a busy one (486 steps each). It reads
   the words around the question only; nothing is cached.
 
 ## Accuracy, simulated on 151 batches
