@@ -69,7 +69,30 @@ The design is in `docs/architecture.md`, "Adjective endings (#95)".
 
 ## Verification
 
-VERIFICATION
+On a database made from scratch, on a production build:
+
+- `pnpm lint`: 0 errors, 24 warnings.
+- `pnpm test:unit`: 393 files, 5,075 tests passed, none skipped.
+- `pnpm build` and `pnpm seed`: passed.
+- `pnpm test:e2e --workers=1`: 334 passed.
+- Over the 8,761 nouns of the Wörter snapshot: each pattern fits 1,818 to 7,717
+  of them; 213 fit none.
+- Database queries of the review preview in the Postgres test: 7 with the
+  option off, as before; with it on 9 where the adjectives are read (8 in
+  #94), 10 when the review log is asked too.
+- Time with all 10,860 nouns and adjectives as the vocabulary (median of 7, on
+  a busy machine): reading the nouns 129 ms, the adjectives 101 ms, choosing
+  the pairs of all 48 patterns 4 ms. The preview, before and after:
+
+| Vocabulary of 10,860 words | Before | After |
+| --- | --- | --- |
+| option off | 207 ms | 216 ms |
+| article patterns still missing | 427 ms | 400 ms |
+| 3 article cards due; after also 5 adjective cards | 420–441 ms | 397–420 ms |
+| all 24 article cards due | 739–796 ms | 782–818 ms |
+| 24 article cards answered, adjective patterns missing | 219 ms | 382 ms |
+| 48 adjective cards due | – | 394–461 ms |
+| all 72 cards due | – | 698–880 ms |
 
 ## What can be learned
 
