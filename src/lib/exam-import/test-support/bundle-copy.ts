@@ -2,6 +2,8 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
+import { examPartKeys, examParts } from '@/features/exam/parts'
+
 type Json = Record<string, unknown>
 
 /** The example bundle in a folder of its own, for a test to change. */
@@ -22,6 +24,19 @@ export function bundleCopy() {
     directory,
     drop: () => rmSync(directory, { force: true, recursive: true }),
     read,
+    /** Adds a whole practice exam, made of the example's tasks: every part with its full number. Returns the tasks' keys. */
+    addWholeForm: (number: number): string[] => {
+      const form = `form-${number}`
+      const tasks = examPartKeys.flatMap((part) =>
+        Array.from({ length: examParts[part].tasksPerForm }, (_, index) => {
+          const key = `${form}-${part}-${index + 1}`
+          write(`tasks/${key}.json`, { ...read(`tasks/beispiel-${part}.json`), key, pool: form })
+          return key
+        }),
+      )
+      write(`forms/${form}.json`, { key: form, tasks, title: `Probeprüfung ${number}` })
+      return tasks
+    },
     remove: (file: string) => rmSync(path.join(directory, file), { recursive: true }),
     write,
   }

@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 
 import { examPartKeys, examParts, practicePool, type ExamPart } from '@/features/exam/parts'
@@ -24,13 +24,26 @@ export interface ExamBundle {
   tasks: ExamTaskFile[]
 }
 
-/** The JSON files of one folder of the bundle, subfolders included, by name. */
-function jsonFiles(directory: string, folder: string): string[] {
-  if (!existsSync(path.join(directory, folder))) return []
-  return readdirSync(path.join(directory, folder), { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile() && entry.name.toLowerCase().endsWith('.json'))
-    .map((entry) => path.relative(directory, path.join(entry.parentPath, entry.name)))
-    .sort()
+/**
+ * The JSON files of one folder of the bundle, subfolders included, by name.
+ * What can't be followed is reported and never just skipped: the import
+ * would take its tasks for gone and retire them.
+ */
+function jsonFiles(directory: string, folder: string, report: (file: string, message: string) => void): string[] {
+  const root = path.join(directory, folder)
+  // `existsSync` follows a link, and one that leads nowhere would look like no folder at all.
+  if (!lstatSync(root, { throwIfNoEntry: false })) return []
+  if (!statSync(root, { throwIfNoEntry: false })?.isDirectory()) {
+    report(folder, 'is not a folder')
+    return []
+  }
+  const entries = readdirSync(root, { recursive: true, withFileTypes: true })
+    .map((entry) => ({ entry, file: path.relative(directory, path.join(entry.parentPath, entry.name)) }))
+    .sort((a, b) => (a.file < b.file ? -1 : 1))
+  for (const { entry, file } of entries) {
+    if (!entry.isFile() && !entry.isDirectory()) report(file, 'is a link or no regular file: put the file itself here')
+  }
+  return entries.filter(({ entry }) => entry.isFile() && entry.name.toLowerCase().endsWith('.json')).map(({ file }) => file)
 }
 
 /** Reads the folder and checks every file on its own and all of them together. Needs no database. */
@@ -46,7 +59,7 @@ export function readExamBundle(directory: string): ExamBundle {
   function read<T extends { key: string }>(folder: string, check: (value: unknown) => { problems: Problem[] } | { value: T }) {
     const files = new Map<string, string>()
     const values = new Map<string, T>()
-    for (const file of jsonFiles(directory, folder)) {
+    for (const file of jsonFiles(directory, folder, error)) {
       let json: unknown
       try {
         json = JSON.parse(readFileSync(path.join(directory, file), 'utf8'))
@@ -118,7 +131,8 @@ export function readExamBundle(directory: string): ExamBundle {
 
   const readable = [...tasks.values.values()]
   for (const { key, ...warning } of contentWarnings(readable)) {
-    findings.push({ file: 'tasks', ...warning, ...(key ? { file: tasks.files.get(key)!, task: key } : {}), severity: 'warning' })
+    const file = key ? (tasks.files.get(key) ?? forms.files.get(key)) : undefined
+    findings.push({ file: file ?? 'tasks', ...warning, ...(file ? { task: key } : {}), severity: 'warning' })
   }
   return { directory, findings, forms: [...forms.values.values()], tasks: readable }
 }

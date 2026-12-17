@@ -1,4 +1,4 @@
-import { partRules, type ExamPart } from '@/features/exam/parts'
+import { partRules, practicePool, type ExamPart } from '@/features/exam/parts'
 import type { ExamTaskFile, Problem } from './schema'
 
 /**
@@ -7,7 +7,7 @@ import type { ExamTaskFile, Problem } from './schema'
  */
 
 type Warning = Partial<Problem> & {
-  /** The task; none for a warning on a whole part and pool. */
+  /** The task, or the form; none for a warning on a whole part and pool. */
   key?: string
   message: string
 }
@@ -75,23 +75,23 @@ function lengthWarnings(task: ExamTaskFile): Warning[] {
 
 /** Per kind of item: its answers, how many of one are too many, and from how many items on a single task is judged. */
 const balance = {
-  choice: { answers: ['a', 'b', 'c'], inTask: 5, most: 0.6 },
-  'true-false': { answers: ['richtig', 'falsch'], inTask: 3, most: 0.7 },
+  choice: { answers: ['a', 'b', 'c'], inTask: 5, most: 0.6, of: 'with three options' },
+  'true-false': { answers: ['richtig', 'falsch'], inTask: 3, most: 0.7, of: 'of richtig/falsch items' },
 } as const
 type BalancedType = keyof typeof balance
-/** From how many items on the right answers of a whole part and pool are judged, and a missing one is noticed. */
+/** From how many items on the right answers of a whole part and pool, or of a whole form, are judged, and a missing one is noticed. */
 const ITEMS_IN_POOL = 6
 const ITEMS_FOR_EVERY_ANSWER = 10
 
 const answersOf = (task: ExamTaskFile, type: BalancedType): string[] =>
   'items' in task ? task.items.filter((item) => item.type === type).map(({ answer }) => answer) : []
 
-function unbalanced(type: BalancedType, given: string[]): string[] {
+function unbalanced(type: BalancedType, given: string[], what = ''): string[] {
   const { answers, most } = balance[type]
   return answers.flatMap((answer) => {
     const count = given.filter((other) => other === answer).length
-    if (count / given.length > most) return [`${count} of ${given.length} right answers are "${answer}"`]
-    if (count === 0 && given.length >= ITEMS_FOR_EVERY_ANSWER) return [`none of ${given.length} right answers is "${answer}"`]
+    if (count / given.length > most) return [`${count} of ${given.length} right answers ${what}are "${answer}"`]
+    if (count === 0 && given.length >= ITEMS_FOR_EVERY_ANSWER) return [`none of ${given.length} right answers ${what}is "${answer}"`]
     return []
   })
 }
@@ -120,7 +120,35 @@ function balanceWarnings(tasks: readonly ExamTaskFile[]): Warning[] {
       warnings.push(...unbalanced(type, given).map((message) => ({ message: `${part} in ${pool}: ${message}` })))
     }
   }
-  return warnings
+  return [...warnings, ...formBalanceWarnings(tasks)]
+}
+
+/** Each practice exam over all its parts: most parts have too few items to be judged on their own. */
+function formBalanceWarnings(tasks: readonly ExamTaskFile[]): Warning[] {
+  const forms = new Set(tasks.map(({ pool }) => pool).filter((pool) => pool !== practicePool))
+  return [...forms].flatMap((key) =>
+    (Object.keys(balance) as BalancedType[]).flatMap((type) => {
+      const withType = tasks.filter(({ pool }) => pool === key).map((task) => ({ given: answersOf(task, type), part: task.part }))
+      const given = withType.flatMap((task) => task.given)
+      const parts = new Set(withType.filter((task) => task.given.length > 0).map(({ part }) => part))
+      // One part on its own is judged above.
+      if (parts.size < 2 || given.length < ITEMS_IN_POOL) return []
+      return unbalanced(type, given, `${balance[type].of} `).map((message) => ({
+        field: 'tasks',
+        key,
+        message: `over all parts, ${message}`,
+      }))
+    }),
+  )
+}
+
+/** Hören 4 asks for the opinions as they are heard; a learner who listens once can't go back. */
+function orderWarnings(task: ExamTaskFile): Warning[] {
+  if (task.part !== 'hoeren-4') return []
+  const heard = task.items.map(({ speaker }) => task.transcript.turns.findIndex((turn) => turn.speaker === speaker))
+  return heard.some((turn, index) => index > 0 && turn < heard[index - 1])
+    ? [{ field: 'items', key: task.key, message: 'are not in the order in which the speakers are heard' }]
+    : []
 }
 
 function duplicateWarnings(tasks: readonly ExamTaskFile[]): Warning[] {
@@ -136,5 +164,5 @@ function duplicateWarnings(tasks: readonly ExamTaskFile[]): Warning[] {
 }
 
 export function contentWarnings(tasks: readonly ExamTaskFile[]): Warning[] {
-  return [...tasks.flatMap(lengthWarnings), ...balanceWarnings(tasks), ...duplicateWarnings(tasks)]
+  return [...tasks.flatMap(lengthWarnings), ...tasks.flatMap(orderWarnings), ...balanceWarnings(tasks), ...duplicateWarnings(tasks)]
 }

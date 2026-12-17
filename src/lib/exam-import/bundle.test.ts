@@ -1,4 +1,7 @@
 // @vitest-environment node
+import { symlinkSync } from 'node:fs'
+import path from 'node:path'
+
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 
 import { readExamBundle } from './bundle'
@@ -66,6 +69,29 @@ describe('reading and checking an exam bundle', () => {
         message: 'is already the key of tasks/again.json',
       }),
     ])
+  })
+
+  test('a link, or anything else that is no regular file, is an error: skipped, its task would be retired', () => {
+    const link = (target: string, file: string) => symlinkSync(target, path.join(copy.directory, file))
+    copy.write('elsewhere.json', copy.read('tasks/beispiel-hoeren-1.json'))
+    copy.remove('tasks/beispiel-hoeren-1.json')
+    link('../elsewhere.json', 'tasks/beispiel-hoeren-1.json')
+    link('../nowhere', 'tasks/mehr')
+    link('../elsewhere.json', 'forms/form-1.json')
+    expect(errors().map(({ file, message }) => [file, message])).toEqual([
+      ['tasks/beispiel-hoeren-1.json', 'is a link or no regular file: put the file itself here'],
+      ['tasks/mehr', 'is a link or no regular file: put the file itself here'],
+      ['forms/form-1.json', 'is a link or no regular file: put the file itself here'],
+    ])
+  })
+
+  test('tasks and forms are folders, not files or links to nowhere', () => {
+    copy.remove('forms')
+    symlinkSync('nowhere', path.join(copy.directory, 'forms'))
+    expect(errors()[0]).toEqual({ file: 'forms', message: 'is not a folder', severity: 'error' })
+    copy.remove('tasks')
+    copy.write('tasks', 'a file')
+    expect(errors()[0]).toEqual({ file: 'tasks', message: 'is not a folder', severity: 'error' })
   })
 
   test('a photo must be there and be a picture', () => {
@@ -152,6 +178,37 @@ describe('reading and checking an exam bundle', () => {
     test('an option that is never right, over ten tasks', () => {
       for (let index = 0; index < 9; index += 1) announcement(`n${index}`, index % 2 ? 'b' : 'c')
       expect(warnings().map(({ message }) => message)).toEqual(['hoeren-1 in practice: none of 10 right answers is "a"'])
+    })
+
+    test('right answers in one place, over a whole practice exam, where no part alone has enough items', () => {
+      const tasks = copy.addWholeForm(1)
+      const ofForm = () => findings().filter(({ file }) => file === 'forms/form-1.json')
+      for (const key of tasks.filter((name) => /hoeren-[123]|lesen-3/.test(name))) {
+        copy.change(`tasks/${key}.json`, (task) => {
+          for (const item of task.items) item.answer = item.type === 'choice' ? 'a' : 'richtig'
+        })
+      }
+      // Besides the 16 and the 7: Lesen 1 has a c b b a, Lesen 5 a b c a c b, Lesen 4 richtig falsch falsch.
+      const all = { field: 'tasks', file: 'forms/form-1.json', severity: 'warning', task: 'form-1' }
+      expect(ofForm()).toEqual([
+        { ...all, message: 'over all parts, 20 of 27 right answers with three options are "a"' },
+        { ...all, message: 'over all parts, 8 of 10 right answers of richtig/falsch items are "richtig"' },
+      ])
+
+      const answers = 'abc'.repeat(6).split('')
+      for (const key of tasks.filter((name) => /hoeren-[123]|lesen-3/.test(name))) {
+        copy.change(`tasks/${key}.json`, (task) => {
+          for (const item of task.items) item.answer = item.type === 'choice' ? answers.pop() : key.endsWith('1') ? 'richtig' : 'falsch'
+        })
+      }
+      expect(ofForm()).toEqual([])
+    })
+
+    test('opinions that are not asked for in the order in which they are heard', () => {
+      copy.change('tasks/beispiel-hoeren-4.json', (task) => task.items.reverse())
+      expect(warnings().map(({ field, message, task }) => [task, field, message])).toEqual([
+        ['beispiel-hoeren-4', 'items', 'are not in the order in which the speakers are heard'],
+      ])
     })
 
     test('the same text or the same item twice', () => {

@@ -77,6 +77,42 @@ describe('the folder format of exam tasks', () => {
     expect(problems(opinions)[0].field).toBe('items[1].speaker')
   })
 
+  test('opinions are asked for once each, and never the one of the example', () => {
+    const opinions = task('hoeren-4')
+    const [first] = opinions.items
+    opinions.items[1].speaker = first.speaker
+    opinions.items[2].speaker = opinions.example.speaker
+    expect(problems(opinions)).toEqual([
+      { field: 'items[1].speaker', message: `repeats the speaker "${first.speaker}"` },
+      { field: 'items[2].speaker', message: `repeats the speaker "${opinions.example.speaker}"` },
+    ])
+  })
+
+  test('every speaker says something', () => {
+    const conversation = task('hoeren-3')
+    conversation.transcript.speakers.push({ ageGroup: 'adult', gender: 'male', key: 'stumm', name: 'Niemand' })
+    expect(problems(conversation)).toEqual([{ field: 'transcript.speakers[2]', message: 'has no turn' }])
+  })
+
+  test('the options of an item differ', () => {
+    const letter = task('lesen-5')
+    letter.items[3].options[2] = `${letter.items[3].options[0]} `
+    expect(problems(letter)).toEqual([
+      { field: 'items[3].options[2]', message: `repeats the option "${letter.items[3].options[0]}"` },
+    ])
+  })
+
+  test('the message for the name of a photo says what it may hold', () => {
+    const photo = task('sprechen-2')
+    photo.photo.file = 'photos/Markt_1.png'
+    expect(problems(photo)).toEqual([
+      {
+        field: 'photo.file',
+        message: 'must be photos/ and a name of lower-case letters, digits and hyphens that ends in .avif, .jpg, .jpeg, .png or .webp',
+      },
+    ])
+  })
+
   test('opinions each get a statement of their own, and none the one of the example', () => {
     const opinions = task('hoeren-4')
     opinions.items[0].answer = opinions.example.answer

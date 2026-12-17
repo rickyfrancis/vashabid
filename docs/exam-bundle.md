@@ -22,8 +22,9 @@ my-bundle/
 └── photos/    the pictures of Sprechen Teil 2 (JPEG, PNG, WebP or AVIF, up to 5 MB)
 ```
 
-File names are free; the key inside counts. The folder is always the **whole** content: a task that is no longer in it is
-retired (archived, never deleted) at the next import, and comes back when its file does.
+File names are free in `tasks/` and `forms/`; the key inside counts. Put the files themselves there: a link is an error. The
+folder is always the **whole** content: a task that is no longer in it is retired (archived, never deleted) at the next
+import, and comes back when its file does.
 
 ## Rules for every task
 
@@ -51,7 +52,7 @@ retired (archived, never deleted) at the next import, and comes back when its fi
 Each text is heard once. A `transcript` holds everything a recording needs: the `place` (where one hears it, and from
 what), the `speakers` and the `turns` in order. A speaker has a `key` for the turns, a `name`, an `ageGroup` (`child`,
 `teenager`, `adult`, `senior`) and a `gender` (`female`, `male`), so that a fitting voice can be chosen. Audio files are
-not part of the format yet.
+not part of the format yet. A transcript has 1 to 6 speakers, each with at least one turn, and up to 60 turns.
 
 ### Hören 1: one announcement, one item
 
@@ -235,7 +236,8 @@ First `true-false` (`richtig` or `falsch`), then `choice` with 3 options.
 ### Hören 4: three opinions and the example
 
 Six `statements` (a to f). The `example` names its speaker and its statement, which no item may use again. Each item names
-the speaker whose opinion it asks for, in the order in which they speak; two statements are left over.
+the speaker whose opinion it asks for, each once and not the one of the example, in the order in which they speak; two
+statements are left over.
 
 ```json
 {
@@ -761,7 +763,8 @@ of these tasks: the first is task A, the second task B. The `modelAnswer` is a l
 ## Sprechen
 
 A `script` holds what the `examiner` says and what the `partner` could answer, because two people practise these tasks
-with each other. Every step (`stage`) needs at least one line of each. The points are what stands on the sheet.
+with each other. Every step (`stage`) needs at least one line of each, and a script has up to 60 lines. The points are what
+stands on the sheet: 4 to 10 in Sprechen 1, 3 to 8 in Sprechen 3.
 
 ### Sprechen 1: introduce yourself (1A), a follow-up question (1B)
 
@@ -810,7 +813,8 @@ with each other. Every step (`stage`) needs at least one line of each. The point
 
 One photo per task. In the exam the two partners get different photos, so a form has two of these tasks. `alt` describes the
 photo in German for those who can't see it. The `credit` says whose photo it is; the attribution and the name of the license
-are required, `licenseUrl` and `sourceUrl` are optional.
+are required, `licenseUrl` and `sourceUrl` are optional. The picture's name has only lower-case letters, digits and hyphens and
+ends in `.avif`, `.jpg`, `.jpeg`, `.png` or `.webp`. A photo's description is public and must give nothing away.
 
 ```json
 {
@@ -933,14 +937,17 @@ warns); a part that is there must be complete.
 
 `pnpm exam:check <folder>` lists its findings per file, with the field. **Errors** stop the import, and nothing of the folder
 is imported: a file that can't be read, a missing or unknown field, a wrong number of items or options, a missing explanation,
-an answer that is not among the options, a key used twice, a form that doesn't fit its tasks, a missing photo. **Warnings**
+an answer that is not among the options, the same option twice in one item, a speaker without a turn, a key used twice, a
+form that doesn't fit its tasks, a missing photo, a link instead of a file. **Warnings**
 don't stop it, but look at them:
 
 - **Length**, in words: Hören 1 and 2 30 to 90, Hören 3 60 to 170, each opinion of Hören 4 25 to 90, Lesen 1 40 to 220, each ad
   15 to 70, Lesen 3 60 to 180, Lesen 4 130 to 350, Lesen 5 60 to 180, the model answer 50 to 160.
 - **Right answers** that sit too often in one place: more than 60 % at one of three options, or more than 70 % `richtig` or
   `falsch`. In one task from 5 such items on (3 for true/false, which must not all be the same), and over all tasks of a part
-  in one pool from 6 on. From 10 on, also an answer that is never right.
+  in one pool from 6 on. From 10 on, also an answer that is never right. Each exam form is judged by the same numbers over
+  all its parts together, because most parts have too few items to show it.
+- **Order**: the items of Hören 4 are not in the order in which the speakers are heard.
 - **Duplicates**: two tasks with the same text, or two items with the same question and the same options.
 
 ## Importing again
@@ -948,3 +955,7 @@ don't stop it, but look at them:
 The rules are those of the Wörter import (ADR 0001): an unchanged task is not touched, a changed one is updated, and a task
 somebody has edited in Vashabid is kept and reported. If the folder brings something new for an edited task, that is an import
 conflict, which an editor settles in the admin area.
+
+A task that left the folder while somebody has an unpublished draft of it stays published: the import never publishes a draft,
+so it retires only the draft. Every import lists such tasks under a heading of their own until the draft is published or
+discarded. Two imports at once run one after the other.

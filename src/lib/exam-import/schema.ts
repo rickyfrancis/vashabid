@@ -82,7 +82,12 @@ const webLink = z.url({ protocol: /^https?$/, error: 'must be a web link' })
 
 /** A picture of the folder with its credit, as an image's license needs one (`collections/Media.ts`). */
 const photo = z.strictObject({
-  file: z.string().regex(/^photos\/[a-z0-9-]+\.(avif|jpe?g|png|webp)$/, 'must be a picture in photos/'),
+  file: z
+    .string()
+    .regex(
+      /^photos\/[a-z0-9-]+\.(avif|jpe?g|png|webp)$/,
+      'must be photos/ and a name of lower-case letters, digits and hyphens that ends in .avif, .jpg, .jpeg, .png or .webp',
+    ),
   alt: text,
   credit: z.strictObject({
     attribution: text,
@@ -257,10 +262,31 @@ function contradictions(task: ExamTaskFile | StoredExamTask): Problem[] {
       }
     })
     task.transcript.turns.forEach(({ speaker }, index) => known(speaker, `transcript.turns[${index}].speaker`))
+    speakers.forEach((key, index) => {
+      if (!task.transcript.turns.some(({ speaker }) => speaker === key)) {
+        problems.push({ field: `transcript.speakers[${index}]`, message: 'has no turn' })
+      }
+    })
     if (task.part === 'hoeren-4') {
       known(task.example.speaker, 'example.speaker')
-      task.items.forEach(({ speaker }, index) => known(speaker, `items[${index}].speaker`))
+      const asked = new Set([task.example.speaker])
+      task.items.forEach(({ speaker }, index) => {
+        known(speaker, `items[${index}].speaker`)
+        if (asked.has(speaker)) problems.push({ field: `items[${index}].speaker`, message: `repeats the speaker "${speaker}"` })
+        asked.add(speaker)
+      })
     }
+  }
+
+  if ('items' in task) {
+    task.items.forEach((item, index) => {
+      if (!('options' in item)) return
+      item.options.forEach((option, place) => {
+        if (item.options.indexOf(option) < place) {
+          problems.push({ field: `items[${index}].options[${place}]`, message: `repeats the option "${option}"` })
+        }
+      })
+    })
   }
 
   if (task.part === 'hoeren-4' || task.part === 'lesen-2') {
