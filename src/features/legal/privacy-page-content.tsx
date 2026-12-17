@@ -40,6 +40,7 @@ export function PrivacyPageContent({ operator }: { operator: Operator | null }) 
             t('account.profile'),
             t('account.learning'),
             t('account.hooks'),
+            t('account.ai'),
             t('account.links'),
           ]}
         </Points>

@@ -189,6 +189,8 @@ describe('the account data in the privacy policy', () => {
   /** What the page says of each collection with data of an account. A collection missing here needs its place in the texts. */
   const said: Record<string, RegExp> = {
     'account-links': /links we sent you by email/,
+    'ai-consents': /when you agreed that your texts and pictures go to an AI provider and when you withdrew that/,
+    'ai-usage': /for each request its day, its purpose, the provider and its AI model, its size, its cost and how it ended, but never its content/,
     'exercise-results': /exercise results/,
     feedback: /reports/i,
     'grammar-done-marks': /grammar topics you marked as done/,

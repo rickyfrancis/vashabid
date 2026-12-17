@@ -1450,6 +1450,7 @@
       "profile": "what you told us about your learning: the languages you want explanations in, your goal, how you like to practise, your minutes a day, your German level and your learning options",
       "learning": "your vocabulary, your review cards and each answer you gave in a review, your exercise results, the grammar topics you marked as done, the sentences you marked as read, the sentences you shadowed on each day and how hard you found them if you said so, and your progress of each day you were active",
       "hooks": "the memory hooks you write yourself",
+      "ai": "if you use features with AI: when you agreed that your texts and pictures go to an AI provider and when you withdrew that; and for each request its day, its purpose, the provider and its AI model, its size, its cost and how it ended, but never its content",
       "links": "a hash of the links we sent you by email and when they expire, until you use the link or a new one replaces it; a new address or password can end it earlier",
       "access": "Other learners see none of this. Editors can see your name, your email address, your settings and what you told us about your learning. Admins can also see the rest, but never your password.",
       "kept": "All of this stays until the account is deleted, by you in the settings or by an admin. An account you no longer use is not deleted by itself.",
