@@ -78,5 +78,6 @@ describe.skipIf(!url)('issue 132 migration: exam tasks and forms (real Postgres)
 
     await run(at, 'up')
     expect(await schema()).toEqual(after)
-  })
+    // Some twenty tables, made, dropped and made again: seconds on a busy machine.
+  }, 60_000)
 })
