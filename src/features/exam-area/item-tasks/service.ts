@@ -10,7 +10,7 @@ import { siteDay, type Day } from '../days'
 import { inPractiseOrder, type Practised } from '../speaking/order'
 import { againOn, firstTry, partToPractise, type FinishedAttempt, type FirstTry } from './progress'
 import { ItemTaskRepository, PayloadItemAttempts, type StoredItemAttempt } from './repository'
-import { attemptModes, cleanChanges, deadlineFor, graded, isOver, msLeft, type AnswerableTask, type AttemptMode } from './rules'
+import { attemptModes, cleanChanges, deadlineFor, endedByTime, graded, isOver, msLeft, type AnswerableTask, type AttemptMode } from './rules'
 import type { AttemptView, ItemTaskView, ListedItemTask, SavedAnswers } from './types'
 
 export interface ItemTaskOverview {
@@ -131,7 +131,7 @@ export class ItemTaskService {
           : [],
       ),
     )
-    return { ...baseOf(stored, found.task), checked, kind: 'finished', timeUp: stored.deadline !== null && stored.finishedAt >= stored.deadline }
+    return { ...baseOf(stored, found.task), checked, kind: 'finished', timeUp: endedByTime(stored.deadline, stored.finishedAt) }
   }
 
   /** Keeps answers as they are given. With none it tells what is kept and how much time is left. */

@@ -64,7 +64,7 @@ export const minutesUnderExamConditions: Partial<Record<ExamPart, number>> = {
   'lesen-5': 8,
 }
 
-/** The last answer is on its way when the time ends. */
+/** The last answer is on its way when the time ends, and the page's clock ends a moment before the server's. */
 const GRACE_MS = 5000
 
 export function deadlineFor(part: ExamPart, begun: Date): Date {
@@ -78,3 +78,5 @@ export const msLeft = (deadline: Date, now: Date): number => Math.max(0, deadlin
 /** The earliest deadline that still takes answers now. */
 export const earliestOpenDeadline = (now: Date): Date => new Date(now.getTime() - GRACE_MS)
 export const isOver = (deadline: Date | null, now: Date): boolean => deadline !== null && deadline < earliestOpenDeadline(now)
+/** Whether the end of the time ended an attempt, and not the learner. */
+export const endedByTime = (deadline: Date | null, finished: Date): boolean => deadline !== null && finished.getTime() > deadline.getTime() - GRACE_MS

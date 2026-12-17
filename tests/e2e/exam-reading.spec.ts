@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 
-import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test'
+import { expect, test, type APIRequestContext, type Browser, type Page, type Request } from '@playwright/test'
 
 /** Reading practice (#139) on a narrow phone: a task of each part, and exam conditions. */
 test.use({ viewport: { height: 740, width: 360 } })
@@ -64,15 +64,19 @@ async function fitsTheScreen(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
 }
 
-/** Everything the browser receives, until `stop`. */
+/**
+ * Everything the browser receives, until `stop`. A response counts once it has arrived: the body of one the browser gave
+ * up, as it does with links it fetched ahead, never comes.
+ */
 function listen(page: Page) {
   const bodies: Promise<string>[] = []
-  const onResponse = (response: { text: () => Promise<string>; url: () => string }) => {
-    if (!response.url().includes('/_next/static/')) bodies.push(response.text().catch(() => ''))
+  const onFinished = (request: Request) => {
+    if (!request.url().includes('/_next/static/')) bodies.push(request.response().then((response) => response?.text() ?? '').catch(() => ''))
   }
-  page.on('response', onResponse)
+  page.on('requestfinished', onFinished)
   return async () => {
-    page.off('response', onResponse)
+    await page.waitForLoadState('networkidle')
+    page.off('requestfinished', onFinished)
     return (await Promise.all(bodies)).join('\n')
   }
 }
@@ -127,7 +131,9 @@ for (const part of [1, 2, 3, 4, 5]) {
     await page.reload()
     await expect(page.getByText(`${items.length} of ${items.length} answered`)).toBeVisible()
     const before = await received()
+    // It has the page and what the actions answered.
     expect(before).toContain(texts[0].heading)
+    expect(before).toContain('"kind":"open"')
     for (const text of [title, ...items.flatMap(({ explanation }) => [explanation.english, explanation.german])]) {
       expect(before).not.toContain(text)
       expect(before).not.toContain(JSON.stringify(text).slice(1, -1))

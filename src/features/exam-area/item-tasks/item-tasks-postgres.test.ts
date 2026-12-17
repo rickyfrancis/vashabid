@@ -248,6 +248,17 @@ describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postg
         expect(await service.attempt(id, at('01T10:07:10'))).toMatchObject({ answers: { 0: 'richtig' }, checked: { 1: { given: null } } })
       })
 
+      test.each([
+        ['01T10:05:00', false],
+        // The clock on the page runs a little ahead of the server's, by the time a request takes.
+        ['01T10:06:59', true],
+      ])('handed in at %s, the result says that the time was up: %s', async (end, timeUp) => {
+        const service = serviceOf(learner)
+        const id = await begin(learner, 'frei-4', 'exam')
+        await service.finish(id, {}, at(end))
+        expect(await service.attempt(id, at(end))).toMatchObject({ kind: 'finished', timeUp })
+      })
+
       test('an attempt nobody came back to is handed in by itself, as of its end', async () => {
         const service = serviceOf(learner)
         const id = await begin(learner, 'frei-4', 'exam')
