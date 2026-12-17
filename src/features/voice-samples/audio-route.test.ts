@@ -2,7 +2,7 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { afterEach, beforeEach, describe, expect, test } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { answerSound, receiveSample, type Visitor } from './audio-route'
 import { VoiceSampleFiles } from './files'
@@ -26,7 +26,7 @@ beforeEach(async () => {
 afterEach(() => rm(folder, { force: true, recursive: true }))
 
 function upload(bytes = tone('webm'), facts: Record<string, string> = {}, headers: Record<string, string> = {}) {
-  const query = new URLSearchParams({ agreed: 'yes', seconds: '61', size: String(bytes.length), step: 'read-aloud', ...facts })
+  const query = new URLSearchParams({ agreed: 'yes', agreedAt: new Date().toISOString(), seconds: '61', size: String(bytes.length), step: 'read-aloud', ...facts })
   return new Request(`${ADDRESS}?${query}`, {
     body: new Uint8Array(bytes),
     headers: { 'content-type': 'application/octet-stream', ...headers },
@@ -87,6 +87,7 @@ describe('sending a sample', () => {
 
   test.each([
     ['without the agreement', upload(undefined, { agreed: '' }), 400, 'not-agreed'],
+    ['when nobody says since when', upload(undefined, { agreedAt: '' }), 400, 'not-agreed'],
     ['that is too long', upload(undefined, { seconds: '200' }), 400, 'too-long'],
     ['without a length', upload(undefined, { seconds: '' }), 400, 'invalid'],
     ['that is no recording', upload(Buffer.from('<!doctype html>')), 415, 'not-audio'],
@@ -100,6 +101,12 @@ describe('sending a sample', () => {
     expect(await receive(request)).toEqual({ body: { reason }, status })
     expect(rows.rows).toEqual([])
   })
+})
+
+test('an account whose recording could not be kept can send again', async () => {
+  vi.spyOn(service, 'send').mockRejectedValueOnce(new Error('the disk is full'))
+  await expect(receive(upload())).rejects.toThrow('the disk is full')
+  expect((await receive(upload())).status).toBe(201)
 })
 
 describe('the sound of a sample', () => {

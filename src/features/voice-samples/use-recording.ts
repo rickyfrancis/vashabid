@@ -97,6 +97,8 @@ export function useRecording(createRecorder: () => AttemptRecorder, onFail: (rea
           if (recorded >= MAX_SAMPLE_SECONDS * 1000) end.current('limit')
         }, TICK_MS)
         setPhase('recording')
+        // The question for the microphone can be answered when the learner is somewhere else already.
+        if (document.visibilityState === 'hidden') end.current('away')
       },
       onStop: (blob) => {
         window.clearInterval(clock.current)

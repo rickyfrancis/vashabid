@@ -54,7 +54,7 @@ describe.skipIf(!url)('voice samples (real Postgres)', () => {
   const files = (): Promise<string[]> => readdir(path.join(root, 'voice-samples')).catch(() => [])
   const rows = async () => (await payload.find({ collection: 'voice-samples', depth: 0, overrideAccess: true, pagination: false, sort: 'id' })).docs
   async function send({ id }: TestAccount, step: VoiceSampleStep = 'read-aloud') {
-    const result = await service.send(id, { agreed: true, bytes: tone('webm'), seconds: 61, step })
+    const result = await service.send(id, { agreed: true, agreedAt: now.toISOString(), bytes: tone('webm'), seconds: 61, step })
     if (result.kind !== 'sent') throw new Error(result.reason)
     return result.sample
   }

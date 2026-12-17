@@ -8,8 +8,8 @@ const KEPT_MS = SAMPLE_DAYS * 24 * HOUR
 
 interface Recording {
   agreed: boolean
-  /** When, as the browser says. */
-  agreedAt?: null | string
+  /** When, as the browser says; null when it knows only of an agreement on an earlier visit, or with a sample sent before. */
+  agreedAt: null | string
   bytes: Buffer
   /** As the browser measured it. */
   seconds: number
@@ -18,9 +18,13 @@ interface Recording {
 
 const isStep = (step: string): step is VoiceSampleStep => (voiceSampleSteps as readonly string[]).includes(step)
 
-/** What the browser says when it can be true, as a clock can be wrong: within the last day. The server's time otherwise. */
-function timeOfAgreement(said: null | string | undefined, now: Date): Date {
+/**
+ * What the browser says when it can be true: within the last day. The server's time when its clock is wrong. Null when
+ * it names no time: then nobody agreed.
+ */
+function timeOfAgreement(said: null | string, now: Date): Date | null {
   const time = Date.parse(said ?? '')
+  if (Number.isNaN(time)) return null
   return time <= now.getTime() && time >= now.getTime() - 24 * HOUR ? new Date(time) : now
 }
 
@@ -49,9 +53,10 @@ export class VoiceSampleService {
     if (!type) return refused('not-audio')
 
     const sentAt = this.now()
-    // The agreement stands while there are samples: its date stays that of the first.
+    // The agreement stands while there are samples, with the date of the first. Deleting the last one withdrew it.
     const agreements = (await this.current(learner)).map(({ agreedAt }) => agreedAt.getTime())
     const agreedAt = agreements.length > 0 ? new Date(Math.min(...agreements)) : timeOfAgreement(saidAt, sentAt)
+    if (!agreedAt) return refused('not-agreed')
     const file = await this.files.write(bytes, type)
     let result: Awaited<ReturnType<VoiceSamplesPort['replace']>>
     try {

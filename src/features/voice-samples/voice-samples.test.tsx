@@ -197,6 +197,40 @@ describe('a step', () => {
     expect(button('Send recording')).toBeEnabled()
   })
 
+  test('stops at once when the microphone is allowed while the page is out of view', () => {
+    open()
+    agreeAndBegin()
+    click('Start recording')
+    const state = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+    act(() => recorder.heard?.onStart())
+    state.mockRestore()
+    expect(recorder.stopped).toBe(1)
+  })
+
+  test('asks for the agreement again when it is withdrawn, such as in another tab, and keeps the recording', async () => {
+    const { container } = open()
+    agreeAndBegin()
+    await record()
+    answerWith({ sample: sample(5, 'read-aloud') })
+    await sendIt()
+    await record()
+    answerWith({ reason: 'not-agreed' }, 400)
+    await sendIt()
+    // The server knows since when the first one counts.
+    expect(facts()).not.toHaveProperty('agreedAt')
+    expect(notice()).toMatch(/your agreement has ended. Your recording is still here/)
+    expect(container.querySelector('audio')).toHaveAttribute('src', expect.stringMatching(/^blob:/))
+    expect(button('Send again')).toBeDisabled()
+
+    await pass(5_000)
+    fireEvent.click(screen.getByRole('checkbox', { name: /I agree that my recordings are stored/ }))
+    const agreedAt = new Date().toISOString()
+    answerWith({ sample: sample(6, 'introduction') })
+    await sendIt('Send again')
+    expect(facts().agreedAt).toBe(agreedAt)
+    expect(heading()).toBe('Tell us about your weekend')
+  })
+
   test('is sent with the agreement and its length, and the next one opens', async () => {
     open()
     agreeAndBegin()
@@ -444,6 +478,32 @@ describe('deleting', () => {
     expect(facts().agreedAt).toBe(agreedAt)
   })
 
+  test('the last one while a recording is made asks again as soon as nothing is recorded or waits', async () => {
+    open({ samples: [sample(1, 'read-aloud')] })
+    const finish = deleteSlowly('Read aloud')
+    click('Start recording')
+    await finish()
+    expect(heading()).toBe('Introduce yourself')
+    act(() => recorder.heard?.onFail('refused'))
+    expect(heading()).toBe('What happens to your recordings')
+    agreeAndBegin()
+    expect(heading()).toBe('Read aloud')
+  })
+
+  test('that failed is told, also while a recording is made', async () => {
+    let fail = () => {}
+    actions.deleteVoiceSample.mockReturnValueOnce(new Promise((_, reject) => (fail = () => reject(new TypeError('Failed to fetch')))))
+    open({ samples: [sample(1, 'read-aloud')] })
+    click('Delete: Read aloud')
+    click('Yes, delete')
+    click('Start recording')
+    act(() => recorder.heard?.onStart())
+    fail()
+    await pass(0)
+    expect(screen.getByRole('alert')).toHaveTextContent('could not be deleted')
+    expect(button('Stop recording')).toBeInTheDocument()
+  })
+
   test('works where the page is switched off for the account: only the list is left, until it is empty', async () => {
     const { container } = render(
       <NextIntlClientProvider locale="en" messages={enMessages} timeZone="UTC">
@@ -453,12 +513,15 @@ describe('deleting', () => {
     expect(listed()).toEqual(['Delete: Read aloud', 'Delete: Tell us about your weekend'])
     expect(screen.queryByRole('button', { name: /Replace|Start/ })).not.toBeInTheDocument()
     expect(container.querySelector('audio')).not.toBeInTheDocument()
+    expect(container).toHaveTextContent('You can still delete those you sent')
 
     await deleteSlowly('Read aloud')()
     expect(listed()).toEqual(['Delete: Tell us about your weekend'])
     await deleteSlowly('Tell us about your weekend')()
     expect(screen.getByText('The recording has been deleted.')).toBeInTheDocument()
     expect(screen.queryByRole('region')).not.toBeInTheDocument()
+    expect(container).toHaveTextContent('This page is switched off for your account')
+    expect(container).not.toHaveTextContent(/you sent|you leave/)
   })
 })
 

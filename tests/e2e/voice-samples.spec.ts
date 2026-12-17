@@ -271,6 +271,33 @@ test('from here a link leads on to a word, whose recording plays', async ({ cont
   expect(problems).toEqual([])
 })
 
+test('deleting the last sample withdraws the agreement, also for another tab that holds a recording', async ({ context, page }) => {
+  const learner = await account('two-tabs')
+  await logIn(page, learner)
+  await page.goto(PAGE)
+  await agreeAndBegin(page)
+  await recordAndSend(page)
+  await expect(heading(page, 'Introduce yourself')).toBeVisible()
+  await record(page)
+
+  const other = await context.newPage()
+  await other.goto(PAGE)
+  await sent(other).getByRole('button', { name: 'Delete: Read aloud' }).click()
+  await sent(other).getByRole('button', { name: 'Yes, delete' }).click()
+  await expect(other.getByText('The recording has been deleted.')).toBeVisible()
+  await expect(heading(other, 'What happens to your recordings')).toBeFocused()
+  await other.close()
+
+  await page.getByRole('button', { name: 'Send recording' }).click()
+  await expect(notice(page)).toContainText('your agreement has ended. Your recording is still here')
+  const samples = async () => (await (await admin.get(`/api/voice-samples?where[learner][equals]=${learner.id}`)).json()).totalDocs
+  expect(await samples()).toBe(0)
+  await page.getByRole('checkbox').check()
+  await page.getByRole('button', { name: 'Send again' }).click()
+  await expect(page.getByText('Recording 2 has been sent.')).toBeVisible()
+  expect(await samples()).toBe(1)
+})
+
 test('a learner can delete what they sent after an admin has switched the page off for them', async ({ page }) => {
   const learner = await account('switched-off')
   await logIn(page, learner)
@@ -305,7 +332,7 @@ test('for a visitor, an account without the feature and another learner there is
   const [learner, other, without] = [await account('owner'), await account('other'), await account('without', { exam: false })]
   await logIn(page, learner)
   const upload = (from: APIRequestContext) =>
-    from.post(`${PAGE}/audio?agreed=yes&seconds=1&size=${tone('mp4').length}&step=read-aloud`, {
+    from.post(`${PAGE}/audio?agreed=yes&agreedAt=${new Date().toISOString()}&seconds=1&size=${tone('mp4').length}&step=read-aloud`, {
       data: tone('mp4'),
       headers: { 'Content-Type': 'application/octet-stream' },
     })
@@ -397,7 +424,7 @@ test.describe('on a public host of a private installation', () => {
     await context.close()
     const headers = { cookie: `payload-token=${token}`, host: `127.0.0.1:${app.port}` }
     const upload = (body: Buffer) =>
-      send(app.port, `${PAGE}/audio?agreed=yes&seconds=100&size=${body.length}&step=weekend`, {
+      send(app.port, `${PAGE}/audio?agreed=yes&agreedAt=${new Date().toISOString()}&seconds=100&size=${body.length}&step=weekend`, {
         body,
         headers: { ...headers, 'content-type': 'application/octet-stream' },
         method: 'POST',

@@ -1433,7 +1433,8 @@
     "metadataDescription": "Record three short voice samples to test speech recognition.",
     "title": "Three short recordings",
     "intro": "Please make three recordings of about one minute each. This page shows you what to do, step by step.",
-    "switchedOff": "This page is switched off for your account, so you can't make new recordings. You can still delete those you sent. Any you leave are deleted by themselves, on the date below at the latest.",
+    "switchedOff": "This page is switched off for your account, so you can't make new recordings.",
+    "switchedOffKept": "You can still delete those you sent. Any you leave are deleted by themselves, on the date below at the latest.",
     "aboutTitle": "What happens to your recordings",
     "about": {
       "purpose": "We use them to test how well speech recognition understands people who are learning German. Nobody grades them.",
@@ -1494,10 +1495,11 @@
       "not-audio": "The server can't read this recording. Please record again, or use another browser.",
       "lost-connection": "The recording could not be sent: the connection was lost. It is still here. Check your internet connection and send it again.",
       "signed-out": "You are not signed in any more. Your recording is still here: sign in again in another tab, then come back and send it again.",
+      "not-agreed": "None of your sent recordings is left, so your agreement has ended. Your recording is still here: agree again below, then send it.",
       "switched-off": "This page has been switched off for your account, so the recording was not sent. To delete recordings you sent before, load this page again.",
       "still-sending": "Another recording of yours is still arriving. This one is still here: wait a moment, then send it again.",
       "send-failed": "Something went wrong and the recording was not sent. It is still here: please send it again.",
-      "delete-failed": "The recording could not be deleted. Check your internet connection and that you are signed in, then try again."
+      "delete-failed": "The recording you sent could not be deleted. Check your internet connection and that you are signed in, then try again."
     },
     "doneTitle": "Thank you!",
     "done": "All three recordings have arrived. You don't need to do anything else: we now use them to test speech recognition. They are deleted by themselves after 30 days.",

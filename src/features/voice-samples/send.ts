@@ -3,7 +3,7 @@ import { MAX_SAMPLE_BYTES, type VoiceSampleStep } from './steps'
 import type { SentSample } from './types'
 
 /** Why a recording was not sent, as a text of `VoiceSamples.notices`. */
-export type SendFailure = 'lost-connection' | 'not-audio' | 'nothing-recorded' | 'send-failed' | 'signed-out' | 'still-sending' | 'switched-off' | 'too-large' | 'too-long'
+export type SendFailure = 'lost-connection' | 'not-agreed' | 'not-audio' | 'nothing-recorded' | 'send-failed' | 'signed-out' | 'still-sending' | 'switched-off' | 'too-large' | 'too-long'
 
 /** A phone with a poor connection takes a while for a few megabytes. */
 const PATIENCE_MS = 5 * 60 * 1000
@@ -11,7 +11,7 @@ const PATIENCE_MS = 5 * 60 * 1000
 /** Sends a recording; the learner has agreed and pressed the button. */
 export async function sendRecording(
   { agreedAt, locale, recording, seconds, step }: {
-    /** When the learner agreed; null when that was on an earlier visit, which the server knows. */
+    /** When the learner agreed; null when the server knows it from a sample sent before. */
     agreedAt: null | string
     locale: string
     recording: Blob
@@ -45,6 +45,7 @@ export async function sendRecording(
       return 'nothing-recorded'
     case 'incomplete':
       return 'lost-connection'
+    case 'not-agreed':
     case 'not-audio':
     case 'still-sending':
     case 'too-long':

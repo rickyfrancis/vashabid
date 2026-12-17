@@ -52,6 +52,8 @@ See "Voice samples (#133)" in `docs/architecture.md`. In short:
 
 ## Known follow-ups
 
+- A call that leaves the page in view takes the microphone without a word: the track says `mute`, and the recording goes
+  on with silence. The page could stop then, as it does when it goes out of view.
 - The length of a sample is what the browser says; the server checks the size and the type itself.
 - Playing and recording on an iPhone was not tried on a real device; the MP4 in the tests is made with ffmpeg the way
   Safari writes it.

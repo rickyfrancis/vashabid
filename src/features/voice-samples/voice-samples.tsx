@@ -29,7 +29,10 @@ const headingStyles = 'font-display text-2xl font-semibold tracking-tight text-f
 const firstOpen = (samples: readonly SentSample[]) => voiceSampleSteps.find((step) => !samples.some((sample) => sample.step === step)) ?? null
 
 interface Progress {
-  /** When the learner agreed: null before that, `earlier` on another visit. Deleting the last sample withdraws it. */
+  /**
+   * When the learner agreed: null before that, `with-samples` once the server has it with a sample. Then it stands as
+   * long as there are samples: deleting the last one withdraws it, also in another tab, which the server tells.
+   */
   agreed: null | string
   /** A recording is made, or waits to be sent. */
   busy: boolean
@@ -62,17 +65,19 @@ export function VoiceSamples({
   // One state, changed from what it is then: a sample can be sent or deleted while the other is still under way.
   const [{ agreed, busy, samples, step }, setProgress] = useState<Progress>(() => ({
     // Whoever has sent one has agreed, and has read the rest.
-    agreed: initial.length > 0 ? 'earlier' : null,
+    agreed: initial.length > 0 ? 'with-samples' : null,
     busy: false,
     samples: initial,
     step: firstOpen(initial),
   }))
-  const [news, setNews] = useState<null | string>(null)
+  const [news, setNews] = useState<NewsText>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   useOwnPolicy()
 
   // What was pressed is gone with the last step: the focus goes to the new one's heading, not to the top of the page.
-  const shown = agreed ? (step ?? 'done') : 'agreement'
+  // Whoever records, or holds a recording, is asked when they send it.
+  const isAgreed = agreed === 'with-samples' ? samples.length > 0 || busy : agreed !== null
+  const shown = isAgreed ? (step ?? 'done') : 'agreement'
   const before = useRef(shown)
   useEffect(() => {
     if (before.current !== shown) heading.current?.focus()
@@ -81,36 +86,30 @@ export function VoiceSamples({
 
   const goTo = (next: null | VoiceSampleStep) => setProgress((now) => ({ ...now, busy: false, step: next }))
   const onSent = (sample: SentSample) => {
-    setNews(t('sent', { number: format.number(voiceSampleSteps.indexOf(sample.step) + 1) }))
+    setNews({ text: t('sent', { number: format.number(voiceSampleSteps.indexOf(sample.step) + 1) }) })
     setProgress((now) => {
       const all = [...now.samples.filter((sent) => sent.step !== sample.step), sample]
-      return { ...now, busy: false, samples: all, step: firstOpen(all) }
+      return { agreed: 'with-samples', busy: false, samples: all, step: firstOpen(all) }
     })
   }
-  const onDeleted = (sample: SentSample, pending: boolean) => {
-    setNews(t(pending ? 'deletedLater' : 'deleted'))
-    setProgress((now) => {
-      const left = now.samples.filter(({ id }) => id !== sample.id)
-      // Whoever is recording meanwhile goes on.
-      if (now.busy) return { ...now, samples: left }
-      return { ...now, agreed: left.length > 0 ? now.agreed : null, samples: left, step: left.length > 0 ? (now.step ?? sample.step) : firstOpen([]) }
-    })
-  }
+  // Whoever is recording meanwhile goes on: the step stays.
+  const onDeleted = (sample: SentSample) =>
+    setProgress((now) => ({ ...now, samples: now.samples.filter(({ id }) => id !== sample.id), step: now.step ?? sample.step }))
 
   return (
     <div className="space-y-6">
       <News>{news}</News>
-      {!agreed ? (
+      {!isAgreed ? (
         <Introduction
           begin={() => {
             setNews(null)
-            setProgress((now) => ({ ...now, agreed: new Date().toISOString() }))
+            setProgress((now) => ({ ...now, agreed: new Date().toISOString(), step: firstOpen(now.samples) }))
           }}
           heading={heading}
         />
       ) : step ? (
         <RecordStep
-          agreedAt={agreed === 'earlier' ? null : agreed}
+          agreedAt={agreed === 'with-samples' ? null : agreed}
           createRecorder={createRecorder}
           heading={heading}
           keepSent={samples.some((sample) => sample.step === step) ? () => goTo(firstOpen(samples)) : null}
@@ -130,7 +129,7 @@ export function VoiceSamples({
           <p className="mt-3 text-lg leading-8 text-foreground">{t('done')}</p>
         </Card>
       )}
-      {samples.length > 0 && !busy ? <SentSamples onDeleted={onDeleted} replace={goTo} samples={samples} /> : null}
+      {samples.length > 0 && !busy ? <SentSamples onDeleted={onDeleted} replace={goTo} samples={samples} tell={setNews} /> : null}
     </div>
   )
 }
@@ -142,24 +141,33 @@ export function VoiceSamples({
 export function KeptSamples({ initial }: { initial: readonly SentSample[] }) {
   const t = useTranslations('VoiceSamples')
   const [samples, setSamples] = useState(initial)
-  const [news, setNews] = useState<null | string>(null)
-  const onDeleted = (sample: SentSample, pending: boolean) => {
-    setSamples((now) => now.filter(({ id }) => id !== sample.id))
-    setNews(t(pending ? 'deletedLater' : 'deleted'))
-  }
+  const [news, setNews] = useState<NewsText>(null)
+  const onDeleted = (sample: SentSample) => setSamples((now) => now.filter(({ id }) => id !== sample.id))
   return (
     <div className="space-y-6">
+      <p className="mt-3 text-base leading-7 text-muted">
+        {t('switchedOff')} {samples.length > 0 ? t('switchedOffKept') : null}
+      </p>
       <News>{news}</News>
-      {samples.length > 0 ? <SentSamples onDeleted={onDeleted} replace={null} samples={samples} /> : null}
+      {samples.length > 0 ? <SentSamples onDeleted={onDeleted} replace={null} samples={samples} tell={setNews} /> : null}
     </div>
   )
 }
 
-const News = ({ children }: { children: null | string }) => (
-  <p className={cn('font-semibold text-brand-800 dark:text-brand-200', !children && 'sr-only')} role="log">
-    {children}
-  </p>
-)
+/** What became of sending or deleting a sample. It is above the step, as deleting can take until the learner records again. */
+type NewsText = null | { failed?: boolean; text: string }
+
+function News({ children: news }: { children: NewsText }) {
+  const good = news && !news.failed ? news.text : null
+  return (
+    <>
+      <p className={cn('font-semibold text-brand-800 dark:text-brand-200', !good && 'sr-only')} role="log">
+        {good}
+      </p>
+      {news?.failed ? <FormAlert testId="voice-sample-delete-failed">{news.text}</FormAlert> : null}
+    </>
+  )
+}
 
 function Introduction({ begin, heading }: { begin: () => void; heading: RefObject<HTMLHeadingElement | null> }) {
   const t = useTranslations('VoiceSamples')
@@ -181,22 +189,29 @@ function Introduction({ begin, heading }: { begin: () => void; heading: RefObjec
         <Points>{[t('hints.room'), t('hints.phone'), t('hints.voice'), t('hints.mistakes'), t('hints.names')]}</Points>
       </section>
       <div className="space-y-4">
-        <label className="flex cursor-pointer gap-3 rounded-xl border border-border-strong p-4 leading-7 text-foreground">
-          <input
-            checked={agreed}
-            className="mt-1 size-5 shrink-0 accent-brand-700"
-            disabled={!answers}
-            onChange={(event) => setAgreed(event.target.checked)}
-            type="checkbox"
-          />
-          <span>{t('agree')}</span>
-        </label>
+        <Agreement agreed={agreed} disabled={!answers} onChange={setAgreed} />
         {reminded && !agreed ? <FormAlert testId="voice-sample-agree">{t('agreeFirst')}</FormAlert> : null}
         <Button className="w-full sm:w-auto" disabled={!answers} onClick={() => (agreed ? begin() : setReminded(true))} size="lg">
           {t('begin')}
         </Button>
       </div>
     </Card>
+  )
+}
+
+function Agreement({ agreed, disabled, onChange }: { agreed: boolean; disabled?: boolean; onChange: (agreed: boolean) => void }) {
+  const t = useTranslations('VoiceSamples')
+  return (
+    <label className="flex cursor-pointer gap-3 rounded-xl border border-border-strong p-4 leading-7 text-foreground">
+      <input
+        checked={agreed}
+        className="mt-1 size-5 shrink-0 accent-brand-700"
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.checked)}
+        type="checkbox"
+      />
+      <span>{t('agree')}</span>
+    </label>
   )
 }
 
@@ -236,6 +251,9 @@ function RecordStep({
   const clockTime = useClockTime()
   const [notice, setNotice] = useState<MicrophoneFailure | null | SendFailure>(null)
   const [sending, setSending] = useState(false)
+  /** When the learner agreed again, after the agreement had ended. */
+  const [agreedAgainAt, setAgreedAgainAt] = useState<null | string>(null)
+  const mustAgree = notice === 'not-agreed' && !agreedAgainAt
   const { elapsed, phase, recording, start, stop } = useRecording(createRecorder, setNotice)
   const answers = useSyncExternalStore(neverChanges, () => true, () => false)
 
@@ -252,9 +270,12 @@ function RecordStep({
     if (!recording || sending) return
     setNotice(null)
     setSending(true)
-    const result = await sendRecording({ agreedAt, locale, recording: recording.blob, seconds: recording.seconds, step })
+    const result = await sendRecording({ agreedAt: agreedAgainAt ?? agreedAt, locale, recording: recording.blob, seconds: recording.seconds, step })
     setSending(false)
-    if (typeof result === 'string') setNotice(result)
+    if (typeof result === 'string') {
+      if (result === 'not-agreed') setAgreedAgainAt(null)
+      setNotice(result)
+    }
     else onSent(result)
   }
 
@@ -292,6 +313,9 @@ function RecordStep({
           <audio aria-label={t('yourRecording')} className="w-full" controls src={recording.url} />
         ) : null}
         {notice ? <FormAlert testId="voice-sample-notice">{t(`notices.${notice}`)}</FormAlert> : null}
+        {notice === 'not-agreed' ? (
+          <Agreement agreed={!mustAgree} onChange={(agrees) => setAgreedAgainAt(agrees ? new Date().toISOString() : null)} />
+        ) : null}
         <div className="flex flex-col gap-3 sm:flex-row">
           {phase === 'recording' ? (
             <Button onClick={stop} size="lg" variant="danger">
@@ -301,7 +325,7 @@ function RecordStep({
           ) : (
             <>
               {recording && phase === 'idle' && !needsAnother.has(notice) ? (
-                <Button disabled={sending} onClick={send} size="lg">
+                <Button disabled={sending || mustAgree} onClick={send} size="lg">
                   <Send aria-hidden="true" size={18} />
                   {notice ? t('sendAgain') : t('send')}
                 </Button>
@@ -349,11 +373,14 @@ function SentSamples({
   onDeleted,
   replace,
   samples,
+  tell,
 }: {
-  onDeleted: (sample: SentSample, pending: boolean) => void
+  onDeleted: (sample: SentSample) => void
   /** Null where nothing can be recorded or played any more. */
   replace: ((step: VoiceSampleStep) => void) | null
   samples: readonly SentSample[]
+  /** Says what became of it. The list is away while the learner records, so it can't say it itself. */
+  tell: (news: NewsText) => void
 }) {
   const t = useTranslations('VoiceSamples')
   const format = useFormatter()
@@ -361,16 +388,16 @@ function SentSamples({
   const clockTime = useClockTime()
   const [asked, setAsked] = useState<null | number>(null)
   const [deleting, setDeleting] = useState(false)
-  const [failed, setFailed] = useState(false)
 
   const remove = async (sample: SentSample) => {
     setDeleting(true)
-    setFailed(false)
+    tell(null)
     const outcome = await deleteVoiceSample(sample.id).catch(() => 'failed' as const)
     setDeleting(false)
     setAsked(null)
-    if (outcome === 'failed' || outcome === 'signed-out') return setFailed(true)
-    onDeleted(sample, outcome === 'pending')
+    if (outcome === 'failed' || outcome === 'signed-out') return tell({ failed: true, text: t('notices.delete-failed') })
+    tell({ text: t(outcome === 'pending' ? 'deletedLater' : 'deleted') })
+    onDeleted(sample)
   }
 
   return (
@@ -379,11 +406,6 @@ function SentSamples({
         <h2 className="text-xl font-semibold text-foreground" id="voice-samples-sent">
           {t('sentTitle')}
         </h2>
-        {failed ? (
-          <div className="mt-4">
-            <FormAlert testId="voice-sample-delete-failed">{t('notices.delete-failed')}</FormAlert>
-          </div>
-        ) : null}
         <ul className="mt-4 divide-y divide-border">
           {voiceSampleSteps.flatMap((step) => {
             const sample = samples.find((sent) => sent.step === step)

@@ -22,7 +22,10 @@ const statusOf: Partial<Record<Refusal, number>> = { 'not-audio': 415, 'still-se
 const refuse = (reason: Refusal, status = statusOf[reason] ?? 400) =>
   Response.json({ reason } satisfies UploadAnswer, { headers: PRIVATE, status })
 
-/** The accounts whose recording is on its way: one at a time, so that nobody fills the memory. */
+/**
+ * The accounts whose recording is being kept, one at a time: it limits the files, rows and work a script can cause. Not
+ * the memory, as Next.js has read the body by then.
+ */
 const sending = new Set<number>()
 
 /**
