@@ -32,7 +32,8 @@ const ratingLabels: Record<ReviewRating, string> = { again: 'Again', easy: 'Easy
  * word pair (its word and its partner, the lower id first), and a form card
  * (#93) one per learner, word and card type. A pattern card (#94) is about no
  * word but a grammar pattern, one per learner and pattern, and asks with a
- * noun that changes. The uniques are partial indexes, and the database itself
+ * noun that changes; where it asks for an adjective's ending (#95), with an
+ * adjective too. The uniques are partial indexes, and the database itself
  * refuses a card with both a word and a pattern, or neither
  * (`collections/schema-indexes.ts`). Owned by the learner,
  * like the vocabulary: the owner is stamped from the request and only an

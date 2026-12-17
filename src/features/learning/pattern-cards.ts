@@ -1,3 +1,4 @@
+import type { AdjectiveQuestion } from './adjective-patterns'
 import { askPattern, patternKeys, type PatternNoun, type PatternQuestion } from './patterns'
 import type { NewReviewCard, ReviewCard } from './review-types'
 import type { SchedulerProvider } from './scheduler'
@@ -6,11 +7,11 @@ import type { WordId } from './types'
 /** A pattern is introduced once this many nouns of the vocabulary fit it. */
 export const PATTERN_NOUNS_NEEDED = 3
 
-/** What a pattern card (#94) asks in a session: its question, and the noun it asks with. */
-export interface AskedPattern {
-  question: PatternQuestion
-  wordId: WordId
-}
+/** What a pattern card (#94) asks in a session: its question, and the noun it asks with, for an ending (#95) the adjective too. */
+export type AskedPattern = { wordId: WordId } & (
+  | { adjectiveId: WordId; question: AdjectiveQuestion }
+  | { adjectiveId?: undefined; question: PatternQuestion }
+)
 
 const fitting = (pattern: null | string | undefined, nouns: readonly PatternNoun[]) =>
   nouns.filter((noun) => askPattern(pattern ?? '', noun) !== null)
@@ -18,14 +19,14 @@ const fitting = (pattern: null | string | undefined, nouns: readonly PatternNoun
 const pick = (nouns: readonly PatternNoun[], random: () => number): PatternNoun | undefined =>
   nouns[Math.floor(random() * nouns.length)]
 
-/** Whether the learner has a card for every pattern there is, so no noun need be read to look for new ones. */
-export const hasEveryPattern = (existing: readonly Pick<ReviewCard, 'pattern'>[]): boolean => {
+/** Whether the learner has a card for every article pattern there is, so no noun need be read to look for new ones. */
+export const hasEveryArticlePattern = (existing: readonly Pick<ReviewCard, 'pattern'>[]): boolean => {
   const has = new Set(existing.map((card) => card.pattern))
   return patternKeys.every((key) => has.has(key))
 }
 
 /**
- * The next new pattern cards: the patterns enough nouns fit, in the order of
+ * The next new cards about article patterns: those enough nouns fit, in the order of
  * introduction, without a card yet, each with its first noun; at most `slots`.
  */
 export function newPatternCards(

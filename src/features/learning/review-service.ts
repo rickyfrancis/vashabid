@@ -13,6 +13,7 @@ import { reviewRatings } from './scheduler'
 import type { ReviewCard } from './review-types'
 import {
   toCollocationCardView,
+  toAdjectivePatternCardView,
   toPatternCardView,
   toReviewCardView,
   usualExample,
@@ -34,6 +35,8 @@ export type FormCardCheckResult =
 const typedSchema = z.array(z.string().max(MAX_ANSWER_LENGTH)).min(1).max(2)
 
 const answerSchema = z.object({
+  /** On a pattern card about an adjective's ending (#95): the adjective it asked with. */
+  adjectiveId: z.union([z.number().int().positive(), z.string().min(1)]).optional(),
   cardId: z.union([z.number().int().positive(), z.string().min(1)]),
   rating: z.enum(reviewRatings),
   reps: z.number().int().min(0),
@@ -44,7 +47,7 @@ const answerSchema = z.object({
   typed: typedSchema.optional(),
 })
 
-const checkSchema = answerSchema.pick({ cardId: true, reps: true, wordId: true }).extend({ typed: typedSchema })
+const checkSchema = answerSchema.pick({ adjectiveId: true, cardId: true, reps: true, wordId: true }).extend({ typed: typedSchema })
 
 /**
  * The review screen's service: a session's cards as the screen shows them,
@@ -134,10 +137,13 @@ export class ReviewService {
     const exampleHidden = (pair: CardPair) => (pair.source.example?.words ?? []).some((key) => hidden.has(key))
     const cards = session.cards.flatMap((card) => {
         if (card.cardType === 'pattern') {
-          // A pattern card (#94) shows with the noun this session chose for it, while that is published and active.
+          // A pattern card (#94) shows with the words this session chose for it, while they are published and active.
           const asked = session.patterns?.get(card.id)
           const noun = asked && words.get(String(asked.wordId))
-          return noun ? [toPatternCardView(card, noun, asked.question)] : []
+          if (!noun) return []
+          if (asked.adjectiveId === undefined) return [toPatternCardView(card, noun, asked.question)]
+          const adjective = words.get(String(asked.adjectiveId))
+          return adjective ? [toAdjectivePatternCardView(card, noun, adjective, asked.question)] : []
         }
         const word = words.get(String(card.wordId))
         if (!word) return []
@@ -246,10 +252,14 @@ export class ReviewService {
   }
 }
 
-/** The words a session's cards are on, collocation cards' partners and pattern cards' nouns too, each once. */
+/** The words a session's cards are on, collocation cards' partners and pattern cards' nouns and adjectives too, each once. */
 function cardWordIds(session: ReviewSession): WordId[] {
-  const ids = session.cards.flatMap((card) =>
-    card.cardType === 'pattern' ? (session.patterns?.get(card.id)?.wordId ?? []) : card.cardType === 'collocation' && card.partnerId != null ? [card.wordId, card.partnerId] : [card.wordId],
-  )
+  const ids = session.cards.flatMap((card) => {
+    if (card.cardType === 'pattern') {
+      const asked = session.patterns?.get(card.id)
+      return asked ? [asked.wordId, asked.adjectiveId ?? []].flat() : []
+    }
+    return card.cardType === 'collocation' && card.partnerId != null ? [card.wordId, card.partnerId] : [card.wordId]
+  })
   return [...new Map(ids.map((id) => [String(id), id])).values()]
 }

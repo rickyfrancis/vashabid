@@ -40,7 +40,7 @@ export const requireOwnCard: CollectionBeforeChangeHook = async ({ data, operati
           id: cardId as number,
           overrideAccess: true,
           req,
-          select: { learner: true, noun: true, pattern: true, word: true },
+          select: { adjective: true, learner: true, noun: true, pattern: true, word: true },
         })
 
   if (!card || String(idOf(card.learner)) !== String(idOf(data.learner))) {
@@ -51,6 +51,12 @@ export const requireOwnCard: CollectionBeforeChangeHook = async ({ data, operati
     })
   }
 
-  // What was asked is the card's, never the caller's: its word, or on a pattern card (#94) its pattern and noun.
-  return { ...data, noun: idOf(card.noun) ?? null, pattern: card.pattern ?? null, word: idOf(card.word) ?? null }
+  // What was asked is the card's, never the caller's: its word, or on a pattern card (#94) its pattern, noun and adjective (#95).
+  return {
+    ...data,
+    adjective: idOf(card.adjective) ?? null,
+    noun: idOf(card.noun) ?? null,
+    pattern: card.pattern ?? null,
+    word: idOf(card.word) ?? null,
+  }
 }

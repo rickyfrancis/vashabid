@@ -10,7 +10,7 @@ import { HiddenWordRepository } from '@/features/words/sentence-word-repository'
 import { PayloadCollocationPairs } from './collocation-repository'
 import { PayloadSharedSentences } from './shared-sentences-repository'
 import { PayloadPresentForms } from './form-cards-repository'
-import { PayloadPatternNouns } from './patterns-repository'
+import { PayloadPatternAdjectives, PayloadPatternNouns } from './patterns-repository'
 import { createFsrsScheduler } from './fsrs-scheduler'
 import { actingUser } from './learner-state.server'
 import { PayloadContentIndex, PayloadVocabularyRepository } from './repository'
@@ -48,6 +48,7 @@ export async function reviewForSession(): Promise<{
     collocations,
     content: new PayloadContentIndex(),
     facts: new PayloadCardFacts(),
+    patternAdjectives: new PayloadPatternAdjectives(),
     patternNouns: new PayloadPatternNouns(),
     presentForms: new PayloadPresentForms(),
     scheduler: await fsrs(),

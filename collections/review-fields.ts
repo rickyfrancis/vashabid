@@ -1,5 +1,6 @@
 import type { Condition, Field, FieldAccess } from 'payload'
 
+import { isAdjectivePattern } from '../src/features/learning/adjective-patterns'
 import { schedulerCardStates, type SchedulerCardState } from '../src/features/learning/scheduler'
 
 const stateLabels: Record<SchedulerCardState, string> = {
@@ -20,7 +21,8 @@ const number = (name: string, label: string, description: string): Field => ({
 /**
  * What a pattern card (#94) asks, on the card and on its review log entries:
  * the pattern by its key (`src/features/learning/patterns.ts`, an open set, so
- * no enum) and the noun it asks with. Written by the review, never by hand.
+ * no enum) and the noun it asks with, for an adjective's ending (#95) the
+ * adjective too. Written by the review, never by hand.
  */
 export function patternFields({
   access,
@@ -39,7 +41,7 @@ export function patternFields({
           name: 'pattern',
           type: 'text',
           access,
-          admin: { condition: isPattern, description: 'The grammar pattern, such as article:dative:definite:feminine.', width: '50%' },
+          admin: { condition: isPattern, description: 'The grammar pattern, such as article:dative:definite:feminine.', width: '33%' },
           label: 'Pattern',
           required: true,
         },
@@ -47,9 +49,24 @@ export function patternFields({
           name: 'noun',
           type: 'relationship',
           access,
-          admin: { condition: isPattern, description: nounDescription, width: '50%' },
+          admin: { condition: isPattern, description: nounDescription, width: '33%' },
           hasMany: false,
           label: 'Noun',
+          maxDepth: 0,
+          relationTo: 'words',
+          required: true,
+        },
+        {
+          name: 'adjective',
+          type: 'relationship',
+          access,
+          admin: {
+            condition: (data) => isAdjectivePattern(String(data?.pattern ?? '')),
+            description: 'The adjective, beside the noun, where the pattern is an adjective ending.',
+            width: '33%',
+          },
+          hasMany: false,
+          label: 'Adjective',
           maxDepth: 0,
           relationTo: 'words',
           required: true,

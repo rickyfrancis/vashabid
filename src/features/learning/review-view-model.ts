@@ -3,6 +3,7 @@ import type { GrammaticalCase } from '@/features/words/forms'
 import type { SentenceSegment } from '@/features/words/sentence-links-view-model'
 import type { CardPair } from './collocation-cards'
 import { meaningCardExample, type CandidateExample } from './meaning-card-example'
+import type { AdjectiveQuestion } from './adjective-patterns'
 import type { PatternQuestion } from './patterns'
 import { nounPartsAsked } from './review-cards'
 import type { ExampleId, ReviewCard, ReviewCardId } from './review-types'
@@ -116,11 +117,28 @@ export interface PresentFormsCardView extends CardBase {
  * learner types (mit ___ (die Frau)). The right answer is not in it: it comes
  * with the checked answer. The English and the word page are its noun's.
  */
-export interface PatternCardView extends CardBase {
+export interface ArticlePatternCardView extends CardBase {
+  adjective?: undefined
   cardType: 'pattern'
   meanings: string[]
   question: PatternQuestion
 }
+
+/**
+ * A pattern card about an adjective's ending (#95): mit einer ___ Frau (gut).
+ * The noun's gender and both words' English come with the checked answer.
+ */
+export interface AdjectivePatternCardView extends CardBase {
+  /** The adjective it asks with: the answer names it, beside the noun. */
+  adjective: { headword: string; id: WordId; meanings: string[]; slug: string }
+  cardType: 'pattern'
+  meanings: string[]
+  /** The noun with its article. */
+  noun: string
+  question: AdjectiveQuestion
+}
+
+export type PatternCardView = AdjectivePatternCardView | ArticlePatternCardView
 
 export type ReviewCardView =
   | CollocationCardView
@@ -175,8 +193,28 @@ export function toCollocationCardView(
   }
 }
 
+/** A pattern card about an adjective's ending (#95) with what it asks, from its two words' content. */
+export function toAdjectivePatternCardView(
+  card: ReviewCard,
+  noun: ReviewWordContent,
+  adjective: ReviewWordContent,
+  question: AdjectiveQuestion,
+): AdjectivePatternCardView {
+  return {
+    adjective: { headword: adjective.headword, id: adjective.id, meanings: meaningsOf(adjective, null), slug: adjective.slug },
+    cardType: 'pattern',
+    id: card.id,
+    meanings: meaningsOf(noun, null),
+    noun: noun.headword,
+    question,
+    reps: card.scheduling.reps,
+    slug: noun.slug,
+    wordId: noun.id,
+  }
+}
+
 /** A pattern card with what it asks, from its noun's content. */
-export function toPatternCardView(card: ReviewCard, noun: ReviewWordContent, question: PatternQuestion): PatternCardView {
+export function toPatternCardView(card: ReviewCard, noun: ReviewWordContent, question: PatternQuestion): ArticlePatternCardView {
   return {
     cardType: 'pattern',
     id: card.id,
