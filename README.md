@@ -446,6 +446,9 @@ pnpm import:exam <folder>   # checks, then imports; run it again after every cha
 
 The seed loads a small invented example. The first real import retires it, and later seeds leave it retired.
 
+The AI's grades of letters are compared with known ratings by `pnpm exam:calibrate <folder>`:
+[`docs/exam-calibration.md`](docs/exam-calibration.md).
+
 ## VPS Postgres hardening
 
 Before real data entry on an internet-accessible database:

@@ -147,6 +147,21 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
     })
     const handIn = (id: number, revision: string) => serviceOf(learner).handIn({ id, known: [revision], letter: { plan, text }, revision: 'h' })
 
+    test('is in the API for its learner only, without what the server keeps for itself, and nobody can write it there', async () => {
+      const { id } = await begun()
+      const other = await createAccount(payload, `Reader ${number}`, { features: ['ai', 'exam'] })
+      const as = async (account: TestAccount) => ({
+        overrideAccess: false as const,
+        user: { ...(await payload.findByID({ collection: 'users', id: account.id })), collection: 'users' as const },
+      })
+      const own = await payload.find({ collection: 'exam-submissions', ...(await as(learner)) })
+      expect(own.docs.map((doc) => doc.id)).toEqual([id])
+      for (const field of ['revision', 'lease', 'claimedAt', 'leaseUntil']) expect(own.docs[0]).not.toHaveProperty(field)
+      expect((await payload.find({ collection: 'exam-submissions', ...(await as(other)) })).docs).toEqual([])
+      await expect(payload.update({ collection: 'exam-submissions', data: { state: 'done' }, id, ...(await as(learner)) })).rejects.toThrow()
+      await expect(payload.delete({ collection: 'exam-submissions', id, ...(await as(learner)) })).rejects.toThrow()
+    })
+
     test('under exam conditions has 30 minutes from its beginning, also after a reload', async () => {
       const service = serviceOf(learner)
       const { id } = await begun(service, 'exam')

@@ -1422,8 +1422,8 @@ are the exam area, below.
 
 ## Exam area
 
-The learner pages of exam practice (#136): `/exam` (Today), `/exam/practise`, `/exam/practise/speaking/<task>` and
-`/exam/results`, in `src/features/exam-area/`. "Words" leads to the review the site already has.
+The learner pages of exam practice (#136): `/exam` (Today), `/exam/practise`, `/exam/practise/speaking/<task>`,
+`/exam/practise/writing/<task>` (#140) and `/exam/results`, in `src/features/exam-area/`. "Words" leads to the review the site already has.
 
 - **Access.** Every page, its `generateMetadata` and every action starts with `requireFeature('exam')`, because a layout
   does not guard an action. `access.test.ts` finds the pages, routes and action files by itself and calls each one without the feature,
@@ -1431,7 +1431,7 @@ The learner pages of exam practice (#136): `/exam` (Today), `/exam/practise`, `/
 - **Days** (`days.ts`) are those of `Europe/Berlin`, where the exam is, stored as midnight UTC of that date. The review
   keeps its UTC day.
 - **The plan for the day** (`plan.ts`) is pure: what there is to do (`DayBasis`), the day and the minutes give the same
-  plan every time. `today.server.ts` asks the review, the grammar path, the reading pool, shadowing and the speaking tasks. The first
+  plan every time. `today.server.ts` asks the review, the grammar path, the reading pool, shadowing, the speaking and the letter tasks. The first
   visit of a day stores that basis in the exam profile, so the plan stays while its entries get done; the next day's
   overwrites it with the ticks, so nothing piles up.
 - **Speaking for two** (`speaking/`). `run.ts` is a pure state machine: steps, who is A and B, and a clock that takes the
@@ -1440,6 +1440,23 @@ The learner pages of exam practice (#136): `/exam` (Today), `/exam/practise`, `/
 - **Results** (`results/`). `paper.ts` checks the typed points by the table of `src/features/exam/scoring.ts` and takes
   levels and the overall result from there. What is missing for B1 is found by asking that module about every way up, so the rule
   is written down once.
+- **Writing practice** (`writing/`, #140). A learner plans a letter, writes it, hands it in, reads its grade and writes a second
+  version; both versions and an attempt to begin again are rows of `exam-submissions` (round, version).
+  - *Saving.* `letter-keeper.ts` saves while the learner writes. Each save names the revision it builds on, so an old window
+    never overwrites a newer text. What isn't saved yet also lies in the browser's `localStorage`, and only until it is.
+  - *Grading* runs outside of page requests. Handing in sets the row to `waiting`; `GradingRunner` (`runner.ts`) takes it with
+    a lease, after the answer (`after`), at the server's start and every minute (`instrumentation.ts`). All of its state is in
+    the database, because the code at the start has its own copy of every module. When a lease runs out, the letter waits
+    again if the AI layer had not sent anything (`ai-usage`), otherwise it is `interrupted`: the grade may be paid for, so only
+    the learner asks again.
+  - *The grade.* The AI names a level for each criterion and quotes the letter; `gradingSchema` refuses a quote that isn't in it,
+    and the AI layer asks once more. `gradeOf` makes the points. The verdict is stored, not the points. Under 20 words nobody is asked.
+  - *Without AI* (not switched on, not agreed, a limit, an error) the row is `failed` with the reason. The learner gets its
+    message, a checklist and the model letter. With AI the model letter comes after the second version.
+  - *Calibration.* `pnpm exam:calibrate` ([`docs/exam-calibration.md`](exam-calibration.md)) sends what the site sends
+    (`gradingRequest`). Until it has passed, `IS_CALIBRATED` is false and grades say "practice estimate".
+  - *Tests in the browser* load `tests/e2e/support/anthropic-stand-in.mjs` into the production server. It answers instead of
+    api.anthropic.com, as the fake provider is refused in production.
 - **Collections** `exam-profiles` (one per learner) and `exam-attempts` (`kind`: `speaking` or `paper`; attempts on
   screen, #51, can become a third). Learners read their own through the API; only the site writes them.
 

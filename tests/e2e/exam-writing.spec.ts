@@ -103,6 +103,9 @@ test.describe('with AI', () => {
 
     await page.getByRole('button', { name: 'Write the second version' }).click()
     await expect(letter(page)).toHaveValue(written)
+    await expect(page.getByRole('textbox')).toHaveCount(1)
+    await fitsTheScreen(page)
+    await shot(page, 'second')
     await page.getByRole('button', { name: 'Hand in' }).click()
     await expect(page.getByText(/^This is still your first text/)).toBeVisible()
     await letter(page).fill(better)
@@ -165,6 +168,7 @@ test.describe('with AI', () => {
 
 test('without AI the learner keeps the text and gets a checklist and the model letter, as in the exam and in Bangla', async ({ browser, baseURL, page }) => {
   await signIn(page, await account(browser, baseURL!, ['exam']))
+  await expect(page.getByRole('list', { name: 'Your plan for today' }).getByRole('link', { name: 'Write a letter' })).toBeVisible()
   await page.goto('/en/exam/practise')
   await page.getByRole('link', { name: 'Start: Schreiben' }).click()
   await fitsTheScreen(page)
