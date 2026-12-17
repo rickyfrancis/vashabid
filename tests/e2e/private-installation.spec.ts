@@ -6,6 +6,7 @@ import sharp from 'sharp'
 
 import { emailEnv } from '../../src/features/account-links/test-support/env'
 import { catchMail, type CaughtEmail } from '../../src/test/mail-catcher'
+import { silentDatabase } from '../../src/test/silent-database'
 import { hasBuild, send, startApp, type Answer } from './support/app-server'
 import { SITE_PAGES } from './support/site-pages'
 
@@ -101,7 +102,9 @@ test.describe('a visitor', () => {
       for (const page of [...SITE_PAGES, 'settings/data', 'no-such-page', 'no-such.page']) {
         const path = `/${locale}/${page}`.replace(/\/$/, '')
         const answer = await send(app.port, path)
-        const expected = OPEN.includes(page) ? { status: 200, to: '' } : { status: 307, to: page ? signInFor(path, locale) : `/${locale}/login` }
+        // The data is a file to download: the way back leads to the page that offers it.
+        const back = path.replace(/\/data$/, '')
+        const expected = OPEN.includes(page) ? { status: 200, to: '' } : { status: 307, to: page ? signInFor(back, locale) : `/${locale}/login` }
         expect({ path, status: answer.status, to: leadsTo(answer) }).toEqual({ path, ...expected })
         expect(answer.headers['x-robots-tag'], path).toBe(NO_INDEX)
         expect(answer.body, path).not.toMatch(CONTENT)
@@ -295,6 +298,26 @@ test.describe('a session', () => {
       expect({ made, statuses: await opens(made) }).toEqual({ made, statuses: [307, 307, 401] })
     }
   })
+})
+
+test('a database that stops answering makes the request fail, and shows nobody the page', async () => {
+  const database = await silentDatabase(process.env.DATABASE_URL ?? '')
+  const hanging = await startApp({ DATABASE_URL: database.url, MEMBERS_ONLY: 'true' })
+  try {
+    const admin = cookieOf(await tokenOf(ADMIN, hanging.port))
+    expect((await send(hanging.port, WORD, { headers: admin })).status).toBe(200)
+
+    database.fallSilent()
+    const asked = Date.now()
+    const answer = await send(hanging.port, WORD, { headers: admin })
+
+    expect(answer.status).toBe(500)
+    expect(answer.body).not.toMatch(CONTENT)
+    expect(Date.now() - asked).toBeLessThan(10_000)
+  } finally {
+    await hanging.stop()
+    await database.close()
+  }
 })
 
 test.describe('signing in', () => {

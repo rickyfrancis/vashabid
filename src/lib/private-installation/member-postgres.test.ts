@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { createHash } from 'node:crypto'
-import { connect, createServer, type AddressInfo, type Socket } from 'node:net'
 
 import { SignJWT } from 'jose'
 import { JWT_AUTH_VERSION, type Payload } from 'payload'
@@ -8,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
 
 import { createAccount, PASSWORD, type TestAccount } from '@/features/account/test-support/accounts'
 import { realPayload } from '@/lib/worter-import/test-support/real-payload'
+import { silentDatabase } from '@/test/silent-database'
 import { closeMemberCheck, isMember } from './member'
 
 /** Who counts as signed in on a site for members only (#130): the same as everywhere else on the site. */
@@ -98,32 +98,17 @@ describe.skipIf(!process.env.DATABASE_URL)('a member (real Postgres)', () => {
   })
 
   describe('when the database does not answer', () => {
-    /** Stands between the check and the database, and can fall silent as one does that hangs. */
     async function between() {
-      const real = new URL(process.env.DATABASE_URL!)
-      const sockets = new Set<Socket>()
-      let silent = false
-      const server = createServer((client) => {
-        const database = connect(Number(real.port), real.hostname)
-        for (const socket of [client, database]) {
-          sockets.add(socket)
-          socket.on('error', () => {})
-        }
-        client.on('data', (data) => silent || database.write(data))
-        database.on('data', (data) => silent || client.write(data))
-      })
-      await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
-      const { port } = server.address() as AddressInfo
+      const database = await silentDatabase(process.env.DATABASE_URL!)
       await closeMemberCheck()
-      vi.stubEnv('DATABASE_URL', Object.assign(new URL(real), { hostname: '127.0.0.1', port: String(port) }).href)
+      vi.stubEnv('DATABASE_URL', database.url)
       return {
         close: async () => {
           await closeMemberCheck()
           vi.unstubAllEnvs()
-          for (const socket of sockets) socket.destroy()
-          await new Promise((resolve) => server.close(resolve))
+          await database.close()
         },
-        fallSilent: () => void (silent = true),
+        fallSilent: database.fallSilent,
       }
     }
 
