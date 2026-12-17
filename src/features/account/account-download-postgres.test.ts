@@ -71,6 +71,7 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
       'readMarks',
       'reviewCards',
       'reviewLog',
+      'shadowedSentences',
       'vocabulary',
     ])
     expect(data.account).toEqual({
@@ -109,6 +110,9 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
     expect(data.grammarDoneMarks).toEqual([expect.objectContaining({ done: true, topic: { id: content.topic, name: 'Dativ' } })])
     expect(data.readMarks).toEqual([
       expect.objectContaining({ sentence: { germanSentence: 'Wir gehen an den Strand.', id: content.sentence } }),
+    ])
+    expect(data.shadowedSentences).toEqual([
+      expect.objectContaining({ day: '2026-12-01T00:00:00.000Z', rating: 'ok', sentence: 'Der Strand ist lang.' }),
     ])
     expect(data.progressSnapshots).toEqual([expect.objectContaining({ day: '2026-12-01T00:00:00.000Z', wordsLearning: 2 })])
   })

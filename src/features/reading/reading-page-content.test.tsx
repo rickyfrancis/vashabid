@@ -91,6 +91,14 @@ describe('ReadingPageContent', () => {
     expect(items[1].querySelector('audio')).toBeNull()
   })
 
+  test('opens shadowing on a sentence with a recording (#87)', () => {
+    renderPage(page)
+
+    const links = screen.getAllByRole('link', { name: /^Shadow/ })
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/en/shadowing?sentence=reading-1'])
+    expect(links[0]).toHaveAccessibleName('Shadow “Ich schenkte mir ein Buch.”')
+  })
+
   test('each linked word opens its word page', () => {
     renderPage(page)
 

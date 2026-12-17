@@ -10,6 +10,7 @@ import { grammarPathEngineFor } from '@/features/learning/grammar-path.server'
 import { actingUser, learningEngineFor } from '@/features/learning/learner-state.server'
 import type { ActingLearner } from '@/features/learning/repository'
 import type { LearnerContext } from '@/features/learning/types'
+import { PayloadShadowedSentences } from '@/features/shadowing/repository'
 import { CachedSentenceIndex, PayloadProgressSnapshots, PayloadReviewDays, PayloadSentenceIndex } from './repository'
 import { ProgressService } from './service'
 import { SnapshotKeeper, type PendingSnapshot } from './snapshot-keeper'
@@ -45,6 +46,7 @@ export async function progressForSession(): Promise<{
       grammar: grammarPathEngineFor(user),
       reviewDays: new PayloadReviewDays(user),
       sentences: sentenceIndex,
+      shadowedDays: new PayloadShadowedSentences(user),
       snapshots: new PayloadProgressSnapshots(user),
     }),
   }

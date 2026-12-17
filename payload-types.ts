@@ -77,6 +77,7 @@ export interface Config {
     'grammar-done-marks': GrammarDoneMark;
     'read-marks': ReadMark;
     'progress-snapshots': ProgressSnapshot;
+    'shadowed-sentences': ShadowedSentence;
     media: Media;
     'topic-tags': TopicTag;
     words: Word;
@@ -116,6 +117,7 @@ export interface Config {
     'grammar-done-marks': GrammarDoneMarksSelect<false> | GrammarDoneMarksSelect<true>;
     'read-marks': ReadMarksSelect<false> | ReadMarksSelect<true>;
     'progress-snapshots': ProgressSnapshotsSelect<false> | ProgressSnapshotsSelect<true>;
+    'shadowed-sentences': ShadowedSentencesSelect<false> | ShadowedSentencesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     'topic-tags': TopicTagsSelect<false> | TopicTagsSelect<true>;
     words: WordsSelect<false> | WordsSelect<true>;
@@ -2227,6 +2229,33 @@ export interface ProgressSnapshot {
   createdAt: string;
 }
 /**
+ * Sentences learners have shadowed, per day. Written by the server.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "shadowed-sentences".
+ */
+export interface ShadowedSentence {
+  id: number;
+  /**
+   * The learner this belongs to. Set from the request.
+   */
+  learner: number | User;
+  /**
+   * The German text, without extra spaces.
+   */
+  sentence: string;
+  /**
+   * The UTC day, stored at midnight UTC.
+   */
+  day: string;
+  /**
+   * How the learner found it, if they said so.
+   */
+  rating?: ('easy' | 'ok' | 'hard') | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
  */
@@ -3482,6 +3511,10 @@ export interface PayloadLockedDocument {
         value: number | ProgressSnapshot;
       } | null)
     | ({
+        relationTo: 'shadowed-sentences';
+        value: number | ShadowedSentence;
+      } | null)
+    | ({
         relationTo: 'media';
         value: number | Media;
       } | null)
@@ -3834,6 +3867,18 @@ export interface ProgressSnapshotsSelect<T extends boolean = true> {
   wordsLearning?: T;
   wordsLearnt?: T;
   wordsKnown?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "shadowed-sentences_select".
+ */
+export interface ShadowedSentencesSelect<T extends boolean = true> {
+  learner?: T;
+  sentence?: T;
+  day?: T;
+  rating?: T;
   updatedAt?: T;
   createdAt?: T;
 }

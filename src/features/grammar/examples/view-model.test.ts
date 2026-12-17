@@ -79,6 +79,7 @@ describe('grammar topic page: examples', () => {
       {
         englishTranslation: "Who's that girl?",
         germanSentence: 'Wer ist das Mädchen da?',
+        id: 2,
         // Its license requires the credit wherever the recording plays (#54).
         recordingCredit: {
           license: 'CC BY-NC 4.0',
@@ -93,6 +94,7 @@ describe('grammar topic page: examples', () => {
       {
         englishTranslation: 'Did you know the Jackson family?',
         germanSentence: 'Hast du die Familie Jackson gekannt?',
+        id: 1,
         recordingCredit: null,
         recordingUrl: null,
         segments: [{ text: 'Hast du die Familie Jackson gekannt?' }],
@@ -100,6 +102,7 @@ describe('grammar topic page: examples', () => {
       {
         englishTranslation: null,
         germanSentence: 'Bist du nicht die Freundin von Tom?',
+        id: 3,
         recordingCredit: null,
         recordingUrl: null,
         segments: [{ text: 'Bist du nicht die Freundin von Tom?' }],

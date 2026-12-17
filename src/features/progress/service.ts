@@ -7,9 +7,9 @@ import type { VocabularyByStage } from '@/features/learning/vocabulary-stages'
 import { countComprehensibleSentences, type ComprehensibleCounts } from './comprehensible-count'
 import { daysBefore, lastDays, reviewsPerDay, streakOf, utcDay, type Day, type ReviewDay } from './review-days'
 import { SnapshotKeeper } from './snapshot-keeper'
-import type { ProgressSnapshot, ProgressSnapshotPort, ReviewDaysPort, SentenceIndexPort } from './types'
+import type { ProgressSnapshot, ProgressSnapshotPort, ReviewDaysPort, SentenceIndexPort, ShadowedDay, ShadowedDaysPort } from './types'
 
-/** Days of reviews the progress view shows. */
+/** Days of reviews, and of shadowing, the progress view shows. */
 export const REVIEW_DAYS = 30
 /** Days of coverage history the progress view shows. */
 export const HISTORY_DAYS = 90
@@ -34,6 +34,8 @@ export interface ProgressView {
   coverageHistory: CoverageHistory | null
   grammar: { done: number; ready: number; topics: number }
   reviews: { days: ReviewDay[]; streak: number; total: number }
+  /** Sentences shadowed (#87): a figure of its own, no part of the reviews or the streak. */
+  shadowing: { days: ShadowedDay[]; total: number }
   today: Day
   vocabulary: VocabularyByStage & { total: number }
 }
@@ -68,6 +70,13 @@ function coverageHistoryOf(
   return { days, snapshots: [...snapshots].sort((a, b) => b.day.localeCompare(a.day)) }
 }
 
+/** Sentences shadowed on each of the last `REVIEW_DAYS` days; a day without any has 0. */
+function shadowingOf(shadowed: readonly ShadowedDay[], now: Date): ProgressView['shadowing'] {
+  const sentences = new Map(shadowed.map((day) => [day.day, day.sentences]))
+  const days = lastDays(now, REVIEW_DAYS).map((day) => ({ day, sentences: sentences.get(day) ?? 0 }))
+  return { days, total: days.reduce((sum, day) => sum + day.sentences, 0) }
+}
+
 /**
  * The progress view (#40) for one signed-in learner. Loading it keeps the
  * day's progress snapshot (`SnapshotKeeper`), so today is always in the
@@ -80,6 +89,7 @@ export class ProgressService {
       grammar: GrammarPathEngine
       reviewDays: ReviewDaysPort
       sentences: SentenceIndexPort
+      shadowedDays: ShadowedDaysPort
       snapshots: ProgressSnapshotPort
     },
   ) {}
@@ -90,10 +100,11 @@ export class ProgressService {
     const state = await keeper.keep(pending, await this.ports.engine.load(learner))
 
     const firstDay = daysBefore(utcDay(now), HISTORY_DAYS - 1)
-    const [grammar, sentences, reviewDays, snapshots, carried] = await Promise.all([
+    const [grammar, sentences, reviewDays, shadowedDays, snapshots, carried] = await Promise.all([
       this.ports.grammar.load(state),
       this.ports.sentences.findSentences(),
       this.ports.reviewDays.findReviewDays(learner.id),
+      this.ports.shadowedDays.findShadowedDays(learner.id, daysBefore(utcDay(now), REVIEW_DAYS - 1)),
       this.ports.snapshots.findSince(learner.id, firstDay),
       this.ports.snapshots.findLatestBefore(learner.id, firstDay),
     ])
@@ -113,6 +124,7 @@ export class ProgressService {
         streak: streakOf(reviewDays, now),
         total: days.reduce((sum, day) => sum + day.reviews, 0),
       },
+      shadowing: shadowingOf(shadowedDays, now),
       today: utcDay(now),
       vocabulary: {
         ...vocabulary,

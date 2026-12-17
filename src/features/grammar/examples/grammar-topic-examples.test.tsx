@@ -29,6 +29,7 @@ const nounGender: GrammarDetailPageViewModel = {
     {
       englishTranslation: "Who's that girl?",
       germanSentence: 'Wer ist das Mädchen da?',
+      id: 68,
       segments: [{ text: 'Wer ist das Mädchen da?' }],
       recordingCredit: {
         license: 'CC BY-NC 4.0',
@@ -41,6 +42,7 @@ const nounGender: GrammarDetailPageViewModel = {
     {
       englishTranslation: null,
       germanSentence: 'Hast du die Familie Jackson gekannt?',
+      id: 69,
       recordingCredit: null,
       recordingUrl: null,
       segments: [{ text: 'Hast du die Familie Jackson gekannt?' }],
@@ -96,6 +98,10 @@ describe('grammar topic page: examples', () => {
     )
     expect(container.querySelectorAll('audio')).toHaveLength(1)
     expect(screen.getAllByTestId('recording-credit')).toHaveLength(1)
+    // And the way to shadow it (#87).
+    const shadow = within(section).getAllByRole('link', { name: /^Shadow/ })
+    expect(shadow.map((link) => link.getAttribute('href'))).toEqual(['/en/shadowing?sentence=example-68'])
+    expect(shadow[0]).toHaveAccessibleName('Shadow “Wer ist das Mädchen da?”')
   })
 
   test('a topic without examples has no examples section', () => {

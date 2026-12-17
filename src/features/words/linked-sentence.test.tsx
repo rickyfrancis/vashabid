@@ -21,6 +21,7 @@ const examples: WordDetailExamplesViewModel = {
     {
       englishTranslation: 'I went home.',
       germanSentence: 'Ich ging nach Hause.',
+      id: 9,
       grammarTopics: [],
       kind: 'learner-sentence',
       meaningNumber: null,
@@ -40,6 +41,7 @@ const examples: WordDetailExamplesViewModel = {
     {
       englishTranslation: null,
       germanSentence: 'Er ging heim.',
+      id: 8,
       grammarTopics: [],
       kind: 'dictionary-example',
       meaningNumber: null,
@@ -55,6 +57,7 @@ const examples: WordDetailExamplesViewModel = {
       date: null,
       englishTranslation: null,
       germanSentence: 'Sie ging.',
+      id: 7,
       grammarTopics: [],
       recordingCredit: null,
       recordingUrl: null,

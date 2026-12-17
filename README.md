@@ -230,7 +230,7 @@ The app sends them itself, from `src/lib/security-headers`; the proxy needs to a
 
 - **Every response:** a content security policy, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, a
   `Referrer-Policy` that tells other sites only the origin, and a `Permissions-Policy` that turns camera, microphone and
-  location off.
+  location off. Only the shadowing page may ask for the microphone and play what it recorded (`blob:`).
 - **Pages** load only what the policy names, with a new nonce per request. The admin area has a looser one,
   for the editor of JSON fields, which Payload loads from jsDelivr.
 - **HTTPS only, if you ask for it:** see below.
@@ -257,7 +257,7 @@ subdomains (`Strict-Transport-Security`).
 | What | Where |
 |---|---|
 | A host for recordings | `recording-hosts.ts`. A test fails when the seed or the Wörter snapshot has another one. |
-| The microphone on a page | `microphonePages` in `security-headers.ts` |
+| The microphone on a page, and playing what it recorded | `recordingPages` in `security-headers.ts`. Links to such a page are plain `<a>`s: the browser keeps the policy of the page it loaded. |
 | A script, style, image or address to fetch from | `contentSecurityPolicy` in `security-headers.ts` |
 
 After a Payload upgrade, a failing test says when the admin's theme script or JSON editor changed and what the new
