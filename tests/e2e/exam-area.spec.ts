@@ -58,7 +58,8 @@ async function fitsTheScreen(page: Page) {
 }
 
 test('two people do a speaking task of each part on one phone', async ({ browser, page }) => {
-  // Three tasks and one in Bangla, and no step takes a tap in its first half second.
+  // Three tasks and one in Bangla, and nothing takes a tap in its first half second: it says so with `aria-disabled`,
+  // which a click here waits for.
   test.slow()
   const ids = await asAdmin(browser, speakingTasks)
   try {
@@ -89,7 +90,8 @@ test('two people do a speaking task of each part on one phone', async ({ browser
       await fitsTheScreen(page)
       await page.screenshot({ fullPage: true, path: `test-results/speaking-${part}-step.png` })
       for (let step = 2; step <= steps; step += 1) {
-        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+        // At once: the site scrolls smoothly, and a scroll that still runs would carry the new step out of view again.
+        await page.evaluate(() => window.scrollTo({ behavior: 'instant', top: document.body.scrollHeight }))
         await page.getByRole('button', { exact: true, name: 'Next' }).click()
         await expect(page.getByText(`Step ${step} of ${steps}`)).toBeInViewport({ ratio: 1 })
         await expect(page.getByRole('heading', { level: 1 })).toBeFocused()

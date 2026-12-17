@@ -30,7 +30,7 @@ export function PaperForm({ id, today, values }: { id: null | number; today: Day
         return (
           <FormField
             defaultValue={shown[area]}
-            error={errors[area] ? t(half ? 'errors.half' : 'errors.whole', { max }) : index === 0 && errors.points ? t('errors.points') : undefined}
+            error={errors[area] ? t(half ? 'notValid.half' : 'notValid.whole', { max }) : index === 0 && errors.points ? t('notValid.points') : undefined}
             hint={t(half ? 'halfPointsHint' : 'pointsHint', { max })}
             inputMode={half ? 'decimal' : 'numeric'}
             key={area}
@@ -39,10 +39,10 @@ export function PaperForm({ id, today, values }: { id: null | number; today: Day
           />
         )
       })}
-      <FormField defaultValue={shown.day} error={errors.day && t('errors.day')} label={t('day')} max={today} name="day" type="date" />
+      <FormField defaultValue={shown.day} error={errors.day && t('notValid.day')} label={t('day')} max={today} name="day" type="date" />
       <FormField
         defaultValue={shown.name}
-        error={errors.name && t('errors.name', { max: MAX_NAME_LENGTH })}
+        error={errors.name && t('notValid.name', { max: MAX_NAME_LENGTH })}
         hint={t('nameHint')}
         label={t('name')}
         maxLength={MAX_NAME_LENGTH}
