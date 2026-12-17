@@ -2,6 +2,13 @@ import { useTranslations } from 'next-intl'
 import { Link } from '@/features/i18n/navigation'
 import { PageContainer } from './page-container'
 
+const aboutLinks = [
+  { href: '/sources', name: 'sources' },
+  { href: '/privacy', name: 'privacy' },
+  { href: '/legal-notice', name: 'legalNotice' },
+  { href: '/terms', name: 'terms' },
+] as const
+
 export function Footer() {
   const navigation = useTranslations('Navigation')
   const shell = useTranslations('Shell')
@@ -26,12 +33,20 @@ export function Footer() {
             </p>
           </div>
           <div className="flex flex-col gap-2 sm:items-end">
-            <Link
-              className="text-sm font-semibold text-foreground underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-              href="/sources"
-            >
-              {shell('sources')}
-            </Link>
+            <nav aria-label={shell('about')}>
+              <ul className="flex flex-wrap gap-x-5 gap-y-2 sm:justify-end">
+                {aboutLinks.map(({ href, name }) => (
+                  <li key={href}>
+                    <Link
+                      className="rounded-sm text-sm font-semibold text-foreground underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                      href={href}
+                    >
+                      {shell(name)}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted">
               {shell('languagePromise')}
             </p>

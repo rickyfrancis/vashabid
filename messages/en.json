@@ -24,7 +24,11 @@
     "skipToContent": "Skip to content",
     "tagline": "A clear path into German, supported by English, Bangla, or both.",
     "languagePromise": "German at the center",
-    "sources": "Sources and licenses"
+    "sources": "Sources and licenses",
+    "about": "About this site",
+    "privacy": "Privacy policy",
+    "legalNotice": "Legal notice (Impressum)",
+    "terms": "Terms of use"
   },
   "Home": {
     "eyebrow": "German, clearly connected",
@@ -651,7 +655,8 @@
     "errorInvalidCredentials": "That email and password do not match an account.",
     "errorRateLimited": "That is a lot of attempts in a short time. Please try again in a few minutes.",
     "errorSecondaryLanguageDuplicate": "Choose a different second language, or leave it blank.",
-    "errorSubmissionInvalid": "That value is not valid. Please reload the page and try again."
+    "errorSubmissionInvalid": "That value is not valid. Please reload the page and try again.",
+    "signupTerms": "By creating an account you accept the <terms>terms of use</terms>; the <privacy>privacy policy</privacy> says which data is stored."
   },
   "Onboarding": {
     "title": "Tell us how you learn",
@@ -1274,5 +1279,139 @@
     "reminderSend": "Send the link again",
     "reminderSending": "Sending…",
     "reminderSent": "A link is on its way to {email}. It works for 3 days. Nothing after a few minutes? Look in your spam folder, or try again in an hour."
+  },
+  "Legal": {
+    "eyebrow": "About this site",
+    "lastChanged": "Last changed on {date}.",
+    "precedence": "This page is available in English and Bangla. Where the two differ, the English text applies.",
+    "operatorMissing": "The operator of this site has not entered their name, address and email address yet.",
+    "email": "Email"
+  },
+  "LegalNotice": {
+    "metadataTitle": "Legal notice (Impressum) | Vashabid",
+    "metadataDescription": "Who runs this site and how to reach them.",
+    "title": "Legal notice (Impressum)",
+    "description": "Who runs this site and how to reach them.",
+    "operatorTitle": "Operator",
+    "contentTitle": "Content and mistakes",
+    "content": "Where the German content comes from, and under which licenses, is on the <sources>sources page</sources>. If you find a mistake in a word, a grammar topic or a scenario, you can report it at the end of its page."
+  },
+  "Privacy": {
+    "metadataTitle": "Privacy policy | Vashabid",
+    "metadataDescription": "What this site stores about you, why and for how long, and what you can do about it.",
+    "title": "Privacy policy",
+    "description": "What this site stores about you, why and for how long, and what you can do about it.",
+    "responsible": {
+      "title": "Who is responsible",
+      "intro": "The operator of this site is responsible for the data it stores. “We” on this page means the operator."
+    },
+    "visit": {
+      "title": "When you visit the site",
+      "reading": "You can read the German content without an account. The site has no advertising and collects no visitor statistics.",
+      "address": "Your browser sends your IP address with every request, as on any site. The app does not save it in its database. To limit how often one visitor can sign up, send a report, ask for an email or use the programming interface (API), it keeps a code computed from the address (a hash) in its working memory. Such a request counts for a limited time, normally up to an hour. The code is dropped with a later request of that kind, at the latest when the app restarts.",
+      "search": "The app does not save what you search for or translate. It is part of the page's address, though, so it can appear in your browser's history and in the logs of our service providers.",
+      "errors": "When something fails, the app writes an error message to its log so that we can repair it. The message can contain details of the request. How long logs are kept depends on the hosting."
+    },
+    "reports": {
+      "title": "When you report a problem",
+      "stored": "We store your message, the kind of problem, the page it is about, the language you used, the time and, if you give one, your email address for a reply. If you are signed in, the report is linked to your account. We add how we dealt with it.",
+      "kept": "Reports help us correct the content. They stay until an admin deletes them. Only admins can see the email address you give."
+    },
+    "account": {
+      "title": "When you have an account",
+      "intro": "The account lets you sign in and keeps your learning on every device. For this we store:",
+      "identity": "your display name, your email address and whether you confirmed it, your password as a salted hash and never as you typed it, your language settings, your role, whether the account is active, and when it was created, last changed and last given a new password through a link",
+      "signIns": "each sign-in as a random number with its start and its end after 7 days, removed when you sign out or, once it has ended, when you next sign in; and how many wrong passwords in a row were entered, as five of them lock the account for 10 minutes",
+      "profile": "what you told us about your learning: the languages you want explanations in, your goal, how you like to practise, your minutes a day, your German level and your learning options",
+      "learning": "your vocabulary, your review cards and each answer you gave in a review, your exercise results, the grammar topics you marked as done, the sentences you marked as read, and your progress of each day you were active",
+      "hooks": "the memory hooks you write yourself",
+      "links": "a hash of the links we sent you by email and when they expire, until you use the link or a new one replaces it; a new address or password can end it earlier",
+      "access": "Other learners see none of this. Editors can see your name, your email address, your settings and what you told us about your learning. Admins can also see the rest, but never your password.",
+      "kept": "All of this stays until the account is deleted, by you in the settings or by an admin. An account you no longer use is not deleted by itself.",
+      "deletion": "Deletion takes effect at once and covers everything in this list. Reports you sent while signed in stay, without the link to your account and without the email address you gave. Copies in backups remain until those backups are replaced."
+    },
+    "cookies": {
+      "title": "Cookies",
+      "intro": "Cookies are small entries a site leaves in your browser. This site sets only these, and none of them is for advertising or for following you on other sites:",
+      "session": "Keeps you signed in. Set when you sign in, removed when you sign out.",
+      "language": "Remembers the language of the site. Set when you switch it, or open a page in another language than your browser asks for.",
+      "support": "Remembers whether you want explanations in English, Bangla or both. Set when you choose.",
+      "options": "Remembers your learning options and your batch. Set when you save them.",
+      "adminTheme": "Only in the admin area: remembers a light or dark display. Set when somebody chooses one there.",
+      "adminLanguage": "Only in the admin area: remembers its language. Set when somebody chooses one there.",
+      "lifetime": "Lasts {days, plural, =7 {7 days} =365 {1 year} one {# day} other {# days}}.",
+      "remain": "All but the first stay after you sign out or delete your account. You can delete them in your browser at any time. The site's pages use no other storage in your browser except its cache of files; the admin area also keeps some working data there."
+    },
+    "emails": {
+      "title": "Emails",
+      "sent": "If this site is set up for email, it sends you a link to confirm your address after you sign up (it works for 3 days), a link to set a new password when somebody asks for one (1 hour), and a notice when such a link has set a new password. It sends nothing else by itself, such as a newsletter.",
+      "provider": "An email delivery service gets your address and the text of the email to deliver it. To limit how many emails one address gets, the app keeps the address in its working memory, where it counts for an hour and is dropped like the code from your IP address."
+    },
+    "hosts": {
+      "title": "Requests to other sites",
+      "intro": "Your browser gets the pages, fonts and images from this site. It contacts other sites only in these cases:",
+      "wikimedia": "Wikimedia Commons: when you play the recording of a word.",
+      "tatoeba": "Tatoeba: when you play the recording of a sentence.",
+      "jsdelivr": "jsDelivr: only in the admin area, for the editor of some fields.",
+      "learns": "The other site then learns your IP address, what you asked it for and at most the address of this site, not the page you were on. The same is true when you follow a link to another site; links to dictionaries and the like contain the word you looked at. What those sites do with it is in their own privacy policies."
+    },
+    "providers": {
+      "title": "Service providers",
+      "intro": "Depending on how this site is run, other companies process data for us:",
+      "hosting": "hosting, for the servers with the app, the database and the backups",
+      "network": "network services, through which your requests reach the site",
+      "email": "email delivery",
+      "abroad": "Hosting and network services see your IP address and may keep logs of their own. Some providers may process data outside the European Union."
+    },
+    "rights": {
+      "title": "Your rights",
+      "intro": "You have these rights over your data:",
+      "access": "Access: to learn which data about you we store, and get a copy.",
+      "correction": "Correction: to have wrong data put right.",
+      "deletion": "Deletion: to have your data deleted.",
+      "portability": "Portability: to get your data as a file that other programs can read.",
+      "objection": "Objection: to object to our use of your data.",
+      "complaint": "Complaint: you can also complain to a data protection authority, for example where you live.",
+      "settings": "With an account you can do two of these yourself at any time: in the <settings>settings</settings> you download your data as a file (JSON) and delete your account.",
+      "contact": "For everything else, write to <email></email>.",
+      "contactMissing": "For everything else, write to the operator, once the details are at the top of this page."
+    }
+  },
+  "Terms": {
+    "metadataTitle": "Terms of use | Vashabid",
+    "metadataDescription": "What this site offers and the terms on which you may use it.",
+    "title": "Terms of use",
+    "description": "What this site offers and the terms on which you may use it.",
+    "offer": {
+      "title": "What the site offers",
+      "text": "This site helps you learn German, with explanations in English and Bangla: words, grammar, phrases, example sentences, exercises and reviews. You can read the German content without an account, and there is nothing to buy. Who runs the site is in the <legal>legal notice</legal>; “we” on this page means them."
+    },
+    "accounts": {
+      "title": "Accounts",
+      "need": "You need an account to collect words, review them and see your progress.",
+      "own": "Sign up with an email address of your own, and keep your password to yourself.",
+      "delete": "You can delete your account in the settings at any time. What happens to your data then is in the <privacy>privacy policy</privacy>.",
+      "suspend": "We can suspend or delete an account that is used against these terms."
+    },
+    "use": {
+      "title": "Acceptable use",
+      "intro": "Please do not:",
+      "access": "try to get into other people's accounts or into parts of the site that are not open to you",
+      "disturb": "disturb the site for others, for example with masses of automated requests",
+      "reports": "send reports that are insulting or illegal, or that contain other people's personal data"
+    },
+    "content": {
+      "title": "Content and licenses",
+      "sources": "The German content was made from many sources, and each keeps its own license. They are listed on the <sources>sources page</sources>; recordings, grammar explanations and exercises are also credited where they are shown. If you use content elsewhere, follow its license.",
+      "yours": "What you write stays yours. Other learners do not see your memory hooks. We may use your reports to correct the content."
+    },
+    "guarantee": {
+      "title": "No guarantee",
+      "text": "The content can contain mistakes or be incomplete. Do not rely on it alone where a mistake could do harm, for example in a contract or a medical matter. We do not promise that the site is always available or that saved data is never lost."
+    },
+    "changes": {
+      "title": "Changes and end of the service",
+      "text": "We can change the site and these terms, and we can end the service. The date at the top says when this text last changed. If you want to keep a copy of your data, download it in the <settings>settings</settings>."
+    }
   }
 }
