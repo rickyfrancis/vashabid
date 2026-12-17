@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest'
 
 import { register } from '../../../instrumentation'
 
@@ -65,12 +65,15 @@ describe('the AI of the app', () => {
   test.each([
     ['fake', ''],
     ['anthropic', key],
-  ])('has the provider of the settings (%s), and nobody may use it yet', async (provider, apiKey) => {
+  ])('has the provider of the settings (%s)', async (provider, apiKey) => {
     vi.stubEnv('AI_PROVIDER', provider)
     vi.stubEnv('ANTHROPIC_API_KEY', apiKey)
+    // Without a database: nobody has agreed to anything.
+    vi.doMock('@/lib/payload', () => ({ getPayloadClient: async () => ({ find: async () => ({ docs: [] }) }) }))
+    onTestFinished(() => void vi.doUnmock('@/lib/payload'))
     const { ai } = await import('.')
 
-    expect(await ai().text({ ...request, data: [] })).toEqual({ kind: 'not-allowed' })
+    expect(await ai().consent({ id: 1 })).toEqual({ kind: 'not-agreed', provider })
   })
 })
 

@@ -45,7 +45,6 @@ const DATA_RULE =
 interface Options {
   getPayload?: typeof getPayloadClient
   limits: AiSettings['limits']
-  mayUseAi?: (account: AiAccount) => Promise<boolean>
   now?: () => number
   patience?: Partial<typeof PATIENCE>
   /** Null: there is no AI here. */
@@ -73,14 +72,12 @@ interface Attempt<T> {
  */
 export class AiService {
   private readonly getPayload: typeof getPayloadClient
-  private readonly mayUseAi: (account: AiAccount) => Promise<boolean>
   private readonly patience: Record<Purpose, number>
   private readonly provider: AiProvider | null
   private readonly spending: Spending
 
   constructor(options: Options) {
     this.getPayload = options.getPayload ?? getPayloadClient
-    this.mayUseAi = options.mayUseAi ?? mayUseAi
     this.patience = { ...PATIENCE, ...options.patience }
     this.provider = options.provider
     this.spending = new Spending(options.limits, RESERVED_FOR, options.now ?? Date.now)
@@ -206,8 +203,8 @@ export class AiService {
     signal: AbortSignal,
   ): Promise<Attempt<T>> {
     if (signal.aborted) return { result: { kind: 'timeout' } }
-    if (!(await this.mayUseAi(account))) return { result: { kind: 'not-allowed' } }
     const payload = await this.getPayload()
+    if (!(await mayUseAi(payload, account))) return { result: { kind: 'not-allowed' } }
     if (!(await consentSince(payload, account, provider.name))) return { result: { kind: 'no-consent' } }
 
     const prepared = provider.prepare(request)

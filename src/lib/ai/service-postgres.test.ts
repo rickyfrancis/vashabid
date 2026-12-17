@@ -30,12 +30,14 @@ describe.skipIf(!process.env.DATABASE_URL)('the AI layer (real Postgres)', () =>
 
   const limits = { dailyRequests: 200, dailyUsd: 2, monthlyUsd: 1_000 }
   const service = (options: Partial<ConstructorParameters<typeof Service>[0]> = {}) =>
-    new AiService({ limits, mayUseAi: async () => true, provider, ...options })
+    new AiService({ limits, provider, ...options })
+
+  const withAi = (name: string) => createAccount(payload, name, { features: ['ai'] })
 
   beforeEach(async () => {
     number += 1
     provider = new FakeProvider()
-    learner = await createAccount(payload, `Ai Learner ${number}`)
+    learner = await withAi(`Ai Learner ${number}`)
     await service().giveConsent(learner, 'fake')
   })
 
@@ -142,13 +144,22 @@ describe.skipIf(!process.env.DATABASE_URL)('the AI layer (real Postgres)', () =>
       expect(await service({ provider: null }).giveConsent(learner, 'fake')).toEqual({ kind: 'other-provider' })
     })
 
-    test('for an account that may not use AI, which is every account unless somebody says otherwise', async () => {
-      expect(await unsent(new AiService({ limits, provider }))).toEqual({ kind: 'not-allowed' })
-      expect(await unsent(service({ mayUseAi: async ({ id }) => id !== learner.id }))).toEqual({ kind: 'not-allowed' })
+    test('for an account that no admin has switched AI on for', async () => {
+      const others = [
+        await createAccount(payload, `Without ${number}`),
+        await createAccount(payload, `Exam Only ${number}`, { features: ['exam'] }),
+        await createAccount(payload, `Suspended ${number}`, { accountStatus: 'suspended', features: ['ai'] }),
+        await createAccount(payload, `Admin ${number}`, { role: 'admin' }),
+      ]
+      for (const other of others) {
+        await service().giveConsent(other, 'fake')
+        expect(await unsent(service(), other)).toEqual({ kind: 'not-allowed' })
+      }
+      expect(await unsent(service(), { email: '', id: 999_999 })).toEqual({ kind: 'not-allowed' })
     })
 
     test('without consent, with its date', async () => {
-      const other = await createAccount(payload, `No Consent ${number}`)
+      const other = await withAi(`No Consent ${number}`)
       expect(await service().consent(other)).toEqual({ kind: 'not-agreed', provider: 'fake' })
       expect(await unsent(service(), other)).toEqual({ kind: 'no-consent' })
 
@@ -473,9 +484,12 @@ describe.skipIf(!process.env.DATABASE_URL)('the AI layer (real Postgres)', () =>
       expect(await withdrawn).toEqual({ kind: 'no-consent' })
 
       await service().giveConsent(learner, 'fake')
-      answersWith({ outcome: 'busy' }, answered)
-      const mayUseAi = vi.fn<() => Promise<boolean>>().mockResolvedValueOnce(true).mockResolvedValue(false)
-      expect(await service({ mayUseAi }).text(request())).toEqual({ kind: 'not-allowed' })
+      answersWith({ again: { afterMs: 3_000 }, outcome: 'busy' }, answered)
+      const switchedOff = service().text(request())
+      await vi.waitFor(async () => expect(await outcomesOf(learner)).toEqual(['busy', 'busy']))
+      const admin = { accountStatus: 'active', collection: 'users', id: 0, role: 'admin' } as never
+      await payload.update({ collection: 'users', data: { features: [] }, id: learner.id, overrideAccess: true, user: admin })
+      expect(await switchedOff).toEqual({ kind: 'not-allowed' })
 
       expect(await outcomesOf(learner)).toEqual(['busy', 'busy'])
     })
@@ -551,13 +565,12 @@ describe.skipIf(!process.env.DATABASE_URL)('the AI layer (real Postgres)', () =>
     const broken = new Error('relation "ai_usage" of sk-ant-4711: Ich habe gegangen.')
 
     expect(await service({ getPayload: () => Promise.reject(broken) }).text(request())).toEqual({ kind: 'failed' })
-    expect(await service({ mayUseAi: () => Promise.reject(broken) }).text(request())).toEqual({ kind: 'failed' })
     vi.spyOn(provider, 'prepare').mockImplementation(() => {
       throw broken
     })
     expect(await service().text(request())).toEqual({ kind: 'failed' })
 
-    expect(log.mock.calls).toEqual(Array(3).fill(['An AI request failed (Error).']))
+    expect(log.mock.calls).toEqual(Array(2).fill(['An AI request failed (Error).']))
   })
 
   describe('the limits', () => {
@@ -622,7 +635,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the AI layer (real Postgres)', () =>
     test('of the installation and month hold for 20 accounts at once; the next month has its own', async () => {
       const accounts = []
       for (let index = 0; index < 20; index += 1) {
-        accounts.push(await createAccount(payload, `Crowd ${number} ${index}`))
+        accounts.push(await withAi(`Crowd ${number} ${index}`))
         await service().giveConsent(accounts[index], 'fake')
       }
       const { release, sent } = slowly()

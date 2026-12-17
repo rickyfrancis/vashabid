@@ -31,7 +31,7 @@ interface Options {
 /**
  * Anthropic's Messages API. The only file that may import the SDK (the lint rule and `lint.test.ts`).
  *
- * It asks for no `fallbacks`: a refused request is not answered by another model (ADR 0008).
+ * It asks for no `fallbacks`: a refused request is not answered by another model (ADR 0009).
  */
 export class AnthropicProvider implements AiProvider {
   readonly name = 'anthropic'

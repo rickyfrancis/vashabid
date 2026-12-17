@@ -366,7 +366,8 @@ OPERATOR_EMAIL=contact@example.com
 ### AI
 
 Features with AI ask `src/lib/ai` for a purpose: grading, handwriting, explanation or conversation. **No feature uses it
-yet, and no account may.** Without these settings the app works, and a feature learns that AI is not available.
+yet.** An admin switches AI on for each account (*Features* of the user). Without these settings the app works, and a
+feature learns that AI is not available.
 
 | Variable | Value |
 |---|---|

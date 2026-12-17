@@ -5,8 +5,8 @@ one layer (`src/lib/ai`) for one of these purposes and get an answer or a typed 
 answers, with which model, is a setting. A provider is one adapter that passes the same contract tests as the others;
 Anthropic is the first.
 
-The layer, not the feature, makes sure of what must hold for every request: the account may use AI (nobody may until
-something says who), it has agreed that its data goes to this provider, and the cost fits the limits. What a learner
+The layer, not the feature, makes sure of what must hold for every request: an admin has
+switched AI on for the account (#130), it has agreed that its data goes to this provider, and the cost fits the limits. What a learner
 wrote is sent as data, apart from the instructions. We store what a request cost and never what was in it.
 
 - **The limits are money**, per account and day and for the installation and month. The highest possible cost is

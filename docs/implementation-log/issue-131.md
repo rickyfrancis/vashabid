@@ -4,7 +4,7 @@
 
 - **Features can ask an AI for a purpose**: grading, handwriting, explanation or conversation. They get an answer, or a
   typed reason why there is none. Which provider and model answers is a setting.
-- **No feature uses it yet, and no account may**: who may is a function that refuses everybody for now.
+- **An admin switches it on for each account** (#130). No feature uses it yet.
 - **Nothing is sent without consent** to exactly this provider. It has its date and can be withdrawn.
 - **Two limits in money hold before a request is sent**: for an account and day, and for the installation and month.
 - **Usage is kept without content**, and is in the account's download, its deletion and the privacy policy.
@@ -12,7 +12,7 @@
 
 ## How it was implemented
 
-See ADR 0008, "Provider interfaces" in `docs/architecture.md` and "AI" in the README. In short:
+See ADR 0009, "Provider interfaces" in `docs/architecture.md` and "AI" in the README. In short:
 
 - `src/lib/ai/service.ts` has the checks and the failures, `spending.ts` the limits, `consent.ts` the consent.
 - An adapter only translates: a request into its provider's format, and every failure into an outcome.
@@ -51,6 +51,5 @@ See ADR 0008, "Provider interfaces" in `docs/architecture.md` and "AI" in the RE
 
 ## Known follow-ups
 
-- Connect `src/lib/ai/access.ts` to the accounts' features when those exist (#130).
 - The first feature needs the page for consent, and a text for each failure.
 - The fake provider doesn't run in production builds, so browser tests of a feature with AI need a way of their own.
