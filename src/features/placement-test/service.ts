@@ -7,12 +7,15 @@ import type { PlacementTestResult, PlacementWordsPort } from './types'
 /** The longest option is far shorter. */
 const MAX_CHOICE_LENGTH = 300
 
+/** Postgres' largest integer: a longer number is no word's id. */
+const MAX_WORD_ID = 2_147_483_647
+
 const inputSchema = z.object({
   answers: z
     .array(
       z.object({
         choice: z.string().max(MAX_CHOICE_LENGTH).nullable(),
-        wordId: z.number().int().positive(),
+        wordId: z.number().int().positive().max(MAX_WORD_ID),
       }),
     )
     .max(MAX_PLACEMENT_QUESTIONS)
