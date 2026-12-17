@@ -37,13 +37,13 @@ export const LOAD_LIMIT_MS = 15_000
 /** An attempt stops by itself then: a forgotten microphone does not stay on. */
 export const RECORDING_LIMIT_MS = 30_000
 
-interface PlayerParts {
+interface PlayerParts<Sentence> {
   clock: Clock
   /** Called when the player first needs it, in the learner's click: browsers let it play from then on. */
   createAudio: () => SessionAudio
   objectUrls: { create(recording: Blob): string; revoke(url: string): void }
   /** A sentence's four steps are finished. */
-  onShadowed: (index: number) => void
+  onShadowed: (sentence: Sentence) => void
   recorder: AttemptRecorder
 }
 
@@ -55,7 +55,7 @@ interface PlayerParts {
  * attempt is an object URL in here and nowhere else; it is revoked with the
  * sentence, when another replaces it, and when the learner leaves the page.
  */
-export class ShadowingPlayer {
+export class ShadowingPlayer<Sentence extends { recordingUrl: string }> {
   state: ShadowingState
 
   private attemptUrl: null | string = null
@@ -68,10 +68,10 @@ export class ShadowingPlayer {
   private recording = false
 
   constructor(
-    private urls: readonly string[],
-    private readonly parts: PlayerParts,
+    private sentences: readonly Sentence[],
+    private readonly parts: PlayerParts<Sentence>,
   ) {
-    this.state = startedSession(urls.length)
+    this.state = startedSession(sentences.length)
   }
 
   subscribe = (listener: () => void): (() => void) => {
@@ -81,13 +81,18 @@ export class ShadowingPlayer {
 
   getState = (): ShadowingState => this.state
 
+  /** The sentence the session is at; it changes only together with the state. */
+  get sentence(): Sentence {
+    return this.sentences[this.state.index]
+  }
+
   send = (event: LearnerEvent): void => this.apply(event)
 
   /** Other sentences, after the summary. */
-  goOnWith(urls: readonly string[]): void {
+  goOnWith(sentences: readonly Sentence[]): void {
     if (this.state.phase !== 'summary') return
-    this.urls = urls
-    this.apply({ total: urls.length, type: 'continue' })
+    this.sentences = sentences
+    this.apply({ total: sentences.length, type: 'continue' })
   }
 
   /** The learner leaves the page: no sound, no microphone, and no attempt is kept. */
@@ -108,7 +113,7 @@ export class ShadowingPlayer {
     else if (this.state.phase === 'saving' && before.phase === 'recording') this.parts.recorder.stop()
     else if (this.state.speed !== before.speed && effectOf(this.state).kind === 'play-native') this.setSpeed(this.state.speed)
 
-    if (this.state.shadowed.length > before.shadowed.length) this.parts.onShadowed(this.state.index)
+    if (this.state.shadowed.length > before.shadowed.length) this.parts.onShadowed(this.sentence)
     for (const listener of this.listeners) listener()
   }
 
@@ -124,7 +129,7 @@ export class ShadowingPlayer {
         this.play(this.attemptUrl ?? '', 1)
         break
       case 'play-native':
-        this.play(this.urls[this.state.index], this.state.speed)
+        this.play(this.sentence.recordingUrl, this.state.speed)
         break
       case 'record':
         this.record(run)

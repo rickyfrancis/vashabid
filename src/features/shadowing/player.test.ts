@@ -4,6 +4,7 @@ import { LOAD_LIMIT_MS, RECORDING_LIMIT_MS, ShadowingPlayer } from './player'
 import { FakeAudio, FakeClock, FakeRecorder, settled } from './test-support'
 
 const URLS = ['https://tatoeba.org/audio/download/1', 'https://tatoeba.org/audio/download/2']
+const SENTENCES = URLS.map((recordingUrl) => ({ recordingUrl }))
 
 function setup() {
   const audio = new FakeAudio()
@@ -12,7 +13,7 @@ function setup() {
   const kept = new Set<string>()
   let made = 0
   const onShadowed = vi.fn()
-  const player = new ShadowingPlayer(URLS, {
+  const player = new ShadowingPlayer(SENTENCES, {
     clock,
     createAudio: () => audio.asElement(),
     objectUrls: {
@@ -51,7 +52,7 @@ describe('playing a session', () => {
     expect(onShadowed).not.toHaveBeenCalled()
     clock.advance(2400)
     expect(player.state.phase).toBe('done')
-    expect(onShadowed.mock.calls).toEqual([[0]])
+    expect(onShadowed.mock.calls).toEqual([[SENTENCES[0]]])
 
     player.send({ type: 'next' })
     expect(audio.plays.at(-1)).toEqual({ rate: 1, src: URLS[1] })
@@ -110,7 +111,7 @@ describe('playing a session', () => {
     player.send({ type: 'start' })
     player.send({ type: 'skip' })
     player.send({ type: 'skip' })
-    player.goOnWith(['https://tatoeba.org/audio/download/3'])
+    player.goOnWith([{ recordingUrl: 'https://tatoeba.org/audio/download/3' }])
     expect(player.state).toMatchObject({ index: 0, phase: 'playing', total: 1 })
     expect(audio.plays.at(-1)?.src).toBe('https://tatoeba.org/audio/download/3')
   })
