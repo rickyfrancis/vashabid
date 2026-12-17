@@ -155,11 +155,11 @@ on localhost every request shares one bucket and the suite would otherwise exhau
 the window part-way through. A server you started yourself needs the same:
 
 ```bash
-FEEDBACK_RATE_LIMIT=1000 SIGNUP_RATE_LIMIT=1000 API_RATE_LIMIT=1000 pnpm dev
+FEEDBACK_RATE_LIMIT=1000 SIGNUP_RATE_LIMIT=1000 LOGIN_RATE_LIMIT=1000 API_RATE_LIMIT=1000 pnpm dev
 ```
 
-`private-hosts.spec.ts`, `security-headers.spec.ts` and a test of `api-limits.spec.ts` start servers of their own from
-the last production build, on free ports, to test settings. Run `pnpm build` first; without a build they are skipped.
+`private-hosts.spec.ts`, `security-headers.spec.ts` and a test each of `api-limits.spec.ts` and `auth.spec.ts` start
+servers of their own from the last production build, on free ports, to test settings. Run `pnpm build` first; without a build they are skipped.
 
 Use `pnpm run ci` because `pnpm ci` is pnpm's built-in frozen-install command.
 The package script is the verification pipeline used by GitHub Actions. Coolify
@@ -180,6 +180,11 @@ migrations, then serves; its health check requests `/en`.
 
 **Behind a proxy:** rate limits count by client address, read from the last entry of `x-forwarded-for`. Behind
 Cloudflare set `RATE_LIMIT_FORWARDED_HEADER=cf-connecting-ip`.
+
+**Sign-in limit:** after 20 failed sign-ins in 15 minutes, over all accounts, a client's next ones are refused without
+checking the password: on the sign-in page, in the admin area and the API, and when deleting an account. Successful ones
+don't count. `LOGIN_RATE_LIMIT` and `LOGIN_RATE_LIMIT_WINDOW_MS` (milliseconds) set other numbers. Five wrong passwords
+in a row still lock the account itself for 10 minutes.
 
 **API limits:** an answer of `/api` has at most 100 documents and two levels of related documents, however the request
 asks; the import, the seed and the site's pages read without these limits. A client may send 120 requests a minute, then

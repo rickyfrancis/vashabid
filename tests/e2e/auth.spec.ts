@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test'
 
+import { hasBuild, startApp } from './support/app-server'
+
 // Seeded by `src/lib/payload/seed/data/users.ts`, so these credentials exist in
 // every environment the suite runs against.
 const LEARNER = {
@@ -165,4 +167,41 @@ test('learner profiles are unreadable to anonymous callers', async ({
   const response = await request.get('/api/learner-profiles?limit=1')
 
   expect(response.status()).toBe(403)
+})
+
+test.describe('with a limit of two failed sign-ins', () => {
+  test.skip(!hasBuild && !process.env.CI, 'needs the production build: run `pnpm build` first')
+
+  test('a visitor who fails more is told to wait, on the sign-in page and in the admin area', async ({ page }) => {
+    const app = await startApp({ LOGIN_RATE_LIMIT: '2', LOGIN_RATE_LIMIT_WINDOW_MS: '600000' })
+    const site = `http://localhost:${app.port}`
+    const signInHere = async (locale: 'bn' | 'en', { email, password }: typeof LEARNER) => {
+      await page.goto(`${site}/${locale}/login`)
+      await page.locator('input[name="email"]').fill(email)
+      await page.locator('input[name="password"]').fill(password)
+      await page.getByTestId('login-submit').click()
+    }
+    const error = page.getByTestId('login-error')
+
+    try {
+      // Nobody has these addresses, so no account is locked.
+      for (const name of ['first', 'second']) {
+        await signInHere('en', { email: uniqueEmail(name), password: 'not-the-password' })
+        await expect(error).toHaveText('That email and password do not match an account.')
+      }
+
+      await signInHere('en', LEARNER)
+      await expect(error).toHaveText('That is a lot of attempts in a short time. Please try again in a few minutes.')
+      await signInHere('bn', LEARNER)
+      await expect(error).toHaveText('অল্প সময়ে অনেকবার চেষ্টা করা হয়েছে। কয়েক মিনিট পরে আবার চেষ্টা করুন।')
+
+      await page.goto(`${site}/admin/login`)
+      await page.getByLabel('Email').fill('admin@vashabid.local')
+      await page.getByLabel('Password').fill('change-me-in-development')
+      await page.getByRole('button', { name: 'Login' }).click()
+      await expect(page.getByText('Too many sign-in attempts. Please try again later.')).toBeVisible()
+    } finally {
+      await app.stop()
+    }
+  })
 })
