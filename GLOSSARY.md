@@ -222,6 +222,11 @@ _Avoid_: course, curriculum, lessons
 The batch a learner chooses to start the batch path from; every earlier batch's words count as known words.
 _Avoid_: level, placement
 
+**Placement test**:
+A short, optional test of German words that suggests a starting batch (to a visitor, a current batch). Its answers are
+not stored, and the suggestion counts only once the learner saves it.
+_Avoid_: level test, quiz, assessment
+
 **Plain view**:
 How a page looks with a learning option off: Wörter's order, no marks, nothing left out.
 _Avoid_: default mode, basic view

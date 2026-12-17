@@ -33,7 +33,6 @@ vi.mock('./service', () => {
       resetPassword = service.resetPassword
       sendPasswordChanged = sends('sendPasswordChanged')
     },
-    kindOf: () => 'ECODE',
   }
 })
 

@@ -1,9 +1,11 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useId } from 'react'
+import { useId, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 
 import { Badge, Select } from '@/components/ui'
+import { PlacementTest } from '@/features/placement-test/placement-test-dialog'
 import {
   learningOptionNames,
   recommendedLearningOptionNames,
@@ -16,7 +18,7 @@ import {
  * reads the post on the server.
  *
  * `batchKind` names the batch the way it is used: a learner's starting batch,
- * or a visitor's current batch.
+ * or a visitor's current batch. The placement test beside it (#56) can fill it in.
  */
 export function LearningOptionsFields({
   batchKind = 'starting',
@@ -28,9 +30,22 @@ export function LearningOptionsFields({
   defaults: LearningSetup
 }) {
   const t = useTranslations('LearningOptions')
+  const placement = useTranslations('PlacementTest')
   const baseId = useId()
-  // The stored batch is always offered, even if the batch list does not hold it.
-  const offered = [...new Set([...batches, defaults.batch])].sort((a, b) => a - b)
+  const batchField = useRef<HTMLSelectElement>(null)
+  const [suggested, setSuggested] = useState<number | null>(null)
+  // The stored and the suggested batch are always offered, even if the batch list does not hold them.
+  const offered = [...new Set([...batches, defaults.batch, ...(suggested ? [suggested] : [])])].sort(
+    (a, b) => a - b,
+  )
+
+  function fillIn(batch: number) {
+    // The option has to be there before the field can take its value.
+    flushSync(() => setSuggested(batch))
+    if (!batchField.current) return
+    batchField.current.value = String(batch)
+    batchField.current.focus()
+  }
 
   return (
     <div className="space-y-6">
@@ -85,7 +100,12 @@ export function LearningOptionsFields({
           data-testid="learning-options-batch"
           defaultValue={String(defaults.batch)}
           id={`${baseId}-batch`}
+          // After a save React resets the form, and a list would go back to the batch the page
+          // loaded with. A new one starts from the batch just saved.
+          key={defaults.batch}
           name="batch"
+          onChange={() => setSuggested(null)}
+          ref={batchField}
         >
           {offered.map((batch) => (
             <option key={batch} value={batch}>
@@ -93,6 +113,14 @@ export function LearningOptionsFields({
             </option>
           ))}
         </Select>
+        {suggested === null || suggested === defaults.batch ? null : (
+          <p className="mt-2 text-sm text-foreground" data-testid="placement-test-filled-in" role="status">
+            {placement('filledIn', { batch: suggested })}
+          </p>
+        )}
+        <div className="mt-3">
+          <PlacementTest batchKind={batchKind} onAccept={fillIn} />
+        </div>
       </div>
     </div>
   )

@@ -812,6 +812,26 @@
     "dailyNewFormCardLimitLabel": "New form cards a day",
     "dailyNewFormCardLimitDescription": "At most this many new form cards a day; with new collocation cards, at most half of your daily new words. Each counts as one of your daily new words."
   },
+  "PlacementTest": {
+    "open": "Not sure? Take a short test",
+    "title": "Placement test",
+    "intro": "Choose the English meaning of each German word. If you don't know a word, say so: guessing makes the suggestion less reliable. Your answers are not stored.",
+    "loading": "Loading the question…",
+    "progress": "Question {number} of at most {max}",
+    "ask": "What does this word mean?",
+    "dontKnow": "I don't know",
+    "stop": "Stop and see the suggestion",
+    "suggestion": "We suggest batch {batch}",
+    "wordsBefore": "{count, plural, =0 {No words come before it: you start with the most frequent ones.} one {# word comes before it.} other {# words come before it.}}",
+    "becomeKnown": "Once you save, they count as known. Choosing a lower batch later does not undo that.",
+    "accept": "Use batch {batch}",
+    "again": "Take the test again",
+    "close": "Close",
+    "filledIn": "Batch {batch} is filled in. It applies once you save.",
+    "error": "The question could not be loaded. Please try again.",
+    "retry": "Try again",
+    "invalid": "The word list has changed since you started. Please take the test again."
+  },
   "Vocabulary": {
     "add": "Add to my vocabulary",
     "markKnown": "I know this word",

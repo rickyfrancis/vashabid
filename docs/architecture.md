@@ -352,6 +352,26 @@ path, coverage tracking, and hiding vulgar and offensive words, plus a batch
   word's own page still opens.
 - With an option off, pages render exactly as before: the plain view.
 
+### Placement test
+
+`src/features/placement-test/` suggests a starting batch from a short test (#56), as a dialog beside the batch field of
+onboarding and settings. Accepting fills in the field; saving the form applies it as before.
+
+- **The rules are pure.** `placement-test.ts` gets each batch's number of words and the answers so far, and returns the
+  batch to ask about next or the suggestion. `placement-question.ts` builds a question from words and a random source.
+- **How it searches.** Words come in groups of up to five from one batch; four of five right is a pass. Each group
+  moves a weight on every batch that could be the starting batch, and the next group is asked where half the weight
+  lies on either side. One lucky group far up is therefore asked about again instead of deciding. The suggestion is
+  the batch after the highest passed group that later groups have not made unlikely.
+- **Nothing is stored.** The browser sends all answers with every step, and the server checks them anew. It refuses
+  answers the test could not have led to: over 30, a word twice, a word it never asks, a batch it did not ask about.
+- **Which words it may ask** is decided in one place, the SQL of `repository.ts`: listed words with an English meaning,
+  not hidden by the rule of `isHiddenWord`, and not spelt like their meaning (*das Hotel*).
+- **Wrong options are of the same part of speech**, from the words nearest in rank. A word with too few of its own kind
+  (*nicht*) is passed over for another of its batch. Options of other kinds are the last resort of a tiny word list.
+- **Batches come from the words**, as in the learning engine, not from the batch list. On the full import the two are
+  the same; the seed fixture lists only batch 1 but has words of seven batches.
+
 ### Learning engine and vocabulary
 
 `src/features/learning/` is the learning engine (spec #15): one deep module
