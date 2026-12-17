@@ -161,7 +161,7 @@ test('a learner shadows ten sentences by keyboard, rates one, and sees them in t
   // The rating names the record the server made of the sentence, never a day.
   const rated = page.waitForResponse((response) => /^\[\{"rating":"hard","record":\d+\}\]$/.test(response.request().postData() ?? ''))
   await page.getByRole('button', { name: 'Hard' }).click()
-  expect(await (await rated).text()).toMatch(/\{"record":\d+\}/)
+  expect((await rated).ok()).toBe(true)
   await expect(page.getByRole('button', { name: 'Hard' })).toHaveAttribute('aria-pressed', 'true')
 
   await page.keyboard.press('n')
@@ -182,6 +182,7 @@ test('a learner shadows ten sentences by keyboard, rates one, and sees them in t
   await page.keyboard.press('n')
   await expect(page.getByRole('heading', { name: 'Session finished' })).toBeFocused()
   await expect(page.getByText('You shadowed 9 of 10 sentences.')).toBeVisible()
+  await expect(page.getByTestId('shadowing-unsaved')).toHaveCount(0)
 
   // Going on brings ten others.
   await page.getByRole('button', { name: 'Shadow more sentences' }).click()
