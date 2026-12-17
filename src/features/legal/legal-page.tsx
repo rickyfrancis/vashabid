@@ -1,4 +1,5 @@
 import { useFormatter, useTranslations } from 'next-intl'
+import { useId } from 'react'
 
 import { PageContainer } from '@/components/layout'
 import { Card } from '@/components/ui'
@@ -44,11 +45,39 @@ export function LegalPage({
 }
 
 export function Section({ children, title }: { children: React.ReactNode; title: string }) {
+  const id = useId()
+
   return (
-    <section className="space-y-4 break-words leading-7 text-foreground">
-      <h2 className="font-display text-2xl font-semibold tracking-tight">{title}</h2>
+    <section aria-labelledby={id} className="space-y-4 break-words leading-7 text-foreground">
+      <h2 className="font-display text-2xl font-semibold tracking-tight" id={id}>
+        {title}
+      </h2>
       {children}
     </section>
+  )
+}
+
+export function Points({ children }: { children: React.ReactNode[] }) {
+  return (
+    <ul className="list-disc space-y-2 pl-6 marker:text-accent-600">
+      {children.map((point, index) => (
+        <li key={index}>{point}</li>
+      ))}
+    </ul>
+  )
+}
+
+/** Technical names, such as cookies, each with what it is for. */
+export function NamedPoints({ points, testId }: { points: { name: string; text: string }[]; testId: string }) {
+  return (
+    <dl className="space-y-4" data-testid={testId}>
+      {points.map(({ name, text }) => (
+        <div key={name}>
+          <dt className="break-all font-mono text-sm font-semibold">{name}</dt>
+          <dd className="mt-1">{text}</dd>
+        </div>
+      ))}
+    </dl>
   )
 }
 
