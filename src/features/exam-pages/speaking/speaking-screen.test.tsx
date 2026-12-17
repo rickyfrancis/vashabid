@@ -1,0 +1,249 @@
+import { NextIntlClientProvider } from 'next-intl'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+
+import { SESSION_ENDED } from '@/lib/private-installation/session-ended'
+import { act, fireEvent, render, screen, within } from '@/test/render'
+import bnMessages from '../../../../messages/bn.json'
+import enMessages from '../../../../messages/en.json'
+import type { SpeakingPart } from './run'
+import { SpeakingScreen } from './speaking-screen'
+import type { SpeakingTaskView } from './types'
+
+const { actions } = vi.hoisted(() => ({ actions: { finishSpeakingTask: vi.fn(), showPossibleAnswers: vi.fn() } }))
+vi.mock('./actions', () => actions)
+vi.mock('@/features/i18n/navigation', () => ({
+  Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => (
+    <a href={String(href)} {...props}>
+      {children}
+    </a>
+  ),
+}))
+
+const examiner = { '1A': ['Stellen Sie sich bitte vor.'], '1B': ['Was gefällt Ihnen daran?'], '2A': ['Was sehen Sie?'], '2B': ['Wo kaufen Sie ein?'], '3': ['Machen Sie einen Plan.'] }
+const tasks: Record<SpeakingPart, SpeakingTaskView> = {
+  'sprechen-1': { examiner, id: 11, part: 'sprechen-1', photo: null, points: ['Name', 'Wohnort'], situation: null, topic: 'person' },
+  'sprechen-2': {
+    examiner, id: 12, part: 'sprechen-2', points: [], situation: null, topic: 'einkaufen',
+    photo: { alt: 'Ein Marktstand.', credit: { attribution: 'Jemand', licenseName: 'CC0 1.0', licenseUrl: null, sourceUrl: null }, height: 300, src: '/api/media/file/markt.png', width: 400 },
+  },
+  'sprechen-3': { examiner, id: 13, part: 'sprechen-3', photo: null, points: ['Wann?', 'Wer hilft?'], situation: 'Sie planen ein Fest.', topic: 'wohnen' },
+}
+
+function show(part: SpeakingPart = 'sprechen-1', locale: 'bn' | 'en' = 'en', nextTaskId: null | number = 21) {
+  return render(
+    <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
+      <SpeakingScreen nextTaskId={nextTaskId} task={tasks[part]} />
+    </NextIntlClientProvider>,
+  )
+}
+const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+const settle = () => act(async () => void (await vi.advanceTimersByTimeAsync(0)))
+const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms))
+const clock = () => screen.getByRole('timer').textContent
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date('2026-06-01T10:00:00Z') })
+  actions.finishSpeakingTask.mockReset().mockResolvedValue(true)
+  actions.showPossibleAnswers.mockReset().mockResolvedValue(['Ich heiße Elif.'])
+})
+afterEach(() => void vi.useRealTimers())
+
+describe('speaking practice for two (#136)', () => {
+  test('two people choose who is A and B, and each step says who speaks, who examines, what and how long', () => {
+    show()
+    fireEvent.change(screen.getByLabelText('Name of A'), { target: { value: 'Mina' } })
+    fireEvent.change(screen.getByLabelText('Name of B'), { target: { value: 'Omar' } })
+    press('Swap A and B')
+    press('Begin')
+
+    expect(screen.getByText('Step 1 of 4')).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Omar speaks' })).toBeVisible()
+    expect(screen.getByText('Mina is the examiner and reads aloud:')).toBeVisible()
+    expect(screen.getByText('Stellen Sie sich bitte vor.').closest('[lang=de]')).not.toBeNull()
+    expect(screen.getByText(/^Introduce yourself\./)).toBeVisible()
+    expect(within(screen.getByRole('region', { name: 'Task sheet' })).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Name', 'Wohnort'])
+    expect(clock()).toBe('1:00')
+
+    press('Next')
+    expect(screen.getByText('Was gefällt Ihnen daran?')).toBeVisible()
+    press('Next')
+    expect(screen.getByRole('heading', { name: 'Mina speaks' })).toBeVisible()
+    expect(screen.getByText('Omar is the examiner and reads aloud:')).toBeVisible()
+  })
+
+  test('without names they are A and B', () => {
+    show()
+    press('Begin')
+    expect(screen.getByRole('heading', { name: 'A speaks' })).toBeVisible()
+  })
+
+  test('part 2 shows the photo with its credit, part 3 the situation and one conversation', () => {
+    show('sprechen-2').unmount()
+    const photo = show('sprechen-2')
+    press('Begin')
+    expect(screen.getByRole('img', { name: 'Ein Marktstand.' })).toBeVisible()
+    expect(screen.getByText(/CC0 1\.0/)).toBeVisible()
+    photo.unmount()
+
+    show('sprechen-3')
+    press('Begin')
+    expect(screen.getByRole('heading', { name: 'A and B talk with each other' })).toBeVisible()
+    expect(screen.getByText('Sie planen ein Fest.')).toBeVisible()
+    expect(clock()).toBe('6:00')
+  })
+
+  test('the time runs from when it is started, stops in a pause, and says when it is over', () => {
+    show()
+    press('Begin')
+    wait(5_000)
+    expect(clock()).toBe('1:00')
+
+    press('Start the time')
+    wait(15_000)
+    expect(clock()).toBe('0:45')
+    press('Pause')
+    wait(60_000)
+    expect(clock()).toBe('0:45')
+    press('Go on')
+    wait(45_000)
+    expect(clock()).toBe('0:00')
+    expect(screen.getByRole('status')).toHaveTextContent('Time is up.')
+    // Nobody is cut off: the step stays until they go on.
+    expect(screen.getByText('Step 1 of 4')).toBeVisible()
+  })
+
+  test('a phone that was locked shows the right time when it is looked at again', () => {
+    show()
+    press('Begin')
+    press('Start the time')
+    // No timer fired while it was locked.
+    vi.setSystemTime(new Date('2026-06-01T10:00:40Z'))
+    act(() => void document.dispatchEvent(new Event('visibilitychange')))
+    expect(clock()).toBe('0:20')
+  })
+
+  test('one can go back a step', () => {
+    show()
+    press('Begin')
+    press('Next')
+    press('Back')
+    expect(screen.getByText('Step 1 of 4')).toBeVisible()
+  })
+
+  test('possible answers come only when somebody asks, and are gone in the next step', async () => {
+    show()
+    press('Begin')
+    expect(actions.showPossibleAnswers).not.toHaveBeenCalled()
+
+    press('Show possible answers')
+    await settle()
+    expect(actions.showPossibleAnswers).toHaveBeenCalledExactlyOnceWith(11, '1A')
+    expect(screen.getByText('Ich heiße Elif.').closest('[lang=de]')).not.toBeNull()
+
+    press('Next')
+    expect(screen.queryByText('Ich heiße Elif.')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Show possible answers' })).toBeVisible()
+  })
+
+  test('answers that arrive after the step was left do not show in the next one', async () => {
+    let arrive: (lines: string[]) => void = () => {}
+    actions.showPossibleAnswers.mockReturnValue(new Promise((resolve) => (arrive = resolve)))
+    show()
+    press('Begin')
+    press('Show possible answers')
+    press('Next')
+    arrive(['Ich heiße Elif.'])
+    await settle()
+    expect(screen.queryByText('Ich heiße Elif.')).toBeNull()
+  })
+
+  async function finish() {
+    press('Begin')
+    press('Next')
+    press('Next')
+    press('Next')
+    press('Finish')
+    await settle()
+  }
+
+  test('finishing keeps only that the task was done, and leads on', async () => {
+    show()
+    fireEvent.change(screen.getByLabelText('Name of A'), { target: { value: 'Mina' } })
+    await finish()
+
+    expect(actions.finishSpeakingTask).toHaveBeenCalledExactlyOnceWith(11)
+    expect(screen.getByText('It is noted as done for today.')).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Next task' })).toHaveAttribute('href', '/exam/practise/speaking/21')
+    expect(screen.getByRole('link', { name: 'Back to Practise' })).toHaveAttribute('href', '/exam/practise')
+
+    press('Again, with A and B swapped')
+    expect(screen.getByLabelText('Name of B')).toHaveValue('Mina')
+  })
+
+  test.each([
+    ['could not be kept', () => Promise.resolve(false), 'It could not be noted as done. Please try again.'],
+    ['was lost on the way', () => Promise.reject(new Error('Failed to fetch')), 'It could not be noted as done. Please try again.'],
+    ['came without a session', () => Promise.reject(new Error(SESSION_ENDED)), /^You are not signed in any more\./],
+  ])('a finish that %s can be tried again', async (_what, answer, message) => {
+    actions.finishSpeakingTask.mockImplementationOnce(answer)
+    show()
+    await finish()
+    expect(screen.getByText(message)).toBeVisible()
+
+    press('Try again')
+    await settle()
+    expect(screen.getByText('It is noted as done for today.')).toBeVisible()
+  })
+
+  test('it can be left at any time, and the last task leads to no next one', async () => {
+    show('sprechen-1', 'en', null)
+    expect(screen.getByRole('link', { name: 'Leave' })).toHaveAttribute('href', '/exam/practise')
+    await finish()
+    expect(screen.queryByRole('link', { name: 'Next task' })).toBeNull()
+  })
+
+  test('the interface is in Bangla, the task stays German', () => {
+    show('sprechen-1', 'bn')
+    press('শুরু করুন')
+    expect(screen.getByRole('heading', { name: 'A কথা বলবেন' })).toBeVisible()
+    expect(screen.getByText('Stellen Sie sich bitte vor.')).toBeVisible()
+  })
+})
+
+describe('the screen of the device', () => {
+  const release = vi.fn(async () => {})
+  const request = vi.fn(async () => ({ release }))
+  const withWakeLock = (value: unknown) => Object.defineProperty(navigator, 'wakeLock', { configurable: true, value })
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'wakeLock')
+    request.mockClear()
+    release.mockClear()
+  })
+
+  test('stays on during the steps, again after the page was hidden, and is let go afterwards', async () => {
+    withWakeLock({ request })
+    const { unmount } = show()
+    await settle()
+    expect(request).not.toHaveBeenCalled()
+
+    press('Begin')
+    await settle()
+    expect(request).toHaveBeenCalledTimes(1)
+    // The browser lets go of it when the page is hidden.
+    act(() => void document.dispatchEvent(new Event('visibilitychange')))
+    await settle()
+    expect(request).toHaveBeenCalledTimes(2)
+
+    unmount()
+    await settle()
+    expect(release).toHaveBeenCalled()
+  })
+
+  test('nothing depends on it', async () => {
+    withWakeLock({ request: async () => Promise.reject(new Error('low battery')) })
+    show()
+    press('Begin')
+    await settle()
+    expect(screen.getByRole('heading', { name: 'A speaks' })).toBeVisible()
+  })
+})

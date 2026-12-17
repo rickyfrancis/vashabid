@@ -10,6 +10,7 @@ import { Batches } from './collections/Batches'
 import { EmailCounts } from './collections/EmailCounts'
 import { Examples } from './collections/Examples'
 import { ExamProfiles } from './collections/ExamProfiles'
+import { ExamAttempts } from './collections/ExamAttempts'
 import { ExamForms } from './collections/ExamForms'
 import { ExamTasks } from './collections/ExamTasks'
 import { ReadingPool } from './collections/ReadingPool'
@@ -84,6 +85,7 @@ const config = buildConfig({
     ProgressSnapshots,
     ShadowedSentences,
     ExamProfiles,
+    ExamAttempts,
     Media,
     TopicTags,
     Words,

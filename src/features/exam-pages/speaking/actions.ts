@@ -1,0 +1,16 @@
+'use server'
+
+import { requireFeature } from '@/features/account-features/require-feature.server'
+import { speakingServiceFor } from './service'
+
+/** What one could say in this step, for two people who asked for it; null when there is no such task. */
+export async function showPossibleAnswers(task: number, stage: string): Promise<null | string[]> {
+  const { user } = await requireFeature('exam')
+  return speakingServiceFor(user).possibleAnswers(task, stage)
+}
+
+/** Keeps that the learner did this task today. The browser names the task and sends nothing else. */
+export async function finishSpeakingTask(task: number): Promise<boolean> {
+  const { user } = await requireFeature('exam')
+  return speakingServiceFor(user).finish(task, new Date())
+}

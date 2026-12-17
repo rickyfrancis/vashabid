@@ -1,0 +1,34 @@
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
+
+import { PageContainer } from '@/components/layout/page-container'
+import { requireFeature } from '@/features/account-features/require-feature.server'
+import { speakingServiceFor } from '@/features/exam-pages/speaking/service'
+import { SpeakingScreen } from '@/features/exam-pages/speaking/speaking-screen'
+import type { Locale } from '@/features/i18n/types'
+
+type SpeakingPageProps = { params: Promise<{ locale: Locale; task: string }> }
+
+export async function generateMetadata({ params }: SpeakingPageProps): Promise<Metadata> {
+  await requireFeature('exam')
+  const { locale } = await params
+  const t = await getTranslations({ locale, namespace: 'ExamSpeaking' })
+  return { description: t('metadataDescription'), title: t('metadataTitle') }
+}
+
+/** A speaking task for two people (#136). */
+export default async function SpeakingPage({ params }: SpeakingPageProps) {
+  const { user } = await requireFeature('exam')
+  const { task: id } = await params
+  const service = speakingServiceFor(user)
+  const [task, tasks] = await Promise.all([/^\d+$/.test(id) ? service.open(Number(id)) : null, service.tasks()])
+  if (!task) notFound()
+
+  const next = tasks.find((other) => other.part === task.part && other.id !== task.id)
+  return (
+    <PageContainer className="py-5 sm:py-10" size="narrow">
+      <SpeakingScreen key={task.id} nextTaskId={next?.id ?? null} task={task} />
+    </PageContainer>
+  )
+}
