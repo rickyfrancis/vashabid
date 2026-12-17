@@ -121,4 +121,40 @@ describe('SlidingWindowRateLimiter', () => {
 
     expect(subject.consume('a')).toEqual({ allowed: false, retryAfterMs: 10_000 })
   })
+  test('a hit that is given back leaves its place free', () => {
+    const { subject } = limiter(2)
+    subject.consume('a')
+    subject.consume('a')
+
+    subject.giveBack('a')
+
+    expect(subject.consume('a').allowed).toBe(true)
+    expect(subject.consume('a').allowed).toBe(false)
+  })
+
+  test('giving back leaves the older hits, and the other keys, as they were', () => {
+    const { subject, time } = limiter(2, 10_000)
+    subject.consume('b')
+    subject.consume('b')
+    subject.consume('a')
+    time.advance(4_000)
+    subject.consume('a')
+
+    subject.giveBack('a')
+
+    subject.consume('a')
+    expect(subject.consume('a')).toEqual({ allowed: false, retryAfterMs: 6_000 })
+    expect(subject.consume('b').allowed).toBe(false)
+  })
+
+  test('keeps nothing of a key whose only hit is given back', () => {
+    const store = new Map<string, number[]>()
+    const subject = new SlidingWindowRateLimiter({ limit: 2, windowMs: 10_000 }, clock().now, store)
+    subject.consume('a')
+
+    subject.giveBack('a')
+    subject.giveBack('a')
+
+    expect(store.size).toBe(0)
+  })
 })

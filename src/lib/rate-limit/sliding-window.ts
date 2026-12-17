@@ -56,6 +56,14 @@ export class SlidingWindowRateLimiter {
     return { allowed: true, retryAfterMs: 0 }
   }
 
+  /** Takes back the latest hit of a key: what it counted turned out not to count. */
+  giveBack(key: string): void {
+    const hits = this.hits.get(key)
+
+    if (!hits || hits.length < 2) this.hits.delete(key)
+    else this.hits.set(key, hits.slice(0, -1))
+  }
+
   /**
    * Drops keys whose every hit has aged out. Without this the map grows once
    * per distinct client forever, which is a slow memory leak on a public form.

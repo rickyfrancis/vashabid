@@ -17,6 +17,7 @@ import { locales } from '../src/features/i18n/types'
 import { supportModes } from '../src/features/i18n/support-mode'
 import { decideOnAddress } from '../src/lib/payload/old-address'
 import { forgottenPasswordEndpoints } from './endpoints/forgotten-password'
+import { forgetSuccessfulLogin, limitFailedLogins } from './hooks/login-limit'
 import {
   confirmEditorialAddress,
   endOpenLinks,
@@ -73,11 +74,12 @@ export const Users: CollectionConfig = {
   },
   endpoints: forgottenPasswordEndpoints,
   hooks: {
+    afterOperation: [forgetSuccessfulLogin],
     // `decideOnAddress` last: it looks at what the others made of the address.
     beforeChange: [endOpenLinks, decideOnAddress],
     beforeLogin: [rejectSuspendedLogin],
     beforeDelete: [removeAccountData],
-    beforeOperation: [enforceSignupRateLimit, keepLastAdmin],
+    beforeOperation: [enforceSignupRateLimit, limitFailedLogins, keepLastAdmin],
     // Order matters: validate the payload, then force the trusted role and
     // status, which runs after field access has already stripped any injected
     // value. Whether the address counts as confirmed follows from the role.
