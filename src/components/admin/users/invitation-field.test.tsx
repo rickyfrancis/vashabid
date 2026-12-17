@@ -29,16 +29,17 @@ import { InvitationField } from './invitation-field'
 
 const admin = { accountStatus: 'active', collection: 'users', id: 1, role: 'admin' }
 const invited = { accountStatus: 'active', addressConfirmed: false }
-const open = [{ expiresAt: '2026-12-24T10:00:00.000Z' }]
+const until = '2099-12-24T10:00:00.000Z'
+const sent = { createdAt: '2026-12-17T10:00:00.000Z', delivery: 'sent', expiresAt: until }
 
 const seen = vi.fn<(fields: Fields) => void>()
 
-async function show({ data = invited, email = true, links = open as object[], making = false, signup = 'invitation', user = admin as object } = {}) {
+async function show({ data = invited, email = true, link = sent as null | object, making = false, signup = 'invitation', user = admin as object } = {}) {
   vi.stubEnv('SIGNUP', signup)
   if (email) for (const [name, value] of Object.entries(emailEnv(2525))) vi.stubEnv(name, value)
-  const find = vi.fn(async () => ({ docs: links }))
-  render(<Form seen={seen}>{await InvitationField({ data, id: making ? undefined : 7, payload: { find }, user } as never)}</Form>)
-  return find
+  const findOne = vi.fn(async () => link)
+  render(<Form seen={seen}>{await InvitationField({ data, id: making ? undefined : 7, payload: { db: { findOne } }, user } as never)}</Form>)
+  return findOne
 }
 
 afterEach(() => {
@@ -48,10 +49,10 @@ afterEach(() => {
 
 describe('the invitation on an account in the admin area', () => {
   test('says until when the open one works, and can be sent again', async () => {
-    const find = await show()
+    const findOne = await show()
 
-    expect(screen.getByRole('region', { name: 'Invitation' })).toHaveTextContent('Sent. The link works until 24 Dec 2026')
-    expect(find).toHaveBeenCalledWith(expect.objectContaining({ collection: 'account-links' }))
+    expect(screen.getByRole('region', { name: 'Invitation' })).toHaveTextContent('Sent. The link works until 24 Dec 2099')
+    expect(findOne).toHaveBeenCalledWith(expect.objectContaining({ collection: 'account-links' }))
 
     const fetched = vi.fn(async () => Response.json({ status: 'sent' }))
     vi.stubGlobal('fetch', fetched)
@@ -61,10 +62,17 @@ describe('the invitation on an account in the admin area', () => {
     expect(fetched).toHaveBeenCalledExactlyOnceWith('/api/users/7/invitation', { credentials: 'include', method: 'POST' })
   })
 
-  test('says when none is open', async () => {
-    await show({ links: [] })
+  test.each([
+    ['is on its way', { createdAt: new Date().toISOString(), delivery: null, expiresAt: until }, /being sent\. Reload/],
+    ['was refused', { ...sent, delivery: 'refused', expiresAt: sent.createdAt }, /Nothing was sent: the mail server did not take the email/],
+    ['may not have gone out', { ...sent, delivery: null }, /stopped before the email was confirmed as sent/],
+    ['is over', { ...sent, expiresAt: sent.createdAt }, /7 days are over/],
+    ['does not exist', null, /No invitation is open/],
+  ])('says when it %s', async (_how, link, text) => {
+    await show({ link })
 
-    expect(screen.getByRole('region')).toHaveTextContent('No invitation is open')
+    expect(screen.getByRole('region')).toHaveTextContent(text)
+    expect(screen.getByRole('region')).not.toHaveTextContent(/The link works until/)
     expect(screen.getByRole('button', { name: 'Send the invitation again' })).toBeEnabled()
   })
 
@@ -92,7 +100,7 @@ describe('the invitation on an account in the admin area', () => {
   })
 
   test('says without email settings that nothing was sent, and what to do', async () => {
-    await show({ email: false, links: [] })
+    await show({ email: false, link: null })
 
     expect(screen.getByRole('region')).toHaveTextContent(/no email settings, so no invitation was sent.*Change Password/)
     expect(screen.queryByRole('button')).toBeNull()

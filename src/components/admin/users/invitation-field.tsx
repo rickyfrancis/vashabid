@@ -1,6 +1,8 @@
 import type { Payload } from 'payload'
 
 import { mayBeInvited } from '@/features/account-links/kinds'
+import { AccountLinks } from '@/features/account-links/links'
+import type { InvitationState } from '@/features/account-links/types'
 import { parseEmailSettings } from '@/lib/email'
 import { getActivePayloadUser } from '@/lib/payload/access/values'
 import { isSignupOpen } from '@/lib/private-installation'
@@ -50,21 +52,21 @@ export async function InvitationField({
     )
   }
 
-  const { docs } = await payload.find({
-    collection: 'account-links',
-    depth: 0,
-    limit: 1,
-    overrideAccess: true,
-    where: {
-      and: [{ user: { equals: id } }, { kind: { equals: 'invitation' } }, { expiresAt: { greater_than: new Date().toISOString() } }],
-    },
-  })
+  const invitation = await new AccountLinks(payload).invitationOf(Number(id))
   return (
     <Frame>
-      <p>{docs[0] ? `Sent. The link works until ${when(docs[0].expiresAt)}, once.` : 'No invitation is open: none was sent, or its 7 days are over.'}</p>
+      <p>{invitation.kind === 'sent' ? `Sent. The link works until ${when(invitation.until)}, once.` : says[invitation.kind]}</p>
       <InvitationButton userId={id} />
     </Frame>
   )
+}
+
+const says: Record<Exclude<InvitationState['kind'], 'sent'>, string> = {
+  interrupted: 'The app stopped before the email was confirmed as sent, so the person may not have it. Send it again.',
+  none: 'No invitation is open.',
+  over: 'No invitation is open: the 7 days are over.',
+  refused: 'Nothing was sent: the mail server did not take the email.',
+  sending: 'The invitation is being sent. Reload this page to see whether it went out.',
 }
 
 const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })

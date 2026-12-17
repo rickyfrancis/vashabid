@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi 
 
 import { createAccount, everyTable, PASSWORD } from '@/features/account/test-support/accounts'
 import { restApi, type ApiAccount } from '@/test/rest-api'
+import { AccountLinks } from './links'
 import { accountLinksApp, linkIn, NEW_PASSWORD, tokenIn, type AccountLinksApp } from './test-support/app'
 
 const { tasks } = vi.hoisted(() => ({ tasks: [] as (() => Promise<void>)[] }))
@@ -43,6 +44,9 @@ describe.skipIf(!process.env.DATABASE_URL)('an invitation (real Postgres)', () =
   const signsIn = async (email: string, password: string) =>
     (await api.call('POST', 'users/login', null, { email, password })).status === 200
   const send = (id: number, as: ApiAccount | null = admin) => api.call('POST', `users/${id}/invitation`, as)
+
+  /** What the admin reads on the account. */
+  const state = (id: number) => new AccountLinks(payload).invitationOf(id)
 
   /** The admin makes an account in the admin area, and the email goes out after the answer. */
   async function invite(name: string, data: Record<string, unknown> = {}) {
@@ -189,6 +193,39 @@ describe.skipIf(!process.env.DATABASE_URL)('an invitation (real Postgres)', () =
     expect(await signsIn(set.email, 'handed-over-in-person')).toBe(true)
   })
 
+  test('is "sent" only once the mail server has taken the email', async () => {
+    const { body } = await api.call('POST', 'users', admin, { email: 'on-its-way@example.com', role: 'learner', supportMode: 'en', uiLocale: 'en' })
+    const id = Number(body.doc.id)
+    expect(await state(id)).toEqual({ kind: 'sending' })
+
+    await tasks[0]()
+
+    const sent = await state(id)
+    expect(sent).toEqual({ kind: 'sent', until: expect.any(String) })
+    expect(Math.round((Date.parse((sent as { until: string }).until) - Date.now()) / DAY)).toBe(7)
+    vi.useFakeTimers({ now: Date.now() + 7 * DAY + 1000, toFake: ['Date'] })
+    expect(await state(id)).toEqual({ kind: 'over' })
+  })
+
+  test('is not "sent" when the app stopped before the email went out', async () => {
+    const { body } = await api.call('POST', 'users', admin, { email: 'cut-short@example.com', role: 'learner', supportMode: 'en', uiLocale: 'en' })
+
+    vi.useFakeTimers({ now: Date.now() + 3 * 60_000, toFake: ['Date'] })
+    expect(await state(Number(body.doc.id))).toEqual({ kind: 'interrupted' })
+    vi.setSystemTime(Date.now() + 8 * DAY)
+    expect(await state(Number(body.doc.id))).toEqual({ kind: 'interrupted' })
+  })
+
+  test('that the mail server refuses at once says so on the account, and its link does not work', async () => {
+    app.mail.setMood('refuses')
+    const { id } = await invite('refused-at-once')
+
+    expect(await state(id)).toEqual({ kind: 'refused' })
+    app.mail.setMood('accepts')
+    expect((await send(id)).status).toBe(200)
+    expect(await state(id)).toMatchObject({ kind: 'sent' })
+  })
+
   test('that the mail server refuses is reported to the admin, and no link stays open', async () => {
     const { email, id } = await invite('refused')
     app.mail.setMood('refuses')
@@ -196,8 +233,9 @@ describe.skipIf(!process.env.DATABASE_URL)('an invitation (real Postgres)', () =
     const answer = await send(id)
 
     expect([answer.status, answer.body.status]).toEqual([502, 'failed'])
-    const links = await payload.count({ collection: 'account-links', overrideAccess: true, where: { user: { equals: id } } })
-    expect(links.totalDocs).toBe(0)
+    expect(await state(id)).toEqual({ kind: 'refused' })
+    const open = { and: [{ user: { equals: id } }, { expiresAt: { greater_than: new Date().toISOString() } }] }
+    expect((await payload.count({ collection: 'account-links', overrideAccess: true, where: open })).totalDocs).toBe(0)
     app.mail.setMood('accepts')
     expect((await send(id)).status).toBe(200)
     expect(await app.service.acceptInvitation(tokenIn((await app.mail.to(email, 2)).at(-1)!), NEW_PASSWORD)).toEqual({ kind: 'accepted' })

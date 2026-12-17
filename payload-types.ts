@@ -3436,6 +3436,7 @@ export interface AccountLink {
   kind: 'reset-password' | 'confirm-address' | 'invitation';
   tokenHash: string;
   expiresAt: string;
+  delivery?: ('sent' | 'refused') | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -4983,6 +4984,7 @@ export interface AccountLinksSelect<T extends boolean = true> {
   kind?: T;
   tokenHash?: T;
   expiresAt?: T;
+  delivery?: T;
   updatedAt?: T;
   createdAt?: T;
 }

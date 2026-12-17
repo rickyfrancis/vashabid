@@ -19,6 +19,8 @@ export const AccountLinks: CollectionConfig = {
     { name: 'kind', type: 'select', options: [...linkKinds], required: true },
     { name: 'tokenHash', type: 'text', index: true, required: true, unique: true },
     { name: 'expiresAt', type: 'date', required: true },
+    // What became of the email; empty while nobody knows. Only an invitation says, as only there somebody is told (#130).
+    { name: 'delivery', type: 'select', options: ['sent', 'refused'] },
   ],
   indexes: [{ fields: ['user', 'kind'], unique: true }],
 }

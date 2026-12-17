@@ -3,11 +3,15 @@ import type { Payload, PayloadRequest, Where } from 'payload'
 
 import { lockUser } from '@/lib/payload/deleted-users'
 import { inTransaction } from '@/lib/payload/transaction'
-import type { User } from '@payload-types'
+import type { AccountLink, User } from '@payload-types'
 import { linkLife, type LinkKind } from './kinds'
+import type { InvitationState } from './types'
 
 /** What the database keeps of a token. It is random and long, so a plain hash cannot be guessed back. */
 const hashOf = (token: string) => createHash('sha256').update(token).digest('hex')
+
+/** Longer than the mail server may keep the app waiting. Who has not heard by then will not hear any more. */
+const SENDING_MS = 2 * 60_000
 
 /**
  * Makes, checks and uses up the links Vashabid emails. Whoever changes an account's links locks the account first, so
@@ -36,9 +40,22 @@ export class AccountLinks {
     return { token, user }
   }
 
-  /** Ends a link that never reached anybody. */
-  async withdraw(token: string): Promise<void> {
-    await this.payload.db.deleteMany({ collection: 'account-links', where: { tokenHash: { equals: hashOf(token) } } })
+  /** Writes down that the mail server took the email with this link, or that it did not, which ends the link. */
+  async noteDelivery(token: string, delivery: 'refused' | 'sent'): Promise<void> {
+    await this.payload.db.updateMany({
+      collection: 'account-links',
+      data: delivery === 'refused' ? { delivery, expiresAt: new Date().toISOString() } : { delivery },
+      where: { tokenHash: { equals: hashOf(token) } },
+    })
+  }
+
+  /** How the last invitation of an account stands, for the admin who sent it. */
+  async invitationOf(userId: number): Promise<InvitationState> {
+    const link = await this.payload.db.findOne<AccountLink>({ collection: 'account-links', where: ofUser(userId, 'invitation') })
+    if (!link) return { kind: 'none' }
+    if (link.delivery === 'refused') return { kind: 'refused' }
+    if (link.delivery !== 'sent') return { kind: Date.now() - Date.parse(link.createdAt) < SENDING_MS ? 'sending' : 'interrupted' }
+    return Date.parse(link.expiresAt) > Date.now() ? { kind: 'sent', until: link.expiresAt } : { kind: 'over' }
   }
 
   /** Whether a link would work now. Changes nothing. */

@@ -88,14 +88,18 @@ export class AccountLinkService {
     return (await this.emailInvitation(issued.user, issued.token)) ? 'sent' : 'failed'
   }
 
-  /** Emails an invitation; whether the mail server took it. One that nobody got is withdrawn. */
+  /** Emails an invitation; whether the mail server took it, which is also noted for the admin. One that nobody got ends. */
   async emailInvitation(account: Recipient, token: string): Promise<boolean> {
     const sent = await this.quietly(async () => {
       // An admin decides who is invited, so no limit stops it.
       await this.limits.countNotice(await this.getPayload())
       await this.send('invitation', account, `invitation?token=${token}`)
     })
-    if (!sent) await this.quietly(async () => new AccountLinks(await this.getPayload()).withdraw(token))
+    try {
+      await new AccountLinks(await this.getPayload()).noteDelivery(token, sent ? 'sent' : 'refused')
+    } catch (error) {
+      console.error(`What became of an invitation could not be written down (${kindOf(error)}).`)
+    }
     return sent
   }
 
