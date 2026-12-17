@@ -456,9 +456,9 @@ The *Deutsch-Test für Zuwanderer* (DTZ), the A2 to B1 exam that Vashabid practi
 *Hören*, *Lesen*, *Schreiben* and *Sprechen*, each *Teil* with its number (*Hören Teil 1*).
 _Avoid_: test (the placement test is something else), quiz
 
-**Exam area**:
+**Level area**:
 What the exam gives one level for: *Hören* and *Lesen* together (45 points), *Schreiben* (20) or *Sprechen* (100).
-_Avoid_: section, skill, module
+_Avoid_: exam area (the part of the site for exam practice), section, skill, module
 
 **Exam task**:
 One task of one part of the exam, with all that belongs to it: an announcement and its question, a set of ads and its
@@ -492,6 +492,6 @@ Bringing an exam bundle into Vashabid, for the first time or again, by the rules
 _Avoid_: upload, sync
 
 **Exam level**:
-What an exam area or the whole exam came out as: B1, A2 or below A2. The **overall result** follows from the levels of the
-three exam areas.
+What a level area or the whole exam came out as: B1, A2 or below A2. The **overall result** follows from the levels of the
+three level areas.
 _Avoid_: grade, estimated CEFR level

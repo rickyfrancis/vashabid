@@ -1,8 +1,8 @@
-import { examAreas, type ExamArea } from './parts'
+import { levelAreas, type LevelArea } from './parts'
 
 /**
  * The official points and levels of the exam, pure: answers → points →
- * level per exam area → overall result. Points can also come from a person
+ * a level for each level area → overall result. Points can also come from a person
  * who types them in.
  */
 
@@ -10,11 +10,11 @@ export const examLevels = ['below-A2', 'A2', 'B1'] as const
 export type ExamLevel = (typeof examLevels)[number]
 
 /** Per area: the most points, the points from which A2 and B1 are reached, and the smallest step. */
-export const examAreaPoints = {
+export const levelAreaPoints = {
   'hoeren-lesen': { A2: 20, B1: 33, max: 45, step: 1 },
   schreiben: { A2: 7, B1: 15, max: 20, step: 1 },
   sprechen: { A2: 35, B1: 75, max: 100, step: 0.5 },
-} as const satisfies Record<ExamArea, { A2: number; B1: number; max: number; step: number }>
+} as const satisfies Record<LevelArea, { A2: number; B1: number; max: number; step: number }>
 
 export const schreibenCriteria = { communication: 5, correctness: 5, task: 5, vocabulary: 5 } as const
 export type SchreibenPoints = Record<keyof typeof schreibenCriteria, number>
@@ -60,13 +60,13 @@ export function hoerenLesenPoints(
 }
 
 export const schreibenPoints = (points: SchreibenPoints): number =>
-  sum(schreibenCriteria, points, examAreaPoints.schreiben.step)
+  sum(schreibenCriteria, points, levelAreaPoints.schreiben.step)
 
 export const sprechenPoints = (points: SprechenPoints): number =>
-  sum(sprechenCriteria, points, examAreaPoints.sprechen.step)
+  sum(sprechenCriteria, points, levelAreaPoints.sprechen.step)
 
-export function areaLevel(area: ExamArea, points: number): ExamLevel {
-  const { A2, B1, max, step } = examAreaPoints[area]
+export function areaLevel(area: LevelArea, points: number): ExamLevel {
+  const { A2, B1, max, step } = levelAreaPoints[area]
   checkPoints(area, points, max, step)
   if (points >= B1) return 'B1'
   return points >= A2 ? 'A2' : 'below-A2'
@@ -77,7 +77,7 @@ export function areaLevel(area: ExamArea, points: number): ExamLevel {
  * Sprechen and in Hören/Lesen or Schreiben, and at least A2 in the remaining
  * one. A2 (exam handbook, 7.2): at least A2 in Sprechen and in one other area.
  */
-export function overallResult(levels: Record<ExamArea, ExamLevel>): ExamLevel {
+export function overallResult(levels: Record<LevelArea, ExamLevel>): ExamLevel {
   const written = [levels['hoeren-lesen'], levels.schreiben]
   if (levels.sprechen === 'B1' && written.includes('B1') && !written.includes('below-A2')) return 'B1'
   if (levels.sprechen !== 'below-A2' && written.some((level) => level !== 'below-A2')) return 'A2'
@@ -85,16 +85,16 @@ export function overallResult(levels: Record<ExamArea, ExamLevel>): ExamLevel {
 }
 
 export interface ExamResult {
-  areas: Record<ExamArea, { level: ExamLevel; max: number; points: number }>
+  areas: Record<LevelArea, { level: ExamLevel; max: number; points: number }>
   overall: ExamLevel
 }
 
 /** Points per area, counted or typed in, to levels and the overall result. */
-export function examResult(points: Record<ExamArea, number>): ExamResult {
+export function examResult(points: Record<LevelArea, number>): ExamResult {
   const areas = Object.fromEntries(
-    examAreas.map((area) => [
+    levelAreas.map((area) => [
       area,
-      { level: areaLevel(area, points[area]), max: examAreaPoints[area].max, points: points[area] },
+      { level: areaLevel(area, points[area]), max: levelAreaPoints[area].max, points: points[area] },
     ]),
   ) as ExamResult['areas']
   return {
