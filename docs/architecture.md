@@ -1480,19 +1480,28 @@ The learner pages of exam practice (#136): `/exam` (Today), `/exam/practise`, `/
   is written down once.
 - **Writing practice** (`writing/`, #140). A learner plans a letter, writes it, hands it in, reads its grade and writes a second
   version; both versions and an attempt to begin again are rows of `exam-submissions` (round, version).
-  - *Saving.* `letter-keeper.ts` saves while the learner writes. Each save names the revision it builds on, so an old window
-    never overwrites a newer text. What isn't saved yet also lies in the browser's `localStorage`, and only until it is.
-    The page asks one route (`writing/requests`, `answer-request.ts`) and no server actions: Next.js sends actions one after
+  - *Saving.* `LetterKeeper` (`letter-keeper.ts`) saves while the learner writes. Each text has a revision that its window gives
+    it (`<window>-<n>`) and keeps while it is tried again. A save names its revision and the one it builds on, and the server
+    stores it only if it has one of the two. So a save whose answer got lost can be repeated, and an old window never
+    overwrites a newer text. When the server has another text, the page shows both, and the learner chooses.
+  - *What isn't saved yet* is also kept in the browser (`letter-backup.ts`), under account, letter and window. It goes when the
+    server has confirmed exactly that text, when the learner deletes it, or after 30 days (`ForgetOldLetters`, on every page). If
+    the browser refuses to store it, the page says so and asks before it is left. On opening, and when the browser brings the
+    page back from its history, the letter is read from the server before anybody can type.
+  - *The route.* The page asks `writing/requests` (`answer-request.ts`) and no server actions: Next.js sends actions one after
     another, so one that hangs would hold up the next save. `requests.ts` breaks a request off after 10 seconds, and it is tried
-    again. A session that ended or a feature that was switched off is an answer, never `notFound()`, which would replace the page
-    and the text on it.
+    again. A request names the account the page was made for; for another one the server does nothing. That, a session that
+    ended or a feature that was switched off is an answer, never `notFound()`, which would replace the page and the text on it.
+    Errors are logged by their kind only: the message of a failed statement holds its values, and so the letter.
   - *Grading* runs outside of page requests. Handing in sets the row to `waiting`; `GradingRunner` (`runner.ts`) takes it with
     a lease, after the answer (`after`), at the server's start and every minute (`instrumentation.ts`). All of its state is in
-    the database, because the code at the start has its own copy of every module. When a lease runs out, the letter waits
-    again if the AI layer had not sent anything (`ai-usage`), otherwise it is `interrupted`: the grade may be paid for, so only
+    the database, because the code at the start has its own copy of every module; only the leases a server is working on are
+    in its memory (`oncePerProcess`), so that it doesn't take back its own. Right before sending, the runner checks lease and feature
+    once more (`AiRequest.objection`). When a lease runs out, the letter waits again if the AI layer had not sent anything
+    (`ai-usage`, compared by the server's clock, which writes both times), otherwise it is `interrupted`: the grade may be paid for, so only
     the learner asks again.
-  - *The grade.* The AI names a level for each criterion and quotes the letter; `gradingSchema` refuses a quote that isn't in it,
-    and the AI layer asks once more. `gradeOf` makes the points. The verdict is stored, not the points. Under 20 words nobody is asked.
+  - *The grade.* The AI names a level for each criterion and quotes the letter; `gradingSchema` refuses a quote that isn't in it as
+    whole words, two at least, or as a whole line, and the AI layer asks once more. `gradeOf` makes the points. The verdict is stored, not the points. Under 20 words nobody is asked.
   - *Without AI* (not switched on, not agreed, a limit, an error) the row is `failed` with the reason. The learner gets its
     message, a checklist and the model letter. With AI the model letter comes after the second version.
   - *Calibration.* `pnpm exam:calibrate` ([`docs/exam-calibration.md`](exam-calibration.md)) sends what the site sends

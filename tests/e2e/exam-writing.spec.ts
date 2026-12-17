@@ -107,7 +107,7 @@ test.describe('with AI', () => {
     // Away and back: nobody has to wait here.
     await page.getByRole('link', { name: 'Back to Practise' }).click()
     await page.getByRole('link', { name: 'Go on: Schreiben' }).click()
-    await expect(page.getByText('8 of 20 points')).toBeVisible({ timeout: 20_000 })
+    await expect(page.getByText('8 of 20 points', { exact: true })).toBeVisible({ timeout: 20_000 })
     await expect(page.getByText(/^Practice estimate/)).toBeVisible()
     await expect(page.getByText('weil ich krank bin', { exact: true })).toBeVisible()
     await expect(page.getByText('Show the model letter')).toHaveCount(0)
@@ -156,7 +156,7 @@ test.describe('with AI', () => {
     await page.getByRole('link', { name: 'Go on: Schreiben' }).click()
     await expect(letter(page)).toHaveValue('Nach dem Ende der Sitzung geschrieben.')
     await expect(page.getByText('Saved.')).toBeVisible()
-    expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([])
+    expect(await kept(page)).toEqual([])
     await context.close()
   })
 
@@ -249,4 +249,116 @@ test('the text stays on the page when a save hangs, the session ends or the exam
   await setFeatures(browser, baseURL!, email, ['exam'])
   await page.evaluate(() => window.dispatchEvent(new Event('focus')))
   await expect(page.getByText('Saved.')).toBeVisible()
+})
+
+async function begin(page: Page, email: string) {
+  await signIn(page, email)
+  await page.goto('/en/exam/practise')
+  await page.getByRole('link', { name: 'Start: Schreiben' }).click()
+  await page.getByRole('button', { name: 'Plan and write' }).click()
+  await expect(letter(page)).toBeEditable()
+}
+const kept = (page: Page) => page.evaluate(() => Object.keys(localStorage).filter((name) => name.startsWith('vashabid-letter')))
+
+test('the back button shows the letter as it is now, not as it was', async ({ browser, baseURL, context, page }) => {
+  test.setTimeout(90_000)
+  await begin(page, await account(browser, baseURL!, ['exam']))
+  const address = page.url()
+  // Away before it was saved.
+  await letter(page).fill('Der erste Satz.')
+  await page.getByRole('link', { name: 'Back to Practise' }).click()
+  await expect(page).toHaveURL(/\/practise$/)
+  await page.goBack()
+  await expect(letter(page)).toHaveValue('Der erste Satz.')
+  await expect(page.getByText('Saved.')).toBeVisible()
+  expect(await kept(page)).toEqual([])
+
+  // Changed in another window meanwhile: within the site, and from another page altogether.
+  const other = await context.newPage()
+  for (const [leave, text] of [
+    [() => page.getByRole('link', { name: 'Back to Practise' }).click(), 'Der zweite Satz.'],
+    [() => page.goto('/en/words'), 'Der dritte Satz.'],
+  ] as const) {
+    await leave()
+    await expect(page).not.toHaveURL(address)
+    await other.goto(address)
+    await expect(letter(other)).toBeEditable()
+    await letter(other).fill(text)
+    await expect(other.getByText('Saved.')).toBeVisible()
+    await other.goto('/en/exam')
+    await page.goBack()
+    await expect(letter(page)).toHaveValue(text)
+    await letter(page).fill(`${text} Und weiter.`)
+    await expect(page.getByText('Saved.')).toBeVisible()
+  }
+})
+
+test('two windows: both texts can be read before one is chosen, and the other one copied', async ({ browser, baseURL, context, page }) => {
+  test.setTimeout(90_000)
+  await begin(page, await account(browser, baseURL!, ['exam']))
+  const other = await context.newPage()
+  await other.goto(page.url())
+  await expect(letter(other)).toBeEditable()
+  await letter(page).fill('Im ersten Fenster geschrieben.')
+  await expect(page.getByText('Saved.')).toBeVisible()
+  await letter(other).fill('Im zweiten Fenster geschrieben.')
+
+  await expect(other.getByRole('heading', { name: 'There are two texts of this letter' })).toBeFocused()
+  await expect(other.getByRole('region', { name: 'The text from another window' })).toContainText('Im ersten Fenster geschrieben.')
+  await fitsTheScreen(other)
+  await shot(other, 'two-texts')
+  await other.getByRole('region', { name: 'The text on this page' }).getByRole('button', { name: 'Go on with this text' }).click()
+  await expect(letter(other)).toHaveValue('Im zweiten Fenster geschrieben.')
+  await expect(other.getByRole('region', { name: 'The other text' })).toContainText('Im ersten Fenster geschrieben.')
+  await other.getByRole('button', { name: 'Copy' }).click()
+  await expect(other.getByText('Copied.')).toBeVisible()
+  await expect(other.getByText('Saved.')).toBeVisible()
+  expect(await kept(other)).toEqual([])
+})
+
+test('another account in the same browser sees, sends and deletes nothing of the letter', async ({ browser, baseURL, context, page }) => {
+  test.setTimeout(90_000)
+  const [first, second] = [await account(browser, baseURL!, ['exam']), await account(browser, baseURL!, ['exam'])]
+  await begin(page, first)
+  await context.clearCookies()
+  await letter(page).fill('Nur für mich.')
+  await expect(page.getByText(/^You are not signed in any more/)).toBeVisible()
+
+  const other = await context.newPage()
+  await signIn(other, second)
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await expect(page.getByText(/^Another account is signed in now/)).toBeVisible()
+  await expect(page.getByRole('textbox')).toHaveCount(0)
+  await expect(page.getByText('Nur für mich.')).toHaveCount(0)
+  await shot(page, 'other-account')
+  await other.goto(page.url())
+  await other.getByRole('button', { name: 'Plan and write' }).click()
+  await expect(letter(other)).toHaveValue('')
+  await expect(other.getByText('Nur für mich.')).toHaveCount(0)
+  expect(await kept(page)).toHaveLength(1)
+
+  await context.clearCookies()
+  await signIn(other, first)
+  await other.goto(page.url())
+  await expect(letter(other)).toHaveValue('Nur für mich.')
+  await expect(other.getByText('Saved.')).toBeVisible()
+  expect(await kept(other)).toEqual([])
+})
+
+test('with the keyboard of a phone open, the text and the button to hand in can be reached', async ({ browser, baseURL, page }) => {
+  await page.setViewportSize({ height: 400, width: 360 })
+  const email = await account(browser, baseURL!, ['exam'])
+  await signIn(page, email)
+  await page.goto('/en/exam/practise')
+  await page.getByRole('link', { name: 'Start: Schreiben' }).click()
+  await page.getByRole('button', { name: 'Write as in the exam' }).click()
+  await expect(letter(page)).toBeEditable()
+  await letter(page).click()
+  await letter(page).pressSequentially('Sehr geehrte Frau Lorenz,')
+  await expect(letter(page)).toBeInViewport({ ratio: 0.5 })
+  await page.screenshot({ path: 'test-results/writing-keyboard.png' })
+  await fitsTheScreen(page)
+  // Nothing lies over it: the clock and the bar of the site stay where they are.
+  await page.getByRole('button', { name: 'Hand in' }).click({ trial: true })
+  await expect(page.getByRole('button', { name: 'Hand in' })).toBeInViewport({ ratio: 1 })
 })

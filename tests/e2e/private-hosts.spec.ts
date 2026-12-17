@@ -8,7 +8,7 @@ import { hasBuild, send, startApp, type Answer } from './support/app-server'
 import { SITE_PAGES } from './support/site-pages'
 
 /** Only an account with the exam feature has this page (#133). */
-const FOR_OTHERS = ['no page: exam/voice-samples']
+const FOR_OTHERS = ['no page: exam/practise/writing/1', 'no page: exam/voice-samples']
 
 const ADMIN = { email: 'admin@vashabid.local', password: 'change-me-in-development' }
 

@@ -4,7 +4,8 @@
 
 - **A learner plans a letter, writes it and hands it in.** The plan has the greeting, the four points and the closing; phrases are
   there to look up and the words are counted. "As in the exam" shows only the task and a clock of 30 minutes.
-- **No text gets lost.** It is saved while one writes and survives a reload, a lost connection and an ended session.
+- **No text gets lost.** It is saved while one writes and survives a reload, a long time offline, an ended session and another
+  account in the same browser. When two windows have changed the letter, the learner reads both texts and chooses.
 - **An AI grades it, after the learner has agreed.** The question says what is sent, to whom, what for and for how long;
   settings take the agreement back. The grade comes in the background, so the learner may leave.
 - **The grade shows a level and points for each criterion**, with passages of the letter and at most five corrections at first.
@@ -24,13 +25,15 @@ glossary. In short:
 - **A grade is never paid twice by accident.** A letter is taken with a lease. If the server stops, the letter waits again only
   if nothing had been sent; otherwise the learner decides.
 - **No state in the program.** The start of the server has its own copy of every module, so who grades what is in the database.
+- **The page gives each text its revision, not the server.** Trying the same text again keeps the revision, so a save that arrived
+  without its answer is recognised, however long ago that was.
 - **The page asks a route, not server actions**, so that a save that hangs can be broken off and tried again.
 - **What a feature asks the AI is built in one place** (`src/lib/ai/request.ts`), for the site and for the calibration.
 
 ## Tests added
 
 - `letter`, `grade`, `grader`: words, points, quotes, and letters with instructions in them that change nothing.
-- `letter-keeper`: saving with a lost connection, an ended session and a second window.
+- `letter-keeper`: saving after a long time offline, with an ended session, another account, a second window, a full storage.
 - `requests`, `answer-request`: the time limit, and what somebody is told who may not be here any more.
 - `writing-postgres` (real Postgres): handing in, grading once with several servers and with two copies of the program, a server that
   stops before and after sending, failures, the second version, nobody else's letters.
@@ -40,6 +43,9 @@ glossary. In short:
 
 ## What can be learned
 
+- **A list of "my last revisions" that is cut is a time bomb.** The first version kept the last 20 in the browser. After some
+  minutes offline the confirmed one was gone, and the learner's own text looked like one from another window.
+- **The message of a database error holds the parameters.** Logging it would have put letters into the log.
 - **The production server can be tested with a made-up AI without a switch in it.** A file loaded with `NODE_OPTIONS=--import`
   replaces `fetch` for the provider's address only. The real adapter runs, and no request leaves the computer.
 - **Instrumentation has its own copies of modules.** A counter or a lock in a variable there counts for half of the program.
