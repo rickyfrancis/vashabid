@@ -85,6 +85,7 @@ describe('on a site for members only', () => {
 
   test.each([
     '/en/no-such-page',
+    '/api',
     '/en/words.rsc',
     '/en/words.segments/_tree.segment.rsc',
     '/en/words/a.b',

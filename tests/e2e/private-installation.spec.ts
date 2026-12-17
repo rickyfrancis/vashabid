@@ -203,6 +203,18 @@ test.describe('a visitor', () => {
     }
   })
 
+  test('gets no page by the address of the API itself, however the body is sent', async () => {
+    for (const path of ['/api', '/api/']) {
+      for (const body of [{}, { 'transfer-encoding': 'chunked' }]) {
+        for (const action of [{}, { 'next-action': 'a1' }]) {
+          const headers = { ...body, ...action } as Record<string, string>
+          const { status } = await send(app.port, path, { headers, method: 'POST' })
+          expect({ headers, path, refused: [303, 308, 401].includes(status) }).toEqual({ headers, path, refused: true })
+        }
+      }
+    }
+  })
+
   test('gets nothing from the API but signing in, and still an uploaded image', async () => {
     const admin = cookieOf(await tokenOf(ADMIN))
     for (const path of ['words', 'words?limit=1', 'grammar-topics', 'users', 'media', 'globals/site-settings', 'access', 'graphql', 'no-such-thing']) {

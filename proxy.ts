@@ -123,6 +123,8 @@ export const config = {
     // Everything that can be a page, and the files. `/admin` and `/api` have entries of their own.
     '/((?!api(?:/|$)|admin(?:/|$)).*)',
     '/admin/:path*',
+    // No part of the API: Next.js would run the page `/[locale]` for it, whatever body comes along.
+    '/api',
     // All but large and chunked bodies: Next.js cuts a body the proxy sees at 10 MB, and the API would get a broken one.
     // The API's own route file checks every request, those too.
     {
