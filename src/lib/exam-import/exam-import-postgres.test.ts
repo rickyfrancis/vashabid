@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -11,6 +11,7 @@ import { resolveImportConflict } from '../worter-import/conflict-actions'
 import { realPayload } from '../worter-import/test-support/real-payload'
 import { readExamBundle } from './bundle'
 import { formatExamImport, loadExamBundle } from './load'
+import { seedExamTasks } from '../payload/seed/seedExamTasks'
 import { bundleCopy } from './test-support/bundle-copy'
 
 /** The exam import on a real Postgres. Runs where a database server is configured (locally `.env.local`). */
@@ -248,6 +249,27 @@ describe.skipIf(!url)('the exam import (real Postgres)', () => {
     expect(counts(await load())).toEqual({
       'exam-forms': { ...none, created: 1 },
       'exam-tasks': { ...none, created: 8, untouched: 5 },
+    })
+  })
+
+  describe('the seed', () => {
+    test('loads the example, and leaves it alone the next time', async () => {
+      expect(await seedExamTasks(payload)).toMatchObject({ created: 14, skipped: false, untouched: 0 })
+      expect(await seedExamTasks(payload)).toMatchObject({ created: 0, skipped: false, untouched: 14 })
+    })
+
+    test('stays away where a real exam bundle was imported, so the example never mixes with it', async () => {
+      await seedExamTasks(payload)
+      const task = copy.read(announcement)
+      copy.remove('tasks')
+      copy.remove('forms')
+      mkdirSync(path.join(copy.directory, 'tasks'))
+      copy.write('tasks/echt.json', { ...task, key: 'echt' })
+      await load()
+
+      expect(await seedExamTasks(payload)).toEqual({ created: 0, skipped: true, untouched: 0 })
+      expect(await stored('exam-tasks', 'beispiel-hoeren-1')).toMatchObject({ lifecycleStatus: 'archived' })
+      expect(await stored('exam-tasks', 'echt')).toMatchObject({ lifecycleStatus: 'active' })
     })
   })
 })
