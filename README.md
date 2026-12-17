@@ -66,6 +66,7 @@ The frontend lives at [http://localhost:3000](http://localhost:3000).
 | `MEMBERS_ONLY` | Unset: everybody can read the site | Unset | `true`: only people with an account see the site; see [Private installations](#private-installations) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`, `EMAIL_FROM_NAME`, `SITE_URL` | Unset: no email | Unset | All seven or none; see [Email](#email) |
 | `OPERATOR_NAME`, `OPERATOR_ADDRESS`, `OPERATOR_EMAIL` | Unset: the pages say that the details are missing | Unset | All three or none; see [Legal pages](#legal-pages) |
+| `AI_PROVIDER`, `ANTHROPIC_API_KEY`, `AI_MODEL_<PURPOSE>`, `AI_DAILY_LIMIT_USD`, `AI_DAILY_REQUESTS`, `AI_MONTHLY_LIMIT_USD` | Unset: no AI; `fake` makes up answers | Unset | `anthropic` with its key (deploy secret); see [AI](#ai) |
 
 Never point local development at your VPS database while `DATABASE_PUSH=true`. Push auto-syncs schema changes and can alter or drop columns destructively.
 
@@ -364,6 +365,46 @@ OPERATOR_EMAIL=contact@example.com
   change, set the page's date in `src/features/legal/last-changed.ts`.
 - **A new cookie or another outside host** goes into `src/features/legal/browser-contacts.ts` and the texts. A test fails
   until it does. The same goes for a new collection with data of an account.
+
+### AI
+
+Features with AI ask `src/lib/ai` for a purpose: grading, handwriting, explanation or conversation. **No feature uses it
+yet.** An admin switches AI on for each account (*Features* of the user). Without these settings the app works, and a
+feature learns that AI is not available.
+
+| Variable | Value |
+|---|---|
+| `AI_PROVIDER` | `anthropic`, or empty for no AI. `fake` makes up its answers, for development; in production it stops the app at start |
+| `ANTHROPIC_API_KEY` | The key (deploy secret), needed only while the app runs. Without it AI is not available, and the log says so at start |
+| `AI_MODEL_GRADING`, `AI_MODEL_HANDWRITING` | Optional, `claude-opus-5-5` |
+| `AI_MODEL_EXPLANATION`, `AI_MODEL_CONVERSATION` | Optional, `claude-sonnet-5-5` |
+| `AI_DAILY_LIMIT_USD` | US dollars an account may cost a day (UTC). Optional, 2 |
+| `AI_DAILY_REQUESTS` | Requests an account may make a day (UTC), whatever comes of them; one that is sent again counts again. Optional, 200 |
+| `AI_MONTHLY_LIMIT_USD` | US dollars the whole installation may cost a month (UTC). Optional, 60 |
+
+- The app reads them at start: change them and restart, no new build needed. A value that can't be right stops the app,
+  and the log says which, never the value.
+- **The limits hold before a request, not after it.** Its highest possible cost has to fit, about $0.25 for a grading,
+  although most cost much less. So the last part of a limit may stay unused. A request that gets no answer in time, or
+  that a crash or restart ends, counts at its highest cost for the month.
+- **Set a spending limit at the provider too**, as a second net. When it is reached, learners read the same as for the
+  monthly limit here, and the log says `The spending limit at the AI provider is reached`.
+- **Consent**: nothing is sent before the account has agreed that its data goes to this provider. Another provider needs
+  a new consent.
+- **Usage** is in the admin area (*AI usage*): account, day, purpose, model, tokens, cost and outcome, never the content.
+- **When requests fail**, the log has a line `An AI request failed (…)` with the provider's code and request id. A request
+  that the provider did nothing with is sent again first, up to twice.
+
+**To use another model**, add it with its prices to `src/lib/ai/anthropic/models.ts`. When Anthropic changes its prices,
+change them there too: the limits count with them.
+
+**To add a provider:**
+
+1. Write its adapter in `src/lib/ai/<name>/`: an `AiProvider` (`provider.ts`) that knows its models for the four purposes
+   and their prices. Let only this file import the provider's SDK, with a rule in `eslint.config.mjs` like Anthropic's.
+2. Run the contract tests against it in `src/lib/ai/adapters.test.ts`, with a local server that speaks its format, and
+   keep the tests away from the real one in `src/test/setup.ts`.
+3. Read its settings in `src/lib/ai/settings.ts` and make the adapter in `src/lib/ai/index.ts`.
 
 ### Uploaded images
 

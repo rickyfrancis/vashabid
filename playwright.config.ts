@@ -24,6 +24,8 @@ const E2E_ENV = {
   API_RATE_LIMIT: '1000',
   // And for failed sign-ins.
   LOGIN_RATE_LIMIT: '1000',
+  // No test calls a provider of AI, whatever the developer's settings are.
+  AI_PROVIDER: '',
 }
 
 export default defineConfig({

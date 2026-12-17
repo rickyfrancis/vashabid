@@ -62,6 +62,8 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
 
     expect(Object.keys(data).sort()).toEqual([
       'account',
+      'aiConsents',
+      'aiUsage',
       'examAttempts',
       'examProfile',
       'exerciseResults',
@@ -124,6 +126,10 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
     ])
     // The title of an exam task may tell what happens in it, and an attempt can still be open.
     expect(JSON.stringify(data)).not.toContain('Alle finden einen Kurs')
+    expect(data.aiConsents).toEqual([expect.objectContaining({ givenAt: at, provider: 'fake', withdrawnAt: null })])
+    expect(data.aiUsage).toEqual([
+      expect.objectContaining({ costUsd: 0.00066, day: '2026-12-01', inputTokens: 40, model: 'fake', outcome: 'answered', purpose: 'grading' }),
+    ])
     expect(data.progressSnapshots).toEqual([expect.objectContaining({ day: '2026-12-01T00:00:00.000Z', wordsLearning: 2 })])
   })
 
@@ -142,6 +148,11 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
       // An exercise result's attempts and what was done for the exam, not the login's.
       'attempts',
       'examAttempts',
+      // What an AI request took, not a login's.
+      'inputTokens',
+      'outputTokens',
+      'cacheReadTokens',
+      'cacheWriteTokens',
     ])
   })
 

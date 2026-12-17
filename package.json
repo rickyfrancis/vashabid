@@ -33,6 +33,7 @@
     "ci": "pnpm lint && pnpm test:unit && pnpm build && pnpm seed && pnpm test:e2e"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.21.0",
     "@payloadcms/db-postgres": "^3.96.0",
     "@payloadcms/email-nodemailer": "^3.96.0",
     "@payloadcms/next": "^3.96.0",
