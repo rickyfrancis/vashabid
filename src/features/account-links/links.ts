@@ -20,17 +20,25 @@ export class AccountLinks {
   issue(kind: LinkKind, userId: number, mayHave: (user: User) => boolean): Promise<{ token: string; user: User } | null> {
     return inTransaction(this.payload, async (req) => {
       const user = await this.lockedUser(req, userId)
-      if (!user || !mayHave(user)) return null
-
-      const token = randomBytes(32).toString('base64url')
-      await this.payload.db.deleteMany({ collection: 'account-links', req, where: ofUser(userId, kind) })
-      await this.payload.db.create({
-        collection: 'account-links',
-        data: { expiresAt: new Date(Date.now() + linkLife[kind]).toISOString(), kind, tokenHash: hashOf(token), user: userId },
-        req,
-      })
-      return { token, user }
+      return user && mayHave(user) ? this.issueWithin(req, kind, user) : null
     })
+  }
+
+  /** The same in the transaction of a request that has the account locked, or is just making it. */
+  async issueWithin(req: PayloadRequest, kind: LinkKind, user: User): Promise<{ token: string; user: User }> {
+    const token = randomBytes(32).toString('base64url')
+    await this.payload.db.deleteMany({ collection: 'account-links', req, where: ofUser(user.id, kind) })
+    await this.payload.db.create({
+      collection: 'account-links',
+      data: { expiresAt: new Date(Date.now() + linkLife[kind]).toISOString(), kind, tokenHash: hashOf(token), user: user.id },
+      req,
+    })
+    return { token, user }
+  }
+
+  /** Ends a link that never reached anybody. */
+  async withdraw(token: string): Promise<void> {
+    await this.payload.db.deleteMany({ collection: 'account-links', where: { tokenHash: { equals: hashOf(token) } } })
   }
 
   /** Whether a link would work now. Changes nothing. */

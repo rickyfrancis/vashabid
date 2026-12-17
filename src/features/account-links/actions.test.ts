@@ -5,7 +5,7 @@ const { calls, clearAuthCookie, getSession, service, tasks } = vi.hoisted(() => 
   calls: [] as unknown[][],
   clearAuthCookie: vi.fn(),
   getSession: vi.fn(),
-  service: { confirmAddress: vi.fn(), resetPassword: vi.fn() },
+  service: { acceptInvitation: vi.fn(), confirmAddress: vi.fn(), resetPassword: vi.fn() },
   tasks: [] as (() => Promise<void>)[],
 }))
 
@@ -27,6 +27,7 @@ vi.mock('./service', () => {
     async (...args: unknown[]) => void calls.push([name, ...args])
   return {
     AccountLinkService: class {
+      acceptInvitation = service.acceptInvitation
       confirmAddress = service.confirmAddress
       requestConfirmation = sends('requestConfirmation')
       requestPasswordReset = sends('requestPasswordReset')
@@ -37,7 +38,7 @@ vi.mock('./service', () => {
 })
 
 import { resolveClientKey } from '@/lib/rate-limit'
-import { confirmAddress, requestPasswordReset, sendConfirmationAgain, setNewPassword } from './actions'
+import { acceptInvitation, confirmAddress, requestPasswordReset, sendConfirmationAgain, setNewPassword } from './actions'
 import { emailEnv } from './test-support/env'
 
 const visitor = resolveClientKey(new Headers({ 'x-forwarded-for': '203.0.113.7' }))
@@ -54,6 +55,7 @@ beforeEach(() => {
   tasks.splice(0)
   clearAuthCookie.mockReset()
   getSession.mockReset().mockResolvedValue(null)
+  service.acceptInvitation.mockReset().mockResolvedValue({ kind: 'accepted' })
   service.confirmAddress.mockReset().mockResolvedValue({ kind: 'confirmed' })
   service.resetPassword.mockReset().mockResolvedValue({ account, kind: 'reset' })
   for (const [name, value] of Object.entries(emailEnv(2525))) vi.stubEnv(name, value)
@@ -157,4 +159,27 @@ test('without email settings there is nothing to ask for', async () => {
   await expect(requestPasswordReset({ status: 'idle' }, form({ email: 'learner@example.com' }))).rejects.toThrow('not found')
   await expect(sendConfirmationAgain()).rejects.toThrow('not found')
   expect(tasks).toEqual([])
+})
+
+describe('accepting an invitation', () => {
+  const submit = () => acceptInvitation({ status: 'idle' }, form({ password: 'another-long-password', token: 'the-token' }))
+
+  test('ends on a page without the token, with no other email', async () => {
+    await expect(submit()).rejects.toThrow('redirect to /bn/invitation?done=1')
+
+    expect(service.acceptInvitation).toHaveBeenCalledExactlyOnceWith('the-token', 'another-long-password')
+    expect(tasks).toEqual([])
+  })
+
+  test('says why not, and names nobody in the log', async () => {
+    service.acceptInvitation.mockResolvedValue({ kind: 'dead-link' })
+    expect(await submit()).toEqual({ status: 'dead-link' })
+    service.acceptInvitation.mockResolvedValue({ error: 'errorPasswordTooShort', kind: 'invalid' })
+    expect(await submit()).toEqual({ error: 'errorPasswordTooShort', status: 'invalid' })
+
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    service.acceptInvitation.mockRejectedValue(new Error('Failed query … learner@example.com the-token'))
+    expect(await submit()).toEqual({ status: 'failed' })
+    expect(JSON.stringify(log.mock.calls)).not.toMatch(/example\.com|the-token/)
+  })
 })

@@ -17,6 +17,8 @@ import { locales } from '../src/features/i18n/types'
 import { supportModes } from '../src/features/i18n/support-mode'
 import { decideOnAddress } from '../src/lib/payload/old-address'
 import { forgottenPasswordEndpoints } from './endpoints/forgotten-password'
+import { invitationEndpoint } from './endpoints/invitation'
+import { keepPasswordUnknown, sendInvitation } from './hooks/invitations'
 import { forgetSuccessfulLogin, limitFailedLogins } from './hooks/login-limit'
 import {
   confirmEditorialAddress,
@@ -76,8 +78,9 @@ export const Users: CollectionConfig = {
     tokenExpiration: 60 * 60 * 24 * 7,
     verify: false,
   },
-  endpoints: forgottenPasswordEndpoints,
+  endpoints: [...forgottenPasswordEndpoints, invitationEndpoint],
   hooks: {
+    afterChange: [sendInvitation],
     afterOperation: [forgetSuccessfulLogin],
     // `decideOnAddress` last: it looks at what the others made of the address.
     beforeChange: [endOpenLinks, decideOnAddress],
@@ -87,9 +90,18 @@ export const Users: CollectionConfig = {
     // Order matters: validate the payload, then force the trusted role and
     // status, which runs after field access has already stripped any injected
     // value. Whether the address counts as confirmed follows from the role.
-    beforeValidate: [enforceSignupSubmission, forceLearnerDefaults, confirmEditorialAddress],
+    // On a site with accounts by invitation it is not confirmed until the person has used theirs.
+    beforeValidate: [enforceSignupSubmission, forceLearnerDefaults, confirmEditorialAddress, keepPasswordUnknown],
   },
   fields: [
+    {
+      name: 'invitation',
+      type: 'ui',
+      admin: {
+        components: { Field: '/src/components/admin/users/invitation-field#InvitationField' },
+        disableListColumn: true,
+      },
+    },
     {
       name: 'email',
       type: 'email',

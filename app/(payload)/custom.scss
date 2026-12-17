@@ -151,6 +151,31 @@
     }
   }
 
+  // The invitation of an account (#130). While one is made, it takes the place of the password.
+  .invitation {
+    display: grid;
+    justify-items: start;
+    gap: calc(var(--base) * 0.4);
+    margin-bottom: var(--base);
+    padding: calc(var(--base) * 0.75);
+    border: 1px solid var(--theme-elevation-150);
+    border-radius: var(--style-radius-s);
+    background: var(--theme-elevation-50);
+    line-height: 1.5;
+
+    p {
+      margin: 0;
+    }
+
+    .btn {
+      margin: 0;
+    }
+  }
+
+  form:has(.invitation--creating) .auth-fields__changing-password {
+    display: none;
+  }
+
   .import-mark {
     display: inline-block;
     width: max-content;

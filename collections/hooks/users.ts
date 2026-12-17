@@ -222,7 +222,8 @@ export const confirmEditorialAddress: CollectionBeforeValidateHook = ({ data, op
 
 /**
  * A new address is not confirmed, whoever sets it, and no open link to the old one works any more. A new password ends
- * the open reset link: whoever asked for it may be why the password was changed.
+ * the open reset link: whoever asked for it may be why the password was changed. It ends the invitation too: the account
+ * has a password its holder knows now.
  *
  * The account is locked first, as everything that changes its links does.
  */
@@ -238,7 +239,7 @@ export const endOpenLinks: CollectionBeforeChangeHook = async ({ data, operation
   await req.payload.db.deleteMany({
     collection: 'account-links',
     req,
-    where: moved ? own : { and: [own, { kind: { equals: 'reset-password' } }] },
+    where: moved ? own : { and: [own, { kind: { in: ['reset-password', 'invitation'] } }] },
   })
   return moved ? { ...data, addressConfirmed: false } : data
 }

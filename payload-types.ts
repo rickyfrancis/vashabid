@@ -3429,7 +3429,7 @@ export interface ImportConflict {
 export interface AccountLink {
   id: number;
   user: number | User;
-  kind: 'reset-password' | 'confirm-address';
+  kind: 'reset-password' | 'confirm-address' | 'invitation';
   tokenHash: string;
   expiresAt: string;
   updatedAt: string;
