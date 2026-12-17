@@ -31,13 +31,14 @@ export class FakeProvider implements AiProvider {
       send: async (signal) => {
         if (signal.aborted) return { costUsd: 0, outcome: 'timeout', text: '', tokens: noTokens }
         this.last = request
-        const { outcome, text } = this.next
+        const { next } = this
+        const { outcome, text } = next
         if (outcome === 'timeout') {
           await new Promise<void>((resolve) => signal.addEventListener('abort', () => resolve(), { once: true }))
           return { costUsd: maxCostUsd, outcome, text: '', tokens: noTokens }
         }
         if (outcome !== 'answered' && outcome !== 'refused' && outcome !== 'cut-off') {
-          const again = this.next.again ?? (outcome === 'busy' || outcome === 'failed' ? { afterMs: 0 } : undefined)
+          const again = 'again' in next ? next.again : outcome === 'busy' || outcome === 'failed' ? { afterMs: 0 } : undefined
           return { again, costUsd: 0, outcome, text: '', tokens: noTokens }
         }
 

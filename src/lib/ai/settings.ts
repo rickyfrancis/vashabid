@@ -8,6 +8,8 @@ export type ProviderSettings =
 
 export interface AiSettings {
   limits: {
+    /** Requests an account may make on a day (UTC), whatever comes of them. */
+    dailyRequests: number
     /** US dollars an account may cost on a day (UTC). */
     dailyUsd: number
     /** US dollars the whole installation may cost in a month (UTC). */
@@ -27,6 +29,7 @@ type Env = Record<string, string | undefined>
  */
 export function parseAiSettings(env: Env = process.env): AiSettings {
   const limits = {
+    dailyRequests: requests(env, 'AI_DAILY_REQUESTS', 200),
     dailyUsd: dollars(env, 'AI_DAILY_LIMIT_USD', 2),
     monthlyUsd: dollars(env, 'AI_MONTHLY_LIMIT_USD', 60),
   }
@@ -65,6 +68,13 @@ function dollars(env: Env, name: string, standard: number): number {
   const value = read(env, name)
   if (value === '') return standard
   if (!/^\d{1,6}(?:\.\d{1,2})?$/.test(value)) throw invalid(name, 'an amount in US dollars, such as 2 or 0.50')
+  return Number(value)
+}
+
+function requests(env: Env, name: string, standard: number): number {
+  const value = read(env, name)
+  if (value === '') return standard
+  if (!/^\d{1,6}$/.test(value)) throw invalid(name, 'a whole number, such as 200')
   return Number(value)
 }
 

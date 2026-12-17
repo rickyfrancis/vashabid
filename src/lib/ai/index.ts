@@ -7,8 +7,8 @@ import { AiService } from './service'
 import { parseAiSettings, type ProviderSettings } from './settings'
 
 export type { AiService } from './service'
-export { aiFailures, purposes } from './types'
-export type { AiAccount, AiData, AiFailure, AiImage, AiRequest, AiResult, ConversationRequest, ConversationTurn, Purpose, StructuredRequest } from './types'
+export { aiFailures, pictureLimits, purposes } from './types'
+export type { AiAccount, AiConsent, AiData, AiFailure, AiImage, AiRequest, AiResult, ConversationRequest, ConversationTurn, Purpose, StructuredRequest } from './types'
 
 let shared: AiService | undefined
 

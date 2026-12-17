@@ -14,13 +14,20 @@ wrote is sent as data, apart from the instructions. We store what a request cost
   a limit. The price: a request is refused when its highest cost no longer fits, although the real one might. A request
   that got no answer in time counts at its highest cost, as the provider may charge for it. The monthly sum doesn't name
   accounts, so it stays right when one is deleted.
+- **What nobody can tell counts as spent.** A reservation that a crash, a restart or a failed write leaves behind stays in
+  the month at its highest cost: a limit that forgets it would not be a limit. In the day of the account it stops counting
+  after a few minutes, so that our crash shuts no learner out.
+- **Requests are limited too**, per account and day, whatever comes of them, as those that fail cost nothing.
 - **No other model steps in.** Anthropic can pass a refused request on to another model by itself (`fallbacks`). We leave
   that out: a grade must come from the model that was tested for grading, and a switch nobody sees would change grades.
   A refusal is a result the feature explains.
 - **Only models with a known price** can be set, as the cost of others can't be limited.
-- **One deadline for all tries.** The SDK repeats a request after a short failure, but not after our deadline: the
-  provider may charge for each try. If a connection breaks after a request was sent and the SDK repeats it, we count one
-  request, though the provider might charge for two.
+- **We repeat requests, not the SDK.** Access, consent, limits and time left are checked before each request, also before a
+  repeated one. Only what the provider did nothing with is sent again: too many requests, an error of its server, a
+  connection that was never made. If a connection breaks after sending, the provider may charge for the request, so it
+  counts at its highest cost and is not sent again.
+- **Grading and handwriting don't run inside a page request.** They can take minutes, longer than proxies wait. The
+  feature stores the work and shows the result when it is there.
 
 ## Considered Options
 

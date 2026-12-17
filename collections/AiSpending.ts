@@ -12,9 +12,8 @@ export const AiSpending: CollectionConfig = {
   admin: { hidden: true },
   fields: [
     { name: 'month', type: 'text', index: true, required: true },
+    /** The highest possible cost while the request runs, and for good if nobody learns the real one. */
     { name: 'costUsd', type: 'number', required: true },
-    /** Until then the cost is the highest possible one of a request that runs; after it the request was lost. */
-    { name: 'reservedUntil', type: 'date' },
   ],
   timestamps: false,
 }

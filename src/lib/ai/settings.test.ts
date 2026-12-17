@@ -7,7 +7,7 @@ const anthropic = { AI_PROVIDER: 'anthropic', ANTHROPIC_API_KEY: key }
 
 describe('the AI settings', () => {
   test('are off when none is set, or all are empty, without a warning', () => {
-    const off = { limits: { dailyUsd: 2, monthlyUsd: 60 }, provider: null, warning: null }
+    const off = { limits: { dailyRequests: 200, dailyUsd: 2, monthlyUsd: 60 }, provider: null, warning: null }
     expect(parseAiSettings({})).toEqual(off)
     expect(parseAiSettings({ AI_DAILY_LIMIT_USD: '', AI_MONTHLY_LIMIT_USD: ' ', AI_PROVIDER: '', ANTHROPIC_API_KEY: '' })).toEqual(off)
     // A key alone switches nothing on.
@@ -16,7 +16,7 @@ describe('the AI settings', () => {
 
   test('are read for Anthropic, with a model for a purpose where one is set', () => {
     expect(parseAiSettings({ ...anthropic, AI_MODEL_CONVERSATION: '', AI_MODEL_GRADING: ' claude-sonnet-5-5 ' })).toEqual({
-      limits: { dailyUsd: 2, monthlyUsd: 60 },
+      limits: { dailyRequests: 200, dailyUsd: 2, monthlyUsd: 60 },
       provider: { apiKey: key, models: { grading: 'claude-sonnet-5-5' }, name: 'anthropic' },
       warning: null,
     })
@@ -29,12 +29,13 @@ describe('the AI settings', () => {
   })
 
   test('set other limits, 0 included', () => {
-    expect(parseAiSettings({ AI_DAILY_LIMIT_USD: '0.50', AI_MONTHLY_LIMIT_USD: '0' }).limits).toEqual({ dailyUsd: 0.5, monthlyUsd: 0 })
+    expect(parseAiSettings({ AI_DAILY_LIMIT_USD: '0.50', AI_DAILY_REQUESTS: '20', AI_MONTHLY_LIMIT_USD: '0' }).limits).toEqual({ dailyRequests: 20, dailyUsd: 0.5, monthlyUsd: 0 })
   })
 
   test.each([
     ['AI_PROVIDER', ['openai', 'Anthropic', key]],
     ['AI_DAILY_LIMIT_USD', ['-1', '2 USD', '$2', '1e3', '1,5', 'none', 'Infinity']],
+    ['AI_DAILY_REQUESTS', ['-1', '1.5', 'many', '1e3']],
     ['AI_MONTHLY_LIMIT_USD', ['-1', 'unlimited']],
     ['ANTHROPIC_API_KEY', ['sk-ant two words', 'sk-ant\r\nx-other: header', 'sk-ant-ä']],
     // Without a price the cost of a request can't be limited.

@@ -1,14 +1,8 @@
-import type { Payload, Where } from 'payload'
+import { sql } from '@payloadcms/db-postgres/drizzle'
+import type { Payload } from 'payload'
 
+import { databaseOf } from './spending'
 import type { AiAccount } from './types'
-
-const current = (account: AiAccount, provider?: string): Where => ({
-  and: [
-    { learner: { equals: account.id } },
-    { withdrawnAt: { exists: false } },
-    ...(provider === undefined ? [] : [{ provider: { equals: provider } }]),
-  ],
-})
 
 /** Since when the account agrees that its data goes to this provider; null when it doesn't. */
 export async function consentSince(payload: Payload, account: AiAccount, provider: string): Promise<Date | null> {
@@ -19,7 +13,7 @@ export async function consentSince(payload: Payload, account: AiAccount, provide
     overrideAccess: true,
     pagination: false,
     sort: 'givenAt',
-    where: current(account, provider),
+    where: { learner: { equals: account.id }, provider: { equals: provider }, withdrawnAt: { exists: false } },
   })
   return docs[0] ? new Date(docs[0].givenAt) : null
 }
@@ -33,12 +27,12 @@ export async function giveConsent(payload: Payload, account: AiAccount, provider
   })
 }
 
-/** Withdraws the consent to every provider: whoever withdraws doesn't want their data to go to another one either. */
+/**
+ * Withdraws the consent to every provider: whoever withdraws doesn't want their data to go to another one either. One
+ * statement, which throws when it fails: Payload's update of many only lists its errors.
+ */
 export async function withdrawConsent(payload: Payload, account: AiAccount): Promise<void> {
-  await payload.update({
-    collection: 'ai-consents',
-    data: { withdrawnAt: new Date().toISOString() },
-    overrideAccess: true,
-    where: current(account),
-  })
+  await databaseOf(payload).execute(
+    sql`UPDATE "ai_consents" SET "withdrawn_at" = now(), "updated_at" = now() WHERE "learner_id" = ${account.id} AND "withdrawn_at" IS NULL`,
+  )
 }

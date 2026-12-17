@@ -58,7 +58,7 @@ describe('the AI of the app', () => {
     const { ai } = await import('.')
 
     expect(await ai().text({ ...request, data: [] })).toEqual({ kind: 'not-available' })
-    expect(await ai().consent({ id: 1 })).toBeNull()
+    expect(await ai().consent({ id: 1 })).toEqual({ kind: 'not-available' })
     expect(ai()).toBe(ai())
   })
 

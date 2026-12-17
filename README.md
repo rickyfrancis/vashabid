@@ -64,7 +64,7 @@ The frontend lives at [http://localhost:3000](http://localhost:3000).
 | `PRIVATE_HOSTS` | Unset: the admin area and the API answer on every host | Unset | Host names that may use the admin area and the API; see [Admin area on private addresses](#admin-area-on-private-addresses) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`, `EMAIL_FROM_NAME`, `SITE_URL` | Unset: no email | Unset | All seven or none; see [Email](#email) |
 | `OPERATOR_NAME`, `OPERATOR_ADDRESS`, `OPERATOR_EMAIL` | Unset: the pages say that the details are missing | Unset | All three or none; see [Legal pages](#legal-pages) |
-| `AI_PROVIDER`, `ANTHROPIC_API_KEY`, `AI_MODEL_<PURPOSE>`, `AI_DAILY_LIMIT_USD`, `AI_MONTHLY_LIMIT_USD` | Unset: no AI; `fake` makes up answers | Unset | `anthropic` with its key (deploy secret); see [AI](#ai) |
+| `AI_PROVIDER`, `ANTHROPIC_API_KEY`, `AI_MODEL_<PURPOSE>`, `AI_DAILY_LIMIT_USD`, `AI_DAILY_REQUESTS`, `AI_MONTHLY_LIMIT_USD` | Unset: no AI; `fake` makes up answers | Unset | `anthropic` with its key (deploy secret); see [AI](#ai) |
 
 Never point local development at your VPS database while `DATABASE_PUSH=true`. Push auto-syncs schema changes and can alter or drop columns destructively.
 
@@ -332,18 +332,21 @@ yet, and no account may.** Without these settings the app works, and a feature l
 | `AI_MODEL_GRADING`, `AI_MODEL_HANDWRITING` | Optional, `claude-opus-5-5` |
 | `AI_MODEL_EXPLANATION`, `AI_MODEL_CONVERSATION` | Optional, `claude-sonnet-5-5` |
 | `AI_DAILY_LIMIT_USD` | US dollars an account may cost a day (UTC). Optional, 2 |
+| `AI_DAILY_REQUESTS` | Requests an account may make a day (UTC), whatever comes of them; one that is sent again counts again. Optional, 200 |
 | `AI_MONTHLY_LIMIT_USD` | US dollars the whole installation may cost a month (UTC). Optional, 60 |
 
 - The app reads them at start: change them and restart, no new build needed. A value that can't be right stops the app,
   and the log says which, never the value.
-- **The limits hold before a request, not after it.** Its highest possible cost has to fit, about $0.35 for a grading,
-  although most cost much less. So the last part of a limit may stay unused.
-- **Set a spending limit at the provider too.** A request whose connection breaks may be charged there twice and count
-  here once.
+- **The limits hold before a request, not after it.** Its highest possible cost has to fit, about $0.25 for a grading,
+  although most cost much less. So the last part of a limit may stay unused. A request that gets no answer in time, or
+  that a crash or restart ends, counts at its highest cost for the month.
+- **Set a spending limit at the provider too**, as a second net. When it is reached, learners read the same as for the
+  monthly limit here, and the log says `The spending limit at the AI provider is reached`.
 - **Consent**: nothing is sent before the account has agreed that its data goes to this provider. Another provider needs
   a new consent.
 - **Usage** is in the admin area (*AI usage*): account, day, purpose, model, tokens, cost and outcome, never the content.
-- **When requests fail**, the log has a line `An AI request failed (…)` with the provider's code and request id.
+- **When requests fail**, the log has a line `An AI request failed (…)` with the provider's code and request id. A request
+  that the provider did nothing with is sent again first, up to twice.
 
 **To use another model**, add it with its prices to `src/lib/ai/anthropic/models.ts`. When Anthropic changes its prices,
 change them there too: the limits count with them.

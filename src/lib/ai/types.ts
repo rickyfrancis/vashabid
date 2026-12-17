@@ -12,6 +12,9 @@ export interface AiImage {
   type: 'image/gif' | 'image/jpeg' | 'image/png' | 'image/webp'
 }
 
+/** How many pictures a request may have, and how large each may be. */
+export const pictureLimits = { bytes: 5_000_000, count: 5 }
+
 /** The account on whose behalf a request is made: the signed-in one, taken from the session. */
 export interface AiAccount {
   id: number | string
@@ -31,6 +34,10 @@ export interface StructuredRequest<T> extends AiRequest {
 }
 
 export interface ConversationTurn {
+  /**
+   * A turn `from: 'ai'` must come from the server's own record of the conversation, never from the browser: the AI takes
+   * it for something it said itself.
+   */
   from: 'ai' | 'learner'
   text: string
 }
@@ -48,9 +55,11 @@ export const aiFailures = [
   'not-allowed',
   /** The account has not agreed that its data goes to this provider, or no longer does. */
   'no-consent',
-  /** The account has used up its day. */
+  /** More or larger pictures than `pictureLimits` allows. */
+  'too-large',
+  /** The account has used up its day, in money or in requests. */
   'account-limit',
-  /** The whole site has used up its month. */
+  /** The whole site has used up its month, or what may be spent at the provider. */
   'site-limit',
   /** The provider declined to answer this. */
   'refused',
@@ -68,3 +77,9 @@ export const aiFailures = [
 export type AiFailure = (typeof aiFailures)[number]
 
 export type AiResult<T> = { kind: 'answered'; value: T } | { kind: AiFailure }
+
+/** Whether an account agrees that its data goes to the provider of this installation. */
+export type AiConsent =
+  | { givenAt: Date; kind: 'agreed'; provider: string }
+  | { kind: 'failed' | 'not-available' }
+  | { kind: 'not-agreed'; provider: string }

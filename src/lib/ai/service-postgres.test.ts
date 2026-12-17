@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { sql } from '@payloadcms/db-postgres/drizzle'
 import type { Payload } from 'payload'
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 import { z } from 'zod'
@@ -6,7 +7,9 @@ import { z } from 'zod'
 import { createAccount, everyTable, type TestAccount } from '@/features/account/test-support/accounts'
 import { realPayload } from '@/lib/worter-import/test-support/real-payload'
 import { FakeProvider } from './fake/adapter'
+import { noTokens } from './provider'
 import type { AiService as Service } from './service'
+import { purposes } from './types'
 
 /** The AI layer (#131) with the fake provider on a real Postgres. Runs where a database server is configured. */
 describe.skipIf(!process.env.DATABASE_URL)('the AI layer (real Postgres)', () => {
@@ -25,7 +28,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the AI layer (real Postgres)', () =>
   }, 180_000)
   afterAll(() => close?.(), 60_000)
 
-  const limits = { dailyUsd: 2, monthlyUsd: 1_000 }
+  const limits = { dailyRequests: 200, dailyUsd: 2, monthlyUsd: 1_000 }
   const service = (options: Partial<ConstructorParameters<typeof Service>[0]> = {}) =>
     new AiService({ limits, mayUseAi: async () => true, provider, ...options })
 
@@ -44,6 +47,28 @@ describe.skipIf(!process.env.DATABASE_URL)('the AI layer (real Postgres)', () =>
   })
   const usageOf = async ({ id }: TestAccount) =>
     (await payload.find({ collection: 'ai-usage', depth: 0, overrideAccess: true, pagination: false, sort: 'id', where: { learner: { equals: id } } })).docs
+
+  /** Postgres refuses to change this table, the first `times` or always, until the function it gives is called. */
+  async function refuseUpdates(table: string, times = 1_000_000) {
+    const { drizzle } = payload.db as unknown as { drizzle: { execute: (query: unknown) => Promise<unknown> } }
+    const run = (query: string) => drizzle.execute(sql.raw(query))
+    // A sequence counts on when the statement that asked it is undone.
+    await run('CREATE SEQUENCE "refusals"')
+    await run(`CREATE FUNCTION "refuse"() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+      IF nextval('refusals') <= ${times} THEN RAISE EXCEPTION 'refused'; END IF; RETURN NEW; END $$`)
+    await run(`CREATE TRIGGER "refuse" BEFORE UPDATE ON "${table}" FOR EACH ROW EXECUTE FUNCTION "refuse"()`)
+    return async () => {
+      await run('DROP FUNCTION "refuse" CASCADE')
+      await run('DROP SEQUENCE "refusals"')
+    }
+  }
+
+  /** The provider gives these answers, one after the other; the last one stays. */
+  function answersWith(...answers: FakeProvider['next'][]) {
+    let asked = 0
+    vi.spyOn(provider, 'next', 'get').mockImplementation(() => answers[Math.min(asked++, answers.length - 1)])
+  }
+  const outcomesOf = async (account: TestAccount) => (await usageOf(account)).map(({ outcome }) => outcome)
 
   describe('answers', () => {
     test('in the form of a schema', async () => {
@@ -77,7 +102,12 @@ describe.skipIf(!process.env.DATABASE_URL)('the AI layer (real Postgres)', () =>
       const result = await service().converse({ ...request(), data: [], purpose: 'conversation', turns: [...turns] })
 
       expect(result).toEqual({ kind: 'answered', value: 'Gern. Noch etwas?' })
-      expect(provider.last?.messages).toEqual(turns.map(({ from, text }) => ({ from, parts: [text] })))
+      // What the learner says is marked as theirs, so it can't look like a block of ours.
+      expect(provider.last?.messages).toEqual([
+        { from: 'learner', parts: ['{"learner":"Guten Tag!"}'] },
+        { from: 'ai', parts: ['Guten Tag, was möchten Sie?'] },
+        { from: 'learner', parts: ['{"learner":"Ein Brot."}'] },
+      ])
     })
 
     test('with the first turn too, which every provider gets a message before', async () => {
@@ -88,7 +118,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the AI layer (real Postgres)', () =>
       expect(provider.last?.messages).toMatchObject([
         { from: 'learner', parts: ['{"answer":"Ich habe gegangen."}'] },
         { from: 'ai', parts: ['Hallo!'] },
-        { from: 'learner', parts: ['Hallo.'] },
+        { from: 'learner', parts: ['{"learner":"Hallo."}'] },
       ])
     })
   })
@@ -105,8 +135,8 @@ describe.skipIf(!process.env.DATABASE_URL)('the AI layer (real Postgres)', () =>
 
     test('without a provider', async () => {
       expect(await unsent(service({ provider: null }))).toEqual({ kind: 'not-available' })
-      expect(await service({ provider: null }).consent(learner)).toBeNull()
-      expect(await service({ provider: null }).giveConsent(learner, 'fake')).toBe(false)
+      expect(await service({ provider: null }).consent(learner)).toEqual({ kind: 'not-available' })
+      expect(await service({ provider: null }).giveConsent(learner, 'fake')).toEqual({ kind: 'other-provider' })
     })
 
     test('for an account that may not use AI, which is every account unless somebody says otherwise', async () => {
@@ -116,24 +146,26 @@ describe.skipIf(!process.env.DATABASE_URL)('the AI layer (real Postgres)', () =>
 
     test('without consent, with its date', async () => {
       const other = await createAccount(payload, `No Consent ${number}`)
-      expect(await service().consent(other)).toEqual({ givenAt: null, provider: 'fake' })
+      expect(await service().consent(other)).toEqual({ kind: 'not-agreed', provider: 'fake' })
       expect(await unsent(service(), other)).toEqual({ kind: 'no-consent' })
 
       const before = Date.now()
-      expect(await service().giveConsent(other, 'fake')).toBe(true)
-      const { givenAt } = (await service().consent(other))!
-      expect(givenAt!.getTime()).toBeGreaterThanOrEqual(before)
-      expect(givenAt!.getTime()).toBeLessThanOrEqual(Date.now())
+      expect(await service().giveConsent(other, 'fake')).toEqual({ kind: 'agreed' })
+      const consent = await service().consent(other)
+      expect(consent).toEqual({ givenAt: expect.any(Date), kind: 'agreed', provider: 'fake' })
+      const givenAt = (consent as { givenAt: Date }).givenAt.getTime()
+      expect(givenAt).toBeGreaterThanOrEqual(before)
+      expect(givenAt).toBeLessThanOrEqual(Date.now())
       expect(await service().text({ ...request(), account: other })).toMatchObject({ kind: 'answered' })
       // Agreeing twice keeps the first date.
       await service().giveConsent(other, 'fake')
-      expect((await service().consent(other))!.givenAt).toEqual(givenAt)
+      expect(await service().consent(other)).toEqual(consent)
     })
 
     test('after consent was withdrawn, until it is given again; the dates stay', async () => {
-      await service().withdrawConsent(learner)
+      expect(await service().withdrawConsent(learner)).toEqual({ kind: 'withdrawn' })
 
-      expect(await service().consent(learner)).toEqual({ givenAt: null, provider: 'fake' })
+      expect(await service().consent(learner)).toEqual({ kind: 'not-agreed', provider: 'fake' })
       expect(await unsent(service())).toEqual({ kind: 'no-consent' })
 
       await service().giveConsent(learner, 'fake')
@@ -145,6 +177,57 @@ describe.skipIf(!process.env.DATABASE_URL)('the AI layer (real Postgres)', () =>
       ])
     })
 
+    test('when consent is withdrawn while the cost is reserved, and gives the reservation back', async () => {
+      const before = await everyTable(payload)
+      const create = payload.create.bind(payload)
+      vi.spyOn(payload, 'create').mockImplementation((async (args: Parameters<typeof create>[0]) => {
+        const made = await create(args)
+        if (args.collection === 'ai-usage') await service().withdrawConsent(learner)
+        return made
+      }) as never)
+
+      expect(await service({ getPayload: async () => payload }).text(request())).toEqual({ kind: 'no-consent' })
+
+      expect(provider.last).toBeUndefined()
+      const after = await everyTable(payload)
+      expect([after.ai_usage, after.ai_spending]).toEqual([before.ai_usage, before.ai_spending])
+    })
+
+    test('with more or larger pictures than allowed', async () => {
+      const picture = (bytes: number) => ({ image: new Uint8Array(bytes), type: 'image/png' }) as const
+      const before = await everyTable(payload)
+      const reading = (data: ReturnType<typeof picture>[]) => service().text({ ...request(), data, purpose: 'handwriting' })
+
+      expect(await reading(Array(6).fill(picture(1)))).toEqual({ kind: 'too-large' })
+      expect(await reading([picture(1), picture(5_000_001)])).toEqual({ kind: 'too-large' })
+      expect(provider.last).toBeUndefined()
+      expect(await everyTable(payload)).toEqual(before)
+
+      expect(await reading(Array(5).fill(picture(5_000_000)))).toMatchObject({ kind: 'answered' })
+    })
+
+    test.each([
+      ['without data', { data: [] }, 'There is no data in the request.'],
+      ['with an empty text', { data: [{ name: 'answer', text: ' ' }] }, 'There is an empty text in the request.'],
+      ['without instructions', { instructions: '' }, 'There is an empty text in the request.'],
+    ])('for a request %s, and the log names the mistake', async (_, changes, mistake) => {
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+      expect(await service().text({ ...request(), ...changes })).toEqual({ kind: 'failed' })
+      expect(provider.last).toBeUndefined()
+      expect(log.mock.calls).toEqual([[`An AI request failed (${mistake}).`]])
+    })
+
+    test('for a conversation that ends with the AI, or in which the learner says nothing', async () => {
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+      const turn = { from: 'ai', text: 'Hallo!' } as const
+
+      expect(await service().converse({ ...request(), turns: [turn] })).toEqual({ kind: 'failed' })
+      expect(await service().converse({ ...request(), turns: [turn, { from: 'learner', text: '' }] })).toEqual({ kind: 'failed' })
+      expect(provider.last).toBeUndefined()
+      expect(log).toHaveBeenCalledTimes(2)
+    })
+
     test('to another provider than the one the account agreed to', async () => {
       const another = Object.assign(new FakeProvider(), { name: 'another' })
       const asked = service({ provider: another })
@@ -152,12 +235,35 @@ describe.skipIf(!process.env.DATABASE_URL)('the AI layer (real Postgres)', () =>
       expect(await asked.text(request())).toEqual({ kind: 'no-consent' })
       expect(another.last).toBeUndefined()
       // Somebody who read a page about the old provider has not agreed to the new one.
-      expect(await asked.giveConsent(learner, 'fake')).toBe(false)
-      expect(await asked.giveConsent(learner, 'another')).toBe(true)
+      expect(await asked.giveConsent(learner, 'fake')).toEqual({ kind: 'other-provider' })
+      expect(await asked.giveConsent(learner, 'another')).toEqual({ kind: 'agreed' })
       expect(await asked.text(request())).toMatchObject({ kind: 'answered' })
       // Whoever withdraws, withdraws it all.
       await asked.withdrawConsent(learner)
       expect(await service().text(request())).toEqual({ kind: 'no-consent' })
+    })
+  })
+
+  describe('consent, when the database refuses', () => {
+    test('is not reported as withdrawn', async () => {
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+      const recover = await refuseUpdates('ai_consents')
+
+      expect(await service().withdrawConsent(learner)).toEqual({ kind: 'failed' })
+
+      await recover()
+      expect(await service().consent(learner)).toMatchObject({ kind: 'agreed' })
+      expect(log.mock.calls).toEqual([[expect.stringMatching(/^AI consent could not be withdrawn \(\w+\)\.$/)]])
+    })
+
+    test('is neither known nor given without a database', async () => {
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+      const down = service({ getPayload: () => Promise.reject(new Error('down')) })
+
+      expect(await down.consent(learner)).toEqual({ kind: 'failed' })
+      expect(await down.giveConsent(learner, 'fake')).toEqual({ kind: 'failed' })
+      expect(await down.withdrawConsent(learner)).toEqual({ kind: 'failed' })
+      expect(log).toHaveBeenCalledTimes(3)
     })
   })
 
@@ -191,6 +297,9 @@ describe.skipIf(!process.env.DATABASE_URL)('the AI layer (real Postgres)', () =>
   })
 
   describe('a structured answer that does not have the form', () => {
+    const mistake = (): never => {
+      throw new Error('a mistake in the schema')
+    }
     const schema = z.object({ points: z.number().max(20) })
     const answers = (...texts: string[]) => {
       let asked = 0
@@ -204,6 +313,16 @@ describe.skipIf(!process.env.DATABASE_URL)('the AI layer (real Postgres)', () =>
       expect(await service().structured({ ...request(), schema })).toEqual({ kind: 'answered', value: { points: 12 } })
       expect(asked()).toBe(2)
       expect((await usageOf(learner)).map(({ outcome }) => outcome)).toEqual(['invalid-answer', 'answered'])
+    })
+
+    test.each([
+      ['check', z.object({ points: z.number().refine(() => mistake()) })],
+      ['change', z.object({ points: z.number().transform(() => mistake()) })],
+    ])('is also one on which the %s of a schema throws', async (_, throwing) => {
+      answers('{"points":12}')
+
+      expect(await service().structured({ ...request(), schema: throwing })).toEqual({ kind: 'invalid-answer' })
+      expect(await outcomesOf(learner)).toEqual(['invalid-answer', 'invalid-answer'])
     })
 
     test('is a failure the second time', async () => {
@@ -241,22 +360,140 @@ describe.skipIf(!process.env.DATABASE_URL)('the AI layer (real Postgres)', () =>
     })
 
     test.each([
-      ['refused', { kind: 'refused' }],
-      ['cut-off', { kind: 'cut-off' }],
-      ['busy', { kind: 'busy' }],
-      ['timeout', { kind: 'timeout' }],
-      ['failed', { kind: 'failed' }],
+      ['refused', { kind: 'refused' }, 1],
+      ['cut-off', { kind: 'cut-off' }, 1],
+      ['busy', { kind: 'busy' }, 3],
+      ['timeout', { kind: 'timeout' }, 1],
+      ['failed', { kind: 'failed' }, 3],
       // For the learner it is the same as having no provider.
-      ['wrong-key', { kind: 'not-available' }],
-    ] as const)('also when it was %s, which the feature learns', async (outcome, result) => {
+      ['wrong-key', { kind: 'not-available' }, 1],
+      // And this is the same as our own limit.
+      ['spent', { kind: 'site-limit' }, 1],
+    ] as const)('also when it was %s, which the feature learns', async (outcome, result, times) => {
       const log = vi.spyOn(console, 'error').mockImplementation(() => {})
       provider.next = { outcome }
 
-      expect(await service({ patience: 100 }).text(request())).toEqual(result)
+      expect(await service({ patience: { grading: 500 } }).text(request())).toEqual(result)
 
-      expect(await usageOf(learner)).toMatchObject([{ outcome }])
+      expect(await outcomesOf(learner)).toEqual(Array(times).fill(outcome))
       const problem = !['refused', 'cut-off'].includes(outcome)
-      expect(log.mock.calls).toEqual(problem ? [[`An AI request failed (${outcome}).`]] : [])
+      const line = outcome === 'spent' ? 'The spending limit at the AI provider is reached.' : `An AI request failed (${outcome}).`
+      expect(log.mock.calls).toEqual(problem ? [[line]] : [])
+    })
+  })
+
+  describe('asks again when the provider did nothing with a request', () => {
+    const answered = { outcome: 'answered', text: 'Gut.' } as const
+
+    test('up to twice, each time with its own row, and only the answer costs', async () => {
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+      answersWith({ outcome: 'busy' }, { outcome: 'failed' }, answered)
+
+      expect(await service().text(request())).toEqual({ kind: 'answered', value: 'Gut.' })
+
+      expect((await usageOf(learner)).map(({ costUsd, outcome }) => [outcome, costUsd > 0])).toEqual([
+        ['busy', false],
+        ['failed', false],
+        ['answered', true],
+      ])
+      expect(log).not.toHaveBeenCalled()
+    })
+
+    test('but not a third time', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      answersWith({ outcome: 'busy' }, { outcome: 'busy' }, { outcome: 'busy' }, answered)
+
+      expect(await service().text(request())).toEqual({ kind: 'busy' })
+      expect(await outcomesOf(learner)).toEqual(['busy', 'busy', 'busy'])
+    })
+
+    test('but not when it may have done something', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      answersWith({ again: undefined, outcome: 'failed' }, answered)
+
+      expect(await service().text(request())).toEqual({ kind: 'failed' })
+      expect(await outcomesOf(learner)).toEqual(['failed'])
+    })
+
+    test('after the time the provider says', async () => {
+      answersWith({ again: { afterMs: 400 }, outcome: 'busy' }, answered)
+      const started = Date.now()
+
+      expect(await service().text(request())).toMatchObject({ kind: 'answered' })
+      expect(Date.now() - started).toBeGreaterThanOrEqual(395)
+    })
+
+    test('unless that is longer than the time left: then it says so at once, and it costs nothing', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      answersWith({ again: { afterMs: 10_000 }, outcome: 'busy' }, answered)
+      const started = Date.now()
+
+      expect(await service({ patience: { grading: 5_000 } }).text(request())).toEqual({ kind: 'busy' })
+      expect(Date.now() - started).toBeLessThan(2_000)
+      expect(await usageOf(learner)).toMatchObject([{ costUsd: 0, outcome: 'busy' }])
+    })
+
+    test('with every check before it', async () => {
+      answersWith({ again: { afterMs: 300 }, outcome: 'busy' }, answered)
+      const withdrawn = service().text(request())
+      await vi.waitFor(async () => expect(await outcomesOf(learner)).toEqual(['busy']))
+      await service().withdrawConsent(learner)
+      expect(await withdrawn).toEqual({ kind: 'no-consent' })
+
+      await service().giveConsent(learner, 'fake')
+      answersWith({ outcome: 'busy' }, answered)
+      const mayUseAi = vi.fn<() => Promise<boolean>>().mockResolvedValueOnce(true).mockResolvedValue(false)
+      expect(await service({ mayUseAi }).text(request())).toEqual({ kind: 'not-allowed' })
+
+      expect(await outcomesOf(learner)).toEqual(['busy', 'busy'])
+    })
+  })
+
+  test('each purpose has its time, and a structured answer that is asked for once more has it again', async () => {
+    const given = vi.spyOn(AbortSignal, 'timeout')
+    for (const purpose of purposes) await service().text({ ...request(), purpose })
+    expect(given.mock.calls.map(([time]) => time)).toEqual([240_000, 240_000, 60_000, 45_000])
+
+    given.mockClear()
+    answersWith({ outcome: 'answered', text: 'no JSON' })
+    await service().structured({ ...request(), schema: z.object({ points: z.number() }) })
+    expect(given.mock.calls).toEqual([[240_000], [240_000]])
+  })
+
+  test('a request is sent as a method of what the provider prepared', async () => {
+    class Prepared {
+      readonly maxCostUsd = 0.01
+      readonly model = 'fake'
+      private readonly answer = { costUsd: 0.01, outcome: 'answered', text: 'Gut.', tokens: noTokens } as const
+      async send() {
+        return this.answer
+      }
+    }
+
+    expect(await service({ provider: { name: 'fake', prepare: () => new Prepared() } }).text(request())).toEqual({ kind: 'answered', value: 'Gut.' })
+  })
+
+  describe('when the cost of an answer cannot be stored', () => {
+    test('once, stores it the second time', async () => {
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+      const recover = await refuseUpdates('ai_usage', 1)
+
+      expect(await service().text(request())).toMatchObject({ kind: 'answered' })
+
+      await recover()
+      expect(await outcomesOf(learner)).toEqual(['answered'])
+      expect(log).not.toHaveBeenCalled()
+    })
+
+    test('at all, the learner still gets the answer, and the highest cost stays', async () => {
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+      const recover = await refuseUpdates('ai_usage')
+
+      expect(await service().text(request())).toMatchObject({ kind: 'answered' })
+
+      await recover()
+      expect(await usageOf(learner)).toMatchObject([{ costUsd: expect.closeTo(0.0145, 2), outcome: 'started' }])
+      expect(log.mock.calls).toEqual([[expect.stringMatching(/^The cost of an AI request could not be stored \(\w+\)/)]])
     })
   })
 
@@ -316,7 +553,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the AI layer (real Postgres)', () =>
 
     test('of an account and day hold for 20 requests at once, from several servers; the next day has its own', async () => {
       const { release, sent } = slowly()
-      const asking = (now: number) => service({ limits: { dailyUsd: 0.55, monthlyUsd: 1_000 }, now: () => now }).text(request())
+      const asking = (now: number) => service({ limits: { ...limits, dailyUsd: 0.55, monthlyUsd: 1_000 }, now: () => now }).text(request())
 
       const results = Array.from({ length: 20 }, () => asking(start))
       expect(await decided(results, sent)).toBe(5)
@@ -341,7 +578,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the AI layer (real Postgres)', () =>
       }
       const { release, sent } = slowly()
       const asking = (account: TestAccount, now = start) =>
-        service({ limits: { dailyUsd: 2, monthlyUsd: 0.75 }, now: () => now }).text({ ...request(), account })
+        service({ limits: { ...limits, dailyUsd: 2, monthlyUsd: 0.75 }, now: () => now }).text({ ...request(), account })
 
       const results = accounts.map((account) => asking(account))
       expect(await decided(results, sent)).toBe(7)
@@ -354,38 +591,51 @@ describe.skipIf(!process.env.DATABASE_URL)('the AI layer (real Postgres)', () =>
     }, 60_000)
 
     test('of 0 let nothing through', async () => {
-      expect(await service({ limits: { dailyUsd: 0, monthlyUsd: 60 } }).text(request())).toEqual({ kind: 'account-limit' })
-      expect(await service({ limits: { dailyUsd: 2, monthlyUsd: 0 } }).text(request())).toEqual({ kind: 'site-limit' })
+      expect(await service({ limits: { ...limits, dailyUsd: 0, monthlyUsd: 60 } }).text(request())).toEqual({ kind: 'account-limit' })
+      expect(await service({ limits: { ...limits, dailyUsd: 2, monthlyUsd: 0 } }).text(request())).toEqual({ kind: 'site-limit' })
       expect(provider.last).toBeUndefined()
     })
 
-    test('do not count what a crash left reserved for longer than a request can take', async () => {
-      const tight = (at: number) => service({ limits: { dailyUsd: 0.105, monthlyUsd: 0.105 }, now: () => at })
+    test('count what a crash left reserved: in the month for good, in the day of the account only while a request could still run', async () => {
+      const asking = (at: number, changes: Partial<typeof limits>) => service({ limits: { ...limits, ...changes }, now: () => at }).text(request())
       slowly()
-      // It never gets its answer: as after a crash, the reservation stays.
-      void tight(start).text(request())
+      // It never gets its answer: as after a crash, the reservation of $0.10 stays.
+      void asking(start, {})
       await vi.waitFor(async () => expect(await usageOf(learner)).toMatchObject([{ costUsd: 0.1, outcome: 'started' }]), 5_000)
-
       vi.mocked(provider.prepare).mockRestore()
-      expect(await tight(start + 60_000).text(request())).toEqual({ kind: 'account-limit' })
-      expect(await tight(start + 10 * 60_000).text(request())).toMatchObject({ kind: 'answered' })
+
+      // Two tries of 4 minutes each.
+      expect(await asking(start + 8 * 60_000, { dailyUsd: 0.105 })).toEqual({ kind: 'account-limit' })
+      expect(await asking(start + 15 * 60_000, { dailyUsd: 0.105 })).toMatchObject({ kind: 'answered' })
+      // Nobody knows what it cost, so the limit of the installation takes the most.
+      expect(await asking(start + DAY, { monthlyUsd: 0.105 })).toEqual({ kind: 'site-limit' })
     }, 20_000)
+
+    test('of requests an account may make a day hold whatever came of them, also for many at once', async () => {
+      const asking = (now = start) => service({ limits: { ...limits, dailyRequests: 5 }, now: () => now }).text(request())
+      provider.next = { outcome: 'refused' }
+      expect(await asking()).toEqual({ kind: 'refused' })
+      provider.next = { outcome: 'answered' }
+
+      expect(await settled(Array.from({ length: 10 }, () => asking()))).toEqual({ 'account-limit': 6, answered: 4 })
+      expect(await asking(start + DAY)).toMatchObject({ kind: 'answered' })
+    })
 
     test('of the installation still know what a deleted account has cost, also while its request runs', async () => {
       const { release, sent } = slowly()
       const asked = service({ now: () => start }).text(request())
       await vi.waitFor(() => expect(sent()).toBe(1), 5_000)
       const spending = async () =>
-        (await payload.find({ collection: 'ai-spending', overrideAccess: true, pagination: false })).docs.map(({ costUsd, reservedUntil }) => [costUsd, reservedUntil === null])
+        (await payload.find({ collection: 'ai-spending', overrideAccess: true, pagination: false })).docs.map(({ costUsd }) => costUsd)
 
       await payload.delete({ collection: 'users', id: learner.id, overrideAccess: true })
       expect(await usageOf(learner)).toEqual([])
-      expect(await spending()).toEqual([[0.1, false]])
+      expect(await spending()).toEqual([0.1])
 
       release()
       expect(await asked).toMatchObject({ kind: 'answered' })
       expect(await usageOf(learner)).toEqual([])
-      expect(await spending()).toEqual([[0.01, true]])
+      expect(await spending()).toEqual([0.01])
     }, 20_000)
   })
 })

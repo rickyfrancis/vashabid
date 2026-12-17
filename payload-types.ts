@@ -3490,6 +3490,7 @@ export interface AiUsage {
     | 'timeout'
     | 'busy'
     | 'wrong-key'
+    | 'spent'
     | 'failed'
     | 'invalid-answer';
   updatedAt: string;
@@ -3521,7 +3522,6 @@ export interface AiSpending {
   id: number;
   month: string;
   costUsd: number;
-  reservedUntil?: string | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -5118,7 +5118,6 @@ export interface AiConsentsSelect<T extends boolean = true> {
 export interface AiSpendingSelect<T extends boolean = true> {
   month?: T;
   costUsd?: T;
-  reservedUntil?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
