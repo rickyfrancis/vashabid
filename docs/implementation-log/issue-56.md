@@ -69,3 +69,9 @@ The worst guessing run of 30,400 landed 67 batches too high. 2.5 % landed above 
 - A Wörter import that adds batches while somebody takes the test makes it start anew.
 - A learner whose knowledge thins out slowly gets a batch well below the middle of what they know. That is meant: it
   rounds down, because known words are not undone.
+
+## Verification
+
+On a fresh database, the way CI runs it: lint without errors, 5,013 unit tests, build, seed, and 338 e2e tests against the
+production build with one worker. The run before that had one failure, in `pattern-cards.spec.ts` (#94), which reads a
+response body the browser may already have dropped (2 of 16 repeats).
