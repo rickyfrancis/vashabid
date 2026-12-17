@@ -103,7 +103,7 @@ describe('the 48 adjective patterns', () => {
 
   test('an adjective without a declension, or one standard German leaves undeclined, is never asked', () => {
     for (const [pattern, noun] of all) {
-      for (const adjective of [egal, rosa, declined(1, 'sexy'), declined(2, 'super')]) expect(answers(pattern, noun, adjective)).toBeNull()
+      for (const adjective of [egal, rosa, ...['leid', 'orange', 'pink', 'sexy', 'super'].map((lemma, at) => declined(at, lemma))]) expect(answers(pattern, noun, adjective)).toBeNull()
     }
   })
 })
@@ -156,6 +156,14 @@ describe('the noun', () => {
     expect(read('adjective:strong:genitive:neuter', obst, gut)).toBe('wegen ___ Obstes (gut)')
   })
 
+  test('stands in the usual dative where Wörter lists an old or a wrong form first', () => {
+    const verb = patternNoun(5, 'das', ['das Verb', 'das Verb', 'dem Verbe / dem Verb', 'des Verbes / des Verbs'], null)
+    const same = patternNoun(6, 'der', ['der Same', 'den Samen', 'dem Same / dem Samen', 'des Samens'], null)
+
+    expect(read('adjective:mixed:dative:neuter', verb, gut)).toBe('mit einem ___ Verb (gut)')
+    expect(read('adjective:weak:dative:masculine', same, gut)).toBe('mit dem ___ Samen (gut)')
+  })
+
   test('without an article the genitive needs the noun’s -s: not wegen guten Jungen', () => {
     const chaos = patternNoun(3, 'das', ['das Chaos', 'das Chaos', 'dem Chaos', 'des Chaos'], null)
 
@@ -189,10 +197,10 @@ describe('the adjective’s cell', () => {
     },
   )
 
-  test('an adjective that says how many goes with the plural only', () => {
-    const verschieden = declined(1188, 'verschieden')
+  test.each(['unzählig', 'verschieden', 'zahllos'])('an adjective that says how many goes with the plural only: %s', (lemma) => {
+    const adjective = declined(1188, lemma)
 
-    expect(answers('adjective:mixed:dative:feminine', frau, verschieden)).toBeNull()
-    expect(answers('adjective:strong:dative:plural', frau, verschieden)).toEqual(['verschiedenen'])
+    expect(answers('adjective:mixed:dative:feminine', frau, adjective)).toBeNull()
+    expect(answers('adjective:strong:dative:plural', frau, adjective)).toEqual([`${lemma}en`])
   })
 })

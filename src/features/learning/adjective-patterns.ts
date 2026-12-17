@@ -89,12 +89,12 @@ function articleOf({ declension, gender, grammaticalCase }: AdjectivePattern): n
 
 /**
  * Adjectives Wörter gives endings that standard German doesn't: they stay as
- * they are before a noun (ein rosa Kleid), or never stand before one (entzwei).
+ * they are before a noun (ein rosa Kleid), or never stand before one (entzwei, leid).
  */
-const undeclined: ReadonlySet<string> = new Set(['entzwei', 'lila', 'okay', 'rosa', 'sexy', 'super'])
+const undeclined: ReadonlySet<string> = new Set(['entzwei', 'leid', 'lila', 'okay', 'orange', 'pink', 'rosa', 'sexy', 'super'])
 
 /** Adjectives that speak of several things: verschiedene Länder, but not ein verschiedenes Land. */
-const pluralOnly: ReadonlySet<string> = new Set(['divers', 'sämtlich', 'unterschiedlich', 'verschieden', 'zahlreich'])
+const pluralOnly: ReadonlySet<string> = new Set(['divers', 'sämtlich', 'unterschiedlich', 'unzählig', 'verschieden', 'zahllos', 'zahlreich'])
 
 /**
  * The adjective's own forms in a cell, its article taken off: dem guten →
@@ -123,6 +123,16 @@ function declinedLikeAdjective({ forms, gender }: PatternNoun): boolean {
 }
 
 /**
+ * A masculine or neuter noun has in the dative the form of its accusative
+ * (dem Samen, dem Verb), also where Wörter lists another before it (dem Same,
+ * dem Verbe); one with its own -n keeps it (dem Herzen).
+ */
+function usualDative([first, ...others]: readonly string[], [accusative]: readonly string[]): null | string {
+  if (first === undefined) return null
+  return !first.endsWith('n') && others.includes(accusative) ? accusative : first
+}
+
+/**
  * The noun as it stands after the adjective; null when it doesn't fit the
  * pattern. Without an article the genitive needs a noun that shows it: wegen
  * guten Wetters, but not wegen guten Jungen.
@@ -135,6 +145,7 @@ function nounForm({ declension, gender, grammaticalCase }: AdjectivePattern, nou
   if (mostlyWithoutArticle(forms.nominative) || mostlyWithoutArticle(cell) || declinedLikeAdjective(noun)) return null
   const article = grammaticalCase === 'nominative' ? nominativeArticles[gender] : articles.definite[grammaticalCase][gender]
   const found = formsAfter(cell, article)
+  if (!plural && grammaticalCase === 'dative' && gender !== 'feminine') return usualDative(found, formsAfter(forms.accusative, articles.definite.accusative[gender]))
   if (declension !== 'strong' || grammaticalCase !== 'genitive' || article !== 'des') return found[0] ?? null
   const nominatives = formsAfter(forms.nominative, nominativeArticles[gender])
   return found.find((form) => form.endsWith('s') && !nominatives.includes(form)) ?? null

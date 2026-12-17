@@ -681,7 +681,7 @@ Pattern cards also ask for an adjective's ending: *mit einer ___ Frau (gut)* →
   (müde)*), and nouns declined like adjectives (*ein ___ Beamter*).
 - **No wrong German.** A strong genitive needs a noun with its own -s (*wegen
   guten Wetters*, not *guten Jungen*). Words Wörter gives endings that standard
-  German doesn't (*rosa, lila, okay, sexy, super, entzwei*) aren't asked, and
+  German doesn’t (*rosa, orange, okay, leid* and the like) aren’t asked, and
   *verschieden, zahlreich* and the like only in the plural.
 - **The pair** (`adjective-cards.ts`, `AdjectivePairs`): a collocation (not a
   weak one, listed with either word) whose two words are in the vocabulary;
