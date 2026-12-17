@@ -8,6 +8,7 @@ import {
   getLearningSetup,
 } from '@/features/learning-options/learning-setup.server'
 import { SettingsPageContent } from '@/features/learning-options/settings-page-content'
+import { ai } from '@/lib/ai'
 
 type SettingsPageProps = {
   params: Promise<{ locale: Locale }>
@@ -32,8 +33,11 @@ export default async function SettingsPage({ params }: SettingsPageProps) {
     getBatchNumbers(),
   ])
 
+  const agreesToAi = session !== null && (await ai().consent(session.user)).kind === 'agreed'
+
   return (
     <SettingsPageContent
+      agreesToAi={agreesToAi}
       batches={batches}
       dailyNewWordLimit={session?.profile?.dailyNewWordLimit}
       genderImages={session?.profile?.genderImages}

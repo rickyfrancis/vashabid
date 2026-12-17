@@ -1275,7 +1275,12 @@
     "errorLocked": "That was too many wrong passwords. Nothing was deleted. Try again in 10 minutes.",
     "errorLastAdmin": "You are the last active admin, so your account can't be deleted. Make another account an admin first.",
     "errorUnconfirmed": "Tick the box to confirm. Nothing was deleted.",
-    "errorFailed": "Your account could not be deleted. Nothing was changed. Please try again."
+    "errorFailed": "Your account could not be deleted. Nothing was changed. Please try again.",
+    "aiTitle": "AI",
+    "aiDescription": "You agreed that an AI reads your letters to grade them. For this they go to another company. You can withdraw that at any time. Grades you already have stay.",
+    "aiWithdraw": "Withdraw agreement",
+    "aiWithdrawn": "Withdrawn. Nothing is sent to an AI any more. You will be asked again before that could happen.",
+    "aiWithdrawFailed": "That did not work, so your agreement still holds. Please try again."
   },
   "AccountEmails": {
     "linkHint": "If the button doesn't work, copy this address into your browser:",
@@ -1816,7 +1821,7 @@
       "signIns": "each sign-in as a random number with its start and its end after 7 days, removed when you sign out or, once it has ended, when you next sign in; and how many wrong passwords in a row were entered, as five of them lock the account for 10 minutes",
       "profile": "what you told us about your learning: the languages you want explanations in, your goal, how you like to practise, your minutes a day, your German level and your learning options",
       "learning": "your vocabulary, your review cards and each answer you gave in a review, your exercise results, the grammar topics you marked as done, the sentences you marked as read, the sentences you shadowed on each day and how hard you found them if you said so, and your progress of each day you were active",
-      "exam": "for exam practice, if it is switched on for you: your exam date, your minutes a day for it and whether signing in starts there, today's plan with what you ticked off, and, each with its day, the speaking tasks you finished and the points of practice exams you entered; nothing of what you say",
+      "exam": "for exam practice, if it is switched on for you: your exam date, your minutes a day for it and whether signing in starts there, today's plan with what you ticked off, and, each with its day, the speaking tasks you finished and the points of practice exams you entered; the letters you write for the exam with your notes, and their grades; nothing of what you say",
       "hooks": "the memory hooks you write yourself",
       "ai": "if you use features with AI: when you agreed that your texts and pictures go to an AI provider and when you withdrew that; and for each request its day, its purpose, the provider and its AI model, its size, its cost and how it ended, but never its content",
       "links": "a hash of the links we sent you by email and when they expire, until you use the link or a new one replaces it; a new address or password can end it earlier",
@@ -1841,7 +1846,7 @@
       "adminTheme": "Only in the admin area: remembers a light or dark display. Set when somebody chooses one there.",
       "adminLanguage": "Only in the admin area: remembers its language. Set when somebody chooses one there.",
       "lifetime": "Lasts {days, plural, =7 {7 days} =365 {1 year} one {# day} other {# days}}.",
-      "remain": "All but the first stay after you sign out or delete your account. You can delete them in your browser at any time. The site's pages use no other storage in your browser except its cache of files; the admin area also keeps some working data there."
+      "remain": "All but the first stay after you sign out or delete your account. You can delete them in your browser at any time. The site's pages use no other storage in your browser except its cache of files and a letter that could not be saved yet, for as long as that lasts; the admin area also keeps some working data there."
     },
     "emails": {
       "title": "Emails",
@@ -1862,7 +1867,8 @@
       "hosting": "hosting, for the servers with the app, the database and the backups",
       "network": "network services, through which your requests reach the site",
       "email": "email delivery",
-      "abroad": "Hosting and network services see your IP address and may keep logs of their own. Some providers may process data outside the European Union."
+      "abroad": "Hosting and network services see your IP address and may keep logs of their own. Some providers may process data outside the European Union.",
+      "ai": "Anthropic, whose AI grades letters, if you agreed"
     },
     "rights": {
       "title": "Your rights",
@@ -1876,6 +1882,12 @@
       "settings": "With an account you can do two of these yourself at any time: in the <settings>settings</settings> you download your data as a file (JSON) and delete your account.",
       "contact": "For everything else, write to <email></email>.",
       "contactMissing": "For everything else, write to the operator, once the details are at the top of this page."
+    },
+    "ai": {
+      "title": "When an AI reads your texts",
+      "sent": "An AI can grade the letters you write for the exam. That happens only if you agreed to it. We then send your letter and the exam task to Anthropic, a company in the USA, whose AI Claude judges the letter and suggests corrections. We send not your name, your email address or your account; but whatever you write in the letter yourself is sent with it.",
+      "kept": "Anthropic says about this: the texts are stored in the USA and can be processed in countries in America, Europe, Asia and Australia. They are deleted within 30 days. If they break its rules of use, it can keep them for up to 2 years, and its safety scores for them for up to 7 years. It keeps them longer where the law requires that. They are not used to train its AI.",
+      "withdraw": "You can withdraw your agreement in the settings at any time. Nothing is sent after that. Letters and grades you already have stay in your account."
     }
   },
   "Terms": {

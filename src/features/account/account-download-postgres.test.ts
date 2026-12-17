@@ -66,6 +66,7 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
       'aiUsage',
       'examAttempts',
       'examProfile',
+      'examSubmissions',
       'exerciseResults',
       'feedback',
       'grammarDoneMarks',
@@ -121,6 +122,10 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
     ])
     expect(data.examProfile).toEqual([expect.objectContaining({ examDate: '2026-12-31T00:00:00.000Z', minutesPerDay: 60 })])
     expect(data.examAttempts).toEqual([expect.objectContaining({ day: '2026-12-01T00:00:00.000Z', kind: 'paper', sprechen: 74.5 })])
+    expect(data.examSubmissions).toEqual([
+      expect.objectContaining({ handedInAt: at, state: 'done', text: 'Brief von own-learner@example.com', verdict: expect.objectContaining({ aboutTask: true }), version: 1 }),
+    ])
+    for (const internal of ['claimedAt', 'lease', 'leaseUntil', 'revision']) expect(data.examSubmissions[0]).not.toHaveProperty(internal)
     expect(data.aiConsents).toEqual([expect.objectContaining({ givenAt: at, provider: 'fake', withdrawnAt: null })])
     expect(data.aiUsage).toEqual([
       expect.objectContaining({ costUsd: 0.00066, day: '2026-12-01', inputTokens: 40, model: 'fake', outcome: 'answered', purpose: 'grading' }),

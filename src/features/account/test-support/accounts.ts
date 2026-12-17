@@ -125,6 +125,20 @@ export async function fillAccount(payload: Payload, { email, id }: TestAccount, 
   await make(payload, 'exam-profiles', { ...own, examDate: '2026-12-31T00:00:00.000Z', minutesPerDay: 60 })
   await make(payload, 'exam-attempts', { ...own, day: '2026-12-01T00:00:00.000Z', kind: 'paper', name: `paper of ${email}`, sprechen: 74.5 })
 
+  const judged = { level: 'A2', quotes: ['Brief'], reason: { english: 'Short.', german: 'Kurz.' } }
+  await make(payload, 'exam-submissions', {
+    ...own,
+    ...{ gradingVersion: '1', model: 'fake', provider: 'fake' },
+    ...{ claimedAt: AT, handedInAt: AT, lease: 'a lease', leaseUntil: AT, revision: 'a-revision' },
+    mode: 'practice',
+    plan: { closing: 'Gruß', greeting: 'Hallo', points: ['', '', '', ''] },
+    round: 1,
+    state: 'done',
+    text: `Brief von ${email}`,
+    verdict: { aboutTask: true, communication: judged, correctness: judged, corrections: [], task: judged, vocabulary: judged },
+    version: 1,
+  })
+
   await make(payload, 'account-links', { expiresAt: AT, kind: 'confirm-address', tokenHash: `hash of the link of ${id}`, user: id })
 
   const user = { relationTo: 'users', value: id }

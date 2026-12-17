@@ -44,6 +44,8 @@ describe('the cookies in the privacy policy', () => {
    */
   const cookieFiles: Record<string, string[]> = {
     'src/features/auth/cookies.server.ts': ['payload-token', 'payload-token'],
+    // No cookie: a letter that is not saved yet, which the policy names beside the cookies (#140).
+    'src/features/exam-area/writing/letter-backup.ts': [],
     'src/features/i18n/support-mode-provider.tsx': [SUPPORT_MODE_COOKIE],
     'src/features/i18n/support-mode.server.ts': [],
     'src/features/learning-options/learning-setup.server.ts': [LEARNING_OPTIONS_COOKIE],
@@ -194,6 +196,7 @@ describe('the account data in the privacy policy', () => {
     'ai-usage': /for each request its day, its purpose, the provider and its AI model, its size, its cost and how it ended, but never its content/,
     'exam-attempts': /speaking tasks you finished and the points of practice exams you entered/,
     'exam-profiles': /your exam date, your minutes a day for it/,
+    'exam-submissions': /the letters you write for the exam with your notes, and their grades/,
     'exercise-results': /exercise results/,
     feedback: /reports/i,
     'grammar-done-marks': /grammar topics you marked as done/,
@@ -231,6 +234,25 @@ describe('the account data in the privacy policy', () => {
     renderIn('en', <PrivacyPageContent operator={null} />)
     expect(screen.getByText(/Copies in backups remain until those backups are replaced/)).toBeInTheDocument()
     expect(screen.getByText(/Reports you sent while signed in stay, without the link to your account/)).toBeInTheDocument()
+  })
+})
+
+describe('the AI in the privacy policy (#140)', () => {
+  test.each([
+    ['en', 'When an AI reads your texts', [/Anthropic/, /your letter and the exam task/, /not your name, your email address or your account/, /grade/, /stored in the USA/, /within 30 days/, /up to 2 years/, /not used to train/, /only if you agreed/, /settings/]],
+    ['bn', 'যখন AI আপনার লেখা পড়ে', [/Anthropic/, /যুক্তরাষ্ট্রে/, /৩০ দিনের মধ্যে/, /২ বছর/, /সেটিংসে/]],
+  ] as const)('names the provider, what is sent, why, where to and for how long (%s)', (locale, name, said) => {
+    renderIn(locale, <PrivacyPageContent operator={null} />)
+    const part = screen.getByRole('region', { name })
+    for (const text of said) expect(part).toHaveTextContent(text)
+  })
+
+  test.each([
+    ['en', /a letter that could not be saved yet/],
+    ['bn', /যে চিঠি এখনো সংরক্ষণ করা যায়নি/],
+  ] as const)('says what stays in the browser meanwhile (%s)', (locale, said) => {
+    const { container } = renderIn(locale, <PrivacyPageContent operator={null} />)
+    expect(container).toHaveTextContent(said)
   })
 })
 

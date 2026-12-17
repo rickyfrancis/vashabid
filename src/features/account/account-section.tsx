@@ -2,10 +2,11 @@ import { Download } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 
 import { Card, buttonStyles } from '@/components/ui'
+import { AiConsentForm } from './ai-consent-form'
 import { DeleteAccountForm } from './delete-account-form'
 
 /** The settings page's part about the account itself, for whoever is signed in. */
-export function AccountSection() {
+export function AccountSection({ agreesToAi }: { agreesToAi: boolean }) {
   const locale = useLocale()
   const t = useTranslations('Account')
 
@@ -24,6 +25,12 @@ export function AccountSection() {
           {t('download')}
         </a>
       </Card>
+
+      {agreesToAi ? (
+        <Card className="mt-6 p-6 sm:p-8">
+          <AiConsentForm />
+        </Card>
+      ) : null}
 
       <Card className="mt-6 p-6 sm:p-8">
         <DeleteAccountForm />
