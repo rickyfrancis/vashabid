@@ -59,6 +59,14 @@ type TypedCardView = Extract<ReviewCardView, { cardType: 'pattern' | 'present-fo
 /** Form cards (#93) and pattern cards (#94): the learner types the answer and the server checks it. */
 const isTyped = (card: ReviewCardView): card is TypedCardView => card.cardType === 'present-forms' || card.cardType === 'pattern'
 
+/** What an answer names of the card as it was shown: an adjective's ending (#95) was asked for exactly its two words. */
+const asShown = (card: ReviewCardView) => ({
+  cardId: card.id,
+  reps: card.reps,
+  wordId: card.wordId,
+  ...(card.cardType === 'pattern' && card.adjective ? { adjectiveId: card.adjective.id } : {}),
+})
+
 /** The ratings a shown card offers: a right form card (#93) hard, good or easy; a wrong one none, it is recorded as again. */
 function ratingsFor(screen: Extract<Screen, { kind: 'card' }>): readonly ReviewRating[] {
   if (!screen.checked) return reviewRatings
@@ -279,7 +287,7 @@ function ReviewScreen({ preview }: { preview: ReviewPreviewCounts }) {
 
     let result: Awaited<ReturnType<typeof checkFormCard>>
     try {
-      result = await checkFormCard({ cardId: card.id, reps: card.reps, typed, wordId: card.wordId })
+      result = await checkFormCard({ ...asShown(card), typed })
     } catch {
       result = { status: 'error' }
     }
@@ -302,7 +310,7 @@ function ReviewScreen({ preview }: { preview: ReviewPreviewCounts }) {
       try {
         const shown = card.cardType === 'meaning' && card.exampleId !== undefined ? { example: card.exampleId } : {}
         const typed = screen.checked ? { typed: screen.checked.typed } : {}
-        const result = await answerReviewCard({ cardId: card.id, rating, reps: card.reps, wordId: card.wordId, ...shown, ...typed })
+        const result = await answerReviewCard({ ...asShown(card), rating, ...shown, ...typed })
         saved = result.status === 'answered' || result.status === 'already-answered' || result.status === 'not-found'
       } catch {
         saved = false
@@ -459,7 +467,7 @@ function ReviewScreen({ preview }: { preview: ReviewPreviewCounts }) {
         // A field per card: the next card's start empty.
         <FormCardFields key={screen.index} onCheck={(typed) => void check(typed)} pending={screen.pending} />
       ) : card.cardType === 'pattern' ? (
-        <PatternCardField describedBy={promptID} key={screen.index} onCheck={(typed) => void check(typed)} pending={screen.pending} />
+        <PatternCardField card={card} describedBy={promptID} key={screen.index} onCheck={(typed) => void check(typed)} pending={screen.pending} />
       ) : (
         <Button
           aria-keyshortcuts="Space"

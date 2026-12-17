@@ -917,6 +917,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "adjective_id": {
+          "name": "adjective_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "partner_id": {
           "name": "partner_id",
           "type": "integer",
@@ -1055,6 +1061,21 @@
           "columns": [
             {
               "expression": "noun_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "review_cards_adjective_idx": {
+          "name": "review_cards_adjective_idx",
+          "columns": [
+            {
+              "expression": "adjective_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -1287,6 +1308,19 @@
           "onDelete": "set null",
           "onUpdate": "no action"
         },
+        "review_cards_adjective_id_words_id_fk": {
+          "name": "review_cards_adjective_id_words_id_fk",
+          "tableFrom": "review_cards",
+          "tableTo": "words",
+          "columnsFrom": [
+            "adjective_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
         "review_cards_partner_id_words_id_fk": {
           "name": "review_cards_partner_id_words_id_fk",
           "tableFrom": "review_cards",
@@ -1321,6 +1355,10 @@
         "review_cards_word_or_pattern_check": {
           "name": "review_cards_word_or_pattern_check",
           "value": "CASE WHEN \"review_cards\".\"card_type\"::text = 'pattern' THEN \"review_cards\".\"word_id\" IS NULL AND \"review_cards\".\"pattern\" IS NOT NULL AND \"review_cards\".\"noun_id\" IS NOT NULL ELSE \"review_cards\".\"word_id\" IS NOT NULL AND \"review_cards\".\"pattern\" IS NULL AND \"review_cards\".\"noun_id\" IS NULL END"
+        },
+        "review_cards_adjective_check": {
+          "name": "review_cards_adjective_check",
+          "value": "COALESCE(starts_with(\"review_cards\".\"pattern\", 'adjective:'), false) = (\"review_cards\".\"adjective_id\" IS NOT NULL)"
         }
       },
       "isRLSEnabled": false
@@ -1380,6 +1418,12 @@
         },
         "noun_id": {
           "name": "noun_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "adjective_id": {
+          "name": "adjective_id",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
@@ -1603,6 +1647,21 @@
           "method": "btree",
           "with": {}
         },
+        "review_logs_adjective_idx": {
+          "name": "review_logs_adjective_idx",
+          "columns": [
+            {
+              "expression": "adjective_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "review_logs_example_idx": {
           "name": "review_logs_example_idx",
           "columns": [
@@ -1723,6 +1782,19 @@
           "onDelete": "set null",
           "onUpdate": "no action"
         },
+        "review_logs_adjective_id_words_id_fk": {
+          "name": "review_logs_adjective_id_words_id_fk",
+          "tableFrom": "review_logs",
+          "tableTo": "words",
+          "columnsFrom": [
+            "adjective_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
         "review_logs_example_id_examples_id_fk": {
           "name": "review_logs_example_id_examples_id_fk",
           "tableFrom": "review_logs",
@@ -1744,6 +1816,10 @@
         "review_logs_word_or_pattern_check": {
           "name": "review_logs_word_or_pattern_check",
           "value": "CASE WHEN \"review_logs\".\"pattern\" IS NULL THEN \"review_logs\".\"word_id\" IS NOT NULL AND \"review_logs\".\"noun_id\" IS NULL ELSE \"review_logs\".\"word_id\" IS NULL AND \"review_logs\".\"noun_id\" IS NOT NULL END"
+        },
+        "review_logs_adjective_check": {
+          "name": "review_logs_adjective_check",
+          "value": "COALESCE(starts_with(\"review_logs\".\"pattern\", 'adjective:'), false) = (\"review_logs\".\"adjective_id\" IS NOT NULL)"
         }
       },
       "isRLSEnabled": false
@@ -2523,151 +2599,6 @@
         "progress_snapshots_learner_id_users_id_fk": {
           "name": "progress_snapshots_learner_id_users_id_fk",
           "tableFrom": "progress_snapshots",
-          "tableTo": "users",
-          "columnsFrom": [
-            "learner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.shadowed_sentences": {
-      "name": "shadowed_sentences",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "learner_id": {
-          "name": "learner_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sentence": {
-          "name": "sentence",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "day": {
-          "name": "day",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "rating": {
-          "name": "rating",
-          "type": "enum_shadowed_sentences_rating",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "shadowed_sentences_learner_idx": {
-          "name": "shadowed_sentences_learner_idx",
-          "columns": [
-            {
-              "expression": "learner_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "shadowed_sentences_updated_at_idx": {
-          "name": "shadowed_sentences_updated_at_idx",
-          "columns": [
-            {
-              "expression": "updated_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "shadowed_sentences_created_at_idx": {
-          "name": "shadowed_sentences_created_at_idx",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "learner_sentence_day_idx": {
-          "name": "learner_sentence_day_idx",
-          "columns": [
-            {
-              "expression": "learner_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "sentence",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "day",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "shadowed_sentences_learner_id_users_id_fk": {
-          "name": "shadowed_sentences_learner_id_users_id_fk",
-          "tableFrom": "shadowed_sentences",
           "tableTo": "users",
           "columnsFrom": [
             "learner_id"
@@ -28366,12 +28297,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "shadowed_sentences_id": {
-          "name": "shadowed_sentences_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
         "media_id": {
           "name": "media_id",
           "type": "integer",
@@ -28691,21 +28616,6 @@
           "columns": [
             {
               "expression": "progress_snapshots_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "payload_locked_documents_rels_shadowed_sentences_id_idx": {
-          "name": "payload_locked_documents_rels_shadowed_sentences_id_idx",
-          "columns": [
-            {
-              "expression": "shadowed_sentences_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -29184,19 +29094,6 @@
           "tableTo": "progress_snapshots",
           "columnsFrom": [
             "progress_snapshots_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "payload_locked_documents_rels_shadowed_sentences_fk": {
-          "name": "payload_locked_documents_rels_shadowed_sentences_fk",
-          "tableFrom": "payload_locked_documents_rels",
-          "tableTo": "shadowed_sentences",
-          "columnsFrom": [
-            "shadowed_sentences_id"
           ],
           "columnsTo": [
             "id"
@@ -31157,15 +31054,6 @@
       "values": [
         "exact",
         "model-answer"
-      ]
-    },
-    "public.enum_shadowed_sentences_rating": {
-      "name": "enum_shadowed_sentences_rating",
-      "schema": "public",
-      "values": [
-        "easy",
-        "ok",
-        "hard"
       ]
     },
     "public.enum_topic_tags_lifecycle_status": {
@@ -33416,6 +33304,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "2220a6aa-bfe7-4651-b0ec-f9468a29f663",
+  "id": "ee6ca6a3-4508-4a94-839e-f43a26aa0d3c",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

@@ -1,5 +1,5 @@
 import type { PostgresAdapterArgs } from '@payloadcms/db-postgres'
-import { sql } from '@payloadcms/db-postgres/drizzle'
+import { sql, type SQLWrapper } from '@payloadcms/db-postgres/drizzle'
 import { check, index, uniqueIndex } from '@payloadcms/db-postgres/drizzle/pg-core'
 
 import { wordCardTypes } from '../src/features/learning/review-types'
@@ -34,6 +34,10 @@ type SchemaHook = NonNullable<PostgresAdapterArgs['afterSchemaInit']>[number]
  *   `NOT NULL` was before: a word that cards or answers name can't be deleted.
  *   The card type is compared as text, which a check may do (an index
  *   predicate may not), so the migration that adds the type can make it.
+ * - **An adjective exactly where its ending is asked** (#95), a check of its
+ *   own on both tables: a pattern that starts with `adjective:` has its
+ *   adjective, nothing else has one. Apart from the check above, so that a
+ *   migration only adds it and a schema push finds it new.
  * - **Examples' token links**, a GIN index (`jsonb_path_ops`): shared-sentence
  *   cards find the examples that contain a word (`token_links @> '[{"word": n}]'`)
  *   among the 133,000 examples of the full import.
@@ -51,6 +55,9 @@ const WORD_CARD_TYPES_SQL = sqlList(wordCardTypes)
 
 /** The card types that are no form card, as SQL text. */
 const NO_FORM_CARD_TYPES_SQL = sqlList([...wordCardTypes, 'collocation'])
+
+const adjectiveWhereAsked = (table: Record<'adjective' | 'pattern', SQLWrapper>) =>
+  sql`COALESCE(starts_with(${table.pattern}, 'adjective:'), false) = (${table.adjective} IS NOT NULL)`
 
 export const schemaIndexes: SchemaHook = ({ extendTable, schema }) => {
   extendTable({
@@ -71,6 +78,7 @@ export const schemaIndexes: SchemaHook = ({ extendTable, schema }) => {
         'review_cards_word_or_pattern_check',
         sql`CASE WHEN ${table.cardType}::text = 'pattern' THEN ${table.word} IS NULL AND ${table.pattern} IS NOT NULL AND ${table.noun} IS NOT NULL ELSE ${table.word} IS NOT NULL AND ${table.pattern} IS NULL AND ${table.noun} IS NULL END`,
       ),
+      review_cards_adjective_check: check('review_cards_adjective_check', adjectiveWhereAsked(table)),
     }),
     table: schema.tables.review_cards,
   })
@@ -80,6 +88,7 @@ export const schemaIndexes: SchemaHook = ({ extendTable, schema }) => {
         'review_logs_word_or_pattern_check',
         sql`CASE WHEN ${table.pattern} IS NULL THEN ${table.word} IS NOT NULL AND ${table.noun} IS NULL ELSE ${table.word} IS NULL AND ${table.noun} IS NOT NULL END`,
       ),
+      review_logs_adjective_check: check('review_logs_adjective_check', adjectiveWhereAsked(table)),
     }),
     table: schema.tables.review_logs,
   })
