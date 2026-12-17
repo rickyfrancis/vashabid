@@ -16,7 +16,7 @@ vi.mock('@/features/i18n/navigation', () => ({
   ),
 }))
 
-const noReading: ItemTaskOverview = { open: [], tasks: [] }
+const noReading: ItemTaskOverview = { again: [], firstTry: {}, open: [], tasks: [] }
 const show = (tasks: PractisedSpeakingTask[], locale: 'bn' | 'en' = 'en', reading = noReading) =>
   render(
     <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
@@ -54,7 +54,7 @@ describe('the page Practise (#136)', () => {
 
   test('offers the five parts of reading: a task not done yet first, and any other to choose (#139)', () => {
     show([], 'en', {
-      open: [],
+      ...noReading,
       tasks: [
         { id: 21, part: 'lesen-2', timesDone: 0, topic: 'freizeit' },
         { id: 20, part: 'lesen-2', timesDone: 1, topic: 'wohnen' },
@@ -69,8 +69,16 @@ describe('the page Practise (#136)', () => {
   })
 
   test('a reading task that is begun is the first thing to go on with', () => {
-    show([], 'en', { open: [{ attempt: 77, part: 'lesen-4' }], tasks: [{ id: 21, part: 'lesen-4', timesDone: 0, topic: 'medien' }] })
+    show([], 'en', { ...noReading, open: [{ attempt: 77, part: 'lesen-4' }], tasks: [{ id: 21, part: 'lesen-4', timesDone: 0, topic: 'medien' }] })
     expect(screen.getByRole('link', { name: 'Go on: Lesen Teil 4' })).toHaveAttribute('href', '/exam/practise/reading/attempt/77')
+  })
+
+  test('what was wrong and is due has a list of its own', () => {
+    const task = { id: 21, part: 'lesen-4', topic: 'medien' } as const
+    show([], 'en', { ...noReading, again: [{ ...task, items: 2 }], tasks: [{ ...task, timesDone: 1 }] })
+    const again = screen.getByRole('list', { name: 'Do again what was wrong' })
+    expect(within(again).getByRole('link', { name: /Lesen Teil 4/ })).toHaveAttribute('href', '/exam/practise/reading/21')
+    expect(within(again).getByText('2 questions')).toBeVisible()
   })
 
   test.each([

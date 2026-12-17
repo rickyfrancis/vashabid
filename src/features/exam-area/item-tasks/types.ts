@@ -11,6 +11,8 @@ export interface ListedItemTask {
 
 /** A task before it is begun: nothing of what is in it, so nobody sees it without an attempt. */
 export interface ItemTaskView extends ListedItemTask {
+  /** How many items were wrong and are to be done again now. */
+  again: number
   /** The attempt that goes on; a task has one at a time. */
   open: null | number
   timesDone: number

@@ -121,6 +121,7 @@ function FinishedAttempt({ attempt, hasJustEnded, nextTaskId }: { attempt: Finis
           {items('result', { right: checked.filter(({ checked: { isRight } }) => isRight).length, total: checked.length })}
         </h2>
         {attempt.timeUp ? <p>{items('timeUp')}</p> : null}
+        {checked.some(({ checked: { isRight } }) => !isRight) ? <p>{t('comesBack')}</p> : null}
         {attempt.repetition ? <p className="text-muted">{t('repetition')}</p> : null}
       </div>
       <TextBesideItems

@@ -13,6 +13,7 @@ export function BeginPageContent({ task }: { task: ItemTaskView }) {
   const t = useTranslations('ExamReading.begin')
   const practise = useTranslations('ExamArea.practise')
   const locale = useLocale()
+  const ways = [...(task.again > 0 ? (['again'] as const) : []), 'practice', 'exam'] as const
   const part = examParts[task.part].label
 
   return (
@@ -27,11 +28,13 @@ export function BeginPageContent({ task }: { task: ItemTaskView }) {
     >
       {task.timesDone > 0 ? <p>{t('doneBefore', { count: task.timesDone })}</p> : null}
       <div className="grid gap-4 sm:grid-cols-2">
-        {(['practice', 'exam'] as const).map((mode) => (
-          <Card className="p-4" key={mode}>
-            <form action={beginReading.bind(null, task.id, mode, locale)} className="flex h-full flex-col justify-between gap-3">
-              <p className="leading-7" id={`${mode}-hint`}>{t(`${mode}Hint`, { minutes: minutesUnderExamConditions[task.part] ?? 0 })}</p>
-              <Button aria-describedby={`${mode}-hint`} className="w-full" size="lg" type="submit" variant={mode === 'practice' ? 'primary' : 'secondary'}>{t(mode)}</Button>
+        {ways.map((way, index) => (
+          <Card className="p-4" key={way}>
+            <form action={beginReading.bind(null, task.id, way, locale)} className="flex h-full flex-col justify-between gap-3">
+              <p className="leading-7" id={`${way}-hint`}>{t(`${way}Hint`, { minutes: minutesUnderExamConditions[task.part] ?? 0 })}</p>
+              <Button aria-describedby={`${way}-hint`} className="w-full" size="lg" type="submit" variant={index === 0 ? 'primary' : 'secondary'}>
+                {t(way, { count: task.again })}
+              </Button>
             </form>
           </Card>
         ))}

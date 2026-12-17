@@ -6,13 +6,18 @@ import { practicePool, type ExamPart } from '@/features/exam/parts'
 import { ExamService } from '@/features/exam/service'
 import type { ExamTaskView } from '@/features/exam/types'
 import type { ActingLearner } from '@/features/learning/repository'
-import { siteDay } from '../days'
+import { siteDay, type Day } from '../days'
 import { inPractiseOrder, type Practised } from '../speaking/order'
+import { againOn, firstTry, type FinishedAttempt, type FirstTry } from './progress'
 import { ItemTaskRepository, PayloadItemAttempts, type StoredItemAttempt } from './repository'
 import { attemptModes, cleanChanges, deadlineFor, graded, isOver, msLeft, type AnswerableTask, type AttemptMode } from './rules'
 import type { AttemptView, ItemTaskView, ListedItemTask, SavedAnswers } from './types'
 
 export interface ItemTaskOverview {
+  /** Tasks with items that were wrong and are to be done again now, with how many. */
+  again: (ListedItemTask & { items: number })[]
+  /** For each part, what was right in tasks the learner had never seen before. */
+  firstTry: Partial<Record<ExamPart, FirstTry>>
   /** The attempts that are begun and not finished. */
   open: { attempt: number; part: ExamPart }[]
   /** Every task for practice, those never seen first. */
@@ -39,7 +44,14 @@ export class ItemTaskService {
   async overview(now: Date): Promise<ItemTaskOverview> {
     const [tasks, attempts] = await Promise.all([this.tasks.findAll(this.parts), this.attemptsAt(now)])
     const seen = attempts.flatMap(({ startedAt, task }) => (task === null ? [] : [{ day: siteDay(startedAt), task }]))
+    const finished = attempts.flatMap(finishedAttempt)
+    const isOpen = (task: number) => attempts.some((attempt) => attempt.task === task && attempt.finishedAt === null)
     return {
+      again: tasks.flatMap((task) => {
+        const items = isOpen(task.id) ? 0 : dueItems(finished, task.id, siteDay(now)).length
+        return items > 0 ? [{ ...task, items }] : []
+      }),
+      firstTry: Object.fromEntries(this.parts.map((part) => [part, firstTry(finished, part)])),
       open: attempts.flatMap(({ finishedAt, id, part, task }) => (finishedAt === null && tasks.some((offered) => offered.id === task) ? [{ attempt: id, part }] : [])),
       tasks: inPractiseOrder(tasks, seen).map((task) => ({ ...task, timesDone: finishedOf(attempts, task.id).length })),
     }
@@ -51,6 +63,7 @@ export class ItemTaskService {
     if (!task) return null
     const attempts = (await this.attemptsAt(now)).filter((attempt) => attempt.task === task.id)
     return {
+      again: dueItems(attempts.flatMap(finishedAttempt), task.id, siteDay(now)).length,
       id: task.id,
       open: attempts.find(({ finishedAt }) => finishedAt === null)?.id ?? null,
       part: task.part,
@@ -59,16 +72,23 @@ export class ItemTaskService {
     }
   }
 
-  /** The id of the attempt that begins, or of the open one at this task; null when there is no such task. */
-  async begin(id: unknown, mode: unknown, now: Date): Promise<null | number> {
-    if (!attemptModes.includes(mode as AttemptMode)) return null
+  /**
+   * The id of the attempt that begins, or of the open one at this task; null when there is no such task. `again` is
+   * practice with only the items that were wrong and whose day has come; null when there is none.
+   */
+  async begin(id: unknown, how: unknown, now: Date): Promise<null | number> {
+    if (how !== 'again' && !attemptModes.includes(how as AttemptMode)) return null
     const task = await this.findTask(id)
     if (!task) return null
-    await this.attemptsAt(now)
+    const attempts = await this.attemptsAt(now)
+    const all = task.items.map((_, index) => index)
+    const due = how === 'again' ? dueItems(attempts.flatMap(finishedAttempt), task.id, siteDay(now)) : all
+    const asked = all.filter((index) => due.includes(index))
+    if (asked.length === 0) return attempts.find((attempt) => attempt.task === task.id && attempt.finishedAt === null)?.id ?? null
     return this.attempts.begin({
-      asked: task.items.map((_, index) => index),
-      deadline: mode === 'exam' ? deadlineFor(task.part, now) : null,
-      mode: mode as AttemptMode,
+      asked,
+      deadline: how === 'exam' ? deadlineFor(task.part, now) : null,
+      mode: how === 'exam' ? 'exam' : 'practice',
       now,
       part: task.part,
       task: task.id,
@@ -150,6 +170,13 @@ export class ItemTaskService {
 }
 
 const finishedOf = (attempts: readonly StoredItemAttempt[], task: number) => attempts.filter((attempt) => attempt.task === task && attempt.finishedAt !== null)
+
+const finishedAttempt = ({ finishedAt, number, part, results, task }: StoredItemAttempt): FinishedAttempt[] =>
+  finishedAt && results ? [{ day: siteDay(finishedAt), number, part, results, task }] : []
+
+/** The items of a task that were wrong and whose day to come back is here. */
+const dueItems = (attempts: readonly FinishedAttempt[], task: number, today: Day): number[] =>
+  Object.entries(againOn(attempts.filter((attempt) => attempt.task === task))).flatMap(([item, from]) => (from <= today ? [Number(item)] : []))
 
 const baseOf = ({ answers, asked, id, mode, number }: StoredItemAttempt, task: ExamTaskView) => ({
   answers,

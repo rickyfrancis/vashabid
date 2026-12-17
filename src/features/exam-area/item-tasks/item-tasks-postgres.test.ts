@@ -117,7 +117,8 @@ describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postg
           expect(given).not.toContain(JSON.stringify(explanation.german).slice(1, -1))
         }
         expect(given).not.toContain(title)
-        expect(given).not.toMatch(/"(answer|right|results|explanation|checked|isRight)":(?!null)/)
+        // A number is how many were right at first try.
+        expect(given).not.toMatch(/"(answer|right|results|explanation|checked|isRight)":(?!null|\d)/)
       }
     })
 

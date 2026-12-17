@@ -1506,7 +1506,9 @@
       "readingIntro": "All five parts of the reading exam: practise with explanations, or against the clock.",
       "noReadingTasks": "There are no reading tasks here yet. Once they have been added, you can practise them here.",
       "goOn": "Go on",
-      "goOnLabel": "Go on: {part}"
+      "goOnLabel": "Go on: {part}",
+      "againTitle": "Do again what was wrong",
+      "againItems": "{count, plural, one {# question} other {# questions}}"
     },
     "results": {
       "title": "Results",
@@ -1558,7 +1560,11 @@
       "deleteYes": "Yes, delete",
       "deleteNo": "No, keep them",
       "deleteFailed": "That could not be deleted. Please try again.",
-      "unofficial": "The levels follow the official points table. Only the real exam counts."
+      "unofficial": "The levels follow the official points table. Only the real exam counts.",
+      "firstTryTitle": "Reading: right at first try",
+      "firstTryIntro": "Only tasks you had never seen before count, so the number is honest. A repetition changes nothing here.",
+      "firstTry": "{right, number} of {total, number} right",
+      "notEnough": "not enough yet"
     }
   },
   "ExamSpeaking": {
@@ -1815,8 +1821,11 @@
       "exam": "As in the exam",
       "examHint": "{minutes, plural, one {# minute} other {# minutes}}, no help, and the result at the end. The clock does not stop when you leave the page.",
       "doneBefore": "{count, plural, one {You have done this task once. A repetition does not count as a first try.} other {You have done this task # times. A repetition does not count as a first try.}}",
-      "topic": "Topic:"
+      "topic": "Topic:",
+      "again": "Only what was wrong ({count, plural, one {# question} other {# questions}})",
+      "againHint": "Some days have gone by: see whether you know it now. With explanations, without a clock."
     },
-    "wordsHintKeyboard": "With the keyboard, the arrow keys go from word to word."
+    "wordsHintKeyboard": "With the keyboard, the arrow keys go from word to word.",
+    "comesBack": "What was wrong comes back under Practise in a few days."
   }
 }

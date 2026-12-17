@@ -35,6 +35,21 @@ export function PractisePageContent({ reading, tasks }: { reading: ItemTaskOverv
             {t('goOnLabel', { part: examParts[part].label })}
           </Link>
         ))}
+        {reading.again.length > 0 ? (
+          <Card className="p-4">
+            <h3 className="text-lg font-semibold text-foreground" id="again-title">{t('againTitle')}</h3>
+            <ul aria-labelledby="again-title" className="divide-y divide-border">
+              {reading.again.map(({ id, items, part, topic }) => (
+                <li key={id}>
+                  <Link className="flex min-h-12 items-center justify-between gap-3 py-2" href={`/exam/practise/reading/${id}`}>
+                    <span className="font-semibold text-foreground underline underline-offset-4" lang="de">{examParts[part].label}: {examTopics[topic]}</span>
+                    <span className="shrink-0 text-sm text-muted">{t('againItems', { count: items })}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        ) : null}
         {reading.tasks.length > 0
           ? readingParts.map((part) => <PartCard area="reading" key={part} part={part} tasks={reading.tasks.filter((task) => task.part === part)} />)
           : null}

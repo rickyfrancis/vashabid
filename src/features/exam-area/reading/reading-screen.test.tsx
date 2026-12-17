@@ -252,6 +252,14 @@ describe('after checking', () => {
     expect(screen.getByRole('link', { name: 'Next task' })).toHaveAttribute('href', '/exam/practise/reading/9')
   })
 
+  test('it says when the wrong ones come back, if there are any', () => {
+    const { unmount } = render(ui(finishedLetter))
+    expect(screen.getByText(/comes back under Practise in a few days/)).toBeVisible()
+    unmount()
+    render(ui({ ...finishedLetter, checked: { 0: { ...finishedLetter.checked[0], isRight: true }, 1: finishedLetter.checked[1] } }))
+    expect(screen.queryByText(/comes back/)).toBeNull()
+  })
+
   test('the passage that proves an answer is marked, and an item leads to it', () => {
     const scrollIntoView = vi.fn()
     Element.prototype.scrollIntoView = scrollIntoView
