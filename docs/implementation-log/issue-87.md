@@ -1,0 +1,63 @@
+# Issue 87 Implementation Log: shadowing
+
+## What was achieved
+
+- **Learners repeat German sentences after native recordings** on `/{locale}/shadowing`, ten a session: listen, repeat
+  in a pause as long as the recording, speak along, repeat with the text hidden. Speed, loop, replay, skip and next all
+  work by keyboard.
+- **They can record themselves and compare.** The attempt plays right after the native recording. It never leaves the
+  page, and the microphone is off again after every attempt. Without one the session works the same.
+- **"Shadow" on every recorded sentence**, on word, grammar topic and reading pages, opens the session on it.
+- **Sentences shadowed per day** are a figure of their own in the progress view. Reviews and the streak don't change.
+- **Visitors can use all of it**; nothing is kept for them.
+
+## How it was implemented
+
+See "Shadowing (#87)" in `docs/architecture.md`. In short:
+
+- `src/features/shadowing` has a pure state machine (`session.ts`), a player that carries it out (`player.ts`), the
+  choice of sentences (`choice.ts`) and the records (`service.ts`, `repository.ts`).
+- **The judgement of comprehensible sentences is the learning engine's** (`judgeSentence`), and a sentence is the same by
+  `sentenceIdentity`, as in the sibling rule.
+- **`shadowed-sentences`** is owned like read marks. A unique index on learner, sentence and day makes two requests one
+  record.
+- **Only the shadowing page's headers changed**: `microphone=(self)` and `blob:` for media.
+
+## Tests added
+
+- Without a browser: the session (`session.test.ts`), the player with a fake audio element, clock and recorder
+  (`player.test.ts`), the microphone's tracks (`browser-recorder.test.ts`), the choice, the service, the actions.
+- On a real Postgres: reads and writes, two requests at once, the account's download, the migration up and down.
+- `tests/e2e/shadowing.spec.ts`, with Chromium's fake microphone and a recording made in the test: a whole session by
+  keyboard, an attempt while every request is watched, a refused microphone, plain HTTP, a failing recording, a visitor,
+  the "Shadow" links, Bangla.
+
+## What can be learned
+
+- **A browser takes the microphone's permission from the page it loaded**, not from one the app moved to without
+  loading. A `Link` to the shadowing page would open it without a microphone. Links to it are plain `<a>`s.
+- **Chromium's fake microphone needs both flags**, the fake device and the fake question. With the first alone,
+  headless Chromium answers "not supported", which looks like a missing microphone. `=deny` on the second refuses.
+- **The generated `down` fails** when a table goes with `CASCADE` before its constraints, as in #97 and #107. Running it
+  up, down and up again finds it.
+
+## Measured on the full import
+
+133,417 examples and 15,100 reading sentences, 5,825 of them recorded; a learner with 6,000 known words and 2,000
+sentences shadowed before; on the development machine, warm:
+
+| What | Queries | Time |
+|---|---|---|
+| Reading all recorded sentences | 1 | about 80 ms |
+| The days they were last shadowed | 1 | about 10 ms |
+| Choosing a session (first row included) | 4 to 5 | 140 to 250 ms |
+| The learner's state, loaded on every page that judges sentences | 5 | about 550 ms |
+
+The number of queries depends on neither the vocabulary nor the number of sentences.
+
+## Known follow-ups
+
+- The Bangla texts need a native check. They cover the interface only: the sentences' translations stay English (#43).
+- A rating given just after midnight UTC makes a record for the new day.
+- The choice reads every recorded sentence for each session. That is fine at today's number of them; with many times
+  more it would want a limit per batch.
