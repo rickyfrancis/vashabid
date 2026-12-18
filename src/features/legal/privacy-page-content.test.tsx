@@ -48,6 +48,8 @@ describe('the cookies in the privacy policy', () => {
     'src/features/auth/cookies.server.ts': ['payload-token', 'payload-token'],
     // No cookie: a letter that is not saved yet, which the policy names beside the cookies (#140).
     'src/features/exam-area/writing/letter-backup.ts': [],
+    // No cookie: under exam conditions, that a recording has begun to play, until the site has stored it too (#146).
+    'src/features/exam-area/listening/listening-screen.tsx': [],
     'src/features/i18n/support-mode-provider.tsx': [SUPPORT_MODE_COOKIE],
     'src/features/i18n/support-mode.server.ts': [],
     'src/features/learning-options/learning-setup.server.ts': [LEARNING_OPTIONS_COOKIE],
@@ -194,8 +196,9 @@ describe('the account data in the privacy policy', () => {
   /** What the page says of each collection with data of an account. A collection missing here needs its place in the texts. */
   const said: Record<string, RegExp> = {
     'account-links': /links we sent you by email/,
-    'exam-attempts': /speaking tasks you finished, your answers to exam tasks with when you began, gave each answer and ended and what was right, and the points of practice exams you entered/,
+    'exam-attempts': /speaking tasks you finished, your answers to exam tasks with when you began, gave each answer and ended, when a recording began to play, and what was right, and the points of practice exams you entered/,
     'exam-profiles': /your exam date, your minutes a day for it/,
+    'exam-dictations': /the sentences of listening tasks you wrote down as dictation, with what was right/,
     'ai-consents': /when you agreed that your texts and pictures go to an AI provider and when you withdrew that/,
     'ai-usage': /for each request its day, its purpose, the provider and its AI model, its size, its cost and how it ended, but never its content/,
     'exam-submissions': /the letters you write for the exam with your notes, and their grades/,
@@ -252,8 +255,8 @@ describe('the AI in the privacy policy (#140)', () => {
   })
 
   test.each([
-    ['en', [/a letter you are writing, as long as it is not saved on the site/, /for your account only/, /30 days after you last changed it/, /after you sign out/]],
-    ['bn', [/যে চিঠি লিখছেন/, /৩০ দিন/, /সাইন আউট/]],
+    ['en', [/a letter you are writing, as long as it is not saved on the site/, /for your account only/, /30 days after you last changed it/, /after you sign out/, /that the recording of a listening task under exam conditions has begun to play, until the site has stored that too/]],
+    ['bn', [/যে চিঠি লিখছেন/, /৩০ দিন/, /সাইন আউট/, /রেকর্ডিং বাজানো শুরু হয়েছে/]],
   ] as const)('says what stays in the browser meanwhile (%s)', (locale, said) => {
     const { container } = renderIn(locale, <PrivacyPageContent operator={null} />)
     for (const text of said) expect(container).toHaveTextContent(text)
