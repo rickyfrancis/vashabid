@@ -261,9 +261,11 @@ function FinishedAttempt({ attempt, hasJustEnded, late, nextTaskId }: { attempt:
         {checked.some(({ checked: { isRight } }) => !isRight) ? <p>{t('comesBack')}</p> : null}
         {attempt.repetition ? <p className="text-muted">{t('repetition')}</p> : null}
       </div>
-      <section aria-label={t('recording')} className="sticky top-0 z-20 -mx-1 border-b border-border bg-background px-1 pb-3 pt-2">
-        <PracticePlayer seconds={attempt.recording.seconds} url={attemptUrl(appLocale, attempt.id, 'audio')} />
-      </section>
+      {attempt.recording ? (
+        <section aria-label={t('recording')} className="sticky top-0 z-20 -mx-1 border-b border-border bg-background px-1 pb-3 pt-2">
+          <PracticePlayer seconds={attempt.recording.seconds} url={attemptUrl(appLocale, attempt.id, 'audio')} />
+        </section>
+      ) : null}
       {attempt.part === 'hoeren-4' ? <Statements attempt={attempt} /> : null}
       <div className="space-y-3">
         {checked.map(({ checked: each, item }) => (

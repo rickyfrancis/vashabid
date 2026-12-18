@@ -162,6 +162,27 @@ describe.skipIf(!process.env.DATABASE_URL)('listening practice (real Postgres)',
     }
   })
 
+  test('a result stays when the audio is gone, without the recording; a hand-in coming then is kept', async () => {
+    const key = 'beispiel-hoeren-2'
+    const fresh = () => listeningServiceFor({ id: learnerId }, async () => payload)
+    const before = fresh()
+    const done = await before.items.begin(ids[key], 'practice', now)
+    await before.items.finish(done, {}, now)
+    const open = await before.items.begin(ids[key], 'practice', now)
+    const task = await payload.findByID({ collection: 'exam-tasks', id: ids[key], overrideAccess: true })
+    const turns = task.transcript!.turns!.map((turn, index) => (index === 0 ? { ...turn, text: `${turn.text} Noch etwas.` } : turn))
+    await payload.update({ collection: 'exam-tasks', data: { transcript: { ...task.transcript, turns } }, id: ids[key], overrideAccess: true })
+    try {
+      const after = fresh()
+      expect(await after.attempt(done, now)).toMatchObject({ kind: 'finished', recording: null, transcript: { turns: expect.any(Array) } })
+      expect(await after.recording(done, now)).toBeNull()
+      expect(await after.items.finish(open, { 0: { answer: 'a', at: 1 } }, now)).toBe(true)
+      expect(await after.result(open, now)).toMatchObject({ attempt: { answers: { 0: 'a' }, kind: 'finished', recording: null } })
+    } finally {
+      await payload.update({ collection: 'exam-tasks', data: { transcript: task.transcript }, id: ids[key], overrideAccess: true })
+    }
+  })
+
   test("nobody hears or sees another learner's attempt", async () => {
     const id = await begin('frei-hoeren-4', 'practice', new Date('2026-06-05T10:00:00Z'))
 

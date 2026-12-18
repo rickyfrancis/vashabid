@@ -321,6 +321,14 @@ describe('after checking (#146)', () => {
     expect(screen.getByRole('link', { name: 'Next task' })).toHaveAttribute('href', '/exam/practise/listening/5')
   })
 
+  test('without the recording, when its audio is gone since, the result is still there', () => {
+    show({ ...checked, recording: null })
+    expect(screen.getByRole('heading', { name: /1 of 1 right/ })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Recording' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Play' })).toBeNull()
+    expect(screen.getByRole('region', { name: 'Transcript' })).toBeInTheDocument()
+  })
+
   test('the recording can be heard again, as in practice', async () => {
     show({ ...checked, mode: 'exam' })
     await loaded()

@@ -27,7 +27,8 @@ export class ListeningService {
     const attempt = await this.items.attempt(id, now)
     if (!attempt || !isListeningPart(attempt.task.part)) return null
     const audio = await this.audio.of(attempt.task.id)
-    if (!audio) return null
+    // Without its audio an attempt can't go on, but what was done stays.
+    if (!audio && attempt.kind === 'open') return null
     const { answeredAt, answers, isWhole, mode, played, repetition, task } = attempt
     const part = attempt.task.part
     // Hören 4 asks about people: on paper they are numbered, the statements beside them.
@@ -42,16 +43,16 @@ export class ListeningService {
       mode,
       part,
       played,
-      recording: { seconds: audio.recording.seconds },
       repetition,
       situation: task.situation,
       statements: task.statements,
       task: task.id,
     }
     if (attempt.kind === 'open') {
-      const { answeringMs, readingMs, recordingMs } = listeningTime(part, audio.recording.seconds)
+      const { seconds } = audio!.recording
+      const { answeringMs, readingMs, recordingMs } = listeningTime(part, seconds)
       const elapsed = attempt.msLeft === null ? null : readingMs + recordingMs + answeringMs - attempt.msLeft
-      return { ...base, kind: 'open', msLeft: attempt.msLeft, readingMsLeft: elapsed === null ? null : Math.max(0, readingMs - elapsed) }
+      return { ...base, kind: 'open', msLeft: attempt.msLeft, readingMsLeft: elapsed === null ? null : Math.max(0, readingMs - elapsed), recording: { seconds } }
     }
     // Only a finished attempt reads the transcript.
     const found = await this.exam.getTaskWithAnswers(task.id, { retired: true })
@@ -61,8 +62,9 @@ export class ListeningService {
     return {
       ...base,
       checked: attempt.checked,
-      dictation: dictationParts.some((each) => each === part) && audio.sentences.length > 0,
+      dictation: dictationParts.some((each) => each === part) && (audio?.sentences.length ?? 0) > 0,
       kind: 'finished',
+      recording: audio && { seconds: audio.recording.seconds },
       timeUp: attempt.timeUp,
       transcript: {
         place: found?.transcript?.place ?? null,

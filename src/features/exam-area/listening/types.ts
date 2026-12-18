@@ -19,7 +19,6 @@ interface ListeningAttemptBase extends KeptAnswers {
   part: ListeningPart
   /** Whether the recording has begun to play: under exam conditions it does not play again. */
   played: boolean
-  recording: { seconds: number }
   repetition: boolean
   situation: null | string
   /** Hören 4: the statements to match, `a` to `f`. */
@@ -41,12 +40,15 @@ export type ListeningAttemptView =
       /** Whether its sentences can be practised as dictation. */
       dictation: boolean
       kind: 'finished'
+      /** None when the task's audio is gone since: the result stays. */
+      recording: null | { seconds: number }
       timeUp: boolean
       transcript: { place: null | string; turns: HeardTurn[] }
     })
   | (ListeningAttemptBase & {
       kind: 'open'
       msLeft: null | number
+      recording: { seconds: number }
       /** Under exam conditions: how long the items may still be read before the recording; null in practice. */
       readingMsLeft: null | number
     })
