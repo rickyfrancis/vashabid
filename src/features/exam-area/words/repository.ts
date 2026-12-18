@@ -28,13 +28,6 @@ export class PayloadExamWords implements ExamWordsPort {
     return ((await db.execute(query)).rows ?? []) as Row[]
   }
 
-  async hasList(): Promise<boolean> {
-    const rows = await this.rows<{ listed: boolean }>(sql`
-      SELECT EXISTS (SELECT 1 FROM "exam_list_entries" e WHERE e."lifecycle_status" = 'active' AND e."_status" = 'published') AS "listed"
-    `)
-    return rows[0]?.listed === true
-  }
-
   async findListWords(): Promise<ListWord[]> {
     const rows = await this.rows<{ topics: ExamTopic[]; word_id: number }>(sql`
       SELECT e."word_id",

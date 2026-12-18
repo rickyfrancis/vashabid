@@ -7,10 +7,6 @@ export class InMemoryExamWords implements ExamWordsPort {
     private readonly card: (id: number) => ListWordCard,
   ) {}
 
-  async hasList(): Promise<boolean> {
-    return this.words.length > 0
-  }
-
   async findListWords(): Promise<ListWord[]> {
     return this.words
   }

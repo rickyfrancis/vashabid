@@ -90,7 +90,6 @@ describe.skipIf(!url)('the exam words (real Postgres)', () => {
     const { PayloadExamWords } = await import('./repository')
     const list = new PayloadExamWords(async () => payload)
 
-    expect(await list.hasList()).toBe(true)
     expect((await list.findListWords()).sort((a, b) => a.wordId - b.wordId)).toEqual(
       [
         { topics: ['mobilitaet'], wordId: id.kommen },

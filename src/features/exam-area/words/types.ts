@@ -16,8 +16,6 @@ export interface ListWordCard {
 }
 
 export interface ExamWordsPort {
-  /** Whether an exam word list is imported: any active entry, matched or not. */
-  hasList(): Promise<boolean>
   /** The list words, in no particular order. */
   findListWords(): Promise<ListWord[]>
   /** The cards of these words, in the order asked. */
