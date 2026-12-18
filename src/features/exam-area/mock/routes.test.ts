@@ -183,13 +183,13 @@ test('the letter for a person to rate: the grade by AI only if ticked, a name on
   expect(plain).toMatchObject({ disposition: 'attachment; filename="letter-to-rate.html"', status: 200 })
   expect(plain.body).toContain('Ich bin krank.')
   expect(plain.body).not.toContain('Name:')
-  expect(service.letterToRate).toHaveBeenLastCalledWith(11, false)
+  expect(service.letterToRate).toHaveBeenLastCalledWith(11, false, expect.any(Date))
 
   expect((await rate({ grade: true, name: 'Learner 7' })).body).toContain('Name: Learner 7')
-  expect(service.letterToRate).toHaveBeenLastCalledWith(11, true)
+  expect(service.letterToRate).toHaveBeenLastCalledWith(11, true, expect.any(Date))
   // Only `true` ticks it.
   await rate({ grade: 'yes' })
-  expect(service.letterToRate).toHaveBeenLastCalledWith(11, false)
+  expect(service.letterToRate).toHaveBeenLastCalledWith(11, false, expect.any(Date))
   expect((await rate({}, 'text/plain')).status).toBe(415)
   service.letterToRate.mockResolvedValue(null)
   expect((await rate({})).status).toBe(404)

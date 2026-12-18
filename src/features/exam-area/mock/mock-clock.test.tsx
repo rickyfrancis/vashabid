@@ -44,6 +44,18 @@ describe('the clock of a section', () => {
     }
   })
 
+  test('leaves no timer behind when the page goes', () => {
+    vi.useFakeTimers()
+    try {
+      const { unmount } = render(clock(3 * 60_000))
+      fireEvent.click(screen.getByRole('button', { name: 'How much time is left?' }))
+      unmount()
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   test('says when 5 minutes and when 1 minute are left, once each', () => {
     const { rerender } = render(clock(5 * 60_000 + 1000))
     rerender(clock(5 * 60_000 - 200))

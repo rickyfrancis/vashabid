@@ -136,7 +136,7 @@ export async function mockLetterToRate(request: Request, locale: string, mock: s
     }
     if (typeof sent !== 'object' || sent === null || !isNumber(mock)) return privateJson(null, 400)
     const { grade, name } = sent as { grade?: unknown; name?: unknown }
-    const letter = await mockServiceFor(session.user).letterToRate(Number(mock), grade === true)
+    const letter = await mockServiceFor(session.user).letterToRate(Number(mock), grade === true, new Date())
     if (!letter) return privateJson(null, 404)
     const given = typeof name === 'string' ? name.slice(0, 100) : null
     return htmlFile(letterHtml(letter, given, await printLabels(locale), locale), 'letter-to-rate', 'attachment')

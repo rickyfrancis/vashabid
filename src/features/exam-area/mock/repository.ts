@@ -211,6 +211,14 @@ export class PayloadMocks {
   }
 
   /**
+   * Schreiben: does `work` (keeping the letter) with the row locked and only before the deadline, so the section can not
+   * end while it runs and nothing is kept after it. Null when Schreiben is not open or its time is up.
+   */
+  whileSchreibenOpen<T>(id: number, now: Date, work: () => Promise<T>): Promise<null | T> {
+    return this.whileIn(id, 'schreiben', async (_tx, mock) => (isOver(mock.deadline, now) ? null : work()))
+  }
+
+  /**
    * Schreiben: begins the letter of a task, with the row locked, so of two windows choosing at once one letter is kept,
    * and only in time. True once the mock has its letter. It does not wait for letters of other mocks or of practice.
    */

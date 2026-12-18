@@ -2685,7 +2685,7 @@ export interface ExamAttempt {
   section?: ('hoeren' | 'lesen' | 'schreiben') | null;
   sectionStartedAt?: string | null;
   /**
-   * The form's tasks when the mock began, in exam order.
+   * The form's tasks when the mock began, in exam order: each task's id, part and number of items, which the items are numbered from.
    */
   formTasks?:
     | {

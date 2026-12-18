@@ -2411,7 +2411,7 @@
       "aloneTitle": "Sprechen alone: parts 1 and 2",
       "alonePoints": "Parts 1 and 2 by AI: {points, number} of {max, number} points",
       "aloneMissing": "Missing for the points of Sprechen: part 3 and pronunciation, which need a partner or an examiner. So Sprechen has no points yet.",
-      "withheld": "Another mock exam of this practice exam is going on. The right answers, why they are right, and the model letter come back here when it closes.",
+      "withheld": "Another mock exam of this practice exam is going on. The right answers, why they are right, and your letter with its task come back here when it closes.",
       "gradeAgain": "Grade again by AI",
       "gradeAgainFailed": "That did not work. If AI is no longer switched on for your account, enter the points a person gave your letter instead.",
       "sprechenAgain": "Give the points of Sprechen again"

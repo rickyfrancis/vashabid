@@ -78,13 +78,11 @@ describe('the result of a mock exam', () => {
     expect(screen.queryByRole('link', { name: 'Do Sprechen' })).toBeNull()
   })
 
-  test('while another mock of the form is open: no answers, no why, no model letter, and when they come back', () => {
-    const letter = { model: null, task: { id: 5, points: ['Grund'], situation: 'Sie sind krank.', topic: 'arbeit' as const }, text: 'Ich bin krank.' }
-    show({ ...result, items: [], letter, withheld: true })
-    expect(screen.getByText('Another mock exam of this practice exam is going on. The right answers, why they are right, and the model letter come back here when it closes.')).toBeInTheDocument()
+  test('while another mock of the form is open: no answers, no why, no letter, and when they come back', () => {
+    show({ ...result, items: [], letter: null, withheld: true })
+    expect(screen.getByText('Another mock exam of this practice exam is going on. The right answers, why they are right, and your letter with its task come back here when it closes.')).toBeInTheDocument()
     expect(screen.queryByRole('article')).toBeNull()
-    expect(screen.queryByText('A model letter')).toBeNull()
-    expect(screen.getByText('Ich bin krank.')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Your letter' })).toBeNull()
   })
 
   test('a letter whose grading failed can be sent to be graded again', () => {

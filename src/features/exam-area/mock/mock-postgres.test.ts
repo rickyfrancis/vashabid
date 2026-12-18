@@ -584,6 +584,34 @@ describe.skipIf(!process.env.DATABASE_URL)('mock exams (real Postgres)', () => {
     expect(all).toHaveLength(1)
   })
 
+  test('fix 2b: a letter is kept with the mock locked and in time, so Schreiben can not end in between', async () => {
+    const { learner, now, service } = await fresh()
+    const { mock } = await atSchreiben(service, now)
+    const { PayloadMocks } = await import('./repository')
+    const mocks = new PayloadMocks({ id: learner.id } as never, async () => payload)
+    // After the deadline, even before anybody has closed the section, nothing is kept.
+    expect(await mocks.whileSchreibenOpen(mock, later(now, 2000 + minutes(31)), async () => 'kept')).toBeNull()
+
+    let release = () => {}
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const order: string[] = []
+    const saving = mocks.whileSchreibenOpen(mock, later(now, 4000), async () => {
+      await held
+      order.push('saved')
+      return 'kept'
+    })
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    const ending = service.endSection(mock, 'schreiben', {}, later(now, 5000)).then(() => order.push('ended'))
+    await new Promise((resolve) => setTimeout(resolve, 500))
+    expect(order).toEqual([])
+    release()
+    expect(await saving).toBe('kept')
+    await ending
+    expect(order).toEqual(['saved', 'ended'])
+  })
+
   test('fix 3: two windows choosing A and B at the same moment give the mock one letter', async () => {
     const { now, service } = await fresh()
     const { mock, tasks } = await atSchreiben(service, now)
@@ -608,26 +636,29 @@ describe.skipIf(!process.env.DATABASE_URL)('mock exams (real Postgres)', () => {
     expect(await service.chooseLetter(second.mock, ids['beispiel-schreiben'], later(start, 6000))).toBe('failed')
   })
 
-  test('fix 5 and 6: while a mock of a form is open, neither its questions nor the key or review of its earlier mocks are shown', async () => {
+  test('fix 5 and 6: while a mock of a form is open, neither its questions nor the key, review or letter task of its earlier mocks are shown', async () => {
     const { now, service } = await fresh()
     const first = await begin(service, now)
-    await takeWritten(service, first, now, 10)
+    await takeWritten(service, first, now, 10, { letter: true })
     const start = later(now, minutes(200))
-    expect(resultOf(await service.view(first, start))).toMatchObject({ withheld: false })
+    expect(resultOf(await service.view(first, start))).toMatchObject({ letter: { text: expect.stringContaining('Sehr geehrte') }, withheld: false })
+    expect(await service.letterToRate(first, false, start)).not.toBeNull()
     expect(await service.printable(1, start)).toMatchObject({ questions: true })
 
     const second = await begin(service, start)
     const during = await service.printable(1, later(start, 1000))
     expect(during).toMatchObject({ key: null, questions: false, tasks: [] })
     const old = resultOf(await service.view(first, later(start, 1000)))
-    expect(old).toMatchObject({ items: [], withheld: true })
-    expect(old.letter?.model ?? null).toBeNull()
-    expect(JSON.stringify(old)).not.toMatch(/"(right|explanation|proof)"/)
+    // Nor the task of Schreiben written then: it is one of the open form's.
+    expect(old).toMatchObject({ items: [], letter: null, withheld: true })
+    expect(JSON.stringify(old)).not.toMatch(/"(right|explanation|proof|situation)"/)
+    expect(await service.letterToRate(first, false, later(start, 1000))).toBeNull()
     // Another form's earlier results are not withheld.
     expect((await service.printable(3, later(start, 1000)))?.questions).toBe(true)
 
     await takeWritten(service, second, start, 0)
-    expect(resultOf(await service.view(first, later(start, minutes(200))))).toMatchObject({ withheld: false })
+    expect(resultOf(await service.view(first, later(start, minutes(200))))).toMatchObject({ letter: { text: expect.stringContaining('Sehr geehrte') }, withheld: false })
+    expect(await service.letterToRate(first, false, later(start, minutes(200)))).not.toBeNull()
   })
 
   test('fix 7 and 8: a mock keeps its numbering, its form and its title when a task of the form is taken back or retired', async () => {
@@ -696,6 +727,8 @@ describe.skipIf(!process.env.DATABASE_URL)('mock exams (real Postgres)', () => {
     gradeSoon.mockClear()
     expect(await service.gradeLetterAgain(mock)).toBe(true)
     expect(gradeSoon).toHaveBeenCalled()
+    // Asked again from another tab: it is on its way already, which is what that tab is told.
+    expect(await service.gradeLetterAgain(mock)).toBe(true)
     expect(resultOf(await service.view(mock, later(now, 7000))).schreiben).toEqual({ kind: 'grading' })
     // Without AI there is nothing to send again.
     const { now: then, service: plain } = await fresh()

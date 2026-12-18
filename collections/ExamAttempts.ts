@@ -102,7 +102,10 @@ export const ExamAttempts: CollectionConfig = {
     {
       name: 'formTasks',
       type: 'json',
-      admin: { condition: isMock, description: "The form's tasks when the mock began, in exam order." },
+      admin: {
+        condition: isMock,
+        description: "The form's tasks when the mock began, in exam order: each task's id, part and number of items, which the items are numbered from.",
+      },
       label: 'Tasks of the form',
     },
     {

@@ -2,7 +2,7 @@
 
 import { Clock } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui'
 import { clockOf } from '../item-tasks/clock'
@@ -31,10 +31,13 @@ export function MockClock({ left, section, shown = true }: {
     if (crossed !== undefined) setSaid(t('minutesLeft', { minutes: crossed }))
   }
   const minutes = Math.floor(left / 60_000)
+  const telling = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(telling.current), [])
   // The same words again change nothing a screen reader hears: emptied first, they are said again.
   const tell = (words: string) => {
     setSaid('')
-    setTimeout(() => setSaid(words), 50)
+    clearTimeout(telling.current)
+    telling.current = setTimeout(() => setSaid(words), 50)
   }
 
   return (

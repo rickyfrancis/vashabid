@@ -115,8 +115,7 @@ export class MockService {
     const mock = isId(id) ? await this.catchUp(id, now) : null
     if (!mock) return null
     if (mock.finishedAt !== null) {
-      // While another mock of the same form is open, nothing of its answers (#151, fix 6).
-      const withheld = (await this.catchUpAll(now)).some((each) => each.finishedAt === null && each.form !== null && each.form === mock.form)
+      const withheld = await this.isWithheld(mock, now)
       const result = await this.result(mock, await this.formOf(mock), { withheld })
       return result && { kind: 'result', result }
     }
@@ -174,7 +173,8 @@ export class MockService {
     if (mock?.section !== 'schreiben' || isOver(mock.deadline, now)) return { kind: 'closed' }
     const letter = await this.letters.findOfMock(mock.id)
     if (!letter || (sent as { id?: unknown })?.id !== letter.id) return { kind: 'closed' }
-    return this.writing.save(sent, { mock: mock.id })
+    // With the mock locked: the section can not end between the check of its deadline and the save.
+    return (await this.mocks.whileSchreibenOpen(mock.id, now, () => this.writing.save(sent, { mock: mock.id }))) ?? { kind: 'closed' }
   }
 
   /** Schreiben: the letter as the page that keeps it reads it anew; null once it is no draft of an open Schreiben. */
@@ -219,11 +219,13 @@ export class MockService {
     return true
   }
 
-  /** Schreiben whose grading failed for a reason that passes: sent to be graded again. True when it waits for its grade. */
+  /** Schreiben whose grading failed for a reason that passes: sent to be graded again. True when it is on its way to a grade. */
   async gradeLetterAgain(id: unknown): Promise<boolean> {
     const mock = isId(id) ? await this.mocks.find(id) : null
     if (!mock || mock.finishedAt === null) return false
     const letter = await this.letters.findOfMock(mock.id)
+    // Asked for already, as from another tab: it is on its way.
+    if (letter?.state === 'waiting' || letter?.state === 'running') return true
     if (letter?.state !== 'failed' || (letter.failure !== null && FINAL_FAILURES.includes(letter.failure))) return false
     return this.writing.gradeAgain(letter.id)
   }
@@ -311,11 +313,14 @@ export class MockService {
     }
   }
 
-  /** The letter of a closed mock for a person to rate, with the grade by AI only when asked for and there is one. */
-  async letterToRate(id: unknown, withGrade: boolean): Promise<PrintLetter | null> {
+  /**
+   * The letter of a closed mock for a person to rate, with the grade by AI only when asked for and there is one. Not while
+   * another mock of its form is open: its task is one of that form's.
+   */
+  async letterToRate(id: unknown, withGrade: boolean, now = new Date()): Promise<PrintLetter | null> {
     if (!isId(id)) return null
     const mock = await this.mocks.find(id)
-    if (!mock || mock.finishedAt === null) return null
+    if (!mock || mock.finishedAt === null || (await this.isWithheld(mock, now))) return null
     const letter = await this.letters.findOfMock(mock.id)
     const [task] = letter ? await this.exam.getTasksWithAnswers([letter.task], { retired: true }) : []
     if (!letter || !task) return null
@@ -375,6 +380,11 @@ export class MockService {
     })
     const graded = parts.flatMap(({ criteria }) => (criteria ? [criteria] : []))
     return { parts: parts.map(({ view }) => view), points: graded.length === alone.length ? alonePoints(graded) : null }
+  }
+
+  /** While another mock of the same form is open, nothing of a closed one's answers or tasks (#151, fix 6). */
+  private async isWithheld(mock: StoredMock, now: Date): Promise<boolean> {
+    return (await this.catchUpAll(now)).some((each) => each.finishedAt === null && each.form !== null && each.form === mock.form)
   }
 
   /** The tasks of the mock that are still there, with everything: for the server's own work only. */
@@ -534,7 +544,8 @@ export class MockService {
       id: mock.id,
       isWhole,
       items,
-      letter: letter && withheld ? { ...letter, model: null } : letter,
+      // Its task is one of the open form's too.
+      letter: withheld ? null : letter,
       points,
       result: isWhole ? paperResult({ 'hoeren-lesen': points['hoeren-lesen'], schreiben: points.schreiben, sprechen: points.sprechen }) : null,
       schreiben,
