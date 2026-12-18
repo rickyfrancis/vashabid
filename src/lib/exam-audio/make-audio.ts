@@ -109,7 +109,7 @@ export function dictationSentences(task: ListeningTask): { speaker: string; text
 }
 
 /** Within the limits for loudness, peak and channels: a problem as a difference, or none. */
-function soundProblems({ channels, loudness, peak }: SpokenFile): string[] {
+function soundProblems({ channels, loudness, peak }: Pick<SpokenFile, 'channels' | 'loudness' | 'peak'>): string[] {
   const { target, tolerance } = audioSettings.loudness
   return [
     ...(channels === 1 ? [] : [`${channels} channels, not mono`]),
@@ -135,21 +135,29 @@ export async function makeExamAudio(directory: string, { limit, only, speech }: 
   const report: AudioReport = { failed: [], made: [], model, standIns: assignment.standIns, toHear: [], transcriber, unchanged: 0, unfitting: assignment.unfitting }
 
   const at = (file: string) => path.join(directory, file)
-  async function speakAndCheck(file: string, task: string, turns: SpeechJob['turns'], transcript: string): Promise<AudioClip> {
-    mkdirSync(path.dirname(at(file)), { recursive: true })
-    const spoken = await speech.speak({ output: at(file), pauseMs: audioSettings.pauseMs, turns: turns.map(({ text, voice }) => ({ text: spokenGerman(text), voice })) })
+  /** Checks a file by what was heard in it and how it sounds; a failed one goes to a person. */
+  function judge(file: string, task: string, transcript: string, spoken: Omit<SpokenFile, 'seconds'>, sha: string): AudioCheck {
     const compared = checkTranscription(transcript, spoken.heard, limit)
     const problems = soundProblems(spoken)
-    const check: AudioCheck = { ...compared, differences: [...compared.differences, ...problems], heard: spoken.heard, loudness: spoken.loudness, passed: compared.passed && problems.length === 0, peak: spoken.peak }
-    const sha = sha256(readFileSync(at(file)))
+    const check: AudioCheck = { ...compared, channels: spoken.channels, differences: [...compared.differences, ...problems], heard: spoken.heard, loudness: spoken.loudness, passed: compared.passed && problems.length === 0, peak: spoken.peak }
     if (!check.passed) {
       report.failed.push({ differences: check.differences, file, missing: check.missing, task })
-      manifest.samples[file] = { heard: false, kind: 'failed', of: task, sha256: sha }
+      manifest.samples[file] = { heard: manifest.samples[file]?.sha256 === sha && manifest.samples[file].heard, kind: 'failed', of: task, sha256: sha }
     } else {
       delete manifest.samples[file]
     }
-    return { check, file, seconds: Math.round(spoken.seconds * 100) / 100, sha256: sha }
+    return check
   }
+
+  async function speakAndCheck(file: string, task: string, turns: SpeechJob['turns'], transcript: string): Promise<AudioClip> {
+    mkdirSync(path.dirname(at(file)), { recursive: true })
+    const spoken = await speech.speak({ output: at(file), pauseMs: audioSettings.pauseMs, turns: turns.map(({ text, voice }) => ({ text: spokenGerman(text), voice })) })
+    const sha = sha256(readFileSync(at(file)))
+    return { check: judge(file, task, transcript, spoken, sha), file, seconds: Math.round(spoken.seconds * 100) / 100, sha256: sha }
+  }
+
+  /** The same file, checked again by the rules and the limit of now. */
+  const checkedAgain = (clip: AudioClip, task: string, transcript: string): AudioClip => ({ ...clip, check: judge(clip.file, task, transcript, { ...clip.check, channels: clip.check.channels ?? 1 }, clip.sha256) })
 
   const fileIsThere = ({ file, sha256: sha }: AudioClip) => existsSync(at(file)) && sha256(readFileSync(at(file))) === sha
 
@@ -164,6 +172,8 @@ export async function makeExamAudio(directory: string, { limit, only, speech }: 
     const made = hashOf({ model, settings: audioSettings, transcript, voices: Object.fromEntries(Object.entries(voices).map(([speaker, id]) => [speaker, voiceById(id)])) })
     const before = manifest.tasks[task.key]
     if (before?.made === made && [before.recording, ...before.sentences].every(fileIsThere)) {
+      before.recording = checkedAgain(before.recording, task.key, task.transcript.turns.map(({ text }) => text).join(' '))
+      before.sentences = before.sentences.map((clip) => ({ ...checkedAgain(clip, task.key, clip.text), text: clip.text }))
       report.unchanged++
       continue
     }

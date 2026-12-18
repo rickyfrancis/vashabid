@@ -17,6 +17,8 @@ export const MANIFEST_FILE = `${AUDIO_FOLDER}/manifest.json`
 const hash = z.string().regex(/^[0-9a-f]{64}$/, 'must be a SHA-256 hash')
 
 const check = z.strictObject({
+  /** 1: mono. */
+  channels: z.number().int().positive().optional(),
   /** The share of the words that differ, 0 to 1. */
   difference: z.number().min(0),
   differences: z.array(z.string()),

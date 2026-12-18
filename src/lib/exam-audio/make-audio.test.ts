@@ -109,6 +109,21 @@ describe('making the audio of an exam bundle', () => {
     expect(manifest().samples['audio/tasks/beispiel-hoeren-1.mp3']).toMatchObject({ heard: false, kind: 'failed' })
   })
 
+  test('checks an unchanged file again by what was heard, with the limit of now, without making it again', async () => {
+    const mishear = fakeSpeech((text) => text.replace('Wolken', 'Volken'))
+    await makeExamAudio(copy.directory, { limit: 0.001, only: ['beispiel-hoeren-2'], speech: mishear.tool })
+    expect(manifest().tasks['beispiel-hoeren-2'].recording.check.passed).toBe(false)
+
+    const again = fakeSpeech()
+    const report = await makeExamAudio(copy.directory, { limit: 0.05, only: ['beispiel-hoeren-2'], speech: again.tool })
+
+    expect(again.jobs.filter(({ output }) => !output.includes('/samples/'))).toEqual([])
+    // A short sentence with the same word wrong is still more than 5 % off.
+    expect(report.failed.map(({ file }) => file)).toEqual(['audio/dictation/beispiel-hoeren-2-2.mp3'])
+    expect(manifest().tasks['beispiel-hoeren-2'].recording.check).toMatchObject({ differences: ['wolken → volken'], passed: true })
+    expect(report.toHear).not.toContain('audio/tasks/beispiel-hoeren-2.mp3')
+  })
+
   test('writes a sample of every voice for a person to hear, and keeps who has heard it while it stays the same', async () => {
     const report = await make(fakeSpeech().tool)
     const voices = new Set(Object.values(manifest().tasks).flatMap(({ voices: chosen }) => Object.values(chosen)))
