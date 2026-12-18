@@ -18,6 +18,10 @@
 - **Sprechen with a partner**: once the written exam is closed, parts 1, 2 and 3 of the form in order, about 16 minutes for
   two people at one device, without time to prepare, the partner reading the examiner's lines; in part 2 each person has their
   own task and photo. The partner then gives points by the official criteria.
+- **Sprechen alone** (with #149's recording, transcript and grading): parts 1 and 2, each question said once and not again,
+  the transcript still correctable, then graded by AI where the account has AI and consent. Part 3 needs a partner. Alone
+  gives at most 70 points and never the points of *Sprechen*: the result shows them and says that parts 3 and the partner's
+  sheet are still missing, so no overall result is made up.
 - **The result in the official form**: points and level of each area, then B1, A2 or below by the rule in force since
   November 2026, and the shortest way to B1. An open area says why; no overall result is made up from missing parts. Below it
   every item: the answer given, the right one, why, and the sentence of the text or recording that proves it; the letter
@@ -52,6 +56,13 @@
   whole be taken; its result has points but no level. Neither is in `.env.example`; production takes whole forms only.
 - **On paper** (`printables.ts`): pure functions write each file from what `MockService.printable` gives; the key is null
   while a mock is open. `typeSheet` makes a closed mock marked `onPaper`, whose *Schreiben* then waits for typed points.
+- **Sprechen alone**: `exam_speaking_answers` gain a `mock`; `SpeakingPracticeService.open`/`begin` take `{ mock }`, which
+  allows only `aloneTasks` of that learner's closed mock (the first task of part 1 and A's task of part 2) and one answer per
+  mock and task; a step is refused (`once`) when it was recorded before. Mock answers do not count in practice progress.
+  `alonePoints` adds the points of each task and the mean of each language criterion. The record page of a mock
+  (`exam/mock/[mock]/speaking/[task]/record`) is the practice screen in a mock mode, allowed the microphone like practice.
+- **Migration** `20261218_104434_issue_151_mock_exams`: the new columns and the `mock` kind; its down step first deletes what
+  only a mock had (mock attempts, their letters, spoken answers and recordings), so that the old schema takes the rest.
 - Routes take `application/json` only, limit the body and answer `private, no-store`; logs get only the kind of an error.
 
 ## Tests added
@@ -61,7 +72,10 @@
   one open mock, also for two begins at once; two windows and a late older answer; a page closed past a deadline; an answer
   after the deadline and one just before; no going back; other accounts; scoring of a whole form and the review; recordings
   once; *Schreiben* with and without AI; the overall result at each boundary; repeats; the results list; the typed answer
-  sheet; the key held back while a mock is open; *Sprechen* with a partner.
+  sheet; the key held back while a mock is open; *Sprechen* with a partner; *Sprechen* alone, recorded once, apart from
+  practice, and what the result says is missing.
+- `migration-issue-151` (real Postgres): up keeps paper attempts and practice answers, down deletes only mock rows and gives
+  the old schema back, up again gives the same schema.
 - `routes`, `mock-clock`, `mock-screen`, `mock-result`, `mock-speaking`, `printables`, and more in `results-page-content`,
   `security-headers`, `access` and the account download and deletion.
 - `tests/e2e/exam-mock.spec.ts` at 360 px on its own server with the clock shortened: a short invented form built in the test,
@@ -74,4 +88,6 @@
   over and starts the next section at the old deadline, so time passes the same whether the page is open or not.
 - **A module mock replaces exports, not closures**: a helper built inside `requests.ts` from its own functions slipped past
   the writing tests' mocks; building it where it is used kept them meaningful.
+- **The transcriber takes only recordings of accounts that have the exam area stored**: a test that hands a service an
+  account with `features: ['exam']` must also give the stored account the feature, or the transcript never comes.
 - **A whole form has two tasks of *Sprechen* 2**, one for each person; the session runs part 2 once with B on the second task.

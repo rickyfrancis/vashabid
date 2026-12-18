@@ -455,6 +455,8 @@ describe.skipIf(!process.env.DATABASE_URL)('mock exams (real Postgres)', () => {
       import('@/lib/speech/fake'),
       import('@/features/voice-samples/test-support/tones'),
     ])
+    // The transcriber takes only recordings of accounts that may use the exam area.
+    await payload.update({ collection: 'users', data: { features: ['exam'] }, id: learner.id, overrideAccess: true })
     const speech = new FakeSpeechToText()
     const practice = speakingPracticeFor(
       { accountStatus: 'active', features: ['exam'], id: learner.id },
