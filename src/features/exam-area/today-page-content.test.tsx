@@ -18,7 +18,7 @@ vi.mock('@/features/i18n/navigation', () => ({
 }))
 
 const today: TodayView = {
-  basis: { cards: 12, grammar: { name: 'Adjektivendungen', slug: 'adjective-endings' }, lesen: null, readingBatch: null, shadowing: false, speaking: { id: 9, part: 'sprechen-2' }, writing: { id: 4 } },
+  basis: { cards: 12, grammar: { name: 'Adjektivendungen', slug: 'adjective-endings' }, hoeren: null, lesen: null, readingBatch: null, shadowing: false, speaking: { id: 9, part: 'sprechen-2' }, writing: { id: 4 } },
   day: '2026-06-01',
   daysLeft: 10,
   leftOut: [],
@@ -65,6 +65,14 @@ describe('the page Today (#136)', () => {
     const entries = [{ href: '/exam/practise/reading/21', kind: 'lesen' as const, minutes: 20, ticked: false }]
     show({ basis: { ...today.basis, lesen: { id: 21, part: 'lesen-4' } }, entries })
     expect(screen.getByRole('link', { name: 'Reading task: Lesen Teil 4' })).toHaveAttribute('href', '/exam/practise/reading/21')
+  })
+
+  test.each([
+    ['en', 'Listening task: Hören Teil 2'],
+    ['bn', 'শোনার টাস্ক: Hören Teil 2'],
+  ] as const)('names the listening task of the day by its part (#146, %s)', (locale, name) => {
+    show({ basis: { ...today.basis, hoeren: { id: 31, part: 'hoeren-2' } }, entries: [{ href: '/exam/practise/listening/31', kind: 'hoeren', minutes: 10, ticked: false }] }, locale)
+    expect(screen.getByRole('link', { name })).toHaveAttribute('href', '/exam/practise/listening/31')
   })
 
   test.each([

@@ -89,6 +89,17 @@ describe('the folder format of exam tasks', () => {
     ])
   })
 
+  test('the people are asked for in the order they first speak, the example first: the page calls them Person 1, 2, 3', () => {
+    const opinions = task('hoeren-4')
+    ;[opinions.items[0].speaker, opinions.items[1].speaker] = [opinions.items[1].speaker, opinions.items[0].speaker]
+    expect(problems(opinions)).toEqual([{ field: 'items[1].speaker', message: 'speaks before the person of the item before it: the items follow the order the people speak in' }])
+
+    const late = task('hoeren-4')
+    const [exampleTurn] = late.transcript.turns.splice(late.transcript.turns.findIndex(({ speaker }: { speaker: string }) => speaker === late.example.speaker), 1)
+    late.transcript.turns.push(exampleTurn)
+    expect(problems(late)).toEqual([{ field: 'items[0].speaker', message: 'speaks before the person of the example: the example is heard first' }])
+  })
+
   test('every speaker says something', () => {
     const conversation = task('hoeren-3')
     conversation.transcript.speakers.push({ ageGroup: 'adult', gender: 'male', key: 'stumm', name: 'Niemand' })

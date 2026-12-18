@@ -26,6 +26,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
   const source: DaySource = {
     cards: vi.fn(async () => there.cards),
     grammar: async (kept) => (kept && !there.gone.includes(kept.slug) ? kept : there.grammar),
+    hoeren: vi.fn(async (kept) => (kept && !there.gone.includes(kept.id) ? kept : there.hoeren)),
     lesen: vi.fn(async (kept) => (kept && !there.gone.includes(kept.id) ? kept : there.lesen)),
     readingBatch: async (kept) => kept ?? there.readingBatch,
     shadowing: async () => there.shadowing,
@@ -45,7 +46,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
   }, 180_000)
   afterAll(() => close?.())
   beforeEach(async () => {
-    there = { cards: 60, gone: [], grammar: articles, lesen: null, nextCards: 'now', readingBatch: 1, shadowing: true, speaking: null, writing: null }
+    there = { cards: 60, gone: [], grammar: articles, hoeren: null, lesen: null, nextCards: 'now', readingBatch: 1, shadowing: true, speaking: null, writing: null }
     made += 1
     learner = await api.account(`today-learner-${made}`, 'learner')
     other = await api.account(`today-other-${made}`, 'learner')
@@ -258,7 +259,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
   })
 
   test('without anything to do the plan is empty', async () => {
-    there = { cards: 0, gone: [], grammar: null, lesen: null, nextCards: null, readingBatch: null, shadowing: false, speaking: null, writing: null }
+    there = { cards: 0, gone: [], grammar: null, hoeren: null, lesen: null, nextCards: null, readingBatch: null, shadowing: false, speaking: null, writing: null }
     expect(await serviceOf(learner).today(monday)).toMatchObject({ entries: [], leftOut: [] })
   })
 

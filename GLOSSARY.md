@@ -506,6 +506,16 @@ What is said in an exam task of *Hören*: the place, the speakers with their age
 learner sees it only where a page asks for it on purpose, like right answers and explanations.
 _Avoid_: script (what the examiner and the partner say in *Sprechen*), subtitles
 
+**Recording**:
+The audio of an exam task of *Hören*, made once from its transcript with speech models on the maintainer's computer and
+checked before it is imported (ADR 0010). A task without one is not offered. Under exam conditions it plays once.
+_Avoid_: audio file (what it is stored as), track, podcast
+
+**Dictation**:
+Writing down sentences of an exam task of *Hören* that the learner has checked, each with a number, time, date, price or
+name and its own short recording, played as often as they like. It is checked word by word.
+_Avoid_: listening exercise, transcription (what speech-to-text does)
+
 **Exam form**:
 One whole numbered practice exam: its exam tasks of every part, in exam order.
 _Avoid_: mock exam, test set, paper

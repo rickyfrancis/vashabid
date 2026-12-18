@@ -1,0 +1,292 @@
+{
+  "samples": {
+    "audio/samples/voice-kerstin.mp3": {
+      "heard": false,
+      "kind": "voice",
+      "made": "88f37c8659c1677e00f7cafd2651f5ddbcdb588fda1625f854fd17afd20efd00",
+      "of": "kerstin",
+      "sha256": "af343d2817d5c3520dffc763106e6eb7db1a6650d9c5286685ea3f363a0f74c6"
+    },
+    "audio/samples/voice-kerstin-tief.mp3": {
+      "heard": false,
+      "kind": "voice",
+      "made": "3adc81a246c051fbf7eac7b12ba78d196fe425a1103c4ac945725df4b28cf8a7",
+      "of": "kerstin-tief",
+      "sha256": "27614eb1667e63da10afc896e00ee0e047f4daa76ebbb049702e5cf97aa9e605"
+    },
+    "audio/samples/voice-thorsten.mp3": {
+      "heard": false,
+      "kind": "voice",
+      "made": "8892d8186d62ab0c367ab829ffc8afd36f5faaca9b770f6fe287843a37ef9df1",
+      "of": "thorsten",
+      "sha256": "ad59c914a92e566af0d6c939248a2e60f54eb4d2f8f680e69284b1cb7efc17ac"
+    },
+    "audio/samples/voice-thorsten-hell.mp3": {
+      "heard": false,
+      "kind": "voice",
+      "made": "e6ce11616115092244b1f175fb3e7d61d42b097fe987f2ade6480b6be81e31a4",
+      "of": "thorsten-hell",
+      "sha256": "e5e3a787b72c7900a22cbbe303948122e297212e08326fc3069db2296b764228"
+    },
+    "audio/samples/voice-thorsten-tief.mp3": {
+      "heard": false,
+      "kind": "voice",
+      "made": "00248a8fa3c9daaaf3bb0ecaad712d971322830043d5affdb5a17f86a6647c73",
+      "of": "thorsten-tief",
+      "sha256": "168a7aeff2b134546fccf3e8d8a0eb630d45daa2753b9065ecb692d21ebaf28b"
+    }
+  },
+  "tasks": {
+    "beispiel-hoeren-4": {
+      "made": "6d38debbebab91a5eec78cdcb262ea69bed5e397efcbfbc79ed7e156a456f645",
+      "model": "piper-tts 1.9.2",
+      "recording": {
+        "check": {
+          "difference": 0.016,
+          "differences": [
+            "- zusammen",
+            "gespielt → zusammengespielt"
+          ],
+          "missing": [],
+          "passed": true,
+          "channels": 1,
+          "heard": "Früher hatten wir gar kein Handy und haben in der Pause zusammengespielt. Heute schauen alle nur auf ihr Display. Ich finde, in der Pause sollen Kinder miteinander reden und nicht tippen. Meine Tochter fährt jeden Morgen allein mit dem Bus. Wenn der Bus nicht kommt, kann sie mich anrufen. Das ist für mich das Wichtigste. Ohne Handy hätte ich keine ruhige Minute. In meinem Unterricht benutzen wir die Handys oft. Die Kinder suchen Informationen, machen Fotos und drehen kleine Filme. Das Gerät ist doch ein gutes Werkzeug. wenn man damit richtig arbeitet. Manche in meiner Klasse haben ein ganz neues, teures Handy und geben damit an. Wer ein altes hat, über den wird gelacht. Deshalb wäre es mir lieber, wenn alle ihr Handy zu Hause lassen.",
+          "loudness": -18.1,
+          "peak": -2.5
+        },
+        "file": "audio/tasks/beispiel-hoeren-4.mp3",
+        "seconds": 43,
+        "sha256": "039524312bc191f065f7f0bcc09b842e232c1df5f53feb98bba9d17619aeace0"
+      },
+      "sentences": [],
+      "transcript": "abbdeb840e34701a6807db1bb2f2e10686100870f5454ec72124e07c453814f8",
+      "transcriber": "faster-whisper 1.2.1 large-v3-turbo",
+      "voices": {
+        "beispiel": "kerstin-tief",
+        "vater": "thorsten",
+        "lehrerin": "kerstin",
+        "schueler": "thorsten-hell"
+      }
+    },
+    "beispiel-hoeren-1": {
+      "made": "a85d0fa400e0af9a4444f746b12f8713562bd7571c09b2680691a91eb0bd233d",
+      "model": "piper-tts 1.9.2",
+      "recording": {
+        "check": {
+          "difference": 0,
+          "differences": [],
+          "missing": [],
+          "passed": true,
+          "channels": 1,
+          "heard": "Guten Tag, Herr Okoye, hier ist die Fahrradwerkstatt Speiche. Ihr Fahrrad ist leider heute noch nicht fertig. Wir warten auf ein neues Rad und das kommt erst morgen früh. Bitte holen Sie Ihr Fahrrad also nicht heute ab, sondern am Donnerstag ab 10 Uhr. Der Preis bleibt gleich. Auf Wiederhören!",
+          "loudness": -18.2,
+          "peak": -2.5
+        },
+        "file": "audio/tasks/beispiel-hoeren-1.mp3",
+        "seconds": 18.83,
+        "sha256": "6fcbdcf439843cbb1e57e9ba4544cd667778fdafa4e65078d09389def111f876"
+      },
+      "sentences": [
+        {
+          "check": {
+            "difference": 0,
+            "differences": [],
+            "missing": [],
+            "passed": true,
+            "channels": 1,
+            "heard": "Guten Tag Herr Okoye, hier ist die Fahrradwerkstatt Speiche.",
+            "loudness": -18.2,
+            "peak": -2.6
+          },
+          "file": "audio/dictation/beispiel-hoeren-1-1.mp3",
+          "seconds": 4.82,
+          "sha256": "fb0b9b5acbff4dc4587155116056a2dbd033ed43902aaeea7b129dbd293f7986",
+          "text": "Guten Tag, Herr Okoye, hier ist die Fahrradwerkstatt Speiche.",
+          "voice": "kerstin-tief"
+        },
+        {
+          "check": {
+            "difference": 0,
+            "differences": [],
+            "missing": [],
+            "passed": true,
+            "channels": 1,
+            "heard": "Bitte holen Sie Ihr Fahrrad also nicht heute ab, sondern am Donnerstag ab 10 Uhr.",
+            "loudness": -18.1,
+            "peak": -2.8
+          },
+          "file": "audio/dictation/beispiel-hoeren-1-2.mp3",
+          "seconds": 5.49,
+          "sha256": "985b99f6ea36091f8f30326a3b0567205432783e25c8e9016243624f39894349",
+          "text": "Bitte holen Sie Ihr Fahrrad also nicht heute ab, sondern am Donnerstag ab zehn Uhr."
+        }
+      ],
+      "transcript": "af5084678a912c1dd6ef2bbe0ceab31c159bc0bf38396e734440955673676094",
+      "transcriber": "faster-whisper 1.2.1 large-v3-turbo",
+      "voices": {
+        "werkstatt": "kerstin"
+      }
+    },
+    "beispiel-hoeren-2": {
+      "made": "8d3a42fbd3d572ba7b952ac76338afac3da55935435c9907dc27b1f69c5bd98a",
+      "model": "piper-tts 1.9.2",
+      "recording": {
+        "check": {
+          "difference": 0,
+          "differences": [],
+          "missing": [],
+          "passed": true,
+          "channels": 1,
+          "heard": "und nun das wetter für das wochenende am samstag bleibt es bei uns trocken aber es ist windig und kühl höchstens zwölf grad in der nacht kommen dann von westen die wolken und am sonntag regnet es fast den ganzen tag wer einen ausflug plant sollte also lieber schon am samstag fahren und eine warme jacke mitnehmen",
+          "loudness": -18.1,
+          "peak": -2.7
+        },
+        "file": "audio/tasks/beispiel-hoeren-2.mp3",
+        "seconds": 17.89,
+        "sha256": "1473cdeced19190ac8c21cb15108f15485424124562dc283d853fd957d641a00"
+      },
+      "sentences": [
+        {
+          "check": {
+            "difference": 0,
+            "differences": [],
+            "missing": [],
+            "passed": true,
+            "channels": 1,
+            "heard": "Am Samstag bleibt es bei uns trocken, aber es ist windig und kühl, höchstens 12 Grad.",
+            "loudness": -18.2,
+            "peak": -2.8
+          },
+          "file": "audio/dictation/beispiel-hoeren-2-1.mp3",
+          "seconds": 5.6,
+          "sha256": "d5deb396905c0d5ef65dee26209b97fb850f8b6b92e5b127696ad3a36a07e66a",
+          "text": "Am Samstag bleibt es bei uns trocken, aber es ist windig und kühl, höchstens zwölf Grad."
+        },
+        {
+          "check": {
+            "difference": 0,
+            "differences": [],
+            "missing": [],
+            "passed": true,
+            "channels": 1,
+            "heard": "In der Nacht kommen dann von Westen die Wolken und am Sonntag regnet es fast den ganzen Tag.",
+            "loudness": -18.1,
+            "peak": -2.9
+          },
+          "file": "audio/dictation/beispiel-hoeren-2-2.mp3",
+          "seconds": 5.53,
+          "sha256": "63bdd297f4800eea51c89877b7e01dd057dc45ed5306886d8bcef75a1703345f",
+          "text": "In der Nacht kommen dann von Westen die Wolken, und am Sonntag regnet es fast den ganzen Tag."
+        },
+        {
+          "check": {
+            "difference": 0,
+            "differences": [],
+            "missing": [],
+            "passed": true,
+            "channels": 1,
+            "heard": "Wer einen Ausflug plant, sollte also lieber schon am Samstag fahren und eine warme Jacke mitnehmen.",
+            "loudness": -18.1,
+            "peak": -2.8
+          },
+          "file": "audio/dictation/beispiel-hoeren-2-3.mp3",
+          "seconds": 5.92,
+          "sha256": "4079cba5c3aaf8b56d1c019044cb24fa0be0390a5708d3a61cc402b2a411f9da",
+          "text": "Wer einen Ausflug plant, sollte also lieber schon am Samstag fahren und eine warme Jacke mitnehmen."
+        }
+      ],
+      "transcript": "6952b479f908d8735011af4e5a1e4a80e9dc64c499b225d546df4b664a2c5fe9",
+      "transcriber": "faster-whisper 1.2.1 large-v3-turbo",
+      "voices": {
+        "sprecher": "thorsten"
+      }
+    },
+    "beispiel-hoeren-3": {
+      "made": "6ffd9cfb9f3ecedd2a7a97056155967f90fe4cc5193e45507eaa4ba0d698b888",
+      "model": "piper-tts 1.9.2",
+      "recording": {
+        "check": {
+          "difference": 0.023,
+          "differences": [
+            "chefin → schäfin",
+            "hilfst → hörst"
+          ],
+          "missing": [],
+          "passed": true,
+          "channels": 1,
+          "heard": "Jonas, hast du kurz Zeit? Ich habe eine Bitte. Klar, meine Pause dauert noch zehn Minuten. Was ist denn los? Am Freitag habe ich die Spätschicht, aber in der Schule von meinem Sohn ist Elternabend. Könntest du mit mir tauschen? Am Freitag arbeite ich eigentlich früh. Wenn du meine Frühschicht nimmst, kann ich am Abend kommen, aber wir müssen zuerst die Schäfin fragen. Das mache ich gleich, sie ist noch im Büro. Vielen Dank, du hörst mir sehr. Kein Problem. Bring mir dafür am Montag einen Kaffee mit.",
+          "loudness": -18.2,
+          "peak": -2.7
+        },
+        "file": "audio/tasks/beispiel-hoeren-3.mp3",
+        "seconds": 33.38,
+        "sha256": "4089f4f6ca3855c13f2a5f10d4c040c846a979e925dfb17588269a0622f565c8"
+      },
+      "sentences": [],
+      "transcript": "b4e95488791a2518f544b7a5f64f91a28bfffe4d129214973467324e5820c072",
+      "transcriber": "faster-whisper 1.2.1 large-v3-turbo",
+      "voices": {
+        "mira": "kerstin-tief",
+        "jonas": "thorsten-tief"
+      }
+    }
+  },
+  "version": 1,
+  "voices": {
+    "kerstin": {
+      "gender": "female",
+      "licence": {
+        "name": "CC0-1.0",
+        "source": "Kerstin voice dataset (OHF-Voice)",
+        "url": "https://huggingface.co/rhasspy/piper-voices/blob/main/de/de_DE/kerstin/medium/MODEL_CARD"
+      },
+      "model": "de_DE-kerstin-medium",
+      "semitones": 0,
+      "tempo": 1
+    },
+    "kerstin-tief": {
+      "gender": "female",
+      "licence": {
+        "name": "CC0-1.0",
+        "source": "Kerstin voice dataset (OHF-Voice)",
+        "url": "https://huggingface.co/rhasspy/piper-voices/blob/main/de/de_DE/kerstin/medium/MODEL_CARD"
+      },
+      "model": "de_DE-kerstin-medium",
+      "semitones": -2.5,
+      "tempo": 0.95
+    },
+    "thorsten": {
+      "gender": "male",
+      "licence": {
+        "name": "CC0-1.0",
+        "source": "Thorsten-Voice dataset (Thorsten Müller)",
+        "url": "https://huggingface.co/rhasspy/piper-voices/blob/main/de/de_DE/thorsten/high/MODEL_CARD"
+      },
+      "model": "de_DE-thorsten-high",
+      "semitones": 0,
+      "tempo": 1
+    },
+    "thorsten-hell": {
+      "gender": "male",
+      "licence": {
+        "name": "CC0-1.0",
+        "source": "Thorsten-Voice dataset (Thorsten Müller)",
+        "url": "https://huggingface.co/rhasspy/piper-voices/blob/main/de/de_DE/thorsten/high/MODEL_CARD"
+      },
+      "model": "de_DE-thorsten-high",
+      "semitones": 2,
+      "tempo": 1.04
+    },
+    "thorsten-tief": {
+      "gender": "male",
+      "licence": {
+        "name": "CC0-1.0",
+        "source": "Thorsten-Voice dataset (Thorsten Müller)",
+        "url": "https://huggingface.co/rhasspy/piper-voices/blob/main/de/de_DE/thorsten/high/MODEL_CARD"
+      },
+      "model": "de_DE-thorsten-high",
+      "semitones": -2.5,
+      "tempo": 0.95
+    }
+  }
+}

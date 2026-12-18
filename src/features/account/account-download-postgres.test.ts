@@ -65,6 +65,7 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
       'aiConsents',
       'aiUsage',
       'examAttempts',
+      'examDictations',
       'examProfile',
       'examSubmissions',
       'exerciseResults',
@@ -132,6 +133,7 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
       expect.objectContaining({ day: '2026-12-01T00:00:00.000Z', kind: 'paper', sprechen: 74.5 }),
       expect.objectContaining({ answeredAt: { 0: 1, 1: 2 }, answers: { 0: 'a', 1: 'x' }, kind: 'items', mode: 'exam', part: 'lesen-2', results: { 0: true, 1: false }, task: content.examTask }),
     ])
+    expect(data.examDictations).toEqual([expect.objectContaining({ given: 'Diktat von own-learner@example.com', isRight: false, sentence: 1, task: content.examTask })])
     // The title of an exam task may tell what happens in it, and an attempt can still be open.
     expect(JSON.stringify(data)).not.toContain('Alle finden einen Kurs')
     expect(data.voiceSamples).toEqual([expect.objectContaining({ agreedAt: at, seconds: 61, sentAt: at, step: 'read-aloud' })])
@@ -161,6 +163,8 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
       // An exercise result's attempts and what was done for the exam, not the login's.
       'attempts',
       'examAttempts',
+      // Which sentence a dictation was of, not a login's.
+      'sentenceHash',
       // What an AI request took, not a login's.
       'inputTokens',
       'outputTokens',

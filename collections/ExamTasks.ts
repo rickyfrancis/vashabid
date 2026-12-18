@@ -16,7 +16,7 @@ import { importedExamTasks } from '../src/lib/exam-import/imported-exam'
 import { canAccessAdminPanel, isAdmin, isAdminOrEditor } from '../src/lib/payload/access'
 import { contentVersions } from '../src/lib/payload/fields'
 import { enforceEditorDrafts } from './hooks/content'
-import { enforceExamTaskPublication, markExamTaskRestoredAsDraft } from './hooks/exam-tasks'
+import { enforceExamTaskPublication, markExamTaskRestoredAsDraft, removeExamTaskDictations } from './hooks/exam-tasks'
 import { createEditedFlagHook } from './hooks/imported'
 import { importedSidebar } from './imported-sidebar'
 
@@ -312,6 +312,7 @@ export const ExamTasks: CollectionConfig = {
   ],
   hooks: {
     beforeChange: [createEditedFlagHook(importedExamTasks)],
+    beforeDelete: [removeExamTaskDictations],
     beforeOperation: [enforceEditorDrafts, markExamTaskRestoredAsDraft],
     beforeValidate: [enforceExamTaskPublication],
   },

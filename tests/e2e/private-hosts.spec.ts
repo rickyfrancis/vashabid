@@ -11,6 +11,10 @@ import { SITE_PAGES } from './support/site-pages'
 const FOR_OTHERS = [
   'exam',
   'exam/practise',
+  'exam/practise/dictation',
+  'exam/practise/dictation/1',
+  'exam/practise/listening/1',
+  'exam/practise/listening/attempt/1',
   'exam/practise/reading/1',
   'exam/practise/reading/attempt/1',
   'exam/practise/speaking/[task]',

@@ -15,6 +15,8 @@ import { Examples } from './collections/Examples'
 import { ExamProfiles } from './collections/ExamProfiles'
 import { ExamAttempts } from './collections/ExamAttempts'
 import { ExamSubmissions } from './collections/ExamSubmissions'
+import { ExamAudio } from './collections/ExamAudio'
+import { ExamDictations } from './collections/ExamDictations'
 import { ExamForms } from './collections/ExamForms'
 import { ExamPhrases } from './collections/ExamPhrases'
 import { ExamListEntries } from './collections/ExamListEntries'
@@ -114,6 +116,8 @@ const config = buildConfig({
     Scenarios,
     ExamTasks,
     ExamForms,
+    ExamAudio,
+    ExamDictations,
     ExamPhrases,
     ExamListEntries,
     Feedback,

@@ -58,3 +58,6 @@ next-env.d.ts
 
 # Uploaded images, where MEDIA_DIR is not set
 /media/
+
+# Python bytecode, e.g. of the exam audio tool
+__pycache__/

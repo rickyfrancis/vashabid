@@ -105,7 +105,34 @@ export const minutesUnderExamConditions: Partial<Record<ExamPart, number>> = {
 /** The last answer is on its way when the time ends, and the page's clock ends a moment before the server's. */
 export const GRACE_MS = 5000
 
-export function deadlineFor(part: ExamPart, begun: Date): Date {
+/**
+ * Hören under exam conditions (#146), as the maintainer decided: 10 seconds to read each item before its text and 10 to
+ * answer after it. The exam plays every text once.
+ */
+export const SECONDS_TO_READ_AN_ITEM = 10
+export const SECONDS_TO_ANSWER_AN_ITEM = 10
+/** The items of a listening task, by part: the time to read and to answer follows from them. */
+export const listeningItems: Partial<Record<ExamPart, number>> = { 'hoeren-1': 1, 'hoeren-2': 1, 'hoeren-3': 2, 'hoeren-4': 3 }
+
+export interface ListeningTime {
+  answeringMs: number
+  readingMs: number
+  recordingMs: number
+}
+
+export function listeningTime(part: ExamPart, recordingSeconds: number): ListeningTime {
+  const items = listeningItems[part]
+  if (items === undefined) throw new Error(`${part} is no part of Hören`)
+  return { answeringMs: items * SECONDS_TO_ANSWER_AN_ITEM * 1000, readingMs: items * SECONDS_TO_READ_AN_ITEM * 1000, recordingMs: Math.round(recordingSeconds * 1000) }
+}
+
+/** The end under exam conditions: the minutes of a reading task, or for a listening task its reading, recording and answering time. */
+export function deadlineFor(part: ExamPart, begun: Date, recordingSeconds?: number): Date {
+  if (listeningItems[part] !== undefined) {
+    if (recordingSeconds === undefined) throw new Error(`A listening task's time needs the length of its recording`)
+    const { answeringMs, readingMs, recordingMs } = listeningTime(part, recordingSeconds)
+    return new Date(begun.getTime() + readingMs + recordingMs + answeringMs)
+  }
   const minutes = minutesUnderExamConditions[part]
   if (minutes === undefined) throw new Error(`No time under exam conditions for ${part}`)
   return new Date(begun.getTime() + minutes * 60_000)

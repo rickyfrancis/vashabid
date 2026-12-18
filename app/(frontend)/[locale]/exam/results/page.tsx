@@ -4,6 +4,7 @@ import { requireFeature } from '@/features/account-features/require-feature.serv
 import { PayloadExamAttempts } from '@/features/exam-area/attempts-repository'
 import { siteDay } from '@/features/exam-area/days'
 import { examPageMetadata } from '@/features/exam-area/page.server'
+import { listeningServiceFor } from '@/features/exam-area/listening/service'
 import { readingServiceFor } from '@/features/exam-area/reading/service'
 import { ResultsPageContent } from '@/features/exam-area/results/results-page-content'
 import type { Locale } from '@/features/i18n/types'
@@ -15,6 +16,10 @@ export const generateMetadata = ({ params }: ResultsPageProps): Promise<Metadata
 export default async function ExamResultsPage() {
   const { user } = await requireFeature('exam')
   const now = new Date()
-  const [papers, { firstTry }] = await Promise.all([new PayloadExamAttempts(user).findPapers(), readingServiceFor(user).items.overview(now)])
-  return <ResultsPageContent papers={papers} reading={firstTry} today={siteDay(now)} />
+  const [papers, reading, listening] = await Promise.all([
+    new PayloadExamAttempts(user).findPapers(),
+    readingServiceFor(user).items.overview(now),
+    listeningServiceFor(user).items.overview(now),
+  ])
+  return <ResultsPageContent listening={listening.firstTry} papers={papers} reading={reading.firstTry} today={siteDay(now)} />
 }

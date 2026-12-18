@@ -116,6 +116,12 @@ export const ExamAttempts: CollectionConfig = {
         { name: 'finishedAt', type: 'date', admin: { description: 'Empty while the learner is at it.' }, label: 'Finished' },
       ],
     },
+    {
+      name: 'playedAt',
+      type: 'date',
+      admin: { condition: isOnScreen, description: 'Hören: when the recording began to play. Under exam conditions it plays once.' },
+      label: 'Recording played',
+    },
     { name: 'asked', type: 'json', admin: { condition: isOnScreen, description: 'The items asked, by their place from 0.' }, label: 'Items' },
     { name: 'answers', type: 'json', admin: { condition: isOnScreen, description: 'The answers given, by item.' }, label: 'Answers' },
     {
