@@ -131,7 +131,7 @@ export class PayloadMocks {
         if (open[0]) return { kind: 'open' as const, mock: Number(open[0].id) }
         const { rows } = await tx.execute(sql`
           INSERT INTO "exam_attempts" ("learner_id", "kind", "form_id", "section", "section_started_at", "deadline", "started_at", "day", "attempt_number",
-            "form_tasks", "on_paper", "played", "answers", "answered_at", "updated_at", "created_at")
+            "form_tasks", "played", "answers", "answered_at", "updated_at", "created_at")
           SELECT ${this.learnerId}, 'mock', ${form}, ${section}, ${now.toISOString()}::timestamptz, ${deadline.toISOString()}::timestamptz,
             ${now.toISOString()}::timestamptz, ${storedDay(siteDay(now))}::timestamptz, count(*) + 1, ${JSON.stringify(tasks)}::jsonb, '[]'::jsonb,
             '{}'::jsonb, '{}'::jsonb, now(), now()

@@ -2422,6 +2422,29 @@
       "download": "Download the letter",
       "downloading": "Preparing…",
       "failed": "The file could not be made. Please try again."
+    },
+    "speaking": {
+      "metadataTitle": "Sprechen with a partner",
+      "partOf": "Part {number, number} of {total, number}:",
+      "sheetTitle": "The points of Sprechen",
+      "sheetIntro": "The partner gives the points, as an examiner would: for each step how well its task was done, then for the whole of Sprechen. Half points are allowed.",
+      "upTo": "0 to {max, number} points",
+      "criteria": {
+        "1A": "Task of part 1A (Aufgabenbewältigung)",
+        "1B": "Task of part 1B (Aufgabenbewältigung)",
+        "2A": "Task of part 2A (Aufgabenbewältigung)",
+        "2B": "Task of part 2B (Aufgabenbewältigung)",
+        "3": "Task of part 3 (Aufgabenbewältigung)",
+        "correctness": "Grammar (Korrektheit)",
+        "fluency": "Fluency (Flüssigkeit)",
+        "pronunciation": "Pronunciation (Aussprache)",
+        "vocabulary": "Words (Wortschatz)"
+      },
+      "save": "Save the points",
+      "saving": "Saving…",
+      "invalid": "Enter points for every line, each from 0 up to its highest, in steps of half a point.",
+      "link": "Do Sprechen with a partner",
+      "linkIntro": "About 16 minutes for two people at one device: parts 1, 2 and 3 in order, without time to prepare. Then the partner gives the points."
     }
   },
   "ExamDictation": {

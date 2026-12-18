@@ -3,7 +3,7 @@ import 'server-only'
 import type { Payload } from 'payload'
 
 import type { SessionUser } from '@/features/auth/types'
-import { levelAreaPoints, type schreibenCriteria } from '@/features/exam/scoring'
+import { levelAreaPoints, sprechenCriteria, sprechenPoints, type schreibenCriteria, type SprechenPoints } from '@/features/exam/scoring'
 import { ExamService } from '@/features/exam/service'
 import type { ExamTaskView, ExamTaskWithAnswers } from '@/features/exam/types'
 import type { AiService } from '@/lib/ai'
@@ -21,6 +21,10 @@ import type { HandInResult, SaveResult, WritingView } from '../writing/types'
 import { mockClock } from './clock.server'
 import type { PrintForm, PrintLetter, PrintTask } from './printables'
 import { proofOf } from './proof'
+import { isSpeakingPart } from '../speaking/run'
+import { SpeakingTaskRepository } from '../speaking/repository'
+import { toSpeakingView } from '../speaking/service'
+import type { SpeakingTaskView } from '../speaking/types'
 import { PayloadMocks, type SectionEnd, type StoredMock } from './repository'
 import { cleanMockChanges, hoerenRun, isWholeForm, mockSections, nextSection, numberedItems, sectionMs, sectionOf, type MockSection, type NumberedItem } from './rules'
 import type { MockFormListing, MockItem, MockLetterTask, MockListed, MockResultView, MockSheet, MockSectionView, MockTask, MockView, SchreibenScore, Unavailable } from './types'
@@ -63,6 +67,7 @@ export class MockService {
     private readonly writing: WritingService,
     private readonly letters: SubmissionRepository,
     private readonly clock: MockClock,
+    private readonly speakingTasks: SpeakingTaskRepository,
   ) {}
 
   /** The forms, each with whether it can be taken, and the mock that is open. */
@@ -225,6 +230,30 @@ export class MockService {
       hasSchreiben: tasks.some(({ task }) => task.part === 'schreiben'),
       items: items.map(({ item, number: numbered, part, targets }) => ({ choices: acceptedAnswers(item, { part, targets }), number: numbered, part })),
     }
+  }
+
+  /** Sprechen with a partner (#151): the form's speaking tasks in order (part 2 has A's and B's), once the written exam is closed. */
+  async speaking(id: unknown, now: Date): Promise<null | SpeakingTaskView[]> {
+    const mock = isId(id) ? await this.catchUp(id, now) : null
+    if (!mock || mock.finishedAt === null) return null
+    const tasks = (await this.tasksOf(mock)).filter(({ task }) => isSpeakingPart(task.part)).sort((a, b) => a.task.part.localeCompare(b.task.part))
+    const views = await Promise.all(tasks.map(async (each) => toSpeakingView(each, each.task.part === 'sprechen-2' ? await this.speakingTasks.findPhoto(each.task.id, { inForm: true }) : null)))
+    return views.flatMap((view) => (view ? [view] : []))
+  }
+
+  /** The points of Sprechen by the official criteria, as the partner or examiner gave them; false if one is not valid. */
+  async rateSprechen(id: unknown, sheet: unknown): Promise<boolean> {
+    if (typeof sheet !== 'object' || sheet === null) return false
+    const given = sheet as Record<string, unknown>
+    const points = Object.fromEntries(Object.keys(sprechenCriteria).map((criterion) => [criterion, given[criterion]])) as SprechenPoints
+    let total: number
+    try {
+      if (Object.values(points).some((each) => typeof each !== 'number')) return false
+      total = sprechenPoints(points)
+    } catch {
+      return false
+    }
+    return this.typePoints(id, 'sprechen', total)
   }
 
   /** A form as its files to print need it (#151): the tasks of Hören, Lesen and Schreiben, the answer sheet and the key. */
@@ -444,6 +473,7 @@ export class MockService {
       attemptNumber: mock.attemptNumber,
       day: mock.day,
       form,
+      hasSprechen: tasks.some(({ task }) => isSpeakingPart(task.part)),
       id: mock.id,
       isWhole,
       items,
@@ -516,5 +546,6 @@ export function mockServiceFor(
     writingServiceFor(writer, { ai, gradeSoon, payload }),
     new SubmissionRepository(learner, payload),
     clock,
+    new SpeakingTaskRepository(payload),
   )
 }

@@ -405,4 +405,26 @@ describe.skipIf(!process.env.DATABASE_URL)('mock exams (real Postgres)', () => {
     await takeWritten(service, mock, now, 0)
     expect((await service.printable(1, later(now, minutes(200))))?.key).toHaveLength(45)
   })
+
+  test('Sprechen with a partner: the parts of the form in order once the written exam is closed, then points per criterion', async () => {
+    const { now, service } = await fresh()
+    const mock = await begin(service, now)
+    expect(await service.speaking(mock, now)).toBeNull()
+    await takeWritten(service, mock, now, 33)
+
+    const parts = await service.speaking(mock, later(now, minutes(10)))
+    // Part 2 has a task for A and one for B, each with its own photo.
+    expect(parts?.map(({ part }) => part)).toEqual(['sprechen-1', 'sprechen-2', 'sprechen-2', 'sprechen-3'])
+    expect(Object.keys(parts?.[0].examiner ?? {}).length).toBeGreaterThan(0)
+    // What a partner could say stays out of the exam.
+    expect(JSON.stringify(parts)).not.toMatch(/"partner"/)
+
+    const sheet = { '1A': 4, '1B': 4, '2A': 8, '2B': 7.5, '3': 15, correctness: 11, fluency: 8, pronunciation: 8, vocabulary: 10 }
+    expect(await service.rateSprechen(mock, { ...sheet, '1A': 6 })).toBe(false)
+    expect(await service.rateSprechen(mock, { ...sheet, '1A': undefined })).toBe(false)
+    expect(await service.rateSprechen(mock, sheet)).toBe(true)
+    const result = resultOf(await service.view(mock, later(now, minutes(20))))
+    expect(result.sprechen).toBe(75.5)
+    expect(result.result?.areas.sprechen).toMatchObject({ level: 'B1', points: 75.5 })
+  })
 })

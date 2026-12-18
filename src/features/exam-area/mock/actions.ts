@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 
 import { requireFeature } from '@/features/account-features/require-feature.server'
+import { sprechenCriteria } from '@/features/exam/scoring'
 import { redirect } from '@/features/i18n/navigation'
 import { defaultLocale, isLocale } from '@/features/i18n/types'
 import { kindOf } from '@/lib/error-kind'
@@ -51,4 +52,22 @@ export async function typeSheetMarks(form: number, locale: string, _previous: { 
   if (typed.kind !== 'typed') return { kind: 'failed' }
   revalidatePath('/[locale]/exam/results', 'page')
   return redirect({ href: `/exam/mock/${typed.mock}`, locale: isLocale(locale) ? locale : defaultLocale })
+}
+
+/** `values`: what was typed, so that a sheet that is refused keeps it. */
+export type SprechenSheetState = { status: 'idle' } | { status: 'invalid'; values: Record<string, string> }
+
+/** The points of Sprechen by the official criteria, each typed in (#151); then the result of the mock. */
+export async function rateMockSprechen(mock: number, locale: string, _previous: SprechenSheetState, form: FormData): Promise<SprechenSheetState> {
+  const { user } = await requireFeature('exam')
+  const values = Object.fromEntries(Object.keys(sprechenCriteria).map((criterion) => [criterion, String(form.get(criterion) ?? '')]))
+  const sheet = Object.fromEntries(
+    Object.entries(values).map(([criterion, value]) => {
+      const typed = latinDigits(value.trim())
+      return [criterion, /^\d{1,2}(?:[.,]\d)?$/.test(typed) ? Number(typed.replace(',', '.')) : null]
+    }),
+  )
+  if (!(await mockServiceFor(user).rateSprechen(mock, sheet))) return { status: 'invalid', values }
+  revalidatePath('/[locale]/exam/results', 'page')
+  return redirect({ href: `/exam/mock/${mock}`, locale: isLocale(locale) ? locale : defaultLocale })
 }

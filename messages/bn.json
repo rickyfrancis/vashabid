@@ -2422,6 +2422,29 @@
       "download": "চিঠিটি ডাউনলোড করুন",
       "downloading": "তৈরি হচ্ছে…",
       "failed": "ফাইলটি তৈরি করা যায়নি। আবার চেষ্টা করুন।"
+    },
+    "speaking": {
+      "metadataTitle": "সঙ্গীর সঙ্গে Sprechen",
+      "partOf": "{total, number}টির মধ্যে {number, number} নম্বর অংশ:",
+      "sheetTitle": "Sprechen-এর নম্বর",
+      "sheetIntro": "সঙ্গী একজন পরীক্ষকের মতো নম্বর দেবেন: প্রতিটি ধাপের কাজ কতটা ভালো হয়েছে, তারপর পুরো Sprechen-এর জন্য। অর্ধেক নম্বরও দেওয়া যায়।",
+      "upTo": "০ থেকে {max, number} নম্বর",
+      "criteria": {
+        "1A": "অংশ 1A-এর কাজ (Aufgabenbewältigung)",
+        "1B": "অংশ 1B-এর কাজ (Aufgabenbewältigung)",
+        "2A": "অংশ 2A-এর কাজ (Aufgabenbewältigung)",
+        "2B": "অংশ 2B-এর কাজ (Aufgabenbewältigung)",
+        "3": "অংশ 3-এর কাজ (Aufgabenbewältigung)",
+        "correctness": "ব্যাকরণ (Korrektheit)",
+        "fluency": "সাবলীলতা (Flüssigkeit)",
+        "pronunciation": "উচ্চারণ (Aussprache)",
+        "vocabulary": "শব্দভান্ডার (Wortschatz)"
+      },
+      "save": "নম্বর সংরক্ষণ করুন",
+      "saving": "সংরক্ষণ হচ্ছে…",
+      "invalid": "প্রতিটি লাইনে নম্বর লিখুন, প্রতিটি ০ থেকে তার সর্বোচ্চ পর্যন্ত, অর্ধেক নম্বরের ধাপে।",
+      "link": "সঙ্গীর সঙ্গে Sprechen করুন",
+      "linkIntro": "এক ডিভাইসে দুজনের জন্য প্রায় ১৬ মিনিট: অংশ ১, ২ আর ৩ পরপর, প্রস্তুতির সময় ছাড়া। তারপর সঙ্গী নম্বর দেবেন।"
     }
   },
   "ExamDictation": {

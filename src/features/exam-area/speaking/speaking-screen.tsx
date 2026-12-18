@@ -18,13 +18,22 @@ import { useArrival } from './use-arrival'
 import { useScreenOn } from './use-screen-on'
 import { useSpeakingRun } from './use-speaking-run'
 
-type Names = Record<Exclude<Speaker, 'both'>, string>
+export type Names = Record<Exclude<Speaker, 'both'>, string>
+
+/** A part of the speaking exam of a mock (#151): no possible answers, nothing kept as practice, and then the next part. */
+export interface InMock {
+  /** Part 2 of the exam: B's own task, with B's photo. */
+  forB?: SpeakingTaskView
+  id: number
+  names: Names
+  onFinished: (names: Names) => void
+}
 type Kept = 'failed' | 'saved' | 'saving' | 'signed-out'
 
 /** One speaking task for two people at one device (#136). Their names and what they say stay here. */
-export function SpeakingScreen({ nextTaskId, task }: { nextTaskId: null | number; task: SpeakingTaskView }) {
+export function SpeakingScreen({ mock, nextTaskId, task }: { mock?: InMock; nextTaskId: null | number; task: SpeakingTaskView }) {
   const t = useTranslations('ExamSpeaking')
-  const [names, setNames] = useState<Names>({ A: '', B: '' })
+  const [names, setNames] = useState<Names>(mock?.names ?? { A: '', B: '' })
   const [kept, setKept] = useState<Kept>('saving')
   const [isAgain, setIsAgain] = useState(false)
   const { back, begin, end, isRunning, left, next, pause, run, start } = useSpeakingRun(task.part)
@@ -44,15 +53,17 @@ export function SpeakingScreen({ nextTaskId, task }: { nextTaskId: null | number
   }
 
   function goOn() {
+    const isLast = run && run.index === run.steps.length - 1
+    if (isLast && mock) return mock.onFinished(names)
     next()
-    if (run && run.index === run.steps.length - 1) void keep()
+    if (isLast) void keep()
   }
 
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm font-semibold text-muted" lang="de">{examParts[task.part].label}</p>
-        <Link className={buttonStyles({ size: 'sm', variant: 'ghost' })} href="/exam/practise">
+        <Link className={buttonStyles({ size: 'sm', variant: 'ghost' })} href={mock ? `/exam/mock/${mock.id}` : '/exam/practise'}>
           <X aria-hidden="true" size={16} />
           {t('leave')}
         </Link>
@@ -64,7 +75,7 @@ export function SpeakingScreen({ nextTaskId, task }: { nextTaskId: null | number
 
       {run && step ? (
         <>
-          <StepView isRunning={isRunning} key={run.index} left={left} nameOf={nameOf} number={run.index + 1} step={step} task={task} total={run.steps.length} />
+          <StepView inMock={mock !== undefined} isRunning={isRunning} key={run.index} left={left} nameOf={nameOf} number={run.index + 1} step={step} task={step.speaker === 'B' && mock?.forB ? mock.forB : task} total={run.steps.length} />
           <Controls isRunning={isRunning} key={`controls-${run.index}`} left={left} onBack={back} onNext={goOn} onPause={pause} onStart={start} run={run} />
         </>
       ) : null}
@@ -184,7 +195,8 @@ function clockOf(ms: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
-function StepView({ isRunning, left, nameOf, number, step, task, total }: {
+function StepView({ inMock, isRunning, left, nameOf, number, step, task, total }: {
+  inMock: boolean
   isRunning: boolean
   left: number
   nameOf: (person: 'A' | 'B') => string
@@ -228,7 +240,7 @@ function StepView({ isRunning, left, nameOf, number, step, task, total }: {
 
       <p className="text-lg leading-8">{t(`stages.${stage}`)}</p>
       <TaskSheet task={task} />
-      <PossibleAnswers stage={stage} task={task.id} />
+      {inMock ? null : <PossibleAnswers stage={stage} task={task.id} />}
     </div>
   )
 }

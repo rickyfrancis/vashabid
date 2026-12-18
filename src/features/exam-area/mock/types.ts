@@ -103,6 +103,8 @@ export interface MockResultView {
   attemptNumber: number
   day: string
   form: { number: number; title: string }
+  /** Whether the form has the tasks of Sprechen, to do with a partner. */
+  hasSprechen: boolean
   id: number
   /** Only a whole form's points come to levels. */
   isWhole: boolean

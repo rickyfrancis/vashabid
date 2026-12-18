@@ -15,6 +15,7 @@ import type { MockResultView } from './types'
  */
 export function MockResult({ result }: { result: MockResultView }) {
   const t = useTranslations('ExamMock.result')
+  const speaking = useTranslations('ExamMock.speaking')
   const reading = useTranslations('ExamReading')
   const format = useFormatter()
   const { form, id, isWhole, items, letter, points, schreiben } = result
@@ -45,6 +46,12 @@ export function MockResult({ result }: { result: MockResultView }) {
       </Card>
 
       {schreiben.kind === 'open' || schreiben.kind === 'typed' || schreiben.kind === 'not-written' ? <PointsForm area="schreiben" mock={id} points={schreiben.kind === 'typed' ? schreiben.points : null} /> : null}
+      {result.hasSprechen && result.sprechen === null ? (
+        <Card className="space-y-3 p-4">
+          <p className="leading-7">{speaking('linkIntro')}</p>
+          <Link className={buttonStyles({ className: 'w-full', size: 'lg' })} href={`/exam/mock/${id}/speaking`}>{speaking('link')}</Link>
+        </Card>
+      ) : null}
       <PointsForm area="sprechen" mock={id} points={result.sprechen} />
 
       <section aria-labelledby="review-title" className="space-y-4">

@@ -37,14 +37,15 @@ export class SpeakingTaskRepository {
   }
 
   /** The photo with its size, which the site's image component needs and `ExamService` does not give. */
-  async findPhoto(id: number): Promise<HookImage | null> {
+  async findPhoto(id: number, { inForm = false } = {}): Promise<HookImage | null> {
     const { docs } = await (await this.payload()).find({
       collection: 'exam-tasks',
       depth: 1,
       limit: 1,
       overrideAccess: true,
       select: { photo: true },
-      where: { and: [{ id: { equals: id } }, forPractice] },
+      // A mock exam (#151) shows the tasks of its form, which are not for practice.
+      where: { and: [{ id: { equals: id } }, inForm ? { _status: { equals: 'published' } } : forPractice] },
     })
     return toHookImage(docs[0]?.photo)
   }

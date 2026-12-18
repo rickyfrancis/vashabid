@@ -18,6 +18,7 @@ const result: MockResultView = {
   attemptNumber: 1,
   day: '2026-06-01',
   form: { number: 99, title: 'Übungssatz 99' },
+  hasSprechen: true,
   id: 7,
   isWhole: true,
   items: [
