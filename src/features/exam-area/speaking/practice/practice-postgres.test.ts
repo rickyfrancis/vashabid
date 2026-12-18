@@ -264,7 +264,8 @@ describe.skipIf(!process.env.DATABASE_URL)('speaking practice with recordings (r
       const { id } = await begun(service)
       await record(service, id, 0)
       const recordingNow = async () => (await service.open(partOne()))!.answer!.steps[0].recording!
-      for (const change of [{ features: ['ai'] }, { accountStatus: 'suspended' }] as const) {
+      const changes: { accountStatus?: 'suspended'; features?: ('ai' | 'exam')[] }[] = [{ features: ['ai'] }, { accountStatus: 'suspended' }]
+      for (const change of changes) {
         await payload.update({ collection: 'users', data: change, id: learner.id, overrideAccess: true })
         await transcriber().work()
         expect((await recordingNow()).transcription).toBe('waiting')
