@@ -1585,7 +1585,13 @@
       "errorExamDate": "Enter a date that exists, or leave it empty.",
       "errorMinutesPerDay": "Enter a whole number from {min, number} to {max, number}, or leave it empty.",
       "withMore": "With more time also:",
-      "needs": "{entry}, from {minutes, number} min"
+      "needs": "{entry}, from {minutes, number} min",
+      "mock": {
+        "title": "A mock exam this week",
+        "why": "The whole written exam under exam conditions shows how far you are. It is a suggestion, apart from today's minutes.",
+        "take": "Take a mock exam",
+        "skip": "Skip this time"
+      }
     },
     "practise": {
       "title": "Practise",

@@ -4,6 +4,7 @@ import { isDeepStrictEqual } from 'node:util'
 
 import { daysLeft, siteDay, type Day } from './days'
 import { DEFAULT_MINUTES_PER_DAY } from './minutes'
+import { isMockSuggested } from './mock-rhythm'
 import { leftOut, planDay, planKinds, shownKinds, type DayBasis, type PlanEntry, type PlanGaps, type PlanKind } from './plan'
 import { isDay, type ExamProfileInput } from './profile-input'
 import type { PayloadExamProfiles, StoredExamProfile, StoredPlan } from './profile-repository'
@@ -21,6 +22,8 @@ export interface TodayView {
   leftOut: { kind: PlanKind; minutes: number }[]
   /** The minutes today's plan may take. */
   minutes: number
+  /** Whether a mock exam is suggested today (#161), apart from the plan. */
+  mock: boolean
   /** When there are cards to review: now, from that time on (ISO), or not any more today. */
   nextCards: 'now' | null | string
   profile: ExamProfileInput
@@ -41,6 +44,8 @@ export interface DaySource {
   lesen(kept: DayBasis['lesen']): Promise<DayBasis['lesen']>
   /** The test "Leben in Deutschland" on that day (#152). */
   lid(day: Day): Promise<DayBasis['lid']>
+  /** The day the latest mock exam was begun (#151), if any. */
+  lastMock(): Promise<Day | null>
   /** When there are cards to review, until that day ends. */
   nextCards(now: Date, day: Day): Promise<'now' | Date | null>
   readingBatch(kept: DayBasis['readingBatch']): Promise<DayBasis['readingBatch']>
@@ -65,7 +70,7 @@ export class TodayService {
 
   async today(now: Date): Promise<TodayView> {
     const day = siteDay(now)
-    const { planned, ...profile } = await this.planOf(day)
+    const { mockSkipped, planned, ...profile } = await this.planOf(day)
     const { basis, held, shortDay, shown, ticked } = planned
     const usual = profile.minutesPerDay ?? DEFAULT_MINUTES_PER_DAY
     const entries = planDay({ basis, day, held, minutes: usual, shortDay, shown })
@@ -78,6 +83,7 @@ export class TodayService {
       entries: entries.map((entry) => ({ ...entry, ticked: ticked.includes(entry.kind) })),
       leftOut: leftOut(basis, entries),
       minutes: shortDay ? Math.floor(usual / 2) : usual,
+      mock: isMockSuggested({ examDate: profile.examDate, lastMock: await this.source.lastMock(), skipped: mockSkipped, today: day }),
       nextCards: basis.cards > 0 ? nextMinute(await this.source.nextCards(now, day)) : null,
       profile,
       shortDay,
@@ -128,6 +134,11 @@ export class TodayService {
   /** Ticks an entry of that day off, or back. Of a day that is over nothing is kept any more. */
   async tick(day: unknown, kind: unknown, ticked: boolean): Promise<void> {
     if (isDay(day) && planKinds.includes(kind as PlanKind)) await this.profiles.tick(day, kind as PlanKind, ticked)
+  }
+
+  /** Skips today's suggested mock exam (#161); it comes again on its rhythm. */
+  async skipMock(day: unknown): Promise<void> {
+    if (isDay(day)) await this.profiles.skipMock(day)
   }
 
   async setShortDay(day: unknown, shortDay: boolean): Promise<void> {

@@ -7,7 +7,7 @@ import enMessages from '../../../messages/en.json'
 import { TodayPageContent } from './today-page-content'
 import type { TodayView } from './today-service'
 
-const { actions } = vi.hoisted(() => ({ actions: { saveExamProfile: vi.fn(), setShortDay: vi.fn(), tickPlanEntry: vi.fn() } }))
+const { actions } = vi.hoisted(() => ({ actions: { saveExamProfile: vi.fn(), setShortDay: vi.fn(), skipMockExam: vi.fn(), tickPlanEntry: vi.fn() } }))
 vi.mock('./today-actions', () => actions)
 vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => (
@@ -29,6 +29,7 @@ const today: TodayView = {
     { href: '/exam/practise/writing/4', kind: 'writing', minutes: 30, ticked: false },
   ],
   minutes: 120,
+  mock: false,
   nextCards: 'now',
   profile: { examDate: '2026-06-11', focus: true, minutesPerDay: null },
   shortDay: false,
@@ -178,5 +179,25 @@ describe('the page Today (#136)', () => {
   test('speaks Bangla, with the German name of the topic', () => {
     show({}, 'bn')
     expect(screen.getByRole('link', { name: 'ব্যাকরণ: Adjektivendungen' })).toBeVisible()
+  })
+})
+
+describe('a suggested mock exam (#161)', () => {
+  test('stands apart from the plan, leads to the mock exams and can be skipped', async () => {
+    show({ mock: true })
+    const suggestion = screen.getByRole('region', { name: 'A mock exam this week' })
+    expect(within(suggestion).getByRole('link', { name: 'Take a mock exam' })).toHaveAttribute('href', '/exam/mock')
+    await act(async () => void fireEvent.click(within(suggestion).getByRole('button', { name: 'Skip this time' })))
+    expect(actions.skipMockExam).toHaveBeenCalledWith('2026-06-01')
+  })
+
+  test('is not there without a suggestion', () => {
+    show()
+    expect(screen.queryByRole('region', { name: 'A mock exam this week' })).toBeNull()
+  })
+
+  test('in Bangla', () => {
+    show({ mock: true }, 'bn')
+    expect(screen.getByRole('region', { name: 'এই সপ্তাহে একটি মক পরীক্ষা' })).toBeVisible()
   })
 })

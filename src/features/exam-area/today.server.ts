@@ -10,6 +10,7 @@ import { PayloadMistakeCards } from '@/features/learning/mistake-cards'
 import { reviewForSession } from '@/features/learning/review.server'
 import { ReadingSentenceRepository } from '@/features/reading/repository'
 import { getShadowingSentences } from '@/features/shadowing/shadowing.server'
+import { PayloadExamAttempts } from './attempts-repository'
 import { dayNumber, endOfSiteDay, type Day } from './days'
 import { PayloadLidCatalogue } from './lid/catalogue-repository'
 import { listeningServiceFor } from './listening/service'
@@ -103,6 +104,7 @@ export const sourceFor = (session: Session): DaySource => ({
   grammar: (kept) => grammarFor(session, kept),
   hoeren: (kept) => listeningServiceFor(session.user).items.suggestion(new Date(), kept),
   lesen: (kept) => readingServiceFor(session.user).items.suggestion(new Date(), kept),
+  lastMock: () => new PayloadExamAttempts(session.user).latestMockDay(),
   lid: (day) => lidFor(session, day),
   nextCards,
   readingBatch: batchToRead,

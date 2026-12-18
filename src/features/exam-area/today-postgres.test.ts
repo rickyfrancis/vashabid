@@ -22,10 +22,11 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
   const articles = { name: 'Artikel', slug: 'articles' }
   const perfect = { name: 'Perfekt', slug: 'perfect' }
   /** What there is to do now; `gone` are the topics and tasks that are no longer there. */
-  let there: DayBasis & { gone: (number | string)[]; nextCards: 'now' | Date | null }
+  let there: DayBasis & { gone: (number | string)[]; lastMock?: null | string; nextCards: 'now' | Date | null }
   const source: DaySource = {
     cards: vi.fn(async () => there.cards),
     gaps: vi.fn(async () => there.gaps ?? {}),
+    lastMock: async () => there.lastMock ?? null,
     grammar: async (kept) => (kept && !there.gone.includes(kept.slug) ? kept : there.grammar),
     hoeren: vi.fn(async (kept) => (kept && !there.gone.includes(kept.id) ? kept : there.hoeren)),
     lesen: vi.fn(async (kept) => (kept && !there.gone.includes(kept.id) ? kept : there.lesen)),
@@ -104,6 +105,24 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
     expect(await minutes(new Date('2026-06-01T20:00:00Z'))).toEqual(before)
     const next = await minutes(tuesday)
     expect([next.lesen, next.hoeren > 20]).toEqual([10, true])
+  })
+
+  test('a mock exam is suggested on its rhythm, and can be skipped (#161)', async () => {
+    const service = serviceOf(learner)
+    expect((await service.today(monday)).mock).toBe(false)
+    await service.saveProfile({ examDate: '2026-06-29', focus: true, minutesPerDay: null })
+    expect((await service.today(monday)).mock).toBe(true)
+    there.lastMock = '2026-05-30'
+    expect((await service.today(monday)).mock).toBe(false)
+    there.lastMock = null
+    await service.skipMock('2026-06-01')
+    expect((await service.today(monday)).mock).toBe(false)
+    expect((await service.today(new Date('2026-06-08T10:00:00Z'))).mock).toBe(true)
+    expect((await serviceOf(other).today(monday)).mock).toBe(false)
+    // A skip long ago no longer counts.
+    await serviceOf(other).saveProfile({ examDate: '2026-06-29', focus: true, minutesPerDay: null })
+    await serviceOf(other).skipMock('2026-05-01')
+    expect((await serviceOf(other).today(monday)).mock).toBe(true)
   })
 
   test('a letter keeps its place for the day, and comes to a day that began before there were any (#140)', async () => {

@@ -28,6 +28,8 @@ export interface LidSettings {
 }
 
 export interface StoredExamProfile extends ExamProfileInput {
+  /** The day the learner last skipped a suggested mock exam (#161). */
+  mockSkipped: Day | null
   /** Null before the first plan. */
   planned: null | StoredPlan
 }
@@ -65,6 +67,7 @@ export class PayloadExamProfiles {
       examDate: found.examDate ? dayOfStored(found.examDate) : null,
       focus: found.focus !== false,
       minutesPerDay: found.minutesPerDay ?? null,
+      mockSkipped: found.mockSkipped ? dayOfStored(found.mockSkipped) : null,
       planned:
         found.plannedDay && found.plannedFrom
           ? {
@@ -161,6 +164,14 @@ export class PayloadExamProfiles {
     await this.execute(sql`
       UPDATE "exam_profiles" SET "ticked" = "ticked" || jsonb_build_object(${kind}::text, ${ticked}::boolean), "updated_at" = now()
       WHERE "learner_id" = ${Number(this.learner.id)} AND "planned_day" = ${storedDay(day)}::timestamptz
+    `)
+  }
+
+  async skipMock(day: Day): Promise<void> {
+    await this.execute(sql`
+      INSERT INTO "exam_profiles" ("learner_id", "focus", "mock_skipped", "updated_at", "created_at")
+      VALUES (${Number(this.learner.id)}, true, ${storedDay(day)}::timestamptz, now(), now())
+      ON CONFLICT ("learner_id") DO UPDATE SET "mock_skipped" = EXCLUDED."mock_skipped", "updated_at" = now()
     `)
   }
 

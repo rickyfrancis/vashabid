@@ -2,6 +2,7 @@ import { useFormatter, useTranslations } from 'next-intl'
 
 import { ExamPageFrame } from './exam-page-frame'
 import { ExamProfileForm } from './exam-profile-form'
+import { MockSuggestion } from './mock-suggestion'
 import { TodayPlan } from './today-plan'
 import type { TodayView } from './today-service'
 
@@ -9,6 +10,7 @@ export function TodayPageContent({ today }: { today: TodayView }) {
   const t = useTranslations('ExamArea.today')
   return (
     <ExamPageFrame intro={<DaysLeft today={today} />} title={t('title')}>
+      {today.mock ? <MockSuggestion day={today.day} /> : null}
       <TodayPlan today={today} />
       <ExamProfileForm profile={today.profile} />
     </ExamPageFrame>

@@ -46,6 +46,14 @@ export class PayloadExamAttempts {
       ON CONFLICT ("learner_id", "task_id", "day", "attempt_number") DO NOTHING
     `)
   }
+  /** The day the latest mock exam was begun (#151), if any. */
+  async latestMockDay(): Promise<Day | null> {
+    const { drizzle } = (await this.payload()).db as unknown as { drizzle: DrizzleExecutor }
+    const { rows = [] } = await drizzle.execute(sql`SELECT max("day") AS "day" FROM "exam_attempts" WHERE "learner_id" = ${Number(this.learner.id)} AND "kind" = 'mock'`)
+    const day = (rows[0] as { day: null | string } | undefined)?.day
+    return day ? dayOfStored(new Date(day).toISOString()) : null
+  }
+
   private ownPaper(id: number): Where {
     return { and: [{ id: { equals: id } }, { learner: { equals: this.learner.id } }, { kind: { equals: 'paper' } }] }
   }

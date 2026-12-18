@@ -106,6 +106,12 @@ export const ExamProfiles: CollectionConfig = {
       defaultValue: false,
       label: 'Short day',
     },
+    {
+      name: 'mockSkipped',
+      type: 'date',
+      admin: { date: { pickerAppearance: 'dayOnly' }, description: 'The day the learner last skipped a suggested mock exam (#161).' },
+      label: 'Mock exam skipped on',
+    },
     { name: 'ticked', type: 'json', admin: { description: 'What was ticked off that day; false where the tick was taken back.' }, label: 'Ticked off' },
   ],
   hooks: {
