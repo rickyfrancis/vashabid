@@ -292,7 +292,9 @@ The app sends them itself, from `src/lib/security-headers`; the proxy needs to a
 #### HTTPS only
 
 With `HTTPS_ONLY=true`, browsers that visited over HTTPS use nothing else for this host name for a year, without its
-subdomains (`Strict-Transport-Security`), and the session cookie is sent over HTTPS only (`Secure`).
+subdomains (`Strict-Transport-Security`), and the session cookie is sent over HTTPS only (`Secure`). So signing in
+over plain HTTP, under any name (a LAN address, the app's port, an `http://` address of the host), no longer keeps the
+session; only `http://localhost` is exempt in browsers.
 
 - **This holds for the whole host name, on every port.** Anything else served under the same name over plain HTTP stops
   opening in those browsers, and turning the setting off again does not undo it there. Switch it on only for a name
