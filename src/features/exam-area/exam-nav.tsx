@@ -1,16 +1,17 @@
 'use client'
 
-import { BookA, CalendarCheck, ChartNoAxesColumn, Dumbbell } from 'lucide-react'
+import { BookA, CalendarCheck, ChartNoAxesColumn, Dumbbell, Landmark } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { Link, usePathname } from '@/features/i18n/navigation'
 import { cn } from '@/lib/cn'
 
-/** Words leads to the exam word list (#145); the review is one tap away from there. */
+/** Words leads to the exam word list (#145); the review is one tap away from there. LiD is "Leben in Deutschland" (#152). */
 const items = [
   { href: '/exam', icon: CalendarCheck, name: 'today' },
   { href: '/exam/practise', icon: Dumbbell, name: 'practise' },
   { href: '/exam/words', icon: BookA, name: 'words' },
+  { href: '/exam/lid', icon: Landmark, name: 'lid' },
   { href: '/exam/results', icon: ChartNoAxesColumn, name: 'results' },
 ] as const
 
@@ -25,7 +26,7 @@ export function ExamNav() {
       aria-label={t('area')}
       className="sticky bottom-0 z-30 order-last border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] sm:static sm:order-none sm:border-b sm:border-t-0"
     >
-      <ul className="mx-auto grid max-w-4xl grid-cols-4 sm:px-8">
+      <ul className="mx-auto grid max-w-4xl grid-cols-5 sm:px-8">
         {items.map(({ href, icon: Icon, name }) => (
           <li key={href}>
             <Link
@@ -37,7 +38,15 @@ export function ExamNav() {
               href={href}
             >
               <Icon aria-hidden="true" size={19} strokeWidth={1.8} />
-              {t(`nav.${name}`)}
+              {name === 'lid' ? (
+                // "LiD" on the bar, its whole name for a screen reader, which reads both.
+                <span>
+                  {t('nav.lid')}
+                  <span className="sr-only" lang="de"> Leben in Deutschland</span>
+                </span>
+              ) : (
+                t(`nav.${name}`)
+              )}
             </Link>
           </li>
         ))}

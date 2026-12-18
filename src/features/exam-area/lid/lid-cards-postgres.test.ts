@@ -111,7 +111,7 @@ describe.skipIf(!process.env.DATABASE_URL)('"Leben in Deutschland": cards and th
     const { cards: left } = await service.cards(later(30))
     expect(left.map(({ question }) => question.id)).toContain(id['allgemein-2'])
     expect(left.map(({ question }) => question.id)).not.toContain(id['allgemein-3'])
-    expect((await service.readiness(later(30))).known).toBe(1)
+    expect((await service.readiness()).known).toBe(1)
 
     // Another learner's card is no card of theirs.
     expect(await serviceOf(other).checkCard(first.card, 'd')).toBeNull()

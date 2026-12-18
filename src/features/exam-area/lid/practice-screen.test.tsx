@@ -1,0 +1,137 @@
+import { NextIntlClientProvider } from 'next-intl'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
+
+import { act, fireEvent, render, screen, within } from '@/test/render'
+import bnMessages from '../../../../messages/bn.json'
+import enMessages from '../../../../messages/en.json'
+import { LidPractice } from './practice-screen'
+import type { QuestionView } from './types'
+
+vi.mock('@/features/i18n/navigation', () => ({
+  Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => (
+    <a href={String(href)} {...props}>
+      {children}
+    </a>
+  ),
+}))
+// jsdom scrolls nowhere.
+HTMLElement.prototype.scrollIntoView = () => {}
+
+const question = (id: number, picture = false): QuestionView => ({
+  id,
+  number: id,
+  options: ['Option eins', 'Option zwei', 'Option drei', 'Option vier'],
+  picture: picture ? { alt: 'Ein gelber Kasten an der Straße.', credit: 'Vashabid' } : null,
+  question: `Frage Nummer ${id}?`,
+  state: null,
+  topic: 'gesellschaft',
+})
+const cards = [
+  { card: 11, question: question(1, true), reps: 0 },
+  { card: 12, question: question(2), reps: 3 },
+]
+
+const fetchMock = vi.fn()
+const replies: unknown[] = []
+beforeEach(() => {
+  fetchMock.mockReset()
+  replies.length = 0
+  fetchMock.mockImplementation(async () => {
+    const reply = replies.shift()
+    if (reply instanceof Error) throw reply
+    return new Response(JSON.stringify(reply), { headers: { 'content-type': 'application/json' } })
+  })
+  vi.stubGlobal('fetch', fetchMock)
+})
+const sent = () => fetchMock.mock.calls.map(([url, init]) => [url, JSON.parse((init as RequestInit).body as string)])
+
+const right = { checked: { explanation: { english: 'Because it is so.', german: 'Weil es so ist.' }, given: 'b', isRight: true, right: 'b' }, kind: 'checked' }
+const wrong = { checked: { explanation: null, given: 'a', isRight: false, right: 'c' }, kind: 'checked' }
+
+const show = (props: React.ComponentProps<typeof LidPractice>, locale: 'bn' | 'en' = 'en') =>
+  render(
+    <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
+      <LidPractice {...props} />
+    </NextIntlClientProvider>,
+  )
+
+describe('question cards "Leben in Deutschland" (#152)', () => {
+  test('a question stays German, with its picture and its text alternative, and the options as radio buttons', () => {
+    show({ cards, kind: 'cards' })
+    const options = screen.getByRole('radiogroup', { name: /Frage Nummer 1\?/ })
+    expect(options.closest('[lang="de"]')).not.toBeNull()
+    expect(within(options).getAllByRole('radio')).toHaveLength(4)
+    const picture = screen.getByRole('img', { name: 'Ein gelber Kasten an der Straße.' })
+    expect(picture).toHaveAttribute('src', '/en/exam/lid/picture/1')
+    expect(screen.getByText(/Vashabid/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Check' })).toBeDisabled()
+  })
+
+  test('a right answer at the first time can be "I know this"; the next card comes, with the focus on its question', async () => {
+    replies.push(right, { kind: 'rated', result: 'recorded' })
+    show({ cards, kind: 'cards' })
+    fireEvent.click(screen.getByRole('radio', { name: /Option zwei/ }))
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Check' })))
+    expect(screen.getByRole('status')).toHaveTextContent('Right')
+    expect(screen.getByText('Weil es so ist.')).toBeInTheDocument()
+    expect(screen.getByText('Because it is so.')).toBeInTheDocument()
+    expect(screen.getAllByRole('radio').every((radio) => (radio as HTMLInputElement).disabled)).toBe(true)
+
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'I know this' })))
+    expect(sent()).toEqual([
+      ['/en/exam/lid/answer', { card: 11, given: 'b' }],
+      ['/en/exam/lid/answer', { card: 11, given: 'b', rating: 'known', reps: 0 }],
+    ])
+    expect(screen.getByRole('heading', { name: /Card 2 of 2/ })).toHaveFocus()
+    expect(screen.queryByRole('button', { name: 'I know this' })).toBeNull()
+  })
+
+  test('a wrong answer shows the right one and comes back; a rating that is not kept stays until it is', async () => {
+    replies.push(wrong, new Error('offline'), { kind: 'rated', result: 'recorded' })
+    show({ cards: cards.slice(1), kind: 'cards' })
+    fireEvent.click(screen.getByRole('radio', { name: /Option eins/ }))
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Check' })))
+    expect(screen.getByRole('status')).toHaveTextContent('Not right')
+    expect(screen.getByText(/Right answer/).closest('p')).toHaveTextContent('c Option drei')
+    expect(screen.queryByRole('button', { name: 'I know this' })).toBeNull()
+
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Next' })))
+    expect(screen.getByRole('alert')).toHaveTextContent('not saved')
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Next' })))
+    expect(sent().slice(1).map(([, body]) => body)).toEqual([
+      { card: 12, given: 'a', rating: 'again', reps: 3 },
+      { card: 12, given: 'a', rating: 'again', reps: 3 },
+    ])
+    expect(screen.getByRole('heading', { name: 'That is all for now' })).toHaveFocus()
+  })
+
+  test('in Bangla the interface changes and the question does not', async () => {
+    replies.push(right)
+    show({ cards, kind: 'cards' }, 'bn')
+    expect(screen.getByRole('radiogroup', { name: /Frage Nummer 1\?/ })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('radio', { name: /Option zwei/ }))
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: bnMessages.ExamLid.check })))
+    expect(screen.getByRole('button', { name: bnMessages.ExamLid.known })).toBeInTheDocument()
+  })
+})
+
+describe('a quiz by topic (#152)', () => {
+  test('no clock; after each question the right answer and why, and at the end how many were right', async () => {
+    replies.push(wrong, right)
+    show({ kind: 'quiz', questions: [question(1), question(2)] })
+    expect(screen.queryByRole('timer')).toBeNull()
+    fireEvent.click(screen.getByRole('radio', { name: /Option eins/ }))
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Check' })))
+    expect(screen.getByText(/Right answer/).closest('p')).toHaveTextContent('c Option drei')
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    expect(screen.getByRole('heading', { name: /Question 2 of 2/ })).toHaveFocus()
+    fireEvent.click(screen.getByRole('radio', { name: /Option zwei/ }))
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Check' })))
+    fireEvent.click(screen.getByRole('button', { name: 'See the result' }))
+    expect(screen.getByRole('heading', { name: '1 of 2 right' })).toHaveFocus()
+    expect(sent()).toEqual([
+      ['/en/exam/lid/answer', { given: 'a', question: 1 }],
+      ['/en/exam/lid/answer', { given: 'b', question: 2 }],
+    ])
+  })
+})

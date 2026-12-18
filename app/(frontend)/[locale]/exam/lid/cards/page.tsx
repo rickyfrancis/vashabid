@@ -1,0 +1,26 @@
+import type { Metadata } from 'next'
+import { getTranslations } from 'next-intl/server'
+
+import { requireFeature } from '@/features/account-features/require-feature.server'
+import { ExamPageFrame } from '@/features/exam-area/exam-page-frame'
+import { LidPractice } from '@/features/exam-area/lid/practice-screen'
+import { lidServiceFor } from '@/features/exam-area/lid/service'
+import { examPageMetadata } from '@/features/exam-area/page.server'
+import type { Locale } from '@/features/i18n/types'
+
+type LidCardsPageProps = { params: Promise<{ locale: Locale }> }
+
+export const generateMetadata = ({ params }: LidCardsPageProps): Promise<Metadata> => examPageMetadata(params, 'lid')
+
+/** Today's question cards "Leben in Deutschland" (#152): the new ones and those that are due. */
+export default async function LidCardsPage({ params }: LidCardsPageProps) {
+  const { user } = await requireFeature('exam')
+  const { locale } = await params
+  const t = await getTranslations({ locale, namespace: 'ExamLid' })
+  const { cards } = await lidServiceFor(user).cards(new Date())
+  return (
+    <ExamPageFrame title={t('cardsLink')}>
+      <LidPractice cards={cards} kind="cards" />
+    </ExamPageFrame>
+  )
+}

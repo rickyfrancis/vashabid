@@ -1,0 +1,106 @@
+import { NextIntlClientProvider } from 'next-intl'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
+
+import { act, fireEvent, render, screen, within } from '@/test/render'
+import bnMessages from '../../../../messages/bn.json'
+import enMessages from '../../../../messages/en.json'
+import type { LidTestView } from './service'
+import { LidTestScreen } from './test-screen'
+import type { QuestionView } from './types'
+
+const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }))
+vi.mock('@/features/i18n/navigation', () => ({
+  Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => (
+    <a href={String(href)} {...props}>
+      {children}
+    </a>
+  ),
+  useRouter: () => ({ refresh }),
+}))
+HTMLElement.prototype.scrollIntoView = () => {}
+
+const question = (id: number): QuestionView => ({
+  id,
+  number: id,
+  options: [`A${id}`, `B${id}`, `C${id}`, `D${id}`],
+  picture: null,
+  question: `Frage ${id}?`,
+  state: id === 3 ? 'bayern' : null,
+  topic: id === 3 ? 'bundesland' : 'staat',
+})
+const questions = [question(1), question(2), question(3)]
+type Open = Extract<LidTestView, { kind: 'open' }>
+type Finished = Extract<LidTestView, { kind: 'finished' }>
+const open: Open = { answeredAt: {}, answers: {}, id: 5, kind: 'open', msLeft: 60 * 60_000, questions }
+const finished: Finished = {
+  checked: [
+    { explanation: null, given: 'a', isRight: true, question: questions[0], right: 'a' },
+    { explanation: { english: 'Said so.', german: 'So ist es.' }, given: 'b', isRight: false, question: questions[1], right: 'd' },
+    { explanation: null, given: null, isRight: false, question: questions[2], right: 'c' },
+  ],
+  finishedAt: '2026-12-18T10:00:00.000Z',
+  id: 5,
+  kind: 'finished',
+  score: { naturalisation: false, passed: false, right: 1, total: 3 },
+  timeUp: false,
+}
+
+const fetchMock = vi.fn()
+beforeEach(() => {
+  fetchMock.mockReset()
+  vi.stubGlobal('fetch', fetchMock)
+})
+
+const show = (test: LidTestView, locale: 'bn' | 'en' = 'en') =>
+  render(
+    <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
+      <LidTestScreen test={test} />
+    </NextIntlClientProvider>,
+  )
+
+describe('the test "Leben in Deutschland" as the real one (#152)', () => {
+  test('all questions, numbered and German, under a clock; nothing tells the right answers', () => {
+    show(open)
+    expect(screen.getByRole('timer', { name: 'Time left' })).toHaveTextContent('60:00')
+    const groups = screen.getAllByRole('radiogroup')
+    expect(groups.map((group) => group.getAttribute('lang'))).toEqual(['de', 'de', 'de'])
+    expect(within(groups[2]).getByText(/^3\./)).toBeInTheDocument()
+    expect(screen.getByText('0 of 3 answered')).toBeInTheDocument()
+    expect(screen.queryByText(/Right answer/)).toBeNull()
+  })
+
+  test('answers go to the server by place, and handing in shows the result', async () => {
+    fetchMock.mockImplementation(async (url: string, init: RequestInit) => {
+      const { end } = JSON.parse(String(init.body)) as { end: boolean }
+      expect(url).toBe('/en/exam/lid/test/5/answers')
+      return Response.json(end ? { kind: 'result', result: finished } : { answeredAt: { 0: 1 }, answers: { 0: 'a' }, kind: 'open', msLeft: 59 * 60_000, now: Date.now() })
+    })
+    show(open)
+    await act(async () => fireEvent.click(within(screen.getAllByRole('radiogroup')[0]).getByRole('radio', { name: /A1/ })))
+    expect(fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init.body)))).toContainEqual({ answers: { 0: { answer: 'a', at: expect.any(Number) } }, end: false })
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Hand in' })))
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Yes, hand in' })))
+    expect(await screen.findByRole('heading', { name: '1 of 3 right' })).toBeInTheDocument()
+  })
+
+  test('the result: both lines, and every wrong answer with the right one and why', () => {
+    show(finished)
+    expect(screen.getByRole('heading', { name: '1 of 3 right' })).toBeInTheDocument()
+    // Lines of a test of three questions: 2 (15 of 33) and 2 (17 of 33).
+    expect(screen.getByText('Not passed: 2 right answers are needed.')).toBeInTheDocument()
+    expect(screen.getByText('Not enough for naturalisation: 2 right answers are needed.')).toBeInTheDocument()
+    const wrong = within(screen.getByRole('region', { name: 'Your wrong answers' }))
+    expect(wrong.getAllByRole('radiogroup')).toHaveLength(2)
+    expect(wrong.getByText('So ist es.')).toBeInTheDocument()
+    expect(wrong.getAllByText(/Right answer/).map((label) => label.closest('p')?.textContent)).toEqual(['Right answer: d D2', 'Right answer: c C3'])
+    expect(wrong.getByText('none')).toBeInTheDocument()
+    expect(wrong.queryByText('Frage 1?')).toBeNull()
+  })
+
+  test('a full score of the real test passes and counts for naturalisation; in Bangla too', () => {
+    const all: Finished = { ...finished, checked: finished.checked.slice(0, 1), score: { naturalisation: true, passed: true, right: 33, total: 33 } }
+    show(all, 'bn')
+    expect(screen.getByText(bnMessages.ExamLid.resultPassed.replace('{pass, number}', '১৫'))).toBeInTheDocument()
+    expect(screen.getByText(bnMessages.ExamLid.allRight)).toBeInTheDocument()
+  })
+})

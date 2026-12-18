@@ -300,16 +300,36 @@ export class LidService {
     return open && !isOver(open.deadline, now) ? open.id : null
   }
 
+  /** The tab's overview: how far the learner is, the last tests, the topics and the settings. */
+  async overview(now: Date): Promise<LidOverview> {
+    const settings = await this.settings()
+    const [questions, readiness, tests, openTest] = await Promise.all([this.catalogue.list(settings.state), this.readiness(), this.recentTests(), this.openTest(now)])
+    const topics: Partial<Record<LidTopic, number>> = {}
+    for (const { topic } of questions) topics[topic] = (topics[topic] ?? 0) + 1
+    return { known: readiness.known, openTest, questions: readiness.questions, settings, tests, topics }
+  }
+
   /**
    * How far the learner is: the questions asked of them, and how many of those they know: said "I know this" of, or
    * remember for three weeks.
    */
-  async readiness(_now: Date): Promise<{ known: number; questions: number }> {
+  async readiness(): Promise<{ known: number; questions: number }> {
     const [questions, cards] = await Promise.all([this.catalogue.list(await this.state()), this.ownCards()])
     const asked = new Set(questions.map(({ id }) => id))
     const known = cards.filter((card) => asked.has(Number(card.wordId)) && (card.known || card.scheduling.stability >= KNOWN_STABILITY_DAYS)).length
     return { known, questions: questions.length }
   }
+}
+
+/** What the tab "Leben in Deutschland" shows. */
+export interface LidOverview {
+  known: number
+  openTest: null | number
+  questions: number
+  settings: LidSettings
+  tests: FinishedTest[]
+  /** How many questions each topic has for the learner. */
+  topics: Partial<Record<LidTopic, number>>
 }
 
 export const lidServiceFor = (learner: LidLearner, payload: () => Promise<Payload> = getPayloadClient): LidService =>
