@@ -17,7 +17,7 @@ import { speech as sharedSpeech, type SpeechToText } from '@/lib/speech'
 import { SpeakingTaskRepository } from '../repository'
 import { speakingFiles } from './files'
 import { recordingView } from './recording-view'
-import { SpokenAnswerRepository, type SpokenAnswer, type StoredRecording } from './repository'
+import { SpokenAnswerRepository, type SpokenAnswer } from './repository'
 import { isRecordedPart, MAX_STEP_SECONDS, MIN_SPOKEN_WORDS, SOUND_DAYS, SOUND_MS, stepsOf, type RecordedPart, type Step } from './steps'
 
 export { SOUND_DAYS, SOUND_MS }

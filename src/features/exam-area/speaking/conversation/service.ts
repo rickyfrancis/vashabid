@@ -24,19 +24,11 @@ import { MIN_SPOKEN_WORDS } from '../practice/steps'
 import type { GradingOffer, HandInResult } from '../practice/types'
 import { conversationFeedback } from './feedback'
 import { partnerRunner } from './partner'
+import { CONVERSATION_SECONDS, CONVERSATIONS_PER_DAY, MAX_PARTNER_TURNS, MAX_TURN_LENGTH } from './rules'
 import { ConversationRepository, type StoredTurn } from './repository'
 import type { BeginResult, ConversationState, ConversationView, SendResult } from './types'
 
 type Speaker = Pick<SessionUser, 'accountStatus' | 'features' | 'id'>
-
-/** About 6 minutes, as in the exam: a turn sent after them is kept, and the partner answers no more. */
-export const CONVERSATION_SECONDS = 6 * 60
-/** The partner's turns of one conversation at most: each one is a request to the AI. */
-export const MAX_PARTNER_TURNS = 20
-/** Conversations an account may begin in a day (UTC, as the AI's days). */
-export const CONVERSATIONS_PER_DAY = 5
-/** Far more than anybody says in one turn of a conversation. */
-export const MAX_TURN_LENGTH = 1_000
 
 /** Postgres' `integer`, which ids are. */
 const isId = (value: unknown): value is number => Number.isInteger(value) && Number(value) > 0 && Number(value) < 2 ** 31
@@ -127,7 +119,13 @@ export class ConversationService {
 
   /** Ends the conversation: the learner is done, or its time is over. */
   async end(answer: unknown): Promise<void> {
-    if (isId(answer)) await this.turns.finish(answer, 'learner')
+    if (isId(answer)) await this.finish(answer)
+  }
+
+  private async finish(answer: number): Promise<void> {
+    const [first] = await this.turns.turns(answer)
+    const isOver = first !== undefined && Date.now() - first.createdAt.getTime() >= CONVERSATION_SECONDS * 1_000
+    await this.turns.finish(answer, isOver ? 'time' : 'learner')
   }
 
   /** Asks for feedback on the conversation, which ends it. With AI it waits for its grade, which nobody waits for. */
@@ -135,7 +133,7 @@ export class ConversationService {
     const answer = isId(id) ? await this.answers.answer(id) : null
     if (!answer || !(await this.task(answer.task, { retired: true }))) return { kind: 'closed' }
     if (answer.state !== 'draft') return { kind: 'handed-in' }
-    await this.turns.finish(answer.id, 'learner')
+    await this.finish(answer.id)
     const turns = await this.turns.turns(answer.id)
     // A partner's turn on its way is paid for: it is waited for.
     if (turns.some(({ state }) => state === 'running')) return { kind: 'not-ready' }
@@ -196,6 +194,13 @@ export class ConversationService {
 }
 
 const turnView = ({ failure, index, speaker, spoken, state, text }: StoredTurn) => ({ failure: state === 'failed' ? failure : null, index, speaker, spoken, state, text })
+
+/** Whether a task's page of practising alone is a conversation with the AI partner: a task of Teil 3. */
+export async function isConversationTask(id: string, payload: () => Promise<Payload> = getPayloadClient): Promise<boolean> {
+  if (!/^\d{1,9}$/.test(id)) return false
+  const task = await (await payload()).findByID({ collection: 'exam-tasks', depth: 0, disableErrors: true, id: Number(id), overrideAccess: true, select: { part: true } })
+  return task?.part === 'sprechen-3'
+}
 
 interface Options {
   ai?: () => AiService

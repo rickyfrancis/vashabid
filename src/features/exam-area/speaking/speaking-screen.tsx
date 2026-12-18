@@ -64,10 +64,10 @@ export function SpeakingScreen({ nextTaskId, task }: { nextTaskId: null | number
         <Setup arrives={isAgain} names={names} onBegin={begin} onNames={setNames} onSwap={swap} together={task.part === 'sprechen-3'} />
       ) : null}
 
-      {!run && task.part !== 'sprechen-3' ? (
+      {!run ? (
         // A plain link: the browser loads that page and with it its leave to use the microphone.
         <a className="block text-center font-semibold text-brand-800 underline underline-offset-4 dark:text-brand-200" href={`/${locale}/exam/practise/speaking/${task.id}/record`}>
-          {alone('alone')}
+          {task.part === 'sprechen-3' ? alone('withAiPartner') : alone('alone')}
         </a>
       ) : null}
 

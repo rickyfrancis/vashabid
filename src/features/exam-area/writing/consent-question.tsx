@@ -20,7 +20,7 @@ export function ConsentQuestion({ account, arrives = false, namespace = 'ExamWri
   account: number
   arrives?: boolean
   /** Whose words: what is sent differs. Each has `consent` and `providers`. */
-  namespace?: 'ExamSpeakingPractice' | 'ExamWriting'
+  namespace?: 'ExamConversation' | 'ExamSpeakingPractice' | 'ExamWriting'
   onAgreed: () => Promise<void> | void
   onDecline?: () => Promise<void> | void
   provider: string

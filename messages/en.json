@@ -2485,6 +2485,7 @@
         "1B": "Answering questions about yourself",
         "2A": "Describing the photo",
         "2B": "Telling about your own experience",
+        "3": "Planning together",
         "fluency": "Speaking fluently",
         "correctness": "Grammar",
         "vocabulary": "Words"
@@ -2519,6 +2520,137 @@
       "more": "More in the privacy policy",
       "agree": "Yes, have it graded by AI",
       "decline": "No, go on without AI",
+      "failed": "That did not work. Nothing was sent. Please try again."
+    },
+    "providers": {
+      "anthropic": "Anthropic, a company in the USA with its AI Claude",
+      "fake": "Test provider"
+    },
+    "withAiPartner": "Practise with an AI partner"
+  },
+  "ExamConversation": {
+    "metadataTitle": "Practise speaking with an AI partner",
+    "metadataDescription": "Plan something together with an AI partner, by text or by voice, and get feedback.",
+    "toPractise": "Back to Practise",
+    "withPartner": "Practise with a partner",
+    "intro": "An AI partner plays the other person of the exam. Plan together, one turn each: make suggestions, agree or disagree, and ask back. Type each turn, or say it. The conversation ends when every point is agreed, or after about 6 minutes.",
+    "situation": "The situation",
+    "sheet": "The points on your sheet",
+    "examiner": "The examiner says:",
+    "unavailable": "The AI partner needs AI, and AI is not switched on for your account. You can practise this task with another person instead.",
+    "declined": "Without your agreement there is no AI partner. You can practise this task with another person instead.",
+    "begin": {
+      "title": "Who begins?",
+      "learner": "I begin",
+      "partner": "My partner begins"
+    },
+    "perDay": "You have had {count, number} conversations with the AI partner today, as many as there are in a day. Practise with another person, or come back tomorrow.",
+    "turns": "The conversation",
+    "you": "You",
+    "partner": "Partner",
+    "partnerSays": "Your partner says",
+    "thinking": "Your partner is thinking …",
+    "timeLeft": "{time} left",
+    "timeUp": "The 6 minutes are over. Finish what you are saying, then get feedback.",
+    "end": "End the conversation",
+    "compose": {
+      "label": "Your turn",
+      "note": "Type in German, or record it and correct the text.",
+      "typeOnly": "Type in German.",
+      "record": "Record your turn",
+      "recordAgain": "Record it again",
+      "transcribing": "Writing down what you said …",
+      "transcriptFailed": "What you said could not be written down. Record it again, or type it.",
+      "transcribed": "This is what we heard. Listen and correct it to what you really said, then send it.",
+      "send": "Send",
+      "sending": "Sending …",
+      "problems": {
+        "other-copy": "The conversation went on in another window. Here it is as it is now. Your text is still in the box.",
+        "closed": "This conversation is over. Your text was not sent.",
+        "not-taken": "This turn can't be sent: it is empty or longer than 1,000 characters."
+      }
+    },
+    "partnerFailure": {
+      "title": "Your partner did not answer.",
+      "again": "Ask your partner again",
+      "instead": "You can practise this task with another person instead:",
+      "not-available": "There is no AI here at the moment.",
+      "not-allowed": "AI is not switched on for your account any more.",
+      "no-consent": "You have taken back your agreement that an AI reads your turns, so nothing was sent.",
+      "too-large": "The conversation is too long for the AI.",
+      "account-limit": "You have used all of today’s AI requests.",
+      "site-limit": "This site has used up its AI budget for the month.",
+      "refused": "The AI did not want to answer this. Ask again, or say something else.",
+      "cut-off": "The answer broke off. Ask again.",
+      "invalid-answer": "The answer was empty. Ask again.",
+      "timeout": "The AI took too long. Ask again.",
+      "busy": "The AI has too much to do right now. Ask again in a moment.",
+      "failed": "Something went wrong. Ask again. If it fails again, tell an admin.",
+      "interrupted": "The server was restarted while your partner was answering. Ask again."
+    },
+    "ended": {
+      "settled": "Every point is agreed: the conversation is over.",
+      "time": "The 6 minutes are over: the conversation is over.",
+      "turns": "Your partner has had all its turns: the conversation is over.",
+      "learner": "You ended the conversation."
+    },
+    "handIn": {
+      "button": "Get feedback",
+      "note": "Only the turns you sent are used, as text. Your recordings are not sent anywhere.",
+      "notReady": "Your partner is still answering. Wait a moment, then try again."
+    },
+    "feedback": {
+      "title": "Feedback",
+      "conversation": "Your conversation"
+    },
+    "grading": {
+      "title": "Your conversation is being graded",
+      "text": "This takes a few minutes. You can leave this page: the grade will be here when you come back."
+    },
+    "gradeFailure": {
+      "title": "There is no grade",
+      "again": "Ask for the grade again",
+      "reasons": {
+        "not-available": "There is no AI here at the moment. Read your conversation and the useful phrases below, or ask for a grade later.",
+        "not-allowed": "AI is not switched on for your account. Read your conversation and the useful phrases below.",
+        "no-consent": "You have not agreed that an AI reads your turns, so nothing was sent. Read your conversation and the useful phrases below, or agree here.",
+        "too-large": "Your conversation is too long for the AI.",
+        "account-limit": "You have used all of today’s AI requests. Ask for the grade tomorrow.",
+        "site-limit": "This site has used up its AI budget for the month. Ask for the grade next month, or tell an admin.",
+        "refused": "The AI did not want to grade this conversation. Practise the task again and leave out what does not belong to it.",
+        "cut-off": "The AI’s answer was too long and broke off. Ask for the grade again.",
+        "invalid-answer": "The AI’s answer did not fit what you said, twice. We don’t show you such a grade. Ask for it again.",
+        "timeout": "The AI took too long. Ask for the grade again in a few minutes.",
+        "busy": "The AI has too much to do right now. Ask for the grade again in a few minutes.",
+        "failed": "Something went wrong while grading. Ask for the grade again. If it fails again, tell an admin.",
+        "interrupted": "The server was restarted while your conversation was being graded. Ask for the grade again."
+      }
+    },
+    "phrases": {
+      "title": "Useful phrases",
+      "intro": "Phrases for planning something together. Use them the next time.",
+      "purposes": {
+        "suggest": "Making a suggestion",
+        "agree": "Agreeing",
+        "disagree": "Disagreeing politely",
+        "ask-back": "Asking back"
+      },
+      "cards": "Practise exam phrases as phrase cards in your reviews"
+    },
+    "practiseAgain": "Practise again",
+    "consent": {
+      "title": "May an AI be your partner?",
+      "what": "What is sent: the turns you type or say, as text, and the task. Never your recordings, and not your name, email address or account. So say no real names, addresses or phone numbers.",
+      "whom": "To whom: {provider}.",
+      "why": "What for: to answer you as your partner, then to grade the conversation and suggest better sentences.",
+      "kept": {
+        "anthropic": "How long: Anthropic deletes it within 30 days, or later if the law or a breach of its rules of use requires it. It is stored in the USA and not used to train AI.",
+        "fake": "How long: nothing leaves this server. This is a test."
+      },
+      "withdraw": "You can take this back in the settings at any time. Nothing is sent after that.",
+      "more": "More in the privacy policy",
+      "agree": "Yes, talk with the AI partner",
+      "decline": "No, not with AI",
       "failed": "That did not work. Nothing was sent. Please try again."
     },
     "providers": {
