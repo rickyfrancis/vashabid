@@ -18,6 +18,8 @@ export interface ListWordCard {
 export interface ExamWordsPort {
   /** The list words, in no particular order. */
   findListWords(): Promise<ListWord[]>
+  /** The ids of the list words alone, in path order: what the exam path needs, on every review action. */
+  findListWordIds(): Promise<number[]>
   /** The cards of these words, in the order asked. */
   findWordCards(ids: readonly number[]): Promise<ListWordCard[]>
 }
@@ -47,11 +49,31 @@ export interface TopicWord extends ListWordCard {
   stage: WordStage
 }
 
+/** A word's place in the exam path, which is in rank order (unranked words last), then by id. */
+export interface PathPlace {
+  id: number
+  rank: null | number
+}
+
 /** One group of the quick check: German words only, as their meaning is what is asked. */
 export interface QuickCheckGroup {
-  /** Where the next group starts; null after the last. */
-  next: null | number
+  /** The place of its last word: the next group goes on after it. Null after the last group. */
+  next: null | PathPlace
   words: { headword: string; id: number }[]
+}
+
+/** A meaning question of the quick check, with its options in English or, where all of them have one, in Bangla. */
+export interface QuickCheckQuestion {
+  headword: string
+  language: 'bn' | 'en'
+  options: string[]
+  wordId: number
+}
+
+/** The questions of a group, and the token that lets the server check their answers. */
+export interface QuickCheckQuestions {
+  questions: QuickCheckQuestion[]
+  token: string
 }
 
 export interface QuickCheckOutcome {

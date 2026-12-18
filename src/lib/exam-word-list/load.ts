@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import type { Payload } from 'payload'
 
 import { withDocumentLock } from '../worter-import/conflict-lock'
+import { listWordIdsCache } from './list-word-ids-cache'
 import { canonicalJson } from '../worter-import/fingerprint'
 import { loadImportedCollection, type CollectionLoadResult } from '../worter-import/update-rules'
 import { importedListEntries, type ListEntryRow } from './imported-list'
@@ -84,7 +85,14 @@ export async function loadExampleList(payload: Payload, list: ExamWordList): Pro
 
 /** One import of the list at a time. The lock's transaction only holds the lock: every write keeps its own. */
 const withImportLock = <T>(payload: Payload, work: () => Promise<T>) =>
-  withDocumentLock(payload, 'exam-word-list-import', work)
+  withDocumentLock(payload, 'exam-word-list-import', async () => {
+    try {
+      return await work()
+    } finally {
+      // The exam path of this process reads the new list at once; other processes within a minute.
+      listWordIdsCache().forget()
+    }
+  })
 
 async function loadLocked(payload: Payload, list: ExamWordList, archiveMissing: boolean): Promise<ListImportResult> {
   const words = await wordsOf(payload, list.entries.map(({ lemma }) => lemma))

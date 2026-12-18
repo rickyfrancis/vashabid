@@ -1,6 +1,6 @@
 import { getPayloadClient } from '../getPayload'
 import { seedExamTasks } from './seedExamTasks'
-import { seedExamWordList } from './seedExamWordList'
+import { SEED_EXAMPLE_FLAG, seedExamWordList } from './seedExamWordList'
 import { seedFixtureWords } from './seedFixtureWords'
 import { seedGrammarTopicLinks } from './seedGrammarTopicLinks'
 import { seedMemoryHooks } from './seedMemoryHooks'
@@ -67,9 +67,11 @@ async function runSeed(): Promise<void> {
       : `Example exam tasks and form loaded: ${examSummary.created} created, ${examSummary.untouched} untouched.`,
   )
   payload.logger.info(
-    examWordListSummary.skipped
-      ? 'Example exam word list skipped: the database holds a real one.'
-      : `Example exam word list loaded: ${examWordListSummary.created} entries created.`,
+    examWordListSummary.skipped === 'not-asked'
+      ? `Example exam word list not loaded: ${SEED_EXAMPLE_FLAG} is not true.`
+      : examWordListSummary.skipped === 'real-list'
+        ? 'Example exam word list skipped: the database holds a real one.'
+        : `Example exam word list loaded: ${examWordListSummary.created} entries created.`,
   )
   for (const line of [
     ...wordSummary.warnings,

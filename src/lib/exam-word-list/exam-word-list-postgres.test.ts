@@ -4,10 +4,11 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 
 import type { Payload } from 'payload'
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { realPayload } from '../worter-import/test-support/real-payload'
 import { readExamWordList } from './list-file'
+import { listWordIdsCache } from './list-word-ids-cache'
 import { formatListImport, loadExamWordList } from './load'
 
 /** The exam word list's import on a real Postgres. Runs where a database server is configured (locally `.env.local`). */
@@ -154,14 +155,32 @@ describe.skipIf(!url)('the exam word list import (real Postgres)', () => {
     ])
   })
 
-  test('the seed loads the example list, and stays away where a real list was imported', async () => {
+  test('the seed loads the example list only where asked to, and stays away where a real list was imported', async () => {
     const { seedExamWordList } = await import('../payload/seed/seedExamWordList')
-    expect(await seedExamWordList(payload)).toMatchObject({ created: 24, skipped: false })
-    expect(await seedExamWordList(payload)).toMatchObject({ created: 0, skipped: false })
+    const asked = { SEED_EXAMPLE_EXAM_WORD_LIST: 'true' }
+    // The live site seeds too: without the flag it gets no invented list.
+    expect(await seedExamWordList(payload, {})).toEqual({ created: 0, skipped: 'not-asked' })
+    expect(await seedExamWordList(payload, { SEED_EXAMPLE_EXAM_WORD_LIST: '1' })).toEqual({ created: 0, skipped: 'not-asked' })
+    expect(await entries()).toEqual([])
+
+    expect(await seedExamWordList(payload, asked)).toMatchObject({ created: 24, skipped: false })
+    expect(await seedExamWordList(payload, asked)).toMatchObject({ created: 0, skipped: false })
 
     await loadExamWordList(payload, listFile('Miete,noun,wohnen'))
-    expect(await seedExamWordList(payload)).toEqual({ created: 0, skipped: true })
+    expect(await seedExamWordList(payload, asked)).toEqual({ created: 0, skipped: 'real-list' })
     expect((await entries()).filter(({ lifecycleStatus }) => lifecycleStatus === 'active')).toHaveLength(1)
+  })
+
+  test("an import forgets this process's list word ids of the exam path", async () => {
+    const load = vi.fn(async () => [1, 2])
+    listWordIdsCache().forget()
+    await listWordIdsCache().get(load)
+    await listWordIdsCache().get(load)
+    expect(load).toHaveBeenCalledTimes(1)
+
+    await loadExamWordList(payload, listFile('Miete,noun,wohnen'))
+    await listWordIdsCache().get(load)
+    expect(load).toHaveBeenCalledTimes(2)
   })
 
   test('a broken file imports nothing', async () => {

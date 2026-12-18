@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { placementQuestion, shuffled, type PlacementQuestion, type PlacementWord } from './placement-question'
+import { placementChoice, shuffled, type PlacementQuestion, type PlacementWord } from './placement-question'
 import { MAX_PLACEMENT_QUESTIONS, nextPlacementStep } from './placement-test'
 import type { PlacementTestResult, PlacementWordsPort } from './types'
 
@@ -101,12 +101,23 @@ export class PlacementTestService {
 export async function questionNear(
   words: Pick<PlacementWordsPort, 'findNear'>,
   word: PlacementWord,
-  { sameType, wrongOptions }: { sameType: boolean; wrongOptions?: number },
+  how: { sameType: boolean; wrongOptions?: number },
   random: () => number,
 ): Promise<PlacementQuestion | null> {
+  const chosen = await choiceNear(words, word, how, random)
+  return chosen && { headword: word.headword, options: chosen.map(({ meanings }) => meanings[0]), wordId: word.id }
+}
+
+/** The words of `questionNear`'s options, in the order shown: for a question that shows them another way. */
+export async function choiceNear(
+  words: Pick<PlacementWordsPort, 'findNear'>,
+  word: PlacementWord,
+  { sameType, wrongOptions }: { sameType: boolean; wrongOptions?: number },
+  random: () => number,
+): Promise<PlacementWord[] | null> {
   for (const limit of nearest) {
-    const question = placementQuestion(word, await words.findNear(word, { limit, sameType }), random, wrongOptions)
-    if (question) return question
+    const chosen = placementChoice(word, await words.findNear(word, { limit, sameType }), random, wrongOptions)
+    if (chosen) return chosen
   }
   return null
 }

@@ -1,25 +1,25 @@
 'use client'
 
-import { useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { useRef, useState } from 'react'
 
 import { Button, buttonStyles } from '@/components/ui'
 import { Link } from '@/features/i18n/navigation'
-import type { PlacementQuestion } from '@/features/placement-test/placement-question'
 import { useArrival } from '../speaking/use-arrival'
 import { finishQuickCheck, nextQuickCheckGroup, quickCheckQuestions } from './actions'
 import type { GroupSource } from './service'
-import type { QuickCheckGroup, QuickCheckOutcome } from './types'
+import type { PathPlace, QuickCheckGroup, QuickCheckOutcome, QuickCheckQuestion } from './types'
 
 interface Answer {
   choice: null | string
   wordId: number
 }
 
-/** Where a group stands: ticking, answering its questions, or done. */
+/** Where a group stands: ticking, answering its questions, done, or no longer to be checked by the server. */
 type Step =
-  | { kind: 'asking'; answers: Answer[]; questions: PlacementQuestion[] }
+  | { kind: 'asking'; answers: Answer[]; questions: QuickCheckQuestion[]; token: string }
   | { kind: 'done'; outcome: QuickCheckOutcome }
+  | { kind: 'invalid' }
   | { kind: 'ticking' }
 
 const headingStyle = 'font-display text-2xl font-semibold tracking-tight text-foreground outline-none'
@@ -27,66 +27,79 @@ const headingStyle = 'font-display text-2xl font-semibold tracking-tight text-fo
 /**
  * The quick check (#145): a group of list words to tick, then two of the ticked ones asked by meaning, then what became
  * known words. The ticks live here until the group ends, so a failed request loses none of them and can be sent again.
+ * The server signs what it asked: a group it can no longer check (an old page, another tab) is started again.
  */
 export function QuickCheck({ from, group: first }: { from: GroupSource; group: QuickCheckGroup }) {
   const t = useTranslations('ExamArea.words')
+  const language = useLocale() === 'bn' ? 'bn' : 'en'
   const [group, setGroup] = useState(first)
   const [number, setNumber] = useState(1)
+  const [round, setRound] = useState(0)
   const [ticked, setTicked] = useState<number[]>([])
   const [step, setStep] = useState<Step>({ kind: 'ticking' })
   const [pending, setPending] = useState(false)
-  const [failed, setFailed] = useState<'error' | 'invalid' | null>(null)
+  const [failed, setFailed] = useState(false)
+  // Set at once, not at the next render: a second tap before it sends nothing twice.
+  const busy = useRef(false)
 
-  /** Runs a request once at a time; a failure leaves everything as it was. */
-  async function request<Result extends { kind: string }>(send: () => Promise<Result>, apply: (result: Result) => void) {
-    if (pending) return
+  /** Runs one request at a time; a failure leaves everything as it was, a refusal offers to start again. */
+  async function request<Result extends { kind: string }>(send: () => Promise<Result>, apply: (result: Result) => Promise<void> | void) {
+    if (busy.current) return
+    busy.current = true
     setPending(true)
-    setFailed(null)
+    setFailed(false)
     try {
       const result = await send()
-      if (result.kind === 'error' || result.kind === 'invalid') setFailed(result.kind)
-      else apply(result)
+      if (result.kind === 'error') setFailed(true)
+      else if (result.kind === 'invalid') setStep({ kind: 'invalid' })
+      else {
+        // What it does next may be a request of its own (a group with nothing to ask ends at once).
+        busy.current = false
+        await apply(result)
+      }
     } catch {
-      setFailed('error')
+      setFailed(true)
     } finally {
+      busy.current = false
       setPending(false)
     }
   }
 
-  const finish = (answers: Answer[]) =>
+  const finish = (token: string, answers: Answer[]) =>
     request(
-      () => finishQuickCheck({ answers, ticked }),
+      () => finishQuickCheck({ answers, ticked, token }),
       (result) => {
         if (result.kind === 'done') setStep({ kind: 'done', outcome: result.outcome })
       },
     )
 
   function goOn() {
-    if (ticked.length === 0) return void finish([])
     void request(
-      () => quickCheckQuestions(ticked),
-      (result) => {
+      () => quickCheckQuestions(ticked, language),
+      async (result) => {
         if (result.kind !== 'questions') return
-        if (result.questions.length === 0) return void finish([])
-        setStep({ answers: [], kind: 'asking', questions: result.questions })
+        if (result.questions.length === 0) return finish(result.token, [])
+        setStep({ answers: [], kind: 'asking', questions: result.questions, token: result.token })
       },
     )
   }
 
   function answer(choice: null | string) {
-    if (step.kind !== 'asking' || pending) return
+    if (step.kind !== 'asking' || busy.current) return
     const answers = [...step.answers, { choice, wordId: step.questions[step.answers.length].wordId }]
     if (answers.length < step.questions.length) setStep({ ...step, answers })
-    else void finish(answers)
+    else void finish(step.token, answers)
   }
 
-  function nextGroup(after: number) {
+  /** The group after this place, or with none the first group again. */
+  function showGroup(after: null | PathPlace) {
     void request(
       () => nextQuickCheckGroup(from, after),
       (result) => {
         if (result.kind !== 'group') return
         setGroup(result.group)
-        setNumber((current) => current + 1)
+        setNumber((current) => (after === null ? 1 : current + 1))
+        if (after === null) setRound((current) => current + 1)
         setTicked([])
         setStep({ kind: 'ticking' })
       },
@@ -98,12 +111,21 @@ export function QuickCheck({ from, group: first }: { from: GroupSource; group: Q
   return (
     <div aria-busy={pending} className="space-y-5">
       {step.kind === 'ticking' ? (
-        <Ticking group={group} key={`${number}`} number={number} onGoOn={goOn} onToggle={toggle} pending={pending} ticked={ticked} />
+        <Ticking
+          arrived={number > 1 || round > 0}
+          group={group}
+          key={`${round}-${number}`}
+          number={number}
+          onGoOn={goOn}
+          onToggle={toggle}
+          pending={pending}
+          ticked={ticked}
+        />
       ) : null}
       {step.kind === 'asking' ? (
         <Question
           count={step.questions.length}
-          key={`${number}-${step.answers.length}`}
+          key={`${round}-${number}-${step.answers.length}`}
           number={step.answers.length + 1}
           onAnswer={answer}
           pending={pending}
@@ -111,11 +133,22 @@ export function QuickCheck({ from, group: first }: { from: GroupSource; group: Q
         />
       ) : null}
       {step.kind === 'done' ? (
-        <Done key={`${number}-done`} next={group.next} onNext={nextGroup} outcome={step.outcome} pending={pending} />
+        <Done key={`${round}-${number}-done`} known={step.outcome.known} next={group.next} onNext={showGroup} pending={pending} />
       ) : null}
+      {step.kind === 'invalid' ? <StartAgain key={`${round}-${number}-invalid`} onStart={() => showGroup(null)} pending={pending} /> : null}
+      {/* There from the start, so that a screen reader reads what it says when a group ends. */}
+      <div role="status">
+        {step.kind === 'done'
+          ? step.outcome.takenBack.map(({ headword, id }) => (
+              <p className="leading-7 text-foreground" key={id}>
+                {t.rich('takenBack', { de: (chunks) => <span lang="de">{chunks}</span>, word: headword })}
+              </p>
+            ))
+          : null}
+      </div>
       {failed ? (
         <p className="rounded-xl border border-border bg-surface-raised p-4 text-sm leading-6 text-foreground" role="alert">
-          {t(failed)}
+          {t('error')}
         </p>
       ) : null}
     </div>
@@ -123,6 +156,7 @@ export function QuickCheck({ from, group: first }: { from: GroupSource; group: Q
 }
 
 function Ticking({
+  arrived,
   group,
   number,
   onGoOn,
@@ -130,6 +164,7 @@ function Ticking({
   pending,
   ticked,
 }: {
+  arrived: boolean
   group: QuickCheckGroup
   number: number
   onGoOn: () => void
@@ -138,7 +173,7 @@ function Ticking({
   ticked: number[]
 }) {
   const t = useTranslations('ExamArea.words')
-  const heading = useArrival<HTMLHeadingElement>(number > 1)
+  const heading = useArrival<HTMLHeadingElement>(arrived)
   if (group.words.length === 0) return <p className="leading-7 text-muted">{t('noneLeft')}</p>
 
   return (
@@ -187,7 +222,7 @@ function Question({
   number: number
   onAnswer: (choice: null | string) => void
   pending: boolean
-  question: PlacementQuestion
+  question: QuickCheckQuestion
 }) {
   const t = useTranslations('ExamArea.words')
   const heading = useArrival<HTMLHeadingElement>()
@@ -203,7 +238,14 @@ function Question({
       <ul className="grid gap-2">
         {question.options.map((option) => (
           <li key={option}>
-            <Button aria-disabled={pending} className="w-full justify-start py-2 text-start" lang="en" onClick={() => onAnswer(option)} size="lg" variant="secondary">
+            <Button
+              aria-disabled={pending}
+              className="w-full justify-start py-2 text-start"
+              lang={question.language}
+              onClick={() => onAnswer(option)}
+              size="lg"
+              variant="secondary"
+            >
               {option}
             </Button>
           </li>
@@ -217,30 +259,23 @@ function Question({
 }
 
 function Done({
+  known,
   next,
   onNext,
-  outcome,
   pending,
 }: {
-  next: null | number
-  onNext: (after: number) => void
-  outcome: QuickCheckOutcome
+  known: number
+  next: null | PathPlace
+  onNext: (after: PathPlace) => void
   pending: boolean
 }) {
   const t = useTranslations('ExamArea.words')
   const heading = useArrival<HTMLHeadingElement>()
   return (
     <section aria-labelledby="quick-check-done" className="space-y-4">
-      <div role="status">
-        <h2 className={headingStyle} id="quick-check-done" ref={heading} tabIndex={-1}>
-          {t('doneKnown', { count: outcome.known })}
-        </h2>
-        {outcome.takenBack.map(({ headword, id }) => (
-          <p className="mt-2 leading-7 text-foreground" key={id}>
-            {t.rich('takenBack', { de: (chunks) => <span lang="de">{chunks}</span>, word: headword })}
-          </p>
-        ))}
-      </div>
+      <h2 className={headingStyle} id="quick-check-done" ref={heading} tabIndex={-1}>
+        {t('doneKnown', { count: known })}
+      </h2>
       <div className="flex flex-wrap gap-3">
         {next !== null ? (
           <Button aria-disabled={pending} onClick={() => onNext(next)} size="lg">
@@ -253,6 +288,22 @@ function Done({
           {t('backToWords')}
         </Link>
       </div>
+    </section>
+  )
+}
+
+/** The server could not check this group any more: nothing was stored, and the quick check starts again. */
+function StartAgain({ onStart, pending }: { onStart: () => void; pending: boolean }) {
+  const t = useTranslations('ExamArea.words')
+  const heading = useArrival<HTMLHeadingElement>()
+  return (
+    <section aria-labelledby="quick-check-invalid" className="space-y-4">
+      <h2 className={headingStyle} id="quick-check-invalid" ref={heading} tabIndex={-1}>
+        {t('invalid')}
+      </h2>
+      <Button aria-disabled={pending} onClick={onStart} size="lg">
+        {t('startAgain')}
+      </Button>
     </section>
   )
 }

@@ -11,6 +11,10 @@ export class InMemoryExamWords implements ExamWordsPort {
     return this.words
   }
 
+  async findListWordIds(): Promise<number[]> {
+    return [...new Set(this.words.map(({ wordId }) => wordId))].sort((one, other) => one - other)
+  }
+
   async findWordCards(ids: readonly number[]): Promise<ListWordCard[]> {
     return ids.map(this.card)
   }

@@ -10,7 +10,8 @@ pnpm import:exam-words <file>   # checks, then imports into the database of DATA
 ```
 
 [`src/lib/exam-word-list/example/exam-word-list.csv`](../src/lib/exam-word-list/example/exam-word-list.csv) is a small
-invented list made of the seed fixture's words. It is the seed's list and the tests'. **Never commit the real list.**
+invented list made of the seed fixture's words. It is the tests' list, and the seed's where `SEED_EXAMPLE_EXAM_WORD_LIST=true`
+(development, CI, the browser tests; never the live site). **Never commit the real list.**
 
 ## The file
 

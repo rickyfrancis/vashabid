@@ -4,11 +4,10 @@ import { revalidatePath } from 'next/cache'
 
 import { requireFeature } from '@/features/account-features/require-feature.server'
 import { kindOf } from '@/lib/error-kind'
-import type { PlacementQuestion } from '@/features/placement-test/placement-question'
-import type { QuickCheckGroup, QuickCheckOutcome } from './types'
+import type { QuickCheckGroup, QuickCheckOutcome, QuickCheckQuestions } from './types'
 
 export type ExamPathFormState = { status: 'failed' | 'idle' | 'saved' }
-export type QuestionsState = { kind: 'error' } | { kind: 'questions'; questions: PlacementQuestion[] }
+export type QuestionsState = ({ kind: 'questions' } & QuickCheckQuestions) | { kind: 'error' | 'invalid' }
 export type FinishState = { kind: 'done'; outcome: QuickCheckOutcome } | { kind: 'error' | 'invalid' }
 export type GroupState = { group: QuickCheckGroup; kind: 'group' } | { kind: 'error' | 'invalid' }
 
@@ -34,12 +33,15 @@ export async function setExamPath(_previous: ExamPathFormState, form: FormData):
   return { status: 'saved' }
 }
 
-/** The meaning questions after a group of the quick check. Nothing is stored. */
-export async function quickCheckQuestions(ticked: unknown): Promise<QuestionsState> {
+/**
+ * The meaning questions after a group of the quick check, in the page's language where the options allow it, and
+ * the token their answers need. Nothing is stored. Ticks no group could have held are refused.
+ */
+export async function quickCheckQuestions(ticked: unknown, language: unknown): Promise<QuestionsState> {
   const exam = await words()
   try {
-    const ids = Array.isArray(ticked) ? ticked.filter((id): id is number => Number.isInteger(id) && id > 0) : []
-    return { kind: 'questions', questions: await exam.service.questions(ids) }
+    const asked = await exam.questions(ticked, language === 'bn' ? 'bn' : 'en')
+    return asked === 'invalid' ? { kind: 'invalid' } : { kind: 'questions', ...asked }
   } catch (error) {
     console.error(`The questions of a quick check could not be made (${kindOf(error)}).`)
     return { kind: 'error' }

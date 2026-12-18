@@ -43,6 +43,15 @@ export class PayloadExamWords implements ExamWordsPort {
     return [...byWord].map(([wordId, topics]) => ({ topics: [...topics], wordId }))
   }
 
+  async findListWordIds(): Promise<number[]> {
+    const rows = await this.rows<{ id: number }>(sql`
+      SELECT DISTINCT w."id", w."rank" FROM "exam_list_entries" e JOIN "words" w ON w."id" = e."word_id"
+      WHERE ${isListWord}
+      ORDER BY w."rank" ASC NULLS LAST, w."id" ASC
+    `)
+    return rows.map(({ id }) => id)
+  }
+
   async findWordCards(ids: readonly number[]): Promise<ListWordCard[]> {
     if (ids.length === 0) return []
     const rows = await this.rows<{ bangla: null | string; english: null | string; headword: string; id: number; slug: string }>(sql`

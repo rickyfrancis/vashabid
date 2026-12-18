@@ -6,6 +6,7 @@ import path from 'node:path'
 import type { Payload } from 'payload'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 
+import type { Session } from '@/features/auth/types'
 import { defaultLearningSetup } from '@/features/learning-options/options'
 import { FakeScheduler } from '@/features/learning/fake-scheduler'
 import type { LearnerContext } from '@/features/learning/types'
@@ -103,6 +104,11 @@ describe.skipIf(!url)('the exam words (real Postgres)', () => {
     ])
   })
 
+  test('the ids of the list words alone, in path order, for the exam path', async () => {
+    const { PayloadExamWords } = await import('./repository')
+    expect(await new PayloadExamWords(async () => payload).findListWordIds()).toEqual([id.kommen, id.wohnen, id.mieten])
+  })
+
   test('the exam path is off by default and kept in the exam profile', async () => {
     const { PayloadExamProfiles } = await import('../profile-repository')
     const profiles = new PayloadExamProfiles(learner, async () => payload)
@@ -143,5 +149,54 @@ describe.skipIf(!url)('the exam words (real Postgres)', () => {
       [id.kommen, 'exam-path'],
       [id.wohnen, 'exam-path'],
     ])
+  })
+
+  /** A session of the test's learner, with these features. */
+  const sessionWith = (features: string[]): Session =>
+    ({
+      profile: null,
+      user: { ...learner, addressConfirmed: true, displayName: 'Exam Learner', email: 'exam-words145@example.com', features, supportMode: 'en', uiLocale: 'en' },
+    }) as Session
+
+  test('the exam path is only for an account with the exam feature, whatever its exam profile says', async () => {
+    const [{ PayloadExamProfiles }, { examPathFor }] = await Promise.all([import('../profile-repository'), import('./exam-path.server')])
+    await new PayloadExamProfiles(learner, async () => payload).setExamPath(true)
+
+    expect(await examPathFor(sessionWith([]), async () => payload)).toBeUndefined()
+    expect(await examPathFor(sessionWith(['exam']), async () => payload)).toEqual([id.kommen, id.wohnen, id.mieten])
+  })
+
+  test('two tabs end the same quick check at once: each ticked word becomes known once; without its answers, nothing', async () => {
+    const [{ PayloadExamWords }, { InMemoryPlacementWords }, { ExamWordsService }, { LearningEngine }, { PayloadContentIndex, PayloadVocabularyRepository }, { PayloadReviewCards }] =
+      await Promise.all([
+        import('./repository'),
+        import('@/features/placement-test/in-memory'),
+        import('./service'),
+        import('@/features/learning/engine'),
+        import('@/features/learning/repository'),
+        import('@/features/learning/review-repository'),
+      ])
+    const vocabulary = new PayloadVocabularyRepository(learner, async () => payload)
+    const learning = new LearningEngine({
+      content: new PayloadContentIndex(async () => payload),
+      reviews: new PayloadReviewCards(learner, async () => payload),
+      vocabulary,
+    })
+    const placement = new InMemoryPlacementWords(
+      Object.entries(id).map(([lemma, wordId], index) => ({ batch: 1, headword: lemma, id: wordId, meanings: [`${lemma} in English`], rank: index + 1, wordType: 'verb' as const })),
+    )
+    const service = new ExamWordsService({ list: new PayloadExamWords(async () => payload), placement, secret: 'a secret of the tests' })
+    const context: LearnerContext = { dailyNewWordLimit: 20, id: learner.id, kind: 'learner', options: defaultLearningSetup.options }
+    const asked = await service.questions(await learning.load(context), learner.id, [id.mieten], { language: 'en', now: NOW })
+    if (asked === 'invalid') throw new Error('refused')
+    const check = { answers: asked.questions.map(({ wordId }) => ({ choice: 'mieten in English', wordId })), ticked: [id.mieten], token: asked.token }
+
+    expect(await service.finish(learning, learner.id, { ...check, answers: [] }, NOW)).toBe('invalid')
+    expect((await vocabulary.findEntry(learner.id, id.mieten))).toBeNull()
+
+    const [one, other] = await Promise.all([service.finish(learning, learner.id, check, NOW), service.finish(learning, learner.id, check, NOW)])
+    expect(one).toEqual({ known: 1, takenBack: [] })
+    expect(other).toEqual({ known: 1, takenBack: [] })
+    expect((await vocabulary.findByLearner(learner.id)).filter(({ wordId }) => wordId === id.mieten)).toMatchObject([{ known: true }])
   })
 })

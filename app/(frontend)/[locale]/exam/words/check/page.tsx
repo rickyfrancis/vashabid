@@ -19,7 +19,7 @@ export default async function ExamWordsCheckPage({ params, searchParams }: Check
   const [{ locale }, { from: asked }] = await Promise.all([params, searchParams])
   const from = asked === undefined ? 'path' : asked
   if (from !== 'path' && !isTopicKey(from)) notFound()
-  const group = await words.group(from, -1)
+  const group = await words.group(from, null)
   if (!group) notFound()
   const t = await getTranslations({ locale, namespace: 'ExamArea.words' })
   return (

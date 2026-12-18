@@ -458,6 +458,10 @@ pnpm exam-words:check <file>    # finds mistakes; needs no database
 pnpm import:exam-words <file>   # checks, then imports
 ```
 
+With `SEED_EXAMPLE_EXAM_WORD_LIST=true` (development, CI and the browser tests) the seed loads a small invented example
+list, never where a real one was imported. Leave it unset on the live site: there the Words page says that no list is
+imported until the real one is, and the batch path stays as it is.
+
 The AI's grades of letters are compared with known ratings by `pnpm exam:calibrate <folder>`:
 [`docs/exam-calibration.md`](docs/exam-calibration.md).
 
