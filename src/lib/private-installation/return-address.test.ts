@@ -33,6 +33,8 @@ describe('the address to return to after signing in', () => {
     ['/en/words?q=/en/x', '/bn/words?q=/en/x'],
     ['/en', '/bn'],
     ['/bn/review', '/bn/review'],
+    ['/en?account=deleted', '/bn?account=deleted'],
+    ['/en/?x=1', '/bn/?x=1'],
   ])('can be had in the other language: %s', (address, other) => {
     expect(inLanguage(address, 'bn')).toBe(other)
   })
