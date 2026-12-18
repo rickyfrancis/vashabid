@@ -222,6 +222,23 @@ describe('under exam conditions (#146)', () => {
     expect(screen.queryByRole('button', { name: 'Play' })).toBeNull()
   })
 
+  test('says each turn of the exam in one place that is read out: reading over, listening, then answering; not the clock', async () => {
+    show(underExam)
+    await loaded()
+    const statuses = () => within(screen.getByRole('region', { name: 'Recording' })).getAllByRole('status')
+    const saying = (text: string) => statuses().filter((status) => status.textContent === text)
+    expect(statuses().some((status) => /0:\d\d/.test(status.textContent ?? ''))).toBe(false)
+
+    await act(async () => void (await vi.advanceTimersByTimeAsync(10_000)))
+    const [phase] = saying('Time to read is over. You can play the recording now.')
+    expect(phase).toBeDefined()
+    press('Play')
+    await settle()
+    expect(saying('Listen. The recording plays once.')).toEqual([phase])
+    fireEvent(element(), new Event('ended'))
+    expect(saying('The recording has been played. Answer now.')).toEqual([phase])
+  })
+
   test('played once, it does not play again after the page is loaded again', async () => {
     show({ ...underExam, played: true, readingMsLeft: 0 })
     expect(screen.getByText('The recording has been played. Answer now.')).toBeInTheDocument()

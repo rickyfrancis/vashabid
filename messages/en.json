@@ -2255,6 +2255,7 @@
     "position": "{at} of {length}",
     "reading": "Read the questions: {time}",
     "readingHint": "Then you can play the recording.",
+    "playNow": "Time to read is over. You can play the recording now.",
     "once": "You hear it once, without stopping.",
     "playing": "Listen. The recording plays once.",
     "played": "The recording has been played. Answer now.",

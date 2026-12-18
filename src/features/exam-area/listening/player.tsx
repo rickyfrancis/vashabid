@@ -131,9 +131,8 @@ export function ExamPlayer({ onPlay, phase, readingLeft, url, onEnded }: {
     }
   }, [phase])
 
-  if (phase === 'played') return <p className="font-semibold text-foreground">{t('played')}</p>
   const sound =
-    recording.kind === 'ready' ? (
+    phase !== 'played' && recording.kind === 'ready' ? (
       <audio
         onEnded={onEnded}
         // Paused by the device itself, as by a call: it goes on where it was, as far as the browser lets it.
@@ -143,38 +142,37 @@ export function ExamPlayer({ onPlay, phase, readingLeft, url, onEnded }: {
         src={recording.src}
       />
     ) : null
-  if (phase === 'reading') {
-    return (
-      <div className="space-y-1">
-        {sound}
-        <p className="font-semibold tabular-nums text-foreground">{t('reading', { time: clockOf(readingLeft) })}</p>
-        <p className="text-sm text-muted">{recording.kind === 'ready' ? t('readingHint') : t('loading')}</p>
-      </div>
-    )
-  }
-  if (phase === 'playing') {
-    return (
-      <div>
-        {sound}
-        <p className="font-semibold text-foreground">{t('playing')}</p>
-      </div>
-    )
-  }
-  if (recording.kind !== 'ready') return <Loading onRetry={retry} recording={recording.kind} />
+  // Each turn of the exam in one place a screen reader reads out when it changes; the clock is not in it.
+  const said =
+    phase === 'played' ? t('played') : phase === 'playing' ? t('playing') : phase === 'ready' && recording.kind === 'ready' ? t('playNow') : phase === 'ready' && recording.kind === 'loading' ? t('loading') : ''
   return (
     <div className="space-y-2">
       {sound}
-      <Button
-        onClick={() => {
-          onPlay()
-          void audio.current?.play().catch(() => {})
-        }}
-        size="lg"
-      >
-        <Play aria-hidden="true" size={18} />
-        {t('play')}
-      </Button>
-      <p className="text-sm text-muted">{t('once')}</p>
+      <p className={said ? (phase === 'ready' && recording.kind === 'loading' ? 'text-muted' : 'font-semibold text-foreground') : 'sr-only'} role="status">
+        {said}
+      </p>
+      {phase === 'reading' ? (
+        <div className="space-y-1">
+          <p className="font-semibold tabular-nums text-foreground">{t('reading', { time: clockOf(readingLeft) })}</p>
+          <p className="text-sm text-muted">{recording.kind === 'ready' ? t('readingHint') : t('loading')}</p>
+        </div>
+      ) : null}
+      {phase === 'ready' && recording.kind === 'failed' ? <Loading onRetry={retry} recording="failed" /> : null}
+      {phase === 'ready' && recording.kind === 'ready' ? (
+        <>
+          <Button
+            onClick={() => {
+              onPlay()
+              void audio.current?.play().catch(() => {})
+            }}
+            size="lg"
+          >
+            <Play aria-hidden="true" size={18} />
+            {t('play')}
+          </Button>
+          <p className="text-sm text-muted">{t('once')}</p>
+        </>
+      ) : null}
     </div>
   )
 }
