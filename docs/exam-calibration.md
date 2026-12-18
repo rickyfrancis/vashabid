@@ -5,7 +5,7 @@ ratings are known, such as the published samples of the exam's makers. Those let
 outside this repository**.
 
 ```bash
-pnpm exam:calibrate <folder>                  # checks the files and says the highest possible cost; sends nothing
+pnpm exam:calibrate <folder>                  # (or the admin's letter-ratings.csv) checks the files and says the highest possible cost; sends nothing
 pnpm exam:calibrate <folder> --yes            # grades every text three times with the model the site uses
 pnpm exam:calibrate <folder> --yes --repeat 5 --model claude-opus-5-5 --model claude-sonnet-5-5
 ```
@@ -29,6 +29,21 @@ One JSON file for each text:
 
 `level` is `B1`, `A2` or `below-A2`. `points` (0 to 5 for each criterion) may be left out when only the level is known; if they
 are there, the level has to go with them.
+
+## Letters a person gave points
+
+Learners can give a handed-in letter to a teacher or an examiner and enter their points (#157). An admin downloads those
+letters, with the person's points beside the AI's grade and the difference per criterion, at
+`/api/exam-submissions/ratings.csv` (the admin panel links it from **Exam submissions**). The export names no learner, but a
+letter may still have a name in it: keep the file outside this repository, read it, and remove what could identify a writer
+before sending it anywhere.
+
+The calibration takes that file as it is, in place of a folder: each row becomes a rated text with the person's points and
+the level they make.
+
+```bash
+pnpm exam:calibrate ~/somewhere-else/letter-ratings.csv
+```
 
 ## Reading the result
 

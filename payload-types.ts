@@ -3001,7 +3001,7 @@ export interface Media {
   focalY?: number | null;
 }
 /**
- * Letters that learners wrote for the exam, with their grades. Written by the server.
+ * Letters that learners wrote for the exam, with their grades. Written by the server. The letters a person gave points, beside the AI's and without the learners: /api/exam-submissions/ratings.csv
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "exam-submissions".

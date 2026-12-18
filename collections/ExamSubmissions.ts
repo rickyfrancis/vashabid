@@ -1,6 +1,7 @@
 import type { CollectionConfig, Field } from 'payload'
 
 import { submissionModes, submissionStates } from '../src/features/exam-area/writing/states'
+import { ratingsEndpoint } from './endpoints/ratings'
 import { canAccessAdminPanel, canReadGrammarProgress, nobody, nobodyField } from '../src/lib/payload/access'
 import { learnerField } from './grammar-path-fields'
 
@@ -20,9 +21,11 @@ export const ExamSubmissions: CollectionConfig = {
   access: { admin: canAccessAdminPanel, create: nobody, delete: nobody, read: canReadGrammarProgress, update: nobody },
   admin: {
     defaultColumns: ['learner', 'task', 'version', 'state', 'updatedAt'],
-    description: 'Letters that learners wrote for the exam, with their grades. Written by the server.',
+    description:
+      "Letters that learners wrote for the exam, with their grades. Written by the server. The letters a person gave points, beside the AI's and without the learners: /api/exam-submissions/ratings.csv",
     group: 'Learners',
   },
+  endpoints: [ratingsEndpoint],
   fields: [
     learnerField,
     { name: 'task', type: 'relationship', label: 'Exam task', maxDepth: 0, relationTo: 'exam-tasks' },

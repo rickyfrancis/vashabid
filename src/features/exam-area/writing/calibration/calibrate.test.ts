@@ -135,3 +135,28 @@ test.each([[[]], [['--repeat', '0']], [['--repeat', 'x']], [['--wrong']], [['--m
 test('says so when there are no texts', async () => {
   await expect(run()).rejects.toThrow(/no rated texts/)
 })
+
+test("takes the letters a person gave points from the admin's export too (#157)", async () => {
+  const head = 'letter,task,version,mode,rated_by,person_task,ai_task,difference_task,note_task,person_communication,ai_communication,difference_communication,note_communication,person_correctness,ai_correctness,difference_correctness,note_correctness,person_vocabulary,ai_vocabulary,difference_vocabulary,note_vocabulary,person_points,ai_points,difference,person_level,ai_level,grading_version,model,situation,task_points,text'
+  const row = (letter: number, text: string) =>
+    `${letter},beispiel,1,practice,teacher,3,5,-2,,2,4,-2,"Ein, Komma",2,2,0,,2,3,-1,,9,14,-5,A2,A2,2,fake,Schreiben Sie an Ihre Kursleiterin.,Grund | Dauer | Übung | Frage,"${text.replaceAll('"', '""')}"`
+  const file = path.join(folder, 'letter-ratings.csv')
+  const lines: string[] = []
+  const calibrate = () => runCalibration([file, '--repeat', '1', '--yes'], { print: (line) => lines.push(line), provider: () => provider })
+
+  // As with a folder, what is wrong stops it: a letter without text.
+  writeFileSync(file, [head, row(4, letter), row(6, '')].join('\r\n') + '\r\n')
+  expect(await calibrate()).toBe(1)
+  expect(lines.join('\n')).toMatch(/^letter-ratings\.csv:3: text/)
+  expect(provider.last).toBeUndefined()
+
+  lines.length = 0
+  writeFileSync(file, [head, row(4, letter), row(5, `${letter}\n\n"Gruß"`)].join('\r\n') + '\r\n')
+  answers = [verdict('A2-good'), verdict('A2-good')]
+  expect(await calibrate()).toBe(0)
+  const output = lines.join('\n')
+  expect(output).toMatch(/^2 texts, 1 model, 1 time each/m)
+  expect(output).toContain('letter-ratings.csv:2')
+  expect(output).toContain('letter-ratings.csv:3')
+  expect(JSON.stringify(provider.last)).toContain('Gruß')
+})

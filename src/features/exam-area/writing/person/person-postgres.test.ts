@@ -10,6 +10,7 @@ import { loadExamBundle } from '@/lib/exam-import/load'
 import { bundleCopy } from '@/lib/exam-import/test-support/bundle-copy'
 import { realPayload } from '@/lib/worter-import/test-support/real-payload'
 import type { WritingService } from '../service'
+import { parseCsv } from './csv'
 
 /** A letter for a person to rate (#157), on a real Postgres with the example's letter task. */
 describe.skipIf(!process.env.DATABASE_URL)("a person's points (real Postgres)", () => {
@@ -147,5 +148,42 @@ describe.skipIf(!process.env.DATABASE_URL)("a person's points (real Postgres)", 
     const sheet = await service.sheet(letter)
     expect(sheet).toMatchObject({ grade: { points: 14 }, task: { points: expect.arrayContaining([expect.any(String)]), situation: expect.stringContaining('Frau Lorenz') }, text })
     expect(await serviceOf(await createAccount(payload, `Stranger ${number}`, { features: ['exam'] })).sheet(letter)).toBeNull()
+  })
+
+  describe('for an admin, as CSV', () => {
+    const csv = async (user: unknown) => {
+      const { ratingsEndpoint } = await import('../../../../../collections/endpoints/ratings')
+      return ratingsEndpoint.handler({ payload, user } as never)
+    }
+    const rowsOf = (text: string) => {
+      const [head, ...rows] = parseCsv(text).filter((row) => row.length > 1)
+      return rows.map((row) => Object.fromEntries(head.map((name, index) => [name, row[index]])))
+    }
+
+    test("lists the letters with a person's points beside the AI's and the differences, without the learner", async () => {
+      const letter = await handedIn()
+      await serviceOf(learner).enterPoints(letter, entered)
+      const admin = (await payload.find({ collection: 'users', where: { role: { equals: 'admin' } } })).docs[0]
+      const answer = await csv({ ...admin, collection: 'users' })
+      expect([answer.status, answer.headers.get('content-type'), answer.headers.get('cache-control')]).toEqual([200, 'text/csv; charset=utf-8', 'private, no-store'])
+      expect(answer.headers.get('content-disposition')).toBe('attachment; filename="letter-ratings.csv"')
+      const body = await answer.text()
+      expect(body).not.toContain(learner.email)
+      expect(body).not.toMatch(/Rated \d/)
+      const row = rowsOf(body).find((each) => each.letter === String(letter))!
+      expect(row).toMatchObject({
+        ai_correctness: '2', ai_level: 'A2', ai_points: '14', ai_task: '5', difference: '-2', difference_correctness: '-1', difference_task: '-1',
+        note_correctness: 'Wortstellung nach weil', person_correctness: '1', person_level: 'A2', person_points: '12', person_task: '4',
+        rated_by: 'teacher', text, version: '1',
+      })
+      expect(row.situation).toContain('Frau Lorenz')
+      expect(row.task_points.split(' | ')).toHaveLength(4)
+      expect(Object.keys(row)).not.toContain('learner')
+    })
+
+    test('is for admins only', async () => {
+      expect((await csv({ ...(await payload.findByID({ collection: 'users', id: learner.id })), collection: 'users' })).status).toBe(403)
+      expect((await csv(null)).status).toBe(403)
+    })
   })
 })
