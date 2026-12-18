@@ -13,6 +13,9 @@ import { parsed, type Problem } from '../exam-import/schema'
  * authors is `docs/lid-catalogue.md`. Reading needs no database.
  */
 
+/** The invented example: the tests' catalogue, and the seed's where asked to. */
+export const exampleCatalogueFolder = path.join(import.meta.dirname, 'example')
+
 const text = z.string().trim().min(1, 'is empty')
 
 const picture = z.strictObject({

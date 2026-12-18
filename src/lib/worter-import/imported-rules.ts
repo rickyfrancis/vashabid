@@ -1,5 +1,6 @@
 import { importedExamForms, importedExamPhrases, importedExamTasks } from '../exam-import/imported-exam'
 import { importedListEntries } from '../exam-word-list/imported-list'
+import { importedLidQuestions } from '../lid-import/imported-questions'
 import type { BundleGlobal } from './bundle'
 import { importedCefrMilestones } from './cefr-milestones'
 import { importedBatches } from './batches'
@@ -41,6 +42,7 @@ export const importedCollectionRules = {
   'grammar-mistakes': importedGrammarMistakes,
   'grammar-topics': importedGrammarTopics(new Map()),
   'learner-errors': importedLearnerErrors,
+  'lid-questions': importedLidQuestions,
   phrases: importedPhrases,
   'reading-pool': importedReadingPool,
   sources: importedSources,
