@@ -12,7 +12,7 @@ import { readAudioManifest } from './manifest'
  * Stands in for the speech model: it writes the words it was given as the "sound", and hears them back as they were
  * said, unless `mishear` changes them.
  */
-function fakeSpeech(mishear: (text: string) => string = (text) => text) {
+function fakeSpeech(mishear: (text: string, job: SpeechJob) => string = (text) => text, inSilence?: string) {
   const jobs: SpeechJob[] = []
   const tool: SpeechTool = {
     about: async () => ({ model: 'piper-tts 1.9.2', transcriber: 'faster-whisper large-v3-turbo' }),
@@ -21,7 +21,7 @@ function fakeSpeech(mishear: (text: string) => string = (text) => text) {
       jobs.push(job)
       const text = job.turns.map(({ text: said }) => said).join(' ')
       writeFileSync(job.output, `${job.turns.map(({ voice }) => voice.id).join(',')}: ${text}`)
-      return { channels: 1, heard: mishear(text), loudness: -18, peak: -2, seconds: text.split(' ').length * 0.4 }
+      return { channels: 1, heard: mishear(text, job), inSilence, loudness: -18, peak: -2, seconds: text.split(' ').length * 0.4 }
     },
   }
   return { jobs, tool }
@@ -97,16 +97,66 @@ describe('making the audio of an exam bundle', () => {
     expect((await make(otherModel.tool)).made).toHaveLength(4)
   })
 
-  test('lists a recording that was not heard as it was written, with the difference, and gives it to a person to hear', async () => {
-    const { tool } = fakeSpeech((text) => text.replace('Donnerstag', 'Dienstag'))
+  test('lists a recording that was not heard as it was written, also when made once more with another voice, and gives it to a person to hear', async () => {
+    const { jobs, tool } = fakeSpeech((text) => text.replace('Donnerstag', 'Dienstag'))
     const report = await make(tool, ['beispiel-hoeren-1'])
+    const voice = manifest().tasks['beispiel-hoeren-1'].voices.werkstatt
 
+    const again = { differences: ['donnerstag → dienstag'], missing: ['donnerstag'], voices: expect.stringMatching(/^kerstin-/) }
     expect(report.failed).toEqual([
-      { differences: ['donnerstag → dienstag'], file: 'audio/tasks/beispiel-hoeren-1.mp3', missing: ['donnerstag'], task: 'beispiel-hoeren-1' },
-      { differences: ['donnerstag → dienstag'], file: 'audio/dictation/beispiel-hoeren-1-2.mp3', missing: ['donnerstag'], task: 'beispiel-hoeren-1' },
+      { again, differences: ['donnerstag → dienstag'], file: 'audio/tasks/beispiel-hoeren-1.mp3', missing: ['donnerstag'], task: 'beispiel-hoeren-1' },
+      { again, differences: ['donnerstag → dienstag'], file: 'audio/dictation/beispiel-hoeren-1-2.mp3', missing: ['donnerstag'], task: 'beispiel-hoeren-1' },
     ])
+    // Made once more each, then the first one kept, with the voice it had.
+    expect(jobs.filter(({ output }) => output.includes('/tasks/'))).toHaveLength(2)
+    expect(voice).toBe('kerstin')
+    expect(readFileSync(path.join(copy.directory, 'audio/tasks/beispiel-hoeren-1.mp3'), 'utf8')).toMatch(/^kerstin:/)
+    expect(existsSync(path.join(copy.directory, 'audio/tasks/beispiel-hoeren-1-again.mp3'))).toBe(false)
     expect(manifest().tasks['beispiel-hoeren-1'].recording.check).toMatchObject({ heard: expect.stringContaining('Dienstag'), passed: false })
     expect(manifest().samples['audio/tasks/beispiel-hoeren-1.mp3']).toMatchObject({ heard: false, kind: 'failed' })
+  })
+
+  test('a recording that fails is made once more with other voices of the same gender; if that passes, the task keeps them', async () => {
+    const { jobs, tool } = fakeSpeech((text, job) => (job.turns.some(({ voice }) => voice.id === 'kerstin-tief') ? text.split(' ').slice(0, -10).join(' ') : text))
+    const report = await make(tool, ['beispiel-hoeren-3'])
+    const first = jobs.find(({ output }) => output.endsWith('beispiel-hoeren-3.mp3'))!.turns.map(({ voice }) => voice.id)
+
+    expect(first).toContain('kerstin-tief')
+    expect(report.failed).toEqual([])
+    const { recording, voices } = manifest().tasks['beispiel-hoeren-3']
+    expect(recording.check.passed).toBe(true)
+    expect(voices.mira).toMatch(/^kerstin/)
+    expect(voices.mira).not.toBe('kerstin-tief')
+    expect(voices.jonas).toMatch(/^thorsten/)
+    expect(voices.jonas).not.toBe(first[copy.read('tasks/beispiel-hoeren-3.json').transcript.turns.findIndex(({ speaker }: { speaker: string }) => speaker === 'jonas')])
+    expect(new Set(Object.values(voices)).size).toBe(2)
+    expect(manifest().samples['audio/tasks/beispiel-hoeren-3.mp3']).toBeUndefined()
+
+    // The next run finds it made, with the voices it has now.
+    const again = fakeSpeech()
+    expect((await make(again.tool, ['beispiel-hoeren-3'])).made).toEqual([])
+  })
+
+  test("a dictation clip that fails is made once more with another variant of its speaker's voice", async () => {
+    const { tool } = fakeSpeech((text, job) => (job.output.includes('/dictation/') && job.turns[0].voice.id === 'kerstin' ? text.replace('Donnerstag', 'Dienstag') : text))
+    const report = await make(tool, ['beispiel-hoeren-1'])
+
+    expect(report.failed).toEqual([])
+    const { sentences, voices } = manifest().tasks['beispiel-hoeren-1']
+    expect(voices.werkstatt).toBe('kerstin')
+    expect(sentences[1]).toMatchObject({ check: { passed: true }, voice: expect.stringMatching(/^kerstin-(tief|hell)$/) })
+    expect(sentences[0].voice).toBeUndefined()
+    expect(manifest().voices[sentences[1].voice!]).toMatchObject({ licence: { name: 'CC0-1.0' } })
+  })
+
+  test('words heard in the silence after the last word do not count, and are kept with the check; words within do', async () => {
+    const trailing = fakeSpeech(undefined, 'Untertitelung des ZDF, 2020')
+    expect((await make(trailing.tool, ['beispiel-hoeren-2'])).failed).toEqual([])
+    expect(manifest().tasks['beispiel-hoeren-2'].recording.check).toMatchObject({ difference: 0, ignored: 'Untertitelung des ZDF, 2020', passed: true })
+
+    copy.remove('audio')
+    const within = fakeSpeech((text) => `${text} Untertitelung des ZDF, 2020`)
+    expect((await make(within.tool, ['beispiel-hoeren-2'])).failed.map(({ file }) => file)).toContain('audio/tasks/beispiel-hoeren-2.mp3')
   })
 
   test('checks an unchanged file again by what was heard, with the limit of now, without making it again', async () => {
@@ -136,6 +186,36 @@ describe('making the audio of an exam bundle', () => {
     expect(manifest().samples[first].heard).toBe(true)
     expect((await make(fakeSpeech().tool)).toHear).not.toContain(first)
     expect(() => markHeard(copy.directory, ['audio/samples/nobody.mp3'])).toThrow(/audio\/samples\/nobody.mp3/)
+  })
+
+  test('keeps what it made when a run stops half-way: the manifest is written after each task, never with a file it removed', async () => {
+    await make(fakeSpeech().tool)
+    copy.change('tasks/beispiel-hoeren-1.json', (task) => {
+      task.transcript.turns[0].text += ' Bis bald!'
+    })
+    copy.change('tasks/beispiel-hoeren-2.json', (task) => {
+      task.transcript.turns[0].text += ' Schönes Wochenende!'
+    })
+    const { tool } = fakeSpeech()
+    let spoken = 0
+    const speak = tool.speak
+    tool.speak = async (job) => {
+      if (job.output.includes('beispiel-hoeren-2')) throw new Error('The speech tool stopped')
+      spoken++
+      return speak(job)
+    }
+    await expect(make(tool)).rejects.toThrow('The speech tool stopped')
+
+    expect(spoken).toBeGreaterThan(0)
+    const { tasks } = manifest()
+    expect(tasks['beispiel-hoeren-1'].sentences[0].text).toBe('Guten Tag, Herr Okoye, hier ist die Fahrradwerkstatt Speiche.')
+    expect(tasks['beispiel-hoeren-1'].made).not.toBe(undefined)
+    // The changed task lost its old audio, and the manifest knows it.
+    expect(tasks['beispiel-hoeren-2']).toBeUndefined()
+    for (const { recording, sentences } of Object.values(tasks)) {
+      for (const { file } of [recording, ...sentences]) expect(existsSync(path.join(copy.directory, file))).toBe(true)
+    }
+    expect(existsSync(path.join(copy.directory, 'audio/manifest.json.tmp'))).toBe(false)
   })
 
   test('makes no audio for a task with a speaker no voice fits, and says so; and where an adult voice speaks for someone else', async () => {

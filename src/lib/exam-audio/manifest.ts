@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { z } from 'zod'
@@ -24,6 +24,8 @@ const check = z.strictObject({
   differences: z.array(z.string()),
   /** What speech-to-text heard. */
   heard: z.string(),
+  /** Words it heard in the silence after the last word, which nobody says: not compared. */
+  ignored: z.string().optional(),
   /** Integrated loudness in LUFS and true peak in dBTP of the file. */
   loudness: z.number(),
   missing: z.array(z.string()),
@@ -40,7 +42,8 @@ const clip = z.strictObject({
 })
 export type AudioClip = z.infer<typeof clip>
 
-const sentence = clip.extend({ text: z.string().min(1) })
+/** `voice`: a clip made once more with another variant of its speaker's voice, after the first failed its check. */
+const sentence = clip.extend({ text: z.string().min(1), voice: z.string().optional() })
 export type DictationClip = z.infer<typeof sentence>
 
 const taskAudio = z.strictObject({
@@ -121,7 +124,10 @@ export function readAudioManifest(directory: string): AudioManifest | null {
   return result?.manifest ?? null
 }
 
+/** Whole or not at all: written beside it, then put in its place, so that a stopped run leaves a manifest that holds. */
 export function writeAudioManifest(directory: string, manifest: AudioManifest): void {
   mkdirSync(path.join(directory, AUDIO_FOLDER), { recursive: true })
-  writeFileSync(path.join(directory, MANIFEST_FILE), `${JSON.stringify(manifest, null, 2)}\n`)
+  const file = path.join(directory, MANIFEST_FILE)
+  writeFileSync(`${file}.tmp`, `${JSON.stringify(manifest, null, 2)}\n`)
+  renameSync(`${file}.tmp`, file)
 }

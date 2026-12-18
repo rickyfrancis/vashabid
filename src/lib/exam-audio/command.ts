@@ -27,10 +27,11 @@ function formatReport(report: AudioReport, limit: number): string {
     `Speech: ${report.model}. Checked with: ${report.transcriber}, at most ${percent(limit)} of the words different.`,
     `${report.made.length} listening tasks made, ${report.unchanged} unchanged, ${report.failed.length} files failed their check.`,
   ]
-  for (const { differences, file, missing, task } of report.failed) {
-    lines.push(`  ${file} (${task}): ${missing.length > 0 ? `not heard exactly: ${missing.join(', ')}. ` : ''}${differences.join('; ')}`)
+  for (const { again, differences, file, missing, task } of report.failed) {
+    const onceMore = again ? `. Once more with ${again.voices}: ${again.differences.join('; ')}` : ''
+    lines.push(`  ${file} (${task}): ${missing.length > 0 ? `not heard exactly: ${missing.join(', ')}. ` : ''}${differences.join('; ')}${onceMore}`)
   }
-  if (report.failed.length > 0) lines.push('A file that failed is not imported. Listen to it, change the transcript, or raise the limit.')
+  if (report.failed.length > 0) lines.push('A file that failed, also once more with other voices, is not imported. Listen to it, change the transcript, or raise the limit.')
   if (report.unfitting.length > 0) {
     lines.push('No voice fits, so these tasks have no audio:')
     for (const { ageGroup, gender, speaker, task } of report.unfitting) lines.push(`  ${task} ${speaker} (${ageGroup}, ${gender})`)

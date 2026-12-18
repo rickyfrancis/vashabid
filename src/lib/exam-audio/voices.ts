@@ -113,3 +113,21 @@ export function assignVoices(tasks: readonly SpeakingTask[], kept: VoiceChoice):
   })
   return result
 }
+
+/**
+ * Other voices for a task whose recording failed its check, to make it once more: each speaker one of their gender that
+ * is not the one they had, preferred as for their age group, no two the same. None when there is no such choice.
+ */
+export function otherVoices(speakers: SpeakingTask['speakers'], before: Readonly<Record<string, string>>): null | Record<string, string> {
+  function choose(index: number, chosen: Record<string, string>): null | Record<string, string> {
+    if (index === speakers.length) return chosen
+    const { ageGroup, gender, key } = speakers[index]
+    for (const { id } of candidates(gender, ageGroup)) {
+      if (id === before[key] || Object.values(chosen).includes(id)) continue
+      const found = choose(index + 1, { ...chosen, [key]: id })
+      if (found) return found
+    }
+    return null
+  }
+  return choose(0, {})
+}

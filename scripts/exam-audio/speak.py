@@ -10,7 +10,7 @@ It reads one JSON request per line and answers each with one line:
     -> {"model": "piper-tts 1.9.2", "transcriber": "faster-whisper 1.2.1 large-v3-turbo"}
   {"output": "/abs/file.mp3", "pauseMs": 700, "turns": [{"text": "...", "voice": {"model": "de_DE-kerstin-medium",
    "semitones": 0, "tempo": 1}}]}
-    -> {"seconds": 12.3, "channels": 1, "loudness": -18.0, "peak": -1.6, "heard": "..."}
+    -> {"seconds": 12.3, "channels": 1, "loudness": -18.0, "peak": -1.6, "heard": "...", "inSilence": "..."}
   A failure: {"error": "..."}
 
 Usage: speak.py --voices <folder with the .onnx voices> --transcriber <folder of the faster-whisper model> [--threads 2]
@@ -24,7 +24,6 @@ os.environ["TRANSFORMERS_OFFLINE"] = "1"
 
 import argparse
 import json
-import re
 import subprocess
 import sys
 from importlib.metadata import version
@@ -36,13 +35,12 @@ from faster_whisper import WhisperModel
 from piper import PiperVoice
 from piper.config import PiperConfig, SynthesisConfig
 
+sys.path.insert(0, str(Path(__file__).parent))
+from loudness import ffmpeg, normalise, speech_end, split_at_silence  # noqa: E402
+
 LOUDNESS = -18.0
 TRUE_PEAK = -1.5
 BITRATE = "64k"
-
-
-def ffmpeg(*args: str, data: bytes | None = None) -> subprocess.CompletedProcess:
-    return subprocess.run(["ffmpeg", "-hide_banner", "-nostdin", "-v", "info", *args], input=data, capture_output=True, check=True)
 
 
 class Speaker:
@@ -92,36 +90,18 @@ class Speaker:
                 parts.append(pause)
             parts.append(self.turn(turn["text"], turn["voice"], rate))
         parts.append(lead)
-        audio = np.concatenate(parts).astype(np.float32).tobytes()
-        source = ("-f", "f32le", "-ar", str(rate), "-ac", "1", "-i", "pipe:0")
-
-        # Two passes of EBU R128 loudness: measure, then bring every file to the same loudness without clipping.
-        measured = ffmpeg(*source, "-af", f"loudnorm=I={LOUDNESS}:TP={TRUE_PEAK}:LRA=11:print_format=json", "-f", "null", "-", data=audio).stderr.decode()
-        values = json.loads(measured[measured.rindex("{") : measured.rindex("}") + 1])
-        normalised = (
-            f"loudnorm=I={LOUDNESS}:TP={TRUE_PEAK}:LRA=11:measured_I={values['input_i']}:measured_TP={values['input_tp']}"
-            f":measured_LRA={values['input_lra']}:measured_thresh={values['input_thresh']}:offset={values['target_offset']}:linear=true"
-        )
         output = Path(request["output"])
-        output.parent.mkdir(parents=True, exist_ok=True)
-        ffmpeg("-y", *source, "-af", f"{normalised},aresample={rate}", "-ac", "1", "-c:a", "libmp3lame", "-b:a", BITRATE, str(output), data=audio)
-        return {**self.measure(output), "heard": self.transcribe(output)}
+        # Measured, then brought to the same loudness with a gain and a limiter, and measured again (loudness.py).
+        measured = normalise(np.concatenate(parts), rate, output, target=LOUDNESS, max_peak=TRUE_PEAK, bitrate=BITRATE)
+        return {**measured, **self.transcribe(output)}
 
-    def measure(self, file: Path) -> dict:
-        probe = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=channels:format=duration", "-of", "json", str(file)], capture_output=True, check=True).stdout)
-        summary = ffmpeg("-i", str(file), "-af", "ebur128=peak=true", "-f", "null", "-").stderr.decode()
-        summary = summary[summary.rindex("Summary:") :]
-        return {
-            "channels": probe["streams"][0]["channels"],
-            "loudness": float(re.search(r"I:\s+(-?[\d.]+) LUFS", summary).group(1)),
-            "peak": float(re.search(r"Peak:\s+(-?[\d.]+|-inf) dBFS", summary).group(1)),
-            "seconds": round(float(probe["format"]["duration"]), 2),
-        }
-
-    def transcribe(self, file: Path) -> str:
+    def transcribe(self, file: Path) -> dict:
+        """What speech-to-text heard up to the end of the speech, and apart from it what it heard in the silence after."""
         pcm = np.frombuffer(ffmpeg("-i", str(file), "-ar", "16000", "-ac", "1", "-f", "f32le", "pipe:1").stdout, np.float32)
-        segments, _ = self.whisper.transcribe(pcm, language="de", beam_size=5, condition_on_previous_text=False)
-        return " ".join(segment.text.strip() for segment in segments)
+        segments, _ = self.whisper.transcribe(pcm, language="de", beam_size=5, condition_on_previous_text=False, vad_filter=True, word_timestamps=True)
+        words = [(word.start, word.word) for segment in segments for word in (segment.words or [])]
+        heard, in_silence = split_at_silence(words, speech_end(pcm, 16000))
+        return {"heard": heard, "inSilence": in_silence}
 
 
 def main() -> None:

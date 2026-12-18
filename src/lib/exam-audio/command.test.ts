@@ -46,6 +46,7 @@ test('fails and lists the differences of a file that was not heard right; the li
   const failing = await run([copy.directory, '--tasks', 'beispiel-hoeren-1'], speech(mishear))
   expect(failing.code).toBe(1)
   expect(failing.output).toContain('audio/tasks/beispiel-hoeren-1.mp3 (beispiel-hoeren-1): not heard exactly: donnerstag. donnerstag → dienstag')
+  expect(failing.output).toMatch(/donnerstag → dienstag\. Once more with kerstin-(tief|hell): donnerstag → dienstag\n/)
 
   const strict = await run([copy.directory, '--tasks', 'beispiel-hoeren-2'], speech(mishear), { EXAM_AUDIO_MAX_DIFFERENCE: '0.001' })
   expect(strict.output).toContain('at most 0.1% of the words different')

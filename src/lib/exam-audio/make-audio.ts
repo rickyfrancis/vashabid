@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { formatFindings, readExamBundle, type ExamBundle } from '../exam-import/bundle'
@@ -18,7 +18,7 @@ import {
   type DictationClip,
 } from './manifest'
 import { spokenGerman } from './spoken-german'
-import { assignVoices, voiceById, type SpeakingTask, type Voice, type VoiceAssignment } from './voices'
+import { assignVoices, otherVoices, voiceById, type SpeakingTask, type Voice, type VoiceAssignment } from './voices'
 
 /**
  * `pnpm exam:audio` (#146): turns the transcripts of an exam bundle's listening tasks into audio, once, before release.
@@ -37,8 +37,10 @@ export interface SpeechJob {
 /** What the tool made, measured and heard again. */
 export interface SpokenFile {
   channels: number
-  /** What speech-to-text heard in the file. */
+  /** What speech-to-text heard in the file, up to where the speech ends. */
   heard: string
+  /** What it heard after that, in the silence at the end: speech-to-text invents words there. */
+  inSilence?: string
   /** Integrated loudness, LUFS. */
   loudness: number
   /** True peak, dBTP. */
@@ -60,8 +62,8 @@ export const audioSettings = {
   /** Highest true peak, dBTP: no clipping. */
   maxPeak: -1,
   pauseMs: 700,
-  /** Raise when the reading of numbers (`spokenGerman`) changes what is said. */
-  version: 1,
+  /** Raise when how a file is made changes. 2: loudness by measured gain; once more with other voices; VAD. */
+  version: 2,
 } as const
 
 /** What a person hears in the sample of a voice. */
@@ -70,6 +72,8 @@ const SAMPLE_TEXT = 'Guten Tag. Mein Termin ist am Montag, dem dritten Mai, um n
 type ListeningTask = Extract<ExamTaskFile, { transcript: unknown }>
 
 export interface FailedFile {
+  /** How it failed when made once more with other voices; the first file is kept. */
+  again?: { differences: string[]; missing: string[]; voices: string }
   differences: string[]
   file: string
   missing: string[]
@@ -135,29 +139,68 @@ export async function makeExamAudio(directory: string, { limit, only, speech }: 
   const report: AudioReport = { failed: [], made: [], model, standIns: assignment.standIns, toHear: [], transcriber, unchanged: 0, unfitting: assignment.unfitting }
 
   const at = (file: string) => path.join(directory, file)
-  /** Checks a file by what was heard in it and how it sounds; a failed one goes to a person. */
-  function judge(file: string, task: string, transcript: string, spoken: Omit<SpokenFile, 'seconds'>, sha: string): AudioCheck {
+
+  /** A file checked by what was heard in it and how it sounds. */
+  function evaluate(transcript: string, spoken: Omit<SpokenFile, 'seconds'>): AudioCheck {
     const compared = checkTranscription(transcript, spoken.heard, limit)
     const problems = soundProblems(spoken)
-    const check: AudioCheck = { ...compared, channels: spoken.channels, differences: [...compared.differences, ...problems], heard: spoken.heard, loudness: spoken.loudness, passed: compared.passed && problems.length === 0, peak: spoken.peak }
+    return {
+      ...compared,
+      channels: spoken.channels,
+      differences: [...compared.differences, ...problems],
+      heard: spoken.heard,
+      ...(spoken.inSilence ? { ignored: spoken.inSilence } : {}),
+      loudness: spoken.loudness,
+      passed: compared.passed && problems.length === 0,
+      peak: spoken.peak,
+    }
+  }
+
+  /** A failed file goes to a person, with how it failed once more. */
+  function record(file: string, task: string, check: AudioCheck, sha: string, again?: FailedFile['again']) {
     if (!check.passed) {
-      report.failed.push({ differences: check.differences, file, missing: check.missing, task })
+      report.failed.push({ ...(again ? { again } : {}), differences: check.differences, file, missing: check.missing, task })
       manifest.samples[file] = { heard: manifest.samples[file]?.sha256 === sha && manifest.samples[file].heard, kind: 'failed', of: task, sha256: sha }
     } else {
       delete manifest.samples[file]
     }
-    return check
   }
 
-  async function speakAndCheck(file: string, task: string, turns: SpeechJob['turns'], transcript: string): Promise<AudioClip> {
+  async function speakTo(file: string, turns: SpeechJob['turns'], transcript: string): Promise<AudioClip> {
     mkdirSync(path.dirname(at(file)), { recursive: true })
     const spoken = await speech.speak({ output: at(file), pauseMs: audioSettings.pauseMs, turns: turns.map(({ text, voice }) => ({ text: spokenGerman(text), voice })) })
-    const sha = sha256(readFileSync(at(file)))
-    return { check: judge(file, task, transcript, spoken, sha), file, seconds: Math.round(spoken.seconds * 100) / 100, sha256: sha }
+    return { check: evaluate(transcript, spoken), file, seconds: Math.round(spoken.seconds * 100) / 100, sha256: sha256(readFileSync(at(file))) }
+  }
+
+  /**
+   * Speaks and checks a file. One that fails is made once more with the other voices given, if any: the second is kept
+   * when it passes, the first otherwise. Returns the voices of the one kept.
+   */
+  async function speakAndCheck<V>(file: string, task: string, turns: SpeechJob['turns'], transcript: string, other: { turns: SpeechJob['turns']; voices: V } | null): Promise<{ clip: AudioClip; other?: V }> {
+    const first = await speakTo(file, turns, transcript)
+    if (first.check.passed || !other) {
+      record(file, task, first.check, first.sha256)
+      return { clip: first }
+    }
+    const spare = file.replace(/\.mp3$/, '-again.mp3')
+    const second = await speakTo(spare, other.turns, transcript)
+    if (second.check.passed) {
+      renameSync(at(spare), at(file))
+      record(file, task, second.check, second.sha256)
+      return { clip: { ...second, file }, other: other.voices }
+    }
+    rmSync(at(spare), { force: true })
+    const voicesOf = [...new Set(other.turns.map(({ voice }) => voice.id))].join(', ')
+    record(file, task, first.check, first.sha256, { differences: second.check.differences, missing: second.check.missing, voices: voicesOf })
+    return { clip: first }
   }
 
   /** The same file, checked again by the rules and the limit of now. */
-  const checkedAgain = (clip: AudioClip, task: string, transcript: string): AudioClip => ({ ...clip, check: judge(clip.file, task, transcript, { ...clip.check, channels: clip.check.channels ?? 1 }, clip.sha256) })
+  const checkedAgain = (clip: AudioClip, task: string, transcript: string): AudioClip => {
+    const check = evaluate(transcript, { ...clip.check, channels: clip.check.channels ?? 1, inSilence: clip.check.ignored })
+    record(clip.file, task, check, clip.sha256)
+    return { ...clip, check }
+  }
 
   const fileIsThere = ({ file, sha256: sha }: AudioClip) => existsSync(at(file)) && sha256(readFileSync(at(file))) === sha
 
@@ -165,28 +208,36 @@ export async function makeExamAudio(directory: string, { limit, only, speech }: 
     const voices = assignment.assigned[task.key]
     if (!voices) {
       removeTaskAudio(directory, manifest, task.key)
+      writeAudioManifest(directory, manifest)
       continue
     }
     if (only && !only.includes(task.key)) continue
     const transcript = transcriptHash(task.transcript)
-    const made = hashOf({ model, settings: audioSettings, transcript, voices: Object.fromEntries(Object.entries(voices).map(([speaker, id]) => [speaker, voiceById(id)])) })
     const before = manifest.tasks[task.key]
-    if (before?.made === made && [before.recording, ...before.sentences].every(fileIsThere)) {
+    if (before?.made === hashOf({ model, settings: audioSettings, transcript, voices: Object.fromEntries(Object.entries(voices).map(([speaker, id]) => [speaker, voiceById(id)])) }) && [before.recording, ...before.sentences].every(fileIsThere)) {
       before.recording = checkedAgain(before.recording, task.key, task.transcript.turns.map(({ text }) => text).join(' '))
-      before.sentences = before.sentences.map((clip) => ({ ...checkedAgain(clip, task.key, clip.text), text: clip.text }))
+      before.sentences = before.sentences.map((clip) => ({ ...clip, ...checkedAgain(clip, task.key, clip.text) }))
       report.unchanged++
       continue
     }
     removeTaskAudio(directory, manifest, task.key)
-    const turns = task.transcript.turns.map(({ speaker, text }) => ({ text, voice: voiceById(voices[speaker])! }))
-    const recording = await speakAndCheck(`${AUDIO_FOLDER}/tasks/${task.key}.mp3`, task.key, turns, turns.map(({ text }) => text).join(' '))
+    // The files are gone: so must the manifest's word of them be, before anything else can stop the run.
+    writeAudioManifest(directory, manifest)
+    const turnsWith = (chosen: Record<string, string>) => task.transcript.turns.map(({ speaker, text }) => ({ text, voice: voiceById(chosen[speaker])! }))
+    const others = otherVoices(task.transcript.speakers, voices)
+    const said = task.transcript.turns.map(({ text }) => text).join(' ')
+    const { clip: recording, other } = await speakAndCheck(`${AUDIO_FOLDER}/tasks/${task.key}.mp3`, task.key, turnsWith(voices), said, others && { turns: turnsWith(others), voices: others })
+    const kept = other ?? voices
     const sentences: DictationClip[] = []
     for (const [index, { speaker, text }] of dictationSentences(task).entries()) {
-      const clip = await speakAndCheck(`${AUDIO_FOLDER}/dictation/${task.key}-${index + 1}.mp3`, task.key, [{ text, voice: voiceById(voices[speaker])! }], text)
-      sentences.push({ ...clip, text })
+      const variant = otherVoices(task.transcript.speakers.filter(({ key }) => key === speaker), { [speaker]: kept[speaker] })?.[speaker]
+      const { clip, other: voice } = await speakAndCheck(`${AUDIO_FOLDER}/dictation/${task.key}-${index + 1}.mp3`, task.key, [{ text, voice: voiceById(kept[speaker])! }], text, variant ? { turns: [{ text, voice: voiceById(variant)! }], voices: variant } : null)
+      sentences.push({ ...clip, text, ...(voice ? { voice } : {}) })
     }
-    manifest.tasks[task.key] = { made, model, recording, sentences, transcript, transcriber, voices }
+    const made = hashOf({ model, settings: audioSettings, transcript, voices: Object.fromEntries(Object.entries(kept).map(([speaker, id]) => [speaker, voiceById(id)])) })
+    manifest.tasks[task.key] = { made, model, recording, sentences, transcript, transcriber, voices: kept }
     report.made.push(task.key)
+    writeAudioManifest(directory, manifest)
   }
 
   // Tasks that left the folder take their audio with them.
@@ -211,7 +262,7 @@ function removeTaskAudio(directory: string, manifest: AudioManifest, key: string
 
 /** A short sample of every voice in use, made again when the voice or the model changes. */
 async function makeVoiceSamples(directory: string, manifest: AudioManifest, speech: SpeechTool, model: string) {
-  const inUse = new Set(Object.values(manifest.tasks).flatMap(({ voices }) => Object.values(voices)))
+  const inUse = new Set(Object.values(manifest.tasks).flatMap(({ sentences, voices }) => [...Object.values(voices), ...sentences.flatMap(({ voice }) => (voice ? [voice] : []))]))
   manifest.voices = {}
   for (const [file, { kind, of }] of Object.entries(manifest.samples)) {
     if (kind === 'voice' && !inUse.has(of)) {

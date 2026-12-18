@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { assignVoices, voices, type SpeakingTask } from './voices'
+import { assignVoices, otherVoices, voices, type SpeakingTask } from './voices'
 
 const adult = (key: string, gender: 'female' | 'male') => ({ ageGroup: 'adult' as const, gender, key })
 const task = (key: string, ...speakers: SpeakingTask['speakers']): SpeakingTask => ({ key, pool: 'form-1', speakers })
@@ -51,5 +51,24 @@ describe('the voices of the speakers', () => {
 
   it('names the licence of every voice, each one that allows commercial use', () => {
     for (const voice of voices) expect(['CC0-1.0']).toContain(voice.licence.name)
+  })
+
+  it('gives a task once more other voices of the same genders, still all different, or none where there is no other', () => {
+    const speakers = [adult('mira', 'female'), adult('lena', 'female'), adult('jonas', 'male')]
+    const before = { jonas: 'thorsten', lena: 'kerstin-hell', mira: 'kerstin' }
+    const other = otherVoices(speakers, before)!
+
+    for (const { gender, key } of speakers) {
+      expect(genderOf(other[key])).toBe(gender)
+      expect(other[key]).not.toBe(before[key as keyof typeof before])
+    }
+    expect(new Set(Object.values(other)).size).toBe(3)
+
+    const four = [...speakers, adult('anna', 'female'), adult('eva', 'female')]
+    expect(otherVoices(four, { ...before, anna: 'kerstin-tief', eva: 'kerstin' })).toBeNull()
+  })
+
+  it("a senior's other voice is again a lower one first", () => {
+    expect(otherVoices([{ ageGroup: 'senior', gender: 'male', key: 'opa' }], { opa: 'thorsten-tief' })).toEqual({ opa: 'thorsten' })
   })
 })
