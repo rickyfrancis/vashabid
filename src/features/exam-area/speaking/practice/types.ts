@@ -95,3 +95,11 @@ export type HandInResult = { kind: 'closed' | 'handed-in' | 'not-ready' }
 
 /** Whether the learner can have answers graded; `ask`: once they agree that the text goes to the provider. */
 export type GradingOffer = { kind: 'agreed' | 'ask'; provider: string } | { kind: 'unavailable' }
+
+/** What the page of a speaking task asks for (`requests.ts`). Each names the account the page was made for. */
+export type SpeakingRequest = { account: number } & (
+  | { answer: number; task: number; what: 'grade-again' | 'hand-in' }
+  | { recording: number; task: number; what: 'transcribe-again' }
+  | { sent: { base: null | string; recording: number; revision: string; text: string }; what: 'correct' }
+  | { task: number; what: 'begin' | 'read' }
+)

@@ -1,0 +1,266 @@
+'use client'
+
+import { useTranslations } from 'next-intl'
+import { useEffect, useState } from 'react'
+
+import { Button, Card } from '@/components/ui'
+import { examParts } from '@/features/exam/parts'
+import { Link } from '@/features/i18n/navigation'
+import { CreditedImage } from '@/features/memory-hooks/credited-image'
+import { BrowserRecorder } from '@/features/shadowing/browser-recorder'
+import type { AttemptRecorder } from '@/features/shadowing/attempt-recorder'
+import { useOwnPolicy } from '@/features/voice-samples/use-own-policy'
+import { ActionButton } from '../../writing/action-button'
+import { ConsentQuestion } from '../../writing/consent-question'
+import { PartHeading } from '../../writing/part-heading'
+import { problemOf, RequestProblem, type Problem } from '../../writing/request-problem'
+import { PlainFeedback, SayItBetter, SpokenGrade } from './feedback'
+import { SpokenRecorder } from './recorder'
+import { beginPractice, gradeSpokenAgain, handInSpoken, readPractice, transcribeAgain } from './requests'
+import { TranscriptEditor } from './transcript'
+import type { AnswerView, GradingOffer, PracticeView, StepView } from './types'
+
+/** How often the page asks while something is on its way: a transcript or a grade. */
+const ASK_EVERY_MS = 3000
+
+const isOnItsWay = (state: null | string) => state === 'waiting' || state === 'running'
+
+/** Whether the page waits for the server: then it asks again now and then. */
+function waitsFor(answer: AnswerView | null): boolean {
+  if (!answer) return false
+  if (isOnItsWay(answer.state)) return true
+  if (answer.steps.some(({ recording }) => recording && isOnItsWay(recording.transcription))) return true
+  return answer.feedback?.again.some(({ transcription }) => isOnItsWay(transcription)) ?? false
+}
+
+/**
+ * A task of *Sprechen* Teil 1 or 2 answered alone (#149): one question after the other, each answer recorded and written
+ * down by our own speech service, the transcript corrected by the learner, then feedback, with AI a grade.
+ */
+export function SpeakingPractice({ account, createRecorder = () => new BrowserRecorder(), offer: firstOffer, view: first }: {
+  account: number
+  createRecorder?: () => AttemptRecorder
+  offer: GradingOffer
+  view: PracticeView
+}) {
+  useOwnPolicy()
+  const t = useTranslations('ExamSpeakingPractice')
+  const [view, setView] = useState(first)
+  const [offer, setOffer] = useState(firstOffer)
+  const { answer, canTranscribe, task } = view
+  const isWaiting = waitsFor(answer)
+
+  const show = (next: null | PracticeView) => {
+    if (next) setView(next)
+  }
+  const reload = async () => show(await readPractice(account, task.id))
+
+  // Nobody waits on a request: the page asks now and then while a transcript or grade is on its way.
+  useEffect(() => {
+    if (!isWaiting) return
+    const timer = setInterval(() => void readPractice(account, task.id).then(show, () => {}), ASK_EVERY_MS)
+    return () => clearInterval(timer)
+  }, [account, isWaiting, task.id])
+
+  return (
+    <div className="space-y-6">
+      <nav className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        <Link className="font-semibold text-brand-800 underline underline-offset-4 dark:text-brand-200" href="/exam/practise">{t('toPractise')}</Link>
+        {canTranscribe ? <Link className="font-semibold text-brand-800 underline underline-offset-4 dark:text-brand-200" href={`/exam/practise/speaking/${task.id}`}>{t('withPartner')}</Link> : null}
+      </nav>
+      <header className="space-y-2">
+        <p className="text-sm font-semibold text-muted" lang="de">{examParts[task.part].label}</p>
+        <h1 className="font-display text-3xl font-semibold text-foreground" lang="de">{task.title}</h1>
+        <p className="leading-7">{t('intro')}</p>
+      </header>
+      <TaskSheet task={task} />
+      {!canTranscribe && (!answer || answer.state === 'draft') ? (
+        <Card className="space-y-3 p-5">
+          <p className="leading-7">{t('unavailable')}</p>
+          <Link className="font-semibold text-brand-800 underline underline-offset-4 dark:text-brand-200" href={`/exam/practise/speaking/${task.id}`}>{t('withPartner')}</Link>
+        </Card>
+      ) : !answer ? (
+        <ActionButton onAct={() => beginPractice(account, task.id)} onView={show}>{t('begin')}</ActionButton>
+      ) : answer.state === 'draft' ? (
+        <Steps account={account} answer={answer} createRecorder={createRecorder} offer={offer} onOffer={setOffer} onView={show} reload={reload} task={task.id} />
+      ) : (
+        <Feedback account={account} answer={answer} createRecorder={createRecorder} offer={offer} onOffer={setOffer} onView={show} reload={reload} task={task.id} />
+      )}
+    </div>
+  )
+}
+
+function TaskSheet({ task }: { task: PracticeView['task'] }) {
+  const t = useTranslations('ExamSpeakingPractice')
+  if (task.photo) return <CreditedImage altLang="de" image={task.photo} />
+  if (task.points.length === 0) return null
+  return (
+    <Card className="space-y-2 p-5">
+      <h2 className="font-semibold text-foreground">{t('sheet')}</h2>
+      <ul className="flex flex-wrap gap-2" lang="de">
+        {task.points.map((point) => <li className="rounded-full border border-border-strong px-3 py-1" key={point}>{point}</li>)}
+      </ul>
+    </Card>
+  )
+}
+
+interface PartProps {
+  account: number
+  answer: AnswerView
+  createRecorder: () => AttemptRecorder
+  offer: GradingOffer
+  onOffer: (offer: GradingOffer) => void
+  onView: (view: null | PracticeView) => void
+  reload: () => Promise<void>
+  task: number
+}
+
+/** The questions reached so far; the next one only once the learner goes on. */
+function Steps({ account, answer, createRecorder, offer, onOffer, onView, reload, task }: PartProps) {
+  const t = useTranslations('ExamSpeakingPractice')
+  const [wentOn, setWentOn] = useState(0)
+  const [declined, setDeclined] = useState(false)
+  const [handIn, setHandIn] = useState<'busy' | 'idle' | 'not-ready' | Problem>('idle')
+  const shown = answer.steps.filter(({ index, recording }) => index === 0 || recording || index <= wentOn)
+  const last = shown.at(-1)
+  const canGoOn = last?.recording && last.index + 1 < answer.stepCount
+  const isComplete = answer.steps.length === answer.stepCount && answer.steps.every(({ recording }) => recording?.confirmed)
+
+  async function goOn() {
+    if (!last) return
+    setWentOn(last.index + 1)
+    if (!answer.steps.some(({ index }) => index === last.index + 1)) await reload()
+  }
+
+  async function getFeedback() {
+    setHandIn('busy')
+    try {
+      const result = await handInSpoken(account, task, answer.id)
+      setHandIn(result.kind === 'not-ready' ? 'not-ready' : 'idle')
+      onView(result.view)
+    } catch (error) {
+      setHandIn(problemOf(error))
+    }
+  }
+
+  return (
+    <div className="space-y-5">
+      <ol className="space-y-5">
+        {shown.map((step) => (
+          <li key={step.index}>
+            <StepCard account={account} answer={answer} createRecorder={createRecorder} onView={onView} reload={reload} step={step} task={task} />
+          </li>
+        ))}
+      </ol>
+      {canGoOn ? <Button className="w-full" onClick={goOn} size="lg" variant="secondary">{t('next')}</Button> : null}
+      {isComplete ? (
+        <Card className="space-y-3 p-5">
+          {offer.kind === 'ask' && !declined ? (
+            <ConsentQuestion
+              account={account}
+              namespace="ExamSpeakingPractice"
+              onAgreed={() => onOffer({ kind: 'agreed', provider: offer.provider })}
+              onDecline={() => setDeclined(true)}
+              provider={offer.provider}
+            />
+          ) : (
+            <>
+              <p className="leading-7">{t('handIn.note')}</p>
+              <Button className="w-full" disabled={handIn === 'busy'} onClick={getFeedback} size="lg">{t('handIn.button')}</Button>
+            </>
+          )}
+          {handIn === 'not-ready' ? <p className="font-semibold text-error dark:text-accent-300" role="alert">{t('handIn.notReady')}</p> : null}
+          {handIn !== 'idle' && handIn !== 'busy' && handIn !== 'not-ready' ? <RequestProblem problem={handIn} /> : null}
+        </Card>
+      ) : null}
+    </div>
+  )
+}
+
+function StepCard({ account, answer, createRecorder, onView, reload, step, task }: Omit<PartProps, 'offer' | 'onOffer'> & { step: StepView }) {
+  const t = useTranslations('ExamSpeakingPractice')
+  const stages = useTranslations('ExamSpeaking.stages')
+  const [isChanging, setIsChanging] = useState(false)
+  const { recording } = step
+  return (
+    <Card className="space-y-3 p-5">
+      <p className="text-sm font-semibold text-muted">{t('step', { number: step.index + 1, total: answer.stepCount })}</p>
+      <p className="text-sm leading-6 text-muted">{stages(step.stage)}</p>
+      <PartHeading arrives={step.index > 0 && !recording} lang="de">{step.question}</PartHeading>
+      {!recording?.confirmed ? (
+        <SpokenRecorder
+          answer={answer.id}
+          createRecorder={createRecorder}
+          index={step.index}
+          kind="step"
+          onSent={reload}
+          startLabel={recording ? t('record.again') : t('record.start')}
+        />
+      ) : null}
+      {recording && !recording.confirmed ? <p className="text-sm leading-6 text-muted">{t('record.kept')}</p> : null}
+      {!recording ? null : isOnItsWay(recording.transcription) ? (
+        <p className="leading-7 text-muted">{t('transcript.waiting')}</p>
+      ) : recording.transcription === 'failed' ? (
+        <div className="space-y-2">
+          <p className="font-semibold text-error dark:text-accent-300">{t('transcript.failed')}</p>
+          <ActionButton onAct={() => transcribeAgain(account, task, recording.id)} onView={onView} variant="secondary">{t('transcript.tryAgain')}</ActionButton>
+        </div>
+      ) : recording.confirmed && !isChanging ? (
+        <div className="space-y-2">
+          <p className="text-sm text-muted">{t('transcript.confirmed')}</p>
+          <p className="break-words text-lg leading-7 text-foreground" lang="de">{recording.text}</p>
+          <Button onClick={() => setIsChanging(true)} variant="secondary">{t('transcript.change')}</Button>
+        </div>
+      ) : (
+        <TranscriptEditor
+          account={account}
+          key={`${recording.id}-${recording.confirmed}`}
+          onSaved={async () => {
+            setIsChanging(false)
+            await reload()
+          }}
+          recording={recording}
+        />
+      )}
+    </Card>
+  )
+}
+
+function Feedback({ account, answer, createRecorder, offer, onOffer, onView, reload, task }: PartProps) {
+  const t = useTranslations('ExamSpeakingPractice')
+  const { feedback } = answer
+  // Every reason but these can be asked again.
+  const isFinal = answer.failure === 'not-allowed' || answer.failure === 'too-large'
+  return (
+    <div className="space-y-6">
+      <PartHeading arrives={false}>{t('feedback.title')}</PartHeading>
+      {isOnItsWay(answer.state) ? (
+        <Card className="space-y-2 p-5" role="status">
+          <h2 className="font-display text-2xl font-semibold text-foreground">{t('waiting.title')}</h2>
+          <p className="leading-7">{t('waiting.text')}</p>
+        </Card>
+      ) : answer.state === 'failed' ? (
+        <Card className="space-y-3 p-5">
+          <h2 className="font-display text-2xl font-semibold text-foreground">{t('failure.title')}</h2>
+          <p className="leading-7">{t(t.has(`failure.reasons.${answer.failure}` as 'failure.reasons.failed') ? (`failure.reasons.${answer.failure}` as 'failure.reasons.failed') : 'failure.reasons.failed')}</p>
+          {answer.failure === 'no-consent' && offer.kind === 'ask' ? (
+            <ConsentQuestion
+              account={account}
+              namespace="ExamSpeakingPractice"
+              onAgreed={async () => {
+                onOffer({ kind: 'agreed', provider: offer.provider })
+                onView(await gradeSpokenAgain(account, task, answer.id))
+              }}
+              provider={offer.provider}
+            />
+          ) : isFinal || answer.failure === 'no-consent' ? null : (
+            <ActionButton onAct={() => gradeSpokenAgain(account, task, answer.id)} onView={onView} variant="secondary">{t('failure.again')}</ActionButton>
+          )}
+        </Card>
+      ) : null}
+      {feedback?.grade ? <SpokenGrade arrives grade={feedback.grade} /> : null}
+      {feedback?.grade ? <SayItBetter again={feedback.again} answer={answer.id} createRecorder={createRecorder} onSent={reload} /> : null}
+      {feedback ? <PlainFeedback feedback={feedback} /> : null}
+    </div>
+  )
+}

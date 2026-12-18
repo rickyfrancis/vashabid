@@ -2271,5 +2271,155 @@
   },
   "GrammarTopicLink": {
     "label": "Grammar: <topic>{name}</topic>"
+  },
+  "ExamSpeakingPractice": {
+    "metadataTitle": "Practise speaking alone",
+    "metadataDescription": "Answer a speaking task aloud, read what you said and get feedback.",
+    "toPractise": "Back to Practise",
+    "withPartner": "Practise with a partner",
+    "alone": "Practise alone with recordings",
+    "intro": "You get each question as in the exam and answer it aloud, without time to prepare. An answer can be up to 2 minutes long. You can record it again before you go on.",
+    "unavailable": "Writing down what you say is not available right now, so nothing can be recorded here. You can still practise this task with a partner.",
+    "begin": "Start",
+    "sheet": "The words on your sheet",
+    "step": "Question {number, number} of {total, number}",
+    "next": "Next question",
+    "record": {
+      "start": "Start recording",
+      "again": "Record again",
+      "stop": "Stop recording",
+      "asking": "Waiting for the microphone …",
+      "recording": "Recording",
+      "time": "{time} of {limit}",
+      "tellTime": "How long have I spoken?",
+      "sending": "Sending your recording …",
+      "sendAgain": "Send again",
+      "kept": "The recording is kept on our server only until you confirm what you said, and for 7 days at most."
+    },
+    "send": {
+      "lost-connection": "Your recording did not arrive: the connection was lost. It is still here. Check your internet connection and send it again.",
+      "send-failed": "Something went wrong and the recording was not taken. It is still here: please send it again.",
+      "signed-out": "You are not signed in any more. Your recording is still here: sign in again in another tab, then send it again.",
+      "still-sending": "Another recording of yours is still arriving. This one is still here: wait a moment, then send it again.",
+      "unavailable": "Writing down what you say is not available right now. Your recording is still here: send it again later.",
+      "closed": "This answer can't take recordings any more. Load the page again.",
+      "confirmed": "You have already confirmed what you said for this question.",
+      "invalid": "This recording does not fit this question. Load the page again.",
+      "empty": "Nothing was recorded. Please try again.",
+      "not-audio": "The server can't read this recording. Please record again, or use another browser.",
+      "too-large": "The recording is too large to send (more than 10 MB). Please record again.",
+      "too-long": "The recording is longer than two minutes. Please record again."
+    },
+    "transcript": {
+      "waiting": "Writing down what you said … You can go on with the next question meanwhile.",
+      "failed": "What you said could not be written down. Your recording is kept.",
+      "tryAgain": "Try again",
+      "label": "What you said",
+      "yourRecording": "Your recording",
+      "soundGone": "The recording has been deleted.",
+      "note": "Listen to your recording and correct the text to what you really said. The speech recognition may have corrected some of your mistakes without showing it: put them back, as only this text is graded.",
+      "ss": "Writing \"ss\" for \"ß\" is not counted as a mistake.",
+      "confirm": "This is what I said",
+      "confirmed": "What you said",
+      "change": "Change the text",
+      "otherCopy": "This text was changed in another window meanwhile. This is the text there:",
+      "keepMine": "Keep my text",
+      "takeOther": "Take the other text",
+      "notTaken": "This text can't be saved: it is too long.",
+      "closed": "This text can't be changed any more. Load the page again."
+    },
+    "handIn": {
+      "button": "Get feedback",
+      "note": "Only the texts you confirmed are used. Your recordings are not sent anywhere.",
+      "notReady": "Confirm what you said for every question first."
+    },
+    "feedback": {
+      "title": "Feedback",
+      "yourAnswers": "What you said",
+      "yours": "You said:",
+      "model": "A possible answer:",
+      "checklist": "Did you say something about …",
+      "measures": "How you spoke",
+      "wordsPerMinute": "{count, number} words per minute",
+      "tooFewWords": "Too few words to count your speed.",
+      "longPauses": "{count, plural, =0 {No pause} one {# pause} other {# pauses}} of 2 seconds or longer",
+      "longestPause": "The longest pause: {seconds, number} seconds",
+      "measuresNote": "Counted from when each word was said. Fewer long pauses and a steady speed make you sound more fluent."
+    },
+    "waiting": {
+      "title": "Your answer is being graded",
+      "text": "This takes a few minutes. You can leave this page: the grade will be here when you come back."
+    },
+    "failure": {
+      "title": "There is no grade",
+      "again": "Ask for the grade again",
+      "reasons": {
+        "not-available": "There is no AI here at the moment. Use the checklist and the possible answers below, or ask for a grade later.",
+        "not-allowed": "AI is not switched on for your account. Use the checklist and the possible answers below. An admin can switch it on.",
+        "no-consent": "You have not agreed that an AI reads what you said, so nothing was sent. Use the checklist and the possible answers below, or agree here.",
+        "too-large": "What you said is too long for the AI.",
+        "account-limit": "You have used all of today's AI requests. Ask for the grade tomorrow.",
+        "site-limit": "This site has used up its AI budget for the month. Ask for the grade next month, or tell an admin.",
+        "refused": "The AI did not want to grade this answer. Answer the task again and leave out what does not belong to it.",
+        "cut-off": "The AI's answer was too long and broke off. Ask for the grade again.",
+        "invalid-answer": "The AI's answer did not fit what you said, twice. We don't show you such a grade. Ask for it again.",
+        "timeout": "The AI took too long. Ask for the grade again in a few minutes.",
+        "busy": "The AI has too much to do right now. Ask for the grade again in a few minutes.",
+        "failed": "Something went wrong while grading. Ask for the grade again. If it fails again, tell an admin.",
+        "interrupted": "The server was restarted while your answer was being graded. Ask for the grade again."
+      }
+    },
+    "grade": {
+      "title": "Practice estimate",
+      "points": "{points, number} of {max, number} points",
+      "estimate": "An estimate by an AI, for practice. It has not been compared with real exam results yet, and the exam can turn out differently.",
+      "pronunciation": "Pronunciation is not graded here: from a written text nobody can tell how you sound. In the exam it gives up to 10 points.",
+      "other-topic": "What you said is not about the task. The exam then gives 0 points for everything. Read the questions again.",
+      "too-short": "You said too little to grade it. Answer every question in a few whole sentences.",
+      "criteria": {
+        "1A": "Introducing yourself",
+        "1B": "Answering questions about yourself",
+        "2A": "Describing the photo",
+        "2B": "Telling about your own experience",
+        "fluency": "Speaking fluently",
+        "correctness": "Grammar",
+        "vocabulary": "Words"
+      },
+      "task": "Aufgabe {stage}",
+      "evidence": "From what you said:",
+      "mistakes": "Grammar mistakes",
+      "atLeast": "At least {count, plural, one {# grammar mistake} other {# grammar mistakes}}: the speech recognition may have corrected others.",
+      "noMistakes": "No grammar mistakes were found. The speech recognition may have corrected some, though.",
+      "yours": "You said:",
+      "better": "Better:"
+    },
+    "better": {
+      "title": "Say it better",
+      "intro": "Three of your own sentences, said the way a learner at B1 would say them. Say each one aloud. This is not graded again.",
+      "sayAgain": "Say it again",
+      "heard": "What we heard:",
+      "missing": "missing",
+      "said": "said instead",
+      "same": "You said it just like that."
+    },
+    "consent": {
+      "title": "May an AI grade what you said?",
+      "what": "What is sent: the texts you confirmed and the task. Never your recordings, and not your name, email address or account. So say no real names, addresses or phone numbers.",
+      "whom": "To whom: {provider}.",
+      "why": "What for: to grade your answer and suggest better sentences.",
+      "kept": {
+        "anthropic": "How long: Anthropic deletes it within 30 days, or later if the law or a breach of its rules of use requires it. It is stored in the USA and not used to train AI.",
+        "fake": "How long: nothing leaves this server. This is a test."
+      },
+      "withdraw": "You can take this back in the settings at any time. Nothing is sent after that.",
+      "more": "More in the privacy policy",
+      "agree": "Yes, have it graded by AI",
+      "decline": "No, go on without AI",
+      "failed": "That did not work. Nothing was sent. Please try again."
+    },
+    "providers": {
+      "anthropic": "Anthropic, a company in the USA with its AI Claude",
+      "fake": "Test provider"
+    }
   }
 }

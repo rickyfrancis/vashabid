@@ -41,7 +41,7 @@ interface Progress {
 }
 
 /** Minutes and seconds, in the digits of the interface language. */
-function useClockTime() {
+export function useClockTime() {
   const format = useFormatter()
   return (seconds: number) =>
     `${format.number(Math.floor(seconds / 60))}:${format.number(seconds % 60, { minimumIntegerDigits: 2 })}`
