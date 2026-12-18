@@ -35,9 +35,17 @@ See "Exam word list", "List entry", "Exam topic", "Missing word", "Exam path" an
   account with the exam feature, the setting on and a list imported (`exam-path.server.ts`).
 - `src/features/exam-area/words/`: a repository reading the list straight from the tables (learners can't list it through
   the API), a service over the learner state, server actions and the pages.
-- **The quick check stores nothing of its own.** The ticks live in the page until the group ends; the server picks the
-  questions and checks the answers anew, as the placement test does. A failed request keeps the ticks and can be sent
-  again: `addWord` adds nothing twice.
+- **The quick check stores nothing of its own, and the server still decides.** The ticks live in the page until the group
+  ends. The questions come with a token the server signs (HMAC with a key made from the site's secret): the learner, the
+  ticks, the words asked and an hour. Ending the group needs that token, the same ticks and one answer to each question;
+  the words asked are picked from a number made from the secret and the ticks, so asking again brings the same questions.
+  A failed request keeps the ticks and can be sent again; `addWord` adds nothing twice, also from two tabs at once.
+- **The next group goes on after the last word's place** (rank and id), so a word hidden, retired or published between
+  two groups skips and repeats nothing.
+- **In Bangla the options are Bangla only when all three have a reviewed meaning**: a lone English option would give the
+  answer away.
+- **The exam path asks for the list word ids alone** on every review action, kept for a minute and forgotten by an import.
+- **The seed loads the invented list only with `SEED_EXAMPLE_EXAM_WORD_LIST=true`**: the live site is seeded too.
 - **The placement test's question is reused**: `placementQuestion` takes the number of wrong options, and `questionNear`
   is the placement test's search for wrong options, now shared.
 
@@ -59,8 +67,12 @@ See "Exam word list", "List entry", "Exam topic", "Missing word", "Exam path" an
 
 - **Exam topics stay off the words.** Writing them into a word's topics would have made 2,400 words edited documents, which
   later Wörter imports skip. A collection of its own, with the matched word as an imported field, keeps both imports apart.
-- **A cursor in path order makes groups stable.** A group starts after the place of the last word shown in the whole path,
-  so words ticked or skipped in one group never come back in the next.
+- **A count is no place.** The first cursor was the place of the last word in the list as it was then; one word hidden or
+  published in between moved every later word, and one was skipped. A word's rank and id stay where they are.
+- **What the browser sends back must be what the server asked.** Without the token, a request with any 20 list words and
+  no answers made them known words. Base64 hides nothing: the token says what was asked but not the answers.
+- **A unique index is the only guard against two tabs.** Looking first and adding after leaves a gap; the engine now
+  takes a refused insert as "added meanwhile".
 
 ## Known follow-ups
 
