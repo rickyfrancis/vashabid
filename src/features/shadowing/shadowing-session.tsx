@@ -11,6 +11,7 @@ import { Link } from '@/features/i18n/navigation'
 import { RecordingCredit } from '@/features/recordings/recording-credit'
 import { SupportSnippet } from '@/features/words/support-snippet'
 import { cn } from '@/lib/cn'
+import { isSessionEnded } from '@/lib/private-installation/session-ended'
 import { BrowserRecorder } from './browser-recorder'
 import { ShadowingPlayer } from './player'
 import { shadowingRatings, type ShadowingRating } from './ratings'
@@ -19,6 +20,9 @@ import { sessionKeys, useSessionKeys } from './session-keys'
 import { moreShadowingSentences } from './shadowing-actions'
 import type { ShadowingSentence, ShadowingSentences } from './types'
 import { useKeptSentences } from './use-kept-sentences'
+
+/** Where loading more sentences stands; `signed-out` on a site for members only, once the session has ended. */
+type Loading = 'failed' | 'idle' | 'loading' | 'signed-out'
 
 const neverChanges = () => () => {}
 
@@ -49,7 +53,7 @@ export function ShadowingSession({ initial, signedIn }: { initial: ShadowingSent
   )
   const state = useSyncExternalStore(player.subscribe, player.getState, player.getState)
   const [more, setMore] = useState(initial.more)
-  const [loading, setLoading] = useState<'failed' | 'idle' | 'loading'>('idle')
+  const [loading, setLoading] = useState<Loading>('idle')
   const [seen, setSeen] = useState(() => initial.sentences.map(({ ref }) => ref))
 
   // No sound and no microphone once the learner is elsewhere, also when the browser keeps the page for "back".
@@ -64,9 +68,12 @@ export function ShadowingSession({ initial, signedIn }: { initial: ShadowingSent
   const goOn = async () => {
     const { run } = player.getState()
     setLoading('loading')
-    const next = await moreShadowingSentences(seen).catch(() => null)
-    setLoading(next ? 'idle' : 'failed')
-    if (!next) return
+    const next = await moreShadowingSentences(seen).catch((error: unknown) => (isSessionEnded(error) ? ('signed-out' as const) : null))
+    if (next === 'signed-out' || next === null) {
+      setLoading(next ?? 'failed')
+      return
+    }
+    setLoading('idle')
     // Not if the learner has left the page meanwhile: back on it, they can ask again.
     if (next.sentences.length > 0 && !player.goOnWith(next.sentences, run)) return
     setMore(next.more)
@@ -464,7 +471,7 @@ function Summary({
 }: {
   children: ReactNode
   goOn: () => void
-  loading: 'failed' | 'idle' | 'loading'
+  loading: Loading
   more: boolean
   signedIn: boolean
   state: ShadowingState
@@ -488,6 +495,11 @@ function Summary({
       {loading === 'failed' ? (
         <div className="mt-4">
           <FormAlert testId="shadowing-more-failed">{t('moreFailed')}</FormAlert>
+        </div>
+      ) : loading === 'signed-out' ? (
+        <div className="mt-4 space-y-2">
+          <FormAlert testId="shadowing-more-signed-out">{t('moreSignedOut')}</FormAlert>
+          <SignInInNewTab />
         </div>
       ) : null}
       {children}

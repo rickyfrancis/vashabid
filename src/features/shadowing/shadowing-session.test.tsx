@@ -312,6 +312,15 @@ describe('after the last sentence', () => {
     expect(audio.plays.at(-1)?.src).toBe('https://tatoeba.org/audio/download/5')
   })
 
+  test('hears when more could not be loaded because the session has ended, and can sign in in a new tab and try again', async () => {
+    actions.moreShadowingSentences.mockRejectedValue(new Error('session-ended'))
+    await finished(one)
+    click('Shadow more sentences')
+    expect(await screen.findByText('You are not signed in any more. Sign in again in another tab, then load more sentences here.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /^Sign in/ })).toHaveAttribute('target', '_blank')
+    expect(button('Shadow more sentences')).toBeEnabled()
+  })
+
   test('hears when more could not be loaded, and can try again', async () => {
     actions.moreShadowingSentences.mockResolvedValue(null)
     await finished(one)

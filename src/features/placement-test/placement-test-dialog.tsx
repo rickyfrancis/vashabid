@@ -5,6 +5,8 @@ import { useTranslations } from 'next-intl'
 import { useEffect, useId, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui'
+import { SignInInNewTab } from '@/features/auth/sign-in-in-new-tab'
+import { isSessionEnded } from '@/lib/private-installation/session-ended'
 import { nextPlacementQuestion } from './actions'
 import { MAX_PLACEMENT_QUESTIONS } from './placement-test'
 import type { GivenAnswer, PlacementTestState } from './types'
@@ -16,6 +18,9 @@ interface Request {
 }
 
 const fromTheStart: Request = { answers: [], stopped: false }
+
+/** What the dialog shows: the server's answer, or that the session ended on a site for members only. */
+type Shown = PlacementTestState | { kind: 'signed-out' }
 
 /**
  * The placement test (#56) as a dialog over the form it belongs to, so every
@@ -35,7 +40,7 @@ export function PlacementTest({
   const heading = useRef<HTMLHeadingElement>(null)
   const [request, setRequest] = useState(fromTheStart)
   const [pending, setPending] = useState(false)
-  const [shown, setShown] = useState<PlacementTestState | null>(null)
+  const [shown, setShown] = useState<Shown | null>(null)
 
   // Each new question or result takes the focus, so it is read out and the options come next.
   useEffect(() => {
@@ -46,11 +51,11 @@ export function PlacementTest({
     if (pending) return
     setPending(true)
     setRequest(next)
-    let result: PlacementTestState
+    let result: Shown
     try {
       result = await nextPlacementQuestion(next)
-    } catch {
-      result = { kind: 'error' }
+    } catch (error) {
+      result = { kind: isSessionEnded(error) ? 'signed-out' : 'error' }
     }
     setShown(result)
     setPending(false)
@@ -58,7 +63,7 @@ export function PlacementTest({
 
   function open() {
     dialog.current?.showModal()
-    if (shown?.kind === 'question' || shown?.kind === 'error') {
+    if (shown?.kind === 'question' || shown?.kind === 'error' || shown?.kind === 'signed-out') {
       heading.current?.focus()
       return
     }
@@ -191,18 +196,17 @@ export function PlacementTest({
           </>
         ) : null}
 
-        {shown?.kind === 'error' || shown?.kind === 'invalid' ? (
+        {shown?.kind === 'error' || shown?.kind === 'invalid' || shown?.kind === 'signed-out' ? (
           <>
             <p className="mt-4 text-sm leading-6 text-foreground" role="alert">
-              {t(shown.kind === 'error' ? 'error' : 'invalid')}
+              {t(shown.kind === 'error' ? 'error' : shown.kind === 'signed-out' ? 'signedOut' : 'invalid')}
             </p>
-            <Button
-              autoFocus
-              className="mt-4"
-              onClick={() => void send(shown.kind === 'error' ? request : fromTheStart)}
-            >
-              {t(shown.kind === 'error' ? 'retry' : 'again')}
-            </Button>
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <Button autoFocus onClick={() => void send(shown.kind === 'invalid' ? fromTheStart : request)}>
+                {t(shown.kind === 'invalid' ? 'again' : 'retry')}
+              </Button>
+              {shown.kind === 'signed-out' ? <SignInInNewTab /> : null}
+            </div>
           </>
         ) : null}
       </dialog>
