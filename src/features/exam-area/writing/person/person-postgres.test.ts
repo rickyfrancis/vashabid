@@ -57,6 +57,12 @@ describe.skipIf(!process.env.DATABASE_URL)("a person's points (real Postgres)", 
   const verdict = JSON.stringify({ aboutTask: true, communication: judged('B1'), correctness: judged('A2'), corrections: [], task: judged('B1-good'), vocabulary: judged('A2-good') })
   const opened = async (service: WritingService) => (await service.open(task))!
 
+  /** Makes a letter the letter of a mock exam (#151), as the mock begins it. */
+  async function ofAMock(letter: number, who: TestAccount = learner) {
+    const { id } = await payload.create({ collection: 'exam-attempts', data: { day: '2026-06-01T00:00:00.000Z', kind: 'speaking', learner: who.id }, overrideAccess: true })
+    await payload.db.updateOne({ collection: 'exam-submissions', data: { mock: id }, id: letter })
+  }
+
   async function handedIn(service = serviceOf(learner), graded = true) {
     await service.begin(task, 'practice')
     const { id, revision } = (await opened(service)).first!
@@ -72,6 +78,12 @@ describe.skipIf(!process.env.DATABASE_URL)("a person's points (real Postgres)", 
     points: { communication: 4, correctness: 1, task: 4, vocabulary: 3 },
     role: 'teacher',
   }
+
+  test("a mock exam's letter takes no points from a person: its result is the mock's (#151)", async () => {
+    const letter = await handedIn()
+    await ofAMock(letter)
+    expect(await serviceOf(learner).enterPoints(letter, entered)).toBe(false)
+  })
 
   test('are entered per criterion with a note and the role of whoever rated, and shown beside the AI grade with the difference', async () => {
     const service = serviceOf(learner)

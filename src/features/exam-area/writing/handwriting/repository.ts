@@ -59,12 +59,12 @@ export class HandwritingRepository {
     return Number(this.learner.id)
   }
 
-  /** The letter, a first version being written, is written by hand from now on. */
+  /** The letter, a first version being written for practice, is written by hand from now on; a mock's never is (#151). */
   async start(letter: number): Promise<void> {
     await this.run(sql`
       INSERT INTO "exam_handwritings" ("learner_id", "letter_id", "task_id", "state", "filled_in", "updated_at", "created_at")
       SELECT "learner_id", "id", "task_id", 'draft', false, now(), now() FROM "exam_submissions"
-      WHERE "learner_id" = ${this.me} AND "id" = ${letter} AND "state" = 'draft' AND "version" = 1
+      WHERE "learner_id" = ${this.me} AND "id" = ${letter} AND "state" = 'draft' AND "version" = 1 AND "mock_id" IS NULL
       ON CONFLICT ("letter_id") DO NOTHING
     `)
   }

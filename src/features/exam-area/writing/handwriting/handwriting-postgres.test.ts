@@ -100,12 +100,27 @@ describe.skipIf(!process.env.DATABASE_URL)('handwritten letters (real Postgres)'
   const answerRead = (text = read, readable = true) => (provider.next = { outcome: 'answered', text: JSON.stringify({ readable, text }) })
 
   /** Begins the letter and says it is written by hand. */
+  /** Makes a letter the letter of a mock exam (#151), as the mock begins it. */
+  async function ofAMock(letter: number, who: TestAccount = learner) {
+    const { id } = await payload.create({ collection: 'exam-attempts', data: { day: '2026-06-01T00:00:00.000Z', kind: 'speaking', learner: who.id }, overrideAccess: true })
+    await payload.db.updateOne({ collection: 'exam-submissions', data: { mock: id }, id: letter })
+  }
+
   async function byHand(service = serviceOf(learner)) {
     await service.begin(task, 'practice')
     const { id } = await letterOf(service)
     await service.writeByHand(id)
     return id
   }
+
+  test("a mock exam's letter is not written by hand: it is written under exam conditions (#151)", async () => {
+    const service = serviceOf(learner)
+    await service.begin(task, 'practice')
+    const { id } = await letterOf(service)
+    await ofAMock(id)
+    await service.writeByHand(id)
+    expect(await payload.count({ collection: 'exam-handwritings', overrideAccess: true, where: { letter: { equals: id } } })).toEqual({ totalDocs: 0 })
+  })
 
   describe('photos', () => {
     test('are taken up to 3, made smaller and plain on the server, and shown to their learner only', async () => {

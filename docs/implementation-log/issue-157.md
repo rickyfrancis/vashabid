@@ -126,3 +126,9 @@ See "Handwritten letter", "Sheet for a person" and "A person's points" in the gl
 - Tests: the CSV's ungraded letter has a learner who agreed, so only the missing grade keeps it out (without the filter
   the export fails); `handwriting-postgres` (3 more), `handwriting-screen` (1 more, 1 changed), `one-at-a-time` (2
   more), `routes.test` (1 more).
+
+## After the mock exams (#151)
+
+- A mock exam's letter is written under exam conditions and has the mock's result: it can't be written by hand, and a
+  person's points can't be entered for it (`mock_id IS NULL` in both statements; two Postgres tests). `toLetterView`
+  takes the handwritings as an optional third argument, as a mock's letter has none.
