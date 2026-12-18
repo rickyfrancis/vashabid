@@ -10,6 +10,9 @@ vi.mock('@/features/exam-area/writing/runner', () => ({ gradingRunner: vi.fn() }
 const { cleanUpEveryHour } = vi.hoisted(() => ({ cleanUpEveryHour: vi.fn() }))
 vi.mock('@/features/voice-samples/clean-up', () => ({ cleanUpEveryHour }))
 vi.mock('@/features/exam-area/speaking/practice/clean-up', () => ({ cleanUpSpeaking: vi.fn() }))
+// Speaking's grading desk and transcriber load Payload too: slow to load cold, while many tests run at once.
+vi.mock('@/features/exam-area/speaking/practice/grader', () => ({ speakingDesk: {} }))
+vi.mock('@/features/exam-area/speaking/practice/transcriber', () => ({ transcriptionRunner: vi.fn() }))
 vi.mock('@/features/voice-samples/create-service', () => ({ voiceSampleService: vi.fn() }))
 
 const key = 'sk-ant-test-4711'
