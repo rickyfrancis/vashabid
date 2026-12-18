@@ -69,6 +69,9 @@ number in words), or listen and decide to raise the limit.
 
 A task's files are made again when its transcript, its voices, the speech model or these settings change. Otherwise the
 command leaves them as they are. `pnpm exam:check` errs when a task's audio is from an older transcript, and the import
-leaves out audio whose transcript is not the one stored (an editor changed it in the admin area).
+leaves out audio whose transcript is not the one stored (an editor changed it in the admin area). The site, too, plays a task's
+audio only while the task's transcript is the one it was made from: a task whose transcript is changed in the admin area
+afterwards is not offered for listening until its audio is made again, and a copy of a task with the same transcript has
+the same audio.
 
 How long it takes: about one second for each second of audio with two threads, so roughly an hour for 50 minutes.

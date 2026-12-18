@@ -20,6 +20,9 @@ describe.skipIf(!process.env.DATABASE_URL)('listening practice (real Postgres)',
   let payload: Payload
   let close: () => Promise<void>
   let service: ListeningService
+  let listeningServiceFor: typeof import('./service').listeningServiceFor
+  let learnerId: number
+  const learnerOf = (_: ListeningService) => ({ id: learnerId })
   let other: ListeningService
   let ids: Record<string, number>
   let media: string
@@ -41,14 +44,17 @@ describe.skipIf(!process.env.DATABASE_URL)('listening practice (real Postgres)',
     bundle.change('tasks/beispiel-hoeren-1.json', (task) => {
       task.items[0].explanation.german = 'Sie sagt: „ab zehn Uhr“. Der Preis bleibt gleich.'
     })
-    bundle.write('tasks/ohne-ton.json', { ...bundle.read('tasks/beispiel-hoeren-2.json'), key: 'ohne-ton' })
+    const second = bundle.read('tasks/beispiel-hoeren-2.json')
+    const turns = second.transcript.turns.map((turn: { text: string }, index: number) => (index === 0 ? { ...turn, text: `${turn.text} Und noch etwas.` } : turn))
+    bundle.write('tasks/ohne-ton.json', { ...second, key: 'ohne-ton', transcript: { ...second.transcript, turns } })
     bundle.change('audio/manifest.json', (manifest) => {
       manifest.tasks['frei-hoeren-4'] = manifest.tasks['beispiel-hoeren-4']
     })
     await loadExamBundle(payload, readExamBundle(bundle.directory))
     const { docs } = await payload.find({ collection: 'exam-tasks', overrideAccess: true, pagination: false })
     ids = Object.fromEntries(docs.map(({ id, importKey }) => [importKey, id]))
-    const { listeningServiceFor } = await import('./service')
+    ;({ listeningServiceFor } = await import('./service'))
+    learnerId = learner.id
     service = listeningServiceFor({ id: learner.id }, async () => payload)
     other = listeningServiceFor({ id: someoneElse.id }, async () => payload)
   }, 240_000)
@@ -135,6 +141,26 @@ describe.skipIf(!process.env.DATABASE_URL)('listening practice (real Postgres)',
     expect(view.transcript.turns[0].speaker).toBe('Mitarbeiterin der Werkstatt')
     expect(view.transcript.turns[0].pieces.filter(({ proves }) => proves).map(({ text }) => text)).toEqual(['ab zehn Uhr'])
     expect(view.dictation).toBe(true)
+  })
+
+  test('the audio is that of the transcript: a task changed since has none, a copy with the same transcript has it', async () => {
+    const { createdAt: _c, importKey: _k, updatedAt: _u, ...original } = await payload.findByID({ collection: 'exam-tasks', id: ids['beispiel-hoeren-4'], overrideAccess: true })
+    // As an editor would make it: the same, without the ids of the stored one.
+    const withoutIds = JSON.parse(JSON.stringify(original), (key, value) => (key === 'id' ? undefined : value))
+    const copy = await payload.create({ collection: 'exam-tasks', data: { ...withoutIds, pool: 'practice' }, overrideAccess: true })
+    const changed = await payload.findByID({ collection: 'exam-tasks', id: ids['beispiel-hoeren-3'], overrideAccess: true })
+    const turns = changed.transcript!.turns!.map((turn, index) => (index === 0 ? { ...turn, text: `${turn.text} Noch etwas.` } : turn))
+    await payload.update({ collection: 'exam-tasks', data: { transcript: { ...changed.transcript, turns } }, id: ids['beispiel-hoeren-3'], overrideAccess: true })
+    try {
+      const fresh = listeningServiceFor(learnerOf(service), async () => payload)
+      const offered = (await fresh.items.overview(now)).tasks.map(({ id }) => id)
+      expect(offered).toContain(copy.id)
+      expect(offered).not.toContain(ids['beispiel-hoeren-3'])
+      expect(await fresh.recordingSeconds(copy.id)).toBe(seconds('beispiel-hoeren-4'))
+    } finally {
+      await payload.delete({ collection: 'exam-tasks', id: copy.id, overrideAccess: true })
+      await payload.update({ collection: 'exam-tasks', data: { transcript: changed.transcript }, id: ids['beispiel-hoeren-3'], overrideAccess: true })
+    }
   })
 
   test("nobody hears or sees another learner's attempt", async () => {

@@ -6,7 +6,9 @@ import path from 'node:path'
 import type { Payload } from 'payload'
 
 import { examAudioFolder } from '@/lib/exam-audio/load-audio'
+import { transcriptHash } from '@/lib/exam-audio/manifest'
 import { getPayloadClient } from '@/lib/payload/getPayload'
+import { listeningParts } from './types'
 
 export interface StoredAudio {
   recording: { file: string; seconds: number }
@@ -14,29 +16,55 @@ export interface StoredAudio {
   sentences: { file: string; seconds: number; text: string }[]
 }
 
-/** The audio the exam import brought (#146): which tasks have a recording, and the sound of a file. */
+/**
+ * The audio the exam import brought (#146), by task. Audio belongs to the transcript it was made from: a task whose
+ * transcript was changed since has none, and a copy of a task with the same transcript has the same.
+ */
 export class ExamAudioRepository {
-  private lengthsOnce: Promise<ReadonlyMap<number, number>> | null = null
+  private byTaskOnce: Promise<ReadonlyMap<number, StoredAudio>> | null = null
 
   constructor(private readonly payload: () => Promise<Payload> = getPayloadClient) {}
 
-  /** The length in seconds of every task's recording, by task; read once for each repository. */
-  lengths(): Promise<ReadonlyMap<number, number>> {
-    this.lengthsOnce ??= (async () => {
-      const { docs } = await (await this.payload()).find({ collection: 'exam-audio', depth: 0, overrideAccess: true, pagination: false, select: { recording: true, task: true } })
-      return new Map(docs.flatMap(({ recording, task }) => (typeof task === 'number' && recording?.seconds ? [[task, recording.seconds]] : [])))
+  /** Read once for each repository. */
+  private byTask(): Promise<ReadonlyMap<number, StoredAudio>> {
+    this.byTaskOnce ??= (async () => {
+      const payload = await this.payload()
+      const [{ docs: rows }, { docs: tasks }] = await Promise.all([
+        payload.find({ collection: 'exam-audio', depth: 0, overrideAccess: true, pagination: false, select: { recording: true, sentences: true, transcript: true } }),
+        payload.find({
+          collection: 'exam-tasks',
+          depth: 0,
+          overrideAccess: true,
+          pagination: false,
+          select: { transcript: true },
+          where: { part: { in: [...listeningParts] } },
+        }),
+      ])
+      const byTranscript = new Map<string, StoredAudio>()
+      for (const { recording, sentences, transcript } of rows) {
+        if (!recording?.file || !recording.seconds) continue
+        byTranscript.set(transcript, {
+          recording: { file: recording.file, seconds: recording.seconds },
+          sentences: (sentences ?? []).map(({ file, seconds, text }) => ({ file, seconds, text })),
+        })
+      }
+      return new Map(
+        tasks.flatMap(({ id, transcript }) => {
+          const audio = transcript?.turns?.length ? byTranscript.get(transcriptHash({ speakers: transcript.speakers ?? [], turns: transcript.turns })) : undefined
+          return audio ? [[id, audio]] : []
+        }),
+      )
     })()
-    return this.lengthsOnce
+    return this.byTaskOnce
+  }
+
+  /** The length in seconds of every task's recording, by task. */
+  async lengths(): Promise<ReadonlyMap<number, number>> {
+    return new Map([...(await this.byTask())].map(([task, { recording }]) => [task, recording.seconds]))
   }
 
   async of(task: number): Promise<null | StoredAudio> {
-    const { docs } = await (await this.payload()).find({ collection: 'exam-audio', depth: 0, limit: 1, overrideAccess: true, where: { task: { equals: task } } })
-    const row = docs[0]
-    if (!row?.recording?.file || !row.recording.seconds) return null
-    return {
-      recording: { file: row.recording.file, seconds: row.recording.seconds },
-      sentences: (row.sentences ?? []).map(({ file, seconds, text }) => ({ file, seconds, text })),
-    }
+    return (await this.byTask()).get(task) ?? null
   }
 
   /** The sound of a file of the folder; null when it is not there. */
