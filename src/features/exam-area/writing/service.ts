@@ -209,6 +209,18 @@ export class WritingService {
     return { kind: now?.revision === sent.revision ? 'handed-in' : 'closed' }
   }
 
+  /**
+   * Hands in a draft as it is stored, when the time of a mock exam's Schreiben (#151) is over or it ended: what was not
+   * saved by then does not count. It waits for its grade, or is kept with the reason why there is none.
+   */
+  async handInStored(id: number): Promise<void> {
+    const stored = await this.submissions.findOne(id)
+    if (stored?.state !== 'draft') return
+    const handedIn = await this.next(stored.text)
+    const sent = { base: stored.revision, id, letter: { plan: stored.plan, text: stored.text }, revision: stored.revision }
+    if ((await this.submissions.save(sent, handedIn)) && handedIn.state === 'waiting') this.gradeSoon()
+  }
+
   /** Asks for the grade of a letter that has none. Only ever because the learner wants it: it may cost money again. */
   async gradeAgain(id: unknown): Promise<void> {
     if (!isId(id)) return
@@ -247,7 +259,7 @@ export class WritingService {
   }
 }
 
-function toLetterView(submission: Submission | undefined, practiceOf: (submission: Submission) => CorrectionPractice[]): LetterView | null {
+export function toLetterView(submission: Submission | undefined, practiceOf: (submission: Submission) => CorrectionPractice[]): LetterView | null {
   if (!submission) return null
   const { failure, id, plan, revision, savedAt, state, text, version } = submission
   return { failure: state === 'failed' ? failure : null, grade: gradeFor(submission), id, plan, practice: practiceOf(submission), revision, savedAt, state, text, version }

@@ -2529,7 +2529,7 @@ export interface ExamAttempt {
    * The learner this belongs to. Set from the request.
    */
   learner: number | User;
-  kind: 'speaking' | 'paper' | 'items';
+  kind: 'speaking' | 'paper' | 'items' | 'mock';
   /**
    * The day in Germany, stored at midnight UTC.
    */
@@ -2539,6 +2539,36 @@ export interface ExamAttempt {
    * What the learner calls this practice exam.
    */
   name?: string | null;
+  form?: (number | null) | ExamForm;
+  /**
+   * The section of the written exam that is open; empty once it is closed.
+   */
+  section?: ('hoeren' | 'lesen' | 'schreiben') | null;
+  sectionStartedAt?: string | null;
+  /**
+   * The form's tasks when the mock began, in exam order.
+   */
+  formTasks?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * Hören: the tasks whose recording has begun to play. Each plays once.
+   */
+  played?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   hoerenLesen?: number | null;
   schreiben?: number | null;
   sprechen?: number | null;
@@ -2564,7 +2594,7 @@ export interface ExamAttempt {
     | null;
   mode?: ('practice' | 'exam') | null;
   /**
-   * 1: the learner had never seen the task. From 2 on it is a repetition.
+   * 1: the learner had never seen the task or form. From 2 on it is a repetition.
    */
   attemptNumber?: number | null;
   startedAt?: string | null;
@@ -2858,6 +2888,49 @@ export interface Media {
   focalY?: number | null;
 }
 /**
+ * Whole practice exams (DTZ), each with its exam tasks in exam order. Learners cannot list them.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-forms".
+ */
+export interface ExamForm {
+  id: number;
+  title: string;
+  number: number;
+  /**
+   * In exam order: Hören, Lesen, Schreiben (task A, then B), Sprechen.
+   */
+  tasks: (number | ExamTask)[];
+  /**
+   * Archive instead of deleting: archived forms are no longer given to learners.
+   */
+  lifecycleStatus: 'active' | 'archived';
+  /**
+   * The form’s key in the exam bundle: how the exam import recognises it. Empty for forms made here.
+   */
+  importKey?: string | null;
+  /**
+   * A hash of the values the last exam import wrote.
+   */
+  importFingerprint?: string | null;
+  importFingerprintFields?: string[];
+  /**
+   * Changed in Vashabid since the last exam import (or an unpublished draft is waiting). The next import leaves it as it is.
+   */
+  edited?: boolean | null;
+  /**
+   * A newer exam import brings other values for this edited document: see the conflict above the fields.
+   */
+  openImportConflict?: boolean | null;
+  /**
+   * Archived because the exam bundle no longer has it; restored if a later version brings it back.
+   */
+  archivedByImport?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
  * Letters that learners wrote for the exam, with their grades. Written by the server.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2870,6 +2943,10 @@ export interface ExamSubmission {
    */
   learner: number | User;
   task?: (number | null) | ExamTask;
+  /**
+   * The mock exam the letter was written in (#151); empty for practice.
+   */
+  mock?: (number | null) | ExamAttempt;
   /**
    * How often the learner has begun this task.
    */
@@ -3684,49 +3761,6 @@ export interface Scenario {
     englishReviewed?: boolean | null;
     banglaReviewed?: boolean | null;
   };
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
-}
-/**
- * Whole practice exams (DTZ), each with its exam tasks in exam order. Learners cannot list them.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "exam-forms".
- */
-export interface ExamForm {
-  id: number;
-  title: string;
-  number: number;
-  /**
-   * In exam order: Hören, Lesen, Schreiben (task A, then B), Sprechen.
-   */
-  tasks: (number | ExamTask)[];
-  /**
-   * Archive instead of deleting: archived forms are no longer given to learners.
-   */
-  lifecycleStatus: 'active' | 'archived';
-  /**
-   * The form’s key in the exam bundle: how the exam import recognises it. Empty for forms made here.
-   */
-  importKey?: string | null;
-  /**
-   * A hash of the values the last exam import wrote.
-   */
-  importFingerprint?: string | null;
-  importFingerprintFields?: string[];
-  /**
-   * Changed in Vashabid since the last exam import (or an unpublished draft is waiting). The next import leaves it as it is.
-   */
-  edited?: boolean | null;
-  /**
-   * A newer exam import brings other values for this edited document: see the conflict above the fields.
-   */
-  openImportConflict?: boolean | null;
-  /**
-   * Archived because the exam bundle no longer has it; restored if a later version brings it back.
-   */
-  archivedByImport?: boolean | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -4938,6 +4972,11 @@ export interface ExamAttemptsSelect<T extends boolean = true> {
   day?: T;
   task?: T;
   name?: T;
+  form?: T;
+  section?: T;
+  sectionStartedAt?: T;
+  formTasks?: T;
+  played?: T;
   hoerenLesen?: T;
   schreiben?: T;
   sprechen?: T;
@@ -4962,6 +5001,7 @@ export interface ExamAttemptsSelect<T extends boolean = true> {
 export interface ExamSubmissionsSelect<T extends boolean = true> {
   learner?: T;
   task?: T;
+  mock?: T;
   round?: T;
   version?: T;
   mode?: T;

@@ -85,11 +85,17 @@ export class SubmissionRepository {
     return row ? toSubmission(row) : null
   }
 
-  /** Begins the task (again), unless the learner is still at it. */
-  async begin(task: number, mode: SubmissionMode, { plan, text }: Letter, revision: string): Promise<void> {
+  /** The letter written in a mock exam (#151), if there is one. */
+  async findOfMock(mock: number): Promise<null | Submission> {
+    const [row] = await this.run(sql`SELECT ${columns} FROM "exam_submissions" WHERE ${this.own} AND "mock_id" = ${mock} ORDER BY "id" LIMIT 1`)
+    return row ? toSubmission(row) : null
+  }
+
+  /** Begins the task (again), unless the learner is still at it; `mock`: in that mock exam. */
+  async begin(task: number, mode: SubmissionMode, { plan, text }: Letter, revision: string, mock: null | number = null): Promise<void> {
     await this.run(sql`
-      INSERT INTO "exam_submissions" ("learner_id", "task_id", "round", "version", "mode", "state", "plan", "text", "revision", "updated_at", "created_at")
-      SELECT ${Number(this.learner.id)}::int, ${task}::int, COALESCE(MAX("round"), 0) + 1, 1, ${mode}::enum_exam_submissions_mode, 'draft',
+      INSERT INTO "exam_submissions" ("learner_id", "task_id", "mock_id", "round", "version", "mode", "state", "plan", "text", "revision", "updated_at", "created_at")
+      SELECT ${Number(this.learner.id)}::int, ${task}::int, ${mock}::int, COALESCE(MAX("round"), 0) + 1, 1, ${mode}::enum_exam_submissions_mode, 'draft',
         ${JSON.stringify(plan)}::jsonb, ${text}::text, ${revision}::text, now(), now()
       FROM "exam_submissions" WHERE ${this.own} AND "task_id" = ${task}
       HAVING COUNT(*) FILTER (WHERE "state" IN ('draft', 'waiting', 'running')) = 0

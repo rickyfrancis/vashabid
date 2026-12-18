@@ -16,10 +16,13 @@ import { forceLearnerOwner } from './hooks/grammar-path'
 
 const isPaper = (data: { kind?: string }) => data?.kind === 'paper'
 const isOnScreen = (data: { kind?: string }) => data?.kind === 'items'
+const isMock = (data: { kind?: string }) => data?.kind === 'mock'
+const isTimed = (data: { kind?: string }) => isOnScreen(data) || isMock(data)
 
 /**
  * What a learner did for the exam: a speaking task on a day (#136), a practice exam on paper with the points they typed
- * in, or a task with exam items on the screen (#139), begun or finished. Levels are not stored, they follow from the
+ * in, a task with exam items on the screen (#139), begun or finished, or a mock exam (#151): an exam form taken as on the
+ * day, its answers by their number on the answer sheet. Levels are not stored, they follow from the
  * points (`src/features/exam/scoring.ts`). Owned like read marks: a learner reads their own and writes them through the
  * server, never the API. So nothing here may tell a right answer before the attempt is finished.
  */
@@ -48,6 +51,7 @@ export const ExamAttempts: CollectionConfig = {
         { label: 'Speaking task', value: 'speaking' },
         { label: 'Practice exam on paper', value: 'paper' },
         { label: 'Task with items on the screen (Hören, Lesen)', value: 'items' },
+        { label: 'Mock exam', value: 'mock' },
       ],
       required: true,
     },
@@ -61,7 +65,7 @@ export const ExamAttempts: CollectionConfig = {
     {
       name: 'task',
       type: 'relationship',
-      admin: { condition: (data) => !isPaper(data) },
+      admin: { condition: (data) => !isPaper(data) && !isMock(data) },
       label: 'Exam task',
       maxDepth: 0,
       relationTo: 'exam-tasks',
@@ -74,7 +78,38 @@ export const ExamAttempts: CollectionConfig = {
     },
     {
       type: 'row',
-      admin: { condition: isPaper },
+      admin: { condition: isMock },
+      fields: [
+        { name: 'form', type: 'relationship', label: 'Exam form', maxDepth: 0, relationTo: 'exam-forms' },
+        {
+          name: 'section',
+          type: 'select',
+          admin: { description: 'The section of the written exam that is open; empty once it is closed.' },
+          label: 'Section',
+          options: [
+            { label: 'Hören', value: 'hoeren' },
+            { label: 'Lesen', value: 'lesen' },
+            { label: 'Schreiben', value: 'schreiben' },
+          ],
+        },
+        { name: 'sectionStartedAt', type: 'date', label: 'Section begun' },
+      ],
+    },
+    {
+      name: 'formTasks',
+      type: 'json',
+      admin: { condition: isMock, description: "The form's tasks when the mock began, in exam order." },
+      label: 'Tasks of the form',
+    },
+    {
+      name: 'played',
+      type: 'json',
+      admin: { condition: isMock, description: 'Hören: the tasks whose recording has begun to play. Each plays once.' },
+      label: 'Recordings played',
+    },
+    {
+      type: 'row',
+      admin: { condition: (data) => isPaper(data) || isMock(data) },
       fields: [
         { name: 'hoerenLesen', type: 'number', label: 'Hören and Lesen', max: levelAreaPoints['hoeren-lesen'].max, min: 0 },
         { name: 'schreiben', type: 'number', label: 'Schreiben', max: levelAreaPoints.schreiben.max, min: 0 },
@@ -83,25 +118,26 @@ export const ExamAttempts: CollectionConfig = {
     },
     {
       type: 'row',
-      admin: { condition: isOnScreen },
+      admin: { condition: isTimed },
       fields: [
         {
           name: 'part',
           type: 'select',
-          admin: { description: 'Kept here, so that results stay when a task goes.' },
+          admin: { condition: isOnScreen, description: 'Kept here, so that results stay when a task goes.' },
           label: 'Part of the exam',
           options: examPartKeys.map((value) => ({ label: examParts[value].label, value })),
         },
         {
           name: 'mode',
           type: 'select',
+          admin: { condition: isOnScreen },
           label: 'Mode',
           options: attemptModes.map((value) => ({ label: value === 'exam' ? 'Exam conditions' : 'Practice', value })),
         },
         {
           name: 'attemptNumber',
           type: 'number',
-          admin: { description: '1: the learner had never seen the task. From 2 on it is a repetition.' },
+          admin: { description: '1: the learner had never seen the task or form. From 2 on it is a repetition.' },
           defaultValue: 1,
           label: 'Attempt',
         },
@@ -109,7 +145,7 @@ export const ExamAttempts: CollectionConfig = {
     },
     {
       type: 'row',
-      admin: { condition: isOnScreen },
+      admin: { condition: isTimed },
       fields: [
         { name: 'startedAt', type: 'date', label: 'Begun' },
         { name: 'deadline', type: 'date', admin: { description: 'Exam conditions: no answer is taken after it.' }, label: 'Deadline' },
@@ -123,17 +159,17 @@ export const ExamAttempts: CollectionConfig = {
       label: 'Recording played',
     },
     { name: 'asked', type: 'json', admin: { condition: isOnScreen, description: 'The items asked, by their place from 0.' }, label: 'Items' },
-    { name: 'answers', type: 'json', admin: { condition: isOnScreen, description: 'The answers given, by item.' }, label: 'Answers' },
+    { name: 'answers', type: 'json', admin: { condition: isTimed, description: 'The answers given, by item.' }, label: 'Answers' },
     {
       name: 'answeredAt',
       type: 'json',
-      admin: { condition: isOnScreen, description: 'When each answer was given, in milliseconds, by item. An older one that arrives late does not replace it.' },
+      admin: { condition: isTimed, description: 'When each answer was given, in milliseconds, by item. An older one that arrives late does not replace it.' },
       label: 'Answered at',
     },
     {
       name: 'results',
       type: 'json',
-      admin: { condition: isOnScreen, description: 'Right or not, by item. Only once it is finished: the learner can read this.' },
+      admin: { condition: isTimed, description: 'Right or not, by item. Only once it is finished: the learner can read this.' },
       label: 'Results',
     },
   ],

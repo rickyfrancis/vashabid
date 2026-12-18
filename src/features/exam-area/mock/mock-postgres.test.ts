@@ -1,0 +1,355 @@
+// @vitest-environment node
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+
+import type { Payload } from 'payload'
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
+
+import { readExamBundle } from '@/lib/exam-import/bundle'
+import { loadExamBundle } from '@/lib/exam-import/load'
+import { bundleCopy } from '@/lib/exam-import/test-support/bundle-copy'
+import { realPayload } from '@/lib/worter-import/test-support/real-payload'
+import { FakeProvider } from '@/lib/ai/fake/adapter'
+import { examPartKeys, examParts } from '@/features/exam/parts'
+import { restApi } from '@/test/rest-api'
+import type { MockService } from './service'
+import type { MockView } from './types'
+
+vi.hoisted(() => Object.assign(process.env, { API_RATE_LIMIT: '1000', SIGNUP_RATE_LIMIT: '1000' }))
+
+const minutes = (count: number) => count * 60_000
+const later = (from: Date, ms: number) => new Date(from.getTime() + ms)
+
+/** Mock exams (#151) on a real Postgres: the server holds the clock of each section, and tells no answer before the end. */
+describe.skipIf(!process.env.DATABASE_URL)('mock exams (real Postgres)', () => {
+  let payload: Payload
+  let close: () => Promise<void>
+  let mockServiceFor: typeof import('./service').mockServiceFor
+  let learners: { id: number }[]
+  let media: string
+  let bundle: ReturnType<typeof bundleCopy>
+  let ids: Record<string, number>
+  const mediaDirBefore = process.env.MEDIA_DIR
+  let day = 0
+  /** Each test on a day of its own, with a learner of its own. */
+  const fresh = async (): Promise<{ learner: { id: number }; now: Date; service: MockService }> => {
+    day += 1
+    const learner = await restApi(payload).account(`mock-learner-${day}`, 'learner')
+    learners.push(learner)
+    return { learner, now: new Date(Date.UTC(2026, 5, day % 28, 8 + Math.floor(day / 28))), service: mockServiceFor({ features: ['exam'], id: learner.id }, { payload: async () => payload }) }
+  }
+  /** The right answers of form 1, by the number of the item. */
+  let rightAnswers: string[]
+
+  beforeAll(async () => {
+    media = mkdtempSync(path.join(tmpdir(), 'vashabid-mock-'))
+    process.env.MEDIA_DIR = media
+    ;({ close, payload } = await realPayload('mock151'))
+    learners = []
+    bundle = bundleCopy()
+    // A whole form with its recordings (the example's, by the same transcripts), and one without them.
+    const whole = bundle.addWholeForm(1)
+    bundle.change('audio/manifest.json', (manifest) => {
+      for (const key of whole.filter((each) => each.includes('hoeren'))) manifest.tasks[key] = manifest.tasks[`beispiel-${key.split('-').slice(2, 4).join('-')}`]
+    })
+    // Audio belongs to its transcript: a changed one has none.
+    bundle.addWholeForm(2)
+    bundle.change('tasks/form-2-hoeren-1-1.json', (task) => {
+      task.transcript.turns[0].text += ' Und noch etwas.'
+    })
+    await loadExamBundle(payload, readExamBundle(bundle.directory))
+    const { docs } = await payload.find({ collection: 'exam-tasks', overrideAccess: true, pagination: false })
+    ids = Object.fromEntries(docs.map(({ id, importKey }) => [importKey, id]))
+    ;({ mockServiceFor } = await import('./service'))
+    const keys = examPartKeys.filter((part) => /hoeren|lesen/.test(part)).flatMap((part) => Array.from({ length: examParts[part].tasksPerForm }, (_, index) => `form-1-${part}-${index + 1}`))
+    rightAnswers = []
+    for (const key of keys) {
+      const { items } = await payload.findByID({ collection: 'exam-tasks', id: ids[key], overrideAccess: true })
+      rightAnswers.push(...(items ?? []).map(({ answer }) => answer))
+    }
+  }, 240_000)
+  afterAll(async () => {
+    await close?.()
+    bundle?.drop()
+    if (mediaDirBefore === undefined) delete process.env.MEDIA_DIR
+    else process.env.MEDIA_DIR = mediaDirBefore
+    rmSync(media, { force: true, recursive: true })
+  })
+
+  const sectionOf = (view: MockView | null) => {
+    if (view?.kind !== 'section') throw new Error(`no open section: ${JSON.stringify(view)?.slice(0, 200)}`)
+    return view
+  }
+
+  test('offers a whole form with its recordings; one without audio or not whole is listed as unavailable', async () => {
+    const { service } = await fresh()
+
+    expect((await service.forms()).forms).toEqual([
+      { done: 0, number: 1, status: 'available', title: 'Probeprüfung 1' },
+      { done: 0, number: 2, status: 'no-audio', title: 'Probeprüfung 2' },
+      { done: 0, number: 99, status: 'incomplete', title: 'Beispielprüfung (Auszug)' },
+    ])
+  })
+
+  test('a mock begins with Hören: its items numbered from 1, the clock by the server, and nothing that tells an answer', async () => {
+    const { now, service } = await fresh()
+    const begun = await service.begin(1, now)
+    expect(begun).toMatchObject({ kind: 'begun' })
+    const view = sectionOf(await service.view(begun.kind === 'begun' ? begun.mock : 0, now))
+
+    expect(view).toMatchObject({ form: { number: 1, title: 'Probeprüfung 1' }, msLeft: minutes(25), section: 'hoeren' })
+    if (view.section !== 'hoeren') throw new Error('not Hören')
+    expect(view.tasks.flatMap(({ items }) => items.map(({ number }) => number))).toEqual(Array.from({ length: 20 }, (_, index) => index + 1))
+    expect(view.run).toHaveLength(14)
+    expect(view.tasks.at(-1)).toMatchObject({ example: { statement: 'b' }, part: 'hoeren-4' })
+
+    const json = JSON.stringify(view)
+    for (const id of view.tasks.map((task) => task.id)) {
+      const { items, title, transcript } = await payload.findByID({ collection: 'exam-tasks', id, overrideAccess: true })
+      for (const { explanation } of items ?? []) expect(json).not.toContain(explanation.english.slice(0, 30))
+      for (const { text } of transcript?.turns ?? []) expect(json).not.toContain(text.slice(0, 30))
+      expect(json).not.toContain(title)
+    }
+    expect(json).not.toMatch(/"(answer|right|explanation|transcript|checked)"/)
+  })
+
+  const begin = async (service: MockService, now: Date, number = 1) => {
+    const begun = await service.begin(number, now)
+    if (begun.kind !== 'begun') throw new Error(`not begun: ${JSON.stringify(begun)}`)
+    return begun.mock
+  }
+  const change = (answer: string, at: number) => ({ answer, at })
+
+  test('one mock is open at a time: a second begin, also at the same moment, goes on with it', async () => {
+    const { now, service } = await fresh()
+    const [first, second] = await Promise.all([service.begin(1, now), service.begin(1, now)])
+    const ids = [first, second].map((begun) => (begun.kind === 'unavailable' ? 0 : begun.mock))
+
+    expect(ids[0]).toBe(ids[1])
+    expect([first.kind, second.kind].toSorted()).toEqual(['begun', 'open'])
+    expect(await service.begin(1, later(now, 1000))).toEqual({ kind: 'open', mock: ids[0] })
+    expect((await service.forms(now)).open).toBe(ids[0])
+    expect(await service.begin(2, now)).toEqual({ kind: 'open', mock: ids[0] })
+  })
+
+  test('answers are kept; of two windows the one given last stays, and an older one arriving late changes nothing', async () => {
+    const { now, service } = await fresh()
+    const mock = await begin(service, now)
+    const at = now.getTime()
+
+    expect(await service.save(mock, 'hoeren', { 1: change('b', at + 2), 2: change('c', at + 1) }, later(now, 10))).toMatchObject({ answers: { 1: 'b', 2: 'c' }, kind: 'open' })
+    // The other window gave its answer to item 1 earlier, and it arrives now.
+    expect(await service.save(mock, 'hoeren', { 1: change('a', at + 1) }, later(now, 20))).toMatchObject({ answers: { 1: 'b', 2: 'c' } })
+    // Not an answer to any item of Hören: item 30 belongs to Lesen, and `d` is no option.
+    expect(await service.save(mock, 'hoeren', { 3: change('d', at + 3), 30: change('a', at + 3) }, later(now, 30))).toMatchObject({ answers: { 1: 'b', 2: 'c' } })
+    expect(sectionOf(await service.view(mock, later(now, 40)))).toMatchObject({ answers: { 1: 'b', 2: 'c' } })
+  })
+
+  test('a section closes when its time is up, also when the page is closed, and the next one began at that moment', async () => {
+    const { now, service } = await fresh()
+    const mock = await begin(service, now)
+    await service.save(mock, 'hoeren', { 1: change('a', now.getTime() + 1) }, now)
+
+    // Nobody looked for ten minutes after the end of Hören.
+    const back = later(now, minutes(35))
+    const view = sectionOf(await service.view(mock, back))
+    expect(view).toMatchObject({ msLeft: minutes(35), section: 'lesen' })
+    if (view.section !== 'lesen') throw new Error('not Lesen')
+    expect(view.tasks.flatMap(({ items }) => items.map(({ number }) => number))).toEqual(Array.from({ length: 25 }, (_, index) => index + 21))
+    expect(view.answers).toEqual({ 1: 'a' })
+  })
+
+  test('an answer arriving after the deadline is not counted, and an answer just before it is', async () => {
+    const { now, service } = await fresh()
+    const mock = await begin(service, now)
+    const deadline = now.getTime() + minutes(25)
+
+    expect(await service.save(mock, 'hoeren', { 1: change('a', deadline - 100) }, new Date(deadline + 2000))).toMatchObject({ kind: 'open', msLeft: 0 })
+    expect(await service.save(mock, 'hoeren', { 2: change('a', deadline + 5500) }, new Date(deadline + 5500))).toEqual({ kind: 'finished' })
+    await service.endSection(mock, 'hoeren', { 3: change('a', deadline + 6000) }, new Date(deadline + 6000))
+    const view = sectionOf(await service.view(mock, new Date(deadline + 7000)))
+    expect(view).toMatchObject({ answers: { 1: 'a' }, section: 'lesen' })
+    expect(view.msLeft).toBe(minutes(45) - 7000)
+  })
+
+  test('no going back: once Lesen is open, Hören takes nothing and can not be ended again', async () => {
+    const { now, service } = await fresh()
+    const mock = await begin(service, now)
+    await service.endSection(mock, 'hoeren', { 1: change('a', now.getTime() + 1) }, later(now, 1000))
+
+    expect(sectionOf(await service.view(mock, later(now, 2000)))).toMatchObject({ msLeft: minutes(45) - 1000, section: 'lesen' })
+    expect(await service.save(mock, 'hoeren', { 2: change('b', now.getTime() + 3000) }, later(now, 3000))).toEqual({ kind: 'finished' })
+    await service.endSection(mock, 'hoeren', {}, later(now, 4000))
+    expect(sectionOf(await service.view(mock, later(now, 5000)))).toMatchObject({ answers: { 1: 'a' }, section: 'lesen' })
+    // Within Lesen an answer can be changed until it closes.
+    await service.save(mock, 'lesen', { 21: change('a', now.getTime() + 6000) }, later(now, 6000))
+    await service.save(mock, 'lesen', { 21: change('b', now.getTime() + 7000) }, later(now, 7000))
+    expect(sectionOf(await service.view(mock, later(now, 8000)))).toMatchObject({ answers: { 1: 'a', 21: 'b' } })
+  })
+
+  test('nobody else reads, answers or ends a mock', async () => {
+    const { now, service } = await fresh()
+    const { service: other } = await fresh()
+    const mock = await begin(service, now)
+
+    expect(await other.view(mock, now)).toBeNull()
+    expect(await other.save(mock, 'hoeren', { 1: change('a', now.getTime() + 1) }, now)).toEqual({ kind: 'gone' })
+    await other.endSection(mock, 'hoeren', {}, now)
+    expect(sectionOf(await service.view(mock, now))).toMatchObject({ answers: {}, section: 'hoeren' })
+  })
+
+  /** Answers the first `right` items right and the rest wrong, then ends every section. */
+  async function takeWritten(service: MockService, mock: number, now: Date, right: number) {
+    const answers = (from: number, to: number) =>
+      Object.fromEntries(rightAnswers.slice(from - 1, to).map((answer, offset) => {
+        const number = from + offset
+        const wrong = answer === 'richtig' ? 'falsch' : answer === 'falsch' ? 'richtig' : answer === 'a' ? 'b' : 'a'
+        return [number, change(number <= right ? answer : wrong, now.getTime() + number)]
+      }))
+    await service.endSection(mock, 'hoeren', answers(1, 20), later(now, 1000))
+    await service.endSection(mock, 'lesen', answers(21, 45), later(now, 2000))
+    await service.endSection(mock, 'schreiben', {}, later(now, 3000))
+  }
+  const resultOf = (view: MockView | null) => {
+    if (view?.kind !== 'result') throw new Error(`no result: ${JSON.stringify(view)?.slice(0, 200)}`)
+    return view.result
+  }
+
+  test('Hören and Lesen are scored when the written exam closes; only then come the right answers, why, and the proof', async () => {
+    const { now, service } = await fresh()
+    const mock = await begin(service, now)
+    await service.endSection(mock, 'hoeren', { 1: change(rightAnswers[0], now.getTime() + 1) }, later(now, 1000))
+    const lesen = JSON.stringify(await service.view(mock, later(now, 1500)))
+    expect(lesen).not.toMatch(/"(right|isRight|explanation|proof)"/)
+
+    await service.endSection(mock, 'lesen', { 21: change(rightAnswers[20], now.getTime() + 2) }, later(now, 2000))
+    expect(JSON.stringify(await service.view(mock, later(now, 2500)))).not.toMatch(/"(right|isRight|explanation|proof)"/)
+    await service.endSection(mock, 'schreiben', {}, later(now, 3000))
+    const result = resultOf(await service.view(mock, later(now, 4000)))
+
+    expect(result.points).toMatchObject({ 'hoeren-lesen': 2, hoerenLesenMax: 45 })
+    expect(result.items).toHaveLength(45)
+    expect(result.items[0]).toMatchObject({ given: rightAnswers[0], isRight: true, number: 1, part: 'hoeren-1', right: rightAnswers[0] })
+    expect(result.items[0].explanation.german).toBeTruthy()
+    expect(result.items[1]).toMatchObject({ given: null, isRight: false, number: 2 })
+    // Lesen 5, the first gap: the sentence around it, with the right answer.
+    expect(result.items[39]).toMatchObject({ number: 40, part: 'lesen-5', proof: 'Sehr geehrte Damen und Herren,' })
+    expect(result.attemptNumber).toBe(1)
+  })
+
+  test('each recording plays once, and none outside Hören', async () => {
+    const { now, service } = await fresh()
+    const mock = await begin(service, now)
+    const view = sectionOf(await service.view(mock, now))
+    if (view.section !== 'hoeren') throw new Error('not Hören')
+    const [first, second] = view.run.map(({ task }) => task)
+
+    expect((await service.recording(mock, first, now))?.length).toBeGreaterThan(10_000)
+    await service.played(mock, first, later(now, 20_000))
+    expect(await service.recording(mock, first, later(now, 21_000))).toBeNull()
+    expect(sectionOf(await service.view(mock, later(now, 22_000)))).toMatchObject({ played: [first] })
+    // A task that is not in this mock has nothing to play.
+    expect(await service.recording(mock, ids['beispiel-hoeren-1'], now)).toBeNull()
+
+    await service.endSection(mock, 'hoeren', {}, later(now, 30_000))
+    expect(await service.recording(mock, second, later(now, 31_000))).toBeNull()
+  })
+
+  test('Schreiben: task A or B; the letter is kept until the time is up, then handed in as it was saved; without AI it waits for points typed in', async () => {
+    const { now, service } = await fresh()
+    const mock = await begin(service, now)
+    await service.endSection(mock, 'hoeren', {}, later(now, 1000))
+    await service.endSection(mock, 'lesen', {}, later(now, 2000))
+    const view = sectionOf(await service.view(mock, later(now, 3000)))
+    if (view.section !== 'schreiben') throw new Error('not Schreiben')
+    expect(view).toMatchObject({ letter: null, msLeft: minutes(30) - 1000 })
+    expect(view.tasks).toHaveLength(2)
+    expect(JSON.stringify(view)).not.toContain('Mit freundlichen Grüßen\nDaniela')
+
+    await service.chooseLetter(mock, view.tasks[1].id, later(now, 4000))
+    await service.chooseLetter(mock, view.tasks[0].id, later(now, 4500))
+    const chosen = sectionOf(await service.view(mock, later(now, 5000)))
+    if (chosen.section !== 'schreiben' || !chosen.letter) throw new Error('no letter')
+    const { id, revision } = chosen.letter
+    const letter = (text: string) => ({ plan: { closing: '', greeting: '', points: ['', '', '', ''] }, text })
+    const written = 'Sehr geehrte Frau Lorenz, ich kann nächste Woche leider nicht kommen, weil ich arbeiten muss. Ich fehle nur einmal. Was kann ich zu Hause üben? Welches Material brauche ich? Mit freundlichen Grüßen'
+    expect(await service.saveLetter(mock, { base: revision, id, letter: letter(written), revision: 'w-1' }, later(now, 6000))).toEqual({ kind: 'saved' })
+    // After the deadline nothing more is taken.
+    const end = now.getTime() + 2000 + minutes(30)
+    expect(await service.saveLetter(mock, { base: 'w-1', id, letter: letter(`${written} Noch mehr.`), revision: 'w-2' }, new Date(end + 6000))).toEqual({ kind: 'closed' })
+
+    const result = resultOf(await service.view(mock, new Date(end + 7000)))
+    expect(result.letter).toMatchObject({ task: { id: view.tasks[1].id }, text: written })
+    expect(result.letter?.model?.text).toBeTruthy()
+    expect(result.schreiben).toEqual({ kind: 'open', why: 'no-ai' })
+    expect(result.points.schreiben).toBeNull()
+
+    expect(await service.typePoints(mock, 'schreiben', 21)).toBe(false)
+    expect(await service.typePoints(mock, 'schreiben', 12)).toBe(true)
+    expect(resultOf(await service.view(mock, new Date(end + 8000)))).toMatchObject({ points: { schreiben: 12 }, schreiben: { kind: 'typed', points: 12 } })
+  })
+
+  test('with AI and consent the letter is graded, and its grade gives Schreiben its points', async () => {
+    const { learner, now } = await fresh()
+    const provider = new FakeProvider()
+    const { AiService } = await import('@/lib/ai/service')
+    const ai = new AiService({ getPayload: async () => payload, limits: { dailyRequests: 20, dailyUsd: 2, monthlyUsd: 100 }, provider })
+    await payload.update({ collection: 'users', data: { features: ['ai', 'exam'] }, id: learner.id, overrideAccess: true })
+    await ai.giveConsent({ features: ['ai', 'exam'], id: learner.id } as never, 'fake')
+    const gradeSoon = vi.fn()
+    const service = mockServiceFor({ features: ['ai', 'exam'], id: learner.id }, { ai, gradeSoon, payload: async () => payload })
+    const mock = await begin(service, now)
+    await service.endSection(mock, 'hoeren', {}, later(now, 1000))
+    await service.endSection(mock, 'lesen', {}, later(now, 2000))
+    const view = sectionOf(await service.view(mock, later(now, 3000)))
+    if (view.section !== 'schreiben') throw new Error('not Schreiben')
+    await service.chooseLetter(mock, view.tasks[0].id, later(now, 4000))
+    const { letter } = sectionOf(await service.view(mock, later(now, 5000))) as Extract<MockView, { section: 'schreiben' }>
+    const text = 'Sehr geehrte Frau Lorenz, leider kann ich nächste Woche nicht kommen, weil ich arbeiten muss. Ich fehle nur einmal. Was kann ich zu Hause üben? Welches Material brauche ich? Mit freundlichen Grüßen'
+    await service.saveLetter(mock, { base: letter!.revision, id: letter!.id, letter: { plan: { closing: '', greeting: '', points: ['', '', '', ''] }, text }, revision: 'w-1' }, later(now, 6000))
+    await service.endSection(mock, 'schreiben', {}, later(now, 7000))
+
+    expect(resultOf(await service.view(mock, later(now, 8000))).schreiben).toEqual({ kind: 'grading' })
+    expect(gradeSoon).toHaveBeenCalled()
+    const judged = { level: 'A2', quotes: ['weil ich arbeiten muss'], reason: { english: 'Why.', german: 'Warum.' } }
+    provider.next = { outcome: 'answered', text: JSON.stringify({ aboutTask: true, communication: judged, correctness: judged, corrections: [], task: judged, vocabulary: judged }) }
+    const { GradingRunner } = await import('../writing/runner')
+    await new GradingRunner({ ai, payload: async () => payload }).work()
+
+    const graded = resultOf(await service.view(mock, later(now, 9000)))
+    expect({ points: graded.points, schreiben: graded.schreiben }).toMatchObject({ points: { schreiben: 8 }, schreiben: { kind: 'graded', points: 8 } })
+    expect(await service.typePoints(mock, 'schreiben', 12)).toBe(false)
+  })
+
+  test.each([
+    { hoerenLesen: 33, overall: 'B1', schreiben: 7, sprechen: 75 },
+    { hoerenLesen: 32, overall: 'A2', schreiben: 14, sprechen: 75 },
+    { hoerenLesen: 45, overall: 'A2', schreiben: 20, sprechen: 74.5 },
+    { hoerenLesen: 20, overall: 'A2', schreiben: 0, sprechen: 35 },
+    { hoerenLesen: 19, overall: 'below-A2', schreiben: 6, sprechen: 100 },
+    { hoerenLesen: 45, overall: 'below-A2', schreiben: 20, sprechen: 34.5 },
+  ])('the overall result by the rule of November 2026: $hoerenLesen, $schreiben, $sprechen is $overall', async ({ hoerenLesen, overall, schreiben, sprechen }) => {
+    const { now, service } = await fresh()
+    const mock = await begin(service, now)
+    await takeWritten(service, mock, now, hoerenLesen)
+    const before = resultOf(await service.view(mock, later(now, 4000)))
+    expect(before.points['hoeren-lesen']).toBe(hoerenLesen)
+    // Without Sprechen, there is no overall result.
+    expect(before.result?.overall).toBeNull()
+
+    await service.typePoints(mock, 'schreiben', schreiben)
+    await service.typePoints(mock, 'sprechen', sprechen)
+    expect(resultOf(await service.view(mock, later(now, 5000))).result?.overall).toBe(overall)
+  })
+
+  test('a second mock of the same form is marked as a repeat', async () => {
+    const { now, service } = await fresh()
+    await takeWritten(service, await begin(service, now), now, 0)
+    const again = await begin(service, later(now, minutes(200)))
+
+    expect((await service.forms(later(now, minutes(201)))).forms[0]).toMatchObject({ done: 1, number: 1 })
+    await takeWritten(service, again, later(now, minutes(200)), 0)
+    expect(resultOf(await service.view(again, later(now, minutes(210))))).toMatchObject({ attemptNumber: 2 })
+  })
+})

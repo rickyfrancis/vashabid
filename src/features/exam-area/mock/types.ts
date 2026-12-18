@@ -1,0 +1,116 @@
+import type { ExamPart, ExamTopic, LevelArea } from '@/features/exam/parts'
+import type { ExamExplanation, ExamItemView } from '@/features/exam/types'
+import type { KeptAnswers } from '../item-tasks/rules'
+import type { CheckedItem } from '../item-tasks/types'
+import type { PaperResult } from '../results/paper'
+import type { ReadingText } from '../reading/types'
+import type { LetterView } from '../writing/types'
+import type { HoerenStep, MockSection } from './rules'
+
+/** Why a form can't be taken as a mock exam: a part is missing or not given to learners, or a recording is missing. */
+export type Unavailable = 'incomplete' | 'no-audio'
+
+/** A form as the exam area lists it. `done`: how many mocks of it are closed. */
+export interface MockFormListing {
+  done: number
+  number: number
+  status: 'available' | Unavailable
+  title: string
+}
+
+/** An exam item of the written exam; `number` is its number on the answer sheet, `index` its place in its task. */
+export interface MockItem extends ExamItemView {
+  index: number
+  number: number
+}
+
+/** A task of Hören or Lesen as the page of a section shows it: nothing of its answers, transcript or title. */
+export interface MockTask {
+  /** Hören 4: the statement of the example, shown solved. */
+  example: null | { statement: string }
+  id: number
+  items: MockItem[]
+  part: ExamPart
+  situation: null | string
+  /** Hören 4: the statements to match. */
+  statements: string[]
+  /** Lesen: the texts, ready to read. */
+  texts: ReadingText[]
+}
+
+/** A letter task of Schreiben, A or B. */
+export interface MockLetterTask {
+  id: number
+  points: string[]
+  situation: string
+  topic: ExamTopic
+}
+
+interface SectionBase {
+  form: { number: number; title: string }
+  id: number
+  /** The clock of the section, by the server. */
+  msLeft: number
+}
+
+/** An open section of the written exam. */
+export type MockSectionView =
+  | (SectionBase & KeptAnswers & {
+      /** The recordings in order, with their times; the tasks whose recording has begun to play. */
+      played: number[]
+      run: HoerenStep[]
+      section: 'hoeren'
+      tasks: MockTask[]
+    })
+  | (SectionBase & KeptAnswers & { section: 'lesen'; tasks: MockTask[] })
+  | (SectionBase & {
+      /** The account the page is made for, as the letter keeps it in the browser under it. */
+      account: number
+      /** The letter, once a task is chosen. */
+      letter: LetterView | null
+      section: 'schreiben'
+      /** Task A and task B, or none in a form without Schreiben. */
+      tasks: MockLetterTask[]
+    })
+
+/** An item after the written exam: what was given, what is right and why, as in practice. */
+export interface ReviewedItem extends CheckedItem {
+  number: number
+  part: ExamPart
+  prompt: null | string
+  /** The passage of the text or transcript that proves the answer, if one can be found. */
+  proof: null | string
+}
+
+/** How Schreiben came to its points, or why it has none yet. */
+export type SchreibenScore =
+  | { kind: 'graded'; points: number }
+  | { kind: 'grading' }
+  /** The form has no Schreiben. */
+  | { kind: 'none' }
+  /** No task was chosen: as in the exam, that is 0 points. */
+  | { kind: 'not-written' }
+  | { kind: 'open'; why: 'failed' | 'no-ai' }
+  | { kind: 'typed'; points: number }
+
+/** A closed mock exam, with its result in the official form. */
+export interface MockResultView {
+  attemptNumber: number
+  day: string
+  form: { number: number; title: string }
+  id: number
+  /** Only a whole form's points come to levels. */
+  isWhole: boolean
+  items: ReviewedItem[]
+  letter: { model: null | { explanation: ExamExplanation | null; text: string }; task: MockLetterTask; text: string } | null
+  points: Record<LevelArea, null | number> & { hoerenLesenMax: number }
+  /** Levels, the overall result and what is missing; null for a form that is not whole. */
+  result: null | PaperResult
+  schreiben: SchreibenScore
+  /** Of Sprechen: the points, or null while it is not done. */
+  sprechen: null | number
+}
+
+export type MockView = { kind: 'result'; result: MockResultView } | ({ kind: 'section' } & MockSectionView)
+
+export type { MockSection }

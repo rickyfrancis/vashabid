@@ -1,0 +1,217 @@
+import 'server-only'
+
+import { sql } from '@payloadcms/db-postgres/drizzle'
+
+import type { ActingLearner } from '@/features/learning/repository'
+import { kindOf } from '@/lib/error-kind'
+import { getPayloadClient } from '@/lib/payload/getPayload'
+import { siteDay, storedDay } from '../days'
+import { isOver, withChanges, type AnsweredAt, type Changes, type GivenAnswers, type ItemResults, type KeptAnswers } from '../item-tasks/rules'
+import type { MockSection } from './rules'
+
+/** A mock exam as it is stored. */
+export interface StoredMock extends KeptAnswers {
+  /** 1: the learner had never taken this form before. */
+  attemptNumber: number
+  day: string
+  /** The deadline of the open section. */
+  deadline: Date | null
+  finishedAt: Date | null
+  /** Null once the form is deleted. */
+  form: null | number
+  /** The form's tasks when it began, in exam order. */
+  formTasks: number[]
+  hoerenLesen: null | number
+  id: number
+  played: number[]
+  results: ItemResults | null
+  schreiben: null | number
+  section: MockSection | null
+  sectionStartedAt: Date | null
+  sprechen: null | number
+  startedAt: Date
+}
+
+interface Executor {
+  execute(query: unknown): Promise<{ rows: Record<string, unknown>[] }>
+}
+
+/** As for the attempts of single tasks: an error of drizzle or Postgres holds the answers, so only its kind leaves. */
+async function withoutAnswers<T>(work: Promise<T>): Promise<T> {
+  try {
+    return await work
+  } catch (error) {
+    const kind = kindOf(error)
+    throw Object.assign(new Error(`A mock exam could not be read or written (${kind}).`), { name: kind })
+  }
+}
+
+const dateOf = (value: unknown) => (value ? new Date(value as string) : null)
+const numberOf = (value: unknown) => (value === null || value === undefined ? null : Number(value))
+
+const columns = sql`"id", "form_id", "section", "section_started_at", "deadline", "started_at", "finished_at", "day", "attempt_number",
+  "form_tasks", "played", "answers", "answered_at", "results", "hoeren_lesen", "schreiben", "sprechen"`
+
+const toMock = (row: Record<string, unknown>): StoredMock => ({
+  answeredAt: (row.answered_at ?? {}) as AnsweredAt,
+  answers: (row.answers ?? {}) as GivenAnswers,
+  attemptNumber: Number(row.attempt_number ?? 1),
+  day: new Date(row.day as string).toISOString().slice(0, 10),
+  deadline: dateOf(row.deadline),
+  finishedAt: dateOf(row.finished_at),
+  form: numberOf(row.form_id),
+  formTasks: (row.form_tasks ?? []) as number[],
+  hoerenLesen: numberOf(row.hoeren_lesen),
+  id: Number(row.id),
+  played: (row.played ?? []) as number[],
+  results: (row.results ?? null) as ItemResults | null,
+  schreiben: numberOf(row.schreiben),
+  section: (row.section ?? null) as MockSection | null,
+  sectionStartedAt: dateOf(row.section_started_at),
+  sprechen: numberOf(row.sprechen),
+  startedAt: new Date(row.started_at as string),
+})
+
+/** What follows a section: the next one with its clock, or the end of the written exam with what was right. */
+export type SectionEnd =
+  | { at: Date; deadline: Date; kind: 'next'; section: MockSection }
+  | { at: Date; grade: (answers: GivenAnswers) => { points: number; results: ItemResults }; kind: 'closed' }
+
+/** A number the advisory locks of mock exams have to themselves. */
+const LOCK_SPACE = 151
+
+/**
+ * The mock exams of one signed-in learner, rows of `exam-attempts` of kind `mock`. Every statement names the learner.
+ * Answers and the end of a section are written with the row locked, so nothing slips in after a deadline, and of two
+ * windows the answer given last stays.
+ */
+export class PayloadMocks {
+  private readonly learnerId: number
+
+  constructor(
+    learner: ActingLearner,
+    private readonly payload = getPayloadClient,
+  ) {
+    this.learnerId = Number(learner.id)
+  }
+
+  private async drizzle() {
+    return ((await this.payload()).db as unknown as { drizzle: Executor & { transaction<T>(work: (tx: Executor) => Promise<T>): Promise<T> } }).drizzle
+  }
+
+  private async rows(query: unknown): Promise<Record<string, unknown>[]> {
+    return (await withoutAnswers((await this.drizzle()).execute(query))).rows
+  }
+
+  async findAll(): Promise<StoredMock[]> {
+    const rows = await this.rows(sql`SELECT ${columns} FROM "exam_attempts" WHERE "learner_id" = ${this.learnerId} AND "kind" = 'mock' ORDER BY "id"`)
+    return rows.map(toMock)
+  }
+
+  async find(id: number): Promise<null | StoredMock> {
+    const [row] = await this.rows(sql`SELECT ${columns} FROM "exam_attempts" WHERE "learner_id" = ${this.learnerId} AND "kind" = 'mock' AND "id" = ${id}`)
+    return row ? toMock(row) : null
+  }
+
+  /**
+   * Begins a mock of a form with its first section, unless one is open: then that one is the answer. Of two requests at
+   * once, one begins.
+   */
+  async begin({ deadline, form, now, section, tasks }: { deadline: Date; form: number; now: Date; section: MockSection; tasks: readonly number[] }): Promise<{ kind: 'begun' | 'open'; mock: number }> {
+    const drizzle = await this.drizzle()
+    return withoutAnswers(
+      drizzle.transaction(async (tx) => {
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(${LOCK_SPACE}, ${this.learnerId})`)
+        const { rows: open } = await tx.execute(sql`
+          SELECT "id" FROM "exam_attempts" WHERE "learner_id" = ${this.learnerId} AND "kind" = 'mock' AND "finished_at" IS NULL ORDER BY "id" LIMIT 1
+        `)
+        if (open[0]) return { kind: 'open' as const, mock: Number(open[0].id) }
+        const { rows } = await tx.execute(sql`
+          INSERT INTO "exam_attempts" ("learner_id", "kind", "form_id", "section", "section_started_at", "deadline", "started_at", "day", "attempt_number",
+            "form_tasks", "played", "answers", "answered_at", "updated_at", "created_at")
+          SELECT ${this.learnerId}, 'mock', ${form}, ${section}, ${now.toISOString()}::timestamptz, ${deadline.toISOString()}::timestamptz,
+            ${now.toISOString()}::timestamptz, ${storedDay(siteDay(now))}::timestamptz, count(*) + 1, ${JSON.stringify(tasks)}::jsonb, '[]'::jsonb,
+            '{}'::jsonb, '{}'::jsonb, now(), now()
+          FROM "exam_attempts" WHERE "learner_id" = ${this.learnerId} AND "kind" = 'mock' AND "form_id" = ${form}
+          RETURNING "id"
+        `)
+        return { kind: 'begun' as const, mock: Number(rows[0].id) }
+      }),
+    )
+  }
+
+  /** Does something with the open section while nobody else can write the mock; null when it is not that section any more. */
+  private async whileIn<T>(id: number, section: MockSection, work: (tx: Executor, mock: StoredMock) => Promise<T>): Promise<null | T> {
+    const drizzle = await this.drizzle()
+    return withoutAnswers(
+      drizzle.transaction(async (tx) => {
+        const { rows } = await tx.execute(sql`
+          SELECT ${columns} FROM "exam_attempts"
+          WHERE "id" = ${id} AND "learner_id" = ${this.learnerId} AND "kind" = 'mock' AND "finished_at" IS NULL AND "section" = ${section} FOR UPDATE
+        `)
+        return rows[0] ? work(tx, toMock(rows[0])) : null
+      }),
+    )
+  }
+
+  /** Keeps answers to the open section; null when it is closed, over or not there. */
+  save(id: number, section: MockSection, changes: Changes, now: Date): Promise<(KeptAnswers & { deadline: Date }) | null> {
+    return this.whileIn(id, section, async (tx, mock) => {
+      if (isOver(mock.deadline, now)) return null
+      const kept = withChanges(mock, changes)
+      if (Object.keys(changes).length > 0) {
+        await tx.execute(sql`
+          UPDATE "exam_attempts" SET "answers" = ${JSON.stringify(kept.answers)}::jsonb, "answered_at" = ${JSON.stringify(kept.answeredAt)}::jsonb, "updated_at" = now()
+          WHERE "id" = ${id}
+        `)
+      }
+      return { ...kept, deadline: mock.deadline! }
+    })
+  }
+
+  /**
+   * Ends the open section with the last changes if they are in time, and goes on to what follows: decided by `next`, which
+   * gets the mock as it is now. False when the section was not open any more.
+   */
+  async endSection(id: number, section: MockSection, changes: Changes, now: Date, next: (mock: StoredMock) => SectionEnd): Promise<boolean> {
+    const ended = await this.whileIn(id, section, async (tx, mock) => {
+      const { answeredAt, answers } = isOver(mock.deadline, now) ? mock : withChanges(mock, changes)
+      const end = next({ ...mock, answeredAt, answers })
+      const kept = sql`"answers" = ${JSON.stringify(answers)}::jsonb, "answered_at" = ${JSON.stringify(answeredAt)}::jsonb, "updated_at" = now()`
+      if (end.kind === 'next') {
+        await tx.execute(sql`
+          UPDATE "exam_attempts" SET ${kept}, "section" = ${end.section}, "section_started_at" = ${end.at.toISOString()}::timestamptz,
+            "deadline" = ${end.deadline.toISOString()}::timestamptz
+          WHERE "id" = ${id}
+        `)
+      } else {
+        const { points, results } = end.grade(answers)
+        await tx.execute(sql`
+          UPDATE "exam_attempts" SET ${kept}, "section" = NULL, "deadline" = NULL, "finished_at" = ${end.at.toISOString()}::timestamptz,
+            "results" = ${JSON.stringify(results)}::jsonb, "hoeren_lesen" = ${points}
+          WHERE "id" = ${id}
+        `)
+      }
+      return true
+    })
+    return ended === true
+  }
+
+  /** Hören: the recording of a task has begun to play, if it had not before. */
+  async markPlayed(id: number, task: number): Promise<void> {
+    await this.rows(sql`
+      UPDATE "exam_attempts" SET "played" = "played" || ${JSON.stringify([task])}::jsonb, "updated_at" = now()
+      WHERE "id" = ${id} AND "learner_id" = ${this.learnerId} AND "kind" = 'mock' AND "section" = 'hoeren' AND "finished_at" IS NULL
+        AND NOT "played" @> ${JSON.stringify([task])}::jsonb
+    `)
+  }
+
+  /** Points of Schreiben or Sprechen, typed in after the written exam; null takes them back. */
+  async typePoints(id: number, area: 'schreiben' | 'sprechen', points: null | number): Promise<void> {
+    const column = area === 'schreiben' ? sql`"schreiben"` : sql`"sprechen"`
+    await this.rows(sql`
+      UPDATE "exam_attempts" SET ${column} = ${points}, "updated_at" = now()
+      WHERE "id" = ${id} AND "learner_id" = ${this.learnerId} AND "kind" = 'mock' AND "finished_at" IS NOT NULL
+    `)
+  }
+}
