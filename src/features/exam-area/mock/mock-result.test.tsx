@@ -15,6 +15,7 @@ vi.mock('@/features/i18n/navigation', () => ({
 
 const points = { 'hoeren-lesen': 33, schreiben: null, sprechen: null, hoerenLesenMax: 45 }
 const result: MockResultView = {
+  alone: { parts: [{ part: 'sprechen-1', points: null, state: 'not-begun', task: 3 }, { part: 'sprechen-2', points: null, state: 'not-begun', task: 4 }], points: null },
   attemptNumber: 1,
   day: '2026-06-01',
   form: { number: 99, title: 'Übungssatz 99' },
@@ -87,5 +88,25 @@ describe('the result of a mock exam', () => {
     show(result, 'bn')
     expect(screen.getByRole('heading', { level: 1, name: 'মক পরীক্ষার ফলাফল' })).toBeInTheDocument()
     expect(screen.getByRole('table')).toHaveTextContent('Hören')
+  })
+
+  test('Sprechen alone: how far parts 1 and 2 are, their points by AI, and what Sprechen still needs (#151)', () => {
+    show(result)
+    expect(screen.queryByRole('region', { name: 'Sprechen alone: parts 1 and 2' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Do Sprechen' })).toHaveAttribute('href', '/exam/mock/7/speaking')
+
+    const begun = { parts: [{ part: 'sprechen-1', points: 38.5, state: 'done', task: 3 }, { part: 'sprechen-2', points: null, state: 'failed', task: 4 }], points: null } as const
+    show({ ...result, alone: { ...begun, parts: [...begun.parts] } })
+    const alone = screen.getByRole('region', { name: 'Sprechen alone: parts 1 and 2' })
+    expect(alone).toHaveTextContent('Sprechen Teil 1: graded: 38.5 of 50 points')
+    expect(alone).toHaveTextContent('Sprechen Teil 2: no grade')
+    expect(alone).toHaveTextContent('Missing for the points of Sprechen: part 3 and pronunciation')
+    expect(alone).not.toHaveTextContent('Parts 1 and 2 by AI')
+  })
+
+  test('both parts graded alone: their points together, of the 70 an AI can give (#151)', () => {
+    const graded = { parts: [{ part: 'sprechen-1', points: 38.5, state: 'done', task: 3 }, { part: 'sprechen-2', points: 44, state: 'done', task: 4 }], points: 54.5 } as const
+    show({ ...result, alone: { ...graded, parts: [...graded.parts] } })
+    expect(screen.getByRole('region', { name: 'Sprechen alone: parts 1 and 2' })).toHaveTextContent('Parts 1 and 2 by AI: 54.5 of 70 points')
   })
 })

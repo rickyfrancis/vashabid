@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 
 import { examPartKeys, examParts, type ExamPart } from '@/features/exam/parts'
 import { listeningItems } from '../item-tasks/rules'
-import { hoerenRun, nextSection, numberedItems, sectionMs } from './rules'
+import { ALONE_MAX, aloneTasks, alonePoints, hoerenRun, nextSection, numberedItems, sectionMs, spokenPartMax } from './rules'
 
 /** A whole form's tasks as the rules see them: the part and how many items, every part with its full number. */
 const itemsOf: Record<ExamPart, number> = {
@@ -78,5 +78,28 @@ describe('the sections of a mock exam', () => {
     expect(nextSection('hoeren')).toBe('lesen')
     expect(nextSection('lesen')).toBe('schreiben')
     expect(nextSection('schreiben')).toBeNull()
+  })
+})
+
+describe('Sprechen alone (#151)', () => {
+  test('is the first task of part 1 and the first of part 2, which is A\'s: B\'s photo and part 3 need a partner', () => {
+    const tasks = [{ id: 7, part: 'lesen-1' }, { id: 3, part: 'sprechen-2' }, { id: 9, part: 'sprechen-1' }, { id: 2, part: 'sprechen-2' }, { id: 5, part: 'sprechen-3' }]
+    expect(aloneTasks(tasks)).toEqual([{ id: 9, part: 'sprechen-1' }, { id: 3, part: 'sprechen-2' }])
+    expect(aloneTasks([{ id: 9, part: 'sprechen-3' }])).toEqual([])
+  })
+
+  test('has at most the points an AI can give from a transcript: 70 of 100, without part 3 and pronunciation', () => {
+    expect(spokenPartMax).toEqual({ 'sprechen-1': 50, 'sprechen-2': 60 })
+    expect(ALONE_MAX).toBe(70)
+  })
+
+  test('counts the tasks of both parts, and the language once: the mean of the two parts, down to half a point', () => {
+    const one = [{ criterion: '1A', points: 5 }, { criterion: '1B', points: 4 }, { criterion: 'fluency', points: 8 }, { criterion: 'correctness', points: 9 }, { criterion: 'vocabulary', points: 12 }]
+    const two = [{ criterion: '2A', points: 7.5 }, { criterion: '2B', points: 10 }, { criterion: 'fluency', points: 6 }, { criterion: 'correctness', points: 12 }, { criterion: 'vocabulary', points: 9 }]
+    // 5 + 4 + 7.5 + 10, then fluency 7, correctness 10.5, vocabulary 10.5.
+    expect(alonePoints([one, two])).toBe(54.5)
+    const uneven = [{ criterion: '2A', points: 10 }, { criterion: '2B', points: 10 }, { criterion: 'fluency', points: 7.5 }, { criterion: 'correctness', points: 9 }, { criterion: 'vocabulary', points: 12 }]
+    // Fluency (8 + 7.5) / 2 = 7.75, down to 7.5.
+    expect(alonePoints([one, uneven])).toBe(5 + 4 + 10 + 10 + 7.5 + 9 + 12)
   })
 })

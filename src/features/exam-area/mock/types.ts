@@ -99,8 +99,29 @@ export type SchreibenScore =
   | { kind: 'open'; why: 'failed' | 'no-ai' | 'paper' }
   | { kind: 'typed'; points: number }
 
+/** A part of Sprechen recorded alone (#151), with #149's recordings, and how far it is. */
+export interface SpokenPart {
+  part: 'sprechen-1' | 'sprechen-2'
+  /** Its points by the criteria an AI can judge from a transcript; null until it has a grade. */
+  points: null | number
+  state: 'draft' | 'done' | 'failed' | 'not-begun' | 'running' | 'waiting'
+  task: number
+}
+
+/**
+ * Sprechen alone: parts 1 and 2 recorded, each graded by AI. Part 3 needs a partner, and pronunciation a listener, so
+ * this is never Sprechen's points: at most `ALONE_MAX` of 100.
+ */
+export interface SprechenAlone {
+  parts: SpokenPart[]
+  /** Parts 1 and 2 together; null until both have a grade. */
+  points: null | number
+}
+
 /** A closed mock exam, with its result in the official form. */
 export interface MockResultView {
+  /** Sprechen alone; null for a form without parts 1 and 2. */
+  alone: null | SprechenAlone
   attemptNumber: number
   day: string
   form: { number: number; title: string }

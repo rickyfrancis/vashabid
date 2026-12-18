@@ -7,6 +7,7 @@ const EXAMPLES: Record<string, string> = {
   'batches/[batch]/reading': 'batches/1/reading',
   'exam/mock/[mock]': 'exam/mock/1',
   'exam/mock/[mock]/speaking': 'exam/mock/1/speaking',
+  'exam/mock/[mock]/speaking/[task]/record': 'exam/mock/1/speaking/1/record',
   'exam/mock/forms/[form]/marks': 'exam/mock/forms/1/marks',
   'exam/practise/dictation/[task]': 'exam/practise/dictation/1',
   'exam/practise/listening/[task]': 'exam/practise/listening/1',

@@ -1,5 +1,6 @@
 import { examParts, type ExamPart } from '@/features/exam/parts'
 import type { ExamItemView } from '@/features/exam/types'
+import { sprechenCriteria } from '@/features/exam/scoring'
 import { acceptedAnswers, listeningItems, listeningTime, minutesUnderExamConditions, type Change, type Changes, type ListeningTime } from '../item-tasks/rules'
 import { EXAM_MINUTES } from '../writing/letter'
 
@@ -96,4 +97,42 @@ export function cleanMockChanges(sent: unknown, items: readonly SectionItem[]): 
       return answer === null || acceptedAnswers(item, { part, targets }).includes(answer) ? [[String(number), { answer, at: at! }]] : []
     }),
   )
+}
+
+/** The criteria of the whole Sprechen that each part done alone is graded in too (#149); pronunciation is not. */
+const languageOfSprechen = ['correctness', 'fluency', 'vocabulary'] as const
+const languageMax = languageOfSprechen.reduce((sum, criterion) => sum + sprechenCriteria[criterion], 0)
+
+/** The most points an AI gives a part done alone (#151): the tasks of its steps, and the language. */
+export const spokenPartMax = {
+  'sprechen-1': sprechenCriteria['1A'] + sprechenCriteria['1B'] + languageMax,
+  'sprechen-2': sprechenCriteria['2A'] + sprechenCriteria['2B'] + languageMax,
+} as const
+
+/** The most points of parts 1 and 2 done alone together: part 3 and pronunciation need a partner or an examiner. */
+export const ALONE_MAX = sprechenCriteria['1A'] + sprechenCriteria['1B'] + sprechenCriteria['2A'] + sprechenCriteria['2B'] + languageMax
+
+/**
+ * The tasks of a form that a learner does alone, with recordings: part 1, and A's task of part 2, the first of its two,
+ * as with a partner. B's task and part 3 need somebody else.
+ */
+export function aloneTasks<Task extends { id: number; part: string }>(tasks: readonly Task[]): (Task & { part: 'sprechen-1' | 'sprechen-2' })[] {
+  return (['sprechen-1', 'sprechen-2'] as const).flatMap((part) => {
+    const first = tasks.find((task) => task.part === part)
+    return first ? [{ ...first, part }] : []
+  })
+}
+
+/**
+ * Parts 1 and 2 together, from the points of each criterion of each part's grade: the tasks of both, and the language
+ * once, as the exam grades it once, the mean of the two parts, down to half a point as the exam gives them.
+ */
+export function alonePoints(parts: readonly (readonly { criterion: string; points: number }[])[]): number {
+  const pointsOf = (criterion: string) => parts.map((criteria) => criteria.find((each) => each.criterion === criterion)?.points ?? 0)
+  const tasks = parts.flat().filter(({ criterion }) => !(languageOfSprechen as readonly string[]).includes(criterion)).reduce((sum, { points }) => sum + points, 0)
+  const language = languageOfSprechen.reduce((sum, criterion) => {
+    const each = pointsOf(criterion)
+    return sum + Math.floor((each.reduce((all, points) => all + points, 0) / each.length) * 2) / 2
+  }, 0)
+  return tasks + language
 }

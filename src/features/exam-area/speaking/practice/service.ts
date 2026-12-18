@@ -15,6 +15,7 @@ import { ai as sharedAi, type AiService } from '@/lib/ai'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import { speech as sharedSpeech, type SpeechToText } from '@/lib/speech'
 import { SpeakingTaskRepository } from '../repository'
+import { aloneTasks } from '../../mock/rules'
 import { speakingFiles } from './files'
 import { SpokenAnswerRepository, type SpokenAnswer, type StoredRecording } from './repository'
 import { isRecordedPart, MAX_STEP_SECONDS, MIN_SPOKEN_WORDS, SOUND_DAYS, stepsOf, type RecordedPart, type Step } from './steps'
@@ -43,7 +44,8 @@ export const SOUND_MS = SOUND_DAYS * 24 * 60 * 60 * 1000
 /** Far more than anybody says in two minutes. */
 const MAX_TRANSCRIPT_LENGTH = 5_000
 
-type Found = ExamTaskWithAnswers & { part: RecordedPart; steps: Step[] }
+/** `mock`: the mock exam it is done in (#151); null for practice. */
+type Found = ExamTaskWithAnswers & { mock: null | number; part: RecordedPart; steps: Step[] }
 
 /** Speaking practice with recordings (#149) for one learner. Everything but the learner may come from a browser, so each method checks it. */
 export class SpeakingPracticeService {
@@ -65,19 +67,22 @@ export class SpeakingPracticeService {
     this.tasks = new SpeakingTaskRepository(payload)
   }
 
-  /** A task of Teil 1 or 2 with the learner's latest answer; null when there is none for practice. */
-  async open(id: unknown): Promise<null | PracticeView> {
-    const found = await this.task(id)
+  /**
+   * A task of Teil 1 or 2 with the learner's latest answer; null when there is none for practice. With `mock`, a task of
+   * that mock exam to do alone, once its written exam is closed (#151), and its answer there.
+   */
+  async open(id: unknown, { mock = null }: { mock?: unknown } = {}): Promise<null | PracticeView> {
+    const found = await this.task(id, { mock })
     if (!found) return null
     const { part, task } = found
-    const [latest] = await this.answers.answers(task.id)
+    const [latest] = await this.answers.answers(task.id, found.mock)
     return {
       answer: latest ? await this.answerView(latest, found) : null,
       canTranscribe: this.speech() !== null,
       task: {
         id: task.id,
         part,
-        photo: part === 'sprechen-2' ? await this.tasks.findPhoto(task.id) : null,
+        photo: part === 'sprechen-2' ? await this.tasks.findPhoto(task.id, { inForm: found.mock !== null }) : null,
         points: task.points,
         title: found.title,
         topic: task.topic,
@@ -85,9 +90,9 @@ export class SpeakingPracticeService {
     }
   }
 
-  async begin(id: unknown): Promise<void> {
-    const found = await this.task(id)
-    if (found && this.speech()) await this.answers.begin(found.task.id)
+  async begin(id: unknown, { mock = null }: { mock?: unknown } = {}): Promise<void> {
+    const found = await this.task(id, { mock })
+    if (found && this.speech()) await this.answers.begin(found.task.id, found.mock)
   }
 
   /** Keeps the recording of a step, in place of one the learner made before and has not confirmed. */
@@ -102,7 +107,7 @@ export class SpeakingPracticeService {
     if (!type) return refused('not-audio')
 
     const answer = await this.answers.answer(answerId)
-    const found = answer && (await this.task(answer.task, { retired: true }))
+    const found = answer && (await this.task(answer.task, { mock: answer.mock, retired: true }))
     if (!answer || !found) return refused('closed')
     const recordings = (await this.answers.recordings(answer.id)).filter((recording) => recording.kind === kind)
     if (kind === 'step') {
@@ -116,6 +121,8 @@ export class SpeakingPracticeService {
     }
     const before = recordings.find((recording) => recording.index === index)
     if (before?.take === take) return { id: before.id, kind: 'recorded' }
+    // In a mock exam a question is answered once, as in the exam (#151).
+    if (before && kind === 'step' && answer.mock !== null) return refused('once')
     if (before?.confirmedAt) return refused('confirmed')
 
     const file = await this.files.write(bytes, type)
@@ -178,7 +185,7 @@ export class SpeakingPracticeService {
     const answer = isId(id) ? await this.answers.answer(id) : null
     if (!answer) return { kind: 'closed' }
     if (answer.state !== 'draft') return { kind: 'handed-in' }
-    const found = await this.task(answer.task, { retired: true })
+    const found = await this.task(answer.task, { mock: answer.mock, retired: true })
     const confirmed = (await this.answers.recordings(answer.id)).filter(({ confirmedAt, kind }) => kind === 'step' && confirmedAt)
     if (!found || confirmed.length < found.steps.length) return { kind: 'not-ready' }
 
@@ -211,11 +218,12 @@ export class SpeakingPracticeService {
 
   /** How the learner speaks in each part, for Results: from the answers they asked feedback for. */
   async progress(): Promise<Record<RecordedPart, PartProgress>> {
-    const answers = (await this.answers.answers()).filter(({ handedInAt }) => handedInAt !== null)
+    // Those of a mock exam are in its result (#151).
+    const answers = (await this.answers.answers()).filter(({ handedInAt, mock }) => handedInAt !== null && mock === null)
     const parts = new Map<number, Found | null>()
     const entries: ProgressEntry[] = []
     for (const answer of answers) {
-      if (!parts.has(answer.task)) parts.set(answer.task, await this.task(answer.task, { retired: true }))
+      if (!parts.has(answer.task)) parts.set(answer.task, await this.task(answer.task, { mock: null, retired: true }))
       const found = parts.get(answer.task)
       if (!found) continue
       const recordings = (await this.answers.recordings(answer.id)).filter(({ kind }) => kind === 'step')
@@ -280,10 +288,17 @@ export class SpeakingPracticeService {
     return answer.state === 'done' && answer.verdict ? gradeOf(found.part, answer.verdict as StoredSpeakingVerdict) : null
   }
 
-  private async task(id: unknown, options?: { retired: boolean }): Promise<Found | null> {
-    const found = isId(id) ? await this.exam.getTaskWithAnswers(id, options) : null
-    if (!found || found.task.pool !== practicePool || !isRecordedPart(found.task.part)) return null
-    return { ...found, part: found.task.part, steps: stepsOf(found.script) }
+  /**
+   * A task of Teil 1 or 2 for practice; with `mock`, one of that mock exam's that the learner does alone, once its written
+   * exam is closed (#151). Null for every other, and for a `mock` that is no id.
+   */
+  private async task(id: unknown, { mock, retired = false }: { mock: unknown; retired?: boolean }): Promise<Found | null> {
+    if (mock !== null && !isId(mock)) return null
+    const found = isId(id) ? await this.exam.getTaskWithAnswers(id, { retired }) : null
+    if (!found || !isRecordedPart(found.task.part)) return null
+    const isOwn =
+      mock === null ? found.task.pool === practicePool : aloneTasks(await this.answers.tasksOfClosedMock(mock)).some((task) => task.id === found.task.id)
+    return isOwn ? { ...found, mock, part: found.task.part, steps: stepsOf(found.script) } : null
   }
 }
 

@@ -1,11 +1,14 @@
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
+import { cleanup } from '@testing-library/react'
+
 import { act, fireEvent, render, screen } from '@/test/render'
 import bnMessages from '../../../../messages/bn.json'
 import enMessages from '../../../../messages/en.json'
 import type { SpeakingTaskView } from '../speaking/types'
 import { MockSpeaking } from './mock-speaking'
+import type { SprechenAlone } from './types'
 
 const { actions } = vi.hoisted(() => ({ actions: { rateMockSprechen: vi.fn() } }))
 vi.mock('./actions', () => actions)
@@ -22,12 +25,19 @@ const tasks: SpeakingTaskView[] = [
   { examiner, id: 13, part: 'sprechen-3', photo: null, points: ['Wann?', 'Wer hilft?'], situation: 'Sie planen ein Fest.', topic: 'wohnen' },
 ] as SpeakingTaskView[]
 
-const show = (locale: 'bn' | 'en' = 'en') =>
+const show = (locale: 'bn' | 'en' = 'en', alone: null | SprechenAlone = null) =>
   render(
     <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
-      <MockSpeaking mock={7} tasks={tasks} />
+      <MockSpeaking alone={alone} mock={7} tasks={tasks} />
     </NextIntlClientProvider>,
   )
+const notBegun: SprechenAlone = {
+  parts: [
+    { part: 'sprechen-1', points: null, state: 'not-begun', task: 11 },
+    { part: 'sprechen-2', points: null, state: 'not-begun', task: 12 },
+  ],
+  points: null,
+}
 const press = (name: string) => {
   act(() => void vi.advanceTimersByTime(500))
   fireEvent.click(screen.getByRole('button', { name }))
@@ -94,5 +104,36 @@ describe('Sprechen of a mock exam with a partner (#151)', () => {
     through(4, bnMessages.ExamSpeaking)
     through(1, bnMessages.ExamSpeaking)
     expect(screen.getByRole('textbox', { name: /Aussprache/ })).toBeInTheDocument()
+  })
+})
+
+describe('Sprechen of a mock exam alone (#151)', () => {
+  test('asks how first: with a partner it goes on as before', () => {
+    show('en', notBegun)
+    expect(screen.getByRole('heading', { level: 1, name: 'How do you do Sprechen?' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'With a partner' }))
+    expect(screen.getByText(/^Part 1 of 3:/)).toBeInTheDocument()
+  })
+
+  test('alone: parts 1 and 2 on pages of their own, as plain links for the microphone, and part 3 left to a partner', () => {
+    show('en', notBegun)
+    fireEvent.click(screen.getByRole('button', { name: 'Alone, with recordings' }))
+    expect(screen.getByRole('heading', { level: 1, name: 'Sprechen alone' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Answer Sprechen Teil 1' })).toHaveAttribute('href', '/en/exam/mock/7/speaking/11/record')
+    expect(screen.getByRole('link', { name: 'Answer Sprechen Teil 2' })).toHaveAttribute('href', '/en/exam/mock/7/speaking/12/record')
+    expect(screen.getByText(/Part 3 is a conversation and needs a partner/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'With a partner' }))
+    expect(screen.getByText(/^Part 1 of 3:/)).toBeInTheDocument()
+  })
+
+  test('once a part is begun alone, the page shows how far each is, in Bangla too', () => {
+    const begun: SprechenAlone = { parts: [{ ...notBegun.parts[0], points: 38.5, state: 'done' }, { ...notBegun.parts[1], state: 'waiting' }], points: null }
+    show('en', begun)
+    expect(screen.getByText('graded: 38.5 of 50 points')).toBeInTheDocument()
+    expect(screen.getByText('being graded')).toBeInTheDocument()
+    cleanup()
+    show('bn', begun)
+    expect(screen.getByRole('heading', { level: 1, name: 'একা Sprechen' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Sprechen Teil 1-এর উত্তর দিন' })).toHaveAttribute('href', '/bn/exam/mock/7/speaking/11/record')
   })
 })

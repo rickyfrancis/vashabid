@@ -145,7 +145,7 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
       expect.objectContaining({ handedInAt: at, mock: data.examAttempts[2].id, state: 'done', text: 'Brief von own-learner@example.com', verdict: expect.objectContaining({ aboutTask: true }), version: 1 }),
     ])
     for (const internal of ['claimedAt', 'lease', 'leaseUntil', 'revision']) expect(data.examSubmissions[0]).not.toHaveProperty(internal)
-    expect(data.examSpeakingAnswers).toEqual([expect.objectContaining({ handedInAt: at, state: 'done', verdict: { tooShort: true } })])
+    expect(data.examSpeakingAnswers).toEqual([expect.objectContaining({ handedInAt: at, mock: data.examAttempts[2].id, state: 'done', verdict: { tooShort: true } })])
     // The file is gone already: no sound, and its name stays the server's.
     expect(data.examRecordings).toEqual([expect.objectContaining({ heardText: 'Hallo', sound: null, text: 'Hallo von own-learner@example.com' })])
     for (const internal of ['file', 'lease', 'leaseUntil', 'revision', 'take']) expect(data.examRecordings[0]).not.toHaveProperty(internal)

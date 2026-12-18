@@ -184,6 +184,8 @@ export async function fillAccount(payload: Payload, { email, id }: TestAccount, 
     ...own,
     ...{ gradingVersion: '1', handedInAt: AT, model: 'fake', provider: 'fake' },
     ...{ claimedAt: AT, lease: 'a lease', leaseUntil: AT },
+    // Given in the mock exam (#151).
+    mock,
     round: 1,
     state: 'done',
     task: content.examTask,

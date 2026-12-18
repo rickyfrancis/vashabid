@@ -7,7 +7,8 @@ import { CheckedItemCard } from '../item-tasks/checked-item'
 import { LevelsTable } from '../results/levels-table'
 import { LetterToRate } from './letter-to-rate'
 import { PointsForm } from './points-form'
-import type { MockResultView } from './types'
+import { ALONE_MAX, spokenPartMax } from './rules'
+import type { MockResultView, SprechenAlone } from './types'
 
 /**
  * A closed mock exam (#151): the result in the official form, what is still open, then every item with the answer given,
@@ -48,10 +49,11 @@ export function MockResult({ result }: { result: MockResultView }) {
       {schreiben.kind === 'open' || schreiben.kind === 'typed' || schreiben.kind === 'not-written' ? <PointsForm area="schreiben" mock={id} points={schreiben.kind === 'typed' ? schreiben.points : null} /> : null}
       {result.hasSprechen && result.sprechen === null ? (
         <Card className="space-y-3 p-4">
-          <p className="leading-7">{speaking('linkIntro')}</p>
-          <Link className={buttonStyles({ className: 'w-full', size: 'lg' })} href={`/exam/mock/${id}/speaking`}>{speaking('link')}</Link>
+          <p className="leading-7">{speaking('openIntro')}</p>
+          <Link className={buttonStyles({ className: 'w-full', size: 'lg' })} href={`/exam/mock/${id}/speaking`}>{speaking('open')}</Link>
         </Card>
       ) : null}
+      {result.alone?.parts.some(({ state }) => state !== 'not-begun') ? <AloneSummary alone={result.alone} hasPoints={result.sprechen !== null} /> : null}
       <PointsForm area="sprechen" mock={id} points={result.sprechen} />
 
       <section aria-labelledby="review-title" className="space-y-4">
@@ -96,5 +98,25 @@ export function MockResult({ result }: { result: MockResultView }) {
         <Link className={buttonStyles({ size: 'lg', variant: 'secondary' })} href="/exam/results">{t('toResults')}</Link>
       </div>
     </div>
+  )
+}
+
+/** Sprechen alone (#151): how far parts 1 and 2 are, their points by AI, and what Sprechen's points still need. */
+function AloneSummary({ alone, hasPoints }: { alone: SprechenAlone; hasPoints: boolean }) {
+  const t = useTranslations('ExamMock.result')
+  const speaking = useTranslations('ExamMock.speaking')
+  return (
+    <Card aria-labelledby="alone-title" className="space-y-3 p-4" role="region">
+      <h2 className="text-lg font-semibold text-foreground" id="alone-title">{t('aloneTitle')}</h2>
+      <ul className="space-y-1">
+        {alone.parts.map(({ part, points, state }) => (
+          <li key={part}>
+            <span className="font-semibold" lang="de">{examParts[part].label}</span>: {speaking(`states.${state}`, { max: spokenPartMax[part], points: points ?? 0 })}
+          </li>
+        ))}
+      </ul>
+      {alone.points !== null ? <p className="font-semibold tabular-nums">{t('alonePoints', { max: ALONE_MAX, points: alone.points })}</p> : null}
+      {hasPoints ? null : <p className="leading-7">{t('aloneMissing')}</p>}
+    </Card>
   )
 }

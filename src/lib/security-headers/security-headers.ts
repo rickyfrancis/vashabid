@@ -35,6 +35,8 @@ const recordingPages: readonly { media: readonly string[]; page: RegExp }[] = [
   { media: [...recordingHosts, "'self'", 'blob:'], page: /^\/(?:en|bn)\/exam\/voice-samples$/ },
   // An answer to a speaking task (#149): played back from this site until its transcript is confirmed.
   { media: [...recordingHosts, "'self'", 'blob:'], page: /^\/(?:en|bn)\/exam\/practise\/speaking\/\d+\/record$/ },
+  // The same alone in a mock exam (#151).
+  { media: [...recordingHosts, "'self'", 'blob:'], page: /^\/(?:en|bn)\/exam\/mock\/\d+\/speaking\/\d+\/record$/ },
 ]
 
 const recordingPage = (pathname: string) => recordingPages.find(({ page }) => page.test(pathname))

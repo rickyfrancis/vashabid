@@ -523,8 +523,9 @@ _Avoid_: mock exam (that is an attempt at a form), test set, paper
 **Mock exam**:
 An attempt at an exam form under exam conditions: the written exam (Hören, Lesen, Schreiben) in one sitting, each
 **section** on a clock the server holds, with no way back to an ended one, and no right answers until the written exam
-is closed. It may also be done on the printed answer sheet, its marks typed in afterwards. The first mock of a form tells
-how ready one is; a later one is a **repeat**.
+is closed. It may also be done on the printed answer sheet, its marks typed in afterwards. Sprechen follows, with a
+partner, or **alone**: parts 1 and 2 recorded once each and graded by AI, which never gives Sprechen's points, as part 3
+and pronunciation need somebody else. The first mock of a form tells how ready one is; a later one is a **repeat**.
 _Avoid_: practice exam (an exam form, or one on paper whose points are entered), test run
 
 **Pool**:

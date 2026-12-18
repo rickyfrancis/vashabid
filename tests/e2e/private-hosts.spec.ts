@@ -13,6 +13,7 @@ const FOR_OTHERS = [
   'exam/mock',
   'exam/mock/1',
   'exam/mock/1/speaking',
+  'exam/mock/1/speaking/1/record',
   'exam/mock/forms/1/marks',
   'exam/practise',
   'exam/practise/dictation',

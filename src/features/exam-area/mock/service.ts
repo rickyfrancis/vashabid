@@ -25,9 +25,11 @@ import { isSpeakingPart } from '../speaking/run'
 import { SpeakingTaskRepository } from '../speaking/repository'
 import { toSpeakingView } from '../speaking/service'
 import type { SpeakingTaskView } from '../speaking/types'
+import { gradeOf as spokenGradeOf, type StoredSpeakingVerdict } from '../speaking/practice/grade'
+import { SpokenAnswerRepository } from '../speaking/practice/repository'
 import { PayloadMocks, type SectionEnd, type StoredMock } from './repository'
-import { cleanMockChanges, hoerenRun, isWholeForm, mockSections, nextSection, numberedItems, sectionMs, sectionOf, type MockSection, type NumberedItem } from './rules'
-import type { MockFormListing, MockItem, MockLetterTask, MockListed, MockResultView, MockSheet, MockSectionView, MockTask, MockView, SchreibenScore, Unavailable } from './types'
+import { aloneTasks, alonePoints, cleanMockChanges, hoerenRun, isWholeForm, mockSections, nextSection, numberedItems, sectionMs, sectionOf, type MockSection, type NumberedItem } from './rules'
+import type { MockFormListing, MockItem, MockLetterTask, MockListed, MockResultView, MockSheet, MockSectionView, MockTask, MockView, SchreibenScore, SprechenAlone, Unavailable } from './types'
 
 type Learner = Pick<SessionUser, 'accountStatus' | 'features' | 'id'> | { features: SessionUser['features']; id: number }
 
@@ -68,6 +70,7 @@ export class MockService {
     private readonly letters: SubmissionRepository,
     private readonly clock: MockClock,
     private readonly speakingTasks: SpeakingTaskRepository,
+    private readonly spoken: SpokenAnswerRepository,
   ) {}
 
   /** The forms, each with whether it can be taken, and the mock that is open. */
@@ -241,6 +244,12 @@ export class MockService {
     return views.flatMap((view) => (view ? [view] : []))
   }
 
+  /** Sprechen alone (#151): parts 1 and 2, once the written exam is closed; null before, and for a form without them. */
+  async speakingAlone(id: unknown, now: Date): Promise<null | SprechenAlone> {
+    const mock = isId(id) ? await this.catchUp(id, now) : null
+    return mock && mock.finishedAt !== null ? this.aloneOf(mock, await this.tasksOf(mock)) : null
+  }
+
   /** The points of Sprechen by the official criteria, as the partner or examiner gave them; false if one is not valid. */
   async rateSprechen(id: unknown, sheet: unknown): Promise<boolean> {
     if (typeof sheet !== 'object' || sheet === null) return false
@@ -328,6 +337,23 @@ export class MockService {
   }
 
   /** The form's tasks as the mock began with them, with everything: for the server's own work only. */
+  /** How far parts 1 and 2 done alone are, with their grades by AI. */
+  private async aloneOf(mock: StoredMock, tasks: readonly ExamTaskWithAnswers[]): Promise<null | SprechenAlone> {
+    const alone = aloneTasks(tasks.map(({ task }) => ({ id: task.id, part: task.part })))
+    if (alone.length === 0) return null
+    const answers = await this.spoken.answersOfMock(mock.id)
+    const parts = alone.map(({ id, part }) => {
+      const answer = answers.find((each) => each.task === id)
+      const grade = answer?.state === 'done' && answer.verdict ? spokenGradeOf(part, answer.verdict as StoredSpeakingVerdict) : null
+      return {
+        criteria: grade?.criteria ?? null,
+        view: { part, points: grade ? grade.criteria.reduce((sum, { points }) => sum + points, 0) : null, state: answer?.state ?? ('not-begun' as const), task: id },
+      }
+    })
+    const graded = parts.flatMap(({ criteria }) => (criteria ? [criteria] : []))
+    return { parts: parts.map(({ view }) => view), points: graded.length === alone.length ? alonePoints(graded) : null }
+  }
+
   private async tasksOf(mock: StoredMock): Promise<ExamTaskWithAnswers[]> {
     return this.exam.getTasksWithAnswers(mock.formTasks, { retired: true })
   }
@@ -471,6 +497,7 @@ export class MockService {
     }
     const isWhole = isWholeForm(tasks.map(({ task }) => task))
     return {
+      alone: await this.aloneOf(mock, tasks),
       attemptNumber: mock.attemptNumber,
       day: mock.day,
       form,
@@ -548,5 +575,6 @@ export function mockServiceFor(
     new SubmissionRepository(learner, payload),
     clock,
     new SpeakingTaskRepository(payload),
+    new SpokenAnswerRepository(learner, payload),
   )
 }

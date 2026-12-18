@@ -26,6 +26,15 @@ export const ExamSpeakingAnswers: CollectionConfig = {
   fields: [
     learnerField,
     { name: 'task', type: 'relationship', label: 'Exam task', maxDepth: 0, relationTo: 'exam-tasks', required: true },
+    {
+      name: 'mock',
+      type: 'relationship',
+      admin: { description: 'The mock exam the answer was given in (#151); empty for practice.' },
+      index: true,
+      label: 'Mock exam',
+      maxDepth: 0,
+      relationTo: 'exam-attempts',
+    },
     { name: 'round', type: 'number', admin: { description: 'How often the learner has begun this task.' }, min: 1, required: true },
     { name: 'state', type: 'select', index: true, options: [...submissionStates], required: true },
     { name: 'handedInAt', type: 'date' },

@@ -446,4 +446,64 @@ describe.skipIf(!process.env.DATABASE_URL)('mock exams (real Postgres)', () => {
     expect((await service.letterToRate(mock, true))?.aiGrade).toBeNull()
     expect((await service.letterToRate(mock, false))?.text).toBe('Ich bin krank.')
   })
+
+  test('Sprechen alone: parts 1 and 2 recorded once each under the mock, not as practice; the result says what is missing', async () => {
+    const { learner, now, service } = await fresh()
+    const [{ speakingPracticeFor }, { TranscriptionRunner }, { FakeSpeechToText }, { tone }] = await Promise.all([
+      import('../speaking/practice/service'),
+      import('../speaking/practice/transcriber'),
+      import('@/lib/speech/fake'),
+      import('@/features/voice-samples/test-support/tones'),
+    ])
+    const speech = new FakeSpeechToText()
+    const practice = speakingPracticeFor(
+      { accountStatus: 'active', features: ['exam'], id: learner.id },
+      { payload: async () => payload, speech: () => speech, transcribeSoon: () => {} },
+    )
+    const transcribe = () => new TranscriptionRunner({ payload: async () => payload, speech: () => speech }).work()
+    const mock = await begin(service, now)
+    const partOne = ids['form-1-sprechen-1-1']
+    // Not before the written exam is closed, and never as practice.
+    expect(await practice.open(partOne, { mock })).toBeNull()
+    await takeWritten(service, mock, now, 33)
+    expect(await practice.open(partOne)).toBeNull()
+
+    const before = resultOf(await service.view(mock, later(now, minutes(10))))
+    const [, partTwo] = (await service.speaking(mock, later(now, minutes(10))))!
+    expect(before.alone).toEqual({
+      parts: [
+        { part: 'sprechen-1', points: null, state: 'not-begun', task: partOne },
+        { part: 'sprechen-2', points: null, state: 'not-begun', task: partTwo.id },
+      ],
+      points: null,
+    })
+    // B's task of part 2 is not the learner's.
+    const [, , taskOfB] = (await service.speaking(mock, later(now, minutes(10))))!
+    expect(await practice.open(taskOfB.id, { mock })).toBeNull()
+
+    for (const { task } of before.alone!.parts) {
+      await practice.begin(task, { mock })
+      await practice.begin(task, { mock })
+      const answer = (await practice.open(task, { mock }))!.answer!
+      expect(answer.state).toBe('draft')
+      for (let index = 0; index < answer.stepCount; index += 1) {
+        const { id } = (await practice.record({ answer: answer.id, bytes: tone('webm'), index, kind: 'step', seconds: 3, take: `t-${index}` })) as { id: number }
+        // As in the exam: said once.
+        expect(await practice.record({ answer: answer.id, bytes: tone('webm'), index, kind: 'step', seconds: 3, take: `again-${index}` })).toEqual({ kind: 'refused', reason: 'once' })
+        await transcribe()
+        const { revision } = (await practice.open(task, { mock }))!.answer!.steps[index].recording!
+        expect(await practice.correct({ base: revision, recording: id, revision: `r-${index}`, text: 'Ich heiße Ada und wohne in Kassel.' })).toEqual({ kind: 'saved' })
+      }
+      expect(await practice.handIn(answer.id)).toEqual({ kind: 'handed-in' })
+    }
+    // The practice of the same tasks knows nothing of it.
+    expect(await practice.progress()).toMatchObject({ 'sprechen-1': { answers: 0 }, 'sprechen-2': { answers: 0 } })
+
+    const after = resultOf(await service.view(mock, later(now, minutes(20))))
+    // Without AI no points: they wait for the partner's sheet.
+    expect(after.alone?.parts.map(({ state }) => state)).toEqual(['failed', 'failed'])
+    expect(after.alone?.points).toBeNull()
+    expect(after.sprechen).toBeNull()
+    expect(after.result).toMatchObject({ areas: { sprechen: null }, overall: null })
+  })
 })

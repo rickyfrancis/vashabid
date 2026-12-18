@@ -2401,7 +2401,10 @@
       "emptyLetter": "You did not write anything.",
       "modelTitle": "A model letter",
       "toResults": "To your results",
-      "paper": "done on paper: enter the points a person gave your letter"
+      "paper": "done on paper: enter the points a person gave your letter",
+      "aloneTitle": "Sprechen alone: parts 1 and 2",
+      "alonePoints": "Parts 1 and 2 by AI: {points, number} of {max, number} points",
+      "aloneMissing": "Missing for the points of Sprechen: part 3 and pronunciation, which need a partner or an examiner. So Sprechen has no points yet."
     },
     "print": {
       "aiGrade": "Grade by AI",
@@ -2458,7 +2461,26 @@
       "saving": "Saving…",
       "invalid": "Enter points for every line, each from 0 up to its highest, in steps of half a point.",
       "link": "Do Sprechen with a partner",
-      "linkIntro": "About 16 minutes for two people at one device: parts 1, 2 and 3 in order, without time to prepare. Then the partner gives the points."
+      "linkIntro": "About 16 minutes for two people at one device: parts 1, 2 and 3 in order, without time to prepare. Then the partner gives the points.",
+      "chooseTitle": "How do you do Sprechen?",
+      "partner": "With a partner",
+      "alone": "Alone, with recordings",
+      "aloneChoice": "Parts 1 and 2: you answer each question aloud once, then correct what was written down, and an AI grades it. Part 3 needs a partner, so this way Sprechen gets no points of its own.",
+      "aloneTitle": "Sprechen alone",
+      "record": "Answer {part}",
+      "part3": "Part 3 is a conversation and needs a partner. With a partner you can do all of Sprechen, and the partner gives its points.",
+      "states": {
+        "not-begun": "not begun",
+        "draft": "begun",
+        "waiting": "being graded",
+        "running": "being graded",
+        "done": "graded: {points, number} of {max, number} points",
+        "failed": "no grade"
+      },
+      "toSpeaking": "Back to Sprechen of the mock exam",
+      "aloneIntro": "As in the exam: you get each question once and answer it aloud, without time to prepare, for up to 2 minutes. Each answer is recorded once. Then you correct what was written down.",
+      "open": "Do Sprechen",
+      "openIntro": "With a partner: about 16 minutes for two people at one device, parts 1, 2 and 3 in order without time to prepare, then the partner gives the points. Alone: you record parts 1 and 2, and an AI grades them."
     }
   },
   "ExamDictation": {
@@ -2555,7 +2577,8 @@
       "not-audio": "The server can't read this recording. Please record again, or use another browser.",
       "too-large": "The recording is too large to send (more than 10 MB). Please record again.",
       "too-long": "The recording is longer than two minutes. Please record again.",
-      "too-many": "You have sent a great many recordings in the last hour. This one is still here: wait a while, then send it again."
+      "too-many": "You have sent a great many recordings in the last hour. This one is still here: wait a while, then send it again.",
+      "once": "In a mock exam each question is recorded once."
     },
     "transcript": {
       "waiting": "Writing down what you said … You can go on with the next question meanwhile.",
