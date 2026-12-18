@@ -26,10 +26,12 @@ export async function saveLearningOptions(
   // A learner's review card options (#88, #93); an invalid daily limit fails the save.
   const reviewCards = session ? reviewCardOptionsFromForm(formData) : undefined
   const formCards = session ? formCardOptionsFromForm(formData) : undefined
-  // Phrase cards (#147): their fields are there only for an account with the exam area.
-  const examCards = session && hasFeature(session.user, 'exam') ? examCardOptionsFromForm(formData) : undefined
+  // Phrase cards (#147): their fields are there only for an account with the exam area and a learner profile; what is
+  // sent is checked.
+  const sendsExamCards = Boolean(session && hasFeature(session.user, 'exam') && formData.has('dailyNewPhraseCardLimit'))
+  const examCards = sendsExamCards ? examCardOptionsFromForm(formData) : undefined
   if (session && !(reviewCards && formCards)) return { status: 'invalid' }
-  if (session && hasFeature(session.user, 'exam') && !examCards) return { status: 'invalid' }
+  if (sendsExamCards && !examCards) return { status: 'invalid' }
   const result = await new LearningOptionsService().save(
     setup && typeof limit === 'string' && session
       ? {
