@@ -22,6 +22,7 @@ const cardTypeLabels: Record<ReviewCardType, string> = {
   phrase: 'Phrase',
   'present-forms': 'Present forms',
   'principal-parts': 'Principal parts',
+  question: 'Question (Leben in Deutschland)',
 }
 
 const gappedLabels: Record<GappedWord, string> = { partner: 'The partner', word: 'The word' }
@@ -37,7 +38,8 @@ const ratingLabels: Record<ReviewRating, string> = { again: 'Again', easy: 'Easy
  * noun that changes; where it asks for an adjective's ending (#95), with an
  * adjective too. A phrase card (#147) is about an exam phrase, one per learner
  * and phrase; a mistake card about a correction of the learner's own letter,
- * one per learner and correction, with a copy of it. The uniques are partial
+ * one per learner and correction, with a copy of it. A question card (#152) is about a question of the catalogue
+ * "Leben in Deutschland", one per learner and question, and is reviewed in the exam area. The uniques are partial
  * indexes, and the database itself refuses a card with no subject or two
  * (`collections/schema-indexes.ts`). Owned by the learner,
  * like the vocabulary: the owner is stamped from the request and only an
@@ -77,8 +79,8 @@ export const ReviewCards: CollectionConfig = {
           name: 'word',
           type: 'relationship',
           access: { update: isAdminField },
-          // Required, but for a pattern, phrase or mistake card, which have none (#94, #147): a condition makes the column nullable.
-          admin: { condition: (data) => !['mistake', 'pattern', 'phrase'].includes(data?.cardType), width: '33%' },
+          // Required, but for a pattern, phrase, mistake or question card, which have none (#94, #147, #152): a condition makes the column nullable.
+          admin: { condition: (data) => !['mistake', 'pattern', 'phrase', 'question'].includes(data?.cardType), width: '33%' },
           hasMany: false,
           index: true,
           label: 'Word',
@@ -112,6 +114,30 @@ export const ReviewCards: CollectionConfig = {
       label: 'Exam phrase',
       maxDepth: 0,
       relationTo: 'exam-phrases',
+    },
+    {
+      type: 'row',
+      admin: { condition: (data) => data?.cardType === 'question' },
+      fields: [
+        {
+          name: 'question',
+          type: 'relationship',
+          access: { update: isAdminField },
+          admin: { description: 'The catalogue question the card asks (#152).', width: '50%' },
+          hasMany: false,
+          index: true,
+          label: 'Catalogue question',
+          maxDepth: 0,
+          relationTo: 'lid-questions',
+        },
+        {
+          name: 'known',
+          type: 'checkbox',
+          admin: { description: 'The learner said "I know this" after answering it right at once: it no longer comes up.', width: '50%' },
+          defaultValue: false,
+          label: 'Known',
+        },
+      ],
     },
     {
       name: 'mistake',

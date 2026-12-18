@@ -31,8 +31,9 @@ type SchemaHook = NonNullable<PostgresAdapterArgs['afterSchemaInit']>[number]
  * - **Phrase and mistake cards' uniques** (#147): one per learner and exam
  *   phrase, one per learner and correction (its source). They have no word
  *   either, so the word and pair indexes say nothing about them.
+ * - **Question cards' unique** (#152): one per learner and catalogue question.
  * - **Exactly one subject**, a check: a pattern card has its pattern and noun,
- *   a phrase card its phrase, a mistake card its correction's source, passage
+ *   a phrase card its phrase, a question card its question, a mistake card its correction's source, passage
  *   and better version, every other card its word, and none of them anything
  *   else. A review log entry the same. Their columns are nullable, so this is also what a word's
  *   `NOT NULL` was before: a word that cards or answers name can't be deleted.
@@ -84,14 +85,18 @@ export const schemaIndexes: SchemaHook = ({ extendTable, schema }) => {
       review_cards_mistake_unique: uniqueIndex('review_cards_mistake_unique')
         .on(table.learner, table.mistake_source)
         .where(sql`${table.mistake_source} IS NOT NULL`),
+      review_cards_question_unique: uniqueIndex('review_cards_question_unique')
+        .on(table.learner, table.question)
+        .where(sql`${table.question} IS NOT NULL`),
       review_cards_subject_check: check(
         'review_cards_subject_check',
         sql`CASE ${table.cardType}::text
-          WHEN 'pattern' THEN num_nonnulls(${table.pattern}, ${table.noun}) = 2 AND num_nonnulls(${table.word}, ${table.phrase}, ${table.mistake_source}) = 0
-          WHEN 'phrase' THEN ${table.phrase} IS NOT NULL AND num_nonnulls(${table.word}, ${table.pattern}, ${table.noun}, ${table.mistake_source}) = 0
+          WHEN 'pattern' THEN num_nonnulls(${table.pattern}, ${table.noun}) = 2 AND num_nonnulls(${table.word}, ${table.phrase}, ${table.mistake_source}, ${table.question}) = 0
+          WHEN 'phrase' THEN ${table.phrase} IS NOT NULL AND num_nonnulls(${table.word}, ${table.pattern}, ${table.noun}, ${table.mistake_source}, ${table.question}) = 0
           WHEN 'mistake' THEN num_nonnulls(${table.mistake_source}, ${table.mistake_passage}, ${table.mistake_better}) = 3
-            AND num_nonnulls(${table.word}, ${table.pattern}, ${table.noun}, ${table.phrase}) = 0
-          ELSE ${table.word} IS NOT NULL AND num_nonnulls(${table.pattern}, ${table.noun}, ${table.phrase}, ${table.mistake_source}) = 0 END`,
+            AND num_nonnulls(${table.word}, ${table.pattern}, ${table.noun}, ${table.phrase}, ${table.question}) = 0
+          WHEN 'question' THEN ${table.question} IS NOT NULL AND num_nonnulls(${table.word}, ${table.pattern}, ${table.noun}, ${table.phrase}, ${table.mistake_source}) = 0
+          ELSE ${table.word} IS NOT NULL AND num_nonnulls(${table.pattern}, ${table.noun}, ${table.phrase}, ${table.mistake_source}, ${table.question}) = 0 END`,
       ),
       review_cards_adjective_check: check('review_cards_adjective_check', adjectiveWhereAsked(table)),
     }),
@@ -101,7 +106,7 @@ export const schemaIndexes: SchemaHook = ({ extendTable, schema }) => {
     extraConfig: (table) => ({
       review_logs_subject_check: check(
         'review_logs_subject_check',
-        sql`num_nonnulls(${table.word}, ${table.pattern}, ${table.phrase}, ${table.mistake}) = 1 AND (${table.pattern} IS NULL) = (${table.noun} IS NULL)`,
+        sql`num_nonnulls(${table.word}, ${table.pattern}, ${table.phrase}, ${table.mistake}, ${table.question}) = 1 AND (${table.pattern} IS NULL) = (${table.noun} IS NULL)`,
       ),
       review_logs_adjective_check: check('review_logs_adjective_check', adjectiveWhereAsked(table)),
     }),

@@ -2,6 +2,7 @@ import 'server-only'
 
 import { sql } from '@payloadcms/db-postgres/drizzle'
 
+import { isFederalState, type FederalState } from '@/features/exam/lid'
 import type { ActingLearner } from '@/features/learning/repository'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import { dayOfStored, storedDay, type Day } from './days'
@@ -18,6 +19,12 @@ export interface StoredPlan {
   /** What it has shown, in the order in which it came. */
   shown: PlanKind[]
   ticked: PlanKind[]
+}
+
+/** The test "Leben in Deutschland" (#152): its date and the learner's federal state; null where not set. */
+export interface LidSettings {
+  date: Day | null
+  state: FederalState | null
 }
 
 export interface StoredExamProfile extends ExamProfileInput {
@@ -83,6 +90,27 @@ export class PayloadExamProfiles {
       where: { learner: { equals: this.learner.id } },
     })
     return docs[0]?.examPath === true
+  }
+
+  async findLid(): Promise<LidSettings> {
+    const { docs } = await (await this.payload()).find({
+      collection: 'exam-profiles',
+      depth: 0,
+      limit: 1,
+      overrideAccess: true,
+      select: { lidDate: true, lidState: true },
+      where: { learner: { equals: this.learner.id } },
+    })
+    const found = docs[0]
+    return { date: found?.lidDate ? dayOfStored(found.lidDate) : null, state: isFederalState(found?.lidState) ? found.lidState : null }
+  }
+
+  async saveLid({ date, state }: LidSettings): Promise<void> {
+    await this.execute(sql`
+      INSERT INTO "exam_profiles" ("learner_id", "focus", "lid_date", "lid_state", "updated_at", "created_at")
+      VALUES (${Number(this.learner.id)}, true, ${date && storedDay(date)}::timestamptz, ${state}, now(), now())
+      ON CONFLICT ("learner_id") DO UPDATE SET "lid_date" = EXCLUDED."lid_date", "lid_state" = EXCLUDED."lid_state", "updated_at" = now()
+    `)
   }
 
   async setExamPath(on: boolean): Promise<void> {

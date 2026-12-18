@@ -161,6 +161,8 @@ interface ExtraCardsToday {
  */
 function comesUp(card: ReviewCard, state: LearnerState, extra: ExtraCardsToday): boolean {
   // An exam phrase's card (#147) also needs its phrase given and its purpose on: `dueCards` asks.
+  // A question card (#152) is reviewed in the exam area's tab "Leben in Deutschland".
+  if (card.cardType === 'question') return false
   if (card.cardType === 'phrase') return extra.phrase.on
   if (card.cardType === 'mistake') return extra.exam !== null
   if (card.cardType === 'pattern') return extra.form.on

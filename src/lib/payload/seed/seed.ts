@@ -3,6 +3,7 @@ import { seedExamTasks } from './seedExamTasks'
 import { SEED_EXAMPLE_FLAG, seedExamWordList } from './seedExamWordList'
 import { seedFixtureWords } from './seedFixtureWords'
 import { seedGrammarTopicLinks } from './seedGrammarTopicLinks'
+import { seedLidCatalogue } from './seedLidCatalogue'
 import { seedMemoryHooks } from './seedMemoryHooks'
 import { seedScenarios } from './seedScenarios'
 import { seedTopicTags } from './seedTopicTags'
@@ -31,6 +32,7 @@ async function runSeed(): Promise<void> {
   const examSummary = await seedExamTasks(payload)
   // After the words: the list's entries are matched to them.
   const examWordListSummary = await seedExamWordList(payload)
+  const lidSummary = await seedLidCatalogue(payload)
 
   payload.logger.info(
     `Users seeded: ${userSummary.created} created, ${userSummary.updated} updated, ${userSummary.unchanged} unchanged.`,
@@ -72,6 +74,13 @@ async function runSeed(): Promise<void> {
       : examWordListSummary.skipped === 'real-list'
         ? 'Example exam word list skipped: the database holds a real one.'
         : `Example exam word list loaded: ${examWordListSummary.created} entries created.`,
+  )
+  payload.logger.info(
+    lidSummary.skipped === 'not-asked'
+      ? `Example question catalogue "Leben in Deutschland" not loaded: ${SEED_EXAMPLE_FLAG} is not true.`
+      : lidSummary.skipped === 'real-catalogue'
+        ? 'Example question catalogue "Leben in Deutschland" skipped: the database holds a real one.'
+        : `Example question catalogue "Leben in Deutschland" loaded: ${lidSummary.created} questions created.`,
   )
   for (const line of [
     ...wordSummary.warnings,

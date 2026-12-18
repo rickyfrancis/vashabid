@@ -9,7 +9,7 @@ import type { Locale } from '@/features/i18n/types'
 /** The title of an exam page. Nobody without the feature learns that there is one. */
 export async function examPageMetadata(
   params: Promise<{ locale: Locale }>,
-  page: 'practise' | 'results' | 'today' | 'words',
+  page: 'lid' | 'practise' | 'results' | 'today' | 'words',
 ): Promise<Metadata> {
   await requireFeature('exam')
   const { locale } = await params

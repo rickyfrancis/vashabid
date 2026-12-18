@@ -12,9 +12,10 @@ export type ExampleId = number | string
  * (a **collocation card**); and, with form cards on, a verb's du and er/sie/es
  * form (a **form card**, #93) or, about no word, a grammar pattern such as the
  * dative of a feminine noun (a **pattern card**, #94); and, about no word either (#147), an exam phrase (a **phrase
- * card**) or one of the learner's own corrections (a **mistake card**).
+ * card**) or one of the learner's own corrections (a **mistake card**); and (#152) a question of the catalogue
+ * "Leben in Deutschland" (a **question card**), which is reviewed in the exam area and never in the review of words.
  */
-export const reviewCardTypes = ['meaning', 'gender-and-plural', 'principal-parts', 'collocation', 'present-forms', 'pattern', 'phrase', 'mistake'] as const
+export const reviewCardTypes = ['meaning', 'gender-and-plural', 'principal-parts', 'collocation', 'present-forms', 'pattern', 'phrase', 'mistake', 'question'] as const
 export type ReviewCardType = (typeof reviewCardTypes)[number]
 
 /**
@@ -62,6 +63,8 @@ export interface ReviewCard {
   pattern?: null | string
   /** A mistake card's copy of its correction (#147). */
   mistake?: MistakeContent
+  /** A question card (#152) the learner said they know: it no longer comes up. */
+  known?: boolean
   scheduling: SchedulerState
   /**
    * The word the card is about. A pattern card (#94) is about none: here it is
@@ -97,8 +100,10 @@ export interface RecordedAnswer {
   reviewedAt: Date
   /** A pattern card's pattern (#94); `wordId` is then the noun it asked with. */
   pattern?: string
-  /** On a phrase or mistake card (#147); `wordId` is then its phrase, or the card itself. */
-  subject?: 'mistake' | 'phrase'
+  /** On a phrase or mistake card (#147); `wordId` is then its phrase, or the card itself. On a question card (#152), its question. */
+  subject?: 'mistake' | 'phrase' | 'question'
+  /** A question card answered right at once that the learner says they know (#152): it no longer comes up. */
+  known?: true
   /** The word the card was shown for: nothing is written if the card is on another word by now (#41). */
   wordId: WordId
   /**
