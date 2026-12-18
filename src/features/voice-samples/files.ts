@@ -12,7 +12,10 @@ const orNullIfMissing = (error: unknown) => {
   throw error
 }
 
-/** The sound of recordings, in a folder of their own in the uploads volume: the voice samples', or speaking practice's. */
+/**
+ * Private files in a folder of their own in the uploads volume: the sound of the voice samples or of speaking practice, or
+ * the photos of handwritten letters (#157).
+ */
 export class VoiceSampleFiles {
   constructor(private readonly folder = path.resolve(mediaDirectory(), VOICE_SAMPLE_FOLDER)) {}
 
@@ -20,9 +23,9 @@ export class VoiceSampleFiles {
     return path.join(this.folder, path.basename(name))
   }
 
-  /** Keeps a recording; answers the name of its file. */
-  async write(bytes: Buffer, type: AudioType): Promise<string> {
-    const name = `${randomUUID()}.${audioExtensions[type]}`
+  /** Keeps a recording, or a photo; answers the name of its file. */
+  async write(bytes: Buffer, type: AudioType | 'image/jpeg'): Promise<string> {
+    const name = `${randomUUID()}.${type === 'image/jpeg' ? 'jpg' : audioExtensions[type]}`
     await mkdir(this.folder, { mode: 0o700, recursive: true })
     try {
       await writeFile(this.at(name), bytes, { flag: 'wx', mode: 0o600 })

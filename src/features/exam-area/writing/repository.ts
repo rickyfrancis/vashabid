@@ -8,6 +8,7 @@ import type { ActingLearner } from '@/features/learning/repository'
 import { databaseOf } from '@/lib/ai/spending'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import type { TopicChoice } from './correction-topics'
+import type { StoredPersonPoints } from './person/points'
 import type { StoredVerdict } from './grade'
 import type { Letter } from './letter'
 import type { GradingFailure, SubmissionMode, SubmissionState } from './states'
@@ -22,6 +23,8 @@ export interface Submission extends Letter {
   /** The mock exam it was written in (#151); null for practice. */
   mock: null | number
   mode: SubmissionMode
+  /** A person's points (#157), or null. */
+  personPoints: null | StoredPersonPoints
   revision: string
   round: number
   /** When it was last changed. */
@@ -37,7 +40,7 @@ export interface Submission extends Letter {
 /** What becomes of a letter when it is handed in. */
 export type HandedIn = { failure: GradingFailure; state: 'failed' } | { state: 'done'; verdict: StoredVerdict } | { state: 'waiting' }
 
-const columns = sql`"id", "task_id", "mock_id", "round", "version", "mode", "state", "plan", "text", "verdict", "correction_topics", "failure", "revision",
+const columns = sql`"id", "task_id", "mock_id", "round", "version", "mode", "state", "plan", "text", "verdict", "correction_topics", "failure", "revision", "person_points",
   EXTRACT(EPOCH FROM now() - "created_at")::int AS "seconds_old", EXTRACT(EPOCH FROM "updated_at") * 1000 AS "saved_at"`
 
 const toSubmission = (row: Record<string, unknown>): Submission => ({
@@ -46,6 +49,7 @@ const toSubmission = (row: Record<string, unknown>): Submission => ({
   id: Number(row.id),
   mock: row.mock_id === null || row.mock_id === undefined ? null : Number(row.mock_id),
   mode: row.mode as SubmissionMode,
+  personPoints: (row.person_points as null | StoredPersonPoints) ?? null,
   plan: row.plan as Letter['plan'],
   revision: String(row.revision),
   round: Number(row.round),
@@ -132,6 +136,19 @@ export class SubmissionRepository {
         "handed_in_at" = ${handedIn ? sql`now()` : sql`NULL`}
       WHERE ${this.own} AND "id" = ${id} AND "state" = 'draft' AND "revision" IN (${base}, ${revision}) AND "mock_id" IS NOT DISTINCT FROM ${mock}::int
       RETURNING "id"
+    `)
+    return rows.length > 0
+  }
+
+  /**
+   * Keeps a person's points for a practice letter that is handed in, in place of any before; a mock's letter has the
+   * mock's result (#151). The letter's date stays (review 1): it
+   * says when it was written, and orders the tasks; the points have their own.
+   */
+  async enterPoints(id: number, points: StoredPersonPoints): Promise<boolean> {
+    const rows = await this.run(sql`
+      UPDATE "exam_submissions" SET "person_points" = ${JSON.stringify(points)}::jsonb
+      WHERE ${this.own} AND "id" = ${id} AND "state" IN ('done', 'failed') AND "mock_id" IS NULL RETURNING "id"
     `)
     return rows.length > 0
   }

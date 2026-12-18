@@ -26,6 +26,9 @@ export const accountData: readonly UserField[] = [
   { collection: 'voice-samples', download: 'voiceSamples', field: 'learner' },
   { collection: 'exam-attempts', download: 'examAttempts', field: 'learner' },
   { collection: 'exam-dictations', download: 'examDictations', field: 'learner' },
+  // Before the letters they belong to; the photos' files go with them (`removeAccountData`).
+  { collection: 'exam-letter-photos', download: 'examLetterPhotos', field: 'learner' },
+  { collection: 'exam-handwritings', download: 'examHandwritings', field: 'learner' },
   { collection: 'exam-submissions', download: 'examSubmissions', field: 'learner' },
   // Before the answers they belong to; their files go with them (`removeAccountData`).
   { collection: 'exam-conversation-turns', download: 'examConversationTurns', field: 'learner' },

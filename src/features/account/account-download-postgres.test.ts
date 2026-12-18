@@ -67,6 +67,8 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
       'examAttempts',
       'examConversationTurns',
       'examDictations',
+      'examHandwritings',
+      'examLetterPhotos',
       'examProfile',
       'examRecordings',
       'examSpeakingAnswers',
@@ -146,6 +148,13 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
       expect.objectContaining({ handedInAt: at, mock: data.examAttempts[2].id, state: 'done', text: 'Brief von own-learner@example.com', verdict: expect.objectContaining({ aboutTask: true }), version: 1 }),
     ])
     for (const internal of ['claimedAt', 'lease', 'leaseUntil', 'revision']) expect(data.examSubmissions[0]).not.toHaveProperty(internal)
+    // A person's points, and what the AI read of the photos of a handwritten letter (#157).
+    expect(data.examSubmissions[0].personPoints).toMatchObject({ notes: { correctness: 'Notiz zu own-learner@example.com' }, role: 'teacher' })
+    expect(data.examHandwritings).toEqual([expect.objectContaining({ filledIn: true, state: 'done', verdict: { readable: true, text: 'Gelesen von own-learner@example.com' } })])
+    for (const internal of ['claimedAt', 'lease', 'leaseUntil']) expect(data.examHandwritings[0]).not.toHaveProperty(internal)
+    // The file is gone already: no photo, and its name stays the server's.
+    expect(data.examLetterPhotos).toEqual([expect.objectContaining({ bytes: 2048, index: 1, photo: null })])
+    for (const internal of ['file', 'take']) expect(data.examLetterPhotos[0]).not.toHaveProperty(internal)
     expect(data.examSpeakingAnswers).toEqual([expect.objectContaining({ handedInAt: at, mock: data.examAttempts[2].id, state: 'done', verdict: { tooShort: true } })])
     // The file is gone already: no sound, and its name stays the server's.
     expect(data.examRecordings).toEqual([expect.objectContaining({ heardText: 'Hallo', sound: null, text: 'Hallo von own-learner@example.com' })])
@@ -178,6 +187,8 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
       'examAttempts',
       // Which sentence a dictation was of, not a login's.
       'sentenceHash',
+      // Who gave a letter points (#157): a teacher, an examiner or somebody else, not a login's.
+      'role',
       // What an AI request took, not a login's.
       'inputTokens',
       'outputTokens',

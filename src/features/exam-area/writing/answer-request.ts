@@ -17,6 +17,11 @@ const answers: Answers = {
     if (!hasFeature(user, 'ai')) return { kind: 'failed' }
     return { kind: (await ai().giveConsent(user, provider)).kind === 'agreed' ? 'agreed' : 'failed' }
   },
+  /** The letter is written by hand from now on (#157). */
+  'by-hand': async (service, { letter, task }) => {
+    await service.writeByHand(letter)
+    return service.open(task)
+  },
   begin: async (service, { mode, task }) => {
     await service.begin(task, mode)
     return service.open(task)
@@ -38,6 +43,25 @@ const answers: Answers = {
   },
   // While a grade is on its way, this is the page asking for it (#147).
   read: (service, { task }) => service.open(task, { whileGrading: 'skip-practice' }),
+  /** A person's points for a handed-in letter (#157). */
+  'person-points': async (service, { entered, letter, task }) => ({
+    kind: (await service.enterPoints(letter, entered)) ? 'saved' : 'not-taken',
+    view: await service.open(task),
+  }),
+  /** The learner types the letter from their pages (review 1). */
+  'type-itself': async (service, { letter, task }) => {
+    await service.typeItself(letter)
+    return service.open(task)
+  },
+  /** The photos are read in the background; the page asks for the view until they are. */
+  'read-photos': async (service, { letter, task }) => {
+    await service.readPhotos(letter)
+    return service.open(task)
+  },
+  'remove-photo': async (service, { photo, task }) => {
+    await service.removePhoto(photo)
+    return service.open(task)
+  },
   save: (service, { sent }) => service.save(sent),
   'take-back': async (service, { correction, letter, task }) => {
     await service.takeBack(letter, correction)

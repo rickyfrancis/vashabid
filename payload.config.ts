@@ -18,6 +18,8 @@ import { ExamConversationTurns } from './collections/ExamConversationTurns'
 import { ExamRecordings } from './collections/ExamRecordings'
 import { ExamSpeakingAnswers } from './collections/ExamSpeakingAnswers'
 import { ExamSubmissions } from './collections/ExamSubmissions'
+import { ExamHandwritings } from './collections/ExamHandwritings'
+import { ExamLetterPhotos } from './collections/ExamLetterPhotos'
 import { ExamAudio } from './collections/ExamAudio'
 import { ExamDictations } from './collections/ExamDictations'
 import { ExamForms } from './collections/ExamForms'
@@ -101,6 +103,8 @@ const config = buildConfig({
     ExamProfiles,
     ExamAttempts,
     ExamSubmissions,
+    ExamHandwritings,
+    ExamLetterPhotos,
     ExamSpeakingAnswers,
     ExamRecordings,
     ExamConversationTurns,

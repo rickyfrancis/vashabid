@@ -5,7 +5,8 @@
  *
  * It grades a letter by a few words in it, and names the grammar topic of each correction (#147); it grades a spoken
  * answer (#149) by its confirmed transcripts; it plays the partner of a conversation of Sprechen Teil 3 and grades it
- * (#155). It only knows what it is sent.
+ * (#155). It reads the photos of a handwritten letter (#157) into the same letter each time, with a mistake kept and a
+ * word it could not read. It only knows what it is sent.
  */
 const real = globalThis.fetch
 
@@ -14,6 +15,11 @@ globalThis.fetch = async (input, init) => {
   if (!url.startsWith('https://api.anthropic.com')) return real(input, init)
 
   const request = JSON.parse(init.body)
+  // The photos of a handwritten letter (#157): read, a little faster than a grade.
+  if (request.messages.some(({ content }) => content.some(({ type }) => type === 'image'))) {
+    await new Promise((resolve) => setTimeout(resolve, 1_500))
+    return stream(request.model, JSON.stringify({ readable: true, text: handwritten }))
+  }
   // The partner's own turns of a conversation are its text, not data.
   const said = request.messages.flatMap(({ content, role }) => content.map(({ text }) => (role === 'assistant' ? { partner: text } : parsed(text))))
   const all = Object.assign({}, ...said)
@@ -30,6 +36,9 @@ globalThis.fetch = async (input, init) => {
   }
   return stream(request.model, JSON.stringify(grade(letter)))
 }
+
+const handwritten =
+  'Sehr geehrte Frau Lorenz,\n\nleider ich kann nächste Woche nicht kommen, weil ich bin [?]. Ich fehle eine Woche. Was kann ich zu Hause üben? Welches Material brauche ich?\n\nMit freundlichen Grüßen'
 
 function parsed(text) {
   try {

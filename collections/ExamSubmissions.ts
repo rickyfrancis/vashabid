@@ -1,6 +1,7 @@
 import type { CollectionConfig, Field } from 'payload'
 
 import { submissionModes, submissionStates } from '../src/features/exam-area/writing/states'
+import { ratingsEndpoint } from './endpoints/ratings'
 import { canAccessAdminPanel, canReadGrammarProgress, nobody, nobodyField } from '../src/lib/payload/access'
 import { learnerField } from './grammar-path-fields'
 
@@ -20,9 +21,11 @@ export const ExamSubmissions: CollectionConfig = {
   access: { admin: canAccessAdminPanel, create: nobody, delete: nobody, read: canReadGrammarProgress, update: nobody },
   admin: {
     defaultColumns: ['learner', 'task', 'version', 'state', 'updatedAt'],
-    description: 'Letters that learners wrote for the exam, with their grades. Written by the server.',
+    description:
+      "Letters that learners wrote for the exam, with their grades. Written by the server. For calibration, /api/exam-submissions/ratings.csv has the letters a person gave points beside the AI's grade: no learner field, but the letter text may contain names.",
     group: 'Learners',
   },
+  endpoints: [ratingsEndpoint],
   fields: [
     learnerField,
     { name: 'task', type: 'relationship', label: 'Exam task', maxDepth: 0, relationTo: 'exam-tasks' },
@@ -47,6 +50,11 @@ export const ExamSubmissions: CollectionConfig = {
       name: 'correctionTopics',
       type: 'json',
       admin: { description: "The grammar topic of each correction, in the grade's order: a topic's id or null (#147). Empty until the AI was asked." },
+    },
+    {
+      name: 'personPoints',
+      type: 'json',
+      admin: { description: "A person's points for the letter (#157): 0 to 5 for each criterion, with notes and the rater's role, never their name." },
     },
     // Texts, so that another provider or reason needs no migration.
     { name: 'failure', type: 'text', admin: { description: 'Why there is no grade.' } },

@@ -82,6 +82,8 @@ export interface Config {
     'exam-profiles': ExamProfile;
     'exam-attempts': ExamAttempt;
     'exam-submissions': ExamSubmission;
+    'exam-handwritings': ExamHandwriting;
+    'exam-letter-photos': ExamLetterPhoto;
     'exam-speaking-answers': ExamSpeakingAnswer;
     'exam-recordings': ExamRecording;
     'exam-conversation-turns': ExamConversationTurn;
@@ -139,6 +141,8 @@ export interface Config {
     'exam-profiles': ExamProfilesSelect<false> | ExamProfilesSelect<true>;
     'exam-attempts': ExamAttemptsSelect<false> | ExamAttemptsSelect<true>;
     'exam-submissions': ExamSubmissionsSelect<false> | ExamSubmissionsSelect<true>;
+    'exam-handwritings': ExamHandwritingsSelect<false> | ExamHandwritingsSelect<true>;
+    'exam-letter-photos': ExamLetterPhotosSelect<false> | ExamLetterPhotosSelect<true>;
     'exam-speaking-answers': ExamSpeakingAnswersSelect<false> | ExamSpeakingAnswersSelect<true>;
     'exam-recordings': ExamRecordingsSelect<false> | ExamRecordingsSelect<true>;
     'exam-conversation-turns': ExamConversationTurnsSelect<false> | ExamConversationTurnsSelect<true>;
@@ -3076,7 +3080,7 @@ export interface ExamForm {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * Letters that learners wrote for the exam, with their grades. Written by the server.
+ * Letters that learners wrote for the exam, with their grades. Written by the server. For calibration, /api/exam-submissions/ratings.csv has the letters a person gave points beside the AI's grade: no learner field, but the letter text may contain names.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "exam-submissions".
@@ -3135,6 +3139,18 @@ export interface ExamSubmission {
     | boolean
     | null;
   /**
+   * A person's points for the letter (#157): 0 to 5 for each criterion, with notes and the rater's role, never their name.
+   */
+  personPoints?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
    * Why there is no grade.
    */
   failure?: string | null;
@@ -3148,6 +3164,85 @@ export interface ExamSubmission {
   lease?: string | null;
   claimedAt?: string | null;
   leaseUntil?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Letters written by hand, and what the AI read in their photos. Written by the server.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-handwritings".
+ */
+export interface ExamHandwriting {
+  id: number;
+  /**
+   * The learner this belongs to. Set from the request.
+   */
+  learner: number | User;
+  letter: number | ExamSubmission;
+  task: number | ExamTask;
+  state: 'draft' | 'waiting' | 'running' | 'done' | 'failed';
+  /**
+   * What the AI read: the text as written, with [?] for what it could not read.
+   */
+  verdict?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * What was read went into the letter, which was empty.
+   */
+  filledIn?: boolean | null;
+  /**
+   * The learner chose to type the letter from their pages.
+   */
+  typesItself?: boolean | null;
+  /**
+   * Why nothing was read.
+   */
+  failure?: string | null;
+  /**
+   * When the photos were deleted: the letter was handed in, or they were 7 days old.
+   */
+  photosGoneAt?: string | null;
+  provider?: string | null;
+  model?: string | null;
+  /**
+   * The version of the instructions for reading.
+   */
+  gradingVersion?: string | null;
+  lease?: string | null;
+  claimedAt?: string | null;
+  leaseUntil?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Photos of letters written by hand. Deleted when the letter is handed in, 7 days after sending at the latest.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-letter-photos".
+ */
+export interface ExamLetterPhoto {
+  id: number;
+  /**
+   * The learner this belongs to. Set from the request.
+   */
+  learner: number | User;
+  handwriting: number | ExamHandwriting;
+  /**
+   * The order of the pages, from 0.
+   */
+  index: number;
+  bytes: number;
+  sentAt: string;
+  file?: string | null;
+  take?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -4832,6 +4927,14 @@ export interface PayloadLockedDocument {
         value: number | ExamSubmission;
       } | null)
     | ({
+        relationTo: 'exam-handwritings';
+        value: number | ExamHandwriting;
+      } | null)
+    | ({
+        relationTo: 'exam-letter-photos';
+        value: number | ExamLetterPhoto;
+      } | null)
+    | ({
         relationTo: 'exam-speaking-answers';
         value: number | ExamSpeakingAnswer;
       } | null)
@@ -5357,6 +5460,7 @@ export interface ExamSubmissionsSelect<T extends boolean = true> {
   handedInAt?: T;
   verdict?: T;
   correctionTopics?: T;
+  personPoints?: T;
   failure?: T;
   provider?: T;
   model?: T;
@@ -5365,6 +5469,44 @@ export interface ExamSubmissionsSelect<T extends boolean = true> {
   lease?: T;
   claimedAt?: T;
   leaseUntil?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-handwritings_select".
+ */
+export interface ExamHandwritingsSelect<T extends boolean = true> {
+  learner?: T;
+  letter?: T;
+  task?: T;
+  state?: T;
+  verdict?: T;
+  filledIn?: T;
+  typesItself?: T;
+  failure?: T;
+  photosGoneAt?: T;
+  provider?: T;
+  model?: T;
+  gradingVersion?: T;
+  lease?: T;
+  claimedAt?: T;
+  leaseUntil?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-letter-photos_select".
+ */
+export interface ExamLetterPhotosSelect<T extends boolean = true> {
+  learner?: T;
+  handwriting?: T;
+  index?: T;
+  bytes?: T;
+  sentAt?: T;
+  file?: T;
+  take?: T;
   updatedAt?: T;
   createdAt?: T;
 }

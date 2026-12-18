@@ -22,6 +22,7 @@ import {
   type AuthFieldErrors,
 } from '../../src/features/auth/validation'
 import { speakingFiles } from '../../src/features/exam-area/speaking/practice/files'
+import { letterPhotoFiles } from '../../src/features/exam-area/writing/handwriting/files'
 import { VoiceSampleFiles } from '../../src/features/voice-samples/files'
 import { getActivePayloadUser } from '../../src/lib/payload/access/values'
 import { lockUser } from '../../src/lib/payload/deleted-users'
@@ -309,7 +310,7 @@ export const keepLastAdmin: CollectionBeforeOperationHook = async ({ args, opera
  * the delete: if that is rolled back, the rows come back with it. The user is
  * locked first, so no row is added behind the delete's back.
  *
- * The files of voice samples and of speaking practice (#149) go last, when only the user row is left to delete: one that
+ * The files of voice samples, of speaking practice (#149) and the photos of letters (#157) go last, when only the user row is left to delete: one that
  * can't be removed must not keep the account, and the hourly clean-up finds it as a file without a row.
  */
 export const removeAccountData: CollectionBeforeDeleteHook = async ({ id, req }) => {
@@ -331,6 +332,12 @@ export const removeAccountData: CollectionBeforeDeleteHook = async ({ id, req })
     req,
     where: { learner: { equals: id } },
   })
+  const { docs: photos } = await req.payload.db.find<{ file: string }>({
+    collection: 'exam-letter-photos',
+    pagination: false,
+    req,
+    where: { learner: { equals: id } },
+  })
   for (const data of accountData) {
     await req.payload.db.deleteMany({ collection: data.collection, req, where: namesUser(data, id) })
   }
@@ -338,6 +345,8 @@ export const removeAccountData: CollectionBeforeDeleteHook = async ({ id, req })
   for (const { file } of voiceSamples) await files.remove(file)
   const spoken = speakingFiles()
   for (const { file } of recordings) if (file) await spoken.remove(file)
+  const photoFiles = letterPhotoFiles()
+  for (const { file } of photos) await photoFiles.remove(file)
 }
 
 export const rejectSuspendedLogin: CollectionBeforeLoginHook<

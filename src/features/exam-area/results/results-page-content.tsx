@@ -1,7 +1,6 @@
 import { useFormatter, useTranslations } from 'next-intl'
 
 import { Card } from '@/components/ui'
-import { examParts, type ExamPart } from '@/features/exam/parts'
 import type { StoredPaper } from '../attempts-repository'
 import type { Day } from '../days'
 import { ExamPageFrame } from '../exam-page-frame'
@@ -11,13 +10,18 @@ import { readingParts } from '../reading/types'
 import type { MockListed } from '../mock/types'
 import { gradedParts } from '../speaking/practice/steps'
 import type { SpeakingResults } from '../speaking/practice/progress'
+import { examParts, examTopics, type ExamPart } from '@/features/exam/parts'
+import { levelAreaPoints } from '@/features/exam/scoring'
+import type { ListedWritingTask } from '../writing/types'
 import { MockCard } from './mock-card'
 import { PaperCard } from './paper-card'
 import { PaperForm } from './paper-form'
 import { emptyFormValues } from './paper-form-values'
 import { PointsOverTime } from './points-over-time'
 
-export function ResultsPageContent({ listening, mocks = [], papers, reading, speaking, today }: {
+export function ResultsPageContent({ letters = [], listening, mocks = [], papers, reading, speaking, today }: {
+  /** The tasks of Schreiben with the points of their latest letter (#157). */
+  letters?: ListedWritingTask[]
   listening: ItemTaskOverview['firstTry']
   /** The closed mock exams (#151), the newest first. */
   mocks?: MockListed[]
@@ -51,8 +55,42 @@ export function ResultsPageContent({ listening, mocks = [], papers, reading, spe
       <PointsOverTime mocks={mocks} papers={papers} />
       <FirstTry parts={readingParts} results={reading} title="firstTryTitle" />
       <FirstTry parts={listeningParts} results={listening} title="listeningFirstTryTitle" />
+      <WritingResults letters={letters} />
       <SpeakingProgress speaking={speaking} />
     </ExamPageFrame>
+  )
+}
+
+/** The latest points of each letter task (#157): a person's where they exist, else the AI's, a practice estimate. */
+function WritingResults({ letters }: { letters: ListedWritingTask[] }) {
+  const t = useTranslations('ExamArea.results')
+  const graded = letters.filter((letter) => letter.points !== null)
+  return (
+    <section aria-labelledby="writing-title" className="space-y-3">
+      <div>
+        <h2 className="font-display text-2xl font-semibold text-foreground" id="writing-title">
+          {t('writingTitle')} (<span lang="de">Schreiben</span>)
+        </h2>
+        <p className="mt-1 leading-7 text-muted">{t('writingIntro')}</p>
+      </div>
+      <Card className="p-4">
+        {graded.length === 0 ? (
+          <p className="text-muted">{t('writingNone')}</p>
+        ) : (
+          <table className="w-full text-left">
+            <tbody className="divide-y divide-border">
+              {graded.map(({ id, points, pointsBy, topic }) => (
+                <tr key={id}>
+                  <th className="py-2 pr-2 font-normal" lang="de" scope="row">{examTopics[topic]}</th>
+                  <td className="py-2 text-right tabular-nums">{t('points', { max: levelAreaPoints.schreiben.max, points: points! })}</td>
+                  <td className="py-2 pl-3 text-right text-sm text-muted">{t(pointsBy === 'person' ? 'writingByPerson' : 'writingByAi')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Card>
+    </section>
   )
 }
 

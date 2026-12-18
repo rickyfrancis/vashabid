@@ -14,15 +14,20 @@ import { Checklist } from './checklist'
 import { EXAM_MINUTES } from './letter'
 import { LetterEditor } from './letter-editor'
 import type { PracticeContext } from './correction-practice'
+import { ByHandOffer, HandwrittenLetter } from './handwriting/handwriting-panel'
 import { Corrections, LetterGrade, TooShort } from './letter-grade'
 import { NotHandedIn, ReadableLetter } from './letter-texts'
 import { LetterWithoutGrade } from './letter-without-grade'
 import type { GradeComparison } from './grade'
 import { PartHeading } from './part-heading'
+import { levelAreaPoints } from '@/features/exam/scoring'
+import { ForAPerson, PersonPoints } from './person/for-a-person'
 import { beginSecondVersion, beginWriting, readWriting, whyRefused } from './requests'
 import type { SubmissionMode } from './states'
 import { TaskSheet } from './task-sheet'
 import type { GradingOffer, LetterView, RefusedWhy, WritingView } from './types'
+
+const MAX_POINTS = levelAreaPoints.schreiben.max
 
 /** How often the page asks for a grade that is on its way. */
 const ASK_EVERY = 4_000
@@ -87,12 +92,26 @@ export function WritingScreen({ account, offer: firstOffer, view: firstView }: {
 
       {!latest ? <Beginning account={account} onView={onView} task={task.id} /> : null}
 
-      {latest?.state === 'draft' ? (
-        <LetterEditor {...own} draft={latest} key={latest.id} secondsLeft={second ? null : secondsLeft} task={task}>
-          {second && first ? (
-            <FirstVersion first={first} practice={{ account, letter: first.id, onView: setPracticeView, practice: first.practice, task: task.id, topics: view.topics }} />
-          ) : null}
-        </LetterEditor>
+      {latest?.state === 'draft' && latest.handwriting ? (
+        <HandwrittenLetter
+          {...own}
+          draft={{ ...latest, handwriting: latest.handwriting }}
+          // Written on paper: the page has no clock.
+          editor={(beside, arrives) => (
+            <LetterEditor {...own} arrives={arrives} beside={beside} draft={latest} key={`${latest.id} ${latest.handwriting?.state}`} secondsLeft={null} task={task} />
+          )}
+          key={latest.id}
+          task={task.id}
+        />
+      ) : latest?.state === 'draft' ? (
+        <>
+          {latest.version === 1 ? <ByHandOffer account={account} letter={latest.id} onView={onView} task={task.id} /> : null}
+          <LetterEditor {...own} draft={latest} key={latest.id} secondsLeft={second ? null : secondsLeft} task={task}>
+            {second && first ? (
+              <FirstVersion first={first} practice={{ account, letter: first.id, onView: setPracticeView, practice: first.practice, task: task.id, topics: view.topics }} />
+            ) : null}
+          </LetterEditor>
+        </>
       ) : null}
 
       {isWaiting ? <Waiting account={account} arrives={arrives} key={latest.id} onView={onView} task={task.id} /> : null}
@@ -114,8 +133,22 @@ export function WritingScreen({ account, offer: firstOffer, view: firstView }: {
         <LetterWithoutGrade {...own} failure={latest.failure ?? 'failed'} key={`${latest.id} ${latest.failure}`} letter={latest.id} task={task.id} />
       ) : null}
 
+      {latest && isDealtWith ? <ForAPerson account={account} letter={latest} onView={setPracticeView} task={task} /> : null}
+
       <NotHandedIn account={account} arrives={arrives} view={view} />
-      {latest && latest.state !== 'draft' ? [second, first].map((letter) => letter && <WrittenText key={letter.id} letter={letter} version={letter === second ? 2 : 1} />) : null}
+      {latest && latest.state !== 'draft'
+        ? [second, first].map(
+            (letter) =>
+              letter && (
+                <WrittenText key={letter.id} letter={letter} version={letter === second ? 2 : 1}>
+                  {/* The latest one has it above. */}
+                  {letter !== latest && (letter.state === 'done' || letter.state === 'failed') ? (
+                    <ForAPerson account={account} letter={letter} onView={setPracticeView} task={task} />
+                  ) : null}
+                </WrittenText>
+              ),
+          )
+        : null}
 
       {first && !second && isDealtWith ? (
         <div className="space-y-2">
@@ -179,8 +212,19 @@ function Earlier({ account, letters, onView, task, topics }: { account: number; 
         const grade = letter.grade?.zero === 'too-short' ? null : letter.grade
         const about = { date: format.dateTime(new Date(letter.savedAt), { dateStyle: 'medium', timeZone: SITE_TIME_ZONE }), version: t(`version.${letter.version}`) }
         return (
-          <Foldable key={letter.id} title={grade ? t('earlier.graded', { ...about, max: grade.max, points: grade.points }) : t('earlier.ungraded', about)}>
+          <Foldable
+            key={letter.id}
+            title={
+              // A person's points count where they exist (review 1).
+              letter.personPoints
+                ? t('earlier.byPerson', { ...about, max: MAX_POINTS, points: letter.personPoints.points })
+                : grade
+                  ? t('earlier.graded', { ...about, max: grade.max, points: grade.points })
+                  : t('earlier.ungraded', about)
+            }
+          >
             <ReadableLetter letter={letter} />
+            {letter.personPoints ? <PersonPoints points={letter.personPoints} /> : null}
             {grade ? (
               <>
                 <LetterGrade grade={grade} />
@@ -284,11 +328,12 @@ function Comparison({ comparison }: { comparison: GradeComparison }) {
   )
 }
 
-function WrittenText({ letter, version }: { letter: LetterView; version: 1 | 2 }) {
+function WrittenText({ children, letter, version }: { children?: ReactNode; letter: LetterView; version: 1 | 2 }) {
   const t = useTranslations('ExamWriting')
   return (
     <Foldable title={`${t('yourText')}: ${t(`version.${version}`)}`}>
       <ReadableLetter letter={letter} />
+      {children}
     </Foldable>
   )
 }

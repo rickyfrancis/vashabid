@@ -7,7 +7,7 @@ import { Refused } from './requests'
 import type { LetterView, RefusedWhy, SaveResult, SentLetter, WritingView } from './types'
 
 const plan = emptyPlan()
-const first: LetterView = { failure: null, grade: null, id: 7, plan, practice: [], revision: 'r0', savedAt: 0, state: 'draft', text: '', version: 1 }
+const first: LetterView = { failure: null, grade: null, handwriting: null, id: 7, personPoints: null, plan, practice: [], revision: 'r0', savedAt: 0, state: 'draft', text: '', version: 1 }
 const ACCOUNT = 5
 const DAY = 24 * 60 * 60_000
 

@@ -6,6 +6,7 @@ import path from 'node:path'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 
 import { FakeProvider } from '@/lib/ai/fake/adapter'
+import { ratingsCsvOf, type RatingRow } from '../person/ratings-csv'
 import { runCalibration } from './calibrate'
 
 let folder: string
@@ -134,4 +135,41 @@ test.each([[[]], [['--repeat', '0']], [['--repeat', 'x']], [['--wrong']], [['--m
 
 test('says so when there are no texts', async () => {
   await expect(run()).rejects.toThrow(/no rated texts/)
+})
+
+/** A letter a person gave points, as the export of an admin has it. */
+const exported = (id: number, text: string, changes: Partial<RatingRow> = {}): RatingRow => ({
+  gradingVersion: '2',
+  id,
+  importKey: 'beispiel',
+  mode: 'practice',
+  model: 'fake',
+  personPoints: { enteredAt: '2026-01-01T00:00:00.000Z', notes: { communication: '', correctness: '-weil', task: '', vocabulary: '' }, points: { communication: 2, correctness: 2, task: 3, vocabulary: 2 }, role: 'teacher' },
+  situation: 'Schreiben Sie an Ihre Kursleiterin.',
+  taskPoints: ['Grund', 'Dauer', 'Übung', 'Frage'],
+  text,
+  verdict: JSON.parse(verdict('B1-good')),
+  version: 1,
+  ...changes,
+})
+
+test("takes the admin's export of the letters a person gave points, as it is written (#157, review 1)", async () => {
+  const file = path.join(folder, 'letter-ratings.csv')
+  // A letter that begins like a formula gets a quote in the export; the calibration grades it without.
+  const formula = `-${letter}`
+  writeFileSync(file, ratingsCsvOf([exported(4, letter), exported(5, `${formula}\n\n"Gruß"`), exported(6, '')]))
+  answers = [verdict('A2-good'), verdict('A2-good')]
+  const lines: string[] = []
+  const code = await runCalibration([file, '--repeat', '1', '--yes'], { print: (line) => lines.push(line), provider: () => provider })
+  const output = lines.join('\n')
+  // One unusable row is left out and said, the others are calibrated.
+  expect(code).toBe(0)
+  expect(output).toMatch(/^Left out: letter-ratings\.csv:4 \(text/m)
+  expect(output).toMatch(/^2 texts, 1 model, 1 time each/m)
+  expect(output).toContain('letter-ratings.csv:2')
+  expect(output).toContain('letter-ratings.csv:3')
+  const sent = JSON.stringify(provider.last)
+  expect(sent).toContain('Gruß')
+  expect(sent).toContain(JSON.stringify(formula).slice(1, 30))
+  expect(sent).not.toContain(`'${formula.slice(0, 20)}`)
 })

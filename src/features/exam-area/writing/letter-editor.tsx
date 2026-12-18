@@ -16,10 +16,12 @@ import { handInLetter, readWriting, saveLetter, whyRefused, type LetterConnectio
 import type { GradingOffer, LetterView, WritingView } from './types'
 
 /** Where a letter is written: as practice with a plan, phrases and a word count, or with only the clock of the exam. */
-export function LetterEditor({ account, arrives, children, connection, draft, offer, onAgreed, onView, secondsLeft, task }: {
+export function LetterEditor({ account, arrives, beside, children, connection, draft, offer, onAgreed, onView, secondsLeft, task }: {
   account: number
   /** It has just taken the place of another part of the page. */
   arrives: boolean
+  /** The photos of a letter written by hand (#157), beside the text: then there is no plan, as it was made on paper. */
+  beside?: ReactNode
   /** What helps with a second version; its place is that of the plan. */
   children?: ReactNode
   /** Where the letter is kept; practice unless a mock exam (#151) says otherwise. */
@@ -128,7 +130,7 @@ export function LetterEditor({ account, arrives, children, connection, draft, of
           </div>
           <p className="sr-only" role="status">{TOLD.includes(minutesOf(left)) ? t('write.minutesLeft', { minutes: minutesOf(left) }) : null}</p>
         </>
-      ) : isSecond ? null : (
+      ) : isSecond || beside ? null : (
         <Card aria-label={t('plan.title')} className="space-y-4 p-5" role="region">
           <div>
             <PartHeading arrives={arrives || hasChosen}>{t('plan.title')}</PartHeading>
@@ -143,11 +145,13 @@ export function LetterEditor({ account, arrives, children, connection, draft, of
       )}
 
       <div className="space-y-3">
-        <PartHeading arrives={(arrives || hasChosen) && (isExam || isSecond)} className={isExam ? 'sr-only' : undefined}>
-          {t(isExam ? 'write.label' : isSecond ? 'write.titleSecond' : 'write.title')}
+        <PartHeading arrives={(arrives || hasChosen) && (isExam || isSecond || Boolean(beside))} className={isExam ? 'sr-only' : undefined}>
+          {t(isExam ? 'write.label' : isSecond ? 'write.titleSecond' : beside ? 'byHand.editorTitle' : 'write.title')}
         </PartHeading>
         {children}
         {isExam ? null : <Phrases />}
+        <div className={cn(beside ? 'grid gap-4 lg:grid-cols-2' : 'contents')}>
+        {beside ? <div>{beside}</div> : null}
         <Textarea
           aria-label={t('write.label')}
           autoCapitalize="sentences"
@@ -162,6 +166,7 @@ export function LetterEditor({ account, arrives, children, connection, draft, of
           spellCheck={false}
           value={letter.text}
         />
+        </div>
         {isExam ? null : (
           <p className="flex flex-wrap justify-between gap-x-4 text-sm text-muted">
             <span className="font-semibold text-foreground">{t('wordCount', { count: countWords(letter.text) })}</span>
