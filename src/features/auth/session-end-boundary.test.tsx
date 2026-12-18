@@ -6,6 +6,9 @@ import en from '../../../messages/en.json'
 import { fireEvent, render, screen } from '@/test/render'
 import { SessionEndBoundary } from './session-end-boundary'
 
+const { path } = vi.hoisted(() => ({ path: { current: '/en/words/der-mann' } }))
+vi.mock('next/navigation', async (actual) => ({ ...(await actual<typeof import('next/navigation')>()), usePathname: () => path.current }))
+
 function Page({ fail }: { fail: () => Promise<null> }) {
   const [, action] = useActionState(fail, null)
   return (
@@ -18,16 +21,19 @@ function Page({ fail }: { fail: () => Promise<null> }) {
 function show(error: Error, Around: React.ComponentType<{ children: React.ReactNode }> | typeof Fragment = Fragment) {
   vi.spyOn(console, 'error').mockImplementation(() => {})
   window.history.replaceState({}, '', '/en/words/der-mann?tab=forms')
-  render(
+  path.current = '/en/words/der-mann'
+  const page = () => (
     <NextIntlClientProvider locale="en" messages={en}>
       <Around>
         <SessionEndBoundary>
           <Page fail={() => Promise.reject(error)} />
         </SessionEndBoundary>
       </Around>
-    </NextIntlClientProvider>,
+    </NextIntlClientProvider>
   )
+  const view = render(page())
   fireEvent.click(screen.getByRole('button'))
+  return { rerender: () => view.rerender(page()) }
 }
 
 describe('an action that is refused because the session has ended', () => {
@@ -36,6 +42,17 @@ describe('an action that is refused because the session has ended', () => {
 
     expect(await screen.findByRole('heading', { name: 'Your session has ended' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/en/login?next=%2Fen%2Fwords%2Fder-mann%3Ftab%3Dforms')
+  })
+
+  test('makes way for the page the learner goes to, also with Back', async () => {
+    const { rerender } = show(new Error('session-ended'))
+    await screen.findByRole('heading', { name: 'Your session has ended' })
+
+    path.current = '/en/words'
+    rerender()
+
+    expect(screen.queryByRole('heading', { name: 'Your session has ended' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Send' })).toBeInTheDocument()
   })
 
   test('that failed for another reason is left to the next boundary', async () => {
