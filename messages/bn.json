@@ -935,8 +935,7 @@
     "phraseExample": "উদাহরণ",
     "askMistake": "সঠিকভাবে লিখুন",
     "mistakeYours": "আপনি লিখেছিলেন",
-    "mistakeBetter": "আরও ভালো",
-    "grammarTopic": "ব্যাকরণ: <topic>{name}</topic>"
+    "mistakeBetter": "আরও ভালো"
   },
   "GrammarPath": {
     "markLabel": "আপনার ব্যাকরণ পথে",
@@ -2113,8 +2112,7 @@
       "takeBack": "ফিরিয়ে নিন",
       "inReview": "আপনার রিভিউতে আছে",
       "choose": "ব্যাকরণের বিষয় (ঐচ্ছিক)",
-      "none": "কোনোটি নয়",
-      "topic": "ব্যাকরণ: <topic>{name}</topic>"
+      "none": "কোনোটি নয়"
     }
   },
   "ExamItems": {
@@ -2220,5 +2218,8 @@
       "informal": "অনানুষ্ঠানিক (du)",
       "both": "আনুষ্ঠানিক বা অনানুষ্ঠানিক"
     }
+  },
+  "GrammarTopicLink": {
+    "label": "ব্যাকরণ: <topic>{name}</topic>"
   }
 }

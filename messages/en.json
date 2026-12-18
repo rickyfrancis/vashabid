@@ -935,8 +935,7 @@
     "phraseExample": "Example",
     "askMistake": "Write it correctly",
     "mistakeYours": "You wrote",
-    "mistakeBetter": "Better",
-    "grammarTopic": "Grammar: <topic>{name}</topic>"
+    "mistakeBetter": "Better"
   },
   "GrammarPath": {
     "markLabel": "On your grammar path",
@@ -2113,8 +2112,7 @@
       "takeBack": "Take back",
       "inReview": "In your review",
       "choose": "Grammar topic (optional)",
-      "none": "None",
-      "topic": "Grammar: <topic>{name}</topic>"
+      "none": "None"
     }
   },
   "ExamItems": {
@@ -2220,5 +2218,8 @@
       "informal": "Informal (du)",
       "both": "Formal or informal"
     }
+  },
+  "GrammarTopicLink": {
+    "label": "Grammar: <topic>{name}</topic>"
   }
 }

@@ -18,6 +18,7 @@ import { PatternCardAnswer, PatternCardField, PatternCardPrompt } from './patter
 import { RetiredWordsNotice } from './retired-words-notice'
 import type { RetiredWordView } from './retired-words-service'
 import { answerReviewCard, checkFormCard, startReview } from './review-actions'
+import { GrammarTopicLink } from '@/features/grammar/topic-link'
 import type { MistakeCardView, PhraseCardView, ReviewCardView } from './review-view-model'
 import { reviewRatings, type ReviewRating } from './scheduler'
 
@@ -222,12 +223,10 @@ function ExamCardAnswer({ card }: { card: MistakeCardView | PhraseCardView }) {
             {card.why.german}
           </p>
           {card.topic ? (
-            <Link
+            <GrammarTopicLink
               className="inline-block text-sm font-semibold text-foreground underline underline-offset-4"
-              href={`/grammar/${card.topic.slug}#exercises`}
-            >
-              {t.rich('grammarTopic', { name: card.topic.name, topic: (chunks) => <German>{chunks}</German> })}
-            </Link>
+              topic={card.topic}
+            />
           ) : null}
         </>
       )}

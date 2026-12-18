@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { useId, useState } from 'react'
 
 import { Button } from '@/components/ui'
-import { Link } from '@/features/i18n/navigation'
+import { GrammarTopicLink } from '@/features/grammar/topic-link'
 import { problemOf, RequestProblem, type Problem } from './request-problem'
 import { practiseCorrection, takeBackCorrection } from './requests'
 import type { CorrectionPractice, WritingView } from './types'
@@ -19,16 +19,6 @@ export interface PracticeContext {
   practice: CorrectionPractice[]
   task: number
   topics: WritingView['topics']
-}
-
-/** The link to a grammar topic's page and its exercises. */
-export function TopicLink({ topic }: { topic: { name: string; slug: string } }) {
-  const t = useTranslations('ExamWriting.practice')
-  return (
-    <Link className="inline-block text-sm font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-300" href={`/grammar/${topic.slug}#exercises`}>
-      {t.rich('topic', { name: topic.name, topic: (chunks) => <span lang="de">{chunks}</span> })}
-    </Link>
-  )
 }
 
 /**
@@ -63,7 +53,7 @@ export function CorrectionPracticeControls({ context, index }: { context: Practi
 
   return (
     <div className="space-y-2 pt-2">
-      {practice.topic ? <TopicLink topic={practice.topic} /> : null}
+      {practice.topic ? <GrammarTopicLink topic={practice.topic} /> : null}
       {practice.choosable && topics.length > 0 ? (
         <div>
           <label className="mb-1 block text-sm font-semibold text-foreground" htmlFor={choiceId}>{t('choose')}</label>

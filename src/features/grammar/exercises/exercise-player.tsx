@@ -70,7 +70,8 @@ export function ExercisePlayer({
   const last = position === exercises.length - 1
 
   return (
-    <section aria-labelledby={headingID}>
+    // The topic links of mistake cards and exam items come here (#147); one player is on a page.
+    <section aria-labelledby={headingID} className="scroll-mt-24" id="exercises">
     <Card className="p-5 sm:p-7">
       <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted">{t('eyebrow')}</p>
       <h2 className="mt-1 flex items-center gap-2 font-display text-2xl font-semibold text-foreground" id={headingID}>

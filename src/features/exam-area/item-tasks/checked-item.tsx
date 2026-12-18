@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { useId } from 'react'
 
 import { Badge, Button } from '@/components/ui'
+import { GrammarTopicLink } from '@/features/grammar/topic-link'
 import type { MatchTargets } from './item-fields'
 import { letterOf, NONE_FITS } from './rules'
 import type { AskedItem, CheckedItem } from './types'
@@ -81,6 +82,7 @@ export function CheckedItemCard({ checked, item, late, onShowInText, targets }: 
         <h4 className="text-sm font-semibold text-muted">{t('explanation')}</h4>
         <p lang="de">{explanation.german}</p>
         <p lang="en">{explanation.english}</p>
+        {checked.topic ? <GrammarTopicLink topic={checked.topic} /> : null}
       </div>
       {onShowInText ? <Button onClick={onShowInText} size="sm" variant="secondary">{t('showInText')}</Button> : null}
     </article>
