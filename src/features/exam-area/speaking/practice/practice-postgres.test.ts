@@ -497,6 +497,70 @@ describe.skipIf(!process.env.DATABASE_URL)('speaking practice with recordings (r
       expect((await service.open(partOne()))!.answer!.feedback!.again).toEqual([])
     })
 
+    test('is not mistaken for a letter of the same learner graded meanwhile (fix 1)', async () => {
+      const service = serviceOf(learner)
+      await ai.giveConsent(learner, 'fake')
+      const id = await answered(service)
+      await service.handIn(id)
+      // A server took the answer and stopped before it sent anything; meanwhile a letter of the learner was graded.
+      await run(sql`UPDATE "exam_speaking_answers" SET "state" = 'running', "lease" = 'stopped', "claimed_at" = now() - interval '5 minutes',
+        "lease_until" = now() - interval '1 minute' WHERE "id" = ${id}`)
+      await payload.create({
+        collection: 'ai-usage',
+        data: { cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0.01, day: new Date().toISOString().slice(0, 10), inputTokens: 1, learner: learner.id,
+          model: 'letter-model', outcome: 'answered', outputTokens: 1, provider: 'letter-provider', purpose: 'grading', work: 'exam_submissions:999' },
+        overrideAccess: true,
+      })
+      // Taken back as unpaid, it is graded, with what was paid for it.
+      provider.next = { outcome: 'refused' }
+      await grader().work()
+      const { rows: stored } = await run(sql`SELECT "state", "failure", "provider", "model" FROM "exam_speaking_answers" WHERE "id" = ${id}`)
+      expect(stored[0]).toMatchObject({ failure: 'refused', state: 'failed' })
+    })
+
+    test('a paid grade keeps the provider and model that graded it, not those of another graded work (fix 1)', async () => {
+      const service = serviceOf(learner)
+      await ai.giveConsent(learner, 'fake')
+      const id = await answered(service)
+      await service.handIn(id)
+      const judged = (level: string, quote: string) => ({ level, quotes: [quote], reason: { english: 'Why.', german: 'Warum.' } })
+      provider.next = {
+        outcome: 'answered',
+        text: JSON.stringify({
+          aboutTask: true,
+          better: [],
+          correctness: judged('A2', 'komme aus Lagos'),
+          fluency: judged('B1', 'Ich koche gern'),
+          mistakes: [],
+          tasks: { '1A': judged('B1', 'Ich heiße Ada'), '1B': judged('B1', 'weil es dort ruhig ist') },
+          vocabulary: judged('B1', 'arbeite als Köchin'),
+        }),
+      }
+      // While this answer's grade is on its way, a letter of the learner is graded with another model and booked.
+      const prepare = provider.prepare.bind(provider)
+      provider.prepare = (request) => {
+        const prepared = prepare(request)
+        return {
+          ...prepared,
+          send: async (signal) => {
+            const answer = await prepared.send(signal)
+            await payload.create({
+              collection: 'ai-usage',
+              data: { cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0.01, day: new Date().toISOString().slice(0, 10), inputTokens: 1, learner: learner.id,
+                model: 'letter-model', outcome: 'answered', outputTokens: 1, provider: 'letter-provider', purpose: 'grading', work: 'exam_submissions:999' },
+              overrideAccess: true,
+            })
+            return answer
+          },
+        }
+      }
+      await grader().work()
+      const {
+        rows: [row],
+      } = await run(sql`SELECT "state", "provider", "model" FROM "exam_speaking_answers" WHERE "id" = ${id}`)
+      expect(row).toEqual({ model: 'fake', provider: 'fake', state: 'done' })
+    })
+
     test('a grade that failed is asked for again only when the learner wants it', async () => {
       const service = serviceOf(learner)
       await ai.giveConsent(learner, 'fake')

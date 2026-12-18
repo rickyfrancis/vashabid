@@ -49,7 +49,7 @@ interface Options {
   provider: AiProvider | null
 }
 
-type Asker = Pick<AiRequest, 'account' | 'objection'>
+type Asker = Pick<AiRequest, 'account' | 'objection' | 'work'>
 
 /** Null: the answer doesn't have the form that was asked for. */
 type Read<T> = (text: string) => Promise<{ value: T } | null>
@@ -161,7 +161,7 @@ export class AiService {
   }
 
   private async ask<T>(
-    { account, data, instructions, objection, purpose }: AiRequest,
+    { account, data, instructions, objection, purpose, work }: AiRequest,
     messages: () => ProviderMessage[],
     read: Read<T>,
     schema?: ProviderRequest['schema'],
@@ -172,10 +172,10 @@ export class AiService {
       const request = toProviderRequest({ data, instructions, purpose, schema }, messages())
       const started = Date.now()
       const patience = this.patience[purpose]
-      const result = await this.answer(this.provider, { account, objection }, request, read, patience)
+      const result = await this.answer(this.provider, { account, objection, work }, request, read, patience)
       if (result.kind !== 'invalid-answer') return result
       const left = (PAGE_PATIENCE[purpose] ?? Infinity) - (Date.now() - started)
-      return left < patience * WORTH_IT ? result : await this.answer(this.provider, { account, objection }, request, read, Math.min(patience, left))
+      return left < patience * WORTH_IT ? result : await this.answer(this.provider, { account, objection, work }, request, read, Math.min(patience, left))
     } catch (error) {
       console.error(`An AI request failed (${error instanceof AiRequestError ? error.message : kindOf(error)}).`)
       return { kind: 'failed' }
@@ -207,7 +207,7 @@ export class AiService {
   /** Sends the request once, after every check and with its highest cost reserved. */
   private async attempt<T>(
     provider: AiProvider,
-    { account, objection }: Asker,
+    { account, objection, work }: Asker,
     request: ProviderRequest,
     read: Read<T>,
     signal: AbortSignal,
@@ -219,7 +219,7 @@ export class AiService {
 
     const prepared = provider.prepare(request)
     const { maxCostUsd, model } = prepared
-    const reservation = await this.spending.reserve(payload, { account, maxCostUsd, model, provider: provider.name, purpose: request.purpose })
+    const reservation = await this.spending.reserve(payload, { account, maxCostUsd, model, provider: provider.name, purpose: request.purpose, work })
     if (typeof reservation === 'string') return { result: { kind: reservation } }
 
     // Reserving can take a while, as requests wait for each other, and consent may be gone by now.

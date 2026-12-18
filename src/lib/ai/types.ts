@@ -32,6 +32,11 @@ export interface AiRequest {
    */
   objection?: () => Promise<AiFailure | null>
   purpose: Purpose
+  /**
+   * The work of the learner it is for, such as a letter (`exam_submissions:12`): booked with its cost, so that what was
+   * paid for that work is told apart from another's of the same learner.
+   */
+  work?: string
 }
 
 export interface StructuredRequest<T> extends AiRequest {

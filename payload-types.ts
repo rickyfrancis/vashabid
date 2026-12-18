@@ -4403,6 +4403,10 @@ export interface AiUsage {
     | 'spent'
     | 'failed'
     | 'invalid-answer';
+  /**
+   * The graded work it was for, as its table and id, such as exam_submissions:12. Empty for others.
+   */
+  work?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -6369,6 +6373,7 @@ export interface AiUsageSelect<T extends boolean = true> {
   cacheWriteTokens?: T;
   costUsd?: T;
   outcome?: T;
+  work?: T;
   updatedAt?: T;
   createdAt?: T;
 }

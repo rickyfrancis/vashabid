@@ -128,14 +128,21 @@ export class GradingRunner {
     return (await databaseOf(await this.payload()).execute(query)).rows as Record<string, unknown>[]
   }
 
+  /** How the AI layer books what was paid for a piece of work: its table and id. */
+  private workOf(id: number): string {
+    return `${this.desk.table}:${id}`
+  }
+
   /** The end of a lease that begins now, by the clock of the database. */
   private get leaseEnd(): SQL {
     return sql`now() + ${this.leaseMs / 1_000} * interval '1 second'`
   }
 
   private async takeBack(): Promise<void> {
+    // Booked for this work; a booking without one is older than the key (fix 1 of #149), and may be anybody's.
     const mayBePaid = sql`EXISTS (
       SELECT 1 FROM "ai_usage" WHERE "ai_usage"."learner_id" = ${this.table}."learner_id" AND "purpose" = 'grading'
+        AND ("ai_usage"."work" = ${this.desk.table + ':'} || ${this.table}."id" OR "ai_usage"."work" IS NULL)
         AND "ai_usage"."created_at" >= "claimed_at" - ${CLOCK_SLACK_MS / 1_000} * interval '1 second'
     )`
     await this.run(sql`
@@ -193,7 +200,9 @@ export class GradingRunner {
 
   private async verdict(claimed: Claimed): Promise<AiResult<unknown>> {
     // The account is always the one whose work it is.
-    const ai = { structured: (request: Parameters<AiService['structured']>[0]) => this.ai.structured({ ...request, account: { id: claimed.learner } }) } as AiService
+    const ai = {
+      structured: (request: Parameters<AiService['structured']>[0]) => this.ai.structured({ ...request, account: { id: claimed.learner }, work: this.workOf(claimed.id) }),
+    } as AiService
     return this.desk.verdict(claimed, { ai, objection: () => this.objection(claimed), payload: this.payload })
   }
 
@@ -206,7 +215,8 @@ export class GradingRunner {
       result.kind === 'answered'
         ? sql`"state" = 'done', "failure" = NULL, "verdict" = ${JSON.stringify(result.value)}::jsonb, "grading_version" = ${this.desk.version},
             ("provider", "model") = (
-              SELECT "provider", "model" FROM "ai_usage" WHERE "learner_id" = ${learner} AND "purpose" = 'grading' ORDER BY "id" DESC LIMIT 1
+              SELECT "provider", "model" FROM "ai_usage" WHERE "learner_id" = ${learner} AND "purpose" = 'grading' AND "work" = ${this.workOf(id)}
+              ORDER BY "id" DESC LIMIT 1
             )`
         : sql`"state" = 'failed', "failure" = ${result.kind}`
     const store = () =>
