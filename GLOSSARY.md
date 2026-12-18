@@ -578,7 +578,8 @@ _Avoid_: score, overall readiness, prediction
 
 **Weekly email**:
 A summary of the week by email, off until the learner switches it on: minutes practised, what was done, readiness per area
-and the next suggested mock exam, never answers or letters. At most one a week; its link switches it off without signing in.
+and the next suggested mock exam, never answers or letters. Only to a confirmed address, at most one a week, the first
+in the week after it is switched on. Its link switches it off without signing in and is meant to last.
 _Avoid_: newsletter, digest, notification
 
 **Exam attempt**:
