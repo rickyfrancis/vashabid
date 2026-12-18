@@ -263,6 +263,20 @@ describe('the plan adapts to readiness (#161)', () => {
     expect([minutesOf(plan, 'hoeren'), minutesOf(plan, 'lesen'), minutesOf(plan, 'speaking'), minutesOf(plan, 'writing')]).toEqual([10, 10, 10, 15])
   })
 
+  test('the plan still fills the minutes: time the areas at B1 do not take goes elsewhere, else as it was', () => {
+    const atB1 = { hoeren: 0, lesen: 0, speaking: 0, writing: 0 }
+    for (const basis of [{ ...everything, cards: 0 }, { ...everything, cards: 0, grammar: null, readingBatch: null, shadowing: false }]) {
+      for (const date of days) {
+        for (const minutes of lengths) {
+          const plain = sum(planDay({ basis, day: date, minutes, shortDay: false }))
+          expect(sum(planDay({ basis: { ...basis, gaps: atB1 }, day: date, minutes, shortDay: false })), `${date} ${minutes}`).toBe(plain)
+          expect(sum(planDay({ basis: { ...basis, gaps: { ...atB1, lesen: 0.4 } }, day: date, minutes, shortDay: false })), `${date} ${minutes}`).toBeGreaterThanOrEqual(plain)
+        }
+      }
+    }
+    expect(sum(planDay({ basis: { ...everything, cards: 0, gaps: atB1 }, day, minutes: 120, shortDay: false }))).toBe(120)
+  })
+
   test('"Leben in Deutschland" keeps its limit of 15 minutes however large its gap, and reviews stay as they are', () => {
     const plan = planDay({ basis: { ...everything, gaps: { lid: 1 }, lid: { first: false } }, day, minutes: 200, shortDay: false })
     expect(minutesOf(plan, 'lid')).toBeLessThanOrEqual(15)

@@ -121,11 +121,14 @@ export function planDay({ basis, day, held = [], minutes, shortDay, shown = [] }
       chosen.push({ href: href!, kind, least, minutes: needed, most })
       free -= needed
     }
-    for (const entry of chosen.sort(handOut(turns, basis.gaps))) {
-      const more = Math.max(0, Math.min(mostOf(entry, basis.gaps) - entry.minutes, free))
+    const give = (entry: { minutes: number }, most: number) => {
+      const more = Math.max(0, Math.min(most - entry.minutes, free))
       entry.minutes += more
       free -= more
     }
+    for (const entry of chosen.sort(handOut(turns, basis.gaps))) give(entry, mostOf(entry, basis.gaps))
+    // What is still free goes to each up to its usual most, the areas at B1 last: the day keeps its minutes.
+    for (const entry of [...chosen].sort((a, b) => Number(gapOf(a.kind, basis.gaps) === 0) - Number(gapOf(b.kind, basis.gaps) === 0))) give(entry, entry.most)
     return chosen
   }
 
