@@ -7,6 +7,7 @@ import { useFormStatus } from 'react-dom'
 
 import { buttonStyles } from '@/components/ui'
 import { FormAlert } from '@/features/auth/auth-form-parts'
+import { SessionEndBoundary } from '@/features/auth/session-end-boundary'
 import { SignupLink, useSignupOpen } from '@/features/auth/signup-link'
 import { addToVocabulary } from './vocabulary-actions'
 import type { VocabularyFormState } from './vocabulary-form-state'
@@ -41,9 +42,18 @@ function SubmitButton({
 
 /**
  * A word page's "Add to my vocabulary" and "I know this word" for a signed-in
- * learner; a visitor is asked to sign up. Nothing on the page is locked.
+ * learner; a visitor is asked to sign up. Nothing on the page is locked. A
+ * session that has ended is said here, and the rest of the page stays.
  */
 export function VocabularyControls({ slug, status }: { slug: string; status: VocabularyStatus }) {
+  return (
+    <SessionEndBoundary part>
+      <Controls slug={slug} status={status} />
+    </SessionEndBoundary>
+  )
+}
+
+function Controls({ slug, status }: { slug: string; status: VocabularyStatus }) {
   const t = useTranslations('Vocabulary')
   const signupOpen = useSignupOpen()
   const [state, formAction] = useActionState(addToVocabulary, { status } as VocabularyFormState)
