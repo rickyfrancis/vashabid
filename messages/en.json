@@ -2294,6 +2294,7 @@
     "intro": "You get each question as in the exam and answer it aloud, without time to prepare. An answer can be up to 2 minutes long. You can record it again before you go on.",
     "unavailable": "Writing down what you say is not available right now, so nothing can be recorded here. You can still practise this task with a partner.",
     "begin": "Start",
+    "practiseAgain": "Practise again",
     "sheet": "The words on your sheet",
     "step": "Question {number, number} of {total, number}",
     "next": "Next question",

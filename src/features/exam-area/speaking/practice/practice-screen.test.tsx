@@ -216,6 +216,27 @@ describe('feedback', () => {
     expect(screen.getByRole('button', { name: 'Say it again' })).toBeInTheDocument()
   })
 
+  test('a finished answer, graded or not, leads to practising the task again (fix 1)', async () => {
+    requests.beginPractice.mockResolvedValue(view({ answer: answer({ id: 4 }) }))
+    for (const finished of [answer({ failure: 'not-allowed', feedback, state: 'failed' }), answer({ feedback, state: 'done' })]) {
+      const { unmount } = open(view({ answer: finished }))
+      expect(screen.getByRole('button', { name: 'Practise again' })).toBeInTheDocument()
+      unmount()
+    }
+    // Not while the grade is on its way, nor without a speech service.
+    for (const shown of [view({ answer: answer({ feedback, state: 'waiting' }) }), view({ answer: answer({ feedback, state: 'done' }), canTranscribe: false })]) {
+      const { unmount } = open(shown)
+      expect(screen.queryByRole('button', { name: 'Practise again' })).toBeNull()
+      unmount()
+    }
+
+    open(view({ answer: answer({ feedback, state: 'done' }) }))
+    click('Practise again')
+    await waitFor(() => expect(requests.beginPractice).toHaveBeenCalledWith(7, 9))
+    expect(await screen.findByRole('button', { name: 'Start recording' })).toBeInTheDocument()
+    expect(screen.queryByText('Feedback')).toBeNull()
+  })
+
   test('the same in Bangla', () => {
     open(view({ answer: answer({ failure: 'not-allowed', feedback, state: 'failed' }) }), { locale: 'bn' })
     expect(screen.getByText('Ich heiße Mia und wohne in Halle.')).toBeInTheDocument()

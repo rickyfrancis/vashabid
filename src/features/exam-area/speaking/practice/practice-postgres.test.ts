@@ -308,6 +308,26 @@ describe.skipIf(!process.env.DATABASE_URL)('speaking practice with recordings (r
       expect((await serviceOf(stranger).progress())['sprechen-1'].answers).toBe(0)
     })
 
+    test('the task can be practised again once an answer is finished, and the first stays as it was (fix 1)', async () => {
+      const service = serviceOf(learner, { features: ['exam'] })
+      const first = await answered(service)
+      // Nothing new while the answer is still open.
+      await service.begin(partOne())
+      expect((await service.open(partOne()))!.answer!.id).toBe(first)
+      expect(await service.handIn(first)).toEqual({ kind: 'handed-in' })
+
+      await service.begin(partOne())
+      const { answer } = (await service.open(partOne()))!
+      expect(answer).toMatchObject({ feedback: null, state: 'draft' })
+      expect(answer!.steps.every(({ recording }) => recording === null)).toBe(true)
+      expect(answer!.id).not.toBe(first)
+      // Asked twice, it is still one new round.
+      await service.begin(partOne())
+      expect((await service.open(partOne()))!.answer!.id).toBe(answer!.id)
+      const { 'sprechen-1': progress } = await service.progress()
+      expect(progress.answers).toBe(1)
+    })
+
     test('with AI: one grading request with the confirmed text only, and points for each criterion', async () => {
       const service = serviceOf(learner)
       await ai.giveConsent(learner, 'fake')

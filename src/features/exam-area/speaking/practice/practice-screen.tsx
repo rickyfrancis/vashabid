@@ -84,7 +84,7 @@ export function SpeakingPractice({ account, createRecorder = () => new BrowserRe
       ) : answer.state === 'draft' ? (
         <Steps account={account} answer={answer} createRecorder={createRecorder} offer={offer} onOffer={setOffer} onView={show} reload={reload} task={task.id} />
       ) : (
-        <Feedback account={account} answer={answer} createRecorder={createRecorder} offer={offer} onOffer={setOffer} onView={show} reload={reload} task={task.id} />
+        <Feedback account={account} answer={answer} canBegin={canTranscribe} createRecorder={createRecorder} offer={offer} onOffer={setOffer} onView={show} reload={reload} task={task.id} />
       )}
     </div>
   )
@@ -226,7 +226,7 @@ function StepCard({ account, answer, createRecorder, onView, reload, step, task 
   )
 }
 
-function Feedback({ account, answer, createRecorder, offer, onOffer, onView, reload, task }: PartProps) {
+function Feedback({ account, answer, canBegin, createRecorder, offer, onOffer, onView, reload, task }: PartProps & { canBegin: boolean }) {
   const t = useTranslations('ExamSpeakingPractice')
   const { feedback } = answer
   // Every reason but these can be asked again.
@@ -261,6 +261,9 @@ function Feedback({ account, answer, createRecorder, offer, onOffer, onView, rel
       {feedback?.grade ? <SpokenGrade arrives grade={feedback.grade} /> : null}
       {feedback?.grade ? <SayItBetter again={feedback.again} answer={answer.id} createRecorder={createRecorder} onSent={reload} /> : null}
       {feedback ? <PlainFeedback feedback={feedback} /> : null}
+      {canBegin && (answer.state === 'done' || answer.state === 'failed') ? (
+        <ActionButton onAct={() => beginPractice(account, task)} onView={onView} variant="secondary">{t('practiseAgain')}</ActionButton>
+      ) : null}
     </div>
   )
 }
