@@ -45,7 +45,20 @@ describe("the site's content security policy", () => {
     expect(policy).toEqual({ ...others, 'media-src': ['https://upload.wikimedia.org', 'https://tatoeba.org', "'self'", 'blob:'] })
   })
 
-  it.each(['/en', '/en/exam', '/en/exam/voice-samples/audio/1', '/exam/voice-samples', '/en/shadowing/more', '/fr/shadowing', '/shadowing', '/en/batches/1/reading'])('plays only the recording hosts on %s', (pathname) => {
+  it.each([
+    '/en/exam/practise/listening/4',
+    '/bn/exam/practise/listening/attempt/12',
+    '/en/exam/practise/dictation',
+    '/bn/exam/practise/dictation/4',
+  ])("lets %s play the site's own listening audio, loaded whole into the page (#146), and nothing more", (pathname) => {
+    const policy = directives(contentSecurityPolicy('site', { development: false, nonce: 'abc', pathname }))
+    const others = directives(contentSecurityPolicy('site', { development: false, nonce: 'abc', pathname: '/en' }))
+
+    expect(policy).toEqual({ ...others, 'media-src': ['https://upload.wikimedia.org', 'https://tatoeba.org', "'self'", 'blob:'] })
+    expect(permissionsPolicy(pathname)).toBe('camera=(), geolocation=(), microphone=()')
+  })
+
+  it.each(['/en', '/en/exam', '/en/exam/practise', '/en/exam/practise/reading/4', '/en/exam/practise/listening/attempt/12/audio', '/exam/practise/listening/4', '/en/exam/voice-samples/audio/1', '/exam/voice-samples', '/en/shadowing/more', '/fr/shadowing', '/shadowing', '/en/batches/1/reading'])('plays only the recording hosts on %s', (pathname) => {
     const policy = directives(contentSecurityPolicy('site', { development: false, nonce: 'abc', pathname }))
 
     expect(policy['media-src']).toEqual(['https://upload.wikimedia.org', 'https://tatoeba.org'])
