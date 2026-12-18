@@ -3028,6 +3028,10 @@ export interface ExamSpeakingAnswer {
   learner: number | User;
   task: number | ExamTask;
   /**
+   * The mock exam the answer was given in (#151); empty for practice.
+   */
+  mock?: (number | null) | ExamAttempt;
+  /**
    * How often the learner has begun this task.
    */
   round: number;
@@ -5162,6 +5166,7 @@ export interface ExamSubmissionsSelect<T extends boolean = true> {
 export interface ExamSpeakingAnswersSelect<T extends boolean = true> {
   learner?: T;
   task?: T;
+  mock?: T;
   round?: T;
   state?: T;
   handedInAt?: T;
