@@ -13,6 +13,7 @@ import { ActionButton } from './action-button'
 import { Checklist } from './checklist'
 import { EXAM_MINUTES } from './letter'
 import { LetterEditor } from './letter-editor'
+import type { PracticeContext } from './correction-practice'
 import { Corrections, LetterGrade, TooShort } from './letter-grade'
 import { NotHandedIn, ReadableLetter } from './letter-texts'
 import { LetterWithoutGrade } from './letter-without-grade'
@@ -88,7 +89,9 @@ export function WritingScreen({ account, offer: firstOffer, view: firstView }: {
 
       {latest?.state === 'draft' ? (
         <LetterEditor {...own} draft={latest} key={latest.id} secondsLeft={second ? null : secondsLeft} task={task}>
-          {second && first ? <FirstVersion first={first} /> : null}
+          {second && first ? (
+            <FirstVersion first={first} practice={{ account, letter: first.id, onView: setPracticeView, practice: first.practice, task: task.id, topics: view.topics }} />
+          ) : null}
         </LetterEditor>
       ) : null}
 
@@ -149,13 +152,13 @@ export function WritingScreen({ account, offer: firstOffer, view: firstView }: {
 }
 
 /** What helps with the second version: what to change first, and all the rest to look up. */
-function FirstVersion({ first }: { first: LetterView }) {
+function FirstVersion({ first, practice }: { first: LetterView; practice: PracticeContext }) {
   const t = useTranslations('ExamWriting')
   const grade = first.grade?.zero === 'too-short' ? null : first.grade
   return (
     <>
       <p className="leading-7 text-muted">{t('write.introSecond')}</p>
-      {grade ? grade.corrections.length > 0 && <Corrections corrections={grade.corrections} /> : <Checklist />}
+      {grade ? grade.corrections.length > 0 && <Corrections corrections={grade.corrections} practice={practice} /> : <Checklist />}
       <Foldable title={t(grade ? 'second.firstAndGrade' : 'second.firstOnly')}>
         <ReadableLetter letter={first} />
         {grade ? <LetterGrade grade={grade} /> : null}

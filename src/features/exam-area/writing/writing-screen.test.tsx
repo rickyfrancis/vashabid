@@ -578,6 +578,19 @@ describe('a correction to practise (#147)', () => {
     expect(actions.practiseCorrection).toHaveBeenLastCalledWith(5, 9, 3, 1, null)
   })
 
+  test('can be practised beside the second version, whose text stays as it is typed', async () => {
+    const first = letter({ grade: grade({ corrections: [correction(1)] }), practice: [{ card: false, choosable: false, topic: nebensaetze }], state: 'done', text })
+    const second = letter({ id: 4, text, version: 2 })
+    await show({ first, mode: 'practice', second, topics })
+    fireEvent.change(screen.getByRole('textbox', { name: 'Your letter' }), { target: { value: `${text} Neu.` } })
+    actions.practiseCorrection.mockResolvedValue({ ...empty, first: { ...first, practice: [{ card: true, choosable: false, topic: nebensaetze }] }, mode: 'practice', second, topics })
+    fireEvent.click(within(item(1)).getByRole('button', { name: 'Practise this' }))
+    await pass()
+    expect(actions.practiseCorrection).toHaveBeenCalledWith(5, 9, 3, 0, null)
+    expect(within(item(1)).getByText('In your review')).toBeVisible()
+    expect(screen.getByRole('textbox', { name: 'Your letter' })).toHaveValue(`${text} Neu.`)
+  })
+
   test('is there in Bangla too', async () => {
     await show(graded([{ card: true, choosable: false, topic: nebensaetze }, { card: false, choosable: true, topic: null }]), undefined, 'bn')
     expect(within(item(1)).getByRole('button', { name: 'ফিরিয়ে নিন' })).toBeVisible()
