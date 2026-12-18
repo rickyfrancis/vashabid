@@ -352,4 +352,20 @@ describe.skipIf(!process.env.DATABASE_URL)('mock exams (real Postgres)', () => {
     await takeWritten(service, again, later(now, minutes(200)), 0)
     expect(resultOf(await service.view(again, later(now, minutes(210))))).toMatchObject({ attemptNumber: 2 })
   })
+
+  test('the results list closed mocks, the newest first, with their points; an open one is not listed', async () => {
+    const { now, service } = await fresh()
+    const first = await begin(service, now)
+    await takeWritten(service, first, now, 0)
+    await service.typePoints(first, 'sprechen', 80)
+    const second = await begin(service, later(now, minutes(200)))
+
+    expect(await service.results(later(now, minutes(201)))).toEqual([
+      expect.objectContaining({ attemptNumber: 1, form: { number: 1, title: expect.any(String) }, id: first, isWhole: true, points: expect.objectContaining({ sprechen: 80 }) }),
+    ])
+    await takeWritten(service, second, later(now, minutes(200)), 0)
+    const listed = await service.results(later(now, minutes(400)))
+    expect(listed.map(({ attemptNumber, id }) => [id, attemptNumber])).toEqual([[second, 2], [first, 1]])
+    expect(listed[1].result?.areas.sprechen).toMatchObject({ level: 'B1', points: 80 })
+  })
 })

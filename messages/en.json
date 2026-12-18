@@ -1749,7 +1749,17 @@
       "firstTryIntro": "Only tasks you had never seen before count, so the number is honest. A repetition changes nothing here.",
       "listeningFirstTryTitle": "Listening: right at first try",
       "firstTry": "{right, number} of {total, number} right",
-      "notEnough": "not enough yet"
+      "notEnough": "not enough yet",
+      "mock": "Mock exam",
+      "repetition": "Repetition",
+      "hoerenLesenOnly": "A shortened form: Hören and Lesen {points, number} of {max, number} points, no level.",
+      "mockResult": "Result and answers: {name}",
+      "overTimeTitle": "Points over time",
+      "overTimeIntro": "Each dot is a practice exam; the dashed lines are the points needed for A2 and B1. A hollow dot is a form taken again: only the first time shows how ready you are.",
+      "passLines": "A2 from {a2, number} points, B1 from {b1, number} points.",
+      "overTimeTable": "As a table",
+      "exam": "Practice exam",
+      "pointsTitle": "Points"
     }
   },
   "ExamSpeaking": {

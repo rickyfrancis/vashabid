@@ -115,6 +115,9 @@ export interface MockResultView {
   sprechen: null | number
 }
 
+/** A closed mock as the results list it. */
+export type MockListed = Pick<MockResultView, 'attemptNumber' | 'day' | 'form' | 'id' | 'isWhole' | 'points' | 'result'>
+
 export type MockView = { kind: 'result'; result: MockResultView } | ({ kind: 'section' } & MockSectionView)
 
 export type { MockSection }

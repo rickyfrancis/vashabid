@@ -22,7 +22,7 @@ import { mockClock } from './clock.server'
 import { proofOf } from './proof'
 import { PayloadMocks, type SectionEnd, type StoredMock } from './repository'
 import { cleanMockChanges, hoerenRun, isWholeForm, mockSections, nextSection, numberedItems, sectionMs, sectionOf, type MockSection, type NumberedItem } from './rules'
-import type { MockFormListing, MockItem, MockLetterTask, MockResultView, MockSectionView, MockTask, MockView, SchreibenScore, Unavailable } from './types'
+import type { MockFormListing, MockItem, MockLetterTask, MockListed, MockResultView, MockSectionView, MockTask, MockView, SchreibenScore, Unavailable } from './types'
 
 type Learner = Pick<SessionUser, 'accountStatus' | 'features' | 'id'> | { features: SessionUser['features']; id: number }
 
@@ -201,6 +201,18 @@ export class MockService {
   }
 
   /** The form by its number, as a mock may take it; or why it can't. */
+  /** The closed mocks, the newest first, for the results beside the exams on paper. Without the items. */
+  async results(now = new Date()): Promise<MockListed[]> {
+    const closed = (await this.catchUpAll(now)).filter(({ finishedAt }) => finishedAt !== null)
+    closed.sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime() || b.id - a.id)
+    const listed = await Promise.all(closed.map((mock) => this.result(mock)))
+    return listed.flatMap((each) => {
+      if (!each) return []
+      const { attemptNumber, day, form, id, isWhole, points, result } = each
+      return [{ attemptNumber, day, form, id, isWhole, points, result }]
+    })
+  }
+
   private async form(number: number): Promise<MockForm | { kind: Unavailable }> {
     const found = await this.exam.getForm(number, { excerpt: this.clock.shortForms })
     if (!found || found.kind === 'incomplete') return { kind: 'incomplete' }
