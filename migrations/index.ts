@@ -56,6 +56,7 @@ import * as migration_20261218_025607_issue_147_phrase_and_mistake_cards from '.
 import * as migration_20261218_050404_issue_146_listening_practice from './20261218_050404_issue_146_listening_practice';
 import * as migration_20261218_070934_issue_149_speaking_practice from './20261218_070934_issue_149_speaking_practice';
 import * as migration_20261218_090149_issue_152_leben_in_deutschland from './20261218_090149_issue_152_leben_in_deutschland';
+import * as migration_20261218_142418_issue_157_handwritten_letters from './20261218_142418_issue_157_handwritten_letters';
 
 export const migrations = [
   {
@@ -346,6 +347,11 @@ export const migrations = [
   {
     up: migration_20261218_090149_issue_152_leben_in_deutschland.up,
     down: migration_20261218_090149_issue_152_leben_in_deutschland.down,
-    name: '20261218_090149_issue_152_leben_in_deutschland'
+    name: '20261218_090149_issue_152_leben_in_deutschland',
+  },
+  {
+    up: migration_20261218_142418_issue_157_handwritten_letters.up,
+    down: migration_20261218_142418_issue_157_handwritten_letters.down,
+    name: '20261218_142418_issue_157_handwritten_letters'
   },
 ];
