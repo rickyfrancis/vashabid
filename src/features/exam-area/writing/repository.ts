@@ -162,7 +162,7 @@ export async function findLetterTasks(payload: Payload): Promise<ListedLetterTas
   return docs.map(({ id, lifecycleStatus, topic }) => ({ id, isRetired: lifecycleStatus !== 'active', topic }))
 }
 
-/** The published A2 and B1 grammar topics, in the grammar path's order: what a correction of a letter can be about (#147). */
+/** The published and not retired A2 and B1 grammar topics, in the grammar path's order: what a correction of a letter can be about (#147). */
 export async function findTopicChoices(payload: Payload): Promise<TopicChoice[]> {
   const { docs } = await payload.find({
     collection: 'grammar-topics',
@@ -171,7 +171,7 @@ export async function findTopicChoices(payload: Payload): Promise<TopicChoice[]>
     pagination: false,
     select: { cefrLevel: true, name: true, slug: true },
     sort: ['order', 'id'],
-    where: { and: [{ _status: { equals: 'published' } }, { cefrLevel: { in: ['A2', 'B1'] } }] },
+    where: { and: [{ _status: { equals: 'published' } }, { lifecycleStatus: { equals: 'active' } }, { cefrLevel: { in: ['A2', 'B1'] } }] },
   })
   return docs.map(({ cefrLevel, id, name, slug }) => ({ id, key: slug, level: cefrLevel, name }))
 }

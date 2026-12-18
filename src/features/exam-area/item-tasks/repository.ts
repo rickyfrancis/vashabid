@@ -16,7 +16,7 @@ import type { ListedItemTask } from './types'
 export class ItemTaskRepository {
   constructor(private readonly payload = getPayloadClient) {}
 
-  /** The published grammar topics with these Wörter ids (#147), for the links of checked items. */
+  /** The published and not retired grammar topics with these Wörter ids (#147), for the links of checked items. */
   async findGrammarTopics(keys: readonly string[]): Promise<Map<string, { name: string; slug: string }>> {
     if (keys.length === 0) return new Map()
     const { docs } = await (await this.payload()).find({
@@ -25,7 +25,7 @@ export class ItemTaskRepository {
       overrideAccess: true,
       pagination: false,
       select: { importKey: true, name: true, slug: true },
-      where: { and: [{ importKey: { in: [...keys] } }, { _status: { equals: 'published' } }] },
+      where: { and: [{ importKey: { in: [...keys] } }, { _status: { equals: 'published' } }, { lifecycleStatus: { equals: 'active' } }] },
     })
     return new Map(docs.flatMap(({ importKey, name, slug }) => (importKey ? [[importKey, { name, slug }]] : [])))
   }

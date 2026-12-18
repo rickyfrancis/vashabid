@@ -116,7 +116,7 @@ describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postg
       })
     })
 
-    test('a checked item that names a published grammar topic links to it (#147)', async () => {
+    test('a checked item that names a published grammar topic links to it, while it is not retired (#147)', async () => {
       const words = { detail: 0, format: 0, mode: 'normal', style: '', text: 'Erklärt.', type: 'text', version: 1 }
       const explained = { root: { children: [{ children: [words], direction: null, format: '', indent: 0, type: 'paragraph', version: 1 }], direction: null, format: '', indent: 0, type: 'root', version: 1 } }
       const topic = (importKey: string, slug: string, published: boolean) =>
@@ -125,7 +125,7 @@ describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postg
           data: { _status: published ? 'published' : 'draft', cefrLevel: 'B1', english: { explanations: [{ explanation: explained }] }, englishTitle: slug, importKey, lifecycleStatus: 'active', name: 'Nebensätze', order: 1, slug, summary: 'Erklärt.' } as never,
           draft: !published,
         })
-      await topic('subordinate-clauses', 'nebensaetze', true)
+      const linked = await topic('subordinate-clauses', 'nebensaetze', true)
       await topic('perfekt-haben', 'perfekt-mit-haben', false)
 
       const service = serviceOf(learner)
@@ -143,6 +143,12 @@ describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postg
         { name: 'Nebensätze', slug: 'nebensaetze' },
         null,
       ])
+
+      // Published but retired: learners no longer read it, so nothing links to it.
+      await payload.update({ collection: 'grammar-topics', data: { lifecycleStatus: 'archived' } as never, id: linked.id, overrideAccess: true })
+      const later = await service.attempt(id, morning)
+      if (later?.kind !== 'finished') throw new Error('not finished')
+      expect(Object.values(later.checked).map(({ topic }) => topic)).toEqual([null, null, null, null, null, null])
     })
 
     test('of two windows the answer given last counts, in whatever order they arrive', async () => {

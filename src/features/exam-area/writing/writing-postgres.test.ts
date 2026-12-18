@@ -595,10 +595,12 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
     const explained = { root: { children: [{ children: [words], direction: null, format: '', indent: 0, type: 'paragraph', version: 1 }], direction: null, format: '', indent: 0, type: 'root', version: 1 } }
 
     beforeAll(async () => {
-      for (const [order, [slug, name, cefrLevel]] of [['subordinate-clauses', 'Nebensätze', 'B1'], ['word-order', 'Satzstellung', 'A2'], ['alphabet', 'Das Alphabet', 'A1']].entries()) {
+      // The dative is published but retired: learners no longer read it.
+      const made = [['subordinate-clauses', 'Nebensätze', 'B1', 'active'], ['word-order', 'Satzstellung', 'A2', 'active'], ['alphabet', 'Das Alphabet', 'A1', 'active'], ['dative', 'Der Dativ', 'A2', 'archived']]
+      for (const [order, [slug, name, cefrLevel, lifecycleStatus]] of made.entries()) {
         const { id } = await payload.create({
           collection: 'grammar-topics',
-          data: { _status: 'published', cefrLevel, english: { explanations: [{ explanation: explained }] }, englishTitle: slug, lifecycleStatus: 'active', name, order, slug, summary: 'Erklärt.' } as never,
+          data: { _status: 'published', cefrLevel, english: { explanations: [{ explanation: explained }] }, englishTitle: slug, lifecycleStatus, name, order, slug, summary: 'Erklärt.' } as never,
           draft: false,
         })
         topicIds[slug] = id
@@ -695,6 +697,24 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
         choosable: false,
         topic: { id: topicIds['word-order'], name: 'Satzstellung', slug: 'word-order' },
       })
+    })
+
+    test('a retired topic is not sent to the AI, offered, named or chosen', async () => {
+      answering(['dative', 'dative'])
+      const service = serviceOf(learner)
+      const id = await handedIn(service)
+      await runner().work()
+
+      expect(provider.last?.purpose).toBe('explanation')
+      expect(JSON.stringify(provider.last?.messages)).not.toContain('dative')
+      const { first, topics } = await opened(service)
+      expect(topics.map(({ name }) => name)).toEqual(['Nebensätze', 'Satzstellung'])
+      expect(first!.practice).toEqual([
+        { card: false, choosable: true, topic: null },
+        { card: false, choosable: true, topic: null },
+      ])
+      await service.practise(id, 0, topicIds.dative)
+      expect((await cards())[0].mistake!.topic).toBeNull()
     })
 
     test('a card stays when the letter is written again', async () => {
