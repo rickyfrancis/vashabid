@@ -924,7 +924,14 @@
     "visitorTitle": "Review needs an account",
     "visitorPrompt": "Sign up to review the words you learn, each scheduled to come back at the right time.",
     "visitorPromptClosed": "Sign in to review the words you learn, each scheduled to come back at the right time.",
-    "signup": "Sign up"
+    "signup": "Sign up",
+    "newPhraseCards": "{count, plural, one {# new phrase card} other {# new phrase cards}}",
+    "askPhrase": "Say it in German",
+    "phraseExample": "Example",
+    "askMistake": "Write it correctly",
+    "mistakeYours": "You wrote",
+    "mistakeBetter": "Better",
+    "grammarTopic": "Grammar: <topic>{name}</topic>"
   },
   "GrammarPath": {
     "markLabel": "On your grammar path",
@@ -2178,5 +2185,27 @@
       "againHint": "Some days have gone by: see whether you know it now. With explanations, without a clock."
     },
     "comesBack": "What was wrong comes back under Practise in a few days."
+  },
+  "ExamPhrases": {
+    "purposes": {
+      "open-letter": "Begin a letter",
+      "close-letter": "End a letter",
+      "complain": "Complain",
+      "apologise": "Apologise",
+      "ask-information": "Ask for information",
+      "ask-back": "Ask when you have not understood",
+      "appointment": "Ask for an appointment",
+      "suggest": "Make a suggestion",
+      "agree": "Agree",
+      "disagree": "Disagree",
+      "refuse": "Say no",
+      "give-reason": "Give a reason",
+      "describe-photo": "Describe a photo"
+    },
+    "registers": {
+      "formal": "Formal (Sie)",
+      "informal": "Informal (du)",
+      "both": "Formal or informal"
+    }
   }
 }

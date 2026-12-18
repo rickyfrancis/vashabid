@@ -20,7 +20,8 @@ import { TodayService, type DaySource } from './today-service'
 import { writingServiceFor } from './writing/service'
 
 /** Everything a review brings, as the review page counts it. */
-const cardsIn = ({ dueCards, newCollocationCards = 0, newFormCards = 0, newWords }: ReviewPreview) => dueCards + newWords + newCollocationCards + newFormCards
+const cardsIn = ({ dueCards, newCollocationCards = 0, newFormCards = 0, newPhraseCards = 0, newWords }: ReviewPreview) =>
+  dueCards + newWords + newCollocationCards + newFormCards + newPhraseCards
 
 /** The cards of a whole day. */
 export async function cardsUntilTheEndOf(day: string): Promise<number> {

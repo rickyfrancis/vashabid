@@ -18,7 +18,7 @@ import { PatternCardAnswer, PatternCardField, PatternCardPrompt } from './patter
 import { RetiredWordsNotice } from './retired-words-notice'
 import type { RetiredWordView } from './retired-words-service'
 import { answerReviewCard, checkFormCard, startReview } from './review-actions'
-import type { ReviewCardView } from './review-view-model'
+import type { MistakeCardView, PhraseCardView, ReviewCardView } from './review-view-model'
 import { reviewRatings, type ReviewRating } from './scheduler'
 
 export interface ReviewPreviewCounts {
@@ -27,6 +27,8 @@ export interface ReviewPreviewCounts {
   newCollocationCards?: number
   /** With form cards on (#93): the new ones a session would bring today. */
   newFormCards?: number
+  /** With the exam area (#147): new phrase cards today. */
+  newPhraseCards?: number
   newWords: number
 }
 
@@ -122,6 +124,18 @@ function Prompt({ card, id, revealed }: { card: ReviewCardView; id: string; reve
     )
   }
 
+  if (card.cardType === 'phrase') return <PhrasePrompt card={card} />
+  if (card.cardType === 'mistake') {
+    return (
+      <>
+        <p className="text-sm font-semibold text-muted">{t('askMistake')}</p>
+        <p className="mt-1 text-sm text-muted">{t('mistakeYours')}</p>
+        <p className="mt-1 break-words font-display text-3xl font-semibold tracking-tight text-foreground">
+          <German>{card.passage}</German>
+        </p>
+      </>
+    )
+  }
   if (card.cardType === 'present-forms') return <FormCardPrompt card={card} />
   if (card.cardType === 'pattern') return <PatternCardPrompt card={card} id={id} />
 
@@ -158,8 +172,72 @@ function Prompt({ card, id, revealed }: { card: ReviewCardView; id: string; reve
   )
 }
 
+/** A phrase card's front (#147): what the phrase is for and to whom, in the interface's language, with its English. */
+function PhrasePrompt({ card }: { card: PhraseCardView }) {
+  const t = useTranslations('Review')
+  const phrases = useTranslations('ExamPhrases')
+  return (
+    <>
+      <p className="text-sm font-semibold text-muted">{t('askPhrase')}</p>
+      <p className="mt-3 font-display text-2xl font-semibold text-foreground">{phrases(`purposes.${card.purpose}`)}</p>
+      <p className="mt-1 text-sm font-semibold text-muted">{phrases(`registers.${card.register}`)}</p>
+      <p className="mt-3 text-lg leading-8 text-foreground" lang="en">
+        {card.english}
+      </p>
+    </>
+  )
+}
+
+/** The back of a phrase or mistake card (#147): no word page, no memory hook. */
+function ExamCardAnswer({ card }: { card: MistakeCardView | PhraseCardView }) {
+  const t = useTranslations('Review')
+  const phrases = useTranslations('ExamPhrases')
+  return (
+    <section aria-label={t('answer')} className="mt-6 space-y-3 border-t border-border pt-6" data-testid="review-answer">
+      {card.cardType === 'phrase' ? (
+        <>
+          <p className="break-words text-2xl font-semibold text-foreground">
+            <German>{card.german}</German>
+          </p>
+          <p className="text-sm font-semibold text-muted">{phrases(`registers.${card.register}`)}</p>
+          <div>
+            <p className="text-sm text-muted">{t('phraseExample')}</p>
+            <p className="break-words text-lg leading-8 text-foreground">
+              <German>{card.example}</German>
+            </p>
+          </div>
+        </>
+      ) : (
+        <>
+          <div>
+            <p className="text-sm text-muted">{t('mistakeBetter')}</p>
+            <p className="break-words text-2xl font-semibold text-foreground">
+              <German>{card.better}</German>
+            </p>
+          </div>
+          <p className="leading-7 text-foreground" lang="en">
+            {card.why.english}
+          </p>
+          <p className="leading-7 text-muted" lang="de">
+            {card.why.german}
+          </p>
+          {card.topic ? (
+            <Link
+              className="inline-block text-sm font-semibold text-foreground underline underline-offset-4"
+              href={`/grammar/${card.topic.slug}#exercises`}
+            >
+              {t.rich('grammarTopic', { name: card.topic.name, topic: (chunks) => <German>{chunks}</German> })}
+            </Link>
+          ) : null}
+        </>
+      )}
+    </section>
+  )
+}
+
 function Answer({ card }: { card: Exclude<ReviewCardView, TypedCardView> }) {
   const t = useTranslations('Review')
+  if (card.cardType === 'phrase' || card.cardType === 'mistake') return <ExamCardAnswer card={card} />
   const row = (label: string, value: string) => (
     <div className="flex flex-wrap gap-x-3" key={label}>
       <dt className="min-w-24 text-sm font-semibold text-muted">{label}</dt>
@@ -375,7 +453,7 @@ function ReviewScreen({ preview }: { preview: ReviewPreviewCounts }) {
   }, [goOn, rate, reveal, screen])
 
   if (screen.kind === 'overview') {
-    const nothing = preview.dueCards === 0 && preview.newWords === 0 && !preview.newCollocationCards && !preview.newFormCards
+    const nothing = preview.dueCards === 0 && preview.newWords === 0 && !preview.newCollocationCards && !preview.newFormCards && !preview.newPhraseCards
     return (
       <Card className="mt-8 p-6 sm:p-8">
         {nothing ? (
@@ -388,6 +466,7 @@ function ReviewScreen({ preview }: { preview: ReviewPreviewCounts }) {
                 ? null
                 : ` · ${t('newCollocationCards', { count: preview.newCollocationCards })}`}
               {preview.newFormCards === undefined ? null : ` · ${t('newFormCards', { count: preview.newFormCards })}`}
+              {preview.newPhraseCards === undefined ? null : ` · ${t('newPhraseCards', { count: preview.newPhraseCards })}`}
             </p>
             <Button className="mt-6" disabled={screen.starting} onClick={() => void start()} size="lg">
               {screen.starting ? t('starting') : t('start')}
