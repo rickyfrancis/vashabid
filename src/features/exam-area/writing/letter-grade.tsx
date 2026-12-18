@@ -84,6 +84,7 @@ export function Corrections({ corrections, practice }: { corrections: Grade['cor
   const t = useTranslations('ExamWriting.corrections')
   const [all, setAll] = useState(false)
   const shown = all ? corrections : corrections.slice(0, FIRST)
+  const quoteId = useId()
   return (
     <section className="space-y-3">
       <h2 className="font-display text-2xl font-semibold text-foreground">{t('title')}</h2>
@@ -92,11 +93,11 @@ export function Corrections({ corrections, practice }: { corrections: Grade['cor
         {shown.map(({ better, quote, why }, index) => (
           <li className="space-y-1 rounded-2xl border border-border bg-surface p-4" key={index}>
             <p className="text-sm text-muted">{t('yours')}</p>
-            <p className="break-words text-lg leading-7" lang="de">{quote}</p>
+            <p className="break-words text-lg leading-7" id={`${quoteId}-${index}`} lang="de">{quote}</p>
             <p className="text-sm text-muted">{t('better')}</p>
             <p className="break-words text-lg font-semibold leading-7 text-foreground" lang="de">{better}</p>
             <Explained {...why} />
-            {practice ? <CorrectionPracticeControls context={practice} index={index} /> : null}
+            {practice ? <CorrectionPracticeControls context={practice} describedBy={`${quoteId}-${index}`} index={index} /> : null}
           </li>
         ))}
       </ol>

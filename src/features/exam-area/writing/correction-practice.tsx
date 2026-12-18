@@ -23,9 +23,10 @@ export interface PracticeContext {
 
 /**
  * "Practise this", and once it is a card, "Take back" in the same place, so that the focus stays. Without a topic from
- * the AI the learner may choose one; for a card that is sent at once.
+ * the AI the learner may choose one; for a card that is sent at once. Each control is described by its correction's
+ * passage (`describedBy`), as there is one of each for every correction.
  */
-export function CorrectionPracticeControls({ context, index }: { context: PracticeContext; index: number }) {
+export function CorrectionPracticeControls({ context, describedBy, index }: { context: PracticeContext; describedBy: string; index: number }) {
   const t = useTranslations('ExamWriting.practice')
   const choiceId = useId()
   const { account, letter, onView, task, topics } = context
@@ -63,6 +64,7 @@ export function CorrectionPracticeControls({ context, index }: { context: Practi
         <div>
           <label className="mb-1 block text-sm font-semibold text-foreground" htmlFor={choiceId}>{t('choose')}</label>
           <select
+            aria-describedby={describedBy}
             className="min-h-11 w-full max-w-sm rounded-xl border border-border bg-surface px-3 text-foreground"
             disabled={state === 'busy'}
             id={choiceId}
@@ -78,7 +80,7 @@ export function CorrectionPracticeControls({ context, index }: { context: Practi
       ) : null}
       <div className="flex flex-wrap items-center gap-3">
         {/* Not disabled while busy: a browser takes the focus from a disabled button. */}
-        <Button aria-disabled={state === 'busy'} onClick={toggle} size="sm" variant={practice.card ? 'ghost' : 'secondary'}>
+        <Button aria-describedby={describedBy} aria-disabled={state === 'busy'} onClick={toggle} size="sm" variant={practice.card ? 'ghost' : 'secondary'}>
           {t(practice.card ? 'takeBack' : 'practise')}
         </Button>
         <p className="flex items-center gap-1 text-sm font-semibold text-success" role="status">

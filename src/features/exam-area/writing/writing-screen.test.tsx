@@ -554,6 +554,13 @@ describe('a correction to practise (#147)', () => {
     expect(first.getByRole('button', { name: 'Practise this' })).toHaveFocus()
   })
 
+  test('each button and topic choice is described by the passage of its own correction', async () => {
+    await show(graded([{ card: false, choosable: false, topic: nebensaetze }, { card: true, choosable: true, topic: null }]))
+    expect(within(item(1)).getByRole('button', { name: 'Practise this' })).toHaveAccessibleDescription('falsch 1')
+    expect(within(item(2)).getByRole('button', { name: 'Take back' })).toHaveAccessibleDescription('falsch 2')
+    expect(within(item(2)).getByRole('combobox', { name: 'Grammar topic (optional)' })).toHaveAccessibleDescription('falsch 2')
+  })
+
   test('keeps its focus while the tap is on its way: a browser takes it from a disabled button', async () => {
     await show(graded([{ card: false, choosable: false, topic: nebensaetze }, { card: false, choosable: true, topic: null }]))
     let answer: (view: WritingView) => void = () => {}
