@@ -355,6 +355,29 @@ describe.skipIf(!process.env.DATABASE_URL)('speaking practice with recordings (r
       return id
     }
 
+    test('of very few words: without AI the plain feedback, with AI too short under 10 words, and graded from 10 (fix 1)', async () => {
+      const few = ['Ich heiße Ada.', 'Am Fluss.', 'Reis.']
+      // 6 words, without AI: what was said, not a grade of 0 points.
+      const plain = serviceOf(learner, { features: ['exam'] })
+      expect(await plain.handIn(await answered(plain, few))).toEqual({ kind: 'handed-in' })
+      expect((await plain.open(partOne()))!.answer).toMatchObject({ failure: 'not-allowed', feedback: { grade: null }, state: 'failed' })
+
+      const withAi = async (texts: string[], name: string) => {
+        const speaker = await createAccount(payload, `${name} ${number}`, { features: ['ai', 'exam'] })
+        await ai.giveConsent(speaker, 'fake')
+        const service = serviceOf(speaker)
+        expect(await service.handIn(await answered(service, texts))).toEqual({ kind: 'handed-in' })
+        return (await service.open(partOne()))!.answer!
+      }
+      // 9 words: too few to ask anybody.
+      expect(await withAi(['Ich heiße Ada.', 'Ich fahre gern Rad.', 'Reis.'], 'Nine Words')).toMatchObject({ feedback: { grade: { zero: 'too-short' } }, state: 'done' })
+      // 10 words: asked.
+      const asked = await withAi(['Ich heiße Ada.', 'Ich fahre gern Rad.', 'Reis mit Bohnen.'], 'Ten Words')
+      expect(asked.state).toBe('waiting')
+      // Graded by nobody here: the tests after this one grade their own.
+      await run(sql`UPDATE "exam_speaking_answers" SET "state" = 'failed', "failure" = 'failed' WHERE "id" = ${asked.id}`)
+    })
+
     test('can not be asked for before every transcript is confirmed', async () => {
       const service = serviceOf(learner)
       const { id } = await begun(service)

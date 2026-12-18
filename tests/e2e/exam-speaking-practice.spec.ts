@@ -139,7 +139,7 @@ test.describe('speaking alone', () => {
     await expect(page).toHaveURL(new RegExp(`/en/exam/practise/speaking/${id}/record$`))
     await page.getByRole('button', { name: 'Start' }).click()
 
-    // Twenty words at least, or nobody is asked.
+    // Ten words at least over the task, or nobody is asked; and a little more than the speech recognition heard.
     await answer(page, 1, ' Auf dem Bild sieht man einen Markt mit viel Obst.')
     await page.getByRole('button', { name: 'Next question' }).click()
     await answer(page, 2, ' Ich kaufe am Samstag auf dem Markt ein.')

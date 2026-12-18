@@ -17,12 +17,12 @@ import { speech as sharedSpeech, type SpeechToText } from '@/lib/speech'
 import { SpeakingTaskRepository } from '../repository'
 import { speakingFiles } from './files'
 import { SpokenAnswerRepository, type SpokenAnswer, type StoredRecording } from './repository'
-import { isRecordedPart, MAX_STEP_SECONDS, SOUND_DAYS, stepsOf, type RecordedPart, type Step } from './steps'
+import { isRecordedPart, MAX_STEP_SECONDS, MIN_SPOKEN_WORDS, SOUND_DAYS, stepsOf, type RecordedPart, type Step } from './steps'
 
 export { SOUND_DAYS }
 import { transcriptionRunner } from './transcriber'
 import { storable } from '../../writing/letter'
-import { countWords, MIN_WORDS } from '../../writing/letter'
+import { countWords } from '../../writing/letter'
 import { GradingRunner } from '../../writing/runner'
 import type { GradingFailure } from '../../writing/states'
 import { difference } from './difference'
@@ -180,8 +180,13 @@ export class SpeakingPracticeService {
     if (!found || confirmed.length < found.steps.length) return { kind: 'not-ready' }
 
     const words = countWords(confirmed.map(({ text }) => text ?? '').join(' '))
-    const failure = words < MIN_WORDS ? null : await this.obstacle()
-    const next = words < MIN_WORDS ? { state: 'done' as const, verdict: tooShortVerdict } : failure ? { failure, state: 'failed' as const } : { state: 'waiting' as const }
+    // Without AI the plain feedback shows, however short; with it, too few words are not sent (fix 1).
+    const failure = await this.obstacle()
+    const next = failure
+      ? { failure, state: 'failed' as const }
+      : words < MIN_SPOKEN_WORDS
+        ? { state: 'done' as const, verdict: tooShortVerdict }
+        : { state: 'waiting' as const }
     if (await this.answers.handIn(answer.id, next)) {
       if (next.state === 'waiting') this.gradeSoon()
       return { kind: 'handed-in' }
