@@ -450,6 +450,14 @@ pnpm import:exam <folder>   # checks, then imports; run it again after every cha
 
 The seed loads a small invented example. The first real import retires it, and later seeds leave it retired.
 
+The exam word list is private too. It comes from one file, described in [`docs/exam-word-list.md`](docs/exam-word-list.md);
+the import reports the missing words, which come in later through the Wörter import (import the list again afterwards):
+
+```bash
+pnpm exam-words:check <file>    # finds mistakes; needs no database
+pnpm import:exam-words <file>   # checks, then imports
+```
+
 The AI's grades of letters are compared with known ratings by `pnpm exam:calibrate <folder>`:
 [`docs/exam-calibration.md`](docs/exam-calibration.md).
 
