@@ -22,6 +22,19 @@ export class PayloadExamPhrases implements ExamPhrasesPort {
     })
     return docs.map(({ id, purpose }) => ({ id, purpose }))
   }
+
+  async findPhrase(id: number): Promise<ListedExamPhrase | null> {
+    const { docs } = await (await this.payload()).find({
+      collection: 'exam-phrases',
+      depth: 0,
+      limit: 1,
+      overrideAccess: true,
+      pagination: false,
+      select: { purpose: true },
+      where: { and: [{ id: { equals: id } }, { _status: { equals: 'published' } }, { lifecycleStatus: { equals: 'active' } }] },
+    })
+    return docs[0] ? { id: docs[0].id, purpose: docs[0].purpose } : null
+  }
 }
 
 /**

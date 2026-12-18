@@ -148,6 +148,8 @@ interface ExtraCardsToday {
   /** The exam area's options (#147), for an account with it; its phrase and mistake cards come up only then. */
   exam: ExamCardOptions | null
   form: LimitedCards
+  /** The exam phrases given to the learner whose purpose is on (#147), by id: read once, when first asked for. */
+  givenPhrases: () => Promise<ReadonlyMap<string, ListedExamPhrase>>
   phrase: LimitedCards
   wordLearner: Learner
 }
@@ -252,7 +254,8 @@ export class ReviewEngine {
    */
   async start(learner: Learner, now: Date): Promise<ReviewSession> {
     const words = new VocabularyPatternWords(this.ports.patternNouns, this.ports.patternAdjectives)
-    let extra = await this.extraCardsOf(learner, now)
+    const givenPhrases = this.phrasesOnce(learner)
+    let extra = await this.extraCardsOf(learner, now, givenPhrases)
     let before = await this.learning.load(extra.wordLearner)
     // Collocation cards (#88), form cards (#93) and pattern cards (#94) take their slots of the
     // daily new-word limit first, so the batch path, which always fills the
@@ -260,7 +263,7 @@ export class ReviewEngine {
     const made = await this.nextExtraCards(learner, before, extra, words, now)
     if (made.length > 0) {
       await this.ports.cards.addMany(learner.id, made)
-      extra = await this.extraCardsOf(learner, now)
+      extra = await this.extraCardsOf(learner, now, givenPhrases)
       before = await this.learning.load(extra.wordLearner)
     }
     const introducing = before
@@ -370,7 +373,7 @@ export class ReviewEngine {
       this.availablePairs(due.filter((card) => card.cardType === 'collocation')),
       this.availableVerbs(due.filter((card) => card.cardType === 'present-forms')),
       this.patternWordsFor(due, state, vocabularyWords),
-      due.some((card) => card.cardType === 'phrase') ? this.givenPhrases(extra.exam) : new Map<string, ListedExamPhrase>(),
+      due.some((card) => card.cardType === 'phrase') ? extra.givenPhrases() : new Map<string, ListedExamPhrase>(),
     ])
     return due.filter((card) => {
       if (card.cardType === 'phrase') return phrases.has(String(card.wordId))
@@ -444,10 +447,22 @@ export class ReviewEngine {
   }
 
   /** The exam phrases given to learners (#147) whose purpose the learner has on, by id. */
-  private async givenPhrases(exam: ExamCardOptions | null): Promise<ReadonlyMap<string, ListedExamPhrase>> {
+  private async readGivenPhrases(exam: ExamCardOptions | null): Promise<ReadonlyMap<string, ListedExamPhrase>> {
     if (!exam || !this.ports.examPhrases) return new Map()
     const phrases = await this.ports.examPhrases.findPhrases()
     return new Map(phrases.filter((phrase) => !exam.purposesOff.includes(phrase.purpose)).map((phrase) => [String(phrase.id), phrase]))
+  }
+
+  /** The exam phrases given to the learner (#147), read when first asked for and then kept. */
+  private phrasesOnce(learner: Learner): () => Promise<ReadonlyMap<string, ListedExamPhrase>> {
+    let given: Promise<ReadonlyMap<string, ListedExamPhrase>> | undefined
+    return () => (given ??= this.readGivenPhrases(learner.review?.exam ?? null))
+  }
+
+  /** Whether this exam phrase (#147) is given to learners and its purpose is on: the one phrase is read. */
+  private async isPhraseGiven(exam: ExamCardOptions, id: number | string): Promise<boolean> {
+    const phrase = await this.ports.examPhrases?.findPhrase(Number(id))
+    return Boolean(phrase) && !exam.purposesOff.includes(phrase!.purpose)
   }
 
   /** Which of these form cards' verbs still have a present change. */
@@ -493,9 +508,9 @@ export class ReviewEngine {
    * whether they have them on, and the learner as the words see them. Each
    * such card made today took one slot of the daily new-word limit, so the
    * words get fewer, whether or not its option is on now: switching it off
-   * the same day gives no slot back.
+   * the same day gives no slot back. `givenPhrases`: one engine call reads the exam phrases once (#147).
    */
-  private async extraCardsOf(learner: Learner, now: Date): Promise<ExtraCardsToday> {
+  private async extraCardsOf(learner: Learner, now: Date, givenPhrases = this.phrasesOnce(learner)): Promise<ExtraCardsToday> {
     const options = learner.review ?? defaultReviewCardOptions
     const exam = options.exam ?? null
     const [collocationCards, formCards, phraseCards] = await Promise.all([
@@ -523,6 +538,7 @@ export class ReviewEngine {
       collocation,
       exam,
       form,
+      givenPhrases,
       phrase,
       wordLearner: {
         ...learner,
@@ -542,7 +558,7 @@ export class ReviewEngine {
   private async nextExtraCards(
     learner: Learner,
     state: LearnerState,
-    { collocation, exam, form, phrase, wordLearner }: ExtraCardsToday,
+    { collocation, exam, form, givenPhrases, phrase, wordLearner }: ExtraCardsToday,
     words: VocabularyPatternWords,
     now: Date,
   ): Promise<NewReviewCard[]> {
@@ -611,7 +627,7 @@ export class ReviewEngine {
     const phraseSlots = Math.min((exam?.dailyNewPhraseCardLimit ?? 0) - phrase.madeToday, slots)
     const phraseCards =
       phrase.on && exam && phraseSlots > 0
-        ? newPhraseCards([...(await this.givenPhrases(exam)).values()], phrase.cards, exam.purposesOff, phraseSlots, this.ports.scheduler, now)
+        ? newPhraseCards([...(await givenPhrases()).values()], phrase.cards, exam.purposesOff, phraseSlots, this.ports.scheduler, now)
         : []
     return shareSlots(
       { cards: [...collocation.cards, ...form.cards], next: wordCards },
@@ -752,7 +768,7 @@ export class ReviewEngine {
       // The exam area's cards (#147) come up with its feature; a phrase card while its phrase is given and its purpose on.
       const exam = learner.review?.exam ?? null
       if (!exam) return { status: 'not-found' }
-      if (card.cardType === 'phrase' && !(await this.givenPhrases(exam)).has(String(card.wordId))) return { status: 'not-found' }
+      if (card.cardType === 'phrase' && !(await this.isPhraseGiven(exam, card.wordId))) return { status: 'not-found' }
     } else if (card.cardType === 'collocation') {
       // Collocation cards come up while the option is on and both words count (#88).
       if (!learner.review?.collocationCards || card.partnerId === null || card.partnerId === undefined) {

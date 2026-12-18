@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 
 import { examPhrasePurposes, type ExamPhrasePurpose } from '@/features/exam/phrases'
 import { defaultLearningSetup } from '@/features/learning-options/options'
@@ -141,6 +141,25 @@ describe('phrase cards (#147)', () => {
     const session = await engine.start(learner(20), new Date(NOW.getTime() + DAY))
     expect(session.cards.map((due) => due.id)).not.toContain(card.id)
     expect(await engine.answer(learner(20), { cardId: card.id, rating: 'good', reps: 0, wordId: card.wordId }, NOW)).toEqual({ status: 'not-found' })
+  })
+
+  test('the phrases are read once a start, not for an answer, and not at all without the exam area', async () => {
+    const { engine, examPhrases, phraseCards } = await setup()
+    await engine.start(learner(20), NOW)
+    const reads = vi.spyOn(examPhrases, 'findPhrases')
+
+    // The next day: due phrase cards and a new one.
+    const session = await engine.start(learner(20), new Date(NOW.getTime() + DAY))
+    expect(session.cards.filter((card) => card.cardType === 'phrase')).toHaveLength(6)
+    expect(reads).toHaveBeenCalledTimes(1)
+
+    reads.mockClear()
+    const [card] = await phraseCards()
+    expect(await engine.answer(learner(20), { cardId: card.id, rating: 'good', reps: 0, wordId: card.wordId }, NOW)).toMatchObject({ status: 'answered' })
+    expect(reads).not.toHaveBeenCalled()
+
+    await engine.start(learner(20, null), new Date(NOW.getTime() + 2 * DAY))
+    expect(reads).not.toHaveBeenCalled()
   })
 
   test('the same scheduler and review log as every other card', async () => {

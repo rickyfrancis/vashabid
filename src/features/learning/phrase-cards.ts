@@ -11,6 +11,8 @@ export interface ListedExamPhrase {
 /** The exam phrases learners are given: published and not retired, in the order of the bundle. */
 export interface ExamPhrasesPort {
   findPhrases(): Promise<ListedExamPhrase[]>
+  /** One of them, for an answer; null when it is not given (any more). */
+  findPhrase(id: number): Promise<ListedExamPhrase | null>
 }
 
 /**

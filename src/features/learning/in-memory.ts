@@ -375,6 +375,11 @@ export class InMemoryExamPhrases implements ExamPhrasesPort {
     return structuredClone(this.phrases)
   }
 
+  async findPhrase(id: number): Promise<ListedExamPhrase | null> {
+    const found = this.phrases.find((phrase) => Number(phrase.id) === id)
+    return found ? structuredClone(found) : null
+  }
+
   retire(id: number | string): void {
     this.phrases = this.phrases.filter((phrase) => String(phrase.id) !== String(id))
   }
