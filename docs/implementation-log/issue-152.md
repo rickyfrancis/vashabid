@@ -48,6 +48,14 @@ glossary. In short:
   questions has lines too.
 - **The plan** has a kind `lid`; a day that began before it existed gets it, and without it the turns of everything else
   are as they were.
+- **While a test runs nothing is checked** (review 1): a card or a quiz question would give its key away. A test whose
+  time is over is handed in before anything reads it: the overview, a check, a new test, the account download.
+- **A test stores its right answers at the hand-in** (in `results`, by place): the score and the result list both go by
+  them, whatever an editor changes later. A question whose right answer or options change makes its cards new again
+  (`resetCardsOfChangedQuestion`, in the save's transaction).
+- **One migration**, `20261218_090149_issue_152_leben_in_deutschland`, after #149's. Its `down` first deletes question
+  cards with their log, the tests, the catalogue's import conflicts and locks, takes `lid` out of stored plans, and makes
+  the card-type indexes again around the old enum, as #147's does.
 
 ## Tests added
 
@@ -64,6 +72,9 @@ glossary. In short:
   after its day, a day that began before it.
 - `practice-screen`, `test-screen`, `exam-header`: German questions with `lang="de"`, the picture's text alternative,
   radio groups, focus after each step, a rating that failed is sent again, both languages.
+- `migration-issue-152` (real Postgres): up, down with rows of every kind (and a paper attempt that stays), up again.
+- Review 1: no check or rating during a test; an overdue test in the overview and the download; changed answers by import
+  and by an editor; a running test without a state; pictures of retired questions in one's tests; score and list agree.
 - `editor-drafts-postgres`: the catalogue under the editor-draft rules, read by editors and admins only.
 - `tests/e2e/exam-lid.spec.ts` at 360 px on the production build: tab, state, a quiz with the keyboard, the picture,
   cards with "I know this", a whole test with reload and hand-in, Bangla.
@@ -74,9 +85,13 @@ glossary. In short:
 - **Keys from number and state make the real import take the example's places** instead of piling up beside them.
 - **The editor-drafts test publishes a document of every imported collection** by filling what validation names; an
   array with a least number of rows, and a collection visitors may not read, have to be told to it.
+- **A practice check is a way to the key**: anything that checks answers has to know whether a test runs.
+- **A migration's `down` has to know what the old code stores**: a plan kind the old site does not know would break it.
+- **Payload's `migrate:down` goes back one batch**: on a fresh database that is every migration, so a check of one
+  migration's `down` puts it in a batch of its own first.
 - **A quiz that keeps nothing needs no repository**: the server only checks an answer against the key.
 
 ## Known follow-ups
 
-- The Payload migration is not generated yet: the brief says it comes last, when the coordinator says so.
+- Pictures left in `MEDIA_DIR/lid-pictures` after going back with the migration's `down` are removed by hand.
 - Explanations exist only where the private folder brings them; none are written by the site.
