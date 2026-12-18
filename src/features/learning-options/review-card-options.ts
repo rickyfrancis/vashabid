@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import type { ExamPhrasePurpose } from '@/features/exam/phrases'
+
 /**
  * The learning option **form cards** (#93), for learners only, off by
  * default: cards that ask forms as typed answers, up to a daily limit of new
@@ -22,10 +24,29 @@ export interface FormCardOptions {
  */
 export interface ReviewCardOptions extends Partial<FormCardOptions> {
   collocationCards: boolean
+  /** Phrase and mistake cards (#147); present only for an account with the exam area. */
+  exam?: ExamCardOptions
   /** New collocation cards a day (a UTC day); each also takes one slot of the daily new-word limit. */
   dailyNewCollocationCardLimit: number
   sharedSentenceCards: boolean
 }
+
+/**
+ * The cards of the exam area (#147), for accounts with its feature: phrase cards of the purposes the learner has on (all,
+ * unless they switch some off), up to a daily limit of new ones, and the learner's mistake cards.
+ */
+export interface ExamCardOptions {
+  /** New phrase cards a day (a UTC day); each also takes one slot of the daily new-word limit. */
+  dailyNewPhraseCardLimit: number
+  purposesOff: ExamPhrasePurpose[]
+}
+
+export const DEFAULT_DAILY_NEW_PHRASE_CARD_LIMIT = 5
+export const MAX_DAILY_NEW_PHRASE_CARD_LIMIT = 50
+
+export const dailyNewPhraseCardLimitSchema = z.number().int().min(1).max(MAX_DAILY_NEW_PHRASE_CARD_LIMIT)
+
+export const defaultExamCardOptions: ExamCardOptions = { dailyNewPhraseCardLimit: DEFAULT_DAILY_NEW_PHRASE_CARD_LIMIT, purposesOff: [] }
 
 export const reviewCardOptionNames = ['sharedSentenceCards', 'collocationCards', 'formCards'] as const
 export type ReviewCardOptionName = (typeof reviewCardOptionNames)[number]

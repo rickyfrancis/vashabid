@@ -3,7 +3,14 @@ import { sql } from '@payloadcms/db-postgres/drizzle'
 import type { Payload } from 'payload'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 
+import { defaultLearningSetup } from '@/features/learning-options/options'
+import { defaultExamCardOptions, defaultReviewCardOptions } from '@/features/learning-options/review-card-options'
 import { realPayload } from '@/lib/worter-import/test-support/real-payload'
+import { FakeScheduler } from './fake-scheduler'
+import { InMemoryCardFacts, InMemoryPatternNouns } from './in-memory'
+import type { ActingLearner } from './repository'
+import type { ReviewEngine } from './review-engine'
+import type { LearnerContext } from './types'
 
 /**
  * Phrase cards and mistake cards (#147) on a real Postgres: every review card has exactly one subject (a word, a
@@ -133,6 +140,77 @@ describe.skipIf(!url)('phrase and mistake cards in the database (real Postgres)'
     // Phrase and mistake cards have no word, so the word and pair indexes leave them alone.
     await insert(owner, { phrase, type: 'phrase' })
     await insert(owner, { mistake: correction('letter:9:0'), type: 'mistake' })
+  })
+
+  test('one review session with word, pattern, phrase and mistake cards, each answered into the same review log', async () => {
+    const owner = await newLearner()
+    const NOW = new Date('2026-12-10T09:00:00.000Z')
+    const scheduler = new FakeScheduler()
+    const acting = { accountStatus: 'active', collection: 'users', id: owner, role: 'learner' } as ActingLearner
+    const [{ PayloadReviewCards }, { PayloadContentIndex, PayloadVocabularyRepository }, { PayloadExamPhrases }, { ReviewEngine: Engine }] = await Promise.all([
+      import('./review-repository'),
+      import('./repository'),
+      import('./phrase-cards-repository'),
+      import('./review-engine'),
+    ])
+    const cards = new PayloadReviewCards(acting, async () => payload)
+    const vocabulary = new PayloadVocabularyRepository(acting, async () => payload)
+    await vocabulary.addMany(owner, [
+      { addedAt: NOW, addedHow: 'added-from-page', known: false, retired: false, wordId: word },
+      { addedAt: NOW, addedHow: 'added-from-page', known: true, retired: false, wordId: noun },
+    ])
+    const singular = { accusative: 'den Hund', dative: 'dem Hund', genitive: 'des Hundes', nominative: 'der Hund' }
+    const none = { accusative: null, dative: null, genitive: null, nominative: null }
+    const engine: ReviewEngine = new Engine({
+      cards,
+      content: new PayloadContentIndex(async () => payload),
+      examPhrases: new PayloadExamPhrases(async () => payload),
+      facts: new InMemoryCardFacts([]),
+      patternNouns: new InMemoryPatternNouns([{ forms: { plural: none, singular }, gender: 'der', wordId: noun }]),
+      scheduler,
+      vocabulary,
+    })
+    const learner: Extract<LearnerContext, { kind: 'learner' }> = {
+      dailyNewWordLimit: 20,
+      id: owner,
+      kind: 'learner',
+      options: { ...defaultLearningSetup.options, batchPath: false },
+      review: { ...defaultReviewCardOptions, exam: defaultExamCardOptions, formCards: true },
+    }
+    await cards.addMany(owner, [
+      { cardType: 'pattern', createdAt: NOW, pattern: 'article:dative:definite:masculine', scheduling: scheduler.initialState(NOW), wordId: noun },
+      {
+        cardType: 'mistake',
+        createdAt: NOW,
+        mistake: { better: 'weil ich krank bin', passage: 'weil ich bin krank', source: 'letter:1:0', topic: null, why: { english: 'The verb goes last.', german: 'Das Verb steht am Ende.' } },
+        scheduling: scheduler.initialState(NOW),
+        wordId: 0,
+      },
+    ])
+
+    const session = await engine.start(learner, NOW)
+    expect(session.cards.map((card) => card.cardType).sort()).toEqual(['meaning', 'mistake', 'pattern', 'phrase', 'phrase'])
+    const mistake = session.cards.find((card) => card.cardType === 'mistake')!
+    expect(mistake.mistake).toEqual({
+      better: 'weil ich krank bin',
+      passage: 'weil ich bin krank',
+      source: 'letter:1:0',
+      topic: null,
+      why: { english: 'The verb goes last.', german: 'Das Verb steht am Ende.' },
+    })
+    expect(mistake.wordId).toBe(mistake.id)
+    expect(session.cards.filter((card) => card.cardType === 'phrase').map((card) => card.wordId).sort()).toEqual([phrase, otherPhrase].sort())
+
+    for (const card of session.cards) {
+      const answer = { cardId: card.id, rating: 'good' as const, reps: 0, wordId: card.wordId, ...(card.cardType === 'pattern' ? { typed: ['dem Hund'] } : {}) }
+      expect(await engine.answer(learner, answer, NOW), card.cardType).toMatchObject({ status: 'answered' })
+    }
+    const { rows } = await db().execute(sql`SELECT "word_id", "pattern", "phrase_id", "mistake" FROM "review_logs" WHERE "learner_id" = ${owner} ORDER BY "id"`)
+    expect(rows.map((row) => row.word_id ?? row.pattern ?? row.phrase_id ?? row.mistake).sort()).toEqual(
+      [word, 'article:dative:definite:masculine', phrase, otherPhrase, 'letter:1:0'].map(String).sort().map((value) => (/^\d+$/.test(value) ? Number(value) : value)),
+    )
+    // Answered once, not again.
+    expect(await engine.answer(learner, { cardId: mistake.id, rating: 'good', reps: 0, wordId: mistake.wordId }, NOW)).toEqual({ status: 'already-answered' })
   })
 
   test('a review log entry names exactly one subject too', async () => {

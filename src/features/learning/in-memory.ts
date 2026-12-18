@@ -1,3 +1,4 @@
+import type { ExamPhrasesPort, ListedExamPhrase } from './phrase-cards'
 import type {
   ContentIndexPort,
   IndexWord,
@@ -179,6 +180,12 @@ export class InMemoryReviewCards implements ReviewCardRepositoryPort {
       .map((card) => this.copy(card))
   }
 
+  async findPhraseCards(learnerId: LearnerId): Promise<ReviewCard[]> {
+    return this.of(learnerId)
+      .filter((card) => card.cardType === 'phrase')
+      .map((card) => this.copy(card))
+  }
+
   async findSentencesShownSince(learnerId: LearnerId, since: Date): Promise<SentenceShown[]> {
     return (this.log.get(String(learnerId)) ?? []).flatMap((entry) =>
       entry.example !== undefined && entry.example !== null && entry.reviewedAt.getTime() >= since.getTime()
@@ -194,13 +201,19 @@ export class InMemoryReviewCards implements ReviewCardRepositoryPort {
       const exists = list.some(
         (existing) =>
           existing.cardType === card.cardType &&
-          // A pattern card is one per pattern, whatever its noun.
-          (card.cardType === 'pattern' ? existing.pattern === card.pattern : String(existing.wordId) === String(card.wordId)) &&
+          // A pattern card is one per pattern, whatever its noun; a mistake card one per correction (#147).
+          (card.cardType === 'pattern'
+            ? existing.pattern === card.pattern
+            : card.cardType === 'mistake'
+              ? existing.mistake?.source === card.mistake?.source
+              : String(existing.wordId) === String(card.wordId)) &&
           // A collocation card is one per pair: its word and its partner.
           (card.cardType !== 'collocation' || String(existing.partnerId) === String(card.partnerId)),
       )
       if (exists) continue
-      list.push(structuredClone({ ...card, id: this.nextId++ }))
+      const id = this.nextId++
+      // A mistake card is shown for itself (#147).
+      list.push(structuredClone({ ...card, id, ...(card.cardType === 'mistake' ? { wordId: id } : {}) }))
       added += 1
     }
     return added
@@ -351,5 +364,18 @@ export class InMemoryCardFacts implements CardFactsPort {
   async findCardFacts(wordIds: readonly WordId[]): Promise<CardFacts[]> {
     const wanted = new Set(wordIds.map(String))
     return this.facts.filter((fact) => wanted.has(String(fact.wordId)))
+  }
+}
+
+/** Exam phrases (#147) by id and purpose; `retire` takes one away, as a later exam import would. */
+export class InMemoryExamPhrases implements ExamPhrasesPort {
+  constructor(private phrases: ListedExamPhrase[]) {}
+
+  async findPhrases(): Promise<ListedExamPhrase[]> {
+    return structuredClone(this.phrases)
+  }
+
+  retire(id: number | string): void {
+    this.phrases = this.phrases.filter((phrase) => String(phrase.id) !== String(id))
   }
 }

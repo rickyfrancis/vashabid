@@ -10,6 +10,7 @@ import type {
   CardFacts,
   CardFactsPort,
   GappedWord,
+  MistakeContent,
   NewReviewCard,
   NextPatternWords,
   PatternWords,
@@ -49,9 +50,11 @@ type StoredCard = Pick<
   | 'lastRating'
   | 'lastReview'
   | 'learningStep'
+  | 'mistake'
   | 'noun'
   | 'partner'
   | 'pattern'
+  | 'phrase'
   | 'reps'
   | 'scheduledDays'
   | 'stability'
@@ -72,9 +75,11 @@ const cardFields = {
   lastRating: true,
   lastReview: true,
   learningStep: true,
+  mistake: { better: true, passage: true, source: true, topic: true, whyEnglish: true, whyGerman: true },
   noun: true,
   partner: true,
   pattern: true,
+  phrase: true,
   reps: true,
   scheduledDays: true,
   stability: true,
@@ -88,9 +93,28 @@ const idOf = (value: number | string | { id: number | string }) =>
 const idOrNull = (value: null | number | string | undefined | { id: number | string }) =>
   value === null || value === undefined ? null : idOf(value)
 
+/** What a card is shown for: its word; a pattern card's noun (#94); a phrase card's exam phrase, a mistake card itself (#147). */
+function subjectOf(document: StoredCard): number | string {
+  if (document.cardType === 'pattern') return idOf(document.noun as number)
+  if (document.cardType === 'phrase') return idOf(document.phrase as number)
+  if (document.cardType === 'mistake') return document.id
+  return idOf(document.word as number)
+}
+
+function mistakeOf({ mistake }: StoredCard): MistakeContent {
+  return {
+    better: mistake?.better ?? '',
+    passage: mistake?.passage ?? '',
+    source: mistake?.source ?? '',
+    topic: mistake?.topic == null ? null : Number(idOf(mistake.topic as number)),
+    why: { english: mistake?.whyEnglish ?? '', german: mistake?.whyGerman ?? '' },
+  }
+}
+
 function toCard(document: StoredCard): ReviewCard {
   const isPattern = document.cardType === 'pattern'
   return {
+    ...(document.cardType === 'mistake' ? { mistake: mistakeOf(document) } : {}),
     ...(isPattern ? { pattern: document.pattern } : {}),
     ...(document.adjective == null ? {} : { adjectiveId: idOf(document.adjective as number) }),
     ...(document.cardType === 'collocation'
@@ -114,8 +138,8 @@ function toCard(document: StoredCard): ReviewCard {
       stability: Number(document.stability),
       state: document.state as SchedulerCardState,
     },
-    // A pattern card (#94) is shown for its noun; the database makes sure it has one.
-    wordId: idOf((isPattern ? document.noun : document.word) as number),
+    // The database makes sure each card has its subject.
+    wordId: subjectOf(document),
   }
 }
 
@@ -265,6 +289,11 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
     return (docs as StoredCard[]).map(toCard)
   }
 
+  /** The learner's phrase cards (#147), due or not. */
+  async findPhraseCards(learnerId: LearnerId): Promise<ReviewCard[]> {
+    return this.findCardsOfTypes(learnerId, ['phrase'])
+  }
+
   /** Every sentence shown on the learner's answers since `since`, from their review log (#88: the sibling rule). */
   async findSentencesShownSince(learnerId: LearnerId, since: Date): Promise<SentenceShown[]> {
     this.own(learnerId)
@@ -302,12 +331,76 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
     const pairCards = cards.filter((card) => card.cardType === 'collocation')
     const patternCards = cards.filter((card) => card.cardType === 'pattern')
     const formCards = cards.filter((card) => isFormCardType(card.cardType) && card.cardType !== 'pattern')
+    const phraseCards = cards.filter((card) => card.cardType === 'phrase')
+    const mistakeCards = cards.filter((card) => card.cardType === 'mistake')
     return (
       (await this.insert(learnerId, wordCards, 'word')) +
       (await this.insert(learnerId, pairCards, 'pair')) +
       (await this.insert(learnerId, formCards, 'form')) +
-      (await this.insert(learnerId, patternCards, 'pattern'))
+      (await this.insert(learnerId, patternCards, 'pattern')) +
+      (await this.insertExamCards(learnerId, phraseCards, mistakeCards))
     )
+  }
+
+  /**
+   * Phrase cards and mistake cards (#147), each one `INSERT … ON CONFLICT DO NOTHING` on its partial unique index
+   * (learner and phrase; learner and the correction's source).
+   */
+  private async insertExamCards(learnerId: LearnerId, phraseCards: NewReviewCard[], mistakeCards: NewReviewCard[]): Promise<number> {
+    const { drizzle } = await this.database()
+    const scheduling = (card: NewReviewCard) => ({
+      created_at: card.createdAt.toISOString(),
+      difficulty: card.scheduling.difficulty,
+      due: card.scheduling.due.toISOString(),
+      elapsed_days: card.scheduling.elapsedDays,
+      lapses: card.scheduling.lapses,
+      last_review: card.scheduling.lastReview?.toISOString() ?? null,
+      learning_step: card.scheduling.learningStep,
+      reps: card.scheduling.reps,
+      scheduled_days: card.scheduling.scheduledDays,
+      stability: card.scheduling.stability,
+      state: card.scheduling.state,
+    })
+    const columns = sql`"due", "state", "last_review", "stability", "difficulty", "elapsed_days", "scheduled_days", "reps", "lapses", "learning_step", "created_at", "updated_at"`
+    const values = sql`card.due, card.state::"enum_review_cards_state", card.last_review, card.stability, card.difficulty, card.elapsed_days,
+      card.scheduled_days, card.reps, card.lapses, card.learning_step, card.created_at, card.created_at`
+    const types = sql`due timestamptz, state text, last_review timestamptz, stability numeric, difficulty numeric, elapsed_days numeric,
+      scheduled_days numeric, reps numeric, lapses numeric, learning_step numeric, created_at timestamptz`
+    let made = 0
+    if (phraseCards.length > 0) {
+      const rows = JSON.stringify(phraseCards.map((card) => ({ ...scheduling(card), phrase_id: Number(card.wordId) })))
+      const result = await drizzle.execute(sql`
+        INSERT INTO "review_cards" ("learner_id", "phrase_id", "card_type", ${columns})
+        SELECT ${Number(learnerId)}, card.phrase_id, 'phrase'::"enum_review_cards_card_type", ${values}
+        FROM jsonb_to_recordset(${rows}::jsonb) AS card(phrase_id integer, ${types})
+        ON CONFLICT ("learner_id", "phrase_id") WHERE "phrase_id" IS NOT NULL DO NOTHING
+      `)
+      made += result.rowCount ?? 0
+    }
+    if (mistakeCards.length > 0) {
+      const rows = JSON.stringify(
+        mistakeCards.map((card) => ({
+          ...scheduling(card),
+          better: card.mistake?.better,
+          passage: card.mistake?.passage,
+          source: card.mistake?.source,
+          topic_id: card.mistake?.topic ?? null,
+          why_english: card.mistake?.why.english ?? null,
+          why_german: card.mistake?.why.german ?? null,
+        })),
+      )
+      const result = await drizzle.execute(sql`
+        INSERT INTO "review_cards" ("learner_id", "mistake_source", "mistake_passage", "mistake_better", "mistake_why_english",
+          "mistake_why_german", "mistake_topic_id", "card_type", ${columns})
+        SELECT ${Number(learnerId)}, card.source, card.passage, card.better, card.why_english, card.why_german, card.topic_id,
+          'mistake'::"enum_review_cards_card_type", ${values}
+        FROM jsonb_to_recordset(${rows}::jsonb) AS card(source text, passage text, better text, why_english text, why_german text,
+          topic_id integer, ${types})
+        ON CONFLICT ("learner_id", "mistake_source") WHERE "mistake_source" IS NOT NULL DO NOTHING
+      `)
+      made += result.rowCount ?? 0
+    }
+    return made
   }
 
   private async insert(learnerId: LearnerId, cards: NewReviewCard[], kind: 'form' | 'pair' | 'pattern' | 'word'): Promise<number> {
@@ -481,7 +574,13 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
           // The sentence the card showed (#88: the sibling rule reads the day's).
           ...(answer.example === undefined || answer.example === null ? {} : { example: Number(answer.example) }),
           // Set from the card by `requireOwnCard`; the learner is stamped by `forceReviewOwner`.
-          ...(answer.pattern === undefined ? { word: 0 } : { noun: 0, pattern: answer.pattern }),
+          ...(answer.subject === 'phrase'
+            ? { phrase: 0 }
+            : answer.subject === 'mistake'
+              ? { mistake: 'from the card' }
+              : answer.pattern === undefined
+                ? { word: 0 }
+                : { noun: 0, pattern: answer.pattern }),
           ...(answer.adjectiveId === undefined ? {} : { adjective: 0 }),
         } as never,
         overrideAccess: false,
@@ -509,7 +608,7 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
           and: [
             { id: { equals: answer.cardId } },
             { reps: { equals: answer.before.reps } },
-            { [answer.pattern === undefined ? 'word' : 'noun']: { equals: answer.wordId } },
+            { [answer.subject === 'phrase' ? 'phrase' : answer.subject === 'mistake' ? 'id' : answer.pattern === undefined ? 'word' : 'noun']: { equals: answer.wordId } },
             ...(answer.adjectiveId === undefined ? [] : [{ adjective: { equals: answer.adjectiveId } }]),
           ],
         },
