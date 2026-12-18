@@ -32,10 +32,11 @@ describe('the AI settings at start', () => {
   })
 
   test.each([
-    ['a server that starts', 'nodejs', 'phase-production-server', 1],
+    // Letters, spoken answers (#149) and their recordings to write down.
+    ['a server that starts', 'nodejs', 'phase-production-server', 3],
     ['a build, which has no database', 'nodejs', 'phase-production-build', 0],
     ['any other runtime', 'edge', 'phase-production-server', 0],
-  ])('letters that wait for a grade are looked for by %s: %s, %s (#140)', async (_who, runtime, phase, times) => {
+  ])('work that waits in the background is looked for by %s: %s, %s (#140, #149)', async (_who, runtime, phase, times) => {
     keepGrading.mockReset()
     vi.stubEnv('NEXT_RUNTIME', runtime)
     vi.stubEnv('NEXT_PHASE', phase)
