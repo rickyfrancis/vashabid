@@ -600,12 +600,14 @@ _Avoid_: chatbot, tutor, examiner (the examiner only opens the task)
 
 **Conversation** (with the AI partner):
 A learner's practice of one task of *Sprechen* Teil 3 with the **AI partner**, turn by turn, typed or said and corrected. It
-ends when every point is agreed, after about 6 minutes, after 20 turns of the partner or when the learner ends it; then it
-gets feedback, and with AI a **grade** of Teil 3 like a **spoken answer**'s. Practising the task anew begins another one.
+ends when every point is agreed, after about 6 minutes, after 20 requests for the partner's turns or when the learner ends
+it; then it gets feedback, and with AI a **grade** of Teil 3 like a **spoken answer**'s. Practising the task anew begins
+another one.
 _Avoid_: chat, dialogue, session
 
 **Turn**:
-What one side says at a time in a **conversation**. A partner's turn that failed is asked for again only by the learner.
+What one side says at a time in a **conversation**. A partner's turn that failed is asked for again only by the learner, twice
+at most.
 _Avoid_: message, reply
 
 **Recording** (of a spoken answer):

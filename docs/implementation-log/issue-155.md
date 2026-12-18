@@ -80,3 +80,21 @@
 - The "too short" text of the grade speaks of questions; for a conversation "turns" would fit better.
 - Whether the partner keeps to its rules is proved for the request we send, not for a real model's answers: worth a
   look with a real key on a few conversations.
+
+## Fix 1 (after the first review)
+
+- **Asking again** is allowed twice per partner's turn, never for a lasting reason (a limit, no consent, no AI), and each
+  request counts against the 20; at most 20 asks again per account and hour. The view says per turn whether it can be
+  asked again (`canAskAgain`); otherwise the page offers partner mode, and after the end nothing.
+- **The clock**: a conversation past its 6 minutes ends as `time` the next time anything touches it: a read of the page,
+  a send, asking again, or the runner, which neither asks for nor pays a waiting turn past the time. The page ends it
+  itself at 0:00.
+- **Locks**: begin (count and insert, under a per-learner advisory lock), finish and ask again hold the conversation's
+  row; finish and ask again touch Teil 3 only. A stopped server's turn of an ended conversation goes (unpaid) or fails
+  (paid); a paid one keeps its lease, so the server that paid still stores its answer.
+- **The partner's text**: `max_tokens` 1,000 with the thinking; at most 600 characters kept, cut after a sentence; the
+  16 latest turns go with a request; the mark ends it only at the very end, and a learner's mark goes as `(FERTIG)`.
+- **Sound** of a turn said and not sent goes when the turn is typed instead or the conversation ends.
+- **The page** keeps the learner's text and the notice outside the box, so `other-copy` and `closed` are shown; a
+  refused "Practise again" stays at the start and says why; "not available right now" when the site has no AI.
+
