@@ -8,7 +8,7 @@ import { expect, test, type APIRequestContext, type Browser, type Page } from '@
 import { hasBuild, startApp } from './support/app-server'
 
 /**
- * Speaking tasks answered alone (#149) on a narrow phone, in the production build: Chromium's fake microphone plays a
+ * Speaking tasks answered alone (#149), and Teil 3 with the AI partner (#155), on a narrow phone, in the production build: Chromium's fake microphone plays a
  * short recorded sentence, a stand-in for our speech service writes it down, and one for the AI's provider grades it.
  */
 const viewport = { height: 740, width: 360 }
@@ -181,4 +181,77 @@ test.describe('speaking alone', () => {
     await fitsTheScreen(page)
     await context.close()
   })
+  test('Teil 3 with the AI partner: one turn typed, one said, the partner agrees, then a practice estimate (#155)', async ({ browser }) => {
+    test.setTimeout(150_000)
+    const { context, page } = await learner(browser, baseURL, ['ai', 'exam'])
+    const id = await taskId(browser, baseURL, 'Einen Ausflug mit dem Kurs planen')
+    await page.goto(`/en/exam/practise/speaking/${id}`)
+    await page.getByRole('link', { name: 'Practise with an AI partner' }).click()
+    await expect(page).toHaveURL(new RegExp(`/en/exam/practise/speaking/${id}/record$`))
+    await expect(page.getByRole('list', { name: 'The points on your sheet' })).toContainText('Wohin?')
+    await page.getByRole('button', { name: 'Yes, talk with the AI partner' }).click()
+    await page.getByRole('button', { name: 'I begin' }).click()
+
+    // Typed.
+    const box = page.getByRole('textbox', { name: 'Your turn' })
+    await box.fill('Wollen wir am Samstag an den See fahren? Dort können wir zusammen grillen.')
+    await page.getByRole('button', { name: 'Send' }).click()
+    await expect(page.getByText('Your partner is thinking …')).toBeVisible()
+    await expect(page.getByRole('status', { name: 'Your partner says' })).toHaveText('Gute Idee! Und wann fahren wir? Was meinst du?', { timeout: 30_000 })
+    await expect(page.getByText(/left$/)).toBeVisible()
+    await fitsTheScreen(page)
+
+    // Said, written down by our speech service, corrected, then sent.
+    await page.getByRole('button', { name: 'Record your turn' }).click()
+    await page.waitForTimeout(3_000)
+    await page.getByRole('button', { name: 'Stop recording' }).click()
+    await expect(box).toHaveValue(HEARD, { timeout: 30_000 })
+    const sound = page.getByLabel('Your recording')
+    const address = await sound.getAttribute('src')
+    expect((await page.request.get(address!)).status()).toBe(200)
+    await box.fill('Am Sonntag. Wir fahren mit dem Zug, das ist schnell.')
+    await page.getByRole('button', { name: 'Send' }).click()
+    await expect(page.getByRole('status', { name: 'Your partner says' })).toHaveText(/Vielleicht lieber mit dem Bus\?/, { timeout: 30_000 })
+    // Sent: the sound is gone, the turn stays as text.
+    expect((await page.request.get(address!)).status()).toBe(404)
+    await expect(page.getByText('Am Sonntag. Wir fahren mit dem Zug, das ist schnell.')).toBeVisible()
+
+    // A reload keeps every turn.
+    await page.reload()
+    await expect(page.getByText('Wollen wir am Samstag an den See fahren? Dort können wir zusammen grillen.')).toBeVisible()
+    await page.getByRole('textbox', { name: 'Your turn' }).fill('Gut, dann nehmen wir den Bus.')
+    await page.getByRole('button', { name: 'Send' }).click()
+    await expect(page.getByText('Every point is agreed: the conversation is over.')).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByText('Einverstanden, so machen wir das.')).toBeVisible()
+    await expect(page.getByText('[FERTIG]')).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Get feedback' }).click()
+    await expect(page.getByRole('heading', { name: 'Practice estimate' })).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByText('42 of 60 points')).toBeVisible()
+    await expect(page.getByText('Planning together')).toBeVisible()
+    await expect(page.getByText(/Pronunciation is not graded here/)).toBeVisible()
+    await expect(page.getByText('Wollen wir am Samstag zusammen an den See fahren?')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Useful phrases' })).toBeVisible()
+    await expect(page.getByText('Wie wäre es, wenn wir …?')).toBeVisible()
+    await fitsTheScreen(page)
+    await page.screenshot({ fullPage: true, path: 'test-results/speaking-with-ai-partner.png' })
+
+    // Results: Teil 3 next to Teil 1 and 2.
+    await page.goto('/en/exam/results')
+    await expect(page.getByRole('region', { name: 'Sprechen Teil 3' })).toBeVisible()
+    await context.close()
+  })
+
+  test('Teil 3 without AI: partner mode only, and the page says why (#155)', async ({ browser }) => {
+    const { context, page } = await learner(browser, baseURL, ['exam'])
+    const id = await taskId(browser, baseURL, 'Einen Ausflug mit dem Kurs planen')
+    await page.goto(`/en/exam/practise/speaking/${id}/record`)
+    await expect(page.getByText(/AI is not switched on for your account/)).toBeVisible()
+    await expect(page.getByRole('button', { name: 'I begin' })).toHaveCount(0)
+    await page.getByRole('link', { name: 'Practise with a partner' }).first().click()
+    await expect(page).toHaveURL(new RegExp(`/en/exam/practise/speaking/${id}$`))
+    await fitsTheScreen(page)
+    await context.close()
+  })
 })
+
