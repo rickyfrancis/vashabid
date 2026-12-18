@@ -6,15 +6,8 @@ import { GrammarTopicLink } from '@/features/grammar/topic-link'
 import { germanSpeakingCriteria } from '../speaking/practice/grade'
 import { germanCriteria } from '../writing/grade'
 import type { FrequentMistakes } from './mistakes'
+import { germanReadinessAreas } from './german-areas'
 import { ENOUGH, type AreaReadiness, type ReadinessArea } from './readiness'
-
-export const germanReadinessAreas: Record<ReadinessArea, string> = {
-  hoeren: 'Hören',
-  lesen: 'Lesen',
-  lid: 'Leben in Deutschland',
-  schreiben: 'Schreiben',
-  sprechen: 'Sprechen',
-}
 
 const inPercent = (area: ReadinessArea) => area === 'hoeren' || area === 'lesen'
 

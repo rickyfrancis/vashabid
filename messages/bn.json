@@ -3134,5 +3134,26 @@
       "anthropic": "Anthropic, যুক্তরাষ্ট্রের একটি প্রতিষ্ঠান, তাদের AI Claude",
       "fake": "পরীক্ষামূলক সেবাদাতা"
     }
+  },
+  "WeeklyEmail": {
+    "subject": "আপনার পরীক্ষা অনুশীলনের সপ্তাহ",
+    "intro": "আপনার পরীক্ষা অনুশীলনের সপ্তাহটি কেমন গেল, তা এখানে।",
+    "minutes": "{minutes, number} মিনিট অনুশীলন (আপনার দৈনিক পরিকল্পনায় টিক দেওয়া কাজ থেকে)",
+    "doneTitle": "আপনি যা করেছেন",
+    "done": {
+      "practice": "{count, number}টি অনুশীলনের টাস্ক",
+      "mocks": "{count, number}টি মক পরীক্ষা",
+      "letters": "{count, number}টি চিঠি",
+      "spoken": "কথা বলার {count, number}টি অংশ",
+      "lidTests": "Leben in Deutschland-এর {count, number}টি টেস্ট",
+      "reviews": "{count, number}টি কার্ড রিভিউ"
+    },
+    "nothingDone": "এই সপ্তাহে কিছু করা হয়নি।",
+    "readinessTitle": "প্রতিটি অংশে আপনি কতটা প্রস্তুত",
+    "notEnough": "এখনো যথেষ্ট তথ্য নেই",
+    "nextMock": "পরের মক পরীক্ষার পরামর্শ: {date}",
+    "open": "পরীক্ষার অংশ খুলুন",
+    "why": "আপনি পরীক্ষার সেটিংসে এই ইমেইল চালু করেছেন, তাই এটি পাচ্ছেন।",
+    "stop": "সাপ্তাহিক ইমেইল বন্ধ করুন"
   }
 }

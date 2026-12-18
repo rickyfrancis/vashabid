@@ -3134,5 +3134,26 @@
       "anthropic": "Anthropic, a company in the USA with its AI Claude",
       "fake": "Test provider"
     }
+  },
+  "WeeklyEmail": {
+    "subject": "Your week of exam practice",
+    "intro": "Here is how your week of exam practice went.",
+    "minutes": "{minutes, plural, one {# minute} other {# minutes}} practised (from the ticked entries of your daily plan)",
+    "doneTitle": "What you did",
+    "done": {
+      "practice": "{count, plural, one {# practice task} other {# practice tasks}}",
+      "mocks": "{count, plural, one {# mock exam} other {# mock exams}}",
+      "letters": "{count, plural, one {# letter} other {# letters}}",
+      "spoken": "{count, plural, one {# spoken part} other {# spoken parts}}",
+      "lidTests": "{count, plural, one {# test of Leben in Deutschland} other {# tests of Leben in Deutschland}}",
+      "reviews": "{count, plural, one {# card reviewed} other {# cards reviewed}}"
+    },
+    "nothingDone": "Nothing done this week.",
+    "readinessTitle": "How ready you are, area by area",
+    "notEnough": "not enough data yet",
+    "nextMock": "Next mock exam suggested: {date}",
+    "open": "Open the exam area",
+    "why": "You get this email because you switched it on in the exam settings.",
+    "stop": "Stop the weekly email"
   }
 }
