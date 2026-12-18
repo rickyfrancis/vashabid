@@ -3911,12 +3911,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "person_points": {
-          "name": "person_points",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
         "failure": {
           "name": "failure",
           "type": "varchar",
@@ -4124,462 +4118,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.exam_handwritings": {
-      "name": "exam_handwritings",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "learner_id": {
-          "name": "learner_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "letter_id": {
-          "name": "letter_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "task_id": {
-          "name": "task_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "state": {
-          "name": "state",
-          "type": "enum_exam_handwritings_state",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "verdict": {
-          "name": "verdict",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "filled_in": {
-          "name": "filled_in",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
-        "types_itself": {
-          "name": "types_itself",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
-        "failure": {
-          "name": "failure",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "photos_gone_at": {
-          "name": "photos_gone_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "provider": {
-          "name": "provider",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "model": {
-          "name": "model",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "grading_version": {
-          "name": "grading_version",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "lease": {
-          "name": "lease",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "claimed_at": {
-          "name": "claimed_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "lease_until": {
-          "name": "lease_until",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "exam_handwritings_learner_idx": {
-          "name": "exam_handwritings_learner_idx",
-          "columns": [
-            {
-              "expression": "learner_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "exam_handwritings_letter_idx": {
-          "name": "exam_handwritings_letter_idx",
-          "columns": [
-            {
-              "expression": "letter_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "exam_handwritings_task_idx": {
-          "name": "exam_handwritings_task_idx",
-          "columns": [
-            {
-              "expression": "task_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "exam_handwritings_state_idx": {
-          "name": "exam_handwritings_state_idx",
-          "columns": [
-            {
-              "expression": "state",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "exam_handwritings_updated_at_idx": {
-          "name": "exam_handwritings_updated_at_idx",
-          "columns": [
-            {
-              "expression": "updated_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "exam_handwritings_created_at_idx": {
-          "name": "exam_handwritings_created_at_idx",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "exam_handwritings_learner_id_users_id_fk": {
-          "name": "exam_handwritings_learner_id_users_id_fk",
-          "tableFrom": "exam_handwritings",
-          "tableTo": "users",
-          "columnsFrom": [
-            "learner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "exam_handwritings_letter_id_exam_submissions_id_fk": {
-          "name": "exam_handwritings_letter_id_exam_submissions_id_fk",
-          "tableFrom": "exam_handwritings",
-          "tableTo": "exam_submissions",
-          "columnsFrom": [
-            "letter_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "exam_handwritings_task_id_exam_tasks_id_fk": {
-          "name": "exam_handwritings_task_id_exam_tasks_id_fk",
-          "tableFrom": "exam_handwritings",
-          "tableTo": "exam_tasks",
-          "columnsFrom": [
-            "task_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.exam_letter_photos": {
-      "name": "exam_letter_photos",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "learner_id": {
-          "name": "learner_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "handwriting_id": {
-          "name": "handwriting_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "index": {
-          "name": "index",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "bytes": {
-          "name": "bytes",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sent_at": {
-          "name": "sent_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "file": {
-          "name": "file",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "take": {
-          "name": "take",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "exam_letter_photos_learner_idx": {
-          "name": "exam_letter_photos_learner_idx",
-          "columns": [
-            {
-              "expression": "learner_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "exam_letter_photos_handwriting_idx": {
-          "name": "exam_letter_photos_handwriting_idx",
-          "columns": [
-            {
-              "expression": "handwriting_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "exam_letter_photos_sent_at_idx": {
-          "name": "exam_letter_photos_sent_at_idx",
-          "columns": [
-            {
-              "expression": "sent_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "exam_letter_photos_updated_at_idx": {
-          "name": "exam_letter_photos_updated_at_idx",
-          "columns": [
-            {
-              "expression": "updated_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "exam_letter_photos_created_at_idx": {
-          "name": "exam_letter_photos_created_at_idx",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "handwriting_index_idx": {
-          "name": "handwriting_index_idx",
-          "columns": [
-            {
-              "expression": "handwriting_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "index",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "exam_letter_photos_learner_id_users_id_fk": {
-          "name": "exam_letter_photos_learner_id_users_id_fk",
-          "tableFrom": "exam_letter_photos",
-          "tableTo": "users",
-          "columnsFrom": [
-            "learner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "exam_letter_photos_handwriting_id_exam_handwritings_id_fk": {
-          "name": "exam_letter_photos_handwriting_id_exam_handwritings_id_fk",
-          "tableFrom": "exam_letter_photos",
-          "tableTo": "exam_handwritings",
-          "columnsFrom": [
-            "handwriting_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.exam_speaking_answers": {
       "name": "exam_speaking_answers",
       "schema": "",
@@ -4618,6 +4156,19 @@
         "handed_in_at": {
           "name": "handed_in_at",
           "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ended_at": {
+          "name": "ended_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ending": {
+          "name": "ending",
+          "type": "enum_exam_speaking_answers_ending",
+          "typeSchema": "public",
           "primaryKey": false,
           "notNull": false
         },
@@ -5119,6 +4670,245 @@
         "exam_recordings_answer_id_exam_speaking_answers_id_fk": {
           "name": "exam_recordings_answer_id_exam_speaking_answers_id_fk",
           "tableFrom": "exam_recordings",
+          "tableTo": "exam_speaking_answers",
+          "columnsFrom": [
+            "answer_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.exam_conversation_turns": {
+      "name": "exam_conversation_turns",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "learner_id": {
+          "name": "learner_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "answer_id": {
+          "name": "answer_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "index": {
+          "name": "index",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "speaker": {
+          "name": "speaker",
+          "type": "enum_exam_conversation_turns_speaker",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "state": {
+          "name": "state",
+          "type": "enum_exam_conversation_turns_state",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "text": {
+          "name": "text",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "failure": {
+          "name": "failure",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "spoken": {
+          "name": "spoken",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "asked_again": {
+          "name": "asked_again",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "default": 0
+        },
+        "take": {
+          "name": "take",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lease": {
+          "name": "lease",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "claimed_at": {
+          "name": "claimed_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lease_until": {
+          "name": "lease_until",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "exam_conversation_turns_learner_idx": {
+          "name": "exam_conversation_turns_learner_idx",
+          "columns": [
+            {
+              "expression": "learner_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "exam_conversation_turns_answer_idx": {
+          "name": "exam_conversation_turns_answer_idx",
+          "columns": [
+            {
+              "expression": "answer_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "exam_conversation_turns_state_idx": {
+          "name": "exam_conversation_turns_state_idx",
+          "columns": [
+            {
+              "expression": "state",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "exam_conversation_turns_updated_at_idx": {
+          "name": "exam_conversation_turns_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "exam_conversation_turns_created_at_idx": {
+          "name": "exam_conversation_turns_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "answer_index_idx": {
+          "name": "answer_index_idx",
+          "columns": [
+            {
+              "expression": "answer_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "index",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "exam_conversation_turns_learner_id_users_id_fk": {
+          "name": "exam_conversation_turns_learner_id_users_id_fk",
+          "tableFrom": "exam_conversation_turns",
+          "tableTo": "users",
+          "columnsFrom": [
+            "learner_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "exam_conversation_turns_answer_id_exam_speaking_answers_id_fk": {
+          "name": "exam_conversation_turns_answer_id_exam_speaking_answers_id_fk",
+          "tableFrom": "exam_conversation_turns",
           "tableTo": "exam_speaking_answers",
           "columnsFrom": [
             "answer_id"
@@ -37123,18 +36913,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "exam_handwritings_id": {
-          "name": "exam_handwritings_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "exam_letter_photos_id": {
-          "name": "exam_letter_photos_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
         "exam_speaking_answers_id": {
           "name": "exam_speaking_answers_id",
           "type": "integer",
@@ -37143,6 +36921,12 @@
         },
         "exam_recordings_id": {
           "name": "exam_recordings_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "exam_conversation_turns_id": {
+          "name": "exam_conversation_turns_id",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
@@ -37611,36 +37395,6 @@
           "method": "btree",
           "with": {}
         },
-        "payload_locked_documents_rels_exam_handwritings_id_idx": {
-          "name": "payload_locked_documents_rels_exam_handwritings_id_idx",
-          "columns": [
-            {
-              "expression": "exam_handwritings_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "payload_locked_documents_rels_exam_letter_photos_id_idx": {
-          "name": "payload_locked_documents_rels_exam_letter_photos_id_idx",
-          "columns": [
-            {
-              "expression": "exam_letter_photos_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "payload_locked_documents_rels_exam_speaking_answers_id_idx": {
           "name": "payload_locked_documents_rels_exam_speaking_answers_id_idx",
           "columns": [
@@ -37661,6 +37415,21 @@
           "columns": [
             {
               "expression": "exam_recordings_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "payload_locked_documents_rels_exam_conversation_turns_id_idx": {
+          "name": "payload_locked_documents_rels_exam_conversation_turns_id_idx",
+          "columns": [
+            {
+              "expression": "exam_conversation_turns_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -38361,32 +38130,6 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "payload_locked_documents_rels_exam_handwritings_fk": {
-          "name": "payload_locked_documents_rels_exam_handwritings_fk",
-          "tableFrom": "payload_locked_documents_rels",
-          "tableTo": "exam_handwritings",
-          "columnsFrom": [
-            "exam_handwritings_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "payload_locked_documents_rels_exam_letter_photos_fk": {
-          "name": "payload_locked_documents_rels_exam_letter_photos_fk",
-          "tableFrom": "payload_locked_documents_rels",
-          "tableTo": "exam_letter_photos",
-          "columnsFrom": [
-            "exam_letter_photos_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
         "payload_locked_documents_rels_exam_speaking_answers_fk": {
           "name": "payload_locked_documents_rels_exam_speaking_answers_fk",
           "tableFrom": "payload_locked_documents_rels",
@@ -38406,6 +38149,19 @@
           "tableTo": "exam_recordings",
           "columnsFrom": [
             "exam_recordings_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "payload_locked_documents_rels_exam_conversation_turns_fk": {
+          "name": "payload_locked_documents_rels_exam_conversation_turns_fk",
+          "tableFrom": "payload_locked_documents_rels",
+          "tableTo": "exam_conversation_turns",
+          "columnsFrom": [
+            "exam_conversation_turns_id"
           ],
           "columnsTo": [
             "id"
@@ -40634,17 +40390,6 @@
         "failed"
       ]
     },
-    "public.enum_exam_handwritings_state": {
-      "name": "enum_exam_handwritings_state",
-      "schema": "public",
-      "values": [
-        "draft",
-        "waiting",
-        "running",
-        "done",
-        "failed"
-      ]
-    },
     "public.enum_exam_speaking_answers_state": {
       "name": "enum_exam_speaking_answers_state",
       "schema": "public",
@@ -40656,12 +40401,23 @@
         "failed"
       ]
     },
+    "public.enum_exam_speaking_answers_ending": {
+      "name": "enum_exam_speaking_answers_ending",
+      "schema": "public",
+      "values": [
+        "settled",
+        "time",
+        "turns",
+        "learner"
+      ]
+    },
     "public.enum_exam_recordings_kind": {
       "name": "enum_exam_recordings_kind",
       "schema": "public",
       "values": [
         "step",
-        "again"
+        "again",
+        "turn"
       ]
     },
     "public.enum_exam_recordings_type": {
@@ -40675,6 +40431,24 @@
     },
     "public.enum_exam_recordings_transcription": {
       "name": "enum_exam_recordings_transcription",
+      "schema": "public",
+      "values": [
+        "waiting",
+        "running",
+        "done",
+        "failed"
+      ]
+    },
+    "public.enum_exam_conversation_turns_speaker": {
+      "name": "enum_exam_conversation_turns_speaker",
+      "schema": "public",
+      "values": [
+        "partner",
+        "learner"
+      ]
+    },
+    "public.enum_exam_conversation_turns_state": {
+      "name": "enum_exam_conversation_turns_state",
       "schema": "public",
       "values": [
         "waiting",
@@ -43599,6 +43373,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "1edd46a9-2b61-4d33-b9f9-254c0e8ea5fb",
+  "id": "2889d6b4-e72d-495b-b2c0-35088f7e339a",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

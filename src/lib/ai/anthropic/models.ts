@@ -26,7 +26,8 @@ interface Plan {
 
 /** Who answers what. `AI_MODEL_<PURPOSE>` sets another model. */
 export const plans: Record<Purpose, Plan> = {
-  conversation: { effort: 'low', maxTokens: 4_000, model: 'claude-sonnet-5-5' },
+  // One or two short sentences, after a little thinking: a learner can't make the partner write a long text (#155, fix 1).
+  conversation: { effort: 'low', maxTokens: 1_000, model: 'claude-sonnet-5-5' },
   explanation: { effort: 'medium', maxTokens: 8_000, model: 'claude-sonnet-5-5' },
   grading: { effort: 'medium', maxTokens: 12_000, model: 'claude-opus-5-5' },
   handwriting: { effort: 'medium', maxTokens: 6_000, model: 'claude-opus-5-5' },

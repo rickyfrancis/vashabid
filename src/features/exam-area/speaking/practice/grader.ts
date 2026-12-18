@@ -6,6 +6,8 @@ import type { AiAccount, AiRequest, AiResult, AiService } from '@/lib/ai'
 import { databaseOf } from '@/lib/ai/spending'
 import type { Heard } from '@/lib/speech'
 import type { GradingDesk } from '../../writing/runner'
+import { gradeConversation } from '../conversation/grading'
+import { partnerTaskOf } from '../conversation/partner'
 import { gradingSchema, type SpeakingVerdict } from './grade'
 import { SPEAKING_GRADING_VERSION, speakingGradingInstructions } from './instructions'
 import { measure, type SpeakingMeasures } from './measures'
@@ -54,13 +56,21 @@ export function gradeSpokenAnswer(
   return ai.structured({ account, objection, ...speakingGradingRequest(task, steps, answers, measures) })
 }
 
-/** Spoken answers (#149), graded by the same runner as letters. */
+/** Spoken answers (#149) and conversations with the AI partner (#155), graded by the same runner as letters. */
 export const speakingDesk: GradingDesk = {
   name: 'Spoken answers',
   table: 'exam_speaking_answers',
   version: SPEAKING_GRADING_VERSION,
   async verdict({ id, task: taskId }, { ai, objection, payload }) {
     const found = await new ExamService(payload).getTaskWithAnswers(taskId, { retired: true })
+    if (found?.task.part === 'sprechen-3') {
+      // A conversation with the AI partner (#155): the turns that were said, both sides', in order.
+      const { rows } = await databaseOf(await payload()).execute(
+        sql`SELECT "speaker", "text" FROM "exam_conversation_turns" WHERE "answer_id" = ${id} AND "state" = 'done' ORDER BY "index"`,
+      )
+      const turns = (rows as { speaker: 'learner' | 'partner'; text: null | string }[]).map(({ speaker, text }) => ({ speaker, text: text ?? '' }))
+      return gradeConversation(ai, { account: { id: 0 }, objection, task: partnerTaskOf(found), turns })
+    }
     if (!found || !isRecordedPart(found.task.part)) return { kind: 'failed' }
     const { rows } = await databaseOf(await payload()).execute(
       sql`SELECT "index", "text", "heard" FROM "exam_recordings" WHERE "answer_id" = ${id} AND "kind" = 'step' AND "confirmed_at" IS NOT NULL ORDER BY "index"`,

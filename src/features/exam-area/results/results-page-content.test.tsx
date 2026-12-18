@@ -19,6 +19,7 @@ const partly: StoredPaper = { day: '2026-05-01', id: 4, name: null, points: { 'h
 const nothingSpoken: SpeakingResults = {
   'sprechen-1': { answers: 0, isEnough: false, latest: null, speed: [] },
   'sprechen-2': { answers: 0, isEnough: false, latest: null, speed: [] },
+  'sprechen-3': { answers: 0, isEnough: false, latest: null, speed: [] },
 }
 const show = (
   papers: StoredPaper[],
@@ -156,12 +157,22 @@ describe('the page Results (#136)', () => {
         speed: [{ day: '2026-06-01T10:00:00.000Z', wordsPerMinute: 70 }, { day: '2026-06-09T10:00:00.000Z', wordsPerMinute: 95 }],
       },
       'sprechen-2': { answers: 1, isEnough: false, latest: null, speed: [{ day: '2026-06-02T10:00:00.000Z', wordsPerMinute: 60 }] },
+      'sprechen-3': {
+        answers: 3,
+        isEnough: true,
+        latest: { criteria: [{ criterion: '3', max: 20, points: 16 }], day: '2026-06-09T10:00:00.000Z' },
+        speed: [],
+      },
     })
     const first = screen.getByRole('region', { name: 'Sprechen Teil 1' })
     expect(within(first).getByRole('row', { name: /Introducing yourself/ })).toHaveTextContent('4 of 5 points')
     expect(within(first).getByRole('row', { name: /Speaking fluently/ })).toHaveTextContent('6 of 10 points')
     expect(within(first).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Jun 1, 2026: 70 words per minute', 'Jun 9, 2026: 95 words per minute'])
     expect(within(screen.getByRole('region', { name: 'Sprechen Teil 2' })).getByText('not enough yet')).toBeVisible()
+    // Teil 3 with the AI partner (#155), next to them: nothing of a conversation is timed.
+    const third = screen.getByRole('region', { name: 'Sprechen Teil 3' })
+    expect(within(third).getByRole('row', { name: /Planning together/ })).toHaveTextContent('16 of 20 points')
+    expect(within(third).queryByText(/words per minute/)).toBeNull()
   })
 })
 

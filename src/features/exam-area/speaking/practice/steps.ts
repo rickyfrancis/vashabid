@@ -6,6 +6,11 @@ export const recordedParts = ['sprechen-1', 'sprechen-2'] as const
 export type RecordedPart = (typeof recordedParts)[number]
 export const isRecordedPart = (part: string): part is RecordedPart => (recordedParts as readonly string[]).includes(part)
 
+/** The parts practised alone and graded: Teil 1 and 2 with recordings, Teil 3 with the AI partner (#155). */
+export const gradedParts = ['sprechen-1', 'sprechen-2', 'sprechen-3'] as const
+export type GradedPart = (typeof gradedParts)[number]
+export const isGradedPart = (part: string): part is GradedPart => (gradedParts as readonly string[]).includes(part)
+
 /** One question of the examiner, which the learner answers in one recording, and what one could answer. */
 export interface Step {
   model: string[]
@@ -28,6 +33,7 @@ export const MAX_STEP_SECONDS = 120
 
 /** The sound of a recording is deleted this many days after sending at the latest; the transcript stays. */
 export const SOUND_DAYS = 7
+export const SOUND_MS = SOUND_DAYS * 24 * 60 * 60 * 1000
 
 /**
  * Fewer words than this over the whole task are not sent to the AI: there is nothing to grade (fix 1). Lower than a

@@ -69,6 +69,11 @@ describe('speaking practice for two (#136)', () => {
     expect(screen.queryByRole('link', { name: 'Practise alone with recordings' })).toBeNull()
   })
 
+  test('Teil 3 can be practised with an AI partner instead, on the page that may record (#155)', () => {
+    show('sprechen-3')
+    expect(screen.getByRole('link', { name: 'Practise with an AI partner' })).toHaveAttribute('href', `/en/exam/practise/speaking/${tasks['sprechen-3'].id}/record`)
+  })
+
   test('two people choose who is A and B, and each step says who speaks, who examines, what and how long', () => {
     show()
     fireEvent.change(screen.getByLabelText('Name of A'), { target: { value: 'Mina' } })

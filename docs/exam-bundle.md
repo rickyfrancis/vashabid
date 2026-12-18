@@ -963,6 +963,50 @@ ends in `.avif`, `.jpg`, `.jpeg`, `.png` or `.webp`. A photo's description is pu
 }
 ```
 
+Speaking practice with an AI partner (#155) gives the AI the situation, the points and the examiner's lines; the partner's
+lines are not sent: the AI says its own. This task for practice is one of them:
+
+```json
+{
+  "key": "beispiel-sprechen-3-praxis",
+  "part": "sprechen-3",
+  "title": "Einen Ausflug mit dem Kurs planen",
+  "topic": "freizeit",
+  "level": "A2",
+  "pool": "practice",
+  "situation": "Ihr Deutschkurs möchte am Ende des Kurses zusammen einen Ausflug machen. Sie sollen den Ausflug mit Ihrer Partnerin oder Ihrem Partner planen.",
+  "points": [
+    "Wohin?",
+    "Wann?",
+    "Wie fahren?",
+    "Essen?",
+    "Kosten?"
+  ],
+  "script": [
+    {
+      "stage": "3",
+      "role": "examiner",
+      "text": "Ihr Kurs macht einen Ausflug. Auf dem Blatt stehen einige Punkte. Sprechen Sie miteinander und planen Sie den Ausflug."
+    },
+    {
+      "stage": "3",
+      "role": "partner",
+      "text": "Wollen wir an den See fahren? Dort kann man spazieren gehen."
+    },
+    {
+      "stage": "3",
+      "role": "partner",
+      "text": "Mit dem Zug ist es billiger als mit dem Bus. Was meinst du?"
+    },
+    {
+      "stage": "3",
+      "role": "partner",
+      "text": "Gut, dann bringt jeder etwas zu essen mit, und wir machen ein Picknick."
+    }
+  ]
+}
+```
+
 ## Exam forms
 
 A form is one whole practice exam: the keys of its tasks in exam order. Every task in it has the form's key as its `pool`,

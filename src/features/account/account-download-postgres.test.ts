@@ -65,6 +65,7 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
       'aiConsents',
       'aiUsage',
       'examAttempts',
+      'examConversationTurns',
       'examDictations',
       'examHandwritings',
       'examLetterPhotos',
@@ -157,6 +158,9 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
     expect(data.examRecordings).toEqual([expect.objectContaining({ heardText: 'Hallo', sound: null, text: 'Hallo von own-learner@example.com' })])
     for (const internal of ['file', 'lease', 'leaseUntil', 'revision', 'take']) expect(data.examRecordings[0]).not.toHaveProperty(internal)
     for (const internal of ['claimedAt', 'lease', 'leaseUntil']) expect(data.examSpeakingAnswers[0]).not.toHaveProperty(internal)
+    // A turn of a conversation with the AI partner (#155).
+    expect(data.examConversationTurns).toEqual([expect.objectContaining({ index: 0, speaker: 'learner', spoken: true, state: 'done', text: 'Wollen wir zusammen kochen?' })])
+    for (const internal of ['claimedAt', 'lease', 'leaseUntil', 'take']) expect(data.examConversationTurns[0]).not.toHaveProperty(internal)
     expect(data.aiConsents).toEqual([expect.objectContaining({ givenAt: at, provider: 'fake', withdrawnAt: null })])
     expect(data.aiUsage).toEqual([
       expect.objectContaining({ costUsd: 0.00066, day: '2026-12-01', inputTokens: 40, model: 'fake', outcome: 'answered', purpose: 'grading' }),

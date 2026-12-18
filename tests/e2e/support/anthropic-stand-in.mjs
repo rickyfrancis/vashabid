@@ -4,8 +4,9 @@
  * the fake provider is refused there (ADR 0009).
  *
  * It grades a letter by a few words in it, and names the grammar topic of each correction (#147); it grades a spoken
- * answer (#149) by its confirmed transcripts. It reads the photos of a handwritten letter (#157) into the same letter each
- * time, with a mistake kept and a word it could not read. It only knows what it is sent.
+ * answer (#149) by its confirmed transcripts; it plays the partner of a conversation of Sprechen Teil 3 and grades it
+ * (#155). It reads the photos of a handwritten letter (#157) into the same letter each time, with a mistake kept and a
+ * word it could not read. It only knows what it is sent.
  */
 const real = globalThis.fetch
 
@@ -14,16 +15,19 @@ globalThis.fetch = async (input, init) => {
   if (!url.startsWith('https://api.anthropic.com')) return real(input, init)
 
   const request = JSON.parse(init.body)
-  const blocks = request.messages.flatMap(({ content }) => content)
-  if (blocks.some(({ type }) => type === 'image')) {
+  // The photos of a handwritten letter (#157): read, a little faster than a grade.
+  if (request.messages.some(({ content }) => content.some(({ type }) => type === 'image'))) {
     await new Promise((resolve) => setTimeout(resolve, 1_500))
     return stream(request.model, JSON.stringify({ readable: true, text: handwritten }))
   }
-  const said = blocks.map(({ text }) => JSON.parse(text))
+  // The partner's own turns of a conversation are its text, not data.
+  const said = request.messages.flatMap(({ content, role }) => content.map(({ text }) => (role === 'assistant' ? { partner: text } : parsed(text))))
   const all = Object.assign({}, ...said)
   const { corrections, letter, topics } = all
   // Time enough to leave the page and come back.
   await new Promise((resolve) => setTimeout(resolve, 2_500))
+  if (all.examiner !== undefined && all.part === undefined) return stream(request.model, partnerTurn(said))
+  if (all.part === 'Sprechen Teil 3') return stream(request.model, JSON.stringify(gradeConversation(all)))
   if (all.part?.startsWith('Sprechen')) return stream(request.model, JSON.stringify(gradeSpoken(all)))
   if (corrections !== undefined) return stream(request.model, JSON.stringify(topicsOf(corrections, topics)))
   if (letter.includes('überlastet')) {
@@ -35,6 +39,41 @@ globalThis.fetch = async (input, init) => {
 
 const handwritten =
   'Sehr geehrte Frau Lorenz,\n\nleider ich kann nächste Woche nicht kommen, weil ich bin [?]. Ich fehle eine Woche. Was kann ich zu Hause üben? Welches Material brauche ich?\n\nMit freundlichen Grüßen'
+
+function parsed(text) {
+  try {
+    return JSON.parse(text)
+  } catch {
+    // "(The conversation begins.)"
+    return {}
+  }
+}
+
+/** The other candidate: a question back first, then a polite no, then agreement on everything. */
+function partnerTurn(said) {
+  const learnerTurns = said.filter((each) => each.learner !== undefined).length
+  if (learnerTurns <= 1) return 'Gute Idee! Und wann fahren wir? Was meinst du?'
+  if (learnerTurns === 2) return 'Hm, mit dem Zug ist es teuer. Vielleicht lieber mit dem Bus?'
+  return 'Einverstanden, so machen wir das. [FERTIG]'
+}
+
+/** Teil 3 at B1, grammar at A2, quotes from the learner's turns only, and a better way to say the first sentence. */
+function gradeConversation(said) {
+  const turns = Object.entries(said).filter(([name]) => /^turn \d+ \(learner\)$/.test(name))
+  const first = turns[0][1]
+  const reason = { english: 'You made suggestions and asked back.', german: 'Sie machen Vorschläge und fragen zurück.' }
+  const judged = { level: 'B1', quotes: [first.split(' ').slice(0, 3).join(' ')], reason }
+  const sentence = first.split(/(?<=[.!?]) /)[0]
+  return {
+    aboutTask: true,
+    better: [{ better: 'Wollen wir am Samstag zusammen an den See fahren?', quote: sentence, why: { english: 'Say "together".', german: 'Sagen Sie "zusammen".' } }],
+    correctness: { ...judged, level: 'A2' },
+    fluency: judged,
+    mistakes: [],
+    tasks: { 3: judged },
+    vocabulary: judged,
+  }
+}
 
 function grade(letter) {
   const reason = { english: 'Most of the points are there.', german: 'Die meisten Punkte sind da.' }
