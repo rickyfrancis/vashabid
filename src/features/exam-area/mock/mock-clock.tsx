@@ -31,13 +31,18 @@ export function MockClock({ left, section, shown = true }: {
     if (crossed !== undefined) setSaid(t('minutesLeft', { minutes: crossed }))
   }
   const minutes = Math.floor(left / 60_000)
+  // The same words again change nothing a screen reader hears: emptied first, they are said again.
+  const tell = (words: string) => {
+    setSaid('')
+    setTimeout(() => setSaid(words), 50)
+  }
 
   return (
     <div className="flex items-center gap-2">
       <div aria-label={t('timeLeftIn', { section: sectionNames[section] })} hidden={!shown} className="rounded-lg border border-border-strong bg-surface px-2 text-2xl font-semibold tabular-nums text-foreground" role="timer">
         {clockOf(left)}
       </div>
-      <Button aria-label={t('askTime')} onClick={() => setSaid(minutes > 0 ? t('minutesLeft', { minutes }) : t('lessThanAMinute'))} size="md" variant="ghost">
+      <Button aria-label={t('askTime')} onClick={() => tell(minutes > 0 ? t('minutesLeft', { minutes }) : t('lessThanAMinute'))} size="md" variant="ghost">
         <Clock aria-hidden="true" size={18} />
       </Button>
       <p className="sr-only" role="status">{said}</p>
