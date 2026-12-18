@@ -21,12 +21,15 @@ import { speakingDesk } from '../practice/grader'
 import { recordingView } from '../practice/recording-view'
 import { SpokenAnswerRepository, type SpokenAnswer } from '../practice/repository'
 import { MIN_SPOKEN_WORDS } from '../practice/steps'
-import type { GradingOffer, HandInResult } from '../practice/types'
+import type { HandInResult } from '../practice/types'
 import { conversationFeedback } from './feedback'
 import { partnerRunner } from './partner'
-import { CONVERSATION_SECONDS, CONVERSATIONS_PER_DAY, MAX_PARTNER_TURNS, MAX_TURN_LENGTH } from './rules'
-import { ConversationRepository, type StoredTurn } from './repository'
-import type { BeginResult, ConversationState, ConversationView, SendResult } from './types'
+import { CONVERSATION_SECONDS, CONVERSATIONS_PER_DAY, MAX_ASKS_AGAIN, MAX_PARTNER_TURNS, MAX_TURN_LENGTH } from './rules'
+import { ConversationRepository, partnerRequestsOf, type StoredTurn, type TurnRules } from './repository'
+import { lastingPartnerFailures } from './states'
+import type { BeginResult, ConversationState, ConversationView, PartnerOffer, SendResult, TurnView } from './types'
+
+const rules: TurnRules = { maxAsksAgain: MAX_ASKS_AGAIN, maxPartnerTurns: MAX_PARTNER_TURNS, seconds: CONVERSATION_SECONDS }
 
 type Speaker = Pick<SessionUser, 'accountStatus' | 'features' | 'id'>
 
@@ -88,10 +91,7 @@ export class ConversationService {
     const found = await this.task(id)
     if (!found || (opener !== 'learner' && opener !== 'partner')) return { kind: 'refused', reason: 'unavailable' }
     if ((await this.offer()).kind !== 'agreed') return { kind: 'refused', reason: 'unavailable' }
-    const [latest] = await this.answers.answers(found.task.id)
-    const goesOn = latest && ['draft', 'waiting', 'running'].includes(latest.state)
-    if (!goesOn && (await this.turns.begunToday()) >= CONVERSATIONS_PER_DAY) return { kind: 'refused', reason: 'per-day' }
-    await this.answers.begin(found.task.id)
+    if ((await this.turns.begin(found.task.id, CONVERSATIONS_PER_DAY)) === 'per-day') return { kind: 'refused', reason: 'per-day' }
     const [current] = await this.answers.answers(found.task.id)
     if (opener === 'partner' && current?.state === 'draft' && (await this.turns.partnerOpens(current.id))) this.deps.answerSoon()
     return { kind: 'begun' }
@@ -103,18 +103,20 @@ export class ConversationService {
     if (typeof text !== 'string' || text.trim() === '' || text.length > MAX_TURN_LENGTH) return { kind: 'not-taken' }
     const own = await this.answers.answer(answer)
     if (!own || !(await this.task(own.task, { retired: true }))) return { kind: 'closed' }
-    const kept = await this.turns.send(answer, { index, recording, take, text: storable(text.trim()) }, { maxPartnerTurns: MAX_PARTNER_TURNS, seconds: CONVERSATION_SECONDS })
+    const kept = await this.turns.send(answer, { index, recording, take, text: storable(text.trim()) }, rules)
     if (kept.kind !== 'sent') return kept
-    if (kept.file) await this.deps.files.remove(kept.file)
+    await this.remove(kept.files)
     if (kept.partner) this.deps.answerSoon()
     return { kind: 'sent' }
   }
 
   /** Asks for the partner's turn again, once it failed. Only ever because the learner wants it: it may cost money again. */
   async askAgain(answer: unknown, index: unknown): Promise<boolean> {
-    if (!isId(answer) || !isIndex(index) || !(await this.turns.askAgain(answer, index))) return false
-    this.deps.answerSoon()
-    return true
+    if (!isId(answer) || !isIndex(index)) return false
+    const { asked, files } = await this.turns.askAgain(answer, index, rules)
+    await this.remove(files)
+    if (asked) this.deps.answerSoon()
+    return asked
   }
 
   /** Ends the conversation: the learner is done, or its time is over. */
@@ -125,7 +127,12 @@ export class ConversationService {
   private async finish(answer: number): Promise<void> {
     const [first] = await this.turns.turns(answer)
     const isOver = first !== undefined && Date.now() - first.createdAt.getTime() >= CONVERSATION_SECONDS * 1_000
-    await this.turns.finish(answer, isOver ? 'time' : 'learner')
+    await this.remove(await this.turns.finish(answer, isOver ? 'time' : 'learner'))
+  }
+
+  /** Sound that nobody needs any more. One that can't be removed now goes with the hourly clean-up. */
+  private async remove(files: string[]): Promise<void> {
+    for (const file of files) await this.deps.files.remove(file)
   }
 
   /** Asks for feedback on the conversation, which ends it. With AI it waits for its grade, which nobody waits for. */
@@ -156,12 +163,15 @@ export class ConversationService {
     if (isId(id) && (await this.answers.gradeAgain(id, await this.obstacle()))) this.deps.gradeSoon()
   }
 
-  /** Whether the learner can have the partner: with the AI switched on for them, and their agreement. */
-  async offer(): Promise<GradingOffer> {
-    if (!hasFeature(this.speaker, 'ai')) return { kind: 'unavailable' }
+  /**
+   * Whether the learner can have the partner: with the AI switched on for them, and their agreement. Without it, whether
+   * that is the account's AI, or the site's now (no provider, or the agreement could not be read).
+   */
+  async offer(): Promise<PartnerOffer> {
+    if (!hasFeature(this.speaker, 'ai')) return { kind: 'unavailable', reason: 'account' }
     const consent = await this.deps.ai().consent(this.speaker)
     if (consent.kind === 'agreed') return { kind: 'agreed', provider: consent.provider }
-    return consent.kind === 'not-agreed' ? { kind: 'ask', provider: consent.provider } : { kind: 'unavailable' }
+    return consent.kind === 'not-agreed' ? { kind: 'ask', provider: consent.provider } : { kind: 'unavailable', reason: 'now' }
   }
 
   private async obstacle(): Promise<GradingFailure | null> {
@@ -171,19 +181,24 @@ export class ConversationService {
   }
 
   private async conversation(answer: SpokenAnswer): Promise<ConversationState> {
+    // Past its time it ends the moment anybody looks (fix 1, 5).
+    if (answer.state === 'draft') await this.remove(await this.turns.endIfOverdue(answer.id, CONVERSATION_SECONDS))
     const [turns, end, recordings] = await Promise.all([this.turns.turns(answer.id), this.turns.end(answer.id), this.answers.recordings(answer.id)])
     const next = recordings.find(({ confirmedAt, index, kind }) => kind === 'turn' && index === turns.length && !confirmedAt)
     const first = turns[0]?.createdAt.getTime()
+    const secondsLeft = first === undefined ? null : Math.max(0, Math.round(CONVERSATION_SECONDS - (Date.now() - first) / 1_000))
+    const requestsLeft = Math.max(0, MAX_PARTNER_TURNS - partnerRequestsOf(turns))
+    const goesOn = answer.state === 'draft' && !end.endedAt && secondsLeft !== 0 && requestsLeft > 0
     return {
       ending: end.ending,
       failure: answer.failure,
       feedback: answer.state === 'draft' ? null : await conversationFeedback(answer, recordings, this.deps.payload),
       id: answer.id,
-      partnerTurnsLeft: Math.max(0, MAX_PARTNER_TURNS - turns.filter(({ speaker }) => speaker === 'partner').length),
+      partnerTurnsLeft: requestsLeft,
       recording: next && answer.state === 'draft' && !end.endedAt ? recordingView(next) : null,
-      secondsLeft: first === undefined ? null : Math.max(0, Math.round(CONVERSATION_SECONDS - (Date.now() - first) / 1_000)),
+      secondsLeft,
       state: answer.state,
-      turns: turns.map(turnView),
+      turns: turns.map((turn) => turnView(turn, goesOn)),
     }
   }
 
@@ -193,7 +208,16 @@ export class ConversationService {
   }
 }
 
-const turnView = ({ failure, index, speaker, spoken, state, text }: StoredTurn) => ({ failure: state === 'failed' ? failure : null, index, speaker, spoken, state, text })
+/** A turn for its learner; a partner's turn that failed says whether it can be asked for again, while the conversation goes on. */
+const turnView = ({ askedAgain, failure, index, speaker, spoken, state, text }: StoredTurn, goesOn: boolean): TurnView => ({
+  canAskAgain: state === 'failed' && goesOn && askedAgain < MAX_ASKS_AGAIN && !lastingPartnerFailures.includes(failure ?? ''),
+  failure: state === 'failed' ? failure : null,
+  index,
+  speaker,
+  spoken,
+  state,
+  text,
+})
 
 /** Whether a task's page of practising alone is a conversation with the AI partner: a task of Teil 3. */
 export async function isConversationTask(id: string, payload: () => Promise<Payload> = getPayloadClient): Promise<boolean> {

@@ -1,11 +1,13 @@
 import type { ExamTopic } from '@/features/exam/parts'
 import type { SubmissionState } from '../../writing/states'
 import type { SpeakingGrade } from '../practice/grade'
-import type { GradingOffer, RecordingView, SaidAgainView } from '../practice/types'
+import type { RecordingView, SaidAgainView } from '../practice/types'
 import type { ConversationEnding, TurnSpeaker, TurnState } from './states'
 
 /** One turn of a conversation, for its learner. */
 export interface TurnView {
+  /** A partner's turn that failed, which the learner may still ask for again. */
+  canAskAgain: boolean
   failure: null | string
   index: number
   speaker: TurnSpeaker
@@ -48,13 +50,19 @@ export interface ConversationState {
   turns: TurnView[]
 }
 
+/**
+ * Whether the learner can have the AI partner. `unavailable` says whose it is: the account has no AI (`account`), or the
+ * site has none right now (`now`).
+ */
+export type PartnerOffer = { kind: 'agreed' | 'ask'; provider: string } | { kind: 'unavailable'; reason: 'account' | 'now' }
+
 /** A task of *Sprechen* Teil 3 and the learner's latest conversation about it with the AI partner. */
 export interface ConversationView {
   /** Whether there is a speech service: without one the learner can only type. */
   canTranscribe: boolean
   conversation: ConversationState | null
   /** Whether the partner can be had at all: with AI and consent. */
-  offer: GradingOffer
+  offer: PartnerOffer
   task: { examiner: string[]; id: number; points: string[]; situation: null | string; title: string; topic: ExamTopic }
 }
 

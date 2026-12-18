@@ -15,3 +15,9 @@ export type TurnState = (typeof turnStates)[number]
  */
 export const conversationEndings = ['settled', 'time', 'turns', 'learner'] as const
 export type ConversationEnding = (typeof conversationEndings)[number]
+
+/**
+ * Why a partner's turn failed that asking again won't change today: the learner is offered practice with another person
+ * instead, and the server asks no more.
+ */
+export const lastingPartnerFailures = ['account-limit', 'no-consent', 'not-allowed', 'not-available', 'site-limit', 'too-large']

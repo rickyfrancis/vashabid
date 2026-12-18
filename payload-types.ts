@@ -3221,6 +3221,10 @@ export interface ExamConversationTurn {
    * The learner said it, and the text is the confirmed transcript.
    */
   spoken?: boolean | null;
+  /**
+   * How often the learner asked again for the partner’s turn that failed.
+   */
+  askedAgain?: number | null;
   take?: string | null;
   lease?: string | null;
   claimedAt?: string | null;
@@ -5381,6 +5385,7 @@ export interface ExamConversationTurnsSelect<T extends boolean = true> {
   text?: T;
   failure?: T;
   spoken?: T;
+  askedAgain?: T;
   take?: T;
   lease?: T;
   claimedAt?: T;

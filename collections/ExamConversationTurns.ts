@@ -31,6 +31,7 @@ export const ExamConversationTurns: CollectionConfig = {
     { name: 'text', type: 'textarea', admin: { description: 'Empty while the partner’s turn is on its way.' } },
     { name: 'failure', type: 'text', admin: { description: 'Why the partner’s turn has no text.' } },
     { name: 'spoken', type: 'checkbox', admin: { description: 'The learner said it, and the text is the confirmed transcript.' }, defaultValue: false },
+    { name: 'askedAgain', type: 'number', admin: { description: 'How often the learner asked again for the partner’s turn that failed.' }, defaultValue: 0, min: 0 },
     internal({ name: 'take', type: 'text' }),
     internal({ name: 'lease', type: 'text' }),
     internal({ name: 'claimedAt', type: 'date' }),

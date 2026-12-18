@@ -4748,6 +4748,13 @@
           "notNull": false,
           "default": false
         },
+        "asked_again": {
+          "name": "asked_again",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "default": 0
+        },
         "take": {
           "name": "take",
           "type": "varchar",
@@ -43366,6 +43373,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "ffdc1937-5f2d-40e9-876a-7410c3f9b256",
+  "id": "2889d6b4-e72d-495b-b2c0-35088f7e339a",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

@@ -16,6 +16,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	"text" varchar,
   	"failure" varchar,
   	"spoken" boolean DEFAULT false,
+  	"asked_again" numeric DEFAULT 0,
   	"take" varchar,
   	"lease" varchar,
   	"claimed_at" timestamp(3) with time zone,
