@@ -2,6 +2,7 @@ import type { CollectionSlug, Payload, RelationshipField, Where } from 'payload'
 
 import type { SessionUser } from '@/features/auth/types'
 import { recordingSound } from '@/features/exam-area/speaking/practice/sound'
+import { letterPhotoData } from '@/features/exam-area/writing/handwriting/photo-data'
 import { voiceSampleSound } from '@/features/voice-samples/sound'
 import { accountData, emptiedWithAccount, namesUser } from './account-data'
 
@@ -156,6 +157,7 @@ export async function* ownData(
         }
         if (data.collection === 'voice-samples') row.sound = await voiceSampleSound(payload, Number(doc.id))
         if (data.collection === 'exam-recordings') row.sound = await recordingSound(payload, Number(doc.id))
+        if (data.collection === 'exam-letter-photos') row.photo = await letterPhotoData(payload, Number(doc.id))
         rows.push(JSON.stringify(row))
       }
       if (rows.length > 0) yield `${last === undefined ? '' : ','}\n${rows.join(',\n')}`

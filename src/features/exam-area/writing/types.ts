@@ -32,10 +32,40 @@ export interface CorrectionPractice {
   topic: null | TopicLink
 }
 
+/**
+ * A letter written by hand (#157): its photos while they are kept, and what the AI read in them. `state` is that of the
+ * reading: `draft` while the learner takes the photos.
+ */
+export interface HandwritingView {
+  failure: GradingFailure | null
+  /** What was read went into the letter, which was empty. */
+  filledIn: boolean
+  photos: { id: number }[]
+  /** They were deleted: the letter was handed in, or they were 7 days old. */
+  photosGone: boolean
+  /** When the photos are deleted at the latest; null without any. */
+  photosUntil: null | number
+  /** What the AI read, as written: `[?]` for what it could not read. Not readable: the photos show no letter. */
+  read: null | { readable: boolean; text: string }
+  state: SubmissionState
+}
+
+/** A photo on its way from the browser: `take` names it, so that one sent again after a lost answer is kept once. */
+export interface SentPhoto {
+  bytes: Buffer
+  letter: unknown
+  take: unknown
+}
+
+export type PhotoRefusal = 'closed' | 'full' | 'heic' | 'invalid' | 'not-a-photo' | 'too-large'
+export type PhotoResult = { id: number; kind: 'added' } | { kind: 'refused'; reason: PhotoRefusal }
+
 /** One version of a letter, for its writer. */
 export interface LetterView extends Letter {
   failure: GradingFailure | null
   grade: Grade | null
+  /** Null when it is typed. */
+  handwriting: HandwritingView | null
   /** One for each correction of the grade; empty without one. */
   practice: CorrectionPractice[]
   id: number

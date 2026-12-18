@@ -1,0 +1,229 @@
+// @vitest-environment node
+import { existsSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+
+import type { Payload } from 'payload'
+import sharp from 'sharp'
+import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
+
+import { createAccount, PASSWORD, type TestAccount } from '@/features/account/test-support/accounts'
+import { FakeProvider } from '@/lib/ai/fake/adapter'
+import type { AiService } from '@/lib/ai/service'
+import { readExamBundle } from '@/lib/exam-import/bundle'
+import { loadExamBundle } from '@/lib/exam-import/load'
+import { bundleCopy } from '@/lib/exam-import/test-support/bundle-copy'
+import { realPayload } from '@/lib/worter-import/test-support/real-payload'
+import type { WritingService } from '../service'
+
+const DAY = 24 * 60 * 60 * 1000
+
+/** A photo as a phone takes it: large, and with what the camera writes into it. */
+const photo = (width = 4000, height = 3000, format: 'jpeg' | 'png' = 'jpeg') =>
+  sharp({ create: { background: '#f4f1e8', channels: 3, height, width } })
+    .withExif({ IFD0: { Copyright: 'camera note', Make: 'A phone' } })
+    .toFormat(format)
+    .toBuffer()
+
+/** The beginning of a HEIC file, as an iPhone stores a photo. */
+const heic = () => Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypheic'), Buffer.alloc(200, 1)])
+
+/** Letters written by hand (#157) on a real Postgres, with the example's letter task. */
+describe.skipIf(!process.env.DATABASE_URL)('handwritten letters (real Postgres)', () => {
+  let payload: Payload
+  let close: () => Promise<void>
+  let media: string
+  let task: number
+  let provider: FakeProvider
+  let ai: AiService
+  let makeAi: () => AiService
+  let serviceOf: (account: TestAccount, features?: ('ai' | 'exam')[]) => WritingService
+  let learner: TestAccount
+  let number = 0
+  const gradeSoon = vi.fn()
+  const readSoon = vi.fn()
+  const mediaDirBefore = process.env.MEDIA_DIR
+
+  beforeAll(async () => {
+    media = mkdtempSync(path.join(tmpdir(), 'vashabid-handwriting-media-'))
+    process.env.MEDIA_DIR = media
+    ;({ close, payload } = await realPayload('handwriting157'))
+    const [{ writingServiceFor }, { AiService: Service }] = await Promise.all([import('../service'), import('@/lib/ai/service')])
+    const getPayload = async () => payload
+    makeAi = () => new Service({ getPayload, limits: { dailyRequests: 200, dailyUsd: 2, monthlyUsd: 1_000 }, provider })
+    serviceOf = (account, features = ['ai', 'exam']) =>
+      writingServiceFor({ accountStatus: 'active', features, id: account.id }, { ai, gradeSoon, payload: getPayload, readSoon })
+
+    const copy = bundleCopy()
+    await loadExamBundle(payload, readExamBundle(copy.directory))
+    copy.drop()
+    const { docs } = await payload.find({ collection: 'exam-tasks', where: { importKey: { equals: 'beispiel-schreiben' } } })
+    task = docs[0].id
+    await createAccount(payload, 'First Admin', { role: 'admin' })
+  }, 180_000)
+  afterAll(async () => {
+    await close?.()
+    if (mediaDirBefore === undefined) delete process.env.MEDIA_DIR
+    else process.env.MEDIA_DIR = mediaDirBefore
+    rmSync(media, { force: true, recursive: true })
+  })
+
+  beforeEach(async () => {
+    number += 1
+    gradeSoon.mockReset()
+    readSoon.mockReset()
+    provider = new FakeProvider()
+    ai = makeAi()
+    learner = await createAccount(payload, `Hand ${number}`, { features: ['ai', 'exam'] })
+    await ai.giveConsent(learner, 'fake')
+  })
+
+  const plan = { closing: '', greeting: '', points: ['', '', '', ''] }
+  const filesNow = () => (existsSync(path.join(media, 'letter-photos')) ? readdirSync(path.join(media, 'letter-photos')) : [])
+  /** The files that are there now and were not before: the folder is shared by the tests. */
+  const newFiles = (before: string[]) => filesNow().filter((name) => !before.includes(name))
+  const cleanUp = async (now: Date) => (await import('./clean-up')).cleanUpLetterPhotos({ now: () => now, payload: async () => payload })
+  const letterOf = async (service: WritingService) => (await service.open(task))!.first!
+
+  /** Begins the letter and says it is written by hand. */
+  async function byHand(service = serviceOf(learner)) {
+    await service.begin(task, 'practice')
+    const { id } = await letterOf(service)
+    await service.writeByHand(id)
+    return id
+  }
+
+  describe('photos', () => {
+    test('are taken up to 3, made smaller and plain on the server, and shown to their learner only', async () => {
+      const service = serviceOf(learner)
+      const letter = await byHand(service)
+      const before = filesNow()
+      expect((await letterOf(service)).handwriting).toMatchObject({ photos: [], state: 'draft' })
+
+      const added = await service.addPhoto({ bytes: await photo(), letter, take: 'p-1' })
+      expect(added).toEqual({ id: expect.any(Number), kind: 'added' })
+      const id = (added as { id: number }).id
+      const stored = await service.photo(id)
+      const facts = await sharp(stored!).metadata()
+      expect(facts).toMatchObject({ format: 'jpeg', height: 1932, width: 2576 })
+      expect(facts.exif).toBeUndefined()
+
+      // Sent again after a lost answer: kept once.
+      expect(await service.addPhoto({ bytes: await photo(), letter, take: 'p-1' })).toEqual({ id, kind: 'added' })
+      expect(await service.addPhoto({ bytes: await photo(1200, 1600, 'png'), letter, take: 'p-2' })).toMatchObject({ kind: 'added' })
+      expect(await service.addPhoto({ bytes: await photo(), letter, take: 'p-3' })).toMatchObject({ kind: 'added' })
+      expect(await service.addPhoto({ bytes: await photo(), letter, take: 'p-4' })).toEqual({ kind: 'refused', reason: 'full' })
+      expect((await letterOf(service)).handwriting!.photos).toHaveLength(3)
+      expect(newFiles(before)).toHaveLength(3)
+
+      // Nobody else sees them or adds to them.
+      const other = serviceOf(await createAccount(payload, `Other ${number}`, { features: ['ai', 'exam'] }))
+      expect(await other.photo(id)).toBeNull()
+      expect(await other.addPhoto({ bytes: await photo(), letter, take: 'o-1' })).toEqual({ kind: 'refused', reason: 'closed' })
+      await other.removePhoto(id)
+      expect(await service.photo(id)).not.toBeNull()
+    })
+
+    test('are refused plainly when they are HEIC, no photo or too large', async () => {
+      const service = serviceOf(learner)
+      const letter = await byHand(service)
+      const before = filesNow()
+      expect(await service.addPhoto({ bytes: heic(), letter, take: 'h' })).toEqual({ kind: 'refused', reason: 'heic' })
+      expect(await service.addPhoto({ bytes: Buffer.from('Liebe Frau Lorenz'), letter, take: 't' })).toEqual({ kind: 'refused', reason: 'not-a-photo' })
+      expect(await service.addPhoto({ bytes: Buffer.alloc(10_000_001), letter, take: 'l' })).toEqual({ kind: 'refused', reason: 'too-large' })
+      expect(newFiles(before)).toEqual([])
+      expect((await letterOf(service)).handwriting!.photos).toEqual([])
+    })
+
+    test('are taken only for a letter being written by hand', async () => {
+      const service = serviceOf(learner)
+      await service.begin(task, 'practice')
+      const { id } = await letterOf(service)
+      expect(await service.addPhoto({ bytes: await photo(), letter: id, take: 'p' })).toEqual({ kind: 'refused', reason: 'closed' })
+      expect((await letterOf(service)).handwriting).toBeNull()
+    })
+
+    test('can be removed while the letter is written', async () => {
+      const service = serviceOf(learner)
+      const letter = await byHand(service)
+      const before = filesNow()
+      const { id } = (await service.addPhoto({ bytes: await photo(), letter, take: 'p-1' })) as { id: number }
+      await service.addPhoto({ bytes: await photo(), letter, take: 'p-2' })
+      await service.removePhoto(id)
+      expect(await service.photo(id)).toBeNull()
+      expect((await letterOf(service)).handwriting!.photos).toHaveLength(1)
+      expect(newFiles(before)).toHaveLength(1)
+    })
+
+    test('go when the letter is handed in: the text is confirmed', async () => {
+      const service = serviceOf(learner)
+      const letter = await byHand(service)
+      const before = filesNow()
+      const { id } = (await service.addPhoto({ bytes: await photo(), letter, take: 'p-1' })) as { id: number }
+      const { revision } = await letterOf(service)
+      const text = 'Liebe Frau Lorenz, ich kann nächste Woche leider nicht kommen, weil ich krank bin. Ich fehle eine Woche. Was kann ich üben? Viele Grüße'
+      expect(await service.handIn({ base: revision, id: letter, letter: { plan, text }, revision: 'r-end' })).toEqual({ kind: 'handed-in' })
+
+      expect(await service.photo(id)).toBeNull()
+      expect(newFiles(before)).toEqual([])
+      expect((await letterOf(service)).handwriting).toMatchObject({ photos: [], photosGone: true })
+    })
+
+    test('go after 7 days at the latest, and so does any file without a photo', async () => {
+      const service = serviceOf(learner)
+      const letter = await byHand(service)
+      const { id } = (await service.addPhoto({ bytes: await photo(), letter, take: 'p-1' })) as { id: number }
+      const stray = path.join(media, 'letter-photos', 'stray.jpg')
+      writeFileSync(stray, 'x')
+      utimesSync(stray, new Date(Date.now() - 2 * 60 * 60 * 1000), new Date(Date.now() - 2 * 60 * 60 * 1000))
+
+      await cleanUp(new Date(Date.now() + 6 * DAY))
+      expect(await service.photo(id)).not.toBeNull()
+      expect(existsSync(stray)).toBe(false)
+      await cleanUp(new Date(Date.now() + 7 * DAY + 60_000))
+      expect(await service.photo(id)).toBeNull()
+      expect(filesNow()).toEqual([])
+      expect((await letterOf(service)).handwriting).toMatchObject({ photos: [], photosGone: true })
+    })
+
+    test('go into the download while they are kept', async () => {
+      const service = serviceOf(learner)
+      const letter = await byHand(service)
+      const { id } = (await service.addPhoto({ bytes: await photo(), letter, take: 'p-1' })) as { id: number }
+      const { AccountService } = await import('@/features/account/service')
+      let text = ''
+      for await (const part of new AccountService(async () => payload).ownData({ accountStatus: 'active', id: learner.id, role: 'learner' })) text += part
+      const data = JSON.parse(text)
+
+      expect(data.examLetterPhotos).toEqual([expect.objectContaining({ id, photo: `data:image/jpeg;base64,${(await service.photo(id))!.toString('base64')}` })])
+      expect(data.examLetterPhotos[0]).not.toHaveProperty('file')
+      expect(data.examHandwritings).toEqual([expect.objectContaining({ state: 'draft' })])
+      expect(data.examHandwritings[0]).not.toHaveProperty('lease')
+    })
+
+    test.each([
+      [
+        'the learner',
+        async ({ email, id }: TestAccount) => {
+          const { AccountService } = await import('@/features/account/service')
+          expect(await new AccountService(async () => payload).deleteOwnAccount({ email, id }, PASSWORD)).toEqual({ kind: 'deleted' })
+        },
+      ],
+      ['an admin', async ({ id }: TestAccount) => void (await payload.delete({ collection: 'users', id, overrideAccess: true }))],
+    ])('go with the account when %s deletes it: rows and files', async (_by, deleteAccount) => {
+      const leaving = await createAccount(payload, `Leaving ${(number += 1)}`, { features: ['exam'] })
+      const service = serviceOf(leaving, ['exam'])
+      const letter = await byHand(service)
+      const before = filesNow().length
+      await service.addPhoto({ bytes: await photo(), letter, take: 'p-1' })
+      expect(filesNow()).toHaveLength(before + 1)
+
+      await deleteAccount(leaving)
+
+      const left = async (collection: 'exam-handwritings' | 'exam-letter-photos') =>
+        (await payload.count({ collection, overrideAccess: true, where: { learner: { equals: leaving.id } } })).totalDocs
+      expect([await left('exam-handwritings'), await left('exam-letter-photos')]).toEqual([0, 0])
+      expect(filesNow()).toHaveLength(before)
+    })
+  })
+})

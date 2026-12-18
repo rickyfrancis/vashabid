@@ -33,6 +33,8 @@ export async function register() {
   // Each on its own: one that fails leaves the other to run (the 7 days of spoken recordings are a promise).
   cleanUpEveryHour(() => voiceSampleService().cleanUp(), 'the voice samples')
   cleanUpEveryHour(() => cleanUpSpeaking(), 'the spoken recordings')
+  const { cleanUpLetterPhotos } = await import('@/features/exam-area/writing/handwriting/clean-up')
+  cleanUpEveryHour(() => cleanUpLetterPhotos(), 'the photos of letters')
   const { keepGrading } = await import('@/features/exam-area/writing/keep-grading')
   const { gradingRunner } = await import('@/features/exam-area/writing/runner')
   keepGrading(() => gradingRunner().work())

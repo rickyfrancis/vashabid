@@ -202,6 +202,8 @@ describe('the account data in the privacy policy', () => {
     'exam-dictations': /the sentences of listening tasks you wrote down as dictation, with what was right/,
     'ai-consents': /when you agreed that your texts and pictures go to an AI provider and when you withdrew that/,
     'ai-usage': /for each request its day, its purpose, the provider and its AI model, its size, its cost and how it ended, but never its content/,
+    'exam-handwritings': /what the AI read in them/,
+    'exam-letter-photos': /the photos of letters you wrote by hand, until you hand the letter in and 7 days at most/,
     'exam-recordings': /your spoken answers to speaking tasks with their transcript as you corrected it/,
     'exam-speaking-answers': /when you asked for feedback on them, and their grades/,
     'exam-submissions': /the letters you write for the exam with your notes, and their grades/,
@@ -249,8 +251,8 @@ describe('the account data in the privacy policy', () => {
 
 describe('the AI in the privacy policy (#140)', () => {
   test.each([
-    ['en', 'When an AI reads your texts', [/Anthropic/, /your letter and the exam task/, /not your name, your email address or your account/, /grade/, /stored in the USA/, /within 30 days/, /up to 2 years/, /not used to train/, /only if you agreed/, /settings/]],
-    ['bn', 'যখন AI আপনার লেখা পড়ে', [/Anthropic/, /যুক্তরাষ্ট্রে/, /৩০ দিনের মধ্যে/, /২ বছর/, /সেটিংসে/]],
+    ['en', 'When an AI reads your texts', [/Anthropic/, /your letter and the exam task/, /photos of its pages go to Anthropic too, only to be read into text/, /not your name, your email address or your account/, /grade/, /stored in the USA/, /within 30 days/, /up to 2 years/, /not used to train/, /only if you agreed/, /settings/]],
+    ['bn', 'যখন AI আপনার লেখা পড়ে', [/Anthropic/, /পাতাগুলোর ছবিও Anthropic-এর কাছে পাঠানো হয়, শুধু লেখাটি পড়ার জন্য/, /যুক্তরাষ্ট্রে/, /৩০ দিনের মধ্যে/, /২ বছর/, /সেটিংসে/]],
   ] as const)('names the provider, what is sent, why, where to and for how long (%s)', (locale, name, said) => {
     renderIn(locale, <PrivacyPageContent operator={null} />)
     const part = screen.getByRole('region', { name })

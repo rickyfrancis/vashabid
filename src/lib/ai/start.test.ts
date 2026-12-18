@@ -10,6 +10,7 @@ vi.mock('@/features/exam-area/writing/runner', () => ({ gradingRunner: vi.fn() }
 const { cleanUpEveryHour } = vi.hoisted(() => ({ cleanUpEveryHour: vi.fn() }))
 vi.mock('@/features/voice-samples/clean-up', () => ({ cleanUpEveryHour }))
 vi.mock('@/features/exam-area/speaking/practice/clean-up', () => ({ cleanUpSpeaking: vi.fn() }))
+vi.mock('@/features/exam-area/writing/handwriting/clean-up', () => ({ cleanUpLetterPhotos: vi.fn() }))
 // Speaking's grading desk and transcriber load Payload too: slow to load cold, while many tests run at once.
 vi.mock('@/features/exam-area/speaking/practice/grader', () => ({ speakingDesk: {} }))
 vi.mock('@/features/exam-area/speaking/practice/transcriber', () => ({ transcriptionRunner: vi.fn() }))
@@ -54,7 +55,7 @@ describe('the AI settings at start', () => {
     cleanUpEveryHour.mockReset()
     vi.stubEnv('NEXT_PHASE', 'phase-production-server')
     await register()
-    expect(cleanUpEveryHour.mock.calls.map(([, what]) => what)).toEqual(['the voice samples', 'the spoken recordings'])
+    expect(cleanUpEveryHour.mock.calls.map(([, what]) => what)).toEqual(['the voice samples', 'the spoken recordings', 'the photos of letters'])
   })
 
   test('warn once, and do not stop the app, when the key is missing', async () => {

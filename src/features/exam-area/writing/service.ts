@@ -10,22 +10,41 @@ import type { ExamTaskWithAnswers } from '@/features/exam/types'
 import type { SessionUser } from '@/features/auth/types'
 import { ai as sharedAi, type AiService } from '@/lib/ai'
 import { mistakeSource, PayloadMistakeCards, type MistakeCardState } from '@/features/learning/mistake-cards'
+import type { VoiceSampleFiles } from '@/features/voice-samples/files'
 import { getPayloadClient } from '@/lib/payload/getPayload'
+import { letterPhotoFiles } from './handwriting/files'
+import { PHOTO_MS, preparePhoto } from './handwriting/photo'
+import { HandwritingRepository, type StoredHandwriting } from './handwriting/repository'
 import { compareGrades, gradeOf, tooShortVerdict } from './grade'
 import { emptyPlan, EXAM_MINUTES, isTooShort, parseLetter } from './letter'
 import type { TopicChoice } from './correction-topics'
 import { findLetterTasks, findTopicChoices, SubmissionRepository, type HandedIn, type Submission } from './repository'
 import { GradingRunner } from './runner'
 import { submissionModes, type GradingFailure, type SubmissionMode } from './states'
-import type { CorrectionPractice, GradingOffer, HandInResult, LetterView, ListedWritingTask, SaveResult, SentLetter, WritingView } from './types'
+import type {
+  CorrectionPractice,
+  GradingOffer,
+  HandInResult,
+  HandwritingView,
+  LetterView,
+  ListedWritingTask,
+  PhotoResult,
+  SaveResult,
+  SentLetter,
+  SentPhoto,
+  WritingView,
+} from './types'
 
 type Writer = Pick<SessionUser, 'accountStatus' | 'features' | 'id'>
 
 interface Options {
   ai?: AiService
+  files?: VoiceSampleFiles
   /** Has the letters that wait graded, without making anybody wait for it. */
   gradeSoon?: () => void
   payload?: () => Promise<Payload>
+  /** Has the photos that wait read, without making anybody wait for it. */
+  readSoon?: () => void
 }
 
 /** Postgres' `integer`, which ids are. */
@@ -49,6 +68,7 @@ function parseSent(sent: unknown): null | SentLetter {
 /** Writing practice (#140) for one learner. Everything but the learner may come from a browser, so each method checks it. */
 export class WritingService {
   private readonly exam: ExamService
+  private readonly handwritings: HandwritingRepository
   private readonly mistakes: PayloadMistakeCards
   private readonly submissions: SubmissionRepository
 
@@ -57,8 +77,11 @@ export class WritingService {
     private readonly ai: () => AiService,
     private readonly gradeSoon: () => void,
     private readonly payload: () => Promise<Payload>,
+    private readonly files: () => VoiceSampleFiles = letterPhotoFiles,
+    private readonly readSoon: () => void = () => {},
   ) {
     this.exam = new ExamService(payload)
+    this.handwritings = new HandwritingRepository(writer, payload)
     this.mistakes = new PayloadMistakeCards(writer, payload)
     this.submissions = new SubmissionRepository(writer, payload)
   }
@@ -100,7 +123,8 @@ export class WritingService {
     const second = round.find(({ version }) => version === 2)
     const isGrading = letters[0]?.state === 'waiting' || letters[0]?.state === 'running'
     const { choices, practiceOf } = isGrading && whileGrading === 'skip-practice' ? { choices: [], practiceOf: () => [] } : await this.practice(letters)
-    const view = (submission: Submission | undefined) => toLetterView(submission, practiceOf)
+    const byHand = await this.handwritings.find(letters.map(({ id }) => id))
+    const view = (submission: Submission | undefined) => toLetterView(submission, practiceOf, byHand)
     const views = { first: view(first), second: view(second) }
     const earlier = letters.slice(round.length).flatMap((letter) => view(letter) ?? [])
     const isOver = second ? isDealtWith(second) : first && isFinished(first)
@@ -201,12 +225,66 @@ export class WritingService {
     const handedIn = await this.next(sent.letter.text)
     if (await this.submissions.save(sent, handedIn)) {
       if (handedIn.state === 'waiting') this.gradeSoon()
+      await this.dropPhotos(sent.id)
       return { kind: 'handed-in' }
     }
     const now = await this.submissions.findOne(sent.id)
     if (now?.state === 'draft') return { kind: 'other-copy' }
     // The answer to an earlier try got lost on its way.
-    return { kind: now?.revision === sent.revision ? 'handed-in' : 'closed' }
+    if (now?.revision !== sent.revision) return { kind: 'closed' }
+    await this.dropPhotos(sent.id)
+    return { kind: 'handed-in' }
+  }
+
+  /** The letter, a first version being written, is written by hand from now on (#157). */
+  async writeByHand(letter: unknown): Promise<void> {
+    if (isId(letter)) await this.handwritings.start(letter)
+  }
+
+  /**
+   * Keeps a photo of a page of a letter written by hand, made smaller and plain first. One sent again under the same
+   * take, after its answer got lost, is kept once.
+   */
+  async addPhoto({ bytes, letter, take }: SentPhoto): Promise<PhotoResult> {
+    if (!isId(letter) || !isRevision(take)) return { kind: 'refused', reason: 'invalid' }
+    const before = await this.handwritings.sentBefore(letter, take)
+    if (before !== null) return { id: before, kind: 'added' }
+    const found = (await this.handwritings.find([letter])).get(letter)
+    if (!found || (found.state !== 'draft' && found.state !== 'failed')) return { kind: 'refused', reason: 'closed' }
+    const prepared = await preparePhoto(bytes)
+    if (prepared.kind === 'refused') return prepared
+
+    const files = this.files()
+    const file = await files.write(prepared.bytes, 'image/jpeg')
+    let kept: Awaited<ReturnType<HandwritingRepository['addPhoto']>>
+    try {
+      kept = await this.handwritings.addPhoto({ bytes: prepared.bytes.length, file, letter, take })
+    } catch (error) {
+      await files.remove(file)
+      throw error
+    }
+    if (typeof kept === 'number') return { id: kept, kind: 'added' }
+    await files.remove(file)
+    return { kind: 'refused', reason: kept }
+  }
+
+  /** Removes a photo, while the photos of its letter may change. */
+  async removePhoto(id: unknown): Promise<void> {
+    const file = isId(id) ? await this.handwritings.removePhoto(id) : null
+    if (file) await this.files().remove(file)
+  }
+
+  /** A photo, for the learner it is from; null for everybody else, and once it is gone. */
+  async photo(id: unknown): Promise<Buffer | null> {
+    const found = isId(id) ? await this.handwritings.photo(id) : null
+    if (!found || found.sentAt.getTime() + PHOTO_MS < Date.now()) return null
+    return this.files().read(found.file)
+  }
+
+  /** The letter is handed in, which confirms its text: its photos are needed no longer. */
+  private async dropPhotos(letter: number): Promise<void> {
+    const files = this.files()
+    for (const file of await this.handwritings.dropPhotos(letter)) await files.remove(file)
   }
 
   /** Asks for the grade of a letter that has none. Only ever because the learner wants it: it may cost money again. */
@@ -247,13 +325,51 @@ export class WritingService {
   }
 }
 
-function toLetterView(submission: Submission | undefined, practiceOf: (submission: Submission) => CorrectionPractice[]): LetterView | null {
+function toLetterView(
+  submission: Submission | undefined,
+  practiceOf: (submission: Submission) => CorrectionPractice[],
+  byHand: Map<number, StoredHandwriting>,
+): LetterView | null {
   if (!submission) return null
   const { failure, id, plan, revision, savedAt, state, text, version } = submission
-  return { failure: state === 'failed' ? failure : null, grade: gradeFor(submission), id, plan, practice: practiceOf(submission), revision, savedAt, state, text, version }
+  const handwriting = byHand.get(id)
+  return {
+    failure: state === 'failed' ? failure : null,
+    grade: gradeFor(submission),
+    handwriting: handwriting ? toHandwritingView(handwriting) : null,
+    id,
+    plan,
+    practice: practiceOf(submission),
+    revision,
+    savedAt,
+    state,
+    text,
+    version,
+  }
 }
 
-export function writingServiceFor(writer: Writer, { ai, gradeSoon, payload = getPayloadClient }: Options = {}): WritingService {
+function toHandwritingView({ failure, filledIn, photos, photosGoneAt, state, verdict }: StoredHandwriting): HandwritingView {
+  const read = state === 'done' && verdict && typeof verdict === 'object' ? (verdict as { readable: boolean; text: string }) : null
+  const first = Math.min(...photos.map(({ sentAt }) => sentAt.getTime()))
+  return {
+    failure: state === 'failed' ? failure : null,
+    filledIn,
+    photos: photos.map(({ id }) => ({ id })),
+    photosGone: photosGoneAt !== null && photos.length === 0,
+    photosUntil: photos.length > 0 ? first + PHOTO_MS : null,
+    read: read && { readable: read.readable, text: read.text },
+    state,
+  }
+}
+
+export function writingServiceFor(writer: Writer, { ai, files, gradeSoon, payload = getPayloadClient, readSoon }: Options = {}): WritingService {
   const provider = () => ai ?? sharedAi()
-  return new WritingService(writer, provider, gradeSoon ?? (() => after(() => new GradingRunner({ ai: provider(), payload }).work())), payload)
+  return new WritingService(
+    writer,
+    provider,
+    gradeSoon ?? (() => after(() => new GradingRunner({ ai: provider(), payload }).work())),
+    payload,
+    files ? () => files : letterPhotoFiles,
+    readSoon ?? (() => {}),
+  )
 }
