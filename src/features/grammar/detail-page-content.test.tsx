@@ -596,9 +596,30 @@ describe('GrammarDetailPageContent when an answer is not saved', () => {
     expect(screen.getByRole('button', { name: 'Save again' })).toBeInTheDocument()
   })
 
+  test('a report sent after the session has ended keeps what was typed, and the answers on the page', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    recordExerciseResult.mockReset()
+    recordExerciseResult.mockResolvedValue('kept')
+    submitFeedback.mockReset()
+    submitFeedback.mockRejectedValueOnce(new Error('session-ended')).mockResolvedValueOnce({ status: 'success' })
+    renderDetail(withExercise(), 'en', true)
+    await answer()
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'What went wrong?' }), { target: { value: 'The second example has a typo.' } })
+    await act(async () => fireEvent.submit(screen.getByTestId('feedback-form')))
+    const refused = await screen.findByTestId('session-ended-here')
+    expect(refused).toHaveTextContent('Your session has ended, so this was not saved.')
+    expect(screen.getByRole('link', { name: /^Sign in/ })).toHaveAttribute('target', '_blank')
+    expect(screen.getByRole('textbox', { name: 'What went wrong?' })).toHaveValue('The second example has a typo.')
+    expect(screen.getByRole('textbox', { name: 'Blank 1' })).toHaveValue('habe')
+
+    await act(async () => fireEvent.submit(screen.getByTestId('feedback-form')))
+    expect(Object.fromEntries(submitFeedback.mock.lastCall![1] as FormData)).toMatchObject({ message: 'The second example has a typo.' })
+    expect(await screen.findByTestId('feedback-success')).toBeInTheDocument()
+  })
+
   test.each([
     ['marking the topic done', setGrammarTopicDone, () => fireEvent.click(screen.getByRole('button', { name: 'Mark as done' }))],
-    ['sending a report', submitFeedback, () => fireEvent.submit(screen.getByTestId('feedback-form'))],
   ])('%s after the session has ended leaves the answers on the page', async (_what, action, submit) => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     recordExerciseResult.mockReset()
