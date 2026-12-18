@@ -149,6 +149,44 @@ describe.skipIf(!process.env.DATABASE_URL)('the evidence of readiness (real Post
     ])
   })
 
+  test('mistakes: grammar topics of corrections and of wrong items, criteria below B1, and mistake cards by topic', async () => {
+    const paragraph = { children: [{ detail: 0, format: 0, mode: 'normal', style: '', text: 'Explained.', type: 'text', version: 1 }], direction: null, format: '', indent: 0, type: 'paragraph', version: 1 }
+    const explained = { root: { children: [paragraph], direction: null, format: '', indent: 0, type: 'root', version: 1 } }
+    const topic = async (slug: string) =>
+      (await payload.create({
+        collection: 'grammar-topics',
+        data: { _status: 'published', cefrLevel: 'A2', english: { explanations: [{ explanation: explained }] }, englishTitle: slug, importKey: `${slug}-${made}`, lifecycleStatus: 'active', name: slug, order: made, slug: `${slug}-${made}`, summary: 'Explained.' } as never,
+        draft: false,
+      })).id
+    const perfect = await topic('perfekt')
+    await run(sql`INSERT INTO "exam_tasks_items" ("_order", "_parent_id", "id", "grammar_topic") VALUES (1, ${tasks.lesen}, ${`item-a-${made}`}, NULL), (2, ${tasks.lesen}, ${`item-b-${made}`}, ${`perfekt-${made}`})`)
+    await items(learner, tasks.lesen, 'lesen-1', 1, '2026-06-02T10:00:00.000Z', { 0: false, 1: false })
+    await letter(learner, { when: '2026-06-01T10:00:00.000Z' })
+    await run(sql`UPDATE "exam_submissions" SET "correction_topics" = ${JSON.stringify([perfect, null])}::jsonb WHERE "learner_id" = ${learner.id}`)
+    await answer(learner, 1, '2026-06-01T10:00:00.000Z')
+    const { PayloadMistakeCards } = await import('@/features/learning/mistake-cards')
+    await new PayloadMistakeCards({ id: learner.id }, async () => payload).make(
+      { better: 'Besser.', passage: 'Falsch.', source: 'letter:1:0', topic: perfect, why: { english: 'Why.', german: 'Warum.' } },
+      { now: new Date(), topic: 'keep' },
+    )
+
+    const found = await of(learner).mistakes(new Date('2026-05-01T00:00:00.000Z'))
+    const link = { name: 'perfekt', slug: `perfekt-${made}` }
+    expect(found.topics).toEqual([{ source: 'letter', topic: link }, { source: 'item', topic: link }])
+    expect(found.mistakeCards).toEqual(new Map([[link.slug, 1]]))
+    // The letter: correctness and vocabulary at A2 and A2-good. The spoken part: its three language criteria at A2.
+    expect(found.criteria.filter(({ belowB1 }) => belowB1)).toEqual([
+      { area: 'schreiben', belowB1: true, criterion: 'correctness' },
+      { area: 'schreiben', belowB1: true, criterion: 'vocabulary' },
+      { area: 'sprechen', belowB1: true, criterion: 'fluency' },
+      { area: 'sprechen', belowB1: true, criterion: 'correctness' },
+      { area: 'sprechen', belowB1: true, criterion: 'vocabulary' },
+    ])
+    // Older ones don't count, and nobody else's.
+    expect((await of(learner).mistakes(new Date('2026-07-01T00:00:00.000Z'))).topics).toEqual([])
+    expect((await of(other).mistakes(new Date('2026-05-01T00:00:00.000Z'))).criteria).toEqual([])
+  })
+
   test('tests of "Leben in Deutschland": the right answers of the questions asked', async () => {
     await run(sql`INSERT INTO "exam_attempts" ("learner_id", "kind", "day", "started_at", "finished_at", "asked", "answers", "results", "updated_at", "created_at")
       VALUES (${learner.id}, 'lid', '2026-06-02T00:00:00.000Z', '2026-06-02T10:00:00.000Z', '2026-06-02T10:30:00.000Z', '[1, 2, 3]'::jsonb,

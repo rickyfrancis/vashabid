@@ -9,10 +9,11 @@ import { kindOf } from '@/lib/error-kind'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import { siteDay, type Day } from '../days'
 import { numberedItems, sectionOf, type FormTask } from '../mock/rules'
-import { gradeOf as spokenGradeOf, type StoredSpeakingVerdict } from '../speaking/practice/grade'
+import { gradeOf as spokenGradeOf, languageCriteria, type StoredSpeakingVerdict } from '../speaking/practice/grade'
 import { gradedParts, type GradedPart } from '../speaking/practice/steps'
-import { gradeOf as letterGradeOf, type StoredVerdict } from '../writing/grade'
+import { criteria as letterCriteria, gradeOf as letterGradeOf, pointsOf, type StoredVerdict } from '../writing/grade'
 import type { StoredPersonPoints } from '../writing/person/points'
+import type { JudgedCriterion, MistakeSource, GrammarTopicLink } from './mistakes'
 import type { Evidence } from './readiness'
 
 interface Executor {
@@ -137,5 +138,76 @@ export class PayloadReadinessEvidence {
     }
     if (row.sprechen !== null && row.sprechen !== undefined) evidence.push({ area: 'sprechen', day, first, kind: 'mock', max: levelAreaPoints.sprechen.max, points: Number(row.sprechen) })
     return evidence
+  }
+
+  /**
+   * What frequent mistakes are counted from, since then: the grammar topics of the corrections of letters and of wrong
+   * items (published topics only), the criteria of graded letters and spoken parts, and the mistake cards by topic.
+   */
+  async mistakes(since: Date): Promise<{ criteria: JudgedCriterion[]; mistakeCards: Map<string, number>; topics: { source: MistakeSource; topic: GrammarTopicLink }[] }> {
+    const own = sql`"learner_id" = ${this.learnerId}`
+    const from = sql`${since.toISOString()}::timestamptz`
+    const published = sql`g."_status" = 'published' AND g."lifecycle_status" = 'active'`
+    const [letterTopics, letters, answers, attempts, cards] = await Promise.all([
+      this.rows(sql`SELECT g."name", g."slug" FROM "exam_submissions" s CROSS JOIN LATERAL jsonb_array_elements(COALESCE(s."correction_topics", '[]'::jsonb)) AS t(topic)
+        JOIN "grammar_topics" g ON jsonb_typeof(t.topic) = 'number' AND g."id" = (t.topic)::int
+        WHERE s.${own} AND s."handed_in_at" >= ${from} AND ${published} ORDER BY s."handed_in_at", s."id"`),
+      this.rows(sql`SELECT "state", "verdict", "person_points" FROM "exam_submissions" WHERE ${own} AND "handed_in_at" >= ${from} ORDER BY "handed_in_at", "id"`),
+      this.rows(sql`SELECT a."verdict", t."part" FROM "exam_speaking_answers" a JOIN "exam_tasks" t ON t."id" = a."task_id"
+        WHERE a.${own} AND a."state" = 'done' AND a."verdict" IS NOT NULL AND a."handed_in_at" >= ${from} ORDER BY a."handed_in_at", a."id"`),
+      this.rows(sql`SELECT "kind", "task_id", "form_tasks", "results" FROM "exam_attempts"
+        WHERE ${own} AND "kind" IN ('items', 'mock') AND "finished_at" >= ${from} AND "results" IS NOT NULL ORDER BY "finished_at", "id"`),
+      this.rows(sql`SELECT g."slug", count(*)::int AS "cards" FROM "review_cards" c JOIN "grammar_topics" g ON g."id" = c."mistake_topic_id"
+        WHERE c.${own} AND c."card_type" = 'mistake' AND ${published} GROUP BY g."slug"`),
+    ])
+
+    const criteria: JudgedCriterion[] = []
+    for (const row of letters) {
+      const person = row.person_points as null | StoredPersonPoints
+      const verdict = row.verdict as null | StoredVerdict
+      if (person) for (const criterion of letterCriteria) criteria.push({ area: 'schreiben', belowB1: person.points[criterion] < pointsOf.B1, criterion })
+      else if (row.state === 'done' && verdict && !('tooShort' in verdict)) {
+        for (const { criterion, level } of letterGradeOf(verdict).criteria) criteria.push({ area: 'schreiben', belowB1: pointsOf[level] < pointsOf.B1, criterion })
+      }
+    }
+    for (const row of answers) {
+      const verdict = row.verdict as StoredSpeakingVerdict
+      if (!gradedParts.includes(row.part as GradedPart) || 'tooShort' in verdict) continue
+      for (const { criterion, level } of spokenGradeOf(row.part as GradedPart, verdict).criteria) {
+        if ((languageCriteria as readonly string[]).includes(criterion)) criteria.push({ area: 'sprechen', belowB1: pointsOf[level] < pointsOf.B1, criterion })
+      }
+    }
+
+    // Wrong items, by their task and place in it; a mock numbers its items through the form.
+    const wrong: { index: number; task: number }[] = []
+    for (const row of attempts) {
+      const results = record(row.results)
+      if (row.kind === 'items' && row.task_id !== null) {
+        for (const [index, right] of Object.entries(results)) if (right === false) wrong.push({ index: Number(index), task: Number(row.task_id) })
+      } else if (row.kind === 'mock') {
+        for (const { index, number, task } of numberedItems((row.form_tasks ?? []) as FormTask[])) if (results[number] !== true) wrong.push({ index, task })
+      }
+    }
+    return {
+      criteria,
+      mistakeCards: new Map(cards.map((row) => [String(row.slug), Number(row.cards)])),
+      topics: [
+        ...letterTopics.map((row) => ({ source: 'letter' as const, topic: { name: String(row.name), slug: String(row.slug) } })),
+        ...(await this.itemTopics(wrong)).map((topic) => ({ source: 'item' as const, topic })),
+      ],
+    }
+  }
+
+  /** The published grammar topics the items name, one for each item that has one. */
+  private async itemTopics(wrong: readonly { index: number; task: number }[]): Promise<GrammarTopicLink[]> {
+    if (wrong.length === 0) return []
+    const tasks = sql.join([...new Set(wrong.map(({ task }) => task))].map((task) => sql`${task}`), sql`, `)
+    // An item's place is its rank among its task's items: the order of a stored array may have gaps.
+    const rows = await this.rows(sql`SELECT i."task", i."place", g."name", g."slug" FROM (
+        SELECT "_parent_id" AS "task", "grammar_topic", (ROW_NUMBER() OVER (PARTITION BY "_parent_id" ORDER BY "_order") - 1)::int AS "place"
+        FROM "exam_tasks_items" WHERE "_parent_id" IN (${tasks})
+      ) i JOIN "grammar_topics" g ON g."import_key" = i."grammar_topic" AND g."_status" = 'published' AND g."lifecycle_status" = 'active'`)
+    const topicAt = new Map(rows.map((row) => [`${Number(row.task)} ${Number(row.place)}`, { name: String(row.name), slug: String(row.slug) }]))
+    return wrong.flatMap(({ index, task }) => topicAt.get(`${task} ${index}`) ?? [])
   }
 }
