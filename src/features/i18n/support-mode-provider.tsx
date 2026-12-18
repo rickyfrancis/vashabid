@@ -47,7 +47,8 @@ export function SupportModeProvider({
         window.location.protocol === 'https:',
       )
 
-      void persist?.(mode)
+      // A failed save, also one after the session has ended, leaves the mode here and in the cookie.
+      persist?.(mode).catch(() => {})
     },
     [persist],
   )
