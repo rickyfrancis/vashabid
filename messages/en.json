@@ -1808,10 +1808,10 @@
       },
       "notEnough": "Not enough data yet.",
       "rule": {
-        "hoeren": "Readiness needs at least {count, number} items done at first try.",
-        "lesen": "Readiness needs at least {count, number} items done at first try.",
-        "schreiben": "Readiness needs at least {count, number} graded letters.",
-        "sprechen": "Readiness needs at least {count, number} graded spoken parts.",
+        "hoeren": "Readiness needs at least {count, number} items done at first try, in practice or in mock exams. Practice exams on paper do not count here: they give <de>Hören</de> and <de>Lesen</de> as one sum.",
+        "lesen": "Readiness needs at least {count, number} items done at first try, in practice or in mock exams. Practice exams on paper do not count here: they give <de>Hören</de> and <de>Lesen</de> as one sum.",
+        "schreiben": "Readiness needs at least {count, number} results: graded letters, mock exams or practice exams on paper.",
+        "sprechen": "Readiness needs at least {count, number} results: graded spoken parts, mock exams or practice exams on paper.",
         "lid": "Readiness needs at least one test."
       },
       "level": "Latest level: {level}",

@@ -37,6 +37,16 @@ describe('readiness on Results (#161)', () => {
     expect(within(hoeren).queryByText(/to B1/)).toBeNull()
   })
 
+  test('the rule names what counts: mock exams and papers for Writing and Speaking; papers not for Listening and Reading, and why', () => {
+    show()
+    const paragraph = (text: RegExp) => (_: string, element: Element | null) => element?.tagName === 'P' && text.test(element.textContent ?? '')
+    const rule = within(screen.getByRole('region', { name: /Listening/ })).getByText(paragraph(/Practice exams on paper do not count here: they give Hören and Lesen as one sum\./))
+    expect(rule.querySelector('[lang="de"]')).toHaveTextContent('Hören')
+    expect(within(screen.getByRole('region', { name: /Speaking/ })).getByText('Readiness needs at least 3 results: graded spoken parts, mock exams or practice exams on paper.')).toBeVisible()
+    show(noMistakes, 'bn', readiness([], { areas: ['schreiben'], today: '2026-06-15' }))
+    expect(screen.getByText(/মক পরীক্ষা বা কাগজে দেওয়া অনুশীলন পরীক্ষা/)).toBeVisible()
+  })
+
   test('an area with enough: the latest level, the points, the gap to B1, the change since last week', () => {
     show()
     const schreiben = screen.getByRole('region', { name: /Writing/ })

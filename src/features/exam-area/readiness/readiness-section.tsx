@@ -54,7 +54,7 @@ function AreaCard({ readiness: { area, change, lines, now, results } }: { readin
       ) : (
         <div className="space-y-1">
           <p className="font-semibold text-foreground">{t('notEnough')}</p>
-          <p className="text-sm text-muted">{t(`rule.${area}`, { count: 'items' in rule ? rule.items : rule.results })}</p>
+          <p className="text-sm text-muted">{t.rich(`rule.${area}`, { count: 'items' in rule ? rule.items : rule.results, de: (chunks) => <span lang="de">{chunks}</span> })}</p>
         </div>
       )}
       {results.length > 0 ? <OverTime area={area} lines={lines} results={results} /> : null}

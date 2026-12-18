@@ -58,7 +58,7 @@ test('readiness per area on Results: nothing guessed, first attempts only, the g
 
   const writing = readiness.getByRole('region', { name: 'Readiness: Writing' })
   await enterPaper(page, '12')
-  await expect(writing.getByText('Readiness needs at least 2 graded letters.')).toBeVisible()
+  await expect(writing.getByText('Readiness needs at least 2 results: graded letters, mock exams or practice exams on paper.')).toBeVisible()
   await enterPaper(page, '14')
   await expect(writing.getByText('Latest level: A2')).toBeVisible()
   await expect(writing.getByText('13 of 20')).toBeVisible()
