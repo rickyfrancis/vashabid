@@ -41,8 +41,8 @@ export async function OnboardingPageContent({
             learning={learning}
             defaults={{
               germanLevel: session.profile?.germanLevel,
-              // Somebody invited for the exam has passing it as their goal, unless they choose another.
-              learningGoal: hasFeature(session.user, 'exam') ? 'exam' : undefined,
+              // The goal they chose; somebody invited for the exam starts with passing it.
+              learningGoal: session.profile?.learningGoal ?? (hasFeature(session.user, 'exam') ? 'exam' : undefined),
               primarySupportLanguage: session.profile?.primarySupportLanguage,
               secondarySupportLanguage:
                 session.profile?.secondarySupportLanguage,
