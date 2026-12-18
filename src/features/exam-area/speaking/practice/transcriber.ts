@@ -15,6 +15,17 @@ const LEASE_MS = 2 * 60_000
 /** The leases of the recordings that this server is transcribing, whichever copy of this module does. */
 const atWork = oncePerProcess('recordings-being-transcribed', () => new Set<string>())
 
+/**
+ * The run of this process, whichever copy of this module started it: the speech service takes one recording at a time,
+ * so one run sends one after the other. A start while it runs asks it to look once more before it ends.
+ */
+const inProcess = oncePerProcess('transcription-run', () => ({ again: false, running: null as null | Promise<void> }))
+
+/** How often a recording is sent while the service is busy, loading or slow, before it counts as failed. */
+export const MAX_TRIES = 5
+/** The wait before the next try, doubled each time: 1, 2, 4 and 8 minutes. */
+const FIRST_WAIT_SECONDS = 60
+
 interface Claimed {
   file: null | string
   id: number
@@ -46,8 +57,28 @@ export class TranscriptionRunner {
     this.speech = speech
   }
 
-  /** Transcribes until no recording waits. Never throws; what is left over is found by the next run. */
-  async work(): Promise<void> {
+  /**
+   * Transcribes until no recording waits, one at a time in this process: a start while a run is on joins it. Never
+   * throws; what is left over is found by the next run.
+   */
+  work(): Promise<void> {
+    if (inProcess.running) {
+      inProcess.again = true
+      return inProcess.running
+    }
+    const running = (async () => {
+      do {
+        inProcess.again = false
+        await this.workOnce()
+      } while (inProcess.again)
+    })().finally(() => {
+      inProcess.running = null
+    })
+    inProcess.running = running
+    return running
+  }
+
+  private async workOnce(): Promise<void> {
     const speech = this.speech()
     if (!speech) return
     try {
@@ -77,7 +108,10 @@ export class TranscriptionRunner {
     const lease = crypto.randomUUID()
     const [row] = await this.run(sql`
       UPDATE "exam_recordings" SET "transcription" = 'running', "lease" = ${lease}, "lease_until" = ${this.leaseEnd}, "updated_at" = now()
-      WHERE "id" = (SELECT "id" FROM "exam_recordings" WHERE "transcription" = 'waiting' ORDER BY "updated_at", "id" LIMIT 1 FOR UPDATE SKIP LOCKED)
+      WHERE "id" = (
+        SELECT "id" FROM "exam_recordings" WHERE "transcription" = 'waiting' AND ("try_after" IS NULL OR "try_after" <= now())
+        ORDER BY "updated_at", "id" LIMIT 1 FOR UPDATE SKIP LOCKED
+      )
       RETURNING "id", "file", "kind"
     `)
     return row ? { file: (row.file as null | string) ?? null, id: Number(row.id), kind: String(row.kind), lease } : null
@@ -110,7 +144,12 @@ export class TranscriptionRunner {
       result.kind === 'heard'
         ? sql`"transcription" = 'done', "failure" = NULL, "heard_text" = ${result.heard.text}, "revision" = ${lease},
             "heard" = ${JSON.stringify({ languageProbability: result.heard.languageProbability, seconds: result.heard.seconds, words: result.heard.words })}::jsonb`
-        : sql`"transcription" = 'failed', "failure" = ${result.kind}`
+        : result.kind === 'not-audio' || result.kind === 'gone'
+          ? sql`"transcription" = 'failed', "failure" = ${result.kind}`
+          : // Busy, loading, slow or out of order: later, unless it was the last try.
+            sql`"transcription" = CASE WHEN COALESCE("tries", 0) + 1 >= ${MAX_TRIES} THEN 'failed' ELSE 'waiting' END::enum_exam_recordings_transcription,
+              "failure" = CASE WHEN COALESCE("tries", 0) + 1 >= ${MAX_TRIES} THEN ${result.kind} END, "tries" = COALESCE("tries", 0) + 1,
+              "try_after" = now() + ${FIRST_WAIT_SECONDS} * power(2, COALESCE("tries", 0)) * interval '1 second'`
     const dropSound = result.kind === 'heard' && kind === 'again'
     const sound = dropSound ? sql`, "file" = NULL, "audio_gone_at" = now()` : sql``
     const store = () => this.run(sql`UPDATE "exam_recordings" SET ${outcome}${sound}, "lease" = NULL, "updated_at" = now() WHERE "id" = ${id} AND "lease" = ${lease} RETURNING "id"`)

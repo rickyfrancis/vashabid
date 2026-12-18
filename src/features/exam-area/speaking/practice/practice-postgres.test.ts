@@ -165,16 +165,76 @@ describe.skipIf(!process.env.DATABASE_URL)('speaking practice with recordings (r
       const service = serviceOf(learner)
       const { id } = await begun(service)
       await record(service, id, 0)
-      speech.next = { kind: 'not-available' }
+      // What the service can not read is not tried again by itself.
+      speech.next = { kind: 'not-audio' }
       await transcriber().work()
       const failed = (await service.open(partOne()))!.answer!.steps[0].recording!
-      expect(failed).toMatchObject({ failure: 'not-available', hasSound: true, transcription: 'failed' })
+      expect(failed).toMatchObject({ failure: 'not-audio', hasSound: true, transcription: 'failed' })
 
       speech.next = { heard: fakeHeard('Ich heiße Ada.'), kind: 'heard' }
       await service.transcribeAgain(failed.id)
       expect((await service.open(partOne()))!.answer!.steps[0].recording!.transcription).toBe('waiting')
       await transcriber().work()
       expect((await service.open(partOne()))!.answer!.steps[0].recording).toMatchObject({ text: 'Ich heiße Ada.', transcription: 'done' })
+    })
+
+    test('waits while the service is busy, loading or slow, is tried again later, and fails only after 5 tries (fix 1)', async () => {
+      const service = serviceOf(learner)
+      const { id } = await begun(service)
+      await record(service, id, 0)
+      const recordingNow = async () => (await service.open(partOne()))!.answer!.steps[0].recording!
+      const later = () => run(sql`UPDATE "exam_recordings" SET "try_after" = now() - interval '1 second' WHERE "answer_id" = ${id}`)
+      for (const busy of [{ kind: 'not-available' }, { kind: 'failed' }] as const) {
+        speech.next = busy
+        const sentBefore = speech.received.length
+        await transcriber().work()
+        expect(await recordingNow()).toMatchObject({ transcription: 'waiting' })
+        // Not again at once: the next try comes later.
+        await transcriber().work()
+        expect(speech.received.length - sentBefore).toBe(1)
+        await later()
+      }
+      speech.next = { kind: 'not-available' }
+      for (let tries = 3; tries <= 5; tries += 1) {
+        expect((await recordingNow()).transcription).toBe('waiting')
+        await transcriber().work()
+        await later()
+      }
+      expect(await recordingNow()).toMatchObject({ failure: 'not-available', hasSound: true, transcription: 'failed' })
+
+      // Asked for again by the learner, it gets 5 more tries.
+      await service.transcribeAgain((await recordingNow()).id)
+      await transcriber().work()
+      expect((await recordingNow()).transcription).toBe('waiting')
+      speech.next = { heard: fakeHeard('Ich heiße Ada.'), kind: 'heard' }
+      await later()
+      await transcriber().work()
+      expect(await recordingNow()).toMatchObject({ text: 'Ich heiße Ada.', transcription: 'done' })
+    })
+
+    test('started twice in one process sends one recording at a time (fix 1)', async () => {
+      const service = serviceOf(learner)
+      const { id } = await begun(service)
+      await record(service, id, 0)
+      // A second recording waits, of somebody else.
+      const other = serviceOf(await createAccount(payload, `Other speaker ${number}`, { features: ['exam'] }))
+      await record(other, (await begun(other)).id, 0)
+      let atOnce = 0
+      let most = 0
+      const slow = {
+        async transcribe() {
+          atOnce += 1
+          most = Math.max(most, atOnce)
+          await new Promise((resolve) => setTimeout(resolve, 50))
+          atOnce -= 1
+          return { heard: fakeHeard(), kind: 'heard' as const }
+        },
+      }
+      const { TranscriptionRunner: Runner } = await import('./transcriber')
+      const runner = () => new Runner({ payload: async () => payload, speech: () => slow })
+      await Promise.all([runner().work(), runner().work(), runner().work()])
+      expect(most).toBe(1)
+      expect((await service.open(partOne()))!.answer!.steps[0].recording!.transcription).toBe('done')
     })
 
     test('of a recording that a stopped server was writing is written again', async () => {

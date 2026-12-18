@@ -154,7 +154,8 @@ export class SpokenAnswerRepository {
       VALUES (${values})
       ON CONFLICT ("answer_id", "kind", "index") DO UPDATE SET "type" = EXCLUDED."type", "seconds" = EXCLUDED."seconds", "bytes" = EXCLUDED."bytes",
         "sent_at" = now(), "transcription" = 'waiting', "failure" = NULL, "heard" = NULL, "heard_text" = NULL, "text" = NULL, "revision" = NULL,
-        "file" = EXCLUDED."file", "take" = EXCLUDED."take", "lease" = NULL, "lease_until" = NULL, "audio_gone_at" = NULL, "updated_at" = now()
+        "file" = EXCLUDED."file", "take" = EXCLUDED."take", "lease" = NULL, "lease_until" = NULL, "audio_gone_at" = NULL, "tries" = 0, "try_after" = NULL,
+        "updated_at" = now()
       WHERE "exam_recordings"."take" = ${replacing ?? ''} AND "exam_recordings"."confirmed_at" IS NULL
       RETURNING "id"
     `)
@@ -164,7 +165,7 @@ export class SpokenAnswerRepository {
   /** Sends a recording whose transcription failed back to the speech service. */
   async transcribeAgain(id: number): Promise<boolean> {
     const rows = await this.run(sql`
-      UPDATE "exam_recordings" SET "transcription" = 'waiting', "failure" = NULL, "updated_at" = now()
+      UPDATE "exam_recordings" SET "transcription" = 'waiting', "failure" = NULL, "tries" = 0, "try_after" = NULL, "updated_at" = now()
       WHERE ${this.own} AND "id" = ${id} AND "transcription" = 'failed' RETURNING "id"
     `)
     return rows.length > 0

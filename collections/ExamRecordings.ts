@@ -50,6 +50,9 @@ export const ExamRecordings: CollectionConfig = {
     internal({ name: 'revision', type: 'text' }),
     internal({ name: 'lease', type: 'text' }),
     internal({ name: 'leaseUntil', type: 'date' }),
+    // How often the speech service was busy, loading or slow for it, and when to try again (#149, fix 1).
+    internal({ name: 'tries', type: 'number', defaultValue: 0 }),
+    internal({ name: 'tryAfter', type: 'date' }),
   ],
   indexes: [{ fields: ['answer', 'kind', 'index'], unique: true }],
 }

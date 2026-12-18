@@ -3032,6 +3032,8 @@ export interface ExamRecording {
   revision?: string | null;
   lease?: string | null;
   leaseUntil?: string | null;
+  tries?: number | null;
+  tryAfter?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -5069,6 +5071,8 @@ export interface ExamRecordingsSelect<T extends boolean = true> {
   revision?: T;
   lease?: T;
   leaseUntil?: T;
+  tries?: T;
+  tryAfter?: T;
   updatedAt?: T;
   createdAt?: T;
 }
