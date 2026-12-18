@@ -101,6 +101,7 @@ export interface Config {
     scenarios: Scenario;
     'exam-tasks': ExamTask;
     'exam-forms': ExamForm;
+    'exam-audio': ExamAudio;
     feedback: Feedback;
     'import-runs': ImportRun;
     'import-conflicts': ImportConflict;
@@ -150,6 +151,7 @@ export interface Config {
     scenarios: ScenariosSelect<false> | ScenariosSelect<true>;
     'exam-tasks': ExamTasksSelect<false> | ExamTasksSelect<true>;
     'exam-forms': ExamFormsSelect<false> | ExamFormsSelect<true>;
+    'exam-audio': ExamAudioSelect<false> | ExamAudioSelect<true>;
     feedback: FeedbackSelect<false> | FeedbackSelect<true>;
     'import-runs': ImportRunsSelect<false> | ImportRunsSelect<true>;
     'import-conflicts': ImportConflictsSelect<false> | ImportConflictsSelect<true>;
@@ -3578,6 +3580,43 @@ export interface ExamForm {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * The audio of the listening tasks. Made with pnpm exam:audio and brought by the exam import.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-audio".
+ */
+export interface ExamAudio {
+  id: number;
+  task?: (number | null) | ExamTask;
+  /**
+   * A hash of the transcript the audio was made from.
+   */
+  transcript: string;
+  recording: {
+    /**
+     * In the exam-audio folder of MEDIA_DIR, named by its SHA-256 hash.
+     */
+    file: string;
+    seconds: number;
+  };
+  /**
+   * Hören 1 and 2: sentences with a number, time, date, price or name, for dictation.
+   */
+  sentences?:
+    | {
+        text: string;
+        /**
+         * In the exam-audio folder of MEDIA_DIR, named by its SHA-256 hash.
+         */
+        file: string;
+        seconds: number;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Learner-reported problems with published content. Submissions arrive as New; triage them and record what happened in the moderation notes.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -4232,6 +4271,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'exam-forms';
         value: number | ExamForm;
+      } | null)
+    | ({
+        relationTo: 'exam-audio';
+        value: number | ExamAudio;
       } | null)
     | ({
         relationTo: 'feedback';
@@ -5769,6 +5812,30 @@ export interface ExamFormsSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-audio_select".
+ */
+export interface ExamAudioSelect<T extends boolean = true> {
+  task?: T;
+  transcript?: T;
+  recording?:
+    | T
+    | {
+        file?: T;
+        seconds?: T;
+      };
+  sentences?:
+    | T
+    | {
+        text?: T;
+        file?: T;
+        seconds?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
