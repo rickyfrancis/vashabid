@@ -2544,6 +2544,7 @@
     "sheet": "The points on your sheet",
     "examiner": "The examiner says:",
     "unavailable": "The AI partner needs AI, and AI is not switched on for your account. You can practise this task with another person instead.",
+    "unavailableNow": "The AI partner is not available right now. Try again later, or practise this task with another person instead.",
     "declined": "Without your agreement there is no AI partner. You can practise this task with another person instead.",
     "begin": {
       "title": "Who begins?",
@@ -2557,7 +2558,7 @@
     "partnerSays": "Your partner says",
     "thinking": "Your partner is thinking …",
     "timeLeft": "{time} left",
-    "timeUp": "The 6 minutes are over. Finish what you are saying, then get feedback.",
+    "timeUp": "The 6 minutes are over.",
     "end": "End the conversation",
     "compose": {
       "label": "Your turn",
@@ -2592,7 +2593,8 @@
       "timeout": "The AI took too long. Ask again.",
       "busy": "The AI has too much to do right now. Ask again in a moment.",
       "failed": "Something went wrong. Ask again. If it fails again, tell an admin.",
-      "interrupted": "The server was restarted while your partner was answering. Ask again."
+      "interrupted": "The server was restarted while your partner was answering. Ask again.",
+      "noMore": "Your partner can’t be asked again for this turn."
     },
     "ended": {
       "settled": "Every point is agreed: the conversation is over.",

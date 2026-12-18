@@ -32,6 +32,7 @@ const task: ConversationView['task'] = {
   topic: 'freizeit',
 }
 const turn = (index: number, speaker: TurnView['speaker'], text: null | string, more: Partial<TurnView> = {}): TurnView => ({
+  canAskAgain: false,
   failure: null,
   index,
   speaker,
@@ -97,10 +98,17 @@ describe('the conversation with the AI partner', () => {
   })
 
   test('without AI says why, and offers practice with another person', () => {
-    open(view({ conversation: null, offer: { kind: 'unavailable' } }))
+    open(view({ conversation: null, offer: { kind: 'unavailable', reason: 'account' } }))
     expect(screen.getByText(/AI is not switched on for your account/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'I begin' })).toBeNull()
     expect(screen.getAllByRole('link', { name: 'Practise with a partner' })[0]).toHaveAttribute('href', '/en/exam/practise/speaking/9')
+  })
+
+  test('without AI on the site right now says just that, not that the account lacks it (fix 1, 7)', () => {
+    open(view({ conversation: null, offer: { kind: 'unavailable', reason: 'now' } }))
+    expect(screen.getByText(/The AI partner is not available right now/)).toBeInTheDocument()
+    expect(screen.queryByText(/your account/)).toBeNull()
+    expect(screen.getAllByRole('link', { name: 'Practise with a partner' }).length).toBeGreaterThan(1)
   })
 
   test('asks for the agreement first, and offers practice with another person instead', () => {
@@ -179,7 +187,7 @@ describe('the conversation with the AI partner', () => {
   })
 
   test('a partner’s turn that failed can be asked for again; at a limit the page offers practice with another person', async () => {
-    const failed = (failure: string) => conversation({ turns: [turn(0, 'learner', 'Hallo!'), turn(1, 'partner', null, { failure, state: 'failed' })] })
+    const failed = (failure: string) => conversation({ turns: [turn(0, 'learner', 'Hallo!'), turn(1, 'partner', null, { canAskAgain: failure === 'busy', failure, state: 'failed' })] })
     requests.askPartnerAgain.mockResolvedValue({ view: view({ conversation: conversation({ turns: [turn(0, 'learner', 'Hallo!'), turn(1, 'partner', null)] }) }) })
     const { unmount } = open(view({ conversation: failed('busy') }))
     expect(screen.getByText(/Your partner did not answer/)).toBeInTheDocument()
@@ -191,6 +199,63 @@ describe('the conversation with the AI partner', () => {
     expect(screen.getByText(/used all of today’s AI requests/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Ask your partner again' })).toBeNull()
     expect(screen.getAllByRole('link', { name: 'Practise with a partner' }).length).toBeGreaterThan(1)
+  })
+
+  test('a partner’s turn that can’t be asked for again any more: says so, and offers practice with another person (fix 1, L1)', () => {
+    open(view({ conversation: conversation({ turns: [turn(0, 'learner', 'Hallo!'), turn(1, 'partner', null, { failure: 'refused', state: 'failed' })] }) }))
+    expect(screen.getByText(/can’t be asked again for this turn/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Ask your partner again' })).toBeNull()
+    expect(screen.getAllByRole('link', { name: 'Practise with a partner' }).length).toBeGreaterThan(1)
+  })
+
+  test('after its end, a partner’s turn that failed offers nothing to ask, and the page asks the server nothing more (fix 1, 3 and 6)', async () => {
+    open(view({ conversation: conversation({ ending: 'learner', turns: [turn(0, 'learner', 'Hallo!'), turn(1, 'partner', null, { failure: 'timeout', state: 'failed' })] }) }))
+    expect(screen.queryByRole('button', { name: 'Ask your partner again' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Get feedback' })).toBeInTheDocument()
+    const unmount = open(view({ conversation: conversation({ ending: 'learner', turns: [turn(0, 'learner', 'Hallo!'), turn(1, 'partner', null)] }) })).unmount
+    await pass(5_000)
+    expect(requests.readConversation).not.toHaveBeenCalled()
+    unmount()
+  })
+
+  test('a turn sent in another window meanwhile: the text stays and says so, also while the partner answers there (fix 1, 2)', async () => {
+    const before = [turn(0, 'learner', 'Hallo!'), turn(1, 'partner', 'Hallo! Wohin fahren wir?')]
+    const there = [...before, turn(2, 'learner', 'Am Samstag?'), turn(3, 'partner', null)]
+    requests.sendTurn.mockResolvedValue({ kind: 'other-copy', view: view({ conversation: conversation({ turns: there }) }) })
+    requests.readConversation.mockResolvedValue({ view: view({ conversation: conversation({ turns: [...there.slice(0, 3), turn(3, 'partner', 'Ja, gern.')] }) }) })
+    open(view({ conversation: conversation({ turns: before }) }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Your turn' }), { target: { value: 'Wir fahren an den See.' } })
+    click('Send')
+    expect(await screen.findByRole('alert')).toHaveTextContent('The conversation went on in another window.')
+    await pass(2_000)
+    expect(await screen.findByRole('textbox', { name: 'Your turn' })).toHaveValue('Wir fahren an den See.')
+    const [first] = requests.sendTurn.mock.calls.map(([, , sent]) => sent)
+    click('Send')
+    await waitFor(() => expect(requests.sendTurn).toHaveBeenCalledTimes(2))
+    // In its new place, as a new turn.
+    const [, second] = requests.sendTurn.mock.calls.map(([, , sent]) => sent)
+    expect([first.index, second.index]).toEqual([2, 4])
+    expect(second.take).not.toBe(first.take)
+  })
+
+  test('a turn sent into a conversation that ended meanwhile: says it was not sent, and shows the text (fix 1, 2)', async () => {
+    const turns = [turn(0, 'learner', 'Hallo!'), turn(1, 'partner', 'Hallo! Wohin fahren wir?')]
+    requests.sendTurn.mockResolvedValue({ kind: 'closed', view: view({ conversation: conversation({ ending: 'time', turns }) }) })
+    open(view({ conversation: conversation({ turns }) }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Your turn' }), { target: { value: 'Wir fahren an den See.' } })
+    click('Send')
+    expect(await screen.findByRole('alert')).toHaveTextContent('This conversation is over. Your text was not sent.')
+    expect(screen.getByText('Wir fahren an den See.')).toHaveAttribute('lang', 'de')
+    expect(screen.getByRole('button', { name: 'Get feedback' })).toBeInTheDocument()
+  })
+
+  test('when the 6 minutes are over the page ends the conversation, and offers feedback (fix 1, 5)', async () => {
+    const turns = [turn(0, 'learner', 'Hallo!'), turn(1, 'partner', 'Hallo!')]
+    requests.endConversation.mockResolvedValue({ view: view({ conversation: conversation({ ending: 'time', secondsLeft: 0, turns }) }) })
+    open(view({ conversation: conversation({ secondsLeft: 2, turns }) }))
+    await pass(3_000)
+    await waitFor(() => expect(requests.endConversation).toHaveBeenCalledWith(7, 9, 3))
+    expect(await screen.findByRole('button', { name: 'Get feedback' })).toBeInTheDocument()
   })
 
   test('ends with a clear end, then offers feedback', async () => {
@@ -254,6 +319,21 @@ describe('the conversation with the AI partner', () => {
       expect(screen.queryByText('Planning together')).toBeNull()
       expect(screen.queryByRole('button', { name: 'Ask for the grade again' })).toBeNull()
       expect(screen.getByRole('heading', { name: 'Useful phrases' })).toBeInTheDocument()
+    })
+
+    test.each([
+      ['used up the conversations of the day', { kind: 'refused', reason: 'per-day' }, /5 conversations with the AI partner today/],
+      ['no AI any more', { kind: 'refused', reason: 'unavailable', offer: { kind: 'unavailable', reason: 'now' } }, /not available right now/],
+    ])('practising again, having %s: says so, and stays where the learner chooses (fix 1, 1)', async (_why, refused, says) => {
+      const done = conversation({ ending: 'settled', feedback: feedback({ grade }), state: 'done', turns: said })
+      const { offer, ...result } = refused as { kind: string; offer?: ConversationView['offer']; reason: string }
+      requests.beginConversation.mockResolvedValue({ ...result, view: view({ conversation: done, ...(offer && { offer }) }) })
+      open(view({ conversation: done }))
+      click('Practise again')
+      click('I begin')
+      expect(await screen.findByText(says)).toBeInTheDocument()
+      expect(screen.queryByText('Planning together')).toBeNull()
+      expect(screen.getAllByRole('link', { name: 'Practise with a partner' }).length).toBeGreaterThan(1)
     })
 
     test('practising again asks once more who begins', async () => {

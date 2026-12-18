@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { Button, Card } from '@/components/ui'
 import { examParts } from '@/features/exam/parts'
@@ -15,13 +15,13 @@ import { ConsentQuestion } from '../../writing/consent-question'
 import { PartHeading } from '../../writing/part-heading'
 import { problemOf, RequestProblem, type Problem } from '../../writing/request-problem'
 import { SayItBetter, SpokenGrade } from '../practice/feedback'
-import type { GradingOffer } from '../practice/types'
 import { ConversationFeedbackView } from './conversation-feedback'
 import { PartnerModeLink } from './partner-mode-link'
 import { beginConversation, endConversation, gradeConversationAgain, handInConversation, readConversation } from './requests'
-import { TurnComposer } from './turn-composer'
+import { CONVERSATIONS_PER_DAY } from './rules'
+import { TurnComposer, type Unsent } from './turn-composer'
 import { TurnList } from './turn-list'
-import type { ConversationState, ConversationView } from './types'
+import type { ConversationState, ConversationView, PartnerOffer } from './types'
 
 /** How often the page asks while something is on its way: the partner's turn, a transcript or a grade. */
 const ASK_EVERY_MS = 1_500
@@ -30,7 +30,10 @@ const isOnItsWay = (state: null | string | undefined) => state === 'waiting' || 
 
 function waitsFor(conversation: ConversationState | null): boolean {
   if (!conversation) return false
-  if (isOnItsWay(conversation.state) || isOnItsWay(conversation.turns.at(-1)?.state) || isOnItsWay(conversation.recording?.transcription)) return true
+  // Once it ended, a partner's turn that waits is asked for no more; one on its way was paid for and comes (fix 1, 3).
+  const last = conversation.turns.at(-1)?.state
+  const partnerComes = conversation.ending ? last === 'running' : isOnItsWay(last)
+  if (isOnItsWay(conversation.state) || partnerComes || isOnItsWay(conversation.recording?.transcription)) return true
   return conversation.feedback?.again.some(({ transcription }) => isOnItsWay(transcription)) ?? false
 }
 
@@ -46,7 +49,7 @@ export function ConversationScreen({ account, createRecorder = () => new Browser
   useOwnPolicy()
   const t = useTranslations('ExamConversation')
   const [view, setView] = useState(first)
-  const [offer, setOffer] = useState<GradingOffer>(first.offer)
+  const [offer, setOffer] = useState<PartnerOffer>(first.offer)
   // After a conversation: the learner chooses again who begins the next one.
   const [isStarting, setIsStarting] = useState(false)
   const { conversation, task } = view
@@ -117,7 +120,7 @@ function TaskSheet({ task }: { task: ConversationView['task'] }) {
 type OnView = (next: { view: ConversationView | null }) => void
 
 /** Before a conversation: without AI why not, without the agreement the question, else who begins. */
-function Start({ account, offer, onOffer, onView, task }: { account: number; offer: GradingOffer; onOffer: (offer: GradingOffer) => void; onView: OnView; task: number }) {
+function Start({ account, offer, onOffer, onView, task }: { account: number; offer: PartnerOffer; onOffer: (offer: PartnerOffer) => void; onView: OnView; task: number }) {
   const t = useTranslations('ExamConversation')
   const [declined, setDeclined] = useState(false)
   const [state, setState] = useState<'busy' | 'idle' | 'per-day' | Problem>('idle')
@@ -125,7 +128,7 @@ function Start({ account, offer, onOffer, onView, task }: { account: number; off
   if (offer.kind === 'unavailable' || declined) {
     return (
       <Card className="space-y-3 p-5">
-        <p className="leading-7">{declined ? t('declined') : t('unavailable')}</p>
+        <p className="leading-7">{declined ? t('declined') : offer.kind === 'unavailable' && offer.reason === 'now' ? t('unavailableNow') : t('unavailable')}</p>
         <PartnerModeLink task={task} />
       </Card>
     )
@@ -144,7 +147,10 @@ function Start({ account, offer, onOffer, onView, task }: { account: number; off
     try {
       const result = await beginConversation(account, task, opener)
       setState(result.kind === 'refused' && result.reason === 'per-day' ? 'per-day' : 'idle')
-      onView(result)
+      // Refused: the learner stays here to read why, whatever their conversation before was (fix 1, 1).
+      if (result.kind === 'refused') {
+        if (result.view) onOffer(result.view.offer)
+      } else onView(result)
     } catch (error) {
       setState(problemOf(error))
     }
@@ -158,7 +164,7 @@ function Start({ account, offer, onOffer, onView, task }: { account: number; off
       </div>
       {state === 'per-day' ? (
         <>
-          <p className="font-semibold text-error dark:text-accent-300" role="alert">{t('perDay', { count: 5 })}</p>
+          <p className="font-semibold text-error dark:text-accent-300" role="alert">{t('perDay', { count: CONVERSATIONS_PER_DAY })}</p>
           <PartnerModeLink task={task} />
         </>
       ) : state !== 'idle' && state !== 'busy' ? <RequestProblem problem={state} /> : null}
@@ -184,6 +190,26 @@ function Conversation({ account, canTranscribe, conversation, createRecorder, on
   const last = conversation.turns.at(-1)
   const isLearnersTurn = !conversation.ending && (!last || (last.speaker === 'partner' && last.state === 'done'))
   const [handIn, setHandIn] = useState<'busy' | 'idle' | 'not-ready' | Problem>('idle')
+  // The learner's text lives here, not in the box: it stays when the box goes, while the partner answers (fix 1, 2).
+  const [draft, setDraft] = useState('')
+  const [unsent, setUnsent] = useState<null | Unsent>(null)
+  const { recording } = conversation
+  // A transcript that has just come takes the place of the text: the learner corrects it in the box.
+  const heard = recording?.transcription === 'done' ? `${recording.id}:${recording.revision}` : null
+  const [filledFrom, setFilledFrom] = useState<null | string>(null)
+  if (heard && heard !== filledFrom) {
+    setFilledFrom(heard)
+    setDraft(recording?.text ?? '')
+  }
+
+  // The 6 minutes are over: the page ends it, once (fix 1, 5).
+  const isOver = left === 0 && !conversation.ending
+  const endedByClock = useRef(false)
+  useEffect(() => {
+    if (!isOver || endedByClock.current) return
+    endedByClock.current = true
+    void endConversation(account, task, conversation.id).then(onView, () => {})
+  }, [account, conversation.id, isOver, onView, task])
 
   async function getFeedback() {
     setHandIn('busy')
@@ -202,8 +228,30 @@ function Conversation({ account, canTranscribe, conversation, createRecorder, on
         <p className="text-lg font-semibold tabular-nums text-foreground">{left > 0 ? t('timeLeft', { time: clockTime(left) }) : t('timeUp')}</p>
       ) : null}
       <TurnList account={account} conversation={conversation} onView={onView} task={task} />
+      {unsent ? (
+        <div className="space-y-2">
+          <p className="font-semibold text-error dark:text-accent-300" role="alert">{t(`compose.problems.${unsent.kind}`)}</p>
+          {unsent.kind === 'closed' ? <blockquote className="break-words border-l-4 border-border-strong pl-3 leading-7" lang="de">{unsent.text}</blockquote> : null}
+        </div>
+      ) : null}
       {isLearnersTurn ? (
-        <TurnComposer account={account} canTranscribe={canTranscribe} conversation={conversation} createRecorder={createRecorder} key={conversation.turns.length} onView={onView} reload={reload} task={task} />
+        <TurnComposer
+          account={account}
+          canTranscribe={canTranscribe}
+          conversation={conversation}
+          createRecorder={createRecorder}
+          heard={heard}
+          key={conversation.turns.length}
+          onSent={(result) => {
+            setUnsent(result.kind === 'sent' ? null : { kind: result.kind, text: draft })
+            if (result.kind === 'sent') setDraft('')
+            onView(result)
+          }}
+          onText={setDraft}
+          reload={reload}
+          task={task}
+          text={draft}
+        />
       ) : null}
       {conversation.ending ? (
         <Card className="space-y-3 p-5">
@@ -239,9 +287,9 @@ function useCountdown(secondsLeft: null | number): null | number {
 
 /** After the conversation: its grade, or why there is none, the better sentences, the conversation and useful phrases. */
 function Afterwards({ account, conversation, createRecorder, offer, onAgain, onOffer, onView, reload, task }: Omit<ConversationProps, 'canTranscribe'> & {
-  offer: GradingOffer
+  offer: PartnerOffer
   onAgain: () => void
-  onOffer: (offer: GradingOffer) => void
+  onOffer: (offer: PartnerOffer) => void
 }) {
   const t = useTranslations('ExamConversation')
   const { feedback } = conversation

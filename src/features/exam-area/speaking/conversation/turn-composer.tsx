@@ -11,21 +11,32 @@ import { sendTurn } from './requests'
 import { MAX_TURN_LENGTH } from './rules'
 import type { ConversationState, ConversationView, SendResult } from './types'
 
+/** A turn that the server did not keep, because the conversation went on elsewhere or ended: shown outside the box. */
+export interface Unsent {
+  kind: 'closed' | 'other-copy'
+  text: string
+}
+type Sent = { kind: Exclude<SendResult['kind'], 'not-taken'>; view: ConversationView | null }
+
 /** The page's name for one turn: sent again after a lost answer, the server keeps it once. */
 const newTake = () => `turn-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
 
 /**
- * The learner's next turn: typed, or said and written down by our speech service, then corrected and sent. What is in
- * the box stays there until the server has kept it, while the page is open: nothing is kept in the browser.
+ * The learner's next turn: typed, or said and written down by our speech service, then corrected and sent. The text is
+ * the conversation's (`text`), so that it stays until the server has kept it, while the page is open: nothing is kept in
+ * the browser. `heard`: the transcript in the box, which is sent with its recording.
  */
-export function TurnComposer({ account, canTranscribe, conversation, createRecorder, onView, reload, task }: {
+export function TurnComposer({ account, canTranscribe, conversation, createRecorder, heard, onSent, onText, reload, task, text }: {
   account: number
   canTranscribe: boolean
   conversation: ConversationState
   createRecorder: () => AttemptRecorder
-  onView: (next: { view: ConversationView | null }) => void
+  heard: null | string
+  onSent: (result: Sent) => void
+  onText: (text: string) => void
   reload: () => Promise<void>
   task: number
+  text: string
 }) {
   const t = useTranslations('ExamConversation')
   const recorderTexts = useTranslations('ExamSpeakingPractice')
@@ -33,17 +44,8 @@ export function TurnComposer({ account, canTranscribe, conversation, createRecor
   const boxId = useId()
   const index = conversation.turns.length
   const { recording } = conversation
-  const [text, setText] = useState('')
-  const [state, setState] = useState<'busy' | 'idle' | Exclude<SendResult['kind'], 'sent'> | Problem>('idle')
+  const [state, setState] = useState<'busy' | 'idle' | 'not-taken' | Problem>('idle')
   const take = useRef<null | string>(null)
-
-  // A transcript that has just come takes the place of what is in the box: the learner corrects it there.
-  const heard = recording?.transcription === 'done' ? `${recording.id}:${recording.revision}` : null
-  const [filledFrom, setFilledFrom] = useState<null | string>(null)
-  if (heard && heard !== filledFrom) {
-    setFilledFrom(heard)
-    setText(recording?.text ?? '')
-  }
 
   async function send() {
     if (text.trim() === '') return
@@ -51,8 +53,9 @@ export function TurnComposer({ account, canTranscribe, conversation, createRecor
     setState('busy')
     try {
       const result = await sendTurn(account, task, { answer: conversation.id, index, recording: heard ? recording!.id : null, take: take.current, text })
-      setState(result.kind === 'sent' ? 'idle' : result.kind)
-      onView(result)
+      // Not taken: the text stays in the box, to be shortened.
+      setState(result.kind === 'not-taken' ? 'not-taken' : 'idle')
+      if (result.kind !== 'not-taken') onSent({ kind: result.kind, view: result.view })
     } catch (error) {
       setState(problemOf(error))
     }
@@ -79,12 +82,12 @@ export function TurnComposer({ account, canTranscribe, conversation, createRecor
         id={boxId}
         lang="de"
         maxLength={MAX_TURN_LENGTH}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => onText(event.target.value)}
         value={text}
       />
       <Button className="w-full" disabled={state === 'busy' || text.trim() === '' || isTranscribing} onClick={send} size="lg">{state === 'busy' ? t('compose.sending') : t('compose.send')}</Button>
-      {state === 'other-copy' || state === 'closed' || state === 'not-taken' ? (
-        <p className="font-semibold text-error dark:text-accent-300" role="alert">{t(`compose.problems.${state}`)}</p>
+      {state === 'not-taken' ? (
+        <p className="font-semibold text-error dark:text-accent-300" role="alert">{t('compose.problems.not-taken')}</p>
       ) : state !== 'idle' && state !== 'busy' ? (
         <RequestProblem problem={state} />
       ) : null}

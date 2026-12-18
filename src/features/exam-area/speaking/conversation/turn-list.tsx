@@ -7,10 +7,8 @@ import { cn } from '@/lib/cn'
 import { ActionButton } from '../../writing/action-button'
 import { PartnerModeLink } from './partner-mode-link'
 import { askPartnerAgain } from './requests'
+import { lastingPartnerFailures } from './states'
 import type { ConversationState, ConversationView, TurnView } from './types'
-
-/** Why a partner's turn failed that asking again won't change today: the page offers practice with another person. */
-const lasting = ['account-limit', 'no-consent', 'not-allowed', 'not-available', 'site-limit', 'too-large']
 
 /**
  * The turns so far, the oldest first. A screen reader hears each new turn of the partner once, from a region of its own:
@@ -34,7 +32,7 @@ export function TurnList({ account, conversation, onView, task }: {
         {conversation.turns.map((turn) => (
           <li className={cn('max-w-[85%] rounded-2xl px-4 py-3', turn.speaker === 'learner' ? 'ml-auto bg-brand-50 dark:bg-brand-950' : 'border border-border-strong')} key={turn.index}>
             <p className="text-sm font-semibold text-muted">{turn.speaker === 'learner' ? t('you') : t('partner')}</p>
-            <Turn account={account} answer={conversation.id} onView={onView} task={task} turn={turn} />
+            <Turn account={account} answer={conversation.id} hasEnded={conversation.ending !== null} onView={onView} task={task} turn={turn} />
           </li>
         ))}
       </ol>
@@ -43,7 +41,18 @@ export function TurnList({ account, conversation, onView, task }: {
   )
 }
 
-function Turn({ account, answer, onView, task, turn }: { account: number; answer: number; onView: (next: { view: ConversationView | null }) => void; task: number; turn: TurnView }) {
+/**
+ * A turn. One of the partner that failed says why, and what the learner can do: ask again, while that may help and the
+ * conversation goes on; or else practise with another person. After the end, nothing (fix 1, 6).
+ */
+function Turn({ account, answer, hasEnded, onView, task, turn }: {
+  account: number
+  answer: number
+  hasEnded: boolean
+  onView: (next: { view: ConversationView | null }) => void
+  task: number
+  turn: TurnView
+}) {
   const t = useTranslations('ExamConversation')
   if (turn.state === 'done') return <p className="break-words text-lg leading-7 text-foreground" lang="de">{turn.text}</p>
   if (turn.state !== 'failed') return <p className="leading-7 text-muted">{t('thinking')}</p>
@@ -52,12 +61,15 @@ function Turn({ account, answer, onView, task, turn }: { account: number; answer
     <div className="space-y-2">
       <p className="font-semibold text-error dark:text-accent-300">{t('partnerFailure.title')}</p>
       <p className="leading-7">{t(t.has(reason) ? reason : 'partnerFailure.failed')}</p>
-      {lasting.includes(turn.failure ?? '') ? (
-        <p className="leading-7">
-          {t('partnerFailure.instead')} <PartnerModeLink task={task} />
-        </p>
-      ) : (
+      {turn.canAskAgain ? (
         <ActionButton<{ view: ConversationView | null }> onAct={() => askPartnerAgain(account, task, answer, turn.index)} onView={onView} variant="secondary">{t('partnerFailure.again')}</ActionButton>
+      ) : hasEnded ? null : (
+        <>
+          {lastingPartnerFailures.includes(turn.failure ?? '') ? null : <p className="leading-7">{t('partnerFailure.noMore')}</p>}
+          <p className="leading-7">
+            {t('partnerFailure.instead')} <PartnerModeLink task={task} />
+          </p>
+        </>
       )}
     </div>
   )
