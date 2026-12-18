@@ -275,6 +275,17 @@ function contradictions(task: ExamTaskFile | StoredExamTask): Problem[] {
         if (asked.has(speaker)) problems.push({ field: `items[${index}].speaker`, message: `repeats the speaker "${speaker}"` })
         asked.add(speaker)
       })
+      // The page calls them Person 1, 2, 3, as they are heard after the example.
+      const firstTurn = (speaker: string) => task.transcript.turns.findIndex((turn) => turn.speaker === speaker)
+      if (asked.size === task.items.length + 1 && [...asked].every((speaker) => firstTurn(speaker) >= 0)) {
+        task.items.forEach(({ speaker }, index) => {
+          if (firstTurn(speaker) > firstTurn(index === 0 ? task.example.speaker : task.items[index - 1].speaker)) return
+          problems.push({
+            field: `items[${index}].speaker`,
+            message: index === 0 ? 'speaks before the person of the example: the example is heard first' : 'speaks before the person of the item before it: the items follow the order the people speak in',
+          })
+        })
+      }
     }
   }
 

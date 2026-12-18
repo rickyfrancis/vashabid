@@ -224,13 +224,6 @@ describe('reading and checking an exam bundle', () => {
       expect(ofForm()).toEqual([])
     })
 
-    test('opinions that are not asked for in the order in which they are heard', () => {
-      copy.change('tasks/beispiel-hoeren-4.json', (task) => task.items.reverse())
-      expect(warnings().map(({ field, message, task }) => [task, field, message])).toEqual([
-        ['beispiel-hoeren-4', 'items', 'are not in the order in which the speakers are heard'],
-      ])
-    })
-
     test('the same text or the same item twice', () => {
       const copyOf = copy.read('tasks/beispiel-hoeren-2.json')
       copy.write('tasks/zweite.json', {
@@ -247,4 +240,18 @@ describe('reading and checking an exam bundle', () => {
       ])
     })
   })
+})
+
+test('opinions not asked for in the order in which they are heard are an error, no longer a warning (#146)', () => {
+  const copy = bundleCopy()
+  try {
+    copy.change('tasks/beispiel-hoeren-4.json', (task) => task.items.reverse())
+    const { findings } = readExamBundle(copy.directory)
+    expect(findings.filter(({ severity, task }) => task === 'beispiel-hoeren-4' && severity === 'error').map(({ field, severity }) => [field, severity])).toEqual([
+      ['items[1].speaker', 'error'],
+      ['items[2].speaker', 'error'],
+    ])
+  } finally {
+    copy.drop()
+  }
 })
