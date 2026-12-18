@@ -52,7 +52,10 @@ test('asks the service, and answers with the page as it is now, privately', asyn
   expect(await ask({ answer: 3, task: 9, what: 'hand-in' })).toMatchObject({ body: { kind: 'handed-in', view: { task: { id: 9 } } } })
   expect(await ask({ task: 9, what: 'read' })).toMatchObject({ body: { task: { id: 9 } } })
   for (const what of ['begin', 'transcribe-again', 'grade-again']) await ask({ answer: 3, recording: 4, task: 9, what })
-  expect(service.begin).toHaveBeenCalledWith(9)
+  expect(service.begin).toHaveBeenCalledWith(9, { mock: undefined })
+  // The task of a mock exam done alone (#151).
+  await ask({ mock: 5, task: 9, what: 'read' })
+  expect(service.open).toHaveBeenLastCalledWith(9, { mock: 5 })
   expect(service.transcribeAgain).toHaveBeenCalledWith(4)
   expect(service.gradeAgain).toHaveBeenCalledWith(3)
 })

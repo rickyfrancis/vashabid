@@ -6,8 +6,11 @@ import bnMessages from '../../../../messages/bn.json'
 import enMessages from '../../../../messages/en.json'
 import type { StoredPaper } from '../attempts-repository'
 import type { ItemTaskOverview } from '../item-tasks/service'
+import type { MockListed } from '../mock/types'
 import type { SpeakingResults } from '../speaking/practice/progress'
 import type { ListedWritingTask } from '../writing/types'
+import { paperResult } from './paper'
+import { pointsOverTime } from './points-over-time'
 import { ResultsPageContent } from './results-page-content'
 
 const { actions } = vi.hoisted(() => ({ actions: { deletePaper: vi.fn(), savePaper: vi.fn() } }))
@@ -196,5 +199,60 @@ describe('letters on the page Results (#157)', () => {
   test('says when no letter has points yet, in Bangla too', () => {
     show([], 'bn', {}, {}, nothingSpoken, [letters[2]])
     expect(within(screen.getByRole('region', { name: 'আপনার চিঠি (Schreiben)' })).getByText('এখনো কোনো চিঠিতে পয়েন্ট নেই।')).toBeVisible()
+  })
+})
+
+vi.mock('@/features/i18n/navigation', () => ({
+  Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => <a href={String(href)} {...props}>{children}</a>,
+}))
+
+const mockPoints = (hoerenLesen: number, schreiben: null | number, sprechen: null | number) => ({ 'hoeren-lesen': hoerenLesen, hoerenLesenMax: 45, schreiben, sprechen })
+const mockOf = (id: number, day: string, attemptNumber: number, points: ReturnType<typeof mockPoints>): MockListed => ({
+  attemptNumber,
+  day,
+  form: { number: 1, title: 'Übungssatz 1' },
+  id,
+  isWhole: true,
+  points,
+  result: paperResult(points),
+})
+
+describe('mock exams among the results (#151)', () => {
+  const first = mockOf(8, '2026-06-05', 1, mockPoints(36, 16, 80))
+  const repeat = mockOf(9, '2026-06-08', 2, mockPoints(44, 18, 90))
+
+  test('are listed beside the exams on paper by their day, in the official form, with repeats marked', () => {
+    render(
+      <NextIntlClientProvider locale="en" messages={enMessages} timeZone="UTC">
+        <ResultsPageContent listening={{}} mocks={[repeat, first]} papers={[whole, partly]} reading={{}} speaking={nothingSpoken} today="2026-06-10" />
+      </NextIntlClientProvider>,
+    )
+    const cards = within(screen.getByRole('region', { name: 'Your practice exams' })).getAllByRole('article')
+    expect(cards.map((card) => card.getAttribute('aria-labelledby'))).toEqual(['mock-9', 'mock-8', 'paper-5', 'paper-4'])
+    expect(cards[0]).toHaveTextContent('Repetition')
+    expect(cards[1]).not.toHaveTextContent('Repetition')
+    expect(within(cards[1]).getByText('Overall result: B1')).toBeInTheDocument()
+    expect(within(cards[1]).getByRole('link', { name: 'Result and answers: Übungssatz 1' })).toHaveAttribute('href', '/exam/mock/8')
+  })
+
+  test('points over time: the oldest first, only whole forms, with the pass lines', () => {
+    const shortened = { ...mockOf(10, '2026-06-09', 1, mockPoints(4, null, null)), isWhole: false, result: null }
+    const series = pointsOverTime([whole, partly], [repeat, first, shortened], 'Practice exam')
+    expect(series['hoeren-lesen']).toEqual([
+      { day: '2026-05-01', kind: 'paper', name: 'Practice exam', points: 33 },
+      { day: '2026-06-01', kind: 'paper', name: 'Satz 1', points: 30 },
+      { day: '2026-06-05', kind: 'mock', name: 'Übungssatz 1', points: 36 },
+      { day: '2026-06-08', kind: 'repeat', name: 'Übungssatz 1', points: 44 },
+    ])
+    expect(series.schreiben.map(({ points }) => points)).toEqual([6, 16, 18])
+
+    render(
+      <NextIntlClientProvider locale="bn" messages={bnMessages} timeZone="UTC">
+        <ResultsPageContent listening={{}} mocks={[repeat, first]} papers={[whole, partly]} reading={{}} speaking={nothingSpoken} today="2026-06-10" />
+      </NextIntlClientProvider>,
+    )
+    const area = screen.getByRole('region', { name: /Hören \+ Lesen|Hören/ })
+    expect(area).toHaveTextContent('A2 ২০ নম্বর থেকে, B1 ৩৩ নম্বর থেকে।')
+    expect(within(area).getAllByRole('row')).toHaveLength(5)
   })
 })

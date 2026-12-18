@@ -20,6 +20,8 @@ export interface Submission extends Letter {
   correctionTopics: (null | number)[] | null
   failure: GradingFailure | null
   id: number
+  /** The mock exam it was written in (#151); null for practice. */
+  mock: null | number
   mode: SubmissionMode
   /** A person's points (#157), or null. */
   personPoints: null | StoredPersonPoints
@@ -38,13 +40,14 @@ export interface Submission extends Letter {
 /** What becomes of a letter when it is handed in. */
 export type HandedIn = { failure: GradingFailure; state: 'failed' } | { state: 'done'; verdict: StoredVerdict } | { state: 'waiting' }
 
-const columns = sql`"id", "task_id", "round", "version", "mode", "state", "plan", "text", "verdict", "correction_topics", "failure", "revision", "person_points",
+const columns = sql`"id", "task_id", "mock_id", "round", "version", "mode", "state", "plan", "text", "verdict", "correction_topics", "failure", "revision", "person_points",
   EXTRACT(EPOCH FROM now() - "created_at")::int AS "seconds_old", EXTRACT(EPOCH FROM "updated_at") * 1000 AS "saved_at"`
 
 const toSubmission = (row: Record<string, unknown>): Submission => ({
   correctionTopics: Array.isArray(row.correction_topics) ? row.correction_topics.map((topic) => (Number.isInteger(topic) ? Number(topic) : null)) : null,
   failure: row.failure as GradingFailure | null,
   id: Number(row.id),
+  mock: row.mock_id === null || row.mock_id === undefined ? null : Number(row.mock_id),
   mode: row.mode as SubmissionMode,
   personPoints: (row.person_points as null | StoredPersonPoints) ?? null,
   plan: row.plan as Letter['plan'],
@@ -89,14 +92,20 @@ export class SubmissionRepository {
     return row ? toSubmission(row) : null
   }
 
-  /** Begins the task (again), unless the learner is still at it. */
+  /** The letter written in a mock exam (#151), if there is one. */
+  async findOfMock(mock: number): Promise<null | Submission> {
+    const [row] = await this.run(sql`SELECT ${columns} FROM "exam_submissions" WHERE ${this.own} AND "mock_id" = ${mock} ORDER BY "id" LIMIT 1`)
+    return row ? toSubmission(row) : null
+  }
+
+  /** Begins the task (again) for practice, unless the learner is still at it. A mock begins its letter itself (#151). */
   async begin(task: number, mode: SubmissionMode, { plan, text }: Letter, revision: string): Promise<void> {
     await this.run(sql`
       INSERT INTO "exam_submissions" ("learner_id", "task_id", "round", "version", "mode", "state", "plan", "text", "revision", "updated_at", "created_at")
       SELECT ${Number(this.learner.id)}::int, ${task}::int, COALESCE(MAX("round"), 0) + 1, 1, ${mode}::enum_exam_submissions_mode, 'draft',
         ${JSON.stringify(plan)}::jsonb, ${text}::text, ${revision}::text, now(), now()
       FROM "exam_submissions" WHERE ${this.own} AND "task_id" = ${task}
-      HAVING COUNT(*) FILTER (WHERE "state" IN ('draft', 'waiting', 'running')) = 0
+      HAVING COUNT(*) FILTER (WHERE "state" IN ('draft', 'waiting', 'running') AND "mock_id" IS NULL) = 0
       ON CONFLICT ("learner_id", "task_id", "round", "version") DO NOTHING
     `)
   }
@@ -108,23 +117,24 @@ export class SubmissionRepository {
       SELECT "learner_id", "task_id", "round", 2, 'practice', 'draft', "plan", "text", ${revision}::text, now(), now()
       FROM "exam_submissions" WHERE "id" = (
         SELECT "id" FROM "exam_submissions" WHERE ${this.own} AND "task_id" = ${task} AND "version" = 1 ORDER BY "round" DESC LIMIT 1
-      ) AND "state" IN ('done', 'failed')
+      ) AND "state" IN ('done', 'failed') AND "mock_id" IS NULL
       ON CONFLICT ("learner_id", "task_id", "round", "version") DO NOTHING
     `)
   }
 
   /**
    * Stores a draft, if it still is one and has the revision that the new one builds on, or has the new one already: the
-   * answer to an earlier try got lost. A save that arrives late therefore changes nothing.
+   * answer to an earlier try got lost. A save that arrives late therefore changes nothing. `mock`: the mock exam whose
+   * letter it must be; practice (null) never writes the letter of a mock, whose deadline only the mock holds (#151).
    */
-  async save({ base, id, letter: { plan, text }, revision }: SentLetter, handedIn?: HandedIn): Promise<boolean> {
+  async save({ base, id, letter: { plan, text }, revision }: SentLetter, handedIn?: HandedIn, mock: null | number = null): Promise<boolean> {
     const state = handedIn?.state ?? 'draft'
     const verdict = handedIn?.state === 'done' ? JSON.stringify(handedIn.verdict) : null
     const rows = await this.run(sql`
       UPDATE "exam_submissions" SET "plan" = ${JSON.stringify(plan)}::jsonb, "text" = ${text}, "revision" = ${revision}, "updated_at" = now(),
         "state" = ${state}, "verdict" = ${verdict}::jsonb, "failure" = ${handedIn?.state === 'failed' ? handedIn.failure : null},
         "handed_in_at" = ${handedIn ? sql`now()` : sql`NULL`}
-      WHERE ${this.own} AND "id" = ${id} AND "state" = 'draft' AND "revision" IN (${base}, ${revision})
+      WHERE ${this.own} AND "id" = ${id} AND "state" = 'draft' AND "revision" IN (${base}, ${revision}) AND "mock_id" IS NOT DISTINCT FROM ${mock}::int
       RETURNING "id"
     `)
     return rows.length > 0

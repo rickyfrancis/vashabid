@@ -12,11 +12,11 @@ import { LetterKeeper } from './letter-keeper'
 import { NotChosen, OfferedText, TwoTexts } from './letter-texts'
 import { PartHeading } from './part-heading'
 import { letterPhrases } from './phrases'
-import { handInLetter, readWriting, saveLetter, whyRefused } from './requests'
+import { handInLetter, readWriting, saveLetter, whyRefused, type LetterConnection } from './requests'
 import type { GradingOffer, LetterView, WritingView } from './types'
 
 /** Where a letter is written: as practice with a plan, phrases and a word count, or with only the clock of the exam. */
-export function LetterEditor({ account, arrives, beside, children, draft, offer, onAgreed, onView, secondsLeft, task }: {
+export function LetterEditor({ account, arrives, beside, children, connection, draft, offer, onAgreed, onView, secondsLeft, task }: {
   account: number
   /** It has just taken the place of another part of the page. */
   arrives: boolean
@@ -24,6 +24,8 @@ export function LetterEditor({ account, arrives, beside, children, draft, offer,
   beside?: ReactNode
   /** What helps with a second version; its place is that of the plan. */
   children?: ReactNode
+  /** Where the letter is kept; practice unless a mock exam (#151) says otherwise. */
+  connection?: LetterConnection
   draft: LetterView
   offer: GradingOffer
   onAgreed: () => void
@@ -34,17 +36,25 @@ export function LetterEditor({ account, arrives, beside, children, draft, offer,
 }) {
   const t = useTranslations('ExamWriting')
   const [clock, setClock] = useState({ seconds: secondsLeft })
+  const [server] = useState<LetterConnection>(
+    () =>
+      connection ?? {
+        handIn: (sent) => handInLetter(account, task.id, sent),
+        load: () => readWriting(account, task.id),
+        save: (sent) => saveLetter(account, sent),
+      },
+  )
   const [keeper] = useState(
     () =>
       new LetterKeeper(draft, { account, task: task.id }, {
         closed: onView,
         load: async () => {
-          const view = await readWriting(account, task.id)
+          const view = await server.load()
           // The page may be an old one, and the time goes by the server.
           if (view && secondsLeft !== null && view.secondsLeft !== null) setClock({ seconds: view.secondsLeft })
           return view
         },
-        save: (sent) => saveLetter(account, sent),
+        save: (sent) => server.save(sent),
       }),
   )
   const state = useSyncExternalStore(keeper.subscribe, keeper.current, keeper.current)
@@ -72,7 +82,7 @@ export function LetterEditor({ account, arrives, beside, children, draft, offer,
   async function handIn() {
     setStep('busy')
     try {
-      const answer = await keeper.send((sent) => handInLetter(account, task.id, sent))
+      const answer = await keeper.send((sent) => server.handIn(sent))
       setStep(answer.kind === 'unchanged' ? 'unchanged' : 'writing')
       if ('view' in answer && answer.kind === 'handed-in') onView(answer.view)
     } catch (error) {

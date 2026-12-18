@@ -86,4 +86,4 @@ export interface ExamFormView {
  * points from which A2 and B1 are reached only hold for a whole exam, so an
  * incomplete one comes without its tasks.
  */
-export type ExamFormResult = { form: ExamFormView; kind: 'whole' } | { kind: 'incomplete' }
+export type ExamFormResult = { form: ExamFormView; kind: 'excerpt' | 'whole' } | { kind: 'incomplete' }

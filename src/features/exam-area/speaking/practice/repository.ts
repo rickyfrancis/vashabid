@@ -16,6 +16,8 @@ export interface SpokenAnswer {
   /** When the learner asked for feedback; null while they are at it. */
   handedInAt: Date | null
   id: number
+  /** The mock exam it was given in (#151); null for practice. */
+  mock: null | number
   round: number
   state: SubmissionState
   task: number
@@ -54,12 +56,13 @@ export interface NewRecording {
   type: AudioType
 }
 
-const answerColumns = sql`"id", "task_id", "round", "state", "verdict", "failure", "handed_in_at"`
+const answerColumns = sql`"id", "task_id", "mock_id", "round", "state", "verdict", "failure", "handed_in_at"`
 
 const toAnswer = (row: Record<string, unknown>): SpokenAnswer => ({
   failure: (row.failure as null | string) ?? null,
   handedInAt: row.handed_in_at ? new Date(row.handed_in_at as string) : null,
   id: Number(row.id),
+  mock: row.mock_id === null || row.mock_id === undefined ? null : Number(row.mock_id),
   round: Number(row.round),
   state: row.state as SubmissionState,
   task: Number(row.task_id),
@@ -106,11 +109,30 @@ export class SpokenAnswerRepository {
     return sql`"learner_id" = ${Number(this.learner.id)}`
   }
 
-  /** The answers to a task, or to all; the latest first. */
-  async answers(task?: number): Promise<SpokenAnswer[]> {
-    const ofTask = task === undefined ? sql`TRUE` : sql`"task_id" = ${task}`
+  /** The answers to a task, or to all; the latest first. With a task, those of practice, or of the mock exam `mock` (#151). */
+  async answers(task?: number, mock: null | number = null): Promise<SpokenAnswer[]> {
+    const ofTask = task === undefined ? sql`TRUE` : sql`"task_id" = ${task} AND "mock_id" IS NOT DISTINCT FROM ${mock}::int`
     const rows = await this.run(sql`SELECT ${answerColumns} FROM "exam_speaking_answers" WHERE ${this.own} AND ${ofTask} ORDER BY "round" DESC`)
     return rows.map(toAnswer)
+  }
+
+  /** The answers given in a mock exam (#151). */
+  async answersOfMock(mock: number): Promise<SpokenAnswer[]> {
+    const rows = await this.run(sql`SELECT ${answerColumns} FROM "exam_speaking_answers" WHERE ${this.own} AND "mock_id" = ${mock} ORDER BY "id"`)
+    return rows.map(toAnswer)
+  }
+
+  /** The tasks of a mock exam of the learner's whose written exam is closed, in the form's order; none for any other. */
+  async tasksOfClosedMock(mock: number): Promise<{ id: number; part: string }[]> {
+    const rows = await this.run(sql`
+      SELECT "exam_tasks"."id", "exam_tasks"."part"
+      FROM "exam_attempts" CROSS JOIN LATERAL jsonb_array_elements("exam_attempts"."form_tasks") WITH ORDINALITY AS "form"("task", "place")
+      JOIN "exam_tasks" ON "exam_tasks"."id" = ("form"."task" ->> 'id')::int
+      WHERE "exam_attempts"."id" = ${mock} AND "exam_attempts"."learner_id" = ${Number(this.learner.id)} AND "exam_attempts"."kind" = 'mock'
+        AND "exam_attempts"."finished_at" IS NOT NULL
+      ORDER BY "form"."place"
+    `)
+    return rows.map((row) => ({ id: Number(row.id), part: String(row.part) }))
   }
 
   async answer(id: number): Promise<null | SpokenAnswer> {
@@ -118,13 +140,17 @@ export class SpokenAnswerRepository {
     return row ? toAnswer(row) : null
   }
 
-  /** Begins the task (again), unless the learner is still at it. */
-  async begin(task: number): Promise<void> {
+  /**
+   * Begins the task (again), unless the learner is still at it. In a mock exam (`mock`, #151) a task is answered once:
+   * only if it has no answer in that mock yet.
+   */
+  async begin(task: number, mock: null | number = null): Promise<void> {
+    const busy = mock === null ? sql`"state" IN ('draft', 'waiting', 'running')` : sql`"mock_id" = ${mock}`
     await this.run(sql`
-      INSERT INTO "exam_speaking_answers" ("learner_id", "task_id", "round", "state", "updated_at", "created_at")
-      SELECT ${Number(this.learner.id)}::int, ${task}::int, COALESCE(MAX("round"), 0) + 1, 'draft', now(), now()
+      INSERT INTO "exam_speaking_answers" ("learner_id", "task_id", "mock_id", "round", "state", "updated_at", "created_at")
+      SELECT ${Number(this.learner.id)}::int, ${task}::int, ${mock}::int, COALESCE(MAX("round"), 0) + 1, 'draft', now(), now()
       FROM "exam_speaking_answers" WHERE ${this.own} AND "task_id" = ${task}
-      HAVING COUNT(*) FILTER (WHERE "state" IN ('draft', 'waiting', 'running')) = 0
+      HAVING COUNT(*) FILTER (WHERE ${busy}) = 0
       ON CONFLICT ("learner_id", "task_id", "round") DO NOTHING
     `)
   }

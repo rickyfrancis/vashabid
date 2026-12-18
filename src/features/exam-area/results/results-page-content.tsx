@@ -7,24 +7,34 @@ import { ExamPageFrame } from '../exam-page-frame'
 import type { ItemTaskOverview } from '../item-tasks/service'
 import { listeningParts } from '../listening/types'
 import { readingParts } from '../reading/types'
+import type { MockListed } from '../mock/types'
 import { gradedParts } from '../speaking/practice/steps'
 import type { SpeakingResults } from '../speaking/practice/progress'
 import { examParts, examTopics, type ExamPart } from '@/features/exam/parts'
 import { levelAreaPoints } from '@/features/exam/scoring'
 import type { ListedWritingTask } from '../writing/types'
+import { MockCard } from './mock-card'
 import { PaperCard } from './paper-card'
 import { PaperForm } from './paper-form'
 import { emptyFormValues } from './paper-form-values'
+import { PointsOverTime } from './points-over-time'
 
-export function ResultsPageContent({ letters, listening, papers, reading, speaking, today }: {
-  letters: ListedWritingTask[]
+export function ResultsPageContent({ letters = [], listening, mocks = [], papers, reading, speaking, today }: {
+  /** The tasks of Schreiben with the points of their latest letter (#157). */
+  letters?: ListedWritingTask[]
   listening: ItemTaskOverview['firstTry']
+  /** The closed mock exams (#151), the newest first. */
+  mocks?: MockListed[]
   papers: StoredPaper[]
   reading: ItemTaskOverview['firstTry']
   speaking: SpeakingResults
   today: Day
 }) {
   const t = useTranslations('ExamArea.results')
+  // Papers and mocks by their day, the newest first; papers come newest first already.
+  const listed = [...papers.map((paper) => ({ day: paper.day, kind: 'paper' as const, paper })), ...mocks.map((mock) => ({ day: mock.day, kind: 'mock' as const, mock }))]
+    .map((each, order) => ({ ...each, order }))
+    .sort((a, b) => b.day.localeCompare(a.day) || a.order - b.order)
   return (
     <ExamPageFrame intro={t('intro')} title={t('title')}>
       <Card className="p-4">
@@ -37,9 +47,12 @@ export function ResultsPageContent({ letters, listening, papers, reading, speaki
       </Card>
       <section aria-labelledby="papers-title" className="space-y-4">
         <h2 className="font-display text-2xl font-semibold text-foreground" id="papers-title">{t('listTitle')}</h2>
-        {papers.length > 0 ? papers.map((paper) => <PaperCard key={paper.id} paper={paper} today={today} />) : <p>{t('none')}</p>}
+        {listed.length > 0
+          ? listed.map((each) => (each.kind === 'mock' ? <MockCard key={`mock-${each.mock.id}`} mock={each.mock} /> : <PaperCard key={each.paper.id} paper={each.paper} today={today} />))
+          : <p>{t('none')}</p>}
         <p className="text-sm text-muted">{t('unofficial')}</p>
       </section>
+      <PointsOverTime mocks={mocks} papers={papers} />
       <FirstTry parts={readingParts} results={reading} title="firstTryTitle" />
       <FirstTry parts={listeningParts} results={listening} title="listeningFirstTryTitle" />
       <WritingResults letters={letters} />

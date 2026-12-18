@@ -29,26 +29,26 @@ type Answers = {
 
 /** What the page of a speaking task can ask for. The service checks everything it gets. */
 const answers: Answers = {
-  begin: async (service, { task }) => {
-    await service.begin(task)
-    return service.open(task)
+  begin: async (service, { mock, task }) => {
+    await service.begin(task, { mock })
+    return service.open(task, { mock })
   },
   // The service checks each part of it; that it is there at all, here.
   correct: async (service, { sent }) => (typeof sent === 'object' && sent !== null ? service.correct(sent) : badRequest()),
-  'grade-again': async (service, { answer, task }) => {
+  'grade-again': async (service, { answer, mock, task }) => {
     await service.gradeAgain(answer)
-    return service.open(task)
+    return service.open(task, { mock })
   },
   /** The grade is not waited for. */
-  'hand-in': async (service, { answer, task }) => ({ ...(await service.handIn(answer)), view: await service.open(task) }),
-  read: (service, { task }) => service.open(task),
-  'transcribe-again': async (service, { recording, task }, user) => {
+  'hand-in': async (service, { answer, mock, task }) => ({ ...(await service.handIn(answer)), view: await service.open(task, { mock }) }),
+  read: (service, { mock, task }) => service.open(task, { mock }),
+  'transcribe-again': async (service, { mock, recording, task }, user) => {
     const key = String(user.id)
     const { allowed, place } = transcriptionsAgain.consume(key)
     if (!allowed) return tooMany()
     // Counted only when a failed recording was put back (fix 2).
     if (!(await service.transcribeAgain(recording)) && place !== undefined) transcriptionsAgain.giveBack(key, place)
-    return service.open(task)
+    return service.open(task, { mock })
   },
 }
 

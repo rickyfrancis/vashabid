@@ -29,6 +29,15 @@ export const ExamSubmissions: CollectionConfig = {
   fields: [
     learnerField,
     { name: 'task', type: 'relationship', label: 'Exam task', maxDepth: 0, relationTo: 'exam-tasks' },
+    {
+      name: 'mock',
+      type: 'relationship',
+      admin: { description: 'The mock exam the letter was written in (#151); empty for practice.' },
+      index: true,
+      label: 'Mock exam',
+      maxDepth: 0,
+      relationTo: 'exam-attempts',
+    },
     { name: 'round', type: 'number', admin: { description: 'How often the learner has begun this task.' }, min: 1, required: true },
     { name: 'version', type: 'number', max: 2, min: 1, required: true },
     { name: 'mode', type: 'select', options: [...submissionModes], required: true },

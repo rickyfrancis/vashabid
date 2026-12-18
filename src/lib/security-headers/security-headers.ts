@@ -35,17 +35,19 @@ const recordingPages: readonly { media: readonly string[]; page: RegExp }[] = [
   { media: [...recordingHosts, "'self'", 'blob:'], page: /^\/(?:en|bn)\/exam\/voice-samples$/ },
   // An answer to a speaking task (#149): played back from this site until its transcript is confirmed.
   { media: [...recordingHosts, "'self'", 'blob:'], page: /^\/(?:en|bn)\/exam\/practise\/speaking\/\d+\/record$/ },
+  // The same alone in a mock exam (#151).
+  { media: [...recordingHosts, "'self'", 'blob:'], page: /^\/(?:en|bn)\/exam\/mock\/\d+\/speaking\/\d+\/record$/ },
 ]
 
 const recordingPage = (pathname: string) => recordingPages.find(({ page }) => page.test(pathname))
 
 /**
- * The pages of listening practice and dictation (#146): they play the site's own recordings, which they load whole into
+ * The pages of listening practice and dictation (#146), and of a mock exam (#151): they play the site's own recordings, which they load whole into
  * a `blob:` address first, so that a slow connection never stops them half-way. No microphone. Like the recording pages,
  * a page that arrives by `Link` keeps the policy of the page it came from, so these pages load themselves again then
  * (`usePlaysOwnAudio`).
  */
-const listeningPage = /^\/(?:en|bn)\/exam\/practise\/(?:listening\/(?:attempt\/)?\d+|dictation(?:\/\d+)?)$/
+const listeningPage = /^\/(?:en|bn)\/exam\/(?:practise\/(?:listening\/(?:attempt\/)?\d+|dictation(?:\/\d+)?)|mock\/\d+)$/
 
 /** Whether the page with this address plays the site's own listening audio. */
 export const playsOwnAudioOn = (pathname: string): boolean => listeningPage.test(pathname)

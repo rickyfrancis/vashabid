@@ -11,11 +11,13 @@ import { letterOf, NONE_FITS } from './rules'
 import type { AskedItem, CheckedItem } from './types'
 
 /** An exam item after checking: right or not, the right answer, and why. */
-export function CheckedItemCard({ checked, item, late, onShowInText, targets }: {
+export function CheckedItemCard({ checked, item, late, onShowInText, proof, targets }: {
   checked: CheckedItem
   item: AskedItem
   /** An answer that did not arrive in time; null for an emptied one. */
   late?: null | string
+  /** A mock exam (#151): the sentence of the text or recording that proves the answer, where one is found. */
+  proof?: null | string
   /** Where the explanation quotes the text. */
   onShowInText?: () => void
   targets?: MatchTargets
@@ -84,6 +86,12 @@ export function CheckedItemCard({ checked, item, late, onShowInText, targets }: 
         <p lang="en">{explanation.english}</p>
         {checked.topic ? <GrammarTopicLink topic={checked.topic} /> : null}
       </div>
+      {proof ? (
+        <p className="leading-7">
+          <span className="mr-2 text-sm font-semibold text-muted">{t('proof')}</span>
+          <q lang="de">{proof}</q>
+        </p>
+      ) : null}
       {onShowInText ? <Button onClick={onShowInText} size="sm" variant="secondary">{t('showInText')}</Button> : null}
     </article>
   )
