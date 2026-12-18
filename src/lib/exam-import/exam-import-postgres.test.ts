@@ -94,7 +94,7 @@ describe.skipIf(!url)('the exam import (real Postgres)', () => {
     const result = await load()
     expect(counts(result)).toEqual({
       'exam-forms': { ...none, created: 1 },
-      'exam-tasks': { ...none, created: 13 },
+      'exam-tasks': { ...none, created: 14 },
     })
 
     const task = await stored('exam-tasks', 'beispiel-hoeren-3')
@@ -250,7 +250,7 @@ describe.skipIf(!url)('the exam import (real Postgres)', () => {
         'No longer in the folder, but still published, because of an unpublished draft: learners get them until somebody publishes the draft, or discards it and imports again:\n' +
           '  beispiel-hoeren-1 (Die Werkstatt braucht länger)',
       )
-      expect(printed).toContain('Exam tasks: 12 in the folder, 0 created, 0 updated, 12 untouched, 0 retired,')
+      expect(printed).toContain('Exam tasks: 13 in the folder, 0 created, 0 updated, 13 untouched, 0 retired,')
       expect(printed).not.toContain('Retired')
       expect(await stored('exam-tasks', 'beispiel-hoeren-1')).toMatchObject({ _status: 'published', lifecycleStatus: 'active' })
     }
@@ -294,7 +294,7 @@ describe.skipIf(!url)('the exam import (real Postgres)', () => {
       replaceTask()
       expect(counts(await load())).toEqual({
         'exam-forms': { ...none, updated: 1 },
-        'exam-tasks': { ...none, archived: 1, created: 1, untouched: 12 },
+        'exam-tasks': { ...none, archived: 1, created: 1, untouched: 13 },
       })
       expect(await stored('exam-forms', 'form-99')).toMatchObject({
         edited: false,
@@ -313,7 +313,7 @@ describe.skipIf(!url)('the exam import (real Postgres)', () => {
       const result = await load()
       expect(counts(result)).toEqual({
         'exam-forms': { ...none, conflicts: 1 },
-        'exam-tasks': { ...none, archived: 1, created: 1, untouched: 12 },
+        'exam-tasks': { ...none, archived: 1, created: 1, untouched: 13 },
       })
       expect(formatExamImport(result)).toContain('form-99 (Von einer Redakteurin geändert)')
       expect(await stored('exam-forms', 'form-99')).toMatchObject({ openImportConflict: true, tasks: before })
@@ -349,7 +349,7 @@ describe.skipIf(!url)('the exam import (real Postgres)', () => {
 
   test('two imports at once run one after the other', async () => {
     const [first, second] = (await Promise.all([load(), load()])).map(counts)
-    const done = { 'exam-forms': { ...none, created: 1 }, 'exam-tasks': { ...none, created: 13 } }
+    const done = { 'exam-forms': { ...none, created: 1 }, 'exam-tasks': { ...none, created: 14 } }
     const idle = { 'exam-forms': { ...none, untouched: 1 }, 'exam-tasks': { ...none, untouched: 13 } }
     expect([first, second]).toEqual(expect.arrayContaining([done, idle]))
     expect((await payload.count({ collection: 'media', overrideAccess: true })).totalDocs).toBe(1)
@@ -392,7 +392,7 @@ describe.skipIf(!url)('the exam import (real Postgres)', () => {
 
   describe('the seed', () => {
     test('loads the example, and leaves it alone the next time', async () => {
-      expect(await seedExamTasks(payload)).toMatchObject({ created: 14, skipped: false, untouched: 0 })
+      expect(await seedExamTasks(payload)).toMatchObject({ created: 15, skipped: false, untouched: 0 })
       expect(await seedExamTasks(payload)).toMatchObject({ created: 0, skipped: false, untouched: 14 })
     })
 

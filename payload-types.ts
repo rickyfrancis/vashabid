@@ -82,6 +82,8 @@ export interface Config {
     'exam-profiles': ExamProfile;
     'exam-attempts': ExamAttempt;
     'exam-submissions': ExamSubmission;
+    'exam-speaking-answers': ExamSpeakingAnswer;
+    'exam-recordings': ExamRecording;
     media: Media;
     'topic-tags': TopicTag;
     words: Word;
@@ -132,6 +134,8 @@ export interface Config {
     'exam-profiles': ExamProfilesSelect<false> | ExamProfilesSelect<true>;
     'exam-attempts': ExamAttemptsSelect<false> | ExamAttemptsSelect<true>;
     'exam-submissions': ExamSubmissionsSelect<false> | ExamSubmissionsSelect<true>;
+    'exam-speaking-answers': ExamSpeakingAnswersSelect<false> | ExamSpeakingAnswersSelect<true>;
+    'exam-recordings': ExamRecordingsSelect<false> | ExamRecordingsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     'topic-tags': TopicTagsSelect<false> | TopicTagsSelect<true>;
     words: WordsSelect<false> | WordsSelect<true>;
@@ -2782,6 +2786,116 @@ export interface ExamSubmission {
   createdAt: string;
 }
 /**
+ * Spoken answers to speaking tasks, with their grades. Written by the server.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-speaking-answers".
+ */
+export interface ExamSpeakingAnswer {
+  id: number;
+  /**
+   * The learner this belongs to. Set from the request.
+   */
+  learner: number | User;
+  task: number | ExamTask;
+  /**
+   * How often the learner has begun this task.
+   */
+  round: number;
+  state: 'draft' | 'waiting' | 'running' | 'done' | 'failed';
+  handedInAt?: string | null;
+  /**
+   * The level of each criterion, with quotes, reasons and better sentences.
+   */
+  verdict?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * Why there is no grade.
+   */
+  failure?: string | null;
+  provider?: string | null;
+  model?: string | null;
+  /**
+   * The version of the instructions for grading.
+   */
+  gradingVersion?: string | null;
+  lease?: string | null;
+  claimedAt?: string | null;
+  leaseUntil?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Recordings of speaking practice and their transcripts. The sound is deleted once the transcript is confirmed, 7 days after sending at the latest.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-recordings".
+ */
+export interface ExamRecording {
+  id: number;
+  /**
+   * The learner this belongs to. Set from the request.
+   */
+  learner: number | User;
+  answer: number | ExamSpeakingAnswer;
+  kind: 'step' | 'again';
+  /**
+   * The step of the task, or the better sentence, from 0.
+   */
+  index: number;
+  type: 'audio/mp4' | 'audio/ogg' | 'audio/webm';
+  /**
+   * As the browser measured it.
+   */
+  seconds: number;
+  bytes: number;
+  sentAt: string;
+  transcription: 'waiting' | 'running' | 'done' | 'failed';
+  /**
+   * Why there is no transcript.
+   */
+  failure?: string | null;
+  /**
+   * What the speech service heard: the words with their times.
+   */
+  heard?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * The text as the speech service wrote it.
+   */
+  heardText?: string | null;
+  /**
+   * The text as the learner corrected it.
+   */
+  text?: string | null;
+  confirmedAt?: string | null;
+  /**
+   * When the sound was deleted: the transcript was confirmed, or it was 7 days old.
+   */
+  audioGoneAt?: string | null;
+  file?: string | null;
+  take?: string | null;
+  revision?: string | null;
+  lease?: string | null;
+  leaseUntil?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Help to remember a word: a keyword that sounds like it, a scene that joins the keyword to the meaning, and an image. One per word.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -4253,6 +4367,14 @@ export interface PayloadLockedDocument {
         value: number | ExamSubmission;
       } | null)
     | ({
+        relationTo: 'exam-speaking-answers';
+        value: number | ExamSpeakingAnswer;
+      } | null)
+    | ({
+        relationTo: 'exam-recordings';
+        value: number | ExamRecording;
+      } | null)
+    | ({
         relationTo: 'media';
         value: number | Media;
       } | null)
@@ -4728,6 +4850,55 @@ export interface ExamSubmissionsSelect<T extends boolean = true> {
   revision?: T;
   lease?: T;
   claimedAt?: T;
+  leaseUntil?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-speaking-answers_select".
+ */
+export interface ExamSpeakingAnswersSelect<T extends boolean = true> {
+  learner?: T;
+  task?: T;
+  round?: T;
+  state?: T;
+  handedInAt?: T;
+  verdict?: T;
+  failure?: T;
+  provider?: T;
+  model?: T;
+  gradingVersion?: T;
+  lease?: T;
+  claimedAt?: T;
+  leaseUntil?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-recordings_select".
+ */
+export interface ExamRecordingsSelect<T extends boolean = true> {
+  learner?: T;
+  answer?: T;
+  kind?: T;
+  index?: T;
+  type?: T;
+  seconds?: T;
+  bytes?: T;
+  sentAt?: T;
+  transcription?: T;
+  failure?: T;
+  heard?: T;
+  heardText?: T;
+  text?: T;
+  confirmedAt?: T;
+  audioGoneAt?: T;
+  file?: T;
+  take?: T;
+  revision?: T;
+  lease?: T;
   leaseUntil?: T;
   updatedAt?: T;
   createdAt?: T;

@@ -810,6 +810,60 @@ stands on the sheet: 4 to 10 in Sprechen 1, 3 to 8 in Sprechen 3.
 }
 ```
 
+Each line of the examiner is a question of its own: speaking practice (#149) shows the next one only once the learner
+has answered the one before, as in the exam. This task for practice has two follow-up questions:
+
+```json
+{
+  "key": "beispiel-sprechen-1-praxis",
+  "part": "sprechen-1",
+  "title": "Über sich sprechen",
+  "topic": "person",
+  "level": "A2",
+  "pool": "practice",
+  "points": [
+    "Name",
+    "Herkunft",
+    "Wohnort",
+    "Beruf",
+    "Familie",
+    "Hobbys"
+  ],
+  "script": [
+    {
+      "stage": "1A",
+      "role": "examiner",
+      "text": "Bitte stellen Sie sich vor. Die Wörter auf dem Blatt helfen Ihnen."
+    },
+    {
+      "stage": "1A",
+      "role": "partner",
+      "text": "Ich heiße Jonas Berg und komme aus Graz. Seit einem Jahr wohne ich in Bremen. Ich bin Koch in einem kleinen Restaurant. Ich bin verheiratet und wir haben eine Tochter. In meiner Freizeit fahre ich gern Fahrrad."
+    },
+    {
+      "stage": "1B",
+      "role": "examiner",
+      "text": "Sie fahren gern Fahrrad. Wohin fahren Sie am liebsten?"
+    },
+    {
+      "stage": "1B",
+      "role": "partner",
+      "text": "Am liebsten fahre ich am Fluss entlang, weil es dort ruhig ist. Am Sonntag fahre ich oft mit meiner Tochter zum See."
+    },
+    {
+      "stage": "1B",
+      "role": "examiner",
+      "text": "Und was kochen Sie selbst gern zu Hause?"
+    },
+    {
+      "stage": "1B",
+      "role": "partner",
+      "text": "Zu Hause koche ich gern Suppe, weil das schnell geht. Am Wochenende backe ich manchmal Brot."
+    }
+  ]
+}
+```
+
 ### Sprechen 2: describe a photo (2A), own experience (2B)
 
 One photo per task. In the exam the two partners get different photos, so a form has two of these tasks. `alt` describes the
