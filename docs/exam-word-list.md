@@ -34,6 +34,8 @@ Krankenkasse,noun,gesundheit;aemter
 | `word` | Optional. The slug of the one word the entry means (`der-mann`, `sein-article-determiner`), where lemma and word type match more than one word. |
 
 The file has no quoting: a value never holds a comma or a quotation mark. Lemma and word type together appear only once.
+So two different words with the same lemma and word type can't both be on the list: `word` picks the one that is.
+Lemmas are read composed (Unicode NFC), as Wörter writes them, whichever way the file was saved.
 
 ## How the import matches
 

@@ -65,7 +65,8 @@ export function readExamWordList(file: string): ExamWordList {
     const problem = (message: string, field?: ListFinding['field']) => findings.push({ field, line, message })
 
     if (text.includes('"')) return problem('holds a quotation mark: the file has no quoting, write the values as they are')
-    const fields = text.split(',').map((value) => value.trim())
+    // Wörter writes words composed (NFC): a file saved decomposed would match nothing.
+    const fields = text.normalize('NFC').split(',').map((value) => value.trim())
     if (fields.length < 3 || fields.length > 4) {
       return problem(`has ${fields.length} fields: lemma, wordType, topics and, if needed, word`)
     }

@@ -42,6 +42,17 @@ test('reads each entry with its lemma, word type, exam topics and the word that 
   ])
 })
 
+test('reads a lemma as Wörter writes it, composed (NFC), however the file wrote it', () => {
+  const decomposed = 'Ma\u0308dchen'
+  expect(decomposed).not.toBe('Mädchen')
+  const list = readExamWordList(listFile(`${decomposed},noun,person`, 'Mädchen,noun,kinder'))
+
+  expect(list.findings).toEqual([{ field: 'lemma', line: 3, message: 'Mädchen (noun) is already on line 2' }])
+  expect(list.entries).toEqual([
+    { importKey: 'Mädchen|noun', lemma: 'Mädchen', line: 2, topics: ['person'], word: null, wordType: 'noun' },
+  ])
+})
+
 test('names the line and the field of each mistake', () => {
   expect(
     problems(
