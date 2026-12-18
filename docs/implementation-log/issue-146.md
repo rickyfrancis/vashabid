@@ -47,6 +47,10 @@
   MP3 again and correct until within 0.3 LU. One pass of loudnorm had left clips of two or three seconds up to 3.5 LU too quiet.
 - **A failed file is made once more** with other voices of the same gender, all still different in the task; a dictation
   clip with another variant of its speaker's voice. The second is kept only when it passes; the report says how it failed.
+- **A digit with a full stop before a capital is read both ways** in what speech-to-text heard: it writes "die Sieben.
+  Danach" and "im zweiten Stock" alike, as "die 7. Danach" and "im 2. Stock". Once ordinals before a noun were read as such,
+  two recordings that had passed failed with a number heard as an ordinal; VAD was not the cause (the same with and without). The reading
+  closer to the transcript counts; key words stay exact.
 - **What speech-to-text hears in the closing silence** (words that begin after the last sound) is kept apart and not
   compared; VAD is on. The manifest is written after each task, whole or not at all.
 - **Dictation checks keep to their sentence**: its place among the task's sentences (failed ones too) and a hash of its
@@ -82,16 +86,20 @@
 - **An unchanged file must be checked again against today's rules.** Keeping its old result kept files failed after the rule
   that would pass them was fixed.
 - **A browser keeps the policy of the page it loaded**, also for the audio a later page plays.
-- **Speech-to-text invents words in a pause** at the end of a recording (a subtitle credit it was trained on). The check
-  counts them as added words, so such a file fails; that is the safe side.
-- **One loudness pass is not enough for a clip of four seconds**: some came out 1.5 to 3.5 LU quieter than −18 LUFS and
-  failed. A second, measured pass would fix them.
+- **Speech-to-text invents words in a pause** at the end of a recording (a subtitle credit it was trained on). Words that
+  begin after the last sound are now set apart and kept, not compared.
+- **One loudness pass is not enough for a clip of four seconds**: some came out 1.5 to 3.5 LU quieter than −18 LUFS. A gain
+  from measuring, measured again on the MP3, brings every file to −18.0…−18.2.
+- **A rule that reads the transcript also reads what was heard.** The ordinal rule was checked against every transcript
+  (none read differently) but not against what speech-to-text writes, where it failed two good recordings.
+- **Piper speaks a little differently each run**: a file that barely passed can fail when made again with the same voice,
+  and a second try with another voice rescues some.
 - **A server component can't call a function from a `'use client'` module**, even a plain one like `clockOf`. Unit tests in
   jsdom don't see it; the production build's server log did, in the end-to-end run.
 
 ## Known follow-ups
 
 - Files of audio that is no longer used stay in the folder; nothing removes them yet.
-- Audio has been made for every listening task of the private bundle; the files that failed their checks are not imported
-  and wait for a person to listen and change the transcript (or a second loudness pass for short clips).
+- Audio has been made for every listening task of the private bundle; the files that failed both tries are not imported
+  and wait for a person to listen and change the transcript (most are a number, a name or one word in a short clip).
 - No voice sample has been marked as heard, of the example or the bundle: a person will listen to them.
