@@ -51,8 +51,18 @@ async function answer(request: Request, attempt: string): Promise<Response> {
 }
 
 /** The recording of an attempt, whole: the page plays it only once all of it is there. Nobody else gets it. */
-export async function listeningSound(attempt: string): Promise<Response> {
+/**
+ * Whether the browser says the page's own `fetch` asks: not a page opened at the address, nor an `<audio>` that would
+ * fetch it in parts. Under exam conditions a page opened at it would be a way to hear it again.
+ */
+export function isFetchOfThePage(request: Request): boolean {
+  const mode = request.headers.get('sec-fetch-mode')
+  return (mode === 'cors' || mode === 'same-origin') && request.headers.get('sec-fetch-dest') === 'empty'
+}
+
+export async function listeningSound(request: Request, attempt: string): Promise<Response> {
   try {
+    if (!isFetchOfThePage(request)) return plainNotFound()
     const { session } = await featureSession('exam')
     if (!session || !/^[1-9]\d{0,9}$/.test(attempt)) return plainNotFound()
     const sound = await listeningServiceFor(session.user).recording(Number(attempt), new Date())

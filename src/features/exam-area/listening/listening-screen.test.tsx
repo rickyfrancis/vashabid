@@ -248,6 +248,19 @@ describe('under exam conditions (#146)', () => {
     expect(told).toContainEqual(expect.objectContaining({ played: true }))
   })
 
+  test('played in another tab, this one no longer offers it', async () => {
+    show(underExam)
+    await loaded()
+    await act(async () => void (await vi.advanceTimersByTimeAsync(10_000)))
+    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument()
+
+    act(() => void window.dispatchEvent(new StorageEvent('storage', { key: 'vashabid:listening-played:12', newValue: '1' })))
+    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument()
+    act(() => void window.dispatchEvent(new StorageEvent('storage', { key: `vashabid:listening-played:${underExam.id}`, newValue: String(Date.now()) })))
+    expect(screen.queryByRole('button', { name: 'Play' })).toBeNull()
+    expect(screen.getByText('The recording has been played. Answer now.')).toBeInTheDocument()
+  })
+
   test('the mark that it was played leaves the browser as soon as the server has it', async () => {
     show(underExam)
     await loaded()

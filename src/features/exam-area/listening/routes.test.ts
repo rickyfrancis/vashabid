@@ -19,8 +19,10 @@ const send = async (body: unknown, type = 'application/json') => {
   const response = await POST(request, { params: Promise.resolve({ attempt: '11' }) })
   return { body: await response.json(), caches: response.headers.get('cache-control'), status: response.status }
 }
-const listen = async () => {
-  const response = await GET(new Request('http://localhost/x'), { params: Promise.resolve({ attempt: '11' }) })
+/** As the page's `fetch` asks for it. */
+const fromPage = { 'sec-fetch-dest': 'empty', 'sec-fetch-mode': 'cors' }
+const listen = async (headers: Record<string, string> = fromPage) => {
+  const response = await GET(new Request('http://localhost/x', { headers }), { params: Promise.resolve({ attempt: '11' }) })
   return { body: Buffer.from(await response.arrayBuffer()), caches: response.headers.get('cache-control'), status: response.status, type: response.headers.get('content-type') }
 }
 
@@ -69,6 +71,15 @@ test('the recording comes for this attempt only, private and never stored on the
   expect(await listen()).toEqual({ body: Buffer.from('ID3 sound'), caches: 'private, no-store', status: 200, type: 'audio/mpeg' })
   service.recording.mockResolvedValue(null)
   expect((await listen()).status).toBe(404)
+})
+
+test('the recording is not opened as a page of its own, nor asked for without saying how', async () => {
+  const refused: Record<string, string>[] = [{ 'sec-fetch-dest': 'document', 'sec-fetch-mode': 'navigate' }, { 'sec-fetch-dest': 'document', 'sec-fetch-mode': 'cors' }, { 'sec-fetch-dest': 'audio', 'sec-fetch-mode': 'no-cors' }, {}]
+  for (const headers of refused) {
+    expect({ headers, status: (await listen(headers)).status }).toEqual({ headers, status: 404 })
+  }
+  expect(service.recording).not.toHaveBeenCalled()
+  expect((await listen({ 'sec-fetch-dest': 'empty', 'sec-fetch-mode': 'same-origin' })).status).toBe(200)
 })
 
 test('when something breaks, the log holds only its kind', async () => {

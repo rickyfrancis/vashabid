@@ -96,6 +96,15 @@ function useExamPhase(attempt: Open): { onEnded: () => void; onPlay: () => void;
   }, [attempt.id, attempt.played])
 
   useEffect(() => {
+    // Another tab of this browser began to play it: this one may not too.
+    const otherTab = ({ key, newValue }: StorageEvent) => {
+      if (key === playedKey(attempt.id) && newValue !== null) setPhase((now) => (now === 'reading' || now === 'ready' ? 'played' : now))
+    }
+    window.addEventListener('storage', otherTab)
+    return () => window.removeEventListener('storage', otherTab)
+  }, [attempt.id])
+
+  useEffect(() => {
     if (phase !== 'reading') return
     const endsAt = Date.now() + (attempt.readingMsLeft ?? 0)
     const timer = setInterval(() => {

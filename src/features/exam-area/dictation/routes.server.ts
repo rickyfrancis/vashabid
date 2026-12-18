@@ -4,6 +4,7 @@ import { featureSession } from '@/features/account-features/require-feature.serv
 import { kindOf } from '@/lib/error-kind'
 import { plainNotFound } from '@/lib/private-hosts'
 import { privateJson } from '@/lib/private-json'
+import { isFetchOfThePage } from '../listening/routes.server'
 import { dictationServiceFor } from './service'
 import type { CheckedSentence } from './types'
 
@@ -41,8 +42,9 @@ export async function checkDictationSentence(request: Request, task: string): Pr
 }
 
 /** The clip of a sentence, whole. Nobody else gets it, and nobody before the task was checked. */
-export async function dictationClip(task: string, sentence: string): Promise<Response> {
+export async function dictationClip(request: Request, task: string, sentence: string): Promise<Response> {
   try {
+    if (!isFetchOfThePage(request)) return plainNotFound()
     const { session } = await featureSession('exam')
     if (!session || !isNumber(task) || !isNumber(sentence)) return plainNotFound()
     const sound = await dictationServiceFor(session.user).clip(Number(task), Number(sentence), new Date())

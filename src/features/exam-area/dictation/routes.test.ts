@@ -15,8 +15,10 @@ const send = async (body: unknown, type = 'application/json') => {
   const response = await POST(request, { params: Promise.resolve({ task: '4' }) })
   return { body: await response.json(), caches: response.headers.get('cache-control'), status: response.status }
 }
-const listen = async (sentence = '1') => {
-  const response = await GET(new Request('http://localhost/x'), { params: Promise.resolve({ sentence, task: '4' }) })
+/** As the page's `fetch` asks for it. */
+const fromPage = { 'sec-fetch-dest': 'empty', 'sec-fetch-mode': 'cors' }
+const listen = async (sentence = '1', headers: Record<string, string> = fromPage) => {
+  const response = await GET(new Request('http://localhost/x', { headers }), { params: Promise.resolve({ sentence, task: '4' }) })
   return { body: Buffer.from(await response.arrayBuffer()), caches: response.headers.get('cache-control'), status: response.status, type: response.headers.get('content-type') }
 }
 const checked = { given: 'ab 9 Uhr', isRight: true, sentence: 'Ab 9 Uhr.', words: [] }
@@ -69,4 +71,9 @@ test('when something breaks, the log holds only its kind, never what was written
   service.clip.mockRejectedValueOnce(broken)
   expect((await listen()).status).toBe(500)
   expect(log.mock.calls).toEqual([['A dictation sentence could not be checked (08006).'], ['The clip of a dictation sentence could not be read (08006).']])
+})
+
+test('a clip is not opened as a page of its own', async () => {
+  expect((await listen('1', { 'sec-fetch-dest': 'document', 'sec-fetch-mode': 'navigate' })).status).toBe(404)
+  expect((await listen('1', {})).status).toBe(404)
 })
