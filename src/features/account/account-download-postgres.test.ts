@@ -133,7 +133,18 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
     expect(data.shadowedSentences).toEqual([
       expect.objectContaining({ day: '2026-12-01T00:00:00.000Z', rating: 'ok', sentence: 'Der Strand ist lang.' }),
     ])
-    expect(data.examProfile).toEqual([expect.objectContaining({ examDate: '2026-12-31T00:00:00.000Z', examPath: true, minutesPerDay: 60 })])
+    expect(data.examProfile).toEqual([
+      expect.objectContaining({
+        dayPhrases: [1, 2],
+        examDate: '2026-12-31T00:00:00.000Z',
+        examPath: true,
+        minutesPerDay: 60,
+        mockSkipped: '2026-12-01T00:00:00.000Z',
+        practised: { '2026-12-01': 45 },
+        weeklyEmail: true,
+        weeklyEmailWeek: '2026-W49',
+      }),
+    ])
     expect(data.examAttempts).toEqual([
       expect.objectContaining({ day: '2026-12-01T00:00:00.000Z', kind: 'paper', sprechen: 74.5 }),
       expect.objectContaining({ answeredAt: { 0: 1, 1: 2 }, answers: { 0: 'a', 1: 'x' }, kind: 'items', mode: 'exam', part: 'lesen-2', results: { 0: true, 1: false }, task: content.examTask }),

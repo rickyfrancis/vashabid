@@ -151,7 +151,18 @@ export async function fillAccount(payload: Payload, { email, id }: TestAccount, 
   const tokens = { cacheReadTokens: 0, cacheWriteTokens: 0, inputTokens: 40, outputTokens: 25 }
   await make(payload, 'ai-usage', { ...own, ...tokens, costUsd: 0.00066, day: '2026-12-01', model: 'fake', outcome: 'answered', provider: 'fake', purpose: 'grading' })
 
-  await make(payload, 'exam-profiles', { ...own, examDate: '2026-12-31T00:00:00.000Z', examPath: true, minutesPerDay: 60 })
+  // With the settings and what is kept for readiness, the weekly email and the exam day (#161).
+  await make(payload, 'exam-profiles', {
+    ...own,
+    dayPhrases: [1, 2],
+    examDate: '2026-12-31T00:00:00.000Z',
+    examPath: true,
+    minutesPerDay: 60,
+    mockSkipped: '2026-12-01T00:00:00.000Z',
+    practised: { '2026-12-01': 45 },
+    weeklyEmail: true,
+    weeklyEmailWeek: '2026-W49',
+  })
   await make(payload, 'exam-attempts', { ...own, day: '2026-12-01T00:00:00.000Z', kind: 'paper', name: `paper of ${email}`, sprechen: 74.5 })
   await make(payload, 'exam-attempts', {
     ...own, answeredAt: { 0: 1, 1: 2 }, answers: { 0: 'a', 1: 'x' }, asked: [0, 1], attemptNumber: 1, day: '2026-12-02T00:00:00.000Z', finishedAt: AT, kind: 'items',
