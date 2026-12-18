@@ -13,19 +13,23 @@ import type { SpeakingResults } from '../speaking/practice/progress'
 import { examParts, examTopics, type ExamPart } from '@/features/exam/parts'
 import { levelAreaPoints } from '@/features/exam/scoring'
 import type { ListedWritingTask } from '../writing/types'
+import { ReadinessSection } from '../readiness/readiness-section'
+import type { ReadinessView } from '../readiness/service'
 import { MockCard } from './mock-card'
 import { PaperCard } from './paper-card'
 import { PaperForm } from './paper-form'
 import { emptyFormValues } from './paper-form-values'
 import { PointsOverTime } from './points-over-time'
 
-export function ResultsPageContent({ letters = [], listening, mocks = [], papers, reading, speaking, today }: {
+export function ResultsPageContent({ letters = [], listening, mocks = [], papers, readiness, reading, speaking, today }: {
   /** The tasks of Schreiben with the points of their latest letter (#157). */
   letters?: ListedWritingTask[]
   listening: ItemTaskOverview['firstTry']
   /** The closed mock exams (#151), the newest first. */
   mocks?: MockListed[]
   papers: StoredPaper[]
+  /** Readiness per area and the mistakes that come back (#161). */
+  readiness?: ReadinessView
   reading: ItemTaskOverview['firstTry']
   speaking: SpeakingResults
   today: Day
@@ -37,6 +41,7 @@ export function ResultsPageContent({ letters = [], listening, mocks = [], papers
     .sort((a, b) => b.day.localeCompare(a.day) || a.order - b.order)
   return (
     <ExamPageFrame intro={t('intro')} title={t('title')}>
+      {readiness ? <ReadinessSection areas={readiness.areas} mistakes={readiness.mistakes} /> : null}
       <Card className="p-4">
         <details open={papers.length === 0}>
           <summary className="cursor-pointer py-2 text-lg font-semibold text-foreground">{t('addTitle')}</summary>

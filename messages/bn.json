@@ -1778,6 +1778,68 @@
     "lid": {
       "title": "Leben in Deutschland",
       "description": "„Leben in Deutschland“ টেস্টের জন্য প্রশ্ন কার্ড, কুইজ ও টেস্ট।"
+    },
+    "readiness": {
+      "title": "আপনি কতটা প্রস্তুত",
+      "intro": "পরীক্ষার প্রতিটি অংশ আলাদাভাবে, অফিসিয়াল পয়েন্টের সীমার সঙ্গে মিলিয়ে। শুধু আগে না দেখা টাস্ক ও পরীক্ষা গোনা হয়: আবার করলে তা দেখানো হয়, কিন্তু প্রস্তুতি বাড়ায় না। চিঠি আর কথা বলার অংশ তাদের পয়েন্ট নিয়ে গোনা হয়; কোনো ব্যক্তির পয়েন্ট লিখে রাখলে সেটিই গণ্য হয়।",
+      "areas": {
+        "hoeren": "শোনা",
+        "lesen": "পড়া",
+        "schreiben": "লেখা",
+        "sprechen": "কথা বলা",
+        "lid": "জার্মানিতে জীবন"
+      },
+      "notEnough": "এখনো যথেষ্ট তথ্য নেই।",
+      "rule": {
+        "hoeren": "প্রস্তুতি দেখাতে প্রথম চেষ্টায় অন্তত {count, number}টি প্রশ্ন করা দরকার।",
+        "lesen": "প্রস্তুতি দেখাতে প্রথম চেষ্টায় অন্তত {count, number}টি প্রশ্ন করা দরকার।",
+        "schreiben": "প্রস্তুতি দেখাতে অন্তত {count, number}টি মূল্যায়ন করা চিঠি দরকার।",
+        "sprechen": "প্রস্তুতি দেখাতে কথা বলার অন্তত {count, number}টি মূল্যায়ন করা অংশ দরকার।",
+        "lid": "প্রস্তুতি দেখাতে অন্তত একটি টেস্ট দরকার।"
+      },
+      "level": "সর্বশেষ স্তর: {level}",
+      "levels": {
+        "B1": "B1",
+        "A2": "A2",
+        "below-A2": "A2-এর নিচে",
+        "passed": "পাস",
+        "below": "এখনো পাস নয়"
+      },
+      "points": "{max, number}-এর মধ্যে {points, number}",
+      "percent": "{points, number}%",
+      "reached": "B1 পৌঁছে গেছেন।",
+      "reachedLid": "পাসের সীমা পৌঁছে গেছেন।",
+      "gap": "B1 পেতে আর {points, plural, one {# পয়েন্ট} other {# পয়েন্ট}}",
+      "gapPercent": "B1 পেতে আর {points, number} শতাংশ পয়েন্ট",
+      "gapLid": "পাস করতে আর {points, number}টি সঠিক উত্তর",
+      "change": "গত সপ্তাহের তুলনায় {change, number, ::sign-always}",
+      "lines": "A2 {a2, number} থেকে, B1 {b1, number} থেকে।",
+      "linesPercent": "A2 {a2, number}% থেকে, B1 {b1, number}% থেকে।",
+      "linesLid": "{max, number}-এর মধ্যে {pass, number} থেকে পাস।",
+      "table": "সব ফলাফল",
+      "day": "তারিখ",
+      "kind": "কী",
+      "result": "ফলাফল",
+      "kinds": {
+        "practice": "অনুশীলনের টাস্ক",
+        "mock": "মক পরীক্ষা",
+        "paper": "কাগজে অনুশীলন পরীক্ষা",
+        "letter": "চিঠি",
+        "speaking": "কথা বলার অংশ",
+        "lid-test": "টেস্ট"
+      },
+      "repeat": "পুনরাবৃত্তি, গোনা হয়নি",
+      "mistakesTitle": "যে ভুলগুলো বারবার হয়",
+      "mistakesIntro": "গত আট সপ্তাহের মূল্যায়ন করা চিঠি, কথা বলার অংশ আর প্রশ্ন থেকে: যা অন্তত দুবার এসেছে।",
+      "mistakesNone": "এখনো কোনো ভুল বারবার আসেনি।",
+      "topicTimes": "{times, number} বার, {sources}",
+      "sources": {
+        "letter": "চিঠিতে",
+        "item": "প্রশ্নে",
+        "both": "চিঠিতে ও প্রশ্নে"
+      },
+      "cards": "{count, number}টি ভুলের কার্ড",
+      "kindTimes": "{times, number} বার B1-এর নিচে মূল্যায়ন, এই অংশে:"
     }
   },
   "ExamSpeaking": {

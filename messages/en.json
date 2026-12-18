@@ -1778,6 +1778,68 @@
     "lid": {
       "title": "Leben in Deutschland",
       "description": "Question cards, quizzes and tests for the test „Leben in Deutschland“."
+    },
+    "readiness": {
+      "title": "How ready you are",
+      "intro": "Each area of the exam on its own, against the lines of the official points. Only tasks and forms you had never seen before count: a repeat is shown, but it does not raise your readiness. Letters and spoken parts count with their points, a person's points where you entered them.",
+      "areas": {
+        "hoeren": "Listening",
+        "lesen": "Reading",
+        "schreiben": "Writing",
+        "sprechen": "Speaking",
+        "lid": "Life in Germany"
+      },
+      "notEnough": "Not enough data yet.",
+      "rule": {
+        "hoeren": "Readiness needs at least {count, number} items done at first try.",
+        "lesen": "Readiness needs at least {count, number} items done at first try.",
+        "schreiben": "Readiness needs at least {count, number} graded letters.",
+        "sprechen": "Readiness needs at least {count, number} graded spoken parts.",
+        "lid": "Readiness needs at least one test."
+      },
+      "level": "Latest level: {level}",
+      "levels": {
+        "B1": "B1",
+        "A2": "A2",
+        "below-A2": "below A2",
+        "passed": "passed",
+        "below": "not passed yet"
+      },
+      "points": "{points, number} of {max, number}",
+      "percent": "{points, number} %",
+      "reached": "B1 reached.",
+      "reachedLid": "The pass line is reached.",
+      "gap": "{points, plural, one {# point} other {# points}} to B1",
+      "gapPercent": "{points, number} percentage points to B1",
+      "gapLid": "{points, plural, one {# more right answer} other {# more right answers}} to pass",
+      "change": "{change, number, ::sign-always} since last week",
+      "lines": "A2 from {a2, number}, B1 from {b1, number}.",
+      "linesPercent": "A2 from {a2, number} %, B1 from {b1, number} %.",
+      "linesLid": "Passed from {pass, number} of {max, number}.",
+      "table": "All results",
+      "day": "Day",
+      "kind": "What",
+      "result": "Result",
+      "kinds": {
+        "practice": "Practice task",
+        "mock": "Mock exam",
+        "paper": "Practice exam on paper",
+        "letter": "Letter",
+        "speaking": "Spoken part",
+        "lid-test": "Test"
+      },
+      "repeat": "Repeat, not counted",
+      "mistakesTitle": "Mistakes that come back",
+      "mistakesIntro": "From your graded letters, spoken parts and items of the last eight weeks: what came up at least twice.",
+      "mistakesNone": "Nothing has come back yet.",
+      "topicTimes": "{times, number} times, in {sources}",
+      "sources": {
+        "letter": "letters",
+        "item": "items",
+        "both": "letters and items"
+      },
+      "cards": "{count, plural, one {# mistake card} other {# mistake cards}}",
+      "kindTimes": "judged below B1 {times, number} times in"
     }
   },
   "ExamSpeaking": {

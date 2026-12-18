@@ -7,6 +7,7 @@ import { mockServiceFor } from '@/features/exam-area/mock/service'
 import { examPageMetadata } from '@/features/exam-area/page.server'
 import { listeningServiceFor } from '@/features/exam-area/listening/service'
 import { readingServiceFor } from '@/features/exam-area/reading/service'
+import { readinessOf } from '@/features/exam-area/readiness/service'
 import { ResultsPageContent } from '@/features/exam-area/results/results-page-content'
 import { speakingPracticeFor } from '@/features/exam-area/speaking/practice/service'
 import { writingServiceFor } from '@/features/exam-area/writing/service'
@@ -19,13 +20,14 @@ export const generateMetadata = ({ params }: ResultsPageProps): Promise<Metadata
 export default async function ExamResultsPage() {
   const { user } = await requireFeature('exam')
   const now = new Date()
-  const [papers, mocks, reading, listening, speaking, letters] = await Promise.all([
+  const [papers, mocks, reading, listening, speaking, letters, readiness] = await Promise.all([
     new PayloadExamAttempts(user).findPapers(),
     mockServiceFor(user).results(now),
     readingServiceFor(user).items.overview(now),
     listeningServiceFor(user).items.overview(now),
     speakingPracticeFor(user).progress(),
     writingServiceFor(user).tasks(),
+    readinessOf(user, now),
   ])
-  return <ResultsPageContent letters={letters} listening={listening.firstTry} mocks={mocks} papers={papers} reading={reading.firstTry} speaking={speaking} today={siteDay(now)} />
+  return <ResultsPageContent letters={letters} listening={listening.firstTry} mocks={mocks} papers={papers} readiness={readiness} reading={reading.firstTry} speaking={speaking} today={siteDay(now)} />
 }
