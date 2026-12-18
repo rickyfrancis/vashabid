@@ -7,6 +7,7 @@ import enMessages from '../../../../messages/en.json'
 import type { StoredPaper } from '../attempts-repository'
 import type { ItemTaskOverview } from '../item-tasks/service'
 import type { SpeakingResults } from '../speaking/practice/progress'
+import type { ListedWritingTask } from '../writing/types'
 import { ResultsPageContent } from './results-page-content'
 
 const { actions } = vi.hoisted(() => ({ actions: { deletePaper: vi.fn(), savePaper: vi.fn() } }))
@@ -25,10 +26,11 @@ const show = (
   reading: ItemTaskOverview['firstTry'] = {},
   listening: ItemTaskOverview['firstTry'] = {},
   speaking: SpeakingResults = nothingSpoken,
+  letters: ListedWritingTask[] = [],
 ) =>
   render(
     <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
-      <ResultsPageContent listening={listening} papers={papers} reading={reading} speaking={speaking} today="2026-06-10" />
+      <ResultsPageContent letters={letters} listening={listening} papers={papers} reading={reading} speaking={speaking} today="2026-06-10" />
     </NextIntlClientProvider>,
   )
 const click = (element: HTMLElement) => act(async () => void fireEvent.click(element))
@@ -160,5 +162,28 @@ describe('the page Results (#136)', () => {
     expect(within(first).getByRole('row', { name: /Speaking fluently/ })).toHaveTextContent('6 of 10 points')
     expect(within(first).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Jun 1, 2026: 70 words per minute', 'Jun 9, 2026: 95 words per minute'])
     expect(within(screen.getByRole('region', { name: 'Sprechen Teil 2' })).getByText('not enough yet')).toBeVisible()
+  })
+})
+
+describe('letters on the page Results (#157)', () => {
+  const letters: ListedWritingTask[] = [
+    { id: 1, isRetired: false, points: 12, pointsBy: 'person', status: 'done', topic: 'wohnen' },
+    { id: 2, isRetired: false, points: 16, pointsBy: 'ai', status: 'done', topic: 'arbeit' },
+    { id: 3, isRetired: false, points: null, pointsBy: null, status: 'open', topic: 'kinder' },
+  ]
+
+  test("count a person's points where they exist, and show the AI's as a practice estimate", () => {
+    show([], 'en', {}, {}, nothingSpoken, letters)
+    const writing = screen.getByRole('region', { name: 'Your letters (Schreiben)' })
+    const rows = within(writing).getAllByRole('row').map((row) => [within(row).getByRole('rowheader').textContent, ...within(row).getAllByRole('cell').map((cell) => cell.textContent)])
+    expect(rows).toEqual([
+      ['Wohnen', '12 of 20', "A person's points"],
+      ['Arbeit', '16 of 20', 'Practice estimate by an AI'],
+    ])
+  })
+
+  test('says when no letter has points yet, in Bangla too', () => {
+    show([], 'bn', {}, {}, nothingSpoken, [letters[2]])
+    expect(within(screen.getByRole('region', { name: 'আপনার চিঠি (Schreiben)' })).getByText('এখনো কোনো চিঠিতে পয়েন্ট নেই।')).toBeVisible()
   })
 })

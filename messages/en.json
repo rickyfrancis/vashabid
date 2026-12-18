@@ -1754,7 +1754,12 @@
       "speakingLatest": "Latest grade, {day}",
       "speakingPoints": "{points, number} of {max, number} points",
       "speakingSpeed": "Your speed:",
-      "speakingSpeedOn": "{day}: {count, number} words per minute"
+      "speakingSpeedOn": "{day}: {count, number} words per minute",
+      "writingTitle": "Your letters",
+      "writingIntro": "The latest points of each letter task. Where a person gave points, theirs count.",
+      "writingNone": "No letter has points yet.",
+      "writingByPerson": "A person's points",
+      "writingByAi": "Practice estimate by an AI"
     },
     "lid": {
       "title": "Leben in Deutschland",

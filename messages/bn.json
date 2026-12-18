@@ -1754,7 +1754,12 @@
       "speakingLatest": "সর্বশেষ ফলাফল, {day}",
       "speakingPoints": "{max, number}-এর মধ্যে {points, number} পয়েন্ট",
       "speakingSpeed": "আপনার গতি:",
-      "speakingSpeedOn": "{day}: মিনিটে {count, number}টি শব্দ"
+      "speakingSpeedOn": "{day}: মিনিটে {count, number}টি শব্দ",
+      "writingTitle": "আপনার চিঠি",
+      "writingIntro": "প্রতিটি চিঠির টাস্কের সর্বশেষ পয়েন্ট। কোনো ব্যক্তি পয়েন্ট দিলে তাঁর পয়েন্টই গণ্য হয়।",
+      "writingNone": "এখনো কোনো চিঠিতে পয়েন্ট নেই।",
+      "writingByPerson": "একজন ব্যক্তির দেওয়া পয়েন্ট",
+      "writingByAi": "AI-এর অনুশীলনের অনুমান"
     },
     "lid": {
       "title": "Leben in Deutschland",
