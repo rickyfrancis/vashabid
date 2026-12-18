@@ -147,6 +147,14 @@ describe.skipIf(!url)('who publishes, over REST (real Postgres)', () => {
 
   /** Data whose fields must fit each other, as an exam task's: nothing the config says alone makes it. */
   const fitting: Partial<Record<CollectionSlug, () => Data>> = {
+    // Four options, no fewer (#152).
+    'lid-questions': () => ({
+      answer: 'a',
+      number: (made += 1),
+      options: [{ text: 'Eins' }, { text: 'Zwei' }, { text: 'Drei' }, { text: 'Vier' }],
+      question: 'Wie heißt die Frage?',
+      topic: 'staat',
+    }),
     'exam-tasks': () => ({
       items: [
         {
@@ -247,8 +255,8 @@ describe.skipIf(!url)('who publishes, over REST (real Postgres)', () => {
     return { documents: documents.docs, versions: versions.docs }
   }
 
-  /** Exam content and the exam word list are read by editors and admins only (ADR 0008): for them, what the site gives out, the published document. */
-  const unseenByVisitors = new Set<CollectionSlug>(['exam-forms', 'exam-list-entries', 'exam-phrases', 'exam-tasks'])
+  /** Exam content, the exam word list and the question catalogue are read by editors and admins only (ADR 0008): for them, what the site gives out, the published document. */
+  const unseenByVisitors = new Set<CollectionSlug>(['exam-forms', 'exam-list-entries', 'exam-phrases', 'exam-tasks', 'lid-questions'])
 
   async function seenByVisitors(slug: CollectionSlug, id: number) {
     if (!unseenByVisitors.has(slug)) return call('GET', `${slug}/${id}?depth=0`, 'visitor')
