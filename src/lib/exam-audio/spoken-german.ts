@@ -105,6 +105,22 @@ const rulesOf = (anyCase: boolean, ordinals: boolean): Rule[] => {
   [new RegExp(String.raw`\b(\d{1,2}):(\d{2})(?:\s*Uhr\b)?`, unit), ([found, hours, minutes]) => hourAndMinutes(hours, minutes, unitIn(found, 'Uhr'))],
   [new RegExp(String.raw`\b(\d{1,2})\.(\d{2})\s*Uhr\b`, unit), ([found, hours, minutes]) => hourAndMinutes(hours, minutes, unitIn(found, 'Uhr'))],
   [new RegExp(String.raw`\b(\d{1,2})\s*Uhr\b`, unit), ([found, hours]) => hourAndMinutes(hours, '00', unitIn(found, 'Uhr'))],
+  // Ordinals from one to the other: vom 2. bis 5. Mai, der 2. bis zum 5. Juni. Such a pair ends no sentence, so it is one
+  // wherever a transcript or speech-to-text wrote it; the point of the second ends the text too where nothing follows (a
+  // capital after it is taken for a noun: "5. Mai", "4. Stock"). Not
+  // in a learner's text, who may begin "Bis bald" in small letters after a number.
+  ...(anyCase
+    ? []
+    : ([
+        [
+          /\b(\d{1,2})\.\s*bis\s+(zum\s+)?(\d{1,2})\.(?!\d)/g,
+          ([pair, first, zum, second], text, offset) => {
+            const after = wordBefore(text, offset)
+            const said = `${ordinal(Number(first), after)} bis ${zum ? 'zum ' : ''}${ordinal(Number(second), zum ? 'zum' : after)}`
+            return /^\s*$/.test(text.slice(offset + pair.length)) ? `${said}.` : said
+          },
+        ],
+      ] satisfies Rule[])),
   // A date: 3.4. or 21.12.2026. The point of a date at the end of a sentence ends the sentence too.
   [
     /\b(\d{1,2})\.(\d{1,2})\.(\d{4}\b)?/gu,
@@ -124,8 +140,6 @@ const rulesOf = (anyCase: boolean, ordinals: boolean): Rule[] => {
       return ordinals && /^(der|die|das|den|dem|des|im|am|zum|zur|vom|beim|ins|ans)$/i.test(after) ? `${ordinal(Number(number), after)} ` : found
     },
   ],
-  // An ordinal before "bis": vom 2. bis 5. Mai. No sentence ends there, so it is one wherever the text came from.
-  [/\b(\d{1,2})\.\s*(?=bis\b)/g, ([, number], text, offset) => `${ordinal(Number(number), wordBefore(text, offset))} `],
   [new RegExp(String.raw`(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{2}))?\s*(?:€|Euro\b)`, unit), ([found, euros, cents]) => price(wholeOf(euros), Number(cents ?? 0), unitIn(found, 'Euro'))],
   [/(\d+)(?:,(\d+))?\s*%/g, ([, whole, decimals]) => `${numberInWords(Number(whole))}${decimals ? ` Komma ${[...decimals].map((digit) => ones[Number(digit)]).join(' ')}` : ''} Prozent`],
   [/\b(\d+),(\d+)\b/g, ([, whole, decimals]) => `${numberInWords(Number(whole))} Komma ${[...decimals].map((digit) => ones[Number(digit)]).join(' ')}`],

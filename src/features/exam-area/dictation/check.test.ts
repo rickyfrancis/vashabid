@@ -50,6 +50,13 @@ describe('a dictation sentence, word by word (#146)', () => {
     expect(checked.words.find(({ given: written }) => written === word)).toMatchObject({ hints: ['case'], mark: 'hint' })
   })
 
+  test('a number before a sentence the learner begins in small letters is still the number (#162)', () => {
+    const marks = (written: string, given: string) => checkDictation(written, given).words.map(({ mark, word }) => `${word}:${mark}`)
+    expect(marks('Mein Zimmer ist Nummer 12. Bis bald!', 'Mein Zimmer ist Nummer 12. bis bald!')).toEqual([
+      'mein:right', 'zimmer:right', 'ist:right', 'nummer:right', 'zwölf:right', 'bis:hint', 'bald:right',
+    ])
+  })
+
   test('letters written as two code points, as some keyboards do, are the same letters', () => {
     const decomposed = 'Frau Müller kommt um 9 Uhr.'.normalize('NFD')
     expect(checkDictation('Frau Müller kommt um 9 Uhr.', decomposed)).toMatchObject({ isRight: true })
