@@ -65,11 +65,16 @@
 - **An unchanged file must be checked again against today's rules.** Keeping its old result kept files failed after the rule
   that would pass them was fixed.
 - **A browser keeps the policy of the page it loaded**, also for the audio a later page plays.
+- **Speech-to-text invents words in a pause** at the end of a recording (a subtitle credit it was trained on). The check
+  counts them as added words, so such a file fails; that is the safe side.
+- **One loudness pass is not enough for a clip of four seconds**: some came out 1.5 to 3.5 LU quieter than −18 LUFS and
+  failed. A second, measured pass would fix them.
 - **A server component can't call a function from a `'use client'` module**, even a plain one like `clockOf`. Unit tests in
   jsdom don't see it; the production build's server log did, in the end-to-end run.
 
 ## Known follow-ups
 
 - Files of audio that is no longer used stay in the folder; nothing removes them yet.
-- Audio for all listening tasks of the private bundle waits for the maintainer's decision after the trial.
-- The voice samples of the example have not been marked as heard.
+- Audio has been made for every listening task of the private bundle; the files that failed their checks are not imported
+  and wait for a person to listen and change the transcript (or a second loudness pass for short clips).
+- No voice sample has been marked as heard, of the example or the bundle: a person will listen to them.
