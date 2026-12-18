@@ -164,15 +164,6 @@ function formBalanceWarnings(tasks: readonly ExamTaskFile[]): Warning[] {
   )
 }
 
-/** Hören 4 asks for the opinions as they are heard; a learner who listens once can't go back. */
-function orderWarnings(task: ExamTaskFile): Warning[] {
-  if (task.part !== 'hoeren-4') return []
-  const heard = task.items.map(({ speaker }) => task.transcript.turns.findIndex((turn) => turn.speaker === speaker))
-  return heard.some((turn, index) => index > 0 && turn < heard[index - 1])
-    ? [{ field: 'items', key: task.key, message: 'are not in the order in which the speakers are heard' }]
-    : []
-}
-
 function duplicateWarnings(tasks: readonly ExamTaskFile[]): Warning[] {
   const seen = new Map<string, string>()
   return tasks.flatMap((task) =>
@@ -186,5 +177,5 @@ function duplicateWarnings(tasks: readonly ExamTaskFile[]): Warning[] {
 }
 
 export function contentWarnings(tasks: readonly ExamTaskFile[]): Warning[] {
-  return [...tasks.flatMap(lengthWarnings), ...tasks.flatMap(orderWarnings), ...balanceWarnings(tasks), ...duplicateWarnings(tasks)]
+  return [...tasks.flatMap(lengthWarnings), ...balanceWarnings(tasks), ...duplicateWarnings(tasks)]
 }

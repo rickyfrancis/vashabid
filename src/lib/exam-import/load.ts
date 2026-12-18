@@ -5,6 +5,7 @@ import path from 'node:path'
 import type { Payload } from 'payload'
 
 import { imageFileName, imageTypeOf } from '../../../collections/media/image-files'
+import { loadBundleAudio, type AudioImport } from '../exam-audio/load-audio'
 import { withDocumentLock } from '../worter-import/conflict-lock'
 import { canonicalJson } from '../worter-import/fingerprint'
 import { examCollections, type ExamCollection } from '../worter-import/imported-slugs'
@@ -23,6 +24,8 @@ interface Named {
 }
 
 export interface ExamImportResult {
+  /** The audio of the listening tasks (#146). */
+  audio: AudioImport
   collections: LoadedCollection[]
   /** Documents an editor has changed and the folder brings nothing new for: kept as they are. */
   edited: Named[]
@@ -126,6 +129,7 @@ async function loadLocked(payload: Payload, bundle: ExamBundle, archiveMissing: 
 
   const inBundle = new Set([...tasks.ids.keys(), ...forms.ids.keys(), ...phrases.ids.keys()])
   return {
+    audio: await loadBundleAudio(payload, bundle.directory, tasks.ids),
     collections: [
       { collection: 'exam-tasks', ...tasks },
       { collection: 'exam-forms', ...forms },
@@ -205,7 +209,7 @@ async function keptEdits(payload: Payload, inBundle: ReadonlySet<string>): Promi
 const labels: Record<ExamCollection, string> = { 'exam-forms': 'Exam forms', 'exam-phrases': 'Exam phrases', 'exam-tasks': 'Exam tasks' }
 
 /** What the import did, as the command prints it. */
-export function formatExamImport({ collections, edited, stillPublished, unknownGrammarTopics: unknown }: ExamImportResult): string {
+export function formatExamImport({ audio, collections, edited, stillPublished, unknownGrammarTopics: unknown }: ExamImportResult): string {
   const published = new Set(stillPublished.map(({ importKey }) => importKey))
   const retired = ({ archived }: LoadedCollection) => archived.filter(({ importKey }) => !published.has(importKey))
   const list = (heading: string, documents: Named[]) =>
@@ -218,6 +222,7 @@ export function formatExamImport({ collections, edited, stillPublished, unknownG
         `${counts.untouched} untouched, ${retired(loaded).length} retired, ${counts.conflicts} import conflicts.`
       )
     }),
+    `Audio: ${audio.withAudio} listening tasks with audio, ${audio.stored} stored, ${audio.unchanged} unchanged, ${audio.removed} removed.`,
     ...list(
       'Edited in Vashabid, and the folder brings other values: kept as they are. Settle each import conflict in the admin area:',
       collections.flatMap(({ conflicts }) => conflicts),

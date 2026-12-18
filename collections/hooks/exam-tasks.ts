@@ -1,4 +1,4 @@
-import type { CollectionBeforeOperationHook, CollectionBeforeValidateHook } from 'payload'
+import type { CollectionBeforeDeleteHook, CollectionBeforeOperationHook, CollectionBeforeValidateHook } from 'payload'
 import { ValidationError } from 'payload'
 
 import { taskOfDocument } from '../../src/lib/exam-import/imported-exam'
@@ -39,4 +39,13 @@ export const enforceExamTaskPublication: CollectionBeforeValidateHook = async ({
   }
   if (errors.length > 0) throw new ValidationError({ collection: collection.slug, errors, id: originalDoc?.id, req })
   return data
+}
+
+/**
+ * Removes a listening task's dictations (#146) before the task is deleted. The generated foreign key is
+ * `ON DELETE SET NULL` on a `NOT NULL` column, so Postgres would refuse the delete; passed `req`, they share its
+ * transaction.
+ */
+export const removeExamTaskDictations: CollectionBeforeDeleteHook = async ({ id, req }) => {
+  await req.payload.delete({ collection: 'exam-dictations', overrideAccess: true, req, where: { task: { equals: id } } })
 }

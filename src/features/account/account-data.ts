@@ -25,6 +25,7 @@ export const accountData: readonly UserField[] = [
   // Their files go with them (`removeAccountData`).
   { collection: 'voice-samples', download: 'voiceSamples', field: 'learner' },
   { collection: 'exam-attempts', download: 'examAttempts', field: 'learner' },
+  { collection: 'exam-dictations', download: 'examDictations', field: 'learner' },
   { collection: 'exam-submissions', download: 'examSubmissions', field: 'learner' },
   // Before the answers they belong to; their files go with them (`removeAccountData`).
   { collection: 'exam-recordings', download: 'examRecordings', field: 'learner' },

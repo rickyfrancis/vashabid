@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 
 import { examParts, type ExamPart } from '@/features/exam/parts'
 import type { ExamItemView } from '@/features/exam/types'
-import { acceptedAnswers, cleanChanges, deadlineFor, graded, isOver, minutesUnderExamConditions, msLeft, notCounted, notKept, withChanges } from './rules'
+import { acceptedAnswers, cleanChanges, deadlineFor, graded, isOver, listeningTime, minutesUnderExamConditions, msLeft, notCounted, notKept, withChanges } from './rules'
 
 const choice: ExamItemView = { options: ['1. Stock', '2. Stock', 'anderer Stock'], prompt: 'Wohin?', type: 'choice' }
 const trueFalse: ExamItemView = { options: [], prompt: 'Es regnet.', type: 'true-false' }
@@ -81,5 +81,19 @@ describe('the time under exam conditions', () => {
     expect(isOver(deadline, new Date('2026-06-01T10:10:04Z'))).toBe(false)
     expect(isOver(deadline, new Date('2026-06-01T10:10:06Z'))).toBe(true)
     expect(isOver(null, new Date('2027-06-01T10:10:06Z'))).toBe(false)
+  })
+})
+
+describe('the time of a listening task under exam conditions (#146)', () => {
+  test('is 10 seconds to read each item before the recording, the recording once, and 10 seconds to answer each item after it', () => {
+    expect(listeningTime('hoeren-1', 24.83)).toEqual({ answeringMs: 10_000, readingMs: 10_000, recordingMs: 24_830 })
+    expect(listeningTime('hoeren-3', 44)).toEqual({ answeringMs: 20_000, readingMs: 20_000, recordingMs: 44_000 })
+    expect(listeningTime('hoeren-4', 63.07)).toEqual({ answeringMs: 30_000, readingMs: 30_000, recordingMs: 63_070 })
+  })
+
+  test('ends when all three are over: the server holds that deadline', () => {
+    const begun = new Date('2026-06-01T10:00:00Z')
+    expect(deadlineFor('hoeren-3', begun, 44)).toEqual(new Date('2026-06-01T10:01:24Z'))
+    expect(() => deadlineFor('hoeren-2', begun)).toThrow(/length of its recording/)
   })
 })

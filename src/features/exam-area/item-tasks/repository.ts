@@ -61,6 +61,8 @@ export interface StoredItemAttempt extends KeptAnswers {
   /** 1: the learner had never seen the task. */
   number: number
   part: ExamPart
+  /** Hören: when the recording began to play. */
+  playedAt: Date | null
   results: ItemResults | null
   startedAt: Date
   /** Null once the task is deleted. */
@@ -131,6 +133,7 @@ export class PayloadItemAttempts {
               mode: doc.mode ?? 'practice',
               number: doc.attemptNumber ?? 1,
               part: doc.part,
+              playedAt: dateOf(doc.playedAt),
               results: (doc.results ?? null) as ItemResults | null,
               startedAt: new Date(doc.startedAt),
               task: typeof doc.task === 'number' ? doc.task : null,
@@ -207,6 +210,14 @@ export class PayloadItemAttempts {
       }
       return { ...kept, deadline }
     })
+  }
+
+  /** Hören: the recording of an open attempt has begun to play, if it had not before. */
+  async markPlayed(id: number, now: Date): Promise<void> {
+    await this.execute(sql`
+      UPDATE "exam_attempts" SET "played_at" = ${now.toISOString()}::timestamptz, "updated_at" = now()
+      WHERE "id" = ${id} AND "learner_id" = ${this.learnerId} AND "kind" = 'items' AND "finished_at" IS NULL AND "played_at" IS NULL
+    `)
   }
 
   /** Ends an open attempt and keeps what is right, with the last changes if they are in time. */

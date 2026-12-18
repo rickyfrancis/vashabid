@@ -39,6 +39,17 @@ const recordingPages: readonly { media: readonly string[]; page: RegExp }[] = [
 
 const recordingPage = (pathname: string) => recordingPages.find(({ page }) => page.test(pathname))
 
+/**
+ * The pages of listening practice and dictation (#146): they play the site's own recordings, which they load whole into
+ * a `blob:` address first, so that a slow connection never stops them half-way. No microphone. Like the recording pages,
+ * a page that arrives by `Link` keeps the policy of the page it came from, so these pages load themselves again then
+ * (`usePlaysOwnAudio`).
+ */
+const listeningPage = /^\/(?:en|bn)\/exam\/practise\/(?:listening\/(?:attempt\/)?\d+|dictation(?:\/\d+)?)$/
+
+/** Whether the page with this address plays the site's own listening audio. */
+export const playsOwnAudioOn = (pathname: string): boolean => listeningPage.test(pathname)
+
 /** Whether the learner can record themself on the page with this address. */
 export const recordsOn = (pathname: string): boolean => recordingPage(pathname) !== undefined
 
@@ -59,7 +70,7 @@ export function contentSecurityPolicy(
     'style-src': ["'self'", "'unsafe-inline'"],
     'img-src': ["'self'"],
     'font-src': ["'self'"],
-    'media-src': (area === 'site' && recordingPage(pathname)?.media) || recordingHosts,
+    'media-src': (area === 'site' && (recordingPage(pathname)?.media ?? (playsOwnAudioOn(pathname) ? [...recordingHosts, "'self'", 'blob:'] : null))) || recordingHosts,
     'connect-src': ["'self'"],
     'form-action': ["'self'"],
     'base-uri': ["'none'"],

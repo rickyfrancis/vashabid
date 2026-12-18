@@ -7,6 +7,7 @@ import { levelAreaPoints } from '@/features/exam/scoring'
 import { Link } from '@/features/i18n/navigation'
 import { ExamPageFrame } from './exam-page-frame'
 import type { ItemTaskOverview } from './item-tasks/service'
+import { listeningParts, type ListeningPart } from './listening/types'
 import { readingParts, type ReadingPart } from './reading/types'
 import type { Practised, PractisedSpeakingTask } from './speaking/order'
 import { speakingParts, type SpeakingPart } from './speaking/run'
@@ -16,47 +17,19 @@ import type { ListedWritingTask } from './writing/types'
 const OFFICIAL_PRACTICE =
   'https://www.gast.de/de/forschung-entwicklung/entwicklung/auftraege/deutsch-test-fuer-zuwanderer-dtz/der-dtz-auf-einen-blick'
 
-export function PractisePageContent({ letters, reading, tasks }: { letters: ListedWritingTask[]; reading: ItemTaskOverview; tasks: PractisedSpeakingTask[] }) {
+export function PractisePageContent({ letters, listening, reading, tasks }: {
+  letters: ListedWritingTask[]
+  listening: ItemTaskOverview
+  reading: ItemTaskOverview
+  tasks: PractisedSpeakingTask[]
+}) {
   const t = useTranslations('ExamArea.practise')
   const locale = useLocale()
 
   return (
     <ExamPageFrame title={t('title')}>
-      <section aria-labelledby="reading-title" className="space-y-4">
-        <div>
-          <h2 className="font-display text-2xl font-semibold text-foreground" id="reading-title">
-            {t('readingTitle')} <span className="text-base font-normal text-muted" lang="de">(Lesen)</span>
-          </h2>
-          <p className="mt-1 leading-7 text-muted">{t(reading.tasks.length > 0 ? 'readingIntro' : 'noReadingTasks')}</p>
-        </div>
-        {reading.open.map(({ attempt, part }) => (
-          <Link
-            className={buttonStyles({ className: 'w-full', size: 'lg' })}
-            href={`/exam/practise/reading/attempt/${attempt}`}
-            key={attempt}
-          >
-            {t('goOnLabel', { part: examParts[part].label })}
-          </Link>
-        ))}
-        {reading.again.length > 0 ? (
-          <Card className="p-4">
-            <h3 className="text-lg font-semibold text-foreground" id="again-title">{t('againTitle')}</h3>
-            <ul aria-labelledby="again-title" className="divide-y divide-border">
-              {reading.again.map(({ id, items, part, topic }) => (
-                <li key={id}>
-                  <Link className="flex min-h-12 items-center justify-between gap-3 py-2" href={`/exam/practise/reading/${id}`}>
-                    <span className="font-semibold text-foreground underline underline-offset-4" lang="de">{examParts[part].label}: {examTopics[topic]}</span>
-                    <span className="shrink-0 text-sm text-muted">{t('againItems', { count: items })}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        ) : null}
-        {reading.tasks.length > 0
-          ? readingParts.map((part) => <PartCard area="reading" key={part} part={part} tasks={reading.tasks.filter((task) => task.part === part)} />)
-          : null}
-      </section>
+      <ItemArea area="reading" overview={reading} />
+      <ItemArea area="listening" overview={listening} />
 
       <section aria-labelledby="writing-title" className="space-y-4">
         <div>
@@ -95,6 +68,63 @@ export function PractisePageContent({ letters, reading, tasks }: { letters: List
         </a>
       </section>
     </ExamPageFrame>
+  )
+}
+
+const itemAreas = {
+  listening: { german: 'Hören', none: 'noListeningTasks', parts: listeningParts, intro: 'listeningIntro', title: 'listeningTitle' },
+  reading: { german: 'Lesen', none: 'noReadingTasks', parts: readingParts, intro: 'readingIntro', title: 'readingTitle' },
+} as const
+
+/** Reading (#139) or listening (#146): what is begun, what is due again, and a task of each part. */
+function ItemArea({ area, overview }: { area: keyof typeof itemAreas; overview: ItemTaskOverview }) {
+  const t = useTranslations('ExamArea.practise')
+  const { german, intro, none, parts, title } = itemAreas[area]
+  const titleId = `${area}-title`
+  const againId = `${area}-again-title`
+
+  return (
+    <section aria-labelledby={titleId} className="space-y-4">
+      <div>
+        <h2 className="font-display text-2xl font-semibold text-foreground" id={titleId}>
+          {t(title)} <span className="text-base font-normal text-muted" lang="de">({german})</span>
+        </h2>
+        <p className="mt-1 leading-7 text-muted">{t(overview.tasks.length > 0 ? intro : none)}</p>
+      </div>
+      {overview.open.map(({ attempt, part }) => (
+        <Link className={buttonStyles({ className: 'w-full', size: 'lg' })} href={`/exam/practise/${area}/attempt/${attempt}`} key={attempt}>
+          {t('goOnLabel', { part: examParts[part].label })}
+        </Link>
+      ))}
+      {overview.again.length > 0 ? (
+        <Card className="p-4">
+          <h3 className="text-lg font-semibold text-foreground" id={againId}>{t('againTitle')}</h3>
+          <ul aria-labelledby={againId} className="divide-y divide-border">
+            {overview.again.map(({ id, items, part, topic }) => (
+              <li key={id}>
+                <Link className="flex min-h-12 items-center justify-between gap-3 py-2" href={`/exam/practise/${area}/${id}`}>
+                  <span className="font-semibold text-foreground underline underline-offset-4" lang="de">{examParts[part].label}: {examTopics[topic]}</span>
+                  <span className="shrink-0 text-sm text-muted">{t('againItems', { count: items })}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
+      {overview.tasks.length > 0
+        ? parts.map((part) => <PartCard area={area} key={part} part={part} tasks={overview.tasks.filter((task) => task.part === part)} />)
+        : null}
+      {area === 'listening' && overview.tasks.length > 0 ? <DictationLink /> : null}
+    </section>
+  )
+}
+
+function DictationLink() {
+  const t = useTranslations('ExamDictation')
+  return (
+    <Link className={buttonStyles({ className: 'w-full', size: 'lg', variant: 'secondary' })} href="/exam/practise/dictation">
+      {t('practiseLink')}
+    </Link>
   )
 }
 
@@ -144,7 +174,7 @@ function LetterCard({ letters }: { letters: ListedWritingTask[] }) {
 }
 
 /** One part of the exam: the task to do next, and all of them in the same order. */
-function PartCard({ area, part, tasks }: { area: 'reading' | 'speaking'; part: ReadingPart | SpeakingPart; tasks: Practised<{ id: number; topic: ExamTopic }>[] }) {
+function PartCard({ area, part, tasks }: { area: 'listening' | 'reading' | 'speaking'; part: ListeningPart | ReadingPart | SpeakingPart; tasks: Practised<{ id: number; topic: ExamTopic }>[] }) {
   const t = useTranslations('ExamArea.practise')
   const titleId = `${part}-title`
   const { label } = examParts[part]

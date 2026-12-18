@@ -18,10 +18,10 @@ vi.mock('@/features/i18n/navigation', () => ({
 }))
 
 const noReading: ItemTaskOverview = { again: [], doneToday: [], firstTry: {}, open: [], tasks: [] }
-const show = (tasks: PractisedSpeakingTask[], locale: 'bn' | 'en' = 'en', letters: ListedWritingTask[] = [], reading = noReading) =>
+const show = (tasks: PractisedSpeakingTask[], locale: 'bn' | 'en' = 'en', letters: ListedWritingTask[] = [], reading = noReading, listening = noReading) =>
   render(
     <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
-      <PractisePageContent letters={letters} reading={reading} tasks={tasks} />
+      <PractisePageContent letters={letters} listening={listening} reading={reading} tasks={tasks} />
     </NextIntlClientProvider>,
   )
 
@@ -116,6 +116,32 @@ describe('the page Practise (#136)', () => {
     show([], locale)
     expect(screen.getByText(message)).toBeVisible()
     expect(screen.queryByRole('region', { name: /Lesen Teil/ })).toBeNull()
+  })
+
+  test('offers the four parts of listening, begun ones and what is due again (#146)', () => {
+    const task = { id: 31, part: 'hoeren-3', topic: 'arbeit' } as const
+    show([], 'en', [], noReading, {
+      ...noReading,
+      again: [{ ...task, items: 1 }],
+      open: [{ attempt: 78, part: 'hoeren-1' }],
+      tasks: [{ ...task, timesDone: 1 }, { id: 32, part: 'hoeren-1', timesDone: 0, topic: 'wohnen' }],
+    })
+    const listening = screen.getByRole('region', { name: 'Listening (Hören)' })
+    expect(within(listening).getAllByRole('region', { name: /Hören Teil/ })).toHaveLength(4)
+    expect(within(listening).getByRole('link', { name: 'Start: Hören Teil 1' })).toHaveAttribute('href', '/exam/practise/listening/32')
+    expect(within(listening).getByRole('link', { name: 'Go on: Hören Teil 1' })).toHaveAttribute('href', '/exam/practise/listening/attempt/78')
+    expect(within(within(listening).getByRole('list', { name: 'Do again what was wrong' })).getByRole('link', { name: /Hören Teil 3/ })).toHaveAttribute('href', '/exam/practise/listening/31')
+    expect(screen.queryByRole('region', { name: /Lesen Teil/ })).toBeNull()
+    expect(within(listening).getByRole('link', { name: 'Dictation (Hören Teil 1 and 2)' })).toHaveAttribute('href', '/exam/practise/dictation')
+  })
+
+  test.each([
+    ['en', /^There are no listening tasks here yet/],
+    ['bn', /^এখানে এখনো কোনো শোনার টাস্ক নেই/],
+  ] as const)('without a listening task with its recording it says so (%s)', (locale, message) => {
+    show([], locale)
+    expect(screen.getByText(message)).toBeVisible()
+    expect(screen.queryByRole('region', { name: /Hören Teil/ })).toBeNull()
   })
 
   test.each([

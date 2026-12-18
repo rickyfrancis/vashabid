@@ -103,6 +103,8 @@ export interface Config {
     scenarios: Scenario;
     'exam-tasks': ExamTask;
     'exam-forms': ExamForm;
+    'exam-audio': ExamAudio;
+    'exam-dictations': ExamDictation;
     'exam-phrases': ExamPhrase;
     'exam-list-entries': ExamListEntry;
     feedback: Feedback;
@@ -156,6 +158,8 @@ export interface Config {
     scenarios: ScenariosSelect<false> | ScenariosSelect<true>;
     'exam-tasks': ExamTasksSelect<false> | ExamTasksSelect<true>;
     'exam-forms': ExamFormsSelect<false> | ExamFormsSelect<true>;
+    'exam-audio': ExamAudioSelect<false> | ExamAudioSelect<true>;
+    'exam-dictations': ExamDictationsSelect<false> | ExamDictationsSelect<true>;
     'exam-phrases': ExamPhrasesSelect<false> | ExamPhrasesSelect<true>;
     'exam-list-entries': ExamListEntriesSelect<false> | ExamListEntriesSelect<true>;
     feedback: FeedbackSelect<false> | FeedbackSelect<true>;
@@ -2577,6 +2581,10 @@ export interface ExamAttempt {
    */
   finishedAt?: string | null;
   /**
+   * Hören: when the recording began to play. Under exam conditions it plays once.
+   */
+  playedAt?: string | null;
+  /**
    * The items asked, by their place from 0.
    */
   asked?:
@@ -3840,6 +3848,70 @@ export interface ExamForm {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * The audio of the listening tasks. Made with pnpm exam:audio and brought by the exam import.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-audio".
+ */
+export interface ExamAudio {
+  id: number;
+  task?: (number | null) | ExamTask;
+  /**
+   * A hash of the transcript the audio was made from.
+   */
+  transcript: string;
+  recording: {
+    /**
+     * In the exam-audio folder of MEDIA_DIR, named by its SHA-256 hash.
+     */
+    file: string;
+    seconds: number;
+  };
+  /**
+   * Hören 1 and 2: sentences with a number, time, date, price or name, for dictation.
+   */
+  sentences?:
+    | {
+        place: number;
+        text: string;
+        /**
+         * In the exam-audio folder of MEDIA_DIR, named by its SHA-256 hash.
+         */
+        file: string;
+        seconds: number;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Sentences of listening tasks that learners wrote down as dictation. Written by the server.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-dictations".
+ */
+export interface ExamDictation {
+  id: number;
+  /**
+   * The learner this belongs to. Set from the request.
+   */
+  learner: number | User;
+  task: number | ExamTask;
+  /**
+   * The place of the sentence among those of the task, from 0.
+   */
+  sentence: number;
+  /**
+   * A hash of the sentence: a check is shown only while its sentence is the same.
+   */
+  sentenceHash: string;
+  given?: string | null;
+  isRight?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * The exam word list (DTZ), one entry per word, with its exam topics. Learners cannot list it.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -4606,6 +4678,14 @@ export interface PayloadLockedDocument {
         value: number | ExamForm;
       } | null)
     | ({
+        relationTo: 'exam-audio';
+        value: number | ExamAudio;
+      } | null)
+    | ({
+        relationTo: 'exam-dictations';
+        value: number | ExamDictation;
+      } | null)
+    | ({
         relationTo: 'exam-phrases';
         value: number | ExamPhrase;
       } | null)
@@ -4995,6 +5075,7 @@ export interface ExamAttemptsSelect<T extends boolean = true> {
   startedAt?: T;
   deadline?: T;
   finishedAt?: T;
+  playedAt?: T;
   asked?: T;
   answers?: T;
   answeredAt?: T;
@@ -6218,6 +6299,45 @@ export interface ExamFormsSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-audio_select".
+ */
+export interface ExamAudioSelect<T extends boolean = true> {
+  task?: T;
+  transcript?: T;
+  recording?:
+    | T
+    | {
+        file?: T;
+        seconds?: T;
+      };
+  sentences?:
+    | T
+    | {
+        place?: T;
+        text?: T;
+        file?: T;
+        seconds?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-dictations_select".
+ */
+export interface ExamDictationsSelect<T extends boolean = true> {
+  learner?: T;
+  task?: T;
+  sentence?: T;
+  sentenceHash?: T;
+  given?: T;
+  isRight?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

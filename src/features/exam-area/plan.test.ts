@@ -5,13 +5,14 @@ import { leftOut, planDay, shownKinds, type DayBasis, type PlanKind } from './pl
 const everything: DayBasis = {
   cards: 60,
   grammar: { name: 'Adjektivendungen', slug: 'adjective-endings' },
+  hoeren: { id: 31, part: 'hoeren-2' },
   lesen: { id: 21, part: 'lesen-4' },
   readingBatch: 3,
   shadowing: true,
   speaking: { id: 9, part: 'sprechen-2' },
   writing: { id: 4 },
 }
-const nothing: DayBasis = { cards: 0, grammar: null, lesen: null, readingBatch: null, shadowing: false, speaking: null, writing: null }
+const nothing: DayBasis = { cards: 0, grammar: null, hoeren: null, lesen: null, readingBatch: null, shadowing: false, speaking: null, writing: null }
 const day = '2026-06-01'
 const sum = (entries: { minutes: number }[]) => entries.reduce((total, { minutes }) => total + minutes, 0)
 
@@ -21,6 +22,7 @@ describe('the plan for a day (#136)', () => {
       ['review', '/review'],
       ['grammar', '/grammar/adjective-endings'],
       ['lesen', '/exam/practise/reading/21'],
+      ['hoeren', '/exam/practise/listening/31'],
       ['speaking', '/exam/practise/speaking/9'],
       ['writing', '/exam/practise/writing/4'],
       ['shadowing', '/shadowing'],
@@ -31,8 +33,9 @@ describe('the plan for a day (#136)', () => {
   test('leaves out what there is nothing of', () => {
     const kinds = (basis: Partial<DayBasis>) => planDay({ basis: { ...everything, ...basis }, day, minutes: 120, shortDay: false }).map(({ kind }) => kind)
     expect(kinds({ cards: 0 })).not.toContain('review')
-    expect(kinds({ speaking: null })).toEqual(['review', 'grammar', 'lesen', 'writing', 'shadowing', 'reading'])
+    expect(kinds({ speaking: null })).toEqual(['review', 'grammar', 'lesen', 'hoeren', 'writing', 'shadowing', 'reading'])
     expect(kinds({ lesen: null })).not.toContain('lesen')
+    expect(kinds({ hoeren: null })).not.toContain('hoeren')
     expect(planDay({ basis: nothing, day, minutes: 120, shortDay: false })).toEqual([])
   })
 
@@ -81,14 +84,14 @@ describe('the plan for a day (#136)', () => {
   })
 
   test('with little time the reviews stay, and the rest takes turns from day to day', () => {
-    const days = ['2026-06-01', '2026-06-02', '2026-06-03', '2026-06-04', '2026-06-05', '2026-06-06']
+    const days = ['2026-06-01', '2026-06-02', '2026-06-03', '2026-06-04', '2026-06-05', '2026-06-06', '2026-06-07']
     const plans = days.map((date) => planDay({ basis: everything, day: date, minutes: 20, shortDay: false }).map(({ kind }) => kind))
     expect(plans.every((kinds) => kinds[0] === 'review')).toBe(true)
-    expect(new Set(plans.flat())).toEqual(new Set(['review', 'grammar', 'lesen', 'speaking', 'writing', 'shadowing', 'reading']))
+    expect(new Set(plans.flat())).toEqual(new Set(['review', 'grammar', 'lesen', 'hoeren', 'speaking', 'writing', 'shadowing', 'reading']))
   })
 
   test('with little time each thing still gets its turn, with less than its usual minutes; the shortest day is the reviews\' and speaking\'s', () => {
-    const days = ['2026-06-01', '2026-06-02', '2026-06-03', '2026-06-04', '2026-06-05', '2026-06-06']
+    const days = ['2026-06-01', '2026-06-02', '2026-06-03', '2026-06-04', '2026-06-05', '2026-06-06', '2026-06-07']
     for (const date of days) {
       expect(planDay({ basis: everything, day: date, minutes: 10, shortDay: false }).map(({ kind, minutes }) => [kind, minutes])).toEqual([['review', 5], ['speaking', 5]])
     }
@@ -124,7 +127,7 @@ describe('the plan for a day (#136)', () => {
         expect(sum(after)).toBeLessThanOrEqual(minutes)
       }
       // With time left, both come.
-      expect(kindsOf(looks(date, [{ basis: early, minutes: 120 }, { basis: everything, minutes: 120 }])[1])).toEqual(['review', 'grammar', 'lesen', 'speaking', 'writing', 'shadowing', 'reading'])
+      expect(kindsOf(looks(date, [{ basis: early, minutes: 120 }, { basis: everything, minutes: 120 }])[1])).toEqual(['review', 'grammar', 'lesen', 'hoeren', 'speaking', 'writing', 'shadowing', 'reading'])
     }
   })
 
@@ -173,9 +176,9 @@ describe('the plan for a day (#136)', () => {
     const plan = { basis: everything, day, minutes: 10, shortDay: false }
     const planned = planDay(plan).map(({ kind }) => kind)
     const left = leftOut(everything, planDay(plan))
-    expect([...planned, ...left.map(({ kind }) => kind)].sort()).toEqual(['grammar', 'lesen', 'reading', 'review', 'shadowing', 'speaking', 'writing'])
+    expect([...planned, ...left.map(({ kind }) => kind)].sort()).toEqual(['grammar', 'hoeren', 'lesen', 'reading', 'review', 'shadowing', 'speaking', 'writing'])
     expect(leftOut(everything, [])).toEqual([
-      { kind: 'review', minutes: 5 }, { kind: 'grammar', minutes: 15 }, { kind: 'lesen', minutes: 10 }, { kind: 'speaking', minutes: 10 }, { kind: 'writing', minutes: 15 }, { kind: 'shadowing', minutes: 5 }, { kind: 'reading', minutes: 5 },
+      { kind: 'review', minutes: 5 }, { kind: 'grammar', minutes: 15 }, { kind: 'lesen', minutes: 10 }, { kind: 'hoeren', minutes: 10 }, { kind: 'speaking', minutes: 10 }, { kind: 'writing', minutes: 15 }, { kind: 'shadowing', minutes: 5 }, { kind: 'reading', minutes: 5 },
     ])
     expect(leftOut(nothing, [])).toEqual([])
     expect(leftOut(everything, planDay({ ...plan, minutes: 120 }))).toEqual([])

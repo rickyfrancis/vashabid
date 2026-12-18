@@ -13,6 +13,11 @@ import { ItemTaskRepository, PayloadItemAttempts, type StoredItemAttempt } from 
 import { attemptModes, cleanChanges, deadlineFor, endedByTime, graded, isOver, msLeft, type AnswerableTask, type AttemptMode } from './rules'
 import type { AttemptView, ItemTaskView, ListedItemTask, SavedAnswers } from './types'
 
+/** The length in seconds of each task's recording, by task. */
+export interface Recordings {
+  lengths(): Promise<ReadonlyMap<number, number>>
+}
+
 export interface SuggestedTask {
   id: number
   part: ExamPart
@@ -46,10 +51,18 @@ export class ItemTaskService {
     private readonly exam: ExamService,
     private readonly tasks: ItemTaskRepository,
     private readonly attempts: PayloadItemAttempts,
+    /** Hören: only tasks with a recording are offered, and its length times them under exam conditions. */
+    private readonly recordings?: Recordings,
   ) {}
 
+  /** The tasks of these parts that can be offered. */
+  private async offeredTasks() {
+    const [tasks, lengths] = await Promise.all([this.tasks.findAll(this.parts), this.recordings?.lengths()])
+    return lengths ? tasks.filter(({ id }) => lengths.has(id)) : tasks
+  }
+
   async overview(now: Date): Promise<ItemTaskOverview> {
-    const [tasks, attempts] = await Promise.all([this.tasks.findAll(this.parts), this.attemptsAt(now)])
+    const [tasks, attempts] = await Promise.all([this.offeredTasks(), this.attemptsAt(now)])
     const seen = attempts.flatMap(({ startedAt, task }) => (task === null ? [] : [{ day: siteDay(startedAt), task }]))
     const finished = attempts.flatMap(finishedAttempt)
     const isOpen = (task: number) => attempts.some((attempt) => attempt.task === task && attempt.finishedAt === null)
@@ -122,7 +135,7 @@ export class ItemTaskService {
     if (asked.length === 0) return attempts.find((attempt) => attempt.task === task.id && attempt.finishedAt === null)?.id ?? null
     return this.attempts.begin({
       asked,
-      deadline: how === 'exam' ? deadlineFor(task.part, now) : null,
+      deadline: how === 'exam' ? deadlineFor(task.part, now, (await this.recordings?.lengths())?.get(task.id)) : null,
       mode: how === 'exam' ? 'exam' : 'practice',
       now,
       part: task.part,
@@ -204,7 +217,18 @@ export class ItemTaskService {
 
   private async findTask(id: unknown): Promise<ExamTaskView | null> {
     const task = isId(id) ? await this.exam.getTask(id) : null
-    return task && this.isOffered(task) ? task : null
+    if (!task || !this.isOffered(task)) return null
+    return !this.recordings || (await this.recordings.lengths()).has(task.id) ? task : null
+  }
+
+  /** The attempt as it is stored: for what only a part knows about, such as when its recording was played. */
+  stored(id: unknown): Promise<null | StoredItemAttempt> {
+    return isId(id) ? this.attempts.find(id) : Promise.resolve(null)
+  }
+
+  /** Hören: the recording of an open attempt has begun to play. */
+  async markPlayed(id: unknown, now: Date): Promise<void> {
+    if (isId(id)) await this.attempts.markPlayed(id, now)
   }
 
   /** Nobody sees a task of a practice exam before that exam. */
@@ -222,16 +246,17 @@ const finishedAttempt = ({ finishedAt, number, part, results, task }: StoredItem
 const dueItems = (attempts: readonly FinishedAttempt[], task: number, size: number, today: Day): number[] =>
   Object.entries(againOn(attempts.filter((attempt) => attempt.task === task))).flatMap(([item, from]) => (from <= today && Number(item) < size ? [Number(item)] : []))
 
-const baseOf = ({ answeredAt, answers, asked, id, mode, number }: StoredItemAttempt, task: ExamTaskView) => ({
+const baseOf = ({ answeredAt, answers, asked, id, mode, number, playedAt }: StoredItemAttempt, task: ExamTaskView) => ({
   answeredAt,
   answers,
   id,
   isWhole: asked.length === task.items.length,
   items: asked.flatMap((index) => (task.items[index] ? [{ ...task.items[index], index, number: index + 1 }] : [])),
   mode,
+  played: playedAt !== null,
   repetition: number > 1,
   task,
 })
 
-export const itemTaskServiceFor = (learner: ActingLearner, parts: readonly ExamPart[], payload?: () => Promise<Payload>): ItemTaskService =>
-  new ItemTaskService(parts, new ExamService(payload), new ItemTaskRepository(payload), new PayloadItemAttempts(learner, payload))
+export const itemTaskServiceFor = (learner: ActingLearner, parts: readonly ExamPart[], payload?: () => Promise<Payload>, recordings?: Recordings): ItemTaskService =>
+  new ItemTaskService(parts, new ExamService(payload), new ItemTaskRepository(payload), new PayloadItemAttempts(learner, payload), recordings)

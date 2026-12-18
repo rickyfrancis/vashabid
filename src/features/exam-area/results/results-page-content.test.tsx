@@ -19,10 +19,16 @@ const nothingSpoken: SpeakingResults = {
   'sprechen-1': { answers: 0, isEnough: false, latest: null, speed: [] },
   'sprechen-2': { answers: 0, isEnough: false, latest: null, speed: [] },
 }
-const show = (papers: StoredPaper[], locale: 'bn' | 'en' = 'en', reading: ItemTaskOverview['firstTry'] = {}, speaking: SpeakingResults = nothingSpoken) =>
+const show = (
+  papers: StoredPaper[],
+  locale: 'bn' | 'en' = 'en',
+  reading: ItemTaskOverview['firstTry'] = {},
+  listening: ItemTaskOverview['firstTry'] = {},
+  speaking: SpeakingResults = nothingSpoken,
+) =>
   render(
     <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
-      <ResultsPageContent papers={papers} reading={reading} speaking={speaking} today="2026-06-10" />
+      <ResultsPageContent listening={listening} papers={papers} reading={reading} speaking={speaking} today="2026-06-10" />
     </NextIntlClientProvider>,
   )
 const click = (element: HTMLElement) => act(async () => void fireEvent.click(element))
@@ -57,6 +63,14 @@ describe('the page Results (#136)', () => {
     ['bn', 'পড়া: প্রথম চেষ্টায় সঠিক', ['Lesen Teil 1এখনো যথেষ্ট নয়', 'Lesen Teil 2১১টির মধ্যে ৮টি সঠিক', 'Lesen Teil 3এখনো যথেষ্ট নয়', 'Lesen Teil 4এখনো যথেষ্ট নয়', 'Lesen Teil 5এখনো যথেষ্ট নয়']],
   ] as const)('says for each part of reading how much was right at first try, and where there is too little to say (#139, %s)', (locale, name, rows) => {
     show([], locale, { 'lesen-1': { isEnough: false, right: 4, total: 5 }, 'lesen-2': { isEnough: true, right: 8, total: 11 } })
+    expect(within(screen.getByRole('table', { name })).getAllByRole('row').map((row) => row.textContent)).toEqual(rows)
+  })
+
+  test.each([
+    ['en', 'Listening: right at first try', ['Hören Teil 1not enough yet', 'Hören Teil 210 of 12 right', 'Hören Teil 3not enough yet', 'Hören Teil 4not enough yet']],
+    ['bn', 'শোনা: প্রথম চেষ্টায় সঠিক', ['Hören Teil 1এখনো যথেষ্ট নয়', 'Hören Teil 2১২টির মধ্যে ১০টি সঠিক', 'Hören Teil 3এখনো যথেষ্ট নয়', 'Hören Teil 4এখনো যথেষ্ট নয়']],
+  ] as const)('and for each part of listening (#146, %s)', (locale, name, rows) => {
+    show([], locale, {}, { 'hoeren-1': { isEnough: false, right: 2, total: 3 }, 'hoeren-2': { isEnough: true, right: 10, total: 12 } })
     expect(within(screen.getByRole('table', { name })).getAllByRole('row').map((row) => row.textContent)).toEqual(rows)
   })
 
@@ -132,7 +146,7 @@ describe('the page Results (#136)', () => {
   })
 
   test('speaking alone: the latest points per criterion and the speed over time, or not enough yet (#149)', () => {
-    show([], 'en', {}, {
+    show([], 'en', {}, {}, {
       'sprechen-1': {
         answers: 3,
         isEnough: true,
