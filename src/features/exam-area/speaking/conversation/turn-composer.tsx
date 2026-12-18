@@ -1,7 +1,7 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 
 import { Button, Card } from '@/components/ui'
 import type { AttemptRecorder } from '@/features/shadowing/attempt-recorder'
@@ -14,12 +14,9 @@ import type { ConversationState, ConversationView, SendResult } from './types'
 /** The page's name for one turn: sent again after a lost answer, the server keeps it once. */
 const newTake = () => `turn-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
 
-/** Where the turn being written waits in this tab, so that a reload keeps it. */
-const draftKey = (answer: number, index: number) => `vashabid:conversation:${answer}:${index}`
-
 /**
  * The learner's next turn: typed, or said and written down by our speech service, then corrected and sent. What is in
- * the box stays there until the server has kept it.
+ * the box stays there until the server has kept it, while the page is open: nothing is kept in the browser.
  */
 export function TurnComposer({ account, canTranscribe, conversation, createRecorder, onView, reload, task }: {
   account: number
@@ -35,9 +32,8 @@ export function TurnComposer({ account, canTranscribe, conversation, createRecor
   const locale = useLocale()
   const boxId = useId()
   const index = conversation.turns.length
-  const key = draftKey(conversation.id, index)
   const { recording } = conversation
-  const [text, setText] = useState(() => (typeof window === 'undefined' ? '' : (window.sessionStorage.getItem(key) ?? '')))
+  const [text, setText] = useState('')
   const [state, setState] = useState<'busy' | 'idle' | Exclude<SendResult['kind'], 'sent'> | Problem>('idle')
   const take = useRef<null | string>(null)
 
@@ -49,18 +45,12 @@ export function TurnComposer({ account, canTranscribe, conversation, createRecor
     setText(recording?.text ?? '')
   }
 
-  useEffect(() => {
-    if (text === '') window.sessionStorage.removeItem(key)
-    else window.sessionStorage.setItem(key, text)
-  }, [key, text])
-
   async function send() {
     if (text.trim() === '') return
     take.current ??= newTake()
     setState('busy')
     try {
       const result = await sendTurn(account, task, { answer: conversation.id, index, recording: heard ? recording!.id : null, take: take.current, text })
-      if (result.kind === 'sent') window.sessionStorage.removeItem(key)
       setState(result.kind === 'sent' ? 'idle' : result.kind)
       onView(result)
     } catch (error) {

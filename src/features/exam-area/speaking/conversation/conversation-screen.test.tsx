@@ -75,7 +75,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
-  sessionStorage.clear()
 })
 
 function open(shown: ConversationView = view(), locale: 'bn' | 'en' = 'en') {
