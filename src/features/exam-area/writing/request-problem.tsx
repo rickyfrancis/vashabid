@@ -4,8 +4,9 @@ import { SignInInNewTab } from '@/features/auth/sign-in-in-new-tab'
 import { whyRefused } from './requests'
 import type { RefusedWhy } from './types'
 
-export type Problem = 'failed' | RefusedWhy
-export const problemOf = (error: unknown): Problem => whyRefused(error) ?? 'failed'
+/** `too-many`: asked for too often lately (`tooMany`); only pages that are refused so say it. */
+export type Problem = 'failed' | 'too-many' | RefusedWhy
+export const problemOf = (error: unknown): Problem => (whyRefused(error) as Problem | null) ?? 'failed'
 
 /** What went wrong with a button, and what to do. */
 export function RequestProblem({ problem }: { problem: Problem }) {

@@ -2134,7 +2134,8 @@
       "failed": "That did not work. Check your connection and try again.",
       "signed-out": "You are not signed in any more. Sign in again in another tab, then try again here.",
       "switched-off": "The exam area is switched off for your account. An admin can switch it on again.",
-      "other-account": "Another account is signed in now. Sign in with the account that opened this page in another tab, then try again here."
+      "other-account": "Another account is signed in now. Sign in with the account that opened this page in another tab, then try again here.",
+      "too-many": "You have asked for this a great many times in the last hour. Wait a while, then try again."
     },
     "texts": {
       "title": "There are two texts of this letter",
@@ -2322,7 +2323,8 @@
       "empty": "Nothing was recorded. Please try again.",
       "not-audio": "The server can't read this recording. Please record again, or use another browser.",
       "too-large": "The recording is too large to send (more than 10 MB). Please record again.",
-      "too-long": "The recording is longer than two minutes. Please record again."
+      "too-long": "The recording is longer than two minutes. Please record again.",
+      "too-many": "You have sent a great many recordings in the last hour. This one is still here: wait a while, then send it again."
     },
     "transcript": {
       "waiting": "Writing down what you said … You can go on with the next question meanwhile.",

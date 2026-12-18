@@ -3,7 +3,7 @@ import type { RecordingKind } from './states'
 import type { RecordRefusal, RecordResult } from './types'
 
 /** Why a recording was not taken. `lost-connection` and the like: it is still in the page, to be sent again. */
-export type SpokenSendFailure = 'lost-connection' | 'send-failed' | 'signed-out' | 'still-sending' | RecordRefusal
+export type SpokenSendFailure = 'lost-connection' | 'send-failed' | 'signed-out' | 'still-sending' | 'too-many' | RecordRefusal
 
 /** A phone with a poor connection takes a while for a few megabytes. */
 const PATIENCE_MS = 5 * 60 * 1000
@@ -24,7 +24,7 @@ export async function sendSpokenRecording({ answer, index, kind, locale, recordi
   if (recording.size > MAX_SAMPLE_BYTES) return 'too-large'
   const facts = new URLSearchParams({ answer: String(answer), index: String(index), kind, seconds: String(seconds), size: String(recording.size), take })
   let response: Response
-  let result: null | RecordResult | { kind: 'refused'; reason: 'incomplete' | 'still-sending' }
+  let result: null | RecordResult | { kind: 'refused'; reason: 'incomplete' | 'still-sending' | 'too-many' }
   try {
     response = await fetch(`/${locale}/exam/practise/speaking/recordings?${facts}`, {
       body: recording,

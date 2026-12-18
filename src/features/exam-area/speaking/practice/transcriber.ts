@@ -31,7 +31,15 @@ interface Claimed {
   id: number
   kind: string
   lease: string
+  /** How long the page said the recording is. */
+  seconds: number
 }
+
+/**
+ * Whether what the service heard is as long as the page said, give or take how browsers measure: a page that says less
+ * than it sends gets nothing (fix 1).
+ */
+const isAsLong = (heard: number, said: number) => Math.abs(heard - said) <= Math.max(10, said / 2)
 
 /**
  * Transcribes the recordings that wait (#149), outside of any page request: the speech service takes one at a time, and
@@ -112,9 +120,9 @@ export class TranscriptionRunner {
         SELECT "id" FROM "exam_recordings" WHERE "transcription" = 'waiting' AND ("try_after" IS NULL OR "try_after" <= now())
         ORDER BY "updated_at", "id" LIMIT 1 FOR UPDATE SKIP LOCKED
       )
-      RETURNING "id", "file", "kind"
+      RETURNING "id", "file", "kind", "seconds"
     `)
-    return row ? { file: (row.file as null | string) ?? null, id: Number(row.id), kind: String(row.kind), lease } : null
+    return row ? { file: (row.file as null | string) ?? null, id: Number(row.id), kind: String(row.kind), lease, seconds: Number(row.seconds) } : null
   }
 
   private async transcribe(speech: SpeechToText, claimed: Claimed): Promise<void> {
@@ -139,12 +147,13 @@ export class TranscriptionRunner {
    * Stores what came of it, if the recording is still this lease's: one recorded again meanwhile has a new one. A better
    * sentence said again needs its sound no longer: nobody corrects it.
    */
-  private async keep({ file, id, kind, lease }: Claimed, result: SpeechResult | { kind: 'gone' }): Promise<void> {
+  private async keep({ file, id, kind, lease, seconds }: Claimed, heardOrNot: SpeechResult | { kind: 'gone' }): Promise<void> {
+    const result = heardOrNot.kind === 'heard' && !isAsLong(heardOrNot.heard.seconds, seconds) ? { kind: 'wrong-length' as const } : heardOrNot
     const outcome =
       result.kind === 'heard'
         ? sql`"transcription" = 'done', "failure" = NULL, "heard_text" = ${result.heard.text}, "revision" = ${lease},
             "heard" = ${JSON.stringify({ languageProbability: result.heard.languageProbability, seconds: result.heard.seconds, words: result.heard.words })}::jsonb`
-        : result.kind === 'not-audio' || result.kind === 'gone'
+        : result.kind === 'not-audio' || result.kind === 'too-long' || result.kind === 'wrong-length' || result.kind === 'gone'
           ? sql`"transcription" = 'failed', "failure" = ${result.kind}`
           : // Busy, loading, slow or out of order: later, unless it was the last try.
             sql`"transcription" = CASE WHEN COALESCE("tries", 0) + 1 >= ${MAX_TRIES} THEN 'failed' ELSE 'waiting' END::enum_exam_recordings_transcription,

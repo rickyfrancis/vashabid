@@ -7,11 +7,21 @@ import { audioExtensions } from '@/features/voice-samples/audio-type'
 import { soundAnswer } from '@/features/voice-samples/audio-route'
 import { MAX_SAMPLE_BYTES } from '@/features/voice-samples/steps'
 import { plainNotFound } from '@/lib/private-hosts'
-import { oncePerProcess } from '@/lib/rate-limit'
-import { answerPageRequest } from '../../page-requests'
+import { oncePerProcess, SlidingWindowRateLimiter } from '@/lib/rate-limit'
+import { answerPageRequest, tooMany } from '../../page-requests'
 import { speakingPracticeFor, type SpeakingPracticeService } from './service'
 import { recordingKinds } from './states'
 import type { RecordRefusal, SpeakingRequest } from './types'
+
+const HOUR_MS = 60 * 60_000
+/**
+ * Per account and hour (fix 1): far more than anybody practising records, or asks to have written down again; each of
+ * them costs the speech service up to a minute.
+ */
+export const MAX_RECORDINGS_PER_HOUR = 60
+export const MAX_TRANSCRIPTIONS_AGAIN_PER_HOUR = 20
+const recordingsSent = oncePerProcess('spoken-recordings-per-hour', () => new SlidingWindowRateLimiter({ limit: MAX_RECORDINGS_PER_HOUR, windowMs: HOUR_MS }))
+const transcriptionsAgain = oncePerProcess('transcriptions-again-per-hour', () => new SlidingWindowRateLimiter({ limit: MAX_TRANSCRIPTIONS_AGAIN_PER_HOUR, windowMs: HOUR_MS }))
 
 type Answers = {
   [What in SpeakingRequest['what']]: (service: SpeakingPracticeService, asked: Extract<SpeakingRequest, { what: What }>, user: SessionUser) => Promise<unknown>
@@ -31,7 +41,8 @@ const answers: Answers = {
   /** The grade is not waited for. */
   'hand-in': async (service, { answer, task }) => ({ ...(await service.handIn(answer)), view: await service.open(task) }),
   read: (service, { task }) => service.open(task),
-  'transcribe-again': async (service, { recording, task }) => {
+  'transcribe-again': async (service, { recording, task }, user) => {
+    if (!transcriptionsAgain.consume(String(user.id)).allowed) return tooMany()
     await service.transcribeAgain(recording)
     return service.open(task)
   },
@@ -43,9 +54,20 @@ export const answerSpeakingRequest = (request: Request): Promise<Response> =>
 
 const PRIVATE = { 'Cache-Control': 'private, no-store' }
 
-/** `still-sending`: another recording of this account is on its way; `incomplete`: not all of it arrived. */
-type Refusal = 'incomplete' | 'still-sending' | RecordRefusal
-const statusOf: Partial<Record<Refusal, number>> = { closed: 409, confirmed: 409, 'not-audio': 415, 'still-sending': 429, 'too-large': 413, unavailable: 503 }
+/**
+ * `still-sending`: another recording of this account is on its way; `incomplete`: not all of it arrived; `too-many`: the
+ * account has sent `MAX_RECORDINGS_PER_HOUR` in the last hour.
+ */
+type Refusal = 'incomplete' | 'still-sending' | 'too-many' | RecordRefusal
+const statusOf: Partial<Record<Refusal, number>> = {
+  closed: 409,
+  confirmed: 409,
+  'not-audio': 415,
+  'still-sending': 429,
+  'too-large': 413,
+  'too-many': 429,
+  unavailable: 503,
+}
 const refuse = (reason: Refusal, status = statusOf[reason] ?? 400) => Response.json({ kind: 'refused', reason }, { headers: PRIVATE, status })
 
 /** The accounts whose recording is being kept, one at a time, as for voice samples. */
@@ -78,6 +100,7 @@ export async function receiveRecording(request: Request): Promise<Response> {
   if (!kind || answer === null || index === null || seconds === null) return refuse('invalid')
   const id = Number(user.id)
   if (sending.has(id)) return refuse('still-sending')
+  if (!recordingsSent.consume(String(id)).allowed) return refuse('too-many')
   sending.add(id)
   try {
     const bytes = await request.arrayBuffer().then((body) => Buffer.from(body), () => null)

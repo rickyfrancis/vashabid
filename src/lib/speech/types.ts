@@ -17,9 +17,10 @@ export interface Heard {
 
 /**
  * `not-available`: no service is set up, it is still loading its model, or it does not answer; trying again later helps.
- * `not-audio`: the service could not read the sound. `failed`: anything else.
+ * `not-audio`: the service could not read the sound. `too-long`: longer than the service hears (about 2 minutes), by its
+ * header or its sound. `failed`: anything else.
  */
-export type SpeechFailure = 'failed' | 'not-audio' | 'not-available'
+export type SpeechFailure = 'failed' | 'not-audio' | 'not-available' | 'too-long'
 
 export type SpeechResult = { heard: Heard; kind: 'heard' } | { kind: SpeechFailure }
 

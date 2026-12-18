@@ -98,6 +98,24 @@ test('one recording of an account at a time', async () => {
   expect((await first).status).toBe(201)
 })
 
+test('at most 60 recordings an hour of an account, and 20 transcriptions asked for again (fix 1)', async () => {
+  const of = (id: number) => getSession.mockResolvedValue({ profile: null, user: { ...user, id } })
+  of(70)
+  service.record.mockResolvedValue({ id: 5, kind: 'recorded' })
+  for (let sent = 0; sent < 60; sent += 1) expect((await upload()).status).toBe(201)
+  const refused = await upload()
+  expect([refused.status, await refused.json(), refused.headers.get('cache-control')]).toEqual([429, { kind: 'refused', reason: 'too-many' }, 'private, no-store'])
+  expect(service.record).toHaveBeenCalledTimes(60)
+  // Not for somebody else.
+  of(71)
+  expect((await upload()).status).toBe(201)
+
+  of(70)
+  for (let asked = 0; asked < 20; asked += 1) expect((await ask({ account: 70, recording: 4, task: 9, what: 'transcribe-again' })).status).toBe(200)
+  expect(await ask({ account: 70, recording: 4, task: 9, what: 'transcribe-again' })).toEqual({ body: { refused: 'too-many' }, cache: 'private, no-store', status: 429 })
+  expect(service.transcribeAgain).toHaveBeenCalledTimes(20)
+})
+
 test('the sound only to its learner, also in parts', async () => {
   const bytes = tone('webm')
   service.sound.mockResolvedValue({ bytes, type: 'audio/webm' })

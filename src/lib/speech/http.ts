@@ -36,6 +36,7 @@ export class HttpSpeechToText implements SpeechToText {
     }
     if (response.status === 503) return { kind: 'not-available' }
     if (response.status === 415) return { kind: 'not-audio' }
+    if (response.status === 422) return { kind: 'too-long' }
     const parsed = answer.safeParse(response.ok ? await response.json().catch(() => null) : null)
     if (!parsed.success) return { kind: 'failed' }
     const { duration, language_probability: languageProbability, text, words } = parsed.data

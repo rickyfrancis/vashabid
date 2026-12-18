@@ -212,6 +212,28 @@ describe.skipIf(!process.env.DATABASE_URL)('speaking practice with recordings (r
       expect(await recordingNow()).toMatchObject({ text: 'Ich heiße Ada.', transcription: 'done' })
     })
 
+    test('fails at once for sound too long, or far longer or shorter than the page said (fix 1)', async () => {
+      const service = serviceOf(learner)
+      const { id } = await begun(service)
+      const recordingNow = async () => (await service.open(partOne()))!.answer!.steps[0].recording!
+      speech.next = { kind: 'too-long' }
+      await record(service, id, 0)
+      await transcriber().work()
+      expect(await recordingNow()).toMatchObject({ failure: 'too-long', transcription: 'failed' })
+
+      // The page said 3 seconds; the service heard a minute.
+      speech.next = { heard: { ...fakeHeard(), seconds: 60 }, kind: 'heard' }
+      await record(service, id, 0, 'longer', tone('webm'))
+      await transcriber().work()
+      expect(await recordingNow()).toMatchObject({ failure: 'wrong-length', heardText: null, transcription: 'failed' })
+
+      // A few seconds off are how browsers measure.
+      speech.next = { heard: { ...fakeHeard(), seconds: 9 }, kind: 'heard' }
+      await record(service, id, 0, 'about-right', tone('webm'))
+      await transcriber().work()
+      expect((await recordingNow()).transcription).toBe('done')
+    })
+
     test('started twice in one process sends one recording at a time (fix 1)', async () => {
       const service = serviceOf(learner)
       const { id } = await begun(service)

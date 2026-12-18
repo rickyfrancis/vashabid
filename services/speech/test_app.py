@@ -7,6 +7,7 @@ The real model needs faster-whisper (requirements.txt) and takes about 2 GB of m
 """
 
 import http.client
+import itertools
 import json
 import os
 import threading
@@ -15,9 +16,23 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
+import io
+import wave
+
 import app
 
 RECORDING = Path(__file__).parent / "tests" / "hallo.ogg"
+
+
+def silence(seconds, rate=8000):
+    """A WAV file of silence: its header says how long it is."""
+    out = io.BytesIO()
+    with wave.open(out, "wb") as sound:
+        sound.setnchannels(1)
+        sound.setsampwidth(2)
+        sound.setframerate(rate)
+        sound.writeframes(bytes(2 * rate * seconds))
+    return out.getvalue()
 
 
 class StandInModel:
@@ -30,10 +45,9 @@ class StandInModel:
         self.settings = None
 
     def transcribe(self, audio, **settings):
+        """Gets the decoded sound: 16 000 samples a second, as faster-whisper wants them."""
         self.settings = settings
-        sound = audio.read()
-        if not sound.startswith(b"OggS"):
-            raise ValueError("Invalid data found when processing input")
+        self.samples = len(audio)
         self.at_once += 1
         self.most_at_once = max(self.most_at_once, self.at_once)
         time.sleep(self.seconds)
@@ -88,7 +102,7 @@ class WithStandIn(unittest.TestCase):
 
     def test_health_answers_once_the_model_is_loaded(self):
         self.assertEqual(self.service.ask("GET", "/health"), (503, {"status": "loading"}))
-        self.assertEqual(self.service.ask("POST", "/transcribe", b"OggS")[0], 503)
+        self.assertEqual(self.service.ask("POST", "/transcribe", RECORDING.read_bytes())[0], 503)
         self.loaded.set()
         self.service.wait_until_ready()
         self.assertEqual(self.service.ask("GET", "/health"), (200, {"status": "ready"}))
@@ -96,7 +110,7 @@ class WithStandIn(unittest.TestCase):
     def test_a_recording_gives_its_text_words_times_language_probability_and_length(self):
         self.loaded.set()
         self.service.wait_until_ready()
-        status, answer = self.service.ask("POST", "/transcribe", b"OggS and the rest")
+        status, answer = self.service.ask("POST", "/transcribe", RECORDING.read_bytes())
         self.assertEqual(status, 200)
         self.assertEqual(
             answer,
@@ -114,7 +128,7 @@ class WithStandIn(unittest.TestCase):
     def test_the_settings_are_those_of_the_test_on_the_server(self):
         self.loaded.set()
         self.service.wait_until_ready()
-        self.service.ask("POST", "/transcribe", b"OggS")
+        self.service.ask("POST", "/transcribe", RECORDING.read_bytes())
         self.assertEqual(
             self.model.settings,
             {
@@ -132,7 +146,7 @@ class WithStandIn(unittest.TestCase):
         self.loaded.set()
         self.service.wait_until_ready()
         answers = []
-        asking = [threading.Thread(target=lambda: answers.append(self.service.ask("POST", "/transcribe", b"OggS")[0])) for _ in range(4)]
+        asking = [threading.Thread(target=lambda: answers.append(self.service.ask("POST", "/transcribe", RECORDING.read_bytes())[0])) for _ in range(4)]
         for thread in asking:
             thread.start()
         for thread in asking:
@@ -153,11 +167,29 @@ class WithStandIn(unittest.TestCase):
         connection.close()
         self.assertEqual(self.service.ask("GET", "/elsewhere")[0], 404)
 
+    def test_a_recording_longer_than_the_limit_is_refused_by_its_header_before_the_model_hears_it(self):
+        self.loaded.set()
+        self.service.wait_until_ready()
+        started = time.monotonic()
+        self.assertEqual(self.service.ask("POST", "/transcribe", silence(app.MAX_SECONDS + 70)), (422, {"error": "too-long"}))
+        self.assertLess(time.monotonic() - started, 2)
+        self.assertIsNone(getattr(self.model, "samples", None))
+        # Just within it is heard.
+        self.assertEqual(self.service.ask("POST", "/transcribe", silence(app.MAX_SECONDS - 10))[0], 200)
+        self.assertEqual(self.model.samples, (app.MAX_SECONDS - 10) * app.RATE)
+
+    def test_the_sound_is_decoded_only_up_to_the_limit_whatever_the_header_says(self):
+        # Sound that never ends: decoding stops at the limit.
+        endless = itertools.repeat(app.np.zeros(16000, dtype=app.np.int16))
+        with self.assertRaises(app.TooLong):
+            app.limited(endless, max_samples=5 * 16000)
+        self.assertEqual(len(app.limited(iter([app.np.zeros(8000, dtype=app.np.int16)] * 3), max_samples=5 * 16000)), 24000)
+
     def test_the_log_holds_neither_text_nor_sound(self):
         self.loaded.set()
         self.service.wait_until_ready()
         with self.assertLogs("speech", level="INFO") as logged:
-            self.service.ask("POST", "/transcribe", b"OggS secret sound")
+            self.service.ask("POST", "/transcribe", RECORDING.read_bytes())
         self.assertNotIn("Guten", "\n".join(logged.output))
         self.assertNotIn("secret", "\n".join(logged.output))
 

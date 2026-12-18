@@ -14,8 +14,17 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import av
+import numpy as np
+
 # The most the site sends: Next.js lets no more through.
 MAX_BYTES = 10 * 1024 * 1024
+# The longest recording heard: a step takes 2 minutes at most. A small file can hold hours of sound, so its header is
+# checked first, and decoding stops here whatever the header says.
+MAX_SECONDS = 130
+# What the model hears: 16 000 samples a second, of one channel.
+RATE = 16000
+
 # Recordings that may wait for their turn. More are refused with 503, which the site tries again later.
 MAX_WAITING = 20
 
@@ -34,6 +43,60 @@ SETTINGS = {
 log = logging.getLogger("speech")
 
 
+class NotAudio(ValueError):
+    """What can't be read as sound."""
+
+
+class TooLong(ValueError):
+    """Sound longer than MAX_SECONDS."""
+
+
+def limited(chunks, max_samples):
+    """The chunks of samples joined, taken one after another: TooLong as soon as there are more than max_samples."""
+    taken = []
+    count = 0
+    for chunk in chunks:
+        count += len(chunk)
+        if count > max_samples:
+            raise TooLong()
+        taken.append(chunk)
+    return np.concatenate(taken) if taken else np.zeros(0, dtype=np.int16)
+
+
+def decode(audio, max_seconds=MAX_SECONDS):
+    """The sound as faster-whisper wants it (float32, 16 kHz, one channel), decoded here so that its length is bounded."""
+    try:
+        container = av.open(io.BytesIO(audio), mode="r", metadata_errors="ignore")
+    except av.error.FFmpegError as error:
+        raise NotAudio() from error
+    with container:
+        if not container.streams.audio:
+            raise NotAudio()
+        stream = container.streams.audio[0]
+        said = [container.duration / av.time_base if container.duration else 0]
+        if stream.duration and stream.time_base:
+            said.append(float(stream.duration * stream.time_base))
+        if max(said) > max_seconds:
+            raise TooLong()
+        resampler = av.audio.resampler.AudioResampler(format="s16", layout="mono", rate=RATE)
+
+        def chunks():
+            try:
+                for frame in container.decode(stream):
+                    frame.pts = None
+                    for out in resampler.resample(frame):
+                        yield out.to_ndarray().reshape(-1)
+                for out in resampler.resample(None):
+                    yield out.to_ndarray().reshape(-1)
+            except av.error.FFmpegError as error:
+                raise NotAudio() from error
+
+        samples = limited(chunks(), max_samples=max_seconds * RATE)
+    if len(samples) == 0:
+        raise NotAudio()
+    return samples.astype(np.float32) / 32768.0
+
+
 def load_whisper():
     """The model, once: it takes seconds and about 1 GB of memory."""
     from faster_whisper import WhisperModel
@@ -46,8 +109,9 @@ def load_whisper():
 class Transcriber:
     """Loads the model in the background and transcribes one recording at a time, in the order they arrive."""
 
-    def __init__(self, load=load_whisper):
+    def __init__(self, load=load_whisper, decode=decode):
         self._load = load
+        self._decode = decode
         self._model = None
         self._ready = threading.Event()
         self._turn = threading.Lock()
@@ -68,7 +132,7 @@ class Transcriber:
         return self._ready.is_set()
 
     def transcribe(self, audio):
-        """The transcript, or None when too many recordings wait. Raises ValueError for what is no sound."""
+        """The transcript, or None when too many recordings wait. Raises NotAudio or TooLong."""
         with self._count:
             if self._waiting >= MAX_WAITING:
                 return None
@@ -81,7 +145,7 @@ class Transcriber:
                 self._waiting -= 1
 
     def _transcribe(self, audio):
-        segments, info = self._model.transcribe(io.BytesIO(audio), **SETTINGS)
+        segments, info = self._model.transcribe(self._decode(audio), **SETTINGS)
         words = []
         texts = []
         # The segments come as they are made: the work happens here.
@@ -134,7 +198,9 @@ def handler_for(transcriber):
             started = time.monotonic()
             try:
                 result = transcriber.transcribe(audio)
-            except ValueError:
+            except TooLong:
+                return self._answer(422, {"error": "too-long"})
+            except NotAudio:
                 return self._answer(415, {"error": "not-audio"})
             except Exception as error:  # noqa: BLE001 - the log gets the kind of error and nothing of the recording
                 log.error("transcription failed (%s)", type(error).__name__)

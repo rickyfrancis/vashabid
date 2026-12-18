@@ -72,6 +72,11 @@ describe('the speech service over HTTP', () => {
     expect(await new HttpSpeechToText(service.url).transcribe(new Uint8Array([1]))).toEqual({ kind: 'not-audio' })
   })
 
+  test('says that the sound is too long when the service refuses it for its length (fix 1)', async () => {
+    const service = await standIn((_request, _body, response) => json(response, 422, { error: 'too-long' }))
+    expect(await new HttpSpeechToText(service.url).transcribe(new Uint8Array([1]))).toEqual({ kind: 'too-long' })
+  })
+
   test('says it failed when the service answers with an error or with something else than a transcript', async () => {
     const broken = await standIn((_request, _body, response) => json(response, 500, {}))
     expect(await new HttpSpeechToText(broken.url).transcribe(new Uint8Array([1]))).toEqual({ kind: 'failed' })

@@ -170,6 +170,14 @@ describe('the transcript', () => {
     click('Try again')
     await waitFor(() => expect(requests.transcribeAgain).toHaveBeenCalledWith(7, 9, 40))
   })
+
+  test('asked for again too often lately, it says so (fix 1)', async () => {
+    const { Refused } = await import('../../ask-page')
+    requests.transcribeAgain.mockRejectedValue(new Refused('too-many' as never))
+    open(withTranscript({ failure: 'failed', heardText: null, text: null, transcription: 'failed' }))
+    click('Try again')
+    expect(await screen.findByRole('alert')).toHaveTextContent(/a great many times in the last hour/)
+  })
 })
 
 describe('feedback', () => {

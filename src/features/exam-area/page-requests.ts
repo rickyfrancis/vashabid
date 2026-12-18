@@ -18,6 +18,9 @@ const answer = (body: unknown, status = 200) => Response.json(body, { headers: {
 
 const refuse = (refused: RefusedWhy) => answer({ refused }, 404)
 
+/** For an answer of `answerPageRequest`: the learner has asked for this too often lately (`Problem` `too-many`). */
+export const tooMany = () => answer({ refused: 'too-many' }, 429)
+
 /** Far more than the largest letter with its notes, even with every character escaped. */
 const MAX_BODY_BYTES = 64 * 1024
 
@@ -84,7 +87,9 @@ export async function answerPageRequest<Service>(
     if (!asked || typeof asked.what !== 'string' || !Object.hasOwn(answers, asked.what)) return answer({}, 400)
 
     const work = answers[asked.what] as (service: Service, asked: PageRequest, user: SessionUser) => Promise<unknown>
-    return answer(await work(serviceFor(session.user), asked, session.user))
+    const result = await work(serviceFor(session.user), asked, session.user)
+    // An answer that is a refusal of its own, such as `tooMany`.
+    return result instanceof Response ? result : answer(result)
   } catch (error) {
     console.error(`A request of ${page} failed (${kindOf(error)}).`)
     return answer({}, 500)
