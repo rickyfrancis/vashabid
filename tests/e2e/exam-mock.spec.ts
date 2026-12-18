@@ -122,12 +122,19 @@ test('a short mock exam: Hören closes by itself, Lesen keeps its answers, Schre
   await expect(page.getByText('Your answers are saved.')).toBeVisible()
   await fitsTheScreen(page)
   await page.screenshot({ path: 'test-results/mock-hoeren.png' })
-  // No key while the mock is open.
+  // No key and not the questions of its form while the mock is open, and no marks typed in: they would show the key.
   expect((await page.request.get(`/en/exam/mock/forms/${formNumber}/key`)).status()).toBe(404)
+  expect((await page.request.get(`/en/exam/mock/forms/${formNumber}/questions`)).status()).toBe(404)
   expect((await page.request.get(`/en/exam/mock/forms/${formNumber}/answer-sheet`)).status()).toBe(200)
 
   // The page is closed until the time of Hören is up: Lesen has begun meanwhile.
-  await page.goto('/en/exam')
+  await page.goto('/en/exam/mock')
+  const during = page.getByRole('region', { name: `Kurzer Probesatz ${formNumber}` })
+  await expect(page.getByText('While it is open, answer keys, typing in marks and the questions of this practice exam wait until it closes.')).toBeVisible()
+  for (const name of ['Answer key', 'Questions to print', 'Enter the marks of a printed answer sheet']) await expect(during.getByRole('link', { name })).toHaveCount(0)
+  await page.goto(`/en/exam/mock/forms/${formNumber}/marks`)
+  await expect(page.getByText('Your mock exam is still going on. You can enter the marks of a printed answer sheet once it has closed.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Score the answer sheet' })).toHaveCount(0)
   await page.waitForTimeout(30_000)
   await page.goto(`/en/exam/mock/${mock}`)
   await expect(page.getByRole('heading', { level: 1, name: 'Lesen' })).toBeVisible()
@@ -155,8 +162,16 @@ test('a short mock exam: Hören closes by itself, Lesen keeps its answers, Schre
   )
   await expect(page.getByText(/saved/i).first()).toBeVisible()
   // Nothing of the answers came before the written exam closed.
-  const before = await received()
-  for (const { explanation } of [...hoeren.items, ...lesen.items]) expect(before).not.toContain(explanation.german.slice(0, 40))
+  // As the page's data has it, with its quotes escaped or not.
+  const before = (await received()).replaceAll('\\"', '"')
+  for (const { answer, explanation } of [...hoeren.items, ...lesen.items]) {
+    expect(before).not.toContain(explanation.german.slice(0, 40))
+    expect(before).not.toContain(explanation.english.slice(0, 40))
+    // The right answer itself, as anything that says what is right would carry it.
+    expect(before).not.toMatch(new RegExp(`"(?:answer|right|rightAnswer|correct)":"${answer.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`))
+  }
+  // Messages have keys named after explanations or proofs; none is named so.
+  expect(before).not.toContain('"isRight":')
   await page.getByRole('button', { name: 'Hand in' }).click()
   const yes = page.getByRole('button', { name: /^Yes, hand in/ })
   if (await yes.count()) await yes.click()

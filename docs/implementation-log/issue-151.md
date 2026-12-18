@@ -91,3 +91,29 @@
 - **The transcriber takes only recordings of accounts that have the exam area stored**: a test that hands a service an
   account with `features: ['exam']` must also give the stored account the feature, or the transcript never comes.
 - **A whole form has two tasks of *Sprechen* 2**, one for each person; the session runs part 2 once with B on the second task.
+
+## Fixes after review
+
+- **No key by another way while a mock is open.** Typed marks are refused inside the same advisory lock that begins a
+  mock; the list and the marks page say why instead of offering them. While a mock of a form is open, its questions file
+  is not served, and an earlier result of the same form shows no answers, explanations, proofs or model letter; it says
+  they come back when the open mock closes. The key stays withheld while any mock is open.
+- **The letter of a mock is the mock's alone.** `SubmissionRepository.save` matches `mock_id` (practice passes none), and
+  the practice route's hand-in and second version refuse a mock's letter, so only the mock, which holds the deadline,
+  writes it.
+- **One letter per mock**: the choice is made with the mock's row locked (`beginLetter`), and does not wait for letters of
+  other mocks; the page says so when a choice is not taken.
+- **Numbering kept**: `formTasks` stores each task's part and item count when the mock begins; numbers, points, sections and
+  whether a form is whole come from that. A task taken back later leaves its numbers empty. Forms are named by id, also
+  when no longer given.
+- **Points**: Sprechen only from the sheet of its criteria and only for a form that has it; no Schreiben points over a
+  letter never written. A letter whose grading failed for a passing reason can be graded again from the result.
+- The clock's answer is said again when asked again; a server with a test knob says so once at its start; the mock routes
+  read bodies capped, and print files are named by `Object.hasOwn`.
+
+What can be learned:
+
+- **Every way to a key needs the same rule**: the key file was guarded, but a result made by typed marks and an earlier
+  result of the same form were other ways to the same answers.
+- **Rows shared between features need the owner's rule in the shared statement**: a mock letter is a row of writing, so
+  writing's own update had to know about mocks.
