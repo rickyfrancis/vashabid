@@ -248,3 +248,66 @@ describe('reading and checking an exam bundle', () => {
     })
   })
 })
+
+describe('exam phrases in the bundle (#147)', () => {
+  test("the example's phrases are read with their purpose, register and example", () => {
+    const { findings: all, phrases } = readExamBundle(copy.directory)
+    expect(phrases.map(({ key, purpose, register }) => [key, purpose, register])).toEqual([
+      ['beispiel-beschweren', 'complain', 'formal'],
+      ['beispiel-vorschlagen', 'suggest', 'both'],
+      ['beispiel-ablehnen', 'refuse', 'formal'],
+      ['beispiel-zustimmen', 'agree', 'informal'],
+    ])
+    expect(phrases[0]).toEqual({
+      english: 'Unfortunately I have to complain about …',
+      example: 'Leider muss ich mich über den Lärm im Treppenhaus beschweren.',
+      german: 'Leider muss ich mich über … beschweren.',
+      key: 'beispiel-beschweren',
+      purpose: 'complain',
+      register: 'formal',
+    })
+    expect(all.filter(({ file }) => file.startsWith('phrases'))).toEqual([])
+  })
+
+  test('a broken phrase is named with its key and field, and a key used twice in the folder is an error', () => {
+    copy.change('phrases/beispiel.json', (phrases) => {
+      phrases[0].purpose = 'grumble'
+      delete phrases[1].example
+      phrases[2].register = 'polite'
+      phrases[3].colour = 'blue'
+    })
+    copy.write('phrases/zweite.json', JSON.stringify([{ ...copy.read('phrases/beispiel.json')[0], purpose: 'complain' }]))
+    copy.write('phrases/not-a-list.json', '{ "key": "single" }')
+    expect(errors().map(({ field, file, message, task }) => [file, task, field, message])).toEqual([
+      ['phrases/beispiel.json', 'beispiel-beschweren', 'purpose', expect.stringContaining('complain')],
+      ['phrases/beispiel.json', 'beispiel-vorschlagen', 'example', 'is missing'],
+      ['phrases/beispiel.json', 'beispiel-ablehnen', 'register', expect.stringContaining('formal')],
+      ['phrases/beispiel.json', 'beispiel-zustimmen', '', 'Unrecognized key: "colour"'],
+      ['phrases/not-a-list.json', undefined, undefined, 'must be a list of phrases'],
+      ['phrases/zweite.json', 'beispiel-beschweren', 'key', 'is already the key of a phrase in phrases/beispiel.json'],
+    ])
+  })
+
+  test('a bundle without phrases has none, and no error for it', () => {
+    copy.remove('phrases')
+    const { phrases } = readExamBundle(copy.directory)
+    expect(phrases).toEqual([])
+    expect(errors()).toEqual([])
+  })
+})
+
+describe("exam items' grammar topics (#147)", () => {
+  test("an item may name its grammar topic by Wörter's topic id; a malformed one is an error", () => {
+    const lesen5 = readExamBundle(copy.directory).tasks.find(({ key }) => key === 'beispiel-lesen-5')!
+    expect('items' in lesen5 && lesen5.items.map((item) => item.grammarTopic)).toEqual([
+      undefined,
+      'subordinate-clauses',
+      'perfekt-haben',
+      undefined,
+      'subordinate-clauses',
+      undefined,
+    ])
+    copy.change('tasks/beispiel-lesen-5.json', (task) => (task.items[0].grammarTopic = 'Adjective Endings'))
+    expect(errors()).toEqual([expect.objectContaining({ field: 'items[0].grammarTopic', task: 'beispiel-lesen-5' })])
+  })
+})

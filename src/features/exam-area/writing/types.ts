@@ -15,10 +15,29 @@ export interface ListedWritingTask {
   topic: ExamTopic
 }
 
+/** A grammar topic, for its link. */
+export interface TopicLink {
+  id: number
+  name: string
+  slug: string
+}
+
+/**
+ * What is done with a correction of the grade (#147), in the grade's order. `card`: the learner practises it.
+ * `choosable`: the AI named no topic, so the learner may choose one. `topic`: the card's, or else the one the AI named.
+ */
+export interface CorrectionPractice {
+  card: boolean
+  choosable: boolean
+  topic: null | TopicLink
+}
+
 /** One version of a letter, for its writer. */
 export interface LetterView extends Letter {
   failure: GradingFailure | null
   grade: Grade | null
+  /** One for each correction of the grade; empty without one. */
+  practice: CorrectionPractice[]
   id: number
   revision: string
   /** When it was last changed. */
@@ -42,6 +61,8 @@ export interface WritingView {
   /** Under exam conditions, while the letter is being written. */
   secondsLeft: null | number
   task: { id: number; points: string[]; situation: string; topic: ExamTopic }
+  /** The published A2 and B1 grammar topics a correction can be about; empty when no correction shown may get one. */
+  topics: { id: number; name: string }[]
 }
 
 /** A letter on its way from the browser. */
@@ -66,6 +87,8 @@ export type GradingOffer = { kind: 'agreed' | 'ask'; provider: string } | { kind
 /** What the page of a letter asks the server for. `account` is the one the page was made for. */
 export type WritingRequest = { account: number } & (
   | { letter: number; task: number; what: 'grade-again' }
+  | { correction: number; letter: number; task: number; topic: null | number; what: 'practise' }
+  | { correction: number; letter: number; task: number; what: 'take-back' }
   | { mode: string; task: number; what: 'begin' }
   | { provider: string; what: 'agree' }
   | { sent: SentLetter; task: number; what: 'hand-in' }

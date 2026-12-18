@@ -1,3 +1,5 @@
+import { hasFeature } from '@/features/account-features/features'
+import { defaultExamCardOptions } from '@/features/learning-options/review-card-options'
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 
@@ -25,6 +27,14 @@ export async function generateMetadata({ params }: SettingsPageProps): Promise<M
  * a cookie (as do those of an account that has not finished onboarding yet;
  * onboarding then carries them over).
  */
+/** The review card options; those of phrase cards (#147) only for an account with the exam area. */
+function reviewCardsOf(session: Awaited<ReturnType<typeof getSession>>) {
+  const reviewCards = session?.profile?.reviewCards
+  if (!reviewCards || !session) return reviewCards
+  const { exam, ...rest } = reviewCards
+  return hasFeature(session.user, 'exam') ? { ...rest, exam: exam ?? defaultExamCardOptions } : rest
+}
+
 export default async function SettingsPage({ params }: SettingsPageProps) {
   const { locale } = await params
   const [session, setup, batches] = await Promise.all([
@@ -42,7 +52,7 @@ export default async function SettingsPage({ params }: SettingsPageProps) {
       dailyNewWordLimit={session?.profile?.dailyNewWordLimit}
       genderImages={session?.profile?.genderImages}
       locale={locale}
-      reviewCards={session?.profile?.reviewCards}
+      reviewCards={reviewCardsOf(session)}
       setup={setup}
       signedIn={Boolean(session)}
     />

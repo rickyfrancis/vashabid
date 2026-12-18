@@ -36,6 +36,7 @@ describe.skipIf(!process.env.DATABASE_URL)('where the plan for the day comes fro
   let media: string
   let source: DaySource
   let speakingIds: Record<string, number>
+  let learnerId: number
   const topicIds: Record<string, number> = {}
   const mediaDirBefore = process.env.MEDIA_DIR
 
@@ -45,6 +46,7 @@ describe.skipIf(!process.env.DATABASE_URL)('where the plan for the day comes fro
     ;({ close, payload } = await realPayload('source136'))
     request.payload.mockResolvedValue(payload)
     const learner = await restApi(payload).account('source-learner', 'learner')
+    learnerId = Number(learner.id)
     const session = { profile: null, user: { accountStatus: 'active', id: learner.id, role: 'learner' } } as unknown as Session
     request.getSession.mockResolvedValue(session)
 
@@ -115,6 +117,26 @@ describe.skipIf(!process.env.DATABASE_URL)('where the plan for the day comes fro
     expect(await source.grammar(null)).toEqual({ name: 'without-exercises', slug: 'without-exercises' })
     request.grammarPath = false
     expect(await source.grammar(null)).toEqual({ name: 'with-exercises', slug: 'with-exercises' })
+  })
+
+  test('grammar: the topic with the most mistake cards of the last 14 days comes first (#147)', async () => {
+    const { PayloadMistakeCards } = await import('@/features/learning/mistake-cards')
+    const cards = new PayloadMistakeCards({ id: learnerId }, async () => payload)
+    const card = (source: string, topic: number, daysAgo: number) =>
+      cards.make(
+        { better: 'Besser.', passage: 'Falsch.', source, topic, why: { english: 'Why.', german: 'Warum.' } },
+        { now: new Date(Date.now() - daysAgo * 24 * 60 * 60_000), topic: 'keep' },
+      )
+    await card('letter:1:0', topicIds.later, 1)
+    await card('letter:1:1', topicIds['with-exercises'], 20)
+    await card('letter:1:2', topicIds['with-exercises'], 15)
+    expect(await source.grammar(null)).toEqual({ name: 'later', slug: 'later' })
+    // Older ones don't count: two of 'with-exercises' from 15 and 20 days ago are fewer than one now.
+    await card('letter:1:3', topicIds['with-exercises'], 13)
+    await card('letter:1:4', topicIds['with-exercises'], 0)
+    expect(await source.grammar(null)).toEqual({ name: 'with-exercises', slug: 'with-exercises' })
+    for (const index of [0, 1, 2, 3, 4]) await cards.takeBack(`letter:1:${index}`)
+    expect(await source.grammar(null)).toEqual({ name: 'without-exercises', slug: 'without-exercises' })
   })
 
   test('grammar: the topic of the plan stays until it is withdrawn', async () => {

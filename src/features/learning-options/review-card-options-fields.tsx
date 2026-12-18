@@ -4,8 +4,10 @@ import { useTranslations } from 'next-intl'
 import { useId, useState } from 'react'
 
 import { Input } from '@/components/ui'
+import { examPhrasePurposes } from '@/features/exam/phrases'
 import {
   DEFAULT_DAILY_NEW_FORM_CARD_LIMIT,
+  MAX_DAILY_NEW_PHRASE_CARD_LIMIT,
   MAX_DAILY_NEW_COLLOCATION_CARD_LIMIT,
   MAX_DAILY_NEW_FORM_CARD_LIMIT,
   reviewCardOptionNames,
@@ -129,6 +131,47 @@ export function ReviewCardOptionsFields({ defaults }: { defaults: ReviewCardOpti
         name="dailyNewFormCardLimit"
         testId="learning-options-form-card-limit"
       />
+      {defaults.exam ? <PhraseCardFields defaults={defaults.exam} /> : null}
+    </fieldset>
+  )
+}
+
+/** Phrase cards (#147), for an account with the exam area: new ones a day, and the purposes the learner wants. */
+function PhraseCardFields({ defaults }: { defaults: NonNullable<ReviewCardOptions['exam']> }) {
+  const t = useTranslations('LearningOptions')
+  const phrases = useTranslations('ExamPhrases')
+  const baseId = useId()
+  return (
+    <fieldset className="mt-6 rounded-xl border border-border bg-surface-muted p-4" data-testid="phrase-card-options">
+      <legend className="px-1 text-sm font-semibold text-foreground">{t('phraseCardsLegend')}</legend>
+      <p className="text-sm text-muted">{t('phraseCardsDescription')}</p>
+      <DailyLimitField
+        defaultValue={defaults.dailyNewPhraseCardLimit}
+        description={t('dailyNewPhraseCardLimitDescription')}
+        enabled
+        label={t('dailyNewPhraseCardLimitLabel')}
+        max={MAX_DAILY_NEW_PHRASE_CARD_LIMIT}
+        name="dailyNewPhraseCardLimit"
+        testId="learning-options-phrase-card-limit"
+      />
+      <p className="mt-4 text-sm font-semibold text-foreground">{t('phrasePurposesLabel')}</p>
+      <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+        {examPhrasePurposes.map((purpose) => (
+          <li key={purpose}>
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-foreground" htmlFor={`${baseId}-${purpose}`}>
+              <input
+                className="size-5 shrink-0 accent-brand-700"
+                defaultChecked={!defaults.purposesOff.includes(purpose)}
+                id={`${baseId}-${purpose}`}
+                name="phrasePurpose"
+                type="checkbox"
+                value={purpose}
+              />
+              {phrases(`purposes.${purpose}`)}
+            </label>
+          </li>
+        ))}
+      </ul>
     </fieldset>
   )
 }

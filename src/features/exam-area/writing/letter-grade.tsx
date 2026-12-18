@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl'
 import { useId, useState } from 'react'
 
 import { Badge, Button, Card } from '@/components/ui'
+import { CorrectionPracticeControls, type PracticeContext } from './correction-practice'
 import { germanCriteria, IS_CALIBRATED, type Grade } from './grade'
 import { MIN_WORDS } from './letter'
 import { PartHeading } from './part-heading'
@@ -78,10 +79,12 @@ function CriterionCard({ criterion: { criterion, level, points, quotes, reason }
   )
 }
 
-export function Corrections({ corrections }: { corrections: Grade['corrections'] }) {
+/** The corrections of a grade; with `practice`, each can become a mistake card (#147). */
+export function Corrections({ corrections, practice }: { corrections: Grade['corrections']; practice?: PracticeContext }) {
   const t = useTranslations('ExamWriting.corrections')
   const [all, setAll] = useState(false)
   const shown = all ? corrections : corrections.slice(0, FIRST)
+  const quoteId = useId()
   return (
     <section className="space-y-3">
       <h2 className="font-display text-2xl font-semibold text-foreground">{t('title')}</h2>
@@ -90,10 +93,11 @@ export function Corrections({ corrections }: { corrections: Grade['corrections']
         {shown.map(({ better, quote, why }, index) => (
           <li className="space-y-1 rounded-2xl border border-border bg-surface p-4" key={index}>
             <p className="text-sm text-muted">{t('yours')}</p>
-            <p className="break-words text-lg leading-7" lang="de">{quote}</p>
+            <p className="break-words text-lg leading-7" id={`${quoteId}-${index}`} lang="de">{quote}</p>
             <p className="text-sm text-muted">{t('better')}</p>
             <p className="break-words text-lg font-semibold leading-7 text-foreground" lang="de">{better}</p>
             <Explained {...why} />
+            {practice ? <CorrectionPracticeControls context={practice} describedBy={`${quoteId}-${index}`} index={index} /> : null}
           </li>
         ))}
       </ol>

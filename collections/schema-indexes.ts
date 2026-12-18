@@ -28,9 +28,13 @@ type SchemaHook = NonNullable<PostgresAdapterArgs['afterSchemaInit']>[number]
  * - **Pattern cards' unique** (#94): one per learner and pattern. They have no
  *   word, so none of the indexes above says anything about them (Postgres
  *   counts nulls as different).
- * - **A word or a pattern**, a check: a pattern card has its pattern and noun
- *   and no word, every other card its word and neither of those. A review log
- *   entry the same. Their columns are nullable, so this is also what a word's
+ * - **Phrase and mistake cards' uniques** (#147): one per learner and exam
+ *   phrase, one per learner and correction (its source). They have no word
+ *   either, so the word and pair indexes say nothing about them.
+ * - **Exactly one subject**, a check: a pattern card has its pattern and noun,
+ *   a phrase card its phrase, a mistake card its correction's source, passage
+ *   and better version, every other card its word, and none of them anything
+ *   else. A review log entry the same. Their columns are nullable, so this is also what a word's
  *   `NOT NULL` was before: a word that cards or answers name can't be deleted.
  *   The card type is compared as text, which a check may do (an index
  *   predicate may not), so the migration that adds the type can make it.
@@ -74,9 +78,20 @@ export const schemaIndexes: SchemaHook = ({ extendTable, schema }) => {
       review_cards_pattern_unique: uniqueIndex('review_cards_pattern_unique')
         .on(table.learner, table.pattern)
         .where(sql`${table.pattern} IS NOT NULL`),
-      review_cards_word_or_pattern_check: check(
-        'review_cards_word_or_pattern_check',
-        sql`CASE WHEN ${table.cardType}::text = 'pattern' THEN ${table.word} IS NULL AND ${table.pattern} IS NOT NULL AND ${table.noun} IS NOT NULL ELSE ${table.word} IS NOT NULL AND ${table.pattern} IS NULL AND ${table.noun} IS NULL END`,
+      review_cards_phrase_unique: uniqueIndex('review_cards_phrase_unique')
+        .on(table.learner, table.phrase)
+        .where(sql`${table.phrase} IS NOT NULL`),
+      review_cards_mistake_unique: uniqueIndex('review_cards_mistake_unique')
+        .on(table.learner, table.mistake_source)
+        .where(sql`${table.mistake_source} IS NOT NULL`),
+      review_cards_subject_check: check(
+        'review_cards_subject_check',
+        sql`CASE ${table.cardType}::text
+          WHEN 'pattern' THEN num_nonnulls(${table.pattern}, ${table.noun}) = 2 AND num_nonnulls(${table.word}, ${table.phrase}, ${table.mistake_source}) = 0
+          WHEN 'phrase' THEN ${table.phrase} IS NOT NULL AND num_nonnulls(${table.word}, ${table.pattern}, ${table.noun}, ${table.mistake_source}) = 0
+          WHEN 'mistake' THEN num_nonnulls(${table.mistake_source}, ${table.mistake_passage}, ${table.mistake_better}) = 3
+            AND num_nonnulls(${table.word}, ${table.pattern}, ${table.noun}, ${table.phrase}) = 0
+          ELSE ${table.word} IS NOT NULL AND num_nonnulls(${table.pattern}, ${table.noun}, ${table.phrase}, ${table.mistake_source}) = 0 END`,
       ),
       review_cards_adjective_check: check('review_cards_adjective_check', adjectiveWhereAsked(table)),
     }),
@@ -84,9 +99,9 @@ export const schemaIndexes: SchemaHook = ({ extendTable, schema }) => {
   })
   extendTable({
     extraConfig: (table) => ({
-      review_logs_word_or_pattern_check: check(
-        'review_logs_word_or_pattern_check',
-        sql`CASE WHEN ${table.pattern} IS NULL THEN ${table.word} IS NOT NULL AND ${table.noun} IS NULL ELSE ${table.word} IS NULL AND ${table.noun} IS NOT NULL END`,
+      review_logs_subject_check: check(
+        'review_logs_subject_check',
+        sql`num_nonnulls(${table.word}, ${table.pattern}, ${table.phrase}, ${table.mistake}) = 1 AND (${table.pattern} IS NULL) = (${table.noun} IS NULL)`,
       ),
       review_logs_adjective_check: check('review_logs_adjective_check', adjectiveWhereAsked(table)),
     }),

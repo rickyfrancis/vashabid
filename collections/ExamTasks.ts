@@ -263,6 +263,15 @@ export const ExamTasks: CollectionConfig = {
           label: 'Options',
         },
         explanationField(true),
+        {
+          name: 'grammarTopic',
+          type: 'text',
+          admin: {
+            description:
+              "The grammar topic the item tests, by Wörter's id of the topic (its import key), such as subordinate-clauses. After checking, learners get a link to it.",
+          },
+          label: 'Grammar topic',
+        },
       ],
       label: 'Items',
     },

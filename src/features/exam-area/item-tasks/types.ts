@@ -30,6 +30,8 @@ export interface CheckedItem {
   given: null | string
   isRight: boolean
   right: string
+  /** The published grammar topic the item is about, for its link (#147). */
+  topic: null | { name: string; slug: string }
 }
 
 interface AttemptBase extends KeptAnswers {

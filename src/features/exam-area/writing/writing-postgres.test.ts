@@ -583,6 +583,202 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
     })
   })
 
+  describe('mistake cards (#147)', () => {
+    const why = { english: 'The verb goes to the end.', german: 'Das Verb steht am Ende.' }
+    const corrections = [
+      { better: 'weil ich krank bin', importance: 'high', quote: 'weil ich bin krank', why },
+      { better: 'Ich kann leider', importance: 'medium', quote: 'leider ich kann', why: { english: 'The verb comes second.', german: 'Das Verb steht an zweiter Stelle.' } },
+    ]
+    const graded = () => JSON.stringify({ ...JSON.parse(verdict('A2')), corrections })
+    const topicIds: Record<string, number> = {}
+    const words = { detail: 0, format: 0, mode: 'normal', style: '', text: 'Erklärt.', type: 'text', version: 1 }
+    const explained = { root: { children: [{ children: [words], direction: null, format: '', indent: 0, type: 'paragraph', version: 1 }], direction: null, format: '', indent: 0, type: 'root', version: 1 } }
+
+    beforeAll(async () => {
+      // The dative is published but retired: learners no longer read it.
+      const made = [['subordinate-clauses', 'Nebensätze', 'B1', 'active'], ['word-order', 'Satzstellung', 'A2', 'active'], ['alphabet', 'Das Alphabet', 'A1', 'active'], ['dative', 'Der Dativ', 'A2', 'archived']]
+      for (const [order, [slug, name, cefrLevel, lifecycleStatus]] of made.entries()) {
+        const { id } = await payload.create({
+          collection: 'grammar-topics',
+          data: { _status: 'published', cefrLevel, english: { explanations: [{ explanation: explained }] }, englishTitle: slug, lifecycleStatus, name, order, slug, summary: 'Erklärt.' } as never,
+          draft: false,
+        })
+        topicIds[slug] = id
+      }
+    })
+
+    /** The grade, and then the answer about the topics: the fake answers by what it is asked for. */
+    const answering = (topics: (null | string)[] | 'refused') =>
+      vi.spyOn(provider, 'next', 'get').mockImplementation(() =>
+        provider.last?.purpose === 'explanation'
+          ? topics === 'refused' ? { outcome: 'refused' } : { outcome: 'answered', text: JSON.stringify({ topics }) }
+          : { outcome: 'answered', text: graded() },
+      )
+    const cards = async (account = learner) =>
+      (await payload.find({ collection: 'review-cards', depth: 0, overrideAccess: true, pagination: false, sort: 'id', where: { learner: { equals: account.id } } })).docs
+
+    test('each correction of a graded letter can become a card on the learner’s tap, with the topic that the AI named; the tap can be taken back', async () => {
+      answering(['subordinate-clauses', 'relative-clauses'])
+      const service = serviceOf(learner)
+      const id = await handedIn(service)
+      // Not before the grade.
+      await service.practise(id, 0, null)
+      expect(await cards()).toEqual([])
+      await runner().work()
+
+      expect((await usage()).map(({ purpose }) => purpose).sort()).toEqual(['explanation', 'grading'])
+      const { first, topics } = await opened(service)
+      const nebensaetze = { id: topicIds['subordinate-clauses'], name: 'Nebensätze', slug: 'subordinate-clauses' }
+      // The AI named a topic that is not there for the second: none, and the learner may choose one of A2 and B1.
+      expect(first!.practice).toEqual([
+        { card: false, choosable: false, topic: nebensaetze },
+        { card: false, choosable: true, topic: null },
+      ])
+      expect(topics).toEqual([
+        { id: topicIds['subordinate-clauses'], name: 'Nebensätze' },
+        { id: topicIds['word-order'], name: 'Satzstellung' },
+      ])
+
+      await Promise.all([service.practise(id, 0, topicIds['word-order']), service.practise(id, 0, null)])
+      await service.practise(id, 1, topicIds['word-order'])
+      // Nothing is made of what is not a correction of the learner's own graded letter, nor with a topic that is not offered.
+      for (const [letter, index] of [[id, 2], [id, -1], [id, 0.5], [id + 1_000, 0], ['1', 0]] as const) await service.practise(letter, index, null)
+      expect((await cards()).map(({ cardType, mistake, word, phrase }) => ({ cardType, mistake, phrase, word }))).toEqual([
+        {
+          cardType: 'mistake',
+          mistake: { better: 'weil ich krank bin', passage: 'weil ich bin krank', source: `letter:${id}:0`, topic: topicIds['subordinate-clauses'], whyEnglish: why.english, whyGerman: why.german },
+          phrase: null,
+          word: null,
+        },
+        {
+          cardType: 'mistake',
+          mistake: { better: 'Ich kann leider', passage: 'leider ich kann', source: `letter:${id}:1`, topic: topicIds['word-order'], whyEnglish: 'The verb comes second.', whyGerman: 'Das Verb steht an zweiter Stelle.' },
+          phrase: null,
+          word: null,
+        },
+      ])
+      expect((await opened(service)).first!.practice).toEqual([
+        { card: true, choosable: false, topic: nebensaetze },
+        { card: true, choosable: true, topic: { id: topicIds['word-order'], name: 'Satzstellung', slug: 'word-order' } },
+      ])
+      await service.practise(id, 1, topicIds.alphabet)
+      expect((await cards())[1].mistake!.topic).toBeNull()
+
+      // Somebody else can neither make one of it nor take one back.
+      const otherAccount = await createAccount(payload, `Other ${number}`, { features: ['ai', 'exam'] })
+      const other = serviceOf(otherAccount)
+      await other.practise(id, 0, null)
+      expect(await cards(otherAccount)).toEqual([])
+      await other.takeBack(id, 0)
+      expect(await cards()).toHaveLength(2)
+
+      await service.takeBack(id, 0)
+      await service.takeBack(id, 0)
+      expect((await cards()).map(({ mistake }) => mistake!.source)).toEqual([`letter:${id}:1`])
+      expect((await opened(service)).first!.practice[0]).toEqual({ card: false, choosable: false, topic: nebensaetze })
+    })
+
+    test('a topic the learner chose while the AI was still naming them stays, on the card and on the page', async () => {
+      answering(['subordinate-clauses', 'subordinate-clauses'])
+      const service = serviceOf(learner)
+      const id = await handedIn(service)
+      // The tap comes after the grade, while the topics are asked for.
+      const prepare = provider.prepare.bind(provider)
+      vi.spyOn(provider, 'prepare').mockImplementation((request) => {
+        const prepared = prepare(request)
+        if (request.purpose !== 'explanation') return prepared
+        return { ...prepared, send: async (signal) => (await service.practise(id, 1, topicIds['word-order']), prepared.send(signal)) }
+      })
+      await runner().work()
+
+      expect((await cards()).map(({ mistake }) => mistake!.topic)).toEqual([topicIds['word-order']])
+      expect((await opened(service)).first!.practice[1]).toEqual({
+        card: true,
+        choosable: false,
+        topic: { id: topicIds['word-order'], name: 'Satzstellung', slug: 'word-order' },
+      })
+    })
+
+    test('a retired topic is not sent to the AI, offered, named or chosen', async () => {
+      answering(['dative', 'dative'])
+      const service = serviceOf(learner)
+      const id = await handedIn(service)
+      await runner().work()
+
+      expect(provider.last?.purpose).toBe('explanation')
+      expect(JSON.stringify(provider.last?.messages)).not.toContain('dative')
+      const { first, topics } = await opened(service)
+      expect(topics.map(({ name }) => name)).toEqual(['Nebensätze', 'Satzstellung'])
+      expect(first!.practice).toEqual([
+        { card: false, choosable: true, topic: null },
+        { card: false, choosable: true, topic: null },
+      ])
+      await service.practise(id, 0, topicIds.dative)
+      expect((await cards())[0].mistake!.topic).toBeNull()
+    })
+
+    test('while the latest grade is on its way, asking for it reads no cards', async () => {
+      answering([null, null])
+      const service = serviceOf(learner)
+      await handedIn(service)
+      await runner().work()
+      await service.beginSecond(task)
+      const { second } = await opened(service)
+      await service.handIn({ base: second!.revision, id: second!.id, letter: { plan, text: text.replace('weil ich bin krank', 'weil ich krank bin') }, revision: 's1' })
+      // What the database is asked for the cards and the topics.
+      const query = vi.spyOn((payload.db as unknown as { pool: { query: (...args: unknown[]) => unknown } }).pool, 'query')
+      const practiceReads = () =>
+        query.mock.calls.filter(([asked]) => /"mistake_source"|"grammar_topics"/.test(typeof asked === 'string' ? asked : String((asked as { text?: string }).text))).length
+
+      const asked = await service.open(task, { whileGrading: 'skip-practice' })
+      expect(asked!.second!.state).toBe('waiting')
+      expect(asked!.first!.practice).toEqual([])
+      expect(practiceReads()).toBe(0)
+      // The grade is there: what is practised comes along again.
+      await runner().work()
+      query.mockClear()
+      expect((await service.open(task, { whileGrading: 'skip-practice' }))!.first!.practice).toHaveLength(2)
+      expect(practiceReads()).toBeGreaterThan(0)
+    })
+
+    test('a card stays when the letter is written again', async () => {
+      answering([null, null])
+      const service = serviceOf(learner)
+      const id = await handedIn(service)
+      await runner().work()
+      await service.practise(id, 0, null)
+      await service.beginSecond(task)
+      const { second } = await opened(service)
+      await service.handIn({ base: second!.revision, id: second!.id, letter: { plan, text: text.replace('weil ich bin krank', 'weil ich krank bin') }, revision: 's1' })
+      await runner().work()
+      await service.begin(task, 'practice')
+      expect((await cards()).map(({ mistake }) => mistake!.source)).toEqual([`letter:${id}:0`])
+    })
+
+    test('without an answer about the topics there are none, and the learner may choose one', async () => {
+      answering('refused')
+      const service = serviceOf(learner)
+      const id = await handedIn(service)
+      await runner().work()
+      const { first, topics } = await opened(service)
+      expect(first!.practice).toEqual([
+        { card: false, choosable: true, topic: null },
+        { card: false, choosable: true, topic: null },
+      ])
+      expect(topics).toHaveLength(2)
+      await service.practise(id, 0, topicIds['subordinate-clauses'])
+      expect((await cards())[0].mistake!.topic).toBe(topicIds['subordinate-clauses'])
+    })
+
+    test('a letter without corrections asks nothing about topics', async () => {
+      provider.next = { outcome: 'answered', text: verdict('B1') }
+      await handedIn()
+      await runner().work()
+      expect((await usage()).map(({ purpose }) => purpose)).toEqual(['grading'])
+      expect((await opened()).topics).toEqual([])
+    })
+  })
+
   describe('the second version', () => {
     const better = text.replace('weil ich bin krank', 'weil ich krank bin')
 

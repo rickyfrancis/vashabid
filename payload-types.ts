@@ -103,6 +103,7 @@ export interface Config {
     scenarios: Scenario;
     'exam-tasks': ExamTask;
     'exam-forms': ExamForm;
+    'exam-phrases': ExamPhrase;
     'exam-list-entries': ExamListEntry;
     feedback: Feedback;
     'import-runs': ImportRun;
@@ -155,6 +156,7 @@ export interface Config {
     scenarios: ScenariosSelect<false> | ScenariosSelect<true>;
     'exam-tasks': ExamTasksSelect<false> | ExamTasksSelect<true>;
     'exam-forms': ExamFormsSelect<false> | ExamFormsSelect<true>;
+    'exam-phrases': ExamPhrasesSelect<false> | ExamPhrasesSelect<true>;
     'exam-list-entries': ExamListEntriesSelect<false> | ExamListEntriesSelect<true>;
     feedback: FeedbackSelect<false> | FeedbackSelect<true>;
     'import-runs': ImportRunsSelect<false> | ImportRunsSelect<true>;
@@ -326,6 +328,30 @@ export interface LearnerProfile {
    * New form cards a day, with the new collocation cards at most half of the daily new-word limit; each takes one of its slots.
    */
   dailyNewFormCardLimit?: number | null;
+  /**
+   * With the exam area (#147): new phrase cards a day; each takes one slot of the daily new-word limit.
+   */
+  dailyNewPhraseCardLimit?: number | null;
+  /**
+   * The purposes whose exam phrases the learner does not want as phrase cards.
+   */
+  phrasePurposesOff?:
+    | (
+        | 'open-letter'
+        | 'close-letter'
+        | 'complain'
+        | 'apologise'
+        | 'ask-information'
+        | 'ask-back'
+        | 'appointment'
+        | 'suggest'
+        | 'agree'
+        | 'disagree'
+        | 'refuse'
+        | 'give-reason'
+        | 'describe-photo'
+      )[]
+    | null;
   /**
    * Set once, when onboarding is first completed. Later preference edits do not move it.
    */
@@ -1448,7 +1474,15 @@ export interface ReviewCard {
   /**
    * What the card asks.
    */
-  cardType: 'meaning' | 'gender-and-plural' | 'principal-parts' | 'collocation' | 'present-forms' | 'pattern';
+  cardType:
+    | 'meaning'
+    | 'gender-and-plural'
+    | 'principal-parts'
+    | 'collocation'
+    | 'present-forms'
+    | 'pattern'
+    | 'phrase'
+    | 'mistake';
   /**
    * The grammar pattern, such as article:dative:definite:feminine.
    */
@@ -1461,6 +1495,27 @@ export interface ReviewCard {
    * The adjective, beside the noun, where the pattern is an adjective ending.
    */
   adjective?: (number | null) | Word;
+  /**
+   * The exam phrase the card asks for.
+   */
+  phrase?: (number | null) | ExamPhrase;
+  /**
+   * A copy of the correction the learner made the card from: it stays when the letter is written again.
+   */
+  mistake?: {
+    /**
+     * Where the correction is from: letter:<letter id>:<number of the correction, from 0>.
+     */
+    source?: string | null;
+    /**
+     * The learner's own wrong passage.
+     */
+    passage?: string | null;
+    better?: string | null;
+    whyEnglish?: string | null;
+    whyGerman?: string | null;
+    topic?: (number | null) | GrammarTopic;
+  };
   /**
    * A collocation card's other word: the pair is the word and its partner.
    */
@@ -1512,119 +1567,60 @@ export interface ReviewCard {
   createdAt: string;
 }
 /**
- * German sentences that show a word or a grammar topic in use, with their English translation and recording, in Wörter’s order per word or topic.
+ * Phrases for a purpose in a letter or a conversation, from the exam bundle. Learners learn them as phrase cards.
  *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "examples".
+ * via the `definition` "exam-phrases".
  */
-export interface Example {
+export interface ExamPhrase {
   id: number;
+  purpose:
+    | 'open-letter'
+    | 'close-letter'
+    | 'complain'
+    | 'apologise'
+    | 'ask-information'
+    | 'ask-back'
+    | 'appointment'
+    | 'suggest'
+    | 'agree'
+    | 'disagree'
+    | 'refuse'
+    | 'give-reason'
+    | 'describe-photo';
   /**
-   * The German sentence as learners read it. Word links (#24) are made from this text.
+   * formal: for people one says Sie to; informal: du; both: either.
    */
-  germanSentence: string;
-  english?: {
-    /**
-     * The sentence in English, sentence for sentence. News sentences often have none.
-     */
-    translation?: string | null;
-  };
+  register: 'formal' | 'informal' | 'both';
+  german: string;
+  english: string;
   /**
-   * The word the example shows. An example has a word or a grammar topic.
+   * One German sentence that uses the phrase.
    */
-  word?: (number | null) | Word;
+  example: string;
   /**
-   * The meaning of the word the example shows, picked from the word’s meanings.
-   */
-  meaningId?: string | null;
-  /**
-   * The grammar topic the example shows, for a grammar topic’s own examples. An example has a word or a grammar topic.
-   */
-  grammarTopic?: (number | null) | GrammarTopic;
-  /**
-   * The grammar topics the sentence uses, shown as “Grammar in this sentence”. A grammar topic’s own examples carry their topic.
-   */
-  grammarTopics?: (number | GrammarTopic)[] | null;
-  /**
-   * Where the sentence comes from.
-   */
-  kind: 'learner-sentence' | 'dictionary-example' | 'film-tv-line' | 'news-sentence';
-  /**
-   * Position among the word’s examples; the word page follows it.
-   */
-  order?: number | null;
-  /**
-   * A link to a recording of the sentence. Vashabid stores no audio. Pages play recordings only from https://upload.wikimedia.org and https://tatoeba.org.
-   */
-  recordingUrl?: string | null;
-  /**
-   * Set from the recording link on every save.
-   */
-  hasRecording?: boolean | null;
-  /**
-   * Who speaks the recording. Shown next to the player; change it together with the recording link.
-   */
-  recordingSpeaker?: string | null;
-  /**
-   * The recording’s license by its short name, such as CC BY 4.0 or CC BY-NC 4.0. Both link to their deed.
-   */
-  recordingLicense?: string | null;
-  /**
-   * The speaker’s page, which the credit links to (their Tatoeba profile).
-   */
-  recordingAttributionUrl?: string | null;
-  news?: {
-    /**
-     * The news article the sentence appeared in.
-     */
-    articleUrl?: string | null;
-    date?: string | null;
-  };
-  /**
-   * Archive instead of deleting: archived examples disappear from public pages while versions remain intact.
+   * Archive instead of deleting: archived phrases no longer come up as phrase cards.
    */
   lifecycleStatus: 'active' | 'archived';
   /**
-   * How comprehensible the sentence is for a learner of the word. Measured by Wörter; recomputed from the token links when an editor changes the sentence.
-   */
-  scores?: {
-    /**
-     * The highest batch of all the sentence’s words: from this batch on, a learner knows every word. Measured by Wörter for grammar examples.
-     */
-    allWordsMaxBatch?: number | null;
-    /**
-     * The highest batch of the sentence’s other words (0 when it has none).
-     */
-    otherWordsMaxBatch?: number | null;
-    /**
-     * How many of the sentence’s words are not list words.
-     */
-    unknownWords?: number | null;
-  };
-  tokenLinks?: {
-    end: number;
-    start: number;
-    word: number | null;
-  }[];
-  /**
-   * The word’s import key and the German sentence: how the Wörter import recognises this example. Empty for examples written in Vashabid.
+   * The phrase’s key in the exam bundle: how the exam import recognises it. Empty for phrases written here.
    */
   importKey?: string | null;
   /**
-   * A hash of the values the last Wörter import wrote.
+   * A hash of the values the last exam import wrote.
    */
   importFingerprint?: string | null;
   importFingerprintFields?: string[];
   /**
-   * Changed in Vashabid since the last Wörter import (or an unpublished draft is waiting). The next import leaves it as it is.
+   * Changed in Vashabid since the last exam import (or an unpublished draft is waiting). The next import leaves it as it is.
    */
   edited?: boolean | null;
   /**
-   * A newer Wörter import brings other values for this edited document: see the conflict above the fields.
+   * A newer exam import brings other values for this edited document: see the conflict above the fields.
    */
   openImportConflict?: boolean | null;
   /**
-   * Archived because the Wörter version no longer has it; restored if a later version brings it back.
+   * Archived because the exam bundle no longer has it; restored if a later version brings it back.
    */
   archivedByImport?: boolean | null;
   updatedAt: string;
@@ -1827,6 +1823,126 @@ export interface GrammarTopic {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * German sentences that show a word or a grammar topic in use, with their English translation and recording, in Wörter’s order per word or topic.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "examples".
+ */
+export interface Example {
+  id: number;
+  /**
+   * The German sentence as learners read it. Word links (#24) are made from this text.
+   */
+  germanSentence: string;
+  english?: {
+    /**
+     * The sentence in English, sentence for sentence. News sentences often have none.
+     */
+    translation?: string | null;
+  };
+  /**
+   * The word the example shows. An example has a word or a grammar topic.
+   */
+  word?: (number | null) | Word;
+  /**
+   * The meaning of the word the example shows, picked from the word’s meanings.
+   */
+  meaningId?: string | null;
+  /**
+   * The grammar topic the example shows, for a grammar topic’s own examples. An example has a word or a grammar topic.
+   */
+  grammarTopic?: (number | null) | GrammarTopic;
+  /**
+   * The grammar topics the sentence uses, shown as “Grammar in this sentence”. A grammar topic’s own examples carry their topic.
+   */
+  grammarTopics?: (number | GrammarTopic)[] | null;
+  /**
+   * Where the sentence comes from.
+   */
+  kind: 'learner-sentence' | 'dictionary-example' | 'film-tv-line' | 'news-sentence';
+  /**
+   * Position among the word’s examples; the word page follows it.
+   */
+  order?: number | null;
+  /**
+   * A link to a recording of the sentence. Vashabid stores no audio. Pages play recordings only from https://upload.wikimedia.org and https://tatoeba.org.
+   */
+  recordingUrl?: string | null;
+  /**
+   * Set from the recording link on every save.
+   */
+  hasRecording?: boolean | null;
+  /**
+   * Who speaks the recording. Shown next to the player; change it together with the recording link.
+   */
+  recordingSpeaker?: string | null;
+  /**
+   * The recording’s license by its short name, such as CC BY 4.0 or CC BY-NC 4.0. Both link to their deed.
+   */
+  recordingLicense?: string | null;
+  /**
+   * The speaker’s page, which the credit links to (their Tatoeba profile).
+   */
+  recordingAttributionUrl?: string | null;
+  news?: {
+    /**
+     * The news article the sentence appeared in.
+     */
+    articleUrl?: string | null;
+    date?: string | null;
+  };
+  /**
+   * Archive instead of deleting: archived examples disappear from public pages while versions remain intact.
+   */
+  lifecycleStatus: 'active' | 'archived';
+  /**
+   * How comprehensible the sentence is for a learner of the word. Measured by Wörter; recomputed from the token links when an editor changes the sentence.
+   */
+  scores?: {
+    /**
+     * The highest batch of all the sentence’s words: from this batch on, a learner knows every word. Measured by Wörter for grammar examples.
+     */
+    allWordsMaxBatch?: number | null;
+    /**
+     * The highest batch of the sentence’s other words (0 when it has none).
+     */
+    otherWordsMaxBatch?: number | null;
+    /**
+     * How many of the sentence’s words are not list words.
+     */
+    unknownWords?: number | null;
+  };
+  tokenLinks?: {
+    end: number;
+    start: number;
+    word: number | null;
+  }[];
+  /**
+   * The word’s import key and the German sentence: how the Wörter import recognises this example. Empty for examples written in Vashabid.
+   */
+  importKey?: string | null;
+  /**
+   * A hash of the values the last Wörter import wrote.
+   */
+  importFingerprint?: string | null;
+  importFingerprintFields?: string[];
+  /**
+   * Changed in Vashabid since the last Wörter import (or an unpublished draft is waiting). The next import leaves it as it is.
+   */
+  edited?: boolean | null;
+  /**
+   * A newer Wörter import brings other values for this edited document: see the conflict above the fields.
+   */
+  openImportConflict?: boolean | null;
+  /**
+   * Archived because the Wörter version no longer has it; restored if a later version brings it back.
+   */
+  archivedByImport?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
  * Every review answer with the FSRS state before and after it. Read-only.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1858,6 +1974,14 @@ export interface ReviewLog {
    * The adjective, beside the noun, where the pattern is an adjective ending.
    */
   adjective?: (number | null) | Word;
+  /**
+   * The exam phrase a phrase card asked for.
+   */
+  phrase?: (number | null) | ExamPhrase;
+  /**
+   * The source of a mistake card's correction.
+   */
+  mistake?: string | null;
   /**
    * The sentence the card showed, with shared-sentence cards on (#88): the sibling rule reads the day’s.
    */
@@ -2645,6 +2769,10 @@ export interface ExamTask {
           english: string;
           german: string;
         };
+        /**
+         * The grammar topic the item tests, by Wörter's id of the topic (its import key), such as subordinate-clauses. After checking, learners get a link to it.
+         */
+        grammarTopic?: string | null;
         id?: string | null;
       }[]
     | null;
@@ -2760,6 +2888,18 @@ export interface ExamSubmission {
    * The level of each criterion, with quotes, reasons and corrections.
    */
   verdict?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * The grammar topic of each correction, in the grade's order: a topic's id or null (#147). Empty until the AI was asked.
+   */
+  correctionTopics?:
     | {
         [k: string]: unknown;
       }
@@ -3968,6 +4108,7 @@ export interface ImportRun {
       | 'sources'
       | 'exam-tasks'
       | 'exam-forms'
+      | 'exam-phrases'
       | 'exam-list-entries';
     document: {
       relationTo:
@@ -3987,6 +4128,7 @@ export interface ImportRun {
         | 'sources'
         | 'exam-tasks'
         | 'exam-forms'
+        | 'exam-phrases'
         | 'exam-list-entries';
       value: number;
     };
@@ -4012,6 +4154,7 @@ export interface ImportRun {
       | 'sources'
       | 'exam-tasks'
       | 'exam-forms'
+      | 'exam-phrases'
       | 'exam-list-entries';
     document: {
       relationTo:
@@ -4031,6 +4174,7 @@ export interface ImportRun {
         | 'sources'
         | 'exam-tasks'
         | 'exam-forms'
+        | 'exam-phrases'
         | 'exam-list-entries';
       value: number;
     };
@@ -4083,6 +4227,7 @@ export interface ImportConflict {
     | 'sources'
     | 'exam-tasks'
     | 'exam-forms'
+    | 'exam-phrases'
     | 'exam-list-entries'
     | 'cefr-milestones';
   importKey: string;
@@ -4153,6 +4298,10 @@ export interface ImportConflict {
     | ({
         relationTo: 'exam-forms';
         value: number | ExamForm;
+      } | null)
+    | ({
+        relationTo: 'exam-phrases';
+        value: number | ExamPhrase;
       } | null)
     | ({
         relationTo: 'exam-list-entries';
@@ -4451,6 +4600,10 @@ export interface PayloadLockedDocument {
         value: number | ExamForm;
       } | null)
     | ({
+        relationTo: 'exam-phrases';
+        value: number | ExamPhrase;
+      } | null)
+    | ({
         relationTo: 'exam-list-entries';
         value: number | ExamListEntry;
       } | null)
@@ -4588,6 +4741,8 @@ export interface LearnerProfilesSelect<T extends boolean = true> {
   genderImages?: T;
   formCards?: T;
   dailyNewFormCardLimit?: T;
+  dailyNewPhraseCardLimit?: T;
+  phrasePurposesOff?: T;
   onboardingCompletedAt?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -4630,6 +4785,17 @@ export interface ReviewCardsSelect<T extends boolean = true> {
   pattern?: T;
   noun?: T;
   adjective?: T;
+  phrase?: T;
+  mistake?:
+    | T
+    | {
+        source?: T;
+        passage?: T;
+        better?: T;
+        whyEnglish?: T;
+        whyGerman?: T;
+        topic?: T;
+      };
   partner?: T;
   gapped?: T;
   lastExample?: T;
@@ -4661,6 +4827,8 @@ export interface ReviewLogsSelect<T extends boolean = true> {
   pattern?: T;
   noun?: T;
   adjective?: T;
+  phrase?: T;
+  mistake?: T;
   example?: T;
   before?:
     | T
@@ -4843,6 +5011,7 @@ export interface ExamSubmissionsSelect<T extends boolean = true> {
   text?: T;
   handedInAt?: T;
   verdict?: T;
+  correctionTopics?: T;
   failure?: T;
   provider?: T;
   model?: T;
@@ -5994,6 +6163,7 @@ export interface ExamTasksSelect<T extends boolean = true> {
               english?: T;
               german?: T;
             };
+        grammarTopic?: T;
         id?: T;
       };
   modelAnswer?: T;
@@ -6030,6 +6200,27 @@ export interface ExamFormsSelect<T extends boolean = true> {
   title?: T;
   number?: T;
   tasks?: T;
+  lifecycleStatus?: T;
+  importKey?: T;
+  importFingerprint?: T;
+  importFingerprintFields?: T;
+  edited?: T;
+  openImportConflict?: T;
+  archivedByImport?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-phrases_select".
+ */
+export interface ExamPhrasesSelect<T extends boolean = true> {
+  purpose?: T;
+  register?: T;
+  german?: T;
+  english?: T;
+  example?: T;
   lifecycleStatus?: T;
   importKey?: T;
   importFingerprint?: T;

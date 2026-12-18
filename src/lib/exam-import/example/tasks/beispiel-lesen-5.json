@@ -36,7 +36,8 @@
       "explanation": {
         "english": "\"Obwohl\" (although): one does not expect a lamp to break after two uses.",
         "german": "Die Lampe ist fast neu und trotzdem kaputt. Dafür braucht man „obwohl“."
-      }
+      },
+      "grammarTopic": "subordinate-clauses"
     },
     {
       "type": "choice",
@@ -49,7 +50,8 @@
       "explanation": {
         "english": "The perfect tense needs the participle: hat … geholfen.",
         "german": "Das ist Perfekt: „hat“ und das Partizip „geholfen“."
-      }
+      },
+      "grammarTopic": "perfekt-haben"
     },
     {
       "type": "choice",
@@ -75,7 +77,8 @@
       "explanation": {
         "english": "She does not know whether she should send it back: an indirect yes/no question takes \"ob\".",
         "german": "Die Frage ist: Soll ich die Lampe zurückschicken? Ja oder nein? Im Nebensatz steht dann „ob“."
-      }
+      },
+      "grammarTopic": "subordinate-clauses"
     },
     {
       "type": "choice",

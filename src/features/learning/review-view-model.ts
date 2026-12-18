@@ -1,3 +1,4 @@
+import type { ExamPhrasePurpose, ExamPhraseRegister } from '@/features/exam/phrases'
 import type { GenderImageView, MemoryHookView } from '@/features/memory-hooks/types'
 import type { GrammaticalCase } from '@/features/words/forms'
 import type { SentenceSegment } from '@/features/words/sentence-links-view-model'
@@ -140,7 +141,44 @@ export interface AdjectivePatternCardView extends CardBase {
 
 export type PatternCardView = AdjectivePatternCardView | ArticlePatternCardView
 
+/** A phrase card (#147): purpose, register and English, then the German phrase and its example. */
+export interface PhraseCardView extends Omit<CardBase, 'slug'> {
+  cardType: 'phrase'
+  english: string
+  example: string
+  german: string
+  purpose: ExamPhrasePurpose
+  register: ExamPhraseRegister
+  /** The exam phrase. */
+  wordId: WordId
+}
+
+/** A mistake card (#147): the learner's own passage, then the better version, why and the grammar topic. */
+export interface MistakeCardView extends Omit<CardBase, 'slug'> {
+  better: string
+  cardType: 'mistake'
+  passage: string
+  topic: { name: string; slug: string } | null
+  why: { english: string; german: string }
+  /** The card itself. */
+  wordId: WordId
+}
+
+/** What a phrase card shows of its exam phrase (#147). */
+export type PhraseCardContent = Omit<PhraseCardView, 'cardType' | 'id' | 'reps' | 'wordId'> & { id: number }
+
+export function toPhraseCardView(card: ReviewCard, { id, ...phrase }: PhraseCardContent): PhraseCardView {
+  return { ...phrase, cardType: 'phrase', id: card.id, reps: card.scheduling.reps, wordId: id }
+}
+
+export function toMistakeCardView(card: ReviewCard, topic: MistakeCardView['topic']): MistakeCardView {
+  const { better, passage, why } = card.mistake!
+  return { better, cardType: 'mistake', id: card.id, passage, reps: card.scheduling.reps, topic, why, wordId: card.wordId }
+}
+
 export type ReviewCardView =
+  | MistakeCardView
+  | PhraseCardView
   | CollocationCardView
   | GenderAndPluralCardView
   | MeaningCardView
