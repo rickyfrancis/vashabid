@@ -23,6 +23,7 @@ describe.skipIf(!process.env.DATABASE_URL)('dictation (real Postgres)', () => {
   let dictation: DictationService
   /** A service reads the audio once: after an import, a new one. */
   let fresh: () => DictationService
+  let freshListening: () => ListeningService
   let others: DictationService
   let listening: ListeningService
   let ids: Record<string, number>
@@ -50,6 +51,7 @@ describe.skipIf(!process.env.DATABASE_URL)('dictation (real Postgres)', () => {
     dictation = fresh()
     others = dictationServiceFor({ id: someoneElse.id }, async () => payload)
     listening = listeningServiceFor({ id: learner.id }, async () => payload)
+    freshListening = () => listeningServiceFor({ id: learner.id }, async () => payload)
   }, 240_000)
   afterAll(async () => {
     await close?.()
@@ -161,6 +163,22 @@ describe.skipIf(!process.env.DATABASE_URL)('dictation (real Postgres)', () => {
     for (const [sentence, given] of [[7, 'x'], [-1, 'x'], [0.5, 'x'], ['0', 'x'], [0, 5], [0, 'x'.repeat(401)]] as const) {
       expect(await dictation.check(ids['beispiel-hoeren-1'], sentence, given, now)).toBeNull()
     }
+  })
+
+  test('a task with dictations can be deleted, and its dictations go with it', async () => {
+    const original = await payload.findByID({ collection: 'exam-tasks', id: ids['beispiel-hoeren-1'], overrideAccess: true })
+    const withoutIds = JSON.parse(JSON.stringify(original), (key, value) => (['createdAt', 'id', 'importKey', 'updatedAt'].includes(key) ? undefined : value))
+    const copy = await payload.create({ collection: 'exam-tasks', data: { ...withoutIds, pool: 'practice' }, overrideAccess: true })
+    const withCopy = freshListening()
+    const id = await withCopy.items.begin(copy.id, 'practice', now)
+    await withCopy.items.finish(id, {}, now)
+    const [first] = sentences['beispiel-hoeren-1']
+    expect(await fresh().check(copy.id, 0, first, now)).toMatchObject({ isRight: true })
+
+    await payload.delete({ collection: 'exam-tasks', id: copy.id, overrideAccess: true })
+    const { totalDocs } = await payload.count({ collection: 'exam-dictations', overrideAccess: true, where: { task: { equals: copy.id } } })
+    expect(totalDocs).toBe(0)
+    expect((await payload.count({ collection: 'exam-dictations', overrideAccess: true })).totalDocs).toBeGreaterThan(0)
   })
 
   test("nobody hears or sees another learner's dictation", async () => {
