@@ -1,5 +1,6 @@
 import { getPayloadClient } from '../getPayload'
 import { seedExamTasks } from './seedExamTasks'
+import { seedExamWordList } from './seedExamWordList'
 import { seedFixtureWords } from './seedFixtureWords'
 import { seedGrammarTopicLinks } from './seedGrammarTopicLinks'
 import { seedMemoryHooks } from './seedMemoryHooks'
@@ -28,6 +29,8 @@ async function runSeed(): Promise<void> {
   const scenarioSummary = await seedScenarios(payload)
   const memoryHookSummary = await seedMemoryHooks(payload)
   const examSummary = await seedExamTasks(payload)
+  // After the words: the list's entries are matched to them.
+  const examWordListSummary = await seedExamWordList(payload)
 
   payload.logger.info(
     `Users seeded: ${userSummary.created} created, ${userSummary.updated} updated, ${userSummary.unchanged} unchanged.`,
@@ -62,6 +65,11 @@ async function runSeed(): Promise<void> {
     examSummary.skipped
       ? 'Example exam tasks skipped: the database holds those of a real exam bundle.'
       : `Example exam tasks and form loaded: ${examSummary.created} created, ${examSummary.untouched} untouched.`,
+  )
+  payload.logger.info(
+    examWordListSummary.skipped
+      ? 'Example exam word list skipped: the database holds a real one.'
+      : `Example exam word list loaded: ${examWordListSummary.created} entries created.`,
   )
   for (const line of [
     ...wordSummary.warnings,

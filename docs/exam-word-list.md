@@ -46,5 +46,6 @@ that slug, which must have the entry's lemma and word type. Only active, publish
   this one; import the list again afterwards.
 
 The file is always the **whole** list: an entry that is no longer in it is retired (archived, never deleted) at the next
-import, and comes back when its line does. Importing the same file again changes nothing. A file with any mistake imports
-nothing. The import never writes to the words themselves: exam topics are not Wörter's topics.
+import, and comes back when its line does. Importing the same file again changes nothing. An entry an editor changed in
+the admin area keeps its changes; where the file brings other values, the import reports an import conflict, as for exam
+tasks. A file with any mistake imports nothing. The import never writes to the words themselves: exam topics are not Wörter's topics.

@@ -16,6 +16,7 @@ import { ExamProfiles } from './collections/ExamProfiles'
 import { ExamAttempts } from './collections/ExamAttempts'
 import { ExamSubmissions } from './collections/ExamSubmissions'
 import { ExamForms } from './collections/ExamForms'
+import { ExamListEntries } from './collections/ExamListEntries'
 import { ExamTasks } from './collections/ExamTasks'
 import { ReadingPool } from './collections/ReadingPool'
 import { GradedInputLinks } from './collections/GradedInputLinks'
@@ -112,6 +113,7 @@ const config = buildConfig({
     Scenarios,
     ExamTasks,
     ExamForms,
+    ExamListEntries,
     Feedback,
     ImportRuns,
     ImportConflicts,
