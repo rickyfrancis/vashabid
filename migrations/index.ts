@@ -56,7 +56,6 @@ import * as migration_20261218_025607_issue_147_phrase_and_mistake_cards from '.
 import * as migration_20261218_050404_issue_146_listening_practice from './20261218_050404_issue_146_listening_practice';
 import * as migration_20261218_070934_issue_149_speaking_practice from './20261218_070934_issue_149_speaking_practice';
 import * as migration_20261218_090149_issue_152_leben_in_deutschland from './20261218_090149_issue_152_leben_in_deutschland';
-import * as migration_20261218_104434_issue_151_mock_exams from './20261218_104434_issue_151_mock_exams';
 
 export const migrations = [
   {
@@ -347,11 +346,6 @@ export const migrations = [
   {
     up: migration_20261218_090149_issue_152_leben_in_deutschland.up,
     down: migration_20261218_090149_issue_152_leben_in_deutschland.down,
-    name: '20261218_090149_issue_152_leben_in_deutschland',
-  },
-  {
-    up: migration_20261218_104434_issue_151_mock_exams.up,
-    down: migration_20261218_104434_issue_151_mock_exams.down,
-    name: '20261218_104434_issue_151_mock_exams'
+    name: '20261218_090149_issue_152_leben_in_deutschland'
   },
 ];
