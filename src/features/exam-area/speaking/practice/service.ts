@@ -27,6 +27,7 @@ import { difference } from './difference'
 import { gradeOf, tooShortVerdict, type SpeakingGrade, type StoredSpeakingVerdict } from './grade'
 import { speakingDesk } from './grader'
 import { measure } from './measures'
+import { speakingProgress, type PartProgress, type ProgressEntry } from './progress'
 import type { AnswerView, CorrectResult, FeedbackView, GradingOffer, HandInResult, PracticeView, RecordingView, RecordResult, SentRecording } from './types'
 
 type Speaker = Pick<SessionUser, 'accountStatus' | 'features' | 'id'>
@@ -198,6 +199,26 @@ export class SpeakingPracticeService {
     const consent = await this.ai().consent(this.speaker)
     if (consent.kind === 'agreed') return { kind: 'agreed', provider: consent.provider }
     return consent.kind === 'not-agreed' ? { kind: 'ask', provider: consent.provider } : { kind: 'unavailable' }
+  }
+
+  /** How the learner speaks in each part, for Results: from the answers they asked feedback for. */
+  async progress(): Promise<Record<RecordedPart, PartProgress>> {
+    const answers = (await this.answers.answers()).filter(({ handedInAt }) => handedInAt !== null)
+    const parts = new Map<number, Found | null>()
+    const entries: ProgressEntry[] = []
+    for (const answer of answers) {
+      if (!parts.has(answer.task)) parts.set(answer.task, await this.task(answer.task, { retired: true }))
+      const found = parts.get(answer.task)
+      if (!found) continue
+      const recordings = (await this.answers.recordings(answer.id)).filter(({ kind }) => kind === 'step')
+      entries.push({
+        day: answer.handedInAt!.toISOString(),
+        grade: this.gradeOf(answer, found),
+        part: found.part,
+        wordsPerMinute: measure(recordings.map(({ heard }) => heard?.words ?? [])).wordsPerMinute,
+      })
+    }
+    return speakingProgress(entries)
   }
 
   /** Why an answer would not be graded now, as far as that is known without asking the provider. */

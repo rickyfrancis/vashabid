@@ -6,6 +6,7 @@ import bnMessages from '../../../../messages/bn.json'
 import enMessages from '../../../../messages/en.json'
 import type { StoredPaper } from '../attempts-repository'
 import type { ItemTaskOverview } from '../item-tasks/service'
+import type { SpeakingResults } from '../speaking/practice/progress'
 import { ResultsPageContent } from './results-page-content'
 
 const { actions } = vi.hoisted(() => ({ actions: { deletePaper: vi.fn(), savePaper: vi.fn() } }))
@@ -14,10 +15,14 @@ vi.mock('./actions', () => actions)
 const whole: StoredPaper = { day: '2026-06-01', id: 5, name: 'Satz 1', points: { 'hoeren-lesen': 30, schreiben: 6, sprechen: 74.5 } }
 const partly: StoredPaper = { day: '2026-05-01', id: 4, name: null, points: { 'hoeren-lesen': 33, schreiben: null, sprechen: null } }
 
-const show = (papers: StoredPaper[], locale: 'bn' | 'en' = 'en', reading: ItemTaskOverview['firstTry'] = {}) =>
+const nothingSpoken: SpeakingResults = {
+  'sprechen-1': { answers: 0, isEnough: false, latest: null, speed: [] },
+  'sprechen-2': { answers: 0, isEnough: false, latest: null, speed: [] },
+}
+const show = (papers: StoredPaper[], locale: 'bn' | 'en' = 'en', reading: ItemTaskOverview['firstTry'] = {}, speaking: SpeakingResults = nothingSpoken) =>
   render(
     <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
-      <ResultsPageContent papers={papers} reading={reading} today="2026-06-10" />
+      <ResultsPageContent papers={papers} reading={reading} speaking={speaking} today="2026-06-10" />
     </NextIntlClientProvider>,
   )
 const click = (element: HTMLElement) => act(async () => void fireEvent.click(element))
@@ -124,5 +129,22 @@ describe('the page Results (#136)', () => {
     show([whole], 'bn')
     expect(screen.getAllByText('Hören + Lesen')[0]).toBeVisible()
     expect(screen.getByText('মোট ফলাফল: A2')).toBeVisible()
+  })
+
+  test('speaking alone: the latest points per criterion and the speed over time, or not enough yet (#149)', () => {
+    show([], 'en', {}, {
+      'sprechen-1': {
+        answers: 3,
+        isEnough: true,
+        latest: { criteria: [{ criterion: '1A', max: 5, points: 4 }, { criterion: 'fluency', max: 10, points: 6 }], day: '2026-06-09T10:00:00.000Z' },
+        speed: [{ day: '2026-06-01T10:00:00.000Z', wordsPerMinute: 70 }, { day: '2026-06-09T10:00:00.000Z', wordsPerMinute: 95 }],
+      },
+      'sprechen-2': { answers: 1, isEnough: false, latest: null, speed: [{ day: '2026-06-02T10:00:00.000Z', wordsPerMinute: 60 }] },
+    })
+    const first = screen.getByRole('region', { name: 'Sprechen Teil 1' })
+    expect(within(first).getByRole('row', { name: /Introducing yourself/ })).toHaveTextContent('4 of 5 points')
+    expect(within(first).getByRole('row', { name: /Speaking fluently/ })).toHaveTextContent('6 of 10 points')
+    expect(within(first).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Jun 1, 2026: 70 words per minute', 'Jun 9, 2026: 95 words per minute'])
+    expect(within(screen.getByRole('region', { name: 'Sprechen Teil 2' })).getByText('not enough yet')).toBeVisible()
   })
 })

@@ -300,6 +300,12 @@ describe.skipIf(!process.env.DATABASE_URL)('speaking practice with recordings (r
         'Ich koche gern Reis mit Bohnen.',
       ])
       expect(answer!.feedback!.steps[1].model.join(' ')).toContain('am Fluss entlang')
+
+      // Results: one answer is not enough yet, and its speed is there.
+      const { 'sprechen-1': progress } = await service.progress()
+      expect(progress).toMatchObject({ answers: 1, isEnough: false, latest: null, speed: [{ wordsPerMinute: 94 }] })
+      const stranger = await createAccount(payload, `Stranger ${number}`, { features: ['exam'] })
+      expect((await serviceOf(stranger).progress())['sprechen-1'].answers).toBe(0)
     })
 
     test('with AI: one grading request with the confirmed text only, and points for each criterion', async () => {

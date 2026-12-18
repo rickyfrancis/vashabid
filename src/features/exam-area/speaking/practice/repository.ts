@@ -13,6 +13,8 @@ import type { RecordingKind, TranscriptionState } from './states'
 /** A spoken answer to a task, as it is stored. */
 export interface SpokenAnswer {
   failure: null | string
+  /** When the learner asked for feedback; null while they are at it. */
+  handedInAt: Date | null
   id: number
   round: number
   state: SubmissionState
@@ -52,10 +54,11 @@ export interface NewRecording {
   type: AudioType
 }
 
-const answerColumns = sql`"id", "task_id", "round", "state", "verdict", "failure"`
+const answerColumns = sql`"id", "task_id", "round", "state", "verdict", "failure", "handed_in_at"`
 
 const toAnswer = (row: Record<string, unknown>): SpokenAnswer => ({
   failure: (row.failure as null | string) ?? null,
+  handedInAt: row.handed_in_at ? new Date(row.handed_in_at as string) : null,
   id: Number(row.id),
   round: Number(row.round),
   state: row.state as SubmissionState,

@@ -1,4 +1,4 @@
-import { useTranslations } from 'next-intl'
+import { useFormatter, useTranslations } from 'next-intl'
 
 import { Card } from '@/components/ui'
 import { examParts } from '@/features/exam/parts'
@@ -7,11 +7,18 @@ import type { Day } from '../days'
 import { ExamPageFrame } from '../exam-page-frame'
 import type { ItemTaskOverview } from '../item-tasks/service'
 import { readingParts } from '../reading/types'
+import { recordedParts } from '../speaking/practice/steps'
+import type { SpeakingResults } from '../speaking/practice/progress'
 import { PaperCard } from './paper-card'
 import { PaperForm } from './paper-form'
 import { emptyFormValues } from './paper-form-values'
 
-export function ResultsPageContent({ papers, reading, today }: { papers: StoredPaper[]; reading: ItemTaskOverview['firstTry']; today: Day }) {
+export function ResultsPageContent({ papers, reading, speaking, today }: {
+  papers: StoredPaper[]
+  reading: ItemTaskOverview['firstTry']
+  speaking: SpeakingResults
+  today: Day
+}) {
   const t = useTranslations('ExamArea.results')
   return (
     <ExamPageFrame intro={t('intro')} title={t('title')}>
@@ -51,6 +58,57 @@ export function ResultsPageContent({ papers, reading, today }: { papers: StoredP
           </table>
         </Card>
       </section>
+      <SpeakingProgress speaking={speaking} />
     </ExamPageFrame>
+  )
+}
+
+/** Speaking alone (#149): per part the latest points per criterion and the speed over time, once there are enough answers. */
+function SpeakingProgress({ speaking }: { speaking: SpeakingResults }) {
+  const t = useTranslations('ExamArea.results')
+  const criteria = useTranslations('ExamSpeakingPractice.grade.criteria')
+  const format = useFormatter()
+  const dayOf = (day: string) => format.dateTime(new Date(day), { dateStyle: 'medium' })
+  return (
+    <section aria-labelledby="speaking-title" className="space-y-3">
+      <div>
+        <h2 className="font-display text-2xl font-semibold text-foreground" id="speaking-title">{t('speakingTitle')}</h2>
+        <p className="mt-1 leading-7 text-muted">{t('speakingIntro')}</p>
+      </div>
+      {recordedParts.map((part) => {
+        const { isEnough, latest, speed } = speaking[part]
+        const titleId = `speaking-${part}`
+        return (
+          <Card aria-labelledby={titleId} className="space-y-3 p-4" key={part} role="region">
+            <h3 className="text-lg font-semibold text-foreground" id={titleId} lang="de">{examParts[part].label}</h3>
+            {!isEnough ? (
+              <p className="text-muted">{t('notEnough')}</p>
+            ) : (
+              <>
+                {latest ? (
+                  <table className="w-full text-left">
+                    <caption className="text-left text-sm text-muted">{t('speakingLatest', { day: dayOf(latest.day) })}</caption>
+                    <tbody className="divide-y divide-border">
+                      {latest.criteria.map(({ criterion, max, points }) => (
+                        <tr key={criterion}>
+                          <th className="py-2 font-normal" scope="row">{criteria(criterion)}</th>
+                          <td className="py-2 text-right tabular-nums">{t('speakingPoints', { max, points })}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : null}
+                <div>
+                  <p className="text-sm text-muted">{t('speakingSpeed')}</p>
+                  <ul className="mt-1 space-y-1 tabular-nums">
+                    {speed.map(({ day, wordsPerMinute }) => <li key={day}>{t('speakingSpeedOn', { count: wordsPerMinute, day: dayOf(day) })}</li>)}
+                  </ul>
+                </div>
+              </>
+            )}
+          </Card>
+        )
+      })}
+    </section>
   )
 }

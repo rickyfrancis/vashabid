@@ -1736,7 +1736,13 @@
       "firstTryTitle": "পড়া: প্রথম চেষ্টায় সঠিক",
       "firstTryIntro": "শুধু আগে না দেখা টাস্ক গোনা হয়, তাই সংখ্যাটি আপনার আসল অবস্থা দেখায়। আবার করলে এখানে কিছু বদলায় না।",
       "firstTry": "{total, number}টির মধ্যে {right, number}টি সঠিক",
-      "notEnough": "এখনো যথেষ্ট নয়"
+      "notEnough": "এখনো যথেষ্ট নয়",
+      "speakingTitle": "আপনার কথা বলার অনুশীলন",
+      "speakingIntro": "আপনি যেসব উত্তর রেকর্ড করে মতামত চেয়েছেন, সেগুলো থেকে। পয়েন্টগুলো AI-এর করা অনুশীলনের আনুমানিক হিসাব; উচ্চারণ এর মধ্যে নেই।",
+      "speakingLatest": "সর্বশেষ ফলাফল, {day}",
+      "speakingPoints": "{max, number}-এর মধ্যে {points, number} পয়েন্ট",
+      "speakingSpeed": "আপনার গতি:",
+      "speakingSpeedOn": "{day}: মিনিটে {count, number}টি শব্দ"
     }
   },
   "ExamSpeaking": {

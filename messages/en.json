@@ -1736,7 +1736,13 @@
       "firstTryTitle": "Reading: right at first try",
       "firstTryIntro": "Only tasks you had never seen before count, so the number is honest. A repetition changes nothing here.",
       "firstTry": "{right, number} of {total, number} right",
-      "notEnough": "not enough yet"
+      "notEnough": "not enough yet",
+      "speakingTitle": "Your speaking practice",
+      "speakingIntro": "From the answers you recorded and asked feedback for. The points are practice estimates by an AI; pronunciation is not among them.",
+      "speakingLatest": "Latest grade, {day}",
+      "speakingPoints": "{points, number} of {max, number} points",
+      "speakingSpeed": "Your speed:",
+      "speakingSpeedOn": "{day}: {count, number} words per minute"
     }
   },
   "ExamSpeaking": {
