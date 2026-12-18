@@ -105,7 +105,10 @@ export class ListeningService {
   }
 }
 
-export function listeningServiceFor(learner: ActingLearner, payload: () => Promise<Payload> = getPayloadClient): ListeningService {
-  const audio = new ExamAudioRepository(payload)
+export function listeningServiceFor(
+  learner: ActingLearner,
+  payload: () => Promise<Payload> = getPayloadClient,
+  audio: ExamAudioRepository = new ExamAudioRepository(payload),
+): ListeningService {
   return new ListeningService(itemTaskServiceFor(learner, listeningParts, payload, audio), new ExamService(payload), audio)
 }

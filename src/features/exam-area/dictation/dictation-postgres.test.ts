@@ -181,6 +181,20 @@ describe.skipIf(!process.env.DATABASE_URL)('dictation (real Postgres)', () => {
     expect((await payload.count({ collection: 'exam-dictations', overrideAccess: true })).totalDocs).toBeGreaterThan(0)
   })
 
+  test('a check or a clip reads the audio once and the checks of its own task only', async () => {
+    const find = vi.spyOn(payload, 'find')
+    try {
+      const service = fresh()
+      await service.clip(ids['beispiel-hoeren-1'], 0, now)
+      await service.check(ids['beispiel-hoeren-1'], 0, 'x', now)
+      const of = (collection: string) => find.mock.calls.filter(([{ collection: read }]) => read === collection)
+      expect(of('exam-audio')).toHaveLength(1)
+      expect(of('exam-dictations')).toHaveLength(0)
+    } finally {
+      find.mockRestore()
+    }
+  })
+
   test("nobody hears or sees another learner's dictation", async () => {
     expect(await others.tasks(now)).toEqual([])
     expect(await others.task(ids['beispiel-hoeren-1'], now)).toBeNull()

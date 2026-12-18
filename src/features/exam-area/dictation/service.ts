@@ -78,12 +78,15 @@ export class DictationService {
     return { ...checked, given, sentence: text }
   }
 
-  /** A task of the list, with its sentences. */
+  /** A task of the list, with its sentences: only this one is looked at. */
   private async find(id: unknown, now: Date) {
     if (!isId(id)) return null
-    const task = (await this.tasks(now)).find((each) => each.id === id)
+    const task = (await this.listening.items.overview(now)).tasks.find(
+      (each) => each.id === id && each.timesDone > 0 && dictationParts.some((part) => part === each.part),
+    )
     const audio = task && (await this.audio.of(task.id))
-    return task && audio ? { sentences: audio.sentences, task } : null
+    if (!task || !audio || audio.sentences.length === 0) return null
+    return { sentences: audio.sentences, task: { id: task.id, part: task.part as DictationTask['part'], topic: task.topic } }
   }
 
   /** What was written for each sentence the last time, by its place: only while the sentence there is the same. */
@@ -106,5 +109,7 @@ export class DictationService {
 }
 
 export function dictationServiceFor(learner: ActingLearner, payload: () => Promise<Payload> = getPayloadClient): DictationService {
-  return new DictationService(learner, payload, listeningServiceFor(learner, payload), new ExamAudioRepository(payload))
+  // One reading of the audio for the request, shared with the listening tasks.
+  const audio = new ExamAudioRepository(payload)
+  return new DictationService(learner, payload, listeningServiceFor(learner, payload, audio), audio)
 }
