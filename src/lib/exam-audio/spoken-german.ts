@@ -124,9 +124,13 @@ const rulesOf = (anyCase: boolean, ordinals: boolean): Rule[] => {
       return ordinals && /^(der|die|das|den|dem|des|im|am|zum|zur|vom|beim|ins|ans)$/i.test(after) ? `${ordinal(Number(number), after)} ` : found
     },
   ],
+  // An ordinal before "bis": vom 2. bis 5. Mai. No sentence ends there, so it is one wherever the text came from.
+  [/\b(\d{1,2})\.\s*(?=bis\b)/g, ([, number], text, offset) => `${ordinal(Number(number), wordBefore(text, offset))} `],
   [new RegExp(String.raw`(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{2}))?\s*(?:€|Euro\b)`, unit), ([found, euros, cents]) => price(wholeOf(euros), Number(cents ?? 0), unitIn(found, 'Euro'))],
   [/(\d+)(?:,(\d+))?\s*%/g, ([, whole, decimals]) => `${numberInWords(Number(whole))}${decimals ? ` Komma ${[...decimals].map((digit) => ones[Number(digit)]).join(' ')}` : ''} Prozent`],
   [/\b(\d+),(\d+)\b/g, ([, whole, decimals]) => `${numberInWords(Number(whole))} Komma ${[...decimals].map((digit) => ones[Number(digit)]).join(' ')}`],
+  // Letters before a number, as two words: Raum B27, Bus M41.
+  [/(?<![\p{L}\p{N}])(\p{L}+)(\d+)(?![\p{L}\p{N}])/gu, ([, letters, digits]) => `${letters} ${plainNumber(digits)}`],
   // A number with a letter: Gleis 2b.
   [/\b(\d+)([a-z])\b/g, ([, digits, letter]) => `${plainNumber(digits)} ${letter}`],
   [/(?<![\d.])(\d{1,3}(?:\.\d{3})+|\d+)(?![\d])/g, ([digits]) => plainNumber(digits)],

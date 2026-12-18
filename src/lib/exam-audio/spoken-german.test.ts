@@ -29,6 +29,8 @@ describe('German as it is said, before speech', () => {
     ['vom 21.12.2026 an', 'vom einundzwanzigsten Zwölften zweitausendsechsundzwanzig an'],
     ['am 1. Mai', 'am ersten Mai'],
     ['am 3.Mai', 'am dritten Mai'],
+    ['vom 2. bis 5. Mai', 'vom zweiten bis fünften Mai'],
+    ['vom 2. bis zum 5. Juni', 'vom zweiten bis zum fünften Juni'],
   ])('reads the date in %s', (written, said) => {
     expect(spokenGerman(written)).toBe(said)
   })
@@ -40,6 +42,8 @@ describe('German as it is said, before speech', () => {
     ['20 % billiger', 'zwanzig Prozent billiger'],
     ['Telefon 0176 305', 'Telefon null eins sieben sechs dreihundertfünf'],
     ['Gleis 2b', 'Gleis zwei b'],
+    ['Raum B27', 'Raum B siebenundzwanzig'],
+    ['Bus M41 bis Haltestelle', 'Bus M einundvierzig bis Haltestelle'],
   ])('reads the number in %s', (written, said) => {
     expect(spokenGerman(written)).toBe(said)
   })
@@ -52,6 +56,10 @@ describe('German as it is said, before speech', () => {
     ['Kapitel 4. Dann', 'Kapitel vier. Dann'],
   ])('reads an ordinal before a noun, after an article or preposition, in %s', (written, said) => {
     expect(spokenGerman(written)).toBe(said)
+  })
+
+  it('reads an ordinal before "bis" also where speech-to-text wrote it, as no sentence ends there', () => {
+    expect(spokenGerman('vom 2. bis 5. Mai', { ordinals: false })).toBe('vom zweiten bis fünften Mai')
   })
 
   it('reads uhr, euro and months in small letters as such only when asked, for a learner\'s text, keeping their case', () => {
