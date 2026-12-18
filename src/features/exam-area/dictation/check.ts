@@ -23,8 +23,11 @@ export interface CheckedDictation {
   words: CheckedWord[]
 }
 
-/** As said, so that "9:30" and "neun Uhr dreißig" are the same words, but in the case they were written in. */
-const writtenWords = (text: string) => spokenGerman(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean)
+/**
+ * As said, so that "9:30" and "neun Uhr dreißig" are the same words, but in the case they were written in. A learner's
+ * `uhr` or `euro` is read as the unit too: its case is then only a hint.
+ */
+const writtenWords = (text: string, anyCase = false) => spokenGerman(text, { anyCase }).split(/[^\p{L}\p{N}]+/u).filter(Boolean)
 const folded = (word: string) => word.toLowerCase().replaceAll('ß', 'ss')
 
 /**
@@ -36,7 +39,7 @@ export function checkDictation(sentence: string, given: string): CheckedDictatio
   const said = saidWords(sentence)
   const cased = writtenWords(sentence)
   const expected = said.map((word, index) => ({ ...word, written: cased.length === said.length ? cased[index] : word.word }))
-  const written = given.length > MAX_GIVEN_LENGTH ? [] : writtenWords(given)
+  const written = given.length > MAX_GIVEN_LENGTH ? [] : writtenWords(given, true)
   const same = (word: SaidWord & { written?: string }, other: string) =>
     word.isName ? word.word === other.toLowerCase() : folded(word.word) === folded(other)
 

@@ -63,14 +63,17 @@ const wordBefore = (text: string, offset: number) => /(\p{L}+)\s*$/u.exec(text.s
 /** Digits with thousands points: "1.250" is 1250. */
 const wholeOf = (digits: string) => Number(digits.replaceAll('.', ''))
 
-const hourAndMinutes = (hours: string, minutes: string) => {
+/** The unit as it was written, `uhr` in a learner's text too; as it is spelled where there was none. */
+const unitIn = (found: string, unit: string) => new RegExp(unit, 'i').exec(found)?.[0] ?? unit
+
+const hourAndMinutes = (hours: string, minutes: string, uhr = 'Uhr') => {
   const hour = Number(hours) === 1 ? 'ein' : numberInWords(Number(hours))
-  return Number(minutes) === 0 ? `${hour} Uhr` : `${hour} Uhr ${numberInWords(Number(minutes))}`
+  return Number(minutes) === 0 ? `${hour} ${uhr}` : `${hour} ${uhr} ${numberInWords(Number(minutes))}`
 }
 
-function price(euros: number, cents: number): string {
+function price(euros: number, cents: number, unit = 'Euro'): string {
   if (euros === 0) return `${numberInWords(cents)} Cent`
-  const euro = `${euros === 1 ? 'ein' : numberInWords(euros)} Euro`
+  const euro = `${euros === 1 ? 'ein' : numberInWords(euros)} ${unit}`
   return cents === 0 ? euro : `${euro} ${numberInWords(cents)}`
 }
 
@@ -82,7 +85,12 @@ function plainNumber(digits: string): string {
 }
 
 /** In order: what is longer and surer first, so that "9:30 Uhr" is a time before "9" and "30" are numbers. */
-const rules: [RegExp, (match: string[], text: string, offset: number) => string][] = [
+type Rule = [RegExp, (match: string[], text: string, offset: number) => string]
+
+/** `anyCase`: also `uhr`, `euro` and `mai`, as a learner may write them. */
+const rulesOf = (anyCase: boolean): Rule[] => {
+  const unit = anyCase ? 'gi' : 'g'
+  return [
   // Abbreviations, as they are said.
   [/\bDr\.(?=\s)/g, () => 'Doktor'],
   [/\bNr\.\s*/g, () => 'Nummer '],
@@ -94,9 +102,9 @@ const rules: [RegExp, (match: string[], text: string, offset: number) => string]
   [/\bTel\.(?=\s)/g, () => 'Telefon'],
   // A spelled name: S-C-H-U-L-Z.
   [/(?<![\p{L}-])(?:\p{L}-){2,}\p{L}(?![\p{L}-])/gu, ([spelled]) => spelled.split('-').map((letter) => letterNames[letter.toLowerCase()] ?? letter).join(' ')],
-  [/\b(\d{1,2}):(\d{2})(?:\s*Uhr\b)?/g, ([, hours, minutes]) => hourAndMinutes(hours, minutes)],
-  [/\b(\d{1,2})\.(\d{2})\s*Uhr\b/g, ([, hours, minutes]) => hourAndMinutes(hours, minutes)],
-  [/\b(\d{1,2})\s*Uhr\b/g, ([, hours]) => hourAndMinutes(hours, '00')],
+  [new RegExp(String.raw`\b(\d{1,2}):(\d{2})(?:\s*Uhr\b)?`, unit), ([found, hours, minutes]) => hourAndMinutes(hours, minutes, unitIn(found, 'Uhr'))],
+  [new RegExp(String.raw`\b(\d{1,2})\.(\d{2})\s*Uhr\b`, unit), ([found, hours, minutes]) => hourAndMinutes(hours, minutes, unitIn(found, 'Uhr'))],
+  [new RegExp(String.raw`\b(\d{1,2})\s*Uhr\b`, unit), ([found, hours]) => hourAndMinutes(hours, '00', unitIn(found, 'Uhr'))],
   // A date: 3.4. or 21.12.2026. The point of a date at the end of a sentence ends the sentence too.
   [
     /\b(\d{1,2})\.(\d{1,2})\.(\d{4}\b)?/gu,
@@ -107,7 +115,7 @@ const rules: [RegExp, (match: string[], text: string, offset: number) => string]
       return /^(\s+\p{Lu}|\s*$)/u.test(text.slice(offset + date.length)) ? `${said}.` : said
     },
   ],
-  [new RegExp(`\\b(\\d{1,2})\\.\\s*(${months.join('|')})\\b`, 'g'), ([, day, month], text, offset) => `${ordinal(Number(day), wordBefore(text, offset))} ${month}`],
+  [new RegExp(`\\b(\\d{1,2})\\.\\s*(${months.join('|')})\\b`, unit), ([, day, month], text, offset) => `${ordinal(Number(day), wordBefore(text, offset))} ${month}`],
   // An ordinal before a noun: im 2. Stock. Only after an article or preposition: "kostet 25. Danke" ends a sentence.
   [
     /\b(\d{1,2})\.\s*(?=\p{Lu})/gu,
@@ -116,16 +124,20 @@ const rules: [RegExp, (match: string[], text: string, offset: number) => string]
       return /^(der|die|das|den|dem|des|im|am|zum|zur|vom|beim|ins|ans)$/i.test(after) ? `${ordinal(Number(number), after)} ` : found
     },
   ],
-  [/(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{2}))?\s*(?:€|Euro\b)/g, ([, euros, cents]) => price(wholeOf(euros), Number(cents ?? 0))],
+  [new RegExp(String.raw`(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{2}))?\s*(?:€|Euro\b)`, unit), ([found, euros, cents]) => price(wholeOf(euros), Number(cents ?? 0), unitIn(found, 'Euro'))],
   [/(\d+)(?:,(\d+))?\s*%/g, ([, whole, decimals]) => `${numberInWords(Number(whole))}${decimals ? ` Komma ${[...decimals].map((digit) => ones[Number(digit)]).join(' ')}` : ''} Prozent`],
   [/\b(\d+),(\d+)\b/g, ([, whole, decimals]) => `${numberInWords(Number(whole))} Komma ${[...decimals].map((digit) => ones[Number(digit)]).join(' ')}`],
   // A number with a letter: Gleis 2b.
   [/\b(\d+)([a-z])\b/g, ([, digits, letter]) => `${plainNumber(digits)} ${letter}`],
   [/(?<![\d.])(\d{1,3}(?:\.\d{3})+|\d+)(?![\d])/g, ([digits]) => plainNumber(digits)],
 ]
+}
+const rules = rulesOf(false)
+const anyCaseRules = rulesOf(true)
 
-export function spokenGerman(text: string): string {
-  return rules.reduce(
+/** `anyCase`: for a learner's text, where `uhr` is meant as `Uhr`; it stays in the case it was written in. */
+export function spokenGerman(text: string, { anyCase = false }: { anyCase?: boolean } = {}): string {
+  return (anyCase ? anyCaseRules : rules).reduce(
     (current, [pattern, say]) => current.replace(pattern, (...found) => {
       const offset = found.findLast((value) => typeof value === 'number') as number
       return say(found.slice(0, found.indexOf(offset)) as string[], current, offset)

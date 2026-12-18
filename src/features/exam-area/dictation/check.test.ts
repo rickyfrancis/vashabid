@@ -39,6 +39,17 @@ describe('a dictation sentence, word by word (#146)', () => {
     ])
   })
 
+  test.each([
+    ['Wir treffen uns um 9:30 Uhr.', 'wir treffen uns um 9:30 uhr.', 'uhr'],
+    ['Das kostet 12,50 Euro.', 'das kostet 12,50 euro.', 'euro'],
+    ['Das kostet 12,50 €.', 'das kostet zwölf euro fünfzig', 'euro'],
+    ['Wir sehen uns am 1. Mai.', 'wir sehen uns am 1. mai', 'mai'],
+  ])('a unit or month in small letters is read as one, and right with a hint: %s', (sentence, given, word) => {
+    const checked = checkDictation(sentence, given)
+    expect(checked.isRight).toBe(true)
+    expect(checked.words.find(({ given: written }) => written === word)).toMatchObject({ hints: ['case'], mark: 'hint' })
+  })
+
   test('another word, a missing or an added one is wrong', () => {
     expect(marks('Der Bus fährt heute nicht.', 'Der Zug fährt heute nicht mehr')).toEqual([
       ['der', 'Der', 'right'],

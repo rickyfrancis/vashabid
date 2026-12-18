@@ -54,6 +54,12 @@ describe('German as it is said, before speech', () => {
     expect(spokenGerman(written)).toBe(said)
   })
 
+  it('reads uhr, euro and months in small letters as such only when asked, for a learner\'s text, keeping their case', () => {
+    expect(spokenGerman('um 9:30 uhr, 12,50 euro, am 1. mai', { anyCase: true })).toBe('um neun uhr dreißig, zwölf euro fünfzig, am ersten mai')
+    expect(spokenGerman('um 9 uhr')).toBe('um neun uhr')
+    expect(spokenGerman('um 9:30 uhr')).toBe('um neun Uhr dreißig uhr')
+  })
+
   it('reads a spelled name with German letter names', () => {
     expect(spokenGerman('Das ist S-C-H-U-L-Z mit Z.')).toBe('Das ist es ce ha u el zett mit Z.')
     expect(spokenGerman('Ich buchstabiere: M-Ü-L-L-E-R.')).toBe('Ich buchstabiere: em ü el el e er.')
