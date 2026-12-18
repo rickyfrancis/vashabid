@@ -157,7 +157,7 @@ export async function fillAccount(payload: Payload, { email, id }: TestAccount, 
   await make(payload, 'exam-dictations', { ...own, given: `Diktat von ${email}`, isRight: false, sentence: 1, sentenceHash: 'a'.repeat(64), task: content.examTask })
 
   const judged = { level: 'A2', quotes: ['Brief'], reason: { english: 'Short.', german: 'Kurz.' } }
-  await make(payload, 'exam-submissions', {
+  const letter = await make(payload, 'exam-submissions', {
     ...own,
     ...{ gradingVersion: '1', model: 'fake', provider: 'fake' },
     ...{ claimedAt: AT, handedInAt: AT, lease: 'a lease', leaseUntil: AT, revision: 'a-revision' },
@@ -166,8 +166,33 @@ export async function fillAccount(payload: Payload, { email, id }: TestAccount, 
     round: 1,
     state: 'done',
     text: `Brief von ${email}`,
+    personPoints: {
+      enteredAt: AT,
+      notes: { communication: '', correctness: `Notiz zu ${email}`, task: '', vocabulary: '' },
+      points: { communication: 2, correctness: 1, task: 3, vocabulary: 2 },
+      role: 'teacher',
+    },
+    task: content.examTask,
     verdict: { aboutTask: true, communication: judged, correctness: judged, corrections: [], task: judged, vocabulary: judged },
     version: 1,
+  })
+  const handwriting = await make(payload, 'exam-handwritings', {
+    ...own,
+    ...{ claimedAt: AT, gradingVersion: '1', lease: 'a lease', leaseUntil: AT, model: 'fake', provider: 'fake' },
+    filledIn: true,
+    letter,
+    photosGoneAt: null,
+    state: 'done',
+    task: content.examTask,
+    verdict: { readable: true, text: `Gelesen von ${email}` },
+  })
+  await make(payload, 'exam-letter-photos', {
+    ...own,
+    ...{ file: `no-such-photo-of-${id}.jpg`, take: 'a-take' },
+    bytes: 2048,
+    handwriting,
+    index: 1,
+    sentAt: AT,
   })
 
   const spoken = await make(payload, 'exam-speaking-answers', {
