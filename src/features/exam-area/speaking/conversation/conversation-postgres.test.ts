@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -13,10 +13,14 @@ import { loadExamBundle } from '@/lib/exam-import/load'
 import { bundleCopy } from '@/lib/exam-import/test-support/bundle-copy'
 import { FakeProvider } from '@/lib/ai/fake/adapter'
 import type { AiService } from '@/lib/ai/service'
-import { FakeSpeechToText } from '@/lib/speech/fake'
+import { tone } from '@/features/voice-samples/test-support/tones'
+import { fakeHeard, FakeSpeechToText } from '@/lib/speech/fake'
 import { realPayload } from '@/lib/worter-import/test-support/real-payload'
 import type { ConversationService } from './service'
 import type { PartnerRunner } from './partner'
+import type { SpeakingPracticeService } from '../practice/service'
+import type { TranscriptionRunner } from '../practice/transcriber'
+import type { GradingRunner } from '../../writing/runner'
 
 /** Speaking Teil 3 with the AI partner (#155) on a real Postgres, with the example's task, a fake AI and a fake speech service. */
 describe.skipIf(!process.env.DATABASE_URL)('a conversation with the AI partner (real Postgres)', () => {
@@ -29,6 +33,9 @@ describe.skipIf(!process.env.DATABASE_URL)('a conversation with the AI partner (
   let makeAi: () => AiService
   let serviceOf: (account: TestAccount, options?: { features?: ('ai' | 'exam')[] }) => ConversationService
   let partner: () => PartnerRunner
+  let recorder: (account: TestAccount) => SpeakingPracticeService
+  let transcriber: () => TranscriptionRunner
+  let grader: () => GradingRunner
   let ids: Record<string, number>
   let learner: TestAccount
   let number = 0
@@ -40,11 +47,15 @@ describe.skipIf(!process.env.DATABASE_URL)('a conversation with the AI partner (
     media = mkdtempSync(path.join(tmpdir(), 'vashabid-conversation-media-'))
     process.env.MEDIA_DIR = media
     ;({ close, payload } = await realPayload('conversation155'))
-    const [{ conversationFor }, { PartnerRunner: Runner }, { AiService: Service }] = await Promise.all([
+    const [{ conversationFor }, { PartnerRunner: Runner }, { AiService: Service }, { speakingPracticeFor }, { TranscriptionRunner: Transcriber }] = await Promise.all([
       import('./service'),
       import('./partner'),
       import('@/lib/ai/service'),
+      import('../practice/service'),
+      import('../practice/transcriber'),
     ])
+    const [{ GradingRunner: Grader }, { speakingDesk }] = await Promise.all([import('../../writing/runner'), import('../practice/grader')])
+    grader = () => new Grader({ ai, desk: speakingDesk, payload: async () => payload })
     const getPayload = async () => payload
     makeAi = () => new Service({ getPayload, limits: { dailyRequests: 200, dailyUsd: 2, monthlyUsd: 1_000 }, provider })
     serviceOf = (account, options = {}) =>
@@ -53,6 +64,9 @@ describe.skipIf(!process.env.DATABASE_URL)('a conversation with the AI partner (
         { ai: () => ai, answerSoon, gradeSoon, payload: getPayload, speech: () => speech },
       )
     partner = () => new Runner({ ai, payload: getPayload })
+    recorder = (account) =>
+      speakingPracticeFor({ accountStatus: 'active', features: ['ai', 'exam'], id: account.id }, { ai: () => ai, gradeSoon, payload: getPayload, speech: () => speech, transcribeSoon: () => {} })
+    transcriber = () => new Transcriber({ payload: getPayload, speech: () => speech })
 
     const copy = bundleCopy()
     await loadExamBundle(payload, readExamBundle(copy.directory))
@@ -213,6 +227,193 @@ describe.skipIf(!process.env.DATABASE_URL)('a conversation with the AI partner (
       await partner().work()
       expect((await service.open(task()))!.conversation!.turns[3]).toMatchObject({ failure: 'interrupted', state: 'failed' })
       expect(await conversationsPaid()).toBe(2)
+    })
+  })
+
+  describe('a turn by voice', () => {
+    const filesNow = () => (existsSync(path.join(media, 'speaking-recordings')) ? readdirSync(path.join(media, 'speaking-recordings')) : [])
+    const recordTurn = (answer: number, index: number, take = `turn-take-${index}`) =>
+      recorder(learner).record({ answer, bytes: tone('webm'), index, kind: 'turn', seconds: 3, take })
+
+    test('is recorded, written down by our speech service, corrected and sent; then the sound is gone', async () => {
+      const service = serviceOf(learner)
+      const { id } = await begun(service)
+      const files = filesNow().length
+      const recorded = await recordTurn(id, 0)
+      expect(recorded).toMatchObject({ kind: 'recorded' })
+      expect((await service.open(task()))!.conversation!.recording).toMatchObject({ transcription: 'waiting' })
+      speech.next = { heard: fakeHeard('Wollen wir an den See fahren'), kind: 'heard' }
+      await transcriber().work()
+      const { recording } = (await service.open(task()))!.conversation!
+      expect(recording).toMatchObject({ heardText: 'Wollen wir an den See fahren', text: 'Wollen wir an den See fahren', transcription: 'done' })
+      expect(filesNow()).toHaveLength(files + 1)
+
+      expect(await service.send({ answer: id, index: 0, recording: recording!.id, take: 'said', text: 'Wollen wir an den See fahren?' })).toEqual({ kind: 'sent' })
+      const { conversation } = (await service.open(task()))!
+      expect(conversation!.turns[0]).toMatchObject({ speaker: 'learner', spoken: true, text: 'Wollen wir an den See fahren?' })
+      expect(conversation!.recording).toBeNull()
+      expect(filesNow()).toHaveLength(files)
+      // The partner gets the text, never the sound.
+      await partner().work()
+      expect(JSON.stringify(provider.last!.messages)).toContain('Wollen wir an den See fahren?')
+    })
+
+    test('is taken only in the learner’s own conversation, for their next turn', async () => {
+      const service = serviceOf(learner)
+      const { id } = await begun(service, 'partner')
+      // The partner speaks first.
+      expect(await recordTurn(id, 0)).toEqual({ kind: 'refused', reason: 'invalid' })
+      await partner().work()
+      expect(await recordTurn(id, 2)).toEqual({ kind: 'refused', reason: 'invalid' })
+      expect(await recordTurn(id, 1)).toMatchObject({ kind: 'recorded' })
+      const other = await createAccount(payload, `Other voice ${number}`, { features: ['ai', 'exam'] })
+      expect(await recorder(other).record({ answer: id, bytes: tone('webm'), index: 1, kind: 'turn', seconds: 3, take: 'x' })).toEqual({ kind: 'refused', reason: 'closed' })
+      // A transcript that is not there yet can't be sent as the turn.
+      const { recording } = (await service.open(task()))!.conversation!
+      expect(await service.send({ answer: id, index: 1, recording: recording!.id, take: 'early', text: 'Hallo' })).toEqual({ kind: 'not-taken' })
+      await service.end(id)
+      expect(await recordTurn(id, 1, 'after-the-end')).toEqual({ kind: 'refused', reason: 'closed' })
+    })
+  })
+
+  describe('afterwards', () => {
+    const gradings = async () =>
+      (await payload.count({ collection: 'ai-usage', where: { and: [{ learner: { equals: learner.id } }, { purpose: { equals: 'grading' } }] } })).totalDocs
+    const judged = (level: string, quote: string) => ({ level, quotes: [quote], reason: { english: 'Why.', german: 'Warum.' } })
+    const learnerSaid = ['Wollen wir am Samstag an den See fahren?', 'Nein, mit dem Zug ist es zu teuer, wir nehmen den Bus.', 'Gut, dann bringt jeder etwas zu essen mit.']
+    const partnerSaid = ['Gute Idee. Wie fahren wir hin?', 'Hm, der Bus ist langsam. Was meinst du?', 'Einverstanden. Und das Essen?']
+
+    async function talked(service = serviceOf(learner)) {
+      const { id } = await begun(service)
+      for (const [index, text] of learnerSaid.entries()) {
+        await say(service, id, index * 2, text)
+        provider.next = { outcome: 'answered', text: partnerSaid[index] }
+        await partner().work()
+      }
+      return id
+    }
+
+    test('with AI: one grading request with the conversation, quotes from the learner’s turns only, and our points', async () => {
+      const service = serviceOf(learner)
+      const id = await talked(service)
+      const verdict = {
+        aboutTask: true,
+        better: [{ better: 'Wollen wir am Samstag zusammen an den See fahren?', quote: 'Wollen wir am Samstag an den See fahren?', why: { english: 'Zusammen.', german: 'Zusammen.' } }],
+        correctness: judged('A2-good', 'mit dem Zug ist es zu teuer'),
+        fluency: judged('B1', 'wir nehmen den Bus'),
+        mistakes: [],
+        tasks: { '3': judged('B1', 'Wollen wir am Samstag an den See fahren?') },
+        vocabulary: judged('B1-good', 'bringt jeder etwas zu essen mit'),
+      }
+      provider.next = { outcome: 'answered', text: JSON.stringify(verdict) }
+      expect(await service.handIn(id)).toEqual({ kind: 'handed-in' })
+      expect((await service.open(task()))!.conversation).toMatchObject({ ending: 'learner', state: 'waiting' })
+      expect(gradeSoon).toHaveBeenCalled()
+      expect(await service.handIn(id)).toEqual({ kind: 'handed-in' })
+      await Promise.all([grader().work(), grader().work()])
+
+      expect(await gradings()).toBe(1)
+      const asked = provider.last!
+      expect(asked.purpose).toBe('grading')
+      expect(asked.instructions).toMatch(/part 3/)
+      expect(asked.instructions).toMatch(/Pronunciation is not graded/)
+      const sent = JSON.stringify(asked.messages)
+      for (const text of [...learnerSaid, ...partnerSaid]) expect(sent).toContain(text)
+      expect(sent).toContain('Wie fahren?')
+
+      const { conversation } = (await service.open(task()))!
+      expect(conversation!.state).toBe('done')
+      expect(conversation!.feedback!.grade!.criteria.map(({ criterion, max, points }) => [criterion, points, max])).toEqual([
+        ['3', 16, 20],
+        ['fluency', 8, 10],
+        ['correctness', 9, 15],
+        ['vocabulary', 15, 15],
+      ])
+      expect(conversation!.feedback!.grade!.better).toHaveLength(1)
+    })
+
+    test('a quote of the partner’s words is no quote of the learner: such a grade is not kept', async () => {
+      const service = serviceOf(learner)
+      const id = await talked(service)
+      const verdict = {
+        aboutTask: true,
+        better: [],
+        correctness: judged('B1', 'Hm, der Bus ist langsam.'),
+        fluency: judged('B1', 'wir nehmen den Bus'),
+        mistakes: [],
+        tasks: { '3': judged('B1', 'Wollen wir am Samstag an den See fahren?') },
+        vocabulary: judged('B1', 'bringt jeder etwas zu essen mit'),
+      }
+      provider.next = { outcome: 'answered', text: JSON.stringify(verdict) }
+      await service.handIn(id)
+      await grader().work()
+      expect((await service.open(task()))!.conversation).toMatchObject({ failure: 'invalid-answer', state: 'failed' })
+    })
+
+    test('three better sentences, each to say again: only that sentence is recorded and written down, nothing is graded again', async () => {
+      const service = serviceOf(learner)
+      const id = await talked(service)
+      provider.next = {
+        outcome: 'answered',
+        text: JSON.stringify({
+          aboutTask: true,
+          better: [{ better: 'Wollen wir am Samstag zusammen an den See fahren?', quote: 'Wollen wir am Samstag an den See fahren?', why: { english: 'Zusammen.', german: 'Zusammen.' } }],
+          correctness: judged('B1', 'mit dem Zug ist es zu teuer'),
+          fluency: judged('B1', 'wir nehmen den Bus'),
+          mistakes: [],
+          tasks: { '3': judged('B1', 'Wollen wir am Samstag an den See fahren?') },
+          vocabulary: judged('B1', 'bringt jeder etwas zu essen mit'),
+        }),
+      }
+      await service.handIn(id)
+      await grader().work()
+      const again = (index: number) => recorder(learner).record({ answer: id, bytes: tone('webm'), index, kind: 'again', seconds: 4, take: `again-${index}` })
+      expect(await again(1)).toEqual({ kind: 'refused', reason: 'invalid' })
+      expect(await again(0)).toMatchObject({ kind: 'recorded' })
+      speech.next = { heard: fakeHeard('Wollen wir am Samstag zusammen an den See fahren?'), kind: 'heard' }
+      await transcriber().work()
+      const [said] = (await service.open(task()))!.conversation!.feedback!.again
+      expect(said).toMatchObject({ said: 'Wollen wir am Samstag zusammen an den See fahren?', transcription: 'done' })
+      expect(said.difference.every(({ kind }) => kind === 'same')).toBe(true)
+      expect(await gradings()).toBe(1)
+    })
+
+    test('of very few words: too short to grade, and nothing is sent', async () => {
+      const service = serviceOf(learner)
+      const { id } = await begun(service)
+      await say(service, id, 0, 'Ja, gut.')
+      await partner().work()
+      await service.handIn(id)
+      expect(gradeSoon).not.toHaveBeenCalled()
+      expect((await service.open(task()))!.conversation!.feedback!.grade).toMatchObject({ zero: 'too-short' })
+      expect(await gradings()).toBe(0)
+    })
+
+    test('useful phrases for planning together: the exam’s own as phrase cards, ours where it has too few', async () => {
+      const service = serviceOf(learner)
+      const { id } = await begun(service)
+      await say(service, id, 0, 'Wollen wir am Samstag an den See fahren?')
+      await service.handIn(id)
+      const { phrases } = (await service.open(task()))!.conversation!.feedback!
+      expect(phrases.map(({ purpose }) => purpose)).toEqual(['suggest', 'agree', 'disagree', 'ask-back'])
+      const of = (purpose: string) => phrases.find((each) => each.purpose === purpose)!.phrases
+      expect(of('suggest')[0]).toEqual({ card: true, english: 'How about we …?', german: 'Wie wäre es, wenn wir …?' })
+      expect(of('suggest')).toHaveLength(2)
+      expect(of('agree')[0]).toMatchObject({ card: true, german: 'Ich bin ganz deiner Meinung.' })
+      expect(of('ask-back').every(({ card }) => !card)).toBe(true)
+      expect(of('ask-back').length).toBeGreaterThan(0)
+    })
+
+    test('without the agreement any more: no grade, and why; asked for again once the learner agrees', async () => {
+      const service = serviceOf(learner)
+      const id = await talked(service)
+      await ai.withdrawConsent(learner)
+      await service.handIn(id)
+      expect((await service.open(task()))!.conversation).toMatchObject({ failure: 'no-consent', state: 'failed' })
+      expect((await service.open(task()))!.conversation!.feedback!.grade).toBeNull()
+      await ai.giveConsent(learner, 'fake')
+      await service.gradeAgain(id)
+      expect((await service.open(task()))!.conversation!.state).toBe('waiting')
     })
   })
 

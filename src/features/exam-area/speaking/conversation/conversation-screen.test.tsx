@@ -145,6 +145,25 @@ describe('the conversation with the AI partner', () => {
     expect(screen.getByRole('textbox', { name: 'Your turn' })).toHaveValue('')
   })
 
+  test('a turn said aloud is written down, corrected in the box and sent as the learner’s', async () => {
+    const recording = { confirmed: false, failure: null, hasSound: true, heardText: 'Wollen wir an den See fahren', id: 41, revision: 'r-1', seconds: 3, soundUntil: '2026-12-25T09:00:00.000Z', text: 'Wollen wir an den See fahren', transcription: 'done' as const }
+    requests.sendTurn.mockResolvedValue({ kind: 'sent', view: view({ conversation: conversation({ turns: [turn(0, 'learner', 'Wollen wir an den See fahren?', { spoken: true }), turn(1, 'partner', null)] }) }) })
+    open(view({ conversation: conversation({ recording }) }))
+    expect(screen.getByRole('button', { name: 'Record it again' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Your recording')).toHaveAttribute('src', '/en/exam/practise/speaking/recordings/41')
+    const box = screen.getByRole('textbox', { name: 'Your turn' })
+    expect(box).toHaveValue('Wollen wir an den See fahren')
+    fireEvent.change(box, { target: { value: 'Wollen wir an den See fahren?' } })
+    click('Send')
+    await waitFor(() => expect(requests.sendTurn).toHaveBeenCalledWith(7, 9, expect.objectContaining({ recording: 41, text: 'Wollen wir an den See fahren?' })))
+  })
+
+  test('without a speech service the learner types', () => {
+    open(view({ canTranscribe: false }))
+    expect(screen.queryByRole('button', { name: 'Record your turn' })).toBeNull()
+    expect(screen.getByText('Type in German.')).toBeInTheDocument()
+  })
+
   test('a turn whose answer got lost stays in the box and is sent again as the same turn', async () => {
     requests.sendTurn.mockRejectedValueOnce(new Error('offline'))
     requests.sendTurn.mockResolvedValueOnce({ kind: 'sent', view: view({ conversation: conversation({ turns: [turn(0, 'learner', 'Hallo!'), turn(1, 'partner', null)] }) }) })
@@ -197,4 +216,55 @@ describe('the conversation with the AI partner', () => {
     expect(document.body.textContent).not.toMatch(/ExamConversation\./)
     expect(screen.getByRole('textbox')).toBeInTheDocument()
   })
+
+  describe('afterwards', () => {
+    const judged = (criterion: string, level: 'A2' | 'B1', points: number, max: number) => ({ criterion, level, max, points, quotes: ['wir nehmen den Bus'], reason: { english: 'Clear suggestions.', german: 'Klare Vorschläge.' } })
+    const grade = {
+      better: [{ better: 'Wollen wir am Samstag zusammen an den See fahren?', quote: 'Wollen wir am Samstag an den See fahren?', why: { english: 'Zusammen.', german: 'Zusammen.' } }],
+      criteria: [judged('3', 'B1', 16, 20), judged('fluency', 'B1', 8, 10), judged('correctness', 'A2', 6, 15), judged('vocabulary', 'B1', 12, 15)],
+      mistakes: [],
+      zero: null,
+    } as const
+    const said = [turn(0, 'learner', 'Wollen wir am Samstag an den See fahren?'), turn(1, 'partner', 'Gute Idee. Wie fahren wir hin?')]
+    const feedback = (more: Partial<NonNullable<ConversationState['feedback']>> = {}) => ({
+      again: [{ ...grade.better[0], difference: [], failure: null, recording: null, said: null, transcription: null }],
+      grade: null,
+      phrases: [
+        { phrases: [{ card: true, english: 'How about we …?', german: 'Wie wäre es, wenn wir …?' }], purpose: 'suggest' as const },
+        { phrases: [{ card: false, english: 'What do you think?', german: 'Was meinst du?' }], purpose: 'ask-back' as const },
+      ],
+      ...more,
+    })
+
+    test('with AI: a practice estimate per criterion of Teil 3, a sentence to say again, the conversation and useful phrases', () => {
+      open(view({ conversation: conversation({ ending: 'settled', feedback: feedback({ grade }), state: 'done', turns: said }) }))
+      expect(screen.getByText('Planning together')).toBeInTheDocument()
+      expect(screen.getByText(/practice estimate/i)).toBeInTheDocument()
+      expect(screen.getByText('Wollen wir am Samstag zusammen an den See fahren?')).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: 'Your conversation' })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: 'Making a suggestion' })).toBeInTheDocument()
+      expect(screen.getByText('Wie wäre es, wenn wir …?')).toHaveAttribute('lang', 'de')
+      expect(screen.getByRole('link', { name: 'Practise exam phrases as phrase cards in your reviews' })).toHaveAttribute('href', '/en/review')
+      expect(screen.getByText(/Pronunciation is not graded here/)).toBeInTheDocument()
+    })
+
+    test('without AI: the conversation and the phrases, no grade, and why', () => {
+      open(view({ conversation: conversation({ ending: 'learner', failure: 'not-allowed', feedback: feedback({ again: [] }), state: 'failed', turns: said }) }))
+      expect(screen.getByText(/AI is not switched on for your account\. Read your conversation/)).toBeInTheDocument()
+      expect(screen.queryByText('Planning together')).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Ask for the grade again' })).toBeNull()
+      expect(screen.getByRole('heading', { name: 'Useful phrases' })).toBeInTheDocument()
+    })
+
+    test('practising again asks once more who begins', async () => {
+      open(view({ conversation: conversation({ ending: 'settled', feedback: feedback({ grade }), state: 'done', turns: said }) }))
+      click('Practise again')
+      expect(screen.getByRole('button', { name: 'My partner begins' })).toBeInTheDocument()
+      requests.beginConversation.mockResolvedValue({ kind: 'begun', view: view({ conversation: conversation({ id: 4, turns: [turn(0, 'partner', null)] }) }) })
+      click('My partner begins')
+      await waitFor(() => expect(requests.beginConversation).toHaveBeenCalledWith(7, 9, 'partner'))
+      expect(await screen.findByText('Your partner is thinking …')).toBeInTheDocument()
+    })
+  })
 })
+

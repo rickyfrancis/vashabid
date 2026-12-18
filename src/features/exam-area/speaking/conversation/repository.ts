@@ -98,6 +98,18 @@ export class ConversationRepository {
     return Number(row.count)
   }
 
+  /**
+   * The place of the learner's next turn, if it is theirs to speak: the conversation goes on and the partner has spoken.
+   * `closed`: it is over, or not the learner's.
+   */
+  async nextLearnerTurn(answer: number): Promise<'closed' | 'partner' | number> {
+    const [conversation] = await this.run(sql`SELECT "state", "ended_at" FROM "exam_speaking_answers" WHERE "learner_id" = ${this.learnerId} AND "id" = ${answer}`)
+    if (!conversation || conversation.state !== 'draft' || conversation.ended_at) return 'closed'
+    const turns = await this.turns(answer)
+    const last = turns.at(-1)
+    return !last || (last.speaker === 'partner' && last.state === 'done') ? turns.length : 'partner'
+  }
+
   /** The partner opens a conversation that has no turn yet. */
   async partnerOpens(answer: number): Promise<boolean> {
     const rows = await this.run(sql`

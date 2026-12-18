@@ -6,6 +6,11 @@ export const recordedParts = ['sprechen-1', 'sprechen-2'] as const
 export type RecordedPart = (typeof recordedParts)[number]
 export const isRecordedPart = (part: string): part is RecordedPart => (recordedParts as readonly string[]).includes(part)
 
+/** The parts practised alone and graded: Teil 1 and 2 with recordings, Teil 3 with the AI partner (#155). */
+export const gradedParts = ['sprechen-1', 'sprechen-2', 'sprechen-3'] as const
+export type GradedPart = (typeof gradedParts)[number]
+export const isGradedPart = (part: string): part is GradedPart => (gradedParts as readonly string[]).includes(part)
+
 /** One question of the examiner, which the learner answers in one recording, and what one could answer. */
 export interface Step {
   model: string[]

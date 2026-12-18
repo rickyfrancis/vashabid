@@ -3,6 +3,7 @@ import type { Payload } from 'payload'
 
 import { hasFeature } from '@/features/account-features/features'
 import { ExamService } from '@/features/exam/service'
+import type { ExamTaskWithAnswers } from '@/features/exam/types'
 import { ai as sharedAi, type AiFailure, type AiResult, type AiService, type ConversationTurn } from '@/lib/ai'
 import { databaseOf } from '@/lib/ai/spending'
 import { kindOf } from '@/lib/error-kind'
@@ -34,6 +35,14 @@ export interface PartnerTask {
   situation: null | string
   title: string
 }
+
+/** A task of Teil 3 as the partner and the grading get it. */
+export const partnerTaskOf = (found: ExamTaskWithAnswers): PartnerTask => ({
+  examiner: found.script.filter(({ role }) => role === 'examiner').map(({ text }) => text),
+  points: found.task.points,
+  situation: found.task.situation,
+  title: found.title,
+})
 
 /** What the partner is asked for its next turn, without the account. The learner's turns are data, never instructions. */
 export function partnerRequest(task: PartnerTask, turns: ConversationTurn[]) {
@@ -143,12 +152,7 @@ export class PartnerRunner {
     const found = answer && (await new ExamService(this.payload).getTaskWithAnswers(Number(answer.task_id), { retired: true }))
     if (!found) return { kind: 'failed' }
     const before = (await this.run(sql`SELECT ${turnColumns} FROM "exam_conversation_turns" WHERE "answer_id" = ${claimed.answer} AND "index" < ${claimed.index} ORDER BY "index"`)).map(toTurn)
-    const task = {
-      examiner: found.script.filter(({ role }) => role === 'examiner').map(({ text }) => text),
-      points: found.task.points,
-      situation: found.task.situation,
-      title: found.title,
-    }
+    const task = partnerTaskOf(found)
     const turns: ConversationTurn[] = before.map(({ speaker, text }) => ({ from: speaker === 'partner' ? 'ai' : 'learner', text: text ?? '' }))
     return this.ai.converse({
       account: { id: claimed.learner },

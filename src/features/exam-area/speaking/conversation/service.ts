@@ -177,7 +177,7 @@ export class ConversationService {
     return {
       ending: end.ending,
       failure: answer.failure,
-      feedback: answer.state === 'draft' ? null : await conversationFeedback(answer, turns, recordings, this.deps.payload),
+      feedback: answer.state === 'draft' ? null : await conversationFeedback(answer, recordings, this.deps.payload),
       id: answer.id,
       partnerTurnsLeft: Math.max(0, MAX_PARTNER_TURNS - turns.filter(({ speaker }) => speaker === 'partner').length),
       recording: next && answer.state === 'draft' && !end.endedAt ? recordingView(next) : null,
