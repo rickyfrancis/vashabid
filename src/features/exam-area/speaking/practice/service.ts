@@ -20,7 +20,7 @@ import { speakingFiles } from './files'
 import { saidAgainViews } from './said-again'
 import { recordingView } from './recording-view'
 import { SpokenAnswerRepository, type SpokenAnswer } from './repository'
-import { isGradedPart, isRecordedPart, MAX_STEP_SECONDS, MIN_SPOKEN_WORDS, SOUND_DAYS, SOUND_MS, stepsOf, type GradedPart, type RecordedPart, type Step } from './steps'
+import { isGradedPart, isRecordedPart, MAX_STEP_SECONDS, MIN_SPOKEN_WORDS, SOUND_DAYS, SOUND_MS, stepsOf, type GradedPart, type Step } from './steps'
 
 export { SOUND_DAYS, SOUND_MS }
 import { transcriptionRunner } from './transcriber'
