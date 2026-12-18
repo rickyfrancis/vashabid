@@ -1534,6 +1534,25 @@ The learner pages of exam practice (#136): `/exam` (Today), `/exam/practise`, `/
     (`gradingRequest`). Until it has passed, `IS_CALIBRATED` is false and grades say "practice estimate".
   - *Tests in the browser* load `tests/e2e/support/anthropic-stand-in.mjs` into the production server. It answers instead of
     api.anthropic.com, as the fake provider is refused in production.
+- **Speaking alone** (`speaking/practice/`, #149). A task of *Sprechen* Teil 1 or 2 answered alone at
+  `/exam/practise/speaking/<task>/record`: the questions one at a time, each answer recorded, written down by our own speech
+  service (`src/lib/speech`, `services/speech`, ADR 0010), corrected by the learner, then feedback. A **spoken answer** is a row
+  of `exam-speaking-answers` (one per round), each recording a row of `exam-recordings` (`kind` `step`, or `again` for a better
+  sentence said again).
+  - *Recording.* `SpokenRecorder` uses voice samples' `useRecording` (2 minutes, the clock, the wake lock) and sends a finished
+    recording at once to `speaking/recordings` with a `take` the page gives it. The page keeps the recording until the server
+    has it; sent again, the same take is stored once. A step can be recorded again until its transcript is confirmed. The
+    clock is on the screen but not read out: the screen reader hears when recording starts and ends, and the time on request.
+  - *Transcription* runs outside of page requests like grading: `TranscriptionRunner` (`transcriber.ts`) takes a waiting
+    recording with a lease, after the upload, at start and every minute. A failed one waits for the learner's "Try again".
+  - *The transcript* is kept like a letter: each save names its revision and the one it builds on (`correct`), so a lost
+    answer can be repeated and another window's text is shown beside this one, never overwritten. Confirming it deletes the
+    sound; `clean-up.ts` deletes any after 7 days and files without a row, every hour.
+  - *Grading* uses the same `GradingRunner` with another desk (`speakingDesk` in `grader.ts`): one request with the confirmed
+    transcripts, the questions, the task and the measures (`measures.ts`: words per minute and pauses of 2 seconds from the
+    words' times). The AI names levels; `gradeOf` makes the official points. Pronunciation is not graded.
+  - *The route* `speaking/requests` and the letter page's share `answerPageRequest` (`page-requests.ts`) and `askPage`.
+  - *Without a speech service* (`SPEECH_URL` empty) the page says so and leads to the task for two, which needs none.
 - **Collections** `exam-profiles` (one per learner) and `exam-attempts` (`kind`: `speaking`,
   `paper` or `items`, the answers to one task). Learners read their own through the API; only the site writes them.
 
