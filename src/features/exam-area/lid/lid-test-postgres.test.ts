@@ -112,4 +112,29 @@ describe.skipIf(!process.env.DATABASE_URL)('"Leben in Deutschland": the timed te
     expect(await service.saveTest(test, given({ 1: 'a' }, after(12)), after(12))).toEqual({ kind: 'finished' })
     expect(await service.finishTest(test, {}, after(12))).toBe(false)
   })
+
+  test('the cards, the tests and the settings go with the account: in its download, and deleted with it', async () => {
+    const { createAccount, PASSWORD } = await import('@/features/account/test-support/accounts')
+    const own = await createAccount(payload, `LiD Leaver ${made}`, { features: ['exam'] })
+    const service = serviceOf({ id: own.id } as ApiAccount)
+    const test = await begin(service)
+    await service.saveTest(test, given({ 0: 'a' }, after(1)), after(1))
+    const [card] = (await service.cards(after(2))).cards
+    await service.rateCard(card.card, key.get(card.question.id), 'good', 0, after(3))
+
+    const { AccountService } = await import('@/features/account/service')
+    const account = new AccountService()
+    let text = ''
+    for await (const part of account.ownData({ accountStatus: 'active', id: own.id, role: 'learner' })) text += part
+    const data = JSON.parse(text)
+    expect(data.examProfile).toContainEqual(expect.objectContaining({ lidState: 'bayern' }))
+    expect(data.examAttempts).toContainEqual(expect.objectContaining({ answers: { 0: 'a' }, id: test, kind: 'lid' }))
+    expect(data.reviewCards.filter(({ cardType }: { cardType: string }) => cardType === 'question').length).toBeGreaterThan(0)
+    expect(data.reviewLog).toContainEqual(expect.objectContaining({ question: card.question.id, rating: 'good' }))
+
+    expect(await account.deleteOwnAccount(own, PASSWORD)).toEqual({ kind: 'deleted' })
+    for (const collection of ['exam-attempts', 'exam-profiles', 'review-cards', 'review-logs'] as const) {
+      expect((await payload.count({ collection, overrideAccess: true, where: { learner: { equals: own.id } } })).totalDocs, collection).toBe(0)
+    }
+  })
 })
