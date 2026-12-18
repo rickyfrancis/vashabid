@@ -64,6 +64,7 @@ glossary. In short:
   after its day, a day that began before it.
 - `practice-screen`, `test-screen`, `exam-header`: German questions with `lang="de"`, the picture's text alternative,
   radio groups, focus after each step, a rating that failed is sent again, both languages.
+- `editor-drafts-postgres`: the catalogue under the editor-draft rules, read by editors and admins only.
 - `tests/e2e/exam-lid.spec.ts` at 360 px on the production build: tab, state, a quiz with the keyboard, the picture,
   cards with "I know this", a whole test with reload and hand-in, Bangla.
 
@@ -71,6 +72,8 @@ glossary. In short:
 
 - **A test over a smaller catalogue needs scaled lines**, or the example could never pass.
 - **Keys from number and state make the real import take the example's places** instead of piling up beside them.
+- **The editor-drafts test publishes a document of every imported collection** by filling what validation names; an
+  array with a least number of rows, and a collection visitors may not read, have to be told to it.
 - **A quiz that keeps nothing needs no repository**: the server only checks an answer against the key.
 
 ## Known follow-ups
