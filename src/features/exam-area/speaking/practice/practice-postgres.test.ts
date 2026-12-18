@@ -7,7 +7,7 @@ import { sql } from '@payloadcms/db-postgres/drizzle'
 import type { Payload } from 'payload'
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 
-import { createAccount, type TestAccount } from '@/features/account/test-support/accounts'
+import { createAccount, PASSWORD, type TestAccount } from '@/features/account/test-support/accounts'
 import { tone } from '@/features/voice-samples/test-support/tones'
 import { readExamBundle } from '@/lib/exam-import/bundle'
 import { loadExamBundle } from '@/lib/exam-import/load'
@@ -385,6 +385,52 @@ describe.skipIf(!process.env.DATABASE_URL)('speaking practice with recordings (r
       provider.next = { outcome: 'answered' }
       await service.gradeAgain(id)
       expect((await service.open(partOne()))!.answer!.state).toBe('waiting')
+    })
+  })
+
+  describe('go with the account', () => {
+    test('into the download: answers with their grade, recordings with their transcript and, while it is kept, their sound', async () => {
+      const service = serviceOf(learner)
+      const { id } = await begun(service)
+      await record(service, id, 0)
+      await transcriber().work()
+      const { AccountService } = await import('@/features/account/service')
+      let text = ''
+      for await (const part of new AccountService(async () => payload).ownData({ accountStatus: 'active', id: learner.id, role: 'learner' })) text += part
+      const data = JSON.parse(text)
+
+      expect(data.examSpeakingAnswers).toEqual([expect.objectContaining({ id, round: 1, state: 'draft', task: expect.anything() })])
+      expect(data.examRecordings).toEqual([
+        expect.objectContaining({ heardText: fakeHeard().text, kind: 'step', sound: `data:audio/webm;base64,${tone('webm').toString('base64')}`, transcription: 'done' }),
+      ])
+      // The lease and the name of the file are the server's business.
+      expect(data.examRecordings[0]).not.toHaveProperty('file')
+      expect(data.examSpeakingAnswers[0]).not.toHaveProperty('lease')
+    })
+
+    test.each([
+      [
+        'the learner',
+        async ({ email, id }: TestAccount) => {
+          const { AccountService } = await import('@/features/account/service')
+          expect(await new AccountService(async () => payload).deleteOwnAccount({ email, id }, PASSWORD)).toEqual({ kind: 'deleted' })
+        },
+      ],
+      ['an admin', async ({ id }: TestAccount) => void (await payload.delete({ collection: 'users', id, overrideAccess: true }))],
+    ])('out with the account when %s deletes it: rows and sound', async (_by, deleteAccount) => {
+      const leaving = await createAccount(payload, `Leaving ${(number += 1)}`, { features: ['exam'] })
+      const service = serviceOf(leaving)
+      const { id } = await begun(service)
+      const before = filesNow().length
+      await record(service, id, 0)
+      expect(filesNow()).toHaveLength(before + 1)
+
+      await deleteAccount(leaving)
+
+      const left = async (collection: 'exam-recordings' | 'exam-speaking-answers') =>
+        (await payload.count({ collection, overrideAccess: true, where: { learner: { equals: leaving.id } } })).totalDocs
+      expect([await left('exam-speaking-answers'), await left('exam-recordings')]).toEqual([0, 0])
+      expect(filesNow()).toHaveLength(before)
     })
   })
 })
