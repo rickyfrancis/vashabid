@@ -14,8 +14,9 @@ export interface ExamPhrasesPort {
 }
 
 /**
- * The next new phrase cards: the phrases of the purposes that are on and without a card yet, one of each purpose in
- * turn (in the order of the purposes), each purpose's in the order of the bundle; at most `slots`.
+ * The next new phrase cards: the phrases of the purposes that are on and without a card yet, each from the purpose with
+ * the fewest phrase cards so far (then in the order of the purposes), so the purposes take turns across days; each
+ * purpose's in the order of the bundle; at most `slots`.
  */
 export function newPhraseCards(
   phrases: readonly ListedExamPhrase[],
@@ -28,10 +29,20 @@ export function newPhraseCards(
   const has = new Set(existing.map((card) => String(card.wordId)))
   const waiting = examPhrasePurposes
     .filter((purpose) => !purposesOff.includes(purpose))
-    .map((purpose) => phrases.filter((phrase) => phrase.purpose === purpose && !has.has(String(phrase.id))))
+    .map((purpose) => ({
+      cards: phrases.filter((phrase) => phrase.purpose === purpose && has.has(String(phrase.id))).length,
+      next: phrases.filter((phrase) => phrase.purpose === purpose && !has.has(String(phrase.id))),
+    }))
   const chosen: ListedExamPhrase[] = []
-  for (let round = 0; chosen.length < slots && waiting.some((list) => list.length > round); round += 1) {
-    for (const list of waiting) if (list[round] && chosen.length < slots) chosen.push(list[round])
+  while (chosen.length < slots) {
+    // The first of the fewest: a stable choice in the order of the purposes.
+    const turn = waiting.reduce<(typeof waiting)[number] | null>(
+      (best, purpose) => (purpose.next.length > 0 && (!best || purpose.cards < best.cards) ? purpose : best),
+      null,
+    )
+    if (!turn) break
+    chosen.push(turn.next.shift()!)
+    turn.cards += 1
   }
   return chosen.map((phrase) => ({ cardType: 'phrase' as const, createdAt: now, scheduling: scheduler.initialState(now), wordId: phrase.id }))
 }

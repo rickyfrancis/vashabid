@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import type { ExamPhrasePurpose } from '@/features/exam/phrases'
+import { examPhrasePurposes, type ExamPhrasePurpose } from '@/features/exam/phrases'
 import { defaultLearningSetup } from '@/features/learning-options/options'
 import { defaultExamCardOptions, defaultReviewCardOptions, type ExamCardOptions } from '@/features/learning-options/review-card-options'
 import { FakeScheduler } from './fake-scheduler'
@@ -72,6 +72,27 @@ describe('phrase cards (#147)', () => {
     // The next day the last one, and new words fill the rest of the limit.
     await engine.start(learner(20), new Date(NOW.getTime() + DAY))
     expect((await made()).phrases).toHaveLength(6)
+  })
+
+  test('the purposes take turns across days: each gets a card before any gets a second', async () => {
+    const all = examPhrasePurposes.flatMap((purpose, index) => [
+      { id: 200 + index, purpose },
+      { id: 300 + index, purpose },
+    ])
+    const { engine, phraseCards } = await setup(all)
+    const purposeOf = new Map(all.map((phrase) => [phrase.id, phrase.purpose]))
+    const purposes = async () => (await phraseCards()).map((card) => purposeOf.get(Number(card.wordId)))
+
+    await engine.start(learner(20), NOW)
+    await engine.start(learner(20), new Date(NOW.getTime() + DAY))
+    const twoDays = await purposes()
+    expect(twoDays).toHaveLength(10)
+    expect(new Set(twoDays).size).toBe(10)
+
+    await engine.start(learner(20), new Date(NOW.getTime() + 2 * DAY))
+    const threeDays = await purposes()
+    expect(threeDays).toHaveLength(15)
+    expect(new Set(threeDays)).toEqual(new Set(examPhrasePurposes))
   })
 
   test("the learner's own daily limit, and never more than half of the daily new words", async () => {
