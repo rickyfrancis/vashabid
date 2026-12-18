@@ -1,0 +1,118 @@
+/**
+ * German text as German speakers say it, for a speech model that reads digits badly (#146): times, prices, dates,
+ * percentages, numbers and spelled names become words. The transcripts write most numbers as words already; this is
+ * for the rest, and for what speech-to-text writes in digits when its transcription is compared with a transcript.
+ */
+
+const ones = ['null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf', 'dreizehn', 'vierzehn', 'fünfzehn', 'sechzehn', 'siebzehn', 'achtzehn', 'neunzehn']
+const tens = ['', '', 'zwanzig', 'dreißig', 'vierzig', 'fünfzig', 'sechzig', 'siebzig', 'achtzig', 'neunzig']
+
+/** 1 to 99 as part of a longer number: "ein" in "einundzwanzig", "eins" at the end of "hunderteins". */
+function belowHundred(number: number, atEnd: boolean): string {
+  if (number === 1) return atEnd ? 'eins' : 'ein'
+  if (number < 20) return ones[number]
+  const unit = number % 10
+  return unit === 0 ? tens[Math.floor(number / 10)] : `${unit === 1 ? 'ein' : ones[unit]}und${tens[Math.floor(number / 10)]}`
+}
+
+function belowThousand(number: number, atEnd: boolean): string {
+  const hundreds = Math.floor(number / 100)
+  const rest = number % 100
+  const head = hundreds === 0 ? '' : `${hundreds === 1 ? '' : belowHundred(hundreds, false)}hundert`
+  return rest === 0 ? head : head + belowHundred(rest, atEnd)
+}
+
+/** A whole number in words: 117 is "hundertsiebzehn", 1250 "tausendzweihundertfünfzig". */
+export function numberInWords(number: number): string {
+  if (!Number.isSafeInteger(number) || number < 0) throw new Error(`Not a whole number: ${number}`)
+  if (number === 0) return 'null'
+  const millions = Math.floor(number / 1_000_000)
+  const thousands = Math.floor((number % 1_000_000) / 1000)
+  const rest = number % 1000
+  const words = [
+    millions === 0 ? '' : millions === 1 ? 'eine Million ' : `${numberInWords(millions)} Millionen `,
+    thousands === 0 ? '' : `${thousands === 1 ? '' : belowThousand(thousands, false)}tausend`,
+    rest === 0 ? '' : belowThousand(rest, true),
+  ]
+  return words.join('').trim()
+}
+
+/** The year as it is said: 1998 is "neunzehnhundertachtundneunzig", 2026 "zweitausendsechsundzwanzig". */
+const yearInWords = (year: number) =>
+  year >= 1100 && year < 2000 && year % 100 !== 0 ? `${belowHundred(Math.floor(year / 100), false)}hundert${belowHundred(year % 100, true)}` : numberInWords(year)
+
+/** "dritte" after an article or "ist", else "dritten" (am, vom, bis zum). */
+function ordinal(number: number, after: string): string {
+  const special: Record<number, string> = { 1: 'erst', 3: 'dritt', 7: 'siebt', 8: 'acht' }
+  const stem = special[number] ?? (number < 20 ? `${numberInWords(number)}t` : `${numberInWords(number)}st`)
+  return `${stem}${/^(der|die|das|ist)$/i.test(after) ? 'e' : 'en'}`
+}
+
+const capitalised = (word: string) => word.charAt(0).toUpperCase() + word.slice(1)
+
+const letterNames: Record<string, string> = {
+  a: 'a', b: 'be', c: 'ce', d: 'de', e: 'e', f: 'ef', g: 'ge', h: 'ha', i: 'i', j: 'jot', k: 'ka', l: 'el', m: 'em', n: 'en', o: 'o', p: 'pe', q: 'ku',
+  r: 'er', s: 'es', t: 'te', u: 'u', v: 'vau', w: 'we', x: 'ix', y: 'ypsilon', z: 'zett', ä: 'ä', ö: 'ö', ü: 'ü', ß: 'eszett',
+}
+
+const months = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember']
+
+/** The word before a place in the text. */
+const wordBefore = (text: string, offset: number) => /(\p{L}+)\s*$/u.exec(text.slice(0, offset))?.[1] ?? ''
+
+/** Digits with thousands points: "1.250" is 1250. */
+const wholeOf = (digits: string) => Number(digits.replaceAll('.', ''))
+
+const hourAndMinutes = (hours: string, minutes: string) => {
+  const hour = Number(hours) === 1 ? 'ein' : numberInWords(Number(hours))
+  return Number(minutes) === 0 ? `${hour} Uhr` : `${hour} Uhr ${numberInWords(Number(minutes))}`
+}
+
+function price(euros: number, cents: number): string {
+  if (euros === 0) return `${numberInWords(cents)} Cent`
+  const euro = `${euros === 1 ? 'ein' : numberInWords(euros)} Euro`
+  return cents === 0 ? euro : `${euro} ${numberInWords(cents)}`
+}
+
+/** A number on its own: digits one by one after a leading zero, a year as a year. */
+function plainNumber(digits: string): string {
+  if (/^0\d/.test(digits)) return [...digits].map((digit) => ones[Number(digit)]).join(' ')
+  const number = wholeOf(digits)
+  return /^\d{4}$/.test(digits) ? yearInWords(number) : numberInWords(number)
+}
+
+/** In order: what is longer and surer first, so that "9:30 Uhr" is a time before "9" and "30" are numbers. */
+const rules: [RegExp, (match: string[], text: string, offset: number) => string][] = [
+  // A spelled name: S-C-H-U-L-Z.
+  [/(?<![\p{L}-])(?:\p{L}-){2,}\p{L}(?![\p{L}-])/gu, ([spelled]) => spelled.split('-').map((letter) => letterNames[letter.toLowerCase()] ?? letter).join(' ')],
+  [/\b(\d{1,2}):(\d{2})(?:\s*Uhr\b)?/g, ([, hours, minutes]) => hourAndMinutes(hours, minutes)],
+  [/\b(\d{1,2})\.(\d{2})\s*Uhr\b/g, ([, hours, minutes]) => hourAndMinutes(hours, minutes)],
+  [/\b(\d{1,2})\s*Uhr\b/g, ([, hours]) => hourAndMinutes(hours, '00')],
+  // A date: 3.4. or 21.12.2026. The point of a date at the end of a sentence ends the sentence too.
+  [
+    /\b(\d{1,2})\.(\d{1,2})\.(\d{4}\b)?/gu,
+    ([date, day, month, year], text, offset) => {
+      const after = wordBefore(text, offset)
+      const said = `${ordinal(Number(day), after)} ${capitalised(ordinal(Number(month), after))}`
+      if (year) return `${said} ${yearInWords(Number(year))}`
+      return /^(\s+\p{Lu}|\s*$)/u.test(text.slice(offset + date.length)) ? `${said}.` : said
+    },
+  ],
+  [new RegExp(`\\b(\\d{1,2})\\.\\s+(${months.join('|')})\\b`, 'g'), ([, day, month], text, offset) => `${ordinal(Number(day), wordBefore(text, offset))} ${month}`],
+  [/(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{2}))?\s*(?:€|Euro\b)/g, ([, euros, cents]) => price(wholeOf(euros), Number(cents ?? 0))],
+  [/(\d+)(?:,(\d+))?\s*%/g, ([, whole, decimals]) => `${numberInWords(Number(whole))}${decimals ? ` Komma ${[...decimals].map((digit) => ones[Number(digit)]).join(' ')}` : ''} Prozent`],
+  [/\b(\d+),(\d+)\b/g, ([, whole, decimals]) => `${numberInWords(Number(whole))} Komma ${[...decimals].map((digit) => ones[Number(digit)]).join(' ')}`],
+  // A number with a letter: Gleis 2b.
+  [/\b(\d+)([a-z])\b/g, ([, digits, letter]) => `${plainNumber(digits)} ${letter}`],
+  [/(?<![\d.])(\d{1,3}(?:\.\d{3})+|\d+)(?![\d])/g, ([digits]) => plainNumber(digits)],
+]
+
+export function spokenGerman(text: string): string {
+  return rules.reduce(
+    (current, [pattern, say]) => current.replace(pattern, (...found) => {
+      const offset = found.findLast((value) => typeof value === 'number') as number
+      return say(found.slice(0, found.indexOf(offset)) as string[], current, offset)
+    }),
+    text,
+  )
+}
