@@ -1747,7 +1747,7 @@
       "firstTry": "{right, number} of {total, number} right",
       "notEnough": "not enough yet",
       "speakingTitle": "Your speaking practice",
-      "speakingIntro": "From the answers you recorded and asked feedback for. The points are practice estimates by an AI; pronunciation is not among them.",
+      "speakingIntro": "From the answers you recorded and the conversations with the AI partner, once you asked for feedback. The points are practice estimates by an AI; pronunciation is not among them.",
       "speakingLatest": "Latest grade, {day}",
       "speakingPoints": "{points, number} of {max, number} points",
       "speakingSpeed": "Your speed:",

@@ -330,6 +330,12 @@ describe.skipIf(!process.env.DATABASE_URL)('a conversation with the AI partner (
         ['vocabulary', 15, 15],
       ])
       expect(conversation!.feedback!.grade!.better).toHaveLength(1)
+      // Results: Teil 3 next to Teil 1 and 2.
+      expect((await recorder(learner).progress())['sprechen-3']).toMatchObject({
+        answers: 1,
+        latest: { criteria: [{ criterion: '3', points: 16 }, { criterion: 'fluency' }, { criterion: 'correctness' }, { criterion: 'vocabulary' }] },
+        speed: [],
+      })
     })
 
     test('a quote of the partner’s words is no quote of the learner: such a grade is not kept', async () => {

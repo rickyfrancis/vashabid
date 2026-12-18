@@ -31,7 +31,7 @@ import type { GradingFailure } from '../../writing/states'
 import { gradeOf, tooShortVerdict, type SpeakingGrade, type StoredSpeakingVerdict } from './grade'
 import { speakingDesk } from './grader'
 import { measure } from './measures'
-import { speakingProgress, type PartProgress, type ProgressEntry } from './progress'
+import { speakingProgress, type ProgressEntry, type SpeakingResults } from './progress'
 import type { AnswerView, CorrectResult, FeedbackView, GradingOffer, HandInResult, PracticeView, RecordResult, SentRecording } from './types'
 
 type Speaker = Pick<SessionUser, 'accountStatus' | 'features' | 'id'>
@@ -220,20 +220,21 @@ export class SpeakingPracticeService {
   }
 
   /** How the learner speaks in each part, for Results: from the answers they asked feedback for. */
-  async progress(): Promise<Record<RecordedPart, PartProgress>> {
+  async progress(): Promise<SpeakingResults> {
     const answers = (await this.answers.answers()).filter(({ handedInAt }) => handedInAt !== null)
     const parts = new Map<number, Found | null>()
     const entries: ProgressEntry[] = []
     for (const answer of answers) {
-      if (!parts.has(answer.task)) parts.set(answer.task, await this.task(answer.task, { retired: true }))
+      if (!parts.has(answer.task)) parts.set(answer.task, await this.task(answer.task, { retired: true, withConversations: true }))
       const found = parts.get(answer.task)
-      if (!found || !isRecordedPart(found.part)) continue
-      const recordings = (await this.answers.recordings(answer.id)).filter(({ kind }) => kind === 'step')
+      if (!found) continue
+      // A conversation with the AI partner (#155) has no timed recordings: no speed.
+      const recordings = isRecordedPart(found.part) ? (await this.answers.recordings(answer.id)).filter(({ kind }) => kind === 'step') : []
       entries.push({
         day: answer.handedInAt!.toISOString(),
         grade: this.gradeOf(answer, found),
         part: found.part,
-        wordsPerMinute: measure(recordings.map(({ heard }) => heard?.words ?? [])).wordsPerMinute,
+        wordsPerMinute: isRecordedPart(found.part) ? measure(recordings.map(({ heard }) => heard?.words ?? [])).wordsPerMinute : null,
       })
     }
     return speakingProgress(entries)
