@@ -6,6 +6,7 @@ import path from 'node:path'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 
 import { FakeProvider } from '@/lib/ai/fake/adapter'
+import { ratingsCsvOf, type RatingRow } from '../person/ratings-csv'
 import { runCalibration } from './calibrate'
 
 let folder: string
@@ -136,27 +137,39 @@ test('says so when there are no texts', async () => {
   await expect(run()).rejects.toThrow(/no rated texts/)
 })
 
-test("takes the letters a person gave points from the admin's export too (#157)", async () => {
-  const head = 'letter,task,version,mode,rated_by,person_task,ai_task,difference_task,note_task,person_communication,ai_communication,difference_communication,note_communication,person_correctness,ai_correctness,difference_correctness,note_correctness,person_vocabulary,ai_vocabulary,difference_vocabulary,note_vocabulary,person_points,ai_points,difference,person_level,ai_level,grading_version,model,situation,task_points,text'
-  const row = (letter: number, text: string) =>
-    `${letter},beispiel,1,practice,teacher,3,5,-2,,2,4,-2,"Ein, Komma",2,2,0,,2,3,-1,,9,14,-5,A2,A2,2,fake,Schreiben Sie an Ihre Kursleiterin.,Grund | Dauer | Übung | Frage,"${text.replaceAll('"', '""')}"`
+/** A letter a person gave points, as the export of an admin has it. */
+const exported = (id: number, text: string, changes: Partial<RatingRow> = {}): RatingRow => ({
+  gradingVersion: '2',
+  id,
+  importKey: 'beispiel',
+  mode: 'practice',
+  model: 'fake',
+  personPoints: { enteredAt: '2026-01-01T00:00:00.000Z', notes: { communication: '', correctness: '-weil', task: '', vocabulary: '' }, points: { communication: 2, correctness: 2, task: 3, vocabulary: 2 }, role: 'teacher' },
+  situation: 'Schreiben Sie an Ihre Kursleiterin.',
+  taskPoints: ['Grund', 'Dauer', 'Übung', 'Frage'],
+  text,
+  verdict: JSON.parse(verdict('B1-good')),
+  version: 1,
+  ...changes,
+})
+
+test("takes the admin's export of the letters a person gave points, as it is written (#157, review 1)", async () => {
   const file = path.join(folder, 'letter-ratings.csv')
-  const lines: string[] = []
-  const calibrate = () => runCalibration([file, '--repeat', '1', '--yes'], { print: (line) => lines.push(line), provider: () => provider })
-
-  // As with a folder, what is wrong stops it: a letter without text.
-  writeFileSync(file, [head, row(4, letter), row(6, '')].join('\r\n') + '\r\n')
-  expect(await calibrate()).toBe(1)
-  expect(lines.join('\n')).toMatch(/^letter-ratings\.csv:3: text/)
-  expect(provider.last).toBeUndefined()
-
-  lines.length = 0
-  writeFileSync(file, [head, row(4, letter), row(5, `${letter}\n\n"Gruß"`)].join('\r\n') + '\r\n')
+  // A letter that begins like a formula gets a quote in the export; the calibration grades it without.
+  const formula = `-${letter}`
+  writeFileSync(file, ratingsCsvOf([exported(4, letter), exported(5, `${formula}\n\n"Gruß"`), exported(6, '')]))
   answers = [verdict('A2-good'), verdict('A2-good')]
-  expect(await calibrate()).toBe(0)
+  const lines: string[] = []
+  const code = await runCalibration([file, '--repeat', '1', '--yes'], { print: (line) => lines.push(line), provider: () => provider })
   const output = lines.join('\n')
+  // One unusable row is left out and said, the others are calibrated.
+  expect(code).toBe(0)
+  expect(output).toMatch(/^Left out: letter-ratings\.csv:4 \(text/m)
   expect(output).toMatch(/^2 texts, 1 model, 1 time each/m)
   expect(output).toContain('letter-ratings.csv:2')
   expect(output).toContain('letter-ratings.csv:3')
-  expect(JSON.stringify(provider.last)).toContain('Gruß')
+  const sent = JSON.stringify(provider.last)
+  expect(sent).toContain('Gruß')
+  expect(sent).toContain(JSON.stringify(formula).slice(1, 30))
+  expect(sent).not.toContain(`'${formula.slice(0, 20)}`)
 })

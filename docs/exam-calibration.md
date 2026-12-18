@@ -34,12 +34,15 @@ are there, the level has to go with them.
 
 Learners can give a handed-in letter to a teacher or an examiner and enter their points (#157). An admin downloads those
 letters, with the person's points beside the AI's grade and the difference per criterion, at
-`/api/exam-submissions/ratings.csv` (the admin panel links it from **Exam submissions**). The export names no learner, but a
-letter may still have a name in it: keep the file outside this repository, read it, and remove what could identify a writer
-before sending it anywhere.
+`/api/exam-submissions/ratings.csv` (named in the admin panel under **Exam submissions**). It has only letters that the AI
+graded (a too-short letter's 0 is our own rule), and only of learners whose AI consent holds when it is downloaded. It has
+no learner field, but **the letter text may contain names**, addresses or phone numbers: keep the file outside this
+repository, read it, and remove what could identify a writer before sending it anywhere. Text that begins like a
+spreadsheet formula (`= + - @`) starts with `'` in the file.
 
 The calibration takes that file as it is, in place of a folder: each row becomes a rated text with the person's points and
-the level they make.
+the level they make, without the `'` the export put before a formula. A row that can't be used, such as an empty letter, is
+left out with a line that says so; the others are calibrated.
 
 ```bash
 pnpm exam:calibrate ~/somewhere-else/letter-ratings.csv

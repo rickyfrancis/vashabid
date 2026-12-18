@@ -190,6 +190,35 @@ describe.skipIf(!process.env.DATABASE_URL)("a person's points (real Postgres)", 
       expect(Object.keys(row)).not.toContain('learner')
     })
 
+    test('has only letters with an AI grade, no too-short one, and only of learners whose consent holds (review 1)', async () => {
+      const admin = (await payload.find({ collection: 'users', where: { role: { equals: 'admin' } } })).docs[0]
+      const lettersIn = async () => rowsOf(await (await csv({ ...admin, collection: 'users' })).text()).map(({ letter }) => Number(letter))
+
+      const graded = await handedIn()
+      await serviceOf(learner).enterPoints(graded, entered)
+      // Without an AI grade: nothing to compare.
+      const noAi = await createAccount(payload, `No AI ${number}`, { features: ['exam'] })
+      const ungraded = await handedIn(serviceOf(noAi, ['exam']), false)
+      await serviceOf(noAi, ['exam']).enterPoints(ungraded, entered)
+      // Too short: its 0 is our rule, not the AI's.
+      const brief = await createAccount(payload, `Brief ${number}`, { features: ['ai', 'exam'] })
+      await ai.giveConsent(brief, 'fake')
+      const short = serviceOf(brief)
+      await short.begin(task, 'practice')
+      const { id: shortLetter, revision } = (await opened(short)).first!
+      expect(await short.handIn({ base: revision, id: shortLetter, letter: { plan, text: 'Liebe Frau Lorenz, ich bin krank.' }, revision: 'r-end' })).toEqual({ kind: 'handed-in' })
+      await short.enterPoints(shortLetter, entered)
+
+      const listed = await lettersIn()
+      expect(listed).toContain(graded)
+      expect(listed).not.toContain(ungraded)
+      expect(listed).not.toContain(shortLetter)
+
+      // A learner who withdrew their consent: their letter is not sent anywhere again.
+      await ai.withdrawConsent(learner)
+      expect(await lettersIn()).not.toContain(graded)
+    })
+
     test('is for admins only', async () => {
       expect((await csv({ ...(await payload.findByID({ collection: 'users', id: learner.id })), collection: 'users' })).status).toBe(403)
       expect((await csv(null)).status).toBe(403)

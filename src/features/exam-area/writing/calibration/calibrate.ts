@@ -38,7 +38,8 @@ type Graded = Grade | string
  */
 export async function runCalibration(args: readonly string[], { print, provider }: Surroundings): Promise<number> {
   const { confirmed, folder, models, repeat } = parse(args)
-  const { findings, texts } = readRatedTexts(folder)
+  const { findings, leftOut, texts } = readRatedTexts(folder)
+  for (const note of leftOut) print(`Left out: ${note}`)
   if (findings.length > 0) {
     print(findings.join('\n'))
     return 1

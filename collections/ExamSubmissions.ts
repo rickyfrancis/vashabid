@@ -22,7 +22,7 @@ export const ExamSubmissions: CollectionConfig = {
   admin: {
     defaultColumns: ['learner', 'task', 'version', 'state', 'updatedAt'],
     description:
-      "Letters that learners wrote for the exam, with their grades. Written by the server. The letters a person gave points, beside the AI's and without the learners: /api/exam-submissions/ratings.csv",
+      "Letters that learners wrote for the exam, with their grades. Written by the server. For calibration, /api/exam-submissions/ratings.csv has the letters a person gave points beside the AI's grade: no learner field, but the letter text may contain names.",
     group: 'Learners',
   },
   endpoints: [ratingsEndpoint],

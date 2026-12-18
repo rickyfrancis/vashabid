@@ -253,6 +253,15 @@ test.describe('with AI', () => {
     await fitsTheScreen(page)
     await shot(page, 'person-points')
 
+    // The export for calibration answers at its own address: to an admin, not to the learner (review 1).
+    const exported = await asAdmin(browser, baseURL, async (request) => {
+      const answer = await request.get('/api/exam-submissions/ratings.csv')
+      return { status: answer.status(), text: await answer.text(), type: answer.headers()['content-type'] }
+    })
+    expect([exported.status, exported.type]).toEqual([200, 'text/csv; charset=utf-8'])
+    expect(exported.text).toContain('Wortstellung nach weil')
+    expect((await page.request.get('/api/exam-submissions/ratings.csv')).status()).toBe(403)
+
     await page.goto('/en/exam/results')
     await expect(page.getByRole('region', { name: 'Your letters (Schreiben)' })).toContainText("7 of 20A person's points")
     await context.close()
