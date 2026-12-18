@@ -5,17 +5,14 @@ import path from 'node:path'
 import type { Payload } from 'payload'
 
 import { imageFileName, imageTypeOf } from '../../../collections/media/image-files'
-import { mediaDirectory } from '../../../collections/media/directory'
 import { withDocumentLock } from '../worter-import/conflict-lock'
 import { canonicalJson } from '../worter-import/fingerprint'
 import { loadImportedCollection, type CollectionLoadResult } from '../worter-import/update-rules'
 import { exampleCatalogueFolder, formatCatalogueFindings, hasCatalogueErrors, readCatalogue, type Catalogue, type CatalogueQuestion } from './catalogue'
 import { importedLidQuestions, type LidQuestionRow, type StoredPicture } from './imported-questions'
+import { lidPicturesFolder } from './pictures'
 
-/** The folder in `MEDIA_DIR` that holds the pictures of catalogue questions. The route for images does not reach into folders. */
-export const LID_PICTURES_FOLDER = 'lid-pictures'
-
-export const lidPicturesFolder = (): string => path.resolve(mediaDirectory(), LID_PICTURES_FOLDER)
+export { lidPicturesFolder } from './pictures'
 
 export type CatalogueImportResult = Pick<CollectionLoadResult, 'archived' | 'conflicts' | 'counts'>
 
