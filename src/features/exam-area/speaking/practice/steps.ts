@@ -25,3 +25,6 @@ export function stepsOf(script: ExamTaskWithAnswers['script']): Step[] {
 
 /** About two minutes for each step, as in the exam; the recording stops by itself then. */
 export const MAX_STEP_SECONDS = 120
+
+/** The sound of a recording is deleted this many days after sending at the latest; the transcript stays. */
+export const SOUND_DAYS = 7

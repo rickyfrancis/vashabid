@@ -1837,7 +1837,7 @@
       "signIns": "each sign-in as a random number with its start and its end after 7 days, removed when you sign out or, once it has ended, when you next sign in; and how many wrong passwords in a row were entered, as five of them lock the account for 10 minutes",
       "profile": "what you told us about your learning: the languages you want explanations in, your goal, how you like to practise, your minutes a day, your German level and your learning options",
       "learning": "your vocabulary, your review cards and each answer you gave in a review, your exercise results, the grammar topics you marked as done, the sentences you marked as read, the sentences you shadowed on each day and how hard you found them if you said so, the voice samples you sent, and your progress of each day you were active",
-      "exam": "for exam practice, if it is switched on for you: your exam date, your minutes a day for it, whether signing in starts there and whether new words come from the exam word list, today's plan with what you ticked off, and, each with its day, the speaking tasks you finished, your answers to exam tasks with when you began, gave each answer and ended and what was right, and the points of practice exams you entered; the letters you write for the exam with your notes, and their grades with the grammar topic of each correction; the corrections you chose to practise, copied into your review cards with what you wrote; nothing of what you say",
+      "exam": "for exam practice, if it is switched on for you: your exam date, your minutes a day for it, whether signing in starts there and whether new words come from the exam word list, today's plan with what you ticked off, and, each with its day, the speaking tasks you finished, your answers to exam tasks with when you began, gave each answer and ended and what was right, and the points of practice exams you entered; the letters you write for the exam with your notes, and their grades with the grammar topic of each correction; the corrections you chose to practise, copied into your review cards with what you wrote; your spoken answers to speaking tasks with their transcript as you corrected it, when you asked for feedback on them, and their grades",
       "hooks": "the memory hooks you write yourself",
       "ai": "if you use features with AI: when you agreed that your texts and pictures go to an AI provider and when you withdrew that; and for each request its day, its purpose, the provider and its AI model, its size, its cost and how it ended, but never its content",
       "links": "a hash of the links we sent you by email and when they expire, until you use the link or a new one replaces it; a new address or password can end it earlier",
@@ -1848,7 +1848,7 @@
     },
     "recording": {
       "title": "When you record yourself",
-      "microphone": "You can record your voice only on the shadowing page and, if it is switched on for your account, on the page for voice samples. Your browser asks for the microphone only when you choose to record, and the page turns it off after each recording.",
+      "microphone": "You can record your voice only on the shadowing page and, if exam practice is switched on for your account, on the pages for voice samples and for answering speaking tasks alone. Your browser asks for the microphone only when you choose to record, and the page turns it off after each recording.",
       "stays": "On the shadowing page the recording is only for you to compare with the native one. It is neither sent nor stored: it stays in the memory of the open page and is gone when you go on to the next sentence or leave the page. Shadowing works without a microphone too.",
       "visitors": "Without an account, we do not keep which sentences you shadowed."
     },
@@ -1858,6 +1858,13 @@
       "stored": "A recording is sent only when you have agreed and press “Send recording”. We store its sound, which of the three it is, its length, size and file type, when you sent it and the date you agreed.",
       "access": "Only you and admins can listen to your voice samples. The app passes them on to no other service.",
       "kept": "A voice sample is deleted 30 days after you sent it. You can delete or replace it at any time on that page; that is also how you withdraw your agreement. If its file can't be removed at once, nobody can listen to it any more and the app tries again every hour. Copies in backups remain until those backups are replaced."
+    },
+    "spoken": {
+      "title": "When you answer speaking tasks aloud",
+      "purpose": "If exam practice is switched on for your account, you can answer speaking tasks alone: you record each answer, and our own speech recognition writes down what you said, so that you can correct it and get feedback.",
+      "service": "The speech recognition is faster-whisper with a freely licensed model for German. It runs on our server, beside the site. It keeps neither the sound nor the text, and the sound goes to no other service.",
+      "stored": "We store the sound of each answer, its length, size and file type and when you sent it, the transcript and your corrections, the times of the words, and the grade if you asked for one.",
+      "kept": "The sound is deleted as soon as you confirm the transcript, and 7 days after you sent it at the latest. If its file can't be removed at once, the app tries again every hour. Only you can listen to it. The transcript stays in your account until you delete it with the account. Only the text you confirmed goes to the AI, never the sound."
     },
     "cookies": {
       "title": "Cookies",
@@ -1908,7 +1915,7 @@
     },
     "ai": {
       "title": "When an AI reads your texts",
-      "sent": "An AI can grade the letters you write for the exam. That happens only if you agreed to it. We then send your letter and the exam task to Anthropic, a company in the USA, whose AI Claude judges the letter and suggests corrections. After that, the corrections (what you wrote and the better version) are sent once more, so that it names the grammar topic of each. We send not your name, your email address or your account; but whatever you write in the letter yourself is sent with it.",
+      "sent": "An AI can grade the letters you write for the exam and your spoken answers to speaking tasks. That happens only if you agreed to it. We then send your letter and the exam task, or the text of your spoken answers as you confirmed it, never their sound, to Anthropic, a company in the USA, whose AI Claude judges the letter and suggests corrections. After that, the corrections (what you wrote and the better version) are sent once more, so that it names the grammar topic of each. We send not your name, your email address or your account; but whatever you write in the letter yourself is sent with it.",
       "kept": "Anthropic says about this: the texts are stored in the USA and can be processed in countries in America, Europe, Asia and Australia. They are deleted within 30 days. If they break its rules of use, it can keep them for up to 2 years, and its safety scores for them for up to 7 years. It keeps them longer where the law requires that. They are not used to train its AI.",
       "withdraw": "You can withdraw your agreement in the settings at any time. Nothing is sent after that. Letters and grades you already have stay in your account."
     }

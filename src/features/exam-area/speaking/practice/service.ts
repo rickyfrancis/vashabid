@@ -17,7 +17,9 @@ import { speech as sharedSpeech, type SpeechToText } from '@/lib/speech'
 import { SpeakingTaskRepository } from '../repository'
 import { speakingFiles } from './files'
 import { SpokenAnswerRepository, type SpokenAnswer, type StoredRecording } from './repository'
-import { isRecordedPart, MAX_STEP_SECONDS, stepsOf, type RecordedPart, type Step } from './steps'
+import { isRecordedPart, MAX_STEP_SECONDS, SOUND_DAYS, stepsOf, type RecordedPart, type Step } from './steps'
+
+export { SOUND_DAYS }
 import { transcriptionRunner } from './transcriber'
 import { storable } from '../../writing/letter'
 import { countWords, MIN_WORDS } from '../../writing/letter'
@@ -37,8 +39,6 @@ const isId = (value: unknown): value is number => Number.isInteger(value) && Num
 const isIndex = (value: unknown): value is number => Number.isInteger(value) && Number(value) >= 0 && Number(value) < 100
 const isTake = (value: unknown): value is string => typeof value === 'string' && /^[\w-]{1,40}$/.test(value)
 
-/** The sound is deleted this many days after sending at the latest; the transcript stays. */
-export const SOUND_DAYS = 7
 export const SOUND_MS = SOUND_DAYS * 24 * 60 * 60 * 1000
 /** Far more than anybody says in two minutes. */
 const MAX_TRANSCRIPT_LENGTH = 5_000
