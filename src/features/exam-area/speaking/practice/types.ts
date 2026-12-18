@@ -60,3 +60,6 @@ export interface SentRecording {
 
 export type RecordRefusal = 'closed' | 'confirmed' | 'empty' | 'invalid' | 'not-audio' | 'too-large' | 'too-long' | 'unavailable'
 export type RecordResult = { id: number; kind: 'recorded' } | { kind: 'refused'; reason: RecordRefusal }
+
+/** `closed`: there is no such transcript to correct (any more). `not-taken`: the server can't store this, however often it is sent. */
+export type CorrectResult = { kind: 'closed' | 'not-taken' | 'saved' } | { kind: 'other-copy'; revision: null | string; text: string }

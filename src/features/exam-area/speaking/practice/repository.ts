@@ -157,4 +157,35 @@ export class SpokenAnswerRepository {
     `)
     return rows[0] ? Number(rows[0].id) : null
   }
+
+  /** Sends a recording whose transcription failed back to the speech service. */
+  async transcribeAgain(id: number): Promise<boolean> {
+    const rows = await this.run(sql`
+      UPDATE "exam_recordings" SET "transcription" = 'waiting', "failure" = NULL, "updated_at" = now()
+      WHERE ${this.own} AND "id" = ${id} AND "transcription" = 'failed' RETURNING "id"
+    `)
+    return rows.length > 0
+  }
+
+  /**
+   * Stores the learner's text of a transcript, if it has the revision that the new one builds on, or has the new one
+   * already: the answer to an earlier try got lost. Only while the answer is not handed in. The first time confirms the
+   * transcript, and the sound goes: answers the file that is to be removed, or false when nothing was stored.
+   */
+  async correct(id: number, { base, revision, text }: { base: null | string; revision: string; text: string }): Promise<false | { file: null | string }> {
+    const rows = await this.run(sql`
+      WITH "before" AS (
+        SELECT "exam_recordings"."id", "exam_recordings"."file" FROM "exam_recordings"
+        JOIN "exam_speaking_answers" ON "exam_speaking_answers"."id" = "exam_recordings"."answer_id" AND "exam_speaking_answers"."state" = 'draft'
+        WHERE "exam_recordings"."learner_id" = ${Number(this.learner.id)} AND "exam_recordings"."id" = ${id} AND "exam_recordings"."kind" = 'step'
+          AND "exam_recordings"."transcription" = 'done' AND "exam_recordings"."revision" IN (${base ?? revision}, ${revision})
+        FOR UPDATE OF "exam_recordings"
+      )
+      UPDATE "exam_recordings" SET "text" = ${text}, "revision" = ${revision}, "confirmed_at" = COALESCE("confirmed_at", now()), "file" = NULL,
+        "audio_gone_at" = COALESCE("audio_gone_at", now()), "updated_at" = now()
+      FROM "before" WHERE "exam_recordings"."id" = "before"."id"
+      RETURNING "before"."file"
+    `)
+    return rows[0] ? { file: (rows[0].file as null | string) ?? null } : false
+  }
 }

@@ -28,5 +28,5 @@ export type SpeechResult = { heard: Heard; kind: 'heard' } | { kind: SpeechFailu
  * recording can take a minute and more, and the service takes one at a time: never inside a page request.
  */
 export interface SpeechToText {
-  transcribe(audio: Uint8Array): Promise<SpeechResult>
+  transcribe(audio: Uint8Array<ArrayBuffer>): Promise<SpeechResult>
 }

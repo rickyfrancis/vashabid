@@ -19,11 +19,11 @@ export function fakeHeard(text = 'Ich heiße Ada und wohne seit drei Jahren in K
  */
 export class FakeSpeechToText implements SpeechToText {
   /** What it was sent, for tests. */
-  readonly received: Uint8Array[] = []
+  readonly received: Uint8Array<ArrayBuffer>[] = []
   /** What the next recordings give. */
   next: SpeechResult = { heard: fakeHeard(), kind: 'heard' }
 
-  async transcribe(audio: Uint8Array): Promise<SpeechResult> {
+  async transcribe(audio: Uint8Array<ArrayBuffer>): Promise<SpeechResult> {
     this.received.push(audio)
     return this.next
   }

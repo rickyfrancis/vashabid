@@ -22,7 +22,7 @@ export class HttpSpeechToText implements SpeechToText {
     this.patienceMs = patienceMs
   }
 
-  async transcribe(audio: Uint8Array): Promise<SpeechResult> {
+  async transcribe(audio: Uint8Array<ArrayBuffer>): Promise<SpeechResult> {
     let response: Response
     try {
       response = await fetch(`${this.url}/transcribe`, {

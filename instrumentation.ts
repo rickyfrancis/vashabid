@@ -29,8 +29,14 @@ export async function register() {
   if (process.env.NEXT_PHASE === 'phase-production-build') return
   const { cleanUpEveryHour } = await import('@/features/voice-samples/clean-up')
   const { voiceSampleService } = await import('@/features/voice-samples/create-service')
-  cleanUpEveryHour(() => voiceSampleService().cleanUp())
+  const { cleanUpSpeaking } = await import('@/features/exam-area/speaking/practice/clean-up')
+  cleanUpEveryHour(async () => {
+    await voiceSampleService().cleanUp()
+    await cleanUpSpeaking()
+  })
   const { keepGrading } = await import('@/features/exam-area/writing/keep-grading')
   const { gradingRunner } = await import('@/features/exam-area/writing/runner')
   keepGrading(() => gradingRunner().work())
+  const { transcriptionRunner } = await import('@/features/exam-area/speaking/practice/transcriber')
+  keepGrading(() => transcriptionRunner().work())
 }

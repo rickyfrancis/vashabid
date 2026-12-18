@@ -7,7 +7,7 @@ import { practicePool } from '@/features/exam/parts'
 import { ExamService } from '@/features/exam/service'
 import type { ExamTaskWithAnswers } from '@/features/exam/types'
 import type { SessionUser } from '@/features/auth/types'
-import { audioTypeOf } from '@/features/voice-samples/audio-type'
+import { audioTypeOf, type AudioType } from '@/features/voice-samples/audio-type'
 import type { VoiceSampleFiles } from '@/features/voice-samples/files'
 import { MAX_SAMPLE_BYTES, SECONDS_OF_GRACE } from '@/features/voice-samples/steps'
 import { getPayloadClient } from '@/lib/payload/getPayload'
@@ -17,7 +17,8 @@ import { speakingFiles } from './files'
 import { SpokenAnswerRepository, type SpokenAnswer, type StoredRecording } from './repository'
 import { isRecordedPart, MAX_STEP_SECONDS, stepsOf, type RecordedPart, type Step } from './steps'
 import { transcriptionRunner } from './transcriber'
-import type { AnswerView, PracticeView, RecordingView, RecordResult, SentRecording } from './types'
+import { storable } from '../../writing/letter'
+import type { AnswerView, CorrectResult, PracticeView, RecordingView, RecordResult, SentRecording } from './types'
 
 type Speaker = Pick<SessionUser, 'accountStatus' | 'features' | 'id'>
 
@@ -28,7 +29,9 @@ const isTake = (value: unknown): value is string => typeof value === 'string' &&
 
 /** The sound is deleted this many days after sending at the latest; the transcript stays. */
 export const SOUND_DAYS = 7
-const SOUND_MS = SOUND_DAYS * 24 * 60 * 60 * 1000
+export const SOUND_MS = SOUND_DAYS * 24 * 60 * 60 * 1000
+/** Far more than anybody says in two minutes. */
+const MAX_TRANSCRIPT_LENGTH = 5_000
 
 type Found = ExamTaskWithAnswers & { part: RecordedPart; steps: Step[] }
 
@@ -110,6 +113,38 @@ export class SpeakingPracticeService {
     if (before?.file) await this.files.remove(before.file)
     this.transcribeSoon()
     return { id, kind: 'recorded' }
+  }
+
+  /** The sound of a recording, for the learner it is from; null for everybody else, and once it is gone. */
+  async sound(id: unknown): Promise<{ bytes: Buffer; type: AudioType } | null> {
+    const recording = isId(id) ? await this.answers.recording(id) : null
+    if (!recording?.file || recording.sentAt.getTime() + SOUND_MS < Date.now()) return null
+    const bytes = await this.files.read(recording.file)
+    return bytes && { bytes, type: recording.type }
+  }
+
+  /** Asks the speech service again for a transcript that failed. */
+  async transcribeAgain(id: unknown): Promise<void> {
+    if (isId(id) && (await this.answers.transcribeAgain(id))) this.transcribeSoon()
+  }
+
+  /**
+   * Keeps what the learner says they really said. Two windows or a save whose answer got lost never overwrite a text
+   * silently: a save names the revision it builds on, and with another one in the database the page learns that text.
+   */
+  async correct({ base, recording: id, revision, text }: { base: unknown; recording: unknown; revision: unknown; text: unknown }): Promise<CorrectResult> {
+    if (!isId(id) || !isTake(revision) || !(base === null || isTake(base)) || typeof text !== 'string' || text.length > MAX_TRANSCRIPT_LENGTH) {
+      return { kind: 'not-taken' }
+    }
+    const stored = await this.answers.correct(id, { base, revision, text: storable(text) })
+    if (stored) {
+      if (stored.file) await this.files.remove(stored.file)
+      return { kind: 'saved' }
+    }
+    const now = await this.answers.recording(id)
+    const answer = now && (await this.answers.answer(now.answer))
+    if (!now || now.kind !== 'step' || now.transcription !== 'done' || answer?.state !== 'draft') return { kind: 'closed' }
+    return { kind: 'other-copy', revision: now.revision, text: now.text ?? now.heardText ?? '' }
   }
 
   private async answerView(answer: SpokenAnswer, steps: Step[]): Promise<AnswerView> {
