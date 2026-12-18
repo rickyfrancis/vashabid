@@ -24,7 +24,7 @@
 
 ## How it was implemented
 
-See ADR 0010, "Speaking alone" in `docs/architecture.md`, "Speech to text" in the README and the glossary. In short:
+See ADR 0011, "Speaking alone" in `docs/architecture.md`, "Speech to text" in the README and the glossary. In short:
 
 - **The speech service** (`services/speech/`) is a small Python program on the standard library around faster-whisper 1.2.1
   with a German model (Apache 2.0), int8 on 4 CPU threads, `de`, beam 5, temperature 0, no prompt, no conditioning on the

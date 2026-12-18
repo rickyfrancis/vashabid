@@ -1536,7 +1536,7 @@ The learner pages of exam practice (#136): `/exam` (Today), `/exam/practise`, `/
     api.anthropic.com, as the fake provider is refused in production.
 - **Speaking alone** (`speaking/practice/`, #149). A task of *Sprechen* Teil 1 or 2 answered alone at
   `/exam/practise/speaking/<task>/record`: the questions one at a time, each answer recorded, written down by our own speech
-  service (`src/lib/speech`, `services/speech`, ADR 0010), corrected by the learner, then feedback. A **spoken answer** is a row
+  service (`src/lib/speech`, `services/speech`, ADR 0011), corrected by the learner, then feedback. A **spoken answer** is a row
   of `exam-speaking-answers` (one per round), each recording a row of `exam-recordings` (`kind` `step`, or `again` for a better
   sentence said again).
   - *Recording.* `SpokenRecorder` uses voice samples' `useRecording` (2 minutes, the clock, the wake lock) and sends a finished

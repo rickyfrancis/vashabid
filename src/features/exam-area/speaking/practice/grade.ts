@@ -10,7 +10,7 @@ export type GradedStage = (typeof gradedStages)[RecordedPart][number]
 
 /**
  * The criteria of the whole *Sprechen* that a part is graded in too. Pronunciation is not: a transcript can't judge an
- * accent (ADR 0010).
+ * accent (ADR 0011).
  */
 export const languageCriteria = ['fluency', 'correctness', 'vocabulary'] as const
 export type LanguageCriterion = (typeof languageCriteria)[number]

@@ -412,7 +412,7 @@ change them there too: the limits count with them.
 Speaking tasks of *Sprechen* Teil 1 and 2 can be answered alone (#149): each answer is recorded and written down by our
 own **speech service** in `services/speech/` (faster-whisper with a German model, on the CPU). It runs as a container beside
 the site, with no public port and no route through the tunnel; see [`services/speech/README.md`](services/speech/README.md)
-and ADR 0010.
+and ADR 0011.
 
 | Variable | Value |
 |---|---|

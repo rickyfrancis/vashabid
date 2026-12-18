@@ -25,7 +25,7 @@ export type SpeechFailure = 'failed' | 'not-audio' | 'not-available' | 'too-long
 export type SpeechResult = { heard: Heard; kind: 'heard' } | { kind: SpeechFailure }
 
 /**
- * Speech to text, for features: our own service on our own server (ADR 0010), or a fake one in tests. Never throws. A
+ * Speech to text, for features: our own service on our own server (ADR 0011), or a fake one in tests. Never throws. A
  * recording can take a minute and more, and the service takes one at a time: never inside a page request.
  */
 export interface SpeechToText {

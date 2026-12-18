@@ -3,7 +3,7 @@
 POST /transcribe takes one recording as the body and answers its text, its words with their times, the language
 probability and its length. GET /health answers 200 once the model is loaded, 503 before. One recording is transcribed
 at a time; the others wait their turn. Nothing is written to disk, and the log holds no text and no sound: only sizes,
-lengths and timings. See README.md and ADR 0010.
+lengths and timings. See README.md and ADR 0011.
 """
 
 import io

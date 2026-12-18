@@ -1,6 +1,6 @@
 # Speech service
 
-Speech to text for speaking practice (#149, ADR 0010): [faster-whisper](https://github.com/SYSTRAN/faster-whisper) 1.2.1
+Speech to text for speaking practice (#149, ADR 0011): [faster-whisper](https://github.com/SYSTRAN/faster-whisper) 1.2.1
 with the German-tuned model `jimmymeister/whisper-large-v3-turbo-german-ct2` (Apache 2.0), on the processor. The site
 sends it a learner's recording and gets the text back; the recording never leaves our server.
 
