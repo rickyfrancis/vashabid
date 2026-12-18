@@ -62,6 +62,8 @@ says so.
    must be there. A name counts when it sounds the same (Kölner Phonetik): speech-to-text can't know how a name is spelled.
    Words it hears in the silence after the last sound are kept in the manifest (`ignored`) but not compared: it invents
    words there.
+   It writes "die Sieben. Danach" and "im zweiten Stock" alike ("die 7. Danach", "im 2. Stock"), so such a digit is read as
+   a number or as an ordinal, whichever is closer to the transcript.
 2. **Listening.** Speech-to-text can hide a word said wrongly. Listen to every voice's sample and to every file that failed,
    then mark them with `--heard`. A sample that is made again must be heard again.
 
