@@ -217,6 +217,12 @@ function Beginning({ account, onView, task }: { account: number; onView: (view: 
   )
 }
 
+/** Whether the latest letter of the view still waits for its grade. */
+function isGrading(view: null | WritingView): boolean {
+  const latest = view?.second ?? view?.first
+  return latest?.state === 'waiting' || latest?.state === 'running'
+}
+
 function Waiting({ account, arrives, onView, task }: { account: number; arrives: boolean; onView: (view: null | WritingView) => void; task: number }) {
   const t = useTranslations('ExamWriting.waiting')
   const [problem, setProblem] = useState<'lost' | null | RefusedWhy>(null)
@@ -231,7 +237,8 @@ function Waiting({ account, arrives, onView, task }: { account: number; arrives:
           const view = await readWriting(account, task)
           if (!isHere) return
           setProblem(null)
-          onView(view)
+          // Still on its way: the server sent the letters without what is practised of them (#147), so the page keeps its own.
+          if (!isGrading(view)) onView(view)
         }
       } catch (error) {
         if (isHere) setProblem(whyRefused(error) ?? 'lost')

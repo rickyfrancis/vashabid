@@ -36,7 +36,8 @@ const answers: Answers = {
     await service.practise(letter, correction, topic)
     return service.open(task)
   },
-  read: (service, { task }) => service.open(task),
+  // While a grade is on its way, this is the page asking for it (#147).
+  read: (service, { task }) => service.open(task, { whileGrading: 'skip-practice' }),
   save: (service, { sent }) => service.save(sent),
   'take-back': async (service, { correction, letter, task }) => {
     await service.takeBack(letter, correction)

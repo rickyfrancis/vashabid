@@ -84,7 +84,11 @@ export class WritingService {
   }
 
   /** A task with the learner's letters; null when there is none for practice. */
-  async open(id: unknown): Promise<null | WritingView> {
+  /**
+   * `whileGrading: 'skip-practice'`: the page asks every few seconds while the latest letter waits for its grade, and
+   * keeps what it shows; so nothing of what is practised (#147) is read for it then.
+   */
+  async open(id: unknown, { whileGrading = 'with-practice' }: { whileGrading?: 'skip-practice' | 'with-practice' } = {}): Promise<null | WritingView> {
     if (!isId(id)) return null
     const letters = await this.submissions.find(id)
     const given = await this.task(id)
@@ -94,7 +98,8 @@ export class WritingService {
     const round = letters.filter((letter) => letter.round === letters[0].round)
     const first = round.find(({ version }) => version === 1)
     const second = round.find(({ version }) => version === 2)
-    const { choices, practiceOf } = await this.practice(letters)
+    const isGrading = letters[0]?.state === 'waiting' || letters[0]?.state === 'running'
+    const { choices, practiceOf } = isGrading && whileGrading === 'skip-practice' ? { choices: [], practiceOf: () => [] } : await this.practice(letters)
     const view = (submission: Submission | undefined) => toLetterView(submission, practiceOf)
     const views = { first: view(first), second: view(second) }
     const earlier = letters.slice(round.length).flatMap((letter) => view(letter) ?? [])

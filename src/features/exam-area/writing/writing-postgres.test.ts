@@ -717,6 +717,30 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
       expect((await cards())[0].mistake!.topic).toBeNull()
     })
 
+    test('while the latest grade is on its way, asking for it reads no cards', async () => {
+      answering([null, null])
+      const service = serviceOf(learner)
+      await handedIn(service)
+      await runner().work()
+      await service.beginSecond(task)
+      const { second } = await opened(service)
+      await service.handIn({ base: second!.revision, id: second!.id, letter: { plan, text: text.replace('weil ich bin krank', 'weil ich krank bin') }, revision: 's1' })
+      // What the database is asked for the cards and the topics.
+      const query = vi.spyOn((payload.db as unknown as { pool: { query: (...args: unknown[]) => unknown } }).pool, 'query')
+      const practiceReads = () =>
+        query.mock.calls.filter(([asked]) => /"mistake_source"|"grammar_topics"/.test(typeof asked === 'string' ? asked : String((asked as { text?: string }).text))).length
+
+      const asked = await service.open(task, { whileGrading: 'skip-practice' })
+      expect(asked!.second!.state).toBe('waiting')
+      expect(asked!.first!.practice).toEqual([])
+      expect(practiceReads()).toBe(0)
+      // The grade is there: what is practised comes along again.
+      await runner().work()
+      query.mockClear()
+      expect((await service.open(task, { whileGrading: 'skip-practice' }))!.first!.practice).toHaveLength(2)
+      expect(practiceReads()).toBeGreaterThan(0)
+    })
+
     test('a card stays when the letter is written again', async () => {
       answering([null, null])
       const service = serviceOf(learner)

@@ -426,6 +426,27 @@ describe('a letter that was handed in', () => {
     expect(actions.readWriting).toHaveBeenCalledTimes(2)
   })
 
+  test('while it is graded, asking for the grade keeps what the page shows of the earlier letters (#147)', async () => {
+    const before = letter({ grade: grade({ corrections: [correction(1)] }), id: 2, practice: [{ card: false, choosable: true, topic: null }], state: 'done', text: 'früher', version: 2 })
+    const waiting = { earlier: [before], first: letter({ state: 'running', text }), mode: 'practice' as const, topics: [{ id: 9, name: 'Satzstellung' }] }
+    // The server reads no cards while the grade is on its way.
+    actions.readWriting.mockResolvedValueOnce({ ...empty, ...waiting, earlier: [{ ...before, practice: [] }], topics: [] })
+      .mockResolvedValue({ ...empty, ...waiting, earlier: [{ ...before, practice: [] }], first: letter({ grade: grade(), state: 'done', text }), topics: [] })
+    await show(waiting)
+    const earlier = within(screen.getByRole('region', { name: 'What you wrote before' }))
+    expect(earlier.getByRole('button', { name: 'Practise this' })).toBeInTheDocument()
+
+    await pass(5_000)
+    expect(actions.readWriting).toHaveBeenCalledTimes(1)
+    expect(earlier.getByRole('button', { name: 'Practise this' })).toBeInTheDocument()
+    expect(earlier.getByRole('combobox', { name: 'Grammar topic (optional)' })).toBeInTheDocument()
+
+    // The grade is there: now the page shows what the server sent.
+    await pass(5_000)
+    expect(screen.queryByText(/You can leave this page/)).not.toBeInTheDocument()
+    expect(screen.getAllByRole('heading', { name: 'Your grade' })).toHaveLength(2)
+  })
+
   test('shows points and level of each criterion with its reasons, as an estimate, and five corrections at first', async () => {
     await show({ first: letter({ grade: grade(), state: 'done', text }), mode: 'practice' })
     expect(screen.getByText('14 of 20 points')).toBeVisible()
