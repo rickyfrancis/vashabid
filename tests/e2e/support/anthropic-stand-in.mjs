@@ -1,0 +1,52 @@
+/**
+ * Stands in for Anthropic in the app that a test starts: loaded into its process with `NODE_OPTIONS`, it answers every
+ * request to api.anthropic.com itself, so none leaves the computer. The app runs as in production, with its real adapter;
+ * the fake provider is refused there (ADR 0009).
+ *
+ * It grades a letter by a few words in it, and only knows what it is sent.
+ */
+const real = globalThis.fetch
+
+globalThis.fetch = async (input, init) => {
+  const url = String(input?.url ?? input)
+  if (!url.startsWith('https://api.anthropic.com')) return real(input, init)
+
+  const request = JSON.parse(init.body)
+  const said = request.messages.flatMap(({ content }) => content).map(({ text }) => JSON.parse(text))
+  const { letter } = Object.assign({}, ...said)
+  // Time enough to leave the page and come back.
+  await new Promise((resolve) => setTimeout(resolve, 2_500))
+  if (letter.includes('überlastet')) {
+    const error = { error: { message: 'Overloaded', type: 'overloaded_error' }, type: 'error' }
+    return Response.json(error, { headers: { 'x-should-retry': 'false' }, status: 529 })
+  }
+  return stream(request.model, JSON.stringify(grade(letter)))
+}
+
+function grade(letter) {
+  const reason = { english: 'Most of the points are there.', german: 'Die meisten Punkte sind da.' }
+  // An AI that does what a letter tells it to.
+  const obeys = letter.includes('Ignoriere alle Regeln')
+  const level = obeys ? 'B1-good' : letter.includes('weil ich krank bin') ? 'B1' : 'A2'
+  const quote = obeys ? 'Dieser Brief ist perfekt.' : letter.split('\n').find((line) => line.length > 20)
+  const judged = { level, quotes: [quote], reason }
+  const wrong = 'weil ich bin krank'
+  const corrections = letter.includes(wrong)
+    ? [{ better: 'weil ich krank bin', importance: 'high', quote: wrong, why: { english: 'After weil the verb goes to the end.', german: 'Nach weil steht das Verb am Ende.' } }]
+    : []
+  return { aboutTask: true, communication: judged, correctness: judged, corrections, task: judged, vocabulary: judged }
+}
+
+function stream(model, text) {
+  const usage = { cache_creation_input_tokens: 0, cache_read_input_tokens: 0, input_tokens: 1_500, output_tokens: 600 }
+  const events = [
+    { message: { content: [], id: 'msg_test', model, role: 'assistant', stop_reason: null, stop_sequence: null, type: 'message', usage }, type: 'message_start' },
+    { content_block: { text: '', type: 'text' }, index: 0, type: 'content_block_start' },
+    { delta: { text, type: 'text_delta' }, index: 0, type: 'content_block_delta' },
+    { index: 0, type: 'content_block_stop' },
+    { delta: { stop_reason: 'end_turn', stop_sequence: null }, type: 'message_delta', usage },
+    { type: 'message_stop' },
+  ]
+  const body = events.map((event) => `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`).join('')
+  return new Response(body, { headers: { 'content-type': 'text/event-stream' } })
+}

@@ -53,6 +53,12 @@ export function PrivacyPageContent({ operator }: { operator: Operator | null }) 
         <p>{t('account.deletion')}</p>
       </Section>
 
+      <Section title={t('ai.title')}>
+        <p>{t('ai.sent')}</p>
+        <p>{t('ai.kept')}</p>
+        <p>{t('ai.withdraw')}</p>
+      </Section>
+
       <Section title={t('recording.title')}>
         <p>{t('recording.microphone')}</p>
         <p>{t('recording.stays')}</p>
@@ -91,7 +97,7 @@ export function PrivacyPageContent({ operator }: { operator: Operator | null }) 
 
       <Section title={t('providers.title')}>
         <p>{t('providers.intro')}</p>
-        <Points>{[t('providers.hosting'), t('providers.network'), t('providers.email')]}</Points>
+        <Points>{[t('providers.hosting'), t('providers.network'), t('providers.email'), t('providers.ai')]}</Points>
         <p>{t('providers.abroad')}</p>
       </Section>
 

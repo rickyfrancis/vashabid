@@ -1,0 +1,192 @@
+import 'server-only'
+
+import { after } from 'next/server'
+import type { Payload } from 'payload'
+
+import { hasFeature } from '@/features/account-features/features'
+import { practicePool } from '@/features/exam/parts'
+import { ExamService } from '@/features/exam/service'
+import type { ExamTaskWithAnswers } from '@/features/exam/types'
+import type { SessionUser } from '@/features/auth/types'
+import { ai as sharedAi, type AiService } from '@/lib/ai'
+import { getPayloadClient } from '@/lib/payload/getPayload'
+import { compareGrades, gradeOf, tooShortVerdict } from './grade'
+import { emptyPlan, EXAM_MINUTES, isTooShort, parseLetter } from './letter'
+import { findLetterTasks, SubmissionRepository, type HandedIn, type Submission } from './repository'
+import { GradingRunner } from './runner'
+import { submissionModes, type GradingFailure, type SubmissionMode } from './states'
+import type { GradingOffer, HandInResult, LetterView, ListedWritingTask, SaveResult, SentLetter, WritingView } from './types'
+
+type Writer = Pick<SessionUser, 'accountStatus' | 'features' | 'id'>
+
+interface Options {
+  ai?: AiService
+  /** Has the letters that wait graded, without making anybody wait for it. */
+  gradeSoon?: () => void
+  payload?: () => Promise<Payload>
+}
+
+/** Postgres' `integer`, which ids are. */
+const isId = (value: unknown): value is number => Number.isInteger(value) && Number(value) > 0 && Number(value) < 2 ** 31
+const isRevision = (value: unknown): value is string => typeof value === 'string' && /^[\w-]{1,40}$/.test(value)
+const newRevision = () => crypto.randomUUID()
+
+const isDealtWith = ({ state }: Submission) => state === 'done' || state === 'failed'
+const gradeFor = ({ state, verdict }: Submission) => (state === 'done' && verdict ? gradeOf(verdict) : null)
+/** There is nothing left to do: the second version is dealt with, or the first one ended without a grade to improve on. */
+const isFinished = (submission: Submission) =>
+  isDealtWith(submission) && (submission.version === 2 || submission.state === 'failed' || gradeFor(submission)?.zero === 'too-short')
+
+/** What came from the browser, if a letter can be stored from it. */
+function parseSent(sent: unknown): null | SentLetter {
+  const { base, id, letter, revision } = (sent ?? {}) as Partial<SentLetter>
+  const parsed = parseLetter(letter)
+  return isId(id) && parsed && isRevision(base) && isRevision(revision) ? { base, id, letter: parsed, revision } : null
+}
+
+/** Writing practice (#140) for one learner. Everything but the learner may come from a browser, so each method checks it. */
+export class WritingService {
+  private readonly exam: ExamService
+  private readonly submissions: SubmissionRepository
+
+  constructor(
+    private readonly writer: Writer,
+    private readonly ai: () => AiService,
+    private readonly gradeSoon: () => void,
+    private readonly payload: () => Promise<Payload>,
+  ) {
+    this.exam = new ExamService(payload)
+    this.submissions = new SubmissionRepository(writer, payload)
+  }
+
+  /**
+   * Every letter task for practice, what to do next first: those begun, then the new ones, then those that are done, the
+   * one that was done longest ago first. A retired one is there as long as the learner has a letter for it.
+   */
+  async tasks(): Promise<ListedWritingTask[]> {
+    const [listed, letters] = await Promise.all([this.payload().then(findLetterTasks), this.submissions.find()])
+    const order = { done: 2, new: 1, open: 0 }
+    return listed
+      .flatMap(({ id, isRetired, topic }) => {
+        const own = letters.filter(({ task }) => task === id)
+        if (isRetired && own.length === 0) return []
+        const graded = own.map(gradeFor).find((grade) => grade && grade.zero !== 'too-short')
+        const status = !own[0] ? ('new' as const) : isFinished(own[0]) ? ('done' as const) : ('open' as const)
+        const rank = isRetired && status === 'done' ? 3 : order[status]
+        return [{ at: own[0]?.savedAt ?? 0, rank, task: { id, isRetired, points: graded?.points ?? null, status, topic } }]
+      })
+      .sort((a, b) => a.rank - b.rank || a.at - b.at)
+      .map(({ task }) => task)
+  }
+
+  /** A task with the learner's letters; null when there is none for practice. */
+  async open(id: unknown): Promise<null | WritingView> {
+    if (!isId(id)) return null
+    const letters = await this.submissions.find(id)
+    const given = await this.task(id)
+    const found = given ?? (letters.length > 0 ? await this.task(id, { retired: true }) : null)
+    if (!found) return null
+    const { explanation, modelAnswer, task } = found
+    const round = letters.filter((letter) => letter.round === letters[0].round)
+    const first = round.find(({ version }) => version === 1)
+    const second = round.find(({ version }) => version === 2)
+    const views = { first: toLetterView(first), second: toLetterView(second) }
+    const isOver = second ? isDealtWith(second) : first && isFinished(first)
+    const isGraded = [views.first, views.second].every((letter) => letter?.grade && letter.grade.zero !== 'too-short')
+    return {
+      ...views,
+      comparison: isGraded ? compareGrades(views.first!.grade!, views.second!.grade!) : null,
+      earlier: letters.slice(round.length).flatMap((letter) => toLetterView(letter) ?? []),
+      isRetired: !given,
+      mode: first?.mode ?? null,
+      model: isOver && modelAnswer ? { explanation, text: modelAnswer } : null,
+      secondsLeft: first?.mode === 'exam' && first.state === 'draft' ? Math.max(0, EXAM_MINUTES * 60 - first.secondsOld) : null,
+      task: { id: task.id, points: task.points, situation: task.situation ?? '', topic: task.topic },
+    }
+  }
+
+  async begin(id: unknown, mode: unknown): Promise<void> {
+    if (!submissionModes.includes(mode as SubmissionMode)) return
+    const found = await this.task(id)
+    if (found) await this.submissions.begin(found.task.id, mode as SubmissionMode, { plan: emptyPlan(), text: '' }, newRevision())
+  }
+
+  async beginSecond(id: unknown): Promise<void> {
+    if (isId(id)) await this.submissions.beginSecond(id, newRevision())
+  }
+
+  async save(value: unknown): Promise<SaveResult> {
+    const sent = parseSent(value)
+    // The page checks the same, so the text came from a page of another version of the site. It must not be lost.
+    if (!sent) return { kind: 'not-taken' }
+    if (await this.submissions.save(sent)) return { kind: 'saved' }
+    return { kind: (await this.submissions.findOne(sent.id))?.state === 'draft' ? 'other-copy' : 'closed' }
+  }
+
+  /** Ends the writing. The letter waits for its grade, or is kept with the reason why there is none. */
+  async handIn(value: unknown): Promise<HandInResult> {
+    const sent = parseSent(value)
+    if (!sent) return { kind: 'not-taken' }
+    const stored = await this.submissions.findOne(sent.id)
+    if (!stored) return { kind: 'closed' }
+    if (stored.version === 2 && (await this.isUnchanged(stored, sent.letter.text))) return { kind: 'unchanged' }
+
+    const handedIn = await this.next(sent.letter.text)
+    if (await this.submissions.save(sent, handedIn)) {
+      if (handedIn.state === 'waiting') this.gradeSoon()
+      return { kind: 'handed-in' }
+    }
+    const now = await this.submissions.findOne(sent.id)
+    if (now?.state === 'draft') return { kind: 'other-copy' }
+    // The answer to an earlier try got lost on its way.
+    return { kind: now?.revision === sent.revision ? 'handed-in' : 'closed' }
+  }
+
+  /** Asks for the grade of a letter that has none. Only ever because the learner wants it: it may cost money again. */
+  async gradeAgain(id: unknown): Promise<void> {
+    if (!isId(id)) return
+    if (await this.submissions.gradeAgain(id, await this.obstacle())) this.gradeSoon()
+  }
+
+  async offer(): Promise<GradingOffer> {
+    if (!hasFeature(this.writer, 'ai')) return { kind: 'unavailable' }
+    const consent = await this.ai().consent(this.writer)
+    if (consent.kind === 'agreed') return { kind: 'agreed', provider: consent.provider }
+    return consent.kind === 'not-agreed' ? { kind: 'ask', provider: consent.provider } : { kind: 'unavailable' }
+  }
+
+  private async next(text: string): Promise<HandedIn> {
+    if (isTooShort(text)) return { state: 'done', verdict: tooShortVerdict }
+    const failure = await this.obstacle()
+    return failure ? { failure, state: 'failed' } : { state: 'waiting' }
+  }
+
+  /** Why a letter would not be graded now, as far as that is known without asking the provider. */
+  private async obstacle(): Promise<GradingFailure | null> {
+    if (!hasFeature(this.writer, 'ai')) return 'not-allowed'
+    const { kind } = await this.ai().consent(this.writer)
+    return kind === 'agreed' ? null : kind === 'not-agreed' ? 'no-consent' : kind
+  }
+
+  private async isUnchanged({ round, task }: Submission, text: string): Promise<boolean> {
+    const first = (await this.submissions.find(task)).find((letter) => letter.round === round && letter.version === 1)
+    const plain = (value = '') => value.replace(/\s+/g, ' ').trim()
+    return plain(first?.text) === plain(text)
+  }
+
+  private async task(id: unknown, options?: { retired: boolean }): Promise<ExamTaskWithAnswers | null> {
+    const found = isId(id) ? await this.exam.getTaskWithAnswers(id, options) : null
+    return found?.task.pool === practicePool && found.task.part === 'schreiben' ? found : null
+  }
+}
+
+function toLetterView(submission: Submission | undefined): LetterView | null {
+  if (!submission) return null
+  const { failure, id, plan, revision, savedAt, state, text, version } = submission
+  return { failure: state === 'failed' ? failure : null, grade: gradeFor(submission), id, plan, revision, savedAt, state, text, version }
+}
+
+export function writingServiceFor(writer: Writer, { ai, gradeSoon, payload = getPayloadClient }: Options = {}): WritingService {
+  const provider = () => ai ?? sharedAi()
+  return new WritingService(writer, provider, gradeSoon ?? (() => after(() => new GradingRunner({ ai: provider(), payload }).work())), payload)
+}

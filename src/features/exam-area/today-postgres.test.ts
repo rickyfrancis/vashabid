@@ -31,6 +31,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
     shadowing: async () => there.shadowing,
     nextCards: vi.fn(async () => there.nextCards),
     speaking: async (_day, kept) => (kept && !there.gone.includes(kept.id) ? kept : there.speaking),
+    writing: async (kept) => (kept && !there.gone.includes(kept.id) ? kept : there.writing),
   }
   const monday = new Date('2026-06-01T10:00:00Z')
   const tuesday = new Date('2026-06-02T10:00:00Z')
@@ -44,7 +45,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
   }, 180_000)
   afterAll(() => close?.())
   beforeEach(async () => {
-    there = { cards: 60, gone: [], grammar: articles, lesen: null, nextCards: 'now', readingBatch: 1, shadowing: true, speaking: null }
+    there = { cards: 60, gone: [], grammar: articles, lesen: null, nextCards: 'now', readingBatch: 1, shadowing: true, speaking: null, writing: null }
     made += 1
     learner = await api.account(`today-learner-${made}`, 'learner')
     other = await api.account(`today-other-${made}`, 'learner')
@@ -89,6 +90,19 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
   })
 
   const named = async (now = monday) => (await serviceOf(learner).today(now)).entries.map(({ href, kind, ticked: done }) => [kind, href, done])
+
+  test('a letter keeps its place for the day, and comes to a day that began before there were any (#140)', async () => {
+    await serviceOf(learner).today(monday)
+    const { docs } = await payload.find({ collection: 'exam-profiles', where: { learner: { equals: learner.id } } })
+    const { writing: _, ...before } = docs[0].plannedFrom as unknown as DayBasis
+    await payload.update({ collection: 'exam-profiles', data: { plannedFrom: before as never }, id: docs[0].id })
+    there.writing = { id: 4 }
+    expect(await named()).toContainEqual(['writing', '/exam/practise/writing/4', false])
+    there.writing = { id: 5 }
+    expect(await named()).toContainEqual(['writing', '/exam/practise/writing/4', false])
+    there.gone = [4]
+    expect(await named()).toContainEqual(['writing', '/exam/practise/writing/5', false])
+  })
 
   test('cards are counted to the end of the day here, and asked for again only while there are none', async () => {
     const cards = vi.mocked(source.cards).mockClear()
@@ -244,7 +258,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
   })
 
   test('without anything to do the plan is empty', async () => {
-    there = { cards: 0, gone: [], grammar: null, lesen: null, nextCards: null, readingBatch: null, shadowing: false, speaking: null }
+    there = { cards: 0, gone: [], grammar: null, lesen: null, nextCards: null, readingBatch: null, shadowing: false, speaking: null, writing: null }
     expect(await serviceOf(learner).today(monday)).toMatchObject({ entries: [], leftOut: [] })
   })
 

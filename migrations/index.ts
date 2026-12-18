@@ -50,6 +50,7 @@ import * as migration_20261217_184501_issue_131_ai from './20261217_184501_issue
 import * as migration_20261217_190106_issue_133_voice_samples from './20261217_190106_issue_133_voice_samples';
 import * as migration_20261217_195825_issue_136_exam_area from './20261217_195825_issue_136_exam_area';
 import * as migration_20261217_205740_issue_139_reading_practice from './20261217_205740_issue_139_reading_practice';
+import * as migration_20261217_214920_issue_140_writing_practice from './20261217_214920_issue_140_writing_practice';
 
 export const migrations = [
   {
@@ -310,6 +311,11 @@ export const migrations = [
   {
     up: migration_20261217_205740_issue_139_reading_practice.up,
     down: migration_20261217_205740_issue_139_reading_practice.down,
-    name: '20261217_205740_issue_139_reading_practice'
+    name: '20261217_205740_issue_139_reading_practice',
+  },
+  {
+    up: migration_20261217_214920_issue_140_writing_practice.up,
+    down: migration_20261217_214920_issue_140_writing_practice.down,
+    name: '20261217_214920_issue_140_writing_practice'
   },
 ];

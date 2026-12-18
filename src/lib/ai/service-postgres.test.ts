@@ -191,6 +191,24 @@ describe.skipIf(!process.env.DATABASE_URL)('the AI layer (real Postgres)', () =>
       ])
     })
 
+    test('but whoever has agreed once, to whichever provider, still can withdraw that where there is no AI any more', async () => {
+      const other = await withAi(`Former ${number}`)
+      const none = service({ provider: null })
+      expect(await none.hasConsent(other)).toBe(false)
+      await payload.create({ collection: 'ai-consents', data: { givenAt: new Date().toISOString(), learner: other.id, provider: 'an-earlier-one' }, overrideAccess: true })
+      expect(await none.hasConsent(other)).toBe(true)
+      expect(await none.hasConsent(learner)).toBe(true)
+      expect(await none.withdrawConsent(other)).toEqual({ kind: 'withdrawn' })
+      expect(await none.hasConsent(other)).toBe(false)
+    })
+
+    test('when the feature has an objection after the cost was reserved', async () => {
+      const objection = vi.fn(async () => 'not-allowed' as const)
+      expect(await service().text({ ...request(), objection })).toEqual({ kind: 'not-allowed' })
+      expect(provider.last).toBeUndefined()
+      expect(await service().text({ ...request(), objection: async () => null })).toMatchObject({ kind: 'answered' })
+    })
+
     /** Consent goes just after the cost was reserved. */
     function withdrawWhileReserving() {
       const create = payload.create.bind(payload)

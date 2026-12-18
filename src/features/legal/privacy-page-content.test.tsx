@@ -11,6 +11,7 @@ import { routing } from '@/features/i18n/routing'
 import { SUPPORT_MODE_COOKIE, SUPPORT_MODE_COOKIE_MAX_AGE } from '@/features/i18n/support-mode'
 import { LEARNING_OPTIONS_COOKIE, LEARNING_OPTIONS_COOKIE_MAX_AGE } from '@/features/learning-options/options'
 import { API_RATE_LIMIT_WINDOW_MS } from '@/lib/api-limits/limits'
+import { KEPT_DAYS } from '@/features/exam-area/writing/letter-backup'
 import { SAMPLE_DAYS } from '@/features/voice-samples/steps'
 import { contentSecurityPolicy } from '@/lib/security-headers'
 import { screen, within } from '@/test/render'
@@ -45,6 +46,8 @@ describe('the cookies in the privacy policy', () => {
    */
   const cookieFiles: Record<string, string[]> = {
     'src/features/auth/cookies.server.ts': ['payload-token', 'payload-token'],
+    // No cookie: a letter that is not saved yet, which the policy names beside the cookies (#140).
+    'src/features/exam-area/writing/letter-backup.ts': [],
     'src/features/i18n/support-mode-provider.tsx': [SUPPORT_MODE_COOKIE],
     'src/features/i18n/support-mode.server.ts': [],
     'src/features/learning-options/learning-setup.server.ts': [LEARNING_OPTIONS_COOKIE],
@@ -195,6 +198,7 @@ describe('the account data in the privacy policy', () => {
     'exam-profiles': /your exam date, your minutes a day for it/,
     'ai-consents': /when you agreed that your texts and pictures go to an AI provider and when you withdrew that/,
     'ai-usage': /for each request its day, its purpose, the provider and its AI model, its size, its cost and how it ended, but never its content/,
+    'exam-submissions': /the letters you write for the exam with your notes, and their grades/,
     'exercise-results': /exercise results/,
     feedback: /reports/i,
     'grammar-done-marks': /grammar topics you marked as done/,
@@ -234,6 +238,26 @@ describe('the account data in the privacy policy', () => {
     const account = screen.getByRole('region', { name: 'When you have an account' })
     expect(account).toHaveTextContent(/Copies in backups remain until those backups are replaced/)
     expect(account).toHaveTextContent(/Reports you sent while signed in stay, without the link to your account/)
+  })
+})
+
+describe('the AI in the privacy policy (#140)', () => {
+  test.each([
+    ['en', 'When an AI reads your texts', [/Anthropic/, /your letter and the exam task/, /not your name, your email address or your account/, /grade/, /stored in the USA/, /within 30 days/, /up to 2 years/, /not used to train/, /only if you agreed/, /settings/]],
+    ['bn', 'যখন AI আপনার লেখা পড়ে', [/Anthropic/, /যুক্তরাষ্ট্রে/, /৩০ দিনের মধ্যে/, /২ বছর/, /সেটিংসে/]],
+  ] as const)('names the provider, what is sent, why, where to and for how long (%s)', (locale, name, said) => {
+    renderIn(locale, <PrivacyPageContent operator={null} />)
+    const part = screen.getByRole('region', { name })
+    for (const text of said) expect(part).toHaveTextContent(text)
+  })
+
+  test.each([
+    ['en', [/a letter you are writing, as long as it is not saved on the site/, /for your account only/, /30 days after you last changed it/, /after you sign out/]],
+    ['bn', [/যে চিঠি লিখছেন/, /৩০ দিন/, /সাইন আউট/]],
+  ] as const)('says what stays in the browser meanwhile (%s)', (locale, said) => {
+    const { container } = renderIn(locale, <PrivacyPageContent operator={null} />)
+    for (const text of said) expect(container).toHaveTextContent(text)
+    expect(KEPT_DAYS).toBe(30)
   })
 })
 

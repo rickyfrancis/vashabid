@@ -41,9 +41,10 @@ export interface DaySource {
   readingBatch(kept: DayBasis['readingBatch']): Promise<DayBasis['readingBatch']>
   shadowing(): Promise<boolean>
   speaking(day: Day, kept: DayBasis['speaking']): Promise<DayBasis['speaking']>
+  writing(kept: DayBasis['writing']): Promise<DayBasis['writing']>
 }
 
-const nothingYet: DayBasis = { cards: 0, grammar: null, lesen: null, readingBatch: null, shadowing: false, speaking: null }
+const nothingYet: DayBasis = { cards: 0, grammar: null, lesen: null, readingBatch: null, shadowing: false, speaking: null, writing: null }
 
 const MINUTE = 60_000
 
@@ -96,15 +97,17 @@ export class TodayService {
   private async basisOf(day: Day, kept: DayBasis, ticked: readonly PlanKind[]): Promise<DayBasis> {
     const done = (kind: PlanKind) => ticked.includes(kind)
     const { source } = this
-    const [cards, grammar, lesen, readingBatch, shadowing, speaking] = await Promise.all([
+    const [cards, grammar, lesen, readingBatch, shadowing, speaking, writing] = await Promise.all([
       kept.cards > 0 ? kept.cards : source.cards(day),
       done('grammar') ? kept.grammar : source.grammar(kept.grammar),
       done('lesen') ? kept.lesen : source.lesen(kept.lesen),
       done('reading') ? kept.readingBatch : source.readingBatch(kept.readingBatch),
       done('shadowing') ? kept.shadowing : source.shadowing(),
       done('speaking') ? kept.speaking : source.speaking(day, kept.speaking),
+      // A day that began before there were letters has none (#140).
+      done('writing') ? (kept.writing ?? null) : source.writing(kept.writing ?? null),
     ])
-    return { cards, grammar, lesen, readingBatch, shadowing, speaking }
+    return { cards, grammar, lesen, readingBatch, shadowing, speaking, writing }
   }
 
   saveProfile(profile: ExamProfileInput): Promise<void> {

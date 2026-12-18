@@ -11,6 +11,7 @@ import { hasLocale, NextIntlClientProvider } from 'next-intl'
 import { getMessages, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/layout'
 import { ConfirmAddressReminder } from '@/features/account-links/confirm-address-reminder'
+import { ForgetOldLetters } from '@/features/exam-area/writing/forget-old-letters'
 import { persistSupportMode } from '@/features/auth/actions'
 import { SessionEndBoundary } from '@/features/auth/session-end-boundary'
 import { getSession } from '@/features/auth/session.server'
@@ -105,6 +106,7 @@ export default async function LocaleLayout({
       className={`${geistSans.variable} ${geistMono.variable} ${newsreader.variable} ${notoSansBengali.variable} ${notoSerifBengali.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
+        <ForgetOldLetters />
         <NextIntlClientProvider locale={typedLocale} messages={clientMessages(messages)}>
           {/*
             Keyed by the resolved mode as well as the locale. The provider seeds

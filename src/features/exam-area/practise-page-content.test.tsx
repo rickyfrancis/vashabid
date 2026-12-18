@@ -7,6 +7,7 @@ import enMessages from '../../../messages/en.json'
 import { PractisePageContent } from './practise-page-content'
 import type { ItemTaskOverview } from './item-tasks/service'
 import type { PractisedSpeakingTask } from './speaking/order'
+import type { ListedWritingTask } from './writing/types'
 
 vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => (
@@ -17,10 +18,10 @@ vi.mock('@/features/i18n/navigation', () => ({
 }))
 
 const noReading: ItemTaskOverview = { again: [], doneToday: [], firstTry: {}, open: [], tasks: [] }
-const show = (tasks: PractisedSpeakingTask[], locale: 'bn' | 'en' = 'en', reading = noReading) =>
+const show = (tasks: PractisedSpeakingTask[], locale: 'bn' | 'en' = 'en', letters: ListedWritingTask[] = [], reading = noReading) =>
   render(
     <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
-      <PractisePageContent reading={reading} tasks={tasks} />
+      <PractisePageContent letters={letters} reading={reading} tasks={tasks} />
     </NextIntlClientProvider>,
   )
 
@@ -39,6 +40,33 @@ describe('the page Practise (#136)', () => {
     expect(within(screen.getByRole('region', { name: /Sprechen Teil 3/ })).getByText('There is no task for this part yet.')).toBeVisible()
   })
 
+  test('offers the letter to go on with, and all others with what became of them (#140)', () => {
+    show([], 'en', [
+      { id: 8, isRetired: false, points: null, status: 'open', topic: 'wohnen' },
+      { id: 7, isRetired: false, points: null, status: 'new', topic: 'arbeit' },
+      { id: 9, isRetired: false, points: 16, status: 'done', topic: 'kinder' },
+    ])
+
+    const letters = screen.getByRole('region', { name: /^Schreiben/ })
+    expect(within(letters).getByRole('link', { name: 'Go on: Schreiben' })).toHaveAttribute('href', '/exam/practise/writing/8')
+    expect(within(letters).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'WohnenBegun',
+      'ArbeitNot done yet',
+      'Betreuung und Ausbildung der KinderDone · 16 of 20 points',
+    ])
+  })
+
+  test('offers no task again that is given no more, but its letter can be read (#140)', () => {
+    show([], 'en', [{ id: 8, isRetired: true, points: 12, status: 'done', topic: 'wohnen' }])
+    const letters = screen.getByRole('region', { name: /^Schreiben/ })
+    expect(within(letters).getAllByRole('link').map((link) => link.textContent)).toEqual(['WohnenDone · 12 of 20 points'])
+  })
+
+  test('without a letter task it says so (#140)', () => {
+    show([])
+    expect(screen.getByText(/^There are no letter tasks here yet/)).toBeVisible()
+  })
+
   test.each([
     ['en', /^There are no speaking tasks here yet/],
     ['bn', /^এখানে এখনো কথা বলার কোনো টাস্ক নেই/],
@@ -53,7 +81,7 @@ describe('the page Practise (#136)', () => {
   })
 
   test('offers the five parts of reading: a task not done yet first, and any other to choose (#139)', () => {
-    show([], 'en', {
+    show([], 'en', [], {
       ...noReading,
       tasks: [
         { id: 21, part: 'lesen-2', timesDone: 0, topic: 'freizeit' },
@@ -69,13 +97,13 @@ describe('the page Practise (#136)', () => {
   })
 
   test('a reading task that is begun is the first thing to go on with', () => {
-    show([], 'en', { ...noReading, open: [{ attempt: 77, part: 'lesen-4' }], tasks: [{ id: 21, part: 'lesen-4', timesDone: 0, topic: 'medien' }] })
+    show([], 'en', [], { ...noReading, open: [{ attempt: 77, part: 'lesen-4' }], tasks: [{ id: 21, part: 'lesen-4', timesDone: 0, topic: 'medien' }] })
     expect(screen.getByRole('link', { name: 'Go on: Lesen Teil 4' })).toHaveAttribute('href', '/exam/practise/reading/attempt/77')
   })
 
   test('what was wrong and is due has a list of its own', () => {
     const task = { id: 21, part: 'lesen-4', topic: 'medien' } as const
-    show([], 'en', { ...noReading, again: [{ ...task, items: 2 }], tasks: [{ ...task, timesDone: 1 }] })
+    show([], 'en', [], { ...noReading, again: [{ ...task, items: 2 }], tasks: [{ ...task, timesDone: 1 }] })
     const again = screen.getByRole('list', { name: 'Do again what was wrong' })
     expect(within(again).getByRole('link', { name: /Lesen Teil 4/ })).toHaveAttribute('href', '/exam/practise/reading/21')
     expect(within(again).getByText('2 questions')).toBeVisible()

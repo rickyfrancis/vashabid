@@ -84,10 +84,11 @@ export class ExamService {
   /**
    * The task with its right answers, explanations, transcript and script.
    * For grading on the server, and for a learner who has answered: never
-   * hand the result to a page before that.
+   * hand the result to a page before that. `retired`: also one that is given
+   * to nobody new any more, for a learner who has begun it.
    */
-  async getTaskWithAnswers(id: number): Promise<ExamTaskWithAnswers | null> {
-    const task = await this.repository.findTaskWithAnswers(id)
+  async getTaskWithAnswers(id: number, options: { retired?: boolean } = {}): Promise<ExamTaskWithAnswers | null> {
+    const task = await this.repository.findTaskWithAnswers(id, options)
     return task ? toViewWithAnswers(task) : null
   }
 

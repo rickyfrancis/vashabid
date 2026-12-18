@@ -1,0 +1,77 @@
+import type { ExamTopic } from '@/features/exam/parts'
+import type { ExamExplanation } from '@/features/exam/types'
+import type { Grade, GradeComparison } from './grade'
+import type { Letter } from './letter'
+import type { GradingFailure, SubmissionMode, SubmissionState } from './states'
+
+export interface ListedWritingTask {
+  id: number
+  /** It is given to nobody new any more, but this learner has begun it. */
+  isRetired: boolean
+  /** Of the last letter that was graded. */
+  points: null | number
+  /** `open`: begun, and there is something left to do. A letter that was finished without a grade is done too. */
+  status: 'done' | 'new' | 'open'
+  topic: ExamTopic
+}
+
+/** One version of a letter, for its writer. */
+export interface LetterView extends Letter {
+  failure: GradingFailure | null
+  grade: Grade | null
+  id: number
+  revision: string
+  /** When it was last changed. */
+  savedAt: number
+  state: SubmissionState
+  version: 1 | 2
+}
+
+/** A letter task and what the learner has written for it. */
+export interface WritingView {
+  comparison: GradeComparison | null
+  /** What the learner wrote for this task before they began it anew, the latest first. */
+  earlier: LetterView[]
+  first: LetterView | null
+  /** The task can't be begun anew any more. */
+  isRetired: boolean
+  mode: null | SubmissionMode
+  /** Only once there is nothing left to write. */
+  model: { explanation: ExamExplanation | null; text: string } | null
+  second: LetterView | null
+  /** Under exam conditions, while the letter is being written. */
+  secondsLeft: null | number
+  task: { id: number; points: string[]; situation: string; topic: ExamTopic }
+}
+
+/** A letter on its way from the browser. */
+export interface SentLetter {
+  /** The revision it builds on. With another one in the database, nothing is stored. */
+  base: string
+  id: number
+  letter: Letter
+  /** The name of the new one, made up by the window; the same text keeps it when it is sent again. */
+  revision: string
+}
+
+/** `closed`: there is no such draft (any more). */
+/** `not-taken`: the server can't store this text as it is (`parseSent`), however often it is sent. */
+export type SaveResult = { kind: 'closed' | 'not-taken' | 'other-copy' | 'saved' }
+/** `unchanged`: the second version says the same as the first. */
+export type HandInResult = { kind: 'closed' | 'handed-in' | 'not-taken' | 'other-copy' | 'unchanged' }
+
+/** Whether the learner can have letters graded; `ask`: once they agree that these go to the provider. */
+export type GradingOffer = { kind: 'agreed' | 'ask'; provider: string } | { kind: 'unavailable' }
+
+/** What the page of a letter asks the server for. `account` is the one the page was made for. */
+export type WritingRequest = { account: number } & (
+  | { letter: number; task: number; what: 'grade-again' }
+  | { mode: string; task: number; what: 'begin' }
+  | { provider: string; what: 'agree' }
+  | { sent: SentLetter; task: number; what: 'hand-in' }
+  | { sent: SentLetter; what: 'save' }
+  | { task: number; what: 'begin-second' | 'read' }
+)
+
+/** Why the server does nothing for whoever asks. `other-account`: somebody else has signed in in this browser since. */
+export type RefusedWhy = 'other-account' | 'signed-out' | 'switched-off'

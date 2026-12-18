@@ -66,6 +66,7 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
       'aiUsage',
       'examAttempts',
       'examProfile',
+      'examSubmissions',
       'exerciseResults',
       'feedback',
       'grammarDoneMarks',
@@ -128,6 +129,10 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
     // The title of an exam task may tell what happens in it, and an attempt can still be open.
     expect(JSON.stringify(data)).not.toContain('Alle finden einen Kurs')
     expect(data.voiceSamples).toEqual([expect.objectContaining({ agreedAt: at, seconds: 61, sentAt: at, step: 'read-aloud' })])
+    expect(data.examSubmissions).toEqual([
+      expect.objectContaining({ handedInAt: at, state: 'done', text: 'Brief von own-learner@example.com', verdict: expect.objectContaining({ aboutTask: true }), version: 1 }),
+    ])
+    for (const internal of ['claimedAt', 'lease', 'leaseUntil', 'revision']) expect(data.examSubmissions[0]).not.toHaveProperty(internal)
     expect(data.aiConsents).toEqual([expect.objectContaining({ givenAt: at, provider: 'fake', withdrawnAt: null })])
     expect(data.aiUsage).toEqual([
       expect.objectContaining({ costUsd: 0.00066, day: '2026-12-01', inputTokens: 40, model: 'fake', outcome: 'answered', purpose: 'grading' }),

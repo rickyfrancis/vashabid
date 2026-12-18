@@ -1,0 +1,245 @@
+'use client'
+
+import { useTranslations } from 'next-intl'
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
+
+import { Button, Card, Input, Textarea } from '@/components/ui'
+import { cn } from '@/lib/cn'
+import { SignInInNewTab } from '@/features/auth/sign-in-in-new-tab'
+import { ConsentQuestion } from './consent-question'
+import { countWords, MAX_NOTE_LENGTH, MAX_TEXT_LENGTH, type LetterPlan } from './letter'
+import { LetterKeeper } from './letter-keeper'
+import { NotChosen, OfferedText, TwoTexts } from './letter-texts'
+import { PartHeading } from './part-heading'
+import { letterPhrases } from './phrases'
+import { handInLetter, readWriting, saveLetter, whyRefused } from './requests'
+import type { GradingOffer, LetterView, WritingView } from './types'
+
+/** Where a letter is written: as practice with a plan, phrases and a word count, or with only the clock of the exam. */
+export function LetterEditor({ account, arrives, children, draft, offer, onAgreed, onView, secondsLeft, task }: {
+  account: number
+  /** It has just taken the place of another part of the page. */
+  arrives: boolean
+  /** What helps with a second version; its place is that of the plan. */
+  children?: ReactNode
+  draft: LetterView
+  offer: GradingOffer
+  onAgreed: () => void
+  onView: (view: null | WritingView) => void
+  /** Null: without a clock. */
+  secondsLeft: null | number
+  task: WritingView['task']
+}) {
+  const t = useTranslations('ExamWriting')
+  const [clock, setClock] = useState({ seconds: secondsLeft })
+  const [keeper] = useState(
+    () =>
+      new LetterKeeper(draft, { account, task: task.id }, {
+        closed: onView,
+        load: async () => {
+          const view = await readWriting(account, task.id)
+          // The page may be an old one, and the time goes by the server.
+          if (view && secondsLeft !== null && view.secondsLeft !== null) setClock({ seconds: view.secondsLeft })
+          return view
+        },
+        save: (sent) => saveLetter(account, sent),
+      }),
+  )
+  const state = useSyncExternalStore(keeper.subscribe, keeper.current, keeper.current)
+  const { isKept, isRead, isUnsaved, letter, notChosen, offered, status } = state
+  const [step, setStep] = useState<'asking' | 'busy' | 'failed' | 'unchanged' | 'writing'>('writing')
+  const left = useTimeLeft(clock)
+  const isExam = secondsLeft !== null
+  // The two texts have just made room for the one to go on with.
+  const hasChosen = notChosen !== null
+  const isOver = left === 0
+  const isSecond = Boolean(children)
+  // Seen, but not read out each time.
+  const isCalm = ['handed-in', 'opening', 'saved', 'saving', 'unsaved'].includes(status)
+  const isWaitingForSomething = ['offline', 'other-account', 'signed-out', 'switched-off'].includes(status)
+  const isRefused = ['not-taken', 'other-account', 'signed-out', 'switched-off'].includes(status)
+  // Tried again by itself only when the page is shown again or online: the learner can ask sooner.
+  const canTryAgain = ['other-account', 'signed-out', 'switched-off', 'unreachable'].includes(status)
+  const timeUp = !isRead ? 'write.timeUpUnread' : isRefused ? 'write.timeUpRefused' : isWaitingForSomething ? 'write.timeUpNotArrived' : 'write.timeUp'
+
+  useEffect(() => {
+    keeper.start()
+    return () => keeper.stop()
+  }, [keeper])
+
+  async function handIn() {
+    setStep('busy')
+    try {
+      const answer = await keeper.send((sent) => handInLetter(account, task.id, sent))
+      setStep(answer.kind === 'unchanged' ? 'unchanged' : 'writing')
+      if ('view' in answer && answer.kind === 'handed-in') onView(answer.view)
+    } catch (error) {
+      // What is wrong with the session or the account stands below the text.
+      setStep(whyRefused(error) ? 'writing' : 'failed')
+    }
+  }
+
+  const problem = (
+    <div className="space-y-1 font-semibold text-warning dark:text-accent-300" role="status">
+      {isCalm || status === 'other-copy' ? null : <p>{t(`keep.${status}`)}</p>}
+      {isUnsaved && (isWaitingForSomething || !isRead) ? <p>{t(isKept ? 'keep.inBrowser' : 'keep.notInBrowser')}</p> : null}
+      {canTryAgain ? (
+        <Button onClick={() => keeper.tryNow()} size="sm" variant="secondary">{t('keep.tryAgain')}</Button>
+      ) : null}
+    </div>
+  )
+  // Whoever is here now is not the one who wrote it.
+  if (status === 'other-account') {
+    return (
+      <Card className="space-y-3 p-5">
+        {problem}
+        <SignInInNewTab />
+      </Card>
+    )
+  }
+  if (status === 'other-copy') return <TwoTexts choose={(which) => keeper.choose(which)} state={state} />
+
+  const changePlan = (plan: Partial<LetterPlan>) => keeper.change({ ...letter, plan: { ...letter.plan, ...plan } })
+  // Until the letter has been read, the page may be an old one.
+  const isLocked = !isRead || status === 'closed' || step === 'busy'
+  const note = (label: string, value: string, change: (value: string) => void, isGerman = false) => (
+    <label className="block text-sm font-semibold text-foreground" key={label}>
+      <span lang={isGerman ? 'de' : undefined}>{label}</span>
+      <Input autoComplete="off" className="mt-1 font-normal" lang="de" maxLength={MAX_NOTE_LENGTH} onChange={(event) => change(event.target.value)} readOnly={isLocked} value={value} />
+    </label>
+  )
+
+  return (
+    <div className="space-y-5">
+      {isExam ? (
+        <>
+          <div className="sticky top-2 z-20 ml-auto w-fit rounded-xl border border-border-strong bg-surface px-3 py-1 text-xl font-semibold tabular-nums shadow-sm sm:text-3xl" role="timer" aria-label={t('write.timeLeft')}>
+            {clockOf(left ?? 0)}
+          </div>
+          <p className="sr-only" role="status">{TOLD.includes(minutesOf(left)) ? t('write.minutesLeft', { minutes: minutesOf(left) }) : null}</p>
+        </>
+      ) : isSecond ? null : (
+        <Card aria-label={t('plan.title')} className="space-y-4 p-5" role="region">
+          <div>
+            <PartHeading arrives={arrives || hasChosen}>{t('plan.title')}</PartHeading>
+            <p className="mt-1 leading-7 text-muted">{t('plan.intro')}</p>
+          </div>
+          {note(t('plan.greeting'), letter.plan.greeting, (greeting) => changePlan({ greeting }))}
+          {task.points.slice(0, letter.plan.points.length).map((point, index) =>
+            note(point, letter.plan.points[index], (value) => changePlan({ points: letter.plan.points.map((note, at) => (at === index ? value : note)) }), true),
+          )}
+          {note(t('plan.closing'), letter.plan.closing, (closing) => changePlan({ closing }))}
+        </Card>
+      )}
+
+      <div className="space-y-3">
+        <PartHeading arrives={(arrives || hasChosen) && (isExam || isSecond)} className={isExam ? 'sr-only' : undefined}>
+          {t(isExam ? 'write.label' : isSecond ? 'write.titleSecond' : 'write.title')}
+        </PartHeading>
+        {children}
+        {isExam ? null : <Phrases />}
+        <Textarea
+          aria-label={t('write.label')}
+          autoCapitalize="sentences"
+          autoComplete="off"
+          autoCorrect="off"
+          className={cn('min-h-80 text-lg leading-8', isExam && 'scroll-mt-16')}
+          lang="de"
+          maxLength={MAX_TEXT_LENGTH}
+          onChange={(event) => keeper.change({ ...letter, text: event.target.value })}
+          readOnly={isOver || isLocked}
+          rows={12}
+          spellCheck={false}
+          value={letter.text}
+        />
+        {isExam ? null : (
+          <p className="flex flex-wrap justify-between gap-x-4 text-sm text-muted">
+            <span className="font-semibold text-foreground">{t('wordCount', { count: countWords(letter.text) })}</span>
+            <span>{t('write.target')}</span>
+          </p>
+        )}
+        {isCalm ? <p className="text-sm text-muted">{t(`keep.${status}`)}</p> : null}
+        {problem}
+        {status === 'signed-out' ? <SignInInNewTab /> : null}
+        {offered ? <OfferedText offered={offered} onForget={() => keeper.forgetOffered()} onTake={() => keeper.takeOffered()} /> : null}
+      </div>
+
+      {isOver ? <p className="font-semibold text-warning dark:text-accent-300" role="alert">{t(timeUp)}</p> : null}
+      {step === 'unchanged' ? <p className="font-semibold text-warning dark:text-accent-300" role="alert">{t('write.unchanged')}</p> : null}
+      {step === 'failed' ? <p className="font-semibold text-error dark:text-accent-300" role="alert">{t('write.handInFailed')}</p> : null}
+
+      {status === 'closed' ? null : step === 'asking' && offer.kind === 'ask' ? (
+        <ConsentQuestion
+          account={account}
+          arrives
+          onAgreed={async () => {
+            onAgreed()
+            await handIn()
+          }}
+          onDecline={handIn}
+          provider={offer.provider}
+        />
+      ) : (
+        <Button
+          className="w-full"
+          disabled={isLocked || (!isExam && letter.text.trim() === '')}
+          onClick={() => (offer.kind === 'ask' ? setStep('asking') : void handIn())}
+          size="lg"
+        >
+          {t(step === 'busy' ? 'write.handingIn' : 'write.handIn')}
+        </Button>
+      )}
+      {notChosen ? <NotChosen letter={notChosen} onForget={() => keeper.forgetNotChosen()} /> : null}
+    </div>
+  )
+}
+
+function Phrases() {
+  const t = useTranslations('ExamWriting')
+  return (
+    <details className="rounded-xl border border-border px-4">
+      <summary className="cursor-pointer py-3 font-semibold text-brand-700 dark:text-brand-300">{t('write.phrases')}</summary>
+      <div className="space-y-4 pb-4">
+        {letterPhrases.map(({ phrases, purpose }) => (
+          <div key={purpose}>
+            <h3 className="text-sm font-semibold text-muted">{t(`phrasePurposes.${purpose}`)}</h3>
+            <dl className="mt-1 space-y-2">
+              {phrases.map(([german, english]) => (
+                <div key={german}>
+                  <dt className="font-semibold text-foreground" lang="de">{german}</dt>
+                  <dd className="text-sm text-muted" lang="en">{english}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        ))}
+      </div>
+    </details>
+  )
+}
+
+/** The seconds that are left, by the time of day: a page that slept does not stop the clock. */
+function useTimeLeft(clock: { seconds: null | number }): null | number {
+  const [left, setLeft] = useState(clock.seconds)
+  useEffect(() => {
+    const { seconds } = clock
+    if (seconds === null) return
+    const end = Date.now() + seconds * 1_000
+    const tick = () => {
+      const now = Math.max(0, Math.ceil((end - Date.now()) / 1_000))
+      setLeft(now)
+      if (now === 0) clearInterval(timer)
+    }
+    const timer = setInterval(tick, 500)
+    return () => clearInterval(timer)
+  }, [clock])
+  return left
+}
+
+/** At how many minutes left the clock says so, for whoever does not see it. */
+const TOLD = [10, 5, 1]
+/** The full minute that has just been reached: it counts as long as it takes to say it. */
+const minutesOf = (left: null | number): number => (left !== null && left % 60 > 30 ? Math.ceil(left / 60) : left !== null && left % 60 === 0 ? left / 60 : 0)
+
+/** `1:05`. */
+const clockOf = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`

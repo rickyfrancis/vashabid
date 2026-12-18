@@ -420,9 +420,9 @@ _Avoid_: attempt (that is shadowing's, and never leaves the page), audio upload,
 **Account data**:
 Everything Vashabid keeps that belongs to one account: the learner profile, vocabulary, review cards and review log,
 exercise results, done and read marks, shadowed sentences, voice samples, progress snapshots, the learner's own memory
-hooks, the exam profile and exam attempts, and the account's features. The learner can download it and it is deleted with
-the account. The feedback they sent while signed in is in the download too, but stays when the account goes, without its
-sender and the address they gave.
+hooks, the exam profile, exam attempts and letters with their grades, and the account's features. The learner can
+download it and it is deleted with the account. The feedback they sent while signed in is in the download too, but stays
+when the account goes, without its sender and the address they gave.
 _Avoid_: user data, personal data export
 
 **Ready topic**:
@@ -534,14 +534,33 @@ from beginning it to having it checked, or a practice exam on paper with the poi
 not done has no points, and then there is no overall result.
 _Avoid_: exercise result, score
 
+**Letter**:
+What a learner writes for an exam task of *Schreiben*: a **plan** (greeting, a note for each of the four points, closing) and
+the text. It has a **first version** and, after its grade, a **second version**; writing it anew begins another round.
+_Avoid_: submission (only the name of its collection), essay, exercise
+
+**Grade** (of a letter):
+What the AI's verdict on a letter comes to: a level for each **criterion** (*Aufgabenbewältigung*, *Kommunikative Gestaltung*,
+*Korrektheit*, *Wortschatz*) with passages of the letter that show it, the points our own rules give for that, and corrections.
+Until the calibration has passed it is called a **practice estimate**.
+_Avoid_: rating (of a review card), exam level (what the points come to), feedback (what people send us)
+
+**Model letter**:
+The example answer of a letter task. A learner sees it once they have written themselves.
+_Avoid_: solution, sample
+
+**Calibration**:
+Comparing the AI's grades with letters whose ratings are known, several times over. Those letters are private.
+_Avoid_: evaluation, benchmark
+
 **Right at first try**:
 How many exam items of one part the learner answered right in tasks they had never begun before. A **repetition**, the whole
 task once more or only what was wrong, never changes it. With fewer than 10 items it says "not enough yet".
 _Avoid_: score, success rate, average over several parts
 
 **Exam conditions**:
-Doing an exam task as in the exam: with a time limit that the server holds, without the meanings of words, and handed in by
-itself at the end. Everything else is practice, which has no clock.
+Doing an exam task as in the exam: with a time limit and without the meanings of words. A reading task is handed in by itself
+when the server's time is up; a letter locks at 0:00 and stays a draft until the learner hands it in. Everything else is practice, which has no clock.
 _Avoid_: exam mode, test mode
 
 **Proving passage**:

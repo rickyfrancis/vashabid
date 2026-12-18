@@ -1275,7 +1275,12 @@
     "errorLocked": "That was too many wrong passwords. Nothing was deleted. Try again in 10 minutes.",
     "errorLastAdmin": "You are the last active admin, so your account can't be deleted. Make another account an admin first.",
     "errorUnconfirmed": "Tick the box to confirm. Nothing was deleted.",
-    "errorFailed": "Your account could not be deleted. Nothing was changed. Please try again."
+    "errorFailed": "Your account could not be deleted. Nothing was changed. Please try again.",
+    "aiTitle": "AI",
+    "aiDescription": "You agreed that an AI reads your letters to grade them. For this they go to another company. You can withdraw that at any time. Grades you already have stay.",
+    "aiWithdraw": "Withdraw agreement",
+    "aiWithdrawn": "Withdrawn. Nothing is sent to an AI any more. You will be asked again before that could happen.",
+    "aiWithdrawFailed": "That did not work, so your agreement still holds. Please try again."
   },
   "AccountEmails": {
     "linkHint": "If the button doesn't work, copy this address into your browser:",
@@ -1541,6 +1546,7 @@
         "speaking": "Speaking for two: {part}",
         "shadowing": "Listen and repeat sentences",
         "reading": "Read and listen to sentences",
+        "writing": "Write a letter",
         "lesen": "Reading task: {part}"
       },
       "cards": "{count, plural, one {# card} other {# cards}} today",
@@ -1597,11 +1603,21 @@
       "voiceTitle": "Voice samples",
       "voiceIntro": "Three short recordings help us test how well a computer understands people who are learning German. Taking part is up to you.",
       "voiceLink": "Go to the recordings",
+      "writingTitle": "Writing a letter",
+      "writingIntro": "Plan, write, see how it was, and write it again.",
+      "writingNone": "There are no letter tasks here yet. Once they have been added, you can practise them here.",
+      "writingPart": "Letter or email",
+      "goOn": "Go on",
+      "writingStatus": {
+        "done": "Done",
+        "new": "Not done yet",
+        "open": "Begun"
+      },
+      "writingPoints": "{points, number} of {max, number} points",
+      "goOnLabel": "Go on: {part}",
       "readingTitle": "Reading",
       "readingIntro": "All five parts of the reading exam: practise with explanations, or against the clock.",
       "noReadingTasks": "There are no reading tasks here yet. Once they have been added, you can practise them here.",
-      "goOn": "Go on",
-      "goOnLabel": "Go on: {part}",
       "againTitle": "Do again what was wrong",
       "againItems": "{count, plural, one {# question} other {# questions}}"
     },
@@ -1754,7 +1770,7 @@
       "signIns": "each sign-in as a random number with its start and its end after 7 days, removed when you sign out or, once it has ended, when you next sign in; and how many wrong passwords in a row were entered, as five of them lock the account for 10 minutes",
       "profile": "what you told us about your learning: the languages you want explanations in, your goal, how you like to practise, your minutes a day, your German level and your learning options",
       "learning": "your vocabulary, your review cards and each answer you gave in a review, your exercise results, the grammar topics you marked as done, the sentences you marked as read, the sentences you shadowed on each day and how hard you found them if you said so, the voice samples you sent, and your progress of each day you were active",
-      "exam": "for exam practice, if it is switched on for you: your exam date, your minutes a day for it and whether signing in starts there, today's plan with what you ticked off, and, each with its day, the speaking tasks you finished, your answers to exam tasks with when you began, gave each answer and ended and what was right, and the points of practice exams you entered; nothing of what you say",
+      "exam": "for exam practice, if it is switched on for you: your exam date, your minutes a day for it and whether signing in starts there, today's plan with what you ticked off, and, each with its day, the speaking tasks you finished, your answers to exam tasks with when you began, gave each answer and ended and what was right, and the points of practice exams you entered; the letters you write for the exam with your notes, and their grades; nothing of what you say",
       "hooks": "the memory hooks you write yourself",
       "ai": "if you use features with AI: when you agreed that your texts and pictures go to an AI provider and when you withdrew that; and for each request its day, its purpose, the provider and its AI model, its size, its cost and how it ended, but never its content",
       "links": "a hash of the links we sent you by email and when they expire, until you use the link or a new one replaces it; a new address or password can end it earlier",
@@ -1786,7 +1802,7 @@
       "adminTheme": "Only in the admin area: remembers a light or dark display. Set when somebody chooses one there.",
       "adminLanguage": "Only in the admin area: remembers its language. Set when somebody chooses one there.",
       "lifetime": "Lasts {days, plural, =7 {7 days} =365 {1 year} one {# day} other {# days}}.",
-      "remain": "All but the first stay after you sign out or delete your account. You can delete them in your browser at any time. The site's pages use no other storage in your browser except its cache of files; the admin area also keeps some working data there."
+      "remain": "All but the first stay after you sign out or delete your account. You can delete them in your browser at any time. The site's pages use no other storage in your browser except its cache of files and a letter you are writing, as long as it is not saved on the site. That is kept for your account only. It goes as soon as it is saved or you delete it; otherwise it stays, also after you sign out or delete your account, until you open this site more than 30 days after you last changed it. The admin area also keeps some working data there."
     },
     "emails": {
       "title": "Emails",
@@ -1807,7 +1823,8 @@
       "hosting": "hosting, for the servers with the app, the database and the backups",
       "network": "network services, through which your requests reach the site",
       "email": "email delivery",
-      "abroad": "Hosting and network services see your IP address and may keep logs of their own. Some providers may process data outside the European Union."
+      "abroad": "Hosting and network services see your IP address and may keep logs of their own. Some providers may process data outside the European Union.",
+      "ai": "Anthropic, whose AI grades letters, if you agreed"
     },
     "rights": {
       "title": "Your rights",
@@ -1821,6 +1838,12 @@
       "settings": "With an account you can do two of these yourself at any time: in the <settings>settings</settings> you download your data as a file (JSON) and delete your account.",
       "contact": "For everything else, write to <email></email>.",
       "contactMissing": "For everything else, write to the operator, once the details are at the top of this page."
+    },
+    "ai": {
+      "title": "When an AI reads your texts",
+      "sent": "An AI can grade the letters you write for the exam. That happens only if you agreed to it. We then send your letter and the exam task to Anthropic, a company in the USA, whose AI Claude judges the letter and suggests corrections. We send not your name, your email address or your account; but whatever you write in the letter yourself is sent with it.",
+      "kept": "Anthropic says about this: the texts are stored in the USA and can be processed in countries in America, Europe, Asia and Australia. They are deleted within 30 days. If they break its rules of use, it can keep them for up to 2 years, and its safety scores for them for up to 7 years. It keeps them longer where the law requires that. They are not used to train its AI.",
+      "withdraw": "You can withdraw your agreement in the settings at any time. Nothing is sent after that. Letters and grades you already have stay in your account."
     }
   },
   "Terms": {
@@ -1859,6 +1882,220 @@
       "title": "Changes and end of the service",
       "text": "We can change the site and these terms, and we can end the service. The date at the top says when this text last changed. If you want to keep a copy of your data, download it in the <settings>settings</settings>."
     }
+  },
+  "ExamWriting": {
+    "metadataTitle": "Write a letter",
+    "metadataDescription": "A letter task of the exam.",
+    "toPractise": "Back to Practise",
+    "chooseTitle": "Write a letter",
+    "sheet": "Task sheet",
+    "wordCount": "{count, plural, one {# word} other {# words}}",
+    "start": {
+      "practice": "Plan and write",
+      "practiceHint": "With notes for each point and phrases to look up. Take as long as you like.",
+      "exam": "Write as in the exam",
+      "examHint": "Only the task and a clock: {minutes, number} minutes, without help. The time starts at once and can't be stopped."
+    },
+    "plan": {
+      "title": "1. Plan",
+      "intro": "A few words for each point are enough. The notes are not graded, and no AI reads them. Admins can read them, as they can your letters.",
+      "greeting": "Greeting",
+      "closing": "Closing"
+    },
+    "write": {
+      "title": "2. Write",
+      "titleSecond": "Your second version",
+      "introSecond": "Here is your first text. Improve it, then have it looked at again.",
+      "label": "Your letter",
+      "target": "Aim for about 80 words.",
+      "phrases": "Phrases to look up",
+      "timeLeft": "Time left",
+      "timeUp": "Time is up. Hand in what you have.",
+      "handIn": "Hand in",
+      "handingIn": "Handing in…",
+      "unchanged": "This is still your first text. Change something, then hand it in.",
+      "handInFailed": "Your letter could not be handed in. It is still here. Check your connection and try again.",
+      "timeUpNotArrived": "Time is up. Your last changes have not arrived yet. They are still here: leave this page open, it goes on trying.",
+      "minutesLeft": "{minutes, plural, one {# minute} other {# minutes}} left",
+      "timeUpRefused": "Time is up. Your last changes have not arrived yet. Do what it says above. Until then they are still here, on this page.",
+      "timeUpUnread": "Time is up. This page can hand in your letter only once it has loaded it."
+    },
+    "phrasePurposes": {
+      "open": "Begin",
+      "reason": "Say why you are writing",
+      "apologise": "Apologise",
+      "ask": "Ask for something",
+      "suggest": "Suggest something",
+      "link": "Link sentences",
+      "close": "End"
+    },
+    "keep": {
+      "saved": "Saved.",
+      "saving": "Saving…",
+      "unsaved": "Saving…",
+      "offline": "Your text can't be saved right now. You can keep writing: it is saved as soon as that works again.",
+      "signed-out": "You are not signed in any more. Sign in again in another tab, then come back here.",
+      "closed": "This letter can't be changed any more. Copy what you want to keep.",
+      "switched-off": "The exam area is switched off for your account. An admin can switch it on again.",
+      "opening": "Loading the latest version of your letter…",
+      "handed-in": "Handed in.",
+      "other-account": "Another account is signed in now. This letter belongs to the account that opened this page, so nothing of it is shown or sent. Sign in with that account in another tab, then come back here.",
+      "inBrowser": "Until then your text stays in this browser.",
+      "notInBrowser": "This browser can't keep it either: leave this page open until your text is saved, or copy it.",
+      "unreachable": "This page can't reach the site right now, so it can't load the latest version of your letter. Until then the letter can't be changed here. It tries again by itself.",
+      "not-taken": "The site can't save this text as it is. Copy it, and tell an admin if it happens again.",
+      "tryAgain": "Try again"
+    },
+    "consent": {
+      "title": "May an AI grade your letter?",
+      "what": "What is sent: your letter and the task. Not your name, email address or account. So write no real names, addresses or phone numbers in the letter.",
+      "whom": "To whom: {provider}.",
+      "why": "What for: to grade the letter and suggest corrections.",
+      "kept": {
+        "anthropic": "How long: Anthropic deletes it within 30 days, or later if the law or a breach of its rules of use requires it. It is stored in the USA and not used to train AI.",
+        "fake": "How long: nothing leaves this server. This is a test."
+      },
+      "withdraw": "You can take this back in the settings at any time. Nothing is sent after that.",
+      "more": "More in the privacy policy",
+      "agree": "Yes, have it graded by AI",
+      "decline": "No, go on without AI",
+      "failed": "That did not work. Nothing was sent. Please try again."
+    },
+    "providers": {
+      "anthropic": "Anthropic, a company in the USA with its AI Claude",
+      "fake": "Test provider"
+    },
+    "waiting": {
+      "title": "Your letter is being graded",
+      "text": "This takes a few minutes. You can leave this page: the grade will be here when you come back.",
+      "lost": "This page can't ask for the grade right now. It goes on trying.",
+      "signed-out": "You are not signed in any more. Sign in again in another tab, and the grade will appear here.",
+      "switched-off": "The exam area is switched off for your account. An admin can switch it on again.",
+      "other-account": "Another account is signed in now. Sign in with the account that opened this page in another tab, and the grade will appear here."
+    },
+    "version": {
+      "1": "First version",
+      "2": "Second version"
+    },
+    "yourText": "Your text",
+    "grade": {
+      "title": "Your grade",
+      "points": "{points, number} of {max, number} points",
+      "estimate": "Practice estimate by an AI. The exam can turn out differently.",
+      "other-topic": "The letter is not about the task. The exam then gives 0 points for everything. Read the situation again.",
+      "criteria": {
+        "task": "The task: is every point in it?",
+        "communication": "Does it work as a letter?",
+        "correctness": "Grammar and spelling",
+        "vocabulary": "Words"
+      },
+      "levels": {
+        "B1-good": "B1, clearly",
+        "B1": "B1",
+        "A2-good": "A2, clearly",
+        "A2": "A2",
+        "A1": "A1",
+        "none": "not reached"
+      },
+      "evidence": "From your letter:",
+      "arrived": "Your grade is here: {points, number} of {max, number} points."
+    },
+    "corrections": {
+      "title": "What to improve first",
+      "none": "No corrections.",
+      "yours": "You wrote:",
+      "better": "Better:",
+      "all": "Show all {count, number} corrections"
+    },
+    "failure": {
+      "title": "There is no grade",
+      "kept": "Your text is saved.",
+      "reasons": {
+        "not-available": "There is no AI here at the moment. Use the checklist and the model letter below, or ask for a grade later.",
+        "not-allowed": "AI is not switched on for your account. Use the checklist and the model letter below. An admin can switch it on.",
+        "no-consent": "You have not agreed that an AI reads your letter, so nothing was sent. Use the checklist and the model letter below, or agree here.",
+        "too-large": "This letter is too large for the AI. Make it shorter in your second version.",
+        "account-limit": "You have used all of today's AI requests. Ask for the grade tomorrow.",
+        "site-limit": "This site has used up its AI budget for the month. Ask for the grade next month, or tell an admin.",
+        "refused": "The AI did not want to grade this letter. Take out what does not belong to the task, and hand it in as your second version.",
+        "cut-off": "The AI's answer was too long and broke off. Ask for the grade again.",
+        "invalid-answer": "The AI's answer did not fit your letter, twice. We don't show you such a grade. Ask for it again.",
+        "timeout": "The AI took too long. Ask for the grade again in a few minutes.",
+        "busy": "The AI has too much to do right now. Ask for the grade again in a few minutes.",
+        "failed": "Something went wrong while grading. Ask for the grade again. If it fails again, tell an admin.",
+        "interrupted": "The server was restarted while your letter was being graded. Ask for the grade again."
+      },
+      "again": "Ask for the grade again"
+    },
+    "checklist": {
+      "title": "Check it yourself",
+      "items": {
+        "points": "All four points are in the letter, each with two sentences if possible.",
+        "frame": "There is a greeting and a closing, and both fit the reader.",
+        "address": "It says Sie or du all the way through, never both.",
+        "verb": "The verb is in second place, and at the end after weil, dass and wenn.",
+        "link": "Some sentences are linked: weil, deshalb, aber, dass.",
+        "capitals": "Nouns and the polite Sie, Ihnen, Ihr start with a capital letter.",
+        "endings": "Articles, endings and verb forms are right."
+      }
+    },
+    "second": {
+      "start": "Write the second version",
+      "hint": "The model letter comes after that.",
+      "compareTitle": "Compared with your first version",
+      "better": "{points, plural, one {# point} other {# points}} more than before",
+      "same": "The same number of points as before",
+      "worse": "{points, plural, one {# point} other {# points}} fewer than before",
+      "change": "{first, number} before, {second, number} now",
+      "firstAndGrade": "Your first version and its grade",
+      "firstOnly": "Your first version"
+    },
+    "model": {
+      "title": "Model letter",
+      "show": "Show the model letter",
+      "why": "Why it is good"
+    },
+    "anew": "Write this letter from the beginning again",
+    "problem": {
+      "failed": "That did not work. Check your connection and try again.",
+      "signed-out": "You are not signed in any more. Sign in again in another tab, then try again here.",
+      "switched-off": "The exam area is switched off for your account. An admin can switch it on again.",
+      "other-account": "Another account is signed in now. Sign in with the account that opened this page in another tab, then try again here."
+    },
+    "texts": {
+      "title": "There are two texts of this letter",
+      "intro": "The letter was changed in two places. Choose the text to go on with. You can still copy from the other one.",
+      "mine": "The text on this page",
+      "server": "The text from another window",
+      "about": "{time} · {count, plural, one {# word} other {# words}}",
+      "notes": "Notes",
+      "empty": "(no text)",
+      "choose": "Go on with this text",
+      "copy": "Copy",
+      "copied": "Copied.",
+      "copyFailed": "That did not work. Select the text and copy it yourself.",
+      "notChosen": "The other text",
+      "forget": "I don't need it any more",
+      "notHandedIn": "A text that was not handed in",
+      "notHandedInIntro": "You typed this here, but the letter had already been handed in. It is only in this browser. Copy what you want to keep: it goes when you delete it, or when you open this site more than {days, number} days after you last changed it.",
+      "notHandedInHere": "You typed this here, but the letter had already been handed in. This browser can't keep it: copy what you want to keep before you leave.",
+      "delete": "Delete this text here",
+      "keptMine": "A text from this browser that was not saved yet",
+      "savedMine": "The saved text",
+      "chooseOffline": "Go on with this text (it is saved once you are online)",
+      "offered": "Another text from this browser, not saved yet",
+      "offeredIntro": "Another page left this here before it could save it. Copy from it, or go on with it instead of the text above."
+    },
+    "tooShort": {
+      "title": "This letter is too short",
+      "text": "With so few words there is too little to look at, so it was not graded. Write at least {words, number} words, better about 80. The checklist helps you."
+    },
+    "earlier": {
+      "title": "What you wrote before",
+      "graded": "{date} · {version} · {points, number} of {max, number} points",
+      "ungraded": "{date} · {version} · no grade"
+    },
+    "retired": "This task is no longer given. You can still finish and read your letter."
   },
   "ExamItems": {
     "item": "Question {number, number}",

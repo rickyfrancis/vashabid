@@ -17,6 +17,7 @@ import { readingServiceFor } from './reading/service'
 import { speakingServiceFor } from './speaking/service'
 import { taskOfTheDay } from './speaking/turn'
 import { TodayService, type DaySource } from './today-service'
+import { writingServiceFor } from './writing/service'
 
 /** Everything a review brings, as the review page counts it. */
 const cardsIn = ({ dueCards, newCollocationCards = 0, newFormCards = 0, newWords }: ReviewPreview) => dueCards + newWords + newCollocationCards + newFormCards
@@ -59,6 +60,13 @@ async function speakingFor(session: Session, day: string, kept: DayBasis['speaki
   return task && { id: task.id, part: task.part }
 }
 
+/** The letter that is open, or else the next new one, or else the one done longest ago; `kept` stays while its task is there. */
+async function writingFor(session: Session, kept: DayBasis['writing']): Promise<DayBasis['writing']> {
+  const tasks = (await writingServiceFor(session.user).tasks()).filter(({ isRetired, status }) => !isRetired || status === 'open')
+  const task = tasks.find(({ id }) => id === kept?.id) ?? tasks[0]
+  return task ? { id: task.id } : null
+}
+
 /** Asks the site itself. */
 export const sourceFor = (session: Session): DaySource => ({
   cards: cardsUntilTheEndOf,
@@ -68,6 +76,7 @@ export const sourceFor = (session: Session): DaySource => ({
   readingBatch: batchToRead,
   shadowing: async () => (await getShadowingSentences({})).sentences.length > 0,
   speaking: (day, kept) => speakingFor(session, day, kept),
+  writing: (kept) => writingFor(session, kept),
 })
 
 export const todayServiceFor = (session: Session): TodayService =>

@@ -1,0 +1,41 @@
+# Calibrating the grades of letters
+
+Before the grades of writing practice (#140) count as more than a practice estimate, they are compared with letters whose
+ratings are known, such as the published samples of the exam's makers. Those letters belong to others: **keep their folder
+outside this repository**.
+
+```bash
+pnpm exam:calibrate <folder>                  # checks the files and says the highest possible cost; sends nothing
+pnpm exam:calibrate <folder> --yes            # grades every text three times with the model the site uses
+pnpm exam:calibrate <folder> --yes --repeat 5 --model claude-opus-5-5 --model claude-sonnet-5-5
+```
+
+It needs `AI_PROVIDER` and the provider's key as the site does ([AI](../README.md#ai)), but no database and no account. So the
+site's spending limits don't count it: the limit is the highest cost it shows before `--yes`. The texts go to the AI
+provider; send none whose writer could be recognised.
+
+## A rated text
+
+One JSON file for each text:
+
+```json
+{
+  "situation": "Sie besuchen einen Nähkurs. Nächste Woche können Sie nicht kommen. Schreiben Sie an Ihre Kursleiterin, Frau Lorenz.",
+  "points": ["Grund für Ihr Schreiben", "Wie lange Sie fehlen", "Was Sie zu Hause üben können", "Frage nach dem Material"],
+  "text": "Sehr geehrte Frau Lorenz, …",
+  "known": { "level": "A2", "points": { "task": 3, "communication": 2, "correctness": 2, "vocabulary": 2 } }
+}
+```
+
+`level` is `B1`, `A2` or `below-A2`. `points` (0 to 5 for each criterion) may be left out when only the level is known; if they
+are there, the level has to go with them.
+
+## Reading the result
+
+For each text: the known level and points, each grade next to them, and how far its grades are apart. For each model: how
+many levels are right, how far the points are off on average (with a sign: `+` is too kind), the same by criterion, the tokens
+and the cost. The points in brackets are in the order task, communication, correctness, vocabulary.
+
+A model has **passed** when every grade has the known level and no text's points are more than 2 of 20 apart. Then set
+`IS_CALIBRATED` in `src/features/exam-area/writing/grade.ts`. Change the instructions (`instructions.ts`) or the model and
+the calibration has to be done again; raise `GRADING_VERSION` with the instructions, as each grade stores it.

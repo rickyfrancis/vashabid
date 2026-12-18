@@ -28,4 +28,7 @@ export async function register() {
   const { cleanUpEveryHour } = await import('@/features/voice-samples/clean-up')
   const { voiceSampleService } = await import('@/features/voice-samples/create-service')
   cleanUpEveryHour(() => voiceSampleService().cleanUp())
+  const { keepGrading } = await import('@/features/exam-area/writing/keep-grading')
+  const { gradingRunner } = await import('@/features/exam-area/writing/runner')
+  keepGrading(() => gradingRunner().work())
 }

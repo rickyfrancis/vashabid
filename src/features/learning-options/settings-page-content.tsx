@@ -9,6 +9,7 @@ import type { LearningSetup } from './options'
 import type { ReviewCardOptions } from './review-card-options'
 
 export async function SettingsPageContent({
+  agreesToAi = false,
   batches,
   dailyNewWordLimit,
   genderImages,
@@ -17,6 +18,8 @@ export async function SettingsPageContent({
   setup,
   signedIn,
 }: {
+  /** Whether the account's texts may go to the provider of AI (#140). */
+  agreesToAi?: boolean
   batches: readonly number[]
   dailyNewWordLimit?: number
   genderImages?: boolean
@@ -50,7 +53,7 @@ export async function SettingsPageContent({
           />
         </Card>
 
-        {signedIn ? <AccountSection /> : null}
+        {signedIn ? <AccountSection agreesToAi={agreesToAi} /> : null}
       </div>
     </PageContainer>
   )
