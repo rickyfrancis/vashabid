@@ -5,14 +5,10 @@ import { useEffect, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui'
 import { SignInInNewTab } from '@/features/auth/sign-in-in-new-tab'
+import { clockOf } from './clock'
 import type { AttemptMode } from './rules'
 import type { Ending, Sending } from './use-attempt'
 
-/** `1:05`, the second that has begun counted whole. */
-export function clockOf(ms: number): string {
-  const seconds = Math.ceil(ms / 1000)
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
-}
 
 const sendingTexts = { failed: 'notSaved', saved: 'saved', saving: 'saving' } as const
 /** Why the server takes nothing at the moment. The page keeps what is on it and goes on asking; after the end, for the result. */

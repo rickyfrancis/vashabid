@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui'
-import { clockOf } from '../item-tasks/attempt-controls'
+import { clockOf } from '../item-tasks/clock'
 import { useScreenOn } from '../speaking/use-screen-on'
 import { useRecording } from './use-recording'
 
