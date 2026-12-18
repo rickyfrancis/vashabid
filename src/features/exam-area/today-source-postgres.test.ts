@@ -80,6 +80,8 @@ describe.skipIf(!process.env.DATABASE_URL)('where the plan for the day comes fro
     for (const part of [1, 3]) {
       copy.write(`tasks/frei-${part}.json`, { ...copy.read(`tasks/beispiel-sprechen-${part}.json`), key: `frei-${part}`, pool: 'practice' })
     }
+    // This one's own task of Teil 1 for practice (`frei-1`) is the only one.
+    copy.remove('tasks/beispiel-sprechen-1-praxis.json')
     await loadExamBundle(payload, readExamBundle(copy.directory))
     copy.drop()
     const { docs } = await payload.find({ collection: 'exam-tasks', pagination: false })

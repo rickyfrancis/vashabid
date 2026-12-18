@@ -36,7 +36,7 @@ const isText = (value: unknown, max: number): value is string => typeof value ==
  * Postgres stores neither a NUL character nor half of one that has two parts, as an emoji cut in the middle. Such a
  * character must not keep the whole letter from being saved, so a sign for "unknown" takes its place.
  */
-const storable = (text: string) => text.replace(/\p{Surrogate}/gu, '\uFFFD').replaceAll('\0', '\uFFFD')
+export const storable = (text: string) => text.replace(/\p{Surrogate}/gu, '\uFFFD').replaceAll('\0', '\uFFFD')
 
 /** What the browser sent, if it is a letter; nothing is cut off or tidied. */
 export function parseLetter(value: unknown): Letter | null {

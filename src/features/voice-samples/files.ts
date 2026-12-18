@@ -12,7 +12,7 @@ const orNullIfMissing = (error: unknown) => {
   throw error
 }
 
-/** The sound of the voice samples, in a folder of their own in the uploads volume. */
+/** The sound of recordings, in a folder of their own in the uploads volume: the voice samples', or speaking practice's. */
 export class VoiceSampleFiles {
   constructor(private readonly folder = path.resolve(mediaDirectory(), VOICE_SAMPLE_FOLDER)) {}
 
@@ -46,7 +46,7 @@ export class VoiceSampleFiles {
       return true
     } catch (error) {
       if (isMissing(error)) return true
-      console.error('Could not remove the file of a voice sample; it is tried again', (error as NodeJS.ErrnoException).code)
+      console.error('Could not remove the file of a recording; it is tried again', (error as NodeJS.ErrnoException).code)
       return false
     }
   }

@@ -1,42 +1,10 @@
-import type { HandInResult, RefusedWhy, SaveResult, SentLetter, WritingRequest, WritingView } from './types'
+import { askPage } from '../ask-page'
+import type { HandInResult, SaveResult, SentLetter, WritingRequest, WritingView } from './types'
 
-/** How long a request may take. After that it is broken off, so that it can be tried again. */
-const PATIENCE = 10_000
+export { Refused, whyRefused } from '../ask-page'
 
-/** The server doesn't do it for whoever asks now (`RefusedWhy`). */
-export class Refused extends Error {
-  constructor(readonly why: RefusedWhy) {
-    super(why)
-  }
-}
-
-export const whyRefused = (error: unknown): null | RefusedWhy => (error instanceof Refused ? error.why : null)
-
-/** Throws `Refused`, or anything else when there was no answer in time. */
-async function ask<T>(request: WritingRequest): Promise<T> {
-  const stop = new AbortController()
-  const timer = setTimeout(() => stop.abort(), PATIENCE)
-  try {
-    // Every page has its language first in its address.
-    const response = await fetch(`/${window.location.pathname.split('/')[1]}/exam/practise/writing/requests`, {
-      body: JSON.stringify(request),
-      headers: { 'Content-Type': 'application/json' },
-      // The last save goes on when the page is left.
-      keepalive: request.what === 'save',
-      method: 'POST',
-      redirect: 'manual',
-      signal: stop.signal,
-    })
-    // A site for members only sends everybody else to the sign-in page.
-    if (response.type === 'opaqueredirect') throw new Refused('signed-out')
-    const answer = await response.json()
-    if (response.ok) return answer
-    if (answer.refused) throw new Refused(answer.refused)
-    throw new Error(`The server answered ${response.status}`)
-  } finally {
-    clearTimeout(timer)
-  }
-}
+// The last save goes on when the page is left.
+const ask = <T,>(request: WritingRequest): Promise<T> => askPage<T>('writing/requests', request, { keep: request.what === 'save' })
 
 type View = null | WritingView
 

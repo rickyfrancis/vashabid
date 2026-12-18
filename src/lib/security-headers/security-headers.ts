@@ -33,6 +33,8 @@ const adminSources: Directives = {
 const recordingPages: readonly { media: readonly string[]; page: RegExp }[] = [
   { media: [...recordingHosts, 'blob:'], page: /^\/(?:en|bn)\/shadowing$/ },
   { media: [...recordingHosts, "'self'", 'blob:'], page: /^\/(?:en|bn)\/exam\/voice-samples$/ },
+  // An answer to a speaking task (#149): played back from this site until its transcript is confirmed.
+  { media: [...recordingHosts, "'self'", 'blob:'], page: /^\/(?:en|bn)\/exam\/practise\/speaking\/\d+\/record$/ },
 ]
 
 const recordingPage = (pathname: string) => recordingPages.find(({ page }) => page.test(pathname))

@@ -67,6 +67,7 @@ The frontend lives at [http://localhost:3000](http://localhost:3000).
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`, `EMAIL_FROM_NAME`, `SITE_URL` | Unset: no email | Unset | All seven or none; see [Email](#email) |
 | `OPERATOR_NAME`, `OPERATOR_ADDRESS`, `OPERATOR_EMAIL` | Unset: the pages say that the details are missing | Unset | All three or none; see [Legal pages](#legal-pages) |
 | `AI_PROVIDER`, `ANTHROPIC_API_KEY`, `AI_MODEL_<PURPOSE>`, `AI_DAILY_LIMIT_USD`, `AI_DAILY_REQUESTS`, `AI_MONTHLY_LIMIT_USD` | Unset: no AI; `fake` makes up answers | Unset | `anthropic` with its key (deploy secret); see [AI](#ai) |
+| `SPEECH_URL` | Unset: no recording of speaking answers; `fake` makes up transcripts | Unset | The speech service's private address; see [Speech to text](#speech-to-text) |
 
 Never point local development at your VPS database while `DATABASE_PUSH=true`. Push auto-syncs schema changes and can alter or drop columns destructively.
 
@@ -369,8 +370,7 @@ OPERATOR_EMAIL=contact@example.com
 
 ### AI
 
-Features with AI ask `src/lib/ai` for a purpose: grading, handwriting, explanation or conversation. **No feature uses it
-yet.** An admin switches AI on for each account (*Features* of the user). Without these settings the app works, and a
+Features with AI ask `src/lib/ai` for a purpose: grading, handwriting, explanation or conversation. An admin switches AI on for each account (*Features* of the user). Without these settings the app works, and a
 feature learns that AI is not available.
 
 | Variable | Value |
@@ -407,6 +407,23 @@ change them there too: the limits count with them.
    keep the tests away from the real one in `src/test/setup.ts`.
 3. Read its settings in `src/lib/ai/settings.ts` and make the adapter in `src/lib/ai/index.ts`.
 
+### Speech to text
+
+Speaking tasks of *Sprechen* Teil 1 and 2 can be answered alone (#149): each answer is recorded and written down by our
+own **speech service** in `services/speech/` (faster-whisper with a German model, on the CPU). It runs as a container beside
+the site, with no public port and no route through the tunnel; see [`services/speech/README.md`](services/speech/README.md)
+and ADR 0011.
+
+| Variable | Value |
+|---|---|
+| `SPEECH_URL` | The service's address inside the private network, such as `http://speech:8000`. `fake` makes up transcripts, for development; in production it stops the app at start. Empty: recording is not available, and the tasks for two still are |
+
+- The service loads its model once at start (a minute or two) and says so on `/health`; until then the site says that
+  transcription is not available right now. It transcribes one recording at a time and queues the rest.
+- It needs about 2 GB of memory; give its container 3 GB and 4 CPU cores. Build its image where it can download the model
+  (1.6 GB), as it runs without internet.
+- Neither the service nor the site logs what was said, nor keeps the sound there.
+
 ### Uploaded images
 
 Editors upload images in the admin (JPEG, PNG, WebP or AVIF, up to 5 MB). The database holds their description,
@@ -422,6 +439,8 @@ source and license; the files are in the folder `MEDIA_DIR` names.
 - Its folder `voice-samples` holds what learners recorded to test speech recognition with. No image address reaches it.
   The app deletes these files after 30 days, when it starts and every hour; leave them out of backups, which would keep
   them longer. One database to a folder: files the database doesn't know are removed.
+- Its folder `speaking-recordings` holds the answers to speaking tasks until their transcript is confirmed, 7 days at
+  most; the same holds for it.
 
 ### Vercel
 

@@ -72,6 +72,13 @@ export function PrivacyPageContent({ operator }: { operator: Operator | null }) 
         <p>{t('samples.kept')}</p>
       </Section>
 
+      <Section title={t('spoken.title')}>
+        <p>{t('spoken.purpose')}</p>
+        <p>{t('spoken.service')}</p>
+        <p>{t('spoken.stored')}</p>
+        <p>{t('spoken.kept')}</p>
+      </Section>
+
       <Section title={t('cookies.title')}>
         <p>{t('cookies.intro')}</p>
         <NamedPoints

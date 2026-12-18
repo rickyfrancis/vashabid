@@ -4,6 +4,7 @@ import { parseOperator } from '@/lib/operator'
 import { parsePrivateHosts } from '@/lib/private-hosts'
 import { parseMembersOnly, parseSignupSetting } from '@/lib/private-installation'
 import { parseHttpsOnly } from '@/lib/security-headers'
+import { parseSpeechSettings } from '@/lib/speech/settings'
 
 /** Runs once when the server starts. A setting that can't be followed stops the app here, with the reason in its log. */
 export async function register() {
@@ -16,6 +17,7 @@ export async function register() {
     parseOperator(process.env)
     const { warning } = parseAiSettings(process.env)
     if (warning) console.warn(warning)
+    parseSpeechSettings(process.env)
     parseSignupSetting(process.env.SIGNUP)
     parseMembersOnly(process.env.MEMBERS_ONLY)
   } catch (error) {
@@ -27,8 +29,15 @@ export async function register() {
   if (process.env.NEXT_PHASE === 'phase-production-build') return
   const { cleanUpEveryHour } = await import('@/features/voice-samples/clean-up')
   const { voiceSampleService } = await import('@/features/voice-samples/create-service')
-  cleanUpEveryHour(() => voiceSampleService().cleanUp())
+  const { cleanUpSpeaking } = await import('@/features/exam-area/speaking/practice/clean-up')
+  // Each on its own: one that fails leaves the other to run (the 7 days of spoken recordings are a promise).
+  cleanUpEveryHour(() => voiceSampleService().cleanUp(), 'the voice samples')
+  cleanUpEveryHour(() => cleanUpSpeaking(), 'the spoken recordings')
   const { keepGrading } = await import('@/features/exam-area/writing/keep-grading')
   const { gradingRunner } = await import('@/features/exam-area/writing/runner')
   keepGrading(() => gradingRunner().work())
+  const { speakingDesk } = await import('@/features/exam-area/speaking/practice/grader')
+  keepGrading(() => gradingRunner(speakingDesk).work())
+  const { transcriptionRunner } = await import('@/features/exam-area/speaking/practice/transcriber')
+  keepGrading(() => transcriptionRunner().work())
 }

@@ -13,7 +13,7 @@ import { PartHeading } from './part-heading'
 const FIRST = 5
 
 /** An explanation in English and in simple German, whatever the language of the page. */
-function Explained({ english, german }: { english: string; german: string }) {
+export function Explained({ english, german }: { english: string; german: string }) {
   return (
     <>
       <p className="leading-7" lang="en">{english}</p>

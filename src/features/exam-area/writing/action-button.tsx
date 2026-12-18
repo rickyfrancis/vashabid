@@ -7,10 +7,10 @@ import { problemOf, RequestProblem, type Problem } from './request-problem'
 import type { WritingView } from './types'
 
 /** A button that changes what is on the server and shows what it is like then. */
-export function ActionButton({ children, onAct, onView, variant }: {
+export function ActionButton<View = null | WritingView>({ children, onAct, onView, variant }: {
   children: string
-  onAct: () => Promise<null | WritingView>
-  onView: (view: null | WritingView) => void
+  onAct: () => Promise<View>
+  onView: (view: View) => void
   variant?: 'secondary'
 }) {
   const [state, setState] = useState<'busy' | 'idle' | Problem>('idle')

@@ -1,0 +1,24 @@
+# The speech service beside the site. Merge it into the site's compose file, or start it with
+#   docker compose -f services/speech/compose.yml up -d --build
+# and give the site SPEECH_URL=http://speech:8000 on the same network.
+#
+# No `ports`: only containers on the network `vashabid-speech` reach it, never the host's public address or the tunnel.
+services:
+  speech:
+    build: .
+    restart: unless-stopped
+    mem_limit: 3g
+    cpus: 4
+    networks: [vashabid-speech]
+    # Nothing is kept: the recordings are read from the request and forgotten.
+    read_only: true
+    tmpfs: [/tmp]
+    # It needs no privileges and few processes: the model's threads and one per request.
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 128
+
+networks:
+  vashabid-speech:
+    name: vashabid-speech
+    internal: true

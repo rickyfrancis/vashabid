@@ -24,7 +24,12 @@ const LONGEST_TICK_MS = 1000
  * is off whenever nothing is recorded, also when the learner leaves: out of
  * view, phones record silence or nothing, and a call takes the microphone.
  */
-export function useRecording(createRecorder: () => AttemptRecorder, onFail: (reason: MicrophoneFailure) => void) {
+export function useRecording(
+  createRecorder: () => AttemptRecorder,
+  onFail: (reason: MicrophoneFailure) => void,
+  /** Each finished recording, as it is finished. */
+  onRecorded?: (recording: Recording) => void,
+) {
   const [recorder] = useState(createRecorder)
   const [phase, setPhase] = useState<'asking' | 'idle' | 'recording'>('idle')
   const [elapsed, setElapsed] = useState(0)
@@ -105,7 +110,9 @@ export function useRecording(createRecorder: () => AttemptRecorder, onFail: (rea
         setPhase('idle')
         if (blob.size === 0) return onFail('nothing-recorded')
         count()
-        setRecording({ blob, ended, seconds: Math.round(recorded / 1000), url: URL.createObjectURL(blob) })
+        const finished = { blob, ended, seconds: Math.round(recorded / 1000), url: URL.createObjectURL(blob) }
+        setRecording(finished)
+        onRecorded?.(finished)
       },
     })
   }

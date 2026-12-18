@@ -586,6 +586,32 @@ _Avoid_: mistake (a grammar mistake is Wörter's), error, fix
 The example answer of a letter task. A learner sees it once they have written themselves.
 _Avoid_: solution, sample
 
+**Spoken answer**:
+What a learner says, alone, to an exam task of *Sprechen* Teil 1 or 2: one **recording** for each question, asked one at a
+time, then feedback once every transcript is confirmed. Answering the task anew begins another round.
+_Avoid_: attempt (of a reading task), submission, voice sample
+
+**Recording** (of a spoken answer):
+The sound of the answer to one question, or of a better sentence said again. It stays private on our server until its
+transcript is confirmed, 7 days at most.
+_Avoid_: voice sample (#133), audio file, take (the page's name for one recording in transit)
+
+**Transcript** (of a recording):
+What our **speech service** wrote of a recording, which the learner corrects beside it and confirms. Only a confirmed
+transcript is graded.
+_Avoid_: transcription (the work of the speech service), subtitles
+
+**Speech service**:
+Our own speech-to-text service, on our server beside the site; it keeps nothing. Without it, recording is not available.
+_Avoid_: STT provider, Whisper API
+
+**Grade** (of a spoken answer):
+What the AI's verdict on the confirmed transcripts comes to: a level for task completion of each step (1A and 1B, or 2A and
+2B) and for *Flüssigkeit*, *Korrektheit* and *Wortschatz*, the points our own rules give for that, grammar mistakes ("at least")
+and three **better sentences** to say again, which are not graded again. Pronunciation is not graded. Like a letter's, it is a
+**practice estimate** until calibrated.
+_Avoid_: score, rating
+
 **Calibration**:
 Comparing the AI's grades with letters whose ratings are known, several times over. Those letters are private.
 _Avoid_: evaluation, benchmark
