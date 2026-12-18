@@ -50,3 +50,14 @@ describe('the clock of a section', () => {
     expect(said()).toMatch(/১/)
   })
 })
+
+test('beside a clock the page shows already, only the question and its answer', () => {
+  render(
+    <NextIntlClientProvider locale="en" messages={enMessages}>
+      <MockClock left={7 * 60_000} section="schreiben" shown={false} />
+    </NextIntlClientProvider>,
+  )
+  expect(screen.queryByRole('timer')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'How much time is left?' }))
+  expect(screen.getByRole('status')).toHaveTextContent('7 minutes left.')
+})

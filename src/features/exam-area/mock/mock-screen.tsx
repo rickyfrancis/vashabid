@@ -19,7 +19,7 @@ import { useArrival } from '../speaking/use-arrival'
 import { LetterEditor } from '../writing/letter-editor'
 import { mockConnection } from '../writing/requests'
 import type { GradingOffer } from '../writing/types'
-import { MockClock } from './mock-clock'
+import { MockClock, useCountdown } from './mock-clock'
 import { sectionNames } from './names'
 import { mockSections, type HoerenStep } from './rules'
 import type { MockSectionView, MockTask } from './types'
@@ -246,6 +246,7 @@ function SchreibenSection({ offer, view }: { offer: GradingOffer; view: Schreibe
   const router = useRouter()
   const [choosing, setChoosing] = useState<null | number>(null)
   const [failed, setFailed] = useState(false)
+  const left = useCountdown(view.msLeft)
 
   // At the end of the time the server hands the letter in as it was saved; the page then reads the result.
   useEffect(() => {
@@ -270,6 +271,7 @@ function SchreibenSection({ offer, view }: { offer: GradingOffer; view: Schreibe
     const task = view.tasks.find(({ id }) => id === view.letterTask) ?? view.tasks[0]
     return (
       <div className="space-y-4">
+        <MockClock left={left} section="schreiben" shown={false} />
         <Card className="space-y-2 p-4">
           <p className="font-semibold text-foreground" lang="de">{task.situation}</p>
           <ul className="list-disc pl-5" lang="de">{task.points.map((point) => <li key={point}>{point}</li>)}</ul>
@@ -291,7 +293,7 @@ function SchreibenSection({ offer, view }: { offer: GradingOffer; view: Schreibe
   return (
     <div className="space-y-4">
       <div className="sticky top-0 z-20 flex justify-end bg-background py-2">
-        <MockClock left={view.msLeft} section="schreiben" />
+        <MockClock left={left} section="schreiben" />
       </div>
       <p className="font-semibold text-foreground">{t('chooseHint')}</p>
       {view.tasks.map((task, index) => (

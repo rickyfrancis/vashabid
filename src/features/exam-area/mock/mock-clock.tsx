@@ -2,7 +2,7 @@
 
 import { Clock } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { Button } from '@/components/ui'
 import { clockOf } from '../item-tasks/clock'
@@ -16,7 +16,12 @@ const TOLD = [5, 1]
  * The clock of a section of a mock exam (#151). It is in sight all the time; a screen reader hears it when the learner
  * asks, and by itself when 5 minutes and 1 minute are left, never every second.
  */
-export function MockClock({ left, section }: { left: number; section: MockSection }) {
+export function MockClock({ left, section, shown = true }: {
+  left: number
+  section: MockSection
+  /** False where the page shows the time already, as the letter editor does: then only the question and its answer. */
+  shown?: boolean
+}) {
   const t = useTranslations('ExamMock')
   const [said, setSaid] = useState('')
   const [before, setBefore] = useState(left)
@@ -29,7 +34,7 @@ export function MockClock({ left, section }: { left: number; section: MockSectio
 
   return (
     <div className="flex items-center gap-2">
-      <div aria-label={t('timeLeftIn', { section: sectionNames[section] })} className="rounded-lg border border-border-strong bg-surface px-2 text-2xl font-semibold tabular-nums text-foreground" role="timer">
+      <div aria-label={t('timeLeftIn', { section: sectionNames[section] })} hidden={!shown} className="rounded-lg border border-border-strong bg-surface px-2 text-2xl font-semibold tabular-nums text-foreground" role="timer">
         {clockOf(left)}
       </div>
       <Button aria-label={t('askTime')} onClick={() => setSaid(minutes > 0 ? t('minutesLeft', { minutes }) : t('lessThanAMinute'))} size="md" variant="ghost">
@@ -39,3 +44,15 @@ export function MockClock({ left, section }: { left: number; section: MockSectio
     </div>
   )
 }
+
+/** The time left of a section, counted down here from what the server said when the page was made. */
+export function useCountdown(msLeft: number): number {
+  const [startedAt] = useState(() => Date.now())
+  const [now, setNow] = useState(startedAt)
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [])
+  return Math.max(0, msLeft - (now - startedAt))
+}
+
