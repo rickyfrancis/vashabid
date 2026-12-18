@@ -86,7 +86,11 @@ test.describe('the headers', () => {
           permissions: 'camera=(), geolocation=(), microphone=(self)',
           policy: SITE_POLICY.replace(/media-src [^;]+/, `media-src ${media}`),
         }
-        expect({ page, ...securityHeaders(answer) }).toEqual({ page, ...withPolicy(SITE_POLICY), ...recording, referrer })
+        // These play the site's own audio of a listening task, loaded whole first, without the microphone (#146).
+        const listening = /^exam\/practise\/(?:listening\/|dictation)/.test(page) && {
+          policy: SITE_POLICY.replace(/media-src [^;]+/, "media-src https://upload.wikimedia.org https://tatoeba.org 'self' blob:"),
+        }
+        expect({ page, ...securityHeaders(answer) }).toEqual({ page, ...withPolicy(SITE_POLICY), ...recording, ...listening, referrer })
       }
     }
   })

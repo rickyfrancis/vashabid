@@ -5,6 +5,9 @@ import { basename, dirname } from 'node:path'
 const EXAMPLES: Record<string, string> = {
   'batches/[batch]': 'batches/1',
   'batches/[batch]/reading': 'batches/1/reading',
+  'exam/practise/dictation/[task]': 'exam/practise/dictation/1',
+  'exam/practise/listening/[task]': 'exam/practise/listening/1',
+  'exam/practise/listening/attempt/[attempt]': 'exam/practise/listening/attempt/1',
   'exam/practise/reading/[task]': 'exam/practise/reading/1',
   'exam/practise/reading/attempt/[attempt]': 'exam/practise/reading/attempt/1',
   'exam/practise/writing/[task]': 'exam/practise/writing/1',
