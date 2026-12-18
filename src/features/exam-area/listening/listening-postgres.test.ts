@@ -22,7 +22,6 @@ describe.skipIf(!process.env.DATABASE_URL)('listening practice (real Postgres)',
   let service: ListeningService
   let listeningServiceFor: typeof import('./service').listeningServiceFor
   let learnerId: number
-  const learnerOf = (_: ListeningService) => ({ id: learnerId })
   let other: ListeningService
   let ids: Record<string, number>
   let media: string
@@ -144,15 +143,15 @@ describe.skipIf(!process.env.DATABASE_URL)('listening practice (real Postgres)',
   })
 
   test('the audio is that of the transcript: a task changed since has none, a copy with the same transcript has it', async () => {
-    const { createdAt: _c, importKey: _k, updatedAt: _u, ...original } = await payload.findByID({ collection: 'exam-tasks', id: ids['beispiel-hoeren-4'], overrideAccess: true })
-    // As an editor would make it: the same, without the ids of the stored one.
-    const withoutIds = JSON.parse(JSON.stringify(original), (key, value) => (key === 'id' ? undefined : value))
+    const original = await payload.findByID({ collection: 'exam-tasks', id: ids['beispiel-hoeren-4'], overrideAccess: true })
+    // As an editor would make it: the same, without what only the stored one has.
+    const withoutIds = JSON.parse(JSON.stringify(original), (key, value) => (['createdAt', 'id', 'importKey', 'updatedAt'].includes(key) ? undefined : value))
     const copy = await payload.create({ collection: 'exam-tasks', data: { ...withoutIds, pool: 'practice' }, overrideAccess: true })
     const changed = await payload.findByID({ collection: 'exam-tasks', id: ids['beispiel-hoeren-3'], overrideAccess: true })
     const turns = changed.transcript!.turns!.map((turn, index) => (index === 0 ? { ...turn, text: `${turn.text} Noch etwas.` } : turn))
     await payload.update({ collection: 'exam-tasks', data: { transcript: { ...changed.transcript, turns } }, id: ids['beispiel-hoeren-3'], overrideAccess: true })
     try {
-      const fresh = listeningServiceFor(learnerOf(service), async () => payload)
+      const fresh = listeningServiceFor({ id: learnerId }, async () => payload)
       const offered = (await fresh.items.overview(now)).tasks.map(({ id }) => id)
       expect(offered).toContain(copy.id)
       expect(offered).not.toContain(ids['beispiel-hoeren-3'])
