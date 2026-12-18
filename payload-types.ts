@@ -323,6 +323,30 @@ export interface LearnerProfile {
    */
   dailyNewFormCardLimit?: number | null;
   /**
+   * With the exam area (#147): new phrase cards a day; each takes one slot of the daily new-word limit.
+   */
+  dailyNewPhraseCardLimit?: number | null;
+  /**
+   * The purposes whose exam phrases the learner does not want as phrase cards.
+   */
+  phrasePurposesOff?:
+    | (
+        | 'open-letter'
+        | 'close-letter'
+        | 'complain'
+        | 'apologise'
+        | 'ask-information'
+        | 'ask-back'
+        | 'appointment'
+        | 'suggest'
+        | 'agree'
+        | 'disagree'
+        | 'refuse'
+        | 'give-reason'
+        | 'describe-photo'
+      )[]
+    | null;
+  /**
    * Set once, when onboarding is first completed. Later preference edits do not move it.
    */
   onboardingCompletedAt?: string | null;
@@ -4484,6 +4508,8 @@ export interface LearnerProfilesSelect<T extends boolean = true> {
   genderImages?: T;
   formCards?: T;
   dailyNewFormCardLimit?: T;
+  dailyNewPhraseCardLimit?: T;
+  phrasePurposesOff?: T;
   onboardingCompletedAt?: T;
   updatedAt?: T;
   createdAt?: T;

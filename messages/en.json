@@ -817,7 +817,12 @@
     "option_formCards": "Form cards",
     "option_formCards_description": "Cards that ask you to type forms. For a verb that changes in the present, such as fahren (du fährst, er fährt): the du and the er/sie/es form, once the verb has come into your review. And for each case and gender: the article and noun after a preposition, such as mit der Frau, and after that the ending of an adjective, such as mit einer guten Frau, each time with other words from your vocabulary. New ones take at most half of your daily new words, together with new collocation cards.",
     "dailyNewFormCardLimitLabel": "New form cards a day",
-    "dailyNewFormCardLimitDescription": "At most this many new form cards a day; with new collocation cards, at most half of your daily new words. Each counts as one of your daily new words."
+    "dailyNewFormCardLimitDescription": "At most this many new form cards a day; with new collocation cards, at most half of your daily new words. Each counts as one of your daily new words.",
+    "phraseCardsLegend": "Phrase cards",
+    "phraseCardsDescription": "Phrases for letters and conversations in the exam, learnt as cards in your review: the English first, then the German.",
+    "dailyNewPhraseCardLimitLabel": "New phrase cards a day",
+    "dailyNewPhraseCardLimitDescription": "From 1 to 50. Each new phrase card takes one of your daily new words, and together with collocation and form cards they take at most half of them.",
+    "phrasePurposesLabel": "Phrases for"
   },
   "PlacementTest": {
     "open": "Not sure? Take a short test",

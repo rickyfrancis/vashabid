@@ -16,6 +16,8 @@ const settingsSchema = learningSetupSchema.extend({
   dailyNewWordLimit: dailyNewWordLimitSchema.optional(),
   genderImages: z.boolean().optional(),
   reviewCards: reviewCardOptionsInputSchema.optional(),
+  /** Phrase cards (#147), only from an account with the exam area. */
+  examCards: z.object({ dailyNewPhraseCardLimit: z.number().int(), phrasePurposesOff: z.array(z.string()) }).optional(),
 })
 
 export interface LearningOptionsProfilesPort {
@@ -26,7 +28,9 @@ export interface LearningOptionsProfilesPort {
   updateLearningOptions(
     id: number | string,
     data: Partial<ReviewCardOptionsInput> & {
+      dailyNewPhraseCardLimit?: number
       dailyNewWordLimit?: number
+      phrasePurposesOff?: string[]
       genderImages?: boolean
       learningOptions: LearningSetup['options']
       startingBatch: number
@@ -59,7 +63,7 @@ export class LearningOptionsService {
     const parsed = settingsSchema.safeParse(input)
     if (!parsed.success) return { kind: 'invalid' }
 
-    const { dailyNewWordLimit, genderImages, reviewCards, ...setup } = parsed.data
+    const { dailyNewWordLimit, examCards, genderImages, reviewCards, ...setup } = parsed.data
     if (actor?.user) {
       const profile = await this.profiles.findByUser(actor.userId, { user: actor.user })
       if (profile) {
@@ -70,6 +74,7 @@ export class LearningOptionsService {
             ...(genderImages === undefined ? {} : { genderImages }),
             // A cap left out (its field disabled) keeps the stored one.
             ...(reviewCards === undefined ? {} : reviewCards),
+            ...(examCards === undefined ? {} : examCards),
             learningOptions: setup.options,
             startingBatch: setup.batch,
           },

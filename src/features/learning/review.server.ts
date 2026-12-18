@@ -1,14 +1,17 @@
 import 'server-only'
 
 import { getSession } from '@/features/auth/session.server'
+import type { Session } from '@/features/auth/types'
 import { getLearningSetup } from '@/features/learning-options/learning-setup.server'
 import { DEFAULT_DAILY_NEW_WORD_LIMIT } from '@/features/learning-options/options'
-import { defaultReviewCardOptions } from '@/features/learning-options/review-card-options'
+import { hasFeature } from '@/features/account-features/features'
+import { defaultExamCardOptions, defaultReviewCardOptions, type ReviewCardOptions } from '@/features/learning-options/review-card-options'
 import { PayloadMemoryHooks } from '@/features/memory-hooks/repository'
 import { MemoryHookService } from '@/features/memory-hooks/service'
 import { HiddenWordRepository } from '@/features/words/sentence-word-repository'
 import { PayloadCollocationPairs } from './collocation-repository'
 import { PayloadSharedSentences } from './shared-sentences-repository'
+import { PayloadExamCardContent, PayloadExamPhrases } from './phrase-cards-repository'
 import { PayloadPresentForms } from './form-cards-repository'
 import { PayloadPatternAdjectives, PayloadPatternNouns } from './patterns-repository'
 import { createFsrsScheduler } from './fsrs-scheduler'
@@ -22,6 +25,12 @@ import type { SchedulerProvider } from './scheduler'
 import type { LearnerContext } from './types'
 
 let scheduler: Promise<SchedulerProvider> | undefined
+
+/** The learner's review card options; phrase and mistake cards (#147) only for an account with the exam area. */
+function reviewCardsOf(session: Session): ReviewCardOptions {
+  const { exam, ...options } = session.profile?.reviewCards ?? defaultReviewCardOptions
+  return hasFeature(session.user, 'exam') ? { ...options, exam: exam ?? defaultExamCardOptions } : options
+}
 
 /** The FSRS provider, made once per server process. */
 export function fsrs(): Promise<SchedulerProvider> {
@@ -61,10 +70,11 @@ export async function reviewForSession(): Promise<{
       id: user.id,
       kind: 'learner',
       options: setup.options,
-      review: session.profile?.reviewCards ?? defaultReviewCardOptions,
+      review: reviewCardsOf(session),
     },
     service: new ReviewService(engine, new PayloadReviewContent(), undefined, {
       collocations,
+      examCards: new PayloadExamCardContent(),
       hiddenWords: new HiddenWordRepository(),
       memoryHooks: new MemoryHookService(new PayloadMemoryHooks(user)),
       sentences: new PayloadSharedSentences(),

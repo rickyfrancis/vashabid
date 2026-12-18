@@ -6,7 +6,8 @@ import { headers } from 'next/headers'
 import { getSession } from '@/features/auth/session.server'
 import { writeLearningSetupCookie } from './learning-setup.server'
 import { learningSetupFromForm } from './options'
-import { formCardOptionsFromForm, reviewCardOptionsFromForm } from './review-card-options'
+import { hasFeature } from '@/features/account-features/features'
+import { examCardOptionsFromForm, formCardOptionsFromForm, reviewCardOptionsFromForm } from './review-card-options'
 import { LearningOptionsService } from './service'
 import type { LearningOptionsFormState } from './types'
 
@@ -25,7 +26,10 @@ export async function saveLearningOptions(
   // A learner's review card options (#88, #93); an invalid daily limit fails the save.
   const reviewCards = session ? reviewCardOptionsFromForm(formData) : undefined
   const formCards = session ? formCardOptionsFromForm(formData) : undefined
+  // Phrase cards (#147): their fields are there only for an account with the exam area.
+  const examCards = session && hasFeature(session.user, 'exam') ? examCardOptionsFromForm(formData) : undefined
   if (session && !(reviewCards && formCards)) return { status: 'invalid' }
+  if (session && hasFeature(session.user, 'exam') && !examCards) return { status: 'invalid' }
   const result = await new LearningOptionsService().save(
     setup && typeof limit === 'string' && session
       ? {
@@ -33,6 +37,7 @@ export async function saveLearningOptions(
           dailyNewWordLimit: /^\d+$/.test(limit) ? Number(limit) : limit,
           genderImages: formData.get('genderImages') === 'on',
           reviewCards: { ...reviewCards, ...formCards },
+          ...(examCards ? { examCards } : {}),
         }
       : setup,
     session
