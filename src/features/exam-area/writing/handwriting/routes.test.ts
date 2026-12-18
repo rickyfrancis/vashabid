@@ -1,0 +1,88 @@
+// @vitest-environment node
+import { beforeEach, expect, test, vi } from 'vitest'
+
+import { answerPhoto, MAX_PHOTOS_PER_HOUR, receivePhoto } from './routes'
+
+const { getSession, service, writingServiceFor } = vi.hoisted(() => {
+  const service = { addPhoto: vi.fn(), photo: vi.fn() }
+  return { getSession: vi.fn(), service, writingServiceFor: vi.fn(() => service) }
+})
+vi.mock('@/features/auth/session.server', () => ({ getSession }))
+vi.mock('../service', () => ({ writingServiceFor }))
+
+const user = { accountStatus: 'active', features: ['exam'], id: 7, role: 'learner', uiLocale: 'en' }
+const ADDRESS = 'http://localhost/en/exam/practise/writing'
+const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4])
+
+const upload = (bytes = JPEG, facts: Record<string, string> = {}, type = 'application/octet-stream') =>
+  receivePhoto(
+    new Request(`${ADDRESS}/photos?${new URLSearchParams({ letter: '3', size: String(bytes.length), take: 't-1', ...facts })}`, {
+      body: new Uint8Array(bytes),
+      headers: { 'content-type': type },
+      method: 'POST',
+    }),
+  )
+const as = (id: number, features = ['exam']) => getSession.mockResolvedValue({ profile: null, user: { ...user, features, id } })
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  as(7)
+})
+
+test('takes a photo with its facts in the address, for the signed-in learner, privately', async () => {
+  service.addPhoto.mockResolvedValue({ id: 5, kind: 'added' })
+  const answer = await upload()
+  expect([answer.status, await answer.json(), answer.headers.get('cache-control')]).toEqual([201, { id: 5, kind: 'added' }, 'private, no-store'])
+  expect(service.addPhoto).toHaveBeenCalledWith({ bytes: expect.any(Buffer), letter: 3, take: 't-1' })
+  expect(writingServiceFor).toHaveBeenCalledWith(expect.objectContaining({ id: 7 }))
+})
+
+test('takes nothing else, nothing too large, no half photo, and says plainly why not', async () => {
+  expect((await upload(JPEG, {}, 'multipart/form-data')).status).toBe(415)
+  expect((await upload(JPEG, { size: String(11_000_000) })).status).toBe(413)
+  expect((await upload(JPEG, { size: '3' })).status).toBe(400)
+  expect((await upload(JPEG, { letter: 'x' })).status).toBe(400)
+  service.addPhoto.mockResolvedValue({ kind: 'refused', reason: 'heic' })
+  const heic = await upload()
+  expect([heic.status, await heic.json()]).toEqual([415, { kind: 'refused', reason: 'heic' }])
+  service.addPhoto.mockResolvedValue({ kind: 'refused', reason: 'full' })
+  expect((await upload()).status).toBe(409)
+  as(7, [])
+  expect((await upload()).status).toBe(404)
+  getSession.mockResolvedValue(null)
+  expect((await upload()).status).toBe(404)
+  expect(service.addPhoto).toHaveBeenCalledTimes(2)
+})
+
+test('one photo of an account at a time, and at most so many an hour', async () => {
+  let done = () => {}
+  service.addPhoto.mockReturnValueOnce(new Promise((resolve) => (done = () => resolve({ id: 5, kind: 'added' }))))
+  const first = upload()
+  await vi.waitFor(() => expect(service.addPhoto).toHaveBeenCalled())
+  expect((await upload()).status).toBe(429)
+  done()
+  expect((await first).status).toBe(201)
+
+  as(70)
+  service.addPhoto.mockResolvedValue({ id: 5, kind: 'added' })
+  for (let sent = 0; sent < MAX_PHOTOS_PER_HOUR; sent += 1) expect((await upload()).status).toBe(201)
+  const refused = await upload()
+  expect([refused.status, await refused.json()]).toEqual([429, { kind: 'refused', reason: 'too-many' }])
+  as(71)
+  expect((await upload()).status).toBe(201)
+})
+
+test('shows a photo only to its learner, with a text that says it is private', async () => {
+  service.photo.mockResolvedValue(JPEG)
+  const shown = await answerPhoto('4')
+  expect([shown.status, shown.headers.get('content-type'), shown.headers.get('cache-control')]).toEqual([200, 'image/jpeg', 'private, no-store'])
+  expect(Buffer.from(await shown.arrayBuffer())).toEqual(JPEG)
+  expect(service.photo).toHaveBeenCalledWith(4)
+  service.photo.mockResolvedValue(null)
+  expect((await answerPhoto('4')).status).toBe(404)
+  expect((await answerPhoto('x')).status).toBe(404)
+  as(7, [])
+  expect((await answerPhoto('4')).status).toBe(404)
+  getSession.mockResolvedValue(null)
+  expect((await answerPhoto('4')).status).toBe(404)
+})

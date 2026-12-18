@@ -16,6 +16,11 @@ const answers: Answers = {
     if (!hasFeature(user, 'ai')) return { kind: 'failed' }
     return { kind: (await ai().giveConsent(user, provider)).kind === 'agreed' ? 'agreed' : 'failed' }
   },
+  /** The letter is written by hand from now on (#157). */
+  'by-hand': async (service, { letter, task }) => {
+    await service.writeByHand(letter)
+    return service.open(task)
+  },
   begin: async (service, { mode, task }) => {
     await service.begin(task, mode)
     return service.open(task)
@@ -37,6 +42,10 @@ const answers: Answers = {
   },
   // While a grade is on its way, this is the page asking for it (#147).
   read: (service, { task }) => service.open(task, { whileGrading: 'skip-practice' }),
+  'remove-photo': async (service, { photo, task }) => {
+    await service.removePhoto(photo)
+    return service.open(task)
+  },
   save: (service, { sent }) => service.save(sent),
   'take-back': async (service, { correction, letter, task }) => {
     await service.takeBack(letter, correction)

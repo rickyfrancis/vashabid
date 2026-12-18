@@ -120,6 +120,8 @@ export type WritingRequest = { account: number } & (
   | { correction: number; letter: number; task: number; topic: null | number; what: 'practise' }
   | { correction: number; letter: number; task: number; what: 'take-back' }
   | { mode: string; task: number; what: 'begin' }
+  | { letter: number; task: number; what: 'by-hand' }
+  | { photo: number; task: number; what: 'remove-photo' }
   | { provider: string; what: 'agree' }
   | { sent: SentLetter; task: number; what: 'hand-in' }
   | { sent: SentLetter; what: 'save' }

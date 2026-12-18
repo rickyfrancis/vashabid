@@ -23,3 +23,6 @@ export const practiseCorrection = (account: number, task: number, letter: number
   ask<View>({ account, correction, letter, task, topic, what: 'practise' })
 export const takeBackCorrection = (account: number, task: number, letter: number, correction: number) =>
   ask<View>({ account, correction, letter, task, what: 'take-back' })
+/** The letter is written by hand from now on (#157). */
+export const writeByHand = (account: number, task: number, letter: number) => ask<View>({ account, letter, task, what: 'by-hand' })
+export const removePhoto = (account: number, task: number, photo: number) => ask<View>({ account, photo, task, what: 'remove-photo' })
