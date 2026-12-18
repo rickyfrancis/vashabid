@@ -1681,6 +1681,7 @@
       "unofficial": "The levels follow the official points table. Only the real exam counts.",
       "firstTryTitle": "Reading: right at first try",
       "firstTryIntro": "Only tasks you had never seen before count, so the number is honest. A repetition changes nothing here.",
+      "listeningFirstTryTitle": "Listening: right at first try",
       "firstTry": "{right, number} of {total, number} right",
       "notEnough": "not enough yet"
     }
