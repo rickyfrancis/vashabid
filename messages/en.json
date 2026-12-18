@@ -3162,5 +3162,13 @@
     "open": "Open the exam area",
     "why": "You get this email because you switched it on in the exam settings.",
     "stop": "Stop the weekly email"
+  },
+  "WeeklyEmailStop": {
+    "title": "Weekly email",
+    "description": "Stop the weekly email about your exam practice.",
+    "intro": "You get a weekly email about your exam practice. You can stop it here, without signing in.",
+    "stop": "Stop the weekly email",
+    "stopped": "The weekly email is off. You can switch it on again in the exam settings.",
+    "deadLink": "This link does not work. You can switch the weekly email off in the exam settings."
   }
 }

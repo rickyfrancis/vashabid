@@ -6,7 +6,7 @@ import { SESSION_ENDED } from './session-ended'
 
 /** The pages a visitor needs to become a member or to know who runs the site. Every other address is closed. */
 const OPEN_PAGES = new RegExp(
-  `^/(?:${locales.join('|')})/(?:confirm-address|forgot-password|invitation|legal-notice|login|privacy|reset-password|terms)/?$`,
+  `^/(?:${locales.join('|')})/(?:confirm-address|forgot-password|invitation|legal-notice|login|privacy|reset-password|terms|weekly-email)/?$`,
 )
 
 /**

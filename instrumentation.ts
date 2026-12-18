@@ -50,4 +50,7 @@ export async function register() {
   // The partner's turns of conversations with the AI (#155) that a server left waiting, or whose lease ran out.
   const { partnerRunner } = await import('@/features/exam-area/speaking/conversation/partner')
   keepGrading(() => partnerRunner().work())
+  // The weekly email (#161): every hour, it sends what is due; the database keeps it to one a week per account.
+  const { sendWeeklyEmailsEveryHour } = await import('@/features/exam-area/weekly/weekly-emails')
+  sendWeeklyEmailsEveryHour()
 }
