@@ -112,6 +112,12 @@ export const ExamProfiles: CollectionConfig = {
       admin: { date: { pickerAppearance: 'dayOnly' }, description: 'The day the learner last skipped a suggested mock exam (#161).' },
       label: 'Mock exam skipped on',
     },
+    {
+      name: 'dayPhrases',
+      type: 'json',
+      admin: { description: 'The exam phrases the learner chose to read before the exam (#161), by id; empty until they choose.' },
+      label: 'Phrases for the exam day',
+    },
     { name: 'ticked', type: 'json', admin: { description: 'What was ticked off that day; false where the tick was taken back.' }, label: 'Ticked off' },
   ],
   hooks: {
