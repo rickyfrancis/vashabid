@@ -85,13 +85,28 @@ export class PlacementTestService {
 
     for (const sameType of [true, false]) {
       for (const word of words) {
-        for (const limit of nearest) {
-          const others = await this.words.findNear(word, { limit, sameType })
-          const question = placementQuestion(word, others, this.random)
-          if (question) return question
-        }
+        const question = await questionNear(this.words, word, { sameType }, this.random)
+        if (question) return question
       }
     }
     return null
   }
+}
+
+/**
+ * A question about one word, with wrong options from the words nearest in
+ * rank: first those most like it, then more. Null when they are too few. The
+ * quick check of the exam words (#145) asks with two wrong options.
+ */
+export async function questionNear(
+  words: Pick<PlacementWordsPort, 'findNear'>,
+  word: PlacementWord,
+  { sameType, wrongOptions }: { sameType: boolean; wrongOptions?: number },
+  random: () => number,
+): Promise<PlacementQuestion | null> {
+  for (const limit of nearest) {
+    const question = placementQuestion(word, await words.findNear(word, { limit, sameType }), random, wrongOptions)
+    if (question) return question
+  }
+  return null
 }

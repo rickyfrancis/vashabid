@@ -75,20 +75,22 @@ export function shuffled<Item>(items: readonly Item[], random: () => number): It
 
 /**
  * The question for a word, with wrong options from the words given. Null when
- * fewer than three of them differ in meaning from the word and each other.
+ * fewer of them than `wrongOptions` (three in the placement test) differ in
+ * meaning from the word and each other.
  */
 export function placementQuestion(
   word: PlacementWord,
   others: readonly PlacementWord[],
   random: () => number,
+  wrongOptions = WRONG_OPTIONS,
 ): PlacementQuestion | null {
   const chosen = [word]
   for (const other of shuffled(others, random)) {
     if (chosen.some((taken) => sharesMeaning(taken, other))) continue
     chosen.push(other)
-    if (chosen.length > WRONG_OPTIONS) break
+    if (chosen.length > wrongOptions) break
   }
-  if (chosen.length <= WRONG_OPTIONS) return null
+  if (chosen.length <= wrongOptions) return null
 
   return {
     headword: word.headword,
