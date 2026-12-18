@@ -7,7 +7,12 @@ const { keepGrading } = vi.hoisted(() => ({ keepGrading: vi.fn() }))
 vi.mock('@/features/exam-area/writing/keep-grading', () => ({ keepGrading }))
 // Both load Payload, which these tests have no settings for.
 vi.mock('@/features/exam-area/writing/runner', () => ({ gradingRunner: vi.fn() }))
-vi.mock('@/features/voice-samples/clean-up', () => ({ cleanUpEveryHour: vi.fn() }))
+const { cleanUpEveryHour } = vi.hoisted(() => ({ cleanUpEveryHour: vi.fn() }))
+vi.mock('@/features/voice-samples/clean-up', () => ({ cleanUpEveryHour }))
+vi.mock('@/features/exam-area/speaking/practice/clean-up', () => ({ cleanUpSpeaking: vi.fn() }))
+// Speaking's grading desk and transcriber load Payload too: slow to load cold, while many tests run at once.
+vi.mock('@/features/exam-area/speaking/practice/grader', () => ({ speakingDesk: {} }))
+vi.mock('@/features/exam-area/speaking/practice/transcriber', () => ({ transcriptionRunner: vi.fn() }))
 vi.mock('@/features/voice-samples/create-service', () => ({ voiceSampleService: vi.fn() }))
 
 const key = 'sk-ant-test-4711'
@@ -32,16 +37,24 @@ describe('the AI settings at start', () => {
   })
 
   test.each([
-    ['a server that starts', 'nodejs', 'phase-production-server', 1],
+    // Letters, spoken answers (#149) and their recordings to write down.
+    ['a server that starts', 'nodejs', 'phase-production-server', 3],
     ['a build, which has no database', 'nodejs', 'phase-production-build', 0],
     ['any other runtime', 'edge', 'phase-production-server', 0],
-  ])('letters that wait for a grade are looked for by %s: %s, %s (#140)', async (_who, runtime, phase, times) => {
+  ])('work that waits in the background is looked for by %s: %s, %s (#140, #149)', async (_who, runtime, phase, times) => {
     keepGrading.mockReset()
     vi.stubEnv('NEXT_RUNTIME', runtime)
     vi.stubEnv('NEXT_PHASE', phase)
     await register()
 
     expect(keepGrading).toHaveBeenCalledTimes(times)
+  })
+
+  test('the voice samples and the spoken recordings are cleaned up each on their own: one that fails stops not the other (fix 1 of #149)', async () => {
+    cleanUpEveryHour.mockReset()
+    vi.stubEnv('NEXT_PHASE', 'phase-production-server')
+    await register()
+    expect(cleanUpEveryHour.mock.calls.map(([, what]) => what)).toEqual(['the voice samples', 'the spoken recordings'])
   })
 
   test('warn once, and do not stop the app, when the key is missing', async () => {

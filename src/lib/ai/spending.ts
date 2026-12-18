@@ -13,6 +13,7 @@ interface Planned {
   model: string
   provider: string
   purpose: Purpose
+  work?: string
 }
 
 /** The rows of one request: the account's usage, and the installation's spending, which says nothing of the account. */
@@ -41,7 +42,7 @@ export class Spending {
     private readonly now: () => number,
   ) {}
 
-  async reserve(payload: Payload, { account, maxCostUsd, model, provider, purpose }: Planned): Promise<'account-limit' | 'site-limit' | Reservation> {
+  async reserve(payload: Payload, { account, maxCostUsd, model, provider, purpose, work }: Planned): Promise<'account-limit' | 'site-limit' | Reservation> {
     const now = this.now()
     const day = new Date(now).toISOString().slice(0, 10)
     const month = day.slice(0, 7)
@@ -86,6 +87,7 @@ export class Spending {
           outputTokens: 0,
           provider,
           purpose,
+          work: work ?? null,
         },
         overrideAccess: true,
         req,

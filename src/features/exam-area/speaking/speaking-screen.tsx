@@ -1,7 +1,7 @@
 'use client'
 
 import { ArrowLeftRight, ChevronLeft, ChevronRight, Pause, Play, X } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useEffect, useId, useState, type MouseEvent } from 'react'
 
 import { Button, buttonStyles, Card, Input } from '@/components/ui'
@@ -33,6 +33,8 @@ type Kept = 'failed' | 'saved' | 'saving' | 'signed-out'
 /** One speaking task for two people at one device (#136). Their names and what they say stay here. */
 export function SpeakingScreen({ mock, nextTaskId, task }: { mock?: InMock; nextTaskId: null | number; task: SpeakingTaskView }) {
   const t = useTranslations('ExamSpeaking')
+  const alone = useTranslations('ExamSpeakingPractice')
+  const locale = useLocale()
   const [names, setNames] = useState<Names>(mock?.names ?? { A: '', B: '' })
   const [kept, setKept] = useState<Kept>('saving')
   const [isAgain, setIsAgain] = useState(false)
@@ -71,6 +73,13 @@ export function SpeakingScreen({ mock, nextTaskId, task }: { mock?: InMock; next
 
       {!run ? (
         <Setup arrives={isAgain} names={names} onBegin={begin} onNames={setNames} onSwap={swap} together={task.part === 'sprechen-3'} />
+      ) : null}
+
+      {!run && !mock && task.part !== 'sprechen-3' ? (
+        // A plain link: the browser loads that page and with it its leave to use the microphone.
+        <a className="block text-center font-semibold text-brand-800 underline underline-offset-4 dark:text-brand-200" href={`/${locale}/exam/practise/speaking/${task.id}/record`}>
+          {alone('alone')}
+        </a>
       ) : null}
 
       {run && step ? (

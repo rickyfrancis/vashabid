@@ -58,6 +58,17 @@ beforeEach(() => {
 afterEach(() => void vi.useRealTimers())
 
 describe('speaking practice for two (#136)', () => {
+  test('Teil 1 and 2 can be practised alone too, on a page that loads its own leave to record (#149)', () => {
+    for (const part of ['sprechen-1', 'sprechen-2'] as const) {
+      const { unmount } = show(part)
+      const link = screen.getByRole('link', { name: 'Practise alone with recordings' })
+      expect(link).toHaveAttribute('href', `/en/exam/practise/speaking/${tasks[part].id}/record`)
+      unmount()
+    }
+    show('sprechen-3')
+    expect(screen.queryByRole('link', { name: 'Practise alone with recordings' })).toBeNull()
+  })
+
   test('two people choose who is A and B, and each step says who speaks, who examines, what and how long', () => {
     show()
     fireEvent.change(screen.getByLabelText('Name of A'), { target: { value: 'Mina' } })

@@ -12,6 +12,7 @@ import { SUPPORT_MODE_COOKIE, SUPPORT_MODE_COOKIE_MAX_AGE } from '@/features/i18
 import { LEARNING_OPTIONS_COOKIE, LEARNING_OPTIONS_COOKIE_MAX_AGE } from '@/features/learning-options/options'
 import { API_RATE_LIMIT_WINDOW_MS } from '@/lib/api-limits/limits'
 import { KEPT_DAYS } from '@/features/exam-area/writing/letter-backup'
+import { SOUND_DAYS } from '@/features/exam-area/speaking/practice/steps'
 import { SAMPLE_DAYS } from '@/features/voice-samples/steps'
 import { contentSecurityPolicy } from '@/lib/security-headers'
 import { screen, within } from '@/test/render'
@@ -203,6 +204,8 @@ describe('the account data in the privacy policy', () => {
     'exam-dictations': /the sentences of listening tasks you wrote down as dictation, with what was right/,
     'ai-consents': /when you agreed that your texts and pictures go to an AI provider and when you withdrew that/,
     'ai-usage': /for each request its day, its purpose, the provider and its AI model, its size, its cost and how it ended, but never its content/,
+    'exam-recordings': /your spoken answers to speaking tasks with their transcript as you corrected it/,
+    'exam-speaking-answers': /when you asked for feedback on them, and their grades/,
     'exam-submissions': /the letters you write for the exam with your notes, and their grades/,
     'exercise-results': /exercise results/,
     feedback: /reports/i,
@@ -270,7 +273,7 @@ describe('the microphone in the privacy policy', () => {
   test('has its own part: asked for only to record, the recording never sent or stored', () => {
     renderIn('en', <PrivacyPageContent operator={null} />)
     const part = screen.getByRole('region', { name: 'When you record yourself' })
-    expect(part).toHaveTextContent(/only on the shadowing page and, if it is switched on for your account, on the page for voice samples/)
+    expect(part).toHaveTextContent(/only on the shadowing page and, if exam practice is switched on for your account, on the pages for voice samples and for answering speaking tasks alone/)
     expect(part).toHaveTextContent(/asks for the microphone only when you choose to record/)
     expect(part).toHaveTextContent(/neither sent nor stored/)
   })
@@ -288,6 +291,23 @@ describe('the microphone in the privacy policy', () => {
   test('has it in Bangla too', () => {
     renderIn('bn', <PrivacyPageContent operator={null} />)
     expect(screen.getByRole('region', { name: 'যখন নিজের কণ্ঠ রেকর্ড করেন' })).toHaveTextContent(/মাইক্রোফোন/)
+  })
+})
+
+describe('speaking tasks answered alone in the privacy policy (#149)', () => {
+  test.each([
+    ['en', 'When you answer speaking tasks aloud', [/our own speech recognition/, /faster-whisper/, /on our server/, /no other service/, /deleted as soon as you confirm/, /7 days after you sent it at the latest/, /The transcript stays/, /Only the text you confirmed goes to the AI/, /never the sound/]],
+    ['bn', 'যখন কথা বলার টাস্কের উত্তর জোরে বলেন', [/faster-whisper/, /৭ দিন/, /সার্ভারে/]],
+  ] as const)('names the speech-to-text service, that the sound stays on our server and its 7 days (%s)', (locale, name, said) => {
+    renderIn(locale, <PrivacyPageContent operator={null} />)
+    const part = screen.getByRole('region', { name })
+    for (const text of said) expect(part).toHaveTextContent(text)
+    expect(SOUND_DAYS).toBe(7)
+  })
+
+  test('the AI part says that spoken answers are sent as confirmed text', () => {
+    renderIn('en', <PrivacyPageContent operator={null} />)
+    expect(screen.getByRole('region', { name: 'When an AI reads your texts' })).toHaveTextContent(/the text of your spoken answers as you confirmed it, never their sound/)
   })
 })
 

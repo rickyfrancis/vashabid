@@ -97,4 +97,4 @@ export type WritingRequest = { account: number } & (
 )
 
 /** Why the server does nothing for whoever asks. `other-account`: somebody else has signed in in this browser since. */
-export type RefusedWhy = 'other-account' | 'signed-out' | 'switched-off'
+export type { RefusedWhy } from '../page-requests'
