@@ -84,6 +84,7 @@ export interface Config {
     'exam-submissions': ExamSubmission;
     'exam-speaking-answers': ExamSpeakingAnswer;
     'exam-recordings': ExamRecording;
+    'exam-conversation-turns': ExamConversationTurn;
     media: Media;
     'topic-tags': TopicTag;
     words: Word;
@@ -140,6 +141,7 @@ export interface Config {
     'exam-submissions': ExamSubmissionsSelect<false> | ExamSubmissionsSelect<true>;
     'exam-speaking-answers': ExamSpeakingAnswersSelect<false> | ExamSpeakingAnswersSelect<true>;
     'exam-recordings': ExamRecordingsSelect<false> | ExamRecordingsSelect<true>;
+    'exam-conversation-turns': ExamConversationTurnsSelect<false> | ExamConversationTurnsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     'topic-tags': TopicTagsSelect<false> | TopicTagsSelect<true>;
     words: WordsSelect<false> | WordsSelect<true>;
@@ -3173,6 +3175,14 @@ export interface ExamSpeakingAnswer {
   state: 'draft' | 'waiting' | 'running' | 'done' | 'failed';
   handedInAt?: string | null;
   /**
+   * When the conversation of Teil 3 ended.
+   */
+  endedAt?: string | null;
+  /**
+   * Why the conversation of Teil 3 ended.
+   */
+  ending?: ('settled' | 'time' | 'turns' | 'learner') | null;
+  /**
    * The level of each criterion, with quotes, reasons and better sentences.
    */
   verdict?:
@@ -3213,7 +3223,7 @@ export interface ExamRecording {
    */
   learner: number | User;
   answer: number | ExamSpeakingAnswer;
-  kind: 'step' | 'again';
+  kind: 'step' | 'again' | 'turn';
   /**
    * The step of the task, or the better sentence, from 0.
    */
@@ -3262,6 +3272,48 @@ export interface ExamRecording {
   leaseUntil?: string | null;
   tries?: number | null;
   tryAfter?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Turns of conversations with the AI partner. Written by the server.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-conversation-turns".
+ */
+export interface ExamConversationTurn {
+  id: number;
+  /**
+   * The learner this belongs to. Set from the request.
+   */
+  learner: number | User;
+  answer: number | ExamSpeakingAnswer;
+  /**
+   * The turn of the conversation, from 0.
+   */
+  index: number;
+  speaker: 'partner' | 'learner';
+  state: 'waiting' | 'running' | 'done' | 'failed';
+  /**
+   * Empty while the partner’s turn is on its way.
+   */
+  text?: string | null;
+  /**
+   * Why the partner’s turn has no text.
+   */
+  failure?: string | null;
+  /**
+   * The learner said it, and the text is the confirmed transcript.
+   */
+  spoken?: boolean | null;
+  /**
+   * How often the learner asked again for the partner’s turn that failed.
+   */
+  askedAgain?: number | null;
+  take?: string | null;
+  lease?: string | null;
+  claimedAt?: string | null;
+  leaseUntil?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -4788,6 +4840,10 @@ export interface PayloadLockedDocument {
         value: number | ExamRecording;
       } | null)
     | ({
+        relationTo: 'exam-conversation-turns';
+        value: number | ExamConversationTurn;
+      } | null)
+    | ({
         relationTo: 'media';
         value: number | Media;
       } | null)
@@ -5323,6 +5379,8 @@ export interface ExamSpeakingAnswersSelect<T extends boolean = true> {
   round?: T;
   state?: T;
   handedInAt?: T;
+  endedAt?: T;
+  ending?: T;
   verdict?: T;
   failure?: T;
   provider?: T;
@@ -5361,6 +5419,27 @@ export interface ExamRecordingsSelect<T extends boolean = true> {
   leaseUntil?: T;
   tries?: T;
   tryAfter?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-conversation-turns_select".
+ */
+export interface ExamConversationTurnsSelect<T extends boolean = true> {
+  learner?: T;
+  answer?: T;
+  index?: T;
+  speaker?: T;
+  state?: T;
+  text?: T;
+  failure?: T;
+  spoken?: T;
+  askedAgain?: T;
+  take?: T;
+  lease?: T;
+  claimedAt?: T;
+  leaseUntil?: T;
   updatedAt?: T;
   createdAt?: T;
 }

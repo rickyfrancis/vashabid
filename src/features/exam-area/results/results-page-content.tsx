@@ -9,7 +9,7 @@ import type { ItemTaskOverview } from '../item-tasks/service'
 import { listeningParts } from '../listening/types'
 import { readingParts } from '../reading/types'
 import type { MockListed } from '../mock/types'
-import { recordedParts } from '../speaking/practice/steps'
+import { gradedParts } from '../speaking/practice/steps'
 import type { SpeakingResults } from '../speaking/practice/progress'
 import { MockCard } from './mock-card'
 import { PaperCard } from './paper-card'
@@ -68,7 +68,7 @@ function SpeakingProgress({ speaking }: { speaking: SpeakingResults }) {
         <h2 className="font-display text-2xl font-semibold text-foreground" id="speaking-title">{t('speakingTitle')}</h2>
         <p className="mt-1 leading-7 text-muted">{t('speakingIntro')}</p>
       </div>
-      {recordedParts.map((part) => {
+      {gradedParts.map((part) => {
         const { isEnough, latest, speed } = speaking[part]
         const titleId = `speaking-${part}`
         return (
@@ -91,12 +91,13 @@ function SpeakingProgress({ speaking }: { speaking: SpeakingResults }) {
                     </tbody>
                   </table>
                 ) : null}
-                <div>
+                {/* Nothing of a conversation with the AI partner is timed. */}
+                {part === 'sprechen-3' ? null : <div>
                   <p className="text-sm text-muted">{t('speakingSpeed')}</p>
                   <ul className="mt-1 space-y-1 tabular-nums">
                     {speed.map(({ day, wordsPerMinute }) => <li key={day}>{t('speakingSpeedOn', { count: wordsPerMinute, day: dayOf(day) })}</li>)}
                   </ul>
-                </div>
+                </div>}
               </>
             )}
           </Card>

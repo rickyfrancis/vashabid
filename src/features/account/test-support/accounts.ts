@@ -208,6 +208,16 @@ export async function fillAccount(payload: Payload, { email, id }: TestAccount, 
     transcription: 'done',
     type: 'audio/webm',
   })
+  await make(payload, 'exam-conversation-turns', {
+    ...own,
+    ...{ claimedAt: AT, lease: 'a lease', leaseUntil: AT, take: 'a-turn' },
+    answer: spoken,
+    index: 0,
+    speaker: 'learner',
+    spoken: true,
+    state: 'done',
+    text: 'Wollen wir zusammen kochen?',
+  })
 
   await make(payload, 'account-links', { expiresAt: AT, kind: 'confirm-address', tokenHash: `hash of the link of ${id}`, user: id })
 

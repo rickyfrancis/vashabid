@@ -1,5 +1,6 @@
 import type { CollectionConfig, Field } from 'payload'
 
+import { conversationEndings } from '../src/features/exam-area/speaking/conversation/states'
 import { submissionStates } from '../src/features/exam-area/writing/states'
 import { canAccessAdminPanel, canReadGrammarProgress, nobody, nobodyField } from '../src/lib/payload/access'
 import { learnerField } from './grammar-path-fields'
@@ -8,8 +9,9 @@ import { learnerField } from './grammar-path-fields'
 const internal = (field: Field): Field => ({ ...field, access: { read: nobodyField }, admin: { hidden: true } }) as Field
 
 /**
- * A learner's spoken answer to a task of *Sprechen* Teil 1 or 2 (#149): one row each time they begin the task, with the
- * grade. The recordings and transcripts of its steps are `exam-recordings`. `draft` while the learner records and
+ * A learner's spoken answer to a task of *Sprechen* Teil 1 or 2 (#149), or their conversation of Teil 3 with the AI partner
+ * (#155): one row each time they begin the task, with the grade. The recordings and transcripts of its steps are
+ * `exam-recordings`; the turns of a conversation `exam-conversation-turns`. `draft` while the learner records and
  * corrects; then it waits for the grading runner, like a letter (`exam-submissions`). What is stored of a grade is what
  * the AI judged; the points follow from it (`src/features/exam-area/speaking/practice/grade.ts`).
  *
@@ -38,6 +40,8 @@ export const ExamSpeakingAnswers: CollectionConfig = {
     { name: 'round', type: 'number', admin: { description: 'How often the learner has begun this task.' }, min: 1, required: true },
     { name: 'state', type: 'select', index: true, options: [...submissionStates], required: true },
     { name: 'handedInAt', type: 'date' },
+    { name: 'endedAt', type: 'date', admin: { description: 'When the conversation of Teil 3 ended.' } },
+    { name: 'ending', type: 'select', admin: { description: 'Why the conversation of Teil 3 ended.' }, options: [...conversationEndings] },
     { name: 'verdict', type: 'json', admin: { description: 'The level of each criterion, with quotes, reasons and better sentences.' } },
     { name: 'failure', type: 'text', admin: { description: 'Why there is no grade.' } },
     { name: 'provider', type: 'text' },

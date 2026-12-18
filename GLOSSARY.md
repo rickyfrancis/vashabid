@@ -599,8 +599,27 @@ What a learner says, alone, to an exam task of *Sprechen* Teil 1 or 2: one **rec
 time, then feedback once every transcript is confirmed. Answering the task anew begins another round.
 _Avoid_: attempt (of a reading task), submission, voice sample
 
+**AI partner**:
+An AI that plays the other candidate of *Sprechen* Teil 3 with a learner who practises alone (#155): one or two sentences a
+turn, in simple German; it disagrees politely and asks back, never does the learner's part and never corrects them. It
+gets the turns as text, never their sound. Without AI, or without the learner's agreement, there is only partner mode:
+two people at one device (#136).
+_Avoid_: chatbot, tutor, examiner (the examiner only opens the task)
+
+**Conversation** (with the AI partner):
+A learner's practice of one task of *Sprechen* Teil 3 with the **AI partner**, turn by turn, typed or said and corrected. It
+ends when every point is agreed, after about 6 minutes, after 20 requests for the partner's turns or when the learner ends
+it; then it gets feedback, and with AI a **grade** of Teil 3 like a **spoken answer**'s. Practising the task anew begins
+another one.
+_Avoid_: chat, dialogue, session
+
+**Turn**:
+What one side says at a time in a **conversation**. A partner's turn that failed is asked for again only by the learner, twice
+at most.
+_Avoid_: message, reply
+
 **Recording** (of a spoken answer):
-The sound of the answer to one question, or of a better sentence said again. It stays private on our server until its
+The sound of the answer to one question, a turn said to the **AI partner**, or a better sentence said again. It stays private on our server until its
 transcript is confirmed, 7 days at most.
 _Avoid_: voice sample (#133), audio file, take (the page's name for one recording in transit)
 
@@ -614,8 +633,8 @@ Our own speech-to-text service, on our server beside the site; it keeps nothing.
 _Avoid_: STT provider, Whisper API
 
 **Grade** (of a spoken answer):
-What the AI's verdict on the confirmed transcripts comes to: a level for task completion of each step (1A and 1B, or 2A and
-2B) and for *Flüssigkeit*, *Korrektheit* and *Wortschatz*, the points our own rules give for that, grammar mistakes ("at least")
+What the AI's verdict on the confirmed transcripts comes to: a level for task completion of each step (1A and 1B, 2A and
+2B, or 3 for a **conversation**, from the learner's turns only) and for *Flüssigkeit*, *Korrektheit* and *Wortschatz*, the points our own rules give for that, grammar mistakes ("at least")
 and three **better sentences** to say again, which are not graded again. Pronunciation is not graded. Like a letter's, it is a
 **practice estimate** until calibrated.
 _Avoid_: score, rating

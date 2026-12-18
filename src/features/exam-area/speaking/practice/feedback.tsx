@@ -8,11 +8,11 @@ import type { AttemptRecorder } from '@/features/shadowing/attempt-recorder'
 import { IS_CALIBRATED } from '../../writing/grade'
 import { Explained } from '../../writing/letter-grade'
 import { PartHeading } from '../../writing/part-heading'
-import { germanSpeakingCriteria, type SpeakingCriterion, type SpeakingGrade } from './grade'
+import { germanSpeakingCriteria, type GradedStage, type SpeakingCriterion, type SpeakingGrade } from './grade'
 import { SpokenRecorder } from './recorder'
 import type { FeedbackView, SaidAgainView } from './types'
 
-const isStage = (criterion: SpeakingCriterion): criterion is '1A' | '1B' | '2A' | '2B' => /^\d[AB]$/.test(criterion)
+const isStage = (criterion: SpeakingCriterion): criterion is GradedStage => /^\d[AB]?$/.test(criterion)
 
 /** What every answer gets, AI or not: what was said, the checklist, the speed and possible answers. */
 export function PlainFeedback({ feedback }: { feedback: FeedbackView }) {

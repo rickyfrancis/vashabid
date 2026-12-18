@@ -2,11 +2,11 @@ import { z } from 'zod'
 
 import { sprechenCriteria } from '@/features/exam/scoring'
 import { criterionLevels, isPassageOf, pointsOf, type CriterionLevel } from '../../writing/grade'
-import type { RecordedPart } from './steps'
+import type { GradedPart } from './steps'
 
 /** The steps of each part whose task completion is graded, with their most points (`sprechenCriteria`). */
-export const gradedStages = { 'sprechen-1': ['1A', '1B'], 'sprechen-2': ['2A', '2B'] } as const satisfies Record<RecordedPart, readonly (keyof typeof sprechenCriteria)[]>
-export type GradedStage = (typeof gradedStages)[RecordedPart][number]
+export const gradedStages = { 'sprechen-1': ['1A', '1B'], 'sprechen-2': ['2A', '2B'], 'sprechen-3': ['3'] } as const satisfies Record<GradedPart, readonly (keyof typeof sprechenCriteria)[]>
+export type GradedStage = (typeof gradedStages)[GradedPart][number]
 
 /**
  * The criteria of the whole *Sprechen* that a part is graded in too. Pronunciation is not: a transcript can't judge an
@@ -33,7 +33,7 @@ const explained = z.object({
  * never points. A quote that is not in the transcript makes the whole answer invalid, and the AI layer then asks for it
  * once more.
  */
-export function gradingSchema(part: RecordedPart, transcript: string) {
+export function gradingSchema(part: GradedPart, transcript: string) {
   const quote = z
     .string()
     .describe('Copied from the transcript letter by letter, mistakes included: whole words, at least two, or a whole line that has only one.')
@@ -45,7 +45,6 @@ export function gradingSchema(part: RecordedPart, transcript: string) {
       level: z.enum(criterionLevels),
     })
     .refine(({ level, quotes }) => level === 'none' || quotes.length > 0, 'has no quote')
-  const [first, second] = gradedStages[part]
   const better = z.object({
     quote,
     better: z.string().trim().min(1).describe('The same sentence as a learner at B1 would say it: simple, spoken German.'),
@@ -54,7 +53,7 @@ export function gradingSchema(part: RecordedPart, transcript: string) {
 
   return z.object({
     aboutTask: z.boolean().describe('False when the answers have no or hardly any connection with the questions.'),
-    tasks: z.object({ [first]: judged, [second]: judged } as Record<GradedStage, typeof judged>),
+    tasks: z.object(Object.fromEntries(gradedStages[part].map((stage) => [stage, judged])) as Record<GradedStage, typeof judged>),
     fluency: judged,
     correctness: judged,
     vocabulary: judged,
@@ -82,7 +81,7 @@ export interface SpeakingGrade {
 }
 
 /** The grade that follows from a verdict, by the official points: a level is worth its share of the criterion's most points. */
-export function gradeOf(part: RecordedPart, verdict: StoredSpeakingVerdict): SpeakingGrade {
+export function gradeOf(part: GradedPart, verdict: StoredSpeakingVerdict): SpeakingGrade {
   const zero = 'tooShort' in verdict ? 'too-short' : verdict.aboutTask ? null : 'other-topic'
   const judgedOf = (criterion: SpeakingCriterion): Judged | null => {
     if ('tooShort' in verdict) return null

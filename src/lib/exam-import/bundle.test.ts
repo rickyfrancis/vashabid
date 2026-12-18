@@ -32,7 +32,7 @@ function announcement(key: string, answer: string, pool = 'practice') {
 describe('reading and checking an exam bundle', () => {
   test('the example has no errors, and warns only of the parts its form leaves out', () => {
     const { findings: all, forms, tasks } = readExamBundle(copy.directory)
-    expect(tasks).toHaveLength(14)
+    expect(tasks).toHaveLength(15)
     expect(forms.map(({ key }) => key)).toEqual(['form-99'])
     expect(all.map(({ file, message, severity }) => `${severity} ${file} ${message}`)).toEqual([
       'warning forms/form-99.json has no tasks of hoeren-1, hoeren-2, hoeren-3, lesen-3, schreiben, sprechen-2',
