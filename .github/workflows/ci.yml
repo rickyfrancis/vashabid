@@ -73,6 +73,7 @@ jobs:
       DATABASE_URL: postgresql://payload:payload@localhost:5432/vashabid_test
       DATABASE_PUSH: 'true'
       PAYLOAD_SECRET: phase-1-ci-only-payload-secret
+      SEED_EXAMPLE_EXAM_WORD_LIST: 'true'
 
     steps:
       - *checkout

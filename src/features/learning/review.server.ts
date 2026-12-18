@@ -1,6 +1,7 @@
 import 'server-only'
 
 import { getSession } from '@/features/auth/session.server'
+import { examPathFor } from '@/features/exam-area/words/exam-path.server'
 import { getLearningSetup } from '@/features/learning-options/learning-setup.server'
 import { DEFAULT_DAILY_NEW_WORD_LIMIT } from '@/features/learning-options/options'
 import { defaultReviewCardOptions } from '@/features/learning-options/review-card-options'
@@ -31,8 +32,8 @@ export function fsrs(): Promise<SchedulerProvider> {
 
 /**
  * The signed-in learner's review service with its learner context (the
- * profile's daily new-word limit and their learning options); null for a
- * visitor.
+ * profile's daily new-word limit, their learning options and, with the exam
+ * feature, the exam path); null for a visitor.
  */
 export async function reviewForSession(): Promise<{
   learner: Extract<LearnerContext, { kind: 'learner' }>
@@ -42,6 +43,7 @@ export async function reviewForSession(): Promise<{
   if (!session) return null
 
   const user = actingUser(session)
+  const examPath = await examPathFor(session)
   const collocations = new PayloadCollocationPairs()
   const engine = new ReviewEngine({
     cards: new PayloadReviewCards(user),
@@ -57,6 +59,7 @@ export async function reviewForSession(): Promise<{
   return {
     learner: {
       dailyNewWordLimit: session.profile?.dailyNewWordLimit ?? DEFAULT_DAILY_NEW_WORD_LIMIT,
+      ...(examPath ? { examPath } : {}),
       genderImages: session.profile?.genderImages !== false,
       id: user.id,
       kind: 'learner',

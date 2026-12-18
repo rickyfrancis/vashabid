@@ -72,6 +72,27 @@ export class PayloadExamProfiles {
     }
   }
 
+  /** Whether new words come from the exam word list (#145); off without a profile. */
+  async findExamPath(): Promise<boolean> {
+    const { docs } = await (await this.payload()).find({
+      collection: 'exam-profiles',
+      depth: 0,
+      limit: 1,
+      overrideAccess: true,
+      select: { examPath: true },
+      where: { learner: { equals: this.learner.id } },
+    })
+    return docs[0]?.examPath === true
+  }
+
+  async setExamPath(on: boolean): Promise<void> {
+    await this.execute(sql`
+      INSERT INTO "exam_profiles" ("learner_id", "focus", "exam_path", "updated_at", "created_at")
+      VALUES (${Number(this.learner.id)}, true, ${on}, now(), now())
+      ON CONFLICT ("learner_id") DO UPDATE SET "exam_path" = EXCLUDED."exam_path", "updated_at" = now()
+    `)
+  }
+
   async saveProfile({ examDate, focus, minutesPerDay }: ExamProfileInput): Promise<void> {
     await this.execute(sql`
       INSERT INTO "exam_profiles" ("learner_id", "exam_date", "minutes_per_day", "focus", "updated_at", "created_at")

@@ -54,7 +54,7 @@ describe('the navigation of the exam area (#136)', () => {
     expect(linksIn(screen.getByRole('navigation', { name: label }))).toEqual([
       [names[0], '/exam'],
       [names[1], '/exam/practise'],
-      [names[2], '/review'],
+      [names[2], '/exam/words'],
       [names[3], '/exam/results'],
     ])
     expect(screen.getByRole('link', { name: rest })).toHaveAttribute('href', '/')
@@ -66,6 +66,7 @@ describe('the navigation of the exam area (#136)', () => {
     ['/exam', 'Today'],
     ['/exam/practise', 'Practise'],
     ['/exam/practise/speaking/12', 'Practise'],
+    ['/exam/words/wohnen', 'Words'],
     ['/exam/results', 'Results'],
   ])('marks where one is: %s', (at, name) => {
     show(at, session(['exam']))

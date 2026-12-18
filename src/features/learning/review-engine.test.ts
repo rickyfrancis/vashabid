@@ -136,6 +136,18 @@ describe('words entering review', () => {
     expect(state.entryOf(4)).toBeNull()
   })
 
+  test('on the exam path, list words enter the vocabulary added how: exam path, most frequent first', async () => {
+    const { learning, review } = setup()
+
+    const session = await review.start(learner({ dailyNewWordLimit: 3, examPath: [9, 7, 3] }), NOW)
+
+    expect(typesOf(session.cards)).toEqual(['3:meaning', '7:meaning', '9:meaning', '9:gender-and-plural'])
+    const state = await learning.load(learner())
+    expect(state.entryOf(3)).toMatchObject({ addedAt: NOW, addedHow: 'exam-path', known: false })
+    expect(state.entryOf(9)).toMatchObject({ addedHow: 'exam-path' })
+    expect(state.entryOf(1)).toBeNull()
+  })
+
   test('without the batch path only the words the learner added come in', async () => {
     const { learning, review } = setup()
     await learning.addWord(LEARNER_ID, 9, { known: false }, NOW)

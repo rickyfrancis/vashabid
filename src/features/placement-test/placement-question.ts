@@ -74,25 +74,33 @@ export function shuffled<Item>(items: readonly Item[], random: () => number): It
 }
 
 /**
- * The question for a word, with wrong options from the words given. Null when
- * fewer than three of them differ in meaning from the word and each other.
+ * The words whose meanings are the options of a question about `word`: the word and `wrongOptions` of the words given
+ * (three in the placement test) that differ in meaning from it and each other, in the order shown. Null when there are
+ * too few of them.
  */
-export function placementQuestion(
+export function placementChoice(
   word: PlacementWord,
   others: readonly PlacementWord[],
   random: () => number,
-): PlacementQuestion | null {
+  wrongOptions = WRONG_OPTIONS,
+): PlacementWord[] | null {
   const chosen = [word]
   for (const other of shuffled(others, random)) {
     if (chosen.some((taken) => sharesMeaning(taken, other))) continue
     chosen.push(other)
-    if (chosen.length > WRONG_OPTIONS) break
+    if (chosen.length > wrongOptions) break
   }
-  if (chosen.length <= WRONG_OPTIONS) return null
+  if (chosen.length <= wrongOptions) return null
+  return shuffled(chosen, random)
+}
 
-  return {
-    headword: word.headword,
-    options: shuffled(chosen, random).map(({ meanings }) => meanings[0]),
-    wordId: word.id,
-  }
+/** The question for a word, with wrong options from the words given; null where there are too few (`placementChoice`). */
+export function placementQuestion(
+  word: PlacementWord,
+  others: readonly PlacementWord[],
+  random: () => number,
+  wrongOptions = WRONG_OPTIONS,
+): PlacementQuestion | null {
+  const chosen = placementChoice(word, others, random, wrongOptions)
+  return chosen && { headword: word.headword, options: chosen.map(({ meanings }) => meanings[0]), wordId: word.id }
 }

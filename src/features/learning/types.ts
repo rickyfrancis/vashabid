@@ -7,7 +7,7 @@ export type WordId = number | string
 export type LearnerId = number | string
 
 /** How a word came into the vocabulary. */
-export const addedHowValues = ['batch-path', 'added-from-page', 'starting-batch'] as const
+export const addedHowValues = ['batch-path', 'added-from-page', 'starting-batch', 'exam-path'] as const
 export type AddedHow = (typeof addedHowValues)[number]
 
 /** One word in a learner's vocabulary. */
@@ -56,6 +56,11 @@ export type LearningStage = 'learning' | 'learnt'
 export type LearnerContext =
   | {
       dailyNewWordLimit: number
+      /**
+       * The list words of the exam word list, in any order, when the learner has the exam path on (#145): today's new
+       * words come from them, most frequent first, before the batch path. Absent: the batch path alone.
+       */
+      examPath?: readonly WordId[]
       /** Whether nouns show their gender image (#86); absent: on. */
       genderImages?: boolean
       id: LearnerId
@@ -82,7 +87,7 @@ export interface BatchProgress {
 
 /** A word fed into review today. */
 export interface NewWord {
-  source: 'batch-path' | 'vocabulary'
+  source: 'batch-path' | 'exam-path' | 'vocabulary'
   word: IndexWord
 }
 

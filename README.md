@@ -450,6 +450,18 @@ pnpm import:exam <folder>   # checks, then imports; run it again after every cha
 
 The seed loads a small invented example. The first real import retires it, and later seeds leave it retired.
 
+The exam word list is private too. It comes from one file, described in [`docs/exam-word-list.md`](docs/exam-word-list.md);
+the import reports the missing words, which come in later through the Wörter import (import the list again afterwards):
+
+```bash
+pnpm exam-words:check <file>    # finds mistakes; needs no database
+pnpm import:exam-words <file>   # checks, then imports
+```
+
+With `SEED_EXAMPLE_EXAM_WORD_LIST=true` (development, CI and the browser tests) the seed loads a small invented example
+list, never where a real one was imported. Leave it unset on the live site: there the Words page says that no list is
+imported until the real one is, and the batch path stays as it is.
+
 The AI's grades of letters are compared with known ratings by `pnpm exam:calibrate <folder>`:
 [`docs/exam-calibration.md`](docs/exam-calibration.md).
 

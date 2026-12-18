@@ -27,6 +27,8 @@
     "exam:check": "tsx src/lib/exam-import/cli.ts check",
     "exam:calibrate": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local src/features/exam-area/writing/calibration/cli.ts",
     "import:exam": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local src/lib/exam-import/cli.ts import",
+    "exam-words:check": "tsx src/lib/exam-word-list/cli.ts check",
+    "import:exam-words": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local src/lib/exam-word-list/cli.ts import",
     "test": "vitest run",
     "test:unit": "vitest run",
     "test:watch": "vitest",

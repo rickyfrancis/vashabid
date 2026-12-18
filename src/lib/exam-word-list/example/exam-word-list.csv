@@ -1,0 +1,29 @@
+lemma,wordType,topics,word
+# An invented example of the exam word list, made of the seed fixture's words (docs/exam-word-list.md).
+# It is not the exam maker's list: that one is private and never committed.
+Angst,noun,gesundheit
+anfangen,verb,arbeit;ausbildung
+bitte,adverb,
+denken,verb,unterricht
+finden,verb,arbeitssuche
+Frau,noun,person
+freuen,verb,freizeit
+geben,verb,einkaufen
+gehen,verb,mobilitaet
+gut,adjective,
+hören,verb,medien;unterricht
+kommen,verb,mobilitaet
+# Two missing words: the seed fixture has neither.
+Krankenkasse,noun,gesundheit;aemter
+leid,adjective,
+machen,verb,arbeit
+Mädchen,noun,kinder
+Mann,noun,person
+Moment,noun,
+schön,adjective,freizeit;wohnen
+sehen,verb,medien
+# The word settles which "sein" is meant; lemma and word type alone would do as well.
+sein,verb,person,sein
+Sperrmüll,noun,wohnen
+wissen,verb,unterricht
+ängstlich,adjective,gesundheit

@@ -69,4 +69,13 @@ describe('a question', () => {
   test('cannot be asked with fewer than three words of another meaning', () => {
     expect(placementQuestion(sagen, others.slice(0, 4), first)).toBeNull()
   })
+
+  test('can be asked with two wrong options, as the quick check of the exam words does (#145)', () => {
+    const question = placementQuestion(sagen, others.slice(0, 4), first, 2)
+
+    expect(question?.options).toHaveLength(3)
+    expect(new Set(question?.options).size).toBe(3)
+    expect(question?.options.filter((option) => sagen.meanings.includes(option))).toEqual(['say'])
+    expect(placementQuestion(sagen, others.slice(0, 2), first, 2)).toBeNull()
+  })
 })
