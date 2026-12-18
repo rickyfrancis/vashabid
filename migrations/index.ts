@@ -52,6 +52,7 @@ import * as migration_20261217_195825_issue_136_exam_area from './20261217_19582
 import * as migration_20261217_205740_issue_139_reading_practice from './20261217_205740_issue_139_reading_practice';
 import * as migration_20261217_214920_issue_140_writing_practice from './20261217_214920_issue_140_writing_practice';
 import * as migration_20261218_013412_issue_145_exam_words from './20261218_013412_issue_145_exam_words';
+import * as migration_20261218_025607_issue_147_phrase_and_mistake_cards from './20261218_025607_issue_147_phrase_and_mistake_cards';
 
 export const migrations = [
   {
@@ -322,6 +323,11 @@ export const migrations = [
   {
     up: migration_20261218_013412_issue_145_exam_words.up,
     down: migration_20261218_013412_issue_145_exam_words.down,
-    name: '20261218_013412_issue_145_exam_words'
+    name: '20261218_013412_issue_145_exam_words',
+  },
+  {
+    up: migration_20261218_025607_issue_147_phrase_and_mistake_cards.up,
+    down: migration_20261218_025607_issue_147_phrase_and_mistake_cards.down,
+    name: '20261218_025607_issue_147_phrase_and_mistake_cards'
   },
 ];
