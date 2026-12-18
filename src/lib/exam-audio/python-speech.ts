@@ -21,7 +21,7 @@ export function pythonSpeech(environment: Record<string, string | undefined>): S
   const threads = environment.EXAM_AUDIO_THREADS?.trim() || '2'
   const script = path.resolve(import.meta.dirname, '../../../scripts/exam-audio/speak.py')
   const child = spawn(python, [script, '--voices', voices, '--transcriber', transcriber, '--threads', threads], {
-    env: { ...process.env, HF_HUB_OFFLINE: '1', OMP_NUM_THREADS: threads, TRANSFORMERS_OFFLINE: '1' },
+    env: { ...process.env, HF_HUB_OFFLINE: '1', OMP_NUM_THREADS: threads, PYTHONDONTWRITEBYTECODE: '1', TRANSFORMERS_OFFLINE: '1' },
     stdio: ['pipe', 'pipe', 'inherit'],
   })
   const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]()
