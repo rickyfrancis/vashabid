@@ -248,7 +248,7 @@ describe.skipIf(!url)('who publishes, over REST (real Postgres)', () => {
   }
 
   /** Exam content is read by editors and admins only (ADR 0008): for it, what the site gives out, the published document. */
-  const unseenByVisitors = new Set<CollectionSlug>(['exam-forms', 'exam-tasks'])
+  const unseenByVisitors = new Set<CollectionSlug>(['exam-forms', 'exam-phrases', 'exam-tasks'])
 
   async function seenByVisitors(slug: CollectionSlug, id: number) {
     if (!unseenByVisitors.has(slug)) return call('GET', `${slug}/${id}?depth=0`, 'visitor')

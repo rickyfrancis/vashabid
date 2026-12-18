@@ -501,7 +501,8 @@ export class ReviewEngine {
     const [collocationCards, formCards, phraseCards] = await Promise.all([
       this.ports.cards.findCollocationCards(learner.id),
       this.ports.cards.findFormCards(learner.id),
-      this.ports.cards.findPhraseCards(learner.id),
+      // Only with the exam area (#147): a review without it reads nothing more than before.
+      exam ? this.ports.cards.findPhraseCards(learner.id) : [],
     ])
     const collocation: LimitedCards = {
       cards: collocationCards,
