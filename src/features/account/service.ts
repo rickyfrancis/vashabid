@@ -82,9 +82,15 @@ export class AccountService {
     return { kind: 'deleted' }
   }
 
-  /** The signed-in user's own data, as the text of one JSON file in parts. */
+  /**
+   * The signed-in user's own data, as the text of one JSON file in parts. A test "Leben in Deutschland" whose time is
+   * over is handed in first, so that it is in the file with its result (#152).
+   */
   async *ownData(user: Parameters<typeof ownData>[1]): AsyncGenerator<string> {
-    yield* ownData(await this.getPayload(), user)
+    const payload = await this.getPayload()
+    const { lidServiceFor } = await import('@/features/exam-area/lid/service')
+    await lidServiceFor(user, async () => payload).handInOverdue(new Date())
+    yield* ownData(payload, user)
   }
 
   /**

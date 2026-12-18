@@ -23,6 +23,7 @@ import { ExamDictations } from './collections/ExamDictations'
 import { ExamForms } from './collections/ExamForms'
 import { ExamPhrases } from './collections/ExamPhrases'
 import { ExamListEntries } from './collections/ExamListEntries'
+import { LidQuestions } from './collections/LidQuestions'
 import { ExamTasks } from './collections/ExamTasks'
 import { ReadingPool } from './collections/ReadingPool'
 import { GradedInputLinks } from './collections/GradedInputLinks'
@@ -126,6 +127,7 @@ const config = buildConfig({
     ExamDictations,
     ExamPhrases,
     ExamListEntries,
+    LidQuestions,
     Feedback,
     ImportRuns,
     ImportConflicts,

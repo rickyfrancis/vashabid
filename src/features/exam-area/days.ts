@@ -34,3 +34,6 @@ export const dayNumber = (day: Day): number => midnight(day) / 86_400_000
 
 /** How many days there are until the exam: 0 on the day itself, less than 0 after it. */
 export const daysLeft = (exam: Day, now: Date): number => dayNumber(exam) - dayNumber(siteDay(now))
+
+/** The first moment of a day in the site's time zone. */
+export const startOfSiteDay = (day: Day): Date => new Date(endOfSiteDay(new Date(midnight(day) - 86_400_000).toISOString().slice(0, 10)).getTime() + 1)

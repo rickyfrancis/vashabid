@@ -481,6 +481,14 @@ With `SEED_EXAMPLE_EXAM_WORD_LIST=true` (development, CI and the browser tests) 
 list, never where a real one was imported. Leave it unset on the live site: there the Words page says that no list is
 imported until the real one is, and the batch path stays as it is.
 
+The question catalogue of "Leben in Deutschland" is private too: a folder of JSON files and pictures, described in
+[`docs/lid-catalogue.md`](docs/lid-catalogue.md). The same flag seeds a small invented example of it.
+
+```bash
+pnpm lid:check <folder>    # finds mistakes; needs no database
+pnpm import:lid <folder>   # checks, then imports
+```
+
 The AI's grades of letters are compared with known ratings by `pnpm exam:calibrate <folder>`:
 [`docs/exam-calibration.md`](docs/exam-calibration.md).
 

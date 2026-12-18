@@ -108,6 +108,7 @@ export interface Config {
     'exam-dictations': ExamDictation;
     'exam-phrases': ExamPhrase;
     'exam-list-entries': ExamListEntry;
+    'lid-questions': LidQuestion;
     feedback: Feedback;
     'import-runs': ImportRun;
     'import-conflicts': ImportConflict;
@@ -164,6 +165,7 @@ export interface Config {
     'exam-dictations': ExamDictationsSelect<false> | ExamDictationsSelect<true>;
     'exam-phrases': ExamPhrasesSelect<false> | ExamPhrasesSelect<true>;
     'exam-list-entries': ExamListEntriesSelect<false> | ExamListEntriesSelect<true>;
+    'lid-questions': LidQuestionsSelect<false> | LidQuestionsSelect<true>;
     feedback: FeedbackSelect<false> | FeedbackSelect<true>;
     'import-runs': ImportRunsSelect<false> | ImportRunsSelect<true>;
     'import-conflicts': ImportConflictsSelect<false> | ImportConflictsSelect<true>;
@@ -1488,7 +1490,8 @@ export interface ReviewCard {
     | 'present-forms'
     | 'pattern'
     | 'phrase'
-    | 'mistake';
+    | 'mistake'
+    | 'question';
   /**
    * The grammar pattern, such as article:dative:definite:feminine.
    */
@@ -1505,6 +1508,14 @@ export interface ReviewCard {
    * The exam phrase the card asks for.
    */
   phrase?: (number | null) | ExamPhrase;
+  /**
+   * The catalogue question the card asks (#152).
+   */
+  question?: (number | null) | LidQuestion;
+  /**
+   * The learner said "I know this" after answering it right at once: it no longer comes up.
+   */
+  known?: boolean | null;
   /**
    * A copy of the correction the learner made the card from: it stays when the letter is written again.
    */
@@ -1627,6 +1638,99 @@ export interface ExamPhrase {
   openImportConflict?: boolean | null;
   /**
    * Archived because the exam bundle no longer has it; restored if a later version brings it back.
+   */
+  archivedByImport?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * The question catalogue of the test "Leben in Deutschland". Learners with the exam feature learn and practise it.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "lid-questions".
+ */
+export interface LidQuestion {
+  id: number;
+  /**
+   * Its number in the catalogue.
+   */
+  number: number;
+  /**
+   * Empty: a general question.
+   */
+  state?:
+    | (
+        | 'baden-wuerttemberg'
+        | 'bayern'
+        | 'berlin'
+        | 'brandenburg'
+        | 'bremen'
+        | 'hamburg'
+        | 'hessen'
+        | 'mecklenburg-vorpommern'
+        | 'niedersachsen'
+        | 'nordrhein-westfalen'
+        | 'rheinland-pfalz'
+        | 'saarland'
+        | 'sachsen'
+        | 'sachsen-anhalt'
+        | 'schleswig-holstein'
+        | 'thueringen'
+      )
+    | null;
+  topic: 'grundgesetz' | 'staat' | 'wahlen' | 'recht' | 'geschichte' | 'europa' | 'gesellschaft' | 'bundesland';
+  question: string;
+  /**
+   * In order: the first is a, the second b.
+   */
+  options: {
+    text: string;
+    id?: string | null;
+  }[];
+  answer: 'a' | 'b' | 'c' | 'd';
+  /**
+   * Shown with the question. The file is in the lid-pictures folder of MEDIA_DIR, named by its hash.
+   */
+  picture?: {
+    file?: string | null;
+    mimeType?: string | null;
+    /**
+     * What it shows, in German, for those who can’t see it.
+     */
+    alt?: string | null;
+    credit?: string | null;
+  };
+  /**
+   * Optional: why the right option is right. None is written where the catalogue folder has none.
+   */
+  explanation?: {
+    german?: string | null;
+    english?: string | null;
+  };
+  /**
+   * Archive instead of deleting: archived questions are no longer asked; their cards stay but no longer come up.
+   */
+  lifecycleStatus: 'active' | 'archived';
+  /**
+   * allgemein-<number> or <state>-<number>: how the catalogue import recognises the question.
+   */
+  importKey?: string | null;
+  /**
+   * A hash of the values the last catalogue import wrote.
+   */
+  importFingerprint?: string | null;
+  importFingerprintFields?: string[];
+  /**
+   * Changed in Vashabid since the last catalogue import (or an unpublished draft is waiting). The next import leaves it as it is.
+   */
+  edited?: boolean | null;
+  /**
+   * A newer catalogue import brings other values for this edited document: see the conflict above the fields.
+   */
+  openImportConflict?: boolean | null;
+  /**
+   * Archived because the question catalogue no longer has it; restored if a later version brings it back.
    */
   archivedByImport?: boolean | null;
   updatedAt: string;
@@ -1988,6 +2092,10 @@ export interface ReviewLog {
    * The source of a mistake card's correction.
    */
   mistake?: string | null;
+  /**
+   * The catalogue question a question card asked (#152).
+   */
+  question?: (number | null) | LidQuestion;
   /**
    * The sentence the card showed, with shared-sentence cards on (#88): the sibling rule reads the day’s.
    */
@@ -2477,6 +2585,33 @@ export interface ExamProfile {
    */
   examPath?: boolean | null;
   /**
+   * The day of the test "Leben in Deutschland", stored at midnight UTC.
+   */
+  lidDate?: string | null;
+  /**
+   * Only its questions are asked besides the general ones.
+   */
+  lidState?:
+    | (
+        | 'baden-wuerttemberg'
+        | 'bayern'
+        | 'berlin'
+        | 'brandenburg'
+        | 'bremen'
+        | 'hamburg'
+        | 'hessen'
+        | 'mecklenburg-vorpommern'
+        | 'niedersachsen'
+        | 'nordrhein-westfalen'
+        | 'rheinland-pfalz'
+        | 'saarland'
+        | 'sachsen'
+        | 'sachsen-anhalt'
+        | 'schleswig-holstein'
+        | 'thueringen'
+      )
+    | null;
+  /**
    * The day the plan below is for, stored at midnight UTC.
    */
   plannedDay?: string | null;
@@ -2535,7 +2670,7 @@ export interface ExamAttempt {
    * The learner this belongs to. Set from the request.
    */
   learner: number | User;
-  kind: 'speaking' | 'paper' | 'items';
+  kind: 'speaking' | 'paper' | 'items' | 'lid';
   /**
    * The day in Germany, stored at midnight UTC.
    */
@@ -2587,7 +2722,7 @@ export interface ExamAttempt {
    */
   playedAt?: string | null;
   /**
-   * The items asked, by their place from 0.
+   * The items asked, by their place from 0; in a test "Leben in Deutschland", its questions by id.
    */
   asked?:
     | {
@@ -4231,7 +4366,8 @@ export interface ImportRun {
       | 'exam-tasks'
       | 'exam-forms'
       | 'exam-phrases'
-      | 'exam-list-entries';
+      | 'exam-list-entries'
+      | 'lid-questions';
     document: {
       relationTo:
         | 'gender-rules'
@@ -4251,7 +4387,8 @@ export interface ImportRun {
         | 'exam-tasks'
         | 'exam-forms'
         | 'exam-phrases'
-        | 'exam-list-entries';
+        | 'exam-list-entries'
+        | 'lid-questions';
       value: number;
     };
     importKey: string;
@@ -4277,7 +4414,8 @@ export interface ImportRun {
       | 'exam-tasks'
       | 'exam-forms'
       | 'exam-phrases'
-      | 'exam-list-entries';
+      | 'exam-list-entries'
+      | 'lid-questions';
     document: {
       relationTo:
         | 'gender-rules'
@@ -4297,7 +4435,8 @@ export interface ImportRun {
         | 'exam-tasks'
         | 'exam-forms'
         | 'exam-phrases'
-        | 'exam-list-entries';
+        | 'exam-list-entries'
+        | 'lid-questions';
       value: number;
     };
     importKey: string;
@@ -4351,6 +4490,7 @@ export interface ImportConflict {
     | 'exam-forms'
     | 'exam-phrases'
     | 'exam-list-entries'
+    | 'lid-questions'
     | 'cefr-milestones';
   importKey: string;
   /**
@@ -4428,6 +4568,10 @@ export interface ImportConflict {
     | ({
         relationTo: 'exam-list-entries';
         value: number | ExamListEntry;
+      } | null)
+    | ({
+        relationTo: 'lid-questions';
+        value: number | LidQuestion;
       } | null);
   /**
    * The values the Wörter version brings, as the import would write them.
@@ -4746,6 +4890,10 @@ export interface PayloadLockedDocument {
         value: number | ExamListEntry;
       } | null)
     | ({
+        relationTo: 'lid-questions';
+        value: number | LidQuestion;
+      } | null)
+    | ({
         relationTo: 'feedback';
         value: number | Feedback;
       } | null)
@@ -4924,6 +5072,8 @@ export interface ReviewCardsSelect<T extends boolean = true> {
   noun?: T;
   adjective?: T;
   phrase?: T;
+  question?: T;
+  known?: T;
   mistake?:
     | T
     | {
@@ -4967,6 +5117,7 @@ export interface ReviewLogsSelect<T extends boolean = true> {
   adjective?: T;
   phrase?: T;
   mistake?: T;
+  question?: T;
   example?: T;
   before?:
     | T
@@ -5100,6 +5251,8 @@ export interface ExamProfilesSelect<T extends boolean = true> {
   minutesPerDay?: T;
   focus?: T;
   examPath?: T;
+  lidDate?: T;
+  lidState?: T;
   plannedDay?: T;
   plannedFrom?: T;
   shown?: T;
@@ -6444,6 +6597,47 @@ export interface ExamListEntriesSelect<T extends boolean = true> {
   topics?: T;
   settledBy?: T;
   word?: T;
+  lifecycleStatus?: T;
+  importKey?: T;
+  importFingerprint?: T;
+  importFingerprintFields?: T;
+  edited?: T;
+  openImportConflict?: T;
+  archivedByImport?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "lid-questions_select".
+ */
+export interface LidQuestionsSelect<T extends boolean = true> {
+  number?: T;
+  state?: T;
+  topic?: T;
+  question?: T;
+  options?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
+  answer?: T;
+  picture?:
+    | T
+    | {
+        file?: T;
+        mimeType?: T;
+        alt?: T;
+        credit?: T;
+      };
+  explanation?:
+    | T
+    | {
+        german?: T;
+        english?: T;
+      };
   lifecycleStatus?: T;
   importKey?: T;
   importFingerprint?: T;

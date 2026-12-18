@@ -677,3 +677,36 @@ _Avoid_: test, quiz, placement test (which suggests a starting batch)
 **Proving passage**:
 The words in the text of an exam task that show why an answer is right, marked after checking.
 _Avoid_: evidence, solution
+
+**Leben in Deutschland**:
+The second test at the end of the integration course, beside the exam: 33 questions of the question catalogue, 30
+general and 3 for the learner's federal state, each with four options, in 60 minutes. 15 right answers pass it; 17 are
+needed for naturalisation. It keeps its German name in every language; the tab of the exam area says **LiD**.
+_Avoid_: citizenship test, Einbürgerungstest (a test of its own), quiz
+
+**Question catalogue**:
+The public questions of "Leben in Deutschland", each a **catalogue question** with its number, its four options, the
+right one, a topic and maybe a picture with its text alternative: general, or for one federal state. It comes in through
+a private folder and a command, like the exam bundle; only a small invented example is in the repository.
+_Avoid_: question bank, exam task, exam item
+
+**Federal state**:
+One of the 16 *Bundesländer*, with its German name: the state whose questions a learner is asked, a setting of the exam
+profile beside the date of their test "Leben in Deutschland".
+_Avoid_: region, Land (alone)
+
+**Question card**:
+A catalogue question as a review card in the scheduler, as phrase cards are: up to ten new a day, the topics in turn. It
+comes up on the tab "Leben in Deutschland", not in the word review. **I know this** after a right answer at the first time
+takes it out for good.
+_Avoid_: quiz card, flashcard
+
+**Topic quiz**:
+A round of up to ten questions of one topic, without a clock: after each, the right answer and why. Nothing of it is kept.
+_Avoid_: test, practice exam
+
+**LiD test**:
+A test "Leben in Deutschland" as the real one, under exam conditions: its questions chosen at random and spread over the
+topics, the time held by the server, no key before the end. Then its score against both lines and every wrong answer
+with the right one. With fewer questions than the real test, as on the example catalogue, the lines shrink with it.
+_Avoid_: quiz, mock exam (a practice exam of the DTZ)

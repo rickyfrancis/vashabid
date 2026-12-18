@@ -48,13 +48,15 @@ describe('the navigation of the exam area (#136)', () => {
   test.each([
     ['en', 'Exam practice', ['Today', 'Practise', 'Words', 'Results'], 'All of Vashabid'],
     ['bn', 'পরীক্ষার প্রস্তুতি', ['আজ', 'অনুশীলন', 'শব্দ', 'ফলাফল'], 'পুরো ভাষাবিদ'],
-  ] as const)('holds four links and one to the rest of the site (%s)', (locale, label, names, rest) => {
+  ] as const)('holds five links and one to the rest of the site (%s)', (locale, label, names, rest) => {
     show('/exam', session(['exam']), locale)
 
     expect(linksIn(screen.getByRole('navigation', { name: label }))).toEqual([
       [names[0], '/exam'],
       [names[1], '/exam/practise'],
       [names[2], '/exam/words'],
+      // "Leben in Deutschland" (#152): short on the bar, whole for a screen reader, German in both languages.
+      ['LiD Leben in Deutschland', '/exam/lid'],
       [names[3], '/exam/results'],
     ])
     expect(screen.getByRole('link', { name: rest })).toHaveAttribute('href', '/')
@@ -68,6 +70,7 @@ describe('the navigation of the exam area (#136)', () => {
     ['/exam/practise/speaking/12', 'Practise'],
     ['/exam/words/wohnen', 'Words'],
     ['/exam/results', 'Results'],
+    ['/exam/lid/quiz/staat', 'LiD Leben in Deutschland'],
   ])('marks where one is: %s', (at, name) => {
     show(at, session(['exam']))
 

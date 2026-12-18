@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import { daysLeft, endOfSiteDay, siteDay } from './days'
+import { daysLeft, endOfSiteDay, siteDay, startOfSiteDay } from './days'
 
 describe('the day it is where the exam is', () => {
   test.each([
@@ -39,4 +39,9 @@ test.each([
 ])('the last moment of a day %s', (_when, day, end) => {
   expect(endOfSiteDay(day).toISOString()).toBe(end)
   expect(siteDay(endOfSiteDay(day))).toBe(day)
+})
+
+test('a day in Germany begins at its midnight there, one hour before UTC’s in winter, two in summer', () => {
+  expect(startOfSiteDay('2026-12-18').toISOString()).toBe('2026-12-17T23:00:00.000Z')
+  expect(startOfSiteDay('2026-07-01').toISOString()).toBe('2026-06-30T22:00:00.000Z')
 })

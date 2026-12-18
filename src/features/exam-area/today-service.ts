@@ -37,6 +37,8 @@ export interface DaySource {
   grammar(kept: DayBasis['grammar']): Promise<DayBasis['grammar']>
   hoeren(kept: DayBasis['hoeren']): Promise<DayBasis['hoeren']>
   lesen(kept: DayBasis['lesen']): Promise<DayBasis['lesen']>
+  /** The test "Leben in Deutschland" on that day (#152). */
+  lid(day: Day): Promise<DayBasis['lid']>
   /** When there are cards to review, until that day ends. */
   nextCards(now: Date, day: Day): Promise<'now' | Date | null>
   readingBatch(kept: DayBasis['readingBatch']): Promise<DayBasis['readingBatch']>
@@ -45,7 +47,7 @@ export interface DaySource {
   writing(kept: DayBasis['writing']): Promise<DayBasis['writing']>
 }
 
-const nothingYet: DayBasis = { cards: 0, grammar: null, hoeren: null, lesen: null, readingBatch: null, shadowing: false, speaking: null, writing: null }
+const nothingYet: DayBasis = { cards: 0, grammar: null, hoeren: null, lesen: null, lid: null, readingBatch: null, shadowing: false, speaking: null, writing: null }
 
 const MINUTE = 60_000
 
@@ -98,7 +100,7 @@ export class TodayService {
   private async basisOf(day: Day, kept: DayBasis, ticked: readonly PlanKind[]): Promise<DayBasis> {
     const done = (kind: PlanKind) => ticked.includes(kind)
     const { source } = this
-    const [cards, grammar, lesen, readingBatch, shadowing, speaking, writing, hoeren] = await Promise.all([
+    const [cards, grammar, lesen, readingBatch, shadowing, speaking, writing, hoeren, lid] = await Promise.all([
       kept.cards > 0 ? kept.cards : source.cards(day),
       done('grammar') ? kept.grammar : source.grammar(kept.grammar),
       done('lesen') ? kept.lesen : source.lesen(kept.lesen),
@@ -109,8 +111,10 @@ export class TodayService {
       done('writing') ? (kept.writing ?? null) : source.writing(kept.writing ?? null),
       // And none for listening (#146).
       done('hoeren') ? (kept.hoeren ?? null) : source.hoeren(kept.hoeren ?? null),
+      // And none for "Leben in Deutschland" (#152).
+      done('lid') ? (kept.lid ?? null) : source.lid(day),
     ])
-    return { cards, grammar, hoeren, lesen, readingBatch, shadowing, speaking, writing }
+    return { cards, grammar, hoeren, lesen, lid, readingBatch, shadowing, speaking, writing }
   }
 
   saveProfile(profile: ExamProfileInput): Promise<void> {

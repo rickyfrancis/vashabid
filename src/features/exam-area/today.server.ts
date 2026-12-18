@@ -10,7 +10,8 @@ import { PayloadMistakeCards } from '@/features/learning/mistake-cards'
 import { reviewForSession } from '@/features/learning/review.server'
 import { ReadingSentenceRepository } from '@/features/reading/repository'
 import { getShadowingSentences } from '@/features/shadowing/shadowing.server'
-import { endOfSiteDay } from './days'
+import { dayNumber, endOfSiteDay, type Day } from './days'
+import { PayloadLidCatalogue } from './lid/catalogue-repository'
 import { listeningServiceFor } from './listening/service'
 import { nextTopic } from './next-topic'
 import type { DayBasis } from './plan'
@@ -81,12 +82,25 @@ async function writingFor(session: Session, kept: DayBasis['writing']): Promise<
   return task ? { id: task.id } : null
 }
 
+/**
+ * "Leben in Deutschland" (#152): while the catalogue has questions for the learner and its day has not passed; first
+ * while its date is before the German test's.
+ */
+async function lidFor(session: Session, day: Day): Promise<DayBasis['lid']> {
+  const profiles = new PayloadExamProfiles(session.user)
+  const [{ date, state }, profile] = await Promise.all([profiles.findLid(), profiles.find()])
+  if (date !== null && dayNumber(date) < dayNumber(day)) return null
+  if ((await new PayloadLidCatalogue().list(state)).length === 0) return null
+  return { first: date !== null && profile?.examDate != null && dayNumber(date) < dayNumber(profile.examDate) }
+}
+
 /** Asks the site itself. */
 export const sourceFor = (session: Session): DaySource => ({
   cards: cardsUntilTheEndOf,
   grammar: (kept) => grammarFor(session, kept),
   hoeren: (kept) => listeningServiceFor(session.user).items.suggestion(new Date(), kept),
   lesen: (kept) => readingServiceFor(session.user).items.suggestion(new Date(), kept),
+  lid: (day) => lidFor(session, day),
   nextCards,
   readingBatch: batchToRead,
   shadowing: async () => (await getShadowingSentences({})).sentences.length > 0,

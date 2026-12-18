@@ -30,6 +30,8 @@
     "import:exam": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local src/lib/exam-import/cli.ts import",
     "exam-words:check": "tsx src/lib/exam-word-list/cli.ts check",
     "import:exam-words": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local src/lib/exam-word-list/cli.ts import",
+    "lid:check": "tsx src/lib/lid-import/cli.ts check",
+    "import:lid": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local src/lib/lid-import/cli.ts import",
     "test": "vitest run",
     "test:unit": "vitest run",
     "test:watch": "vitest",
