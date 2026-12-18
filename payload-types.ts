@@ -3116,6 +3116,10 @@ export interface ExamHandwriting {
    */
   filledIn?: boolean | null;
   /**
+   * The learner chose to type the letter from their pages.
+   */
+  typesItself?: boolean | null;
+  /**
    * Why nothing was read.
    */
   failure?: string | null;
@@ -5374,6 +5378,7 @@ export interface ExamHandwritingsSelect<T extends boolean = true> {
   state?: T;
   verdict?: T;
   filledIn?: T;
+  typesItself?: T;
   failure?: T;
   photosGoneAt?: T;
   provider?: T;

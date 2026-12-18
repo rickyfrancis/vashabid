@@ -51,6 +51,8 @@ export interface HandwritingView {
   /** What the AI read, as written: `[?]` for what it could not read. Not readable: the photos show no letter. */
   read: null | { readable: boolean; text: string }
   state: SubmissionState
+  /** The learner chose to type the letter from their pages (review 1): the editor stays, also after a reload. */
+  typesItself: boolean
 }
 
 /** A photo on its way from the browser: `take` names it, so that one sent again after a lost answer is kept once. */
@@ -60,7 +62,7 @@ export interface SentPhoto {
   take: unknown
 }
 
-export type PhotoRefusal = 'closed' | 'full' | 'heic' | 'invalid' | 'not-a-photo' | 'too-large'
+export type PhotoRefusal = 'busy' | 'closed' | 'full' | 'heic' | 'invalid' | 'not-a-photo' | 'too-large' | 'too-many-pixels'
 export type PhotoResult = { id: number; kind: 'added' } | { kind: 'refused'; reason: PhotoRefusal }
 
 /** One version of a letter, for its writer. */
@@ -135,6 +137,7 @@ export type WritingRequest = { account: number } & (
   | { letter: number; task: number; what: 'by-hand' }
   | { photo: number; task: number; what: 'remove-photo' }
   | { letter: number; task: number; what: 'read-photos' }
+  | { letter: number; task: number; what: 'type-itself' }
   | { entered: unknown; letter: number; task: number; what: 'person-points' }
   | { provider: string; what: 'agree' }
   | { sent: SentLetter; task: number; what: 'hand-in' }

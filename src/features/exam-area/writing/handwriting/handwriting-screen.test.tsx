@@ -9,7 +9,7 @@ import { WritingScreen } from '../writing-screen'
 
 const { actions } = vi.hoisted(() => ({
   actions: {
-    agreeToAi: vi.fn(), readPhotos: vi.fn(), readWriting: vi.fn(), removePhoto: vi.fn(), saveLetter: vi.fn(), writeByHand: vi.fn(),
+    agreeToAi: vi.fn(), readPhotos: vi.fn(), readWriting: vi.fn(), removePhoto: vi.fn(), saveLetter: vi.fn(), typeItself: vi.fn(), writeByHand: vi.fn(),
   },
 }))
 vi.mock('../requests', async (load) => ({ ...(await load<typeof import('../requests')>()), ...actions }))
@@ -18,7 +18,7 @@ vi.mock('@/features/i18n/navigation', () => ({
 }))
 
 const handwriting = (changes: Partial<HandwritingView> = {}): HandwritingView => ({
-  failure: null, filledIn: false, photos: [], photosGone: false, photosUntil: null, read: null, state: 'draft', ...changes,
+  failure: null, filledIn: false, photos: [], photosGone: false, photosUntil: null, read: null, state: 'draft', typesItself: false, ...changes,
 })
 const letter = (changes: Partial<LetterView> = {}): LetterView => ({
   failure: null, grade: null, handwriting: null, id: 3, personPoints: null, plan: { closing: '', greeting: '', points: ['', '', '', ''] }, practice: [], revision: 'r0',
@@ -76,8 +76,8 @@ describe('a letter written by hand (#157)', () => {
     expect(camera).toHaveAttribute('capture', 'environment')
     expect(camera).toHaveAttribute('accept', 'image/jpeg,image/png')
     expect(screen.getByLabelText('Choose a photo')).not.toHaveAttribute('capture')
-    // Nothing to type yet: the text comes from the photos.
-    expect(screen.queryByRole('textbox', { name: 'Your letter' })).toBeNull()
+    // Until a photo is sent, the letter can still be typed (review 1).
+    expect(screen.getByRole('textbox', { name: 'Your letter' })).toBeVisible()
 
     sent.mockResolvedValue(Response.json({ id: 11, kind: 'added' }, { status: 201 }))
     actions.readWriting.mockResolvedValue(viewWith(letter({ handwriting: handwriting({ photos: [{ id: 11 }] }) })))
@@ -167,5 +167,35 @@ describe('a letter written by hand (#157)', () => {
     expect(screen.getByRole('heading', { name: 'কাগজে লেখা আপনার চিঠি' })).toBeVisible()
     expect(screen.getByRole('img', { name: 'আপনার চিঠির পাতা 1' })).toBeVisible()
     expect(screen.getByRole('button', { name: 'আমার চিঠি পড়ুন' })).toBeVisible()
+  })
+
+  test('after a reading that found no letter, takes other photos, and reads again (review 1)', async () => {
+    await show(letter({ handwriting: handwriting({ photos, read: { readable: false, text: '' }, state: 'done' }) }))
+    expect(screen.getByText(/Take clearer photos/)).toBeVisible()
+    expect(screen.getByLabelText('Take a photo')).toBeInTheDocument()
+    actions.removePhoto.mockResolvedValue(viewWith(letter({ handwriting: handwriting({ photos: [photos[0]] }) })))
+    await press('Remove page 2')
+    expect(actions.removePhoto).toHaveBeenCalledWith(5, 9, 12)
+    expect(screen.getByRole('button', { name: 'Read my letter' })).toBeVisible()
+  })
+
+  test('"Type it myself" is kept by the server, so the editor stays after a reload (review 1)', async () => {
+    await show(letter({ handwriting: handwriting({ photos }) }))
+    expect(screen.queryByRole('textbox', { name: 'Your letter' })).toBeNull()
+    actions.typeItself.mockResolvedValue(viewWith(letter({ handwriting: handwriting({ photos, typesItself: true }) })))
+    await press('Type it myself')
+    expect(actions.typeItself).toHaveBeenCalledWith(5, 9, 3)
+    expect(screen.getByRole('textbox', { name: 'Your letter' })).toBeVisible()
+  })
+
+  test('shows the editor of a letter that has a text, also with photos to read (review 1)', async () => {
+    await show(letter({ handwriting: handwriting({ photos }), text: 'Liebe Frau' }))
+    expect(screen.getByRole('textbox', { name: 'Your letter' })).toHaveValue('Liebe Frau')
+  })
+
+  test('asks for consent to have the photos read, not only graded (review 1)', async () => {
+    await show(letter({ handwriting: handwriting({ photos }) }), { kind: 'ask', provider: 'anthropic' })
+    await press('Read my letter')
+    expect(screen.getByText(/to read the photos of a letter you wrote by hand into text/)).toBeVisible()
   })
 })

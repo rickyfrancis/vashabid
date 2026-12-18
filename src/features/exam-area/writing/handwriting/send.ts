@@ -13,7 +13,7 @@ export async function sendPhoto({ letter, locale, photo, take }: { letter: numbe
   if (photo.size === 0) return 'not-a-photo'
   const facts = new URLSearchParams({ letter: String(letter), size: String(photo.size), take })
   let response: Response
-  let result: null | PhotoResult | { kind: 'refused'; reason: 'incomplete' | 'still-sending' | 'too-many' }
+  let result: null | PhotoResult | { kind: 'refused'; reason: 'failed' | 'incomplete' | 'still-sending' | 'too-many' }
   try {
     response = await fetch(`/${locale}/exam/practise/writing/photos?${facts}`, {
       body: photo,
@@ -29,7 +29,7 @@ export async function sendPhoto({ letter, locale, photo, take }: { letter: numbe
   }
   if (result?.kind === 'added') return result
   if (response.type === 'opaqueredirect' || response.status === 404) return 'signed-out'
-  if (response.status === 413) return 'too-large'
-  if (result?.kind !== 'refused') return 'send-failed'
-  return result.reason === 'incomplete' ? 'lost-connection' : result.reason
+  if (result?.kind !== 'refused') return response.status === 413 ? 'too-large' : 'send-failed'
+  if (result.reason === 'incomplete') return 'lost-connection'
+  return result.reason === 'failed' ? 'send-failed' : result.reason
 }

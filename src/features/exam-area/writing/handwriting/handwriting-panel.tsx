@@ -10,7 +10,7 @@ import { ActionButton } from '../action-button'
 import { ConsentQuestion } from '../consent-question'
 import { PartHeading } from '../part-heading'
 import { problemOf, RequestProblem, type Problem } from '../request-problem'
-import { readPhotos, readWriting, removePhoto, whyRefused, writeByHand } from '../requests'
+import { readPhotos, readWriting, removePhoto, typeItself, whyRefused, writeByHand } from '../requests'
 import type { GradingOffer, HandwritingView, LetterView, RefusedWhy, WritingView } from '../types'
 import { MAX_PHOTOS, PHOTO_DAYS } from './limits'
 import { sendPhoto, type PhotoSendFailure } from './send'
@@ -45,17 +45,22 @@ export function ByHandOffer({ account, letter, onView, task }: Pick<Own, 'accoun
  * A letter written by hand: its photos, then what was read in them, which the learner corrects in the editor beside
  * them. Without AI the learner types the letter from their pages, with the photos beside the editor.
  */
-export function HandwrittenLetter({ draft, editor, ...own }: Own & { draft: LetterView & { handwriting: HandwritingView }; editor: (beside: ReactNode) => ReactNode }) {
+export function HandwrittenLetter({ draft, editor, ...own }: Own & { draft: LetterView & { handwriting: HandwritingView }; editor: (beside: ReactNode, arrives: boolean) => ReactNode }) {
   const t = useTranslations('ExamWriting.byHand')
   const { account, arrives, offer, onAgreed, onView, task } = own
   const { handwriting } = draft
-  const { failure, photos, read, state } = handwriting
-  const [typesItself, setTypesItself] = useState(false)
+  const { failure, photos, read, state, typesItself } = handwriting
   const [asks, setAsks] = useState(false)
   const isReading = state === 'waiting' || state === 'running'
+  // Also after a reading (review 1): other photos are read again.
+  const photosMayChange = state === 'draft' || state === 'failed' || state === 'done'
   const mayRead = offer.kind !== 'unavailable' && photos.length > 0 && (state === 'draft' || state === 'failed')
-  // What is read goes into an empty letter, so with AI the learner types only once it is read, or instead of reading.
-  const showsEditor = state === 'done' || state === 'failed' || (state === 'draft' && photos.length > 0 && (offer.kind === 'unavailable' || typesItself))
+  // What is read goes into an empty letter, so with AI the editor waits for the reading, unless the learner types
+  // themselves: before any photo, by choice, or because the letter has a text already (review 1).
+  const showsEditor =
+    state === 'done' ||
+    state === 'failed' ||
+    (state === 'draft' && (photos.length === 0 || offer.kind === 'unavailable' || typesItself || draft.text.trim() !== ''))
 
   const photoList = <Photos account={account} handwriting={handwriting} onView={onView} task={task} />
 
@@ -67,7 +72,7 @@ export function HandwrittenLetter({ draft, editor, ...own }: Own & { draft: Lett
           <p className="mt-1 leading-7 text-muted">{t('intro', { max: MAX_PHOTOS })}</p>
         </div>
         {showsEditor ? null : photoList}
-        {state === 'draft' || state === 'failed' ? <AddPhoto account={account} count={photos.length} letter={draft.id} onView={onView} task={task} /> : null}
+        {photosMayChange ? <AddPhoto account={account} count={photos.length} letter={draft.id} onView={onView} task={task} /> : null}
         <p className="text-sm text-muted">{handwriting.photosGone ? t('gone', { days: PHOTO_DAYS }) : t('kept', { days: PHOTO_DAYS })}</p>
       </Card>
 
@@ -97,7 +102,9 @@ export function HandwrittenLetter({ draft, editor, ...own }: Own & { draft: Lett
             ) : (
               <ActionButton onAct={() => readPhotos(account, task, draft.id)} onView={onView}>{t(state === 'failed' ? 'readAgain' : 'read')}</ActionButton>
             )}
-            {state === 'draft' ? <Button className="w-full" onClick={() => setTypesItself(true)} size="lg" variant="secondary">{t('typeYourself')}</Button> : null}
+            {state === 'draft' && !showsEditor ? (
+              <ActionButton onAct={() => typeItself(account, task, draft.id)} onView={onView} variant="secondary">{t('typeYourself')}</ActionButton>
+            ) : null}
           </Card>
         )
       ) : null}
@@ -106,8 +113,13 @@ export function HandwrittenLetter({ draft, editor, ...own }: Own & { draft: Lett
 
       {showsEditor ? (
         <>
-          {read ? <ReadNotice read={read} filledIn={handwriting.filledIn} /> : offer.kind === 'unavailable' || typesItself ? <p className="leading-7 text-muted">{t('typeFromPages')}</p> : null}
-          {editor(photoList)}
+          {read ? (
+            <ReadNotice read={read} filledIn={handwriting.filledIn} />
+          ) : photos.length > 0 && (offer.kind === 'unavailable' || typesItself) ? (
+            <p className="leading-7 text-muted">{t('typeFromPages')}</p>
+          ) : null}
+          {/* It takes the focus when it comes after a reading or by choice; beside the photos' card, that one has it. */}
+          {editor(photoList, arrives && (state !== 'draft' || typesItself))}
         </>
       ) : null}
     </div>
@@ -137,7 +149,7 @@ function Photos({ account, handwriting, onView, task }: Pick<Own, 'account' | 'o
   const t = useTranslations('ExamWriting.byHand')
   const locale = useLocale()
   const [problem, setProblem] = useState<null | Problem>(null)
-  const mayChange = handwriting.state === 'draft' || handwriting.state === 'failed'
+  const mayChange = handwriting.state === 'draft' || handwriting.state === 'failed' || handwriting.state === 'done'
   if (handwriting.photos.length === 0) return null
   return (
     <div className="space-y-2">

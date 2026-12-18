@@ -18,6 +18,7 @@ export interface StoredHandwriting {
   photos: StoredPhoto[]
   photosGoneAt: Date | null
   state: SubmissionState
+  typesItself: boolean
   verdict: unknown
 }
 
@@ -25,6 +26,15 @@ export interface StoredPhoto {
   id: number
   sentAt: Date
 }
+
+/** While the photos of a letter may change: it is not being read. */
+const PHOTOS_MAY_CHANGE = sql.raw(`('draft', 'failed', 'done')`)
+
+/**
+ * A reading that was done is to be done again once its photos change (review 1): it goes back to `draft`, and what it
+ * read goes. What it filled into the letter stays there: it is the learner's text now.
+ */
+const READ_AGAIN = sql`"state" = 'draft', "verdict" = NULL, "filled_in" = false, "updated_at" = now()`
 
 /**
  * The handwritten letters and their photos of one signed-in learner. Every statement names the learner, and photos change
@@ -58,7 +68,7 @@ export class HandwritingRepository {
   async find(letters: number[]): Promise<Map<number, StoredHandwriting>> {
     if (letters.length === 0) return new Map()
     const rows = await this.run(sql`
-      SELECT "h"."id", "h"."letter_id", "h"."state", "h"."verdict", "h"."failure", "h"."filled_in", "h"."photos_gone_at",
+      SELECT "h"."id", "h"."letter_id", "h"."state", "h"."verdict", "h"."failure", "h"."filled_in", "h"."photos_gone_at", "h"."types_itself",
         COALESCE(json_agg(json_build_object('id', "p"."id", 'sentAt', "p"."sent_at") ORDER BY "p"."index") FILTER (WHERE "p"."id" IS NOT NULL), '[]') AS "photos"
       FROM "exam_handwritings" "h" LEFT JOIN "exam_letter_photos" "p" ON "p"."handwriting_id" = "h"."id"
       WHERE "h"."learner_id" = ${this.me} AND "h"."letter_id" = ANY(${sql.param(letters)}::int[])
@@ -75,6 +85,7 @@ export class HandwritingRepository {
           photos: (row.photos as { id: number; sentAt: string }[]).map(({ id, sentAt }) => ({ id: Number(id), sentAt: new Date(sentAt) })),
           photosGoneAt: row.photos_gone_at ? new Date(row.photos_gone_at as string) : null,
           state: row.state as SubmissionState,
+          typesItself: Boolean(row.types_itself),
           verdict: row.verdict ?? null,
         },
       ]),
@@ -96,37 +107,59 @@ export class HandwritingRepository {
    */
   async addPhoto({ bytes, file, letter, take }: { bytes: number; file: string; letter: number; take: string }): Promise<'closed' | 'full' | number> {
     const [row] = await this.run(sql`
-      INSERT INTO "exam_letter_photos" ("learner_id", "handwriting_id", "index", "bytes", "sent_at", "file", "take", "updated_at", "created_at")
-      SELECT "h"."learner_id", "h"."id", COALESCE(MAX("p"."index"), -1) + 1, ${bytes}::numeric, now(), ${file}::text, ${take}::text, now(), now()
-      FROM "exam_handwritings" "h"
-      JOIN "exam_submissions" "s" ON "s"."id" = "h"."letter_id" AND "s"."state" = 'draft'
-      LEFT JOIN "exam_letter_photos" "p" ON "p"."handwriting_id" = "h"."id"
-      WHERE "h"."learner_id" = ${this.me} AND "h"."letter_id" = ${letter} AND "h"."state" IN ('draft', 'failed')
-      GROUP BY "h"."id", "h"."learner_id"
-      HAVING COUNT("p"."id") < ${MAX_PHOTOS}
-      ON CONFLICT DO NOTHING
-      RETURNING "id"
+      WITH "added" AS (
+        INSERT INTO "exam_letter_photos" ("learner_id", "handwriting_id", "index", "bytes", "sent_at", "file", "take", "updated_at", "created_at")
+        SELECT "h"."learner_id", "h"."id", COALESCE(MAX("p"."index"), -1) + 1, ${bytes}::numeric, now(), ${file}::text, ${take}::text, now(), now()
+        FROM "exam_handwritings" "h"
+        JOIN "exam_submissions" "s" ON "s"."id" = "h"."letter_id" AND "s"."state" = 'draft'
+        LEFT JOIN "exam_letter_photos" "p" ON "p"."handwriting_id" = "h"."id"
+        WHERE "h"."learner_id" = ${this.me} AND "h"."letter_id" = ${letter} AND "h"."state" IN ${PHOTOS_MAY_CHANGE}
+        GROUP BY "h"."id", "h"."learner_id"
+        HAVING COUNT("p"."id") < ${MAX_PHOTOS}
+        ON CONFLICT DO NOTHING
+        RETURNING "id", "handwriting_id"
+      ), "again" AS (
+        UPDATE "exam_handwritings" SET ${READ_AGAIN} WHERE "id" IN (SELECT "handwriting_id" FROM "added") AND "state" = 'done'
+      )
+      SELECT "id" FROM "added"
     `)
     if (row) return Number(row.id)
     const found = (await this.find([letter])).get(letter)
-    const isOpen = found && (found.state === 'draft' || found.state === 'failed')
+    const isOpen = found && (found.state === 'draft' || found.state === 'failed' || found.state === 'done')
     return isOpen && found.photos.length >= MAX_PHOTOS ? 'full' : 'closed'
   }
 
   /** Removes a photo while its photos may change; answers its file, or null. */
   async removePhoto(id: number): Promise<null | string> {
     const [row] = await this.run(sql`
-      DELETE FROM "exam_letter_photos" "p" USING "exam_handwritings" "h", "exam_submissions" "s"
-      WHERE "p"."learner_id" = ${this.me} AND "p"."id" = ${id} AND "h"."id" = "p"."handwriting_id" AND "s"."id" = "h"."letter_id"
-        AND "s"."state" = 'draft' AND "h"."state" IN ('draft', 'failed')
-      RETURNING "p"."file"
+      WITH "removed" AS (
+        DELETE FROM "exam_letter_photos" "p" USING "exam_handwritings" "h", "exam_submissions" "s"
+        WHERE "p"."learner_id" = ${this.me} AND "p"."id" = ${id} AND "h"."id" = "p"."handwriting_id" AND "s"."id" = "h"."letter_id"
+          AND "s"."state" = 'draft' AND "h"."state" IN ${PHOTOS_MAY_CHANGE}
+        RETURNING "p"."file", "p"."handwriting_id"
+      ), "again" AS (
+        UPDATE "exam_handwritings" SET ${READ_AGAIN} WHERE "id" IN (SELECT "handwriting_id" FROM "removed") AND "state" = 'done'
+      )
+      SELECT "file" FROM "removed"
     `)
     return row ? String(row.file) : null
   }
 
-  async photo(id: number): Promise<null | { file: string; sentAt: Date }> {
-    const [row] = await this.run(sql`SELECT "file", "sent_at" FROM "exam_letter_photos" WHERE "learner_id" = ${this.me} AND "id" = ${id}`)
-    return row ? { file: String(row.file), sentAt: new Date(row.sent_at as string) } : null
+  /** A photo's file, and when the first photo of its letter was sent: they all go 7 days after that (review 1). */
+  async photo(id: number): Promise<null | { file: string; firstSentAt: Date }> {
+    const [row] = await this.run(sql`
+      SELECT "p"."file", (SELECT MIN("q"."sent_at") FROM "exam_letter_photos" "q" WHERE "q"."handwriting_id" = "p"."handwriting_id") AS "first"
+      FROM "exam_letter_photos" "p" WHERE "p"."learner_id" = ${this.me} AND "p"."id" = ${id}
+    `)
+    return row ? { file: String(row.file), firstSentAt: new Date(row.first as string) } : null
+  }
+
+  /** The learner types the letter from their pages, and wants the editor kept (review 1). */
+  async typeItself(letter: number): Promise<void> {
+    await this.run(sql`
+      UPDATE "exam_handwritings" SET "types_itself" = true, "updated_at" = now()
+      WHERE "learner_id" = ${this.me} AND "letter_id" = ${letter}
+    `)
   }
 
   /**
@@ -144,11 +177,16 @@ export class HandwritingRepository {
     return rows.length > 0 && failure === null
   }
 
-  /** Deletes the photos of a letter, which is handed in; answers their files. */
+  /**
+   * Deletes the photos of a letter, which is handed in; answers their files. A reading that has not begun is called off
+   * (review 1); one that runs ends, and fills in nothing, as the letter is no draft any more.
+   */
   async dropPhotos(letter: number): Promise<string[]> {
     const rows = await this.run(sql`
       WITH "handwriting" AS (
-        UPDATE "exam_handwritings" SET "photos_gone_at" = COALESCE("photos_gone_at", now()), "updated_at" = now()
+        UPDATE "exam_handwritings"
+        SET "photos_gone_at" = COALESCE("photos_gone_at", now()), "updated_at" = now(),
+          "state" = CASE WHEN "state" = 'waiting' THEN 'draft' ELSE "state" END
         WHERE "learner_id" = ${this.me} AND "letter_id" = ${letter} RETURNING "id"
       )
       DELETE FROM "exam_letter_photos" WHERE "handwriting_id" IN (SELECT "id" FROM "handwriting") RETURNING "file"

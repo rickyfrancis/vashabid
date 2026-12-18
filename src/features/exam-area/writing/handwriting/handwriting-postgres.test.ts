@@ -200,6 +200,34 @@ describe.skipIf(!process.env.DATABASE_URL)('handwritten letters (real Postgres)'
       expect((await letterOf(service)).handwriting).toMatchObject({ photos: [], photosGone: true })
     })
 
+    test('of a letter with 3 already are refused before they are looked at (review 1)', async () => {
+      const service = serviceOf(learner)
+      const letter = await byHand(service)
+      for (const take of ['p-1', 'p-2', 'p-3']) await service.addPhoto({ bytes: await photo(1200, 900), letter, take })
+      // Not even decoded: anything at all is "full".
+      expect(await service.addPhoto({ bytes: Buffer.from('Liebe Frau Lorenz'), letter, take: 'p-4' })).toEqual({ kind: 'refused', reason: 'full' })
+    })
+
+    test('are refused with more pixels than a phone makes: 50 MP for JPEG, 25 MP for PNG (review 1)', async () => {
+      const service = serviceOf(learner)
+      const letter = await byHand(service)
+      expect(await service.addPhoto({ bytes: await photo(6000, 5000, 'png'), letter, take: 'png-30' })).toEqual({ kind: 'refused', reason: 'too-many-pixels' })
+      expect(await service.addPhoto({ bytes: await photo(6000, 5000), letter, take: 'jpeg-30' })).toMatchObject({ kind: 'added' })
+      expect(await service.addPhoto({ bytes: await photo(7100, 7100), letter, take: 'jpeg-50' })).toEqual({ kind: 'refused', reason: 'too-many-pixels' })
+    }, 60_000)
+
+    test('of one letter go together, 7 days after the first of them (review 1)', async () => {
+      const service = serviceOf(learner)
+      const letter = await byHand(service)
+      const first = (await service.addPhoto({ bytes: await photo(1200, 900), letter, take: 'p-1' })) as { id: number }
+      const second = (await service.addPhoto({ bytes: await photo(1200, 900), letter, take: 'p-2' })) as { id: number }
+      // The first page was taken almost 7 days before the second.
+      await payload.db.updateOne({ collection: 'exam-letter-photos', data: { sentAt: new Date(Date.now() - 7 * DAY + 60_000).toISOString() }, id: first.id })
+      await cleanUp(new Date(Date.now() + 2 * 60_000))
+      expect([await service.photo(first.id), await service.photo(second.id)]).toEqual([null, null])
+      expect((await letterOf(service)).handwriting).toMatchObject({ photos: [], photosGone: true })
+    })
+
     test('go into the download while they are kept', async () => {
       const service = serviceOf(learner)
       const letter = await byHand(service)
@@ -349,6 +377,71 @@ describe.skipIf(!process.env.DATABASE_URL)('handwritten letters (real Postgres)'
       answerRead()
       await reader().work()
       expect((await letterOf(service)).handwriting).toMatchObject({ read: { text: read }, state: 'done' })
+    })
+
+    test('that found no letter can be read again once the photos change, and then fills in the empty letter (review 1)', async () => {
+      const service = serviceOf(learner)
+      const letter = await photographed(service)
+      await service.readPhotos(letter)
+      answerRead('', false)
+      await reader().work()
+      expect((await letterOf(service)).handwriting).toMatchObject({ read: { readable: false }, state: 'done' })
+
+      // A clearer photo: the reading is to be done again.
+      expect(await service.addPhoto({ bytes: await photo(), letter, take: 'p-3' })).toMatchObject({ kind: 'added' })
+      expect((await letterOf(service)).handwriting).toMatchObject({ filledIn: false, read: null, state: 'draft' })
+      await service.readPhotos(letter)
+      answerRead()
+      await reader().work()
+      expect(provider.last!.messages[0].parts.filter((part) => typeof part !== 'string')).toHaveLength(3)
+      const now = await letterOf(service)
+      expect(now.text).toBe(read)
+      expect(now.handwriting).toMatchObject({ filledIn: true, read: { readable: true, text: read }, state: 'done' })
+      expect((await usage()).map(({ purpose }) => purpose)).toEqual(['handwriting', 'handwriting'])
+    })
+
+    test('that was done is to be done again when a photo is removed, and then goes beside the letter it filled (review 1)', async () => {
+      const service = serviceOf(learner)
+      const letter = await photographed(service)
+      await service.readPhotos(letter)
+      answerRead()
+      await reader().work()
+      const [, second] = (await letterOf(service)).handwriting!.photos
+      await service.removePhoto(second.id)
+      expect((await letterOf(service)).handwriting).toMatchObject({ photos: [{ id: expect.any(Number) }], read: null, state: 'draft' })
+      await service.readPhotos(letter)
+      answerRead('Liebe Frau Lorenz, nur eine Seite.')
+      await reader().work()
+      const now = await letterOf(service)
+      expect(now.text).toBe(read)
+      expect(now.handwriting).toMatchObject({ filledIn: false, read: { text: 'Liebe Frau Lorenz, nur eine Seite.' }, state: 'done' })
+    })
+
+    test('that has not begun is called off when the letter is handed in, and costs nothing (review 1)', async () => {
+      const service = serviceOf(learner)
+      const letter = await photographed(service)
+      await service.readPhotos(letter)
+      const { revision } = await letterOf(service)
+      const text = 'Liebe Frau Lorenz, ich kann nächste Woche leider nicht kommen, weil ich krank bin. Ich fehle eine Woche. Was kann ich üben? Viele Grüße'
+      expect(await service.handIn({ base: revision, id: letter, letter: { plan, text }, revision: 'r-end' })).toEqual({ kind: 'handed-in' })
+      expect((await letterOf(service)).handwriting).toMatchObject({ state: 'draft' })
+      answerRead()
+      await reader().work()
+      expect(provider.last).toBeUndefined()
+      expect(await usage()).toEqual([])
+    })
+
+    test('"Type it myself" is remembered for the letter (review 1)', async () => {
+      const service = serviceOf(learner)
+      const letter = await photographed(service)
+      expect((await letterOf(service)).handwriting).toMatchObject({ typesItself: false })
+      await service.typeItself(letter)
+      expect((await letterOf(serviceOf(learner))).handwriting).toMatchObject({ typesItself: true })
+      // Only for one's own letter.
+      const other = serviceOf(await createAccount(payload, `Other ${number}`, { features: ['ai', 'exam'] }))
+      const theirs = await photographed(other)
+      await service.typeItself(theirs)
+      expect((await letterOf(other)).handwriting).toMatchObject({ typesItself: false })
     })
 
     test('of photos that are gone meanwhile sends nothing', async () => {

@@ -1,16 +1,27 @@
 import sharp from 'sharp'
 
+import { oncePerProcess } from '@/lib/rate-limit/once-per-process'
 import { MAX_PHOTO_BYTES } from './limits'
+import { OneAtATime } from './one-at-a-time'
 
 export { MAX_PHOTO_BYTES, MAX_PHOTOS, PHOTO_DAYS, PHOTO_MS } from './limits'
 
 /** The longest side the AI reads in full (Claude's high resolution): handwriting needs every pixel it can get. */
 const LONG_EDGE = 2_576
-/** Phones take up to about 50 megapixels; anything larger is no photo of a page. */
-const MAX_PIXELS = 120_000_000
+/**
+ * Phones take photos as JPEG, up to about 50 megapixels. PNG and WebP come from screenshots and other apps; libvips can't
+ * read them smaller as it decodes, so they cost more memory per pixel (review 1).
+ */
+const MAX_PIXELS = { jpeg: 50_000_000, png: 25_000_000, webp: 25_000_000 } as const
+/** Decoding a photo takes up to a few hundred megabytes: one at a time in this process, the next waits this long at most. */
+const WAIT_MS = 15_000
+const decoding = oncePerProcess('letter-photos-decoding', () => new OneAtATime(WAIT_MS))
 
-/** `heic`: an iPhone's own format, which can't be read here; the page says how to send another. */
-export type PhotoRefusal = 'heic' | 'not-a-photo' | 'too-large'
+/**
+ * `heic`: an iPhone's own format, which can't be read here; the page says how to send another. `busy`: another photo is
+ * being prepared; try again.
+ */
+export type PhotoRefusal = 'busy' | 'heic' | 'not-a-photo' | 'too-large' | 'too-many-pixels'
 
 const HEIC_BRANDS = ['heic', 'heix', 'heim', 'heis', 'hevc', 'hevx', 'mif1', 'msf1']
 
@@ -25,11 +36,18 @@ const isHeic = (bytes: Buffer) => bytes.toString('latin1', 4, 8) === 'ftyp' && H
 export async function preparePhoto(bytes: Buffer): Promise<{ bytes: Buffer; kind: 'photo' } | { kind: 'refused'; reason: PhotoRefusal }> {
   if (bytes.length > MAX_PHOTO_BYTES) return { kind: 'refused', reason: 'too-large' }
   if (isHeic(bytes)) return { kind: 'refused', reason: 'heic' }
+  const prepared = await decoding.run(() => decode(bytes))
+  return prepared === 'busy' ? { kind: 'refused', reason: 'busy' } : prepared
+}
+
+async function decode(bytes: Buffer): Promise<{ bytes: Buffer; kind: 'photo' } | { kind: 'refused'; reason: PhotoRefusal }> {
   try {
-    const image = sharp(bytes, { failOn: 'error', limitInputPixels: MAX_PIXELS })
-    const { format } = await image.metadata()
+    // The header only: its format and size, before any pixel is decoded.
+    const { format, height = 0, width = 0 } = await sharp(bytes).metadata()
     if (format !== 'jpeg' && format !== 'png' && format !== 'webp') return { kind: 'refused', reason: 'not-a-photo' }
-    const kept = await image
+    const limit = MAX_PIXELS[format]
+    if (width * height > limit) return { kind: 'refused', reason: 'too-many-pixels' }
+    const kept = await sharp(bytes, { failOn: 'error', limitInputPixels: limit })
       .rotate()
       .resize({ fit: 'inside', height: LONG_EDGE, width: LONG_EDGE, withoutEnlargement: true })
       .flatten({ background: '#ffffff' })
@@ -37,7 +55,7 @@ export async function preparePhoto(bytes: Buffer): Promise<{ bytes: Buffer; kind
       .toBuffer()
     return { bytes: kept, kind: 'photo' }
   } catch {
-    // Not an image, a broken one, or one with more pixels than any phone takes.
+    // Not an image, or a broken one.
     return { kind: 'refused', reason: 'not-a-photo' }
   }
 }

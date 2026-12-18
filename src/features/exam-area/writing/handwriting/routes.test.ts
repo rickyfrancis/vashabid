@@ -86,3 +86,46 @@ test('shows a photo only to its learner, with a text that says it is private', a
   getSession.mockResolvedValue(null)
   expect((await answerPhoto('4')).status).toBe(404)
 })
+
+/** A body that arrives in pieces, without a length: as a chunked request sends it. */
+function streamed(pieces: number, pieceBytes: number) {
+  let sent = 0
+  const pulled = vi.fn()
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      pulled()
+      if (sent === pieces) return controller.close()
+      sent += 1
+      controller.enqueue(new Uint8Array(pieceBytes))
+    },
+  })
+  return { body, pulled }
+}
+
+test('reads a body without a length only up to the limit, and stops reading there (review 1)', async () => {
+  const { body, pulled } = streamed(100, 1_000_000)
+  const answer = await receivePhoto(
+    new Request(`${ADDRESS}/photos?letter=3&size=5000000&take=t-1`, {
+      body,
+      duplex: 'half',
+      headers: { 'content-type': 'application/octet-stream' },
+      method: 'POST',
+    } as RequestInit),
+  )
+  expect(answer.status).toBe(400)
+  expect(pulled.mock.calls.length).toBeLessThan(10)
+  expect(service.addPhoto).not.toHaveBeenCalled()
+})
+
+test('logs only the kind of an error, never its message, and answers plainly (review 1)', async () => {
+  const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const secret = 'Failed query: insert … params: 3f2a-photo.jpg,t-1'
+  service.addPhoto.mockRejectedValue(new Error(secret))
+  const failed = await upload()
+  expect([failed.status, await failed.json(), failed.headers.get('cache-control')]).toEqual([500, { kind: 'refused', reason: 'failed' }, 'private, no-store'])
+  service.photo.mockRejectedValue(Object.assign(new Error(`EACCES: /media/letter-photos/3f2a-photo.jpg`), { code: 'EACCES' }))
+  expect((await answerPhoto('4')).status).toBe(500)
+  expect(JSON.stringify(logged.mock.calls)).not.toContain('3f2a-photo.jpg')
+  expect(logged).toHaveBeenCalledTimes(2)
+  logged.mockRestore()
+})

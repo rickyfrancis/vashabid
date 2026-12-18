@@ -2045,7 +2045,7 @@
       "title": "May an AI grade your letter?",
       "what": "What is sent: your letter and the task, or the photos of a letter you wrote by hand. Not your name, email address or account. So write no real names, addresses or phone numbers in the letter.",
       "whom": "To whom: {provider}.",
-      "why": "What for: to grade the letter and suggest corrections.",
+      "why": "What for: to read the photos of a letter you wrote by hand into text, to grade the letter and to suggest corrections.",
       "kept": {
         "anthropic": "How long: Anthropic deletes it within 30 days, or later if the law or a breach of its rules of use requires it. It is stored in the USA and not used to train AI.",
         "fake": "How long: nothing leaves this server. This is a test."
@@ -2230,7 +2230,9 @@
         "still-sending": "Another photo is still on its way. Wait a moment, then try again.",
         "lost-connection": "The photo did not arrive. Check your connection and try again.",
         "send-failed": "The photo could not be sent. Try again. If it fails again, tell an admin.",
-        "signed-out": "You are not signed in any more. Sign in again in another tab, then send the photo again."
+        "signed-out": "You are not signed in any more. Sign in again in another tab, then send the photo again.",
+        "busy": "Another photo is being prepared right now. Please try again in a moment.",
+        "too-many-pixels": "This photo has more pixels than a phone's camera makes. Take it again with the camera, or choose a smaller copy."
       },
       "reading": {
         "title": "Your letter is being read",

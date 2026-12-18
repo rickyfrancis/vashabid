@@ -10,7 +10,8 @@ import { PHOTO_MS } from './photo'
 const HOUR = 60 * 60 * 1000
 
 /**
- * Deletes the photos of handwritten letters that are due: those sent 7 days ago, whatever became of the letter, and files
+ * Deletes the photos of handwritten letters that are due: all of a letter's, 7 days after the first was sent, whatever
+ * became of the letter (review 1: pages that went one by one would be read from the middle); and files
  * that no photo has, as one left behind by a failed upload. The server runs it at its start and every hour.
  */
 export async function cleanUpLetterPhotos({
@@ -22,7 +23,10 @@ export async function cleanUpLetterPhotos({
   const time = now().getTime()
   const { rows: due } = await database.execute(sql`
     WITH "gone" AS (
-      DELETE FROM "exam_letter_photos" WHERE "sent_at" < ${new Date(time - PHOTO_MS).toISOString()}::timestamptz RETURNING "file", "handwriting_id"
+      DELETE FROM "exam_letter_photos" WHERE "handwriting_id" IN (
+        SELECT "handwriting_id" FROM "exam_letter_photos" GROUP BY "handwriting_id"
+        HAVING MIN("sent_at") < ${new Date(time - PHOTO_MS).toISOString()}::timestamptz
+      ) RETURNING "file", "handwriting_id"
     ), "marked" AS (
       UPDATE "exam_handwritings" SET "photos_gone_at" = COALESCE("photos_gone_at", now()), "updated_at" = now()
       WHERE "id" IN (SELECT "handwriting_id" FROM "gone")

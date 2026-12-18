@@ -30,6 +30,12 @@ export const ExamHandwritings: CollectionConfig = {
     { name: 'state', type: 'select', index: true, options: [...submissionStates], required: true },
     { name: 'verdict', type: 'json', admin: { description: 'What the AI read: the text as written, with [?] for what it could not read.' } },
     { name: 'filledIn', type: 'checkbox', admin: { description: 'What was read went into the letter, which was empty.' }, defaultValue: false },
+    {
+      name: 'typesItself',
+      type: 'checkbox',
+      admin: { description: 'The learner chose to type the letter from their pages.' },
+      defaultValue: false,
+    },
     { name: 'failure', type: 'text', admin: { description: 'Why nothing was read.' } },
     { name: 'photosGoneAt', type: 'date', admin: { description: 'When the photos were deleted: the letter was handed in, or they were 7 days old.' } },
     { name: 'provider', type: 'text' },

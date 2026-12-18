@@ -94,7 +94,9 @@ export function WritingScreen({ account, offer: firstOffer, view: firstView }: {
           {...own}
           draft={{ ...latest, handwriting: latest.handwriting }}
           // Written on paper: the page has no clock.
-          editor={(beside) => <LetterEditor {...own} beside={beside} draft={latest} key={`${latest.id} ${latest.handwriting?.state}`} secondsLeft={null} task={task} />}
+          editor={(beside, arrives) => (
+            <LetterEditor {...own} arrives={arrives} beside={beside} draft={latest} key={`${latest.id} ${latest.handwriting?.state}`} secondsLeft={null} task={task} />
+          )}
           key={latest.id}
           task={task.id}
         />

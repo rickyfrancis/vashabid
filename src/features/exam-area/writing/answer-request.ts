@@ -47,6 +47,11 @@ const answers: Answers = {
     kind: (await service.enterPoints(letter, entered)) ? 'saved' : 'not-taken',
     view: await service.open(task),
   }),
+  /** The learner types the letter from their pages (review 1). */
+  'type-itself': async (service, { letter, task }) => {
+    await service.typeItself(letter)
+    return service.open(task)
+  },
   /** The photos are read in the background; the page asks for the view until they are. */
   'read-photos': async (service, { letter, task }) => {
     await service.readPhotos(letter)

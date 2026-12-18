@@ -31,3 +31,5 @@ export const readPhotos = (account: number, task: number, letter: number) => ask
 /** A person's points for a handed-in letter (#157); `not-taken`: they are not points the sheet has. */
 export const enterPersonPoints = (account: number, task: number, letter: number, entered: unknown) =>
   ask<{ kind: 'not-taken' | 'saved'; view: View }>({ account, entered, letter, task, what: 'person-points' })
+/** The learner types the letter from their pages; the page keeps the editor for it (review 1). */
+export const typeItself = (account: number, task: number, letter: number) => ask<View>({ account, letter, task, what: 'type-itself' })

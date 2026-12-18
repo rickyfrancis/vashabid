@@ -13,7 +13,7 @@ import { mistakeSource, PayloadMistakeCards, type MistakeCardState } from '@/fea
 import type { VoiceSampleFiles } from '@/features/voice-samples/files'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import { letterPhotoFiles } from './handwriting/files'
-import { PHOTO_MS, preparePhoto } from './handwriting/photo'
+import { MAX_PHOTOS, PHOTO_MS, preparePhoto } from './handwriting/photo'
 import { readingDesk } from './handwriting/reader'
 import { HandwritingRepository, type StoredHandwriting } from './handwriting/repository'
 import { compareGrades, gradeOf, tooShortVerdict } from './grade'
@@ -253,7 +253,9 @@ export class WritingService {
     const before = await this.handwritings.sentBefore(letter, take)
     if (before !== null) return { id: before, kind: 'added' }
     const found = (await this.handwritings.find([letter])).get(letter)
-    if (!found || (found.state !== 'draft' && found.state !== 'failed')) return { kind: 'refused', reason: 'closed' }
+    if (!found || (found.state !== 'draft' && found.state !== 'failed' && found.state !== 'done')) return { kind: 'refused', reason: 'closed' }
+    // Before the photo is decoded, which takes memory (review 1).
+    if (found.photos.length >= MAX_PHOTOS) return { kind: 'refused', reason: 'full' }
     const prepared = await preparePhoto(bytes)
     if (prepared.kind === 'refused') return prepared
 
@@ -295,6 +297,11 @@ export class WritingService {
     return { grade, task: { points: found.task.points, situation: found.task.situation ?? '' }, text: submission.text }
   }
 
+  /** The learner types the letter from their pages (review 1): the page keeps the editor for it. */
+  async typeItself(letter: unknown): Promise<void> {
+    if (isId(letter)) await this.handwritings.typeItself(letter)
+  }
+
   /** Removes a photo, while the photos of its letter may change. */
   async removePhoto(id: unknown): Promise<void> {
     const file = isId(id) ? await this.handwritings.removePhoto(id) : null
@@ -304,7 +311,7 @@ export class WritingService {
   /** A photo, for the learner it is from; null for everybody else, and once it is gone. */
   async photo(id: unknown): Promise<Buffer | null> {
     const found = isId(id) ? await this.handwritings.photo(id) : null
-    if (!found || found.sentAt.getTime() + PHOTO_MS < Date.now()) return null
+    if (!found || found.firstSentAt.getTime() + PHOTO_MS < Date.now()) return null
     return this.files().read(found.file)
   }
 
@@ -390,7 +397,7 @@ function pointsOfLatest(letters: Submission[]): Pick<ListedWritingTask, 'points'
   return { points: null, pointsBy: null }
 }
 
-function toHandwritingView({ failure, filledIn, photos, photosGoneAt, state, verdict }: StoredHandwriting): HandwritingView {
+function toHandwritingView({ failure, filledIn, photos, photosGoneAt, state, typesItself, verdict }: StoredHandwriting): HandwritingView {
   const read = state === 'done' && verdict && typeof verdict === 'object' ? (verdict as { readable: boolean; text: string }) : null
   const first = Math.min(...photos.map(({ sentAt }) => sentAt.getTime()))
   return {
@@ -401,6 +408,7 @@ function toHandwritingView({ failure, filledIn, photos, photosGoneAt, state, ver
     photosUntil: photos.length > 0 ? first + PHOTO_MS : null,
     read: read && { readable: read.readable, text: read.text },
     state,
+    typesItself,
   }
 }
 
