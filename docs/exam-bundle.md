@@ -240,8 +240,8 @@ First `true-false` (`richtig` or `falsch`), then `choice` with 3 options.
 ### Hören 4: three opinions and the example
 
 Six `statements` (a to f). The `example` names its speaker and its statement, which no item may use again. Each item names
-the speaker whose opinion it asks for, each once and not the one of the example, in the order in which they speak; two
-statements are left over.
+the speaker whose opinion it asks for, each once and not the one of the example, in the order in which they first speak,
+after the example's speaker (an error otherwise: the page calls them Person 1, 2, 3); two statements are left over.
 
 ```json
 {
@@ -941,7 +941,7 @@ warns); a part that is there must be complete.
 
 `pnpm exam:check <folder>` lists its findings per file, with the field. **Errors** stop the import, and nothing of the folder
 is imported: a file that can't be read, a missing or unknown field, a wrong number of items or options, a missing explanation,
-an answer that is not among the options, the same option twice in one item, a speaker without a turn, a key used twice, a
+an answer that is not among the options, the same option twice in one item, a speaker without a turn, Hören 4 items out of the order the people speak in, a key used twice, a
 form that doesn't fit its tasks, a missing photo, a link instead of a file, audio that was made from an older transcript or
 whose file is missing or changed (run `pnpm exam:audio` again). **Warnings**
 don't stop it, but look at them:
@@ -952,7 +952,6 @@ don't stop it, but look at them:
   `falsch`. In one task from 5 such items on (3 for true/false, which must not all be the same), and over all tasks of a part
   in one pool from 6 on. From 10 on, also an answer that is never right. Each exam form is judged by the same numbers over
   all its parts together, and over the parts that have too few items to be judged alone.
-- **Order**: the items of Hören 4 are not in the order in which the speakers are heard.
 - **Duplicates**: two tasks with the same text, or two items with the same question and the same options.
 - **Audio** that failed its check (it is not imported), or that belongs to a task the folder does not have.
 
