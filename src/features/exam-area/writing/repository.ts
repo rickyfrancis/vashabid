@@ -8,6 +8,7 @@ import type { ActingLearner } from '@/features/learning/repository'
 import { databaseOf } from '@/lib/ai/spending'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import type { TopicChoice } from './correction-topics'
+import type { StoredPersonPoints } from './person/points'
 import type { StoredVerdict } from './grade'
 import type { Letter } from './letter'
 import type { GradingFailure, SubmissionMode, SubmissionState } from './states'
@@ -20,6 +21,8 @@ export interface Submission extends Letter {
   failure: GradingFailure | null
   id: number
   mode: SubmissionMode
+  /** A person's points (#157), or null. */
+  personPoints: null | StoredPersonPoints
   revision: string
   round: number
   /** When it was last changed. */
@@ -35,7 +38,7 @@ export interface Submission extends Letter {
 /** What becomes of a letter when it is handed in. */
 export type HandedIn = { failure: GradingFailure; state: 'failed' } | { state: 'done'; verdict: StoredVerdict } | { state: 'waiting' }
 
-const columns = sql`"id", "task_id", "round", "version", "mode", "state", "plan", "text", "verdict", "correction_topics", "failure", "revision",
+const columns = sql`"id", "task_id", "round", "version", "mode", "state", "plan", "text", "verdict", "correction_topics", "failure", "revision", "person_points",
   EXTRACT(EPOCH FROM now() - "created_at")::int AS "seconds_old", EXTRACT(EPOCH FROM "updated_at") * 1000 AS "saved_at"`
 
 const toSubmission = (row: Record<string, unknown>): Submission => ({
@@ -43,6 +46,7 @@ const toSubmission = (row: Record<string, unknown>): Submission => ({
   failure: row.failure as GradingFailure | null,
   id: Number(row.id),
   mode: row.mode as SubmissionMode,
+  personPoints: (row.person_points as null | StoredPersonPoints) ?? null,
   plan: row.plan as Letter['plan'],
   revision: String(row.revision),
   round: Number(row.round),
@@ -122,6 +126,15 @@ export class SubmissionRepository {
         "handed_in_at" = ${handedIn ? sql`now()` : sql`NULL`}
       WHERE ${this.own} AND "id" = ${id} AND "state" = 'draft' AND "revision" IN (${base}, ${revision})
       RETURNING "id"
+    `)
+    return rows.length > 0
+  }
+
+  /** Keeps a person's points for a letter that is handed in, in place of any before. */
+  async enterPoints(id: number, points: StoredPersonPoints): Promise<boolean> {
+    const rows = await this.run(sql`
+      UPDATE "exam_submissions" SET "person_points" = ${JSON.stringify(points)}::jsonb, "updated_at" = now()
+      WHERE ${this.own} AND "id" = ${id} AND "state" IN ('done', 'failed') RETURNING "id"
     `)
     return rows.length > 0
   }

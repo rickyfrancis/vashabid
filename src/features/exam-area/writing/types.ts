@@ -2,14 +2,17 @@ import type { ExamTopic } from '@/features/exam/parts'
 import type { ExamExplanation } from '@/features/exam/types'
 import type { Grade, GradeComparison } from './grade'
 import type { Letter } from './letter'
+import type { PersonPointsView } from './person/points'
 import type { GradingFailure, SubmissionMode, SubmissionState } from './states'
 
 export interface ListedWritingTask {
   id: number
   /** It is given to nobody new any more, but this learner has begun it. */
   isRetired: boolean
-  /** Of the last letter that was graded. */
+  /** Of the last letter that was graded, or that a person gave points (#157); theirs count where they exist. */
   points: null | number
+  /** Whose the points are: `ai` is a practice estimate. */
+  pointsBy: 'ai' | 'person' | null
   /** `open`: begun, and there is something left to do. A letter that was finished without a grade is done too. */
   status: 'done' | 'new' | 'open'
   topic: ExamTopic
@@ -66,6 +69,8 @@ export interface LetterView extends Letter {
   grade: Grade | null
   /** Null when it is typed. */
   handwriting: HandwritingView | null
+  /** What a person gave it (#157), beside the AI's grade. */
+  personPoints: null | PersonPointsView
   /** One for each correction of the grade; empty without one. */
   practice: CorrectionPractice[]
   id: number
@@ -93,6 +98,13 @@ export interface WritingView {
   task: { id: number; points: string[]; situation: string; topic: ExamTopic }
   /** The published A2 and B1 grammar topics a correction can be about; empty when no correction shown may get one. */
   topics: { id: number; name: string }[]
+}
+
+/** What the sheet for a person shows of a letter (#157). Whether the grade is on it is the learner's choice. */
+export interface LetterSheet {
+  grade: Grade | null
+  task: { points: string[]; situation: string }
+  text: string
 }
 
 /** A letter on its way from the browser. */

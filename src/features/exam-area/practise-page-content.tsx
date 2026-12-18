@@ -156,13 +156,13 @@ function LetterCard({ letters }: { letters: ListedWritingTask[] }) {
           {t('allTasks', { count: letters.length })}
         </summary>
         <ul className="divide-y divide-border">
-          {letters.map(({ id, points, status, topic }) => (
+          {letters.map(({ id, points, pointsBy, status, topic }) => (
             <li key={id}>
               <Link className="flex min-h-12 items-center justify-between gap-3 py-2" href={hrefOf(id)}>
                 <span className="font-semibold text-foreground underline underline-offset-4" lang="de">{examTopics[topic]}</span>
                 <span className="text-right text-sm text-muted">
                   {t(`writingStatus.${status}`)}
-                  {points === null ? null : ` · ${t('writingPoints', { max, points })}`}
+                  {points === null ? null : ` · ${t(pointsBy === 'person' ? 'writingPointsByPerson' : 'writingPoints', { max, points })}`}
                 </span>
               </Link>
             </li>

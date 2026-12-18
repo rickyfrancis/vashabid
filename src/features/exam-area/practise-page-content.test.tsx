@@ -42,9 +42,10 @@ describe('the page Practise (#136)', () => {
 
   test('offers the letter to go on with, and all others with what became of them (#140)', () => {
     show([], 'en', [
-      { id: 8, isRetired: false, points: null, status: 'open', topic: 'wohnen' },
-      { id: 7, isRetired: false, points: null, status: 'new', topic: 'arbeit' },
-      { id: 9, isRetired: false, points: 16, status: 'done', topic: 'kinder' },
+      { id: 8, isRetired: false, points: null, pointsBy: null, status: 'open', topic: 'wohnen' },
+      { id: 7, isRetired: false, points: null, pointsBy: null, status: 'new', topic: 'arbeit' },
+      { id: 9, isRetired: false, points: 16, pointsBy: 'ai', status: 'done', topic: 'kinder' },
+      { id: 10, isRetired: false, points: 12, pointsBy: 'person', status: 'done', topic: 'freizeit' },
     ])
 
     const letters = screen.getByRole('region', { name: /^Schreiben/ })
@@ -53,11 +54,13 @@ describe('the page Practise (#136)', () => {
       'WohnenBegun',
       'ArbeitNot done yet',
       'Betreuung und Ausbildung der KinderDone · 16 of 20 points',
+      // A person's points count where they exist (#157).
+      'FreizeitDone · 12 of 20 points from a person',
     ])
   })
 
   test('offers no task again that is given no more, but its letter can be read (#140)', () => {
-    show([], 'en', [{ id: 8, isRetired: true, points: 12, status: 'done', topic: 'wohnen' }])
+    show([], 'en', [{ id: 8, isRetired: true, points: 12, pointsBy: 'ai', status: 'done', topic: 'wohnen' }])
     const letters = screen.getByRole('region', { name: /^Schreiben/ })
     expect(within(letters).getAllByRole('link').map((link) => link.textContent)).toEqual(['WohnenDone · 12 of 20 points'])
   })

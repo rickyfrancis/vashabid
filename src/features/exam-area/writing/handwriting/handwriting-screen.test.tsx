@@ -21,7 +21,7 @@ const handwriting = (changes: Partial<HandwritingView> = {}): HandwritingView =>
   failure: null, filledIn: false, photos: [], photosGone: false, photosUntil: null, read: null, state: 'draft', ...changes,
 })
 const letter = (changes: Partial<LetterView> = {}): LetterView => ({
-  failure: null, grade: null, handwriting: null, id: 3, plan: { closing: '', greeting: '', points: ['', '', '', ''] }, practice: [], revision: 'r0',
+  failure: null, grade: null, handwriting: null, id: 3, personPoints: null, plan: { closing: '', greeting: '', points: ['', '', '', ''] }, practice: [], revision: 'r0',
   savedAt: Date.UTC(2027, 0, 10, 9), state: 'draft', text: '', version: 1, ...changes,
 })
 const viewWith = (first: LetterView): WritingView => ({

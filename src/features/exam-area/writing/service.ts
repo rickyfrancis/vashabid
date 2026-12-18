@@ -19,6 +19,7 @@ import { HandwritingRepository, type StoredHandwriting } from './handwriting/rep
 import { compareGrades, gradeOf, tooShortVerdict } from './grade'
 import { emptyPlan, EXAM_MINUTES, isTooShort, parseLetter } from './letter'
 import type { TopicChoice } from './correction-topics'
+import { parsePersonPoints, personPointsView } from './person/points'
 import { findLetterTasks, findTopicChoices, SubmissionRepository, type HandedIn, type Submission } from './repository'
 import { GradingRunner } from './runner'
 import { submissionModes, type GradingFailure, type SubmissionMode } from './states'
@@ -27,6 +28,7 @@ import type {
   GradingOffer,
   HandInResult,
   HandwritingView,
+  LetterSheet,
   LetterView,
   ListedWritingTask,
   PhotoResult,
@@ -98,10 +100,10 @@ export class WritingService {
       .flatMap(({ id, isRetired, topic }) => {
         const own = letters.filter(({ task }) => task === id)
         if (isRetired && own.length === 0) return []
-        const graded = own.map(gradeFor).find((grade) => grade && grade.zero !== 'too-short')
+        const { points, pointsBy } = pointsOfLatest(own)
         const status = !own[0] ? ('new' as const) : isFinished(own[0]) ? ('done' as const) : ('open' as const)
         const rank = isRetired && status === 'done' ? 3 : order[status]
-        return [{ at: own[0]?.savedAt ?? 0, rank, task: { id, isRetired, points: graded?.points ?? null, status, topic } }]
+        return [{ at: own[0]?.savedAt ?? 0, rank, task: { id, isRetired, points, pointsBy, status, topic } }]
       })
       .sort((a, b) => a.rank - b.rank || a.at - b.at)
       .map(({ task }) => task)
@@ -277,6 +279,22 @@ export class WritingService {
     if (isId(letter) && (await this.handwritings.toRead(letter, await this.obstacle()))) this.readSoon()
   }
 
+  /** Keeps the points a person gave a letter that is handed in (#157), in place of any before. */
+  async enterPoints(letter: unknown, entered: unknown): Promise<boolean> {
+    const points = parsePersonPoints(entered)
+    return isId(letter) && points !== null && (await this.submissions.enterPoints(letter, points))
+  }
+
+  /** What the sheet for a person shows of a letter that is handed in (#157); null for any other. */
+  async sheet(letter: unknown): Promise<null | LetterSheet> {
+    const submission = isId(letter) ? await this.submissions.findOne(letter) : null
+    if (!submission || !isDealtWith(submission)) return null
+    const found = await this.task(submission.task, { retired: true })
+    if (!found) return null
+    const grade = gradeFor(submission)
+    return { grade, task: { points: found.task.points, situation: found.task.situation ?? '' }, text: submission.text }
+  }
+
   /** Removes a photo, while the photos of its letter may change. */
   async removePhoto(id: unknown): Promise<void> {
     const file = isId(id) ? await this.handwritings.removePhoto(id) : null
@@ -342,10 +360,12 @@ function toLetterView(
   if (!submission) return null
   const { failure, id, plan, revision, savedAt, state, text, version } = submission
   const handwriting = byHand.get(id)
+  const grade = gradeFor(submission)
   return {
     failure: state === 'failed' ? failure : null,
-    grade: gradeFor(submission),
+    grade,
     handwriting: handwriting ? toHandwritingView(handwriting) : null,
+    personPoints: submission.personPoints && personPointsView(submission.personPoints, grade),
     id,
     plan,
     practice: practiceOf(submission),
@@ -355,6 +375,19 @@ function toLetterView(
     text,
     version,
   }
+}
+
+/**
+ * The points of a task's letters, the latest first: a person's where they exist (#157), else the AI's grade, a practice
+ * estimate. A letter too short to grade has none.
+ */
+function pointsOfLatest(letters: Submission[]): Pick<ListedWritingTask, 'points' | 'pointsBy'> {
+  for (const letter of letters) {
+    if (letter.personPoints) return { points: personPointsView(letter.personPoints, null).points, pointsBy: 'person' }
+    const grade = gradeFor(letter)
+    if (grade && grade.zero !== 'too-short') return { points: grade.points, pointsBy: 'ai' }
+  }
+  return { points: null, pointsBy: null }
 }
 
 function toHandwritingView({ failure, filledIn, photos, photosGoneAt, state, verdict }: StoredHandwriting): HandwritingView {

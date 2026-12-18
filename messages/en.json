@@ -1631,6 +1631,7 @@
         "new": "Not done yet",
         "open": "Begun"
       },
+      "writingPointsByPerson": "{points, number} of {max, number} points from a person",
       "writingPoints": "{points, number} of {max, number} points",
       "goOnLabel": "Go on: {part}",
       "readingTitle": "Reading",

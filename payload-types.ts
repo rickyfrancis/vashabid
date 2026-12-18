@@ -3056,6 +3056,18 @@ export interface ExamSubmission {
     | boolean
     | null;
   /**
+   * A person's points for the letter (#157): 0 to 5 for each criterion, with notes and the rater's role, never their name.
+   */
+  personPoints?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
    * Why there is no grade.
    */
   failure?: string | null;
@@ -5339,6 +5351,7 @@ export interface ExamSubmissionsSelect<T extends boolean = true> {
   handedInAt?: T;
   verdict?: T;
   correctionTopics?: T;
+  personPoints?: T;
   failure?: T;
   provider?: T;
   model?: T;

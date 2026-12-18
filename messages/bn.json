@@ -1631,6 +1631,7 @@
         "new": "এখনো করা হয়নি",
         "open": "শুরু করা হয়েছে"
       },
+      "writingPointsByPerson": "একজন ব্যক্তির দেওয়া {max, number}-এর মধ্যে {points, number} পয়েন্ট",
       "writingPoints": "{max, number}-এর মধ্যে {points, number} পয়েন্ট",
       "goOnLabel": "চালিয়ে যান: {part}",
       "readingTitle": "পড়া",
