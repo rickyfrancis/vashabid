@@ -225,6 +225,39 @@ describe.skipIf(!url)('phrase and mistake cards in the database (real Postgres)'
     expect(logs.rows.every((row) => row.mistake === null)).toBe(true)
   })
 
+  test('take back waits for an answer that is being kept, and its log goes with the card', async () => {
+    const owner = await newLearner()
+    const [{ id: card }] = (await insert(owner, { mistake: correction('letter:9:0'), type: 'mistake' })).rows
+    const { PayloadMistakeCards } = await import('./mistake-cards')
+    type Client = { query(text: string, values?: unknown[]): Promise<unknown>; release(): void }
+    const answer = await (payload.db as unknown as { pool: { connect(): Promise<Client> } }).pool.connect()
+    const waiting = async () =>
+      (await db().execute(sql`SELECT 1 FROM pg_stat_activity WHERE "datname" = current_database() AND "wait_event_type" = 'Lock'`)).rows.length > 0
+    try {
+      // The answer as recordAnswer keeps it: its log, then the card, in one transaction that is still open.
+      await answer.query('BEGIN')
+      await answer.query(
+        `INSERT INTO "review_logs" ("learner_id", "card_id", "mistake", "rating", "reviewed_at", "review_number",
+          "before_due", "before_state", "before_stability", "before_difficulty", "before_elapsed_days", "before_scheduled_days", "before_reps", "before_lapses", "before_learning_step",
+          "after_due", "after_state", "after_stability", "after_difficulty", "after_elapsed_days", "after_scheduled_days", "after_reps", "after_lapses", "after_learning_step")
+        VALUES ($1, $2, 'letter:9:0', 'good', now(), 1, now(), 'new', 0, 0, 0, 0, 0, 0, 0, now(), 'review', 1, 1, 0, 1, 1, 0, 0)`,
+        [owner, card],
+      )
+      await answer.query(`UPDATE "review_cards" SET "reps" = 1 WHERE "id" = $1`, [card])
+      const takingBack = new PayloadMistakeCards({ id: owner }, async () => payload).takeBack('letter:9:0')
+      for (let tries = 0; !(await waiting()); tries += 1) {
+        if (tries > 200) throw new Error('take back did not wait for the answer')
+        await new Promise((resolve) => setTimeout(resolve, 10))
+      }
+      await answer.query('COMMIT')
+      await takingBack
+    } finally {
+      answer.release()
+    }
+    expect((await db().execute(sql`SELECT 1 FROM "review_cards" WHERE "learner_id" = ${owner}`)).rows).toEqual([])
+    expect((await db().execute(sql`SELECT "mistake" FROM "review_logs" WHERE "learner_id" = ${owner}`)).rows).toEqual([])
+  })
+
   test('a review log entry names exactly one subject too', async () => {
     const owner = await newLearner()
     const [{ id: card }] = (await insert(owner, { phrase, type: 'phrase' })).rows

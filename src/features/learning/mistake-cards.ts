@@ -13,6 +13,13 @@ import type { MistakeContent } from './review-types'
 /** Where a mistake card comes from: a correction of a letter, by its place among the grade's corrections (`gradeOf`). */
 export const mistakeSource = (letter: number, correction: number) => `letter:${letter}:${correction}`
 
+interface Executor {
+  execute(query: SQL): Promise<{ rows: Record<string, unknown>[] }>
+}
+
+/** The database, with transactions. */
+const drizzleOf = (payload: Payload) => (payload.db as unknown as { drizzle: Executor & { transaction<T>(work: (tx: Executor) => Promise<T>): Promise<T> } }).drizzle
+
 /** A learner's mistake card, as the page of a letter shows it. */
 export interface MistakeCardState {
   source: string
@@ -66,13 +73,18 @@ export class PayloadMistakeCards {
     return new Map(rows.map((row) => [Number(row.mistake_topic_id), Number(row.cards)]))
   }
 
-  /** Takes the card back, with its review log. */
+  /**
+   * Takes the card back, with its review log. The card is locked first, so an answer being kept just then is waited for,
+   * and its log goes too.
+   */
   async takeBack(source: string): Promise<void> {
-    await this.run(sql`
-      WITH "card" AS (SELECT "id" FROM "review_cards" WHERE ${this.own} AND "mistake_source" = ${source}),
-        "log" AS (DELETE FROM "review_logs" WHERE ${this.own} AND "card_id" IN (SELECT "id" FROM "card"))
-      DELETE FROM "review_cards" WHERE "id" IN (SELECT "id" FROM "card")
-    `)
+    await drizzleOf(await this.payload()).transaction(async (tx) => {
+      const { rows } = await tx.execute(sql`SELECT "id" FROM "review_cards" WHERE ${this.own} AND "mistake_source" = ${source} FOR UPDATE`)
+      const card = rows[0]?.id
+      if (card === undefined) return
+      await tx.execute(sql`DELETE FROM "review_logs" WHERE ${this.own} AND "card_id" = ${Number(card)}`)
+      await tx.execute(sql`DELETE FROM "review_cards" WHERE "id" = ${Number(card)}`)
+    })
   }
 }
 
