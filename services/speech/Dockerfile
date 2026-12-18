@@ -9,9 +9,11 @@ COPY requirements.txt .
 # faster-whisper brings huggingface_hub, which downloads the model.
 RUN pip install -r requirements.txt
 
-# Apache 2.0, a conversion of primeline's German-tuned whisper-large-v3-turbo for CTranslate2.
+# Apache 2.0, a conversion of primeline's German-tuned whisper-large-v3-turbo for CTranslate2, at the revision that was
+# tested: a later push to the repository changes nothing here.
 ARG MODEL=jimmymeister/whisper-large-v3-turbo-german-ct2
-RUN python -c "from huggingface_hub import snapshot_download; snapshot_download('${MODEL}', local_dir='/models/whisper')" \
+ARG MODEL_REVISION=cf135709e07f448230f9664393be5fe338d83ab3
+RUN python -c "from huggingface_hub import snapshot_download; snapshot_download('${MODEL}', revision='${MODEL_REVISION}', local_dir='/models/whisper')" \
   && rm -rf /root/.cache
 
 COPY app.py .
