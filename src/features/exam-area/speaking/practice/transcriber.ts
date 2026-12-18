@@ -21,7 +21,10 @@ const atWork = oncePerProcess('recordings-being-transcribed', () => new Set<stri
  */
 const inProcess = oncePerProcess('transcription-run', () => ({ again: false, running: null as null | Promise<void> }))
 
-/** How often a recording is sent while the service is busy, loading or slow, before it counts as failed. */
+/**
+ * How often the service may fail on a recording while it works (an error, a timeout, a bad answer) before it counts as
+ * failed. A service that can't be reached, is loading or has a full queue uses up no try.
+ */
 export const MAX_TRIES = 5
 /** The wait before the next try, doubled each time: 1, 2, 4 and 8 minutes. */
 const FIRST_WAIT_SECONDS = 60
@@ -160,7 +163,12 @@ export class TranscriptionRunner {
             "heard" = ${JSON.stringify({ languageProbability: result.heard.languageProbability, seconds: result.heard.seconds, words: result.heard.words })}::jsonb`
         : result.kind === 'not-audio' || result.kind === 'too-long' || result.kind === 'wrong-length' || result.kind === 'gone'
           ? sql`"transcription" = 'failed', "failure" = ${result.kind}`
-          : // Busy, loading, slow or out of order: later, unless it was the last try.
+          : result.kind === 'not-available'
+            ? // Unreachable, loading or its queue full: no try used up however long that lasts (fix 2). The next comes after as
+              // long as the recording has waited, from 1 to 8 minutes.
+              sql`"transcription" = 'waiting', "failure" = NULL,
+                "try_after" = now() + LEAST(GREATEST(now() - "sent_at", interval '1 minute'), interval '8 minutes')`
+            : // Out of order or slow while it worked on it: later, unless it was the last try.
             sql`"transcription" = CASE WHEN COALESCE("tries", 0) + 1 >= ${MAX_TRIES} THEN 'failed' ELSE 'waiting' END::enum_exam_recordings_transcription,
               "failure" = CASE WHEN COALESCE("tries", 0) + 1 >= ${MAX_TRIES} THEN ${result.kind} END, "tries" = COALESCE("tries", 0) + 1,
               "try_after" = now() + ${FIRST_WAIT_SECONDS} * power(2, COALESCE("tries", 0)) * interval '1 second'`

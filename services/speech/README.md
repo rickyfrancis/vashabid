@@ -11,7 +11,8 @@ sends it a learner's recording and gets the text back; the recording never leave
   seconds. `415` for what is no sound, `413` for too large, `422` for longer than 130 seconds (by the file's header, or
   once that much is decoded), `400` for a bad or incomplete body, `503` while the model loads or when 20 recordings wait.
   A refusal reads nothing of the body, and a client silent for 30 seconds is let go. The site keeps a recording that got
-  `503` waiting and sends it again after 1, 2, 4 and 8 minutes.
+  `503`, or no answer at all, waiting and sends it again every 1 to 8 minutes however long that lasts; an error while the
+  service worked on it (`500`, a timeout) is tried five times.
 - `GET /health`: `200` once the model is loaded, `503` before.
 - One recording at a time; the others wait their turn. The model is loaded once, at the start.
 - Settings of the test on the target server: int8, 4 threads, `language="de"`, beam 5, temperature 0, no prompt,

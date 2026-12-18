@@ -194,13 +194,14 @@ describe.skipIf(!process.env.DATABASE_URL)('speaking practice with recordings (r
         expect(speech.received.length - sentBefore).toBe(1)
         await later()
       }
-      speech.next = { kind: 'not-available' }
-      for (let tries = 3; tries <= 5; tries += 1) {
+      // Only answers of a working service count as tries (fix 2): one so far.
+      speech.next = { kind: 'failed' }
+      for (let tries = 2; tries <= 5; tries += 1) {
         expect((await recordingNow()).transcription).toBe('waiting')
         await transcriber().work()
         await later()
       }
-      expect(await recordingNow()).toMatchObject({ failure: 'not-available', hasSound: true, transcription: 'failed' })
+      expect(await recordingNow()).toMatchObject({ failure: 'failed', hasSound: true, transcription: 'failed' })
 
       // Asked for again by the learner, it gets 5 more tries.
       await service.transcribeAgain((await recordingNow()).id)
@@ -208,6 +209,34 @@ describe.skipIf(!process.env.DATABASE_URL)('speaking practice with recordings (r
       expect((await recordingNow()).transcription).toBe('waiting')
       speech.next = { heard: fakeHeard('Ich heiße Ada.'), kind: 'heard' }
       await later()
+      await transcriber().work()
+      expect(await recordingNow()).toMatchObject({ text: 'Ich heiße Ada.', transcription: 'done' })
+    })
+
+    test('waits through an outage of the service however long, tried again every few minutes, and is written after it (fix 2)', async () => {
+      const service = serviceOf(learner)
+      const { id } = await begun(service)
+      await record(service, id, 0)
+      const recordingNow = async () => (await service.open(partOne()))!.answer!.steps[0].recording!
+      speech.next = { kind: 'not-available' }
+      for (let outage = 1; outage <= 10; outage += 1) {
+        await transcriber().work()
+        expect((await recordingNow()).transcription).toBe('waiting')
+        // The next try comes later: after as long as it has waited, from 1 to 8 minutes.
+        const {
+          rows: [row],
+        } = await run(sql`SELECT EXTRACT(EPOCH FROM "try_after" - now()) AS "wait", "tries" FROM "exam_recordings" WHERE "answer_id" = ${id}`)
+        expect(Number(row.tries)).toBe(0)
+        expect(Number(row.wait)).toBeGreaterThan(50)
+        expect(Number(row.wait)).toBeLessThanOrEqual(8 * 60)
+        // As if it had waited longer each time.
+        await run(sql`UPDATE "exam_recordings" SET "try_after" = now() - interval '1 second', "sent_at" = "sent_at" - interval '2 minutes' WHERE "answer_id" = ${id}`)
+      }
+      const {
+        rows: [longest],
+      } = await run(sql`SELECT "sent_at" < now() - interval '15 minutes' AS "long" FROM "exam_recordings" WHERE "answer_id" = ${id}`)
+      expect(longest.long).toBe(true)
+      speech.next = { heard: fakeHeard('Ich heiße Ada.'), kind: 'heard' }
       await transcriber().work()
       expect(await recordingNow()).toMatchObject({ text: 'Ich heiße Ada.', transcription: 'done' })
     })

@@ -47,7 +47,8 @@ See ADR 0011, "Speaking alone" in `docs/architecture.md`, "Speech to text" in th
 - **The microphone** is on for `/exam/practise/speaking/<task>/record` only, with `media-src 'self'` for the sound.
 
 - **After review** (two Claude reviews, general and security):
-  - A busy, loading or slow service leaves a recording waiting and tries again later, five times at most; one run per
+  - A service that can't be reached, is loading or is full leaves a recording waiting, however long; one that fails or is
+    slow while it works on it is tried five times. One run per
     process sends one recording at a time, and recordings of a learner without the exam area wait.
   - The site fails a recording whose heard length is far from what the page said, and takes at most 60 recordings and
     20 transcriptions asked for again per account and hour.

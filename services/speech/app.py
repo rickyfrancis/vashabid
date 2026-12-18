@@ -26,7 +26,7 @@ MAX_SECONDS = 130
 RATE = 16000
 
 # Recordings that may wait for their turn. More are refused with 503: the site keeps the recording waiting and sends it
-# again after a few minutes, five times at most.
+# again every few minutes, however long that lasts.
 MAX_WAITING = 20
 
 # The settings of the test on the target server: the library's defaults (fallback temperatures, the previous text)
