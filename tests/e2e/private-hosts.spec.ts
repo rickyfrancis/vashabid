@@ -10,6 +10,7 @@ import { SITE_PAGES } from './support/site-pages'
 /** Only an account with the exam feature has these pages (#133, #136, #139, #140, #149). */
 const FOR_OTHERS = [
   'exam',
+  'exam/day',
   'exam/lid',
   'exam/lid/cards',
   'exam/lid/quiz/staat',

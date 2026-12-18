@@ -1591,7 +1591,8 @@
         "why": "The whole written exam under exam conditions shows how far you are. It is a suggestion, apart from today's minutes.",
         "take": "Take a mock exam",
         "skip": "Skip this time"
-      }
+      },
+      "dayLink": "Exam day: what to bring and what happens"
     },
     "practise": {
       "title": "Practise",
@@ -1846,6 +1847,53 @@
       },
       "cards": "{count, plural, one {# mistake card} other {# mistake cards}}",
       "kindTimes": "judged below B1 {times, number} times in"
+    },
+    "day": {
+      "title": "Exam day",
+      "description": "What to bring and what happens on the day of the exam.",
+      "intro": "Read this before your exam, or print it. Your invitation and the examiners decide: where they say something else, follow them.",
+      "yourDate": "Your exam: {date}",
+      "print": "Print this page",
+      "bringTitle": "What to bring",
+      "bring": {
+        "id": "An official photo ID, the original and valid on the day: Personalausweis, Reisepass or Aufenthaltstitel. Without it you cannot take the exam.",
+        "invitation": "Your invitation, with the time and the place.",
+        "pens": "Pens that write well."
+      },
+      "orderTitle": "The order of the day",
+      "orderIntro": "First the written exam, about 100 minutes in all. The speaking exam comes afterwards, often on the same day. Your invitation has the times.",
+      "parts": {
+        "hoeren": "about {minutes, number} minutes",
+        "lesen": "{minutes, number} minutes",
+        "schreiben": "{minutes, number} minutes",
+        "sprechen": "about {minutes, number} minutes, with a partner"
+      },
+      "roomTitle": "Rules in the room",
+      "room": {
+        "early": "Come early: someone who comes late may not be let in.",
+        "check": "Your ID is checked before the exam begins.",
+        "phone": "Phones and smartwatches are switched off and put away.",
+        "aids": "No dictionaries, no notes and no papers of your own.",
+        "sheet": "Mark your answers on the answer sheet (<de>Antwortbogen</de>): only what is on it counts.",
+        "quiet": "Do not talk to other candidates during the written exam."
+      },
+      "allowedTitle": "What is allowed",
+      "allowed": {
+        "notes": "Marking and underlining on the task sheets while you read and listen.",
+        "ask": "Asking the examiners when you do not understand what to do.",
+        "repeat": "In <de>Sprechen</de>, asking your partner or the examiner to say something again, in German."
+      },
+      "phrasesTitle": "Your phrases to read before",
+      "phrasesIntro": "From your phrase cards. Choose the ones you want to read just before the exam.",
+      "phrasesNone": "You have no phrase cards yet. They come with your reviews.",
+      "chosenNone": "No phrases chosen.",
+      "choose": "Choose phrases",
+      "chooseHint": "Up to {max, number}.",
+      "save": "Save phrases",
+      "saving": "Saving…",
+      "saved": "Saved.",
+      "tooMany": "Choose at most {max, number}.",
+      "failed": "That could not be saved. Please try again."
     }
   },
   "ExamSpeaking": {

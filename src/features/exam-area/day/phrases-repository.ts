@@ -5,17 +5,9 @@ import type { Payload } from 'payload'
 
 import type { ActingLearner } from '@/features/learning/repository'
 import { getPayloadClient } from '@/lib/payload/getPayload'
+import { FIRST_PHRASES, MOST_PHRASES, type DayPhrase } from './phrases-constants'
 
-/** An exam phrase of the learner's phrase cards (#147), as the exam day page shows it. */
-export interface DayPhrase {
-  english: string
-  german: string
-  id: number
-}
-
-/** Before the learner chooses, the first phrase cards they got; and the most they may choose. */
-export const FIRST_PHRASES = 6
-export const MOST_PHRASES = 10
+export type { DayPhrase }
 
 interface Executor {
   execute(query: unknown): Promise<{ rows: Record<string, unknown>[] }>

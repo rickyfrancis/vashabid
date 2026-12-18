@@ -1,5 +1,6 @@
 import { useFormatter, useTranslations } from 'next-intl'
 
+import { Link } from '@/features/i18n/navigation'
 import { ExamPageFrame } from './exam-page-frame'
 import { ExamProfileForm } from './exam-profile-form'
 import { MockSuggestion } from './mock-suggestion'
@@ -13,6 +14,9 @@ export function TodayPageContent({ today }: { today: TodayView }) {
       {today.mock ? <MockSuggestion day={today.day} /> : null}
       <TodayPlan today={today} />
       <ExamProfileForm profile={today.profile} />
+      <p>
+        <Link className="font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-300" href="/exam/day">{t('dayLink')}</Link>
+      </p>
     </ExamPageFrame>
   )
 }
