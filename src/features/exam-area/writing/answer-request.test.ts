@@ -4,7 +4,7 @@ import { beforeEach, expect, test, vi } from 'vitest'
 import { answerWritingRequest } from './answer-request'
 
 const { getSession, service, writingServiceFor } = vi.hoisted(() => {
-  const service = { begin: vi.fn(), beginSecond: vi.fn(), gradeAgain: vi.fn(), handIn: vi.fn(), open: vi.fn(), readPhotos: vi.fn(), removePhoto: vi.fn(), save: vi.fn(), writeByHand: vi.fn() }
+  const service = { begin: vi.fn(), beginSecond: vi.fn(), gradeAgain: vi.fn(), handIn: vi.fn(), open: vi.fn(), enterPoints: vi.fn(), readPhotos: vi.fn(), removePhoto: vi.fn(), save: vi.fn(), writeByHand: vi.fn() }
   return { getSession: vi.fn(), service, writingServiceFor: vi.fn(() => service) }
 })
 vi.mock('@/features/auth/session.server', () => ({ getSession }))
@@ -50,6 +50,16 @@ test('a letter is written by hand, a photo removed and the photos read, each wit
   expect(await ask({ letter: 4, task: 9, what: 'read-photos' })).toEqual({ body: { mode: 'practice' }, status: 200 })
   expect(service.readPhotos).toHaveBeenCalledWith(4)
   expect(service.open).toHaveBeenCalledWith(9)
+})
+
+test("a person's points are entered, and the page answers whether they were kept, with the view (#157)", async () => {
+  service.open.mockResolvedValue({ mode: 'practice' })
+  service.enterPoints.mockResolvedValue(true)
+  const entered = { notes: {}, points: { communication: 4, correctness: 1, task: 4, vocabulary: 3 }, role: 'teacher' }
+  expect(await ask({ entered, letter: 4, task: 9, what: 'person-points' })).toEqual({ body: { kind: 'saved', view: { mode: 'practice' } }, status: 200 })
+  expect(service.enterPoints).toHaveBeenCalledWith(4, entered)
+  service.enterPoints.mockResolvedValue(false)
+  expect((await ask({ entered, letter: 4, task: 9, what: 'person-points' })).body).toMatchObject({ kind: 'not-taken' })
 })
 
 test('asking for the page while a grade is on its way reads nothing of what is practised (#147)', async () => {

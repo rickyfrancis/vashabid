@@ -20,6 +20,7 @@ import { NotHandedIn, ReadableLetter } from './letter-texts'
 import { LetterWithoutGrade } from './letter-without-grade'
 import type { GradeComparison } from './grade'
 import { PartHeading } from './part-heading'
+import { ForAPerson } from './person/for-a-person'
 import { beginSecondVersion, beginWriting, readWriting, whyRefused } from './requests'
 import type { SubmissionMode } from './states'
 import { TaskSheet } from './task-sheet'
@@ -127,8 +128,22 @@ export function WritingScreen({ account, offer: firstOffer, view: firstView }: {
         <LetterWithoutGrade {...own} failure={latest.failure ?? 'failed'} key={`${latest.id} ${latest.failure}`} letter={latest.id} task={task.id} />
       ) : null}
 
+      {latest && isDealtWith ? <ForAPerson account={account} letter={latest} onView={setPracticeView} task={task} /> : null}
+
       <NotHandedIn account={account} arrives={arrives} view={view} />
-      {latest && latest.state !== 'draft' ? [second, first].map((letter) => letter && <WrittenText key={letter.id} letter={letter} version={letter === second ? 2 : 1} />) : null}
+      {latest && latest.state !== 'draft'
+        ? [second, first].map(
+            (letter) =>
+              letter && (
+                <WrittenText key={letter.id} letter={letter} version={letter === second ? 2 : 1}>
+                  {/* The latest one has it above. */}
+                  {letter !== latest && (letter.state === 'done' || letter.state === 'failed') ? (
+                    <ForAPerson account={account} letter={letter} onView={setPracticeView} task={task} />
+                  ) : null}
+                </WrittenText>
+              ),
+          )
+        : null}
 
       {first && !second && isDealtWith ? (
         <div className="space-y-2">
@@ -297,11 +312,12 @@ function Comparison({ comparison }: { comparison: GradeComparison }) {
   )
 }
 
-function WrittenText({ letter, version }: { letter: LetterView; version: 1 | 2 }) {
+function WrittenText({ children, letter, version }: { children?: ReactNode; letter: LetterView; version: 1 | 2 }) {
   const t = useTranslations('ExamWriting')
   return (
     <Foldable title={`${t('yourText')}: ${t(`version.${version}`)}`}>
       <ReadableLetter letter={letter} />
+      {children}
     </Foldable>
   )
 }

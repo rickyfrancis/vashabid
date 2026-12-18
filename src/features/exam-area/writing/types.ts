@@ -135,6 +135,7 @@ export type WritingRequest = { account: number } & (
   | { letter: number; task: number; what: 'by-hand' }
   | { photo: number; task: number; what: 'remove-photo' }
   | { letter: number; task: number; what: 'read-photos' }
+  | { entered: unknown; letter: number; task: number; what: 'person-points' }
   | { provider: string; what: 'agree' }
   | { sent: SentLetter; task: number; what: 'hand-in' }
   | { sent: SentLetter; what: 'save' }

@@ -28,3 +28,6 @@ export const writeByHand = (account: number, task: number, letter: number) => as
 export const removePhoto = (account: number, task: number, photo: number) => ask<View>({ account, photo, task, what: 'remove-photo' })
 /** The photos are read in the background (#157). */
 export const readPhotos = (account: number, task: number, letter: number) => ask<View>({ account, letter, task, what: 'read-photos' })
+/** A person's points for a handed-in letter (#157); `not-taken`: they are not points the sheet has. */
+export const enterPersonPoints = (account: number, task: number, letter: number, entered: unknown) =>
+  ask<{ kind: 'not-taken' | 'saved'; view: View }>({ account, entered, letter, task, what: 'person-points' })

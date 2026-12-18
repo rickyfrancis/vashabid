@@ -101,7 +101,7 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
   describe('a letter', () => {
     test('can be picked and read, without the model letter', async () => {
       const service = serviceOf(learner)
-      expect(await service.tasks()).toEqual([{ id: task, isRetired: false, points: null, status: 'new', topic: 'unterricht' }])
+      expect(await service.tasks()).toEqual([{ id: task, isRetired: false, points: null, pointsBy: null, status: 'new', topic: 'unterricht' }])
       const view = await opened(service)
       expect(view).toMatchObject({ first: null, mode: null, model: null, second: null })
       expect(view.task.points).toHaveLength(4)
