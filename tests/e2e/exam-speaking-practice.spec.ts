@@ -222,7 +222,9 @@ test.describe('speaking alone', () => {
     await page.getByRole('textbox', { name: 'Your turn' }).fill('Gut, dann nehmen wir den Bus.')
     await page.getByRole('button', { name: 'Send' }).click()
     await expect(page.getByText('Every point is agreed: the conversation is over.')).toBeVisible({ timeout: 30_000 })
-    await expect(page.getByText('Einverstanden, so machen wir das.')).toBeVisible()
+    // In the conversation, and announced once to a screen reader.
+    await expect(page.getByLabel('The conversation').getByText('Einverstanden, so machen wir das.')).toBeVisible()
+    await expect(page.getByRole('status', { name: 'Your partner says' })).toHaveText('Einverstanden, so machen wir das.')
     await expect(page.getByText('[FERTIG]')).toHaveCount(0)
 
     await page.getByRole('button', { name: 'Get feedback' }).click()
