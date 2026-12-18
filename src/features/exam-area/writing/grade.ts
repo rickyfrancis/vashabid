@@ -16,7 +16,7 @@ export const germanCriteria: Record<Criterion, string> = {
 }
 
 /** The steps of the official scale and what each is worth. The AI names a step; only this table makes points of it. */
-const pointsOf = { 'B1-good': 5, B1: 4, 'A2-good': 3, A2: 2, A1: 1, none: 0 } as const
+export const pointsOf = { 'B1-good': 5, B1: 4, 'A2-good': 3, A2: 2, A1: 1, none: 0 } as const
 export type CriterionLevel = keyof typeof pointsOf
 export const criterionLevels = Object.keys(pointsOf) as [CriterionLevel, ...CriterionLevel[]]
 
@@ -37,7 +37,7 @@ const isInWord = (character = '') => /[\p{L}\p{M}\p{N}]/u.test(character)
  * Whether a text is a passage of the letter that proves something: whole words, and two of them at least, or a whole
  * sentence or line that has only one. Any short piece of a word would be found somewhere.
  */
-function isPassageOf(letter: string): (quote: string) => boolean {
+export function isPassageOf(letter: string): (quote: string) => boolean {
   const text = comparable(letter)
   const bare = (part: string) => comparable(part).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{M}\p{N}]+$/gu, '')
   const sentences = new Set(letter.split(/[.!?\r\n]+/).map(bare))

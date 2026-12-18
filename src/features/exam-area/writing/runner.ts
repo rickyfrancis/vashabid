@@ -3,7 +3,7 @@ import type { Payload } from 'payload'
 
 import { hasFeature } from '@/features/account-features/features'
 import { ExamService } from '@/features/exam/service'
-import { ai as sharedAi, type AiFailure, type AiResult, type AiService } from '@/lib/ai'
+import { ai as sharedAi, type AiFailure, type AiRequest, type AiResult, type AiService } from '@/lib/ai'
 import { databaseOf } from '@/lib/ai/spending'
 import { kindOf } from '@/lib/error-kind'
 import { getPayloadClient } from '@/lib/payload/getPayload'
@@ -22,12 +22,66 @@ const CLOCK_SLACK_MS = 10_000
 /** The leases of the letters that this server is grading, whichever copy of this module does. */
 const atWork = oncePerProcess('letters-being-graded', () => new Set<string>())
 
-interface Claimed {
+export interface Claimed {
   id: number
   learner: number
   lease: string
   task: number
-  text: string
+}
+
+/**
+ * One kind of work that is graded the same way: its table, which has the columns of `exam-submissions` that grading uses
+ * (`state`, `lease`, `claimed_at`, `lease_until`, `verdict`, `failure`, `provider`, `model`, `grading_version`), and what
+ * the AI is asked about one piece of it.
+ */
+export interface GradingDesk {
+  /** What else a new grade empties: what was made of the one before. */
+  cleared?: SQL
+  /** After a grade is stored. Never throws. */
+  graded?(claimed: Claimed, value: unknown, work: { ai: AiService; mayUseAi: () => Promise<boolean>; payload: () => Promise<Payload> }): Promise<void>
+  /** For the log. */
+  name: string
+  table: string
+  version: string
+  verdict(claimed: Claimed, work: { ai: AiService; objection: AiRequest['objection']; payload: () => Promise<Payload> }): Promise<AiResult<unknown>>
+}
+
+/** Letters (#140). */
+export const letterDesk: GradingDesk = {
+  name: 'Letters',
+  table: 'exam_submissions',
+  version: GRADING_VERSION,
+  async verdict({ id, task }, { ai, objection, payload }) {
+    const found = await new ExamService(payload).getTaskWithAnswers(task, { retired: true })
+    const { rows } = await databaseOf(await payload()).execute(sql`SELECT "text" FROM "exam_submissions" WHERE "id" = ${id}`)
+    if (!found || !rows[0]) return { kind: 'failed' }
+    const { points, situation } = found.task
+    return gradeLetter(ai, { account: { id: 0 }, objection, task: { points, situation: situation ?? '' }, text: String(rows[0].text) })
+  },
+  cleared: sql`"correction_topics" = NULL,`,
+  /**
+   * One `explanation` request names the grammar topic of each correction (#147); the grading request stays as it is.
+   * Without an answer there are no topics, and the learner may choose them.
+   */
+  async graded(claimed, value, { ai, mayUseAi, payload }) {
+    try {
+      const { corrections } = gradeOf(value as Verdict)
+      if (corrections.length === 0) return
+      const topics = await nameCorrectionTopics(ai, {
+        account: { id: claimed.learner },
+        corrections,
+        objection: async () => ((await mayUseAi()) ? null : 'not-allowed'),
+        topics: await findTopicChoices(await payload()),
+      })
+      if (!topics) return
+      await databaseOf(await payload()).execute(
+        sql`UPDATE "exam_submissions" SET "correction_topics" = ${JSON.stringify(topics)}::jsonb WHERE "id" = ${claimed.id} AND "state" = 'done'`,
+      )
+      await fillMistakeTopics(await payload(), { learner: claimed.learner, letter: claimed.id }, topics)
+    } catch (error) {
+      console.error(`The grammar topics of a letter's corrections could not be named (${kindOf(error)}).`)
+    }
+  },
 }
 
 /**
@@ -40,13 +94,24 @@ interface Claimed {
  */
 export class GradingRunner {
   private readonly ai: AiService
+  private readonly desk: GradingDesk
   private readonly leaseMs: number
   private readonly payload: () => Promise<Payload>
 
-  constructor({ ai, leaseMs = LEASE_MS, payload = getPayloadClient }: { ai: AiService; leaseMs?: number; payload?: () => Promise<Payload> }) {
+  constructor({
+    ai,
+    desk = letterDesk,
+    leaseMs = LEASE_MS,
+    payload = getPayloadClient,
+  }: { ai: AiService; desk?: GradingDesk; leaseMs?: number; payload?: () => Promise<Payload> }) {
     this.ai = ai
+    this.desk = desk
     this.leaseMs = leaseMs
     this.payload = payload
+  }
+
+  private get table(): SQL {
+    return sql`${sql.identifier(this.desk.table)}`
   }
 
   /** Grades until no letter waits. Never throws; what is left over is found by the next run. */
@@ -55,7 +120,7 @@ export class GradingRunner {
       await this.takeBack()
       for (let claimed = await this.claim(); claimed; claimed = await this.claim()) await this.grade(claimed)
     } catch (error) {
-      console.error(`Letters could not be graded (${kindOf(error)}).`)
+      console.error(`${this.desk.name} could not be graded (${kindOf(error)}).`)
     }
   }
 
@@ -70,12 +135,12 @@ export class GradingRunner {
 
   private async takeBack(): Promise<void> {
     const mayBePaid = sql`EXISTS (
-      SELECT 1 FROM "ai_usage" WHERE "ai_usage"."learner_id" = "exam_submissions"."learner_id" AND "purpose" = 'grading'
+      SELECT 1 FROM "ai_usage" WHERE "ai_usage"."learner_id" = ${this.table}."learner_id" AND "purpose" = 'grading'
         AND "ai_usage"."created_at" >= "claimed_at" - ${CLOCK_SLACK_MS / 1_000} * interval '1 second'
     )`
     await this.run(sql`
-      UPDATE "exam_submissions" SET "updated_at" = now(),
-        "state" = CASE WHEN ${mayBePaid} THEN 'failed' ELSE 'waiting' END::enum_exam_submissions_state,
+      UPDATE ${this.table} SET "updated_at" = now(),
+        "state" = CASE WHEN ${mayBePaid} THEN 'failed' ELSE 'waiting' END::${sql.identifier(`enum_${this.desk.table}_state`)},
         "failure" = CASE WHEN ${mayBePaid} THEN 'interrupted' END,
         -- Waiting: nobody's, so the server that had it stores nothing over it. Failed: still its, as a grade it was
         -- paid for belongs to the letter. The learner's asking again makes it nobody's (gradeAgain).
@@ -89,11 +154,11 @@ export class GradingRunner {
     // By the clock of this server, as the AI layer's books are, which it is compared with.
     const claimedAt = new Date().toISOString()
     const [row] = await this.run(sql`
-      UPDATE "exam_submissions" SET "state" = 'running', "lease" = ${lease}, "claimed_at" = ${claimedAt}, "lease_until" = ${this.leaseEnd}, "updated_at" = now()
-      WHERE "id" = (SELECT "id" FROM "exam_submissions" WHERE "state" = 'waiting' ORDER BY "updated_at", "id" LIMIT 1 FOR UPDATE SKIP LOCKED)
-      RETURNING "id", "learner_id", "task_id", "text"
+      UPDATE ${this.table} SET "state" = 'running', "lease" = ${lease}, "claimed_at" = ${claimedAt}, "lease_until" = ${this.leaseEnd}, "updated_at" = now()
+      WHERE "id" = (SELECT "id" FROM ${this.table} WHERE "state" = 'waiting' ORDER BY "updated_at", "id" LIMIT 1 FOR UPDATE SKIP LOCKED)
+      RETURNING "id", "learner_id", "task_id"
     `)
-    return row ? { id: Number(row.id), learner: Number(row.learner_id), lease, task: Number(row.task_id), text: String(row.text) } : null
+    return row ? { id: Number(row.id), learner: Number(row.learner_id), lease, task: Number(row.task_id) } : null
   }
 
   private async grade(claimed: Claimed): Promise<void> {
@@ -102,7 +167,9 @@ export class GradingRunner {
     const renewal = setInterval(() => void this.renew(claimed).catch(() => {}), this.leaseMs / 3)
     try {
       const verdict = await this.verdict(claimed)
-      if (await this.keep(claimed, verdict)) await this.nameTopics(claimed, verdict)
+      if ((await this.keep(claimed, verdict)) && verdict.kind === 'answered') {
+        await this.desk.graded?.(claimed, verdict.value, { ai: this.ai, mayUseAi: () => this.mayUseAi(claimed.learner), payload: this.payload })
+      }
     } finally {
       clearInterval(renewal)
       atWork.delete(claimed.lease)
@@ -111,7 +178,7 @@ export class GradingRunner {
 
   /** False when the letter is another server's, or nobody's, by now. */
   private async renew({ lease }: Claimed): Promise<boolean> {
-    const rows = await this.run(sql`UPDATE "exam_submissions" SET "lease_until" = ${this.leaseEnd} WHERE "lease" = ${lease} AND "state" = 'running' RETURNING "id"`)
+    const rows = await this.run(sql`UPDATE ${this.table} SET "lease_until" = ${this.leaseEnd} WHERE "lease" = ${lease} AND "state" = 'running' RETURNING "id"`)
     return rows.length > 0
   }
 
@@ -124,57 +191,27 @@ export class GradingRunner {
     return (await this.mayUseAi(claimed.learner)) ? null : 'not-allowed'
   }
 
-  private async verdict(claimed: Claimed): Promise<AiResult<Verdict>> {
-    const found = await new ExamService(this.payload).getTaskWithAnswers(claimed.task, { retired: true })
-    if (!found) return { kind: 'failed' }
-    const { points, situation } = found.task
-    return gradeLetter(this.ai, {
-      account: { id: claimed.learner },
-      objection: () => this.objection(claimed),
-      task: { points, situation: situation ?? '' },
-      text: claimed.text,
-    })
+  private async verdict(claimed: Claimed): Promise<AiResult<unknown>> {
+    // The account is always the one whose work it is.
+    const ai = { structured: (request: Parameters<AiService['structured']>[0]) => this.ai.structured({ ...request, account: { id: claimed.learner } }) } as AiService
+    return this.desk.verdict(claimed, { ai, objection: () => this.objection(claimed), payload: this.payload })
   }
 
   /**
    * Stores what came of it. The lease alone decides: a grade that arrives after the lease ran out is paid for, so it is
    * still welcome, unless another server has taken the letter since.
    */
-  private async keep({ id, learner, lease }: Claimed, result: AiResult<Verdict>): Promise<boolean> {
+  private async keep({ id, learner, lease }: Claimed, result: AiResult<unknown>): Promise<boolean> {
     const outcome =
       result.kind === 'answered'
-        ? sql`"state" = 'done', "failure" = NULL, "verdict" = ${JSON.stringify(result.value)}::jsonb, "grading_version" = ${GRADING_VERSION},
+        ? sql`"state" = 'done', "failure" = NULL, "verdict" = ${JSON.stringify(result.value)}::jsonb, "grading_version" = ${this.desk.version},
             ("provider", "model") = (
               SELECT "provider", "model" FROM "ai_usage" WHERE "learner_id" = ${learner} AND "purpose" = 'grading' ORDER BY "id" DESC LIMIT 1
             )`
         : sql`"state" = 'failed', "failure" = ${result.kind}`
     const store = () =>
-      this.run(sql`UPDATE "exam_submissions" SET ${outcome}, "correction_topics" = NULL, "lease" = NULL, "updated_at" = now() WHERE "id" = ${id} AND "lease" = ${lease} RETURNING "id"`)
+      this.run(sql`UPDATE ${this.table} SET ${outcome}, ${this.desk.cleared ?? sql``} "lease" = NULL, "updated_at" = now() WHERE "id" = ${id} AND "lease" = ${lease} RETURNING "id"`)
     return (await store().catch(store)).length > 0
-  }
-
-  /**
-   * After a grade is stored, one `explanation` request names the grammar topic of each correction (#147); the grading
-   * request stays as it is. Without an answer there are no topics, and the learner may choose them. Never throws.
-   */
-  private async nameTopics(claimed: Claimed, result: AiResult<Verdict>): Promise<void> {
-    if (result.kind !== 'answered') return
-    try {
-      const { corrections } = gradeOf(result.value)
-      if (corrections.length === 0) return
-      const payload = await this.payload()
-      const topics = await nameCorrectionTopics(this.ai, {
-        account: { id: claimed.learner },
-        corrections,
-        objection: async () => ((await this.mayUseAi(claimed.learner)) ? null : 'not-allowed'),
-        topics: await findTopicChoices(payload),
-      })
-      if (!topics) return
-      await this.run(sql`UPDATE "exam_submissions" SET "correction_topics" = ${JSON.stringify(topics)}::jsonb WHERE "id" = ${claimed.id} AND "state" = 'done'`)
-      await fillMistakeTopics(payload, { learner: claimed.learner, letter: claimed.id }, topics)
-    } catch (error) {
-      console.error(`The grammar topics of a letter's corrections could not be named (${kindOf(error)}).`)
-    }
   }
 
   private async mayUseAi(learner: number): Promise<boolean> {
@@ -190,5 +227,5 @@ export class GradingRunner {
   }
 }
 
-/** The runner of this installation. */
-export const gradingRunner = () => new GradingRunner({ ai: sharedAi() })
+/** The runner of this installation for letters, or for another desk. */
+export const gradingRunner = (desk: GradingDesk = letterDesk) => new GradingRunner({ ai: sharedAi(), desk })
