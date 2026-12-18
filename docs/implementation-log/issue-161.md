@@ -59,6 +59,8 @@
   HMAC of the account with `PAYLOAD_SECRET`; the stop page changes nothing when it
   is opened (mail programs open links) and stops the email with its button. It is
   open on a site for members only and holds its token like the other link pages.
+  The page and its action live in `src/features/weekly-email/`, outside the exam
+  area, where every action must ask for the feature.
 - **Exam profile** (`collections/ExamProfiles.ts`): `weeklyEmail`,
   `weeklyEmailWeek`, `practised` (minutes of ticked entries per day, the last 14
   days), `mockSkipped` and `dayPhrases`.
@@ -91,8 +93,9 @@
   (4 new), `phrases-postgres.test.ts` (2), `weekly-emails-postgres.test.ts` (7, the
   once-a-week rule, a restart, three senders at once, no settings, the stop link),
   the account download.
-- E2E `exam-readiness.spec.ts` (3, at 360 px); `private-hosts` and
-  `security-headers` know the new pages.
+- E2E `exam-readiness.spec.ts` (3, at 360 px); `private-hosts`,
+  `private-installation` and `security-headers` know the new pages, and the stop
+  action is among the actions an open page may run.
 
 ## Verification
 
@@ -104,6 +107,10 @@ See the report of this slice for the counts of the final run.
   page shows, as the other exam specs do.
 - A region's name must not begin like a form field's label on the same page, or
   `getByLabel` finds both.
+- A public page needs its place in four lists: the members-only pages, the token
+  pages of `proxy.ts`, and in `private-installation.spec.ts` the open pages and
+  the actions they may run. The unit test of the members-only list finds only the
+  first.
 
 ## Known follow-ups
 
