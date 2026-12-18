@@ -158,7 +158,8 @@ describe('a section of a mock exam (#151)', () => {
     expect(audio.played).toBe(1)
     expect(told).toContainEqual(expect.objectContaining({ played: 31, section: 'hoeren' }))
     expect(screen.queryByRole('button', { name: /Pause/ })).toBeNull()
-    expect(JSON.parse(localStorage.getItem('vashabid-mock-played-7') ?? '[]')).toEqual([31])
+    // Kept in the browser until the site has it, then forgotten.
+    expect(localStorage.getItem('vashabid-mock-played-7')).toBeNull()
 
     fireEvent(document.querySelector('audio') as HTMLAudioElement, new Event('ended'))
     await wait(10_000)
@@ -171,8 +172,9 @@ describe('a section of a mock exam (#151)', () => {
     await wait(0)
     expect(screen.getByText('Recording 2 of 2')).toBeInTheDocument()
     expect(urls.some((url) => url.endsWith('/recording/31'))).toBe(false)
-    // The page tells the server what it had not heard yet.
+    // The page tells the server what it had not heard yet, and then forgets it.
     expect(told).toContainEqual(expect.objectContaining({ played: 31 }))
+    expect(localStorage.getItem('vashabid-mock-played-7')).toBeNull()
   })
 
   test('Schreiben: task A and task B, and the choice is sent', async () => {

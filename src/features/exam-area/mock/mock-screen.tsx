@@ -212,7 +212,15 @@ function Recordings({ view }: { view: Hoeren }) {
   /** Until the server has it, the next reload tells it again. */
   function tellPlayed(task: number) {
     const body = JSON.stringify({ answers: {}, played: task, section: 'hoeren' })
-    void askServer(`/${locale}/exam/mock/${view.id}/answers`, { body, headers: { 'Content-Type': 'application/json' }, method: 'POST' }).catch(() => {})
+    void askServer(`/${locale}/exam/mock/${view.id}/answers`, { body, headers: { 'Content-Type': 'application/json' }, method: 'POST' })
+      // Once the site has it, this browser forgets it, as the privacy policy says.
+      .then(() => {
+        setPlayed((known) => [...known, task])
+        const left = readPlayed(view.id).filter((each) => each !== task)
+        if (left.length > 0) localStorage.setItem(playedKey(view.id), JSON.stringify(left))
+        else forgetPlayed(view.id)
+      })
+      .catch(() => {})
   }
   useEffect(() => {
     for (const task of readPlayed(view.id)) if (!view.played.includes(task)) tellPlayed(task)
