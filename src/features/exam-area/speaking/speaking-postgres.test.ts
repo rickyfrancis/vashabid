@@ -58,6 +58,8 @@ describe.skipIf(!process.env.DATABASE_URL)('speaking practice (real Postgres)', 
         // The example's own belong to its practice exam.
         copy.write(`tasks/frei-${part}.json`, { ...copy.read(`tasks/beispiel-sprechen-${part}.json`), key: `frei-${part}`, pool: 'practice' })
       }
+      // This one's own task of Teil 1 for practice (`frei-1`) is the only one.
+      copy.remove('tasks/beispiel-sprechen-1-praxis.json')
       await loadExamBundle(payload, readExamBundle(copy.directory))
       copy.drop()
       const { docs } = await payload.find({ collection: 'exam-tasks', pagination: false })
