@@ -2,7 +2,7 @@
 
 import { Check } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui'
 import { GrammarTopicLink } from '@/features/grammar/topic-link'
@@ -32,16 +32,21 @@ export function CorrectionPracticeControls({ context, index }: { context: Practi
   const practice = context.practice[index]
   const [chosen, setChosen] = useState(practice?.choosable && practice.topic ? String(practice.topic.id) : '')
   const [state, setState] = useState<'busy' | 'idle' | Problem>('idle')
+  const busy = useRef(false)
   if (!practice) return null
 
   const topicOf = (value: string) => (value === '' ? null : Number(value))
   async function send(request: () => Promise<null | WritingView>) {
+    if (busy.current) return
+    busy.current = true
     setState('busy')
     try {
       onView(await request())
       setState('idle')
     } catch (error) {
       setState(problemOf(error))
+    } finally {
+      busy.current = false
     }
   }
   const toggle = () =>
@@ -72,7 +77,8 @@ export function CorrectionPracticeControls({ context, index }: { context: Practi
         </div>
       ) : null}
       <div className="flex flex-wrap items-center gap-3">
-        <Button disabled={state === 'busy'} onClick={toggle} size="sm" variant={practice.card ? 'ghost' : 'secondary'}>
+        {/* Not disabled while busy: a browser takes the focus from a disabled button. */}
+        <Button aria-disabled={state === 'busy'} onClick={toggle} size="sm" variant={practice.card ? 'ghost' : 'secondary'}>
           {t(practice.card ? 'takeBack' : 'practise')}
         </Button>
         <p className="flex items-center gap-1 text-sm font-semibold text-success" role="status">

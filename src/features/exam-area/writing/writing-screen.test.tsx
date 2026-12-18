@@ -554,6 +554,23 @@ describe('a correction to practise (#147)', () => {
     expect(first.getByRole('button', { name: 'Practise this' })).toHaveFocus()
   })
 
+  test('keeps its focus while the tap is on its way: a browser takes it from a disabled button', async () => {
+    await show(graded([{ card: false, choosable: false, topic: nebensaetze }, { card: false, choosable: true, topic: null }]))
+    let answer: (view: WritingView) => void = () => {}
+    actions.practiseCorrection.mockReturnValue(new Promise<WritingView>((resolve) => (answer = resolve)))
+    const button = within(item(1)).getByRole('button', { name: 'Practise this' })
+    button.focus()
+    fireEvent.click(button)
+    await pass()
+    expect(button).not.toBeDisabled()
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    // A second tap meanwhile sends nothing more.
+    fireEvent.click(button)
+    expect(actions.practiseCorrection).toHaveBeenCalledTimes(1)
+    await act(async () => answer({ ...empty, ...graded([{ card: true, choosable: false, topic: nebensaetze }, { card: false, choosable: true, topic: null }]) }))
+    expect(within(item(1)).getByRole('button', { name: 'Take back' })).toHaveFocus()
+  })
+
   test('without a topic from the AI, the learner may choose one from the list, or none', async () => {
     await show(graded([{ card: false, choosable: false, topic: nebensaetze }, { card: false, choosable: true, topic: null }]))
     const second = within(item(2))
