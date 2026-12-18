@@ -1,0 +1,156 @@
+import 'server-only'
+
+import { sql } from '@payloadcms/db-postgres/drizzle'
+import type { Payload } from 'payload'
+
+import { kindOf } from '@/lib/error-kind'
+import { getPayloadClient } from '@/lib/payload/getPayload'
+import { siteDay, storedDay } from '../days'
+import { isOver, withChanges, type AnsweredAt, type Changes, type GivenAnswers, type ItemResults, type KeptAnswers } from '../item-tasks/rules'
+
+/** A test "Leben in Deutschland" (#152) as it is kept: an exam attempt of the kind `lid`. */
+export interface StoredLidTest extends KeptAnswers {
+  /** The questions asked, by id, in the order of the test. */
+  asked: number[]
+  deadline: Date
+  finishedAt: Date | null
+  id: number
+  results: ItemResults | null
+  startedAt: Date
+}
+
+interface DrizzleExecutor {
+  execute(query: unknown): Promise<{ rows: Record<string, unknown>[] }>
+}
+
+/** An error of drizzle or Postgres holds what was to be written: answers. Only its kind leaves this file. */
+async function withoutAnswers<T>(work: Promise<T>): Promise<T> {
+  try {
+    return await work
+  } catch (error) {
+    const kind = kindOf(error)
+    throw Object.assign(new Error(`A test "Leben in Deutschland" could not be read or written (${kind}).`), { name: kind })
+  }
+}
+
+const dateOf = (value: unknown) => (value ? new Date(value as string) : null)
+
+const stored = (row: Record<string, unknown>): StoredLidTest => ({
+  answeredAt: (row.answered_at ?? {}) as AnsweredAt,
+  answers: (row.answers ?? {}) as GivenAnswers,
+  asked: (row.asked ?? []) as number[],
+  deadline: dateOf(row.deadline)!,
+  finishedAt: dateOf(row.finished_at),
+  id: Number(row.id),
+  results: (row.results ?? null) as ItemResults | null,
+  startedAt: dateOf(row.started_at)!,
+})
+
+/**
+ * The tests of one signed-in learner. Every statement names the learner. A learner has one open test at a time; answers
+ * are written with the row locked, so none slips in after the deadline or the end, and of two at once the one given last
+ * stays.
+ */
+export class PayloadLidTests {
+  private readonly learnerId: number
+
+  constructor(
+    learner: { id: number | string },
+    private readonly payload: () => Promise<Payload> = getPayloadClient,
+  ) {
+    this.learnerId = Number(learner.id)
+  }
+
+  private async drizzle() {
+    return ((await this.payload()).db as unknown as { drizzle: DrizzleExecutor & { transaction<T>(work: (tx: DrizzleExecutor) => Promise<T>): Promise<T> } }).drizzle
+  }
+
+  private async select(where: ReturnType<typeof sql>, tail = sql``): Promise<StoredLidTest[]> {
+    const { rows } = await withoutAnswers(
+      (await this.drizzle()).execute(sql`
+        SELECT "id", "asked", "answers", "answered_at", "results", "started_at", "deadline", "finished_at" FROM "exam_attempts"
+        WHERE "learner_id" = ${this.learnerId} AND "kind" = 'lid' AND ${where} ${tail}
+      `),
+    )
+    return rows.map(stored)
+  }
+
+  async find(id: number): Promise<null | StoredLidTest> {
+    return (await this.select(sql`"id" = ${id}`))[0] ?? null
+  }
+
+  async findOpen(): Promise<null | StoredLidTest> {
+    return (await this.select(sql`"finished_at" IS NULL`, sql`ORDER BY "id" DESC LIMIT 1`))[0] ?? null
+  }
+
+  async findFinished(limit: number): Promise<StoredLidTest[]> {
+    return this.select(sql`"finished_at" IS NOT NULL`, sql`ORDER BY "finished_at" DESC, "id" DESC LIMIT ${limit}`)
+  }
+
+  /** Begins a test unless one is open: then that one goes on. Of two requests at once one begins. */
+  async begin({ asked, deadline, now }: { asked: readonly number[]; deadline: Date; now: Date }): Promise<number> {
+    const drizzle = await this.drizzle()
+    return withoutAnswers(
+      drizzle.transaction(async (tx) => {
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('lid-test'), ${this.learnerId})`)
+        const { rows } = await tx.execute(sql`
+          SELECT "id" FROM "exam_attempts" WHERE "learner_id" = ${this.learnerId} AND "kind" = 'lid' AND "finished_at" IS NULL ORDER BY "id" DESC LIMIT 1
+        `)
+        if (rows[0]) return Number(rows[0].id)
+        const { rows: made } = await tx.execute(sql`
+          INSERT INTO "exam_attempts" ("learner_id", "kind", "asked", "answers", "answered_at", "day", "started_at", "deadline", "updated_at", "created_at")
+          VALUES (${this.learnerId}, 'lid', ${JSON.stringify(asked)}::jsonb, '{}'::jsonb, '{}'::jsonb, ${storedDay(siteDay(now))}::timestamptz,
+            ${now.toISOString()}::timestamptz, ${deadline.toISOString()}::timestamptz, now(), now())
+          RETURNING "id"
+        `)
+        return Number(made[0].id)
+      }),
+    )
+  }
+
+  /** Does something with an open test while nobody else can write it; null when it is finished or not there. */
+  private async whileLocked<T>(id: number, work: (tx: DrizzleExecutor, kept: KeptAnswers, deadline: Date) => Promise<T>): Promise<null | T> {
+    const drizzle = await this.drizzle()
+    return withoutAnswers(
+      drizzle.transaction(async (tx) => {
+        const { rows } = await tx.execute(sql`
+          SELECT "answers", "answered_at", "deadline" FROM "exam_attempts"
+          WHERE "id" = ${id} AND "learner_id" = ${this.learnerId} AND "kind" = 'lid' AND "finished_at" IS NULL FOR UPDATE
+        `)
+        if (!rows[0]) return null
+        const { answered_at: answeredAt, answers, deadline } = rows[0]
+        return work(tx, { answeredAt: (answeredAt ?? {}) as AnsweredAt, answers: (answers ?? {}) as GivenAnswers }, dateOf(deadline)!)
+      }),
+    )
+  }
+
+  /** Keeps changes to an open test, and says what there is now; null when it is finished, over or not there. */
+  save(id: number, changes: Changes, now: Date): Promise<(KeptAnswers & { deadline: Date }) | null> {
+    return this.whileLocked(id, async (tx, before, deadline) => {
+      if (isOver(deadline, now)) return null
+      const kept = withChanges(before, changes)
+      if (Object.keys(changes).length > 0) {
+        await tx.execute(sql`
+          UPDATE "exam_attempts" SET "answers" = ${JSON.stringify(kept.answers)}::jsonb, "answered_at" = ${JSON.stringify(kept.answeredAt)}::jsonb, "updated_at" = now()
+          WHERE "id" = ${id}
+        `)
+      }
+      return { ...kept, deadline }
+    })
+  }
+
+  /** Ends an open test and keeps what is right, with the last changes if they are in time; false when there was none. */
+  async finish(id: number, changes: Changes, grade: (answers: GivenAnswers) => ItemResults, now: Date): Promise<boolean> {
+    const done = await this.whileLocked(id, async (tx, before, deadline) => {
+      const { answeredAt, answers } = isOver(deadline, now) ? before : withChanges(before, changes)
+      const end = deadline < now ? deadline : now
+      await tx.execute(sql`
+        UPDATE "exam_attempts" SET "answers" = ${JSON.stringify(answers)}::jsonb, "answered_at" = ${JSON.stringify(answeredAt)}::jsonb,
+          "results" = ${JSON.stringify(grade(answers))}::jsonb, "finished_at" = ${end.toISOString()}::timestamptz, "updated_at" = now()
+        WHERE "id" = ${id}
+      `)
+      return true
+    })
+    return done === true
+  }
+}

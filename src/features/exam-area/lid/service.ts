@@ -2,7 +2,7 @@ import 'server-only'
 
 import type { Payload } from 'payload'
 
-import { isFederalState, lidAnswers, STATE_TOPIC, type LidAnswer, type LidTopic } from '@/features/exam/lid'
+import { isFederalState, lidAnswers, lidTest, STATE_TOPIC, type LidAnswer, type LidTopic } from '@/features/exam/lid'
 import { fsrs } from '@/features/learning/fsrs-scheduler'
 import type { SessionUser } from '@/features/auth/types'
 import { PayloadReviewCards } from '@/features/learning/review-repository'
@@ -13,8 +13,11 @@ import { siteDay, startOfSiteDay } from '../days'
 import { isDay } from '../profile-input'
 import { PayloadExamProfiles, type LidSettings } from '../profile-repository'
 import { PayloadLidCatalogue, type QuestionKey } from './catalogue-repository'
-import { newQuestions } from './rules'
-import type { CheckedQuestion, QuestionView } from './types'
+import { GRACE_MS, isOver, msLeft, type Changes, type GivenAnswers, type ItemResults } from '../item-tasks/rules'
+import type { SavedAnswers } from '../item-tasks/types'
+import { chooseTestQuestions, newQuestions, scoreOf } from './rules'
+import { PayloadLidTests, type StoredLidTest } from './test-repository'
+import type { CheckedQuestion, LidScore, QuestionView } from './types'
 
 /** The signed-in learner, as the review cards' access rules read them. */
 export type LidLearner = Pick<SessionUser, 'accountStatus' | 'id' | 'role'>
@@ -26,6 +29,28 @@ export interface QuestionCardView {
   /** Answers so far: "I know this" is offered only on the first. */
   reps: number
 }
+
+/** A test as its page shows it: open, without any key; or finished, with the score and every answer checked. */
+export type LidTestView =
+  | { answeredAt: Record<string, number>; answers: GivenAnswers; id: number; kind: 'open'; msLeft: number; questions: QuestionView[] }
+  | {
+      checked: (CheckedQuestion & { question: QuestionView })[]
+      finishedAt: string
+      id: number
+      kind: 'finished'
+      score: LidScore
+      /** Whether the end of the time handed it in, not the learner. */
+      timeUp: boolean
+    }
+
+/** A finished test as a list names it. */
+export interface FinishedTest {
+  finishedAt: string
+  id: number
+  score: LidScore
+}
+
+const MINUTE = 60_000
 
 /** How many questions a quiz round asks. */
 export const QUIZ_ROUND = 10
@@ -53,7 +78,10 @@ export class LidService {
     payload: () => Promise<Payload>,
   ) {
     this.cardStore = new PayloadReviewCards({ ...learner, collection: 'users' } as LidLearner, payload)
+    this.tests = new PayloadLidTests(learner, payload)
   }
+
+  private readonly tests: PayloadLidTests
 
   settings(): Promise<LidSettings> {
     return this.profiles.findLid()
@@ -170,6 +198,106 @@ export class LidService {
   /** The picture of a question the learner is asked. */
   async picture(questionId: number): Promise<{ bytes: Buffer; type: string } | null> {
     return this.catalogue.picture(questionId, await this.state())
+  }
+
+  /**
+   * Begins a test as the real one (`chooseTestQuestions`), with its time held here, or goes on with the open one. One
+   * whose time is over is handed in first. Without a state there are no state questions to ask: `no-state`.
+   */
+  async beginTest(now: Date, random: () => number): Promise<'no-questions' | 'no-state' | number> {
+    const state = await this.state()
+    if (!state) return 'no-state'
+    const open = await this.tests.findOpen()
+    if (open && !isOver(open.deadline, now)) return open.id
+    if (open) await this.finishTest(open.id, {}, now)
+    const questions = await this.catalogue.list(state)
+    const asked = chooseTestQuestions(
+      questions.filter((question) => question.state === null),
+      questions.filter((question) => question.state === state),
+      random,
+    )
+    if (asked.length === 0) return 'no-questions'
+    return this.tests.begin({ asked, deadline: new Date(now.getTime() + lidTest.minutes * MINUTE), now })
+  }
+
+  /** Right or not, by place in the test; a question without an answer is wrong, as in the test. */
+  private async grader(test: StoredLidTest): Promise<(answers: GivenAnswers) => ItemResults> {
+    const keys = await this.catalogue.keys(test.asked, null, { retired: true })
+    return (answers) => Object.fromEntries(test.asked.map((question, index) => [index, answers[index] != null && answers[index] === keys.get(question)?.answer]))
+  }
+
+  /** A test of the learner; one whose time is over is handed in first. Null for anything else. */
+  async test(id: unknown, now: Date): Promise<LidTestView | null> {
+    if (!isId(id)) return null
+    let test = await this.tests.find(id)
+    if (test && !test.finishedAt && isOver(test.deadline, now)) {
+      await this.finishTest(id, {}, now)
+      test = await this.tests.find(id)
+    }
+    if (!test) return null
+    const views = new Map((await this.catalogue.views(test.asked, null, { retired: true })).map((view) => [view.id, view]))
+    const questions = test.asked.flatMap((question) => views.get(question) ?? [])
+    if (!test.finishedAt) {
+      return { answeredAt: test.answeredAt, answers: test.answers, id: test.id, kind: 'open', msLeft: msLeft(test.deadline, now), questions }
+    }
+    const keys = await this.catalogue.keys(test.asked, null, { retired: true })
+    return {
+      checked: test.asked.flatMap((question, index) => {
+        const view = views.get(question)
+        const key = keys.get(question)
+        const answer = test.answers[index]
+        return view && key ? [{ ...checked(key, isAnswer(answer) ? answer : null), question: view }] : []
+      }),
+      finishedAt: test.finishedAt.toISOString(),
+      id: test.id,
+      kind: 'finished',
+      score: this.scoreOfTest(test),
+      timeUp: test.finishedAt.getTime() > test.deadline.getTime() - GRACE_MS,
+    }
+  }
+
+  private scoreOfTest(test: StoredLidTest): LidScore {
+    return scoreOf(test.asked.length, Object.values(test.results ?? {}).filter(Boolean).length)
+  }
+
+  /** Of what the browser sends, the answers that can be ones to this test: by place, `a` to `d` or emptied. */
+  private changesFor(test: StoredLidTest, sent: unknown): Changes {
+    if (typeof sent !== 'object' || sent === null || Array.isArray(sent)) return {}
+    return Object.fromEntries(
+      test.asked.flatMap((_, index) => {
+        const { answer, at } = ((sent as Record<string, unknown>)[index] ?? {}) as { answer?: unknown; at?: unknown }
+        if (answer === undefined || !Number.isSafeInteger(at) || (at as number) <= 0) return []
+        return answer === null || isAnswer(answer) ? [[String(index), { answer, at: at as number }]] : []
+      }),
+    )
+  }
+
+  /** Keeps answers to an open test. */
+  async saveTest(id: unknown, sent: unknown, now: Date): Promise<SavedAnswers> {
+    const test = isId(id) ? await this.tests.find(id) : null
+    if (!test) return { kind: 'gone' }
+    if (test.finishedAt) return { kind: 'finished' }
+    const kept = await this.tests.save(test.id, this.changesFor(test, sent), now)
+    if (!kept) return { kind: 'finished' }
+    return { answeredAt: kept.answeredAt, answers: kept.answers, kind: 'open', msLeft: msLeft(kept.deadline, now), now: now.getTime() }
+  }
+
+  /** Hands an open test in, with the last answers if they are in time; false when there is none. */
+  async finishTest(id: unknown, sent: unknown, now: Date): Promise<boolean> {
+    const test = isId(id) ? await this.tests.find(id) : null
+    if (!test || test.finishedAt) return false
+    return this.tests.finish(test.id, this.changesFor(test, sent), await this.grader(test), now)
+  }
+
+  /** The last finished tests, the latest first. */
+  async recentTests(limit = 5): Promise<FinishedTest[]> {
+    return (await this.tests.findFinished(limit)).map((test) => ({ finishedAt: test.finishedAt!.toISOString(), id: test.id, score: this.scoreOfTest(test) }))
+  }
+
+  /** The open test, if there is one whose time is not over. */
+  async openTest(now: Date): Promise<null | number> {
+    const open = await this.tests.findOpen()
+    return open && !isOver(open.deadline, now) ? open.id : null
   }
 
   /**

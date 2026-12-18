@@ -15,12 +15,14 @@ import { learnerField } from './grammar-path-fields'
 import { forceLearnerOwner } from './hooks/grammar-path'
 
 const isPaper = (data: { kind?: string }) => data?.kind === 'paper'
-const isOnScreen = (data: { kind?: string }) => data?.kind === 'items'
+const isOnScreen = (data: { kind?: string }) => data?.kind === 'items' || data?.kind === 'lid'
+const isItems = (data: { kind?: string }) => data?.kind === 'items'
 
 /**
  * What a learner did for the exam: a speaking task on a day (#136), a practice exam on paper with the points they typed
  * in, or a task with exam items on the screen (#139), begun or finished. Levels are not stored, they follow from the
- * points (`src/features/exam/scoring.ts`). Owned like read marks: a learner reads their own and writes them through the
+ * points (`src/features/exam/scoring.ts`). A test "Leben in Deutschland" (#152) is one too: its questions by id, its answers and
+ * its deadline. Owned like read marks: a learner reads their own and writes them through the
  * server, never the API. So nothing here may tell a right answer before the attempt is finished.
  */
 export const ExamAttempts: CollectionConfig = {
@@ -48,6 +50,7 @@ export const ExamAttempts: CollectionConfig = {
         { label: 'Speaking task', value: 'speaking' },
         { label: 'Practice exam on paper', value: 'paper' },
         { label: 'Task with items on the screen (Hören, Lesen)', value: 'items' },
+        { label: 'Test "Leben in Deutschland"', value: 'lid' },
       ],
       required: true,
     },
@@ -61,7 +64,7 @@ export const ExamAttempts: CollectionConfig = {
     {
       name: 'task',
       type: 'relationship',
-      admin: { condition: (data) => !isPaper(data) },
+      admin: { condition: (data) => !isPaper(data) && data?.kind !== 'lid' },
       label: 'Exam task',
       maxDepth: 0,
       relationTo: 'exam-tasks',
@@ -83,7 +86,7 @@ export const ExamAttempts: CollectionConfig = {
     },
     {
       type: 'row',
-      admin: { condition: isOnScreen },
+      admin: { condition: isItems },
       fields: [
         {
           name: 'part',
@@ -119,10 +122,15 @@ export const ExamAttempts: CollectionConfig = {
     {
       name: 'playedAt',
       type: 'date',
-      admin: { condition: isOnScreen, description: 'Hören: when the recording began to play. Under exam conditions it plays once.' },
+      admin: { condition: isItems, description: 'Hören: when the recording began to play. Under exam conditions it plays once.' },
       label: 'Recording played',
     },
-    { name: 'asked', type: 'json', admin: { condition: isOnScreen, description: 'The items asked, by their place from 0.' }, label: 'Items' },
+    {
+      name: 'asked',
+      type: 'json',
+      admin: { condition: isOnScreen, description: 'The items asked, by their place from 0; in a test "Leben in Deutschland", its questions by id.' },
+      label: 'Items',
+    },
     { name: 'answers', type: 'json', admin: { condition: isOnScreen, description: 'The answers given, by item.' }, label: 'Answers' },
     {
       name: 'answeredAt',

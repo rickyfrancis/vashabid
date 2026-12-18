@@ -2664,7 +2664,7 @@ export interface ExamAttempt {
    * The learner this belongs to. Set from the request.
    */
   learner: number | User;
-  kind: 'speaking' | 'paper' | 'items';
+  kind: 'speaking' | 'paper' | 'items' | 'lid';
   /**
    * The day in Germany, stored at midnight UTC.
    */
@@ -2716,7 +2716,7 @@ export interface ExamAttempt {
    */
   playedAt?: string | null;
   /**
-   * The items asked, by their place from 0.
+   * The items asked, by their place from 0; in a test "Leben in Deutschland", its questions by id.
    */
   asked?:
     | {
