@@ -1559,7 +1559,8 @@
         "reading": "Read and listen to sentences",
         "writing": "Write a letter",
         "lesen": "Reading task: {part}",
-        "hoeren": "Listening task: {part}"
+        "hoeren": "Listening task: {part}",
+        "lid": "Leben in Deutschland: questions and tests"
       },
       "cards": "{count, plural, one {# card} other {# cards}} today",
       "cardsFrom": "{count, plural, one {# card} other {# cards}} today, the next from {time}",

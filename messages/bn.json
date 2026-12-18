@@ -1559,7 +1559,8 @@
         "reading": "বাক্য পড়ুন ও শুনুন",
         "writing": "একটি চিঠি লিখুন",
         "lesen": "পড়ার টাস্ক: {part}",
-        "hoeren": "শোনার টাস্ক: {part}"
+        "hoeren": "শোনার টাস্ক: {part}",
+        "lid": "Leben in Deutschland: প্রশ্ন ও টেস্ট"
       },
       "cards": "আজ {count, number}টি কার্ড",
       "cardsFrom": "আজ {count, number}টি কার্ড, পরেরটি {time} থেকে",

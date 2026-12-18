@@ -161,4 +161,23 @@ describe.skipIf(!process.env.DATABASE_URL)('where the plan for the day comes fro
     expect(await source.readingBatch(1)).toBeNull()
     expect(await source.shadowing()).toBe(false)
   })
+
+  test('"Leben in Deutschland": there while the catalogue has questions and its day has not passed; first before the German test (#152)', async () => {
+    const day = '2026-06-01'
+    expect(await source.lid(day)).toBeNull()
+    const { loadExampleCatalogue } = await import('@/lib/lid-import/load')
+    await loadExampleCatalogue(payload)
+    expect(await source.lid(day)).toEqual({ first: false })
+
+    const { PayloadExamProfiles } = await import('./profile-repository')
+    const profiles = new PayloadExamProfiles({ id: learnerId }, async () => payload)
+    await profiles.saveProfile({ examDate: '2026-09-01', focus: true, minutesPerDay: null })
+    await profiles.saveLid({ date: '2026-07-01', state: null })
+    expect(await source.lid(day)).toEqual({ first: true })
+    await profiles.saveLid({ date: '2026-10-01', state: null })
+    expect(await source.lid(day)).toEqual({ first: false })
+    await profiles.saveLid({ date: '2026-05-31', state: null })
+    expect(await source.lid(day)).toBeNull()
+    await profiles.saveLid({ date: null, state: null })
+  })
 })

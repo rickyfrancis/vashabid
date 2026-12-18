@@ -22,9 +22,14 @@ export interface DayBasis {
   speaking: { id: number; part: SpeakingPart } | null
   /** The letter task to go on with or to begin (#140). */
   writing: { id: number } | null
+  /**
+   * The test "Leben in Deutschland" (#152), while there are questions for it and its day has not passed; `first` while its
+   * date is before the German test's. A day that began before it has none.
+   */
+  lid?: { first: boolean } | null
 }
 
-export const planKinds = ['review', 'grammar', 'lesen', 'hoeren', 'speaking', 'writing', 'shadowing', 'reading'] as const
+export const planKinds = ['review', 'grammar', 'lesen', 'hoeren', 'speaking', 'writing', 'shadowing', 'reading', 'lid'] as const
 export type PlanKind = (typeof planKinds)[number]
 
 export interface PlanEntry {
@@ -41,6 +46,8 @@ const CARDS_PER_MINUTE = 4
  */
 const rules: Record<PlanKind, (basis: DayBasis) => { href: null | string; least: number; most: number }> = {
   grammar: ({ grammar }) => ({ href: grammar && `/grammar/${grammar.slug}`, least: 15, most: 40 }),
+  // At most 15 minutes, unless the test comes before the German one (#152).
+  lid: ({ lid }) => ({ href: lid ? '/exam/lid' : null, least: 5, most: lid?.first ? 30 : 15 }),
   hoeren: ({ hoeren }) => ({ href: hoeren ? `/exam/practise/listening/${hoeren.id}` : null, least: 10, most: 20 }),
   lesen: ({ lesen }) => ({ href: lesen ? `/exam/practise/reading/${lesen.id}` : null, least: 10, most: 20 }),
   reading: ({ readingBatch }) => ({ href: readingBatch === null ? null : `/batches/${readingBatch}/reading`, least: 5, most: 15 }),
@@ -56,9 +63,12 @@ const rules: Record<PlanKind, (basis: DayBasis) => { href: null | string; least:
 /** The fewest minutes worth giving to anything, where there is no time for its usual ones. */
 const SHORTEST = 5
 
-/** In which order a day gives its time away: reviews wait for nobody, the rest takes turns from day to day. */
-function turnsOn(day: Day): PlanKind[] {
-  const others = planKinds.filter((kind) => kind !== 'review')
+/**
+ * In which order a day gives its time away: reviews wait for nobody, the rest takes turns from day to day. "Leben in
+ * Deutschland" takes part only while there is something of it, so that the turns of everything else stay as they were.
+ */
+function turnsOn(day: Day, basis: DayBasis): PlanKind[] {
+  const others = planKinds.filter((kind) => kind !== 'review' && (kind !== 'lid' || basis.lid))
   const turn = dayNumber(day) % others.length
   return ['review', ...others.slice(turn), ...others.slice(0, turn)]
 }
@@ -81,7 +91,7 @@ interface PlannedDay {
  */
 export function planDay({ basis, day, held = [], minutes, shortDay, shown = [] }: PlannedDay): PlanEntry[] {
   const time = shortDay ? Math.floor(minutes / 2) : minutes
-  const turns = turnsOn(day)
+  const turns = turnsOn(day, basis)
   const order = [...new Set([...shown, ...turns])].filter((kind) => rules[kind](basis).href !== null)
   const first = order.find((kind) => kind !== 'review')
 
@@ -119,7 +129,7 @@ export function planDay({ basis, day, held = [], minutes, shortDay, shown = [] }
  * loses its place. Only so can `planDay` let nothing push out what somebody has already seen.
  */
 export function shownKinds(day: Day, basis: DayBasis, shown: readonly PlanKind[], entries: readonly PlanEntry[]): PlanKind[] {
-  const arrived = turnsOn(day).filter((kind) => entries.some((entry) => entry.kind === kind))
+  const arrived = turnsOn(day, basis).filter((kind) => entries.some((entry) => entry.kind === kind))
   return [...new Set([...shown.filter((kind) => rules[kind](basis).href !== null), ...arrived])]
 }
 
