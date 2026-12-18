@@ -6,6 +6,7 @@ import { useRef, useState, useTransition } from 'react'
 
 import { Button } from '@/components/ui'
 import { FormAlert } from '@/features/auth/auth-form-parts'
+import { SignInInNewTab } from '@/features/auth/sign-in-in-new-tab'
 import { useSupportMode } from '@/features/i18n/support-mode-provider'
 import type { VocabularyStatus } from '@/features/learning/vocabulary-service'
 import { isSessionEnded } from '@/lib/private-installation/session-ended'
@@ -120,6 +121,7 @@ export function WordMemoryHook({
           </p>
         ) : null}
         {removeFailed ? <FormAlert testId="memory-hook-remove-error">{t(removeFailed)}</FormAlert> : null}
+        {removeFailed === 'visitor' ? <SignInInNewTab /> : null}
       </div>
     </section>
   )
