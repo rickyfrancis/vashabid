@@ -1,0 +1,37 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+
+import { requireFeature } from '@/features/account-features/require-feature.server'
+import { redirect } from '@/features/i18n/navigation'
+import { defaultLocale, isLocale } from '@/features/i18n/types'
+import { kindOf } from '@/lib/error-kind'
+import { lidServiceFor } from './service'
+
+export type LidSettingsState = { status: 'idle' | 'invalid' | 'saved' }
+
+/** The date of the test "Leben in Deutschland" and the learner's federal state (#152); either may be left empty. */
+export async function saveLidSettings(_previous: LidSettingsState, form: FormData): Promise<LidSettingsState> {
+  const { user } = await requireFeature('exam')
+  const text = (name: string) => {
+    const value = form.get(name)
+    return typeof value === 'string' && value !== '' ? value : null
+  }
+  if (!(await lidServiceFor(user).saveSettings({ date: text('lidDate'), state: text('lidState') }))) return { status: 'invalid' }
+  revalidatePath('/[locale]/exam', 'layout')
+  return { status: 'saved' }
+}
+
+/** Begins a test as the real one, or goes on with the open one. Without a state there is none. */
+export async function beginLidTest(locale: string): Promise<{ kind: 'failed' | 'no-questions' | 'no-state' }> {
+  const { user } = await requireFeature('exam')
+  let test: Awaited<ReturnType<ReturnType<typeof lidServiceFor>['beginTest']>>
+  try {
+    test = await lidServiceFor(user).beginTest(new Date(), Math.random)
+  } catch (error) {
+    console.error(`A test "Leben in Deutschland" could not begin (${kindOf(error)}).`)
+    return { kind: 'failed' }
+  }
+  if (typeof test !== 'number') return { kind: test }
+  return redirect({ href: `/exam/lid/test/${test}`, locale: isLocale(locale) ? locale : defaultLocale })
+}

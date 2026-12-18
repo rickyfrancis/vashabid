@@ -1,0 +1,57 @@
+'use client'
+
+import { useTranslations } from 'next-intl'
+import { useActionState } from 'react'
+
+import { Button, Select } from '@/components/ui'
+import { federalStateKeys, federalStates, type FederalState } from '@/features/exam/lid'
+import { FormField } from '../form-field'
+import { beginLidTest, saveLidSettings, type LidSettingsState } from './actions'
+
+/** The date of the test "Leben in Deutschland" and the learner's federal state (#152). The states keep their German names. */
+export function LidSettingsForm({ date, state }: { date: null | string; state: FederalState | null }) {
+  const t = useTranslations('ExamLid')
+  const [status, save, saving] = useActionState<LidSettingsState, FormData>(saveLidSettings, { status: 'idle' })
+
+  return (
+    <details className="rounded-2xl border border-border bg-surface-raised px-4" open={state === null || status.status !== 'idle'}>
+      <summary className="cursor-pointer py-4 font-semibold text-foreground">{t('settingsTitle')}</summary>
+      <form action={save} className="space-y-4 pb-5" noValidate>
+        <FormField
+          defaultValue={date ?? ''}
+          error={status.status === 'invalid' ? t('invalid') : undefined}
+          hint={t('dateHint')}
+          label={t('date')}
+          name="lidDate"
+          type="date"
+        />
+        <div>
+          <label className="mb-1 block text-sm font-semibold text-foreground" htmlFor="lid-state">{t('state')}</label>
+          <Select defaultValue={state ?? ''} id="lid-state" name="lidState">
+            <option value="">{t('noStateChosen')}</option>
+            {federalStateKeys.map((key) => (
+              <option key={key} lang="de" value={key}>{federalStates[key]}</option>
+            ))}
+          </Select>
+        </div>
+        <div className="flex items-center gap-4">
+          <Button disabled={saving} type="submit">{t(saving ? 'saving' : 'save')}</Button>
+          <p className="text-sm font-semibold text-success" role="status">{status.status === 'saved' && !saving ? t('saved') : ''}</p>
+        </div>
+      </form>
+    </details>
+  )
+}
+
+/** Begins a test, or goes on with the open one; says why there is none. */
+export function BeginTestForm({ isOpen, locale }: { isOpen: boolean; locale: string }) {
+  const t = useTranslations('ExamLid')
+  const [state, begin, isPending] = useActionState(beginLidTest.bind(null, locale), null)
+  const problem = state?.kind === 'no-state' ? 'noState' : state?.kind === 'no-questions' ? 'noQuestions' : state ? 'beginFailed' : null
+  return (
+    <form action={begin} className="space-y-2">
+      <Button disabled={isPending} size="lg" type="submit">{t(isOpen ? 'goOnTest' : 'beginTest')}</Button>
+      {problem && !isPending ? <p className="font-semibold text-error dark:text-accent-300" role="alert">{t(problem)}</p> : null}
+    </form>
+  )
+}

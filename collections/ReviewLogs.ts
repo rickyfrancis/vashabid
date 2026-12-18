@@ -70,7 +70,7 @@ export const ReviewLogs: CollectionConfig = {
           type: 'relationship',
           // Required, but for a pattern card's answer (#94), which names its pattern and noun instead, and for a phrase or
           // mistake card's (#147), which names its phrase or correction.
-          admin: { condition: (data) => !data?.pattern && !data?.phrase && !data?.mistake, description: "The card's word.", width: '33%' },
+          admin: { condition: (data) => !data?.pattern && !data?.phrase && !data?.mistake && !data?.question, description: "The card's word.", width: '33%' },
           hasMany: false,
           index: true,
           label: 'Word',
@@ -132,6 +132,15 @@ export const ReviewLogs: CollectionConfig = {
           label: 'Correction',
         },
       ],
+    },
+    {
+      name: 'question',
+      type: 'relationship',
+      admin: { condition: (data) => Boolean(data?.question), description: 'The catalogue question a question card asked (#152).' },
+      hasMany: false,
+      label: 'Catalogue question',
+      maxDepth: 0,
+      relationTo: 'lid-questions',
     },
     {
       name: 'example',

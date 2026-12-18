@@ -1,5 +1,7 @@
 import type { CollectionConfig, Field } from 'payload'
 
+import { federalStateKeys, federalStates } from '../src/features/exam/lid'
+
 import { MAX_MINUTES_PER_DAY, MIN_MINUTES_PER_DAY } from '../src/features/exam-area/minutes'
 import {
   canAccessAdminPanel,
@@ -13,7 +15,7 @@ import { forceLearnerOwner } from './hooks/grammar-path'
 
 /**
  * How one account prepares for the exam (#136): when it is, how long they have a day, whether new words come from the
- * exam word list (#145), and today's plan. Only the plan
+ * exam word list (#145), the date and federal state of the test "Leben in Deutschland" (#152), and today's plan. Only the plan
  * of the last day they looked is here, so a missed day leaves nothing behind. Owned like read marks: a learner reads
  * their own and writes it through the server, never the API.
  */
@@ -60,6 +62,24 @@ export const ExamProfiles: CollectionConfig = {
       admin: { description: 'New words come from the exam word list, most frequent first, instead of the batch path.' },
       defaultValue: false,
       label: 'Learn new words from the exam word list',
+    },
+    {
+      type: 'row',
+      fields: [
+        {
+          name: 'lidDate',
+          type: 'date',
+          admin: { date: { pickerAppearance: 'dayOnly' }, description: 'The day of the test "Leben in Deutschland", stored at midnight UTC.', width: '50%' },
+          label: 'Leben in Deutschland: test date',
+        },
+        {
+          name: 'lidState',
+          type: 'select',
+          admin: { description: 'Only its questions are asked besides the general ones.', width: '50%' },
+          label: 'Leben in Deutschland: federal state',
+          options: federalStateKeys.map((value) => ({ label: federalStates[value], value })),
+        },
+      ],
     },
     {
       name: 'plannedDay',

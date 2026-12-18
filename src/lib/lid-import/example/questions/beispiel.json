@@ -1,0 +1,108 @@
+[
+  {
+    "number": 1,
+    "topic": "gesellschaft",
+    "question": "In Ihrem Haus brennt es. Wen rufen Sie an?",
+    "options": ["die Feuerwehr", "das Ordnungsamt", "die Post", "die Hausverwaltung"],
+    "answer": "a",
+    "explanation": {
+      "english": "The fire brigade (Feuerwehr) comes when something is burning. Call it at once, before anyone else.",
+      "german": "Bei einem Feuer kommt die Feuerwehr. Man ruft sie sofort an."
+    }
+  },
+  {
+    "number": 2,
+    "topic": "staat",
+    "question": "Wie heißt die Hauptstadt der Bundesrepublik Deutschland?",
+    "options": ["Bonn", "Hamburg", "München", "Berlin"],
+    "answer": "d",
+    "explanation": {
+      "english": "Berlin is the capital. Bonn was the seat of government of West Germany before.",
+      "german": "Die Hauptstadt ist Berlin. Früher war die Regierung in Bonn."
+    }
+  },
+  {
+    "number": 3,
+    "topic": "staat",
+    "question": "Wo beantragt man in vielen Städten einen neuen Ausweis?",
+    "options": ["beim Finanzamt", "im Bürgeramt", "bei der Post", "in der Schule"],
+    "answer": "b"
+  },
+  {
+    "number": 4,
+    "topic": "gesellschaft",
+    "question": "Was zeigt dieses Bild?",
+    "options": ["eine Ampel", "einen Mülleimer", "einen Briefkasten", "eine Parkuhr"],
+    "answer": "c",
+    "picture": {
+      "file": "pictures/briefkasten.png",
+      "alt": "Ein gelber Kasten mit einem schmalen Schlitz oben steht auf einem Pfahl an der Straße.",
+      "credit": "Vashabid"
+    },
+    "explanation": {
+      "english": "A yellow box with a slot on a post is a post box: letters go in through the slot.",
+      "german": "Das ist ein Briefkasten. Man wirft Briefe durch den Schlitz."
+    }
+  },
+  {
+    "number": 5,
+    "topic": "gesellschaft",
+    "question": "Wohin gehört eine leere Glasflasche ohne Pfand?",
+    "options": ["in den Glascontainer", "in die Biotonne", "in den Briefkasten", "in den Wald"],
+    "answer": "a"
+  },
+  {
+    "number": 6,
+    "topic": "grundgesetz",
+    "question": "Frauen und Männer sind in Deutschland gleichberechtigt. Was bedeutet das?",
+    "options": [
+      "Frauen dürfen nicht arbeiten.",
+      "Nur Männer dürfen wählen.",
+      "Frauen und Männer haben die gleichen Rechte.",
+      "Frauen und Männer müssen den gleichen Beruf haben."
+    ],
+    "answer": "c",
+    "explanation": {
+      "english": "Equal rights: the law gives women and men the same rights. It does not make them choose the same job.",
+      "german": "Gleichberechtigt heißt: Frauen und Männer haben die gleichen Rechte."
+    }
+  },
+  {
+    "number": 7,
+    "topic": "gesellschaft",
+    "question": "Wie nennt man einen Ort, an dem kleine Kinder tagsüber betreut werden?",
+    "options": ["Rathaus", "Kita", "Bürgeramt", "Gymnasium"],
+    "answer": "b"
+  },
+  {
+    "number": 8,
+    "topic": "gesellschaft",
+    "question": "An welchem Tag ist in Deutschland meistens Ruhe, und die meisten Geschäfte sind geschlossen?",
+    "options": ["am Montag", "am Mittwoch", "am Freitag", "am Sonntag"],
+    "answer": "d",
+    "explanation": {
+      "english": "Sunday is a day of rest: most shops are closed, and people keep the noise down.",
+      "german": "Der Sonntag ist ein Ruhetag. Die meisten Geschäfte sind zu."
+    }
+  },
+  {
+    "number": 1,
+    "state": "baden-wuerttemberg",
+    "topic": "bundesland",
+    "question": "An welchem großen See liegt Baden-Württemberg?",
+    "options": ["an der Müritz", "am Bodensee", "am Chiemsee", "am Steinhuder Meer"],
+    "answer": "b",
+    "explanation": {
+      "english": "Lake Constance (Bodensee) lies on the border of Baden-Württemberg, Bavaria, Austria and Switzerland.",
+      "german": "Der Bodensee liegt im Süden von Baden-Württemberg."
+    }
+  },
+  {
+    "number": 1,
+    "state": "bayern",
+    "topic": "bundesland",
+    "question": "Welcher Berg in Bayern ist der höchste Berg Deutschlands?",
+    "options": ["der Brocken", "der Feldberg", "die Zugspitze", "der Fichtelberg"],
+    "answer": "c"
+  }
+]

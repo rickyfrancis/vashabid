@@ -232,7 +232,7 @@ export interface Problem {
   message: string
 }
 
-type Checked<T> = { problems: Problem[] } | { value: T }
+export type Checked<T> = { problems: Problem[] } | { value: T }
 
 const fieldOf = (keys: readonly PropertyKey[]) =>
   keys.reduce<string>(
@@ -240,7 +240,7 @@ const fieldOf = (keys: readonly PropertyKey[]) =>
     '',
   )
 
-function parsed<T>(schema: z.ZodType<T>, value: unknown): Checked<T> {
+export function parsed<T>(schema: z.ZodType<T>, value: unknown): Checked<T> {
   const result = schema.safeParse(value, { error: ({ input }) => (input === undefined ? 'is missing' : undefined) })
   if (result.success) return { value: result.data }
   return { problems: result.error.issues.map(({ message, path }) => ({ field: fieldOf(path), message })) }

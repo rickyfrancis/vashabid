@@ -28,6 +28,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
     grammar: async (kept) => (kept && !there.gone.includes(kept.slug) ? kept : there.grammar),
     hoeren: vi.fn(async (kept) => (kept && !there.gone.includes(kept.id) ? kept : there.hoeren)),
     lesen: vi.fn(async (kept) => (kept && !there.gone.includes(kept.id) ? kept : there.lesen)),
+    lid: async () => there.lid ?? null,
     readingBatch: async (kept) => kept ?? there.readingBatch,
     shadowing: async () => there.shadowing,
     nextCards: vi.fn(async () => there.nextCards),
@@ -103,6 +104,18 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
     expect(await named()).toContainEqual(['writing', '/exam/practise/writing/4', false])
     there.gone = [4]
     expect(await named()).toContainEqual(['writing', '/exam/practise/writing/5', false])
+  })
+
+  test('"Leben in Deutschland" comes to a day that began before it, with at most 15 minutes (#152)', async () => {
+    await serviceOf(learner).today(monday)
+    const { docs } = await payload.find({ collection: 'exam-profiles', where: { learner: { equals: learner.id } } })
+    const { lid: _, ...before } = docs[0].plannedFrom as unknown as DayBasis
+    await payload.update({ collection: 'exam-profiles', data: { plannedFrom: before as never }, id: docs[0].id })
+    there.lid = { first: false }
+    const { entries } = await serviceOf(learner).today(monday)
+    expect(entries.find(({ kind }) => kind === 'lid')).toMatchObject({ href: '/exam/lid', ticked: false })
+    expect(entries.find(({ kind }) => kind === 'lid')!.minutes).toBeLessThanOrEqual(15)
+    there.lid = null
   })
 
   test('cards are counted to the end of the day here, and asked for again only while there are none', async () => {

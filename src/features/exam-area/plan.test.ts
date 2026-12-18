@@ -183,4 +183,36 @@ describe('the plan for a day (#136)', () => {
     expect(leftOut(nothing, [])).toEqual([])
     expect(leftOut(everything, planDay({ ...plan, minutes: 120 }))).toEqual([])
   })
+
+  describe('"Leben in Deutschland" (#152)', () => {
+    const withLid = (first: boolean): DayBasis => ({ ...everything, lid: { first } })
+
+    test('has an entry of its own, at most 15 minutes, however much time there is', () => {
+      for (const date of fiveDays) {
+        const plan = planDay({ basis: withLid(false), day: date, minutes: 600, shortDay: false })
+        expect(plan.find(({ kind }) => kind === 'lid')).toEqual({ href: '/exam/lid', kind: 'lid', minutes: 15 })
+      }
+    })
+
+    test('gets more while its date is before the German test’s', () => {
+      const plan = planDay({ basis: withLid(true), day, minutes: 600, shortDay: false })
+      expect(plan.find(({ kind }) => kind === 'lid')?.minutes).toBe(30)
+    })
+
+    test('takes its turn with the rest on short days, and the plan still fits', () => {
+      const days = ['2026-06-01', '2026-06-02', '2026-06-03', '2026-06-04', '2026-06-05', '2026-06-06', '2026-06-07', '2026-06-08', '2026-06-09']
+      const plans = days.map((date) => planDay({ basis: withLid(false), day: date, minutes: 20, shortDay: false }))
+      expect(plans.flat().map(({ kind }) => kind)).toContain('lid')
+      for (const plan of plans) expect(sum(plan)).toBeLessThanOrEqual(20)
+      expect(leftOut(withLid(false), [])).toContainEqual({ kind: 'lid', minutes: 5 })
+    })
+
+    test('without it, every plan is as it was', () => {
+      for (const date of fiveDays) {
+        for (const minutes of [10, 20, 45]) {
+          expect(planDay({ basis: { ...everything, lid: null }, day: date, minutes, shortDay: false })).toEqual(planDay({ basis: everything, day: date, minutes, shortDay: false }))
+        }
+      }
+    })
+  })
 })

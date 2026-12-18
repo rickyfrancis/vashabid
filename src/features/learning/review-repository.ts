@@ -48,6 +48,7 @@ type StoredCard = Pick<
   | 'lapses'
   | 'lastExample'
   | 'lastRating'
+  | 'known'
   | 'lastReview'
   | 'learningStep'
   | 'mistake'
@@ -55,6 +56,7 @@ type StoredCard = Pick<
   | 'partner'
   | 'pattern'
   | 'phrase'
+  | 'question'
   | 'reps'
   | 'scheduledDays'
   | 'stability'
@@ -70,6 +72,7 @@ const cardFields = {
   due: true,
   elapsedDays: true,
   gapped: true,
+  known: true,
   lapses: true,
   lastExample: true,
   lastRating: true,
@@ -80,6 +83,7 @@ const cardFields = {
   partner: true,
   pattern: true,
   phrase: true,
+  question: true,
   reps: true,
   scheduledDays: true,
   stability: true,
@@ -97,6 +101,7 @@ const idOrNull = (value: null | number | string | undefined | { id: number | str
 function subjectOf(document: StoredCard): number | string {
   if (document.cardType === 'pattern') return idOf(document.noun as number)
   if (document.cardType === 'phrase') return idOf(document.phrase as number)
+  if (document.cardType === 'question') return idOf(document.question as number)
   if (document.cardType === 'mistake') return document.id
   return idOf(document.word as number)
 }
@@ -115,6 +120,7 @@ function toCard(document: StoredCard): ReviewCard {
   const isPattern = document.cardType === 'pattern'
   return {
     ...(document.cardType === 'mistake' ? { mistake: mistakeOf(document) } : {}),
+    ...(document.cardType === 'question' ? { known: document.known === true } : {}),
     ...(isPattern ? { pattern: document.pattern } : {}),
     ...(document.adjective == null ? {} : { adjectiveId: idOf(document.adjective as number) }),
     ...(document.cardType === 'collocation'
@@ -294,6 +300,11 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
     return this.findCardsOfTypes(learnerId, ['phrase'])
   }
 
+  /** The learner's question cards (#152), due or not, known or not. */
+  async findQuestionCards(learnerId: LearnerId): Promise<ReviewCard[]> {
+    return this.findCardsOfTypes(learnerId, ['question'])
+  }
+
   /** Every sentence shown on the learner's answers since `since`, from their review log (#88: the sibling rule). */
   async findSentencesShownSince(learnerId: LearnerId, since: Date): Promise<SentenceShown[]> {
     this.own(learnerId)
@@ -333,20 +344,26 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
     const formCards = cards.filter((card) => isFormCardType(card.cardType) && card.cardType !== 'pattern')
     const phraseCards = cards.filter((card) => card.cardType === 'phrase')
     const mistakeCards = cards.filter((card) => card.cardType === 'mistake')
+    const questionCards = cards.filter((card) => card.cardType === 'question')
     return (
       (await this.insert(learnerId, wordCards, 'word')) +
       (await this.insert(learnerId, pairCards, 'pair')) +
       (await this.insert(learnerId, formCards, 'form')) +
       (await this.insert(learnerId, patternCards, 'pattern')) +
-      (await this.insertExamCards(learnerId, phraseCards, mistakeCards))
+      (await this.insertExamCards(learnerId, phraseCards, mistakeCards, questionCards))
     )
   }
 
   /**
-   * Phrase cards and mistake cards (#147), each one `INSERT … ON CONFLICT DO NOTHING` on its partial unique index
-   * (learner and phrase; learner and the correction's source).
+   * Phrase cards and mistake cards (#147) and question cards (#152), each one `INSERT … ON CONFLICT DO NOTHING` on its
+   * partial unique index (learner and phrase; learner and the correction's source; learner and question).
    */
-  private async insertExamCards(learnerId: LearnerId, phraseCards: NewReviewCard[], mistakeCards: NewReviewCard[]): Promise<number> {
+  private async insertExamCards(
+    learnerId: LearnerId,
+    phraseCards: NewReviewCard[],
+    mistakeCards: NewReviewCard[],
+    questionCards: NewReviewCard[] = [],
+  ): Promise<number> {
     const { drizzle } = await this.database()
     const scheduling = (card: NewReviewCard) => ({
       created_at: card.createdAt.toISOString(),
@@ -374,6 +391,16 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
         SELECT ${Number(learnerId)}, card.phrase_id, 'phrase'::"enum_review_cards_card_type", ${values}
         FROM jsonb_to_recordset(${rows}::jsonb) AS card(phrase_id integer, ${types})
         ON CONFLICT ("learner_id", "phrase_id") WHERE "phrase_id" IS NOT NULL DO NOTHING
+      `)
+      made += result.rowCount ?? 0
+    }
+    if (questionCards.length > 0) {
+      const rows = JSON.stringify(questionCards.map((card) => ({ ...scheduling(card), question_id: Number(card.wordId) })))
+      const result = await drizzle.execute(sql`
+        INSERT INTO "review_cards" ("learner_id", "question_id", "card_type", ${columns})
+        SELECT ${Number(learnerId)}, card.question_id, 'question'::"enum_review_cards_card_type", ${values}
+        FROM jsonb_to_recordset(${rows}::jsonb) AS card(question_id integer, ${types})
+        ON CONFLICT ("learner_id", "question_id") WHERE "question_id" IS NOT NULL DO NOTHING
       `)
       made += result.rowCount ?? 0
     }
@@ -576,7 +603,9 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
           // Set from the card by `requireOwnCard`; the learner is stamped by `forceReviewOwner`.
           ...(answer.subject === 'phrase'
             ? { phrase: 0 }
-            : answer.subject === 'mistake'
+            : answer.subject === 'question'
+              ? { question: 0 }
+              : answer.subject === 'mistake'
               ? { mistake: 'from the card' }
               : answer.pattern === undefined
                 ? { word: 0 }
@@ -597,6 +626,8 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
             : { lastExample: answer.example === null ? null : Number(answer.example), lastRating: answer.rating }),
           // A pattern card (#94) asks with another noun after a right answer.
           ...(answer.pattern === undefined ? {} : { lastRating: answer.rating }),
+          // "I know this" on a question card (#152).
+          ...(answer.known ? { known: true } : {}),
         },
         overrideAccess: false,
         req,
@@ -608,7 +639,7 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
           and: [
             { id: { equals: answer.cardId } },
             { reps: { equals: answer.before.reps } },
-            { [answer.subject === 'phrase' ? 'phrase' : answer.subject === 'mistake' ? 'id' : answer.pattern === undefined ? 'word' : 'noun']: { equals: answer.wordId } },
+            { [answer.subject === 'phrase' || answer.subject === 'question' ? answer.subject : answer.subject === 'mistake' ? 'id' : answer.pattern === undefined ? 'word' : 'noun']: { equals: answer.wordId } },
             ...(answer.adjectiveId === undefined ? [] : [{ adjective: { equals: answer.adjectiveId } }]),
           ],
         },

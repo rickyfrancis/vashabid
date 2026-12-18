@@ -12,15 +12,20 @@ export type ExamCollection = (typeof examCollections)[number]
 export const examWordListCollection = 'exam-list-entries'
 export type ExamWordListCollection = typeof examWordListCollection
 
+/** The catalogue of the test "Leben in Deutschland" (#152): the same rules, from a folder of its own. */
+export const lidCatalogueCollection = 'lid-questions'
+export type LidCatalogueCollection = typeof lidCatalogueCollection
+
 /** Every collection an import writes by the re-import rules (ADR 0001). */
-export const importedCollections = [...bundleCollections, ...examCollections, examWordListCollection] as const
-export type ImportedCollectionSlug = BundleCollection | ExamCollection | ExamWordListCollection
+export const importedCollections = [...bundleCollections, ...examCollections, examWordListCollection, lidCatalogueCollection] as const
+export type ImportedCollectionSlug = BundleCollection | ExamCollection | ExamWordListCollection | LidCatalogueCollection
 
 /** What an import conflict can be on: an imported collection or an imported global. */
-export type ImportedTarget = BundleTarget | ExamCollection | ExamWordListCollection
+export type ImportedTarget = BundleTarget | ExamCollection | ExamWordListCollection | LidCatalogueCollection
 
 /** What brings a collection's content, as the admin names it. */
-export function importSourceOf(target: string): 'the exam bundle' | 'the exam word list' | 'Wörter' {
+export function importSourceOf(target: string): 'the exam bundle' | 'the exam word list' | 'the question catalogue' | 'Wörter' {
   if (target === examWordListCollection) return 'the exam word list'
+  if (target === lidCatalogueCollection) return 'the question catalogue'
   return (examCollections as readonly string[]).includes(target) ? 'the exam bundle' : 'Wörter'
 }
