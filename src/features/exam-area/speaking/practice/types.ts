@@ -1,6 +1,8 @@
 import type { ExamTopic } from '@/features/exam/parts'
 import type { HookImage } from '@/features/memory-hooks/types'
 import type { SubmissionState } from '../../writing/states'
+import type { SpeakingGrade } from './grade'
+import type { SpeakingMeasures } from './measures'
 import type { SpeakingStage } from '../run'
 import type { RecordingKind, TranscriptionState } from './states'
 import type { RecordedPart } from './steps'
@@ -31,7 +33,18 @@ export interface StepView {
   stage: SpeakingStage
 }
 
+/** What the learner gets once the transcripts are confirmed: with AI a grade too. */
+export interface FeedbackView {
+  /** What the learner should have said something about: the words on the sheet of Teil 1. Teil 2 has a list of the page's. */
+  checklist: string[]
+  grade: null | SpeakingGrade
+  measures: SpeakingMeasures
+  steps: { model: string[]; question: string; stage: SpeakingStage; text: string }[]
+}
+
 export interface AnswerView {
+  /** Once the learner has asked for feedback. */
+  feedback: FeedbackView | null
   failure: null | string
   id: number
   state: SubmissionState
@@ -63,3 +76,9 @@ export type RecordResult = { id: number; kind: 'recorded' } | { kind: 'refused';
 
 /** `closed`: there is no such transcript to correct (any more). `not-taken`: the server can't store this, however often it is sent. */
 export type CorrectResult = { kind: 'closed' | 'not-taken' | 'saved' } | { kind: 'other-copy'; revision: null | string; text: string }
+
+/** `not-ready`: a step has no confirmed transcript yet. `closed`: there is no such answer to hand in. */
+export type HandInResult = { kind: 'closed' | 'handed-in' | 'not-ready' }
+
+/** Whether the learner can have answers graded; `ask`: once they agree that the text goes to the provider. */
+export type GradingOffer = { kind: 'agreed' | 'ask'; provider: string } | { kind: 'unavailable' }

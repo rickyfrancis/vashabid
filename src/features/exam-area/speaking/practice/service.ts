@@ -10,6 +10,8 @@ import type { SessionUser } from '@/features/auth/types'
 import { audioTypeOf, type AudioType } from '@/features/voice-samples/audio-type'
 import type { VoiceSampleFiles } from '@/features/voice-samples/files'
 import { MAX_SAMPLE_BYTES, SECONDS_OF_GRACE } from '@/features/voice-samples/steps'
+import { hasFeature } from '@/features/account-features/features'
+import { ai as sharedAi, type AiService } from '@/lib/ai'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import { speech as sharedSpeech, type SpeechToText } from '@/lib/speech'
 import { SpeakingTaskRepository } from '../repository'
@@ -18,7 +20,13 @@ import { SpokenAnswerRepository, type SpokenAnswer, type StoredRecording } from 
 import { isRecordedPart, MAX_STEP_SECONDS, stepsOf, type RecordedPart, type Step } from './steps'
 import { transcriptionRunner } from './transcriber'
 import { storable } from '../../writing/letter'
-import type { AnswerView, CorrectResult, PracticeView, RecordingView, RecordResult, SentRecording } from './types'
+import { countWords, MIN_WORDS } from '../../writing/letter'
+import { GradingRunner } from '../../writing/runner'
+import type { GradingFailure } from '../../writing/states'
+import { gradeOf, tooShortVerdict, type StoredSpeakingVerdict } from './grade'
+import { speakingDesk } from './grader'
+import { measure } from './measures'
+import type { AnswerView, CorrectResult, FeedbackView, GradingOffer, HandInResult, PracticeView, RecordingView, RecordResult, SentRecording } from './types'
 
 type Speaker = Pick<SessionUser, 'accountStatus' | 'features' | 'id'>
 
@@ -46,6 +54,8 @@ export class SpeakingPracticeService {
     private readonly speech: () => null | SpeechToText,
     private readonly files: VoiceSampleFiles,
     private readonly transcribeSoon: () => void,
+    private readonly ai: () => AiService,
+    private readonly gradeSoon: () => void,
     payload: () => Promise<Payload>,
   ) {
     this.answers = new SpokenAnswerRepository(speaker, payload)
@@ -57,10 +67,10 @@ export class SpeakingPracticeService {
   async open(id: unknown): Promise<null | PracticeView> {
     const found = await this.task(id)
     if (!found) return null
-    const { part, steps, task } = found
+    const { part, task } = found
     const [latest] = await this.answers.answers(task.id)
     return {
-      answer: latest ? await this.answerView(latest, steps) : null,
+      answer: latest ? await this.answerView(latest, found) : null,
       canTranscribe: this.speech() !== null,
       task: {
         id: task.id,
@@ -147,10 +157,62 @@ export class SpeakingPracticeService {
     return { kind: 'other-copy', revision: now.revision, text: now.text ?? now.heardText ?? '' }
   }
 
-  private async answerView(answer: SpokenAnswer, steps: Step[]): Promise<AnswerView> {
+  /**
+   * Asks for feedback, once every transcript is confirmed. With AI the answer waits for its grade, which nobody waits for;
+   * without, it is kept with the reason why there is none, and the feedback without AI is there at once.
+   */
+  async handIn(id: unknown): Promise<HandInResult> {
+    const answer = isId(id) ? await this.answers.answer(id) : null
+    if (!answer) return { kind: 'closed' }
+    if (answer.state !== 'draft') return { kind: 'handed-in' }
+    const found = await this.task(answer.task, { retired: true })
+    const confirmed = (await this.answers.recordings(answer.id)).filter(({ confirmedAt, kind }) => kind === 'step' && confirmedAt)
+    if (!found || confirmed.length < found.steps.length) return { kind: 'not-ready' }
+
+    const words = countWords(confirmed.map(({ text }) => text ?? '').join(' '))
+    const failure = words < MIN_WORDS ? null : await this.obstacle()
+    const next = words < MIN_WORDS ? { state: 'done' as const, verdict: tooShortVerdict } : failure ? { failure, state: 'failed' as const } : { state: 'waiting' as const }
+    if (await this.answers.handIn(answer.id, next)) {
+      if (next.state === 'waiting') this.gradeSoon()
+      return { kind: 'handed-in' }
+    }
+    return { kind: (await this.answers.answer(answer.id))?.state === 'draft' ? 'closed' : 'handed-in' }
+  }
+
+  /** Asks for the grade of an answer that has none. Only ever because the learner wants it: it may cost money again. */
+  async gradeAgain(id: unknown): Promise<void> {
+    if (isId(id) && (await this.answers.gradeAgain(id, await this.obstacle()))) this.gradeSoon()
+  }
+
+  async offer(): Promise<GradingOffer> {
+    if (!hasFeature(this.speaker, 'ai')) return { kind: 'unavailable' }
+    const consent = await this.ai().consent(this.speaker)
+    if (consent.kind === 'agreed') return { kind: 'agreed', provider: consent.provider }
+    return consent.kind === 'not-agreed' ? { kind: 'ask', provider: consent.provider } : { kind: 'unavailable' }
+  }
+
+  /** Why an answer would not be graded now, as far as that is known without asking the provider. */
+  private async obstacle(): Promise<GradingFailure | null> {
+    if (!hasFeature(this.speaker, 'ai')) return 'not-allowed'
+    const { kind } = await this.ai().consent(this.speaker)
+    return kind === 'agreed' ? null : kind === 'not-agreed' ? 'no-consent' : kind
+  }
+
+  private async answerView(answer: SpokenAnswer, found: Found): Promise<AnswerView> {
+    const { steps } = found
     const recordings = (await this.answers.recordings(answer.id)).filter(({ kind }) => kind === 'step')
     const reached = answer.state === 'draft' ? Math.min(steps.length, recordings.length + 1) : steps.length
+    const feedback: FeedbackView | null =
+      answer.state === 'draft'
+        ? null
+        : {
+            checklist: found.part === 'sprechen-1' ? found.task.points : [],
+            grade: answer.state === 'done' && answer.verdict ? gradeOf(found.part, answer.verdict as StoredSpeakingVerdict) : null,
+            measures: measure(recordings.map(({ heard }) => heard?.words ?? [])),
+            steps: steps.map(({ model, question, stage }, index) => ({ model, question, stage, text: recordings.find((each) => each.index === index)?.text ?? '' })),
+          }
     return {
+      feedback,
       failure: answer.failure,
       id: answer.id,
       state: answer.state,
@@ -162,8 +224,8 @@ export class SpeakingPracticeService {
     }
   }
 
-  private async task(id: unknown): Promise<Found | null> {
-    const found = isId(id) ? await this.exam.getTaskWithAnswers(id) : null
+  private async task(id: unknown, options?: { retired: boolean }): Promise<Found | null> {
+    const found = isId(id) ? await this.exam.getTaskWithAnswers(id, options) : null
     if (!found || found.task.pool !== practicePool || !isRecordedPart(found.task.part)) return null
     return { ...found, part: found.task.part, steps: stepsOf(found.script) }
   }
@@ -185,19 +247,27 @@ function recordingView({ confirmedAt, failure, file, heardText, id, revision, se
 }
 
 interface Options {
+  ai?: () => AiService
   files?: VoiceSampleFiles
+  /** Has the answers that wait graded, without making anybody wait for it. */
+  gradeSoon?: () => void
   payload?: () => Promise<Payload>
   speech?: () => null | SpeechToText
   /** Has the recordings that wait transcribed, without making anybody wait for it. */
   transcribeSoon?: () => void
 }
 
-export function speakingPracticeFor(speaker: Speaker, { files, payload = getPayloadClient, speech = sharedSpeech, transcribeSoon }: Options = {}): SpeakingPracticeService {
+export function speakingPracticeFor(
+  speaker: Speaker,
+  { ai = sharedAi, files, gradeSoon, payload = getPayloadClient, speech = sharedSpeech, transcribeSoon }: Options = {},
+): SpeakingPracticeService {
   return new SpeakingPracticeService(
     speaker,
     speech,
     files ?? speakingFiles(),
     transcribeSoon ?? (() => after(() => transcriptionRunner().work())),
+    ai,
+    gradeSoon ?? (() => after(() => new GradingRunner({ ai: ai(), desk: speakingDesk, payload }).work())),
     payload,
   )
 }

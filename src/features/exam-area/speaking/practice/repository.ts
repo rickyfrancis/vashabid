@@ -188,4 +188,23 @@ export class SpokenAnswerRepository {
     `)
     return rows[0] ? { file: (rows[0].file as null | string) ?? null } : false
   }
+
+  /** Hands an answer in, once: only from `draft`. */
+  async handIn(id: number, next: { failure: string; state: 'failed' } | { state: 'done'; verdict: unknown } | { state: 'waiting' }): Promise<boolean> {
+    const rows = await this.run(sql`
+      UPDATE "exam_speaking_answers" SET "state" = ${next.state}, "failure" = ${next.state === 'failed' ? next.failure : null},
+        "verdict" = ${next.state === 'done' ? JSON.stringify(next.verdict) : null}::jsonb, "handed_in_at" = now(), "updated_at" = now()
+      WHERE ${this.own} AND "id" = ${id} AND "state" = 'draft' RETURNING "id"
+    `)
+    return rows.length > 0
+  }
+
+  /** Sends an answer without a grade back to be graded, or keeps the new reason why that can't be. */
+  async gradeAgain(id: number, failure: null | string): Promise<boolean> {
+    const rows = await this.run(sql`
+      UPDATE "exam_speaking_answers" SET "state" = ${failure ? 'failed' : 'waiting'}, "failure" = ${failure}, "lease" = NULL, "updated_at" = now()
+      WHERE ${this.own} AND "id" = ${id} AND "state" = 'failed' RETURNING "id"
+    `)
+    return rows.length > 0 && failure === null
+  }
 }

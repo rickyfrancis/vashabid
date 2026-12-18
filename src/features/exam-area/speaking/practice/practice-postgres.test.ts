@@ -12,9 +12,12 @@ import { tone } from '@/features/voice-samples/test-support/tones'
 import { readExamBundle } from '@/lib/exam-import/bundle'
 import { loadExamBundle } from '@/lib/exam-import/load'
 import { bundleCopy } from '@/lib/exam-import/test-support/bundle-copy'
+import { FakeProvider } from '@/lib/ai/fake/adapter'
+import type { AiService } from '@/lib/ai/service'
 import { fakeHeard, FakeSpeechToText } from '@/lib/speech/fake'
 import { realPayload } from '@/lib/worter-import/test-support/real-payload'
 import type { SpeakingPracticeService } from './service'
+import type { GradingRunner } from '../../writing/runner'
 import type { TranscriptionRunner } from './transcriber'
 
 /** Speaking practice with recordings (#149) on a real Postgres, with the example's tasks, a fake speech service and a fake AI. */
@@ -25,22 +28,35 @@ describe.skipIf(!process.env.DATABASE_URL)('speaking practice with recordings (r
   let speech: FakeSpeechToText
   let serviceOf: (account: TestAccount, options?: { features?: ('ai' | 'exam')[]; speech?: FakeSpeechToText | null }) => SpeakingPracticeService
   let transcriber: () => TranscriptionRunner
+  let grader: () => GradingRunner
+  let provider: FakeProvider
+  let ai: AiService
+  let makeAi: () => AiService
   let ids: Record<string, number>
   let learner: TestAccount
   let number = 0
   const transcribeSoon = vi.fn()
+  const gradeSoon = vi.fn()
   const mediaDirBefore = process.env.MEDIA_DIR
 
   beforeAll(async () => {
     media = mkdtempSync(path.join(tmpdir(), 'vashabid-speaking-practice-media-'))
     process.env.MEDIA_DIR = media
     ;({ close, payload } = await realPayload('speaking149'))
-    const [{ speakingPracticeFor }, { TranscriptionRunner: Runner }] = await Promise.all([import('./service'), import('./transcriber')])
+    const [{ speakingPracticeFor }, { TranscriptionRunner: Runner }, { GradingRunner: Grader }, { speakingDesk }, { AiService: Service }] = await Promise.all([
+      import('./service'),
+      import('./transcriber'),
+      import('../../writing/runner'),
+      import('./grader'),
+      import('@/lib/ai/service'),
+    ])
     const getPayload = async () => payload
+    makeAi = () => new Service({ getPayload, limits: { dailyRequests: 200, dailyUsd: 2, monthlyUsd: 1_000 }, provider })
+    grader = () => new Grader({ ai, desk: speakingDesk, payload: getPayload })
     serviceOf = (account, options = {}) =>
       speakingPracticeFor(
         { accountStatus: 'active', features: options.features ?? ['ai', 'exam'], id: account.id },
-        { payload: getPayload, speech: () => ('speech' in options ? (options.speech ?? null) : speech), transcribeSoon },
+        { ai: () => ai, gradeSoon, payload: getPayload, speech: () => ('speech' in options ? (options.speech ?? null) : speech), transcribeSoon },
       )
     transcriber = () => new Runner({ payload: getPayload, speech: () => speech })
 
@@ -61,7 +77,10 @@ describe.skipIf(!process.env.DATABASE_URL)('speaking practice with recordings (r
   beforeEach(async () => {
     number += 1
     transcribeSoon.mockReset()
+    gradeSoon.mockReset()
     speech = new FakeSpeechToText()
+    provider = new FakeProvider()
+    ai = makeAi()
     learner = await createAccount(payload, `Speaker ${number}`, { features: ['ai', 'exam'] })
   })
 
@@ -69,6 +88,7 @@ describe.skipIf(!process.env.DATABASE_URL)('speaking practice with recordings (r
   const run = (query: ReturnType<typeof sql>) =>
     (payload.db as unknown as { drizzle: { execute: (query: unknown) => Promise<{ rows: Record<string, unknown>[] }> } }).drizzle.execute(query)
   const cleanUp = async (now: Date) => (await import('./clean-up')).cleanUpSpeaking({ now: () => now, payload: async () => payload })
+  const gradings = async () => (await payload.count({ collection: 'ai-usage', where: { and: [{ learner: { equals: learner.id } }, { purpose: { equals: 'grading' } }] } })).totalDocs
   const filesNow = () => (existsSync(path.join(media, 'speaking-recordings')) ? readdirSync(path.join(media, 'speaking-recordings')) : [])
 
   async function begun(service = serviceOf(learner), task = partOne()) {
@@ -240,5 +260,104 @@ describe.skipIf(!process.env.DATABASE_URL)('speaking practice with recordings (r
       expect(await service.sound(recording)).toBeNull()
     })
   })
-})
+  describe('feedback', () => {
+    /** Records, transcribes and confirms every step of the task of Teil 1. */
+    async function answered(service: SpeakingPracticeService, texts = ['Ich heiße Ada und komme aus Lagos. Ich wohne in Kassel und arbeite als Köchin.', 'Am liebsten fahre ich am Fluss, weil es dort ruhig ist.', 'Ich koche gern Reis mit Bohnen.']) {
+      const { id } = await begun(service)
+      for (const [index, text] of texts.entries()) {
+        await record(service, id, index)
+        await transcriber().work()
+        const { recording } = (await service.open(partOne()))!.answer!.steps[index]
+        expect(await service.correct({ base: recording!.revision, recording: recording!.id, revision: `w-${index}`, text })).toEqual({ kind: 'saved' })
+      }
+      return id
+    }
 
+    test('can not be asked for before every transcript is confirmed', async () => {
+      const service = serviceOf(learner)
+      const { id } = await begun(service)
+      await record(service, id, 0)
+      expect(await service.handIn(id)).toEqual({ kind: 'not-ready' })
+      expect((await service.open(partOne()))!.answer!.state).toBe('draft')
+    })
+
+    test('without AI: the confirmed transcript, the checklist, words per minute and long pauses, and a model answer', async () => {
+      const service = serviceOf(learner, { features: ['exam'] })
+      const id = await answered(service)
+      expect(await service.handIn(id)).toEqual({ kind: 'handed-in' })
+      const { answer } = (await service.open(partOne()))!
+      expect(answer).toMatchObject({ failure: 'not-allowed', state: 'failed' })
+      expect(answer!.steps).toHaveLength(3)
+      expect(answer!.feedback).toMatchObject({
+        checklist: ['Name', 'Herkunft', 'Wohnort', 'Beruf', 'Familie', 'Hobbys'],
+        grade: null,
+        // The fake hears 17 words from 0.3 to 11.2 seconds, with one pause of 2.6 seconds, in each recording.
+        measures: { longestPause: 2.6, longPauses: 3, words: 51, wordsPerMinute: 94 },
+      })
+      expect(answer!.feedback!.steps.map(({ text }) => text)).toEqual([
+        'Ich heiße Ada und komme aus Lagos. Ich wohne in Kassel und arbeite als Köchin.',
+        'Am liebsten fahre ich am Fluss, weil es dort ruhig ist.',
+        'Ich koche gern Reis mit Bohnen.',
+      ])
+      expect(answer!.feedback!.steps[1].model.join(' ')).toContain('am Fluss entlang')
+    })
+
+    test('with AI: one grading request with the confirmed text only, and points for each criterion', async () => {
+      const service = serviceOf(learner)
+      await ai.giveConsent(learner, 'fake')
+      const id = await answered(service)
+      const confirmed = ['Ich heiße Ada und komme aus Lagos. Ich wohne in Kassel und arbeite als Köchin.', 'Am liebsten fahre ich am Fluss, weil es dort ruhig ist.', 'Ich koche gern Reis mit Bohnen.']
+      const judged = (level: string, quote: string) => ({ level, quotes: [quote], reason: { english: 'Why.', german: 'Warum.' } })
+      provider.next = {
+        outcome: 'answered',
+        text: JSON.stringify({
+          aboutTask: true,
+          better: [{ better: 'Am liebsten fahre ich am Fluss entlang, weil es dort ruhig ist.', quote: 'fahre ich am Fluss', why: { english: 'Entlang.', german: 'Entlang.' } }],
+          correctness: judged('A2-good', 'komme aus Lagos'),
+          fluency: judged('B1', 'Ich koche gern'),
+          mistakes: [],
+          tasks: { '1A': judged('B1-good', 'Ich heiße Ada'), '1B': judged('B1', 'weil es dort ruhig ist') },
+          vocabulary: judged('B1', 'arbeite als Köchin'),
+        }),
+      }
+      expect(await service.handIn(id)).toEqual({ kind: 'handed-in' })
+      expect((await service.open(partOne()))!.answer!.state).toBe('waiting')
+      expect(gradeSoon).toHaveBeenCalled()
+      // Twice by accident: handed in once.
+      expect(await service.handIn(id)).toEqual({ kind: 'handed-in' })
+      await Promise.all([grader().work(), grader().work()])
+
+      expect(await gradings()).toBe(1)
+      const sent = JSON.stringify(provider.last)
+      for (const text of confirmed) expect(sent).toContain(JSON.stringify(text).slice(1, -1))
+      expect(sent).not.toContain('Ich arbeite als Köchin in einem Restaurant')
+      expect(provider.last?.purpose).toBe('grading')
+
+      const { answer } = (await service.open(partOne()))!
+      expect(answer!.state).toBe('done')
+      expect(answer!.feedback!.grade!.criteria.map(({ criterion, points }) => [criterion, points])).toEqual([
+        ['1A', 5],
+        ['1B', 4],
+        ['fluency', 8],
+        ['correctness', 9],
+        ['vocabulary', 12],
+      ])
+      expect(answer!.feedback!.grade!.better).toHaveLength(1)
+    })
+
+    test('a grade that failed is asked for again only when the learner wants it', async () => {
+      const service = serviceOf(learner)
+      await ai.giveConsent(learner, 'fake')
+      const id = await answered(service)
+      provider.next = { again: undefined, outcome: 'refused' }
+      await service.handIn(id)
+      await grader().work()
+      expect((await service.open(partOne()))!.answer).toMatchObject({ failure: 'refused', state: 'failed' })
+      await grader().work()
+      expect(await gradings()).toBe(1)
+      provider.next = { outcome: 'answered' }
+      await service.gradeAgain(id)
+      expect((await service.open(partOne()))!.answer!.state).toBe('waiting')
+    })
+  })
+})
