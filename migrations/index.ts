@@ -54,6 +54,7 @@ import * as migration_20261217_214920_issue_140_writing_practice from './2026121
 import * as migration_20261218_013412_issue_145_exam_words from './20261218_013412_issue_145_exam_words';
 import * as migration_20261218_025607_issue_147_phrase_and_mistake_cards from './20261218_025607_issue_147_phrase_and_mistake_cards';
 import * as migration_20261218_050404_issue_146_listening_practice from './20261218_050404_issue_146_listening_practice';
+import * as migration_20261218_070934_issue_149_speaking_practice from './20261218_070934_issue_149_speaking_practice';
 
 export const migrations = [
   {
@@ -334,6 +335,11 @@ export const migrations = [
   {
     up: migration_20261218_050404_issue_146_listening_practice.up,
     down: migration_20261218_050404_issue_146_listening_practice.down,
-    name: '20261218_050404_issue_146_listening_practice'
+    name: '20261218_050404_issue_146_listening_practice',
+  },
+  {
+    up: migration_20261218_070934_issue_149_speaking_practice.up,
+    down: migration_20261218_070934_issue_149_speaking_practice.down,
+    name: '20261218_070934_issue_149_speaking_practice'
   },
 ];
