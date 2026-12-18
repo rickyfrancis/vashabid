@@ -89,9 +89,8 @@ test('the quick check marks words as known, and the next review brings list word
     const choice = number === 1 ? meanings[word] : texts.find((text) => text !== meanings[word])!
     await options.filter({ hasText: new RegExp(`^${choice}$`) }).click()
   }
-  const status = page.getByRole('status').filter({ hasText: 'known words' })
-  await expect(status).toContainText('2 words are now known words.')
-  await expect(status).toContainText(`Not quite: the tick on ${asked[1]} was taken back.`)
+  await expect(page.getByRole('heading', { name: '2 words are now known words.' })).toBeFocused()
+  await expect(page.getByRole('status').filter({ hasText: 'Not quite' })).toHaveText(`Not quite: the tick on ${asked[1]} was taken back.`)
   await fitsTheScreen(page)
 
   // The next group holds the rest of the list.
@@ -99,7 +98,7 @@ test('the quick check marks words as known, and the next review brings list word
   await expect(words.getByRole('checkbox')).toHaveCount(2)
   await expect(words.getByRole('checkbox', { name: 'freuen' })).toBeVisible()
   await page.getByRole('button', { name: 'Go on' }).click()
-  await expect(page.getByRole('status').filter({ hasText: 'known word' })).toContainText('No word became a known word.')
+  await expect(page.getByRole('heading', { name: 'No word became a known word.' })).toBeFocused()
   await page.getByRole('link', { name: 'Back to the exam topics' }).click()
   await expect(page.getByText('Learnt 2 of 22 words, 2 of them known words')).toBeVisible()
 
