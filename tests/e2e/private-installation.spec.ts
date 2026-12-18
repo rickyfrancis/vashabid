@@ -347,7 +347,7 @@ test.describe('signing in', () => {
     }
   })
 
-  test('is asked for when the session ends between two steps within the site', async ({ page }) => {
+  test('is asked for where the session ended between two steps within the site, with what was typed kept', async ({ context, page }) => {
     const { admin, email, id } = await member('interrupted')
     await page.goto(at('/en/login'))
     await signIn(page, { email, password: PASSWORD })
@@ -359,10 +359,12 @@ test.describe('signing in', () => {
     await api('PATCH', `users/${id}`, { accountStatus: 'suspended' }, admin)
     await page.getByTestId('feedback-submit').click()
 
-    await expect(page.getByRole('heading', { name: 'Your session has ended' })).toBeVisible()
-    await page.getByRole('link', { name: 'Sign in' }).click()
-    await expect(page).toHaveURL(at(signInFor(WORD)))
-    await expect(page.getByTestId('login-form')).toBeVisible()
+    // The report form says so itself (#162): the page and what was typed stay.
+    await expect(page.getByTestId('session-ended-here')).toContainText('Your session has ended, so this was not saved.')
+    await expect(page.getByRole('textbox', { name: 'What went wrong?' })).toHaveValue('The CEFR level looks too low for this entry.')
+    await expect(page).toHaveURL(at(WORD))
+    const [other] = await Promise.all([context.waitForEvent('page'), page.getByTestId('feedback-form').getByRole('link', { name: /Sign in/ }).click()])
+    await expect(other.getByTestId('login-form')).toBeVisible()
   })
 
   test('that ends is said by a button of the header too', async ({ page }) => {
