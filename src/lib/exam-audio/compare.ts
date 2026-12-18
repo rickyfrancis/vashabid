@@ -10,6 +10,8 @@ export interface SaidWord {
   word: string
   /** A number, time, date, price or name: it must be there exactly. */
   isKey: boolean
+  /** A name after Herr or Frau: speech-to-text can't know how it is spelled, only how it sounds. */
+  isName?: boolean
 }
 
 const morphemes = 'null|eins|ein|zwei|drei|vier|fünf|sechs|sech|sieben|sieb|acht|neun|zehn|elf|zwölf|zwanzig|dreißig|vierzig|fünfzig|sechzig|siebzig|achtzig|neunzig|hundert|tausend|und|millionen|million'
@@ -23,7 +25,7 @@ const keyNouns = new Set([
   'montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag', 'samstag', 'sonnabend', 'sonntag',
 ])
 /** A capitalised word after one of these is a name. */
-const beforeNames = new Set(['herr', 'herrn', 'frau', 'familie', 'dr'])
+const beforeNames = new Set(['herr', 'herrn', 'frau', 'familie', 'doktor'])
 
 const isNumber = (word: string) => !notNumbers.has(word) && (cardinal.test(word) || ordinal.test(word))
 
@@ -38,7 +40,7 @@ export function saidWords(text: string): SaidWord[] {
       const word = written.toLowerCase()
       const previous = words.at(-1)?.word ?? ''
       const isName = beforeNames.has(previous) && /^\p{Lu}/u.test(written)
-      words.push({ isKey: isName || isNumber(word) || keyNouns.has(word), word })
+      words.push({ isKey: isName || isNumber(word) || keyNouns.has(word), ...(isName ? { isName } : {}), word })
     }
   }
   for (const match of text.matchAll(spelled)) {
@@ -56,11 +58,11 @@ export const keyWordsOf = (text: string): string[] => saidWords(text).flatMap(({
 export type Step = { expected: SaidWord; kind: 'same' } | { expected: SaidWord; kind: 'missing' } | { expected: SaidWord; given: string; kind: 'other' } | { given: string; kind: 'added' }
 
 /** The fewest steps from one list of words to the other, in order. Of equal ones a changed word comes before an added one. */
-export function alignWords(expected: readonly SaidWord[], given: readonly string[], same = (a: string, b: string) => a === b): Step[] {
+export function alignWords(expected: readonly SaidWord[], given: readonly string[], same = (a: SaidWord, b: string) => a.word === b): Step[] {
   const costs = Array.from({ length: expected.length + 1 }, (_, row) => Array.from({ length: given.length + 1 }, (_, column) => (row === 0 ? column : column === 0 ? row : 0)))
   for (let row = 1; row <= expected.length; row++) {
     for (let column = 1; column <= given.length; column++) {
-      const change = costs[row - 1][column - 1] + (same(expected[row - 1].word, given[column - 1]) ? 0 : 1)
+      const change = costs[row - 1][column - 1] + (same(expected[row - 1], given[column - 1]) ? 0 : 1)
       costs[row][column] = Math.min(change, costs[row][column - 1] + 1, costs[row - 1][column] + 1)
     }
   }
@@ -68,7 +70,7 @@ export function alignWords(expected: readonly SaidWord[], given: readonly string
   let row = expected.length
   let column = given.length
   while (row > 0 || column > 0) {
-    const isSame = row > 0 && column > 0 && same(expected[row - 1].word, given[column - 1])
+    const isSame = row > 0 && column > 0 && same(expected[row - 1], given[column - 1])
     if (row > 0 && column > 0 && costs[row][column] === costs[row - 1][column - 1] + (isSame ? 0 : 1)) {
       steps.push(isSame ? { expected: expected[row - 1], kind: 'same' } : { expected: expected[row - 1], given: given[column - 1], kind: 'other' })
       row--
@@ -97,11 +99,38 @@ export interface TranscriptionCheck {
 /** Compares a transcript with what speech-to-text heard in its recording. At most `limit` of the words may differ. */
 export function checkTranscription(transcript: string, heard: string, limit: number): TranscriptionCheck {
   const expected = saidWords(transcript)
-  const steps = alignWords(expected, saidWords(heard).map(({ word }) => word))
+  const steps = alignWords(expected, saidWords(heard).map(({ word }) => word), ({ isName, word }, given) => word === given || (isName === true && soundOf(word) === soundOf(given)))
   const differences = steps.flatMap((step) =>
     step.kind === 'same' ? [] : step.kind === 'added' ? [`+ ${step.given}`] : step.kind === 'missing' ? [`- ${step.expected.word}`] : [`${step.expected.word} → ${step.given}`],
   )
   const missing = steps.flatMap((step) => (step.kind !== 'added' && step.kind !== 'same' && step.expected.isKey ? [step.expected.word] : []))
   const difference = expected.length === 0 ? 0 : Math.round((differences.length / expected.length) * 1000) / 1000
   return { difference, differences, missing, passed: difference <= limit && missing.length === 0 }
+}
+
+/**
+ * How a German speaker says a word, by the "Kölner Phonetik" (Hans Joachim Postel, 1969): Becker and Bäcker, Okoye and
+ * Okoje sound the same. Only for names, whose spelling speech-to-text can't know.
+ */
+export function soundOf(word: string): string {
+  const letters = word.toLowerCase().replace(/[äöü]/g, 'a').replace(/ß/g, 's').replace(/[^a-z]/g, '')
+  let codes = ''
+  for (let index = 0; index < letters.length; index++) {
+    const [before, letter, after] = [letters[index - 1] ?? '', letters[index], letters[index + 1] ?? '']
+    if ('aeijouy'.includes(letter)) codes += '0'
+    else if (letter === 'b' || (letter === 'p' && after !== 'h')) codes += '1'
+    else if ('dt'.includes(letter)) codes += 'csz'.includes(after) && after !== '' ? '8' : '2'
+    else if ('fvw'.includes(letter) || letter === 'p') codes += '3'
+    else if ('gkq'.includes(letter)) codes += '4'
+    else if (letter === 'c') {
+      const hard = index === 0 ? 'ahkloqrux'.includes(after) && after !== '' : !'sz'.includes(before) && 'ahkoqux'.includes(after) && after !== ''
+      codes += hard ? '4' : '8'
+    } else if (letter === 'x') codes += 'ckq'.includes(before) && before !== '' ? '8' : '48'
+    else if (letter === 'l') codes += '5'
+    else if ('mn'.includes(letter)) codes += '6'
+    else if (letter === 'r') codes += '7'
+    else if ('sz'.includes(letter)) codes += '8'
+  }
+  const collapsed = codes.replace(/(.)\1+/g, '$1')
+  return collapsed.charAt(0) + collapsed.slice(1).replaceAll('0', '')
 }

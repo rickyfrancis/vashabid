@@ -6,6 +6,7 @@ brought in with a command. This document is for whoever writes them, a person or
 
 ```bash
 pnpm exam:check <folder>    # finds mistakes; needs no database
+pnpm exam:audio <folder>    # makes the audio of the listening tasks, once (docs/exam-audio.md)
 pnpm import:exam <folder>   # checks, then imports into the database of DATABASE_URL
 ```
 
@@ -19,7 +20,8 @@ numbers per part are the table [`src/features/exam/parts.ts`](../src/features/ex
 my-bundle/
 ├── tasks/     one JSON file per exam task, in subfolders if you like
 ├── forms/     one JSON file per exam form (a numbered practice exam)
-└── photos/    the pictures of Sprechen Teil 2 (JPEG, PNG, WebP or AVIF, up to 5 MB)
+├── photos/    the pictures of Sprechen Teil 2 (JPEG, PNG, WebP or AVIF, up to 5 MB)
+└── audio/     made by pnpm exam:audio, never by hand: the recordings, the dictation clips, manifest.json, samples
 ```
 
 File names are free in `tasks/` and `forms/`; the key inside counts. Put the files themselves there: a link is an error. The
@@ -52,8 +54,9 @@ import, and comes back when its file does.
 
 Each text is heard once. A `transcript` holds everything a recording needs: the `place` (where one hears it, and from
 what), the `speakers` and the `turns` in order. A speaker has a `key` for the turns, a `name`, an `ageGroup` (`child`,
-`teenager`, `adult`, `senior`) and a `gender` (`female`, `male`), so that a fitting voice can be chosen. Audio files are
-not part of the format yet. A transcript has 1 to 6 speakers, each with at least one turn, and up to 60 turns.
+`teenager`, `adult`, `senior`) and a `gender` (`female`, `male`), so that a fitting voice can be chosen. The audio is
+made from the transcript by `pnpm exam:audio` into the `audio` folder ([`docs/exam-audio.md`](exam-audio.md)); a listening
+task without audio is imported, but not offered to learners. A transcript has 1 to 6 speakers, each with at least one turn, and up to 60 turns.
 
 ### Hören 1: one announcement, one item
 
@@ -939,7 +942,8 @@ warns); a part that is there must be complete.
 `pnpm exam:check <folder>` lists its findings per file, with the field. **Errors** stop the import, and nothing of the folder
 is imported: a file that can't be read, a missing or unknown field, a wrong number of items or options, a missing explanation,
 an answer that is not among the options, the same option twice in one item, a speaker without a turn, a key used twice, a
-form that doesn't fit its tasks, a missing photo, a link instead of a file. **Warnings**
+form that doesn't fit its tasks, a missing photo, a link instead of a file, audio that was made from an older transcript or
+whose file is missing or changed (run `pnpm exam:audio` again). **Warnings**
 don't stop it, but look at them:
 
 - **Length**, in words: Hören 1 and 2 30 to 90, Hören 3 60 to 170, each opinion of Hören 4 25 to 90, Lesen 1 40 to 220, each ad
@@ -950,6 +954,7 @@ don't stop it, but look at them:
   all its parts together, and over the parts that have too few items to be judged alone.
 - **Order**: the items of Hören 4 are not in the order in which the speakers are heard.
 - **Duplicates**: two tasks with the same text, or two items with the same question and the same options.
+- **Audio** that failed its check (it is not imported), or that belongs to a task the folder does not have.
 
 ## Importing again
 

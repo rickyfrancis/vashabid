@@ -21,8 +21,13 @@ describe('checking a recording by transcribing it again', () => {
 
   it('fails when a number, time, price or name is not there exactly', () => {
     expect(checkTranscription(transcript, transcript.replace('neunzehn Euro', 'neun Euro'), 0.05)).toMatchObject({ missing: ['neunzehn'], passed: false })
-    expect(checkTranscription(transcript, transcript.replace('Becker', 'Bäcker'), 0.05)).toMatchObject({ missing: ['becker'], passed: false })
+    expect(checkTranscription(transcript, transcript.replace('Becker', 'Decker'), 0.05)).toMatchObject({ missing: ['becker'], passed: false })
     expect(checkTranscription(transcript, transcript.replace(' Mai', ' Mal'), 0.05)).toMatchObject({ missing: ['mai'], passed: false })
+  })
+
+  it('takes a name as heard when it sounds the same, however speech-to-text spells it', () => {
+    expect(checkTranscription('Guten Tag, Herr Okoye, hier ist Frau Becker.', 'Guten Tag, Herr Okoje, hier ist Frau Bäcker.', 0)).toEqual({ difference: 0, differences: [], missing: [], passed: true })
+    expect(checkTranscription('Das ist Dr. Weber.', 'Das ist Doktor Weber.', 0)).toMatchObject({ passed: true })
   })
 
   it('shows what is missing and what was heard in addition', () => {

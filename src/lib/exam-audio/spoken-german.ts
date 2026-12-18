@@ -83,6 +83,15 @@ function plainNumber(digits: string): string {
 
 /** In order: what is longer and surer first, so that "9:30 Uhr" is a time before "9" and "30" are numbers. */
 const rules: [RegExp, (match: string[], text: string, offset: number) => string][] = [
+  // Abbreviations, as they are said.
+  [/\bDr\.(?=\s)/g, () => 'Doktor'],
+  [/\bNr\.\s*/g, () => 'Nummer '],
+  [/(\p{L})str\.(?=[\s,]|$)/gu, ([, before]) => `${before}straße`],
+  [/\bStr\.(?=[\s,]|$)/g, () => 'Straße'],
+  [/\bz\.\s?B\./g, () => 'zum Beispiel'],
+  [/\bca\.(?=\s)/g, () => 'circa'],
+  [/\bbzw\.(?=\s)/g, () => 'beziehungsweise'],
+  [/\bTel\.(?=\s)/g, () => 'Telefon'],
   // A spelled name: S-C-H-U-L-Z.
   [/(?<![\p{L}-])(?:\p{L}-){2,}\p{L}(?![\p{L}-])/gu, ([spelled]) => spelled.split('-').map((letter) => letterNames[letter.toLowerCase()] ?? letter).join(' ')],
   [/\b(\d{1,2}):(\d{2})(?:\s*Uhr\b)?/g, ([, hours, minutes]) => hourAndMinutes(hours, minutes)],

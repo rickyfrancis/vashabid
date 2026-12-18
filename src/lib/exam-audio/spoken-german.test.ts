@@ -48,6 +48,10 @@ describe('German as it is said, before speech', () => {
     expect(spokenGerman('Ich buchstabiere: M-Ü-L-L-E-R.')).toBe('Ich buchstabiere: em ü el el e er.')
   })
 
+  it('reads abbreviations in full', () => {
+    expect(spokenGerman('Dr. Weber wohnt in der Hauptstr. 5, Nr. 12, z. B. ab 8 Uhr.')).toBe('Doktor Weber wohnt in der Hauptstraße fünf, Nummer zwölf, zum Beispiel ab acht Uhr.')
+  })
+
   it('leaves text without numbers as it is', () => {
     expect(spokenGerman('Guten Tag, Frau Weber. Um neun Uhr dreißig.')).toBe('Guten Tag, Frau Weber. Um neun Uhr dreißig.')
   })
