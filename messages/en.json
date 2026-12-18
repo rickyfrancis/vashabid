@@ -1588,7 +1588,22 @@
       "errorExamDate": "Enter a date that exists, or leave it empty.",
       "errorMinutesPerDay": "Enter a whole number from {min, number} to {max, number}, or leave it empty.",
       "withMore": "With more time also:",
-      "needs": "{entry}, from {minutes, number} min"
+      "needs": "{entry}, from {minutes, number} min",
+      "mock": {
+        "title": "A mock exam this week",
+        "why": "The whole written exam under exam conditions shows how far you are. It is a suggestion, apart from today's minutes.",
+        "take": "Take a mock exam",
+        "skip": "Skip this time"
+      },
+      "dayLink": "Exam day: what to bring and what happens",
+      "weeklyEmail": {
+        "label": "Weekly email: a summary of your week",
+        "hint": "Once a week, from the next week on, to your confirmed email address: minutes practised, what you did, how ready you are per area and the next mock exam. Never your answers or letters.",
+        "on": "The weekly email is on.",
+        "off": "The weekly email is off.",
+        "failed": "That could not be saved. Please try again.",
+        "confirmFirst": "The weekly email goes only to a confirmed email address. Confirm yours with the link we sent you; the note at the top of the page sends a new one."
+      }
     },
     "practise": {
       "title": "Practise",
@@ -1781,6 +1796,116 @@
     "lid": {
       "title": "Leben in Deutschland",
       "description": "Question cards, quizzes and tests for the test „Leben in Deutschland“."
+    },
+    "readiness": {
+      "title": "How ready you are",
+      "intro": "Each area of the exam on its own, against the lines of the official points. Only tasks and forms you had never seen before count: a repeat is shown, but it does not raise your readiness. Letters and spoken parts count with their points, a person's points where you entered them.",
+      "areas": {
+        "hoeren": "Listening",
+        "lesen": "Reading",
+        "schreiben": "Writing",
+        "sprechen": "Speaking",
+        "lid": "Life in Germany"
+      },
+      "notEnough": "Not enough data yet.",
+      "rule": {
+        "hoeren": "Readiness needs at least {count, number} items done at first try, in practice or in mock exams. Practice exams on paper do not count here: they give <de>Hören</de> and <de>Lesen</de> as one sum.",
+        "lesen": "Readiness needs at least {count, number} items done at first try, in practice or in mock exams. Practice exams on paper do not count here: they give <de>Hören</de> and <de>Lesen</de> as one sum.",
+        "schreiben": "Readiness needs at least {count, number} results: graded letters, mock exams or practice exams on paper.",
+        "sprechen": "Readiness needs at least {count, number} results: graded spoken parts, mock exams or practice exams on paper.",
+        "lid": "Readiness needs at least one test."
+      },
+      "level": "Latest level: {level}",
+      "levels": {
+        "B1": "B1",
+        "A2": "A2",
+        "below-A2": "below A2",
+        "passed": "passed",
+        "below": "not passed yet"
+      },
+      "points": "{points, number} of {max, number}",
+      "percent": "{points, number} %",
+      "reached": "B1 reached.",
+      "reachedLid": "The pass line is reached.",
+      "gap": "{points, plural, one {# point} other {# points}} to B1",
+      "gapPercent": "{points, number} percentage points to B1",
+      "gapLid": "{points, plural, one {# more right answer} other {# more right answers}} to pass",
+      "change": "{change, number, ::sign-always} since last week",
+      "lines": "A2 from {a2, number}, B1 from {b1, number}.",
+      "linesPercent": "A2 from {a2, number} %, B1 from {b1, number} %.",
+      "linesLid": "Passed from {pass, number} of {max, number}.",
+      "table": "All results",
+      "day": "Day",
+      "kind": "What",
+      "result": "Result",
+      "kinds": {
+        "practice": "Practice task",
+        "mock": "Mock exam",
+        "paper": "Practice exam on paper",
+        "letter": "Letter",
+        "speaking": "Spoken part",
+        "lid-test": "Test"
+      },
+      "repeat": "Repeat, not counted",
+      "mistakesTitle": "Mistakes that come back",
+      "mistakesIntro": "From your graded letters, spoken parts and items of the last eight weeks: what came up at least twice.",
+      "mistakesNone": "Nothing has come back yet.",
+      "topicTimes": "{times, number} times, in {sources}",
+      "sources": {
+        "letter": "letters",
+        "item": "items",
+        "both": "letters and items"
+      },
+      "cards": "{count, plural, one {# mistake card} other {# mistake cards}}",
+      "kindTimes": "judged below B1 {times, number} times in",
+      "areaLabel": "Readiness: {area}"
+    },
+    "day": {
+      "title": "Exam day",
+      "description": "What to bring and what happens on the day of the exam.",
+      "intro": "Read this before your exam, or print it. Your invitation and the examiners decide: where they say something else, follow them.",
+      "yourDate": "Your exam: {date}",
+      "print": "Print this page",
+      "bringTitle": "What to bring",
+      "bring": {
+        "id": "An official photo ID, the original and valid on the day: Personalausweis, Reisepass or Aufenthaltstitel. Without it you cannot take the exam.",
+        "invitation": "Your invitation, with the time and the place.",
+        "pens": "Pens that write well."
+      },
+      "orderTitle": "The order of the day",
+      "orderIntro": "First the written exam, about 100 minutes in all. The speaking exam comes afterwards, often on the same day. Your invitation has the times.",
+      "parts": {
+        "hoeren": "about {minutes, number} minutes",
+        "lesen": "{minutes, number} minutes",
+        "schreiben": "{minutes, number} minutes",
+        "sprechen": "about {minutes, number} minutes, with a partner"
+      },
+      "roomTitle": "Rules in the room",
+      "room": {
+        "early": "Come early: someone who comes late may not be let in.",
+        "check": "Your ID is checked before the exam begins.",
+        "phone": "Phones and smartwatches are switched off and put away.",
+        "aids": "No dictionaries, no notes and no papers of your own.",
+        "sheet": "Mark your answers on the answer sheet (<de>Antwortbogen</de>): only what is on it counts.",
+        "quiet": "Do not talk to other candidates during the written exam."
+      },
+      "allowedTitle": "What is allowed",
+      "allowed": {
+        "notes": "Marking and underlining on the task sheets while you read and listen.",
+        "ask": "Asking the examiners when you do not understand what to do.",
+        "repeat": "In <de>Sprechen</de>, asking your partner or the examiner to say something again, in German."
+      },
+      "phrasesTitle": "Your phrases to read before",
+      "phrasesIntro": "From your phrase cards. Choose the ones you want to read just before the exam.",
+      "phrasesNone": "You have no phrase cards yet. They come with your reviews.",
+      "chosenNone": "No phrases chosen.",
+      "choose": "Choose phrases",
+      "chooseHint": "Up to {max, number}.",
+      "save": "Save phrases",
+      "saving": "Saving…",
+      "saved": "Saved.",
+      "tooMany": "Choose at most {max, number}.",
+      "failed": "That could not be saved. Please try again."
     }
   },
   "ExamSpeaking": {
@@ -1875,7 +2000,7 @@
       "signIns": "each sign-in as a random number with its start and its end after 7 days, removed when you sign out or, once it has ended, when you next sign in; and how many wrong passwords in a row were entered, as five of them lock the account for 10 minutes",
       "profile": "what you told us about your learning: the languages you want explanations in, your goal, how you like to practise, your minutes a day, your German level and your learning options",
       "learning": "your vocabulary, your review cards and each answer you gave in a review, your exercise results, the grammar topics you marked as done, the sentences you marked as read, the sentences you shadowed on each day and how hard you found them if you said so, the voice samples you sent, and your progress of each day you were active",
-      "exam": "for exam practice, if it is switched on for you: your exam date, your minutes a day for it, whether signing in starts there and whether new words come from the exam word list, today's plan with what you ticked off, and, each with its day, the speaking tasks you finished, your answers to exam tasks with when you began, gave each answer and ended, when a recording began to play, and what was right, and the points of practice exams you entered; for the test „Leben in Deutschland“ your test date and federal state, your question cards with each answer and how you rated it, and your tests with their questions, your answers, when you began and ended, and what was right; the sentences of listening tasks you wrote down as dictation, with what was right; the letters you write for the exam with your notes, and their grades with the grammar topic of each correction, and the points a person gave them with their notes and role; the photos of letters you wrote by hand, until you hand the letter in and 7 days at most, and what the AI read in them; the corrections you chose to practise, copied into your review cards with what you wrote; your spoken answers to speaking tasks with their transcript as you corrected it, when you asked for feedback on them, and their grades; your conversations with the AI partner, turn by turn, with whether you said a turn aloud, how each ended, and their grades",
+      "exam": "for exam practice, if it is switched on for you: your exam date, your minutes a day for it, whether signing in starts there and whether new words come from the exam word list, today's plan with what you ticked off, and, each with its day, the speaking tasks you finished, your answers to exam tasks with when you began, gave each answer and ended, when a recording began to play, and what was right, and the points of practice exams you entered; for the test „Leben in Deutschland“ your test date and federal state, your question cards with each answer and how you rated it, and your tests with their questions, your answers, when you began and ended, and what was right; the sentences of listening tasks you wrote down as dictation, with what was right; the letters you write for the exam with your notes, and their grades with the grammar topic of each correction, and the points a person gave them with their notes and role; the photos of letters you wrote by hand, until you hand the letter in and 7 days at most, and what the AI read in them; the corrections you chose to practise, copied into your review cards with what you wrote; your spoken answers to speaking tasks with their transcript as you corrected it, when you asked for feedback on them, and their grades; your conversations with the AI partner, turn by turn, with whether you said a turn aloud, how each ended, and their grades; the minutes of what you ticked off on each of the last 14 days, the day you last skipped a suggested mock exam, whether you get the weekly email and the last week it was sent for, and the phrases you chose for the exam day page",
       "hooks": "the memory hooks you write yourself",
       "ai": "if you use features with AI: when you agreed that your texts and pictures go to an AI provider and when you withdrew that; and for each request its day, its purpose, the provider and its AI model, its size, its cost and how it ended, but never its content",
       "links": "a hash of the links we sent you by email and when they expire, until you use the link or a new one replaces it; a new address or password can end it earlier",
@@ -1918,7 +2043,8 @@
     },
     "emails": {
       "title": "Emails",
-      "sent": "If this site is set up for email, it sends you a link to confirm your address after you sign up (it works for 3 days), an invitation with a link to set your password when an admin makes an account for you or sends it again (it works for 7 days), a link to set a new password when somebody asks for one (1 hour), and a notice when such a link has set a new password. It sends nothing else by itself, such as a newsletter.",
+      "sent": "If this site is set up for email, it sends you a link to confirm your address after you sign up (it works for 3 days), an invitation with a link to set your password when an admin makes an account for you or sends it again (it works for 7 days), a link to set a new password when somebody asks for one (1 hour), and a notice when such a link has set a new password. It sends nothing else by itself, such as a newsletter, but for the weekly email below.",
+      "weekly": "With exam practice, you can switch on a weekly email in the exam settings. Once a week it says how many minutes you practised, what you did, how ready you are in each area and when the next mock exam is suggested. It never holds your answers, letters or transcripts. It is off until you switch it on, and its link switches it off without signing in.",
       "provider": "An email delivery service gets your address and the text of the email to deliver it. To limit how many emails one address gets, the app keeps the address in its working memory, where it counts for an hour and is dropped like the code from your IP address."
     },
     "hosts": {
@@ -3021,5 +3147,34 @@
       "anthropic": "Anthropic, a company in the USA with its AI Claude",
       "fake": "Test provider"
     }
+  },
+  "WeeklyEmail": {
+    "subject": "Your week of exam practice",
+    "intro": "Here is how your week of exam practice went.",
+    "minutes": "{minutes, plural, one {# minute} other {# minutes}} practised (from the ticked entries of your daily plan)",
+    "doneTitle": "What you did",
+    "done": {
+      "practice": "{count, plural, one {# practice task} other {# practice tasks}}",
+      "mocks": "{count, plural, one {# mock exam} other {# mock exams}}",
+      "letters": "{count, plural, one {# letter} other {# letters}}",
+      "spoken": "{count, plural, one {# spoken part} other {# spoken parts}}",
+      "lidTests": "{count, plural, one {# test of Leben in Deutschland} other {# tests of Leben in Deutschland}}",
+      "reviews": "{count, plural, one {# card reviewed} other {# cards reviewed}}"
+    },
+    "nothingDone": "Nothing done this week.",
+    "readinessTitle": "How ready you are, area by area",
+    "notEnough": "not enough data yet",
+    "nextMock": "Next mock exam suggested: {date}",
+    "open": "Open the exam area",
+    "why": "You get this email because you switched it on in the exam settings.",
+    "stop": "Stop the weekly email"
+  },
+  "WeeklyEmailStop": {
+    "title": "Weekly email",
+    "description": "Stop the weekly email about your exam practice.",
+    "intro": "You get a weekly email about your exam practice. You can stop it here, without signing in.",
+    "stop": "Stop the weekly email",
+    "stopped": "The weekly email is off. You can switch it on again in the exam settings.",
+    "deadLink": "This link does not work. You can switch the weekly email off in the exam settings."
   }
 }

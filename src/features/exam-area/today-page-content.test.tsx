@@ -7,7 +7,7 @@ import enMessages from '../../../messages/en.json'
 import { TodayPageContent } from './today-page-content'
 import type { TodayView } from './today-service'
 
-const { actions } = vi.hoisted(() => ({ actions: { saveExamProfile: vi.fn(), setShortDay: vi.fn(), tickPlanEntry: vi.fn() } }))
+const { actions } = vi.hoisted(() => ({ actions: { saveExamProfile: vi.fn(), setShortDay: vi.fn(), setWeeklyEmail: vi.fn(), skipMockExam: vi.fn(), tickPlanEntry: vi.fn() } }))
 vi.mock('./today-actions', () => actions)
 vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => (
@@ -29,9 +29,11 @@ const today: TodayView = {
     { href: '/exam/practise/writing/4', kind: 'writing', minutes: 30, ticked: false },
   ],
   minutes: 120,
+  mock: false,
   nextCards: 'now',
   profile: { examDate: '2026-06-11', focus: true, minutesPerDay: null },
   shortDay: false,
+  weeklyEmail: null,
 }
 const show = (change: Partial<TodayView> = {}, locale: 'bn' | 'en' = 'en') =>
   render(
@@ -178,5 +180,60 @@ describe('the page Today (#136)', () => {
   test('speaks Bangla, with the German name of the topic', () => {
     show({}, 'bn')
     expect(screen.getByRole('link', { name: 'ব্যাকরণ: Adjektivendungen' })).toBeVisible()
+  })
+})
+
+describe('a suggested mock exam (#161)', () => {
+  test('stands apart from the plan, leads to the mock exams and can be skipped', async () => {
+    show({ mock: true })
+    const suggestion = screen.getByRole('region', { name: 'A mock exam this week' })
+    expect(within(suggestion).getByRole('link', { name: 'Take a mock exam' })).toHaveAttribute('href', '/exam/mock')
+    await act(async () => void fireEvent.click(within(suggestion).getByRole('button', { name: 'Skip this time' })))
+    // The server takes the day: a page left open since yesterday skips nothing of the wrong day.
+    expect(actions.skipMockExam).toHaveBeenCalledWith()
+  })
+
+  test('is not there without a suggestion', () => {
+    show()
+    expect(screen.queryByRole('region', { name: 'A mock exam this week' })).toBeNull()
+  })
+
+  test('in Bangla', () => {
+    show({ mock: true }, 'bn')
+    expect(screen.getByRole('region', { name: 'এই সপ্তাহে একটি মক পরীক্ষা' })).toBeVisible()
+  })
+})
+
+describe('the weekly email in the exam settings (#161)', () => {
+  test('off by default; switched on and off, each change kept and said', async () => {
+    actions.setWeeklyEmail.mockReset().mockResolvedValue(undefined)
+    show({ weeklyEmail: { confirmed: true, on: false } })
+    const box = screen.getByRole('checkbox', { name: 'Weekly email: a summary of your week' })
+    expect(box).not.toBeChecked()
+    await act(async () => void fireEvent.click(box))
+    expect(actions.setWeeklyEmail).toHaveBeenCalledWith(true)
+    expect(box).toBeChecked()
+    expect(screen.getByText('The weekly email is on.')).toBeInTheDocument()
+    await act(async () => void fireEvent.click(box))
+    expect(actions.setWeeklyEmail).toHaveBeenLastCalledWith(false)
+    expect(screen.getByText('The weekly email is off.')).toBeInTheDocument()
+  })
+
+  test('not there where the site sends no email', () => {
+    show({ weeklyEmail: null })
+    expect(screen.queryByRole('checkbox', { name: /Weekly email/ })).toBeNull()
+  })
+
+  test('in Bangla', () => {
+    show({ weeklyEmail: { confirmed: true, on: true } }, 'bn')
+    expect(screen.getByRole('checkbox', { name: 'সাপ্তাহিক ইমেইল: আপনার সপ্তাহের সারসংক্ষেপ' })).toBeChecked()
+  })
+
+  test('without a confirmed address it cannot be switched on, and says why and how', () => {
+    show({ weeklyEmail: { confirmed: false, on: false } })
+    const box = screen.getByRole('checkbox', { name: 'Weekly email: a summary of your week' })
+    expect(box).toBeDisabled()
+    expect(box).not.toBeChecked()
+    expect(screen.getByText(/goes only to a confirmed email address\. Confirm yours with the link we sent you/)).toBeInTheDocument()
   })
 })

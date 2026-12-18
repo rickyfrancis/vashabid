@@ -10,12 +10,16 @@ import { PayloadMistakeCards } from '@/features/learning/mistake-cards'
 import { reviewForSession } from '@/features/learning/review.server'
 import { ReadingSentenceRepository } from '@/features/reading/repository'
 import { getShadowingSentences } from '@/features/shadowing/shadowing.server'
+import { parseEmailSettings } from '@/lib/email/settings'
+import { PayloadExamAttempts } from './attempts-repository'
 import { dayNumber, endOfSiteDay, type Day } from './days'
 import { PayloadLidCatalogue } from './lid/catalogue-repository'
 import { listeningServiceFor } from './listening/service'
 import { nextTopic } from './next-topic'
 import type { DayBasis } from './plan'
 import { PayloadExamProfiles } from './profile-repository'
+import { planGaps } from './readiness/readiness'
+import { areasOf } from './readiness/service'
 import { readingServiceFor } from './reading/service'
 import { speakingServiceFor } from './speaking/service'
 import { taskOfTheDay } from './speaking/turn'
@@ -97,9 +101,11 @@ async function lidFor(session: Session, day: Day): Promise<DayBasis['lid']> {
 /** Asks the site itself. */
 export const sourceFor = (session: Session): DaySource => ({
   cards: cardsUntilTheEndOf,
+  gaps: async () => planGaps(await areasOf(session.user, new Date())),
   grammar: (kept) => grammarFor(session, kept),
   hoeren: (kept) => listeningServiceFor(session.user).items.suggestion(new Date(), kept),
   lesen: (kept) => readingServiceFor(session.user).items.suggestion(new Date(), kept),
+  lastMock: () => new PayloadExamAttempts(session.user).latestMockDay(),
   lid: (day) => lidFor(session, day),
   nextCards,
   readingBatch: batchToRead,
@@ -109,4 +115,4 @@ export const sourceFor = (session: Session): DaySource => ({
 })
 
 export const todayServiceFor = (session: Session): TodayService =>
-  new TodayService(new PayloadExamProfiles(session.user), sourceFor(session))
+  new TodayService(new PayloadExamProfiles(session.user), sourceFor(session), parseEmailSettings(process.env) && { confirmed: session.user.addressConfirmed === true })

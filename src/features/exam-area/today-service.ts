@@ -4,7 +4,8 @@ import { isDeepStrictEqual } from 'node:util'
 
 import { daysLeft, siteDay, type Day } from './days'
 import { DEFAULT_MINUTES_PER_DAY } from './minutes'
-import { leftOut, planDay, planKinds, shownKinds, type DayBasis, type PlanEntry, type PlanKind } from './plan'
+import { isMockSuggested } from './mock-rhythm'
+import { leftOut, planDay, planKinds, shownKinds, type DayBasis, type PlanEntry, type PlanGaps, type PlanKind } from './plan'
 import { isDay, type ExamProfileInput } from './profile-input'
 import type { PayloadExamProfiles, StoredExamProfile, StoredPlan } from './profile-repository'
 
@@ -21,10 +22,17 @@ export interface TodayView {
   leftOut: { kind: PlanKind; minutes: number }[]
   /** The minutes today's plan may take. */
   minutes: number
+  /** Whether a mock exam is suggested today (#161), apart from the plan. */
+  mock: boolean
   /** When there are cards to review: now, from that time on (ISO), or not any more today. */
   nextCards: 'now' | null | string
   profile: ExamProfileInput
   shortDay: boolean
+  /**
+   * The weekly email (#161): whether it is on, and whether the address it would go to is confirmed (without, it cannot be
+   * switched on); null where the site sends no email.
+   */
+  weeklyEmail: null | { confirmed: boolean; on: boolean }
 }
 
 /**
@@ -34,11 +42,15 @@ export interface TodayView {
 export interface DaySource {
   /** All cards that come up until that day ends. */
   cards(day: Day): Promise<number>
+  /** How far each exam area is from B1 (#161); nothing for an area without enough data. */
+  gaps(): Promise<PlanGaps>
   grammar(kept: DayBasis['grammar']): Promise<DayBasis['grammar']>
   hoeren(kept: DayBasis['hoeren']): Promise<DayBasis['hoeren']>
   lesen(kept: DayBasis['lesen']): Promise<DayBasis['lesen']>
   /** The test "Leben in Deutschland" on that day (#152). */
   lid(day: Day): Promise<DayBasis['lid']>
+  /** The day the latest mock exam was begun (#151), if any. */
+  lastMock(): Promise<Day | null>
   /** When there are cards to review, until that day ends. */
   nextCards(now: Date, day: Day): Promise<'now' | Date | null>
   readingBatch(kept: DayBasis['readingBatch']): Promise<DayBasis['readingBatch']>
@@ -51,6 +63,10 @@ const nothingYet: DayBasis = { cards: 0, grammar: null, hoeren: null, lesen: nul
 
 const MINUTE = 60_000
 
+/** The minutes practised, for the weekly email (#161): those of the entries ticked off. */
+const minutesTicked = (entries: readonly PlanEntry[], ticked: readonly PlanKind[]) =>
+  entries.filter(({ kind }) => ticked.includes(kind)).reduce((sum, { minutes }) => sum + minutes, 0)
+
 /** The page names a time by its minute: the one at which the cards are certainly there. */
 const nextMinute = (at: 'now' | Date | null) => (at instanceof Date ? new Date(Math.ceil(at.getTime() / MINUTE) * MINUTE).toISOString() : at)
 
@@ -59,16 +75,20 @@ export class TodayService {
   constructor(
     private readonly profiles: PayloadExamProfiles,
     private readonly source: DaySource,
+    /** Null where the site sends no email: then there is no weekly email to switch on. */
+    private readonly email: null | { confirmed: boolean } = null,
   ) {}
 
   async today(now: Date): Promise<TodayView> {
     const day = siteDay(now)
-    const { planned, ...profile } = await this.planOf(day)
+    const { mockSkipped, planned, practised: kept, weeklyEmail, ...profile } = await this.planOf(day)
     const { basis, held, shortDay, shown, ticked } = planned
     const usual = profile.minutesPerDay ?? DEFAULT_MINUTES_PER_DAY
     const entries = planDay({ basis, day, held, minutes: usual, shortDay, shown })
     const nowShown = shownKinds(day, basis, shown, entries)
     if (!isDeepStrictEqual(nowShown, shown)) await this.profiles.keepShown(day, nowShown)
+    const practised = minutesTicked(entries, ticked)
+    if ((kept[day] ?? 0) !== practised) await this.profiles.keepPractised(day, practised)
     return {
       basis,
       day,
@@ -76,9 +96,11 @@ export class TodayService {
       entries: entries.map((entry) => ({ ...entry, ticked: ticked.includes(entry.kind) })),
       leftOut: leftOut(basis, entries),
       minutes: shortDay ? Math.floor(usual / 2) : usual,
+      mock: isMockSuggested({ examDate: profile.examDate, lastMock: await this.source.lastMock(), skipped: mockSkipped, today: day }),
       nextCards: basis.cards > 0 ? nextMinute(await this.source.nextCards(now, day)) : null,
       profile,
       shortDay,
+      weeklyEmail: this.email && { confirmed: this.email.confirmed, on: this.email.confirmed && weeklyEmail },
     }
   }
 
@@ -100,7 +122,7 @@ export class TodayService {
   private async basisOf(day: Day, kept: DayBasis, ticked: readonly PlanKind[]): Promise<DayBasis> {
     const done = (kind: PlanKind) => ticked.includes(kind)
     const { source } = this
-    const [cards, grammar, lesen, readingBatch, shadowing, speaking, writing, hoeren, lid] = await Promise.all([
+    const [cards, grammar, lesen, readingBatch, shadowing, speaking, writing, hoeren, lid, gaps] = await Promise.all([
       kept.cards > 0 ? kept.cards : source.cards(day),
       done('grammar') ? kept.grammar : source.grammar(kept.grammar),
       done('lesen') ? kept.lesen : source.lesen(kept.lesen),
@@ -113,8 +135,10 @@ export class TodayService {
       done('hoeren') ? (kept.hoeren ?? null) : source.hoeren(kept.hoeren ?? null),
       // And none for "Leben in Deutschland" (#152).
       done('lid') ? (kept.lid ?? null) : source.lid(day),
+      // Taken when the day begins and kept, so that the plan does not move while one works (#161).
+      kept.gaps ?? source.gaps(),
     ])
-    return { cards, grammar, hoeren, lesen, lid, readingBatch, shadowing, speaking, writing }
+    return { cards, gaps, grammar, hoeren, lesen, lid, readingBatch, shadowing, speaking, writing }
   }
 
   saveProfile(profile: ExamProfileInput): Promise<void> {
@@ -123,7 +147,25 @@ export class TodayService {
 
   /** Ticks an entry of that day off, or back. Of a day that is over nothing is kept any more. */
   async tick(day: unknown, kind: unknown, ticked: boolean): Promise<void> {
-    if (isDay(day) && planKinds.includes(kind as PlanKind)) await this.profiles.tick(day, kind as PlanKind, ticked)
+    if (!isDay(day) || !planKinds.includes(kind as PlanKind)) return
+    await this.profiles.tick(day, kind as PlanKind, ticked)
+    // The minutes practised are kept at once for the day ticked, whatever day the page shows next (#161).
+    const stored = await this.profiles.find()
+    if (stored?.planned?.day !== day) return
+    const { basis, held, shortDay, shown, ticked: done } = stored.planned
+    const entries = planDay({ basis, day, held, minutes: stored.minutesPerDay ?? DEFAULT_MINUTES_PER_DAY, shortDay, shown })
+    await this.profiles.keepPractised(day, minutesTicked(entries, done))
+  }
+
+  /** Only to a confirmed address: without one, it stays off (#161). */
+  async setWeeklyEmail(on: boolean, now: Date): Promise<void> {
+    if (on && !this.email?.confirmed) return
+    await this.profiles.setWeeklyEmail(on, now)
+  }
+
+  /** Skips the mock exam suggested today (#161), the day as the server knows it; it comes again on its rhythm. */
+  async skipMock(now: Date): Promise<void> {
+    await this.profiles.skipMock(siteDay(now))
   }
 
   async setShortDay(day: unknown, shortDay: boolean): Promise<void> {

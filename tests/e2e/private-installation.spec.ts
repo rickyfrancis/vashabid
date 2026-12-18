@@ -20,7 +20,7 @@ const NO_INDEX = 'noindex, nofollow'
 const WORD = '/en/words/der-mann'
 const CONTENT = /der Mann/
 /** The pages that stay open. Written out: a new page is closed until it is put here on purpose. */
-const OPEN = ['confirm-address', 'forgot-password', 'invitation', 'legal-notice', 'login', 'privacy', 'reset-password', 'terms']
+const OPEN = ['confirm-address', 'forgot-password', 'invitation', 'legal-notice', 'login', 'privacy', 'reset-password', 'terms', 'weekly-email']
 
 let app: Awaited<ReturnType<typeof startApp>>
 let mail: Awaited<ReturnType<typeof catchMail>>
@@ -196,7 +196,7 @@ test.describe('a visitor', () => {
     // An open page runs only what is on it. Next.js passes the rest on to the page it belongs to, which is closed.
     const onOpenPages = ofTheSite.filter(([, { workers }]) => Object.keys(workers).some((page) => OPEN.some((open) => page.includes(`/${open}/page`))))
     expect(onOpenPages.map(([, { exportedName }]) => exportedName).sort()).toEqual([
-      'acceptInvitation', 'confirmAddress', 'login', 'logout', 'persistSupportMode', 'requestPasswordReset', 'sendConfirmationAgain', 'setNewPassword', 'signup', 'submitOnboarding',
+      'acceptInvitation', 'confirmAddress', 'login', 'logout', 'persistSupportMode', 'requestPasswordReset', 'sendConfirmationAgain', 'setNewPassword', 'signup', 'stopWeeklyEmail', 'submitOnboarding',
     ])
     for (const [id, { exportedName }] of ofTheSite.filter((action) => !onOpenPages.includes(action))) {
       for (const path of ['/en/login', '/bn/privacy']) {
@@ -602,7 +602,7 @@ test.describe('closed sign-up alone, without email settings', () => {
       await expect(page.getByRole('heading', { name: title })).toBeVisible()
       await expect(page.locator('input[name="password"]')).toHaveCount(0)
     }
-    for (const path of SITE_PAGES.filter((path) => !['confirm-address', 'forgot-password', 'invitation', 'reset-password'].includes(path))) {
+    for (const path of SITE_PAGES.filter((path) => !['confirm-address', 'forgot-password', 'invitation', 'reset-password', 'weekly-email'].includes(path))) {
       const answer = await send(open.port, `/en/${path}`.replace(/\/$/, ''))
       expect({ path, status: answer.status < 400 }).toEqual({ path, status: true })
       expect(answer.body.match(/href="[^"]*signup[^"]*"/g) ?? [], path).toEqual([])

@@ -564,8 +564,23 @@ _Avoid_: learner profile (how somebody learns on the whole site)
 
 **Plan for the day**:
 What the exam area suggests for today, from what there is to do now and the minutes a day; its entries can be ticked off.
-Tomorrow has a plan of its own, so nothing piles up. A **short day** has half the minutes.
+Tomorrow has a plan of its own, so nothing piles up. A **short day** has half the minutes. The time left over goes first to
+the areas with the largest gap to B1 in **readiness**; every area keeps its least. In the last weeks it also suggests a mock
+exam, which the learner may skip.
 _Avoid_: schedule, streak, batch path
+
+**Readiness**:
+How far a learner is in one area of the exam (Hören, Lesen, Schreiben, Sprechen, and LiD where they take it), against the
+lines of the official points: the latest level and the gap to B1. Each area on its own, never one number for all. Only
+**first attempts** count, the first time a learner meets a task or form; a **repeat** is shown but does not count. Until
+an area has enough of them, it says so instead of guessing.
+_Avoid_: score, overall readiness, prediction
+
+**Weekly email**:
+A summary of the week by email, off until the learner switches it on: minutes practised, what was done, readiness per area
+and the next suggested mock exam, never answers or letters. Only to a confirmed address, at most one a week, the first
+in the week after it is switched on. Its link switches it off without signing in and is meant to last.
+_Avoid_: newsletter, digest, notification
 
 **Exam attempt**:
 Something a learner did for the exam on one day: a speaking task they finished, their answers to a task with exam items

@@ -8,9 +8,14 @@ import { FormField, useFirstMistake } from './form-field'
 import { DEFAULT_MINUTES_PER_DAY, MAX_MINUTES_PER_DAY, MIN_MINUTES_PER_DAY } from './minutes'
 import type { ExamProfileInput } from './profile-input'
 import { saveExamProfile, type ExamProfileFormState } from './today-actions'
+import { WeeklyEmailSetting } from './weekly/weekly-email-setting'
 
 /** Exam date, minutes a day and where to start. Open while there is no date, and after saving to say what came of it. */
-export function ExamProfileForm({ profile }: { profile: ExamProfileInput }) {
+export function ExamProfileForm({ profile, weeklyEmail = null }: {
+  profile: ExamProfileInput
+  /** The weekly email (#161); null where the site sends no email. */
+  weeklyEmail?: null | { confirmed: boolean; on: boolean }
+}) {
   const t = useTranslations('ExamArea.today')
   const [state, save, saving] = useActionState<ExamProfileFormState, FormData>(saveExamProfile, { status: 'idle' })
   const refused = state.status === 'invalid' ? state : null
@@ -42,6 +47,7 @@ export function ExamProfileForm({ profile }: { profile: ExamProfileInput }) {
           <p className="text-sm font-semibold text-success" role="status">{state.status === 'saved' && !saving ? t('saved') : ''}</p>
         </div>
       </form>
+      {weeklyEmail === null ? null : <WeeklyEmailSetting {...weeklyEmail} />}
     </details>
   )
 }

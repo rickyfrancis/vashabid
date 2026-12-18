@@ -201,7 +201,7 @@ describe('the account data in the privacy policy', () => {
     'account-links': /links we sent you by email/,
     'exam-conversation-turns': /your conversations with the AI partner, turn by turn, with whether you said a turn aloud/,
     'exam-attempts': /speaking tasks you finished, your answers to exam tasks with when you began, gave each answer and ended, when a recording began to play, and what was right, and the points of practice exams you entered/,
-    'exam-profiles': /your exam date, your minutes a day for it, whether signing in starts there and whether new words come from the exam word list/,
+    'exam-profiles': /your exam date, your minutes a day for it, whether signing in starts there and whether new words come from the exam word list.*whether you get the weekly email/,
     'exam-dictations': /the sentences of listening tasks you wrote down as dictation, with what was right/,
     'ai-consents': /when you agreed that your texts and pictures go to an AI provider and when you withdrew that/,
     'ai-usage': /for each request its day, its purpose, the provider and its AI model, its size, its cost and how it ended, but never its content/,
@@ -232,6 +232,14 @@ describe('the account data in the privacy policy', () => {
 
     const { container } = renderIn('en', <PrivacyPageContent operator={null} />)
     for (const text of Object.values(said)) expect(container).toHaveTextContent(text)
+  })
+
+  test.each([
+    ['en', /a weekly email in the exam settings.*never holds your answers, letters or transcripts.*off until you switch it on/],
+    ['bn', /সাপ্তাহিক ইমেইল চালু করতে পারেন.*উত্তর, চিঠি বা লেখা রূপ কখনো থাকে না/],
+  ] as const)('names the weekly email (%s, #161)', (locale, weekly) => {
+    const { container } = renderIn(locale, <PrivacyPageContent operator={null} />)
+    expect(container).toHaveTextContent(weekly)
   })
 
   test.each([

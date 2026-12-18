@@ -5,9 +5,10 @@ import { sql } from '@payloadcms/db-postgres/drizzle'
 import { isFederalState, type FederalState } from '@/features/exam/lid'
 import type { ActingLearner } from '@/features/learning/repository'
 import { getPayloadClient } from '@/lib/payload/getPayload'
-import { dayOfStored, storedDay, type Day } from './days'
+import { dayOfStored, siteDay, storedDay, type Day } from './days'
 import { planKinds, type DayBasis, type PlanKind } from './plan'
 import type { ExamProfileInput } from './profile-input'
+import { weekOf } from './weekly/summary'
 
 /** A plan's day, what it was made from and what became of it. */
 export interface StoredPlan {
@@ -28,9 +29,18 @@ export interface LidSettings {
 }
 
 export interface StoredExamProfile extends ExamProfileInput {
+  /** The day the learner last skipped a suggested mock exam (#161). */
+  mockSkipped: Day | null
+  /** The minutes ticked off, by day (#161). */
+  practised: Record<Day, number>
+  /** Whether the weekly email (#161) is on. */
+  weeklyEmail: boolean
   /** Null before the first plan. */
   planned: null | StoredPlan
 }
+
+/** How many days of minutes practised are kept. */
+const PRACTISED_DAYS = 14
 
 interface DrizzleExecutor {
   execute(query: unknown): Promise<{ rows?: unknown[] }>
@@ -65,6 +75,9 @@ export class PayloadExamProfiles {
       examDate: found.examDate ? dayOfStored(found.examDate) : null,
       focus: found.focus !== false,
       minutesPerDay: found.minutesPerDay ?? null,
+      mockSkipped: found.mockSkipped ? dayOfStored(found.mockSkipped) : null,
+      weeklyEmail: found.weeklyEmail === true,
+      practised: found.practised && typeof found.practised === 'object' && !Array.isArray(found.practised) ? (found.practised as Record<Day, number>) : {},
       planned:
         found.plannedDay && found.plannedFrom
           ? {
@@ -161,6 +174,68 @@ export class PayloadExamProfiles {
     await this.execute(sql`
       UPDATE "exam_profiles" SET "ticked" = "ticked" || jsonb_build_object(${kind}::text, ${ticked}::boolean), "updated_at" = now()
       WHERE "learner_id" = ${Number(this.learner.id)} AND "planned_day" = ${storedDay(day)}::timestamptz
+    `)
+  }
+
+  /** The minutes of the entries ticked off, by day, of the last two weeks (#161). */
+  async practised(): Promise<Record<Day, number>> {
+    const { docs } = await (await this.payload()).find({
+      collection: 'exam-profiles',
+      depth: 0,
+      limit: 1,
+      overrideAccess: true,
+      select: { practised: true },
+      where: { learner: { equals: this.learner.id } },
+    })
+    const kept = docs[0]?.practised
+    return kept && typeof kept === 'object' && !Array.isArray(kept) ? (kept as Record<Day, number>) : {}
+  }
+
+  /** Keeps the minutes ticked off on a day; days more than two weeks before it go. */
+  async keepPractised(day: Day, minutes: number): Promise<void> {
+    const since = new Date(Date.parse(storedDay(day)) - (PRACTISED_DAYS - 1) * 86_400_000).toISOString().slice(0, 10)
+    await this.execute(sql`
+      UPDATE "exam_profiles" SET "practised" = (
+        SELECT COALESCE(jsonb_object_agg("key", "value"), '{}'::jsonb)
+        FROM jsonb_each(COALESCE("practised", '{}'::jsonb) || jsonb_build_object(${day}::text, ${minutes}::int)) WHERE "key" >= ${since}
+      ), "updated_at" = now()
+      WHERE "learner_id" = ${Number(this.learner.id)}
+    `)
+  }
+
+  /** Whether the learner gets the weekly email (#161); off without a profile. */
+  async weeklyEmail(): Promise<boolean> {
+    const { docs } = await (await this.payload()).find({
+      collection: 'exam-profiles',
+      depth: 0,
+      limit: 1,
+      overrideAccess: true,
+      select: { weeklyEmail: true },
+      where: { learner: { equals: this.learner.id } },
+    })
+    return docs[0]?.weeklyEmail === true
+  }
+
+  /**
+   * Switches the weekly email on or off. Switched on, the week it is now counts as sent: the first email comes when the
+   * next week begins, with a whole week to tell. Switched on again while it is on, nothing changes.
+   */
+  async setWeeklyEmail(on: boolean, now: Date): Promise<void> {
+    const week = on ? weekOf(siteDay(now)) : null
+    await this.execute(sql`
+      INSERT INTO "exam_profiles" ("learner_id", "focus", "weekly_email", "weekly_email_week", "updated_at", "created_at")
+      VALUES (${Number(this.learner.id)}, true, ${on}, ${week}, now(), now())
+      ON CONFLICT ("learner_id") DO UPDATE SET "weekly_email" = EXCLUDED."weekly_email",
+        "weekly_email_week" = CASE WHEN EXCLUDED."weekly_email" AND NOT "exam_profiles"."weekly_email" THEN EXCLUDED."weekly_email_week" ELSE "exam_profiles"."weekly_email_week" END,
+        "updated_at" = now()
+    `)
+  }
+
+  async skipMock(day: Day): Promise<void> {
+    await this.execute(sql`
+      INSERT INTO "exam_profiles" ("learner_id", "focus", "mock_skipped", "updated_at", "created_at")
+      VALUES (${Number(this.learner.id)}, true, ${storedDay(day)}::timestamptz, now(), now())
+      ON CONFLICT ("learner_id") DO UPDATE SET "mock_skipped" = EXCLUDED."mock_skipped", "updated_at" = now()
     `)
   }
 

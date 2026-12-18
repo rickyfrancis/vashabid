@@ -69,3 +69,10 @@ html[lang="bn"] .font-display {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* A page with a print button (the exam day, #161) prints alone: without the site's header, navigation and footer. */
+@media print {
+  body:has([data-print-button]) :is(header, nav, footer) {
+    display: none !important;
+  }
+}

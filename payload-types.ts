@@ -2648,6 +2648,42 @@ export interface ExamProfile {
    */
   shortDay?: boolean | null;
   /**
+   * A summary of the week by email (#161). Off until the learner switches it on.
+   */
+  weeklyEmail?: boolean | null;
+  /**
+   * The last week (ISO, such as 2026-W51) a weekly email was sent for: never two in one week.
+   */
+  weeklyEmailWeek?: string | null;
+  /**
+   * The minutes of the entries ticked off on each of the last 14 days, for the weekly email (#161).
+   */
+  practised?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * The day the learner last skipped a suggested mock exam (#161).
+   */
+  mockSkipped?: string | null;
+  /**
+   * The exam phrases the learner chose to read before the exam (#161), by id; empty until they choose.
+   */
+  dayPhrases?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
    * What was ticked off that day; false where the tick was taken back.
    */
   ticked?:
@@ -5406,6 +5442,11 @@ export interface ExamProfilesSelect<T extends boolean = true> {
   plannedFrom?: T;
   shown?: T;
   shortDay?: T;
+  weeklyEmail?: T;
+  weeklyEmailWeek?: T;
+  practised?: T;
+  mockSkipped?: T;
+  dayPhrases?: T;
   ticked?: T;
   updatedAt?: T;
   createdAt?: T;

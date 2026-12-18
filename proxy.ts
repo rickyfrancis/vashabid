@@ -70,8 +70,8 @@ function answer(request: NextRequest): Response {
 
 const DOWNLOAD = new RegExp(`^/(?:${routing.locales.join('|')})/(?:settings/data|exam/voice-samples/audio(?:/[^/]*)?)$`)
 
-/** The pages a link from an email opens (#107): whoever has their address can use the link. */
-const HOLDS_TOKEN = /\/(?:reset-password|confirm-address|invitation)\/?$/
+/** The pages a link from an email opens (#107, #161): whoever has their address can use the link. */
+const HOLDS_TOKEN = /\/(?:reset-password|confirm-address|invitation|weekly-email)\/?$/
 
 /** Files, and addresses that look like one. Next.js answers some of these with a page too, such as `/en/no.such`. */
 const NOT_LOCALIZED = /^\/(?:_next|_vercel)|\./

@@ -93,6 +93,7 @@ export function PrivacyPageContent({ operator }: { operator: Operator | null }) 
 
       <Section title={t('emails.title')}>
         <p>{t('emails.sent')}</p>
+        <p>{t('emails.weekly')}</p>
         <p>{t('emails.provider')}</p>
       </Section>
 

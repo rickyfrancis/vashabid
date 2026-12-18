@@ -22,6 +22,7 @@ const OPEN = [
   'privacy',
   'reset-password',
   'terms',
+  'weekly-email',
 ]
 
 const FOLDER = 'app/(frontend)/[locale]'
@@ -169,7 +170,7 @@ describe('without the setting', () => {
     const response = await ask(`/en/${address}`.replace(/\/$/, ''))
 
     expect(passes(response)).toBe(true)
-    if (!['confirm-address', 'invitation', 'reset-password'].includes(address)) expect(response.headers.has('x-robots-tag')).toBe(false)
+    if (!['confirm-address', 'invitation', 'reset-password', 'weekly-email'].includes(address)) expect(response.headers.has('x-robots-tag')).toBe(false)
     expect(isMember).not.toHaveBeenCalled()
   })
 })

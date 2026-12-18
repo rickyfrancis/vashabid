@@ -59,6 +59,7 @@ import * as migration_20261218_090149_issue_152_leben_in_deutschland from './202
 import * as migration_20261218_102500_issue_155_ai_partner from './20261218_102500_issue_155_ai_partner';
 import * as migration_20261218_164800_issue_151_mock_exams from './20261218_164800_issue_151_mock_exams';
 import * as migration_20261218_175117_issue_157_handwritten_letters from './20261218_175117_issue_157_handwritten_letters';
+import * as migration_20261218_192857_issue_161_readiness_weekly_email from './20261218_192857_issue_161_readiness_weekly_email';
 
 export const migrations = [
   {
@@ -364,6 +365,11 @@ export const migrations = [
   {
     up: migration_20261218_175117_issue_157_handwritten_letters.up,
     down: migration_20261218_175117_issue_157_handwritten_letters.down,
-    name: '20261218_175117_issue_157_handwritten_letters'
+    name: '20261218_175117_issue_157_handwritten_letters',
+  },
+  {
+    up: migration_20261218_192857_issue_161_readiness_weekly_email.up,
+    down: migration_20261218_192857_issue_161_readiness_weekly_email.down,
+    name: '20261218_192857_issue_161_readiness_weekly_email'
   },
 ];

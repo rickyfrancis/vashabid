@@ -22,9 +22,11 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
   const articles = { name: 'Artikel', slug: 'articles' }
   const perfect = { name: 'Perfekt', slug: 'perfect' }
   /** What there is to do now; `gone` are the topics and tasks that are no longer there. */
-  let there: DayBasis & { gone: (number | string)[]; nextCards: 'now' | Date | null }
+  let there: DayBasis & { gone: (number | string)[]; lastMock?: null | string; nextCards: 'now' | Date | null }
   const source: DaySource = {
     cards: vi.fn(async () => there.cards),
+    gaps: vi.fn(async () => there.gaps ?? {}),
+    lastMock: async () => there.lastMock ?? null,
     grammar: async (kept) => (kept && !there.gone.includes(kept.slug) ? kept : there.grammar),
     hoeren: vi.fn(async (kept) => (kept && !there.gone.includes(kept.id) ? kept : there.hoeren)),
     lesen: vi.fn(async (kept) => (kept && !there.gone.includes(kept.id) ? kept : there.lesen)),
@@ -92,6 +94,89 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
   })
 
   const named = async (now = monday) => (await serviceOf(learner).today(now)).entries.map(({ href, kind, ticked: done }) => [kind, href, done])
+
+  test('the plan weighs how far each area is from B1 when the day begins, and keeps that all day (#161)', async () => {
+    there = { ...there, gaps: { hoeren: 0, lesen: 0.5 }, hoeren: { id: 31, part: 'hoeren-2' }, lesen: { id: 21, part: 'lesen-4' } }
+    const minutes = async (now: Date) => Object.fromEntries((await serviceOf(learner).today(now)).entries.map(({ kind, minutes: long }) => [kind, long]))
+    const before = await minutes(monday)
+    expect(before.lesen).toBeGreaterThan(20)
+    expect(before.hoeren).toBe(10)
+    there.gaps = { hoeren: 0.5, lesen: 0 }
+    expect(await minutes(new Date('2026-06-01T20:00:00Z'))).toEqual(before)
+    const next = await minutes(tuesday)
+    expect([next.lesen, next.hoeren > 20]).toEqual([10, true])
+  })
+
+  test('a mock exam is suggested on its rhythm, and can be skipped (#161)', async () => {
+    const service = serviceOf(learner)
+    expect((await service.today(monday)).mock).toBe(false)
+    await service.saveProfile({ examDate: '2026-06-29', focus: true, minutesPerDay: null })
+    expect((await service.today(monday)).mock).toBe(true)
+    there.lastMock = '2026-05-30'
+    expect((await service.today(monday)).mock).toBe(false)
+    there.lastMock = null
+    await service.skipMock(monday)
+    expect((await service.today(monday)).mock).toBe(false)
+    expect((await service.today(new Date('2026-06-08T10:00:00Z'))).mock).toBe(true)
+    expect((await serviceOf(other).today(monday)).mock).toBe(false)
+    // A skip long ago no longer counts.
+    await serviceOf(other).saveProfile({ examDate: '2026-06-29', focus: true, minutesPerDay: null })
+    await serviceOf(other).skipMock(new Date('2026-05-01T10:00:00Z'))
+    expect((await serviceOf(other).today(monday)).mock).toBe(true)
+  })
+
+  test('the minutes of what is ticked off are kept for each day, for the weekly email (#161)', async () => {
+    const service = serviceOf(learner)
+    const { entries } = await service.today(monday)
+    const [first, second] = entries
+    await service.tick('2026-06-01', first.kind, true)
+    await service.tick('2026-06-01', second.kind, true)
+    await service.today(monday)
+    const { PayloadExamProfiles } = await import('./profile-repository')
+    const practised = () => new PayloadExamProfiles({ id: learner.id }, async () => payload).practised()
+    expect(await practised()).toEqual({ '2026-06-01': first.minutes + second.minutes })
+    await service.tick('2026-06-01', second.kind, false)
+    await service.today(monday)
+    expect(await practised()).toEqual({ '2026-06-01': first.minutes })
+    await service.today(tuesday)
+    expect(await practised()).toEqual({ '2026-06-01': first.minutes })
+    // Only the last two weeks are kept.
+    await service.today(new Date('2026-06-20T10:00:00Z'))
+    await service.tick('2026-06-20', (await service.today(new Date('2026-06-20T10:00:00Z'))).entries[0].kind, true)
+    const late = await service.today(new Date('2026-06-20T10:00:00Z'))
+    expect(await practised()).toEqual({ '2026-06-20': late.entries[0].minutes })
+  })
+
+  test('the weekly email: off by default, switched on and off; not there without email (#161)', async () => {
+    const { TodayService } = await import('./today-service')
+    const { PayloadExamProfiles } = await import('./profile-repository')
+    const withEmail = new TodayService(new PayloadExamProfiles({ id: learner.id }, async () => payload), source, { confirmed: true })
+    expect((await withEmail.today(monday)).weeklyEmail).toEqual({ confirmed: true, on: false })
+    await withEmail.setWeeklyEmail(true, monday)
+    expect((await withEmail.today(monday)).weeklyEmail).toEqual({ confirmed: true, on: true })
+    expect((await serviceOf(learner).today(monday)).weeklyEmail).toBeNull()
+    await withEmail.setWeeklyEmail(false, monday)
+    expect((await withEmail.today(monday)).weeklyEmail).toEqual({ confirmed: true, on: false })
+  })
+
+  test('without a confirmed address the weekly email cannot be switched on (#161)', async () => {
+    const { TodayService } = await import('./today-service')
+    const { PayloadExamProfiles } = await import('./profile-repository')
+    const unconfirmed = new TodayService(new PayloadExamProfiles({ id: learner.id }, async () => payload), source, { confirmed: false })
+    await unconfirmed.setWeeklyEmail(true, monday)
+    expect((await unconfirmed.today(monday)).weeklyEmail).toEqual({ confirmed: false, on: false })
+  })
+
+  test('a tick just before midnight counts on its day, when the page next shows the new day (#161)', async () => {
+    const service = serviceOf(learner)
+    const lateMonday = new Date('2026-06-01T21:59:00Z')
+    const { entries } = await service.today(lateMonday)
+    await service.tick('2026-06-01', entries[0].kind, true)
+    const { PayloadExamProfiles } = await import('./profile-repository')
+    expect(await new PayloadExamProfiles({ id: learner.id }, async () => payload).practised()).toEqual({ '2026-06-01': entries[0].minutes })
+    await service.today(new Date('2026-06-01T22:00:01Z'))
+    expect(await new PayloadExamProfiles({ id: learner.id }, async () => payload).practised()).toEqual({ '2026-06-01': entries[0].minutes })
+  })
 
   test('a letter keeps its place for the day, and comes to a day that began before there were any (#140)', async () => {
     await serviceOf(learner).today(monday)

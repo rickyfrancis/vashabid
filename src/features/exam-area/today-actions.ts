@@ -36,3 +36,17 @@ export async function setShortDay(day: string, shortDay: boolean): Promise<void>
   await todayServiceFor(session).setShortDay(day, shortDay === true)
   showAgain()
 }
+
+/** Skips the mock exam suggested today (#161): the server knows which day that is. */
+export async function skipMockExam(): Promise<void> {
+  const session = await requireFeature('exam')
+  await todayServiceFor(session).skipMock(new Date())
+  showAgain()
+}
+
+/** Switches the weekly email (#161) on or off. */
+export async function setWeeklyEmail(on: boolean): Promise<void> {
+  const session = await requireFeature('exam')
+  await todayServiceFor(session).setWeeklyEmail(on === true, new Date())
+  showAgain()
+}

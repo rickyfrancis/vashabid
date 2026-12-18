@@ -106,6 +106,43 @@ export const ExamProfiles: CollectionConfig = {
       defaultValue: false,
       label: 'Short day',
     },
+    {
+      type: 'row',
+      fields: [
+        {
+          name: 'weeklyEmail',
+          type: 'checkbox',
+          // The learner's choice alone: an admin sees it, and cannot switch it on for them.
+          admin: { description: 'A summary of the week by email (#161). Off until the learner switches it on.', readOnly: true, width: '50%' },
+          defaultValue: false,
+          label: 'Weekly email',
+        },
+        {
+          name: 'weeklyEmailWeek',
+          type: 'text',
+          admin: { description: 'The last week (ISO, such as 2026-W51) a weekly email was sent for: never two in one week.', readOnly: true, width: '50%' },
+          label: 'Weekly email sent for',
+        },
+      ],
+    },
+    {
+      name: 'practised',
+      type: 'json',
+      admin: { description: 'The minutes of the entries ticked off on each of the last 14 days, for the weekly email (#161).' },
+      label: 'Minutes practised',
+    },
+    {
+      name: 'mockSkipped',
+      type: 'date',
+      admin: { date: { pickerAppearance: 'dayOnly' }, description: 'The day the learner last skipped a suggested mock exam (#161).' },
+      label: 'Mock exam skipped on',
+    },
+    {
+      name: 'dayPhrases',
+      type: 'json',
+      admin: { description: 'The exam phrases the learner chose to read before the exam (#161), by id; empty until they choose.' },
+      label: 'Phrases for the exam day',
+    },
     { name: 'ticked', type: 'json', admin: { description: 'What was ticked off that day; false where the tick was taken back.' }, label: 'Ticked off' },
   ],
   hooks: {

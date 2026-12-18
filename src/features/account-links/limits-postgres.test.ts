@@ -101,6 +101,25 @@ describe.skipIf(!process.env.DATABASE_URL)('the limits on emails (real Postgres)
     expect(docs.map(({ sent }) => sent)).toEqual([2])
   })
 
+  test('weekly emails have ten a day of their own, apart from the account emails, and leave the day of the account emails as it is (#161)', async () => {
+    const limits = new EmailLimits({}, () => now)
+    const today = new Date(now).toISOString().slice(0, 10)
+    await payload.create({ collection: 'email-counts', data: { day: today, sent: 90 }, overrideAccess: true })
+    const allowed = []
+    for (let each = 0; each < 11; each += 1) allowed.push(await limits.allowWeekly(payload))
+    expect(allowed).toEqual([...Array(10).fill(true), false])
+    expect(await new EmailLimits({ EMAIL_LIMIT_WEEKLY_PER_DAY: '12' }, () => now).allowWeekly(payload)).toBe(true)
+    const { docs } = await payload.find({ collection: 'email-counts', overrideAccess: true, pagination: false, sort: 'day' })
+    expect(docs.map(({ day, sent }) => ({ day, sent }))).toEqual([{ day: today, sent: 90 }, { day: `${today}/weekly`, sent: 11 }])
+    // The next day begins anew; the counts of the days before go.
+    now += 24 * HOUR
+    expect(await limits.allowWeekly(payload)).toBe(true)
+    expect(await limits.allowEmail(payload, 'someone@example.com')).toBe(true)
+    const after = await payload.find({ collection: 'email-counts', overrideAccess: true, pagination: false, sort: 'day' })
+    const next = new Date(now).toISOString().slice(0, 10)
+    expect(after.docs.map(({ day, sent }) => ({ day, sent }))).toEqual([{ day: next, sent: 1 }, { day: `${next}/weekly`, sent: 1 }])
+  })
+
   test('the environment sets other numbers, 0 included', async () => {
     const { email } = await learner('Configured')
     const twice = async (env: Record<string, string>) => {
