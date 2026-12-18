@@ -38,6 +38,8 @@ interface AttemptBase extends KeptAnswers {
   isWhole: boolean
   items: AskedItem[]
   mode: AttemptMode
+  /** Hören: whether the recording has begun to play. */
+  played: boolean
   repetition: boolean
   task: ExamTaskView
 }

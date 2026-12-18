@@ -2445,6 +2445,10 @@ export interface ExamAttempt {
    */
   finishedAt?: string | null;
   /**
+   * Hören: when the recording began to play. Under exam conditions it plays once.
+   */
+  playedAt?: string | null;
+  /**
    * The items asked, by their place from 0.
    */
   asked?:
@@ -4642,6 +4646,7 @@ export interface ExamAttemptsSelect<T extends boolean = true> {
   startedAt?: T;
   deadline?: T;
   finishedAt?: T;
+  playedAt?: T;
   asked?: T;
   answers?: T;
   answeredAt?: T;
