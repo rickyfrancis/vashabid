@@ -8,7 +8,7 @@ import { soundAnswer } from '@/features/voice-samples/audio-route'
 import { MAX_SAMPLE_BYTES } from '@/features/voice-samples/steps'
 import { plainNotFound } from '@/lib/private-hosts'
 import { oncePerProcess, SlidingWindowRateLimiter } from '@/lib/rate-limit'
-import { answerPageRequest, tooMany } from '../../page-requests'
+import { answerPageRequest, badRequest, tooMany } from '../../page-requests'
 import { speakingPracticeFor, type SpeakingPracticeService } from './service'
 import { recordingKinds } from './states'
 import type { RecordRefusal, SpeakingRequest } from './types'
@@ -33,7 +33,8 @@ const answers: Answers = {
     await service.begin(task)
     return service.open(task)
   },
-  correct: (service, { sent }) => service.correct(sent),
+  // The service checks each part of it; that it is there at all, here.
+  correct: async (service, { sent }) => (typeof sent === 'object' && sent !== null ? service.correct(sent) : badRequest()),
   'grade-again': async (service, { answer, task }) => {
     await service.gradeAgain(answer)
     return service.open(task)

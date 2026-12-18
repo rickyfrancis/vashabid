@@ -57,6 +57,14 @@ test('asks the service, and answers with the page as it is now, privately', asyn
   expect(service.gradeAgain).toHaveBeenCalledWith(3)
 })
 
+test('a request without what it needs is a bad request, not a failure of the server (fix 1)', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  for (const asked of [{ what: 'correct' }, { sent: null, what: 'correct' }, { sent: 'text', what: 'correct' }]) {
+    expect(await ask(asked)).toEqual({ body: {}, cache: 'private, no-store', status: 400 })
+  }
+  expect(service.correct).not.toHaveBeenCalled()
+})
+
 test('does nothing for an account without the exam area, or another one', async () => {
   getSession.mockResolvedValue({ profile: null, user: { ...user, features: [] } })
   expect(await ask({ task: 9, what: 'read' })).toMatchObject({ body: { refused: 'switched-off' }, status: 404 })

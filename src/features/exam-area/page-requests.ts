@@ -18,6 +18,9 @@ const answer = (body: unknown, status = 200) => Response.json(body, { headers: {
 
 const refuse = (refused: RefusedWhy) => answer({ refused }, 404)
 
+/** For an answer of `answerPageRequest`: the request lacks what it needs. */
+export const badRequest = () => answer({}, 400)
+
 /** For an answer of `answerPageRequest`: the learner has asked for this too often lately (`Problem` `too-many`). */
 export const tooMany = () => answer({ refused: 'too-many' }, 429)
 
