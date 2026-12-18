@@ -43,7 +43,8 @@ It also needs `ffmpeg` and `ffprobe` with `libmp3lame` and `rubberband`. Setting
 - `audio/LICENCES.md`: the licence of each voice.
 
 Files are mono MP3 (64 kbit/s), brought to −18 LUFS with a true peak of at most −1 dBTP: every current browser plays them,
-Safari on a phone too. Numbers, times, dates, prices, abbreviations and spelled names are read as German speakers say them
+Safari on a phone too. Loudness is measured, set with a gain and a limiter for the peaks, and the MP3 measured again until it
+is within 0.3 LU (`scripts/exam-audio/loudness.py`; its tests: `<venv>/bin/python scripts/exam-audio/test_loudness.py`). Numbers, times, dates, prices, abbreviations and spelled names are read as German speakers say them
 (`src/lib/exam-audio/spoken-german.ts`).
 
 ## The voices
@@ -59,10 +60,14 @@ says so.
 1. **Transcribing again.** faster-whisper (German, large-v3-turbo) transcribes each file. After both texts are read as they
    are said, without case and punctuation, at most 5 % of the words may differ, and every number, time, date, price and name
    must be there. A name counts when it sounds the same (Kölner Phonetik): speech-to-text can't know how a name is spelled.
+   Words it hears in the silence after the last sound are kept in the manifest (`ignored`) but not compared: it invents
+   words there.
 2. **Listening.** Speech-to-text can hide a word said wrongly. Listen to every voice's sample and to every file that failed,
    then mark them with `--heard`. A sample that is made again must be heard again.
 
-A file that fails is listed with its differences and is not imported. Change the transcript (a spelled-out abbreviation, a
+A file that fails is made once more with other voices of the same gender (a dictation clip with another variant of its
+speaker's voice), and kept if that passes. A file that fails both times is listed with both differences and is not
+imported. Change the transcript (a spelled-out abbreviation, a
 number in words), or listen and decide to raise the limit.
 
 ## Made again only when needed

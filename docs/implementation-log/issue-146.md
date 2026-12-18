@@ -41,6 +41,21 @@
 - `src/features/exam-area/dictation`: `checkDictation` (pure), `DictationService` over `exam-dictations` (one row per check),
   routes for clips and checks. A sentence reaches the page only with its check.
 
+## After the first full run and review 1
+
+- **Loudness by measured gain** (`scripts/exam-audio/loudness.py`): measure, a gain with a limiter for the peaks, measure the
+  MP3 again and correct until within 0.3 LU. One pass of loudnorm had left clips of two or three seconds up to 3.5 LU too quiet.
+- **A failed file is made once more** with other voices of the same gender, all still different in the task; a dictation
+  clip with another variant of its speaker's voice. The second is kept only when it passes; the report says how it failed.
+- **What speech-to-text hears in the closing silence** (words that begin after the last sound) is kept apart and not
+  compared; VAD is on. The manifest is written after each task, whole or not at all.
+- **Dictation checks keep to their sentence**: its place among the task's sentences (failed ones too) and a hash of its
+  text, so a clip that passes later moves no check, and a check of a sentence that changed is not shown.
+- Deleting an exam task removes its dictations; the played mark leaves the browser once stored; the recording and clips go
+  only to the page's own `fetch`; another tab that plays takes this one's Play button; a result stays when its audio is gone;
+  a learner's `uhr`, `euro`, `mai` count; NFC; ordinals before a noun; Hören 4 items in the order the people speak, now an
+  error; the exam player's turns in one status; a dictation request looks at its own task only.
+
 ## Tests added
 
 - `spoken-german`, `voices`, `compare`, `make-audio`, `command`, `check-audio`: the pipeline with a fake speech tool.
@@ -51,6 +66,8 @@
 - `routes` for listening and dictation, `listening-screen`, `begin-page-content`, `use-own-audio-policy`, `dictation-screen`,
   `check`, `dictation-postgres`, and more in `practise-page-content`, `results-page-content`, `today-page-content`, `plan`,
   `today-source-postgres`, `security-headers`, `privacy-page-content` and the account download.
+- `scripts/exam-audio/test_loudness.py` (Python, with ffmpeg; no speech model): loudness of short and long clips, where the
+  speech ends, words in the closing silence. Run it with the speech tool's Python.
 - `tests/e2e/exam-listening.spec.ts` at 360 px: a task of each part in practice with the example's recordings, exam
   conditions with a reload while it plays, and a dictation. `private-hosts` knows the new pages.
 
