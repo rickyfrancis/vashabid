@@ -5,6 +5,7 @@ import { FakeRecorder } from '@/features/shadowing/test-support'
 import { act, fireEvent, render, screen, waitFor, within } from '@/test/render'
 import bnMessages from '../../../../../messages/bn.json'
 import enMessages from '../../../../../messages/en.json'
+import type { SpeakingCriterion, SpeakingGrade } from '../practice/grade'
 import type { ConversationState, ConversationView, TurnView } from './types'
 
 const requests = vi.hoisted(() => ({
@@ -218,13 +219,13 @@ describe('the conversation with the AI partner', () => {
   })
 
   describe('afterwards', () => {
-    const judged = (criterion: string, level: 'A2' | 'B1', points: number, max: number) => ({ criterion, level, max, points, quotes: ['wir nehmen den Bus'], reason: { english: 'Clear suggestions.', german: 'Klare Vorschläge.' } })
-    const grade = {
+    const judged = (criterion: SpeakingCriterion, level: 'A2' | 'B1', points: number, max: number) => ({ criterion, level, max, points, quotes: ['wir nehmen den Bus'], reason: { english: 'Clear suggestions.', german: 'Klare Vorschläge.' } })
+    const grade: SpeakingGrade = {
       better: [{ better: 'Wollen wir am Samstag zusammen an den See fahren?', quote: 'Wollen wir am Samstag an den See fahren?', why: { english: 'Zusammen.', german: 'Zusammen.' } }],
       criteria: [judged('3', 'B1', 16, 20), judged('fluency', 'B1', 8, 10), judged('correctness', 'A2', 6, 15), judged('vocabulary', 'B1', 12, 15)],
       mistakes: [],
       zero: null,
-    } as const
+    }
     const said = [turn(0, 'learner', 'Wollen wir am Samstag an den See fahren?'), turn(1, 'partner', 'Gute Idee. Wie fahren wir hin?')]
     const feedback = (more: Partial<NonNullable<ConversationState['feedback']>> = {}) => ({
       again: [{ ...grade.better[0], difference: [], failure: null, recording: null, said: null, transcription: null }],
