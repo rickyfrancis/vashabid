@@ -11,6 +11,7 @@ import { plainNotFound } from '@/lib/private-hosts'
 import { privateJson } from '@/lib/private-json'
 import type { AttemptReply } from '../item-tasks/types'
 import { isFetchOfThePage } from '../listening/routes.server'
+import { bodyOf } from '../page-requests'
 import { answerSheetHtml, keyHtml, letterHtml, questionsHtml, type PrintLabels } from './printables'
 import { mockServiceFor } from './service'
 
@@ -30,8 +31,8 @@ export async function answerMock(request: Request, mock: string): Promise<Respon
     if (!session) return privateJson({ kind: refused } satisfies AttemptReply<never>, 404)
     // A form on another site can send text, but not this.
     if (!/^application\/json\s*(;|$)/i.test(request.headers.get('content-type') ?? '')) return privateJson(null, 415)
-    const body = await request.text()
-    if (Buffer.byteLength(body) > MAX_BODY_BYTES) return privateJson(null, 413)
+    const body = await bodyOf(request, MAX_BODY_BYTES)
+    if (body === null) return privateJson(null, 413)
     let sent: unknown = null
     try {
       sent = JSON.parse(body)
@@ -46,10 +47,7 @@ export async function answerMock(request: Request, mock: string): Promise<Respon
     const service = mockServiceFor(session.user)
     if (played !== undefined) await service.played(id, played, now)
     // Schreiben: task A or B.
-    if (choose !== undefined) {
-      await service.chooseLetter(id, choose, now)
-      return privateJson({ kind: 'chosen' })
-    }
+    if (choose !== undefined) return privateJson({ kind: await service.chooseLetter(id, choose, now) })
     if (end !== true) return privateJson((await service.save(id, section, answers, now)) satisfies AttemptReply<never>)
     await service.endSection(id, section, answers, now)
     return privateJson({ kind: 'result', result: null } satisfies AttemptReply<null>)
@@ -106,11 +104,11 @@ const htmlFile = (html: string, name: string, disposition: 'attachment' | 'inlin
 /** A file of a form to print (#151): its answer sheet, its questions, or its answer key, each on its own. */
 export async function mockPrintFile(locale: string, form: string, file: string): Promise<Response> {
   try {
-    if (!isNumber(form) || !(file in printFiles) || !hasLocale(routing.locales, locale)) return plainNotFound()
+    if (!isNumber(form) || !Object.hasOwn(printFiles, file) || !hasLocale(routing.locales, locale)) return plainNotFound()
     const { session } = await featureSession('exam')
     if (!session) return plainNotFound()
     const printable = await mockServiceFor(session.user).printable(Number(form), new Date())
-    if (!printable || (file === 'key' && !printable.key)) return plainNotFound()
+    if (!printable || (file === 'key' && !printable.key) || (file === 'questions' && !printable.questions)) return plainNotFound()
     return htmlFile(printFiles[file as PrintFile](printable, await printLabels(locale), locale), `form-${form}-${file}`, 'inline')
   } catch (error) {
     console.error(`A file of a form could not be made (${kindOf(error)}).`)
@@ -128,8 +126,8 @@ export async function mockLetterToRate(request: Request, locale: string, mock: s
     const { refused, session } = await featureSession('exam')
     if (!session) return privateJson({ kind: refused }, 404)
     if (!request.headers.get('content-type')?.startsWith('application/json')) return privateJson(null, 415)
-    const body = await request.text()
-    if (Buffer.byteLength(body) > 4096) return privateJson(null, 413)
+    const body = await bodyOf(request, 4096)
+    if (body === null) return privateJson(null, 413)
     let sent: unknown = null
     try {
       sent = JSON.parse(body)

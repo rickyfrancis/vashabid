@@ -20,6 +20,11 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "exam_speaking_answers_mock_idx" ON "exam_speaking_answers" USING btree ("mock_id");`)
 }
 
+/**
+ * Rolling back deletes the rows of recordings made in mock exams. Their sound files are left for the clean-up of spoken
+ * recordings (#149), which the server runs at its start and every hour: it removes every file that no row of
+ * `exam_recordings` names any more.
+ */
 export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
    -- What only a mock exam has goes with it: the site as it was has no such kind. Practice stays.

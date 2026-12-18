@@ -35,8 +35,13 @@ export interface PrintTask {
 /** A form as its printed files need it. The key goes only into its own file, and is null while a mock is open. */
 export interface PrintForm {
   form: { number: number; title: string }
+  /** Whether the form has a letter to write: the answer sheet has lines for it. */
+  hasLetter: boolean
   items: { choices: string[]; number: number; part: ExamPart }[]
+  /** Null while a mock is open. */
   key: { explanation: ExamExplanation; number: number; right: string }[] | null
+  /** False while a mock of this form is open: then `tasks` is empty. */
+  questions: boolean
   tasks: PrintTask[]
 }
 
@@ -89,7 +94,7 @@ export function answerSheetHtml(form: PrintForm, labels: PrintLabels, lang: stri
       : `<h2 lang="de">${name}</h2><table><tbody>${items
           .map(({ choices, number }) => `<tr><td>${number}</td><td>${choices.map((choice) => `<span class="box"></span>${de(choice)}`).join('')}</td></tr>`)
           .join('')}</tbody></table>`
-  const hasLetter = form.tasks.some(({ part }) => part === 'schreiben')
+  const { hasLetter } = form
   const lines = Array.from({ length: 22 }, () => '<div class="line"></div>').join('')
   return page(
     lang,

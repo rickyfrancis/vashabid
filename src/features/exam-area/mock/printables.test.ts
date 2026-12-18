@@ -21,6 +21,8 @@ const labels: PrintLabels = {
 
 const form: PrintForm = {
   form: { number: 99, title: 'Übungssatz <99>' },
+  hasLetter: true,
+  questions: true,
   items: [
     { choices: ['a', 'b', 'c'], number: 1, part: 'hoeren-1' },
     { choices: ['richtig', 'falsch'], number: 21, part: 'lesen-1' },

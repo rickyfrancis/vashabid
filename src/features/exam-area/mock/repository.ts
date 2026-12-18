@@ -6,8 +6,9 @@ import type { ActingLearner } from '@/features/learning/repository'
 import { kindOf } from '@/lib/error-kind'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import { siteDay, storedDay } from '../days'
+import { emptyPlan } from '../writing/letter'
 import { isOver, withChanges, type AnsweredAt, type Changes, type GivenAnswers, type ItemResults, type KeptAnswers } from '../item-tasks/rules'
-import type { MockSection } from './rules'
+import type { FormTask, MockSection } from './rules'
 
 /** A mock exam as it is stored. */
 export interface StoredMock extends KeptAnswers {
@@ -19,8 +20,11 @@ export interface StoredMock extends KeptAnswers {
   finishedAt: Date | null
   /** Null once the form is deleted. */
   form: null | number
-  /** The form's tasks when it began, in exam order. */
-  formTasks: number[]
+  /**
+   * The form's tasks when it began, in exam order, each with its part and how many items it had: the items are numbered
+   * from these, whatever becomes of the tasks later.
+   */
+  formTasks: FormTask[]
   hoerenLesen: null | number
   id: number
   /** Done on the printed answer sheet: no clock, no letter here. */
@@ -62,7 +66,7 @@ const toMock = (row: Record<string, unknown>): StoredMock => ({
   deadline: dateOf(row.deadline),
   finishedAt: dateOf(row.finished_at),
   form: numberOf(row.form_id),
-  formTasks: (row.form_tasks ?? []) as number[],
+  formTasks: (row.form_tasks ?? []) as FormTask[],
   hoerenLesen: numberOf(row.hoeren_lesen),
   id: Number(row.id),
   onPaper: row.on_paper === true,
@@ -120,15 +124,12 @@ export class PayloadMocks {
    * Begins a mock of a form with its first section, unless one is open: then that one is the answer. Of two requests at
    * once, one begins.
    */
-  async begin({ deadline, form, now, section, tasks }: { deadline: Date; form: number; now: Date; section: MockSection; tasks: readonly number[] }): Promise<{ kind: 'begun' | 'open'; mock: number }> {
+  async begin({ deadline, form, now, section, tasks }: { deadline: Date; form: number; now: Date; section: MockSection; tasks: readonly FormTask[] }): Promise<{ kind: 'begun' | 'open'; mock: number }> {
     const drizzle = await this.drizzle()
     return withoutAnswers(
       drizzle.transaction(async (tx) => {
-        await tx.execute(sql`SELECT pg_advisory_xact_lock(${LOCK_SPACE}, ${this.learnerId})`)
-        const { rows: open } = await tx.execute(sql`
-          SELECT "id" FROM "exam_attempts" WHERE "learner_id" = ${this.learnerId} AND "kind" = 'mock' AND "finished_at" IS NULL ORDER BY "id" LIMIT 1
-        `)
-        if (open[0]) return { kind: 'open' as const, mock: Number(open[0].id) }
+        const open = await this.lockAndFindOpen(tx)
+        if (open !== null) return { kind: 'open' as const, mock: open }
         const { rows } = await tx.execute(sql`
           INSERT INTO "exam_attempts" ("learner_id", "kind", "form_id", "section", "section_started_at", "deadline", "started_at", "day", "attempt_number",
             "form_tasks", "played", "answers", "answered_at", "updated_at", "created_at")
@@ -141,6 +142,15 @@ export class PayloadMocks {
         return { kind: 'begun' as const, mock: Number(rows[0].id) }
       }),
     )
+  }
+
+  /** Takes the learner's lock of mock exams for the transaction, and names the mock that is open, if one is. */
+  private async lockAndFindOpen(tx: Executor): Promise<null | number> {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(${LOCK_SPACE}, ${this.learnerId})`)
+    const { rows } = await tx.execute(sql`
+      SELECT "id" FROM "exam_attempts" WHERE "learner_id" = ${this.learnerId} AND "kind" = 'mock' AND "finished_at" IS NULL ORDER BY "id" LIMIT 1
+    `)
+    return rows[0] ? Number(rows[0].id) : null
   }
 
   /** Does something with the open section while nobody else can write the mock; null when it is not that section any more. */
@@ -200,6 +210,25 @@ export class PayloadMocks {
     return ended === true
   }
 
+  /**
+   * Schreiben: begins the letter of a task, with the row locked, so of two windows choosing at once one letter is kept,
+   * and only in time. True once the mock has its letter. It does not wait for letters of other mocks or of practice.
+   */
+  async beginLetter(id: number, task: number, now: Date, revision: string): Promise<boolean> {
+    const done = await this.whileIn(id, 'schreiben', async (tx, mock) => {
+      const { rows } = await tx.execute(sql`SELECT "id" FROM "exam_submissions" WHERE "learner_id" = ${this.learnerId} AND "mock_id" = ${id} LIMIT 1`)
+      if (rows[0]) return true
+      if (isOver(mock.deadline, now)) return false
+      await tx.execute(sql`
+        INSERT INTO "exam_submissions" ("learner_id", "task_id", "mock_id", "round", "version", "mode", "state", "plan", "text", "revision", "updated_at", "created_at")
+        SELECT ${this.learnerId}, ${task}, ${id}, COALESCE(MAX("round"), 0) + 1, 1, 'exam', 'draft', ${JSON.stringify(emptyPlan())}::jsonb, '', ${revision}, now(), now()
+        FROM "exam_submissions" WHERE "learner_id" = ${this.learnerId} AND "task_id" = ${task}
+      `)
+      return true
+    })
+    return done === true
+  }
+
   /** Hören: the recording of a task has begun to play, if it had not before. */
   async markPlayed(id: number, task: number): Promise<void> {
     await this.rows(sql`
@@ -209,13 +238,17 @@ export class PayloadMocks {
     `)
   }
 
-  /** The marks of a printed answer sheet, typed in: a closed mock done on paper, scored as one on screen. */
-  async typeSheet({ answers, form, now, points, results, tasks }: { answers: GivenAnswers; form: number; now: Date; points: number; results: ItemResults; tasks: readonly number[] }): Promise<number> {
+  /**
+   * The marks of a printed answer sheet, typed in: a closed mock done on paper, scored as one on screen. Not while a mock
+   * is open: its result would show the key (#151, fix 1).
+   */
+  async typeSheet({ answers, form, now, points, results, tasks }: { answers: GivenAnswers; form: number; now: Date; points: number; results: ItemResults; tasks: readonly FormTask[] }): Promise<{ kind: 'open' | 'typed'; mock: number }> {
     const drizzle = await this.drizzle()
     return withoutAnswers(
       drizzle.transaction(async (tx) => {
-        // The number of the attempt is counted as for a mock on screen.
-        await tx.execute(sql`SELECT pg_advisory_xact_lock(${LOCK_SPACE}, ${this.learnerId})`)
+        // The number of the attempt is counted as for a mock on screen, under the same lock.
+        const open = await this.lockAndFindOpen(tx)
+        if (open !== null) return { kind: 'open' as const, mock: open }
         const at = now.toISOString()
         const answeredAt = Object.fromEntries(Object.keys(answers).map((number) => [number, now.getTime()]))
         const { rows } = await tx.execute(sql`
@@ -227,7 +260,7 @@ export class PayloadMocks {
           FROM "exam_attempts" WHERE "learner_id" = ${this.learnerId} AND "kind" = 'mock' AND "form_id" = ${form}
           RETURNING "id"
         `)
-        return Number(rows[0].id)
+        return { kind: 'typed' as const, mock: Number(rows[0].id) }
       }),
     )
   }

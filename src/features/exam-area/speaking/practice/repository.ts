@@ -126,8 +126,8 @@ export class SpokenAnswerRepository {
   async tasksOfClosedMock(mock: number): Promise<{ id: number; part: string }[]> {
     const rows = await this.run(sql`
       SELECT "exam_tasks"."id", "exam_tasks"."part"
-      FROM "exam_attempts" CROSS JOIN LATERAL jsonb_array_elements_text("exam_attempts"."form_tasks") WITH ORDINALITY AS "form"("task", "place")
-      JOIN "exam_tasks" ON "exam_tasks"."id" = "form"."task"::int
+      FROM "exam_attempts" CROSS JOIN LATERAL jsonb_array_elements("exam_attempts"."form_tasks") WITH ORDINALITY AS "form"("task", "place")
+      JOIN "exam_tasks" ON "exam_tasks"."id" = ("form"."task" ->> 'id')::int
       WHERE "exam_attempts"."id" = ${mock} AND "exam_attempts"."learner_id" = ${Number(this.learner.id)} AND "exam_attempts"."kind" = 'mock'
         AND "exam_attempts"."finished_at" IS NOT NULL
       ORDER BY "form"."place"

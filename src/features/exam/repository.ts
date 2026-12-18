@@ -95,6 +95,20 @@ export class ExamRepository {
     return docs
   }
 
+  /** Forms by their ids, given or not: what learners' past attempts were of (#151). */
+  async findFormsByIds(ids: readonly number[]): Promise<Pick<ExamForm, 'id' | 'number' | 'title'>[]> {
+    if (ids.length === 0) return []
+    const { docs } = await (await this.payload()).find({
+      collection: 'exam-forms',
+      depth: 0,
+      overrideAccess: true,
+      pagination: false,
+      select: { number: true, title: true },
+      where: { id: { in: [...ids] } },
+    })
+    return docs
+  }
+
   async findForm(number: number): Promise<ExamForm | null> {
     const { docs } = await (await this.payload()).find({
       collection: 'exam-forms',

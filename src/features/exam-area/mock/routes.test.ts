@@ -57,9 +57,11 @@ test('answers of the open section are kept, by their number, and that a recordin
   expect(service.save).toHaveBeenCalledWith(11, 'hoeren', { 1: { answer: 'a', at: 5 } }, expect.any(Date))
 })
 
-test('Schreiben: the letter task chosen is begun', async () => {
+test('Schreiben: the letter task chosen is begun, and the page learns whether it was', async () => {
+  service.chooseLetter.mockResolvedValueOnce('chosen').mockResolvedValueOnce('failed')
   expect((await send({ answers: {}, choose: 31, section: 'schreiben' })).body).toEqual({ kind: 'chosen' })
   expect(service.chooseLetter).toHaveBeenCalledWith(11, 31, expect.any(Date))
+  expect((await send({ answers: {}, choose: 31, section: 'schreiben' })).body).toEqual({ kind: 'failed' })
   expect(service.save).not.toHaveBeenCalled()
 })
 
@@ -129,6 +131,8 @@ test('when something breaks, the log holds only its kind', async () => {
 
 const printable = {
   form: { number: 1, title: 'Übungssatz 1' },
+  hasLetter: false,
+  questions: true,
   items: [{ choices: ['a', 'b', 'c'], number: 1, part: 'hoeren-1' }],
   key: [{ explanation: { english: 'Tomorrow.', german: 'Morgen.' }, number: 1, right: 'b' }],
   tasks: [],
@@ -151,12 +155,20 @@ test('the files of a form to print: answer sheet, questions and key, each its ow
   expect((await print('key', '1', 'fr')).status).toBe(404)
 })
 
-test('no answer key while a mock is open, and none of a form that is not there', async () => {
+test('no answer key while a mock is open, no questions of the form of the open mock, and none of a form that is not there', async () => {
   service.printable.mockResolvedValue({ ...printable, key: null })
   expect((await print('key')).status).toBe(404)
   expect((await print('questions')).status).toBe(200)
+  service.printable.mockResolvedValue({ ...printable, key: null, questions: false, tasks: [] })
+  expect((await print('questions')).status).toBe(404)
+  expect((await print('answer-sheet')).status).toBe(200)
   service.printable.mockResolvedValue(null)
   expect((await print('questions')).status).toBe(404)
+})
+
+test('a file named after what every object has is no file', async () => {
+  service.printable.mockResolvedValue(printable)
+  for (const name of ['constructor', 'toString', 'valueOf', 'hasOwnProperty', '__proto__']) expect((await print(name)).status).toBe(404)
 })
 
 const rate = async (body: unknown, type = 'application/json') => {

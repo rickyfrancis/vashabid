@@ -14,7 +14,6 @@ import { ExamAudioRepository } from '../listening/audio-repository'
 import { textPieces } from '../reading/text-pieces'
 import { paperResult } from '../results/paper'
 import { gradeOf } from '../writing/grade'
-import { emptyPlan } from '../writing/letter'
 import { SubmissionRepository, type Submission } from '../writing/repository'
 import { toLetterView, writingServiceFor, type WritingService } from '../writing/service'
 import type { HandInResult, SaveResult, WritingView } from '../writing/types'
@@ -28,7 +27,7 @@ import type { SpeakingTaskView } from '../speaking/types'
 import { gradeOf as spokenGradeOf, type StoredSpeakingVerdict } from '../speaking/practice/grade'
 import { SpokenAnswerRepository } from '../speaking/practice/repository'
 import { PayloadMocks, type SectionEnd, type StoredMock } from './repository'
-import { aloneTasks, alonePoints, cleanMockChanges, hoerenRun, isWholeForm, mockSections, nextSection, numberedItems, sectionMs, sectionOf, type MockSection, type NumberedItem } from './rules'
+import { aloneTasks, alonePoints, cleanMockChanges, hoerenRun, isWholeForm, mockSections, nextSection, numberedItems, sectionMs, sectionOf, type FormTask, type MockSection, type NumberedItem } from './rules'
 import type { MockFormListing, MockItem, MockLetterTask, MockListed, MockResultView, MockSheet, MockSectionView, MockTask, MockView, SchreibenScore, SprechenAlone, Unavailable } from './types'
 
 type Learner = Pick<SessionUser, 'accountStatus' | 'features' | 'id'> | { features: SessionUser['features']; id: number }
@@ -44,10 +43,16 @@ export interface MockClock {
 }
 
 const targetsOf = ({ part, statements, texts }: ExamTaskView) => (part === 'hoeren-4' ? statements.length : texts.length)
+/** The tasks as a mock keeps them when it begins: their parts and how many items each has. */
+const formTasksOf = (tasks: readonly (ExamTaskView | ExamTaskWithAnswers)[]): FormTask[] =>
+  tasks.map((each) => ('task' in each ? each.task : each)).map(({ id, items, part }) => ({ id, items: items.length, part }))
+/** Failures of grading that asking again does not mend. */
+const FINAL_FAILURES: readonly string[] = ['not-allowed', 'no-consent']
 const toLetterTask = ({ id, points, situation, topic }: ExamTaskView): MockLetterTask => ({ id, points, situation: situation ?? '', topic })
 
 /** A form as a mock needs it: its tasks in exam order, without answers. */
 interface MockForm {
+  id: number
   isWhole: boolean
   number: number
   tasks: ExamTaskView[]
@@ -73,8 +78,8 @@ export class MockService {
     private readonly spoken: SpokenAnswerRepository,
   ) {}
 
-  /** The forms, each with whether it can be taken, and the mock that is open. */
-  async forms(now = new Date()): Promise<{ forms: MockFormListing[]; open: null | number }> {
+  /** The forms, each with whether it can be taken, and the mock that is open with the number of its form. */
+  async forms(now = new Date()): Promise<{ forms: MockFormListing[]; open: null | number; openForm: null | number }> {
     const [listed, mocks] = await Promise.all([this.exam.listForms(), this.catchUpAll(now)])
     const forms = await Promise.all(
       listed.map(async ({ number, title }) => {
@@ -83,7 +88,8 @@ export class MockService {
         return { done, number, status: 'kind' in found ? found.kind : ('available' as const), title }
       }),
     )
-    return { forms, open: mocks.find((mock) => mock.finishedAt === null)?.id ?? null }
+    const open = mocks.find((mock) => mock.finishedAt === null)
+    return { forms, open: open?.id ?? null, openForm: open?.formNumber ?? null }
   }
 
   /** Begins a mock of a form, or names the one that is open. */
@@ -95,13 +101,12 @@ export class MockService {
     if ('kind' in found) return { kind: 'unavailable', why: found.kind }
     const recordings = await this.audio.lengths()
     const section = mockSections.find((each) => found.tasks.some(({ part }) => sectionOf(part) === each))!
-    const formId = (await this.formId(number))!
     return this.mocks.begin({
       deadline: new Date(now.getTime() + sectionMs(section, found.tasks, recordings, this.clock.factor)),
-      form: formId,
+      form: found.id,
       now,
       section,
-      tasks: found.tasks.map(({ id }) => id),
+      tasks: formTasksOf(found.tasks),
     })
   }
 
@@ -110,7 +115,9 @@ export class MockService {
     const mock = isId(id) ? await this.catchUp(id, now) : null
     if (!mock) return null
     if (mock.finishedAt !== null) {
-      const result = await this.result(mock)
+      // While another mock of the same form is open, nothing of its answers (#151, fix 6).
+      const withheld = (await this.catchUpAll(now)).some((each) => each.finishedAt === null && each.form !== null && each.form === mock.form)
+      const result = await this.result(mock, await this.formOf(mock), { withheld })
       return result && { kind: 'result', result }
     }
     const section = await this.sectionView(mock, now)
@@ -123,7 +130,7 @@ export class MockService {
     if (!mock) return { kind: 'gone' }
     if (mock.finishedAt !== null || mock.section !== section || !isSection(section)) return { kind: 'finished' }
     const tasks = await this.tasksOf(mock)
-    const saved = await this.mocks.save(mock.id, section, cleanMockChanges(changes, this.itemsOf(tasks, section)), now)
+    const saved = await this.mocks.save(mock.id, section, cleanMockChanges(changes, this.itemsOf(tasks, section, mock.formTasks)), now)
     if (!saved) return { kind: 'finished' }
     return { answeredAt: saved.answeredAt, answers: saved.answers, kind: 'open', msLeft: msLeft(saved.deadline, now), now: now.getTime() }
   }
@@ -133,31 +140,32 @@ export class MockService {
     const mock = isId(id) ? await this.catchUp(id, now) : null
     if (!mock || mock.finishedAt !== null || mock.section !== section || !isSection(section)) return
     const tasks = await this.tasksOf(mock)
-    await this.end(mock, tasks, cleanMockChanges(changes, this.itemsOf(tasks, section)), now)
+    await this.end(mock, tasks, cleanMockChanges(changes, this.itemsOf(tasks, section, mock.formTasks)), now)
   }
 
   /** Hören: the recording of a task has begun to play. */
   async played(id: unknown, task: unknown, now: Date): Promise<void> {
     const mock = isId(id) ? await this.catchUp(id, now) : null
-    if (mock?.section === 'hoeren' && isId(task) && mock.formTasks.includes(task)) await this.mocks.markPlayed(mock.id, task)
+    if (mock?.section === 'hoeren' && isId(task) && mock.formTasks.some(({ id }) => id === task)) await this.mocks.markPlayed(mock.id, task)
   }
 
   /** The sound of a recording of the open Hören, until it has begun to play: it plays once. */
   async recording(id: unknown, task: unknown, now: Date): Promise<Buffer | null> {
     const mock = isId(id) ? await this.catchUp(id, now) : null
-    if (mock?.section !== 'hoeren' || !isId(task) || !mock.formTasks.includes(task) || mock.played.includes(task)) return null
+    if (mock?.section !== 'hoeren' || !isId(task) || !mock.formTasks.some(({ id }) => id === task) || mock.played.includes(task)) return null
     const audio = await this.audio.of(task)
     return audio && this.audio.sound(audio.recording.file)
   }
 
-  /** Schreiben: begins the letter of task A or B. The choice stays. */
-  async chooseLetter(id: unknown, task: unknown, now: Date): Promise<void> {
+  /**
+   * Schreiben: begins the letter of task A or B. The choice stays: of two windows choosing at once, one letter is kept.
+   * `chosen` once the mock has its letter, `failed` when the page should say it was not.
+   */
+  async chooseLetter(id: unknown, task: unknown, now: Date): Promise<'chosen' | 'failed'> {
     const mock = isId(id) ? await this.catchUp(id, now) : null
-    if (mock?.section !== 'schreiben' || isOver(mock.deadline, now) || !isId(task)) return
-    const tasks = await this.tasksOf(mock)
-    if (!tasks.some((each) => each.task.id === task && each.task.part === 'schreiben')) return
-    if (await this.letters.findOfMock(mock.id)) return
-    await this.letters.begin(task, 'exam', { plan: emptyPlan(), text: '' }, crypto.randomUUID(), mock.id)
+    if (mock?.section !== 'schreiben' || isOver(mock.deadline, now) || !isId(task)) return 'failed'
+    if (!mock.formTasks.some((each) => each.id === task && each.part === 'schreiben')) return 'failed'
+    return (await this.mocks.beginLetter(mock.id, task, now, crypto.randomUUID())) ? 'chosen' : 'failed'
   }
 
   /** Schreiben: keeps the letter while the section is open and in time. */
@@ -166,7 +174,7 @@ export class MockService {
     if (mock?.section !== 'schreiben' || isOver(mock.deadline, now)) return { kind: 'closed' }
     const letter = await this.letters.findOfMock(mock.id)
     if (!letter || (sent as { id?: unknown })?.id !== letter.id) return { kind: 'closed' }
-    return this.writing.save(sent)
+    return this.writing.save(sent, { mock: mock.id })
   }
 
   /** Schreiben: the letter as the page that keeps it reads it anew; null once it is no draft of an open Schreiben. */
@@ -198,15 +206,26 @@ export class MockService {
     return { kind: saved.kind === 'saved' ? 'handed-in' : 'closed' }
   }
 
-  /** Schreiben without a grade by the AI: the points a person gave the letter; null takes them back. */
+  /**
+   * Schreiben without a grade by the AI: the points a person gave the letter; null takes them back. Not over a grade, and
+   * not for a letter never written, which has 0. Sprechen's points come only from the sheet of its criteria (`rateSprechen`).
+   */
   async typePoints(id: unknown, area: unknown, points: unknown): Promise<boolean> {
     const mock = isId(id) ? await this.mocks.find(id) : null
-    if (!mock || mock.finishedAt === null || (area !== 'schreiben' && area !== 'sprechen')) return false
-    const { max, step } = levelAreaPoints[area]
-    if (points !== null && !(typeof points === 'number' && points >= 0 && points <= max && Number.isInteger(points / step))) return false
-    if (area === 'schreiben' && (await this.schreibenOf(mock, await this.tasksOf(mock))).kind === 'graded') return false
-    await this.mocks.typePoints(mock.id, area, points)
+    if (!mock || mock.finishedAt === null || area !== 'schreiben' || !isAreaPoints('schreiben', points)) return false
+    const { kind } = await this.schreibenOf(mock)
+    if (kind !== 'open' && kind !== 'typed') return false
+    await this.mocks.typePoints(mock.id, 'schreiben', points)
     return true
+  }
+
+  /** Schreiben whose grading failed for a reason that passes: sent to be graded again. True when it waits for its grade. */
+  async gradeLetterAgain(id: unknown): Promise<boolean> {
+    const mock = isId(id) ? await this.mocks.find(id) : null
+    if (!mock || mock.finishedAt === null) return false
+    const letter = await this.letters.findOfMock(mock.id)
+    if (letter?.state !== 'failed' || (letter.failure !== null && FINAL_FAILURES.includes(letter.failure))) return false
+    return this.writing.gradeAgain(letter.id)
   }
 
   /** The form by its number, as a mock may take it; or why it can't. */
@@ -214,7 +233,8 @@ export class MockService {
   async results(now = new Date()): Promise<MockListed[]> {
     const closed = (await this.catchUpAll(now)).filter(({ finishedAt }) => finishedAt !== null)
     closed.sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime() || b.id - a.id)
-    const listed = await Promise.all(closed.map((mock) => this.result(mock)))
+    const forms = await this.formsOf(closed)
+    const listed = await Promise.all(closed.map((mock) => this.result(mock, (mock.form === null ? undefined : forms.get(mock.form)) ?? { number: 0, title: '' })))
     return listed.flatMap((each) => {
       if (!each) return []
       const { attemptNumber, day, form, id, isWhole, points, result } = each
@@ -247,7 +267,7 @@ export class MockService {
   /** Sprechen alone (#151): parts 1 and 2, once the written exam is closed; null before, and for a form without them. */
   async speakingAlone(id: unknown, now: Date): Promise<null | SprechenAlone> {
     const mock = isId(id) ? await this.catchUp(id, now) : null
-    return mock && mock.finishedAt !== null ? this.aloneOf(mock, await this.tasksOf(mock)) : null
+    return mock && mock.finishedAt !== null ? this.aloneOf(mock) : null
   }
 
   /** The points of Sprechen by the official criteria, as the partner or examiner gave them; false if one is not valid. */
@@ -262,24 +282,32 @@ export class MockService {
     } catch {
       return false
     }
-    return this.typePoints(id, 'sprechen', total)
+    const mock = isId(id) ? await this.mocks.find(id) : null
+    if (!mock || mock.finishedAt === null || !mock.formTasks.some(({ part }) => isSpeakingPart(part)) || !isAreaPoints('sprechen', total)) return false
+    await this.mocks.typePoints(mock.id, 'sprechen', total)
+    return true
   }
 
-  /** A form as its files to print need it (#151): the tasks of Hören, Lesen and Schreiben, the answer sheet and the key. */
+  /**
+   * A form as its files to print need it (#151): the tasks of Hören, Lesen and Schreiben, the answer sheet and the key.
+   * No key while a mock is open, and not the questions of the form of the open mock: they would show what comes next.
+   */
   async printable(number: unknown, now: Date): Promise<PrintForm | null> {
     const form = isId(number) ? await this.form(number) : null
     if (!form || 'kind' in form) return null
-    // No answer key while a mock is open (#151).
-    const isOpen = (await this.catchUpAll(now)).some(({ finishedAt }) => finishedAt === null)
+    const open = (await this.catchUpAll(now)).find(({ finishedAt }) => finishedAt === null)
+    const questions = open?.form !== form.id
     const tasks = (await this.exam.getTasksWithAnswers(form.tasks.map(({ id }) => id), {})).filter(({ task }) => sectionOf(task.part) !== null)
     const items = [...this.itemsOf(tasks, 'hoeren'), ...this.itemsOf(tasks, 'lesen')]
     const byId = new Map(tasks.map((each) => [each.task.id, each]))
     const letters = tasks.filter(({ task }) => task.part === 'schreiben').map(({ task }) => task.id)
     return {
       form: { number: form.number, title: form.title },
+      hasLetter: letters.length > 0,
       items: items.map(({ item, number: numbered, part, targets }) => ({ choices: acceptedAnswers(item, { part, targets }), number: numbered, part })),
-      key: isOpen ? null : items.map(({ index, number: numbered, task }) => ({ explanation: byId.get(task)!.explanations[index], number: numbered, right: byId.get(task)!.answers[index] })),
-      tasks: tasks.map(({ task }) => toPrintTask(task, items, letters)),
+      key: open ? null : items.map(({ index, number: numbered, task }) => ({ explanation: byId.get(task)!.explanations[index], number: numbered, right: byId.get(task)!.answers[index] })),
+      questions,
+      tasks: questions ? tasks.map(({ task }) => toPrintTask(task, items, letters)) : [],
     }
   }
 
@@ -291,8 +319,7 @@ export class MockService {
     const letter = await this.letters.findOfMock(mock.id)
     const [task] = letter ? await this.exam.getTasksWithAnswers([letter.task], { retired: true }) : []
     if (!letter || !task) return null
-    const tasks = await this.tasksOf(mock)
-    const letters = tasks.filter(({ task: each }) => each.part === 'schreiben').map(({ task: each }) => each.id)
+    const letters = mock.formTasks.filter(({ part }) => part === 'schreiben').map(({ id: each }) => each)
     // Only a grade an AI gave: a letter too short to be read has none.
     const grade = withGrade && letter.state === 'done' && letter.verdict && !('tooShort' in letter.verdict) ? gradeOf(letter.verdict) : null
     return {
@@ -306,10 +333,11 @@ export class MockService {
    * The marks of a printed answer sheet, typed in afterwards (#151): a closed mock, scored as one on screen. A mark an
    * item can not take counts as none. Schreiben then waits for the points a person gave the letter.
    */
-  async typeSheet(number: unknown, marks: unknown, now: Date): Promise<{ kind: 'typed'; mock: number } | { kind: 'unavailable' }> {
+  async typeSheet(number: unknown, marks: unknown, now: Date): Promise<{ kind: 'open' | 'typed'; mock: number } | { kind: 'unavailable' }> {
     const form = isId(number) ? await this.form(number) : null
-    const formId = form && !('kind' in form) ? await this.formId(form.number) : null
-    if (!form || 'kind' in form || formId === null) return { kind: 'unavailable' }
+    if (!form || 'kind' in form) return { kind: 'unavailable' }
+    // A mock that ran out while nobody looked is closed first; one that is open refuses the marks (in the lock too).
+    await this.catchUpAll(now)
     const tasks = await this.exam.getTasksWithAnswers(form.tasks.map(({ id }) => id), {})
     const sent = (typeof marks === 'object' && marks !== null ? marks : {}) as Record<string, unknown>
     const answers: GivenAnswers = Object.fromEntries(
@@ -318,9 +346,9 @@ export class MockService {
         return typeof mark === 'string' && acceptedAnswers(item, { part, targets }).includes(mark) ? [[String(numbered), mark]] : []
       }),
     )
-    const { points, results } = gradeWritten(tasks, answers)
-    const mock = await this.mocks.typeSheet({ answers, form: formId, now, points, results, tasks: tasks.map(({ task }) => task.id) })
-    return { kind: 'typed', mock }
+    const formTasks = formTasksOf(tasks)
+    const { points, results } = gradeWritten(tasks, answers, formTasks)
+    return this.mocks.typeSheet({ answers, form: form.id, now, points, results, tasks: formTasks })
   }
 
   private async form(number: number): Promise<MockForm | { kind: Unavailable }> {
@@ -328,18 +356,13 @@ export class MockService {
     if (!found || found.kind === 'incomplete') return { kind: 'incomplete' }
     const recordings = await this.audio.lengths()
     if (found.form.tasks.some(({ id, part }) => sectionOf(part) === 'hoeren' && !recordings.has(id))) return { kind: 'no-audio' }
-    return { isWhole: found.kind === 'whole', number, tasks: found.form.tasks, title: found.form.title }
-  }
-
-  private async formId(number: number): Promise<null | number> {
-    const found = await this.exam.getForm(number, { excerpt: true })
-    return found?.kind === 'incomplete' ? null : (found?.form.id ?? null)
+    return { id: found.form.id, isWhole: found.kind === 'whole', number, tasks: found.form.tasks, title: found.form.title }
   }
 
   /** The form's tasks as the mock began with them, with everything: for the server's own work only. */
   /** How far parts 1 and 2 done alone are, with their grades by AI. */
-  private async aloneOf(mock: StoredMock, tasks: readonly ExamTaskWithAnswers[]): Promise<null | SprechenAlone> {
-    const alone = aloneTasks(tasks.map(({ task }) => ({ id: task.id, part: task.part })))
+  private async aloneOf(mock: StoredMock): Promise<null | SprechenAlone> {
+    const alone = aloneTasks(mock.formTasks)
     if (alone.length === 0) return null
     const answers = await this.spoken.answersOfMock(mock.id)
     const parts = alone.map(({ id, part }) => {
@@ -354,14 +377,19 @@ export class MockService {
     return { parts: parts.map(({ view }) => view), points: graded.length === alone.length ? alonePoints(graded) : null }
   }
 
+  /** The tasks of the mock that are still there, with everything: for the server's own work only. */
   private async tasksOf(mock: StoredMock): Promise<ExamTaskWithAnswers[]> {
-    return this.exam.getTasksWithAnswers(mock.formTasks, { retired: true })
+    return this.exam.getTasksWithAnswers(mock.formTasks.map(({ id }) => id), { retired: true })
   }
 
-  private itemsOf(tasks: readonly ExamTaskWithAnswers[], section: MockSection) {
+  /**
+   * The items of a section, numbered from `formTasks`: as the mock began with them, so a task taken back later leaves its
+   * numbers empty instead of moving the others (#151, fix 7). An item no longer there is left out.
+   */
+  private itemsOf(tasks: readonly ExamTaskWithAnswers[], section: MockSection, formTasks: readonly FormTask[] = formTasksOf(tasks)) {
     const byId = new Map(tasks.map((each) => [each.task.id, each.task]))
-    return numberedItems(tasks.map(({ task }) => ({ id: task.id, items: task.items.length, part: task.part })))
-      .filter(({ task }) => sectionOf(byId.get(task)!.part) === section)
+    return numberedItems(formTasks)
+      .filter(({ index, task }) => sectionOf(formTasks.find(({ id }) => id === task)!.part) === section && byId.get(task)?.items[index] !== undefined)
       .map((numbered) => {
         const task = byId.get(numbered.task)!
         return { ...numbered, item: task.items[numbered.index], part: task.part, targets: targetsOf(task) }
@@ -373,14 +401,13 @@ export class MockService {
     const mocks = await this.mocks.findAll()
     for (const mock of mocks.filter((each) => each.finishedAt === null && isOver(each.deadline, now))) await this.catchUp(mock.id, now)
     const all = await this.mocks.findAll()
-    const numbers = await this.formNumbers()
-    return all.map((mock) => ({ ...mock, formNumber: mock.form === null ? null : (numbers.get(mock.form) ?? null) }))
+    const forms = await this.formsOf(all)
+    return all.map((mock) => ({ ...mock, formNumber: mock.form === null ? null : (forms.get(mock.form)?.number ?? null) }))
   }
 
-  private async formNumbers(): Promise<Map<number, number>> {
-    const listed = await this.exam.listForms()
-    const ids = await Promise.all(listed.map(async ({ number }) => [await this.formId(number), number] as const))
-    return new Map(ids.flatMap(([id, number]) => (id === null ? [] : [[id, number]])))
+  /** The number and title of the forms of mocks, in one read, also of forms no longer given (#151, fix 8). */
+  private formsOf(mocks: readonly StoredMock[]): Promise<Map<number, { number: number; title: string }>> {
+    return this.exam.formsByIds(mocks.flatMap(({ form }) => (form === null ? [] : [form])))
   }
 
   /** The mock, after ending each section whose time is up: the next one began when it ended. */
@@ -400,13 +427,13 @@ export class MockService {
   private async end(mock: StoredMock, tasks: readonly ExamTaskWithAnswers[], changes: Changes, now: Date): Promise<void> {
     const section = mock.section!
     const at = mock.deadline && mock.deadline < now ? mock.deadline : now
-    const has = (each: MockSection) => tasks.some(({ task }) => sectionOf(task.part) === each)
+    const has = (each: MockSection) => mock.formTasks.some(({ part }) => sectionOf(part) === each)
     let next = nextSection(section)
     while (next && !has(next)) next = nextSection(next)
     const recordings = next === 'hoeren' ? await this.audio.lengths() : new Map<number, number>()
     const sectionEnd: SectionEnd = next
-      ? { at, deadline: new Date(at.getTime() + sectionMs(next, tasks.map(({ task }) => task), recordings, this.clock.factor)), kind: 'next', section: next }
-      : { at, grade: (answers) => gradeWritten(tasks, answers), kind: 'closed' }
+      ? { at, deadline: new Date(at.getTime() + sectionMs(next, mock.formTasks, recordings, this.clock.factor)), kind: 'next', section: next }
+      : { at, grade: (answers) => gradeWritten(tasks, answers, mock.formTasks), kind: 'closed' }
     await this.mocks.endSection(mock.id, section, changes, now, () => sectionEnd)
     if (sectionEnd.kind === 'closed') await this.handInDraft(mock)
   }
@@ -433,7 +460,7 @@ export class MockService {
         tasks: tasks.filter(({ task }) => task.part === 'schreiben').map(({ task }) => toLetterTask(task)),
       }
     }
-    const numbered = this.itemsOf(tasks, section)
+    const numbered = this.itemsOf(tasks, section, mock.formTasks)
     const shown = tasks.filter(({ task }) => sectionOf(task.part) === section).map(({ task }) => toMockTask(task, numbered))
     const kept = { answeredAt: mock.answeredAt, answers: mock.answers }
     if (section === 'lesen') return { ...base, ...kept, section, tasks: shown }
@@ -442,17 +469,14 @@ export class MockService {
   }
 
   private async formOf(mock: StoredMock): Promise<{ number: number; title: string }> {
-    const listed = await this.exam.listForms()
-    const numbers = await this.formNumbers()
-    const number = mock.form === null ? null : (numbers.get(mock.form) ?? null)
-    return { number: number ?? 0, title: listed.find((each) => each.number === number)?.title ?? '' }
+    return (mock.form === null ? undefined : (await this.formsOf([mock])).get(mock.form)) ?? { number: 0, title: '' }
   }
 
-  private async schreibenOf(mock: StoredMock, tasks: readonly ExamTaskWithAnswers[]): Promise<SchreibenScore> {
+  private async schreibenOf(mock: StoredMock): Promise<SchreibenScore> {
     const letter = await this.letters.findOfMock(mock.id)
     if (letter?.state === 'done' && letter.verdict) return { byAi: !('tooShort' in letter.verdict), kind: 'graded', points: gradeOf(letter.verdict).points }
     if (mock.schreiben !== null) return { kind: 'typed', points: mock.schreiben }
-    const hasSchreiben = tasks.some(({ task }) => task.part === 'schreiben')
+    const hasSchreiben = mock.formTasks.some(({ part }) => part === 'schreiben')
     // On paper the letter is on paper too.
     if (mock.onPaper && hasSchreiben) return { kind: 'open', why: 'paper' }
     if (!letter) return hasSchreiben ? { kind: 'not-written' } : { kind: 'none' }
@@ -460,14 +484,18 @@ export class MockService {
     return { kind: 'open', why: letter.failure === 'not-allowed' || letter.failure === 'no-consent' ? 'no-ai' : 'failed' }
   }
 
-  private async result(mock: StoredMock): Promise<MockResultView | null> {
+  /**
+   * The result of a closed mock. `withheld`: another mock of its form is open, so it has no items and no model letter;
+   * they come back when that one closes (#151, fix 6).
+   */
+  private async result(mock: StoredMock, form: { number: number; title: string }, { withheld = false } = {}): Promise<MockResultView | null> {
     const tasks = await this.tasksOf(mock)
-    const form = await this.formOf(mock)
     const byId = new Map(tasks.map((task) => [task.task.id, task]))
-    const numbered = numberedItems(tasks.map(({ task }) => ({ id: task.id, items: task.items.length, part: task.part })))
+    const numbered = numberedItems(mock.formTasks)
     const items = numbered.flatMap(({ index, number, task: id }) => {
       const task = byId.get(id)
-      if (!task) return []
+      // A task or an item taken back since: its number stays empty.
+      if (withheld || !task?.task.items[index]) return []
       const { options, prompt: asked, type } = task.task.items[index]
       const { part, statements, texts } = task.task
       const prompt = asked ?? (part === 'hoeren-4' ? `Person ${index + 1}` : null)
@@ -487,39 +515,52 @@ export class MockService {
     })
     const letterRow = await this.letters.findOfMock(mock.id)
     const letterTask = letterRow ? byId.get(letterRow.task) : undefined
-    const schreiben = await this.schreibenOf(mock, tasks)
-    const hasSchreiben = tasks.some(({ task }) => task.part === 'schreiben')
+    const schreiben = await this.schreibenOf(mock)
+    const hasSchreiben = mock.formTasks.some(({ part }) => part === 'schreiben')
     const points = {
       'hoeren-lesen': mock.hoerenLesen,
       hoerenLesenMax: numbered.length,
       schreiben: !hasSchreiben ? null : schreiben.kind === 'graded' || schreiben.kind === 'typed' ? schreiben.points : schreiben.kind === 'not-written' ? 0 : null,
       sprechen: mock.sprechen,
     }
-    const isWhole = isWholeForm(tasks.map(({ task }) => task))
+    const isWhole = isWholeForm(mock.formTasks)
+    const letter = letterRow && letterTask ? letterOf(letterRow, letterTask) : null
     return {
-      alone: await this.aloneOf(mock, tasks),
+      alone: await this.aloneOf(mock),
       attemptNumber: mock.attemptNumber,
       day: mock.day,
       form,
-      hasSprechen: tasks.some(({ task }) => isSpeakingPart(task.part)),
+      hasSprechen: mock.formTasks.some(({ part }) => isSpeakingPart(part)),
       id: mock.id,
       isWhole,
       items,
-      letter: letterRow && letterTask ? letterOf(letterRow, letterTask) : null,
+      letter: letter && withheld ? { ...letter, model: null } : letter,
       points,
       result: isWhole ? paperResult({ 'hoeren-lesen': points['hoeren-lesen'], schreiben: points.schreiben, sprechen: points.sprechen }) : null,
       schreiben,
       sprechen: mock.sprechen,
+      withheld,
     }
   }
 }
 
-/** Hören and Lesen: each item right or not, by its number, and the points, one for each right item. */
-function gradeWritten(tasks: readonly ExamTaskWithAnswers[], answers: GivenAnswers): { points: number; results: ItemResults } {
+/** Points of an area that a person may give: from 0 to its most, in its steps; null takes them back. */
+function isAreaPoints(area: 'schreiben' | 'sprechen', points: unknown): points is null | number {
+  const { max, step } = levelAreaPoints[area]
+  return points === null || (typeof points === 'number' && points >= 0 && points <= max && Number.isInteger(points / step))
+}
+
+/**
+ * Hören and Lesen: each item right or not, by its number from `formTasks`, and the points, one for each right item. An
+ * item whose task was taken back since can not be right.
+ */
+function gradeWritten(tasks: readonly ExamTaskWithAnswers[], answers: GivenAnswers, formTasks: readonly FormTask[]): { points: number; results: ItemResults } {
   const byId = new Map(tasks.map((task) => [task.task.id, task]))
-  const numbered = numberedItems(tasks.map(({ task }) => ({ id: task.id, items: task.items.length, part: task.part })))
   const results = Object.fromEntries(
-    numbered.map(({ index, number, task }) => [number, graded([index], byId.get(task)!.answers, { [index]: answers[number] ?? null })[index] === true]),
+    numberedItems(formTasks).map(({ index, number, task }) => {
+      const found = byId.get(task)
+      return [number, found !== undefined && index < found.answers.length && graded([index], found.answers, { [index]: answers[number] ?? null })[index] === true]
+    }),
   )
   return { points: Object.values(results).filter(Boolean).length, results }
 }

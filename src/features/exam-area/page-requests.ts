@@ -28,8 +28,9 @@ export const tooMany = () => answer({ refused: 'too-many' }, 429)
 const MAX_BODY_BYTES = 64 * 1024
 
 /** The body as text, or null when it is larger than any letter: then no more of it is read. */
-async function bodyOf(request: Request): Promise<null | string> {
-  if (Number(request.headers.get('content-length') ?? 0) > MAX_BODY_BYTES) return null
+/** The body as text, read no further than `max` bytes; null when it is longer. */
+export async function bodyOf(request: Request, max = MAX_BODY_BYTES): Promise<null | string> {
+  if (Number(request.headers.get('content-length') ?? 0) > max) return null
   if (!request.body) return ''
   const reader = request.body.getReader()
   const parts: Uint8Array[] = []
@@ -38,7 +39,7 @@ async function bodyOf(request: Request): Promise<null | string> {
     const { done, value } = await reader.read()
     if (done) break
     size += value.byteLength
-    if (size > MAX_BODY_BYTES) {
+    if (size > max) {
       await reader.cancel()
       return null
     }

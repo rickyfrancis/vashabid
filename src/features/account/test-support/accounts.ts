@@ -160,7 +160,7 @@ export async function fillAccount(payload: Payload, { email, id }: TestAccount, 
   // A mock exam (#151), closed, with its letter below.
   const mock = await make(payload, 'exam-attempts', {
     ...own, answeredAt: { 21: 3 }, answers: { 21: 'b' }, attemptNumber: 1, day: '2026-12-03T00:00:00.000Z', finishedAt: AT, form: content.examForm,
-    formTasks: [content.examTask], hoerenLesen: 1, kind: 'mock', played: [content.examTask], results: { 21: true }, schreiben: 12, section: null,
+    formTasks: [{ id: content.examTask, items: 1, part: 'lesen-2' }], hoerenLesen: 1, kind: 'mock', played: [content.examTask], results: { 21: true }, schreiben: 12, section: null,
     sectionStartedAt: AT, sprechen: 80, startedAt: AT,
   })
   await make(payload, 'exam-dictations', { ...own, given: `Diktat von ${email}`, isRight: false, sentence: 1, sentenceHash: 'a'.repeat(64), task: content.examTask })

@@ -138,6 +138,8 @@ export interface MockResultView {
   schreiben: SchreibenScore
   /** Of Sprechen: the points, or null while it is not done. */
   sprechen: null | number
+  /** Another mock of the form is open: no items and no model letter until it closes (#151). */
+  withheld: boolean
 }
 
 /** The answer sheet of a form to print, and to type its marks in from. */

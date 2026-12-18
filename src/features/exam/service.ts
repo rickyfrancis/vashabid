@@ -104,6 +104,12 @@ export class ExamService {
     return (await this.repository.findForms()).map(({ number, title }) => ({ number, title }))
   }
 
+  /** The number and title of forms by their ids, also of forms no longer given: for past attempts (#151). */
+  async formsByIds(ids: readonly number[]): Promise<Map<number, { number: number; title: string }>> {
+    const found = await this.repository.findFormsByIds([...new Set(ids)])
+    return new Map(found.map(({ id, number, title }) => [id, { number, title }]))
+  }
+
   /**
    * A whole practice exam by its number, its tasks in exam order and without answers; null for no such exam. `excerpt`:
    * a form that lacks parts but has every task it names comes with its tasks too, for tests of a shorter exam.

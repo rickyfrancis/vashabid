@@ -12,6 +12,7 @@ import { bundleCopy } from '@/lib/exam-import/test-support/bundle-copy'
 import { realPayload } from '@/lib/worter-import/test-support/real-payload'
 import { FakeProvider } from '@/lib/ai/fake/adapter'
 import { examPartKeys, examParts } from '@/features/exam/parts'
+import { sprechenCriteria } from '@/features/exam/scoring'
 import { restApi } from '@/test/rest-api'
 import type { MockService } from './service'
 import type { MockView } from './types'
@@ -50,8 +51,10 @@ describe.skipIf(!process.env.DATABASE_URL)('mock exams (real Postgres)', () => {
     bundle = bundleCopy()
     // A whole form with its recordings (the example's, by the same transcripts), and one without them.
     const whole = bundle.addWholeForm(1)
+    // A third whole form, for the tests that change its tasks.
+    const third = bundle.addWholeForm(3)
     bundle.change('audio/manifest.json', (manifest) => {
-      for (const key of whole.filter((each) => each.includes('hoeren'))) manifest.tasks[key] = manifest.tasks[`beispiel-${key.split('-').slice(2, 4).join('-')}`]
+      for (const key of [...whole, ...third].filter((each) => each.includes('hoeren'))) manifest.tasks[key] = manifest.tasks[`beispiel-${key.split('-').slice(2, 4).join('-')}`]
     })
     // Audio belongs to its transcript: a changed one has none.
     bundle.addWholeForm(2)
@@ -88,6 +91,7 @@ describe.skipIf(!process.env.DATABASE_URL)('mock exams (real Postgres)', () => {
     expect((await service.forms()).forms).toEqual([
       { done: 0, number: 1, status: 'available', title: 'Probeprüfung 1' },
       { done: 0, number: 2, status: 'no-audio', title: 'Probeprüfung 2' },
+      { done: 0, number: 3, status: 'available', title: 'Probeprüfung 3' },
       { done: 0, number: 99, status: 'incomplete', title: 'Beispielprüfung (Auszug)' },
     ])
   })
@@ -200,7 +204,28 @@ describe.skipIf(!process.env.DATABASE_URL)('mock exams (real Postgres)', () => {
   })
 
   /** Answers the first `right` items right and the rest wrong, then ends every section. */
-  async function takeWritten(service: MockService, mock: number, now: Date, right: number) {
+  /** A sheet of Sprechen's criteria that adds up to `total`. */
+  const sheetOf = (total: number) => {
+    let left = total
+    return Object.fromEntries(Object.entries(sprechenCriteria).map(([criterion, max]) => {
+      const points = Math.min(max, left)
+      left -= points
+      return [criterion, points]
+    }))
+  }
+  /** Schreiben with a letter long enough to be read: without AI it waits for the points a person gives it. */
+  async function writeLetter(service: MockService, mock: number, at: Date) {
+    const view = sectionOf(await service.view(mock, at))
+    if (view.section !== 'schreiben') throw new Error('not Schreiben')
+    await service.chooseLetter(mock, view.tasks[0].id, at)
+    const chosen = sectionOf(await service.view(mock, at))
+    if (chosen.section !== 'schreiben' || !chosen.letter) throw new Error('no letter')
+    const text = 'Sehr geehrte Frau Lorenz, ich kann nächste Woche leider nicht kommen, weil ich arbeiten muss. Ich fehle nur einmal. Was kann ich zu Hause üben? Welches Material brauche ich? Mit freundlichen Grüßen'
+    const letter = { plan: { closing: '', greeting: '', points: ['', '', '', ''] }, text }
+    expect(await service.saveLetter(mock, { base: chosen.letter.revision, id: chosen.letter.id, letter, revision: 'w-1' }, at)).toEqual({ kind: 'saved' })
+  }
+
+  async function takeWritten(service: MockService, mock: number, now: Date, right: number, { letter = false } = {}) {
     const answers = (from: number, to: number) =>
       Object.fromEntries(rightAnswers.slice(from - 1, to).map((answer, offset) => {
         const number = from + offset
@@ -209,6 +234,7 @@ describe.skipIf(!process.env.DATABASE_URL)('mock exams (real Postgres)', () => {
       }))
     await service.endSection(mock, 'hoeren', answers(1, 20), later(now, 1000))
     await service.endSection(mock, 'lesen', answers(21, 45), later(now, 2000))
+    if (letter) await writeLetter(service, mock, later(now, 2500))
     await service.endSection(mock, 'schreiben', {}, later(now, 3000))
   }
   const resultOf = (view: MockView | null) => {
@@ -332,14 +358,14 @@ describe.skipIf(!process.env.DATABASE_URL)('mock exams (real Postgres)', () => {
   ])('the overall result by the rule of November 2026: $hoerenLesen, $schreiben, $sprechen is $overall', async ({ hoerenLesen, overall, schreiben, sprechen }) => {
     const { now, service } = await fresh()
     const mock = await begin(service, now)
-    await takeWritten(service, mock, now, hoerenLesen)
+    await takeWritten(service, mock, now, hoerenLesen, { letter: true })
     const before = resultOf(await service.view(mock, later(now, 4000)))
     expect(before.points['hoeren-lesen']).toBe(hoerenLesen)
     // Without Sprechen, there is no overall result.
     expect(before.result?.overall).toBeNull()
 
-    await service.typePoints(mock, 'schreiben', schreiben)
-    await service.typePoints(mock, 'sprechen', sprechen)
+    expect(await service.typePoints(mock, 'schreiben', schreiben)).toBe(true)
+    expect(await service.rateSprechen(mock, sheetOf(sprechen))).toBe(true)
     expect(resultOf(await service.view(mock, later(now, 5000))).result?.overall).toBe(overall)
   })
 
@@ -357,7 +383,7 @@ describe.skipIf(!process.env.DATABASE_URL)('mock exams (real Postgres)', () => {
     const { now, service } = await fresh()
     const first = await begin(service, now)
     await takeWritten(service, first, now, 0)
-    await service.typePoints(first, 'sprechen', 80)
+    expect(await service.rateSprechen(first, sheetOf(80))).toBe(true)
     const second = await begin(service, later(now, minutes(200)))
 
     expect(await service.results(later(now, minutes(201)))).toEqual([
@@ -507,5 +533,175 @@ describe.skipIf(!process.env.DATABASE_URL)('mock exams (real Postgres)', () => {
     expect(after.alone?.points).toBeNull()
     expect(after.sprechen).toBeNull()
     expect(after.result).toMatchObject({ areas: { sprechen: null }, overall: null })
+  })
+
+  /** A mock of form 1 at Schreiben, with the two letter tasks. */
+  async function atSchreiben(service: MockService, now: Date, number = 1) {
+    const mock = await begin(service, now, number)
+    await service.endSection(mock, 'hoeren', {}, later(now, 1000))
+    await service.endSection(mock, 'lesen', {}, later(now, 2000))
+    const view = sectionOf(await service.view(mock, later(now, 3000)))
+    if (view.section !== 'schreiben') throw new Error('not Schreiben')
+    return { mock, tasks: view.tasks.map(({ id }) => id) }
+  }
+  const letterOf = (text: string) => ({ plan: { closing: '', greeting: '', points: ['', '', '', ''] }, text })
+  const lettersOfMock = async (mock: number) =>
+    (await payload.find({ collection: 'exam-submissions', overrideAccess: true, pagination: false, where: { mock: { equals: mock } } })).docs
+
+  test('fix 1: no marks are typed in while a mock is open, so no key comes out of them', async () => {
+    const { now, service } = await fresh()
+    const mock = await begin(service, now)
+    expect(await service.typeSheet(1, { 1: rightAnswers[0] }, later(now, 1000))).toEqual({ kind: 'open', mock })
+    expect(await service.typeSheet(3, {}, later(now, 1000))).toEqual({ kind: 'open', mock })
+    expect(await service.results(later(now, 1000))).toEqual([])
+    expect((await service.forms(later(now, 1000))).forms.find(({ number }) => number === 1)?.done).toBe(0)
+    await takeWritten(service, mock, now, 0)
+    expect(await service.typeSheet(1, {}, later(now, minutes(200)))).toMatchObject({ kind: 'typed' })
+  })
+
+  test('fix 2: the practice route of letters never writes the letter of a mock, in time or after it', async () => {
+    const { learner, now, service } = await fresh()
+    const { mock, tasks } = await atSchreiben(service, now)
+    await service.chooseLetter(mock, tasks[0], later(now, 4000))
+    const [stored] = await lettersOfMock(mock)
+    const { writingServiceFor } = await import('../writing/service')
+    const practice = writingServiceFor({ accountStatus: 'active', features: ['exam'], id: learner.id }, { gradeSoon: () => {}, payload: async () => payload })
+    const sent = { base: stored.revision, id: stored.id, letter: letterOf('Später geschrieben.'), revision: 'p-1' }
+
+    expect(await practice.save(sent)).toEqual({ kind: 'closed' })
+    expect(await practice.handIn(sent)).toEqual({ kind: 'closed' })
+    // The mock's own way still takes it.
+    expect(await service.saveLetter(mock, { ...sent, letter: letterOf('In der Zeit.'), revision: 'm-1' }, later(now, 5000))).toEqual({ kind: 'saved' })
+    // After the deadline, with nobody looking, neither takes it.
+    const after = later(now, 2000 + minutes(31))
+    expect(await practice.save({ ...sent, base: 'm-1', revision: 'p-2' })).toEqual({ kind: 'closed' })
+
+    const result = resultOf(await service.view(mock, after))
+    expect(result.letter?.text).toBe('In der Zeit.')
+    // Handed in, it is no first version for practice to build a second on.
+    await practice.beginSecond(tasks[0])
+    const all = (await payload.find({ collection: 'exam-submissions', overrideAccess: true, pagination: false, where: { learner: { equals: learner.id } } })).docs
+    expect(all).toHaveLength(1)
+  })
+
+  test('fix 3: two windows choosing A and B at the same moment give the mock one letter', async () => {
+    const { now, service } = await fresh()
+    const { mock, tasks } = await atSchreiben(service, now)
+    const chosen = await Promise.all([service.chooseLetter(mock, tasks[0], later(now, 4000)), service.chooseLetter(mock, tasks[1], later(now, 4000))])
+    expect([...chosen].sort()).toEqual(['chosen', 'chosen'])
+    expect(await lettersOfMock(mock)).toHaveLength(1)
+  })
+
+  test('fix 4: a letter of an earlier mock still being graded does not keep a repeat from writing the same task', async () => {
+    const { now, service } = await fresh()
+    const first = await atSchreiben(service, now)
+    expect(await service.chooseLetter(first.mock, first.tasks[0], later(now, 4000))).toBe('chosen')
+    await service.endSection(first.mock, 'schreiben', {}, later(now, 5000))
+    const [letter] = await lettersOfMock(first.mock)
+    await payload.update({ collection: 'exam-submissions', data: { state: 'waiting' }, id: letter.id, overrideAccess: true })
+
+    const start = later(now, minutes(200))
+    const second = await atSchreiben(service, start)
+    expect(await service.chooseLetter(second.mock, second.tasks[0], later(start, 4000))).toBe('chosen')
+    expect(sectionOf(await service.view(second.mock, later(start, 5000)))).toMatchObject({ letterTask: second.tasks[0] })
+    // Too late, or not a task of the form: the page is told.
+    expect(await service.chooseLetter(second.mock, ids['beispiel-schreiben'], later(start, 6000))).toBe('failed')
+  })
+
+  test('fix 5 and 6: while a mock of a form is open, neither its questions nor the key or review of its earlier mocks are shown', async () => {
+    const { now, service } = await fresh()
+    const first = await begin(service, now)
+    await takeWritten(service, first, now, 10)
+    const start = later(now, minutes(200))
+    expect(resultOf(await service.view(first, start))).toMatchObject({ withheld: false })
+    expect(await service.printable(1, start)).toMatchObject({ questions: true })
+
+    const second = await begin(service, start)
+    const during = await service.printable(1, later(start, 1000))
+    expect(during).toMatchObject({ key: null, questions: false, tasks: [] })
+    const old = resultOf(await service.view(first, later(start, 1000)))
+    expect(old).toMatchObject({ items: [], withheld: true })
+    expect(old.letter?.model ?? null).toBeNull()
+    expect(JSON.stringify(old)).not.toMatch(/"(right|explanation|proof)"/)
+    // Another form's earlier results are not withheld.
+    expect((await service.printable(3, later(start, 1000)))?.questions).toBe(true)
+
+    await takeWritten(service, second, start, 0)
+    expect(resultOf(await service.view(first, later(start, minutes(200))))).toMatchObject({ withheld: false })
+  })
+
+  test('fix 7 and 8: a mock keeps its numbering, its form and its title when a task of the form is taken back or retired', async () => {
+    const { now, service } = await fresh()
+    const mock = await begin(service, now, 3)
+    const hoeren = sectionOf(await service.view(mock, now))
+    if (hoeren.section !== 'hoeren') throw new Error('not Hören')
+    const [gone] = hoeren.tasks
+    const goneNumbers = gone.items.map(({ number }) => number)
+    await service.endSection(mock, 'hoeren', { 20: change('a', now.getTime() + 1) }, later(now, 1000))
+    // An editor takes a task of Hören back and archives one of Lesen while the mock is open.
+    await payload.update({ collection: 'exam-tasks', data: { _status: 'draft' }, id: gone.id, overrideAccess: true })
+    await payload.update({ collection: 'exam-tasks', data: { lifecycleStatus: 'archived' }, id: ids['form-3-lesen-1-1'], overrideAccess: true })
+    try {
+      const lesen = sectionOf(await service.view(mock, later(now, 1500)))
+      if (lesen.section !== 'lesen') throw new Error('not Lesen')
+      expect(lesen.form).toEqual({ number: 3, title: 'Probeprüfung 3' })
+      expect(lesen.tasks[0].items[0].number).toBe(21)
+      expect(await service.save(mock, 'lesen', { 21: change('a', now.getTime() + 2) }, later(now, 1600))).toMatchObject({ answers: { 20: 'a', 21: 'a' } })
+      await service.endSection(mock, 'lesen', {}, later(now, 2000))
+      await service.endSection(mock, 'schreiben', {}, later(now, 3000))
+
+      const result = resultOf(await service.view(mock, later(now, 4000)))
+      expect(result.form).toEqual({ number: 3, title: 'Probeprüfung 3' })
+      expect(result.points.hoerenLesenMax).toBe(45)
+      expect(result.items.map(({ number }) => number)).toEqual(Array.from({ length: 45 }, (_, index) => index + 1).filter((number) => !goneNumbers.includes(number)))
+      expect(result.items.find(({ number }) => number === 21)).toMatchObject({ given: 'a' })
+      const listed = await service.results(later(now, 4000))
+      expect(listed[0].form).toEqual({ number: 3, title: 'Probeprüfung 3' })
+      expect((await service.forms(later(now, 4000))).forms.find(({ number }) => number === 3)).toMatchObject({ done: 1, status: 'incomplete' })
+    } finally {
+      await payload.update({ collection: 'exam-tasks', data: { _status: 'published' }, id: gone.id, overrideAccess: true })
+      await payload.update({ collection: 'exam-tasks', data: { lifecycleStatus: 'active' }, id: ids['form-3-lesen-1-1'], overrideAccess: true })
+    }
+  })
+
+  test('fix 9: Sprechen only by the sheet of a form that has it; no points over a letter never written', async () => {
+    const { now, service } = await fresh()
+    const mock = await begin(service, now)
+    await takeWritten(service, mock, now, 0)
+    const result = resultOf(await service.view(mock, later(now, 5000)))
+    expect(result.schreiben).toEqual({ kind: 'not-written' })
+    expect(await service.typePoints(mock, 'schreiben', 12)).toBe(false)
+    // No single total for Sprechen: only the sheet of its criteria.
+    expect(await service.typePoints(mock, 'sprechen', 60)).toBe(false)
+    expect(resultOf(await service.view(mock, later(now, 6000)))).toMatchObject({ points: { schreiben: 0 }, sprechen: null })
+  })
+
+  test('fix 10: a letter whose grading failed for a passing reason can be sent to be graded again from the mock', async () => {
+    const { learner, now } = await fresh()
+    const provider = new FakeProvider()
+    const { AiService } = await import('@/lib/ai/service')
+    const ai = new AiService({ getPayload: async () => payload, limits: { dailyRequests: 20, dailyUsd: 2, monthlyUsd: 100 }, provider })
+    await payload.update({ collection: 'users', data: { features: ['ai', 'exam'] }, id: learner.id, overrideAccess: true })
+    await ai.giveConsent({ features: ['ai', 'exam'], id: learner.id } as never, 'fake')
+    const gradeSoon = vi.fn()
+    const service = mockServiceFor({ features: ['ai', 'exam'], id: learner.id }, { ai, gradeSoon, payload: async () => payload })
+    const { mock, tasks } = await atSchreiben(service, now)
+    await service.chooseLetter(mock, tasks[0], later(now, 4000))
+    await service.endSection(mock, 'schreiben', {}, later(now, 5000))
+    const [letter] = await lettersOfMock(mock)
+    // The provider was out when it was its turn.
+    await payload.update({ collection: 'exam-submissions', data: { failure: 'timeout', state: 'failed' }, id: letter.id, overrideAccess: true })
+    expect(resultOf(await service.view(mock, later(now, 6000))).schreiben).toEqual({ kind: 'open', why: 'failed' })
+
+    gradeSoon.mockClear()
+    expect(await service.gradeLetterAgain(mock)).toBe(true)
+    expect(gradeSoon).toHaveBeenCalled()
+    expect(resultOf(await service.view(mock, later(now, 7000))).schreiben).toEqual({ kind: 'grading' })
+    // Without AI there is nothing to send again.
+    const { now: then, service: plain } = await fresh()
+    const other = await atSchreiben(plain, then)
+    await plain.chooseLetter(other.mock, other.tasks[0], later(then, 4000))
+    await plain.endSection(other.mock, 'schreiben', {}, later(then, 5000))
+    expect(await plain.gradeLetterAgain(other.mock)).toBe(false)
   })
 })
