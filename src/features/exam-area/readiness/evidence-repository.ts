@@ -21,6 +21,8 @@ interface Executor {
 }
 
 const dayOf = (value: unknown): Day => siteDay(new Date(value as string))
+/** A moment as text that sorts by time. */
+const timeOf = (value: unknown): string => new Date(value as string).toISOString()
 const storedDayOf = (value: unknown): Day => new Date(value as string).toISOString().slice(0, 10)
 const record = (value: unknown): Record<string, unknown> => (typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {})
 
@@ -60,8 +62,9 @@ export class PayloadReadinessEvidence {
   async evidence(): Promise<Evidence[]> {
     const own = sql`"learner_id" = ${this.learnerId}`
     const [attempts, letters, answers] = await Promise.all([
-      this.rows(sql`SELECT "id", "kind", "part", "attempt_number", "day", "finished_at", "form_tasks", "results", "asked", "answers", "name", "schreiben", "sprechen"
-        FROM "exam_attempts" WHERE ${own} AND "kind" IN ('items', 'mock', 'paper', 'lid') AND ("finished_at" IS NOT NULL OR "kind" = 'paper') ORDER BY "id"`),
+      // By day and the time of entry: a paper entered later for an earlier day is the first of its name.
+      this.rows(sql`SELECT "id", "kind", "part", "attempt_number", "day", "finished_at", "created_at", "form_tasks", "results", "asked", "answers", "name", "schreiben", "sprechen"
+        FROM "exam_attempts" WHERE ${own} AND "kind" IN ('items', 'mock', 'paper', 'lid') AND ("finished_at" IS NOT NULL OR "kind" = 'paper') ORDER BY "day", "created_at", "id"`),
       this.rows(sql`SELECT "mock_id", "round", "version", "state", "verdict", "person_points", "handed_in_at" FROM "exam_submissions"
         WHERE ${own} AND "handed_in_at" IS NOT NULL ORDER BY "handed_in_at", "id"`),
       this.rows(sql`SELECT a."mock_id", a."round", a."verdict", a."handed_in_at", t."part" FROM "exam_speaking_answers" a JOIN "exam_tasks" t ON t."id" = a."task_id"
@@ -71,35 +74,45 @@ export class PayloadReadinessEvidence {
     /** A letter of a mock is a first attempt when the mock is; one of practice when it is the first version of the first round. */
     const isFirst = (row: Record<string, unknown>, practice: boolean) => (row.mock_id === null ? practice : firstMocks.has(Number(row.mock_id)))
 
-    const evidence: Evidence[] = []
+    /** Each result with when it came, to put a day's results in the order of the clock. */
+    const timed: { at: string; each: Evidence }[] = []
     const mocksWithLetter = new Set<number>()
     for (const row of letters) {
       const points = letterPoints(row)
       if (points === null) continue
       if (row.mock_id !== null) mocksWithLetter.add(Number(row.mock_id))
       const first = isFirst(row, Number(row.round) === 1 && Number(row.version) === 1)
-      evidence.push({ area: 'schreiben', day: dayOf(row.handed_in_at), first, kind: 'letter', max: levelAreaPoints.schreiben.max, points })
+      timed.push({ at: timeOf(row.handed_in_at), each: { area: 'schreiben', day: dayOf(row.handed_in_at), first, kind: 'letter', max: levelAreaPoints.schreiben.max, points } })
     }
+    /** The parts of Sprechen a mock had done alone, together: one sitting is one result. */
+    const aloneOfMock = new Map<number, { max: number; points: number }>()
     for (const row of answers) {
       const part = row.part as GradedPart
       const verdict = row.verdict as StoredSpeakingVerdict
       if (!gradedParts.includes(part) || 'tooShort' in verdict) continue
       const { criteria } = spokenGradeOf(part, verdict)
       const sum = (key: 'max' | 'points') => criteria.reduce((total, each) => total + each[key], 0)
-      evidence.push({ area: 'sprechen', day: dayOf(row.handed_in_at), first: isFirst(row, Number(row.round) === 1), kind: 'speaking', max: sum('max'), points: sum('points') })
+      if (row.mock_id !== null) {
+        const sofar = aloneOfMock.get(Number(row.mock_id)) ?? { max: 0, points: 0 }
+        aloneOfMock.set(Number(row.mock_id), { max: sofar.max + sum('max'), points: sofar.points + sum('points') })
+        continue
+      }
+      timed.push({ at: timeOf(row.handed_in_at), each: { area: 'sprechen', day: dayOf(row.handed_in_at), first: Number(row.round) === 1, kind: 'speaking', max: sum('max'), points: sum('points') } })
     }
 
     const papersSeen = new Set<string>()
     for (const row of attempts) {
       const first = Number(row.attempt_number ?? 1) === 1
+      const at = timeOf(row.finished_at ?? row.created_at)
       if (row.kind === 'items') {
         const results = Object.values(record(row.results))
         const area = sectionOf(row.part as never)
         if ((area === 'hoeren' || area === 'lesen') && results.length > 0) {
-          evidence.push({ area, day: dayOf(row.finished_at), first, kind: 'practice', max: results.length, points: results.filter((right) => right === true).length })
+          timed.push({ at, each: { area, day: dayOf(row.finished_at), first, kind: 'practice', max: results.length, points: results.filter((right) => right === true).length } })
         }
       } else if (row.kind === 'mock') {
-        evidence.push(...this.mockEvidence(row, first, mocksWithLetter.has(Number(row.id))))
+        const id = Number(row.id)
+        timed.push(...this.mockEvidence(row, first, mocksWithLetter.has(id), aloneOfMock.get(id) ?? null).map((each) => ({ at, each })))
       } else if (row.kind === 'paper') {
         // A paper names its form, if at all, by the name the learner gave: the same name again is a repeat.
         const name = typeof row.name === 'string' && row.name.trim() !== '' ? row.name.trim().toLowerCase() : null
@@ -107,21 +120,24 @@ export class PayloadReadinessEvidence {
         if (name !== null) papersSeen.add(name)
         for (const area of ['schreiben', 'sprechen'] as const) {
           if (row[area] !== null && row[area] !== undefined) {
-            evidence.push({ area, day: storedDayOf(row.day), first: isFirstPaper, kind: 'paper', max: levelAreaPoints[area].max, points: Number(row[area]) })
+            timed.push({ at, each: { area, day: storedDayOf(row.day), first: isFirstPaper, kind: 'paper', max: levelAreaPoints[area].max, points: Number(row[area]) } })
           }
         }
       } else if (row.kind === 'lid') {
         const asked = Array.isArray(row.asked) ? row.asked : []
         const [given, keys] = [record(row.answers), record(row.results)]
         const right = asked.filter((_, index) => typeof given[index] === 'string' && given[index] === keys[index]).length
-        if (asked.length > 0) evidence.push({ area: 'lid', day: dayOf(row.finished_at), first: true, kind: 'lid-test', max: asked.length, points: right })
+        if (asked.length > 0) timed.push({ at, each: { area: 'lid', day: dayOf(row.finished_at), first: true, kind: 'lid-test', max: asked.length, points: right } })
       }
     }
-    return evidence.map((each, order) => ({ each, order })).sort((a, b) => a.each.day.localeCompare(b.each.day) || a.order - b.order).map(({ each }) => each)
+    return timed.sort((a, b) => a.each.day.localeCompare(b.each.day) || a.at.localeCompare(b.at)).map(({ each }) => each)
   }
 
-  /** A closed mock: Hören and Lesen by their items, Schreiben and Sprechen as typed (a graded letter of it stands in for Schreiben). */
-  private mockEvidence(row: Record<string, unknown>, first: boolean, hasLetter: boolean): Evidence[] {
+  /**
+   * A closed mock: Hören and Lesen by their items, Schreiben and Sprechen as typed. A graded letter of it stands in for
+   * Schreiben; without typed points of Sprechen, its parts done alone are its one result of Sprechen.
+   */
+  private mockEvidence(row: Record<string, unknown>, first: boolean, hasLetter: boolean, alone: null | { max: number; points: number }): Evidence[] {
     const day = storedDayOf(row.day)
     const results = row.results === null || row.results === undefined ? null : record(row.results)
     const evidence: Evidence[] = []
@@ -137,6 +153,7 @@ export class PayloadReadinessEvidence {
       evidence.push({ area: 'schreiben', day, first, kind: 'mock', max: levelAreaPoints.schreiben.max, points: Number(row.schreiben) })
     }
     if (row.sprechen !== null && row.sprechen !== undefined) evidence.push({ area: 'sprechen', day, first, kind: 'mock', max: levelAreaPoints.sprechen.max, points: Number(row.sprechen) })
+    else if (alone && alone.max > 0) evidence.push({ area: 'sprechen', day, first, kind: 'mock', ...alone })
     return evidence
   }
 

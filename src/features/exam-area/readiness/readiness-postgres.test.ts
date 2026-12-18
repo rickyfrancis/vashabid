@@ -128,8 +128,31 @@ describe.skipIf(!process.env.DATABASE_URL)('the evidence of readiness (real Post
     expect(ofArea(await of(learner).evidence(), 'sprechen')).toEqual([
       { area: 'sprechen', day: '2026-06-01', first: true, kind: 'speaking', max: 50, points: 24 },
       { area: 'sprechen', day: '2026-06-02', first: false, kind: 'speaking', max: 50, points: 24 },
-      { area: 'sprechen', day: '2026-06-05', first: true, kind: 'speaking', max: 50, points: 24 },
+      { area: 'sprechen', day: '2026-06-05', first: true, kind: 'mock', max: 50, points: 24 },
     ])
+  })
+
+  test('Sprechen of one mock counts once: the typed points first, else its parts done alone as one result', async () => {
+    const typed = await mock(learner, 1, '2026-06-01', { results: {}, sprechen: 70 })
+    await answer(learner, 1, '2026-06-01T11:00:00.000Z', typed)
+    await answer(learner, 2, '2026-06-01T11:10:00.000Z', typed)
+    const alone = await mock(learner, 1, '2026-06-03', { results: {} })
+    await answer(learner, 3, '2026-06-03T11:00:00.000Z', alone)
+    await answer(learner, 4, '2026-06-03T11:10:00.000Z', alone)
+    const evidence = await of(learner).evidence()
+    expect(ofArea(evidence, 'sprechen')).toEqual([
+      { area: 'sprechen', day: '2026-06-01', first: true, kind: 'mock', max: 100, points: 70 },
+      { area: 'sprechen', day: '2026-06-03', first: true, kind: 'mock', max: 100, points: 48 },
+    ])
+    // Three results are needed for Sprechen: one mock is one of them, however it was graded.
+    const { readiness } = await import('./readiness')
+    expect(readiness(evidence.slice(0, 4), { areas: ['sprechen'], today: '2026-06-02' })[0].now).toBeNull()
+  })
+
+  test('within a day the newest is the one that came last by the clock, whatever its kind', async () => {
+    await letter(learner, { when: '2026-06-01T12:00:00.000Z' })
+    await mock(learner, 1, '2026-06-01', { results: {}, schreiben: 3 })
+    expect(ofArea(await of(learner).evidence(), 'schreiben').map(({ kind }) => kind)).toEqual(['mock', 'letter'])
   })
 
   test('papers: Schreiben and Sprechen, a paper of the same name again as a repeat; Hören and Lesen together are not split', async () => {
@@ -147,6 +170,14 @@ describe.skipIf(!process.env.DATABASE_URL)('the evidence of readiness (real Post
       'schreiben 2026-06-04 true',
       'sprechen 2026-06-04 true',
     ])
+  })
+
+  test('a paper entered later for an earlier day is the first of its name, and the later one the repeat', async () => {
+    const paper = (day: string) =>
+      payload.create({ collection: 'exam-attempts', data: { day: `${day}T00:00:00.000Z`, kind: 'paper', learner: learner.id, name: 'Satz 1', schreiben: 10 }, overrideAccess: true })
+    await paper('2026-06-10')
+    await paper('2026-06-01')
+    expect(ofArea(await of(learner).evidence(), 'schreiben').map(({ day, first }) => `${day} ${first}`)).toEqual(['2026-06-01 true', '2026-06-10 false'])
   })
 
   test('mistakes: grammar topics of corrections and of wrong items, criteria below B1, and mistake cards by topic', async () => {
