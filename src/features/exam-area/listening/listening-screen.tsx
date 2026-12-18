@@ -27,7 +27,19 @@ const TICK_MS = 250
 
 const attemptUrl = (locale: string, id: number, what: 'answers' | 'audio') => `/${locale}/exam/practise/listening/attempt/${id}/${what}`
 /** This device has begun to play it, whether or not the server heard of it yet. */
-const playedKey = (id: number) => `vashabid:listening-played:${id}`
+const PLAYED_PREFIX = 'vashabid:listening-played:'
+const playedKey = (id: number) => `${PLAYED_PREFIX}${id}`
+/** Longer than any listening task under exam conditions lasts: a mark this old is of an attempt long over. */
+const PLAYED_MARK_KEPT_MS = 24 * 60 * 60 * 1000
+
+/** Marks of attempts long over, that the server never heard of because the page was not opened again. */
+function forgetOldPlayedMarks(now: number) {
+  for (const key of Object.keys(localStorage)) {
+    if (!key.startsWith(PLAYED_PREFIX)) continue
+    const at = Number(localStorage.getItem(key))
+    if (!Number.isFinite(at) || now - at > PLAYED_MARK_KEPT_MS) localStorage.removeItem(key)
+  }
+}
 
 /**
  * An attempt at a listening task (#146): the items with the recording, then what was right and why, with the transcript.
@@ -35,6 +47,7 @@ const playedKey = (id: number) => `vashabid:listening-played:${id}`
  */
 export function ListeningScreen(page: ListeningResult) {
   const t = useTranslations('ExamListening')
+  useEffect(() => forgetOldPlayedMarks(Date.now()), [])
   const [ended, setEnded] = useState<{ late: GivenAnswers; result: ListeningResult } | null>(null)
   const [sawItOpen] = useState(page.attempt.kind === 'open')
   const { attempt, nextTaskId } = ended?.result ?? page
@@ -104,7 +117,11 @@ function useExamPhase(attempt: Open): { onEnded: () => void; onPlay: () => void;
         method: 'POST',
       }).catch(() => null)
       if (over) return
-      if (reply && reply.kind !== 'signed-out' && reply.kind !== 'switched-off') return setTelling(false)
+      if (reply && reply.kind !== 'signed-out' && reply.kind !== 'switched-off') {
+        // The server has it now: the browser need not keep it.
+        localStorage.removeItem(playedKey(attempt.id))
+        return setTelling(false)
+      }
       timer = setTimeout(() => void tell(), RETRY_MS)
     }
     void tell()

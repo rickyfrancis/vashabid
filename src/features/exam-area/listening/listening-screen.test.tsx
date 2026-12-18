@@ -247,6 +247,35 @@ describe('under exam conditions (#146)', () => {
     expect(screen.queryByRole('button', { name: 'Play' })).toBeNull()
     expect(told).toContainEqual(expect.objectContaining({ played: true }))
   })
+
+  test('the mark that it was played leaves the browser as soon as the server has it', async () => {
+    show(underExam)
+    await loaded()
+    await act(async () => void (await vi.advanceTimersByTimeAsync(10_000)))
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      if (String(url).endsWith('/answers')) throw new TypeError('offline')
+      return server(String(url), init)
+    })
+    press('Play')
+    await settle()
+    expect(Object.keys(localStorage)).toEqual([`vashabid:listening-played:${underExam.id}`])
+
+    vi.mocked(fetch).mockImplementation((url, init) => server(String(url), init))
+    await act(async () => void (await vi.advanceTimersByTimeAsync(3_000)))
+    await settle()
+    expect(told).toContainEqual(expect.objectContaining({ played: true }))
+    expect(Object.keys(localStorage)).toEqual([])
+  })
+
+  test("a listening page clears the marks of attempts long over, and keeps another's that may not have reached the server", () => {
+    const day = 24 * 60 * 60 * 1000
+    localStorage.setItem('vashabid:listening-played:901', String(Date.now() - 2 * day))
+    localStorage.setItem('vashabid:listening-played:902', 'not a time')
+    localStorage.setItem('vashabid:listening-played:903', String(Date.now() - 60_000))
+    localStorage.setItem('vashabid:something-else', 'stays')
+    show(practice)
+    expect(Object.keys(localStorage).toSorted()).toEqual(['vashabid:listening-played:903', 'vashabid:something-else'])
+  })
 })
 
 describe('Hören 4 (#146)', () => {
