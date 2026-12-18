@@ -154,3 +154,20 @@ describe('the page Practise (#136)', () => {
     expect(link).not.toHaveAttribute('data-router-link')
   })
 })
+
+describe('mock exams on the page Practise (#151)', () => {
+  const at = (mock: null | number, locale: 'bn' | 'en' = 'en') =>
+    render(
+      <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
+        <PractisePageContent letters={[]} listening={noReading} mock={mock} reading={noReading} tasks={[]} />
+      </NextIntlClientProvider>,
+    )
+
+  test('lead to the list, or on with the one that is open', () => {
+    const { unmount } = at(null)
+    expect(screen.getByRole('link', { name: 'To the mock exams' })).toHaveAttribute('href', expect.stringMatching(/\/exam\/mock$/))
+    unmount()
+    at(5, 'bn')
+    expect(screen.getByRole('link', { name: 'মক পরীক্ষা চালিয়ে যান' })).toHaveAttribute('href', expect.stringMatching(/\/exam\/mock\/5$/))
+  })
+})
