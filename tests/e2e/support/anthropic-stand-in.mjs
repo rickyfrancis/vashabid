@@ -4,7 +4,8 @@
  * the fake provider is refused there (ADR 0009).
  *
  * It grades a letter by a few words in it, and names the grammar topic of each correction (#147); it grades a spoken
- * answer (#149) by its confirmed transcripts. It only knows what it is sent.
+ * answer (#149) by its confirmed transcripts. It reads the photos of a handwritten letter (#157) into the same letter each
+ * time, with a mistake kept and a word it could not read. It only knows what it is sent.
  */
 const real = globalThis.fetch
 
@@ -13,7 +14,12 @@ globalThis.fetch = async (input, init) => {
   if (!url.startsWith('https://api.anthropic.com')) return real(input, init)
 
   const request = JSON.parse(init.body)
-  const said = request.messages.flatMap(({ content }) => content).map(({ text }) => JSON.parse(text))
+  const blocks = request.messages.flatMap(({ content }) => content)
+  if (blocks.some(({ type }) => type === 'image')) {
+    await new Promise((resolve) => setTimeout(resolve, 1_500))
+    return stream(request.model, JSON.stringify({ readable: true, text: handwritten }))
+  }
+  const said = blocks.map(({ text }) => JSON.parse(text))
   const all = Object.assign({}, ...said)
   const { corrections, letter, topics } = all
   // Time enough to leave the page and come back.
@@ -26,6 +32,9 @@ globalThis.fetch = async (input, init) => {
   }
   return stream(request.model, JSON.stringify(grade(letter)))
 }
+
+const handwritten =
+  'Sehr geehrte Frau Lorenz,\n\nleider ich kann nächste Woche nicht kommen, weil ich bin [?]. Ich fehle eine Woche. Was kann ich zu Hause üben? Welches Material brauche ich?\n\nMit freundlichen Grüßen'
 
 function grade(letter) {
   const reason = { english: 'Most of the points are there.', german: 'Die meisten Punkte sind da.' }

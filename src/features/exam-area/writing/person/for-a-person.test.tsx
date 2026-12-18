@@ -53,7 +53,7 @@ const pass = () => act(async () => void (await vi.advanceTimersByTimeAsync(0)))
 const open = (name: string) => fireEvent.click(screen.getByText(name, { selector: 'summary' }))
 
 HTMLElement.prototype.scrollIntoView = () => {}
-const copied = vi.fn(async (_: string) => {})
+const copied = vi.fn<(text: string) => Promise<void>>(async () => {})
 beforeEach(() => {
   vi.useFakeTimers({ now: Date.UTC(2027, 0, 10, 10) })
   copied.mockClear()

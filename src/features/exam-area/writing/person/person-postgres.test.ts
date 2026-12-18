@@ -1,6 +1,6 @@
 // @vitest-environment node
 import type { Payload } from 'payload'
-import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 
 import { createAccount, type TestAccount } from '@/features/account/test-support/accounts'
 import { FakeProvider } from '@/lib/ai/fake/adapter'

@@ -1,0 +1,80 @@
+# Issue 157 Implementation Log: handwritten letters, and a letter for a person
+
+## What was achieved
+
+- **"Write by hand"** on the first version of a letter that is being written. The page then asks for up to three photos
+  of the pages, from the camera or from a file, and shows them as "Page 1 of your letter" and so on; a photo can be
+  removed while the letter is written. JPEG and PNG are taken (an iPhone converts HEIC to JPEG for a web page); a photo
+  in HEIC that comes anyway is refused in plain words, as is anything that is not a photo or is over 10 MB.
+- **The reading.** With the AI feature and consent, "Read my letter" asks the AI once, in the background, to write down
+  what is on the photos: every mistake kept, nothing corrected, `[?]` for a word it cannot read. The page never waits:
+  it says the letter is being read and looks again every few seconds, and the learner may leave and come back. The text
+  goes into the letter only while the letter is empty; otherwise it is shown beside it to copy. The learner corrects it
+  beside the photos, told that the reading may be wrong and that their correction counts, and hands it in like a typed
+  letter, with the same letter keeper (revisions, the browser's backup, the choice between two windows). A reading that
+  failed says why and can be asked again, or the learner types the letter.
+- **Without AI** the learner types the letter from the photos, which stay beside the editor.
+- **The photos are private**: only their learner gets them, through a checked route, never from the media library.
+  They are deleted at the hand-in, or after 7 days. The account download has them (as data addresses) and what was read;
+  deleting the account deletes them.
+- **"Give it to a person"** on a handed-in letter: a page to print (its own HTML page with print styles) or text to
+  copy, with the task, the letter and an empty rating table of the four official criteria and their levels. The AI's
+  grade is on it only if the learner ticks it; their name only if they write it in.
+- **"Enter a person's points"**: 0 to 5 for each criterion, a note each if they like, and whether a teacher, an examiner
+  or somebody else rated it, never a name. They are shown beside the AI's grade with the difference for each criterion,
+  and they count as the letter's points where they exist: in the list of letter tasks ("from a person") and on Results,
+  which now lists the latest points of each letter task and says which are an AI's practice estimate.
+- **For admins**, `/api/exam-submissions/ratings.csv`: the letters a person gave points, with both points and the
+  differences, without the learners. `pnpm exam:calibrate` takes that file in place of a folder of rated texts.
+- **The privacy policy** says that the photos go to Anthropic only to be read into text, how long they are kept, and
+  that a person's points with their notes and role are kept.
+
+## How it was implemented
+
+See "Handwritten letter", "Sheet for a person" and "A person's points" in the glossary. In short:
+
+- **Two collections**: `exam-handwritings` (one per letter: its state, what the AI read, whether it went into the letter,
+  why it failed, when the photos went) and `exam-letter-photos` (learner, place, size, a key of the browser's take, the
+  file's name). The files are in `MEDIA_DIR/letter-photos` (`VoiceSampleFiles`, as recordings are), outside the public
+  media library; only the server reads and writes them.
+- **A photo comes as bytes** (`application/octet-stream`) with the letter, its size and a key of the take; the same take
+  twice is one photo. The route checks the exam feature, the size, one photo at a time per account and 30 an hour. Then
+  sharp makes a JPEG of it: turned upright, at most 2,576 pixels on the long side (the most Claude reads at full
+  resolution), on white, without its metadata. HEIC is told apart from other files by its `ftyp` brand.
+- **The reading is a desk of the grading runner** (`readingDesk`, purpose `handwriting`), so it gets the lease, the
+  taking back of an interrupted request, the AI limits and the booking of costs (`exam_handwritings:<id>`) of grading.
+  The runner learned to look up the purpose of its desk. The photos are sent with their page numbers, images first;
+  the task is not sent, so that the AI has nothing to correct towards. The answer is `{ readable, text }`; the text goes
+  into an empty letter in the same statement that stores it, with a new revision, so an open page sees the change as
+  any other window's.
+- **Handwritten letters have no clock**, even under exam conditions: the time was spent on paper.
+- **A person's points are a JSON field on the letter** (`personPoints`): points, notes, role and when. The server takes
+  only whole points 0 to 5 for all four criteria, a known role, notes of at most 300 characters and nothing else, for a
+  handed-in letter of the learner's own. Entering them again replaces them.
+- **The sheet** is a route that answers a whole HTML page, with no script, every learner text escaped. The copy as text
+  is made in the browser by `sheetText`, beside `sheetHtml`.
+- **The CSV** is an endpoint of `exam-submissions` for admins only. Written text that begins like a formula is
+  prefixed with `'`, so a spreadsheet does not run it.
+
+## Tests added
+
+- `handwriting-postgres`: photos taken up to three, resized, without metadata, the same take once, seen by nobody else;
+  HEIC, a non-photo and a too large file refused; photos only for a letter written by hand and only while it is written;
+  removed; gone at the hand-in and after 7 days, with stray files; in the download; gone with the account (by the
+  learner and by an admin). The reading with a fake AI: one request with the photos and the instructions, booked as
+  `handwriting`; into an empty letter only; corrected and handed in, graded without photos; unreadable; not without AI,
+  consent or photos, with the reason; asked again only by the learner.
+- `routes.test.ts` (photos): one at a time, the limits, the answers, `private, no-store`.
+- `handwriting-screen.test.tsx`: write by hand, the camera and the file, a refused HEIC, three at most and remove, the
+  reading with its progress and the correction beside the photos, consent first, without AI, a failed reading, Bangla.
+- `person-postgres`: points entered and shown beside the grade with the differences; counted where they exist; entered
+  again; refused for a draft, another's letter, wrong points, an unknown role, a long note, a name; the sheet only for
+  the learner's handed-in letter; the CSV with both points and no learner, for admins only.
+- `sheet.test.ts`, `sheet-route.test.ts`: the task, the letter, the four criteria with their levels, escaped text, the
+  grade and the name only when chosen, Bangla, nobody else's.
+- `for-a-person.test.tsx`: the print link with the choices, the copy, entering points without a name, the differences,
+  Bangla.
+- `results-page-content.test.tsx`, `practise-page-content.test.tsx`: a person's points count and are named.
+- `calibrate.test.ts`: the admin's export calibrates as a folder does.
+- `exam-writing.spec.ts` at 360 px with the stand-in for Anthropic: a photo, the reading, the correction, the hand-in,
+  the photo gone; the sheet with the grade; a person's points with the difference; Results.

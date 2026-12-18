@@ -586,6 +586,25 @@ _Avoid_: mistake (a grammar mistake is Wörter's), error, fix
 The example answer of a letter task. A learner sees it once they have written themselves.
 _Avoid_: solution, sample
 
+**Handwritten letter**:
+A letter's first version written on paper. Up to three **photos** of its pages stay private on our server until it is handed
+in, 7 days at most. With AI the photos are **read**: the AI writes down what is on them, mistakes kept and `[?]` for a word it
+cannot read, into the letter while it is empty. The learner corrects that text beside the photos, and only the corrected text
+is graded. Without AI the learner types it from the photos.
+_Avoid_: OCR, scan, transcript (of a recording), upload
+
+**Sheet for a person**:
+A handed-in letter with its task and an empty rating table of the four **criteria** and their levels, as a page to print or
+text to copy, for a teacher or an examiner. The AI's grade is on it only if the learner ticks it, and a name only if they add
+one.
+_Avoid_: PDF, export, rating sheet (a review card's rating is something else)
+
+**A person's points**:
+The points a teacher, an examiner or somebody else gave a handed-in letter: 0 to 5 for each criterion, a note if they like,
+their role and never their name. They are shown beside the grade with the difference for each criterion, and they count as
+the letter's points where they exist; the grade stays a **practice estimate**. They also go into the **calibration**.
+_Avoid_: rating (of a review card), human grade, score
+
 **Spoken answer**:
 What a learner says, alone, to an exam task of *Sprechen* Teil 1 or 2: one **recording** for each question, asked one at a
 time, then feedback once every transcript is confirmed. Answering the task anew begins another round.
@@ -613,7 +632,8 @@ and three **better sentences** to say again, which are not graded again. Pronunc
 _Avoid_: score, rating
 
 **Calibration**:
-Comparing the AI's grades with letters whose ratings are known, several times over. Those letters are private.
+Comparing the AI's grades with letters whose ratings are known, several times over: published samples, or letters with **a
+person's points** that an admin exported. Those letters are private.
 _Avoid_: evaluation, benchmark
 
 **Right at first try**:

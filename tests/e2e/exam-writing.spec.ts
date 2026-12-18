@@ -1,6 +1,7 @@
 import path from 'node:path'
 
 import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test'
+import sharp from 'sharp'
 
 import { hasBuild, startApp } from './support/app-server'
 
@@ -188,6 +189,69 @@ test.describe('with AI', () => {
     }
     expect(sawMistake).toBe(true)
     await expect(page.getByText('Session complete')).toBeVisible()
+    await context.close()
+  })
+
+  test('a letter written by hand: a photo, the text the AI read, corrected and handed in; then a sheet for a person and their points (#157)', async ({ browser }) => {
+    test.setTimeout(120_000)
+    const { context, page } = await writer(browser)
+    await page.getByRole('button', { name: 'Write by hand' }).click()
+    await expect(page.getByRole('heading', { name: 'Your letter on paper' })).toBeFocused()
+    await expect(page.getByLabel('Take a photo')).toHaveAttribute('capture', 'environment')
+    await fitsTheScreen(page)
+    await shot(page, 'by-hand')
+
+    const photo = await sharp({ create: { background: '#f4f1e8', channels: 3, height: 1600, width: 1200 } }).jpeg().toBuffer()
+    await page.getByLabel('Choose a photo').setInputFiles({ buffer: photo, mimeType: 'image/jpeg', name: 'page-1.jpg' })
+    const page1 = page.getByRole('img', { name: 'Page 1 of your letter' })
+    await expect(page1).toBeVisible()
+    const photoAddress = await page1.getAttribute('src')
+    expect((await page.request.get(photoAddress!)).headers()['content-type']).toBe('image/jpeg')
+
+    await page.getByRole('button', { name: 'Read my letter' }).click()
+    await page.getByRole('button', { name: 'Yes, have it graded by AI' }).click()
+    await expect(page.getByRole('heading', { name: 'Your letter is being read' })).toBeVisible()
+    await expect(letter(page)).toHaveValue(/weil ich bin \[\?\]\./, { timeout: 20_000 })
+    await expect(page.getByRole('region', { name: 'Check the text that was read' })).toContainText('Your correction counts')
+    await expect(page1).toBeVisible()
+    await fitsTheScreen(page)
+    await shot(page, 'by-hand-read')
+
+    // The reading kept the mistake; the learner fills in the word it could not read.
+    await letter(page).fill((await letter(page).inputValue()).replace('[?]', 'krank'))
+    await expect(page.getByText('Saved.')).toBeVisible()
+    await page.getByRole('button', { name: 'Hand in' }).click()
+    await expect(page.getByText('8 of 20 points', { exact: true })).toBeVisible({ timeout: 20_000 })
+    // Its photos went at the hand-in.
+    expect((await page.request.get(photoAddress!)).status()).toBe(404)
+
+    await page.getByText('Give it to a person', { exact: true }).click()
+    await page.getByRole('checkbox', { name: "Add the AI's grade" }).check()
+    const [sheet] = await Promise.all([context.waitForEvent('page'), page.getByRole('link', { name: 'Open the page to print' }).click()])
+    await expect(sheet.getByRole('heading', { name: 'A letter to rate', level: 1 })).toBeVisible()
+    await expect(sheet.getByText(/weil ich bin krank\./)).toBeVisible()
+    for (const criterion of ['Aufgabenbewältigung', 'Kommunikative Gestaltung', 'Korrektheit', 'Wortschatz']) await expect(sheet.getByText(criterion)).toBeVisible()
+    await expect(sheet.getByRole('heading', { name: /^The AI's grade: a practice estimate/ })).toBeVisible()
+    await expect(sheet.getByText(/Written by/)).toHaveCount(0)
+    await sheet.screenshot({ fullPage: true, path: 'test-results/writing-sheet.png' })
+    await sheet.close()
+
+    await page.getByText("Enter a person's points", { exact: true }).click()
+    for (const [criterion, points] of [['The task', '2'], ['Does it work', '2'], ['Grammar and spelling', '1'], ['Words', '2']]) {
+      await page.getByRole('combobox', { name: new RegExp(`^Points for ${criterion}`) }).selectOption(points)
+    }
+    await page.getByRole('textbox', { name: /^Note on Grammar and spelling/ }).fill('Wortstellung nach weil')
+    await page.getByRole('radio', { name: 'Teacher' }).check()
+    await page.getByRole('button', { name: 'Save the points' }).click()
+    const rated = page.getByRole('region', { name: "A person's points" })
+    await expect(rated).toContainText('7 of 20 points')
+    await expect(rated).toContainText('Wortstellung nach weil')
+    await expect(rated.getByRole('row').nth(3)).toContainText('-1')
+    await fitsTheScreen(page)
+    await shot(page, 'person-points')
+
+    await page.goto('/en/exam/results')
+    await expect(page.getByRole('region', { name: 'Your letters (Schreiben)' })).toContainText("7 of 20A person's points")
     await context.close()
   })
 
