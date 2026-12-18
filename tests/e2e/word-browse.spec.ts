@@ -162,15 +162,18 @@ test('support switching falls back to English where no Bangla is published', asy
   const card = page.getByTestId('browse-word-sein')
   await expect(card).toContainText('be')
 
-  await page
-    .getByRole('group', { name: 'Learning support' })
-    .getByText('English + বাংলা', { exact: true })
-    .click()
-
+  // The page is there before React has taken it over, and a click then may change nothing: click until it has.
+  await expect(async () => {
+    await page
+      .getByRole('group', { name: 'Learning support' })
+      .getByText('English + বাংলা', { exact: true })
+      .click()
+    await expect(card.getByRole('note')).toHaveText(
+      'Bangla is still under review, so English is shown for now.',
+      { timeout: 2_000 },
+    )
+  }).toPass({ timeout: 15_000 })
   await expect(card).toContainText('be')
-  await expect(card.getByRole('note')).toHaveText(
-    'Bangla is still under review, so English is shown for now.',
-  )
 })
 
 test('browse layout remains usable on mobile and in dark mode', async ({
