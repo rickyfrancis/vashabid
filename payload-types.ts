@@ -102,6 +102,7 @@ export interface Config {
     'exam-tasks': ExamTask;
     'exam-forms': ExamForm;
     'exam-audio': ExamAudio;
+    'exam-dictations': ExamDictation;
     feedback: Feedback;
     'import-runs': ImportRun;
     'import-conflicts': ImportConflict;
@@ -152,6 +153,7 @@ export interface Config {
     'exam-tasks': ExamTasksSelect<false> | ExamTasksSelect<true>;
     'exam-forms': ExamFormsSelect<false> | ExamFormsSelect<true>;
     'exam-audio': ExamAudioSelect<false> | ExamAudioSelect<true>;
+    'exam-dictations': ExamDictationsSelect<false> | ExamDictationsSelect<true>;
     feedback: FeedbackSelect<false> | FeedbackSelect<true>;
     'import-runs': ImportRunsSelect<false> | ImportRunsSelect<true>;
     'import-conflicts': ImportConflictsSelect<false> | ImportConflictsSelect<true>;
@@ -3621,6 +3623,28 @@ export interface ExamAudio {
   createdAt: string;
 }
 /**
+ * Sentences of listening tasks that learners wrote down as dictation. Written by the server.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-dictations".
+ */
+export interface ExamDictation {
+  id: number;
+  /**
+   * The learner this belongs to. Set from the request.
+   */
+  learner: number | User;
+  task: number | ExamTask;
+  /**
+   * The sentence of the task, from 0.
+   */
+  sentence: number;
+  given?: string | null;
+  isRight?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Learner-reported problems with published content. Submissions arrive as New; triage them and record what happened in the moderation notes.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -4279,6 +4303,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'exam-audio';
         value: number | ExamAudio;
+      } | null)
+    | ({
+        relationTo: 'exam-dictations';
+        value: number | ExamDictation;
       } | null)
     | ({
         relationTo: 'feedback';
@@ -5839,6 +5867,19 @@ export interface ExamAudioSelect<T extends boolean = true> {
         seconds?: T;
         id?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-dictations_select".
+ */
+export interface ExamDictationsSelect<T extends boolean = true> {
+  learner?: T;
+  task?: T;
+  sentence?: T;
+  given?: T;
+  isRight?: T;
   updatedAt?: T;
   createdAt?: T;
 }

@@ -141,6 +141,7 @@ export async function fillAccount(payload: Payload, { email, id }: TestAccount, 
     ...own, answeredAt: { 0: 1, 1: 2 }, answers: { 0: 'a', 1: 'x' }, asked: [0, 1], attemptNumber: 1, day: '2026-12-02T00:00:00.000Z', finishedAt: AT, kind: 'items',
     mode: 'exam', part: 'lesen-2', results: { 0: true, 1: false }, startedAt: AT, task: content.examTask,
   })
+  await make(payload, 'exam-dictations', { ...own, given: `Diktat von ${email}`, isRight: false, sentence: 1, task: content.examTask })
 
   const judged = { level: 'A2', quotes: ['Brief'], reason: { english: 'Short.', german: 'Kurz.' } }
   await make(payload, 'exam-submissions', {
