@@ -53,11 +53,14 @@ const rules: Record<PlanKind, (basis: DayBasis) => { href: null | string; least:
 /** The fewest minutes worth giving to anything, where there is no time for its usual ones. */
 const SHORTEST = 5
 
-/** In which order a day gives its time away: reviews wait for nobody, the rest takes turns from day to day. */
+/** What every day has, before the rest takes turns: reviews wait for nobody, and speaking is never left out (#149). */
+const everyDay: readonly PlanKind[] = ['review', 'speaking']
+
+/** In which order a day gives its time away: what every day has, then the rest takes turns from day to day. */
 function turnsOn(day: Day): PlanKind[] {
-  const others = planKinds.filter((kind) => kind !== 'review')
+  const others = planKinds.filter((kind) => !everyDay.includes(kind))
   const turn = dayNumber(day) % others.length
-  return ['review', ...others.slice(turn), ...others.slice(0, turn)]
+  return [...everyDay, ...others.slice(turn), ...others.slice(0, turn)]
 }
 
 interface PlannedDay {
@@ -72,15 +75,15 @@ interface PlannedDay {
 }
 
 /**
- * The plan for a day, from nothing but what is passed in. Reviews come first; the rest takes turns, so with little time
- * everything has its day: whatever has the turn makes do with the time there is. First each gets its fewest minutes while
+ * The plan for a day, from nothing but what is passed in. Reviews come first, then speaking, which is there every day;
+ * the rest takes turns, so with little time everything has its day: whatever has the turn makes do with the time there is. First each gets its fewest minutes while
  * they fit, then the time that is left is handed out in the same order. Earlier days play no part: nothing piles up.
  */
 export function planDay({ basis, day, held = [], minutes, shortDay, shown = [] }: PlannedDay): PlanEntry[] {
   const time = shortDay ? Math.floor(minutes / 2) : minutes
   const turns = turnsOn(day)
   const order = [...new Set([...shown, ...turns])].filter((kind) => rules[kind](basis).href !== null)
-  const first = order.find((kind) => kind !== 'review')
+  const first = order.find((kind) => !everyDay.includes(kind))
 
   /** `squeezed` are in the plan in any case, if need be with a share of the time. */
   const choose = (kinds: readonly PlanKind[], squeezed: readonly PlanKind[]) => {
@@ -89,7 +92,9 @@ export function planDay({ basis, day, held = [], minutes, shortDay, shown = [] }
     const chosen: (PlanEntry & { most: number })[] = []
     for (const kind of kinds) {
       const { href, least, most } = rules[kind](basis)
-      let needed = kind === first ? Math.min(least, Math.max(SHORTEST, free)) : least
+      // Speaking leaves half of the time there is to whatever has the turn.
+      let needed =
+        kind === first ? Math.min(least, Math.max(SHORTEST, free)) : kind === 'speaking' ? Math.min(least, Math.max(SHORTEST, Math.floor(free / 2))) : least
       if (squeezed.includes(kind)) needed = Math.max(1, Math.min(least, SHORTEST, Math.floor(free / toSqueeze--)))
       else if (needed > free) continue
       chosen.push({ href: href!, kind, minutes: needed, most })

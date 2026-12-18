@@ -54,6 +54,21 @@ describe('the plan for a day (#136)', () => {
     }
   })
 
+  test('speaking is never left out while there is a task, from 10 minutes on (#149)', () => {
+    for (let date = 1; date <= 28; date += 1) {
+      for (const minutes of [10, 15, 20, 30, 45, 60, 120]) {
+        for (const shortDay of [false, true]) {
+          if (shortDay && minutes < 20) continue
+          const kinds = planDay({ basis: everything, day: `2026-02-${String(date).padStart(2, '0')}`, minutes, shortDay }).map(({ kind }) => kind)
+          expect(kinds).toContain('speaking')
+        }
+      }
+    }
+    // Five minutes are the reviews' alone, and without reviews speaking's.
+    expect(planDay({ basis: everything, day, minutes: 10, shortDay: true }).map(({ kind }) => kind)).toEqual(['review'])
+    expect(planDay({ basis: { ...everything, cards: 0 }, day, minutes: 10, shortDay: true })).toMatchObject([{ kind: 'speaking', minutes: 5 }])
+  })
+
   test('a short day has half the time', () => {
     const basis = { ...everything, cards: 400 }
     expect(sum(planDay({ basis, day, minutes: 60, shortDay: false }))).toBe(60)
@@ -72,17 +87,13 @@ describe('the plan for a day (#136)', () => {
     expect(new Set(plans.flat())).toEqual(new Set(['review', 'grammar', 'lesen', 'speaking', 'writing', 'shadowing', 'reading']))
   })
 
-  test('with the shortest day each thing still gets its turn, with less than its usual minutes', () => {
+  test('with little time each thing still gets its turn, with less than its usual minutes; the shortest day is the reviews\' and speaking\'s', () => {
     const days = ['2026-06-01', '2026-06-02', '2026-06-03', '2026-06-04', '2026-06-05', '2026-06-06']
-    const turns = days.map((date) => planDay({ basis: everything, day: date, minutes: 10, shortDay: false }))
-    expect(turns.map((plan) => plan.map(({ kind, minutes }) => [kind, minutes]))).toEqual(
-      expect.arrayContaining([
-        [['review', 5], ['grammar', 5]],
-        [['review', 5], ['speaking', 5]],
-      ]),
-    )
-    // Without reviews a short day of 5 minutes belongs to whatever has its turn.
-    for (const date of days) expect(planDay({ basis: { ...everything, cards: 0 }, day: date, minutes: 10, shortDay: true })).toMatchObject([{ minutes: 5 }])
+    for (const date of days) {
+      expect(planDay({ basis: everything, day: date, minutes: 10, shortDay: false }).map(({ kind, minutes }) => [kind, minutes])).toEqual([['review', 5], ['speaking', 5]])
+    }
+    const turns = days.map((date) => planDay({ basis: everything, day: date, minutes: 20, shortDay: false }).map(({ kind, minutes }) => [kind, minutes]))
+    expect(turns).toEqual(expect.arrayContaining([[['review', 5], ['grammar', 8], ['speaking', 7]]]))
   })
 
   test('the turn goes to the next thing when there is nothing of the one that has it', () => {
