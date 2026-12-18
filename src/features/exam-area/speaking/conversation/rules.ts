@@ -1,4 +1,7 @@
-/** About 6 minutes, as in the exam: a turn sent after them is kept, and the partner answers no more. */
+/**
+ * About 6 minutes, as in the exam. Then the conversation ends the next time anything touches it (the page at 0:00 too),
+ * and the partner answers no more; a turn sent before anything did is kept.
+ */
 export const CONVERSATION_SECONDS = 6 * 60
 /** The requests for the partner's turns of one conversation at most, each one asked again included. */
 export const MAX_PARTNER_TURNS = 20

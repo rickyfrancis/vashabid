@@ -29,6 +29,9 @@ import { ConversationRepository, partnerRequestsOf, type StoredTurn, type TurnRu
 import { lastingPartnerFailures } from './states'
 import type { BeginResult, ConversationState, ConversationView, PartnerOffer, SendResult, TurnView } from './types'
 
+/** How far ahead of the server's clock the page's 0:00 may come: it counts down from whole seconds, and asks over the net. */
+const CLOCK_SLACK_SECONDS = 2
+
 const rules: TurnRules = { maxAsksAgain: MAX_ASKS_AGAIN, maxPartnerTurns: MAX_PARTNER_TURNS, seconds: CONVERSATION_SECONDS }
 
 type Speaker = Pick<SessionUser, 'accountStatus' | 'features' | 'id'>
@@ -126,7 +129,8 @@ export class ConversationService {
 
   private async finish(answer: number): Promise<void> {
     const [first] = await this.turns.turns(answer)
-    const isOver = first !== undefined && Date.now() - first.createdAt.getTime() >= CONVERSATION_SECONDS * 1_000
+    // The page counts down to 0:00 a moment ahead of this clock: an end that close is the clock's (fix 2, N1).
+    const isOver = first !== undefined && Date.now() - first.createdAt.getTime() >= (CONVERSATION_SECONDS - CLOCK_SLACK_SECONDS) * 1_000
     await this.remove(await this.turns.finish(answer, isOver ? 'time' : 'learner'))
   }
 
@@ -186,7 +190,8 @@ export class ConversationService {
     const [turns, end, recordings] = await Promise.all([this.turns.turns(answer.id), this.turns.end(answer.id), this.answers.recordings(answer.id)])
     const next = recordings.find(({ confirmedAt, index, kind }) => kind === 'turn' && index === turns.length && !confirmedAt)
     const first = turns[0]?.createdAt.getTime()
-    const secondsLeft = first === undefined ? null : Math.max(0, Math.round(CONVERSATION_SECONDS - (Date.now() - first) / 1_000))
+    // Rounded up, so that the page's 0:00 never comes more than a moment early (fix 2, N1).
+    const secondsLeft = first === undefined ? null : Math.max(0, Math.ceil(CONVERSATION_SECONDS - (Date.now() - first) / 1_000))
     const requestsLeft = Math.max(0, MAX_PARTNER_TURNS - partnerRequestsOf(turns))
     const goesOn = answer.state === 'draft' && !end.endedAt && secondsLeft !== 0 && requestsLeft > 0
     return {

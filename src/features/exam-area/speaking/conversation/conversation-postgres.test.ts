@@ -592,6 +592,19 @@ describe.skipIf(!process.env.DATABASE_URL)('a conversation with the AI partner (
       expect(await say(service, id, 2, 'Gut, dann am Samstag.')).toEqual({ kind: 'closed' })
     })
 
+    test('the seconds left are rounded up, and an end within 2 seconds of the 6 minutes is the clock’s (fix 2, N1)', async () => {
+      const service = serviceOf(learner)
+      const { id } = await begun(service)
+      await say(service, id, 0, 'Wollen wir an den See fahren?')
+      await partner().work()
+      await run(sql`UPDATE "exam_conversation_turns" SET "created_at" = now() - interval '350.7 seconds' WHERE "answer_id" = ${id} AND "index" = 0`)
+      expect((await conversationOf(service)).secondsLeft).toBe(10)
+      // The page counted down to 0:00, a moment before the server's clock.
+      await run(sql`UPDATE "exam_conversation_turns" SET "created_at" = now() - interval '358.5 seconds' WHERE "answer_id" = ${id} AND "index" = 0`)
+      await service.end(id)
+      expect(await conversationOf(service)).toMatchObject({ ending: 'time' })
+    })
+
     test('a partner’s turn that waits past the 6 minutes is neither answered nor paid: the conversation ends (fix 1, 5)', async () => {
       const service = serviceOf(learner)
       const { id } = await begun(service)

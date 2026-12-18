@@ -258,6 +258,17 @@ describe('the conversation with the AI partner', () => {
     expect(await screen.findByRole('button', { name: 'Get feedback' })).toBeInTheDocument()
   })
 
+  test('a turn half typed when the 6 minutes are over stays to be read, with why it was not sent (fix 2, N3)', async () => {
+    const turns = [turn(0, 'learner', 'Hallo!'), turn(1, 'partner', 'Hallo!')]
+    requests.endConversation.mockResolvedValue({ view: view({ conversation: conversation({ ending: 'time', secondsLeft: 0, turns }) }) })
+    open(view({ conversation: conversation({ secondsLeft: 2, turns }) }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Your turn' }), { target: { value: 'Und wir fahren mit dem' } })
+    await pass(3_000)
+    expect(await screen.findByRole('alert')).toHaveTextContent('This conversation is over. Your text was not sent.')
+    expect(screen.getByText('Und wir fahren mit dem')).toHaveAttribute('lang', 'de')
+    expect(screen.queryByRole('textbox', { name: 'Your turn' })).toBeNull()
+  })
+
   test('ends with a clear end, then offers feedback', async () => {
     requests.handInConversation.mockResolvedValue({ kind: 'handed-in', view: view({ conversation: conversation({ ending: 'settled', state: 'waiting', turns: [] }) }) })
     open(view({ conversation: conversation({ ending: 'settled', turns: [turn(0, 'learner', 'Samstag, See, Zug.'), turn(1, 'partner', 'Gut, alles klar.')] }) }))

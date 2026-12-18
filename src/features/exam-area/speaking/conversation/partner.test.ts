@@ -49,9 +49,13 @@ describe('the partner’s turn', () => {
     const long = readPartnerTurn('Das ist ein Satz. '.repeat(60))!
     expect(long.text.length).toBeLessThanOrEqual(600)
     expect(long.text).toMatch(/Satz\.$/)
-    const words = readPartnerTurn('Wort '.repeat(200))!
+    // A word goes over the 600th character: the cut comes before it (fix 2, N2).
+    const words = readPartnerTurn('Wörter '.repeat(120))!
     expect(words.text.length).toBeLessThanOrEqual(600)
-    expect(words.text).toMatch(/Wort…$/)
+    expect(words.text).toMatch(/ Wörter…$/)
+    // One long word: cut at the limit.
+    const word = readPartnerTurn('a'.repeat(700))!
+    expect(word.text).toBe(`${'a'.repeat(599)}…`)
   })
 })
 

@@ -73,7 +73,9 @@ function shortened(text: string): string {
   const room = text.slice(0, MAX_PARTNER_TEXT)
   const sentence = Math.max(...['. ', '! ', '? '].map((end) => room.lastIndexOf(end)))
   if (sentence > 0) return room.slice(0, sentence + 1)
-  return `${room.slice(0, Math.max(room.lastIndexOf(' '), MAX_PARTNER_TEXT - 1)).trimEnd()}…`
+  // Before the word that goes over the limit, or at the limit when it is all one word (fix 2, N2).
+  const space = room.lastIndexOf(' ')
+  return `${room.slice(0, space > 0 ? space : MAX_PARTNER_TEXT - 1).trimEnd()}…`
 }
 
 /**

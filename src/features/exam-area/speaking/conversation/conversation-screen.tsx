@@ -202,14 +202,17 @@ function Conversation({ account, canTranscribe, conversation, createRecorder, on
     setDraft(recording?.text ?? '')
   }
 
-  // The 6 minutes are over: the page ends it, once (fix 1, 5).
+  // The 6 minutes are over: the page ends it, once (fix 1, 5). A turn half typed stays to be read (fix 2, N3).
   const isOver = left === 0 && !conversation.ending
   const endedByClock = useRef(false)
   useEffect(() => {
     if (!isOver || endedByClock.current) return
     endedByClock.current = true
-    void endConversation(account, task, conversation.id).then(onView, () => {})
-  }, [account, conversation.id, isOver, onView, task])
+    void endConversation(account, task, conversation.id).then((next) => {
+      if (draft.trim() !== '') setUnsent({ kind: 'closed', text: draft })
+      onView(next)
+    }, () => {})
+  }, [account, conversation.id, draft, isOver, onView, task])
 
   async function getFeedback() {
     setHandIn('busy')
