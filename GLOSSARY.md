@@ -594,7 +594,8 @@ _Avoid_: attempt (of a reading task), submission, voice sample
 **AI partner**:
 An AI that plays the other candidate of *Sprechen* Teil 3 with a learner who practises alone (#155): one or two sentences a
 turn, in simple German; it disagrees politely and asks back, never does the learner's part and never corrects them. It
-gets the turns as text, never their sound. Without AI, or without the learner's agreement, there is only partner mode: two people at one device (#136).
+gets the turns as text, never their sound. Without AI, or without the learner's agreement, there is only partner mode:
+two people at one device (#136).
 _Avoid_: chatbot, tutor, examiner (the examiner only opens the task)
 
 **Conversation** (with the AI partner):
