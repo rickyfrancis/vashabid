@@ -152,6 +152,23 @@ describe('the transcript', () => {
     await waitFor(() => expect(screen.getByText('Ich heiße Ada.')).toBeInTheDocument())
   })
 
+  test('a save whose answer got lost is sent again as the same save, so it is not taken for another window (fix 1)', async () => {
+    requests.correctTranscript.mockRejectedValueOnce(new Error('lost')).mockResolvedValueOnce({ kind: 'saved' }).mockResolvedValueOnce({ kind: 'saved' })
+    requests.readPractice.mockResolvedValue(withTranscript())
+    open(withTranscript())
+    fireEvent.change(screen.getByRole('textbox', { name: 'What you said' }), { target: { value: 'Ich heiße Ada!' } })
+    click('This is what I said')
+    await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument())
+    click('This is what I said')
+    await waitFor(() => expect(requests.correctTranscript).toHaveBeenCalledTimes(2))
+    const [first, again] = requests.correctTranscript.mock.calls.map(([, sent]) => sent)
+    expect(again).toEqual(first)
+    // Once it is saved, the next save is a new one.
+    click('This is what I said')
+    await waitFor(() => expect(requests.correctTranscript).toHaveBeenCalledTimes(3))
+    expect(requests.correctTranscript.mock.calls[2][1].revision).not.toBe(first.revision)
+  })
+
   test('changed in another window meanwhile: both texts are shown, and nothing is overwritten without asking', async () => {
     requests.correctTranscript.mockResolvedValueOnce({ kind: 'other-copy', revision: 'r-2', text: 'Ich heiße Ada Lovelace.' }).mockResolvedValueOnce({ kind: 'saved' })
     requests.readPractice.mockResolvedValue(withTranscript({ confirmed: true, text: 'Ich heiße Ada!' }))

@@ -1,7 +1,7 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui'
 import { problemOf, RequestProblem, type Problem } from '../../writing/request-problem'
@@ -23,11 +23,19 @@ export function TranscriptEditor({ account, onSaved, recording }: { account: num
   const [base, setBase] = useState(recording.revision)
   const [other, setOther] = useState<null | { revision: null | string; text: string }>(null)
   const [state, setState] = useState<'busy' | 'closed' | 'idle' | 'not-taken' | Problem>('idle')
+  /**
+   * The revision of a save whose answer is still out: sent again with it, a save that arrived without its answer is
+   * recognised by the server, and not taken for another window's (fix 1). Changed text keeps it too: whichever text the
+   * server has, it is this window's.
+   */
+  const pending = useRef<null | string>(null)
 
   async function save(from = base) {
     setState('busy')
+    pending.current ??= newRevision()
     try {
-      const result = await correctTranscript(account, { base: from, recording: recording.id, revision: newRevision(), text })
+      const result = await correctTranscript(account, { base: from, recording: recording.id, revision: pending.current, text })
+      pending.current = null
       if (result.kind === 'other-copy') {
         setOther({ revision: result.revision, text: result.text })
         setBase(result.revision)
