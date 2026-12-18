@@ -35,7 +35,10 @@ const folded = (word: string) => word.toLowerCase().replaceAll('ß', 'ss')
  * both are read as they are said. A name has to be spelled exactly; any other word may differ in case and in ß or ss,
  * which the learner is shown as a hint. The sentence is right when no word is wrong, missing or added.
  */
-export function checkDictation(sentence: string, given: string): CheckedDictation {
+export function checkDictation(sentenceAsStored: string, givenAsSent: string): CheckedDictation {
+  // `ü` may come as one code point or as `u` and a mark: the same letter.
+  const sentence = sentenceAsStored.normalize('NFC')
+  const given = givenAsSent.normalize('NFC')
   const said = saidWords(sentence)
   const cased = writtenWords(sentence)
   const expected = said.map((word, index) => ({ ...word, written: cased.length === said.length ? cased[index] : word.word }))

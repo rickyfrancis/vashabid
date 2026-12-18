@@ -50,6 +50,13 @@ describe('a dictation sentence, word by word (#146)', () => {
     expect(checked.words.find(({ given: written }) => written === word)).toMatchObject({ hints: ['case'], mark: 'hint' })
   })
 
+  test('letters written as two code points, as some keyboards do, are the same letters', () => {
+    const decomposed = 'Frau Müller kommt um 9 Uhr.'.normalize('NFD')
+    expect(checkDictation('Frau Müller kommt um 9 Uhr.', decomposed)).toMatchObject({ isRight: true })
+    expect(checkDictation(decomposed, 'Frau Müller kommt um 9 Uhr.')).toMatchObject({ isRight: true })
+    expect(checkDictation('Frau Müller kommt um 9 Uhr.', decomposed).words.every(({ mark }) => mark === 'right')).toBe(true)
+  })
+
   test('another word, a missing or an added one is wrong', () => {
     expect(marks('Der Bus fährt heute nicht.', 'Der Zug fährt heute nicht mehr')).toEqual([
       ['der', 'Der', 'right'],
