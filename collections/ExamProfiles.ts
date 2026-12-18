@@ -12,7 +12,8 @@ import { learnerField } from './grammar-path-fields'
 import { forceLearnerOwner } from './hooks/grammar-path'
 
 /**
- * How one account prepares for the exam (#136): when it is, how long they have a day, and today's plan. Only the plan
+ * How one account prepares for the exam (#136): when it is, how long they have a day, whether new words come from the
+ * exam word list (#145), and today's plan. Only the plan
  * of the last day they looked is here, so a missed day leaves nothing behind. Owned like read marks: a learner reads
  * their own and writes it through the server, never the API.
  */
@@ -52,6 +53,13 @@ export const ExamProfiles: CollectionConfig = {
       admin: { description: 'Signing in leads to the exam area.' },
       defaultValue: true,
       label: 'Start with the exam area',
+    },
+    {
+      name: 'examPath',
+      type: 'checkbox',
+      admin: { description: 'New words come from the exam word list, most frequent first, instead of the batch path.' },
+      defaultValue: false,
+      label: 'Learn new words from the exam word list',
     },
     {
       name: 'plannedDay',

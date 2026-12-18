@@ -11,6 +11,7 @@ const EXAMPLES: Record<string, string> = {
   'exam/practise/reading/[task]': 'exam/practise/reading/1',
   'exam/practise/reading/attempt/[attempt]': 'exam/practise/reading/attempt/1',
   'exam/practise/writing/[task]': 'exam/practise/writing/1',
+  'exam/words/[topic]': 'exam/words/wohnen',
   'grammar/[slug]': 'grammar/articles',
   'phrases/[slug]': 'phrases/es-tut-mir-leid',
   'scenarios/[slug]': 'scenarios/im-cafe-bestellen',

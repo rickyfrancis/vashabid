@@ -14,6 +14,7 @@ import { forceVocabularyOwner, stampAddedAt } from './hooks/vocabulary'
 const addedHowLabels: Record<AddedHow, string> = {
   'added-from-page': 'Added from a page',
   'batch-path': 'Batch path',
+  'exam-path': 'Exam path',
   'starting-batch': 'Starting batch',
 }
 

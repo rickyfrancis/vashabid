@@ -103,6 +103,7 @@ export interface Config {
     'exam-forms': ExamForm;
     'exam-audio': ExamAudio;
     'exam-dictations': ExamDictation;
+    'exam-list-entries': ExamListEntry;
     feedback: Feedback;
     'import-runs': ImportRun;
     'import-conflicts': ImportConflict;
@@ -154,6 +155,7 @@ export interface Config {
     'exam-forms': ExamFormsSelect<false> | ExamFormsSelect<true>;
     'exam-audio': ExamAudioSelect<false> | ExamAudioSelect<true>;
     'exam-dictations': ExamDictationsSelect<false> | ExamDictationsSelect<true>;
+    'exam-list-entries': ExamListEntriesSelect<false> | ExamListEntriesSelect<true>;
     feedback: FeedbackSelect<false> | FeedbackSelect<true>;
     'import-runs': ImportRunsSelect<false> | ImportRunsSelect<true>;
     'import-conflicts': ImportConflictsSelect<false> | ImportConflictsSelect<true>;
@@ -347,7 +349,7 @@ export interface Vocabulary {
   /**
    * How the word came into the vocabulary.
    */
-  addedHow: 'batch-path' | 'added-from-page' | 'starting-batch';
+  addedHow: 'batch-path' | 'added-from-page' | 'starting-batch' | 'exam-path';
   /**
    * A known word counts as learnt and never comes up for review.
    */
@@ -2341,6 +2343,10 @@ export interface ExamProfile {
    */
   focus?: boolean | null;
   /**
+   * New words come from the exam word list, most frequent first, instead of the batch path.
+   */
+  examPath?: boolean | null;
+  /**
    * The day the plan below is for, stored at midnight UTC.
    */
   plannedDay?: string | null;
@@ -3645,6 +3651,86 @@ export interface ExamDictation {
   createdAt: string;
 }
 /**
+ * The exam word list (DTZ), one entry per word, with its exam topics. Learners cannot list it.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-list-entries".
+ */
+export interface ExamListEntry {
+  id: number;
+  lemma: string;
+  wordType:
+    | 'noun'
+    | 'verb'
+    | 'adjective'
+    | 'adverb'
+    | 'preposition'
+    | 'conjunction'
+    | 'interjection'
+    | 'pronoun'
+    | 'numeral'
+    | 'article-determiner'
+    | 'preposition-contraction'
+    | 'particle';
+  /**
+   * None: listed under "Other topics".
+   */
+  topics?:
+    | (
+        | 'aemter'
+        | 'arbeit'
+        | 'arbeitssuche'
+        | 'ausbildung'
+        | 'banken'
+        | 'einkaufen'
+        | 'freizeit'
+        | 'gesundheit'
+        | 'kinder'
+        | 'medien'
+        | 'mobilitaet'
+        | 'person'
+        | 'unterricht'
+        | 'wohnen'
+      )[]
+    | null;
+  /**
+   * The slug the file names where lemma and word type match more than one word.
+   */
+  settledBy?: string | null;
+  /**
+   * The word the entry matched. Empty: a missing word, or more than one matched.
+   */
+  word?: (number | null) | Word;
+  /**
+   * Archive instead of deleting: archived entries are no longer on the exam word list.
+   */
+  lifecycleStatus: 'active' | 'archived';
+  /**
+   * Lemma and word type: how the import of the exam word list recognises the entry.
+   */
+  importKey?: string | null;
+  /**
+   * A hash of the values the last import of the exam word list wrote.
+   */
+  importFingerprint?: string | null;
+  importFingerprintFields?: string[];
+  /**
+   * Changed in Vashabid since the last import of the exam word list (or an unpublished draft is waiting). The next import leaves it as it is.
+   */
+  edited?: boolean | null;
+  /**
+   * A newer import of the exam word list brings other values for this edited document: see the conflict above the fields.
+   */
+  openImportConflict?: boolean | null;
+  /**
+   * Archived because the exam word list no longer has it; restored if a later version brings it back.
+   */
+  archivedByImport?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
  * Learner-reported problems with published content. Submissions arrive as New; triage them and record what happened in the moderation notes.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3834,7 +3920,8 @@ export interface ImportRun {
       | 'phrases'
       | 'sources'
       | 'exam-tasks'
-      | 'exam-forms';
+      | 'exam-forms'
+      | 'exam-list-entries';
     document: {
       relationTo:
         | 'gender-rules'
@@ -3852,7 +3939,8 @@ export interface ImportRun {
         | 'phrases'
         | 'sources'
         | 'exam-tasks'
-        | 'exam-forms';
+        | 'exam-forms'
+        | 'exam-list-entries';
       value: number;
     };
     importKey: string;
@@ -3876,7 +3964,8 @@ export interface ImportRun {
       | 'phrases'
       | 'sources'
       | 'exam-tasks'
-      | 'exam-forms';
+      | 'exam-forms'
+      | 'exam-list-entries';
     document: {
       relationTo:
         | 'gender-rules'
@@ -3894,7 +3983,8 @@ export interface ImportRun {
         | 'phrases'
         | 'sources'
         | 'exam-tasks'
-        | 'exam-forms';
+        | 'exam-forms'
+        | 'exam-list-entries';
       value: number;
     };
     importKey: string;
@@ -3946,6 +4036,7 @@ export interface ImportConflict {
     | 'sources'
     | 'exam-tasks'
     | 'exam-forms'
+    | 'exam-list-entries'
     | 'cefr-milestones';
   importKey: string;
   /**
@@ -4015,6 +4106,10 @@ export interface ImportConflict {
     | ({
         relationTo: 'exam-forms';
         value: number | ExamForm;
+      } | null)
+    | ({
+        relationTo: 'exam-list-entries';
+        value: number | ExamListEntry;
       } | null);
   /**
    * The values the Wörter version brings, as the import would write them.
@@ -4307,6 +4402,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'exam-dictations';
         value: number | ExamDictation;
+      } | null)
+    | ({
+        relationTo: 'exam-list-entries';
+        value: number | ExamListEntry;
       } | null)
     | ({
         relationTo: 'feedback';
@@ -4647,6 +4746,7 @@ export interface ExamProfilesSelect<T extends boolean = true> {
   examDate?: T;
   minutesPerDay?: T;
   focus?: T;
+  examPath?: T;
   plannedDay?: T;
   plannedFrom?: T;
   shown?: T;
@@ -5882,6 +5982,27 @@ export interface ExamDictationsSelect<T extends boolean = true> {
   isRight?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-list-entries_select".
+ */
+export interface ExamListEntriesSelect<T extends boolean = true> {
+  lemma?: T;
+  wordType?: T;
+  topics?: T;
+  settledBy?: T;
+  word?: T;
+  lifecycleStatus?: T;
+  importKey?: T;
+  importFingerprint?: T;
+  importFingerprintFields?: T;
+  edited?: T;
+  openImportConflict?: T;
+  archivedByImport?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

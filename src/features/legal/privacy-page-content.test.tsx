@@ -197,7 +197,7 @@ describe('the account data in the privacy policy', () => {
   const said: Record<string, RegExp> = {
     'account-links': /links we sent you by email/,
     'exam-attempts': /speaking tasks you finished, your answers to exam tasks with when you began, gave each answer and ended, when a recording began to play, and what was right, and the points of practice exams you entered/,
-    'exam-profiles': /your exam date, your minutes a day for it/,
+    'exam-profiles': /your exam date, your minutes a day for it, whether signing in starts there and whether new words come from the exam word list/,
     'exam-dictations': /the sentences of listening tasks you wrote down as dictation, with what was right/,
     'ai-consents': /when you agreed that your texts and pictures go to an AI provider and when you withdrew that/,
     'ai-usage': /for each request its day, its purpose, the provider and its AI model, its size, its cost and how it ended, but never its content/,

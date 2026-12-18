@@ -113,6 +113,29 @@ describe('marking a word as known', () => {
 
     expect((await engine.load(learner())).entryOf(4)?.known).toBe(true)
   })
+
+  test('a word another tab added in the meantime is made known, not added twice (#145)', async () => {
+    const vocabulary = new InMemoryVocabularyRepository()
+    // The other tab's entry arrives after this one looked: the first look finds nothing, the insert finds it.
+    let looked = false
+    const racing = Object.assign(Object.create(vocabulary) as InMemoryVocabularyRepository, {
+      findEntry: async (...args: Parameters<InMemoryVocabularyRepository['findEntry']>) => {
+        if (looked) return vocabulary.findEntry(...args)
+        looked = true
+        await vocabulary.add(LEARNER_ID, { addedAt: NOW, addedHow: 'added-from-page', known: false, retired: false, wordId: 4 })
+        return null
+      },
+    })
+    const engine = new LearningEngine({
+      content: new InMemoryContentIndex(wordsIn(3)),
+      reviews: new InMemoryReviewStates({ [LEARNER_ID]: [] }),
+      vocabulary: racing,
+    })
+
+    expect(await engine.addWord(LEARNER_ID, 4, { known: true }, NOW)).toBe('marked-known')
+    expect(await vocabulary.findByLearner(LEARNER_ID)).toHaveLength(1)
+    expect((await engine.load(learner())).entryOf(4)?.known).toBe(true)
+  })
 })
 
 describe('the starting batch', () => {
@@ -402,6 +425,63 @@ describe("today's new words", () => {
     })
 
     expect(state.todaysNewWords(NOW)).toEqual([])
+  })
+})
+
+describe("today's new words on the exam path", () => {
+  test('hand-added words first, then list words not yet in the vocabulary, most frequent first, under the limit', async () => {
+    const words = wordsIn(3).map((word) => (word.id === 9 ? { ...word, usageLabels: ['vulgar'] } : word))
+    const { engine, vocabulary } = setup(words, [reviewState(27, '2026-11-20T08:00:00.000Z')])
+    await engine.addWord(LEARNER_ID, 2, { known: false }, new Date('2026-11-27T08:00:00Z'))
+    // Known, retired, hidden, and removed from the vocabulary with its review cards kept: all skipped.
+    await engine.addWord(LEARNER_ID, 21, { known: true }, NOW)
+    await vocabulary.add(LEARNER_ID, { addedAt: NOW, addedHow: 'exam-path', known: false, retired: true, wordId: 14 })
+
+    const state = await engine.load(
+      learner({
+        dailyNewWordLimit: 4,
+        examPath: [25, 21, 9, 14, 27, 30, 12, 2, 404],
+        options: options({ batchPath: true, hideVulgarAndOffensiveWords: true }),
+      }),
+    )
+
+    expect(state.todaysNewWords(NOW).map((entry) => [entry.word.id, entry.source])).toEqual([
+      [2, 'vocabulary'],
+      [12, 'exam-path'],
+      [25, 'exam-path'],
+      [30, 'exam-path'],
+    ])
+  })
+
+  test('a list word introduced earlier today keeps its slot and its source', async () => {
+    const { engine, vocabulary } = setup(wordsIn(3), [reviewState(25, '2026-11-28T08:00:00.000Z')])
+    await vocabulary.add(LEARNER_ID, {
+      addedAt: new Date('2026-11-28T08:00:00Z'),
+      addedHow: 'exam-path',
+      known: false,
+      retired: false,
+      wordId: 25,
+    })
+
+    const today = (await engine.load(learner({ dailyNewWordLimit: 2, examPath: [25, 30] }))).todaysNewWords(NOW)
+
+    expect(today.map((entry) => [entry.word.id, entry.source])).toEqual([
+      [25, 'exam-path'],
+      [30, 'exam-path'],
+    ])
+  })
+
+  test('once every list word is in the vocabulary, the batch path goes on', async () => {
+    const { engine } = setup(wordsIn(2))
+    await engine.addWord(LEARNER_ID, 15, { known: true }, NOW)
+
+    const today = (await engine.load(learner({ dailyNewWordLimit: 3, examPath: [15, 16] }))).todaysNewWords(NOW)
+
+    expect(today.map((entry) => [entry.word.id, entry.source])).toEqual([
+      [16, 'exam-path'],
+      [1, 'batch-path'],
+      [2, 'batch-path'],
+    ])
   })
 })
 
