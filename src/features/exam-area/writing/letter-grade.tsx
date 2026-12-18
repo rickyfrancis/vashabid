@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl'
 import { useId, useState } from 'react'
 
 import { Badge, Button, Card } from '@/components/ui'
+import { CorrectionPracticeControls, type PracticeContext } from './correction-practice'
 import { germanCriteria, IS_CALIBRATED, type Grade } from './grade'
 import { MIN_WORDS } from './letter'
 import { PartHeading } from './part-heading'
@@ -78,7 +79,8 @@ function CriterionCard({ criterion: { criterion, level, points, quotes, reason }
   )
 }
 
-export function Corrections({ corrections }: { corrections: Grade['corrections'] }) {
+/** The corrections of a grade; with `practice`, each can become a mistake card (#147). */
+export function Corrections({ corrections, practice }: { corrections: Grade['corrections']; practice?: PracticeContext }) {
   const t = useTranslations('ExamWriting.corrections')
   const [all, setAll] = useState(false)
   const shown = all ? corrections : corrections.slice(0, FIRST)
@@ -94,6 +96,7 @@ export function Corrections({ corrections }: { corrections: Grade['corrections']
             <p className="text-sm text-muted">{t('better')}</p>
             <p className="break-words text-lg font-semibold leading-7 text-foreground" lang="de">{better}</p>
             <Explained {...why} />
+            {practice ? <CorrectionPracticeControls context={practice} index={index} /> : null}
           </li>
         ))}
       </ol>

@@ -12,7 +12,8 @@ import { WritingScreen } from './writing-screen'
 
 const { actions } = vi.hoisted(() => ({
   actions: {
-    agreeToAi: vi.fn(), beginSecondVersion: vi.fn(), beginWriting: vi.fn(), gradeLetterAgain: vi.fn(), handInLetter: vi.fn(), readWriting: vi.fn(), saveLetter: vi.fn(),
+    agreeToAi: vi.fn(), beginSecondVersion: vi.fn(), beginWriting: vi.fn(), gradeLetterAgain: vi.fn(), handInLetter: vi.fn(), practiseCorrection: vi.fn(), readWriting: vi.fn(), saveLetter: vi.fn(),
+    takeBackCorrection: vi.fn(),
   },
 }))
 vi.mock('./requests', async (load) => ({ ...(await load<typeof import('./requests')>()), ...actions }))
@@ -516,6 +517,72 @@ describe('a letter that was handed in', () => {
     await show({ first: letter({ grade: grade(), state: 'done', text }), mode: 'practice' }, undefined, 'bn')
     expect(screen.getByRole('heading', { name: 'আপনার ফলাফল' })).toBeVisible()
     expect(screen.getAllByText(/^besser/)[0].closest('[lang=de]')).not.toBeNull()
+  })
+})
+
+describe('a correction to practise (#147)', () => {
+  const nebensaetze = { id: 4, name: 'Nebensätze', slug: 'subordinate-clauses' }
+  const topics = [{ id: 4, name: 'Nebensätze' }, { id: 9, name: 'Satzstellung' }]
+  const graded = (practice: LetterView['practice']) => ({
+    first: letter({ grade: grade({ corrections: [correction(1), correction(2)] }), practice, state: 'done', text }),
+    mode: 'practice' as const,
+    topics,
+  })
+  const item = (number: number) => screen.getByText(`besser ${number}`).closest('li')!
+
+  test('becomes a card on the tap, which can be taken back, without the focus going elsewhere', async () => {
+    await show(graded([{ card: false, choosable: false, topic: nebensaetze }, { card: false, choosable: true, topic: null }]))
+    const first = within(item(1))
+    expect(first.getByRole('link', { name: 'Grammar: Nebensätze' })).toHaveAttribute('href', '/grammar/subordinate-clauses#exercises')
+    expect(first.getByText('Nebensätze').closest('[lang=de]')).not.toBeNull()
+    // The AI named its topic, so there is nothing to choose.
+    expect(first.queryByRole('combobox')).not.toBeInTheDocument()
+
+    actions.practiseCorrection.mockResolvedValue({ ...empty, ...graded([{ card: true, choosable: false, topic: nebensaetze }, { card: false, choosable: true, topic: null }]) })
+    const button = first.getByRole('button', { name: 'Practise this' })
+    button.focus()
+    fireEvent.click(button)
+    await pass()
+    expect(actions.practiseCorrection).toHaveBeenCalledWith(5, 9, 3, 0, null)
+    expect(first.getByText('In your review')).toBeVisible()
+    expect(first.getByRole('button', { name: 'Take back' })).toHaveFocus()
+
+    actions.takeBackCorrection.mockResolvedValue({ ...empty, ...graded([{ card: false, choosable: false, topic: nebensaetze }, { card: false, choosable: true, topic: null }]) })
+    fireEvent.click(first.getByRole('button', { name: 'Take back' }))
+    await pass()
+    expect(actions.takeBackCorrection).toHaveBeenCalledWith(5, 9, 3, 0)
+    expect(first.getByRole('button', { name: 'Practise this' })).toHaveFocus()
+  })
+
+  test('without a topic from the AI, the learner may choose one from the list, or none', async () => {
+    await show(graded([{ card: false, choosable: false, topic: nebensaetze }, { card: false, choosable: true, topic: null }]))
+    const second = within(item(2))
+    expect(second.queryByRole('link')).not.toBeInTheDocument()
+    const choice = second.getByRole('combobox', { name: 'Grammar topic (optional)' })
+    expect(within(choice).getAllByRole('option').map((option) => option.textContent)).toEqual(['None', 'Nebensätze', 'Satzstellung'])
+    expect(choice).toHaveValue('')
+
+    fireEvent.change(choice, { target: { value: '9' } })
+    actions.practiseCorrection.mockResolvedValue({
+      ...empty,
+      ...graded([{ card: false, choosable: false, topic: nebensaetze }, { card: true, choosable: true, topic: { id: 9, name: 'Satzstellung', slug: 'word-order' } }]),
+    })
+    fireEvent.click(second.getByRole('button', { name: 'Practise this' }))
+    await pass()
+    expect(actions.practiseCorrection).toHaveBeenCalledWith(5, 9, 3, 1, 9)
+    expect(second.getByRole('link', { name: 'Grammar: Satzstellung' })).toHaveAttribute('href', '/grammar/word-order#exercises')
+    // The card's topic can still be changed: it is sent at once.
+    expect(second.getByRole('combobox', { name: 'Grammar topic (optional)' })).toHaveValue('9')
+    fireEvent.change(second.getByRole('combobox', { name: 'Grammar topic (optional)' }), { target: { value: '' } })
+    await pass()
+    expect(actions.practiseCorrection).toHaveBeenLastCalledWith(5, 9, 3, 1, null)
+  })
+
+  test('is there in Bangla too', async () => {
+    await show(graded([{ card: true, choosable: false, topic: nebensaetze }, { card: false, choosable: true, topic: null }]), undefined, 'bn')
+    expect(within(item(1)).getByRole('button', { name: 'ফিরিয়ে নিন' })).toBeVisible()
+    expect(within(item(1)).getByRole('link', { name: 'ব্যাকরণ: Nebensätze' })).toBeVisible()
+    expect(within(item(2)).getByRole('button', { name: 'এটি অনুশীলন করুন' })).toBeVisible()
   })
 })
 

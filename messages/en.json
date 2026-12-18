@@ -2107,7 +2107,15 @@
       "graded": "{date} · {version} · {points, number} of {max, number} points",
       "ungraded": "{date} · {version} · no grade"
     },
-    "retired": "This task is no longer given. You can still finish and read your letter."
+    "retired": "This task is no longer given. You can still finish and read your letter.",
+    "practice": {
+      "practise": "Practise this",
+      "takeBack": "Take back",
+      "inReview": "In your review",
+      "choose": "Grammar topic (optional)",
+      "none": "None",
+      "topic": "Grammar: <topic>{name}</topic>"
+    }
   },
   "ExamItems": {
     "item": "Question {number, number}",

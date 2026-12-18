@@ -62,6 +62,8 @@ export function WritingScreen({ account, offer: firstOffer, view: firstView }: {
     if (view === firstView) void read()
     return () => window.removeEventListener('pageshow', onShow)
   }, [account, firstView, isRead, task.id, view])
+  // A correction to practise changes what the page shows of it, and nothing comes into view.
+  const setPracticeView = useCallback((next: null | WritingView) => void (next && setView(next)), [])
   const onAgreed = () => setOffer((current) => (current.kind === 'ask' ? { ...current, kind: 'agreed' } : current))
   const own = { account, arrives, offer, onAgreed, onView }
 
@@ -96,7 +98,7 @@ export function WritingScreen({ account, offer: firstOffer, view: firstView }: {
       {latest?.grade && !isTooShort ? (
         <>
           <LetterGrade arrives={arrives} grade={latest.grade} key={latest.id} />
-          <Corrections corrections={latest.grade.corrections} />
+          <Corrections corrections={latest.grade.corrections} practice={{ account, letter: latest.id, onView: setPracticeView, practice: latest.practice, task: task.id, topics: view.topics }} />
         </>
       ) : null}
       {isTooShort ? (
@@ -141,7 +143,7 @@ export function WritingScreen({ account, offer: firstOffer, view: firstView }: {
         )
       ) : null}
 
-      {earlier.length > 0 ? <Earlier letters={earlier} /> : null}
+      {earlier.length > 0 ? <Earlier account={account} letters={earlier} onView={setPracticeView} task={task.id} topics={view.topics} /> : null}
     </div>
   )
 }
@@ -163,7 +165,7 @@ function FirstVersion({ first }: { first: LetterView }) {
 }
 
 /** The letters of earlier rounds. */
-function Earlier({ letters }: { letters: LetterView[] }) {
+function Earlier({ account, letters, onView, task, topics }: { account: number; letters: LetterView[]; onView: (view: null | WritingView) => void; task: number; topics: WritingView['topics'] }) {
   const t = useTranslations('ExamWriting')
   const format = useFormatter()
   const titleId = useId()
@@ -179,7 +181,7 @@ function Earlier({ letters }: { letters: LetterView[] }) {
             {grade ? (
               <>
                 <LetterGrade grade={grade} />
-                <Corrections corrections={grade.corrections} />
+                <Corrections corrections={grade.corrections} practice={{ account, letter: letter.id, onView, practice: letter.practice, task, topics }} />
               </>
             ) : null}
           </Foldable>

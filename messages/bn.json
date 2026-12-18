@@ -2107,7 +2107,15 @@
       "graded": "{date} · {version} · {max, number}-এর মধ্যে {points, number} পয়েন্ট",
       "ungraded": "{date} · {version} · নম্বর নেই"
     },
-    "retired": "এই টাস্কটি আর দেওয়া হয় না। আপনার চিঠিটি তবুও শেষ করতে ও পড়তে পারবেন।"
+    "retired": "এই টাস্কটি আর দেওয়া হয় না। আপনার চিঠিটি তবুও শেষ করতে ও পড়তে পারবেন।",
+    "practice": {
+      "practise": "এটি অনুশীলন করুন",
+      "takeBack": "ফিরিয়ে নিন",
+      "inReview": "আপনার রিভিউতে আছে",
+      "choose": "ব্যাকরণের বিষয় (ঐচ্ছিক)",
+      "none": "কোনোটি নয়",
+      "topic": "ব্যাকরণ: <topic>{name}</topic>"
+    }
   },
   "ExamItems": {
     "item": "প্রশ্ন {number, number}",
