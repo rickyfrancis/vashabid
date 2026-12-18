@@ -144,8 +144,8 @@ export class TodayService {
     if (isDay(day) && planKinds.includes(kind as PlanKind)) await this.profiles.tick(day, kind as PlanKind, ticked)
   }
 
-  setWeeklyEmail(on: boolean): Promise<void> {
-    return this.profiles.setWeeklyEmail(on)
+  setWeeklyEmail(on: boolean, now: Date): Promise<void> {
+    return this.profiles.setWeeklyEmail(on, now)
   }
 
   /** Skips today's suggested mock exam (#161); it comes again on its rhythm. */

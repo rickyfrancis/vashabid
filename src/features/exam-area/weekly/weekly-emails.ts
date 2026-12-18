@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { createHmac, timingSafeEqual } from 'node:crypto'
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 
 import { sql } from '@payloadcms/db-postgres/drizzle'
 import type { Payload } from 'payload'
@@ -33,12 +33,20 @@ interface Executor {
 const DAY = 86_400_000
 const dayBefore = (day: Day, days: number): Day => new Date((dayNumber(day) - days) * DAY).toISOString().slice(0, 10)
 
-/** The token of an account's link to stop the weekly email: whoever has the email may stop it, nobody else. */
-const tokenOf = (account: number, secret: string) => createHmac('sha256', secret).update(`weekly-email:${account}`).digest('base64url')
+/** A key of its own, from the secret: the secret itself signs nothing else here. */
+const keyFrom = (secret: string) => createHash('sha256').update(`vashabid weekly email\n${secret}`).digest()
+
+/**
+ * The token of an account's link to stop the weekly email: whoever has the email may stop it, nobody else. It is meant to
+ * last, as links to stop an email do: the same in every email, for as long as `PAYLOAD_SECRET` stays. All it can do is
+ * switch the email off, which the learner can switch on again.
+ */
+const tokenOf = (account: number, secret: string) => createHmac('sha256', keyFrom(secret)).update(`weekly-email:${account}`).digest('base64url')
 
 /**
  * The weekly email (#161). At most one a week per account: the week is claimed in the database before the email goes,
- * so neither a second server nor a restart sends it again; an email that fails is not sent again that week. Only to an
+ * so neither a second server nor a restart sends it again; an email that fails is not sent again that week. It has a
+ * budget of its own each day, apart from the account emails; once it is spent, the rest waits. Only to an
  * active account with the exam feature and a confirmed address, which switched it on; nothing without email settings.
  */
 export class WeeklyEmails {
@@ -70,7 +78,7 @@ export class WeeklyEmails {
     const today = siteDay(now)
     const week = weekOf(today)
     const due = await this.rows(sql`
-      SELECT u."id", u."email", u."ui_locale" FROM "exam_profiles" p JOIN "users" u ON u."id" = p."learner_id"
+      SELECT u."id", u."email", u."ui_locale", p."weekly_email_week" AS "before" FROM "exam_profiles" p JOIN "users" u ON u."id" = p."learner_id"
       WHERE p."weekly_email" = true AND p."weekly_email_week" IS DISTINCT FROM ${week} AND u."account_status" = 'active' AND u."address_confirmed" = true
         AND EXISTS (SELECT 1 FROM "users_features" f WHERE f."parent_id" = u."id" AND f."value" = 'exam')
       ORDER BY u."id"`)
@@ -81,8 +89,14 @@ export class WeeklyEmails {
           UPDATE "exam_profiles" SET "weekly_email_week" = ${week}, "updated_at" = now()
           WHERE "learner_id" = ${account} AND "weekly_email" = true AND "weekly_email_week" IS DISTINCT FROM ${week}
           RETURNING "learner_id"`)
+        if (!claimed) continue
+        if (!(await oncePerProcess('account-emails', () => new EmailLimits()).allowWeekly(await this.payload()))) {
+          // The budget of the day is spent: the week goes back, and a later hour, or the next day, sends it.
+          await this.rows(sql`UPDATE "exam_profiles" SET "weekly_email_week" = ${row.before ?? null} WHERE "learner_id" = ${account} AND "weekly_email_week" = ${week}`)
+          console.warn('The weekly emails wait for a later hour: their budget for the day is spent.')
+          return
+        }
         const address = String(row.email)
-        if (!claimed || !(await oncePerProcess('account-emails', () => new EmailLimits()).allowEmail(await this.payload(), address))) continue
         const locale = typeof row.ui_locale === 'string' && isLocale(row.ui_locale) ? row.ui_locale : 'en'
         const links = {
           exam: `${settings.siteUrl}/${locale}/exam`,
@@ -100,14 +114,22 @@ export class WeeklyEmails {
     }
   }
 
-  /** Switches the weekly email off with the link from an email; false for a link that is not one. */
+  /**
+   * Switches the weekly email off with the link from an email; false for a link that is not one, and for an account or a
+   * profile that is gone. It only changes a profile there is: it never makes one.
+   */
   async stop(account: unknown, token: unknown): Promise<boolean> {
     const id = typeof account === 'string' && /^\d{1,9}$/.test(account) ? Number(account) : null
     if (id === null || typeof token !== 'string' || this.secret === '') return false
     const [given, right] = [Buffer.from(token), Buffer.from(tokenOf(id, this.secret))]
     if (given.length !== right.length || !timingSafeEqual(given, right)) return false
-    await new PayloadExamProfiles({ id }, this.payload).setWeeklyEmail(false)
-    return true
+    try {
+      const changed = await this.rows(sql`UPDATE "exam_profiles" SET "weekly_email" = false, "updated_at" = now() WHERE "learner_id" = ${id} RETURNING "learner_id"`)
+      return changed.length > 0
+    } catch (error) {
+      console.error(`The weekly email could not be stopped (${kindOf(error)}).`)
+      return false
+    }
   }
 
   /** The week before the day of the email, in counts and readiness. */

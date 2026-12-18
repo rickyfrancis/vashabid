@@ -47,6 +47,6 @@ export async function skipMockExam(day: string): Promise<void> {
 /** Switches the weekly email (#161) on or off. */
 export async function setWeeklyEmail(on: boolean): Promise<void> {
   const session = await requireFeature('exam')
-  await todayServiceFor(session).setWeeklyEmail(on === true)
+  await todayServiceFor(session).setWeeklyEmail(on === true, new Date())
   showAgain()
 }

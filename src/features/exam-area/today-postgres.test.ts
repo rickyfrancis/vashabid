@@ -152,10 +152,10 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
     const { PayloadExamProfiles } = await import('./profile-repository')
     const withEmail = new TodayService(new PayloadExamProfiles({ id: learner.id }, async () => payload), source, true)
     expect((await withEmail.today(monday)).weeklyEmail).toBe(false)
-    await withEmail.setWeeklyEmail(true)
+    await withEmail.setWeeklyEmail(true, monday)
     expect((await withEmail.today(monday)).weeklyEmail).toBe(true)
     expect((await serviceOf(learner).today(monday)).weeklyEmail).toBeNull()
-    await withEmail.setWeeklyEmail(false)
+    await withEmail.setWeeklyEmail(false, monday)
     expect((await withEmail.today(monday)).weeklyEmail).toBe(false)
   })
 

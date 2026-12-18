@@ -5,9 +5,10 @@ import { sql } from '@payloadcms/db-postgres/drizzle'
 import { isFederalState, type FederalState } from '@/features/exam/lid'
 import type { ActingLearner } from '@/features/learning/repository'
 import { getPayloadClient } from '@/lib/payload/getPayload'
-import { dayOfStored, storedDay, type Day } from './days'
+import { dayOfStored, siteDay, storedDay, type Day } from './days'
 import { planKinds, type DayBasis, type PlanKind } from './plan'
 import type { ExamProfileInput } from './profile-input'
+import { weekOf } from './weekly/summary'
 
 /** A plan's day, what it was made from and what became of it. */
 export interface StoredPlan {
@@ -215,11 +216,18 @@ export class PayloadExamProfiles {
     return docs[0]?.weeklyEmail === true
   }
 
-  async setWeeklyEmail(on: boolean): Promise<void> {
+  /**
+   * Switches the weekly email on or off. Switched on, the week it is now counts as sent: the first email comes when the
+   * next week begins, with a whole week to tell. Switched on again while it is on, nothing changes.
+   */
+  async setWeeklyEmail(on: boolean, now: Date): Promise<void> {
+    const week = on ? weekOf(siteDay(now)) : null
     await this.execute(sql`
-      INSERT INTO "exam_profiles" ("learner_id", "focus", "weekly_email", "updated_at", "created_at")
-      VALUES (${Number(this.learner.id)}, true, ${on}, now(), now())
-      ON CONFLICT ("learner_id") DO UPDATE SET "weekly_email" = EXCLUDED."weekly_email", "updated_at" = now()
+      INSERT INTO "exam_profiles" ("learner_id", "focus", "weekly_email", "weekly_email_week", "updated_at", "created_at")
+      VALUES (${Number(this.learner.id)}, true, ${on}, ${week}, now(), now())
+      ON CONFLICT ("learner_id") DO UPDATE SET "weekly_email" = EXCLUDED."weekly_email",
+        "weekly_email_week" = CASE WHEN EXCLUDED."weekly_email" AND NOT "exam_profiles"."weekly_email" THEN EXCLUDED."weekly_email_week" ELSE "exam_profiles"."weekly_email_week" END,
+        "updated_at" = now()
     `)
   }
 
