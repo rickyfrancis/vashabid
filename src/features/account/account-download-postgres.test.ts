@@ -157,6 +157,8 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
       // An exercise result's attempts and what was done for the exam, not the login's.
       'attempts',
       'examAttempts',
+      // Which sentence a dictation was of, not a login's.
+      'sentenceHash',
       // What an AI request took, not a login's.
       'inputTokens',
       'outputTokens',

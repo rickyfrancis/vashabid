@@ -24,6 +24,7 @@ export interface CheckedSentence {
 export interface DictationView {
   id: number
   part: ListeningPart
-  sentences: { checked: CheckedSentence | null; index: number; seconds: number }[]
+  /** `index`: the sentence's place among the task's, which a check keeps to; `number`: as the page counts them, from 1. */
+  sentences: { checked: CheckedSentence | null; index: number; number: number; seconds: number }[]
   topic: ExamTopic
 }

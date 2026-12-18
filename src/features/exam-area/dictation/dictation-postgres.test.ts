@@ -21,6 +21,8 @@ describe.skipIf(!process.env.DATABASE_URL)('dictation (real Postgres)', () => {
   let payload: Payload
   let close: () => Promise<void>
   let dictation: DictationService
+  /** A service reads the audio once: after an import, a new one. */
+  let fresh: () => DictationService
   let others: DictationService
   let listening: ListeningService
   let ids: Record<string, number>
@@ -44,7 +46,8 @@ describe.skipIf(!process.env.DATABASE_URL)('dictation (real Postgres)', () => {
     sentences = Object.fromEntries(Object.entries(manifest.tasks as Record<string, { sentences: { text: string }[] }>).map(([key, { sentences: each }]) => [key, each.map(({ text }) => text)]))
     const { dictationServiceFor } = await import('./service')
     const { listeningServiceFor } = await import('../listening/service')
-    dictation = dictationServiceFor({ id: learner.id }, async () => payload)
+    fresh = () => dictationServiceFor({ id: learner.id }, async () => payload)
+    dictation = fresh()
     others = dictationServiceFor({ id: someoneElse.id }, async () => payload)
     listening = listeningServiceFor({ id: learner.id }, async () => payload)
   }, 240_000)
@@ -116,6 +119,42 @@ describe.skipIf(!process.env.DATABASE_URL)('dictation (real Postgres)', () => {
     expect((await dictation.tasks(now)).find(({ id }) => id === ids['beispiel-hoeren-1'])).toMatchObject({ right: 1 })
     const { docs } = await payload.find({ collection: 'exam-dictations', overrideAccess: true, pagination: false, sort: 'createdAt' })
     expect(docs.map(({ given, isRight, sentence }) => [sentence, given, isRight])).toEqual([[0, 'Ganz anders.', false], [0, first.toLowerCase(), true]])
+  })
+
+  test('a check stays with its sentence when a clip that failed is imported later, and goes when its sentence is another', async () => {
+    const key = 'beispiel-hoeren-2'
+    const id = ids[key]
+    const imported = async (change: (manifest: { tasks: Record<string, { sentences: { check: { passed: boolean }; text: string }[] }> }) => void) => {
+      bundle.change('audio/manifest.json', change)
+      await loadExamBundle(payload, readExamBundle(bundle.directory))
+      dictation = fresh()
+    }
+    const [first, second] = sentences[key]
+
+    await imported((manifest) => {
+      manifest.tasks[key].sentences[0].check.passed = false
+    })
+    const without = await dictation.task(id, now)
+    expect(without?.sentences.map(({ index, number }) => [index, number])).toEqual([[1, 1], [2, 2]])
+    expect(await dictation.check(id, 0, first, now)).toBeNull()
+    expect(await dictation.check(id, 1, second, now)).toMatchObject({ isRight: true, sentence: second })
+
+    await imported((manifest) => {
+      manifest.tasks[key].sentences[0].check.passed = true
+    })
+    const all = await dictation.task(id, now)
+    expect(all?.sentences.map(({ checked, index }) => [index, checked?.sentence ?? null])).toEqual([[0, null], [1, second], [2, null]])
+    expect((await dictation.clip(id, 1, now))?.length).toBeGreaterThan(1000)
+
+    // Another sentence in its place: the old check is not shown for it.
+    await imported((manifest) => {
+      manifest.tasks[key].sentences[1].text = 'Der Zug fährt heute von Gleis 5.'
+    })
+    expect((await dictation.task(id, now))?.sentences[1].checked).toBeNull()
+    expect((await dictation.tasks(now)).find((task) => task.id === id)).toMatchObject({ right: 0 })
+    await imported((manifest) => {
+      manifest.tasks[key].sentences[1].text = second
+    })
   })
 
   test('a sentence that is not there, or a text that is not one, is not checked', async () => {

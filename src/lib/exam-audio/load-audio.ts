@@ -34,7 +34,7 @@ function keep(directory: string, { file, sha256 }: AudioClip): string {
   return name
 }
 
-type Row = { recording: { file: string; seconds: number }; sentences: { file: string; seconds: number; text: string }[]; task: number; transcript: string }
+type Row = { recording: { file: string; seconds: number }; sentences: { file: string; place: number; seconds: number; text: string }[]; task: number; transcript: string }
 
 /**
  * Brings the audio of a bundle in (#146): for each listening task whose recording passed its check and was made from the
@@ -60,7 +60,7 @@ export async function loadBundleAudio(payload: Payload, directory: string, taskI
     if (task === undefined || !audio.recording.check.passed || storedHash.get(task) !== audio.transcript) continue
     wanted.set(task, {
       recording: { file: keep(directory, audio.recording), seconds: audio.recording.seconds },
-      sentences: audio.sentences.filter(({ check }) => check.passed).map((clip) => ({ file: keep(directory, clip), seconds: clip.seconds, text: clip.text })),
+      sentences: audio.sentences.flatMap((clip, place) => (clip.check.passed ? [{ file: keep(directory, clip), place, seconds: clip.seconds, text: clip.text }] : [])),
       task,
       transcript: audio.transcript,
     })
@@ -79,7 +79,7 @@ export async function loadBundleAudio(payload: Payload, directory: string, taskI
     wanted.delete(task!)
     const now: Row = {
       recording: { file: row.recording?.file ?? '', seconds: row.recording?.seconds ?? 0 },
-      sentences: (row.sentences ?? []).map(({ file, seconds, text }) => ({ file, seconds, text })),
+      sentences: (row.sentences ?? []).map(({ file, place, seconds, text }) => ({ file, place, seconds, text })),
       task: task!,
       transcript: row.transcript,
     }

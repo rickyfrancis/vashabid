@@ -3616,6 +3616,7 @@ export interface ExamAudio {
    */
   sentences?:
     | {
+        place: number;
         text: string;
         /**
          * In the exam-audio folder of MEDIA_DIR, named by its SHA-256 hash.
@@ -3642,9 +3643,13 @@ export interface ExamDictation {
   learner: number | User;
   task: number | ExamTask;
   /**
-   * The sentence of the task, from 0.
+   * The place of the sentence among those of the task, from 0.
    */
   sentence: number;
+  /**
+   * A hash of the sentence: a check is shown only while its sentence is the same.
+   */
+  sentenceHash: string;
   given?: string | null;
   isRight?: boolean | null;
   updatedAt: string;
@@ -5962,6 +5967,7 @@ export interface ExamAudioSelect<T extends boolean = true> {
   sentences?:
     | T
     | {
+        place?: T;
         text?: T;
         file?: T;
         seconds?: T;
@@ -5978,6 +5984,7 @@ export interface ExamDictationsSelect<T extends boolean = true> {
   learner?: T;
   task?: T;
   sentence?: T;
+  sentenceHash?: T;
   given?: T;
   isRight?: T;
   updatedAt?: T;

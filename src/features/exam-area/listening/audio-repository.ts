@@ -12,8 +12,8 @@ import { listeningParts } from './types'
 
 export interface StoredAudio {
   recording: { file: string; seconds: number }
-  /** Hören 1 and 2: sentences for dictation, each with its clip. */
-  sentences: { file: string; seconds: number; text: string }[]
+  /** Hören 1 and 2: sentences for dictation, each with its clip and its place among the task's sentences. */
+  sentences: { file: string; place: number; seconds: number; text: string }[]
 }
 
 /**
@@ -45,7 +45,7 @@ export class ExamAudioRepository {
         if (!recording?.file || !recording.seconds) continue
         byTranscript.set(transcript, {
           recording: { file: recording.file, seconds: recording.seconds },
-          sentences: (sentences ?? []).map(({ file, seconds, text }) => ({ file, seconds, text })),
+          sentences: (sentences ?? []).map(({ file, place, seconds, text }) => ({ file, place, seconds, text })),
         })
       }
       return new Map(

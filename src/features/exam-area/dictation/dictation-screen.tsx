@@ -42,7 +42,7 @@ export function DictationScreen({ view }: { view: DictationView }) {
   )
 }
 
-function Sentence({ checked: before, index, seconds, task }: DictationView['sentences'][number] & { task: number }) {
+function Sentence({ checked: before, index, number, seconds, task }: DictationView['sentences'][number] & { task: number }) {
   const t = useTranslations('ExamDictation')
   const locale = useLocale()
   const titleId = useId()
@@ -67,7 +67,7 @@ function Sentence({ checked: before, index, seconds, task }: DictationView['sent
 
   return (
     <section aria-labelledby={titleId} className="space-y-3 rounded-2xl border border-border bg-surface-raised p-4">
-      <h2 className="font-semibold text-foreground" id={titleId}>{t('sentence', { number: index + 1 })}</h2>
+      <h2 className="font-semibold text-foreground" id={titleId}>{t('sentence', { number })}</h2>
       <PracticePlayer seconds={seconds} url={`/${locale}/exam/practise/dictation/${task}/clip/${index}`} />
       <form
         className="space-y-2"

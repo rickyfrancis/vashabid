@@ -28,7 +28,12 @@ export const ExamAudio: CollectionConfig = {
       name: 'sentences',
       type: 'array',
       admin: { description: 'Hören 1 and 2: sentences with a number, time, date, price or name, for dictation.' },
-      fields: [{ name: 'text', type: 'textarea', required: true }, ...clipFields],
+      fields: [
+        // Its place among the task's sentences, also of those that failed their check: a learner's checks keep to it.
+        { name: 'place', type: 'number', min: 0, required: true },
+        { name: 'text', type: 'textarea', required: true },
+        ...clipFields,
+      ],
     },
   ],
 }

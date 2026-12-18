@@ -18,8 +18,9 @@ const view: DictationView = {
   id: 4,
   part: 'hoeren-1',
   sentences: [
-    { checked: null, index: 0, seconds: 3.2 },
-    { checked: null, index: 1, seconds: 2.1 },
+    { checked: null, index: 0, number: 1, seconds: 3.2 },
+    // The sentence between failed its check: the page counts on, the place stays.
+    { checked: null, index: 2, number: 2, seconds: 2.1 },
   ],
   topic: 'einkaufen',
 }
@@ -110,9 +111,20 @@ describe('dictation (#146)', () => {
     expect(within(first()).getByRole('textbox')).toHaveValue('ab 10 Uhr')
   })
 
+  test("a sentence is counted on the page, and named by its place to the server", async () => {
+    show()
+    await settle()
+    const second = screen.getByRole('region', { name: 'Sentence 2' })
+    fireEvent.change(within(second).getByRole('textbox'), { target: { value: 'Gleis 5' } })
+    fireEvent.click(within(second).getByRole('button', { name: 'Check' }))
+    await settle()
+    expect(checks).toEqual([{ given: 'Gleis 5', sentence: 2 }])
+    expect(vi.mocked(fetch).mock.calls.map(([url]) => String(url))).toContain('/en/exam/practise/dictation/4/clip/2')
+  })
+
   test('a sentence checked before shows how it was', () => {
     const given = 'Sie können es am Donnerstag ab 10 Uhr holen'
-    show({ ...view, sentences: [{ checked: { ...checkDictation(SENTENCE, given), given, sentence: SENTENCE }, index: 0, seconds: 3.2 }, view.sentences[1]] })
+    show({ ...view, sentences: [{ checked: { ...checkDictation(SENTENCE, given), given, sentence: SENTENCE }, index: 0, number: 1, seconds: 3.2 }, view.sentences[1]] })
     expect(within(first()).getByText('Right')).toBeInTheDocument()
     expect(within(first()).getByRole('textbox')).toHaveValue(given)
   })

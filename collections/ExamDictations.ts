@@ -32,7 +32,14 @@ export const ExamDictations: CollectionConfig = {
   fields: [
     learnerField,
     { name: 'task', type: 'relationship', index: true, label: 'Listening task', maxDepth: 0, relationTo: 'exam-tasks', required: true },
-    { name: 'sentence', type: 'number', admin: { description: 'The sentence of the task, from 0.' }, label: 'Sentence', min: 0, required: true },
+    { name: 'sentence', type: 'number', admin: { description: 'The place of the sentence among those of the task, from 0.' }, label: 'Sentence', min: 0, required: true },
+    {
+      name: 'sentenceHash',
+      type: 'text',
+      admin: { description: 'A hash of the sentence: a check is shown only while its sentence is the same.', readOnly: true },
+      label: 'Sentence hash',
+      required: true,
+    },
     { name: 'given', type: 'textarea', label: 'Written', maxLength: 400 },
     { name: 'isRight', type: 'checkbox', defaultValue: false, label: 'Right' },
   ],

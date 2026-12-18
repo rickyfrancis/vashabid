@@ -3,6 +3,7 @@ import 'server-only'
 import type { Payload } from 'payload'
 
 import type { ActingLearner } from '@/features/learning/repository'
+import { sha256 } from '@/lib/exam-audio/manifest'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import { ExamAudioRepository } from '../listening/audio-repository'
 import { listeningServiceFor, type ListeningService } from '../listening/service'
@@ -34,7 +35,7 @@ export class DictationService {
       listed.map(async ({ id, part, topic }) => {
         const audio = await this.audio.of(id)
         if (!audio || audio.sentences.length === 0) return []
-        const last = await this.lastChecks(id)
+        const last = await this.lastChecks(id, audio.sentences)
         return [{ id, part: part as DictationTask['part'], right: [...last.values()].filter(({ isRight }) => isRight).length, sentences: audio.sentences.length, topic }]
       }),
     )
@@ -44,13 +45,13 @@ export class DictationService {
   async task(id: unknown, now: Date): Promise<DictationView | null> {
     const found = await this.find(id, now)
     if (!found) return null
-    const last = await this.lastChecks(found.task.id)
+    const last = await this.lastChecks(found.task.id, found.sentences)
     return {
       id: found.task.id,
       part: found.task.part,
-      sentences: found.sentences.map(({ seconds, text }, index) => {
-        const kept = last.get(index)
-        return { checked: kept ? { ...checkDictation(text, kept.given), given: kept.given, sentence: text } : null, index, seconds }
+      sentences: found.sentences.map(({ place, seconds, text }, index) => {
+        const kept = last.get(place)
+        return { checked: kept ? { ...checkDictation(text, kept.given), given: kept.given, sentence: text } : null, index: place, number: index + 1, seconds }
       }),
       topic: found.task.topic,
     }
@@ -58,7 +59,7 @@ export class DictationService {
 
   async clip(id: unknown, sentence: unknown, now: Date): Promise<Buffer | null> {
     const found = isPlace(sentence) ? await this.find(id, now) : null
-    const clip = found?.sentences[sentence as number]
+    const clip = found?.sentences.find(({ place }) => place === sentence)
     return clip ? this.audio.sound(clip.file) : null
   }
 
@@ -66,12 +67,12 @@ export class DictationService {
   async check(id: unknown, sentence: unknown, given: unknown, now: Date): Promise<CheckedSentence | null> {
     if (!isPlace(sentence) || typeof given !== 'string' || given.length > MAX_GIVEN_LENGTH) return null
     const found = await this.find(id, now)
-    const text = found?.sentences[sentence]?.text
+    const text = found?.sentences.find(({ place }) => place === sentence)?.text
     if (!found || text === undefined) return null
     const checked = checkDictation(text, given)
     await (await this.payload()).create({
       collection: 'exam-dictations',
-      data: { given, isRight: checked.isRight, learner: Number(this.learner.id), sentence, task: found.task.id },
+      data: { given, isRight: checked.isRight, learner: Number(this.learner.id), sentence, sentenceHash: sha256(text), task: found.task.id },
       overrideAccess: true,
     })
     return { ...checked, given, sentence: text }
@@ -85,19 +86,22 @@ export class DictationService {
     return task && audio ? { sentences: audio.sentences, task } : null
   }
 
-  /** What was written for each sentence the last time. */
-  private async lastChecks(task: number): Promise<Map<number, { given: string; isRight: boolean }>> {
+  /** What was written for each sentence the last time, by its place: only while the sentence there is the same. */
+  private async lastChecks(task: number, sentences: readonly { place: number; text: string }[]): Promise<Map<number, { given: string; isRight: boolean }>> {
+    const hashes = new Map(sentences.map(({ place, text }) => [place, sha256(text)]))
     const { docs } = await (await this.payload()).find({
       collection: 'exam-dictations',
       depth: 0,
       overrideAccess: true,
       pagination: false,
-      select: { given: true, isRight: true, sentence: true },
+      select: { given: true, isRight: true, sentence: true, sentenceHash: true },
       // In the order they were written.
       sort: 'id',
       where: { and: [{ learner: { equals: this.learner.id } }, { task: { equals: task } }] },
     })
-    return new Map(docs.map(({ given, isRight, sentence }) => [sentence, { given: given ?? '', isRight: isRight ?? false }]))
+    return new Map(
+      docs.flatMap(({ given, isRight, sentence, sentenceHash }) => (hashes.get(sentence) === sentenceHash ? [[sentence, { given: given ?? '', isRight: isRight ?? false }]] : [])),
+    )
   }
 }
 
