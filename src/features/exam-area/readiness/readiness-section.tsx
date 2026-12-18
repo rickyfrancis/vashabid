@@ -31,7 +31,6 @@ export function ReadinessSection({ areas, mistakes }: { areas: readonly AreaRead
 function AreaCard({ readiness: { area, change, lines, now, results } }: { readiness: AreaReadiness }) {
   const t = useTranslations('ExamArea.readiness')
   const format = useFormatter()
-  const titleId = `readiness-${area}`
   const rule: { items: number } | { results: number } = ENOUGH[area]
   const shown = (points: number) => (inPercent(area) ? t('percent', { points }) : t('points', { max: lines.max, points }))
   const gap = () => {
@@ -40,8 +39,9 @@ function AreaCard({ readiness: { area, change, lines, now, results } }: { readin
     return area === 'lid' ? t('gapLid', { points: now.gap }) : inPercent(area) ? t('gapPercent', { points: now.gap }) : t('gap', { points: now.gap })
   }
   return (
-    <Card aria-labelledby={titleId} className="space-y-3 p-4" role="region">
-      <h3 className="text-lg font-semibold text-foreground" id={titleId}>
+    // Its own name, so that it is not taken for the field of the same area in the form of a practice exam.
+    <Card aria-label={t('areaLabel', { area: t(`areas.${area}`) })} className="space-y-3 p-4" role="region">
+      <h3 className="text-lg font-semibold text-foreground">
         {t(`areas.${area}`)} <span className="text-sm font-normal text-muted" lang="de">{germanReadinessAreas[area]}</span>
       </h3>
       {now ? (

@@ -1853,7 +1853,8 @@
         "both": "চিঠিতে ও প্রশ্নে"
       },
       "cards": "{count, number}টি ভুলের কার্ড",
-      "kindTimes": "{times, number} বার B1-এর নিচে মূল্যায়ন, এই অংশে:"
+      "kindTimes": "{times, number} বার B1-এর নিচে মূল্যায়ন, এই অংশে:",
+      "areaLabel": "প্রস্তুতি: {area}"
     },
     "day": {
       "title": "পরীক্ষার দিন",

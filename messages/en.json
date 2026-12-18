@@ -1853,7 +1853,8 @@
         "both": "letters and items"
       },
       "cards": "{count, plural, one {# mistake card} other {# mistake cards}}",
-      "kindTimes": "judged below B1 {times, number} times in"
+      "kindTimes": "judged below B1 {times, number} times in",
+      "areaLabel": "Readiness: {area}"
     },
     "day": {
       "title": "Exam day",
