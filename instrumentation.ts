@@ -30,10 +30,9 @@ export async function register() {
   const { cleanUpEveryHour } = await import('@/features/voice-samples/clean-up')
   const { voiceSampleService } = await import('@/features/voice-samples/create-service')
   const { cleanUpSpeaking } = await import('@/features/exam-area/speaking/practice/clean-up')
-  cleanUpEveryHour(async () => {
-    await voiceSampleService().cleanUp()
-    await cleanUpSpeaking()
-  })
+  // Each on its own: one that fails leaves the other to run (the 7 days of spoken recordings are a promise).
+  cleanUpEveryHour(() => voiceSampleService().cleanUp(), 'the voice samples')
+  cleanUpEveryHour(() => cleanUpSpeaking(), 'the spoken recordings')
   const { keepGrading } = await import('@/features/exam-area/writing/keep-grading')
   const { gradingRunner } = await import('@/features/exam-area/writing/runner')
   keepGrading(() => gradingRunner().work())

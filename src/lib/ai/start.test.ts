@@ -7,7 +7,9 @@ const { keepGrading } = vi.hoisted(() => ({ keepGrading: vi.fn() }))
 vi.mock('@/features/exam-area/writing/keep-grading', () => ({ keepGrading }))
 // Both load Payload, which these tests have no settings for.
 vi.mock('@/features/exam-area/writing/runner', () => ({ gradingRunner: vi.fn() }))
-vi.mock('@/features/voice-samples/clean-up', () => ({ cleanUpEveryHour: vi.fn() }))
+const { cleanUpEveryHour } = vi.hoisted(() => ({ cleanUpEveryHour: vi.fn() }))
+vi.mock('@/features/voice-samples/clean-up', () => ({ cleanUpEveryHour }))
+vi.mock('@/features/exam-area/speaking/practice/clean-up', () => ({ cleanUpSpeaking: vi.fn() }))
 vi.mock('@/features/voice-samples/create-service', () => ({ voiceSampleService: vi.fn() }))
 
 const key = 'sk-ant-test-4711'
@@ -43,6 +45,13 @@ describe('the AI settings at start', () => {
     await register()
 
     expect(keepGrading).toHaveBeenCalledTimes(times)
+  })
+
+  test('the voice samples and the spoken recordings are cleaned up each on their own: one that fails stops not the other (fix 1 of #149)', async () => {
+    cleanUpEveryHour.mockReset()
+    vi.stubEnv('NEXT_PHASE', 'phase-production-server')
+    await register()
+    expect(cleanUpEveryHour.mock.calls.map(([, what]) => what)).toEqual(['the voice samples', 'the spoken recordings'])
   })
 
   test('warn once, and do not stop the app, when the key is missing', async () => {
