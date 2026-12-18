@@ -58,9 +58,9 @@ class StandInModel:
 
 
 class Service:
-    def __init__(self, load):
+    def __init__(self, load, timeout=30):
         self.transcriber = app.Transcriber(load)
-        self.server = app.serve(self.transcriber, host="127.0.0.1", port=0)
+        self.server = app.serve(self.transcriber, host="127.0.0.1", port=0, timeout=timeout)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
     def stop(self):
@@ -184,6 +184,50 @@ class WithStandIn(unittest.TestCase):
         with self.assertRaises(app.TooLong):
             app.limited(endless, max_samples=5 * 16000)
         self.assertEqual(len(app.limited(iter([app.np.zeros(8000, dtype=app.np.int16)] * 3), max_samples=5 * 16000)), 24000)
+
+    def headers_only(self, length):
+        """Asks with headers that announce a body, and sends none of it."""
+        connection = http.client.HTTPConnection("127.0.0.1", self.service.server.server_port, timeout=5)
+        connection.putrequest("POST", "/transcribe")
+        connection.putheader("Content-Length", str(length))
+        connection.endheaders()
+        return connection
+
+    def test_a_negative_length_is_a_bad_request(self):
+        self.loaded.set()
+        self.service.wait_until_ready()
+        connection = self.headers_only(-1)
+        self.assertEqual(connection.getresponse().status, 400)
+        connection.close()
+
+    def test_while_loading_or_with_a_full_queue_nothing_of_the_body_is_read(self):
+        # Loading: the answer comes although the body never does.
+        connection = self.headers_only(1000)
+        response = connection.getresponse()
+        self.assertEqual((response.status, json.loads(response.read())), (503, {"error": "loading"}))
+        connection.close()
+        self.loaded.set()
+        self.service.wait_until_ready()
+        self.service.transcriber._waiting = app.MAX_WAITING
+        connection = self.headers_only(1000)
+        response = connection.getresponse()
+        self.assertEqual((response.status, json.loads(response.read())), (503, {"error": "busy"}))
+        connection.close()
+
+    def test_a_client_that_stops_sending_is_let_go(self):
+        self.loaded.set()
+        self.service.stop()
+        self.service = Service(lambda: self.model, timeout=0.5)
+        self.service.transcriber.start()
+        self.service.wait_until_ready()
+        connection = self.headers_only(1000)
+        connection.send(b"OggS")
+        started = time.monotonic()
+        # The server gives up waiting for the rest and closes the connection.
+        with self.assertRaises((http.client.RemoteDisconnected, ConnectionResetError, http.client.BadStatusLine)):
+            connection.getresponse()
+        self.assertLess(time.monotonic() - started, 3)
+        connection.close()
 
     def test_the_log_holds_neither_text_nor_sound(self):
         self.loaded.set()

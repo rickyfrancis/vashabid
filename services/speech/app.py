@@ -25,7 +25,8 @@ MAX_SECONDS = 130
 # What the model hears: 16 000 samples a second, of one channel.
 RATE = 16000
 
-# Recordings that may wait for their turn. More are refused with 503, which the site tries again later.
+# Recordings that may wait for their turn. More are refused with 503: the site keeps the recording waiting and sends it
+# again after a few minutes, five times at most.
 MAX_WAITING = 20
 
 # The settings of the test on the target server: the library's defaults (fallback temperatures, the previous text)
@@ -131,6 +132,12 @@ class Transcriber:
     def ready(self):
         return self._ready.is_set()
 
+    @property
+    def has_room(self):
+        """Whether one more may wait now: asked before a body is read, so that a full queue reads nothing."""
+        with self._count:
+            return self._waiting < MAX_WAITING
+
     def transcribe(self, audio):
         """The transcript, or None when too many recordings wait. Raises NotAudio or TooLong."""
         with self._count:
@@ -163,9 +170,11 @@ class Transcriber:
         }
 
 
-def handler_for(transcriber):
+def handler_for(transcriber, timeout_seconds=30):
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
+        # Seconds a client may stay silent while it sends: one that stops holds no thread for good.
+        timeout = timeout_seconds
 
         def _answer(self, status, body):
             data = json.dumps(body).encode()
@@ -189,12 +198,23 @@ def handler_for(transcriber):
                 size = int(self.headers.get("Content-Length", ""))
             except ValueError:
                 return self._answer(411, {"error": "length-required"})
+            if size < 0:
+                self.close_connection = True
+                return self._answer(400, {"error": "bad-length"})
             if size > MAX_BYTES:
                 self.close_connection = True
                 return self._answer(413, {"error": "too-large"})
-            audio = self.rfile.read(size)
+            # Nothing of the body is read for a refusal: the connection is closed instead.
             if not transcriber.ready:
+                self.close_connection = True
                 return self._answer(503, {"error": "loading"})
+            if not transcriber.has_room:
+                self.close_connection = True
+                return self._answer(503, {"error": "busy"})
+            audio = self.rfile.read(size)
+            if len(audio) != size:
+                self.close_connection = True
+                return self._answer(400, {"error": "incomplete"})
             started = time.monotonic()
             try:
                 result = transcriber.transcribe(audio)
@@ -217,8 +237,8 @@ def handler_for(transcriber):
     return Handler
 
 
-def serve(transcriber, host="0.0.0.0", port=8000):
-    server = ThreadingHTTPServer((host, port), handler_for(transcriber))
+def serve(transcriber, host="0.0.0.0", port=8000, timeout=30):
+    server = ThreadingHTTPServer((host, port), handler_for(transcriber, timeout))
     server.daemon_threads = True
     return server
 
