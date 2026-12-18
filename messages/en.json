@@ -2234,5 +2234,36 @@
       "again": "Only what was wrong ({count, plural, one {# question} other {# questions}})",
       "againHint": "Some days have gone by: see whether you know it now. With explanations, without a clock."
     }
+  },
+  "ExamDictation": {
+    "metadataTitle": "Dictation",
+    "metadataDescription": "Write down sentences of listening tasks.",
+    "title": "Dictation",
+    "intro": "Listen to a sentence as often as you like, also slower, and write it down. Numbers may be in digits or in words.",
+    "listIntro": "Sentences with a number, time, date, price or name from listening tasks you have checked.",
+    "none": "Nothing for dictation yet. Do a task of Hören Teil 1 or 2 and check it; then its sentences come here.",
+    "sentencesRight": "{right, number} of {total, number} sentences right",
+    "sentence": "Sentence {number, number}",
+    "yourText": "What you hear",
+    "check": "Check",
+    "checking": "Checking…",
+    "failed": "That did not work. What you wrote is still here. Please try again.",
+    "signedOut": "You are not signed in any more. What you wrote is still here. Sign in again in another tab, then check again.",
+    "right": "Right",
+    "wrong": "Not quite",
+    "wordByWord": "Word by word",
+    "marks": {
+      "right": "right",
+      "wrong": "wrong, it is {word}",
+      "missing": "missing",
+      "added": "not in the sentence"
+    },
+    "hints": {
+      "case": "capital or small letter",
+      "ss": "ß or ss"
+    },
+    "allDictations": "All dictations",
+    "toPractise": "Back to Practise",
+    "practiseLink": "Dictation (Hören Teil 1 and 2)"
   }
 }

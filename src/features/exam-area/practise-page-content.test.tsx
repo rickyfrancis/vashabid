@@ -132,6 +132,7 @@ describe('the page Practise (#136)', () => {
     expect(within(listening).getByRole('link', { name: 'Go on: Hören Teil 1' })).toHaveAttribute('href', '/exam/practise/listening/attempt/78')
     expect(within(within(listening).getByRole('list', { name: 'Do again what was wrong' })).getByRole('link', { name: /Hören Teil 3/ })).toHaveAttribute('href', '/exam/practise/listening/31')
     expect(screen.queryByRole('region', { name: /Lesen Teil/ })).toBeNull()
+    expect(within(listening).getByRole('link', { name: 'Dictation (Hören Teil 1 and 2)' })).toHaveAttribute('href', '/exam/practise/dictation')
   })
 
   test.each([

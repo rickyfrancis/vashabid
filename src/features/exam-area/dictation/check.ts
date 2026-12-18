@@ -14,6 +14,8 @@ export interface CheckedWord {
   mark: 'added' | 'hint' | 'missing' | 'right' | 'wrong'
   /** The word of the sentence as it is said, in lower case; null for a word that was added. */
   word: null | string
+  /** The same as it is written, as it is said: `Uhr` for `uhr`. */
+  written: null | string
 }
 
 export interface CheckedDictation {
@@ -42,14 +44,14 @@ export function checkDictation(sentence: string, given: string): CheckedDictatio
   let at = 0
   let wrote = 0
   const words = alignWords(expected, written, same).map((step): CheckedWord => {
-    if (step.kind === 'added') return { given: written[wrote++], hints: [], isKey: false, mark: 'added', word: null }
-    const { isKey, word } = expected[at]
+    if (step.kind === 'added') return { given: written[wrote++], hints: [], isKey: false, mark: 'added', word: null, written: null }
+    const { isKey, word, written: original } = expected[at++]
     const writtenHere = step.kind === 'missing' ? null : written[wrote++]
-    const original = expected[at++].written
-    if (step.kind === 'missing') return { given: null, hints: [], isKey, mark: 'missing', word }
-    if (step.kind === 'other') return { given: writtenHere, hints: [], isKey, mark: 'wrong', word }
+    const base = { isKey, word, written: original }
+    if (step.kind === 'missing') return { ...base, given: null, hints: [], mark: 'missing' }
+    if (step.kind === 'other') return { ...base, given: writtenHere, hints: [], mark: 'wrong' }
     const hints = hintsOf(original, writtenHere ?? '')
-    return { given: writtenHere, hints, isKey, mark: hints.length > 0 ? 'hint' : 'right', word }
+    return { ...base, given: writtenHere, hints, mark: hints.length > 0 ? 'hint' : 'right' }
   })
   return { isRight: written.length > 0 && words.every(({ mark }) => mark === 'right' || mark === 'hint'), words }
 }

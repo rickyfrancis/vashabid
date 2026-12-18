@@ -114,7 +114,17 @@ function ItemArea({ area, overview }: { area: keyof typeof itemAreas; overview: 
       {overview.tasks.length > 0
         ? parts.map((part) => <PartCard area={area} key={part} part={part} tasks={overview.tasks.filter((task) => task.part === part)} />)
         : null}
+      {area === 'listening' && overview.tasks.length > 0 ? <DictationLink /> : null}
     </section>
+  )
+}
+
+function DictationLink() {
+  const t = useTranslations('ExamDictation')
+  return (
+    <Link className={buttonStyles({ className: 'w-full', size: 'lg', variant: 'secondary' })} href="/exam/practise/dictation">
+      {t('practiseLink')}
+    </Link>
   )
 }
 
