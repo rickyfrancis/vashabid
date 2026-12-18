@@ -4,6 +4,7 @@ import { parseOperator } from '@/lib/operator'
 import { parsePrivateHosts } from '@/lib/private-hosts'
 import { parseMembersOnly, parseSignupSetting } from '@/lib/private-installation'
 import { parseHttpsOnly } from '@/lib/security-headers'
+import { parseSpeechSettings } from '@/lib/speech/settings'
 
 /** Runs once when the server starts. A setting that can't be followed stops the app here, with the reason in its log. */
 export async function register() {
@@ -16,6 +17,7 @@ export async function register() {
     parseOperator(process.env)
     const { warning } = parseAiSettings(process.env)
     if (warning) console.warn(warning)
+    parseSpeechSettings(process.env)
     parseSignupSetting(process.env.SIGNUP)
     parseMembersOnly(process.env.MEMBERS_ONLY)
   } catch (error) {

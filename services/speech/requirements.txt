@@ -1,0 +1,3 @@
+# The versions of the test on the target server. faster-whisper 1.2.1 fails with PyAV 16 and later.
+faster-whisper==1.2.1
+av<16
