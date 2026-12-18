@@ -2189,7 +2189,8 @@
     "earlier": {
       "title": "What you wrote before",
       "graded": "{date} · {version} · {points, number} of {max, number} points",
-      "ungraded": "{date} · {version} · no grade"
+      "ungraded": "{date} · {version} · no grade",
+      "byPerson": "{date} · {version} · {points, number} of {max, number} points from a person"
     },
     "retired": "This task is no longer given. You can still finish and read your letter.",
     "practice": {
@@ -2263,31 +2264,16 @@
       "title": "Give it to a person",
       "intro": "A teacher or someone who rates exams can rate your letter with the official sheet. Their points then count for this letter.",
       "withGrade": "Add the AI's grade",
-      "name": "Your name (optional)",
-      "nameHint": "It is on the sheet only if you write it here.",
       "copy": "Copy as text",
       "copied": "Copied. Paste it into a message.",
       "copyFailed": "This browser did not allow copying. Open the page to print instead.",
       "open": "Open the page to print",
-      "sheetTitle": "A letter to rate",
-      "sheetIntro": "Someone who is learning German wrote this letter to practise for the exam „Deutsch-Test für Zuwanderer“ (A2 to B1). Please rate it with the four official criteria: tick one level for each, and write a note if you like.",
-      "writtenBy": "Written by: {name}",
-      "task": "The task",
-      "letter": "The letter",
-      "words": "{count, plural, one {# word} other {# words}}",
-      "rating": "Rating",
-      "criterion": "Criterion",
-      "note": "Note",
-      "role": "Rated by",
       "roles": {
         "teacher": "Teacher",
         "examiner": "Examiner",
         "other": "Other"
       },
-      "total": "Total: ____ of {max, number} points",
-      "aiTitle": "The AI's grade: a practice estimate, not an exam result",
-      "aiPoints": "{points, number} of {max, number} points",
-      "print": "To print it, use your browser's print command. Your name and the AI's grade are on it only if you chose them.",
+      "print": "To print it, use your browser's print command. You can write a name in the box on the sheet: it is not sent anywhere.",
       "enter": {
         "title": "Enter a person's points",
         "intro": "Enter the points someone gave your letter: 0 to 5 for each criterion. Not their name.",
@@ -2308,7 +2294,8 @@
         "difference": "Difference",
         "none": "–",
         "count": "These points count for this letter. The AI's grade stays a practice estimate."
-      }
+      },
+      "nameOnSheet": "To have a name on it, write a name in the box on the sheet. It stays on the page and is not sent anywhere. The sheet is in German, for the person who rates it."
     }
   },
   "ExamItems": {

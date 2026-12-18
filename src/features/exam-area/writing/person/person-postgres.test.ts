@@ -95,6 +95,15 @@ describe.skipIf(!process.env.DATABASE_URL)("a person's points (real Postgres)", 
     expect(JSON.stringify(first!.personPoints)).not.toMatch(/name/i)
   })
 
+  test("keep the letter's date and its place among the tasks (review 1)", async () => {
+    const service = serviceOf(learner)
+    const letter = await handedIn(service)
+    const before = (await opened(service)).first!.savedAt
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    await service.enterPoints(letter, entered)
+    expect((await opened(service)).first!.savedAt).toBe(before)
+  })
+
   test('count as the points of the letter where they exist', async () => {
     const service = serviceOf(learner)
     const letter = await handedIn(service)

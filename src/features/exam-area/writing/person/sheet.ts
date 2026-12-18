@@ -1,60 +1,78 @@
 import { levelAreaPoints } from '@/features/exam/scoring'
-import { criteria, criterionLevels, germanCriteria, pointsOf } from '../grade'
+import { criteria, criterionLevels, germanCriteria, pointsOf, type Criterion, type CriterionLevel } from '../grade'
 import { countWords } from '../letter'
 import type { LetterSheet } from '../types'
-import { raterRoles } from './points'
+import { raterRoles, type RaterRole } from './points'
 
-/** The words of `ExamWriting` in the learner's language. */
-export type Words = (key: string, values?: Record<string, number | string>) => string
-
-interface Choices {
-  /** The learner ticked it: the AI's grade is on the sheet. */
-  grade: boolean
-  /** Only what the learner wrote in; null: no name at all. */
-  name: null | string
-  words: Words
+/**
+ * The words of the sheet. Always German (review 1): the person who rates is a teacher or an examiner of German, whatever
+ * language the learner reads the site in. Only the hint around it is in the learner's language.
+ */
+const de = {
+  ai: 'Bewertung durch eine KI: eine Übungsschätzung, kein Prüfungsergebnis',
+  aiPoints: (points: number, max: number) => `${points} von ${max} Punkten`,
+  criterion: 'Kriterium',
+  intro:
+    'Eine Person, die Deutsch lernt, hat diesen Brief zur Übung für den „Deutsch-Test für Zuwanderer“ (A2 bis B1) geschrieben. ' +
+    'Bitte bewerten Sie ihn nach den vier Kriterien: Kreuzen Sie für jedes Kriterium eine Stufe an, und schreiben Sie gern eine Anmerkung dazu.',
+  letter: 'Der Brief',
+  levels: { A1: 'A1', A2: 'A2', 'A2-good': 'A2, deutlich', B1: 'B1', 'B1-good': 'B1, deutlich', none: 'nicht erreicht' } satisfies Record<CriterionLevel, string>,
+  name: 'Name (wenn gewünscht)',
+  note: 'Anmerkung',
+  questions: {
+    communication: 'Wirkt es als Brief: Anrede, Gruß, Zusammenhang?',
+    correctness: 'Grammatik und Rechtschreibung',
+    task: 'Sind alle vier Punkte der Aufgabe da?',
+    vocabulary: 'Passende und vielfältige Wörter',
+  } satisfies Record<Criterion, string>,
+  rating: 'Bewertung',
+  role: 'Bewertet von',
+  roles: { examiner: 'Prüferin oder Prüfer', other: 'Andere Person', teacher: 'Lehrkraft' } satisfies Record<RaterRole, string>,
+  task: 'Die Aufgabe',
+  title: 'Ein Brief zur Bewertung',
+  total: (max: number) => `Gesamt: ____ von ${max} Punkten`,
+  words: (count: number) => (count === 1 ? '1 Wort' : `${count} Wörter`),
 }
 
 const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 /** The levels of a criterion from the highest, with their points. */
-const levels = criterionLevels.map((level) => ({ level, points: pointsOf[level] }))
+const levels = criterionLevels.map((level) => ({ label: `${de.levels[level]} (${pointsOf[level]})`, level, points: pointsOf[level] }))
+const MAX = levelAreaPoints.schreiben.max
 
 /**
- * A page to print or to keep (#157): the task, the letter and an empty rating sheet with the four official criteria and
- * their levels. The AI's grade only if the learner ticked it; never a name they did not write in. A page of its own, with
- * no script, so that printing it prints nothing of the site.
+ * A page to print or to keep (#157): the task, the letter and an empty rating table with the four official criteria and
+ * their levels, and a box for a name that only the page's reader fills in (review 1: no name goes through the server).
+ * The AI's grade only if the learner ticked it. A page of its own, with no script, so that printing it prints nothing of
+ * the site; `hint`, in the learner's language `lang`, is not printed.
  */
-export function sheetHtml(sheet: LetterSheet, { grade, lang, name, words }: Choices & { lang: string }): string {
-  const t = (key: string, values?: Record<string, number | string>) => escape(words(`forPerson.${key}`, values))
-  const german = (text: string) => `<span lang="de">${escape(text)}</span>`
-  const max = levelAreaPoints.schreiben.max
-  const box = '<span class="box" aria-hidden="true"></span>'
-
+export function sheetHtml(sheet: LetterSheet, { grade, hint, lang }: { grade: boolean; hint: string; lang: string }): string {
+  const box = (label: string) => `<span class="box" role="img" aria-label="${escape(label)}"></span>`
   const rows = criteria
-    .map(
-      (criterion) => `<tr>
-        <th scope="row">${german(germanCriteria[criterion])}<br><small>${escape(words(`grade.criteria.${criterion}`))}</small></th>
-        ${levels.map(({ level, points }) => `<td>${box}<br>${escape(words(`grade.levels.${level}`))}<br><small>${points}</small></td>`).join('')}
+    .map((criterion) => {
+      const name = germanCriteria[criterion]
+      return `<tr>
+        <th scope="row">${escape(name)}<br><small>${escape(de.questions[criterion])}</small></th>
+        ${levels.map(({ label }) => `<td>${box(`${name}: ${label}`)}</td>`).join('')}
         <td class="note"></td>
-      </tr>`,
-    )
+      </tr>`
+    })
     .join('')
 
   const aiGrade =
     grade && sheet.grade
-      ? `<section><h2>${t('aiTitle')}</h2><p>${t('aiPoints', { max: sheet.grade.max, points: sheet.grade.points })}</p><ul>${sheet.grade.criteria
-          .map(({ criterion, level, points }) => `<li>${german(germanCriteria[criterion])}: ${escape(words(`grade.levels.${level}`))} (${points})</li>`)
+      ? `<section><h2>${escape(de.ai)}</h2><p>${escape(de.aiPoints(sheet.grade.points, sheet.grade.max))}</p><ul>${sheet.grade.criteria
+          .map(({ criterion, level, points }) => `<li>${escape(germanCriteria[criterion])}: ${escape(de.levels[level])} (${points})</li>`)
           .join('')}</ul></section>`
       : ''
 
   return `<!DOCTYPE html>
-<html lang="${escape(lang)}">
+<html lang="de">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>${t('sheetTitle')}</title>
+<title>${escape(de.title)}</title>
 <style>
   body { font-family: system-ui, sans-serif; line-height: 1.5; margin: 0 auto; max-width: 52rem; padding: 1rem; color: #111; background: #fff; }
   h1 { font-size: 1.5rem; } h2 { font-size: 1.15rem; margin-top: 1.5rem; }
@@ -65,6 +83,7 @@ export function sheetHtml(sheet: LetterSheet, { grade, lang, name, words }: Choi
   th[scope="row"] { text-align: left; }
   td.note { min-width: 8rem; }
   .box { display: inline-block; width: 1rem; height: 1rem; border: 1.5px solid #111; }
+  label input { border: 0; border-bottom: 1px solid #111; font: inherit; min-width: 12rem; }
   .hint { color: #444; font-size: 0.9rem; }
   @media print {
     body { max-width: none; padding: 0; }
@@ -74,28 +93,28 @@ export function sheetHtml(sheet: LetterSheet, { grade, lang, name, words }: Choi
 </style>
 </head>
 <body>
-<h1>${t('sheetTitle')}</h1>
-<p class="hint">${t('print')}</p>
-<p>${t('sheetIntro')}</p>
-${name ? `<p>${t('writtenBy', { name })}</p>` : ''}
+<h1>${escape(de.title)}</h1>
+<p class="hint" lang="${escape(lang)}">${escape(hint)}</p>
+<p>${escape(de.intro)}</p>
+<p><label>${escape(de.name)}: <input autocomplete="off" type="text"></label></p>
 <section>
-<h2>${t('task')}</h2>
-<p lang="de">${escape(sheet.task.situation)}</p>
-<ol lang="de">${sheet.task.points.map((point) => `<li>${escape(point)}</li>`).join('')}</ol>
+<h2>${escape(de.task)}</h2>
+<p>${escape(sheet.task.situation)}</p>
+<ol>${sheet.task.points.map((point) => `<li>${escape(point)}</li>`).join('')}</ol>
 </section>
 <section>
-<h2>${t('letter')}</h2>
-<div class="letter" lang="de">${escape(sheet.text)}</div>
-<p>${t('words', { count: countWords(sheet.text) })}</p>
+<h2>${escape(de.letter)}</h2>
+<div class="letter">${escape(sheet.text)}</div>
+<p>${escape(de.words(countWords(sheet.text)))}</p>
 </section>
 <section>
-<h2>${t('rating')}</h2>
+<h2>${escape(de.rating)}</h2>
 <div class="scroll"><table>
-<thead><tr><th scope="col">${t('criterion')}</th>${levels.map(() => '<th scope="col"></th>').join('')}<th scope="col">${t('note')}</th></tr></thead>
+<thead><tr><th scope="col">${escape(de.criterion)}</th>${levels.map(({ label }) => `<th scope="col">${escape(label)}</th>`).join('')}<th scope="col">${escape(de.note)}</th></tr></thead>
 <tbody>${rows}</tbody>
 </table></div>
-<p>${t('total', { max })}</p>
-<p>${t('role')}: ${raterRoles.map((role) => `${box} ${t(`roles.${role}`)}`).join(' &nbsp; ')}</p>
+<p>${escape(de.total(MAX))}</p>
+<p>${escape(de.role)}: ${raterRoles.map((role) => `${box(de.roles[role])} ${escape(de.roles[role])}`).join(' &nbsp; ')}</p>
 </section>
 ${aiGrade}
 </body>
@@ -103,32 +122,26 @@ ${aiGrade}
 `
 }
 
-/** The same as plain text, to paste into a message: the task, the letter, and the criteria to give points for. */
-export function sheetText(sheet: LetterSheet, { grade, name, words }: Choices): string {
-  const t = (key: string, values?: Record<string, number | string>) => words(`forPerson.${key}`, values)
-  const scale = levels.map(({ level, points }) => `${points} = ${words(`grade.levels.${level}`)}`).join(', ')
+/** The same as plain text, in German, to paste into a message: the task, the letter, and the criteria to give points for. */
+export function sheetText(sheet: LetterSheet, { grade }: { grade: boolean }): string {
+  const scale = levels.map(({ level, points }) => `${points} = ${de.levels[level]}`).join(', ')
   return [
-    t('sheetTitle'),
-    t('sheetIntro'),
-    ...(name ? [t('writtenBy', { name })] : []),
+    de.title,
+    de.intro,
     '',
-    `${t('task')}:`,
+    `${de.task}:`,
     sheet.task.situation,
     ...sheet.task.points.map((point, index) => `${index + 1}. ${point}`),
     '',
-    `${t('letter')} (${t('words', { count: countWords(sheet.text) })}):`,
+    `${de.letter} (${de.words(countWords(sheet.text))}):`,
     sheet.text,
     '',
-    `${t('rating')} (${scale}):`,
+    `${de.rating} (${scale}):`,
     ...criteria.map((criterion) => `${germanCriteria[criterion]}: __ / 5`),
-    t('total', { max: levelAreaPoints.schreiben.max }),
-    `${t('role')}: ${raterRoles.map((role) => t(`roles.${role}`)).join(' / ')}`,
+    de.total(MAX),
+    `${de.role}: ${raterRoles.map((role) => de.roles[role]).join(' / ')}`,
     ...(grade && sheet.grade
-      ? [
-          '',
-          `${t('aiTitle')}: ${t('aiPoints', { max: sheet.grade.max, points: sheet.grade.points })}`,
-          ...sheet.grade.criteria.map(({ criterion, points }) => `${germanCriteria[criterion]}: ${points} / 5`),
-        ]
+      ? ['', `${de.ai}: ${de.aiPoints(sheet.grade.points, sheet.grade.max)}`, ...sheet.grade.criteria.map(({ criterion, points }) => `${germanCriteria[criterion]}: ${points} / 5`)]
       : []),
   ].join('\n')
 }

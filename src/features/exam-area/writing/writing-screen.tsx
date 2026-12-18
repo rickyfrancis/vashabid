@@ -20,11 +20,14 @@ import { NotHandedIn, ReadableLetter } from './letter-texts'
 import { LetterWithoutGrade } from './letter-without-grade'
 import type { GradeComparison } from './grade'
 import { PartHeading } from './part-heading'
-import { ForAPerson } from './person/for-a-person'
+import { levelAreaPoints } from '@/features/exam/scoring'
+import { ForAPerson, PersonPoints } from './person/for-a-person'
 import { beginSecondVersion, beginWriting, readWriting, whyRefused } from './requests'
 import type { SubmissionMode } from './states'
 import { TaskSheet } from './task-sheet'
 import type { GradingOffer, LetterView, RefusedWhy, WritingView } from './types'
+
+const MAX_POINTS = levelAreaPoints.schreiben.max
 
 /** How often the page asks for a grade that is on its way. */
 const ASK_EVERY = 4_000
@@ -209,8 +212,19 @@ function Earlier({ account, letters, onView, task, topics }: { account: number; 
         const grade = letter.grade?.zero === 'too-short' ? null : letter.grade
         const about = { date: format.dateTime(new Date(letter.savedAt), { dateStyle: 'medium', timeZone: SITE_TIME_ZONE }), version: t(`version.${letter.version}`) }
         return (
-          <Foldable key={letter.id} title={grade ? t('earlier.graded', { ...about, max: grade.max, points: grade.points }) : t('earlier.ungraded', about)}>
+          <Foldable
+            key={letter.id}
+            title={
+              // A person's points count where they exist (review 1).
+              letter.personPoints
+                ? t('earlier.byPerson', { ...about, max: MAX_POINTS, points: letter.personPoints.points })
+                : grade
+                  ? t('earlier.graded', { ...about, max: grade.max, points: grade.points })
+                  : t('earlier.ungraded', about)
+            }
+          >
             <ReadableLetter letter={letter} />
+            {letter.personPoints ? <PersonPoints points={letter.personPoints} /> : null}
             {grade ? (
               <>
                 <LetterGrade grade={grade} />

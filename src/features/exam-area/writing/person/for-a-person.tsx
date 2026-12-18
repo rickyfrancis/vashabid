@@ -10,9 +10,8 @@ import { MAX_NOTE_LENGTH } from '../letter'
 import { problemOf, RequestProblem, type Problem } from '../request-problem'
 import { enterPersonPoints } from '../requests'
 import type { LetterView, WritingView } from '../types'
-import { MAX_NAME_LENGTH } from '../../results/paper'
 import { raterRoles, type PersonPointsView, type RaterRole } from './points'
-import { sheetText, type Words } from './sheet'
+import { sheetText } from './sheet'
 
 const MAX = levelAreaPoints.schreiben.max
 const signed = (number: number) => (number > 0 ? `+${number}` : String(number))
@@ -64,7 +63,8 @@ export function PersonPoints({ points }: { points: PersonPointsView }) {
               <tr key={criterion}>
                 <th className="py-2 pr-2 font-normal" scope="row">
                   {names(criterion)}
-                  {note ? <span className="block text-sm text-muted" lang="de">{note}</span> : null}
+                  {/* In whatever language the person wrote it (review 1). */}
+                  {note ? <span className="block text-sm text-muted">{note}</span> : null}
                 </th>
                 <td className="py-2 pl-4 text-right tabular-nums">{given}</td>
                 {hasAi ? (
@@ -88,19 +88,18 @@ export function PersonPoints({ points }: { points: PersonPointsView }) {
 /** The letter for a person: as text to copy, or as a page to print, with the grade and a name only if the learner wants. */
 function GiveToPerson({ letter, task }: { letter: LetterView; task: WritingView['task'] }) {
   const t = useTranslations('ExamWriting.forPerson')
-  const words = useTranslations('ExamWriting') as unknown as Words
   const locale = useLocale()
   const [withGrade, setWithGrade] = useState(false)
-  const [name, setName] = useState('')
   const [copied, setCopied] = useState<'copied' | 'copyFailed' | null>(null)
   const hasGrade = Boolean(letter.grade && letter.grade.zero !== 'too-short')
   const grade = withGrade && hasGrade
-  const query = new URLSearchParams({ ...(grade && { grade: 'yes' }), ...(name.trim() && { name: name.trim() }) }).toString()
+  // No name in the address (review 1): the sheet has a box for one.
+  const query = grade ? 'grade=yes' : ''
   const sheet = { grade: letter.grade, task: { points: task.points, situation: task.situation }, text: letter.text }
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(sheetText(sheet, { grade, name: name.trim() || null, words }))
+      await navigator.clipboard.writeText(sheetText(sheet, { grade }))
       setCopied('copied')
     } catch {
       setCopied('copyFailed')
@@ -118,11 +117,7 @@ function GiveToPerson({ letter, task }: { letter: LetterView; task: WritingView[
             {t('withGrade')}
           </label>
         ) : null}
-        <label className="block text-sm font-semibold text-foreground">
-          {t('name')}
-          <Input autoComplete="off" className="mt-1 font-normal" maxLength={MAX_NAME_LENGTH} onChange={(event) => setName(event.target.value)} value={name} />
-          <span className="mt-1 block font-normal text-muted">{t('nameHint')}</span>
-        </label>
+        <p className="text-sm text-muted">{t('nameOnSheet')}</p>
         <div className="grid gap-2 sm:grid-cols-2">
           <Button onClick={copy} size="lg" variant="secondary">{t('copy')}</Button>
           <a

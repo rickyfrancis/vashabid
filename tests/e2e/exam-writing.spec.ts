@@ -228,11 +228,14 @@ test.describe('with AI', () => {
     await page.getByText('Give it to a person', { exact: true }).click()
     await page.getByRole('checkbox', { name: "Add the AI's grade" }).check()
     const [sheet] = await Promise.all([context.waitForEvent('page'), page.getByRole('link', { name: 'Open the page to print' }).click()])
-    await expect(sheet.getByRole('heading', { name: 'A letter to rate', level: 1 })).toBeVisible()
+    await expect(sheet.getByRole('heading', { name: 'Ein Brief zur Bewertung', level: 1 })).toBeVisible()
     await expect(sheet.getByText(/weil ich bin krank\./)).toBeVisible()
     for (const criterion of ['Aufgabenbewältigung', 'Kommunikative Gestaltung', 'Korrektheit', 'Wortschatz']) await expect(sheet.getByRole('rowheader', { name: new RegExp(`^${criterion}`) })).toBeVisible()
-    await expect(sheet.getByRole('heading', { name: /^The AI's grade: a practice estimate/ })).toBeVisible()
-    await expect(sheet.getByText(/Written by/)).toHaveCount(0)
+    await expect(sheet.getByRole('columnheader', { name: 'B1, deutlich (5)' })).toBeVisible()
+    await expect(sheet.getByRole('heading', { name: /^Bewertung durch eine KI: eine Übungsschätzung/ })).toBeVisible()
+    // The name is written on the page, and goes nowhere.
+    expect(sheet.url()).not.toContain('name')
+    await sheet.getByRole('textbox', { name: /^Name/ }).fill('Ada')
     await sheet.screenshot({ fullPage: true, path: 'test-results/writing-sheet.png' })
     await sheet.close()
 

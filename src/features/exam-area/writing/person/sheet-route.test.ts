@@ -25,19 +25,20 @@ test('is a page of its own for the learner, privately', async () => {
   expect([page.status, page.headers.get('content-type'), page.headers.get('cache-control')]).toEqual([200, 'text/html; charset=utf-8', 'private, no-store'])
   const html = await page.text()
   expect(html).toContain('Schreiben Sie an Frau Lorenz.')
-  expect(html).toContain('<html lang="en">')
+  expect(html).toContain('<html lang="de">')
   expect(service.sheet).toHaveBeenCalledWith(4)
 })
 
-test('has a name and the grade only when the learner asked for them', async () => {
-  expect(await (await open()).text()).not.toContain('Written by')
-  expect(await (await open('?name=Ada&grade=yes')).text()).toContain('Written by: Ada')
-  // A name is a short line, nothing more.
-  expect(await (await open(`?name=${'x'.repeat(81)}`)).text()).not.toContain('Written by')
+test('takes no name: it is written on the page, and never sent (review 1)', async () => {
+  const html = await (await open('?name=Ada&grade=yes')).text()
+  expect(html).not.toContain('Ada')
+  expect(html).toContain('<input autocomplete="off" type="text">')
 })
 
-test('is in Bangla for a page in Bangla', async () => {
-  expect(await (await open('', '4', 'bn')).text()).toContain('মূল্যায়নের জন্য একটি চিঠি')
+test('is in German for the person, with the hint around it in Bangla for a page in Bangla (review 1)', async () => {
+  const html = await (await open('', '4', 'bn')).text()
+  expect(html).toContain('Ein Brief zur Bewertung')
+  expect(html).toMatch(/<p class="hint" lang="bn">[^<]*প্রিন্ট/)
 })
 
 test('is nobody else’s, and there is none for a letter being written', async () => {

@@ -130,10 +130,13 @@ export class SubmissionRepository {
     return rows.length > 0
   }
 
-  /** Keeps a person's points for a letter that is handed in, in place of any before. */
+  /**
+   * Keeps a person's points for a letter that is handed in, in place of any before. The letter's date stays (review 1): it
+   * says when it was written, and orders the tasks; the points have their own.
+   */
   async enterPoints(id: number, points: StoredPersonPoints): Promise<boolean> {
     const rows = await this.run(sql`
-      UPDATE "exam_submissions" SET "person_points" = ${JSON.stringify(points)}::jsonb, "updated_at" = now()
+      UPDATE "exam_submissions" SET "person_points" = ${JSON.stringify(points)}::jsonb
       WHERE ${this.own} AND "id" = ${id} AND "state" IN ('done', 'failed') RETURNING "id"
     `)
     return rows.length > 0

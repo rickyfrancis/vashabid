@@ -63,14 +63,15 @@ beforeEach(() => {
 afterEach(() => void vi.useRealTimers())
 
 describe('a letter for a person (#157)', () => {
-  test('is given to a person as a page to print, with the grade and a name only if the learner wants', async () => {
+  test('is given to a person as a page to print, with the grade only if the learner wants, and no name in its address (review 1)', async () => {
     await show(letter())
     open('Give it to a person')
     const page = screen.getByRole('link', { name: 'Open the page to print' })
     expect(page).toHaveAttribute('href', '/en/exam/practise/writing/sheet/3')
     fireEvent.click(screen.getByRole('checkbox', { name: "Add the AI's grade" }))
-    fireEvent.change(screen.getByRole('textbox', { name: /Your name \(optional\)/ }), { target: { value: ' Ada ' } })
-    expect(page).toHaveAttribute('href', '/en/exam/practise/writing/sheet/3?grade=yes&name=Ada')
+    expect(page).toHaveAttribute('href', '/en/exam/practise/writing/sheet/3?grade=yes')
+    expect(screen.queryByRole('textbox', { name: /name/i })).toBeNull()
+    expect(screen.getByText(/write a name in the box on the sheet/)).toBeVisible()
   })
 
   test('is copied as text, without the grade unless ticked', async () => {
@@ -82,7 +83,8 @@ describe('a letter for a person (#157)', () => {
     expect(copy).toContain('Schreiben Sie an Frau Lorenz.')
     expect(copy).toContain('ich komme nicht, weil ich bin krank.')
     expect(copy).toMatch(/Aufgabenbewältigung: __ \/ 5/)
-    expect(copy).not.toMatch(/14 of 20/)
+    expect(copy).toMatch(/^Ein Brief zur Bewertung/)
+    expect(copy).not.toMatch(/14 von 20/)
     expect(screen.getByText('Copied. Paste it into a message.')).toBeVisible()
   })
 
@@ -123,5 +125,24 @@ describe('a letter for a person (#157)', () => {
     await show(letter({ personPoints: rated }), 'bn')
     expect(screen.getByRole('region', { name: 'একজন ব্যক্তির দেওয়া পয়েন্ট' })).toHaveTextContent('মূল্যায়ন করেছেন: শিক্ষক')
     expect(screen.getByText('একজন ব্যক্তিকে দিন', { selector: 'summary' })).toBeVisible()
+  })
+
+  test("reads the rater's note in no particular language (review 1)", async () => {
+    await show(letter({ personPoints: rated }))
+    expect(screen.getByText('Alle Punkte da')).not.toHaveAttribute('lang')
+  })
+
+  test("shows a person's points on an earlier round, where they count (review 1)", async () => {
+    const earlier = letter({ id: 2, personPoints: rated })
+    actions.readWriting.mockResolvedValue({ ...viewWith(letter({ grade: null, state: 'draft', text: '' })), earlier: [earlier] })
+    render(
+      <NextIntlClientProvider locale="en" messages={enMessages} timeZone="UTC">
+        <WritingScreen account={5} offer={{ kind: 'agreed', provider: 'anthropic' }} view={{ ...viewWith(letter({ grade: null, id: 4, state: 'draft', text: '' })), earlier: [earlier] }} />
+      </NextIntlClientProvider>,
+    )
+    await pass()
+    const round = screen.getByText(/12 of 20 points from a person/, { selector: 'summary' })
+    fireEvent.click(round)
+    expect(within(round.closest('details')!).getByRole('region', { name: "A person's points" })).toHaveTextContent('Rated by: Teacher')
   })
 })
