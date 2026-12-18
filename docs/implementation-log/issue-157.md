@@ -55,7 +55,7 @@ See "Handwritten letter", "Sheet for a person" and "A person's points" in the gl
   is made in the browser by `sheetText`, beside `sheetHtml`.
 - **The CSV** is an endpoint of `exam-submissions` for admins only. Written text that begins like a formula is
   prefixed with `'`, so a spreadsheet does not run it.
-- **One migration**, `20261218_161118_issue_157_handwritten_letters`, after #152's: the two tables, the column
+- **One migration**, `20261218_171458_issue_157_handwritten_letters`, after #152's: the two tables, the column
   `person_points` and the lock columns. Its `down` first deletes the locks of the documents that go, then drops the
   lock columns and their constraints before the tables (the generated order dropped the tables first, and the
   constraints with them, and then failed). Photo files still on disk are left to the server; none is older than 7 days.
