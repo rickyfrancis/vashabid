@@ -94,7 +94,8 @@ export type SchreibenScore =
   | { kind: 'none' }
   /** No task was chosen: as in the exam, that is 0 points. */
   | { kind: 'not-written' }
-  | { kind: 'open'; why: 'failed' | 'no-ai' }
+  /** `paper`: the mock was done on the printed answer sheet. */
+  | { kind: 'open'; why: 'failed' | 'no-ai' | 'paper' }
   | { kind: 'typed'; points: number }
 
 /** A closed mock exam, with its result in the official form. */
@@ -113,6 +114,13 @@ export interface MockResultView {
   schreiben: SchreibenScore
   /** Of Sprechen: the points, or null while it is not done. */
   sprechen: null | number
+}
+
+/** The answer sheet of a form to print, and to type its marks in from. */
+export interface MockSheet {
+  form: { number: number; title: string }
+  hasSchreiben: boolean
+  items: { choices: string[]; number: number; part: ExamPart }[]
 }
 
 /** A closed mock as the results list it. */

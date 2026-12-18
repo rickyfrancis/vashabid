@@ -10,6 +10,9 @@ import { SITE_PAGES } from './support/site-pages'
 /** Only an account with the exam feature has these pages (#133, #136, #139, #140). */
 const FOR_OTHERS = [
   'exam',
+  'exam/mock',
+  'exam/mock/1',
+  'exam/mock/forms/1/marks',
   'exam/practise',
   'exam/practise/dictation',
   'exam/practise/dictation/1',

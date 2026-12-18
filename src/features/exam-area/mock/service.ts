@@ -3,12 +3,12 @@ import 'server-only'
 import type { Payload } from 'payload'
 
 import type { SessionUser } from '@/features/auth/types'
-import { levelAreaPoints } from '@/features/exam/scoring'
+import { levelAreaPoints, type schreibenCriteria } from '@/features/exam/scoring'
 import { ExamService } from '@/features/exam/service'
 import type { ExamTaskView, ExamTaskWithAnswers } from '@/features/exam/types'
 import type { AiService } from '@/lib/ai'
 import { getPayloadClient } from '@/lib/payload/getPayload'
-import { graded, isOver, msLeft, type Changes } from '../item-tasks/rules'
+import { acceptedAnswers, graded, isOver, msLeft, type Changes, type GivenAnswers, type ItemResults } from '../item-tasks/rules'
 import type { SavedAnswers } from '../item-tasks/types'
 import { ExamAudioRepository } from '../listening/audio-repository'
 import { textPieces } from '../reading/text-pieces'
@@ -19,10 +19,11 @@ import { SubmissionRepository, type Submission } from '../writing/repository'
 import { toLetterView, writingServiceFor, type WritingService } from '../writing/service'
 import type { HandInResult, SaveResult, WritingView } from '../writing/types'
 import { mockClock } from './clock.server'
+import type { PrintForm, PrintLetter, PrintTask } from './printables'
 import { proofOf } from './proof'
 import { PayloadMocks, type SectionEnd, type StoredMock } from './repository'
 import { cleanMockChanges, hoerenRun, isWholeForm, mockSections, nextSection, numberedItems, sectionMs, sectionOf, type MockSection, type NumberedItem } from './rules'
-import type { MockFormListing, MockItem, MockLetterTask, MockListed, MockResultView, MockSectionView, MockTask, MockView, SchreibenScore, Unavailable } from './types'
+import type { MockFormListing, MockItem, MockLetterTask, MockListed, MockResultView, MockSheet, MockSectionView, MockTask, MockView, SchreibenScore, Unavailable } from './types'
 
 type Learner = Pick<SessionUser, 'accountStatus' | 'features' | 'id'> | { features: SessionUser['features']; id: number }
 
@@ -213,6 +214,76 @@ export class MockService {
     })
   }
 
+  /** The answer sheet of a form to print: every item of Hören and Lesen with its number and the marks it can take. */
+  async sheet(number: unknown): Promise<MockSheet | null> {
+    const form = isId(number) ? await this.form(number) : null
+    if (!form || 'kind' in form) return null
+    const tasks = await this.exam.getTasksWithAnswers(form.tasks.map(({ id }) => id), {})
+    const items = [...this.itemsOf(tasks, 'hoeren'), ...this.itemsOf(tasks, 'lesen')]
+    return {
+      form: { number: form.number, title: form.title },
+      hasSchreiben: tasks.some(({ task }) => task.part === 'schreiben'),
+      items: items.map(({ item, number: numbered, part, targets }) => ({ choices: acceptedAnswers(item, { part, targets }), number: numbered, part })),
+    }
+  }
+
+  /** A form as its files to print need it (#151): the tasks of Hören, Lesen and Schreiben, the answer sheet and the key. */
+  async printable(number: unknown, now: Date): Promise<PrintForm | null> {
+    const form = isId(number) ? await this.form(number) : null
+    if (!form || 'kind' in form) return null
+    // No answer key while a mock is open (#151).
+    const isOpen = (await this.catchUpAll(now)).some(({ finishedAt }) => finishedAt === null)
+    const tasks = (await this.exam.getTasksWithAnswers(form.tasks.map(({ id }) => id), {})).filter(({ task }) => sectionOf(task.part) !== null)
+    const items = [...this.itemsOf(tasks, 'hoeren'), ...this.itemsOf(tasks, 'lesen')]
+    const byId = new Map(tasks.map((each) => [each.task.id, each]))
+    const letters = tasks.filter(({ task }) => task.part === 'schreiben').map(({ task }) => task.id)
+    return {
+      form: { number: form.number, title: form.title },
+      items: items.map(({ item, number: numbered, part, targets }) => ({ choices: acceptedAnswers(item, { part, targets }), number: numbered, part })),
+      key: isOpen ? null : items.map(({ index, number: numbered, task }) => ({ explanation: byId.get(task)!.explanations[index], number: numbered, right: byId.get(task)!.answers[index] })),
+      tasks: tasks.map(({ task }) => toPrintTask(task, items, letters)),
+    }
+  }
+
+  /** The letter of a closed mock for a person to rate, with the grade by AI only when asked for and there is one. */
+  async letterToRate(id: unknown, withGrade: boolean): Promise<PrintLetter | null> {
+    if (!isId(id)) return null
+    const mock = await this.mocks.find(id)
+    if (!mock || mock.finishedAt === null) return null
+    const letter = await this.letters.findOfMock(mock.id)
+    const [task] = letter ? await this.exam.getTasksWithAnswers([letter.task], { retired: true }) : []
+    if (!letter || !task) return null
+    const tasks = await this.tasksOf(mock)
+    const letters = tasks.filter(({ task: each }) => each.part === 'schreiben').map(({ task: each }) => each.id)
+    const grade = withGrade && letter.state === 'done' && letter.verdict ? gradeOf(letter.verdict) : null
+    return {
+      aiGrade: grade && { criteria: Object.fromEntries(grade.criteria.map(({ criterion, points }) => [criterion, points])) as Record<keyof typeof schreibenCriteria, number>, points: grade.points },
+      task: toPrintTask(task.task, [], letters),
+      text: letter.text,
+    }
+  }
+
+  /**
+   * The marks of a printed answer sheet, typed in afterwards (#151): a closed mock, scored as one on screen. A mark an
+   * item can not take counts as none. Schreiben then waits for the points a person gave the letter.
+   */
+  async typeSheet(number: unknown, marks: unknown, now: Date): Promise<{ kind: 'typed'; mock: number } | { kind: 'unavailable' }> {
+    const form = isId(number) ? await this.form(number) : null
+    const formId = form && !('kind' in form) ? await this.formId(form.number) : null
+    if (!form || 'kind' in form || formId === null) return { kind: 'unavailable' }
+    const tasks = await this.exam.getTasksWithAnswers(form.tasks.map(({ id }) => id), {})
+    const sent = (typeof marks === 'object' && marks !== null ? marks : {}) as Record<string, unknown>
+    const answers: GivenAnswers = Object.fromEntries(
+      [...this.itemsOf(tasks, 'hoeren'), ...this.itemsOf(tasks, 'lesen')].flatMap(({ item, number: numbered, part, targets }) => {
+        const mark = sent[numbered]
+        return typeof mark === 'string' && acceptedAnswers(item, { part, targets }).includes(mark) ? [[String(numbered), mark]] : []
+      }),
+    )
+    const { points, results } = gradeWritten(tasks, answers)
+    const mock = await this.mocks.typeSheet({ answers, form: formId, now, points, results, tasks: tasks.map(({ task }) => task.id) })
+    return { kind: 'typed', mock }
+  }
+
   private async form(number: number): Promise<MockForm | { kind: Unavailable }> {
     const found = await this.exam.getForm(number, { excerpt: this.clock.shortForms })
     if (!found || found.kind === 'incomplete') return { kind: 'incomplete' }
@@ -277,20 +348,9 @@ export class MockService {
     let next = nextSection(section)
     while (next && !has(next)) next = nextSection(next)
     const recordings = next === 'hoeren' ? await this.audio.lengths() : new Map<number, number>()
-    const numbered = numberedItems(tasks.map(({ task }) => ({ id: task.id, items: task.items.length, part: task.part })))
-    const byId = new Map(tasks.map((task) => [task.task.id, task]))
     const sectionEnd: SectionEnd = next
       ? { at, deadline: new Date(at.getTime() + sectionMs(next, tasks.map(({ task }) => task), recordings, this.clock.factor)), kind: 'next', section: next }
-      : {
-          at,
-          grade: (answers) => {
-            const results = Object.fromEntries(
-              numbered.map(({ index, number, task }) => [number, graded([index], byId.get(task)!.answers, { [index]: answers[number] ?? null })[index] === true]),
-            )
-            return { points: Object.values(results).filter(Boolean).length, results }
-          },
-          kind: 'closed',
-        }
+      : { at, grade: (answers) => gradeWritten(tasks, answers), kind: 'closed' }
     await this.mocks.endSection(mock.id, section, changes, now, () => sectionEnd)
     if (sectionEnd.kind === 'closed') await this.handInDraft(mock)
   }
@@ -336,7 +396,10 @@ export class MockService {
     const letter = await this.letters.findOfMock(mock.id)
     if (letter?.state === 'done' && letter.verdict) return { kind: 'graded', points: gradeOf(letter.verdict).points }
     if (mock.schreiben !== null) return { kind: 'typed', points: mock.schreiben }
-    if (!letter) return tasks.some(({ task }) => task.part === 'schreiben') ? { kind: 'not-written' } : { kind: 'none' }
+    const hasSchreiben = tasks.some(({ task }) => task.part === 'schreiben')
+    // On paper the letter is on paper too.
+    if (mock.onPaper && hasSchreiben) return { kind: 'open', why: 'paper' }
+    if (!letter) return hasSchreiben ? { kind: 'not-written' } : { kind: 'none' }
     if (letter.state === 'waiting' || letter.state === 'running' || letter.state === 'draft') return { kind: 'grading' }
     return { kind: 'open', why: letter.failure === 'not-allowed' || letter.failure === 'no-consent' ? 'no-ai' : 'failed' }
   }
@@ -390,6 +453,30 @@ export class MockService {
       schreiben,
       sprechen: mock.sprechen,
     }
+  }
+}
+
+/** Hören and Lesen: each item right or not, by its number, and the points, one for each right item. */
+function gradeWritten(tasks: readonly ExamTaskWithAnswers[], answers: GivenAnswers): { points: number; results: ItemResults } {
+  const byId = new Map(tasks.map((task) => [task.task.id, task]))
+  const numbered = numberedItems(tasks.map(({ task }) => ({ id: task.id, items: task.items.length, part: task.part })))
+  const results = Object.fromEntries(
+    numbered.map(({ index, number, task }) => [number, graded([index], byId.get(task)!.answers, { [index]: answers[number] ?? null })[index] === true]),
+  )
+  return { points: Object.values(results).filter(Boolean).length, results }
+}
+
+function toPrintTask(task: ExamTaskView, items: readonly (NumberedItem & { item: ExamTaskView['items'][number] })[], letters: readonly number[]): PrintTask {
+  const own = items.filter((each) => each.task === task.id)
+  const place = letters.indexOf(task.id)
+  return {
+    items: own.map(({ index, item, number }) => ({ number, options: item.options, prompt: item.prompt ?? (task.part === 'hoeren-4' ? `Person ${index + 1}` : null) })),
+    letter: place === 0 ? 'A' : place === 1 ? 'B' : null,
+    part: task.part,
+    points: task.points,
+    situation: task.situation,
+    statements: task.statements,
+    texts: task.texts,
   }
 }
 

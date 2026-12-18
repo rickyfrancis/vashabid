@@ -36,3 +36,19 @@ export async function typeMockPoints(mock: number, area: 'schreiben' | 'sprechen
   revalidatePath('/[locale]/exam/results', 'page')
   return { status: 'saved' }
 }
+
+/** The marks of a printed answer sheet (#151), `m-<number>` each: scored as a mock on screen, then its result. */
+export async function typeSheetMarks(form: number, locale: string, _previous: { kind: 'failed' } | null, data: FormData): Promise<{ kind: 'failed' }> {
+  const { user } = await requireFeature('exam')
+  const marks = Object.fromEntries([...data.entries()].flatMap(([key, value]) => (/^m-\d+$/.test(key) && typeof value === 'string' && value ? [[key.slice(2), value]] : [])))
+  let typed: Awaited<ReturnType<ReturnType<typeof mockServiceFor>['typeSheet']>>
+  try {
+    typed = await mockServiceFor(user).typeSheet(form, marks, new Date())
+  } catch (error) {
+    console.error(`The marks of an answer sheet could not be kept (${kindOf(error)}).`)
+    return { kind: 'failed' }
+  }
+  if (typed.kind !== 'typed') return { kind: 'failed' }
+  revalidatePath('/[locale]/exam/results', 'page')
+  return redirect({ href: `/exam/mock/${typed.mock}`, locale: isLocale(locale) ? locale : defaultLocale })
+}

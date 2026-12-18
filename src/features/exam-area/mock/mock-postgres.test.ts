@@ -368,4 +368,41 @@ describe.skipIf(!process.env.DATABASE_URL)('mock exams (real Postgres)', () => {
     expect(listed.map(({ attemptNumber, id }) => [id, attemptNumber])).toEqual([[second, 2], [first, 1]])
     expect(listed[1].result?.areas.sprechen).toMatchObject({ level: 'B1', points: 80 })
   })
+
+  test('the marks of the printed answer sheet, typed in afterwards, are scored the same; Schreiben then waits for its points', async () => {
+    const { now, service } = await fresh()
+    const sheet = await service.sheet(1)
+    if (!sheet) throw new Error('no sheet')
+    expect(sheet.items.map(({ number }) => number)).toEqual(Array.from({ length: 45 }, (_, index) => index + 1))
+    expect(sheet.items[0].choices).toContain(rightAnswers[0])
+    // The sheet itself tells no answer.
+    expect(JSON.stringify(sheet)).not.toMatch(/"(right|answer|explanation)"/)
+
+    const marks = { 1: rightAnswers[0], 2: rightAnswers[1], 21: rightAnswers[20], 22: 'not an answer' }
+    const typed = await service.typeSheet(1, marks, now)
+    if (typed.kind !== 'typed') throw new Error(JSON.stringify(typed))
+    const result = resultOf(await service.view(typed.mock, later(now, 1000)))
+    expect(result.points).toMatchObject({ 'hoeren-lesen': 3 })
+    expect(result.items[21]).toMatchObject({ given: null, number: 22 })
+    expect(result.schreiben).toEqual({ kind: 'open', why: 'paper' })
+    expect(result.points.schreiben).toBeNull()
+    // Typed marks open no mock: the next one begins.
+    expect((await service.begin(1, later(now, 2000))).kind).toBe('begun')
+    expect(await service.typeSheet(99, marks, now)).toEqual({ kind: 'unavailable' })
+  })
+
+  test('the files of a form: the answer key is kept back while a mock is open', async () => {
+    const { now, service } = await fresh()
+    const before = await service.printable(1, now)
+    expect(before?.key).toHaveLength(45)
+    expect(before?.key?.[0]).toMatchObject({ number: 1, right: rightAnswers[0] })
+    expect(before?.tasks.filter(({ part }) => part === 'schreiben').map(({ letter }) => letter)).toEqual(['A', 'B'])
+
+    const mock = await begin(service, now)
+    const during = await service.printable(1, later(now, 1000))
+    expect(during?.key).toBeNull()
+    expect(JSON.stringify(during)).not.toMatch(/"(right|explanation)"/)
+    await takeWritten(service, mock, now, 0)
+    expect((await service.printable(1, later(now, minutes(200))))?.key).toHaveLength(45)
+  })
 })

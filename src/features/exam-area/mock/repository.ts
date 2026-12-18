@@ -23,6 +23,8 @@ export interface StoredMock extends KeptAnswers {
   formTasks: number[]
   hoerenLesen: null | number
   id: number
+  /** Done on the printed answer sheet: no clock, no letter here. */
+  onPaper: boolean
   played: number[]
   results: ItemResults | null
   schreiben: null | number
@@ -50,7 +52,7 @@ const dateOf = (value: unknown) => (value ? new Date(value as string) : null)
 const numberOf = (value: unknown) => (value === null || value === undefined ? null : Number(value))
 
 const columns = sql`"id", "form_id", "section", "section_started_at", "deadline", "started_at", "finished_at", "day", "attempt_number",
-  "form_tasks", "played", "answers", "answered_at", "results", "hoeren_lesen", "schreiben", "sprechen"`
+  "form_tasks", "on_paper", "played", "answers", "answered_at", "results", "hoeren_lesen", "schreiben", "sprechen"`
 
 const toMock = (row: Record<string, unknown>): StoredMock => ({
   answeredAt: (row.answered_at ?? {}) as AnsweredAt,
@@ -63,6 +65,7 @@ const toMock = (row: Record<string, unknown>): StoredMock => ({
   formTasks: (row.form_tasks ?? []) as number[],
   hoerenLesen: numberOf(row.hoeren_lesen),
   id: Number(row.id),
+  onPaper: row.on_paper === true,
   played: (row.played ?? []) as number[],
   results: (row.results ?? null) as ItemResults | null,
   schreiben: numberOf(row.schreiben),
@@ -128,7 +131,7 @@ export class PayloadMocks {
         if (open[0]) return { kind: 'open' as const, mock: Number(open[0].id) }
         const { rows } = await tx.execute(sql`
           INSERT INTO "exam_attempts" ("learner_id", "kind", "form_id", "section", "section_started_at", "deadline", "started_at", "day", "attempt_number",
-            "form_tasks", "played", "answers", "answered_at", "updated_at", "created_at")
+            "form_tasks", "on_paper", "played", "answers", "answered_at", "updated_at", "created_at")
           SELECT ${this.learnerId}, 'mock', ${form}, ${section}, ${now.toISOString()}::timestamptz, ${deadline.toISOString()}::timestamptz,
             ${now.toISOString()}::timestamptz, ${storedDay(siteDay(now))}::timestamptz, count(*) + 1, ${JSON.stringify(tasks)}::jsonb, '[]'::jsonb,
             '{}'::jsonb, '{}'::jsonb, now(), now()
@@ -204,6 +207,29 @@ export class PayloadMocks {
       WHERE "id" = ${id} AND "learner_id" = ${this.learnerId} AND "kind" = 'mock' AND "section" = 'hoeren' AND "finished_at" IS NULL
         AND NOT "played" @> ${JSON.stringify([task])}::jsonb
     `)
+  }
+
+  /** The marks of a printed answer sheet, typed in: a closed mock done on paper, scored as one on screen. */
+  async typeSheet({ answers, form, now, points, results, tasks }: { answers: GivenAnswers; form: number; now: Date; points: number; results: ItemResults; tasks: readonly number[] }): Promise<number> {
+    const drizzle = await this.drizzle()
+    return withoutAnswers(
+      drizzle.transaction(async (tx) => {
+        // The number of the attempt is counted as for a mock on screen.
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(${LOCK_SPACE}, ${this.learnerId})`)
+        const at = now.toISOString()
+        const answeredAt = Object.fromEntries(Object.keys(answers).map((number) => [number, now.getTime()]))
+        const { rows } = await tx.execute(sql`
+          INSERT INTO "exam_attempts" ("learner_id", "kind", "form_id", "on_paper", "started_at", "finished_at", "day", "attempt_number", "form_tasks",
+            "played", "answers", "answered_at", "results", "hoeren_lesen", "updated_at", "created_at")
+          SELECT ${this.learnerId}, 'mock', ${form}, true, ${at}::timestamptz, ${at}::timestamptz, ${storedDay(siteDay(now))}::timestamptz, count(*) + 1,
+            ${JSON.stringify(tasks)}::jsonb, '[]'::jsonb, ${JSON.stringify(answers)}::jsonb, ${JSON.stringify(answeredAt)}::jsonb,
+            ${JSON.stringify(results)}::jsonb, ${points}, now(), now()
+          FROM "exam_attempts" WHERE "learner_id" = ${this.learnerId} AND "kind" = 'mock' AND "form_id" = ${form}
+          RETURNING "id"
+        `)
+        return Number(rows[0].id)
+      }),
+    )
   }
 
   /** Points of Schreiben or Sprechen, typed in after the written exam; null takes them back. */

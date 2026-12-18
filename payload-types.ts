@@ -2558,6 +2558,10 @@ export interface ExamAttempt {
     | boolean
     | null;
   /**
+   * Done on the printed answer sheet; the marks were typed in afterwards.
+   */
+  onPaper?: boolean | null;
+  /**
    * Hören: the tasks whose recording has begun to play. Each plays once.
    */
   played?:
@@ -4976,6 +4980,7 @@ export interface ExamAttemptsSelect<T extends boolean = true> {
   section?: T;
   sectionStartedAt?: T;
   formTasks?: T;
+  onPaper?: T;
   played?: T;
   hoerenLesen?: T;
   schreiben?: T;

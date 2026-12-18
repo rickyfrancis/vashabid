@@ -2386,7 +2386,42 @@
       "letterTitle": "Your letter",
       "emptyLetter": "You did not write anything.",
       "modelTitle": "A model letter",
-      "toResults": "To your results"
+      "toResults": "To your results",
+      "paper": "done on paper: enter the points a person gave your letter"
+    },
+    "print": {
+      "aiGrade": "Grade by AI",
+      "answerSheet": "Answer sheet",
+      "key": "Answer key",
+      "letter": "The letter",
+      "letterLines": "Write your letter here.",
+      "name": "Name",
+      "points": "Points",
+      "questions": "Questions",
+      "ratingSheet": "Rating sheet",
+      "recordingsOnScreen": "The recordings play on screen, each once: in a mock exam or in listening practice.",
+      "task": "Task",
+      "taskChoice": "Task chosen",
+      "total": "Total",
+      "why": "Why"
+    },
+    "marks": {
+      "title": "Enter the marks of a printed answer sheet",
+      "intro": "Choose for each number what you marked on the sheet. Leave it empty where you marked nothing. It is scored like a mock exam on screen.",
+      "none": "no mark",
+      "save": "Score the answer sheet",
+      "saving": "Scoring…",
+      "failed": "That did not work. Please try again.",
+      "link": "Enter the marks of a printed answer sheet"
+    },
+    "rate": {
+      "title": "For a person to rate",
+      "intro": "A file with the task, your letter and an empty rating sheet with the official criteria. Your name is not in it unless you type it here.",
+      "name": "Your name (optional)",
+      "withGrade": "Add the grade by AI",
+      "download": "Download the letter",
+      "downloading": "Preparing…",
+      "failed": "The file could not be made. Please try again."
     }
   },
   "ExamDictation": {

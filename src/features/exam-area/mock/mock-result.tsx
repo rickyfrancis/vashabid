@@ -5,6 +5,7 @@ import { examParts, type ExamPart } from '@/features/exam/parts'
 import { Link } from '@/features/i18n/navigation'
 import { CheckedItemCard } from '../item-tasks/checked-item'
 import { LevelsTable } from '../results/levels-table'
+import { LetterToRate } from './letter-to-rate'
 import { PointsForm } from './points-form'
 import type { MockResultView } from './types'
 
@@ -18,7 +19,8 @@ export function MockResult({ result }: { result: MockResultView }) {
   const format = useFormatter()
   const { form, id, isWhole, items, letter, points, schreiben } = result
   const parts = [...new Set(items.map(({ part }) => part))] as ExamPart[]
-  const schreibenOpen = schreiben.kind === 'grading' ? t('grading') : schreiben.kind === 'open' ? t(schreiben.why === 'no-ai' ? 'typeIn' : 'gradingFailed') : undefined
+  const openWhy = { failed: 'gradingFailed', 'no-ai': 'typeIn', paper: 'paper' } as const
+  const schreibenOpen = schreiben.kind === 'grading' ? t('grading') : schreiben.kind === 'open' ? t(openWhy[schreiben.why]) : undefined
 
   return (
     <div className="space-y-6">
@@ -79,6 +81,7 @@ export function MockResult({ result }: { result: MockResultView }) {
               <p className="whitespace-pre-wrap pb-4 leading-7" lang="de">{letter.model.text}</p>
             </details>
           ) : null}
+          <LetterToRate hasGrade={schreiben.kind === 'graded'} mock={id} />
         </section>
       ) : null}
 

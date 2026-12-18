@@ -48,6 +48,7 @@ const answers: Answers = {
 
 /** The letter of a mock exam (#151): read, kept and handed in only while its Schreiben is open. */
 async function answerMock(asked: null | WritingRequest, mock: number, user: SessionUser): Promise<Response> {
+  if (!Number.isSafeInteger(mock) || mock < 1) return answer({}, 400)
   const service = mockServiceFor(user)
   const now = new Date()
   if (asked?.what === 'read') return answer(await service.letterView(mock, now))

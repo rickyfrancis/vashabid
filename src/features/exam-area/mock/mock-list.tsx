@@ -37,7 +37,8 @@ export function MockList({ forms, open }: { forms: MockFormListing[]; open: null
               <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
                 <a className="font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-300" href={`/${locale}/exam/mock/forms/${form.number}/answer-sheet`}>{t('answerSheet')}</a>
                 <a className="font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-300" href={`/${locale}/exam/mock/forms/${form.number}/questions`}>{t('questions')}</a>
-                <a className="font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-300" href={`/${locale}/exam/mock/forms/${form.number}/key`}>{t('key')}</a>
+                {open === null ? <a className="font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-300" href={`/${locale}/exam/mock/forms/${form.number}/key`}>{t('key')}</a> : null}
+                <Link className="font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-300" href={`/exam/mock/forms/${form.number}/marks`}>{t('marks.link')}</Link>
               </div>
             ) : null}
           </Card>

@@ -102,6 +102,13 @@ export const ExamAttempts: CollectionConfig = {
       label: 'Tasks of the form',
     },
     {
+      name: 'onPaper',
+      type: 'checkbox',
+      admin: { condition: isMock, description: 'Done on the printed answer sheet; the marks were typed in afterwards.' },
+      defaultValue: false,
+      label: 'On paper',
+    },
+    {
       name: 'played',
       type: 'json',
       admin: { condition: isMock, description: 'Hören: the tasks whose recording has begun to play. Each plays once.' },

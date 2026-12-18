@@ -4,14 +4,22 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { POST } from '../../../../app/(frontend)/[locale]/exam/mock/[mock]/answers/route'
 import { POST as LETTER } from '../../../../app/(frontend)/[locale]/exam/mock/[mock]/letter/route'
 import { GET } from '../../../../app/(frontend)/[locale]/exam/mock/[mock]/recording/[task]/route'
+import { POST as RATE } from '../../../../app/(frontend)/[locale]/exam/mock/[mock]/letter-to-rate/route'
+import { GET as PRINT } from '../../../../app/(frontend)/[locale]/exam/mock/forms/[form]/[file]/route'
 import { beginMock } from './actions'
 
 const { getSession, service } = vi.hoisted(() => ({
   getSession: vi.fn(),
-  service: { begin: vi.fn(), chooseLetter: vi.fn(), endSection: vi.fn(), handInLetter: vi.fn(), letterView: vi.fn(), played: vi.fn(), recording: vi.fn(), save: vi.fn(), saveLetter: vi.fn() },
+  service: { begin: vi.fn(), chooseLetter: vi.fn(), endSection: vi.fn(), handInLetter: vi.fn(), letterToRate: vi.fn(), letterView: vi.fn(), played: vi.fn(), printable: vi.fn(), recording: vi.fn(), save: vi.fn(), saveLetter: vi.fn() },
 }))
 vi.mock('@/features/auth/session.server', () => ({ getSession }))
 vi.mock('./service', () => ({ mockServiceFor: () => service }))
+// The texts of the files, as the site has them.
+vi.mock('next-intl/server', async () => {
+  const { createTranslator } = await import('next-intl')
+  const messages = { bn: (await import('../../../../messages/bn.json')).default, en: (await import('../../../../messages/en.json')).default }
+  return { getTranslations: async ({ locale, namespace }: { locale: 'bn' | 'en'; namespace: never }) => createTranslator({ locale, messages: messages[locale], namespace }) }
+})
 
 /** What the page of a mock exam asks (#151): answers by number, the end of a section, a recording, the letter. */
 const learner = { profile: null, user: { accountStatus: 'active', features: ['exam'], id: 7, role: 'learner', uiLocale: 'en' } }
@@ -118,3 +126,60 @@ test('when something breaks, the log holds only its kind', async () => {
     ['A mock exam could not begin (08006).'],
   ])
 })
+
+const printable = {
+  form: { number: 1, title: 'Übungssatz 1' },
+  items: [{ choices: ['a', 'b', 'c'], number: 1, part: 'hoeren-1' }],
+  key: [{ explanation: { english: 'Tomorrow.', german: 'Morgen.' }, number: 1, right: 'b' }],
+  tasks: [],
+}
+const print = async (file: string, form = '1', locale = 'en') => {
+  const response = await PRINT(new Request('http://localhost/x'), { params: Promise.resolve({ file, form, locale }) })
+  return { body: await response.text(), caches: response.headers.get('cache-control'), disposition: response.headers.get('content-disposition'), status: response.status, type: response.headers.get('content-type') }
+}
+
+test('the files of a form to print: answer sheet, questions and key, each its own page', async () => {
+  service.printable.mockResolvedValue(printable)
+  const sheet = await print('answer-sheet', '1', 'bn')
+  expect(sheet).toMatchObject({ caches: 'private, no-store', disposition: 'inline; filename="form-1-answer-sheet.html"', status: 200, type: 'text/html; charset=utf-8' })
+  expect(sheet.body).toContain('<html lang="bn">')
+  expect(sheet.body).toContain('উত্তরপত্র')
+  expect(sheet.body).not.toContain('Morgen.')
+  expect((await print('key')).body).toContain('Morgen.')
+  expect((await print('other')).status).toBe(404)
+  expect((await print('key', 'x')).status).toBe(404)
+  expect((await print('key', '1', 'fr')).status).toBe(404)
+})
+
+test('no answer key while a mock is open, and none of a form that is not there', async () => {
+  service.printable.mockResolvedValue({ ...printable, key: null })
+  expect((await print('key')).status).toBe(404)
+  expect((await print('questions')).status).toBe(200)
+  service.printable.mockResolvedValue(null)
+  expect((await print('questions')).status).toBe(404)
+})
+
+const rate = async (body: unknown, type = 'application/json') => {
+  const request = new Request('http://localhost/x', { body: JSON.stringify(body), headers: { 'content-type': type }, method: 'POST' })
+  const response = await RATE(request, { params: Promise.resolve({ locale: 'en', mock: '11' }) })
+  return { body: await response.text(), disposition: response.headers.get('content-disposition'), status: response.status }
+}
+
+test('the letter for a person to rate: the grade by AI only if ticked, a name only if typed', async () => {
+  service.letterToRate.mockResolvedValue({ aiGrade: null, task: { items: [], letter: 'A', part: 'schreiben', situation: 'Sie sind krank.', statements: [], texts: [] }, text: 'Ich bin krank.' })
+  const plain = await rate({ grade: false, name: null })
+  expect(plain).toMatchObject({ disposition: 'attachment; filename="letter-to-rate.html"', status: 200 })
+  expect(plain.body).toContain('Ich bin krank.')
+  expect(plain.body).not.toContain('Name:')
+  expect(service.letterToRate).toHaveBeenLastCalledWith(11, false)
+
+  expect((await rate({ grade: true, name: 'Learner 7' })).body).toContain('Name: Learner 7')
+  expect(service.letterToRate).toHaveBeenLastCalledWith(11, true)
+  // Only `true` ticks it.
+  await rate({ grade: 'yes' })
+  expect(service.letterToRate).toHaveBeenLastCalledWith(11, false)
+  expect((await rate({}, 'text/plain')).status).toBe(415)
+  service.letterToRate.mockResolvedValue(null)
+  expect((await rate({})).status).toBe(404)
+})
+

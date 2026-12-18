@@ -1,11 +1,17 @@
 import 'server-only'
 
+import { hasLocale } from 'next-intl'
+import { getTranslations } from 'next-intl/server'
+
 import { featureSession } from '@/features/account-features/require-feature.server'
+import { routing } from '@/features/i18n/routing'
+import type { Locale } from '@/features/i18n/types'
 import { kindOf } from '@/lib/error-kind'
 import { plainNotFound } from '@/lib/private-hosts'
 import { privateJson } from '@/lib/private-json'
 import type { AttemptReply } from '../item-tasks/types'
 import { isFetchOfThePage } from '../listening/routes.server'
+import { answerSheetHtml, keyHtml, letterHtml, questionsHtml, type PrintLabels } from './printables'
 import { mockServiceFor } from './service'
 
 /** More than the answers of a whole section and the word that a recording began. */
@@ -65,5 +71,79 @@ export async function mockRecording(request: Request, mock: string, task: string
   } catch (error) {
     console.error(`A recording of a mock exam could not be read (${kindOf(error)}).`)
     return new Response(null, { headers: { 'Cache-Control': 'private, no-store' }, status: 500 })
+  }
+}
+
+const printFiles = { 'answer-sheet': answerSheetHtml, key: keyHtml, questions: questionsHtml } as const
+export type PrintFile = keyof typeof printFiles
+
+/** The labels of the printed files, in the language of the page. */
+async function printLabels(locale: Locale): Promise<PrintLabels> {
+  const t = await getTranslations({ locale, namespace: 'ExamMock.print' })
+  return {
+    aiGrade: t('aiGrade'),
+    answerSheet: t('answerSheet'),
+    key: t('key'),
+    letter: t('letter'),
+    letterLines: t('letterLines'),
+    name: t('name'),
+    points: t('points'),
+    questions: t('questions'),
+    ratingSheet: t('ratingSheet'),
+    recordingsOnScreen: t('recordingsOnScreen'),
+    task: t('task'),
+    taskChoice: t('taskChoice'),
+    total: t('total'),
+    why: t('why'),
+  }
+}
+
+const htmlFile = (html: string, name: string, disposition: 'attachment' | 'inline') =>
+  new Response(html, {
+    headers: { 'Cache-Control': 'private, no-store', 'Content-Disposition': `${disposition}; filename="${name}.html"`, 'Content-Type': 'text/html; charset=utf-8' },
+  })
+
+/** A file of a form to print (#151): its answer sheet, its questions, or its answer key, each on its own. */
+export async function mockPrintFile(locale: string, form: string, file: string): Promise<Response> {
+  try {
+    if (!isNumber(form) || !(file in printFiles) || !hasLocale(routing.locales, locale)) return plainNotFound()
+    const { session } = await featureSession('exam')
+    if (!session) return plainNotFound()
+    const printable = await mockServiceFor(session.user).printable(Number(form), new Date())
+    if (!printable || (file === 'key' && !printable.key)) return plainNotFound()
+    return htmlFile(printFiles[file as PrintFile](printable, await printLabels(locale), locale), `form-${form}-${file}`, 'inline')
+  } catch (error) {
+    console.error(`A file of a form could not be made (${kindOf(error)}).`)
+    return new Response(null, { headers: { 'Cache-Control': 'private, no-store' }, status: 500 })
+  }
+}
+
+/**
+ * The letter of a mock for a person to rate (#151), as a file: `{ grade, name }`, the grade by AI only if ticked, and a
+ * name only if the learner typed one. Neither goes into a log.
+ */
+export async function mockLetterToRate(request: Request, locale: string, mock: string): Promise<Response> {
+  try {
+    if (!hasLocale(routing.locales, locale)) return plainNotFound()
+    const { refused, session } = await featureSession('exam')
+    if (!session) return privateJson({ kind: refused }, 404)
+    if (!request.headers.get('content-type')?.startsWith('application/json')) return privateJson(null, 415)
+    const body = await request.text()
+    if (Buffer.byteLength(body) > 4096) return privateJson(null, 413)
+    let sent: unknown = null
+    try {
+      sent = JSON.parse(body)
+    } catch {
+      // Answered below.
+    }
+    if (typeof sent !== 'object' || sent === null || !isNumber(mock)) return privateJson(null, 400)
+    const { grade, name } = sent as { grade?: unknown; name?: unknown }
+    const letter = await mockServiceFor(session.user).letterToRate(Number(mock), grade === true)
+    if (!letter) return privateJson(null, 404)
+    const given = typeof name === 'string' ? name.slice(0, 100) : null
+    return htmlFile(letterHtml(letter, given, await printLabels(locale), locale), 'letter-to-rate', 'attachment')
+  } catch (error) {
+    console.error(`A letter to rate could not be made (${kindOf(error)}).`)
+    return privateJson({ kind: 'failed' }, 500)
   }
 }
