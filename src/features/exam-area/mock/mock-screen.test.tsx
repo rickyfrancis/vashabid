@@ -1,0 +1,193 @@
+import { NextIntlClientProvider } from 'next-intl'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+
+import { act, fireEvent, render, screen, within } from '@/test/render'
+import bnMessages from '../../../../messages/bn.json'
+import enMessages from '../../../../messages/en.json'
+import { MockScreen } from './mock-screen'
+import type { MockSectionView } from './types'
+
+const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }))
+vi.mock('@/features/i18n/navigation', () => ({
+  Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => <a href={String(href)} {...props}>{children}</a>,
+  useRouter: () => ({ refresh }),
+}))
+
+type Hoeren = Extract<MockSectionView, { section: 'hoeren' }>
+type Lesen = Extract<MockSectionView, { section: 'lesen' }>
+type Schreiben = Extract<MockSectionView, { section: 'schreiben' }>
+
+const form = { number: 99, title: 'Übungssatz 99' }
+const hoeren: Hoeren = {
+  answeredAt: {},
+  answers: {},
+  form,
+  id: 7,
+  msLeft: 25 * 60_000,
+  played: [],
+  run: [
+    { answeringMs: 10_000, readingMs: 10_000, recordingMs: 20_000, task: 31 },
+    { answeringMs: 10_000, readingMs: 10_000, recordingMs: 20_000, task: 32 },
+  ],
+  section: 'hoeren',
+  tasks: [
+    { example: null, id: 31, items: [{ index: 0, number: 1, options: ['Heute.', 'Morgen.', 'Nie.'], prompt: 'Wann ist das Fahrrad fertig?', type: 'choice' }], part: 'hoeren-1', situation: null, statements: [], texts: [] },
+    { example: null, id: 32, items: [{ index: 0, number: 2, options: ['Um acht.', 'Um neun.', 'Um zehn.'], prompt: 'Wann fährt der Zug?', type: 'choice' }], part: 'hoeren-1', situation: null, statements: [], texts: [] },
+  ],
+}
+const lesen: Lesen = {
+  answeredAt: {},
+  answers: { 21: 'b' },
+  form,
+  id: 7,
+  msLeft: 45 * 60_000,
+  section: 'lesen',
+  tasks: [
+    {
+      example: null,
+      id: 41,
+      items: [{ index: 0, number: 21, options: ['Im Keller.', 'Im Hof.', 'Im Flur.'], prompt: 'Wo stehen die Fahrräder?', type: 'choice' }],
+      part: 'lesen-3',
+      situation: null,
+      statements: [],
+      texts: [{ heading: 'Hausordnung', pieces: [{ text: 'Fahrräder stehen im Hof.' }] }],
+    },
+  ],
+}
+const schreiben: Schreiben = {
+  account: 5,
+  form,
+  id: 7,
+  letter: null,
+  letterTask: null,
+  msLeft: 30 * 60_000,
+  section: 'schreiben',
+  tasks: [
+    { id: 51, points: ['Grund', 'Termin'], situation: 'Sie können nicht zum Kurs kommen.', topic: 'arbeit' },
+    { id: 52, points: ['Dank', 'Frage'], situation: 'Ihre Nachbarin hat Ihnen geholfen.', topic: 'wohnen' },
+  ],
+} as Schreiben
+
+/** The server behind `fetch`. */
+let told: Record<string, unknown>[]
+let urls: string[]
+let stored: { answeredAt: Record<string, number>; answers: Record<string, string> }
+async function server(url: string, init: RequestInit = {}) {
+  urls.push(url)
+  if (/\/recording\/\d+$/.test(url)) return new Response(new Blob(['ID3 sound'], { type: 'audio/mpeg' }))
+  if (!/^\/(?:en|bn)\/exam\/mock\/7\/answers$/.test(url)) throw new Error(`asked for ${url}`)
+  const body = JSON.parse(String(init.body)) as Record<string, unknown>
+  told.push(body)
+  if (body.choose) return Response.json({ kind: 'chosen' })
+  if (body.end) return Response.json({ kind: 'result', result: null })
+  for (const [item, { answer, at }] of Object.entries((body.answers ?? {}) as Record<string, { answer: string; at: number }>)) {
+    stored.answers[item] = answer
+    stored.answeredAt[item] = at
+  }
+  return Response.json({ ...stored, kind: 'open', msLeft: 44 * 60_000, now: Date.now() })
+}
+
+const audio = { played: 0 }
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date('2026-06-01T10:00:00Z'), toFake: ['setTimeout', 'setInterval', 'clearTimeout', 'clearInterval', 'Date'] })
+  told = []
+  urls = []
+  stored = { answeredAt: {}, answers: { 21: 'b' } }
+  refresh.mockReset()
+  vi.stubGlobal('fetch', vi.fn(server))
+  URL.createObjectURL = vi.fn(() => 'blob:recording')
+  URL.revokeObjectURL = vi.fn()
+  audio.played = 0
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(async function (this: HTMLMediaElement) {
+    audio.played += 1
+    this.dispatchEvent(new Event('play'))
+  })
+  localStorage.clear()
+  Element.prototype.scrollIntoView = function () {}
+})
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
+const show = (view: MockSectionView, locale: 'bn' | 'en' = 'en') =>
+  render(
+    <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
+      <MockScreen offer={{ kind: 'unavailable' } as never} view={view} />
+    </NextIntlClientProvider>,
+  )
+const wait = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)))
+
+describe('a section of a mock exam (#151)', () => {
+  test('shows where in the written exam the learner is, with the German names, and its clock', () => {
+    show(lesen)
+    expect(screen.getByRole('heading', { level: 1, name: 'Lesen' })).toBeInTheDocument()
+    const steps = screen.getByRole('list', { name: 'Parts of the written exam' })
+    expect(within(steps).getByText('Lesen')).toHaveAttribute('aria-current', 'step')
+    expect(within(steps).getByText('Hören')).not.toHaveAttribute('aria-current')
+    expect(screen.getByRole('timer', { name: 'Time left in Lesen' })).toHaveTextContent('45:00')
+  })
+
+  test('Lesen: what was saved is there, a change is sent, and nothing shows the right answer', async () => {
+    show(lesen)
+    expect(screen.getByRole('radio', { name: /Im Hof/ })).toBeChecked()
+    fireEvent.click(screen.getByRole('radio', { name: /Im Flur/ }))
+    await wait(5_000)
+    expect(told).toContainEqual(expect.objectContaining({ section: 'lesen' }))
+    expect(told.map(({ answers }) => JSON.stringify(answers)).join()).toContain('"c"')
+    expect(screen.queryByText(/right answer/i)).toBeNull()
+  })
+
+  test('ending the section reads what follows from the server', async () => {
+    show(lesen)
+    fireEvent.click(screen.getByRole('button', { name: 'Hand in' }))
+    await wait(100)
+    expect(told).toContainEqual(expect.objectContaining({ end: true, section: 'lesen' }))
+    expect(refresh).toHaveBeenCalled()
+  })
+
+  test('Hören: time to read, one tap plays the recording once, and the server is told before it ends', async () => {
+    show(hoeren)
+    await wait(0)
+    expect(screen.getByText('Recording 1 of 2')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Play' })).toBeNull()
+    await wait(10_000)
+    fireEvent.click(screen.getByRole('button', { name: /Play/ }))
+    await wait(0)
+    expect(audio.played).toBe(1)
+    expect(told).toContainEqual(expect.objectContaining({ played: 31, section: 'hoeren' }))
+    expect(screen.queryByRole('button', { name: /Pause/ })).toBeNull()
+    expect(JSON.parse(localStorage.getItem('vashabid-mock-played-7') ?? '[]')).toEqual([31])
+
+    fireEvent(document.querySelector('audio') as HTMLAudioElement, new Event('ended'))
+    await wait(10_000)
+    expect(screen.getByText('Recording 2 of 2')).toBeInTheDocument()
+  })
+
+  test('Hören: a recording that began before a reload does not play again', async () => {
+    localStorage.setItem('vashabid-mock-played-7', '[31]')
+    show(hoeren)
+    await wait(0)
+    expect(screen.getByText('Recording 2 of 2')).toBeInTheDocument()
+    expect(urls.some((url) => url.endsWith('/recording/31'))).toBe(false)
+    // The page tells the server what it had not heard yet.
+    expect(told).toContainEqual(expect.objectContaining({ played: 31 }))
+  })
+
+  test('Schreiben: task A and task B, and the choice is sent', async () => {
+    show(schreiben)
+    expect(screen.getByRole('region', { name: 'Task A' })).toHaveTextContent('Sie können nicht zum Kurs kommen.')
+    fireEvent.click(screen.getByRole('button', { name: 'Write task B' }))
+    await wait(0)
+    expect(told).toEqual([{ answers: {}, choose: 52, section: 'schreiben' }])
+    expect(refresh).toHaveBeenCalled()
+  })
+
+  test('in Bangla, the sections keep their German names', () => {
+    show(schreiben, 'bn')
+    expect(screen.getByRole('heading', { level: 1, name: 'Schreiben' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'টাস্ক A লিখুন' })).toBeInTheDocument()
+    expect(screen.getByRole('timer')).toHaveAccessibleName('Schreiben-এ বাকি সময়')
+  })
+})
