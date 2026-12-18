@@ -2037,7 +2037,7 @@
     },
     "consent": {
       "title": "May an AI grade your letter?",
-      "what": "What is sent: your letter and the task. Not your name, email address or account. So write no real names, addresses or phone numbers in the letter.",
+      "what": "What is sent: your letter and the task, or the photos of a letter you wrote by hand. Not your name, email address or account. So write no real names, addresses or phone numbers in the letter.",
       "whom": "To whom: {provider}.",
       "why": "What for: to grade the letter and suggest corrections.",
       "kept": {
@@ -2192,6 +2192,64 @@
       "inReview": "In your review",
       "choose": "Grammar topic (optional)",
       "none": "None"
+    },
+    "byHand": {
+      "offer": "In the exam you write on paper. You can write this letter by hand too, then send photos of your pages here.",
+      "start": "Write by hand",
+      "title": "Your letter on paper",
+      "intro": "Write your letter on paper. Then take or choose up to {max} photos of your pages, in their order: hold the phone straight above the page, in good light.",
+      "take": "Take a photo",
+      "choose": "Choose a photo",
+      "page": "Page {number} of your letter",
+      "remove": "Remove page {number}",
+      "removeShort": "Remove",
+      "sending": "Sending the photo…",
+      "full": "You have {max} photos. Remove one to add another.",
+      "kept": "Only you can see your photos. They are deleted when you hand in your letter, after {days} days at the latest.",
+      "gone": "Your photos were deleted: the letter was handed in, or they were {days} days old.",
+      "readHint": "An AI reads your handwriting into text. You then check it against your pages.",
+      "read": "Read my letter",
+      "readAgain": "Read the photos again",
+      "typeYourself": "Type it myself",
+      "typeFromPages": "Type your letter from your pages. Your photos are beside the text.",
+      "editorTitle": "Your letter as text",
+      "refused": {
+        "heic": "This photo is in the iPhone format HEIC, which can't be read here. Use “Take a photo”, or choose the photo again: an iPhone then sends it as JPEG.",
+        "not-a-photo": "This file is not a photo. Send a JPEG or PNG photo.",
+        "too-large": "This photo is larger than 10 MB. Take it again with a lower resolution.",
+        "full": "You have {max} photos. Remove one to add another.",
+        "closed": "No photos can be added to this letter any more.",
+        "invalid": "The photo could not be sent. Reload the page and try again.",
+        "too-many": "You have sent a great many photos in the last hour. Wait a while, then try again.",
+        "still-sending": "Another photo is still on its way. Wait a moment, then try again.",
+        "lost-connection": "The photo did not arrive. Check your connection and try again.",
+        "send-failed": "The photo could not be sent. Try again. If it fails again, tell an admin.",
+        "signed-out": "You are not signed in any more. Sign in again in another tab, then send the photo again."
+      },
+      "reading": {
+        "title": "Your letter is being read",
+        "text": "This takes a minute or two. You can leave this page: the text will be here when you come back.",
+        "lost": "This page can't ask for the text right now. It goes on trying.",
+        "signed-out": "You are not signed in any more. Sign in again in another tab, and the text will appear here.",
+        "switched-off": "The exam area is switched off for your account. An admin can switch it on again.",
+        "other-account": "Another account is signed in now. Sign in with the account that opened this page in another tab, and the text will appear here."
+      },
+      "check": {
+        "title": "Check the text that was read",
+        "text": "The reading may be wrong. Compare it with your photos and correct it to what you really wrote, with your own mistakes. Your correction counts: only that text is graded, when you hand it in.",
+        "beside": "Your letter already had a text, so this was not put into it. Copy from it what you need:",
+        "unreadable": "No handwritten letter was found in your photos. Take clearer photos and read them again, or type the letter from your pages."
+      },
+      "failure": {
+        "title": "Your photos were not read",
+        "not-allowed": "AI is not switched on for your account. Type your letter from your pages.",
+        "no-consent": "You have not agreed that an AI reads your photos, so nothing was sent. Type your letter from your pages, or read them again and agree.",
+        "account-limit": "You have used all of today's AI requests. Type your letter from your pages, or read the photos tomorrow.",
+        "site-limit": "This site has used up its AI budget for the month. Type your letter from your pages.",
+        "refused": "The AI did not want to read these photos. Take photos of your letter only, or type it from your pages.",
+        "interrupted": "The server was restarted while your photos were being read. Read them again, or type your letter from your pages.",
+        "other": "Your photos could not be read this time. Read them again, or type your letter from your pages."
+      }
     }
   },
   "ExamItems": {

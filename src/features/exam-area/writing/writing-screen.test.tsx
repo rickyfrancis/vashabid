@@ -23,7 +23,7 @@ vi.mock('@/features/i18n/navigation', () => ({
 
 const text = 'Sehr geehrte Frau Lorenz, ich komme nicht, weil ich bin krank.'
 const letter = (changes: Partial<LetterView> = {}): LetterView => ({
-  failure: null, grade: null, id: 3, plan: { closing: '', greeting: '', points: ['', '', '', ''] }, practice: [], revision: 'r0', savedAt: Date.UTC(2027, 0, 10, 9), state: 'draft', text: '', version: 1, ...changes,
+  failure: null, grade: null, handwriting: null, id: 3, plan: { closing: '', greeting: '', points: ['', '', '', ''] }, practice: [], revision: 'r0', savedAt: Date.UTC(2027, 0, 10, 9), state: 'draft', text: '', version: 1, ...changes,
 })
 const empty: WritingView = {
   comparison: null, earlier: [], first: null, isRetired: false, mode: null, model: null, second: null, secondsLeft: null,

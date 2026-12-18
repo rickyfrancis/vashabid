@@ -14,6 +14,7 @@ import { Checklist } from './checklist'
 import { EXAM_MINUTES } from './letter'
 import { LetterEditor } from './letter-editor'
 import type { PracticeContext } from './correction-practice'
+import { ByHandOffer, HandwrittenLetter } from './handwriting/handwriting-panel'
 import { Corrections, LetterGrade, TooShort } from './letter-grade'
 import { NotHandedIn, ReadableLetter } from './letter-texts'
 import { LetterWithoutGrade } from './letter-without-grade'
@@ -87,12 +88,24 @@ export function WritingScreen({ account, offer: firstOffer, view: firstView }: {
 
       {!latest ? <Beginning account={account} onView={onView} task={task.id} /> : null}
 
-      {latest?.state === 'draft' ? (
-        <LetterEditor {...own} draft={latest} key={latest.id} secondsLeft={second ? null : secondsLeft} task={task}>
-          {second && first ? (
-            <FirstVersion first={first} practice={{ account, letter: first.id, onView: setPracticeView, practice: first.practice, task: task.id, topics: view.topics }} />
-          ) : null}
-        </LetterEditor>
+      {latest?.state === 'draft' && latest.handwriting ? (
+        <HandwrittenLetter
+          {...own}
+          draft={{ ...latest, handwriting: latest.handwriting }}
+          // Written on paper: the page has no clock.
+          editor={(beside) => <LetterEditor {...own} beside={beside} draft={latest} key={`${latest.id} ${latest.handwriting?.state}`} secondsLeft={null} task={task} />}
+          key={latest.id}
+          task={task.id}
+        />
+      ) : latest?.state === 'draft' ? (
+        <>
+          {latest.version === 1 ? <ByHandOffer account={account} letter={latest.id} onView={onView} task={task.id} /> : null}
+          <LetterEditor {...own} draft={latest} key={latest.id} secondsLeft={second ? null : secondsLeft} task={task}>
+            {second && first ? (
+              <FirstVersion first={first} practice={{ account, letter: first.id, onView: setPracticeView, practice: first.practice, task: task.id, topics: view.topics }} />
+            ) : null}
+          </LetterEditor>
+        </>
       ) : null}
 
       {isWaiting ? <Waiting account={account} arrives={arrives} key={latest.id} onView={onView} task={task.id} /> : null}

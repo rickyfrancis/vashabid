@@ -1,12 +1,8 @@
 import sharp from 'sharp'
 
-/** How many photos a letter may have: the pages of a letter of about 80 words, and one more. */
-export const MAX_PHOTOS = 3
-/** As a phone sends it. Next.js cuts a body above 10 MB. */
-export const MAX_PHOTO_BYTES = 10_000_000
-/** How long a photo is kept at most, if the letter is not handed in before. */
-export const PHOTO_DAYS = 7
-export const PHOTO_MS = PHOTO_DAYS * 24 * 60 * 60 * 1000
+import { MAX_PHOTO_BYTES } from './limits'
+
+export { MAX_PHOTO_BYTES, MAX_PHOTOS, PHOTO_DAYS, PHOTO_MS } from './limits'
 
 /** The longest side the AI reads in full (Claude's high resolution): handwriting needs every pixel it can get. */
 const LONG_EDGE = 2_576
