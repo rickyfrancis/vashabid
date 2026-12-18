@@ -127,6 +127,13 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
 
 export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
+  -- Phrase and mistake cards, their logs and the conflicts and locks of exam phrases can't be kept without what this
+  -- migration adds, and the checks and card types the down restores would refuse them.
+  DELETE FROM "review_logs" WHERE "phrase_id" IS NOT NULL OR "mistake" IS NOT NULL
+    OR "card_id" IN (SELECT "id" FROM "review_cards" WHERE "card_type" IN ('phrase', 'mistake'));
+  DELETE FROM "review_cards" WHERE "card_type" IN ('phrase', 'mistake');
+  DELETE FROM "import_conflicts" WHERE "collection" = 'exam-phrases';
+  DELETE FROM "payload_locked_documents_rels" WHERE "exam_phrases_id" IS NOT NULL;
    ALTER TABLE "learner_profiles_phrase_purposes_off" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "exam_phrases" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "_exam_phrases_v" DISABLE ROW LEVEL SECURITY;
