@@ -129,7 +129,8 @@ export class WritingService {
       (gradeFor(submission)?.corrections ?? []).map((_correction, index) => {
         const named = links.get(submission.correctionTopics?.[index] ?? 0) ?? null
         const card = cardOf.get(mistakeSource(submission.id, index))
-        const topic = card ? (named ?? links.get(card.topic ?? 0) ?? null) : named
+        // A card has one topic, and it is shown: the learner's own choice stays when the AI names one later.
+        const topic = card ? (links.get(card.topic ?? 0) ?? null) : named
         return { card: Boolean(card), choosable: !named, topic }
       })
     return { choices, practiceOf }
@@ -138,7 +139,8 @@ export class WritingService {
   /**
    * Makes a card of a correction of the learner's own graded letter, on their tap (#147); again, it sets the topic they
    * chose. The correction is read here from the stored grade, so nothing comes from the browser but which one it is. The
-   * topic the AI named wins; one that the learner chooses must be one of those offered.
+   * topic the AI named before the tap wins; one that the learner chooses must be one of those offered, and stays
+   * when the AI names one later.
    */
   async practise(letter: unknown, correction: unknown, chosen: unknown): Promise<void> {
     if (!isId(letter) || !Number.isInteger(correction) || Number(correction) < 0) return

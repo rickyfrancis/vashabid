@@ -663,8 +663,10 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
       expect((await cards())[1].mistake!.topic).toBeNull()
 
       // Somebody else can neither make one of it nor take one back.
-      const other = serviceOf(await createAccount(payload, `Other ${number}`, { features: ['ai', 'exam'] }))
+      const otherAccount = await createAccount(payload, `Other ${number}`, { features: ['ai', 'exam'] })
+      const other = serviceOf(otherAccount)
       await other.practise(id, 0, null)
+      expect(await cards(otherAccount)).toEqual([])
       await other.takeBack(id, 0)
       expect(await cards()).toHaveLength(2)
 
@@ -672,6 +674,27 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
       await service.takeBack(id, 0)
       expect((await cards()).map(({ mistake }) => mistake!.source)).toEqual([`letter:${id}:1`])
       expect((await opened(service)).first!.practice[0]).toEqual({ card: false, choosable: false, topic: nebensaetze })
+    })
+
+    test('a topic the learner chose while the AI was still naming them stays, on the card and on the page', async () => {
+      answering(['subordinate-clauses', 'subordinate-clauses'])
+      const service = serviceOf(learner)
+      const id = await handedIn(service)
+      // The tap comes after the grade, while the topics are asked for.
+      const prepare = provider.prepare.bind(provider)
+      vi.spyOn(provider, 'prepare').mockImplementation((request) => {
+        const prepared = prepare(request)
+        if (request.purpose !== 'explanation') return prepared
+        return { ...prepared, send: async (signal) => (await service.practise(id, 1, topicIds['word-order']), prepared.send(signal)) }
+      })
+      await runner().work()
+
+      expect((await cards()).map(({ mistake }) => mistake!.topic)).toEqual([topicIds['word-order']])
+      expect((await opened(service)).first!.practice[1]).toEqual({
+        card: true,
+        choosable: false,
+        topic: { id: topicIds['word-order'], name: 'Satzstellung', slug: 'word-order' },
+      })
     })
 
     test('a card stays when the letter is written again', async () => {
