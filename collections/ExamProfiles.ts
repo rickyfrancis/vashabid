@@ -112,7 +112,8 @@ export const ExamProfiles: CollectionConfig = {
         {
           name: 'weeklyEmail',
           type: 'checkbox',
-          admin: { description: 'A summary of the week by email (#161). Off until the learner switches it on.', width: '50%' },
+          // The learner's choice alone: an admin sees it, and cannot switch it on for them.
+          admin: { description: 'A summary of the week by email (#161). Off until the learner switches it on.', readOnly: true, width: '50%' },
           defaultValue: false,
           label: 'Weekly email',
         },

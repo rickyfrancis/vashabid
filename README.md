@@ -333,6 +333,8 @@ Without one the site works, and shows nothing of this.
 | `EMAIL_LIMIT_PER_ADDRESS` | Emails an hour to one address. Optional, 3 |
 | `EMAIL_LIMIT_PER_VISITOR` | Requests an hour from one visitor. Optional, 10 |
 | `EMAIL_LIMIT_PER_DAY` | Emails a day (UTC) from the whole site. Optional, 90: below the 100 of a free plan |
+| `EMAIL_LIMIT_WEEKLY_PER_DAY` | Weekly emails a day (UTC), counted apart from the rest. Optional, 10: with the 90 the 100 of a free plan |
+| `WEEKLY_EMAIL_JOB` | `true` on the one server that sends the weekly email. Unset: it sends none |
 
 - **All of the first seven or none.** A half-filled set, or a value that can't be right, stops the app at start, and the
   log says which.
@@ -341,6 +343,11 @@ Without one the site works, and shows nothing of this.
   counted but always sent. The count of the day is in the database; the hourly ones start again with the app.
 - **A failed email** is not sent again. The log has a line `An email could not be sent (…)` with the kind of error, never
   the address or the link.
+- **The weekly email** of exam practice goes out every hour to whoever is due, only where `WEEKLY_EMAIL_JOB=true`: leave
+  it unset on a copy of the site or in development, so that nobody gets an email from there. It goes at most once a
+  week to an account that switched it on, and only to a confirmed address. It has its own budget of the day, so it never
+  takes the emails a learner needs to get back in; once that is spent, the rest waits for a later hour. Its link to stop
+  it works without signing in and is meant to last; it can only switch the email off.
 
 **At the mail provider:**
 
