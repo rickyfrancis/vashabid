@@ -35,6 +35,7 @@ export interface DaySource {
   /** All cards that come up until that day ends. */
   cards(day: Day): Promise<number>
   grammar(kept: DayBasis['grammar']): Promise<DayBasis['grammar']>
+  hoeren(kept: DayBasis['hoeren']): Promise<DayBasis['hoeren']>
   lesen(kept: DayBasis['lesen']): Promise<DayBasis['lesen']>
   /** When there are cards to review, until that day ends. */
   nextCards(now: Date, day: Day): Promise<'now' | Date | null>
@@ -44,7 +45,7 @@ export interface DaySource {
   writing(kept: DayBasis['writing']): Promise<DayBasis['writing']>
 }
 
-const nothingYet: DayBasis = { cards: 0, grammar: null, lesen: null, readingBatch: null, shadowing: false, speaking: null, writing: null }
+const nothingYet: DayBasis = { cards: 0, grammar: null, hoeren: null, lesen: null, readingBatch: null, shadowing: false, speaking: null, writing: null }
 
 const MINUTE = 60_000
 
@@ -97,7 +98,7 @@ export class TodayService {
   private async basisOf(day: Day, kept: DayBasis, ticked: readonly PlanKind[]): Promise<DayBasis> {
     const done = (kind: PlanKind) => ticked.includes(kind)
     const { source } = this
-    const [cards, grammar, lesen, readingBatch, shadowing, speaking, writing] = await Promise.all([
+    const [cards, grammar, lesen, readingBatch, shadowing, speaking, writing, hoeren] = await Promise.all([
       kept.cards > 0 ? kept.cards : source.cards(day),
       done('grammar') ? kept.grammar : source.grammar(kept.grammar),
       done('lesen') ? kept.lesen : source.lesen(kept.lesen),
@@ -106,8 +107,10 @@ export class TodayService {
       done('speaking') ? kept.speaking : source.speaking(day, kept.speaking),
       // A day that began before there were letters has none (#140).
       done('writing') ? (kept.writing ?? null) : source.writing(kept.writing ?? null),
+      // And none for listening (#146).
+      done('hoeren') ? (kept.hoeren ?? null) : source.hoeren(kept.hoeren ?? null),
     ])
-    return { cards, grammar, lesen, readingBatch, shadowing, speaking, writing }
+    return { cards, grammar, hoeren, lesen, readingBatch, shadowing, speaking, writing }
   }
 
   saveProfile(profile: ExamProfileInput): Promise<void> {

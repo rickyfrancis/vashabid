@@ -10,6 +10,7 @@ import { reviewForSession } from '@/features/learning/review.server'
 import { ReadingSentenceRepository } from '@/features/reading/repository'
 import { getShadowingSentences } from '@/features/shadowing/shadowing.server'
 import { endOfSiteDay } from './days'
+import { listeningServiceFor } from './listening/service'
 import { nextTopic } from './next-topic'
 import type { DayBasis } from './plan'
 import { PayloadExamProfiles } from './profile-repository'
@@ -71,6 +72,7 @@ async function writingFor(session: Session, kept: DayBasis['writing']): Promise<
 export const sourceFor = (session: Session): DaySource => ({
   cards: cardsUntilTheEndOf,
   grammar: (kept) => grammarFor(session, kept),
+  hoeren: (kept) => listeningServiceFor(session.user).items.suggestion(new Date(), kept),
   lesen: (kept) => readingServiceFor(session.user).items.suggestion(new Date(), kept),
   nextCards,
   readingBatch: batchToRead,

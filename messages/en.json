@@ -1547,7 +1547,8 @@
         "shadowing": "Listen and repeat sentences",
         "reading": "Read and listen to sentences",
         "writing": "Write a letter",
-        "lesen": "Reading task: {part}"
+        "lesen": "Reading task: {part}",
+        "hoeren": "Listening task: {part}"
       },
       "cards": "{count, plural, one {# card} other {# cards}} today",
       "cardsFrom": "{count, plural, one {# card} other {# cards}} today, the next from {time}",
