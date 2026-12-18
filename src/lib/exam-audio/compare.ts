@@ -32,11 +32,11 @@ const isNumber = (word: string) => !notNumbers.has(word) && (cardinal.test(word)
 const spelled = /(?<![\p{L}-])(?:\p{L}-){2,}\p{L}(?![\p{L}-])/gu
 
 /** The words of a text as they are said, each with whether it must be there exactly. */
-export function saidWords(text: string): SaidWord[] {
+export function saidWords(text: string, { ordinals = true }: { ordinals?: boolean } = {}): SaidWord[] {
   const words: SaidWord[] = []
   let rest = 0
   const add = (part: string) => {
-    for (const written of spokenGerman(part).split(/[^\p{L}\p{N}]+/u).filter(Boolean)) {
+    for (const written of spokenGerman(part, { ordinals }).split(/[^\p{L}\p{N}]+/u).filter(Boolean)) {
       const word = written.toLowerCase()
       const previous = words.at(-1)?.word ?? ''
       const isName = beforeNames.has(previous) && /^\p{Lu}/u.test(written)
@@ -98,8 +98,15 @@ export interface TranscriptionCheck {
 
 /** Compares a transcript with what speech-to-text heard in its recording. At most `limit` of the words may differ. */
 export function checkTranscription(transcript: string, heard: string, limit: number): TranscriptionCheck {
+  // Speech-to-text writes "die Sieben. Danach …" and "im zweiten Stock" alike, as "die 7. Danach" and "im 2. Stock": its
+  // digit with a full stop before a capital is read both ways, and the reading closer to the transcript counts.
+  const [asOrdinals, asNumbers] = [true, false].map((ordinals) => compared(transcript, saidWords(heard, { ordinals }), limit))
+  return asNumbers.differences.length + asNumbers.missing.length < asOrdinals.differences.length + asOrdinals.missing.length ? asNumbers : asOrdinals
+}
+
+function compared(transcript: string, heard: readonly SaidWord[], limit: number): TranscriptionCheck {
   const expected = saidWords(transcript)
-  const steps = alignWords(expected, saidWords(heard).map(({ word }) => word), ({ isName, word }, given) => word === given || (isName === true && soundOf(word) === soundOf(given)))
+  const steps = alignWords(expected, heard.map(({ word }) => word), ({ isName, word }, given) => word === given || (isName === true && soundOf(word) === soundOf(given)))
   const differences = steps.flatMap((step) =>
     step.kind === 'same' ? [] : step.kind === 'added' ? [`+ ${step.given}`] : step.kind === 'missing' ? [`- ${step.expected.word}`] : [`${step.expected.word} → ${step.given}`],
   )

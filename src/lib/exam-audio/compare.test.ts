@@ -30,6 +30,15 @@ describe('checking a recording by transcribing it again', () => {
     expect(checkTranscription('Das ist Dr. Weber.', 'Das ist Doktor Weber.', 0)).toMatchObject({ passed: true })
   })
 
+  it('reads a digit with a full stop before a capital as the transcript has it: a number that ends a sentence, or an ordinal', () => {
+    const numbers = 'Beim Würfeln hatte Paul zuerst die Sieben. Danach kam die Neun. So gewann er.'
+    expect(checkTranscription(numbers, 'Beim Würfeln hatte Paul zuerst die 7. Danach kam die 9. So gewann er.', 0)).toMatchObject({ passed: true })
+    expect(checkTranscription('Wir wohnen im zweiten Stock.', 'Wir wohnen im 2. Stock.', 0)).toMatchObject({ passed: true })
+    // Either reading, but what was said still counts exactly.
+    expect(checkTranscription(numbers, 'Beim Würfeln hatte Paul zuerst die 8. Danach kam die 9. So gewann er.', 0.05)).toMatchObject({ missing: ['sieben'], passed: false })
+    expect(checkTranscription('Wir wohnen im zweiten Stock.', 'Wir wohnen im zwei Stock.', 0.05)).toMatchObject({ missing: ['zweiten'], passed: false })
+  })
+
   it('shows what is missing and what was heard in addition', () => {
     const { difference, differences } = checkTranscription('Bitte kommen Sie morgen.', 'Bitte kommen Sie doch nicht.', 0.05)
 

@@ -88,7 +88,7 @@ function plainNumber(digits: string): string {
 type Rule = [RegExp, (match: string[], text: string, offset: number) => string]
 
 /** `anyCase`: also `uhr`, `euro` and `mai`, as a learner may write them. */
-const rulesOf = (anyCase: boolean): Rule[] => {
+const rulesOf = (anyCase: boolean, ordinals: boolean): Rule[] => {
   const unit = anyCase ? 'gi' : 'g'
   return [
   // Abbreviations, as they are said.
@@ -121,7 +121,7 @@ const rulesOf = (anyCase: boolean): Rule[] => {
     /\b(\d{1,2})\.\s*(?=\p{Lu})/gu,
     ([found, number], text, offset) => {
       const after = wordBefore(text, offset)
-      return /^(der|die|das|den|dem|des|im|am|zum|zur|vom|beim|ins|ans)$/i.test(after) ? `${ordinal(Number(number), after)} ` : found
+      return ordinals && /^(der|die|das|den|dem|des|im|am|zum|zur|vom|beim|ins|ans)$/i.test(after) ? `${ordinal(Number(number), after)} ` : found
     },
   ],
   [new RegExp(String.raw`(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{2}))?\s*(?:€|Euro\b)`, unit), ([found, euros, cents]) => price(wholeOf(euros), Number(cents ?? 0), unitIn(found, 'Euro'))],
@@ -132,12 +132,17 @@ const rulesOf = (anyCase: boolean): Rule[] => {
   [/(?<![\d.])(\d{1,3}(?:\.\d{3})+|\d+)(?![\d])/g, ([digits]) => plainNumber(digits)],
 ]
 }
-const rules = rulesOf(false)
-const anyCaseRules = rulesOf(true)
+const rules = rulesOf(false, true)
+const anyCaseRules = rulesOf(true, true)
+const numberRules = rulesOf(false, false)
 
-/** `anyCase`: for a learner's text, where `uhr` is meant as `Uhr`; it stays in the case it was written in. */
-export function spokenGerman(text: string, { anyCase = false }: { anyCase?: boolean } = {}): string {
-  return (anyCase ? anyCaseRules : rules).reduce(
+/**
+ * `anyCase`: for a learner's text, where `uhr` is meant as `Uhr`; it stays in the case it was written in.
+ * `ordinals: false`: "die 7. Danach" as a number that ends a sentence, not as "die siebte Danach"; speech-to-text writes both
+ * alike, so what it heard is read both ways.
+ */
+export function spokenGerman(text: string, { anyCase = false, ordinals = true }: { anyCase?: boolean; ordinals?: boolean } = {}): string {
+  return (anyCase ? anyCaseRules : ordinals ? rules : numberRules).reduce(
     (current, [pattern, say]) => current.replace(pattern, (...found) => {
       const offset = found.findLast((value) => typeof value === 'number') as number
       return say(found.slice(0, found.indexOf(offset)) as string[], current, offset)
