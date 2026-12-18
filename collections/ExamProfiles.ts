@@ -107,6 +107,24 @@ export const ExamProfiles: CollectionConfig = {
       label: 'Short day',
     },
     {
+      type: 'row',
+      fields: [
+        {
+          name: 'weeklyEmail',
+          type: 'checkbox',
+          admin: { description: 'A summary of the week by email (#161). Off until the learner switches it on.', width: '50%' },
+          defaultValue: false,
+          label: 'Weekly email',
+        },
+        {
+          name: 'weeklyEmailWeek',
+          type: 'text',
+          admin: { description: 'The last week (ISO, such as 2026-W51) a weekly email was sent for: never two in one week.', readOnly: true, width: '50%' },
+          label: 'Weekly email sent for',
+        },
+      ],
+    },
+    {
       name: 'practised',
       type: 'json',
       admin: { description: 'The minutes of the entries ticked off on each of the last 14 days, for the weekly email (#161).' },

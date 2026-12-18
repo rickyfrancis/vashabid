@@ -1,6 +1,9 @@
 import 'server-only'
 
+import type { Payload } from 'payload'
+
 import type { ActingLearner } from '@/features/learning/repository'
+import { getPayloadClient } from '@/lib/payload/getPayload'
 import { siteDay } from '../days'
 import { PayloadExamProfiles } from '../profile-repository'
 import { PayloadReadinessEvidence } from './evidence-repository'
@@ -25,8 +28,8 @@ export async function readinessOf(learner: ActingLearner, now: Date): Promise<Re
 }
 
 /** Readiness per area alone. */
-export async function areasOf(learner: ActingLearner, now: Date): Promise<AreaReadiness[]> {
-  const [all, lid] = await Promise.all([new PayloadReadinessEvidence(learner).evidence(), new PayloadExamProfiles(learner).findLid()])
+export async function areasOf(learner: ActingLearner, now: Date, payload: () => Promise<Payload> = getPayloadClient): Promise<AreaReadiness[]> {
+  const [all, lid] = await Promise.all([new PayloadReadinessEvidence(learner, payload).evidence(), new PayloadExamProfiles(learner, payload).findLid()])
   const takesLid = lid.date !== null || all.some(({ area }) => area === 'lid')
   return readiness(all, { areas: readinessAreas.filter((area) => area !== 'lid' || takesLid), today: siteDay(now) })
 }

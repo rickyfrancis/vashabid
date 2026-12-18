@@ -199,6 +199,27 @@ export class PayloadExamProfiles {
     `)
   }
 
+  /** Whether the learner gets the weekly email (#161); off without a profile. */
+  async weeklyEmail(): Promise<boolean> {
+    const { docs } = await (await this.payload()).find({
+      collection: 'exam-profiles',
+      depth: 0,
+      limit: 1,
+      overrideAccess: true,
+      select: { weeklyEmail: true },
+      where: { learner: { equals: this.learner.id } },
+    })
+    return docs[0]?.weeklyEmail === true
+  }
+
+  async setWeeklyEmail(on: boolean): Promise<void> {
+    await this.execute(sql`
+      INSERT INTO "exam_profiles" ("learner_id", "focus", "weekly_email", "updated_at", "created_at")
+      VALUES (${Number(this.learner.id)}, true, ${on}, now(), now())
+      ON CONFLICT ("learner_id") DO UPDATE SET "weekly_email" = EXCLUDED."weekly_email", "updated_at" = now()
+    `)
+  }
+
   async skipMock(day: Day): Promise<void> {
     await this.execute(sql`
       INSERT INTO "exam_profiles" ("learner_id", "focus", "mock_skipped", "updated_at", "created_at")
