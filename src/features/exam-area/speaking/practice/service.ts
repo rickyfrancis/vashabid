@@ -15,22 +15,24 @@ import { ai as sharedAi, type AiService } from '@/lib/ai'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import { speech as sharedSpeech, type SpeechToText } from '@/lib/speech'
 import { SpeakingTaskRepository } from '../repository'
+import { ConversationRepository } from '../conversation/repository'
 import { speakingFiles } from './files'
-import { SpokenAnswerRepository, type SpokenAnswer, type StoredRecording } from './repository'
-import { isRecordedPart, MAX_STEP_SECONDS, MIN_SPOKEN_WORDS, SOUND_DAYS, stepsOf, type RecordedPart, type Step } from './steps'
+import { saidAgainViews } from './said-again'
+import { recordingView } from './recording-view'
+import { SpokenAnswerRepository, type SpokenAnswer } from './repository'
+import { isGradedPart, isRecordedPart, MAX_STEP_SECONDS, MIN_SPOKEN_WORDS, SOUND_DAYS, SOUND_MS, stepsOf, type GradedPart, type Step } from './steps'
 
-export { SOUND_DAYS }
+export { SOUND_DAYS, SOUND_MS }
 import { transcriptionRunner } from './transcriber'
 import { storable } from '../../writing/letter'
 import { countWords } from '../../writing/letter'
 import { GradingRunner } from '../../writing/runner'
 import type { GradingFailure } from '../../writing/states'
-import { difference } from './difference'
 import { gradeOf, tooShortVerdict, type SpeakingGrade, type StoredSpeakingVerdict } from './grade'
 import { speakingDesk } from './grader'
 import { measure } from './measures'
-import { speakingProgress, type PartProgress, type ProgressEntry } from './progress'
-import type { AnswerView, CorrectResult, FeedbackView, GradingOffer, HandInResult, PracticeView, RecordingView, RecordResult, SentRecording } from './types'
+import { speakingProgress, type ProgressEntry, type SpeakingResults } from './progress'
+import type { AnswerView, CorrectResult, FeedbackView, GradingOffer, HandInResult, PracticeView, RecordResult, SentRecording } from './types'
 
 type Speaker = Pick<SessionUser, 'accountStatus' | 'features' | 'id'>
 
@@ -39,15 +41,15 @@ const isId = (value: unknown): value is number => Number.isInteger(value) && Num
 const isIndex = (value: unknown): value is number => Number.isInteger(value) && Number(value) >= 0 && Number(value) < 100
 const isTake = (value: unknown): value is string => typeof value === 'string' && /^[\w-]{1,40}$/.test(value)
 
-export const SOUND_MS = SOUND_DAYS * 24 * 60 * 60 * 1000
 /** Far more than anybody says in two minutes. */
 const MAX_TRANSCRIPT_LENGTH = 5_000
 
-type Found = ExamTaskWithAnswers & { part: RecordedPart; steps: Step[] }
+type Found = ExamTaskWithAnswers & { part: GradedPart; steps: Step[] }
 
 /** Speaking practice with recordings (#149) for one learner. Everything but the learner may come from a browser, so each method checks it. */
 export class SpeakingPracticeService {
   private readonly answers: SpokenAnswerRepository
+  private readonly conversations: ConversationRepository
   private readonly exam: ExamService
   private readonly tasks: SpeakingTaskRepository
 
@@ -61,6 +63,7 @@ export class SpeakingPracticeService {
     payload: () => Promise<Payload>,
   ) {
     this.answers = new SpokenAnswerRepository(speaker, payload)
+    this.conversations = new ConversationRepository(speaker, payload)
     this.exam = new ExamService(payload)
     this.tasks = new SpeakingTaskRepository(payload)
   }
@@ -68,7 +71,7 @@ export class SpeakingPracticeService {
   /** A task of Teil 1 or 2 with the learner's latest answer; null when there is none for practice. */
   async open(id: unknown): Promise<null | PracticeView> {
     const found = await this.task(id)
-    if (!found) return null
+    if (!found || !isRecordedPart(found.part)) return null
     const { part, task } = found
     const [latest] = await this.answers.answers(task.id)
     return {
@@ -102,12 +105,19 @@ export class SpeakingPracticeService {
     if (!type) return refused('not-audio')
 
     const answer = await this.answers.answer(answerId)
-    const found = answer && (await this.task(answer.task, { retired: true }))
+    const found = answer && (await this.task(answer.task, { retired: true, withConversations: true }))
     if (!answer || !found) return refused('closed')
     const recordings = (await this.answers.recordings(answer.id)).filter((recording) => recording.kind === kind)
     if (kind === 'step') {
+      if (!isRecordedPart(found.part)) return refused('invalid')
       if (answer.state !== 'draft') return refused('closed')
       if (index >= found.steps.length || index > recordings.length) return refused('invalid')
+    } else if (kind === 'turn') {
+      // The learner's next turn of a conversation with the AI partner (#155), said before it is sent.
+      if (found.part !== 'sprechen-3') return refused('invalid')
+      const next = await this.conversations.nextLearnerTurn(answer.id)
+      if (next === 'closed') return refused('closed')
+      if (next !== index) return refused('invalid')
     } else {
       // A better sentence of the grade, said again. It is not graded again.
       const better = this.gradeOf(answer, found)?.better ?? []
@@ -210,20 +220,21 @@ export class SpeakingPracticeService {
   }
 
   /** How the learner speaks in each part, for Results: from the answers they asked feedback for. */
-  async progress(): Promise<Record<RecordedPart, PartProgress>> {
+  async progress(): Promise<SpeakingResults> {
     const answers = (await this.answers.answers()).filter(({ handedInAt }) => handedInAt !== null)
     const parts = new Map<number, Found | null>()
     const entries: ProgressEntry[] = []
     for (const answer of answers) {
-      if (!parts.has(answer.task)) parts.set(answer.task, await this.task(answer.task, { retired: true }))
+      if (!parts.has(answer.task)) parts.set(answer.task, await this.task(answer.task, { retired: true, withConversations: true }))
       const found = parts.get(answer.task)
       if (!found) continue
-      const recordings = (await this.answers.recordings(answer.id)).filter(({ kind }) => kind === 'step')
+      // A conversation with the AI partner (#155) has no timed recordings: no speed.
+      const recordings = isRecordedPart(found.part) ? (await this.answers.recordings(answer.id)).filter(({ kind }) => kind === 'step') : []
       entries.push({
         day: answer.handedInAt!.toISOString(),
         grade: this.gradeOf(answer, found),
         part: found.part,
-        wordsPerMinute: measure(recordings.map(({ heard }) => heard?.words ?? [])).wordsPerMinute,
+        wordsPerMinute: isRecordedPart(found.part) ? measure(recordings.map(({ heard }) => heard?.words ?? [])).wordsPerMinute : null,
       })
     }
     return speakingProgress(entries)
@@ -247,18 +258,7 @@ export class SpeakingPracticeService {
         ? null
         : {
             checklist: found.part === 'sprechen-1' ? found.task.points : [],
-            again: (grade?.better ?? []).map((better, index) => {
-              const said = all.find((each) => each.kind === 'again' && each.index === index)
-              const heard = said?.transcription === 'done' ? (said.heardText ?? '') : null
-              return {
-                ...better,
-                difference: heard === null ? [] : difference(better.better, heard),
-                failure: said?.transcription === 'failed' ? said.failure : null,
-                recording: said?.id ?? null,
-                said: heard,
-                transcription: said?.transcription ?? null,
-              }
-            }),
+            again: saidAgainViews(grade?.better ?? [], all),
             grade,
             measures: measure(recordings.map(({ heard }) => heard?.words ?? [])),
             steps: steps.map(({ model, question, stage }, index) => ({ model, question, stage, text: recordings.find((each) => each.index === index)?.text ?? '' })),
@@ -280,25 +280,12 @@ export class SpeakingPracticeService {
     return answer.state === 'done' && answer.verdict ? gradeOf(found.part, answer.verdict as StoredSpeakingVerdict) : null
   }
 
-  private async task(id: unknown, options?: { retired: boolean }): Promise<Found | null> {
-    const found = isId(id) ? await this.exam.getTaskWithAnswers(id, options) : null
-    if (!found || found.task.pool !== practicePool || !isRecordedPart(found.task.part)) return null
+  /** A task of Teil 1 or 2 for practice; `withConversations`: of Teil 3 too, whose turns can be said (#155). */
+  private async task(id: unknown, { retired = false, withConversations = false } = {}): Promise<Found | null> {
+    const found = isId(id) ? await this.exam.getTaskWithAnswers(id, { retired }) : null
+    const fits = (part: string) => (withConversations ? isGradedPart(part) : isRecordedPart(part))
+    if (!found || found.task.pool !== practicePool || !fits(found.task.part) || !isGradedPart(found.task.part)) return null
     return { ...found, part: found.task.part, steps: stepsOf(found.script) }
-  }
-}
-
-function recordingView({ confirmedAt, failure, file, heardText, id, revision, seconds, sentAt, text, transcription }: StoredRecording): RecordingView {
-  return {
-    confirmed: confirmedAt !== null,
-    failure: transcription === 'failed' ? failure : null,
-    hasSound: file !== null,
-    heardText,
-    id,
-    revision,
-    seconds,
-    soundUntil: new Date(sentAt.getTime() + SOUND_MS).toISOString(),
-    text: text ?? heardText,
-    transcription,
   }
 }
 

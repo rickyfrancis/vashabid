@@ -31,7 +31,8 @@ describe('what Anthropic is asked', () => {
       ['claude-opus-5-5', { effort: 'medium' }, 12_000],
       ['claude-opus-5-5', { effort: 'medium' }, 6_000],
       ['claude-sonnet-5-5', { effort: 'medium' }, 8_000],
-      ['claude-sonnet-5-5', { effort: 'low' }, 4_000],
+      // The partner's turn is one or two short sentences: what a learner talks it into stays short too (#155, fix 1).
+      ['claude-sonnet-5-5', { effort: 'low' }, 1_000],
     ])
   })
 

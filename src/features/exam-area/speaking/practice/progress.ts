@@ -1,5 +1,5 @@
 import type { SpeakingCriterion, SpeakingGrade } from './grade'
-import { recordedParts, type RecordedPart } from './steps'
+import { gradedParts, type GradedPart } from './steps'
 
 /** Below this many answers in a part, its numbers say too little. */
 export const MIN_ANSWERS = 3
@@ -8,7 +8,7 @@ export const MIN_ANSWERS = 3
 export interface ProgressEntry {
   day: string
   grade: null | SpeakingGrade
-  part: RecordedPart
+  part: GradedPart
   wordsPerMinute: null | number
 }
 
@@ -21,13 +21,13 @@ export interface PartProgress {
   speed: { day: string; wordsPerMinute: number }[]
 }
 
-export type SpeakingResults = Record<RecordedPart, PartProgress>
+export type SpeakingResults = Record<GradedPart, PartProgress>
 
-/** How the learner speaks in each part, from the answers they asked feedback for. */
+/** How the learner speaks in each part, from the answers and conversations (#155) they asked feedback for. */
 export function speakingProgress(entries: readonly ProgressEntry[]): SpeakingResults {
   const byDay = [...entries].sort((a, b) => a.day.localeCompare(b.day))
   return Object.fromEntries(
-    recordedParts.map((part) => {
+    gradedParts.map((part) => {
       const own = byDay.filter((entry) => entry.part === part)
       const graded = own.filter(({ grade }) => grade && grade.zero !== 'too-short').at(-1)
       const progress: PartProgress = {

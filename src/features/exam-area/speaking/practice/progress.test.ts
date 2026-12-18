@@ -42,4 +42,14 @@ describe('progress in speaking', () => {
     const tooShort = { ...grade(0), zero: 'too-short' as const }
     expect(speakingProgress([entry('2026-12-01', { grade: grade(3) }), entry('2026-12-02', { grade: tooShort })])['sprechen-1'].latest?.day).toBe('2026-12-01')
   })
+
+  test('Teil 3 with the AI partner: its points, and no speed, since nothing of a conversation is timed (#155)', () => {
+    const conversation: SpeakingGrade = { ...grade(0), criteria: [{ criterion: '3', level: 'B1', max: 20, points: 16, quotes: [], reason: null }] }
+    const progress = speakingProgress([
+      entry('2026-12-01', { grade: conversation, part: 'sprechen-3', wordsPerMinute: null }),
+      entry('2026-12-02', { part: 'sprechen-3', wordsPerMinute: null }),
+    ])
+    expect(progress['sprechen-3']).toEqual({ answers: 2, isEnough: false, latest: { criteria: [{ criterion: '3', max: 20, points: 16 }], day: '2026-12-01' }, speed: [] })
+  })
 })
+
