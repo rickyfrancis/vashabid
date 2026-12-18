@@ -50,11 +50,11 @@ export function PersonPoints({ points }: { points: PersonPointsView }) {
           <thead>
             <tr className="text-sm text-muted">
               <th className="py-1 font-normal" scope="col">{t('criterion')}</th>
-              <th className="py-1 text-right font-normal" scope="col">{t('person')}</th>
+              <th className="py-1 pl-4 text-right font-normal" scope="col">{t('person')}</th>
               {hasAi ? (
                 <>
-                  <th className="py-1 text-right font-normal" scope="col">{t('ai')}</th>
-                  <th className="py-1 text-right font-normal" scope="col">{t('difference')}</th>
+                  <th className="py-1 pl-4 text-right font-normal" scope="col">{t('ai')}</th>
+                  <th className="py-1 pl-4 text-right font-normal" scope="col">{t('difference')}</th>
                 </>
               ) : null}
             </tr>
@@ -66,11 +66,11 @@ export function PersonPoints({ points }: { points: PersonPointsView }) {
                   {names(criterion)}
                   {note ? <span className="block text-sm text-muted" lang="de">{note}</span> : null}
                 </th>
-                <td className="py-2 text-right tabular-nums">{given}</td>
+                <td className="py-2 pl-4 text-right tabular-nums">{given}</td>
                 {hasAi ? (
                   <>
-                    <td className="py-2 text-right tabular-nums">{ai ?? t('none')}</td>
-                    <td className={difference ? 'py-2 text-right font-semibold tabular-nums' : 'py-2 text-right text-muted tabular-nums'}>
+                    <td className="py-2 pl-4 text-right tabular-nums">{ai ?? t('none')}</td>
+                    <td className={difference ? 'py-2 pl-4 text-right font-semibold tabular-nums' : 'py-2 pl-4 text-right text-muted tabular-nums'}>
                       {difference === null ? t('none') : signed(difference)}
                     </td>
                   </>

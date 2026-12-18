@@ -230,7 +230,7 @@ test.describe('with AI', () => {
     const [sheet] = await Promise.all([context.waitForEvent('page'), page.getByRole('link', { name: 'Open the page to print' }).click()])
     await expect(sheet.getByRole('heading', { name: 'A letter to rate', level: 1 })).toBeVisible()
     await expect(sheet.getByText(/weil ich bin krank\./)).toBeVisible()
-    for (const criterion of ['Aufgabenbewältigung', 'Kommunikative Gestaltung', 'Korrektheit', 'Wortschatz']) await expect(sheet.getByText(criterion)).toBeVisible()
+    for (const criterion of ['Aufgabenbewältigung', 'Kommunikative Gestaltung', 'Korrektheit', 'Wortschatz']) await expect(sheet.getByRole('rowheader', { name: new RegExp(`^${criterion}`) })).toBeVisible()
     await expect(sheet.getByRole('heading', { name: /^The AI's grade: a practice estimate/ })).toBeVisible()
     await expect(sheet.getByText(/Written by/)).toHaveCount(0)
     await sheet.screenshot({ fullPage: true, path: 'test-results/writing-sheet.png' })
