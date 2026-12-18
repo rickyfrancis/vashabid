@@ -55,6 +55,10 @@ See "Handwritten letter", "Sheet for a person" and "A person's points" in the gl
   is made in the browser by `sheetText`, beside `sheetHtml`.
 - **The CSV** is an endpoint of `exam-submissions` for admins only. Written text that begins like a formula is
   prefixed with `'`, so a spreadsheet does not run it.
+- **One migration**, `20261218_142418_issue_157_handwritten_letters`, after #152's: the two tables, the column
+  `person_points` and the lock columns. Its `down` first deletes the locks of the documents that go, then drops the
+  lock columns and their constraints before the tables (the generated order dropped the tables first, and the
+  constraints with them, and then failed). Photo files still on disk are left to the server; none is older than 7 days.
 
 ## Tests added
 
@@ -76,5 +80,8 @@ See "Handwritten letter", "Sheet for a person" and "A person's points" in the gl
   Bangla.
 - `results-page-content.test.tsx`, `practise-page-content.test.tsx`: a person's points count and are named.
 - `calibrate.test.ts`: the admin's export calibrates as a folder does.
+- `migration-issue-157.test.ts`: up, down with a handwriting, a photo, a person's points and locks, and up again.
+- The account fixture fills a handwritten letter, its photo and a person's points, so the deletion and download tests
+  cover them.
 - `exam-writing.spec.ts` at 360 px with the stand-in for Anthropic: a photo, the reading, the correction, the hand-in,
   the photo gone; the sheet with the grade; a person's points with the difference; Results.
