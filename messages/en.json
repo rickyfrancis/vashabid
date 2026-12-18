@@ -1586,7 +1586,11 @@
         "lesen-2": "Find the ad that fits",
         "lesen-3": "Understand letters and articles",
         "lesen-4": "Understand a longer text",
-        "lesen-5": "Fill the gaps in a letter"
+        "lesen-5": "Fill the gaps in a letter",
+        "hoeren-1": "Messages on the phone",
+        "hoeren-2": "Announcements on the radio",
+        "hoeren-3": "Everyday conversations",
+        "hoeren-4": "Opinions on a topic"
       },
       "start": "Start",
       "startLabel": "Start: {part}",
@@ -1618,6 +1622,9 @@
       "readingTitle": "Reading",
       "readingIntro": "All five parts of the reading exam: practise with explanations, or against the clock.",
       "noReadingTasks": "There are no reading tasks here yet. Once they have been added, you can practise them here.",
+      "listeningTitle": "Listening",
+      "listeningIntro": "All four parts of the listening exam: practise with the recording as often as you like, or hear it once as in the exam.",
+      "noListeningTasks": "There are no listening tasks here yet. Once they have been added, you can practise them here.",
       "againTitle": "Do again what was wrong",
       "againItems": "{count, plural, one {# question} other {# questions}}"
     },
@@ -2178,5 +2185,52 @@
       "againHint": "Some days have gone by: see whether you know it now. With explanations, without a clock."
     },
     "comesBack": "What was wrong comes back under Practise in a few days."
+  },
+  "ExamListening": {
+    "metadataTitle": "Listening practice",
+    "metadataDescription": "A listening task of the exam.",
+    "leave": "Leave",
+    "recording": "Recording",
+    "loading": "Loading the recording…",
+    "loadFailed": "The recording could not be loaded.",
+    "retry": "Try again",
+    "play": "Play",
+    "pause": "Pause",
+    "back": "Back 5 seconds",
+    "again": "From the start",
+    "slower": "Slower",
+    "howFar": "How far?",
+    "position": "{at} of {length}",
+    "reading": "Read the questions: {time}",
+    "readingHint": "Then you can play the recording.",
+    "once": "You hear it once, without stopping.",
+    "playing": "Listen. The recording plays once.",
+    "played": "The recording has been played. Answer now.",
+    "practiceHint": "Play it as often as you like, also slower. Then see what was right and why.",
+    "examHint": "As in the exam: time to read first, then you hear it once, then time to answer. No help, and the result at the end.",
+    "statements": "Statements",
+    "example": "Example",
+    "instructions": {
+      "hoeren-1": "Listen to the message. Which answer fits?",
+      "hoeren-2": "Listen to the announcement. Which answer fits?",
+      "hoeren-3": "Listen to the conversation. Is the sentence right or wrong, and which answer fits?",
+      "hoeren-4": "Listen to the people. Which statement fits each person? The example is already solved."
+    },
+    "transcript": "Transcript",
+    "toDictation": "Practise its sentences as dictation",
+    "repetition": "You had seen this task before, so it does not count as a first try.",
+    "nextTask": "Next task",
+    "toPractise": "Back to Practise",
+    "comesBack": "What was wrong comes back under Practise in a few days.",
+    "begin": {
+      "practice": "Practise",
+      "practiceHint": "Play it as often as you like, also slower. Then see what was right and why, with the transcript.",
+      "exam": "As in the exam",
+      "examHint": "{reading} to read, the recording once ({recording}), then {answering} to answer. No help, and the result at the end. The clock does not stop when you leave the page.",
+      "doneBefore": "{count, plural, one {You have done this task once. A repetition does not count as a first try.} other {You have done this task # times. A repetition does not count as a first try.}}",
+      "topic": "Topic:",
+      "again": "Only what was wrong ({count, plural, one {# question} other {# questions}})",
+      "againHint": "Some days have gone by: see whether you know it now. With explanations, without a clock."
+    }
   }
 }

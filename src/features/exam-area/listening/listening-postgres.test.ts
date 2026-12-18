@@ -121,7 +121,7 @@ describe.skipIf(!process.env.DATABASE_URL)('listening practice (real Postgres)',
     const view = await service.attempt(await begin('frei-hoeren-4', 'practice', new Date('2026-06-03T10:00:00Z')), new Date('2026-06-03T10:00:00Z'))
 
     expect(view).toMatchObject({ example: { statement: bundle.read('tasks/frei-hoeren-4.json').example.answer }, statements: bundle.read('tasks/frei-hoeren-4.json').statements })
-    expect(view?.items.map(({ type }) => type)).toEqual(['match', 'match', 'match'])
+    expect(view?.items.map(({ prompt, type }) => [prompt, type])).toEqual([['Person 1', 'match'], ['Person 2', 'match'], ['Person 3', 'match']])
   })
 
   test('after checking: right or wrong, why, and the transcript with its speakers and the proving passage marked', async () => {

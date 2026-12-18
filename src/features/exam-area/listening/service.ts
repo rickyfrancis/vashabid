@@ -28,8 +28,10 @@ export class ListeningService {
     if (!attempt || !isListeningPart(attempt.task.part)) return null
     const audio = await this.audio.of(attempt.task.id)
     if (!audio) return null
-    const { answeredAt, answers, isWhole, items, mode, played, repetition, task } = attempt
+    const { answeredAt, answers, isWhole, mode, played, repetition, task } = attempt
     const part = attempt.task.part
+    // Hören 4 asks about people: on paper they are numbered, the statements beside them.
+    const items = attempt.items.map((item) => (item.prompt ? item : { ...item, prompt: `Person ${item.number}` }))
     const base = {
       answeredAt,
       answers,
@@ -70,6 +72,11 @@ export class ListeningService {
         })),
       },
     }
+  }
+
+  /** The length of a task's recording, for the time under exam conditions; null without one. */
+  async recordingSeconds(task: number): Promise<null | number> {
+    return (await this.audio.lengths()).get(task) ?? null
   }
 
   /** An attempt with the next task of its part, once it is finished. */

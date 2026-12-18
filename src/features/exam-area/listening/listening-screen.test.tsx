@@ -1,0 +1,295 @@
+import { NextIntlClientProvider } from 'next-intl'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+
+import { act, fireEvent, render, screen, within } from '@/test/render'
+import bnMessages from '../../../../messages/bn.json'
+import enMessages from '../../../../messages/en.json'
+import { ListeningScreen } from './listening-screen'
+import type { ListeningAttemptView } from './types'
+
+const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }))
+vi.mock('@/features/i18n/navigation', () => ({
+  Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => <a href={String(href)} {...props}>{children}</a>,
+  useRouter: () => ({ refresh }),
+}))
+
+type Open = Extract<ListeningAttemptView, { kind: 'open' }>
+type Finished = Extract<ListeningAttemptView, { kind: 'finished' }>
+
+const practice: Open = {
+  answeredAt: {},
+  answers: {},
+  example: null,
+  id: 11,
+  isWhole: true,
+  items: [{ index: 0, number: 1, options: ['Heute.', 'Morgen.', 'Am Donnerstag.'], prompt: 'Wann ist das Fahrrad fertig?', type: 'choice' }],
+  kind: 'open',
+  mode: 'practice',
+  msLeft: null,
+  part: 'hoeren-1',
+  played: false,
+  readingMsLeft: null,
+  recording: { seconds: 18.7 },
+  repetition: false,
+  situation: null,
+  statements: [],
+  task: 4,
+}
+const underExam: Open = { ...practice, mode: 'exam', msLeft: 10_000 + 18_700 + 10_000, readingMsLeft: 10_000 }
+const opinions: Open = {
+  ...practice,
+  example: { statement: 'b' },
+  items: [1, 2, 3].map((number) => ({ index: number - 1, number, options: [], prompt: `Person ${number}`, type: 'match' as const })),
+  part: 'hoeren-4',
+  statements: ['Handys helfen beim Lernen.', 'In der Pause sprechen.', 'Handys machen müde.', 'Sicher auf dem Weg.', 'Streit um teure Handys.', 'Die Schule kauft Handys.'],
+}
+const checked: Finished = {
+  ...practice,
+  answers: { 0: 'c' },
+  checked: { 0: { explanation: { english: 'She says: from ten.', german: 'Sie sagt: „ab zehn Uhr“.' }, given: 'c', isRight: true, right: 'c' } },
+  dictation: true,
+  kind: 'finished',
+  timeUp: false,
+  transcript: {
+    place: 'Nachricht auf dem Anrufbeantworter',
+    turns: [{ pieces: [{ text: 'Ihr Fahrrad ist ' }, { text: 'ab zehn Uhr', proves: [1] }, { text: ' fertig.' }], speaker: 'Mitarbeiterin' }],
+  },
+}
+
+/** The server behind `fetch`: the recording, and what the page says of the attempt. */
+let told: { answers: unknown; end?: boolean; played?: boolean }[]
+let recording: Promise<Response>
+let sound: (response: Response) => void
+async function server(url: string, init: RequestInit = {}) {
+  if (/^\/(?:en|bn)\/exam\/practise\/listening\/attempt\/\d+\/audio$/.test(url)) return recording
+  if (!/^\/(?:en|bn)\/exam\/practise\/listening\/attempt\/\d+\/answers$/.test(url)) throw new Error(`asked for ${url}`)
+  const body = JSON.parse(String(init.body)) as (typeof told)[number]
+  told.push(body)
+  return Response.json({ answeredAt: {}, answers: {}, kind: 'open', msLeft: null, now: Date.now() })
+}
+
+/** The browser's audio, as far as the page uses it. */
+const audio = { paused: true, played: 0 }
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date('2026-06-01T10:00:00Z'), toFake: ['setTimeout', 'setInterval', 'clearTimeout', 'clearInterval', 'Date'] })
+  told = []
+  recording = new Promise((resolve) => (sound = resolve))
+  vi.stubGlobal('fetch', vi.fn(server))
+  URL.createObjectURL = vi.fn(() => 'blob:recording')
+  URL.revokeObjectURL = vi.fn()
+  Object.assign(audio, { paused: true, played: 0 })
+  vi.spyOn(HTMLMediaElement.prototype, 'paused', 'get').mockImplementation(() => audio.paused)
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(async function (this: HTMLMediaElement) {
+    audio.paused = false
+    audio.played += 1
+    this.dispatchEvent(new Event('play'))
+  })
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(function (this: HTMLMediaElement) {
+    audio.paused = true
+    this.dispatchEvent(new Event('pause'))
+  })
+  localStorage.clear()
+})
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
+const show = (attempt: ListeningAttemptView, locale: 'bn' | 'en' = 'en') =>
+  render(
+    <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
+      <ListeningScreen attempt={attempt} nextTaskId={5} />
+    </NextIntlClientProvider>,
+  )
+const settle = () => act(async () => void (await vi.advanceTimersByTimeAsync(0)))
+const loaded = async () => {
+  sound(new Response(new Blob(['ID3 sound'], { type: 'audio/mpeg' })))
+  await settle()
+}
+const element = () => document.querySelector('audio') as HTMLAudioElement
+const press = (name: RegExp | string) => fireEvent.click(screen.getByRole('button', { name }))
+
+describe('listening practice (#146)', () => {
+  test('the recording is all loaded before it can be played', async () => {
+    show(practice)
+    expect(screen.getByText('Loading the recording…')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Play' })).toBeNull()
+
+    await loaded()
+    expect(element().src).toBe('blob:recording')
+    expect(screen.getByRole('button', { name: 'Play' })).toBeEnabled()
+  })
+
+  test('if it cannot be loaded, the page says so and tries again on request', async () => {
+    show(practice)
+    sound(new Response(null, { status: 500 }))
+    await settle()
+    expect(screen.getByText('The recording could not be loaded.')).toBeInTheDocument()
+
+    recording = Promise.resolve(new Response(new Blob(['ID3 sound'])))
+    press('Try again')
+    await settle()
+    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument()
+  })
+
+  test('play, pause, back 5 seconds, from the start, and slower', async () => {
+    show(practice)
+    await loaded()
+
+    press('Play')
+    expect(audio.played).toBe(1)
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument()
+    press('Pause')
+    expect(audio.paused).toBe(true)
+
+    element().currentTime = 12
+    press('Back 5 seconds')
+    expect(element().currentTime).toBe(7)
+    element().currentTime = 3
+    press('Back 5 seconds')
+    expect(element().currentTime).toBe(0)
+
+    element().currentTime = 9
+    press('From the start')
+    expect(element().currentTime).toBe(0)
+    expect(audio.played).toBe(2)
+
+    const slower = screen.getByRole('button', { name: 'Slower' })
+    expect(slower).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(slower)
+    expect(slower).toHaveAttribute('aria-pressed', 'true')
+    expect(element().playbackRate).toBe(0.75)
+    expect(element().preservesPitch).toBe(true)
+    fireEvent.click(slower)
+    expect(element().playbackRate).toBe(1)
+  })
+
+  test('the time played is said when asked for, not every second', async () => {
+    show(practice)
+    await loaded()
+    const status = within(screen.getByRole('region', { name: 'Recording' })).getByRole('status')
+    element().currentTime = 65
+    fireEvent(element(), new Event('timeupdate'))
+    expect(status).toHaveTextContent('')
+
+    press('How far?')
+    expect(status).toHaveTextContent('1:05 of 0:19')
+  })
+
+  test('nothing in practice is told to the server about playing, and the items are there to answer', async () => {
+    show(practice)
+    await loaded()
+    press('Play')
+    await settle()
+    expect(told.filter(({ played }) => played)).toEqual([])
+    expect(screen.getByRole('radio', { name: /Am Donnerstag/ })).toBeEnabled()
+  })
+
+  test('the screen stays on while it plays', async () => {
+    const lock = { release: vi.fn().mockResolvedValue(undefined) }
+    const request = vi.fn().mockResolvedValue(lock)
+    Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request } })
+    show(practice)
+    await loaded()
+    press('Play')
+    await settle()
+    expect(request).toHaveBeenCalledWith('screen')
+
+    press('Pause')
+    await settle()
+    expect(lock.release).toHaveBeenCalled()
+  })
+})
+
+describe('under exam conditions (#146)', () => {
+  test('first time to read the items, then one tap plays it once, without anything to stop or go back', async () => {
+    show(underExam)
+    await loaded()
+    expect(screen.getByText('Read the questions: 0:10')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Play' })).toBeNull()
+
+    await act(async () => void (await vi.advanceTimersByTimeAsync(10_000)))
+    press('Play')
+    await settle()
+    expect(audio.played).toBe(1)
+    expect(told).toContainEqual(expect.objectContaining({ played: true }))
+    for (const name of ['Pause', 'Back 5 seconds', 'From the start', 'Slower', 'Play']) expect(screen.queryByRole('button', { name })).toBeNull()
+    expect(element()).not.toHaveAttribute('controls')
+
+    fireEvent(element(), new Event('ended'))
+    expect(screen.getByText('The recording has been played. Answer now.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Play' })).toBeNull()
+  })
+
+  test('played once, it does not play again after the page is loaded again', async () => {
+    show({ ...underExam, played: true, readingMsLeft: 0 })
+    expect(screen.getByText('The recording has been played. Answer now.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Play' })).toBeNull()
+    expect(fetch).not.toHaveBeenCalledWith(expect.stringMatching(/audio$/), expect.anything())
+  })
+
+  test('and not if the server had not heard of it yet: the page tells it again', async () => {
+    const { unmount } = show(underExam)
+    await loaded()
+    await act(async () => void (await vi.advanceTimersByTimeAsync(10_000)))
+    vi.mocked(fetch).mockImplementation(async () => {
+      throw new TypeError('offline')
+    })
+    press('Play')
+    await settle()
+    unmount()
+
+    vi.mocked(fetch).mockImplementation((url, init) => server(String(url), init))
+    show({ ...underExam, readingMsLeft: 0 })
+    await settle()
+    expect(screen.getByText('The recording has been played. Answer now.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Play' })).toBeNull()
+    expect(told).toContainEqual(expect.objectContaining({ played: true }))
+  })
+})
+
+describe('Hören 4 (#146)', () => {
+  test('the statements to choose from, with the example solved', async () => {
+    show(opinions)
+    const statements = screen.getByRole('list', { name: 'Statements' })
+    expect(within(statements).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'a: Handys helfen beim Lernen.',
+      'b: In der Pause sprechen.Example',
+      'c: Handys machen müde.',
+      'd: Sicher auf dem Weg.',
+      'e: Streit um teure Handys.',
+      'f: Die Schule kauft Handys.',
+    ])
+    const person = screen.getByRole('combobox', { name: '1. Person 1' })
+    expect(within(person).getAllByRole('option').map((option) => option.textContent)).toContain('c: Handys machen müde.')
+  })
+})
+
+describe('after checking (#146)', () => {
+  test('what was right and why, the transcript with its speakers, and the proving passage', async () => {
+    show(checked)
+    expect(screen.getByRole('heading', { name: /1 of 1 right/ })).toBeInTheDocument()
+    expect(screen.getByText('Sie sagt: „ab zehn Uhr“.')).toBeInTheDocument()
+    const transcript = screen.getByRole('region', { name: 'Transcript' })
+    expect(within(transcript).getByText('Nachricht auf dem Anrufbeantworter')).toBeInTheDocument()
+    expect(within(transcript).getByRole('heading', { name: 'Mitarbeiterin' })).toBeInTheDocument()
+    expect(transcript.querySelector('mark[data-proves="1"]')).toHaveTextContent('ab zehn Uhr')
+    expect(screen.getByRole('link', { name: 'Practise its sentences as dictation' })).toHaveAttribute('href', '/exam/practise/dictation/4')
+    expect(screen.getByRole('link', { name: 'Next task' })).toHaveAttribute('href', '/exam/practise/listening/5')
+  })
+
+  test('the recording can be heard again, as in practice', async () => {
+    show({ ...checked, mode: 'exam' })
+    await loaded()
+    press('Play')
+    expect(screen.getByRole('button', { name: 'Back 5 seconds' })).toBeInTheDocument()
+  })
+})
+
+test('in Bangla too', async () => {
+  show(practice, 'bn')
+  await loaded()
+  expect(screen.getAllByRole('button').every((button) => button.textContent?.trim() || button.getAttribute('aria-label'))).toBe(true)
+  expect(document.body.textContent).not.toMatch(/ExamListening\./)
+})
