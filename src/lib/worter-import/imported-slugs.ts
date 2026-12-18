@@ -8,14 +8,19 @@ import { bundleCollections, type BundleCollection, type BundleTarget } from './b
 export const examCollections = ['exam-tasks', 'exam-forms', 'exam-phrases'] as const
 export type ExamCollection = (typeof examCollections)[number]
 
+/** The exam word list's one collection (#145): the same rules, from a file of its own. */
+export const examWordListCollection = 'exam-list-entries'
+export type ExamWordListCollection = typeof examWordListCollection
+
 /** Every collection an import writes by the re-import rules (ADR 0001). */
-export const importedCollections = [...bundleCollections, ...examCollections] as const
-export type ImportedCollectionSlug = BundleCollection | ExamCollection
+export const importedCollections = [...bundleCollections, ...examCollections, examWordListCollection] as const
+export type ImportedCollectionSlug = BundleCollection | ExamCollection | ExamWordListCollection
 
 /** What an import conflict can be on: an imported collection or an imported global. */
-export type ImportedTarget = BundleTarget | ExamCollection
+export type ImportedTarget = BundleTarget | ExamCollection | ExamWordListCollection
 
 /** What brings a collection's content, as the admin names it. */
-export function importSourceOf(target: string): 'the exam bundle' | 'Wörter' {
+export function importSourceOf(target: string): 'the exam bundle' | 'the exam word list' | 'Wörter' {
+  if (target === examWordListCollection) return 'the exam word list'
   return (examCollections as readonly string[]).includes(target) ? 'the exam bundle' : 'Wörter'
 }

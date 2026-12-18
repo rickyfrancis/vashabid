@@ -1,4 +1,5 @@
 import { importedExamForms, importedExamPhrases, importedExamTasks } from '../exam-import/imported-exam'
+import { importedListEntries } from '../exam-word-list/imported-list'
 import type { BundleGlobal } from './bundle'
 import { importedCefrMilestones } from './cefr-milestones'
 import { importedBatches } from './batches'
@@ -30,6 +31,7 @@ export const importedCollectionRules = {
   batches: importedBatches,
   'exam-forms': importedExamForms,
   'exam-phrases': importedExamPhrases,
+  'exam-list-entries': importedListEntries,
   'exam-tasks': importedExamTasks,
   examples: importedExamples,
   'false-friends': importedFalseFriends,

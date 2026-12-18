@@ -266,7 +266,7 @@ _Avoid_: word list, queue, deck
 
 **Daily new-word limit**:
 How many new words a day a learner's review takes in (20 unless they choose): words they added themselves first,
-then the batch path. Known words take no slot. A day is a UTC day.
+then the batch path (or the exam path). Known words take no slot. A day is a UTC day.
 _Avoid_: quota, cap, new cards per day
 
 **Learning stage**:
@@ -540,8 +540,8 @@ with its **feature** find it.
 _Avoid_: level area (what the exam gives one level for), exam mode
 
 **Exam profile**:
-What a learner sets for their exam practice: the exam date, the minutes a day and whether signing in leads to the exam
-area. All of it can stay empty.
+What a learner sets for their exam practice: the exam date, the minutes a day, whether signing in leads to the exam
+area and whether the exam path is on. All of it can stay empty.
 _Avoid_: learner profile (how somebody learns on the whole site)
 
 **Plan for the day**:
@@ -589,6 +589,37 @@ _Avoid_: score, success rate, average over several parts
 Doing an exam task as in the exam: with a time limit and without the meanings of words. A reading task is handed in by itself
 when the server's time is up; a letter locks at 0:00 and stays a draft until the learner hands it in. Everything else is practice, which has no clock.
 _Avoid_: exam mode, test mode
+
+**Exam word list**:
+The words the exam expects, from the exam maker's official list, each a **list entry** with its exam topics. It comes in
+through a private file and a command, like the exam bundle; only a small invented example is in the repository. Its
+matched words are **list words**.
+_Avoid_: Wortliste, vocabulary (a learner's words), word list (of a batch)
+
+**List entry**:
+One line of the exam word list: a lemma, a word type, its exam topics and, to settle a doubt, the slug of one word. It is
+matched to a word by lemma and word type, as the import key is made. One that left the file is retired, never deleted.
+_Avoid_: list word (the word it is matched to), row
+
+**Exam topic**:
+One of the 14 topics the exam takes its tasks from (*Wohnen*, *Gesundheit*), with its German name. A list entry has one or
+more; one without any is listed under **Other topics**.
+_Avoid_: topic tag (Wörter's own topics), theme
+
+**Missing word**:
+A list entry that matched no word in Vashabid. The import reports it; it comes in later through the Wörter import.
+_Avoid_: unmatched entry, gap
+
+**Exam path**:
+New words from the exam word list instead of the batch path, most frequent first across the whole list: a setting of the
+exam profile, off unless chosen. A word that comes in this way is added how: exam path. Once every list word is in the
+vocabulary, the batch path goes on.
+_Avoid_: exam mode, exam batch, course
+
+**Quick check**:
+Ticking off the list words a learner already knows, 20 at a time, by exam topic or from the start of the exam path. After
+each group two ticked words are asked by meaning; a wrong answer takes the tick back. What stays ticked becomes known words.
+_Avoid_: test, quiz, placement test (which suggests a starting batch)
 
 **Proving passage**:
 The words in the text of an exam task that show why an answer is right, marked after checking.

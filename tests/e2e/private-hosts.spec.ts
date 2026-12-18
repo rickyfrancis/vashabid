@@ -17,6 +17,9 @@ const FOR_OTHERS = [
   'exam/practise/writing/1',
   'exam/results',
   'exam/voice-samples',
+  'exam/words',
+  'exam/words/check',
+  'exam/words/wohnen',
 ].map((page) => `no page: ${page}`)
 
 const ADMIN = { email: 'admin@vashabid.local', password: 'change-me-in-development' }

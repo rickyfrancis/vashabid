@@ -1,16 +1,16 @@
 'use client'
 
-import { CalendarCheck, ChartNoAxesColumn, Dumbbell, Repeat } from 'lucide-react'
+import { BookA, CalendarCheck, ChartNoAxesColumn, Dumbbell } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { Link, usePathname } from '@/features/i18n/navigation'
 import { cn } from '@/lib/cn'
 
-/** Words has no page here: the review and the vocabulary are the site's own. */
+/** Words leads to the exam word list (#145); the review is one tap away from there. */
 const items = [
   { href: '/exam', icon: CalendarCheck, name: 'today' },
   { href: '/exam/practise', icon: Dumbbell, name: 'practise' },
-  { href: '/review', icon: Repeat, name: 'words' },
+  { href: '/exam/words', icon: BookA, name: 'words' },
   { href: '/exam/results', icon: ChartNoAxesColumn, name: 'results' },
 ] as const
 

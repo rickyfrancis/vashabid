@@ -125,7 +125,9 @@ export class LearnerState {
    * hidden words are left out when the learner hides them. A visitor gets none.
    *
    * Hand-added words go first: the learner chose them, while the batch path
-   * never runs dry and takes what is left.
+   * never runs dry and takes what is left. On the exam path (#145) the list
+   * words not yet in the vocabulary come before the batch path, most frequent
+   * first across the whole list, skipped as the batch path skips its words.
    */
   todaysNewWords(now: Date): NewWord[] {
     if (this.learner.kind === 'visitor') return []
@@ -133,8 +135,10 @@ export class LearnerState {
     const limit = this.learner.dailyNewWordLimit
     const dayStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
     const dayEnd = dayStart + 24 * 60 * 60 * 1000
-    const sourceOf = (wordId: WordId): NewWord['source'] =>
-      this.entries.get(key(wordId))?.addedHow === 'batch-path' ? 'batch-path' : 'vocabulary'
+    const sourceOf = (wordId: WordId): NewWord['source'] => {
+      const addedHow = this.entries.get(key(wordId))?.addedHow
+      return addedHow === 'batch-path' || addedHow === 'exam-path' ? addedHow : 'vocabulary'
+    }
 
     // A word introduced today and since marked known, retired or removed from
     // the vocabulary (#41), or hidden since the learner turned hiding on,
@@ -171,6 +175,17 @@ export class LearnerState {
       slots -= 1
     }
 
+    // A word with review cards but no entry was removed (#41): neither path
+    // brings it back; added from its page, its cards resume.
+    const isNew = (word: IndexWord) => !this.has(word.id) && !this.reviews.has(key(word.id)) && !this.hides(word)
+
+    for (const word of this.examPathWords()) {
+      if (slots === 0) return today
+      if (!isNew(word)) continue
+      today.push({ source: 'exam-path', word })
+      slots -= 1
+    }
+
     if (!this.learner.options.batchPath) return today
 
     const current = this.currentBatch()
@@ -179,14 +194,34 @@ export class LearnerState {
       if (batch < current) continue
       for (const word of words) {
         if (slots === 0) return today
-        // A word with review cards but no entry was removed (#41): the batch
-        // path doesn't bring it back; added from its page, its cards resume.
-        if (this.has(word.id) || this.reviews.has(key(word.id)) || this.hides(word)) continue
+        if (!isNew(word)) continue
         today.push({ source: 'batch-path', word })
         slots -= 1
       }
     }
     return today
+  }
+
+  /** The active list words of the exam path, in path order; none without it. */
+  private examPathWords(): IndexWord[] {
+    if (this.learner.kind === 'visitor' || !this.learner.examPath) return []
+    return this.inPathOrder(this.learner.examPath)
+  }
+
+  /**
+   * The exam path's order (#145): these words, as far as they are active and
+   * published, most frequent first (by rank, those without one last).
+   */
+  inPathOrder(wordIds: readonly WordId[]): IndexWord[] {
+    return [...new Set(wordIds.map(key))]
+      .flatMap((id) => this.words.get(id) ?? [])
+      .sort((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity) || Number(a.id) - Number(b.id))
+  }
+
+  /** Whether the learner hides this word: vulgar or offensive, with hiding on. */
+  hidesWord(wordId: WordId): boolean {
+    const word = this.words.get(key(wordId))
+    return word !== undefined && this.hides(word)
   }
 
   /** A learner's progress through every batch, in batch order; nothing for a visitor. */
@@ -421,20 +456,34 @@ export class LearningEngine {
     now: Date,
   ): Promise<AddWordOutcome> {
     const existing = await this.ports.vocabulary.findEntry(learnerId, wordId)
-    if (existing) {
-      if (!known || existing.known) return 'already-in-vocabulary'
-      await this.ports.vocabulary.markKnown(learnerId, wordId)
-      return 'marked-known'
-    }
+    if (existing) return this.addedAlready(learnerId, wordId, existing, known)
 
-    await this.ports.vocabulary.add(learnerId, {
-      addedAt: now,
-      addedHow: 'added-from-page',
-      known,
-      retired: false,
-      wordId,
-    })
+    try {
+      await this.ports.vocabulary.add(learnerId, {
+        addedAt: now,
+        addedHow: 'added-from-page',
+        known,
+        retired: false,
+        wordId,
+      })
+    } catch (error) {
+      // Two tabs, or a tap sent twice: the other one added the word first. The unique index refused this one.
+      const added = await this.ports.vocabulary.findEntry(learnerId, wordId)
+      if (!added) throw error
+      return this.addedAlready(learnerId, wordId, added, known)
+    }
     return 'added'
+  }
+
+  private async addedAlready(
+    learnerId: LearnerId,
+    wordId: WordId,
+    existing: { known: boolean },
+    known: boolean,
+  ): Promise<AddWordOutcome> {
+    if (!known || existing.known) return 'already-in-vocabulary'
+    await this.ports.vocabulary.markKnown(learnerId, wordId)
+    return 'marked-known'
   }
 
   /**

@@ -244,7 +244,7 @@ export class ReviewEngine {
   /**
    * Starts a session: today's new words (under the daily new-word limit) not
    * yet in review are introduced. A batch-path word enters the vocabulary
-   * (added how: batch path), and every introduced word gets its cards. Then
+   * (added how: batch path; an exam-path word, added how: exam path), and every introduced word gets its cards. Then
    * the cards due by now: those already reviewed first, by due time; then the
    * new ones, in the order they were made. Cards of known, retired or hidden
    * words don't come up. A word whose cards come up and lacks a card type it
@@ -268,15 +268,15 @@ export class ReviewEngine {
       .filter(({ word }) => !before.hasReviewCards(word.id))
 
     if (introducing.length > 0) {
-      const fromBatchPath = introducing.filter(
-        ({ source, word }) => source === 'batch-path' && before.entryOf(word.id) === null,
+      const fromAPath = introducing.flatMap(({ source, word }) =>
+        source !== 'vocabulary' && before.entryOf(word.id) === null ? [{ source, word }] : [],
       )
-      if (fromBatchPath.length > 0) {
+      if (fromAPath.length > 0) {
         await this.ports.vocabulary.addMany(
           learner.id,
-          fromBatchPath.map(({ word }) => ({
+          fromAPath.map(({ source, word }) => ({
             addedAt: now,
-            addedHow: 'batch-path' as const,
+            addedHow: source,
             known: false,
             retired: false,
             wordId: word.id,
