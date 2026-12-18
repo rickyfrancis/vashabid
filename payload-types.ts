@@ -345,7 +345,7 @@ export interface Vocabulary {
   /**
    * How the word came into the vocabulary.
    */
-  addedHow: 'batch-path' | 'added-from-page' | 'starting-batch';
+  addedHow: 'batch-path' | 'added-from-page' | 'starting-batch' | 'exam-path';
   /**
    * A known word counts as learnt and never comes up for review.
    */
@@ -2338,6 +2338,10 @@ export interface ExamProfile {
    * Signing in leads to the exam area.
    */
   focus?: boolean | null;
+  /**
+   * New words come from the exam word list, most frequent first, instead of the batch path.
+   */
+  examPath?: boolean | null;
   /**
    * The day the plan below is for, stored at midnight UTC.
    */
@@ -4667,6 +4671,7 @@ export interface ExamProfilesSelect<T extends boolean = true> {
   examDate?: T;
   minutesPerDay?: T;
   focus?: T;
+  examPath?: T;
   plannedDay?: T;
   plannedFrom?: T;
   shown?: T;
