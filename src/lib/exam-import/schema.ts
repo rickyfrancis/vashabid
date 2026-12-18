@@ -12,6 +12,7 @@ import {
   voiceGenders,
   type ExamPart,
 } from '@/features/exam/parts'
+import { examPhrasePurposes, examPhraseRegisters } from '@/features/exam/phrases'
 
 /**
  * The exam bundle's files, one schema per part of the exam: the number of
@@ -38,18 +39,23 @@ const between = <Item extends z.ZodType>(item: Item, min: number, max: number, w
 
 const explanation = z.strictObject({ english: text, german: text })
 
+/** The grammar topic an item tests (#147), by Wörter's topic id, which is a grammar topic's import key. */
+const grammarTopic = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "must be Wörter's id of a grammar topic, such as subordinate-clauses").optional()
+
 const choice = z.strictObject({
   type: z.literal('choice'),
   prompt: text,
   options: exactly(text, 3, 'options'),
   answer: z.enum(['a', 'b', 'c']),
   explanation,
+  grammarTopic,
 })
 const trueFalse = z.strictObject({
   type: z.literal('true-false'),
   prompt: text,
   answer: z.enum(['richtig', 'falsch']),
   explanation,
+  grammarTopic,
 })
 const gap = choice.omit({ prompt: true })
 const pair = z.tuple([trueFalse, choice], {
@@ -135,6 +141,7 @@ const taskSchema = <Photo extends z.ZodType>(photoSchema: Photo) =>
             speaker: name,
             answer: z.enum(['a', 'b', 'c', 'd', 'e', 'f']),
             explanation,
+            grammarTopic,
           }),
           3,
           'items',
@@ -158,6 +165,7 @@ const taskSchema = <Photo extends z.ZodType>(photoSchema: Photo) =>
             prompt: text,
             answer: z.enum(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'x']),
             explanation,
+            grammarTopic,
           }),
           5,
           'items',
@@ -349,3 +357,16 @@ function checked<T extends ExamTaskFile | StoredExamTask>(schema: z.ZodType<T>, 
 export const checkExamTask = (value: unknown): Checked<ExamTaskFile> => checked(fileSchema, value)
 export const checkStoredExamTask = (value: unknown): Checked<StoredExamTask> => checked(storedSchema, value)
 export const checkExamForm = (value: unknown): Checked<ExamFormFile> => parsed(formSchema, value)
+
+/** An exam phrase (#147): one entry of a list in the bundle's `phrases/` folder. */
+const phraseSchema = z.strictObject({
+  key: name,
+  purpose: z.enum(examPhrasePurposes),
+  german: text,
+  english: text,
+  register: z.enum(examPhraseRegisters),
+  example: text,
+})
+export type ExamPhraseFile = z.infer<typeof phraseSchema>
+
+export const checkExamPhrase = (value: unknown): Checked<ExamPhraseFile> => parsed(phraseSchema, value)

@@ -13,6 +13,7 @@ import { ActionButton } from './action-button'
 import { Checklist } from './checklist'
 import { EXAM_MINUTES } from './letter'
 import { LetterEditor } from './letter-editor'
+import type { PracticeContext } from './correction-practice'
 import { Corrections, LetterGrade, TooShort } from './letter-grade'
 import { NotHandedIn, ReadableLetter } from './letter-texts'
 import { LetterWithoutGrade } from './letter-without-grade'
@@ -62,6 +63,8 @@ export function WritingScreen({ account, offer: firstOffer, view: firstView }: {
     if (view === firstView) void read()
     return () => window.removeEventListener('pageshow', onShow)
   }, [account, firstView, isRead, task.id, view])
+  // A correction to practise changes what the page shows of it, and nothing comes into view.
+  const setPracticeView = useCallback((next: null | WritingView) => void (next && setView(next)), [])
   const onAgreed = () => setOffer((current) => (current.kind === 'ask' ? { ...current, kind: 'agreed' } : current))
   const own = { account, arrives, offer, onAgreed, onView }
 
@@ -86,7 +89,9 @@ export function WritingScreen({ account, offer: firstOffer, view: firstView }: {
 
       {latest?.state === 'draft' ? (
         <LetterEditor {...own} draft={latest} key={latest.id} secondsLeft={second ? null : secondsLeft} task={task}>
-          {second && first ? <FirstVersion first={first} /> : null}
+          {second && first ? (
+            <FirstVersion first={first} practice={{ account, letter: first.id, onView: setPracticeView, practice: first.practice, task: task.id, topics: view.topics }} />
+          ) : null}
         </LetterEditor>
       ) : null}
 
@@ -96,7 +101,7 @@ export function WritingScreen({ account, offer: firstOffer, view: firstView }: {
       {latest?.grade && !isTooShort ? (
         <>
           <LetterGrade arrives={arrives} grade={latest.grade} key={latest.id} />
-          <Corrections corrections={latest.grade.corrections} />
+          <Corrections corrections={latest.grade.corrections} practice={{ account, letter: latest.id, onView: setPracticeView, practice: latest.practice, task: task.id, topics: view.topics }} />
         </>
       ) : null}
       {isTooShort ? (
@@ -141,19 +146,19 @@ export function WritingScreen({ account, offer: firstOffer, view: firstView }: {
         )
       ) : null}
 
-      {earlier.length > 0 ? <Earlier letters={earlier} /> : null}
+      {earlier.length > 0 ? <Earlier account={account} letters={earlier} onView={setPracticeView} task={task.id} topics={view.topics} /> : null}
     </div>
   )
 }
 
 /** What helps with the second version: what to change first, and all the rest to look up. */
-function FirstVersion({ first }: { first: LetterView }) {
+function FirstVersion({ first, practice }: { first: LetterView; practice: PracticeContext }) {
   const t = useTranslations('ExamWriting')
   const grade = first.grade?.zero === 'too-short' ? null : first.grade
   return (
     <>
       <p className="leading-7 text-muted">{t('write.introSecond')}</p>
-      {grade ? grade.corrections.length > 0 && <Corrections corrections={grade.corrections} /> : <Checklist />}
+      {grade ? grade.corrections.length > 0 && <Corrections corrections={grade.corrections} practice={practice} /> : <Checklist />}
       <Foldable title={t(grade ? 'second.firstAndGrade' : 'second.firstOnly')}>
         <ReadableLetter letter={first} />
         {grade ? <LetterGrade grade={grade} /> : null}
@@ -163,7 +168,7 @@ function FirstVersion({ first }: { first: LetterView }) {
 }
 
 /** The letters of earlier rounds. */
-function Earlier({ letters }: { letters: LetterView[] }) {
+function Earlier({ account, letters, onView, task, topics }: { account: number; letters: LetterView[]; onView: (view: null | WritingView) => void; task: number; topics: WritingView['topics'] }) {
   const t = useTranslations('ExamWriting')
   const format = useFormatter()
   const titleId = useId()
@@ -179,7 +184,7 @@ function Earlier({ letters }: { letters: LetterView[] }) {
             {grade ? (
               <>
                 <LetterGrade grade={grade} />
-                <Corrections corrections={grade.corrections} />
+                <Corrections corrections={grade.corrections} practice={{ account, letter: letter.id, onView, practice: letter.practice, task, topics }} />
               </>
             ) : null}
           </Foldable>
@@ -212,6 +217,12 @@ function Beginning({ account, onView, task }: { account: number; onView: (view: 
   )
 }
 
+/** Whether the latest letter of the view still waits for its grade. */
+function isGrading(view: null | WritingView): boolean {
+  const latest = view?.second ?? view?.first
+  return latest?.state === 'waiting' || latest?.state === 'running'
+}
+
 function Waiting({ account, arrives, onView, task }: { account: number; arrives: boolean; onView: (view: null | WritingView) => void; task: number }) {
   const t = useTranslations('ExamWriting.waiting')
   const [problem, setProblem] = useState<'lost' | null | RefusedWhy>(null)
@@ -226,7 +237,8 @@ function Waiting({ account, arrives, onView, task }: { account: number; arrives:
           const view = await readWriting(account, task)
           if (!isHere) return
           setProblem(null)
-          onView(view)
+          // Still on its way: the server sent the letters without what is practised of them (#147), so the page keeps its own.
+          if (!isGrading(view)) onView(view)
         }
       } catch (error) {
         if (isHere) setProblem(whyRefused(error) ?? 'lost')

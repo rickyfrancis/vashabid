@@ -231,7 +231,8 @@ test.describe('in the browser', () => {
   })
 
   test('every page of the site loads with no policy error, in both languages', async ({ browser }) => {
-    test.slow()
+    // It walks every site page in both languages (72 s alone, more with each feature's pages and under load).
+    test.setTimeout(240_000)
     const { context, errors, page } = await open(browser)
     for (const locale of ['en', 'bn']) {
       for (const path of [...SITE_PAGES, 'no-such-page', 'no-such.page']) {

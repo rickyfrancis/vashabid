@@ -300,8 +300,9 @@ _Avoid_: skipped word, ignored word
 
 **Review card**:
 One thing a learner is asked to recall: a word's meaning, a noun's gender and plural, a verb's principal parts; as a
-collocation card, a pair of words; as a form card, a verb's irregular present forms; or, as a pattern card, a grammar
-pattern and no word. A word can have several.
+collocation card, a pair of words; as a form card, a verb's irregular present forms; as a pattern card, a grammar
+pattern and no word; as a phrase card, an exam phrase; or, as a mistake card, one of the learner's own corrections. A word
+can have several.
 _Avoid_: flashcard, item, note
 
 **Shared-sentence card**:
@@ -329,6 +330,20 @@ A review card about two words Wörter pairs (a collocation such as *Angst haben*
 per learner, with its own schedule; it retires with either word. New ones are limited per day (5 unless the learner
 chooses, and at most half of the daily new words), and each takes a slot of the daily new-word limit.
 _Avoid_: pair card, phrase card (a phrase is something else)
+
+**Phrase card**:
+A review card about an exam phrase, for accounts with the exam area: the front shows its purpose and register with its
+English, the back the German phrase and its example. One per phrase per learner; it no longer comes up once the phrase is
+retired or its purpose switched off. New ones are limited per day (5 unless the learner chooses), and each takes a slot of the
+daily new-word limit, like collocation cards.
+_Avoid_: collocation card, phrase (Wörter's), Redemittel card
+
+**Mistake card**:
+A review card a learner makes from a correction of their own letter, with one tap ("Practise this"), and can take back: the
+front shows their own wrong passage and asks for the right form, the back the better version, why, and the grammar topic.
+One per correction per learner. It keeps its own copy of the passage, so it stays when the letter is written again; taking it
+back removes it with its review log. Its source is general, so cards from other places (speaking) can follow.
+_Avoid_: error card, grammar mistake (Wörter's), learner error
 
 **Memory hook**:
 Help to remember one word: a **keyword** and a scene that joins it to what the word means, with or without an image.
@@ -381,7 +396,7 @@ _Avoid_: stem change, vowel change
 
 **Review log**:
 Every answer a learner gives to a review card, with its rating, its time and the card's FSRS state before and after.
-Nothing in it is changed or removed.
+Nothing in it is changed or removed, except with a mistake card the learner takes back.
 _Avoid_: history, answers table
 
 **Rating**:
@@ -510,9 +525,15 @@ Where an exam task is used: for practice, or in one exam form, so that nobody ha
 _Avoid_: category, reading pool (sentences to read after a batch)
 
 **Exam bundle**:
-The private folder the exam tasks and exam forms come from. It is not in the repository, except for a small invented
+The private folder the exam tasks, exam forms and exam phrases come from. It is not in the repository, except for a small invented
 example (ADR 0008).
 _Avoid_: prepared bundle (Wörter's), seed fixture
+
+**Exam phrase**:
+A phrase for a **purpose** in a letter or a conversation (complain, suggest, agree, refuse, ask for an appointment …), from
+the exam bundle: the German, its English, its **register** (formal, informal or both) and one example sentence. Not
+Wörter's phrase, which is an idiom or a fixed expression.
+_Avoid_: phrase (Wörter's), Redemittel, useful phrase
 
 **Exam import**:
 Bringing an exam bundle into Vashabid, for the first time or again, by the rules of the Wörter import.
@@ -554,6 +575,12 @@ What the AI's verdict on a letter comes to: a level for each **criterion** (*Auf
 *Korrektheit*, *Wortschatz*) with passages of the letter that show it, the points our own rules give for that, and corrections.
 Until the calibration has passed it is called a **practice estimate**.
 _Avoid_: rating (of a review card), exam level (what the points come to), feedback (what people send us)
+
+**Correction** (of a letter):
+A passage of a letter that the grade marks wrong, with a better version, why (in English and in simple German) and how
+important it is. A grade has at most ten. After the grade is stored, the AI is asked for each correction's **grammar topic**
+in a separate request; one it names that Vashabid does not have counts as none.
+_Avoid_: mistake (a grammar mistake is Wörter's), error, fix
 
 **Model letter**:
 The example answer of a letter task. A learner sees it once they have written themselves.

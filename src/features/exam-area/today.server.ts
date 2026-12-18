@@ -6,6 +6,7 @@ import { getLearningSetup } from '@/features/learning-options/learning-setup.ser
 import { grammarPathEngineFor } from '@/features/learning/grammar-path.server'
 import { actingUser, getLearnerState } from '@/features/learning/learner-state.server'
 import type { ReviewPreview } from '@/features/learning/review-engine'
+import { PayloadMistakeCards } from '@/features/learning/mistake-cards'
 import { reviewForSession } from '@/features/learning/review.server'
 import { ReadingSentenceRepository } from '@/features/reading/repository'
 import { getShadowingSentences } from '@/features/shadowing/shadowing.server'
@@ -21,7 +22,8 @@ import { TodayService, type DaySource } from './today-service'
 import { writingServiceFor } from './writing/service'
 
 /** Everything a review brings, as the review page counts it. */
-const cardsIn = ({ dueCards, newCollocationCards = 0, newFormCards = 0, newWords }: ReviewPreview) => dueCards + newWords + newCollocationCards + newFormCards
+const cardsIn = ({ dueCards, newCollocationCards = 0, newFormCards = 0, newPhraseCards = 0, newWords }: ReviewPreview) =>
+  dueCards + newWords + newCollocationCards + newFormCards + newPhraseCards
 
 /** The cards of a whole day. */
 export async function cardsUntilTheEndOf(day: string): Promise<number> {
@@ -38,13 +40,24 @@ async function nextCards(now: Date, day: string): Promise<'now' | Date | null> {
   return cardsIn(await service.preview(learner, now)) > 0 ? 'now' : service.nextCardsAt(learner, endOfSiteDay(day))
 }
 
-/** The next grammar topic. The exam needs all of them, so it doesn't matter whether the learner chose the grammar path. */
+/** How far back mistake cards count for the next grammar topic (#147). */
+const MISTAKE_DAYS = 14
+
+/**
+ * The next grammar topic: the one with the most recent mistake cards, or else the grammar path's next. The exam needs all
+ * of them, so it doesn't matter whether the learner chose the grammar path.
+ */
 async function grammarFor(session: Session, kept: DayBasis['grammar']): Promise<DayBasis['grammar']> {
   const topics = await new GrammarRepository().findPublishedTitles()
   if (kept && topics.some(({ slug }) => slug === kept.slug)) return kept
-  const [state, { options }] = await Promise.all([getLearnerState(), getLearningSetup()])
+  const since = new Date(Date.now() - MISTAKE_DAYS * 24 * 60 * 60_000)
+  const [state, { options }, mistakes] = await Promise.all([
+    getLearnerState(),
+    getLearningSetup(),
+    new PayloadMistakeCards(actingUser(session)).countByTopic(since),
+  ])
   // A topic's page has its "Mark as done" only with the grammar path on.
-  return state && nextTopic(topics, await grammarPathEngineFor(actingUser(session)).load(state), options.grammarPath)
+  return state && nextTopic(topics, await grammarPathEngineFor(actingUser(session)).load(state), options.grammarPath, mistakes)
 }
 
 async function batchToRead(kept: null | number): Promise<null | number> {

@@ -379,6 +379,8 @@ describe('GrammarDetailPageContent exercises', () => {
     )
 
     const section = screen.getByRole('region', { name: 'Exercises' })
+    // A topic link of a mistake card or an exam item comes here (#147).
+    expect(section).toHaveAttribute('id', 'exercises')
     expect(within(section).getByText('Fill in haben or sein.')).toBeInTheDocument()
     expect(within(section).getByRole('textbox', { name: 'Blank 1' })).toBeInTheDocument()
   })

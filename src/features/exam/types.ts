@@ -60,6 +60,8 @@ export interface ExamTaskWithAnswers {
   explanation: ExamExplanation | null
   /** The explanations, item by item. */
   explanations: ExamExplanation[]
+  /** Wörter's id of the grammar topic of each item, if it names one (#147). */
+  grammarTopics: (null | string)[]
   /** Hören 4: whose opinion each item asks for. */
   itemSpeakers: (null | string)[]
   key: null | string

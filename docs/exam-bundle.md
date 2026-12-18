@@ -21,10 +21,11 @@ my-bundle/
 ├── tasks/     one JSON file per exam task, in subfolders if you like
 ├── forms/     one JSON file per exam form (a numbered practice exam)
 ├── photos/    the pictures of Sprechen Teil 2 (JPEG, PNG, WebP or AVIF, up to 5 MB)
+├── phrases/   JSON files, each a list of exam phrases (optional)
 └── audio/     made by pnpm exam:audio, never by hand: the recordings, the dictation clips, manifest.json, samples
 ```
 
-File names are free in `tasks/` and `forms/`; the key inside counts. Put the files themselves there: a link is an error. The
+File names are free in `tasks/`, `forms/` and `phrases/`; the key inside counts. Put the files themselves there: a link is an error. The
 folder is always the **whole** content: a task that is no longer in it is retired (archived, never deleted) at the next
 import, and comes back when its file does.
 
@@ -636,7 +637,7 @@ Three `true-false` items.
 ### Lesen 5: a formal letter with six gaps
 
 The gaps are `{{1}}` to `{{6}}` in the text, each once and in order. Item 1 belongs to gap 1; it is a `choice` with 3
-options and has no `prompt`.
+options and has no `prompt`. Items here name their grammar topic (see "Grammar topics of items" below).
 
 ```json
 {
@@ -677,7 +678,8 @@ options and has no `prompt`.
       "explanation": {
         "english": "\"Obwohl\" (although): one does not expect a lamp to break after two uses.",
         "german": "Die Lampe ist fast neu und trotzdem kaputt. Dafür braucht man „obwohl“."
-      }
+      },
+      "grammarTopic": "subordinate-clauses"
     },
     {
       "type": "choice",
@@ -690,7 +692,8 @@ options and has no `prompt`.
       "explanation": {
         "english": "The perfect tense needs the participle: hat … geholfen.",
         "german": "Das ist Perfekt: „hat“ und das Partizip „geholfen“."
-      }
+      },
+      "grammarTopic": "perfekt-haben"
     },
     {
       "type": "choice",
@@ -716,7 +719,8 @@ options and has no `prompt`.
       "explanation": {
         "english": "She does not know whether she should send it back: an indirect yes/no question takes \"ob\".",
         "german": "Die Frage ist: Soll ich die Lampe zurückschicken? Ja oder nein? Im Nebensatz steht dann „ob“."
-      }
+      },
+      "grammarTopic": "subordinate-clauses"
     },
     {
       "type": "choice",
@@ -935,6 +939,70 @@ warns); a part that is there must be complete.
     "beispiel-sprechen-3"
   ]
 }
+```
+
+## Grammar topics of items
+
+An item of Hören or Lesen may name the grammar topic it tests in `grammarTopic`: Wörter's id of the topic, which is the topic's
+import key in Vashabid (`subordinate-clauses`, `perfekt-haben`, `dative`). After checking the item, a learner gets a link to
+the topic and its exercises. Leave it out where no single topic fits: an item about the meaning of a text has none.
+
+The checker only checks the form of the id, as it needs no database. The import names every item whose topic Vashabid does not
+have; such an item has no link until a Wörter import brings the topic. Lesen 5 above names three.
+
+## Exam phrases
+
+`phrases/` holds the **exam phrases**: phrases for a purpose in a letter or a conversation, which learners with the exam area
+learn as phrase cards in their review. They are not Wörter's phrases (idioms and fixed expressions). Each file is a list; each
+phrase has these fields and no others:
+
+| Field | What it holds |
+| --- | --- |
+| `key` | Lower-case letters, digits and hyphens, unique in the whole folder. Never change it: the learners' cards hang on it. |
+| `purpose` | `open-letter`, `close-letter`, `complain`, `apologise`, `ask-information`, `ask-back`, `appointment`, `suggest`, `agree`, `disagree`, `refuse`, `give-reason`, `describe-photo` |
+| `german` | The phrase, with `…` where the learner's own words go |
+| `english` | What it means, in English; no Bangla |
+| `register` | `formal` (for people one says *Sie* to), `informal` (*du*), or `both` |
+| `example` | One German sentence that uses the phrase |
+
+The interface names the purposes and registers in the learner's language; the phrase, its English and its example are shown
+as written. A phrase that left the folder is retired like a task: its cards stay, but no longer come up.
+
+```json
+[
+  {
+    "key": "beispiel-beschweren",
+    "purpose": "complain",
+    "german": "Leider muss ich mich über … beschweren.",
+    "english": "Unfortunately I have to complain about …",
+    "register": "formal",
+    "example": "Leider muss ich mich über den Lärm im Treppenhaus beschweren."
+  },
+  {
+    "key": "beispiel-vorschlagen",
+    "purpose": "suggest",
+    "german": "Wie wäre es, wenn wir …?",
+    "english": "How about we …?",
+    "register": "both",
+    "example": "Wie wäre es, wenn wir am Samstag zusammen auf den Markt gehen?"
+  },
+  {
+    "key": "beispiel-ablehnen",
+    "purpose": "refuse",
+    "german": "Das kommt leider nicht infrage.",
+    "english": "I'm afraid that is out of the question.",
+    "register": "formal",
+    "example": "Eine Woche früher? Das kommt leider nicht infrage."
+  },
+  {
+    "key": "beispiel-zustimmen",
+    "purpose": "agree",
+    "german": "Ich bin ganz deiner Meinung.",
+    "english": "I completely agree with you.",
+    "register": "informal",
+    "example": "Ich bin ganz deiner Meinung: Das Fest machen wir im Garten."
+  }
+]
 ```
 
 ## What the checker says

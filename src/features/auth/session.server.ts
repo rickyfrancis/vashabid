@@ -11,7 +11,7 @@ import {
   profileDailyNewWordLimit,
   profileLearningSetup,
 } from '@/features/learning-options/options'
-import { profileFormCardOptions, profileReviewCardOptions } from '@/features/learning-options/review-card-options'
+import { profileExamCardOptions, profileFormCardOptions, profileReviewCardOptions } from '@/features/learning-options/review-card-options'
 import { findOneAs, getPayloadClient } from '@/lib/payload'
 import { getActivePayloadUser } from '@/lib/payload/access/values'
 import type { Session, SessionProfile, SessionUser } from './types'
@@ -56,7 +56,8 @@ function toSessionProfile(
     germanLevel: document.germanLevel,
     learning: profileLearningSetup(document),
     learningGoal: document.learningGoal,
-    reviewCards: { ...profileReviewCardOptions(document), ...profileFormCardOptions(document) },
+    // The exam area's cards (#147) count only for an account with its feature: `reviewForSession` and the settings decide.
+    reviewCards: { ...profileReviewCardOptions(document), ...profileFormCardOptions(document), exam: profileExamCardOptions(document) },
     onboardingCompletedAt: document.onboardingCompletedAt ?? null,
     practiceStyle: document.practiceStyle,
     primarySupportLanguage: document.primarySupportLanguage,

@@ -29,6 +29,7 @@ describe('the folder format of exam tasks', () => {
     const document = readFileSync(path.resolve('docs/exam-bundle.md'), 'utf8')
     const shown = [...document.matchAll(/```json\n([\s\S]*?)```/g)].map(([, json]) => JSON.parse(json))
     for (const value of [...tasks, ...read('forms')]) expect(shown).toContainEqual(value)
+    for (const phrases of read('phrases')) expect(shown).toContainEqual(phrases)
   })
 
   test('a wrong number of items or options names the field and both numbers', () => {

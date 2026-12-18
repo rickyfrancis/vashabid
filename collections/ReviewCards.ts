@@ -17,7 +17,9 @@ const cardTypeLabels: Record<ReviewCardType, string> = {
   collocation: 'Collocation',
   'gender-and-plural': 'Gender and plural',
   meaning: 'Meaning',
+  mistake: 'Mistake',
   pattern: 'Pattern',
+  phrase: 'Phrase',
   'present-forms': 'Present forms',
   'principal-parts': 'Principal parts',
 }
@@ -33,8 +35,10 @@ const ratingLabels: Record<ReviewRating, string> = { again: 'Again', easy: 'Easy
  * (#93) one per learner, word and card type. A pattern card (#94) is about no
  * word but a grammar pattern, one per learner and pattern, and asks with a
  * noun that changes; where it asks for an adjective's ending (#95), with an
- * adjective too. The uniques are partial indexes, and the database itself
- * refuses a card with both a word and a pattern, or neither
+ * adjective too. A phrase card (#147) is about an exam phrase, one per learner
+ * and phrase; a mistake card about a correction of the learner's own letter,
+ * one per learner and correction, with a copy of it. The uniques are partial
+ * indexes, and the database itself refuses a card with no subject or two
  * (`collections/schema-indexes.ts`). Owned by the learner,
  * like the vocabulary: the owner is stamped from the request and only an
  * admin repoints a card. Current state, not editorial content: no drafts.
@@ -49,7 +53,7 @@ export const ReviewCards: CollectionConfig = {
     update: canUpdateReviewCards,
   },
   admin: {
-    defaultColumns: ['learner', 'word', 'pattern', 'cardType', 'due', 'stability', 'reps', 'state'],
+    defaultColumns: ['learner', 'word', 'pattern', 'phrase', 'cardType', 'due', 'stability', 'reps', 'state'],
     description: 'What each learner is asked to recall about a word, or a grammar pattern, with its FSRS state.',
     group: 'Learners',
   },
@@ -73,8 +77,8 @@ export const ReviewCards: CollectionConfig = {
           name: 'word',
           type: 'relationship',
           access: { update: isAdminField },
-          // Required, but for a pattern card, which has none (#94): a condition makes the column nullable.
-          admin: { condition: (data) => data?.cardType !== 'pattern', width: '33%' },
+          // Required, but for a pattern, phrase or mistake card, which have none (#94, #147): a condition makes the column nullable.
+          admin: { condition: (data) => !['mistake', 'pattern', 'phrase'].includes(data?.cardType), width: '33%' },
           hasMany: false,
           index: true,
           label: 'Word',
@@ -98,6 +102,45 @@ export const ReviewCards: CollectionConfig = {
       isPattern: (data) => data?.cardType === 'pattern',
       nounDescription: 'The noun the card asks with now. Another is chosen after a right answer.',
     }),
+    {
+      name: 'phrase',
+      type: 'relationship',
+      access: { update: isAdminField },
+      admin: { condition: (data) => data?.cardType === 'phrase', description: 'The exam phrase the card asks for.' },
+      hasMany: false,
+      index: true,
+      label: 'Exam phrase',
+      maxDepth: 0,
+      relationTo: 'exam-phrases',
+    },
+    {
+      name: 'mistake',
+      type: 'group',
+      access: { update: isAdminField },
+      admin: {
+        condition: (data) => data?.cardType === 'mistake',
+        description: "A copy of the correction the learner made the card from: it stays when the letter is written again.",
+      },
+      fields: [
+        {
+          name: 'source',
+          type: 'text',
+          admin: { description: 'Where the correction is from: letter:<letter id>:<number of the correction, from 0>.', readOnly: true },
+          label: 'Source',
+        },
+        { name: 'passage', type: 'textarea', admin: { description: "The learner's own wrong passage." }, label: 'Passage' },
+        { name: 'better', type: 'textarea', label: 'Better version' },
+        {
+          type: 'row',
+          fields: [
+            { name: 'whyEnglish', type: 'textarea', admin: { width: '50%' }, label: 'Why (English)' },
+            { name: 'whyGerman', type: 'textarea', admin: { width: '50%' }, label: 'Why (simple German)' },
+          ],
+        },
+        { name: 'topic', type: 'relationship', hasMany: false, label: 'Grammar topic', maxDepth: 0, relationTo: 'grammar-topics' },
+      ],
+      label: 'Correction',
+    },
     {
       type: 'row',
       fields: [

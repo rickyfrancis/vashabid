@@ -41,6 +41,12 @@ test('saves, and hands in with the view that follows', async () => {
   expect(service.open).toHaveBeenCalledWith(9)
 })
 
+test('asking for the page while a grade is on its way reads nothing of what is practised (#147)', async () => {
+  service.open.mockResolvedValue({ mode: 'exam' })
+  expect(await ask({ task: 9, what: 'read' })).toEqual({ body: { mode: 'exam' }, status: 200 })
+  expect(service.open).toHaveBeenCalledWith(9, { whileGrading: 'skip-practice' })
+})
+
 test.each([8, '7', undefined])('does nothing for a page that was made for another account: %j', async (account) => {
   for (const what of ['save', 'read', 'agree']) expect(await ask({ account, provider: 'anthropic', sent: { id: 1 }, what })).toEqual({ body: { refused: 'other-account' }, status: 404 })
   expect(writingServiceFor).not.toHaveBeenCalled()

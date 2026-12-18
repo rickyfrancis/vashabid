@@ -1,5 +1,6 @@
 import { DefaultScheduler, type Grade, Rating, State } from 'ts-fsrs'
 
+import { oncePerProcess } from '@/lib/rate-limit/once-per-process'
 import type {
   ReviewRating,
   SchedulerCardState,
@@ -104,3 +105,6 @@ export async function createFsrsScheduler(): Promise<SchedulerProvider> {
     },
   }
 }
+
+/** The FSRS provider, made once per server process. */
+export const fsrs = (): Promise<SchedulerProvider> => oncePerProcess('fsrs-scheduler', createFsrsScheduler)

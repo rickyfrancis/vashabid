@@ -46,7 +46,7 @@ const opinions: Open = {
 const checked: Finished = {
   ...practice,
   answers: { 0: 'c' },
-  checked: { 0: { explanation: { english: 'She says: from ten.', german: 'Sie sagt: „ab zehn Uhr“.' }, given: 'c', isRight: true, right: 'c' } },
+  checked: { 0: { explanation: { english: 'She says: from ten.', german: 'Sie sagt: „ab zehn Uhr“.' }, given: 'c', isRight: true, right: 'c', topic: null } },
   dictation: true,
   kind: 'finished',
   timeUp: false,

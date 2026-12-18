@@ -51,6 +51,7 @@ function toViewWithAnswers(task: ExamTask): ExamTaskWithAnswers {
     exampleSpeaker: task.example?.speaker ?? null,
     explanation: english && german ? { english, german } : null,
     explanations: items.map(({ explanation }) => ({ english: explanation.english, german: explanation.german })),
+    grammarTopics: items.map(({ grammarTopic }) => grammarTopic ?? null),
     itemSpeakers: items.map(({ speaker }) => speaker ?? null),
     key: task.importKey ?? null,
     modelAnswer: task.modelAnswer ?? null,

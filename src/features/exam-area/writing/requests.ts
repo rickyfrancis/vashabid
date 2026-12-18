@@ -50,3 +50,8 @@ export const saveLetter = (account: number, sent: SentLetter) => ask<SaveResult>
 export const handInLetter = (account: number, task: number, sent: SentLetter) => ask<HandInResult & { view: View }>({ account, sent, task, what: 'hand-in' })
 export const gradeLetterAgain = (account: number, task: number, letter: number) => ask<View>({ account, letter, task, what: 'grade-again' })
 export const agreeToAi = (account: number, provider: string) => ask<{ kind: 'agreed' | 'failed' }>({ account, provider, what: 'agree' })
+/** A correction of a graded letter becomes a card (#147), or gets the chosen topic; the correction is read on the server. */
+export const practiseCorrection = (account: number, task: number, letter: number, correction: number, topic: null | number) =>
+  ask<View>({ account, correction, letter, task, topic, what: 'practise' })
+export const takeBackCorrection = (account: number, task: number, letter: number, correction: number) =>
+  ask<View>({ account, correction, letter, task, what: 'take-back' })

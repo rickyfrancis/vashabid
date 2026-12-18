@@ -155,10 +155,17 @@ export class ItemTaskService {
     const found = await this.exam.getTaskWithAnswers(stored.task)
     if (!found || !this.isOffered(found.task)) return null
     const isRight = graded(stored.asked, found.answers, stored.answers)
+    const topics = await this.tasks.findGrammarTopics([...new Set(found.grammarTopics.flatMap((key) => key ?? []))])
     const checked = Object.fromEntries(
       stored.asked.flatMap((index) =>
         found.task.items[index]
-          ? [[index, { explanation: found.explanations[index], given: stored.answers[index] ?? null, isRight: isRight[index], right: found.answers[index] }]]
+          ? [[index, {
+              explanation: found.explanations[index],
+              given: stored.answers[index] ?? null,
+              isRight: isRight[index],
+              right: found.answers[index],
+              topic: topics.get(found.grammarTopics[index] ?? '') ?? null,
+            }]]
           : [],
       ),
     )

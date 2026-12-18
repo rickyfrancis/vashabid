@@ -4,7 +4,7 @@ import path from 'node:path'
 import { examPartKeys, examParts, practicePool, type ExamPart } from '@/features/exam/parts'
 import { imageTypeOf, maxImageBytes } from '../../../collections/media/image-files'
 import { audioFindings } from '../exam-audio/check-audio'
-import { checkExamForm, checkExamTask, type ExamFormFile, type ExamTaskFile, type Problem } from './schema'
+import { checkExamForm, checkExamPhrase, checkExamTask, type ExamFormFile, type ExamPhraseFile, type ExamTaskFile, type Problem } from './schema'
 import { contentWarnings } from './warnings'
 
 /** What the checker found: an error stops the import, a warning does not. */
@@ -22,6 +22,8 @@ export interface ExamBundle {
   directory: string
   findings: Finding[]
   forms: ExamFormFile[]
+  /** The exam phrases (#147), in the order of their files. */
+  phrases: ExamPhraseFile[]
   tasks: ExamTaskFile[]
 }
 
@@ -130,13 +132,52 @@ export function readExamBundle(directory: string): ExamBundle {
     }
   }
 
+  const phrases = readPhrases(directory, error)
+
   const readable = [...tasks.values.values()]
   findings.push(...audioFindings(directory, readable))
   for (const { key, ...warning } of contentWarnings(readable)) {
     const file = key ? (tasks.files.get(key) ?? forms.files.get(key)) : undefined
     findings.push({ file: file ?? 'tasks', ...warning, ...(file ? { task: key } : {}), severity: 'warning' })
   }
-  return { directory, findings, forms: [...forms.values.values()], tasks: readable }
+  return { directory, findings, forms: [...forms.values.values()], phrases, tasks: readable }
+}
+
+/**
+ * The phrases of the `phrases/` folder (#147): each file a list of them, each key once in the whole folder. Like a task,
+ * a phrase that is no longer there is retired at the next import.
+ */
+function readPhrases(directory: string, error: (file: string, message: string, rest?: Partial<Finding>) => void): ExamPhraseFile[] {
+  const fileOf = new Map<string, string>()
+  const phrases: ExamPhraseFile[] = []
+  for (const file of jsonFiles(directory, 'phrases', error)) {
+    let json: unknown
+    try {
+      json = JSON.parse(readFileSync(path.join(directory, file), 'utf8'))
+    } catch (cause) {
+      error(file, `is not valid JSON: ${(cause as Error).message}`)
+      continue
+    }
+    if (!Array.isArray(json)) {
+      error(file, 'must be a list of phrases')
+      continue
+    }
+    for (const entry of json) {
+      const key = (entry as null | { key?: unknown })?.key
+      const task = typeof key === 'string' ? { task: key } : {}
+      const result = checkExamPhrase(entry)
+      if ('problems' in result) for (const { field, message } of result.problems) error(file, message, { field, ...task })
+      if (typeof key !== 'string') continue
+      const first = fileOf.get(key)
+      if (first) {
+        error(file, `is already the key of a phrase in ${first}`, { field: 'key', ...task })
+        continue
+      }
+      fileOf.set(key, file)
+      if ('value' in result) phrases.push(result.value)
+    }
+  }
+  return phrases
 }
 
 function photoProblem(directory: string, file: string): null | string {
@@ -148,7 +189,7 @@ function photoProblem(directory: string, file: string): null | string {
 }
 
 /** The findings as the commands print them: per file, errors before warnings, then how many. */
-export function formatFindings({ findings, forms, tasks }: ExamBundle): string {
+export function formatFindings({ findings, forms, phrases, tasks }: ExamBundle): string {
   const lines: string[] = []
   const bySeverity = [...findings].sort((a, b) => a.severity.localeCompare(b.severity))
   for (const file of [...new Set(findings.map((finding) => finding.file))].sort()) {
@@ -159,7 +200,7 @@ export function formatFindings({ findings, forms, tasks }: ExamBundle): string {
   }
   const count = (severity: Finding['severity']) => findings.filter((finding) => finding.severity === severity).length
   lines.push(
-    `${tasks.length} exam tasks and ${forms.length} exam forms read: ${count('error')} errors, ${count('warning')} warnings.`,
+    `${tasks.length} exam tasks, ${forms.length} exam forms and ${phrases.length} exam phrases read: ${count('error')} errors, ${count('warning')} warnings.`,
   )
   return lines.join('\n')
 }

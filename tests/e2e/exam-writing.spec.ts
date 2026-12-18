@@ -140,6 +140,57 @@ test.describe('with AI', () => {
     await context.close()
   })
 
+  test('a correction becomes a mistake card with its grammar topic, and is reviewed with the keyboard (#147)', async ({ browser }) => {
+    test.setTimeout(120_000)
+    const { context, page } = await writer(browser)
+    await letter(page).fill(written)
+    await expect(page.getByText('Saved.')).toBeVisible()
+    await page.getByRole('button', { name: 'Hand in' }).click()
+    await page.getByRole('button', { name: 'Yes, have it graded by AI' }).click()
+    await expect(page.getByText('8 of 20 points', { exact: true })).toBeVisible({ timeout: 20_000 })
+
+    const correction = page.locator('li').filter({ hasText: 'weil ich krank bin' })
+    await correction.getByRole('button', { name: 'Practise this' }).click()
+    await expect(correction.getByText('In your review')).toBeVisible()
+    await expect(correction.getByRole('button', { name: 'Take back' })).toBeFocused()
+    // The topic is asked for after the grade: it comes with a later look at the page.
+    const topic = correction.getByRole('link', { name: /^Grammar: Nebensätze/ })
+    await expect(async () => {
+      await page.reload()
+      await expect(topic).toBeVisible({ timeout: 1_000 })
+    }).toPass({ timeout: 20_000 })
+    await expect(topic).toHaveAttribute('href', '/en/grammar/subordinate-clauses#exercises')
+    await fitsTheScreen(page)
+    await shot(page, 'mistake-card')
+
+    await page.goto('/en/review')
+    await page.getByRole('button', { name: 'Start review' }).click()
+    // The example's exam phrases come as phrase cards too; each card is answered with the keyboard.
+    let sawMistake = false
+    for (let card = 0; card < 12 && !(await page.getByText('Session complete').isVisible()); card += 1) {
+      await expect(page.getByRole('button', { name: 'Show answer' })).toBeVisible()
+      const isMistake = await page.getByText('Write it correctly').isVisible()
+      if (isMistake) {
+        sawMistake = true
+        await expect(page.locator('[lang=de]', { hasText: 'weil ich bin krank' })).toBeVisible()
+        await expect(page.getByText('weil ich krank bin', { exact: true })).toHaveCount(0)
+      }
+      await page.keyboard.press('Space')
+      if (isMistake) {
+        await expect(page.locator('[lang=de]', { hasText: 'weil ich krank bin' })).toBeVisible()
+        await expect(page.getByText('After weil the verb goes to the end.')).toBeVisible()
+        await expect(page.getByRole('link', { name: /^Grammar: Nebensätze/ })).toHaveAttribute('href', '/en/grammar/subordinate-clauses#exercises')
+        await fitsTheScreen(page)
+        await shot(page, 'mistake-card-answer')
+      }
+      await page.keyboard.press('3')
+      await page.waitForTimeout(300)
+    }
+    expect(sawMistake).toBe(true)
+    await expect(page.getByText('Session complete')).toBeVisible()
+    await context.close()
+  })
+
   test('a text survives a lost connection and an ended session', async ({ browser }) => {
     test.setTimeout(90_000)
     const { context, email, page } = await writer(browser)

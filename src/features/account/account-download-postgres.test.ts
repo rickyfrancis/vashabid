@@ -97,7 +97,12 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
       expect.objectContaining({ word: partner }),
     ])
     expect(data.memoryHooks).toEqual([expect.objectContaining({ keyword: 'strand of own-learner@example.com', scene: 'Hair on the beach.', word })])
-    expect(data.reviewCards).toEqual([expect.objectContaining({ cardType: 'collocation', due: at, lastExample: example, partner, stability: 3, word })])
+    const mistake = { better: 'weil ich krank bin', passage: 'Fehler von own-learner@example.com', source: 'letter:1:0', topic: null, whyEnglish: 'The verb goes last.', whyGerman: 'Das Verb steht am Ende.' }
+    expect(data.reviewCards).toEqual([
+      expect.objectContaining({ cardType: 'collocation', due: at, lastExample: example, partner, stability: 3, word }),
+      // A mistake card (#147), with what the learner wrote, and its review.
+      expect.objectContaining({ cardType: 'mistake', mistake }),
+    ])
     expect(data.reviewLog).toEqual([
       expect.objectContaining({
         after: expect.objectContaining({ stability: 3 }),
@@ -108,6 +113,7 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
         reviewedAt: at,
         word,
       }),
+      expect.objectContaining({ card: data.reviewCards[1].id, mistake: 'letter:1:0', rating: 'good', reviewNumber: 2 }),
     ])
     expect(data.exerciseResults).toEqual([
       expect.objectContaining({
@@ -149,7 +155,7 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
     const ids = Object.values(data).flatMap((section) => (Array.isArray(section) ? section.map(({ id }) => id) : []))
     expect(ids.length).toBeGreaterThan(0)
     expect(data.vocabulary).toHaveLength(2)
-    expect(data.reviewLog).toHaveLength(1)
+    expect(data.reviewLog).toHaveLength(2)
 
     const keys = new Set<string>()
     JSON.parse(text, (key, value) => (keys.add(key), value))
@@ -232,6 +238,8 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
       const { drizzle } = payload.db as unknown as { drizzle: { execute(query: unknown): Promise<unknown> } }
       const state = (prefix: string) =>
         sql.raw(['due', 'stability', 'difficulty', 'elapsed_days', 'scheduled_days', 'reps', 'lapses', 'learning_step', 'state'].map((name) => `"${prefix}_${name}"`).join(', '))
+      // The word card's entry, copied: the mistake card's goes.
+      await drizzle.execute(sql`DELETE FROM "review_logs" WHERE "learner_id" = ${busy.id} AND "mistake" IS NOT NULL`)
       await drizzle.execute(sql`
         INSERT INTO "review_logs" ("learner_id", "card_id", "word_id", "rating", "reviewed_at", "review_number", ${state('before')}, ${state('after')})
         SELECT "learner_id", "card_id", "word_id", "rating", "reviewed_at", n, ${state('before')}, ${state('after')}
