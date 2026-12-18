@@ -23,7 +23,8 @@ import { storable } from '../../writing/letter'
 import { countWords, MIN_WORDS } from '../../writing/letter'
 import { GradingRunner } from '../../writing/runner'
 import type { GradingFailure } from '../../writing/states'
-import { gradeOf, tooShortVerdict, type StoredSpeakingVerdict } from './grade'
+import { difference } from './difference'
+import { gradeOf, tooShortVerdict, type SpeakingGrade, type StoredSpeakingVerdict } from './grade'
 import { speakingDesk } from './grader'
 import { measure } from './measures'
 import type { AnswerView, CorrectResult, FeedbackView, GradingOffer, HandInResult, PracticeView, RecordingView, RecordResult, SentRecording } from './types'
@@ -100,10 +101,18 @@ export class SpeakingPracticeService {
     if (!type) return refused('not-audio')
 
     const answer = await this.answers.answer(answerId)
-    if (!answer || answer.state !== 'draft') return refused('closed')
-    const found = await this.task(answer.task)
+    const found = answer && (await this.task(answer.task, { retired: true }))
+    if (!answer || !found) return refused('closed')
     const recordings = (await this.answers.recordings(answer.id)).filter((recording) => recording.kind === kind)
-    if (!found || index >= found.steps.length || index > recordings.length) return refused('invalid')
+    if (kind === 'step') {
+      if (answer.state !== 'draft') return refused('closed')
+      if (index >= found.steps.length || index > recordings.length) return refused('invalid')
+    } else {
+      // A better sentence of the grade, said again. It is not graded again.
+      const better = this.gradeOf(answer, found)?.better ?? []
+      if (better.length === 0) return refused('closed')
+      if (index >= better.length) return refused('invalid')
+    }
     const before = recordings.find((recording) => recording.index === index)
     if (before?.take === take) return { id: before.id, kind: 'recorded' }
     if (before?.confirmedAt) return refused('confirmed')
@@ -200,14 +209,28 @@ export class SpeakingPracticeService {
 
   private async answerView(answer: SpokenAnswer, found: Found): Promise<AnswerView> {
     const { steps } = found
-    const recordings = (await this.answers.recordings(answer.id)).filter(({ kind }) => kind === 'step')
+    const all = await this.answers.recordings(answer.id)
+    const recordings = all.filter(({ kind }) => kind === 'step')
+    const grade = this.gradeOf(answer, found)
     const reached = answer.state === 'draft' ? Math.min(steps.length, recordings.length + 1) : steps.length
     const feedback: FeedbackView | null =
       answer.state === 'draft'
         ? null
         : {
             checklist: found.part === 'sprechen-1' ? found.task.points : [],
-            grade: answer.state === 'done' && answer.verdict ? gradeOf(found.part, answer.verdict as StoredSpeakingVerdict) : null,
+            again: (grade?.better ?? []).map((better, index) => {
+              const said = all.find((each) => each.kind === 'again' && each.index === index)
+              const heard = said?.transcription === 'done' ? (said.heardText ?? '') : null
+              return {
+                ...better,
+                difference: heard === null ? [] : difference(better.better, heard),
+                failure: said?.transcription === 'failed' ? said.failure : null,
+                recording: said?.id ?? null,
+                said: heard,
+                transcription: said?.transcription ?? null,
+              }
+            }),
+            grade,
             measures: measure(recordings.map(({ heard }) => heard?.words ?? [])),
             steps: steps.map(({ model, question, stage }, index) => ({ model, question, stage, text: recordings.find((each) => each.index === index)?.text ?? '' })),
           }
@@ -222,6 +245,10 @@ export class SpeakingPracticeService {
         return { index, question, recording: recording ? recordingView(recording) : null, stage }
       }),
     }
+  }
+
+  private gradeOf(answer: SpokenAnswer, found: Found): null | SpeakingGrade {
+    return answer.state === 'done' && answer.verdict ? gradeOf(found.part, answer.verdict as StoredSpeakingVerdict) : null
   }
 
   private async task(id: unknown, options?: { retired: boolean }): Promise<Found | null> {

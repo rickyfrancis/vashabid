@@ -1,7 +1,8 @@
 import type { ExamTopic } from '@/features/exam/parts'
 import type { HookImage } from '@/features/memory-hooks/types'
 import type { SubmissionState } from '../../writing/states'
-import type { SpeakingGrade } from './grade'
+import type { DifferentWord } from './difference'
+import type { BetterSentence, SpeakingGrade } from './grade'
 import type { SpeakingMeasures } from './measures'
 import type { SpeakingStage } from '../run'
 import type { RecordingKind, TranscriptionState } from './states'
@@ -34,7 +35,19 @@ export interface StepView {
 }
 
 /** What the learner gets once the transcripts are confirmed: with AI a grade too. */
+/** A better sentence of the grade, and what the learner said when they said it again. */
+export interface SaidAgainView extends BetterSentence {
+  difference: DifferentWord[]
+  failure: null | string
+  /** The recording of it, once there is one. */
+  recording: null | number
+  /** What the speech service heard; null until it has. */
+  said: null | string
+  transcription: null | TranscriptionState
+}
+
 export interface FeedbackView {
+  again: SaidAgainView[]
   /** What the learner should have said something about: the words on the sheet of Teil 1. Teil 2 has a list of the page's. */
   checklist: string[]
   grade: null | SpeakingGrade

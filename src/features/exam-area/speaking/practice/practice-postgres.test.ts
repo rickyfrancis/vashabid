@@ -343,6 +343,27 @@ describe.skipIf(!process.env.DATABASE_URL)('speaking practice with recordings (r
         ['vocabulary', 12],
       ])
       expect(answer!.feedback!.grade!.better).toHaveLength(1)
+
+      // Say it again: only that sentence is recorded and transcribed, and nothing is graded again.
+      const files = filesNow().length
+      const again = (index: number) => service.record({ answer: id, bytes: tone('webm'), index, kind: 'again', seconds: 4, take: `again-${index}` })
+      expect(await again(1)).toEqual({ kind: 'refused', reason: 'invalid' })
+      expect(await again(0)).toMatchObject({ kind: 'recorded' })
+      speech.next = { heard: fakeHeard('Am liebsten fahre ich am Fluss.'), kind: 'heard' }
+      await transcriber().work()
+      const [said] = (await service.open(partOne()))!.answer!.feedback!.again
+      expect(said).toMatchObject({ better: 'Am liebsten fahre ich am Fluss entlang, weil es dort ruhig ist.', said: 'Am liebsten fahre ich am Fluss.', transcription: 'done' })
+      expect(said.difference.filter(({ kind }) => kind !== 'same').map(({ word }) => word)).toEqual(['entlang,', 'weil', 'es', 'dort', 'ruhig', 'ist.'])
+      expect(filesNow()).toHaveLength(files)
+      expect(await gradings()).toBe(1)
+    })
+
+    test('a better sentence can be said again only once there is one', async () => {
+      const service = serviceOf(learner, { features: ['exam'] })
+      const id = await answered(service)
+      await service.handIn(id)
+      expect(await service.record({ answer: id, bytes: tone('webm'), index: 0, kind: 'again', seconds: 4, take: 'again-0' })).toEqual({ kind: 'refused', reason: 'closed' })
+      expect((await service.open(partOne()))!.answer!.feedback!.again).toEqual([])
     })
 
     test('a grade that failed is asked for again only when the learner wants it', async () => {
