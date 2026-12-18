@@ -118,7 +118,12 @@ export class TranscriptionRunner {
       UPDATE "exam_recordings" SET "transcription" = 'running', "lease" = ${lease}, "lease_until" = ${this.leaseEnd}, "updated_at" = now()
       WHERE "id" = (
         SELECT "id" FROM "exam_recordings" WHERE "transcription" = 'waiting' AND ("try_after" IS NULL OR "try_after" <= now())
-        ORDER BY "updated_at", "id" LIMIT 1 FOR UPDATE SKIP LOCKED
+          -- Only of learners who may use the exam area now, as hasFeature says; the others wait for that (fix 1).
+          AND EXISTS (
+            SELECT 1 FROM "users" JOIN "users_features" ON "users_features"."parent_id" = "users"."id" AND "users_features"."value" = 'exam'
+            WHERE "users"."id" = "exam_recordings"."learner_id" AND "users"."account_status" = 'active'
+          )
+        ORDER BY "updated_at", "id" LIMIT 1 FOR UPDATE OF "exam_recordings" SKIP LOCKED
       )
       RETURNING "id", "file", "kind", "seconds"
     `)

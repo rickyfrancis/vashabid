@@ -259,6 +259,21 @@ describe.skipIf(!process.env.DATABASE_URL)('speaking practice with recordings (r
       expect((await service.open(partOne()))!.answer!.steps[0].recording!.transcription).toBe('done')
     })
 
+    test('waits while its learner may not use the exam area, and is written once they may again (fix 1)', async () => {
+      const service = serviceOf(learner)
+      const { id } = await begun(service)
+      await record(service, id, 0)
+      const recordingNow = async () => (await service.open(partOne()))!.answer!.steps[0].recording!
+      for (const change of [{ features: ['ai'] }, { accountStatus: 'suspended' }] as const) {
+        await payload.update({ collection: 'users', data: change, id: learner.id, overrideAccess: true })
+        await transcriber().work()
+        expect((await recordingNow()).transcription).toBe('waiting')
+        await payload.update({ collection: 'users', data: { accountStatus: 'active', features: ['ai', 'exam'] }, id: learner.id, overrideAccess: true })
+      }
+      await transcriber().work()
+      expect((await recordingNow()).transcription).toBe('done')
+    })
+
     test('of a recording that a stopped server was writing is written again', async () => {
       const service = serviceOf(learner)
       const { id } = await begun(service)
