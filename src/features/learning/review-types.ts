@@ -11,9 +11,10 @@ export type ExampleId = number | string
  * parts; with collocation cards on (#88), a word pair with one word gapped
  * (a **collocation card**); and, with form cards on, a verb's du and er/sie/es
  * form (a **form card**, #93) or, about no word, a grammar pattern such as the
- * dative of a feminine noun (a **pattern card**, #94).
+ * dative of a feminine noun (a **pattern card**, #94); and, about no word either (#147), an exam phrase (a **phrase
+ * card**) or one of the learner's own corrections (a **mistake card**).
  */
-export const reviewCardTypes = ['meaning', 'gender-and-plural', 'principal-parts', 'collocation', 'present-forms', 'pattern'] as const
+export const reviewCardTypes = ['meaning', 'gender-and-plural', 'principal-parts', 'collocation', 'present-forms', 'pattern', 'phrase', 'mistake'] as const
 export type ReviewCardType = (typeof reviewCardTypes)[number]
 
 /**
@@ -59,16 +60,31 @@ export interface ReviewCard {
   partnerId?: WordId | null
   /** A pattern card's pattern (#94), a key of `patterns.ts`. */
   pattern?: null | string
+  /** A mistake card's copy of its correction (#147). */
+  mistake?: MistakeContent
   scheduling: SchedulerState
   /**
    * The word the card is about. A pattern card (#94) is about none: here it is
    * the noun it asks with now, which changes, so whatever counts a word's
-   * cards goes by the card type.
+   * cards goes by the card type. A phrase card (#147) is about its exam
+   * phrase, whose id this is; a mistake card about its correction, and this
+   * is the card's own id.
    */
   wordId: WordId
 }
 
 export type NewReviewCard = Omit<ReviewCard, 'id'>
+
+/** What a mistake card (#147) holds of the correction it was made from: its own copy, which a new letter leaves alone. */
+export interface MistakeContent {
+  better: string
+  passage: string
+  /** Where the correction is from: `letter:<letter id>:<number of the correction, from 0>`. */
+  source: string
+  /** The grammar topic's id, where it has one. */
+  topic: null | number
+  why: { english: string; german: string }
+}
 
 /** An answer, with the card's scheduling state before and after it: one review log entry. */
 export interface RecordedAnswer {
@@ -81,6 +97,8 @@ export interface RecordedAnswer {
   reviewedAt: Date
   /** A pattern card's pattern (#94); `wordId` is then the noun it asked with. */
   pattern?: string
+  /** On a phrase or mistake card (#147); `wordId` is then its phrase, or the card itself. */
+  subject?: 'mistake' | 'phrase'
   /** The word the card was shown for: nothing is written if the card is on another word by now (#41). */
   wordId: WordId
   /**
@@ -120,6 +138,8 @@ export interface ReviewCardRepositoryPort extends ReviewStatePort {
   findCollocationCards(learnerId: LearnerId): Promise<ReviewCard[]>
   /** The learner's form cards (#93) and pattern cards (#94), whether due or not. */
   findFormCards(learnerId: LearnerId): Promise<ReviewCard[]>
+  /** The learner's phrase cards (#147), whether due or not. */
+  findPhraseCards(learnerId: LearnerId): Promise<ReviewCard[]>
   /**
    * Every sentence the learner was shown on a card answered at or after
    * `since`, from the review log (#88: the sibling rule), however often the

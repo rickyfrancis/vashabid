@@ -68,8 +68,9 @@ export const ReviewLogs: CollectionConfig = {
         {
           name: 'word',
           type: 'relationship',
-          // Required, but for a pattern card's answer (#94), which names its pattern and noun instead.
-          admin: { condition: (data) => !data?.pattern, description: "The card's word.", width: '33%' },
+          // Required, but for a pattern card's answer (#94), which names its pattern and noun instead, and for a phrase or
+          // mistake card's (#147), which names its phrase or correction.
+          admin: { condition: (data) => !data?.pattern && !data?.phrase && !data?.mistake, description: "The card's word.", width: '33%' },
           hasMany: false,
           index: true,
           label: 'Word',
@@ -112,6 +113,26 @@ export const ReviewLogs: CollectionConfig = {
       isPattern: (data) => Boolean(data?.pattern),
       nounDescription: 'The noun the pattern card asked with.',
     }),
+    {
+      type: 'row',
+      fields: [
+        {
+          name: 'phrase',
+          type: 'relationship',
+          admin: { condition: (data) => Boolean(data?.phrase), description: 'The exam phrase a phrase card asked for.', width: '50%' },
+          hasMany: false,
+          label: 'Exam phrase',
+          maxDepth: 0,
+          relationTo: 'exam-phrases',
+        },
+        {
+          name: 'mistake',
+          type: 'text',
+          admin: { condition: (data) => Boolean(data?.mistake), description: "The source of a mistake card's correction.", width: '50%' },
+          label: 'Correction',
+        },
+      ],
+    },
     {
       name: 'example',
       type: 'relationship',

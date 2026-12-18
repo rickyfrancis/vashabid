@@ -115,6 +115,19 @@ export async function fillAccount(payload: Payload, { email, id }: TestAccount, 
     { ...own, after: state, before: state, card, example: content.example, rating: 'good', reviewNumber: 1, reviewedAt: AT, word: content.word },
     { user: { accountStatus: 'active', collection: 'users', id, role: 'learner' } },
   )
+  // A mistake card (#147) holds what the learner wrote.
+  const mistake = await make(payload, 'review-cards', {
+    ...own,
+    ...state,
+    cardType: 'mistake',
+    mistake: { better: 'weil ich krank bin', passage: `Fehler von ${email}`, source: 'letter:1:0', whyEnglish: 'The verb goes last.', whyGerman: 'Das Verb steht am Ende.' },
+  })
+  await make(
+    payload,
+    'review-logs',
+    { ...own, after: state, before: state, card: mistake, rating: 'good', reviewNumber: 2, reviewedAt: AT },
+    { user: { accountStatus: 'active', collection: 'users', id, role: 'learner' } },
+  )
   const outcome = { answeredAt: AT, correct: true, itemsRight: 1, itemsTotal: 1 }
   await make(payload, 'exercise-results', { ...own, ...outcome, attempts: [outcome], exercise: content.exercise, grading: 'exact' })
   await make(payload, 'grammar-done-marks', { ...own, done: true, topic: content.topic })

@@ -30,3 +30,13 @@ test('a topic without exercises is offered only where it can be marked as done',
   expect(nextTopic(topics, withoutFirst, true)).toMatchObject({ slug: 'articles' })
   expect(nextTopic(topics, path([], [], [1, 2, 3], [1, 2, 3]), false)).toBeNull()
 })
+
+test('the not-done topic with the most mistake cards of the last 14 days comes first, the earlier one of two alike (#147)', () => {
+  expect(nextTopic(topics, path([], [1]), false, new Map([[3, 2], [2, 2]]))).toMatchObject({ slug: 'perfect' })
+  expect(nextTopic(topics, path([], [1]), false, new Map([[3, 3], [2, 2]]))).toMatchObject({ slug: 'passive' })
+  // A topic that is done, retired or can't be finished here is not offered for its mistakes; then the path decides.
+  expect(nextTopic(topics, path([3], [1]), false, new Map([[3, 5]]))).toMatchObject({ slug: 'articles' })
+  expect(nextTopic(topics, path([], [1], [1, 2]), false, new Map([[3, 5]]))).toMatchObject({ slug: 'articles' })
+  expect(nextTopic(topics, path([], [1], [1, 2, 3], [3]), false, new Map([[3, 5]]))).toMatchObject({ slug: 'articles' })
+  expect(nextTopic(topics, path([], [1]), false, new Map([[9, 5]]))).toMatchObject({ slug: 'articles' })
+})

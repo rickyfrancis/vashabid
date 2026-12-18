@@ -98,8 +98,8 @@ const finishedLetter: Finished = {
   ...letter,
   answers: { 0: 'richtig', 1: 'b' },
   checked: {
-    0: { explanation: { english: 'Only the heating is off.', german: 'Nur die Heizung geht nicht.' }, given: 'richtig', isRight: false, right: 'falsch' },
-    1: { explanation: { english: 'They must get in.', german: 'Sie müssen hinein.' }, given: 'b', isRight: true, right: 'b' },
+    0: { explanation: { english: 'Only the heating is off.', german: 'Nur die Heizung geht nicht.' }, given: 'richtig', isRight: false, right: 'falsch', topic: { name: 'Nebensätze', slug: 'nebensaetze' } },
+    1: { explanation: { english: 'They must get in.', german: 'Sie müssen hinein.' }, given: 'b', isRight: true, right: 'b', topic: null },
   },
   kind: 'finished',
   texts: [{ heading: 'Heizung', pieces: [{ text: 'Kalt, ' }, { proves: [1], text: 'warmes Wasser gibt es' }, { text: '.' }] }],
@@ -614,7 +614,11 @@ describe('after checking', () => {
     expect(within(first).getByText(/Right answer/).parentElement).toHaveTextContent('falsch')
     expect(within(first).getByText('Nur die Heizung geht nicht.')).toHaveAttribute('lang', 'de')
     expect(within(first).getByText('Only the heating is off.')).toHaveAttribute('lang', 'en')
+    // The grammar topic of an item, with its exercises (#147).
+    expect(within(first).getByRole('link', { name: 'Grammar: Nebensätze' })).toHaveAttribute('href', '/grammar/nebensaetze#exercises')
+    expect(within(first).getByText('Nebensätze')).toHaveAttribute('lang', 'de')
     expect(within(second).getByText('Right')).toBeVisible()
+    expect(within(second).queryByRole('link')).toBeNull()
     expect(screen.queryByRole('radio')).toBeNull()
     expect(screen.getByRole('link', { name: 'Next task' })).toHaveAttribute('href', '/exam/practise/reading/9')
   })
@@ -650,7 +654,7 @@ describe('after checking', () => {
     render(
       ui({
         ...gaps,
-        checked: { 0: { explanation, given: 'b', isRight: false, right: 'a' }, 1: { explanation, given: 'b', isRight: true, right: 'b' } },
+        checked: { 0: { explanation, given: 'b', isRight: false, right: 'a', topic: null }, 1: { explanation, given: 'b', isRight: true, right: 'b', topic: null } },
         kind: 'finished',
         timeUp: true,
       }),

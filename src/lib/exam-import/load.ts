@@ -10,7 +10,7 @@ import { canonicalJson } from '../worter-import/fingerprint'
 import { examCollections, type ExamCollection } from '../worter-import/imported-slugs'
 import { importWrite, loadImportedCollection, type CollectionLoadResult } from '../worter-import/update-rules'
 import { formatFindings, hasErrors, type ExamBundle } from './bundle'
-import { importedExamForms, importedExamTasks, type ExamTaskRow } from './imported-exam'
+import { importedExamForms, importedExamPhrases, importedExamTasks, type ExamTaskRow } from './imported-exam'
 import type { ExamPhoto, ExamTaskFile } from './schema'
 
 interface LoadedCollection extends Pick<CollectionLoadResult, 'archived' | 'conflicts' | 'counts'> {
@@ -26,6 +26,8 @@ export interface ExamImportResult {
   collections: LoadedCollection[]
   /** Documents an editor has changed and the folder brings nothing new for: kept as they are. */
   edited: Named[]
+  /** Items that name a grammar topic (#147) no grammar topic has as its import key: they get no link. Items count from 1. */
+  unknownGrammarTopics: { item: number; task: string; topic: string }[]
   /**
    * Documents that left the folder and that learners still get: they have an
    * editor's unpublished draft, and the import archives only that (ADR 0001).
@@ -99,7 +101,7 @@ export async function loadExampleBundle(payload: Payload, bundle: ExamBundle): P
 const withImportLock = <T>(payload: Payload, work: () => Promise<T>) => withDocumentLock(payload, 'exam-import', work)
 
 async function loadLocked(payload: Payload, bundle: ExamBundle, archiveMissing: boolean): Promise<ExamImportResult> {
-  const version = createHash('sha256').update(canonicalJson([bundle.tasks, bundle.forms])).digest('hex').slice(0, 12)
+  const version = createHash('sha256').update(canonicalJson([bundle.tasks, bundle.forms, bundle.phrases])).digest('hex').slice(0, 12)
 
   const taskRows: ExamTaskRow[] = []
   for (const task of bundle.tasks) taskRows.push(await taskRow(payload, bundle.directory, task))
@@ -115,16 +117,50 @@ async function loadLocked(payload: Payload, bundle: ExamBundle, archiveMissing: 
     worterVersion: version,
   })
 
-  const inBundle = new Set([...tasks.ids.keys(), ...forms.ids.keys()])
+  const phraseRows = bundle.phrases.map((phrase) => ({ importKey: phrase.key, phrase }))
+  const phrases = await loadImportedCollection(payload, importedExamPhrases, phraseRows, {
+    archiveMissing,
+    importKeyIDs: {},
+    worterVersion: version,
+  })
+
+  const inBundle = new Set([...tasks.ids.keys(), ...forms.ids.keys(), ...phrases.ids.keys()])
   return {
     collections: [
       { collection: 'exam-tasks', ...tasks },
       { collection: 'exam-forms', ...forms },
+      { collection: 'exam-phrases', ...phrases },
     ],
     edited: await keptEdits(payload, inBundle),
+    unknownGrammarTopics: await unknownGrammarTopics(payload, bundle.tasks),
     stillPublished: archiveMissing ? await missingButPublished(payload, inBundle) : [],
   }
 }
+
+type Data = Record<string, unknown>
+
+/** The items whose grammar topic (#147) is not the import key of any grammar topic here. */
+async function unknownGrammarTopics(payload: Payload, tasks: readonly ExamTaskFile[]): Promise<ExamImportResult['unknownGrammarTopics']> {
+  const named = tasks.flatMap((task) =>
+    'items' in task ? task.items.flatMap((item, index) => (item.grammarTopic ? [{ item: index + 1, task: task.key, topic: item.grammarTopic }] : [])) : [],
+  )
+  if (named.length === 0) return []
+  const { docs } = await payload.find({
+    collection: 'grammar-topics',
+    depth: 0,
+    draft: true,
+    overrideAccess: true,
+    pagination: false,
+    select: { importKey: true },
+    where: { importKey: { in: [...new Set(named.map(({ topic }) => topic))] } },
+  })
+  const known = new Set(docs.map(({ importKey }) => importKey))
+  return named.filter(({ topic }) => !known.has(topic))
+}
+
+/** The field a document of the exam collections is named by. */
+const titleField: Record<ExamCollection, string> = { 'exam-forms': 'title', 'exam-phrases': 'german', 'exam-tasks': 'title' }
+const named = (collection: ExamCollection, doc: Data): Named => ({ importKey: String(doc.importKey), title: String(doc[titleField[collection]] ?? '') })
 
 /** After the import has archived what is missing, what is still published and active has the archiving on a draft. */
 async function missingButPublished(payload: Payload, inBundle: ReadonlySet<string>): Promise<Named[]> {
@@ -135,7 +171,7 @@ async function missingButPublished(payload: Payload, inBundle: ReadonlySet<strin
       depth: 0,
       overrideAccess: true,
       pagination: false,
-      select: { importKey: true, title: true },
+      select: { importKey: true, [titleField[collection]]: true } as never,
       where: {
         and: [
           { importKey: { exists: true } },
@@ -144,7 +180,7 @@ async function missingButPublished(payload: Payload, inBundle: ReadonlySet<strin
         ],
       },
     })
-    for (const { importKey, title } of docs) if (importKey && !inBundle.has(importKey)) published.push({ importKey, title })
+    for (const doc of docs as Data[]) if (doc.importKey && !inBundle.has(String(doc.importKey))) published.push(named(collection, doc))
   }
   return published
 }
@@ -158,18 +194,18 @@ async function keptEdits(payload: Payload, inBundle: ReadonlySet<string>): Promi
       draft: true,
       overrideAccess: true,
       pagination: false,
-      select: { importKey: true, title: true },
+      select: { importKey: true, [titleField[collection]]: true } as never,
       where: { and: [{ edited: { equals: true } }, { openImportConflict: { not_equals: true } }] },
     })
-    for (const { importKey, title } of docs) if (importKey && inBundle.has(importKey)) kept.push({ importKey, title })
+    for (const doc of docs as Data[]) if (doc.importKey && inBundle.has(String(doc.importKey))) kept.push(named(collection, doc))
   }
   return kept
 }
 
-const labels: Record<ExamCollection, string> = { 'exam-forms': 'Exam forms', 'exam-tasks': 'Exam tasks' }
+const labels: Record<ExamCollection, string> = { 'exam-forms': 'Exam forms', 'exam-phrases': 'Exam phrases', 'exam-tasks': 'Exam tasks' }
 
 /** What the import did, as the command prints it. */
-export function formatExamImport({ collections, edited, stillPublished }: ExamImportResult): string {
+export function formatExamImport({ collections, edited, stillPublished, unknownGrammarTopics: unknown }: ExamImportResult): string {
   const published = new Set(stillPublished.map(({ importKey }) => importKey))
   const retired = ({ archived }: LoadedCollection) => archived.filter(({ importKey }) => !published.has(importKey))
   const list = (heading: string, documents: Named[]) =>
@@ -192,5 +228,8 @@ export function formatExamImport({ collections, edited, stillPublished }: ExamIm
       'No longer in the folder, but still published, because of an unpublished draft: learners get them until somebody publishes the draft, or discards it and imports again:',
       stillPublished,
     ),
+    ...(unknown.length > 0
+      ? ['No grammar topic with this key, so no link to one:', ...unknown.map(({ item, task, topic }) => `  ${task} item ${item}: ${topic}`)]
+      : []),
   ].join('\n')
 }

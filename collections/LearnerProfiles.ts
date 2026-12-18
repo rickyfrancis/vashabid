@@ -17,11 +17,14 @@ import {
   MAX_DAILY_NEW_WORD_LIMIT,
   type LearningOptionName,
 } from '../src/features/learning-options/options'
+import { examPhrasePurposes } from '../src/features/exam/phrases'
 import {
   DEFAULT_DAILY_NEW_COLLOCATION_CARD_LIMIT,
   DEFAULT_DAILY_NEW_FORM_CARD_LIMIT,
+  DEFAULT_DAILY_NEW_PHRASE_CARD_LIMIT,
   MAX_DAILY_NEW_COLLOCATION_CARD_LIMIT,
   MAX_DAILY_NEW_FORM_CARD_LIMIT,
+  MAX_DAILY_NEW_PHRASE_CARD_LIMIT,
 } from '../src/features/learning-options/review-card-options'
 import {
   canAccessAdminPanel,
@@ -329,6 +332,31 @@ export const LearnerProfiles: CollectionConfig = {
           label: 'New form cards a day',
           max: MAX_DAILY_NEW_FORM_CARD_LIMIT,
           min: 1,
+        },
+      ],
+    },
+    {
+      type: 'row',
+      fields: [
+        {
+          name: 'dailyNewPhraseCardLimit',
+          type: 'number',
+          admin: {
+            description: 'With the exam area (#147): new phrase cards a day; each takes one slot of the daily new-word limit.',
+            width: '50%',
+          },
+          defaultValue: DEFAULT_DAILY_NEW_PHRASE_CARD_LIMIT,
+          label: 'New phrase cards a day',
+          max: MAX_DAILY_NEW_PHRASE_CARD_LIMIT,
+          min: 1,
+        },
+        {
+          name: 'phrasePurposesOff',
+          type: 'select',
+          admin: { description: 'The purposes whose exam phrases the learner does not want as phrase cards.', width: '50%' },
+          hasMany: true,
+          label: 'Phrase purposes switched off',
+          options: examPhrasePurposes.map((value) => ({ label: value, value })),
         },
       ],
     },

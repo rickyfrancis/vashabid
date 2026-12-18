@@ -35,6 +35,22 @@ async function signIn(page: Page, email: string) {
   await page.getByTestId('login-submit').click()
 }
 
+/**
+ * An account with the exam area also gets phrase cards (#147): the seed's four exam phrases take four slots of the daily
+ * new words, and their cards were made first, so they come first. Each is answered with the keyboard to reach the words.
+ */
+const PHRASE_CARDS = 4
+async function pastPhraseCards(page: Page) {
+  for (let number = 1; number <= PHRASE_CARDS; number += 1) {
+    await expect(page.getByText(new RegExp(`^Card ${number} of`))).toBeVisible()
+    await expect(page.getByText('Say it in German')).toBeVisible()
+    await page.keyboard.press('Space')
+    await page.keyboard.press('3')
+  }
+  await expect(page.getByText(new RegExp(`^Card ${PHRASE_CARDS + 1} of`))).toBeVisible()
+  await expect(page.getByText('Say it in German')).toHaveCount(0)
+}
+
 async function fitsTheScreen(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
 }
@@ -105,8 +121,12 @@ test('the quick check marks words as known, and the next review brings list word
   // The next review: the list words not yet in the vocabulary, most frequent first. The word taken back comes first,
   // as it is more frequent than gut (rank 35); on the batch path it would be der (rank 1).
   await page.getByRole('link', { name: 'Review your words' }).click()
-  await expect(page.getByTestId('review-preview')).toContainText('20 new words today')
+  // The phrase cards take their slots of the 20 new words a day.
+  const preview = page.getByTestId('review-preview')
+  await expect(preview).toContainText('16 new words today')
+  await expect(preview).toContainText(`${PHRASE_CARDS} new phrase cards`)
   await page.getByRole('button', { name: 'Start review' }).click()
+  await pastPhraseCards(page)
   const card = page.getByTestId('review-card')
   await expect(card.locator('[lang="de"]').first()).toHaveText(asked[1])
 })
@@ -120,6 +140,7 @@ test('without the exam path the review keeps the batch path', async ({ browser, 
   await expect(page.getByTestId('learning-options-saved')).toBeVisible()
   await page.goto('/en/review')
   await page.getByRole('button', { name: 'Start review' }).click()
+  await pastPhraseCards(page)
   await expect(page.getByTestId('review-card').locator('[lang="de"]').first()).toHaveText('der / die / das')
 })
 

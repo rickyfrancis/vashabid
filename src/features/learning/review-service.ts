@@ -13,6 +13,9 @@ import { reviewRatings } from './scheduler'
 import type { ReviewCard } from './review-types'
 import {
   toCollocationCardView,
+  toMistakeCardView,
+  toPhraseCardView,
+  type PhraseCardContent,
   toAdjectivePatternCardView,
   toPatternCardView,
   toReviewCardView,
@@ -23,6 +26,12 @@ import {
 import type { LearnerContext, WordId } from './types'
 
 type Learner = Extract<LearnerContext, { kind: 'learner' }>
+
+/** What phrase and mistake cards (#147) show, read as the public would: published exam phrases and grammar topics. */
+export interface ExamCardContentPort {
+  findPhrases(ids: readonly number[]): Promise<PhraseCardContent[]>
+  findTopics(ids: readonly number[]): Promise<{ id: number; name: string; slug: string }[]>
+}
 
 export type ReviewAnswerResult = { status: 'already-answered' | 'answered' | 'error' | 'not-found' | 'refused' }
 
@@ -62,6 +71,8 @@ export class ReviewService {
     /** #88's review card options: the pairs collocation cards show. */
     private readonly options: {
       collocations?: CollocationPairsPort
+      /** What phrase and mistake cards (#147) show: published exam phrases and grammar topics, by id. */
+      examCards?: ExamCardContentPort
       /** For the words in collocation cards' examples (#88). */
       hiddenWords?: HiddenWordsPort
       /** The words' memory hooks and gender images, shown with the answer (#86). */
@@ -90,7 +101,7 @@ export class ReviewService {
   async nextCardsAt(learner: Learner, until: Date): Promise<Date | null> {
     const { preview, session } = await this.engine.previewSession(learner, until)
     const times = (await this.countedCards(learner, session)).map(({ scheduling }) => scheduling.due.getTime())
-    if (preview.newWords + (preview.newCollocationCards ?? 0) + (preview.newFormCards ?? 0) > 0) times.push(utcDayStart(until))
+    if (preview.newWords + (preview.newCollocationCards ?? 0) + (preview.newFormCards ?? 0) + (preview.newPhraseCards ?? 0) > 0) times.push(utcDayStart(until))
     return times.length > 0 ? new Date(Math.min(...times)) : null
   }
 
@@ -122,7 +133,7 @@ export class ReviewService {
     words: ReadonlyMap<string, ReviewWordContent>,
   ): Promise<ReviewCardView[]> {
     if (!this.options.memoryHooks) return cards
-    const ofNoWord = (card: ReviewCardView) => card.cardType === 'collocation' || card.cardType === 'pattern'
+    const ofNoWord = (card: ReviewCardView) => ['collocation', 'mistake', 'pattern', 'phrase'].includes(card.cardType)
     const asked = new Set(cards.flatMap((card) => (ofNoWord(card) ? [] : [String(card.wordId)])))
     const hooks = await this.options.memoryHooks.forWords(
       [...asked].flatMap((id) => words.get(id) ?? []),
@@ -130,7 +141,7 @@ export class ReviewService {
       { genderImages: learner.genderImages !== false },
     )
     return cards.map((card) => {
-      const ofWord = ofNoWord(card) ? undefined : hooks.get(String(card.wordId))
+      const ofWord = ofNoWord(card) || card.cardType === 'phrase' || card.cardType === 'mistake' ? undefined : hooks.get(String(card.wordId))
       if (!ofWord) return card
       return {
         ...card,
@@ -154,7 +165,17 @@ export class ReviewService {
     })
     const hidden = await this.hiddenExampleWords(learner, session, pairs)
     const exampleHidden = (pair: CardPair) => (pair.source.example?.words ?? []).some((key) => hidden.has(key))
-    const cards = session.cards.flatMap((card) => {
+    const { phrases, topics } = await this.examCardContent(session)
+    const cards = session.cards.flatMap((card): ReviewCardView[] => {
+        // A phrase card (#147) shows while its phrase is published; a mistake card always, its topic while that is.
+        if (card.cardType === 'phrase') {
+          const phrase = phrases.get(String(card.wordId))
+          return phrase ? [toPhraseCardView(card, phrase)] : []
+        }
+        if (card.cardType === 'mistake') {
+          const topic = card.mistake?.topic == null ? undefined : topics.get(String(card.mistake.topic))
+          return [toMistakeCardView(card, topic ? { name: topic.name, slug: topic.slug } : null)]
+        }
         if (card.cardType === 'pattern') {
           // A pattern card (#94) shows with the words this session chose for it, while they are published and active.
           const asked = session.patterns?.get(card.id)
@@ -175,6 +196,22 @@ export class ReviewService {
         return partner && pair ? [toCollocationCardView(card, word, partner, pair, exampleHidden(pair))] : []
       })
     return { cards, words }
+  }
+
+  /** The exam phrases and grammar topics a session's phrase and mistake cards (#147) show, by id, read once. */
+  private async examCardContent(session: ReviewSession) {
+    const ids = (type: 'mistake' | 'phrase') =>
+      [...new Set(session.cards.flatMap((card) => (card.cardType !== type ? [] : type === 'phrase' ? [Number(card.wordId)] : card.mistake?.topic == null ? [] : [card.mistake.topic])))]
+    const [phraseIds, topicIds] = [ids('phrase'), ids('mistake')]
+    const port = this.options.examCards
+    const [phrases, topics] = await Promise.all([
+      port && phraseIds.length > 0 ? port.findPhrases(phraseIds) : [],
+      port && topicIds.length > 0 ? port.findTopics(topicIds) : [],
+    ])
+    return {
+      phrases: new Map(phrases.map((phrase) => [String(phrase.id), phrase])),
+      topics: new Map(topics.map((topic) => [String(topic.id), topic])),
+    }
   }
 
   /**
@@ -274,6 +311,8 @@ export class ReviewService {
 /** The words a session's cards are on, collocation cards' partners and pattern cards' nouns and adjectives too, each once. */
 function cardWordIds(session: ReviewSession): WordId[] {
   const ids = session.cards.flatMap((card) => {
+    // Phrase and mistake cards (#147) are about no word.
+    if (card.cardType === 'phrase' || card.cardType === 'mistake') return []
     if (card.cardType === 'pattern') {
       const asked = session.patterns?.get(card.id)
       return asked ? [asked.wordId, asked.adjectiveId ?? []].flat() : []
