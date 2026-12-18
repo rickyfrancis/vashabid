@@ -187,7 +187,7 @@ function photoProblem(directory: string, file: string): null | string {
 }
 
 /** The findings as the commands print them: per file, errors before warnings, then how many. */
-export function formatFindings({ findings, forms, tasks }: ExamBundle): string {
+export function formatFindings({ findings, forms, phrases, tasks }: ExamBundle): string {
   const lines: string[] = []
   const bySeverity = [...findings].sort((a, b) => a.severity.localeCompare(b.severity))
   for (const file of [...new Set(findings.map((finding) => finding.file))].sort()) {
@@ -198,7 +198,7 @@ export function formatFindings({ findings, forms, tasks }: ExamBundle): string {
   }
   const count = (severity: Finding['severity']) => findings.filter((finding) => finding.severity === severity).length
   lines.push(
-    `${tasks.length} exam tasks and ${forms.length} exam forms read: ${count('error')} errors, ${count('warning')} warnings.`,
+    `${tasks.length} exam tasks, ${forms.length} exam forms and ${phrases.length} exam phrases read: ${count('error')} errors, ${count('warning')} warnings.`,
   )
   return lines.join('\n')
 }

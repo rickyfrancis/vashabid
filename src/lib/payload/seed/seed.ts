@@ -61,7 +61,7 @@ async function runSeed(): Promise<void> {
   payload.logger.info(
     examSummary.skipped
       ? 'Example exam tasks skipped: the database holds those of a real exam bundle.'
-      : `Example exam tasks and form loaded: ${examSummary.created} created, ${examSummary.untouched} untouched.`,
+      : `Example exam tasks, form and phrases loaded: ${examSummary.created} created, ${examSummary.untouched} untouched.`,
   )
   for (const line of [
     ...wordSummary.warnings,
