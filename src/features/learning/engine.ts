@@ -202,12 +202,26 @@ export class LearnerState {
     return today
   }
 
-  /** The active list words of the exam path, most frequent first (by rank, those without one last); none without it. */
+  /** The active list words of the exam path, in path order; none without it. */
   private examPathWords(): IndexWord[] {
     if (this.learner.kind === 'visitor' || !this.learner.examPath) return []
-    return [...new Set(this.learner.examPath.map(key))]
+    return this.inPathOrder(this.learner.examPath)
+  }
+
+  /**
+   * The exam path's order (#145): these words, as far as they are active and
+   * published, most frequent first (by rank, those without one last).
+   */
+  inPathOrder(wordIds: readonly WordId[]): IndexWord[] {
+    return [...new Set(wordIds.map(key))]
       .flatMap((id) => this.words.get(id) ?? [])
       .sort((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity) || Number(a.id) - Number(b.id))
+  }
+
+  /** Whether the learner hides this word: vulgar or offensive, with hiding on. */
+  hidesWord(wordId: WordId): boolean {
+    const word = this.words.get(key(wordId))
+    return word !== undefined && this.hides(word)
   }
 
   /** A learner's progress through every batch, in batch order; nothing for a visitor. */

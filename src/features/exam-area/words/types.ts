@@ -23,3 +23,42 @@ export interface ExamWordsPort {
   /** The cards of these words, in the order asked. */
   findWordCards(ids: readonly number[]): Promise<ListWordCard[]>
 }
+
+/** An exam topic, or "Other topics" for the list words without one. */
+export type TopicKey = ExamTopic | 'other'
+
+/** How far a learner is with one topic's list words. */
+export interface TopicProgress {
+  /** Of those, the known words. */
+  known: number
+  /** Learnt, known words too. */
+  learnt: number
+  topic: TopicKey
+  total: number
+}
+
+export interface ExamWordsOverview extends Omit<TopicProgress, 'topic'> {
+  /** The topics that have list words, in the order of the exam's topics, "Other topics" last. */
+  topics: TopicProgress[]
+}
+
+/** Where a list word stands for the learner: not in the vocabulary, being learnt, learnt, or a known word. */
+export type WordStage = 'known' | 'learning' | 'learnt' | 'new'
+
+export interface TopicWord extends ListWordCard {
+  stage: WordStage
+}
+
+/** One group of the quick check: German words only, as their meaning is what is asked. */
+export interface QuickCheckGroup {
+  /** Where the next group starts; null after the last. */
+  next: null | number
+  words: { headword: string; id: number }[]
+}
+
+export interface QuickCheckOutcome {
+  /** The words of the group that became known words. */
+  known: number
+  /** The ticks taken back by a wrong answer. */
+  takenBack: { headword: string; id: number }[]
+}

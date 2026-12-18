@@ -64,7 +64,7 @@ describe.skipIf(!url)('the exam words (real Postgres)', () => {
     }
     await payload.update({
       collection: 'words',
-      data: { bangla: { meanings: [{ meaning: 'থাকা' }] }, review: { banglaReviewed: true } } as never,
+      data: { bangla: { meanings: [{ meaning: 'বাংলা অর্থ' }] }, review: { banglaReviewed: true } } as never,
       id: id.wohnen,
       overrideAccess: true,
     })
@@ -99,7 +99,7 @@ describe.skipIf(!url)('the exam words (real Postgres)', () => {
       ].sort((a, b) => a.wordId - b.wordId),
     )
     expect(await list.findWordCards([id.wohnen, id.kommen])).toEqual([
-      { english: 'wohnen in English', headword: 'wohnen', id: id.wohnen, slug: 'wohnen', bangla: 'থাকা' },
+      { english: 'wohnen in English', headword: 'wohnen', id: id.wohnen, slug: 'wohnen', bangla: 'বাংলা অর্থ' },
       { english: 'kommen in English', headword: 'kommen', id: id.kommen, slug: 'kommen', bangla: null },
     ])
   })
