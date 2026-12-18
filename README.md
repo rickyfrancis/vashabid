@@ -107,6 +107,11 @@ DATABASE_URL="your-staging-url" DATABASE_PUSH=false pnpm migrate
 
 **Rule:** Push for local Docker only. Migrations for VPS databases. Never mix both on the same database.
 
+**Rolling back** (`pnpm payload migrate:down`, the last batch at a time) works, except for
+`20261209_191802_issue_31_grammar_examples`: its rollback reads the examples through Payload with today's collections,
+which ask for columns that the later rollbacks have dropped. To go back before it, restore a backup taken before it, or
+run its rollback from the commit that added it.
+
 ### Phase 3: Team data entry
 
 - Content entry happens on the **deployed** admin panel (`/admin`), connected to VPS Postgres
