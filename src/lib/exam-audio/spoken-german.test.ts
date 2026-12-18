@@ -28,6 +28,7 @@ describe('German as it is said, before speech', () => {
     ['Heute ist der 3.4.', 'Heute ist der dritte Vierte.'],
     ['vom 21.12.2026 an', 'vom einundzwanzigsten Zwölften zweitausendsechsundzwanzig an'],
     ['am 1. Mai', 'am ersten Mai'],
+    ['am 3.Mai', 'am dritten Mai'],
   ])('reads the date in %s', (written, said) => {
     expect(spokenGerman(written)).toBe(said)
   })
@@ -40,6 +41,16 @@ describe('German as it is said, before speech', () => {
     ['Telefon 0176 305', 'Telefon null eins sieben sechs dreihundertfünf'],
     ['Gleis 2b', 'Gleis zwei b'],
   ])('reads the number in %s', (written, said) => {
+    expect(spokenGerman(written)).toBe(said)
+  })
+
+  it.each([
+    ['Das Büro ist im 2. Stock.', 'Das Büro ist im zweiten Stock.'],
+    ['Die 3. Tür links.', 'Die dritte Tür links.'],
+    ['zum 10. Geburtstag', 'zum zehnten Geburtstag'],
+    ['Das kostet 25. Danke!', 'Das kostet fünfundzwanzig. Danke!'],
+    ['Kapitel 4. Dann', 'Kapitel vier. Dann'],
+  ])('reads an ordinal before a noun, after an article or preposition, in %s', (written, said) => {
     expect(spokenGerman(written)).toBe(said)
   })
 

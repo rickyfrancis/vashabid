@@ -107,7 +107,15 @@ const rules: [RegExp, (match: string[], text: string, offset: number) => string]
       return /^(\s+\p{Lu}|\s*$)/u.test(text.slice(offset + date.length)) ? `${said}.` : said
     },
   ],
-  [new RegExp(`\\b(\\d{1,2})\\.\\s+(${months.join('|')})\\b`, 'g'), ([, day, month], text, offset) => `${ordinal(Number(day), wordBefore(text, offset))} ${month}`],
+  [new RegExp(`\\b(\\d{1,2})\\.\\s*(${months.join('|')})\\b`, 'g'), ([, day, month], text, offset) => `${ordinal(Number(day), wordBefore(text, offset))} ${month}`],
+  // An ordinal before a noun: im 2. Stock. Only after an article or preposition: "kostet 25. Danke" ends a sentence.
+  [
+    /\b(\d{1,2})\.\s*(?=\p{Lu})/gu,
+    ([found, number], text, offset) => {
+      const after = wordBefore(text, offset)
+      return /^(der|die|das|den|dem|des|im|am|zum|zur|vom|beim|ins|ans)$/i.test(after) ? `${ordinal(Number(number), after)} ` : found
+    },
+  ],
   [/(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{2}))?\s*(?:€|Euro\b)/g, ([, euros, cents]) => price(wholeOf(euros), Number(cents ?? 0))],
   [/(\d+)(?:,(\d+))?\s*%/g, ([, whole, decimals]) => `${numberInWords(Number(whole))}${decimals ? ` Komma ${[...decimals].map((digit) => ones[Number(digit)]).join(' ')}` : ''} Prozent`],
   [/\b(\d+),(\d+)\b/g, ([, whole, decimals]) => `${numberInWords(Number(whole))} Komma ${[...decimals].map((digit) => ones[Number(digit)]).join(' ')}`],
