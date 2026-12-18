@@ -1,0 +1,41 @@
+'use client'
+
+import { Clock } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { useState } from 'react'
+
+import { Button } from '@/components/ui'
+import { clockOf } from '../item-tasks/clock'
+import { sectionNames } from './names'
+import type { MockSection } from './rules'
+
+/** At how many minutes left the clock says so by itself. */
+const TOLD = [5, 1]
+
+/**
+ * The clock of a section of a mock exam (#151). It is in sight all the time; a screen reader hears it when the learner
+ * asks, and by itself when 5 minutes and 1 minute are left, never every second.
+ */
+export function MockClock({ left, section }: { left: number; section: MockSection }) {
+  const t = useTranslations('ExamMock')
+  const [said, setSaid] = useState('')
+  const [before, setBefore] = useState(left)
+  if (before !== left) {
+    const crossed = TOLD.find((minutes) => before > minutes * 60_000 && left <= minutes * 60_000 && left > 0)
+    setBefore(left)
+    if (crossed !== undefined) setSaid(t('minutesLeft', { minutes: crossed }))
+  }
+  const minutes = Math.floor(left / 60_000)
+
+  return (
+    <div className="flex items-center gap-2">
+      <div aria-label={t('timeLeftIn', { section: sectionNames[section] })} className="rounded-lg border border-border-strong bg-surface px-2 text-2xl font-semibold tabular-nums text-foreground" role="timer">
+        {clockOf(left)}
+      </div>
+      <Button aria-label={t('askTime')} onClick={() => setSaid(minutes > 0 ? t('minutesLeft', { minutes }) : t('lessThanAMinute'))} size="md" variant="ghost">
+        <Clock aria-hidden="true" size={18} />
+      </Button>
+      <p className="sr-only" role="status">{said}</p>
+    </div>
+  )
+}

@@ -17,7 +17,7 @@ import { gradeOf } from '../writing/grade'
 import { emptyPlan } from '../writing/letter'
 import { SubmissionRepository, type Submission } from '../writing/repository'
 import { toLetterView, writingServiceFor, type WritingService } from '../writing/service'
-import type { SaveResult } from '../writing/types'
+import type { HandInResult, SaveResult, WritingView } from '../writing/types'
 import { mockClock } from './clock.server'
 import { proofOf } from './proof'
 import { PayloadMocks, type SectionEnd, type StoredMock } from './repository'
@@ -160,6 +160,35 @@ export class MockService {
     return this.writing.save(sent)
   }
 
+  /** Schreiben: the letter as the page that keeps it reads it anew; null once it is no draft of an open Schreiben. */
+  async letterView(id: unknown, now: Date): Promise<null | WritingView> {
+    const mock = isId(id) ? await this.catchUp(id, now) : null
+    if (mock?.section !== 'schreiben') return null
+    const letter = await this.letters.findOfMock(mock.id)
+    const task = letter && (await this.exam.getTasksWithAnswers([letter.task], { retired: true }))[0]
+    if (!letter || !task) return null
+    return {
+      comparison: null,
+      earlier: [],
+      first: toLetterView(letter, () => []),
+      isRetired: false,
+      mode: 'exam',
+      model: null,
+      second: null,
+      secondsLeft: Math.floor(msLeft(mock.deadline!, now) / 1000),
+      task: toLetterTask(task.task),
+      topics: [],
+    }
+  }
+
+  /** Schreiben: keeps the letter as the page sends it, if in time, and ends the section. */
+  async handInLetter(id: unknown, sent: unknown, now: Date): Promise<HandInResult> {
+    const saved = await this.saveLetter(id, sent, now)
+    if (saved.kind === 'not-taken' || saved.kind === 'other-copy') return { kind: saved.kind }
+    await this.endSection(id, 'schreiben', {}, now)
+    return { kind: saved.kind === 'saved' ? 'handed-in' : 'closed' }
+  }
+
   /** Schreiben without a grade by the AI: the points a person gave the letter; null takes them back. */
   async typePoints(id: unknown, area: unknown, points: unknown): Promise<boolean> {
     const mock = isId(id) ? await this.mocks.find(id) : null
@@ -224,7 +253,7 @@ export class MockService {
       await this.end(mock, tasks, {}, now)
       mock = await this.mocks.find(id)
     }
-    if (mock?.finishedAt !== null && mock) await this.handInLetter(mock)
+    if (mock?.finishedAt !== null && mock) await this.handInDraft(mock)
     return mock
   }
 
@@ -251,11 +280,11 @@ export class MockService {
           kind: 'closed',
         }
     await this.mocks.endSection(mock.id, section, changes, now, () => sectionEnd)
-    if (sectionEnd.kind === 'closed') await this.handInLetter(mock)
+    if (sectionEnd.kind === 'closed') await this.handInDraft(mock)
   }
 
   /** The letter of a closed mock is handed in as it was saved by the end. */
-  private async handInLetter(mock: StoredMock): Promise<void> {
+  private async handInDraft(mock: StoredMock): Promise<void> {
     const letter = await this.letters.findOfMock(mock.id)
     if (letter?.state === 'draft') await this.writing.handInStored(letter.id)
   }
@@ -271,6 +300,7 @@ export class MockService {
         ...base,
         account: Number(this.learner.id),
         letter: letter && toLetterView(letter, () => []),
+        letterTask: letter?.task ?? null,
         section,
         tasks: tasks.filter(({ task }) => task.part === 'schreiben').map(({ task }) => toLetterTask(task)),
       }
@@ -307,16 +337,20 @@ export class MockService {
     const items = numbered.flatMap(({ index, number, task: id }) => {
       const task = byId.get(id)
       if (!task) return []
-      const item = task.task.items[index]
+      const { options, prompt: asked, type } = task.task.items[index]
+      const { part, statements, texts } = task.task
+      const prompt = asked ?? (part === 'hoeren-4' ? `Person ${index + 1}` : null)
       return [{
         explanation: task.explanations[index],
         given: mock.answers[number] ?? null,
         isRight: mock.results?.[number] === true,
+        item: { index, number, options, prompt, type },
         number,
-        part: task.task.part,
-        prompt: item.prompt ?? (task.task.part === 'hoeren-4' ? `Person ${index + 1}` : null),
+        part,
+        prompt,
         proof: proofOf(task, index),
         right: task.answers[index],
+        targets: part === 'hoeren-4' ? statements : part === 'lesen-2' ? texts.map(({ body, heading }) => heading ?? body.slice(0, 30)) : [],
         topic: null,
       }]
     })

@@ -66,8 +66,9 @@ export type MockSectionView =
   | (SectionBase & {
       /** The account the page is made for, as the letter keeps it in the browser under it. */
       account: number
-      /** The letter, once a task is chosen. */
+      /** The letter, once a task is chosen, and its task. */
       letter: LetterView | null
+      letterTask: null | number
       section: 'schreiben'
       /** Task A and task B, or none in a form without Schreiben. */
       tasks: MockLetterTask[]
@@ -75,9 +76,12 @@ export type MockSectionView =
 
 /** An item after the written exam: what was given, what is right and why, as in practice. */
 export interface ReviewedItem extends CheckedItem {
+  item: MockItem
   number: number
   part: ExamPart
   prompt: null | string
+  /** What a match item is matched to: the statements or the ads. */
+  targets: string[]
   /** The passage of the text or transcript that proves the answer, if one can be found. */
   proof: null | string
 }

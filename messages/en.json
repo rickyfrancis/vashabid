@@ -1638,7 +1638,11 @@
       "listeningIntro": "All four parts of the listening exam: practise with the recording as often as you like, or hear it once as in the exam.",
       "noListeningTasks": "There are no listening tasks here yet. Once they have been added, you can practise them here.",
       "againTitle": "Do again what was wrong",
-      "againItems": "{count, plural, one {# question} other {# questions}}"
+      "againItems": "{count, plural, one {# question} other {# questions}}",
+      "mockTitle": "Mock exams",
+      "mockIntro": "A whole practice exam as on the day, against the clock.",
+      "mockLink": "To the mock exams",
+      "mockGoOn": "Go on with the mock exam"
     },
     "words": {
       "title": "Words",
@@ -2214,7 +2218,8 @@
     "timeOverSwitchedOff": "Time is up, and exam practice is switched off for your account. The result comes once it is switched on again.",
     "timeOverGone": "Time is up, and this task is not there any more for the account you are signed in with.",
     "mayBeLate": "{count, plural, one {# answer} other {# answers}} may not have arrived in time.",
-    "notCountedUntimed": "{count, plural, one {# of your answers did not arrive before the task was finished and does not count.} other {# of your answers did not arrive before the task was finished and do not count.}}"
+    "notCountedUntimed": "{count, plural, one {# of your answers did not arrive before the task was finished and does not count.} other {# of your answers did not arrive before the task was finished and do not count.}}",
+    "proof": "It says:"
   },
   "ExamReading": {
     "metadataTitle": "Reading practice",
@@ -2302,6 +2307,76 @@
       "topic": "Topic:",
       "again": "Only what was wrong ({count, plural, one {# question} other {# questions}})",
       "againHint": "Some days have gone by: see whether you know it now. With explanations, without a clock."
+    }
+  },
+  "ExamMock": {
+    "metadataTitle": "Mock exam",
+    "metadataDescription": "A practice exam taken as on the day.",
+    "title": "Mock exams",
+    "intro": "Take a practice exam as on the day: the written exam in one sitting of 100 minutes, then Sprechen on its own.",
+    "rulesClock": "Hören (about 25 minutes), Lesen (45 minutes) and Schreiben (30 minutes) follow each other, and you cannot go back to a part that has ended.",
+    "rulesOnce": "Each recording plays once, without stopping.",
+    "rulesChange": "Within a part you can change your answers until its time is up.",
+    "rulesResult": "The clock does not stop when you close the page. The right answers come when the written exam is over.",
+    "rulesSprechen": "Sprechen is done with a partner. Enter the points the partner gave you on the result.",
+    "openTitle": "Your mock exam is still going on. Its clock does not stop.",
+    "goOn": "Go on with the mock exam",
+    "formsTitle": "Practice exams",
+    "none": "There are no practice exams yet.",
+    "doneBefore": "{count, plural, one {You took this practice exam once. Another time counts as a repetition.} other {You took this practice exam # times. Another time counts as a repetition.}}",
+    "unavailable": {
+      "incomplete": "This practice exam is not complete yet, so it cannot be taken.",
+      "no-audio": "A recording of this practice exam is missing, so it cannot be taken yet."
+    },
+    "answerSheet": "Answer sheet to print",
+    "questions": "Questions to print",
+    "key": "Answer key",
+    "begin": "Begin",
+    "beginLabel": "Begin practice exam {number, number}",
+    "beginQuestion": "The clock begins at once and runs for 100 minutes, also when you leave the page. Begin now?",
+    "beginYes": "Yes, begin",
+    "beginning": "Beginning…",
+    "beginNo": "Not now",
+    "beginUnavailable": "This practice exam cannot be taken at the moment.",
+    "beginFailed": "That did not work. Please try again.",
+    "stepsLabel": "Parts of the written exam",
+    "sectionIntro": {
+      "hoeren": "For each recording you first have time to read its questions. Then you play it, once. Then you have time to answer. You can change your answers until Hören ends.",
+      "lesen": "Read the texts and answer. You can change your answers until Lesen ends.",
+      "schreiben": "Choose task A or task B and write the letter. It is kept while you write and handed in when the time is up."
+    },
+    "timeLeftIn": "Time left in {section}",
+    "askTime": "How much time is left?",
+    "minutesLeft": "{minutes, plural, one {# minute left.} other {# minutes left.}}",
+    "lessThanAMinute": "Less than a minute left.",
+    "recordings": "Recordings",
+    "recordingOf": "Recording {number, number} of {total, number}",
+    "allPlayed": "All recordings have been played. Check your answers until Hören ends.",
+    "chooseHint": "Choose one of the two tasks. You cannot change it afterwards.",
+    "taskA": "Task A",
+    "taskB": "Task B",
+    "writeA": "Write task A",
+    "writeB": "Write task B",
+    "noSchreiben": "This practice exam has no Schreiben.",
+    "chooseFailed": "That did not work. Please try again.",
+    "result": {
+      "title": "Result of the mock exam",
+      "repetition": "You had taken this practice exam before, so this is a repetition.",
+      "levelsTitle": "Points and levels",
+      "notWhole": "This practice exam is shorter than the exam, so its points give no level.",
+      "hoerenLesenPoints": "Hören and Lesen: {points, number} of {max, number} points",
+      "unofficial": "The levels follow the official points table and the rule in force since November 2026. Only the real exam counts.",
+      "grading": "Your letter is being graded.",
+      "typeIn": "not graded: enter the points a person gave your letter",
+      "gradingFailed": "Your letter could not be graded: enter the points a person gave it",
+      "sprechenOpen": "not done yet: enter the points of Sprechen",
+      "typedLabel": "Points for {area}",
+      "reviewTitle": "Every question",
+      "reviewIntro": "Your answer, the right one, why, and the sentence that shows it.",
+      "letterTitle": "Your letter",
+      "emptyLetter": "You did not write anything.",
+      "modelTitle": "A model letter",
+      "toResults": "To your results"
     }
   },
   "ExamDictation": {

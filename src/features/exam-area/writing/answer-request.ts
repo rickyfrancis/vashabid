@@ -5,6 +5,7 @@ import { getSession } from '@/features/auth/session.server'
 import type { SessionUser } from '@/features/auth/types'
 import { ai } from '@/lib/ai'
 import { kindOf } from '@/lib/error-kind'
+import { mockServiceFor } from '../mock/service'
 import { writingServiceFor, type WritingService } from './service'
 import type { RefusedWhy, WritingRequest } from './types'
 
@@ -43,6 +44,16 @@ const answers: Answers = {
     await service.takeBack(letter, correction)
     return service.open(task)
   },
+}
+
+/** The letter of a mock exam (#151): read, kept and handed in only while its Schreiben is open. */
+async function answerMock(asked: null | WritingRequest, mock: number, user: SessionUser): Promise<Response> {
+  const service = mockServiceFor(user)
+  const now = new Date()
+  if (asked?.what === 'read') return answer(await service.letterView(mock, now))
+  if (asked?.what === 'save') return answer(await service.saveLetter(mock, asked.sent, now))
+  if (asked?.what === 'hand-in') return answer({ ...(await service.handInLetter(mock, asked.sent, now)), view: null })
+  return answer({}, 400)
 }
 
 const answer = (body: unknown, status = 200) => Response.json(body, { headers: { 'Cache-Control': 'private, no-store' }, status })
@@ -88,7 +99,7 @@ const parsed = (body: string): null | WritingRequest => {
  * The form of another site can't send JSON, and its scripts may not without our leave. What fails is logged by its kind
  * alone: the message of the database holds every value, and so the letter.
  */
-export async function answerWritingRequest(request: Request): Promise<Response> {
+export async function answerWritingRequest(request: Request, mock: null | number = null): Promise<Response> {
   try {
     const session = await getSession()
     if (!session) return refuse('signed-out')
@@ -100,6 +111,7 @@ export async function answerWritingRequest(request: Request): Promise<Response> 
     if (asked && asked.account !== Number(session.user.id)) return refuse('other-account')
     if (!hasFeature(session.user, 'exam')) return refuse('switched-off')
     if (!isJson) return answer({}, 415)
+    if (mock !== null) return await answerMock(asked, mock, session.user)
     if (!asked || !Object.hasOwn(answers, asked.what)) return answer({}, 400)
 
     const work = answers[asked.what] as (service: WritingService, asked: WritingRequest, user: SessionUser) => Promise<unknown>

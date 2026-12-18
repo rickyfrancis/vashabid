@@ -12,13 +12,13 @@ export class Refused extends Error {
 
 export const whyRefused = (error: unknown): null | RefusedWhy => (error instanceof Refused ? error.why : null)
 
-/** Throws `Refused`, or anything else when there was no answer in time. */
-async function ask<T>(request: WritingRequest): Promise<T> {
+/** Throws `Refused`, or anything else when there was no answer in time. `path`: where the page asks, after its language. */
+async function ask<T>(request: WritingRequest, path = 'exam/practise/writing/requests'): Promise<T> {
   const stop = new AbortController()
   const timer = setTimeout(() => stop.abort(), PATIENCE)
   try {
     // Every page has its language first in its address.
-    const response = await fetch(`/${window.location.pathname.split('/')[1]}/exam/practise/writing/requests`, {
+    const response = await fetch(`/${window.location.pathname.split('/')[1]}/${path}`, {
       body: JSON.stringify(request),
       headers: { 'Content-Type': 'application/json' },
       // The last save goes on when the page is left.
@@ -55,3 +55,20 @@ export const practiseCorrection = (account: number, task: number, letter: number
   ask<View>({ account, correction, letter, task, topic, what: 'practise' })
 export const takeBackCorrection = (account: number, task: number, letter: number, correction: number) =>
   ask<View>({ account, correction, letter, task, what: 'take-back' })
+
+/** How a page keeps its letter: practice, or the letter of a mock exam (#151). */
+export interface LetterConnection {
+  handIn: (sent: SentLetter) => Promise<HandInResult & { view: View }>
+  load: () => Promise<View>
+  save: (sent: SentLetter) => Promise<SaveResult>
+}
+
+/** The letter of a mock exam: handing it in ends Schreiben. */
+export const mockConnection = (account: number, mock: number, task: number): LetterConnection => {
+  const path = `exam/mock/${mock}/letter`
+  return {
+    handIn: (sent) => ask({ account, sent, task, what: 'hand-in' }, path),
+    load: () => ask({ account, task, what: 'read' }, path),
+    save: (sent) => ask({ account, sent, what: 'save' }, path),
+  }
+}
