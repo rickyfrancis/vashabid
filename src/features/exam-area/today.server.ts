@@ -16,6 +16,8 @@ import { listeningServiceFor } from './listening/service'
 import { nextTopic } from './next-topic'
 import type { DayBasis } from './plan'
 import { PayloadExamProfiles } from './profile-repository'
+import { planGaps } from './readiness/readiness'
+import { areasOf } from './readiness/service'
 import { readingServiceFor } from './reading/service'
 import { speakingServiceFor } from './speaking/service'
 import { taskOfTheDay } from './speaking/turn'
@@ -97,6 +99,7 @@ async function lidFor(session: Session, day: Day): Promise<DayBasis['lid']> {
 /** Asks the site itself. */
 export const sourceFor = (session: Session): DaySource => ({
   cards: cardsUntilTheEndOf,
+  gaps: async () => planGaps(await areasOf(session.user, new Date())),
   grammar: (kept) => grammarFor(session, kept),
   hoeren: (kept) => listeningServiceFor(session.user).items.suggestion(new Date(), kept),
   lesen: (kept) => readingServiceFor(session.user).items.suggestion(new Date(), kept),

@@ -20,13 +20,13 @@ export interface ReadinessView {
  * is an area where the learner takes it: with its date set, or once they have done a test of it.
  */
 export async function readinessOf(learner: ActingLearner, now: Date): Promise<ReadinessView> {
-  const evidence = new PayloadReadinessEvidence(learner)
-  const [all, found, lid] = await Promise.all([
-    evidence.evidence(),
-    evidence.mistakes(new Date(now.getTime() - MISTAKE_DAYS * 86_400_000)),
-    new PayloadExamProfiles(learner).findLid(),
-  ])
+  const [areas, found] = await Promise.all([areasOf(learner, now), new PayloadReadinessEvidence(learner).mistakes(new Date(now.getTime() - MISTAKE_DAYS * 86_400_000))])
+  return { areas, mistakes: frequentMistakes(found) }
+}
+
+/** Readiness per area alone. */
+export async function areasOf(learner: ActingLearner, now: Date): Promise<AreaReadiness[]> {
+  const [all, lid] = await Promise.all([new PayloadReadinessEvidence(learner).evidence(), new PayloadExamProfiles(learner).findLid()])
   const takesLid = lid.date !== null || all.some(({ area }) => area === 'lid')
-  const areas = readinessAreas.filter((area) => area !== 'lid' || takesLid)
-  return { areas: readiness(all, { areas, today: siteDay(now) }), mistakes: frequentMistakes(found) }
+  return readiness(all, { areas: readinessAreas.filter((area) => area !== 'lid' || takesLid), today: siteDay(now) })
 }

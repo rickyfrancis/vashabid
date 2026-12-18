@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from 'node:util'
 
 import { daysLeft, siteDay, type Day } from './days'
 import { DEFAULT_MINUTES_PER_DAY } from './minutes'
-import { leftOut, planDay, planKinds, shownKinds, type DayBasis, type PlanEntry, type PlanKind } from './plan'
+import { leftOut, planDay, planKinds, shownKinds, type DayBasis, type PlanEntry, type PlanGaps, type PlanKind } from './plan'
 import { isDay, type ExamProfileInput } from './profile-input'
 import type { PayloadExamProfiles, StoredExamProfile, StoredPlan } from './profile-repository'
 
@@ -34,6 +34,8 @@ export interface TodayView {
 export interface DaySource {
   /** All cards that come up until that day ends. */
   cards(day: Day): Promise<number>
+  /** How far each exam area is from B1 (#161); nothing for an area without enough data. */
+  gaps(): Promise<PlanGaps>
   grammar(kept: DayBasis['grammar']): Promise<DayBasis['grammar']>
   hoeren(kept: DayBasis['hoeren']): Promise<DayBasis['hoeren']>
   lesen(kept: DayBasis['lesen']): Promise<DayBasis['lesen']>
@@ -100,7 +102,7 @@ export class TodayService {
   private async basisOf(day: Day, kept: DayBasis, ticked: readonly PlanKind[]): Promise<DayBasis> {
     const done = (kind: PlanKind) => ticked.includes(kind)
     const { source } = this
-    const [cards, grammar, lesen, readingBatch, shadowing, speaking, writing, hoeren, lid] = await Promise.all([
+    const [cards, grammar, lesen, readingBatch, shadowing, speaking, writing, hoeren, lid, gaps] = await Promise.all([
       kept.cards > 0 ? kept.cards : source.cards(day),
       done('grammar') ? kept.grammar : source.grammar(kept.grammar),
       done('lesen') ? kept.lesen : source.lesen(kept.lesen),
@@ -113,8 +115,10 @@ export class TodayService {
       done('hoeren') ? (kept.hoeren ?? null) : source.hoeren(kept.hoeren ?? null),
       // And none for "Leben in Deutschland" (#152).
       done('lid') ? (kept.lid ?? null) : source.lid(day),
+      // Taken when the day begins and kept, so that the plan does not move while one works (#161).
+      kept.gaps ?? source.gaps(),
     ])
-    return { cards, grammar, hoeren, lesen, lid, readingBatch, shadowing, speaking, writing }
+    return { cards, gaps, grammar, hoeren, lesen, lid, readingBatch, shadowing, speaking, writing }
   }
 
   saveProfile(profile: ExamProfileInput): Promise<void> {

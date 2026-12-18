@@ -1,6 +1,7 @@
 import { lidTest } from '@/features/exam/lid'
 import { levelAreaPoints, type ExamLevel } from '@/features/exam/scoring'
 import { dayNumber, type Day } from '../days'
+import type { PlanGaps, WeightedKind } from '../plan'
 
 /**
  * How ready a learner is for each area of the exam (#161), pure. Each area on its own: there is never one number for all.
@@ -132,4 +133,12 @@ export function readiness(evidence: readonly Evidence[], { areas, today }: { are
       results: own.map(({ day, first, kind, max: most, points }) => ({ counts: first, day, kind, points: Math.round((points / most) * max * 10) / 10 })),
     }
   })
+}
+
+/** The entry of the daily plan each area belongs to. */
+const planKindOf = { hoeren: 'hoeren', lesen: 'lesen', lid: 'lid', schreiben: 'writing', sprechen: 'speaking' } as const satisfies Record<ReadinessArea, WeightedKind>
+
+/** What the daily plan weighs (#161): for each area with enough data, the share of the way to B1 still to go. */
+export function planGaps(areas: readonly AreaReadiness[]): PlanGaps {
+  return Object.fromEntries(areas.flatMap(({ area, lines, now }) => (now ? [[planKindOf[area], now.gap / lines.B1]] : [])))
 }

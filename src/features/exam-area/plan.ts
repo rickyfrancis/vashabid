@@ -27,7 +27,15 @@ export interface DayBasis {
    * date is before the German test's. A day that began before it has none.
    */
   lid?: { first: boolean } | null
+  /**
+   * How far each exam area is from B1 (#161), from 0 at B1 to 1 with nothing of it; an area without enough data has
+   * none. Kept for the day, so the plan does not move while one works. A day without them plans as before.
+   */
+  gaps?: PlanGaps
 }
+
+export type WeightedKind = 'hoeren' | 'lesen' | 'lid' | 'speaking' | 'writing'
+export type PlanGaps = Partial<Record<WeightedKind, number>>
 
 export const planKinds = ['review', 'grammar', 'lesen', 'hoeren', 'speaking', 'writing', 'shadowing', 'reading', 'lid'] as const
 export type PlanKind = (typeof planKinds)[number]
@@ -102,7 +110,7 @@ export function planDay({ basis, day, held = [], minutes, shortDay, shown = [] }
   const choose = (kinds: readonly PlanKind[], squeezed: readonly PlanKind[]) => {
     let free = time
     let toSqueeze = squeezed.length
-    const chosen: (PlanEntry & { most: number })[] = []
+    const chosen: (PlanEntry & { least: number; most: number })[] = []
     for (const kind of kinds) {
       const { href, least, most } = rules[kind](basis)
       // Speaking leaves half of the time there is to whatever has the turn.
@@ -110,11 +118,11 @@ export function planDay({ basis, day, held = [], minutes, shortDay, shown = [] }
         kind === first ? Math.min(least, Math.max(SHORTEST, free)) : kind === 'speaking' ? Math.min(least, Math.max(SHORTEST, Math.floor(free / 2))) : least
       if (squeezed.includes(kind)) needed = Math.max(1, Math.min(least, SHORTEST, Math.floor(free / toSqueeze--)))
       else if (needed > free) continue
-      chosen.push({ href: href!, kind, minutes: needed, most })
+      chosen.push({ href: href!, kind, least, minutes: needed, most })
       free -= needed
     }
-    for (const entry of chosen.sort((a, b) => turns.indexOf(a.kind) - turns.indexOf(b.kind))) {
-      const more = Math.max(0, Math.min(entry.most - entry.minutes, free))
+    for (const entry of chosen.sort(handOut(turns, basis.gaps))) {
+      const more = Math.max(0, Math.min(mostOf(entry, basis.gaps) - entry.minutes, free))
       entry.minutes += more
       free -= more
     }
@@ -127,6 +135,29 @@ export function planDay({ basis, day, held = [], minutes, shortDay, shown = [] }
     chosen = choose([...stays, ...order.filter((kind) => !stays.includes(kind))], stays)
   }
   return planKinds.flatMap((kind) => chosen.filter((entry) => entry.kind === kind).map(({ href, minutes: long }) => ({ href, kind, minutes: long })))
+}
+
+const gapOf = (kind: PlanKind, gaps: PlanGaps | undefined): number | undefined => gaps?.[kind as WeightedKind]
+
+/**
+ * In which order the time that is left is handed out: the reviews first, as always; then the areas furthest from B1, the
+ * furthest first; then the rest in its turn.
+ */
+function handOut(turns: readonly PlanKind[], gaps: PlanGaps | undefined) {
+  const rank = (kind: PlanKind) => (kind === 'review' ? 0 : (gapOf(kind, gaps) ?? 0) > 0 ? 1 : 2)
+  return (a: { kind: PlanKind }, b: { kind: PlanKind }) =>
+    rank(a.kind) - rank(b.kind) || (gapOf(b.kind, gaps) ?? 0) - (gapOf(a.kind, gaps) ?? 0) || turns.indexOf(a.kind) - turns.indexOf(b.kind)
+}
+
+/**
+ * The most minutes an entry gets (#161): an area at B1 only its fewest, an area with a gap more the larger the gap.
+ * "Leben in Deutschland" keeps its own limit whatever its gap.
+ */
+function mostOf({ kind, least, most }: { kind: PlanKind; least: number; most: number }, gaps: PlanGaps | undefined): number {
+  const gap = gapOf(kind, gaps)
+  if (gap === undefined) return most
+  if (gap === 0) return least
+  return kind === 'lid' ? most : Math.round(most * (1 + Math.min(1, gap)))
 }
 
 /**

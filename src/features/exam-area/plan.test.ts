@@ -216,3 +216,56 @@ describe('the plan for a day (#136)', () => {
     })
   })
 })
+
+describe('the plan adapts to readiness (#161)', () => {
+  const minutesOf = (plan: { kind: PlanKind; minutes: number }[], kind: PlanKind) => plan.find((entry) => entry.kind === kind)?.minutes ?? 0
+  const days = Array.from({ length: 14 }, (_, index) => `2026-02-${String(index + 1).padStart(2, '0')}`)
+  const lengths = [10, 20, 30, 45, 60, 90, 120, 200]
+
+  test('without readiness data the plan stays as it was', () => {
+    for (const date of days) {
+      for (const minutes of lengths) {
+        const plain = planDay({ basis: everything, day: date, minutes, shortDay: false })
+        expect(planDay({ basis: { ...everything, gaps: {} }, day: date, minutes, shortDay: false })).toEqual(plain)
+        expect(planDay({ basis: { ...everything, gaps: undefined }, day: date, minutes, shortDay: false })).toEqual(plain)
+      }
+    }
+  })
+
+  test('a clear weak area gets more of the time; the areas at B1 keep their fewest minutes; nothing is dropped', () => {
+    const gaps = { hoeren: 0, lesen: 0.4, speaking: 0, writing: 0 }
+    for (const date of days) {
+      for (const minutes of lengths) {
+        const plain = planDay({ basis: everything, day: date, minutes, shortDay: false })
+        const weighted = planDay({ basis: { ...everything, gaps }, day: date, minutes, shortDay: false })
+        expect(sum(weighted)).toBeLessThanOrEqual(minutes)
+        expect(weighted.map(({ kind }) => kind)).toEqual(plain.map(({ kind }) => kind))
+        expect(minutesOf(weighted, 'lesen')).toBeGreaterThanOrEqual(minutesOf(plain, 'lesen'))
+        expect(minutesOf(weighted, 'review')).toBe(minutesOf(plain, 'review'))
+        for (const atB1 of ['hoeren', 'speaking', 'writing'] as const) expect(minutesOf(weighted, atB1)).toBeLessThanOrEqual(minutesOf(plain, atB1))
+      }
+    }
+    // With two hours, reading has more than its usual most, and listening, at B1, only its fewest.
+    const day120 = planDay({ basis: { ...everything, gaps }, day, minutes: 120, shortDay: false })
+    expect(minutesOf(day120, 'lesen')).toBeGreaterThan(20)
+    expect(minutesOf(day120, 'hoeren')).toBe(10)
+  })
+
+  test('the larger gap comes first', () => {
+    const plan = planDay({ basis: { ...everything, gaps: { hoeren: 0.2, lesen: 0.5, speaking: 0.1, writing: 0.3 } }, day, minutes: 120, shortDay: false })
+    expect(minutesOf(plan, 'lesen')).toBeGreaterThan(minutesOf(plan, 'hoeren'))
+    expect(minutesOf(plan, 'lesen') - 10).toBeGreaterThanOrEqual(minutesOf(plan, 'speaking') - 10)
+  })
+
+  test('no weak area: the exam areas keep their fewest minutes, and the rest of the day goes elsewhere', () => {
+    const plan = planDay({ basis: { ...everything, gaps: { hoeren: 0, lesen: 0, speaking: 0, writing: 0 } }, day, minutes: 120, shortDay: false })
+    expect(sum(plan)).toBe(120)
+    expect([minutesOf(plan, 'hoeren'), minutesOf(plan, 'lesen'), minutesOf(plan, 'speaking'), minutesOf(plan, 'writing')]).toEqual([10, 10, 10, 15])
+  })
+
+  test('"Leben in Deutschland" keeps its limit of 15 minutes however large its gap, and reviews stay as they are', () => {
+    const plan = planDay({ basis: { ...everything, gaps: { lid: 1 }, lid: { first: false } }, day, minutes: 200, shortDay: false })
+    expect(minutesOf(plan, 'lid')).toBeLessThanOrEqual(15)
+    expect(minutesOf(plan, 'review')).toBe(minutesOf(planDay({ basis: { ...everything, lid: { first: false } }, day, minutes: 200, shortDay: false }), 'review'))
+  })
+})

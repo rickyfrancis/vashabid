@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import { readiness, type Evidence } from './readiness'
+import { planGaps, readiness, type Evidence } from './readiness'
 
 const letter = (day: string, points: number, first = true): Evidence => ({ area: 'schreiben', day, first, kind: 'letter', max: 20, points })
 const items = (area: 'hoeren' | 'lesen', day: string, right: number, total: number, first = true): Evidence => ({ area, day, first, kind: 'practice', max: total, points: right })
@@ -56,5 +56,16 @@ describe('readiness per area', () => {
 
   test('only the areas asked for', () => {
     expect(readiness([], { areas: ['hoeren', 'lesen', 'schreiben', 'sprechen'], today }).map(({ area }) => area)).toEqual(['hoeren', 'lesen', 'schreiben', 'sprechen'])
+  })
+})
+
+describe('the gaps the plan weighs (#161)', () => {
+  test('the share of B1 still missing, for each area with enough data, by the entry of the plan it belongs to', () => {
+    const areas = readiness(
+      [letter('2026-06-01', 10), letter('2026-06-02', 12), items('lesen', '2026-06-01', 15, 20), { area: 'lid', day: '2026-06-01', first: true, kind: 'lid-test', max: 33, points: 33 }],
+      { areas: ['hoeren', 'lesen', 'schreiben', 'sprechen', 'lid'], today },
+    )
+    // Schreiben: 11 of 20, 4 short of 15. Lesen: 75 %, at B1. Hören and Sprechen: not enough data.
+    expect(planGaps(areas)).toEqual({ lesen: 0, lid: 0, writing: 4 / 15 })
   })
 })

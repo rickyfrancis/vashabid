@@ -25,6 +25,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
   let there: DayBasis & { gone: (number | string)[]; nextCards: 'now' | Date | null }
   const source: DaySource = {
     cards: vi.fn(async () => there.cards),
+    gaps: vi.fn(async () => there.gaps ?? {}),
     grammar: async (kept) => (kept && !there.gone.includes(kept.slug) ? kept : there.grammar),
     hoeren: vi.fn(async (kept) => (kept && !there.gone.includes(kept.id) ? kept : there.hoeren)),
     lesen: vi.fn(async (kept) => (kept && !there.gone.includes(kept.id) ? kept : there.lesen)),
@@ -92,6 +93,18 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
   })
 
   const named = async (now = monday) => (await serviceOf(learner).today(now)).entries.map(({ href, kind, ticked: done }) => [kind, href, done])
+
+  test('the plan weighs how far each area is from B1 when the day begins, and keeps that all day (#161)', async () => {
+    there = { ...there, gaps: { hoeren: 0, lesen: 0.5 }, hoeren: { id: 31, part: 'hoeren-2' }, lesen: { id: 21, part: 'lesen-4' } }
+    const minutes = async (now: Date) => Object.fromEntries((await serviceOf(learner).today(now)).entries.map(({ kind, minutes: long }) => [kind, long]))
+    const before = await minutes(monday)
+    expect(before.lesen).toBeGreaterThan(20)
+    expect(before.hoeren).toBe(10)
+    there.gaps = { hoeren: 0.5, lesen: 0 }
+    expect(await minutes(new Date('2026-06-01T20:00:00Z'))).toEqual(before)
+    const next = await minutes(tuesday)
+    expect([next.lesen, next.hoeren > 20]).toEqual([10, true])
+  })
 
   test('a letter keeps its place for the day, and comes to a day that began before there were any (#140)', async () => {
     await serviceOf(learner).today(monday)
