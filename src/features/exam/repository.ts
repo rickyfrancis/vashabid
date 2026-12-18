@@ -68,6 +68,47 @@ export class ExamRepository {
     return docs[0] ?? null
   }
 
+  /** Several tasks with their right answers; `retired`: also those given to nobody new any more. */
+  async findTasksWithAnswers(ids: readonly number[], { retired = false } = {}): Promise<ExamTask[]> {
+    if (ids.length === 0) return []
+    const { docs } = await (await this.payload()).find({
+      collection: 'exam-tasks',
+      depth: 1,
+      overrideAccess: true,
+      pagination: false,
+      where: { and: [{ id: { in: [...ids] } }, retired ? published : given] },
+    })
+    return docs
+  }
+
+  /** Every form learners may be given, by number. */
+  async findForms(): Promise<Pick<ExamForm, 'id' | 'number' | 'title'>[]> {
+    const { docs } = await (await this.payload()).find({
+      collection: 'exam-forms',
+      depth: 0,
+      overrideAccess: true,
+      pagination: false,
+      select: { number: true, title: true },
+      sort: ['number', 'id'],
+      where: given,
+    })
+    return docs
+  }
+
+  /** Forms by their ids, given or not: what learners' past attempts were of (#151). */
+  async findFormsByIds(ids: readonly number[]): Promise<Pick<ExamForm, 'id' | 'number' | 'title'>[]> {
+    if (ids.length === 0) return []
+    const { docs } = await (await this.payload()).find({
+      collection: 'exam-forms',
+      depth: 0,
+      overrideAccess: true,
+      pagination: false,
+      select: { number: true, title: true },
+      where: { id: { in: [...ids] } },
+    })
+    return docs
+  }
+
   async findForm(number: number): Promise<ExamForm | null> {
     const { docs } = await (await this.payload()).find({
       collection: 'exam-forms',

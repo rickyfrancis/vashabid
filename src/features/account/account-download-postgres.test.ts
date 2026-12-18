@@ -135,16 +135,18 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
     expect(data.examAttempts).toEqual([
       expect.objectContaining({ day: '2026-12-01T00:00:00.000Z', kind: 'paper', sprechen: 74.5 }),
       expect.objectContaining({ answeredAt: { 0: 1, 1: 2 }, answers: { 0: 'a', 1: 'x' }, kind: 'items', mode: 'exam', part: 'lesen-2', results: { 0: true, 1: false }, task: content.examTask }),
+      // A mock exam (#151).
+      expect.objectContaining({ answers: { 21: 'b' }, form: content.examForm, hoerenLesen: 1, kind: 'mock', played: [content.examTask], schreiben: 12, sprechen: 80 }),
     ])
     expect(data.examDictations).toEqual([expect.objectContaining({ given: 'Diktat von own-learner@example.com', isRight: false, sentence: 1, task: content.examTask })])
     // The title of an exam task may tell what happens in it, and an attempt can still be open.
     expect(JSON.stringify(data)).not.toContain('Alle finden einen Kurs')
     expect(data.voiceSamples).toEqual([expect.objectContaining({ agreedAt: at, seconds: 61, sentAt: at, step: 'read-aloud' })])
     expect(data.examSubmissions).toEqual([
-      expect.objectContaining({ handedInAt: at, state: 'done', text: 'Brief von own-learner@example.com', verdict: expect.objectContaining({ aboutTask: true }), version: 1 }),
+      expect.objectContaining({ handedInAt: at, mock: data.examAttempts[2].id, state: 'done', text: 'Brief von own-learner@example.com', verdict: expect.objectContaining({ aboutTask: true }), version: 1 }),
     ])
     for (const internal of ['claimedAt', 'lease', 'leaseUntil', 'revision']) expect(data.examSubmissions[0]).not.toHaveProperty(internal)
-    expect(data.examSpeakingAnswers).toEqual([expect.objectContaining({ handedInAt: at, state: 'done', verdict: { tooShort: true } })])
+    expect(data.examSpeakingAnswers).toEqual([expect.objectContaining({ handedInAt: at, mock: data.examAttempts[2].id, state: 'done', verdict: { tooShort: true } })])
     // The file is gone already: no sound, and its name stays the server's.
     expect(data.examRecordings).toEqual([expect.objectContaining({ heardText: 'Hallo', sound: null, text: 'Hallo von own-learner@example.com' })])
     for (const internal of ['file', 'lease', 'leaseUntil', 'revision', 'take']) expect(data.examRecordings[0]).not.toHaveProperty(internal)

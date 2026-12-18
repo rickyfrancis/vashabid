@@ -518,7 +518,15 @@ _Avoid_: listening exercise, transcription (what speech-to-text does)
 
 **Exam form**:
 One whole numbered practice exam: its exam tasks of every part, in exam order.
-_Avoid_: mock exam, test set, paper
+_Avoid_: mock exam (that is an attempt at a form), test set, paper
+
+**Mock exam**:
+An attempt at an exam form under exam conditions: the written exam (Hören, Lesen, Schreiben) in one sitting, each
+**section** on a clock the server holds, with no way back to an ended one, and no right answers until the written exam
+is closed. It may also be done on the printed answer sheet, its marks typed in afterwards. Sprechen follows, with a
+partner, or **alone**: parts 1 and 2 recorded once each and graded by AI, which never gives Sprechen's points, as part 3
+and pronunciation need somebody else. The first mock of a form tells how ready one is; a later one is a **repeat**.
+_Avoid_: practice exam (an exam form, or one on paper whose points are entered), test run
 
 **Pool**:
 Where an exam task is used: for practice, or in one exam form, so that nobody has seen a form's tasks before.

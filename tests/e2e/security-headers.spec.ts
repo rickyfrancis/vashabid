@@ -81,13 +81,19 @@ test.describe('the headers', () => {
         // The address of these holds a secret.
         const referrer = ['confirm-address', 'invitation', 'reset-password'].includes(page) ? 'no-referrer' : 'strict-origin-when-cross-origin'
         // Here the learner records themself and hears it (#87), also from the server (#133).
-        const media = { 'exam/voice-samples': "https://upload.wikimedia.org https://tatoeba.org 'self' blob:", shadowing: 'https://upload.wikimedia.org https://tatoeba.org blob:' }[page]
+        // And Sprechen of a mock exam done alone (#151).
+        const media = {
+          'exam/mock/1/speaking/1/record': "https://upload.wikimedia.org https://tatoeba.org 'self' blob:",
+          'exam/voice-samples': "https://upload.wikimedia.org https://tatoeba.org 'self' blob:",
+          shadowing: 'https://upload.wikimedia.org https://tatoeba.org blob:',
+        }[page]
         const recording = media && {
           permissions: 'camera=(), geolocation=(), microphone=(self)',
           policy: SITE_POLICY.replace(/media-src [^;]+/, `media-src ${media}`),
         }
-        // These play the site's own audio of a listening task, loaded whole first, without the microphone (#146).
-        const listening = /^exam\/practise\/(?:listening\/|dictation)/.test(page) && {
+        // These play the site's own audio of a listening task, loaded whole first, without the microphone (#146), as a mock
+        // exam does (#151).
+        const listening = /^exam\/(?:practise\/(?:listening\/|dictation)|mock\/\d+$)/.test(page) && {
           policy: SITE_POLICY.replace(/media-src [^;]+/, "media-src https://upload.wikimedia.org https://tatoeba.org 'self' blob:"),
         }
         expect({ page, ...securityHeaders(answer) }).toEqual({ page, ...withPolicy(SITE_POLICY), ...recording, ...listening, referrer })

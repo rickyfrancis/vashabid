@@ -37,7 +37,7 @@ describe("the site's content security policy", () => {
     expect(policy).toEqual({ ...others, 'media-src': ['https://upload.wikimedia.org', 'https://tatoeba.org', 'blob:'] })
   })
 
-  it.each(['/en/exam/voice-samples', '/bn/exam/voice-samples', '/en/exam/practise/speaking/12/record', '/bn/exam/practise/speaking/3/record'])('also lets %s play the samples recorded and sent there (#133), and nothing more', (pathname) => {
+  it.each(['/en/exam/voice-samples', '/bn/exam/voice-samples', '/en/exam/practise/speaking/12/record', '/bn/exam/practise/speaking/3/record', '/en/exam/mock/4/speaking/12/record'])('also lets %s play the samples recorded and sent there (#133), and nothing more', (pathname) => {
     const policy = directives(contentSecurityPolicy('site', { development: false, nonce: 'abc', pathname }))
     const others = directives(contentSecurityPolicy('site', { development: false, nonce: 'abc', pathname: '/en' }))
 
@@ -50,6 +50,8 @@ describe("the site's content security policy", () => {
     '/bn/exam/practise/listening/attempt/12',
     '/en/exam/practise/dictation',
     '/bn/exam/practise/dictation/4',
+    '/en/exam/mock/12',
+    '/bn/exam/mock/3',
   ])("lets %s play the site's own listening audio, loaded whole into the page (#146), and nothing more", (pathname) => {
     const policy = directives(contentSecurityPolicy('site', { development: false, nonce: 'abc', pathname }))
     const others = directives(contentSecurityPolicy('site', { development: false, nonce: 'abc', pathname: '/en' }))
@@ -65,6 +67,8 @@ describe("the site's content security policy", () => {
     '/en/exam/practise/reading/4',
     '/en/exam/practise/listening/attempt/12/audio',
     '/exam/practise/listening/4',
+    '/en/exam/mock',
+    '/en/exam/mock/12/recording/5',
     '/en/exam/voice-samples/audio/1',
     '/en/exam/practise/speaking/12',
     '/en/exam/practise/speaking/recordings/1',
@@ -157,7 +161,9 @@ describe('the permissions policy', () => {
   it('and to the pages that record an answer to a speaking task (#149), not the task for two', () => {
     expect(permissionsPolicy('/en/exam/practise/speaking/12/record')).toBe('camera=(), geolocation=(), microphone=(self)')
     expect(permissionsPolicy('/bn/exam/practise/speaking/12/record')).toBe('camera=(), geolocation=(), microphone=(self)')
-    for (const pathname of ['/en/exam/practise/speaking/12', '/en/exam/practise/speaking/recordings', '/en/exam/practise/speaking/12/record/x']) {
+    // Sprechen of a mock exam done alone (#151).
+    expect(permissionsPolicy('/en/exam/mock/4/speaking/12/record')).toBe('camera=(), geolocation=(), microphone=(self)')
+    for (const pathname of ['/en/exam/practise/speaking/12', '/en/exam/practise/speaking/recordings', '/en/exam/practise/speaking/12/record/x', '/en/exam/mock/4/speaking']) {
       expect(permissionsPolicy(pathname)).toBe('camera=(), geolocation=(), microphone=()')
     }
   })

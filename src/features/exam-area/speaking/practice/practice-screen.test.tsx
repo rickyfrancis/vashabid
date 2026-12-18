@@ -65,10 +65,13 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function open(shown: PracticeView = view(), { locale = 'en', offer = { kind: 'unavailable' } }: { locale?: 'bn' | 'en'; offer?: GradingOffer } = {}) {
+function open(
+  shown: PracticeView = view(),
+  { locale = 'en', mock, offer = { kind: 'unavailable' } }: { locale?: 'bn' | 'en'; mock?: number; offer?: GradingOffer } = {},
+) {
   return render(
     <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
-      <SpeakingPractice account={7} createRecorder={() => recorder} offer={offer} view={shown} />
+      <SpeakingPractice account={7} createRecorder={() => recorder} mock={mock} offer={offer} view={shown} />
     </NextIntlClientProvider>,
   )
 }
@@ -185,7 +188,7 @@ describe('the transcript', () => {
     requests.transcribeAgain.mockResolvedValue(withTranscript({ transcription: 'waiting' }))
     open(withTranscript({ failure: 'failed', heardText: null, text: null, transcription: 'failed' }))
     click('Try again')
-    await waitFor(() => expect(requests.transcribeAgain).toHaveBeenCalledWith(7, 9, 40))
+    await waitFor(() => expect(requests.transcribeAgain).toHaveBeenCalledWith(7, 9, 40, undefined))
   })
 
   test('asked for again too often lately, it says so (fix 1)', async () => {
@@ -210,7 +213,7 @@ describe('feedback', () => {
     requests.handInSpoken.mockResolvedValue({ kind: 'handed-in', view: view({ answer: answer({ failure: 'not-allowed', feedback, state: 'failed' }) }) })
     open(view({ answer: answer({ stepCount: 1, steps: [{ ...answer().steps[0], recording: { ...heard(), confirmed: true } }] }) }))
     click('Get feedback')
-    await waitFor(() => expect(requests.handInSpoken).toHaveBeenCalledWith(7, 9, 3))
+    await waitFor(() => expect(requests.handInSpoken).toHaveBeenCalledWith(7, 9, 3, undefined))
     expect(await screen.findByText('96 words per minute')).toBeInTheDocument()
   })
 
@@ -269,3 +272,43 @@ describe('feedback', () => {
     expect(document.body.textContent).not.toMatch(/words per minute|ExamSpeakingPractice/)
   })
 })
+
+describe('in a mock exam (#151)', () => {
+  const finished: FeedbackView = {
+    again: [],
+    checklist: [],
+    grade: null,
+    measures: { longestPause: 0, longPauses: 0, words: 3, wordsPerMinute: 90 },
+    steps: [{ model: [], question: 'Bitte stellen Sie sich vor.', stage: '1A', text: 'Ich heiße Ada.' }],
+  }
+
+  test('says it is as in the exam, asks for the mock\'s task, and leads back to its Sprechen, not to practice', async () => {
+    requests.beginPractice.mockResolvedValue(view())
+    open(view({ answer: null }), { mock: 5 })
+    expect(screen.getByText(/Each answer is recorded once/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to Sprechen of the mock exam' })).toHaveAttribute('href', '/en/exam/mock/5/speaking')
+    expect(screen.queryByRole('link', { name: 'Back to Practise' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Practise with a partner' })).toBeNull()
+    click('Start')
+    await waitFor(() => expect(requests.beginPractice).toHaveBeenCalledWith(7, 9, 5))
+  })
+
+  test('a question is recorded once: no recording again, but its text can be corrected', () => {
+    open(view({ answer: answer({ steps: [{ ...answer().steps[0], recording: heard() }] }) }), { mock: 5 })
+    expect(screen.queryByRole('button', { name: 'Record again' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Start recording' })).toBeNull()
+    expect(screen.getByRole('textbox')).toHaveValue('Ich heisse Ada.')
+  })
+
+  test('the feedback is the end: no practising again, and the way back to Sprechen', () => {
+    open(view({ answer: answer({ failure: 'not-allowed', feedback: finished, state: 'failed' }) }), { mock: 5 })
+    expect(screen.queryByRole('button', { name: 'Practise again' })).toBeNull()
+    expect(screen.getAllByRole('link', { name: 'Back to Sprechen of the mock exam' }).at(-1)).toHaveAttribute('href', '/en/exam/mock/5/speaking')
+  })
+
+  test('without a speech service it leads to Sprechen with a partner', () => {
+    open(view({ answer: null, canTranscribe: false }), { mock: 5 })
+    expect(screen.getByRole('link', { name: 'Do Sprechen with a partner' })).toHaveAttribute('href', '/en/exam/mock/5/speaking')
+  })
+})
+

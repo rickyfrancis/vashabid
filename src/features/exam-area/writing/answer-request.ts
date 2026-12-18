@@ -3,7 +3,8 @@ import 'server-only'
 import { hasFeature } from '@/features/account-features/features'
 import type { SessionUser } from '@/features/auth/types'
 import { ai } from '@/lib/ai'
-import { answerPageRequest } from '../page-requests'
+import { mockServiceFor } from '../mock/service'
+import { answerPageRequest, badRequest } from '../page-requests'
 import { writingServiceFor, type WritingService } from './service'
 import type { WritingRequest } from './types'
 
@@ -44,6 +45,21 @@ const answers: Answers = {
   },
 }
 
-/** Answers the page of a letter (`requests.ts`): see `answerPageRequest`. */
-export const answerWritingRequest = (request: Request): Promise<Response> =>
-  answerPageRequest(request, { answers, page: 'a letter page', serviceFor: (user) => writingServiceFor(user) })
+type MockAnswers = { [What in 'hand-in' | 'read' | 'save']: (mock: number, asked: Extract<WritingRequest, { what: What }>, user: SessionUser) => Promise<unknown> }
+
+/** The letter of a mock exam (#151): read, kept and handed in only while its Schreiben is open. */
+const mockAnswers: MockAnswers = {
+  'hand-in': async (mock, { sent }, user) =>
+    mock < 1 ? badRequest() : { ...(await mockServiceFor(user).handInLetter(mock, sent, new Date())), view: null },
+  read: async (mock, _asked, user) => (mock < 1 ? badRequest() : mockServiceFor(user).letterView(mock, new Date())),
+  save: async (mock, { sent }, user) => (mock < 1 ? badRequest() : mockServiceFor(user).saveLetter(mock, sent, new Date())),
+}
+
+/**
+ * Answers the page of a letter (`requests.ts`): see `answerPageRequest`. `mock`: the mock exam whose letter it is, 0 for
+ * an address that names none, which is answered only after the session is checked.
+ */
+export const answerWritingRequest = (request: Request, mock: null | number = null): Promise<Response> =>
+  mock === null
+    ? answerPageRequest(request, { answers, page: 'a letter page', serviceFor: (user) => writingServiceFor(user) })
+    : answerPageRequest(request, { answers: mockAnswers, page: 'the letter of a mock exam', serviceFor: () => (Number.isSafeInteger(mock) ? mock : 0) })

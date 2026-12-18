@@ -4,7 +4,8 @@ import type { HandInResult, SaveResult, SentLetter, WritingRequest, WritingView 
 export { Refused, whyRefused } from '../ask-page'
 
 // The last save goes on when the page is left.
-const ask = <T,>(request: WritingRequest): Promise<T> => askPage<T>('writing/requests', request, { keep: request.what === 'save' })
+const ask = <T,>(request: WritingRequest, route = 'writing/requests', under?: string): Promise<T> =>
+  askPage<T>(route, request, { keep: request.what === 'save', under })
 
 type View = null | WritingView
 
@@ -23,3 +24,20 @@ export const practiseCorrection = (account: number, task: number, letter: number
   ask<View>({ account, correction, letter, task, topic, what: 'practise' })
 export const takeBackCorrection = (account: number, task: number, letter: number, correction: number) =>
   ask<View>({ account, correction, letter, task, what: 'take-back' })
+
+/** How a page keeps its letter: practice, or the letter of a mock exam (#151). */
+export interface LetterConnection {
+  handIn: (sent: SentLetter) => Promise<HandInResult & { view: View }>
+  load: () => Promise<View>
+  save: (sent: SentLetter) => Promise<SaveResult>
+}
+
+/** The letter of a mock exam: handing it in ends Schreiben. */
+export const mockConnection = (account: number, mock: number, task: number): LetterConnection => {
+  const route = `${mock}/letter`
+  return {
+    handIn: (sent) => ask({ account, sent, task, what: 'hand-in' }, route, 'exam/mock'),
+    load: () => ask({ account, task, what: 'read' }, route, 'exam/mock'),
+    save: (sent) => ask({ account, sent, what: 'save' }, route, 'exam/mock'),
+  }
+}

@@ -17,9 +17,11 @@ import type { ListedWritingTask } from './writing/types'
 const OFFICIAL_PRACTICE =
   'https://www.gast.de/de/forschung-entwicklung/entwicklung/auftraege/deutsch-test-fuer-zuwanderer-dtz/der-dtz-auf-einen-blick'
 
-export function PractisePageContent({ letters, listening, reading, tasks }: {
+export function PractisePageContent({ letters, listening, mock = null, reading, tasks }: {
   letters: ListedWritingTask[]
   listening: ItemTaskOverview
+  /** The mock exam that is open (#151), to go on with. */
+  mock?: null | number
   reading: ItemTaskOverview
   tasks: PractisedSpeakingTask[]
 }) {
@@ -28,6 +30,15 @@ export function PractisePageContent({ letters, listening, reading, tasks }: {
 
   return (
     <ExamPageFrame title={t('title')}>
+      <section aria-labelledby="mock-title" className="space-y-3">
+        <div>
+          <h2 className="font-display text-2xl font-semibold text-foreground" id="mock-title">{t('mockTitle')}</h2>
+          <p className="mt-1 leading-7 text-muted">{t('mockIntro')}</p>
+        </div>
+        <Link className={buttonStyles({ className: 'w-full', size: 'lg', variant: mock === null ? 'secondary' : 'primary' })} href={mock === null ? '/exam/mock' : `/exam/mock/${mock}`}>
+          {t(mock === null ? 'mockLink' : 'mockGoOn')}
+        </Link>
+      </section>
       <ItemArea area="reading" overview={reading} />
       <ItemArea area="listening" overview={listening} />
 

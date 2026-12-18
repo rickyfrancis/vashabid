@@ -33,19 +33,7 @@ export class SpeakingService {
   /** A task to practise, without the possible answers; null when there is none for practice. */
   async open(id: unknown): Promise<null | SpeakingTaskView> {
     const found = await this.find(id)
-    if (!found) return null
-    const { part, script, task } = found
-    const examiner: SpeakingTaskView['examiner'] = {}
-    for (const { role, stage, text } of script) if (role === 'examiner') (examiner[stage] ??= []).push(text)
-    return {
-      examiner,
-      id: task.id,
-      part,
-      photo: part === 'sprechen-2' ? await this.speakingTasks.findPhoto(task.id) : null,
-      points: task.points,
-      situation: task.situation,
-      topic: task.topic,
-    }
+    return found && toSpeakingView(found, found.part === 'sprechen-2' ? await this.speakingTasks.findPhoto(found.task.id) : null)
   }
 
   /** What one could say in a stage. Only for somebody who asked for it. */
@@ -68,6 +56,14 @@ export class SpeakingService {
     if (!found || found.task.pool !== practicePool || !isSpeakingPart(found.task.part)) return null
     return { ...found, part: found.task.part }
   }
+}
+
+/** A speaking task as two people do it: the examiner's lines by stage, the sheet, and the photo of part 2. */
+export function toSpeakingView({ script, task }: ExamTaskWithAnswers, photo: SpeakingTaskView['photo']): SpeakingTaskView | null {
+  if (!isSpeakingPart(task.part)) return null
+  const examiner: SpeakingTaskView['examiner'] = {}
+  for (const { role, stage, text } of script) if (role === 'examiner') (examiner[stage] ??= []).push(text)
+  return { examiner, id: task.id, part: task.part, photo, points: task.points, situation: task.situation, topic: task.topic }
 }
 
 export const speakingServiceFor = (learner: ActingLearner, payload?: () => Promise<Payload>): SpeakingService =>

@@ -1,3 +1,4 @@
+import { mockClockWarning } from '@/features/exam-area/mock/clock-settings'
 import { parseAiSettings } from '@/lib/ai/settings'
 import { parseEmailSettings } from '@/lib/email/settings'
 import { parseOperator } from '@/lib/operator'
@@ -20,6 +21,8 @@ export async function register() {
     parseSpeechSettings(process.env)
     parseSignupSetting(process.env.SIGNUP)
     parseMembersOnly(process.env.MEMBERS_ONLY)
+    const mockKnobs = mockClockWarning(process.env)
+    if (mockKnobs) console.warn(mockKnobs)
   } catch (error) {
     // An error thrown here only goes to the log: Next.js keeps running and answers every request with a 500.
     console.error(error instanceof Error ? error.message : error)

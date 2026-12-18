@@ -84,7 +84,8 @@ export interface SentRecording {
   take: unknown
 }
 
-export type RecordRefusal = 'closed' | 'confirmed' | 'empty' | 'invalid' | 'not-audio' | 'too-large' | 'too-long' | 'unavailable'
+/** `once`: in a mock exam a question is answered once (#151). */
+export type RecordRefusal = 'closed' | 'confirmed' | 'once' | 'empty' | 'invalid' | 'not-audio' | 'too-large' | 'too-long' | 'unavailable'
 export type RecordResult = { id: number; kind: 'recorded' } | { kind: 'refused'; reason: RecordRefusal }
 
 /** `closed`: there is no such transcript to correct (any more). `not-taken`: the server can't store this, however often it is sent. */
@@ -97,9 +98,10 @@ export type HandInResult = { kind: 'closed' | 'handed-in' | 'not-ready' }
 export type GradingOffer = { kind: 'agreed' | 'ask'; provider: string } | { kind: 'unavailable' }
 
 /** What the page of a speaking task asks for (`requests.ts`). Each names the account the page was made for. */
+/** `mock`: the mock exam whose task it is (#151); without, practice. */
 export type SpeakingRequest = { account: number } & (
-  | { answer: number; task: number; what: 'grade-again' | 'hand-in' }
-  | { recording: number; task: number; what: 'transcribe-again' }
+  | { answer: number; mock?: number; task: number; what: 'grade-again' | 'hand-in' }
+  | { mock?: number; recording: number; task: number; what: 'transcribe-again' }
   | { sent: { base: null | string; recording: number; revision: string; text: string }; what: 'correct' }
-  | { task: number; what: 'begin' | 'read' }
+  | { mock?: number; task: number; what: 'begin' | 'read' }
 )

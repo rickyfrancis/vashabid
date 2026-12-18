@@ -14,14 +14,19 @@ export const whyRefused = (error: unknown): null | RefusedWhy => (error instance
 
 /**
  * Asks the route of a page of the exam area (`answerPageRequest`), such as `writing/requests`. Throws `Refused`, or
- * anything else when there was no answer in time. `keep`: the request goes on when the page is left.
+ * anything else when there was no answer in time. `keep`: the request goes on when the page is left. `under`: where the
+ * route is, after the language: a mock exam's routes are not under practice (#151).
  */
-export async function askPage<T>(route: string, request: { account: number; what: string }, { keep = false } = {}): Promise<T> {
+export async function askPage<T>(
+  route: string,
+  request: { account: number; what: string },
+  { keep = false, under = 'exam/practise' }: { keep?: boolean; under?: string } = {},
+): Promise<T> {
   const stop = new AbortController()
   const timer = setTimeout(() => stop.abort(), PATIENCE)
   try {
     // Every page has its language first in its address.
-    const response = await fetch(`/${window.location.pathname.split('/')[1]}/exam/practise/${route}`, {
+    const response = await fetch(`/${window.location.pathname.split('/')[1]}/${under}/${route}`, {
       body: JSON.stringify(request),
       headers: { 'Content-Type': 'application/json' },
       keepalive: keep,
