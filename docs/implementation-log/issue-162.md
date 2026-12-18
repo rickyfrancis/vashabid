@@ -3,11 +3,15 @@
 ## What was achieved
 
 - **The session cookie goes over HTTPS only** when `HTTPS_ONLY=true`: `payload-token` carries `Secure`, after signing
-  in on the site and over the API. Without the setting it is as before.
-- **Somebody invited for the exam** finds "Passing an exam" chosen as their goal in onboarding, and after saving goes
-  to the exam area as before.
+  in on the site and over the API. Without the setting it is as before. With it, signing in over plain HTTP (other
+  than `http://localhost`) no longer keeps the session; the README says so.
+- **Somebody invited for the exam** finds "Passing an exam" chosen as their goal in onboarding, unless their profile
+  holds another, and after saving goes to the exam area as before.
 - **The exam audio check reads two more things as they are said**: "vom 2. bis 5. Mai" has ordinals ("vom zweiten bis
-  fünften Mai"), also in what speech-to-text wrote, and "B27" is two words ("B siebenundzwanzig").
+  fünften Mai", "der zweite bis fünfte Mai"), also in what speech-to-text wrote but not in a learner's dictation, and
+  "B27" is two words ("B siebenundzwanzig").
+- **A task's audio is made again when what the speech model is given changes**, as with these rules: exactly the tasks
+  they read otherwise. Tasks made before have no record of it, so the next run makes every task once.
 - **Switching the language on the sign-in page** also switches the return address when it has a query (`/en?x=1`).
 - **A session that has ended is said where it happened**, with what was on the page kept:
   - the memory hook form and its Remove offer signing in in a new tab;
@@ -28,9 +32,13 @@
 - `collections/Users.ts` sets `auth.cookies.secure` from `parseHttpsOnly(process.env.HTTPS_ONLY)`. Payload merges it
   with its default cookie settings, and `setAuthCookie` builds the cookie from the same config, so the site's sign-in
   and Payload's REST login agree. Read at start, like the header.
-- `OnboardingForm` takes a default goal; the page passes `exam` for an account with the exam feature.
-- `spoken-german.ts`: a rule for "N. bis" before the ordinals before nouns, whatever `ordinals` says (no sentence ends
-  before a small "bis"), and one that parts letters from the digits after them.
+- `OnboardingForm` takes a default goal; the page passes the profile's, else `exam` for an account with the exam
+  feature.
+- `spoken-german.ts`: one rule for the pair "N. bis (zum) M.", before the dates, whatever `ordinals` says (such a pair
+  ends no sentence), with the ending of the word before the first number; left out for `anyCase` (a learner's text,
+  where "12. bis bald" may be a new sentence). Another parts letters from the digits after them.
+- `make-audio.ts`: the task's `made` hash also covers what `say` (by default `spokenGerman`) makes of each turn and each
+  dictation sentence.
 - `inLanguage` matches the language followed by `/`, `?`, `#` or the end.
 - Session ended: the components catch `isSessionEnded` where they already caught errors, and show `SignInInNewTab`.
   The feedback form wraps `submitFeedback` on the client, so its state keeps the typed values; the grammar page's
@@ -44,7 +52,10 @@
 - `security-headers.spec.ts`: the flags of the session cookie with and without `HTTPS_ONLY`, over the API and after
   signing in in a browser.
 - `private-installation.spec.ts`: the invited exam account sees `exam` chosen.
-- `spoken-german.test.ts`: dates with "bis", letters before numbers, the ordinal before "bis" in speech-to-text.
+- `spoken-german.test.ts`: pairs with "bis", letters before numbers, a learner's "12. bis bald"; `dictation/check.test.ts`:
+  that sentence marked right.
+- `make-audio.test.ts`: new reading rules make again only the task they read otherwise.
+- `onboarding-page-content.test.tsx`: the goal onboarding starts with.
 - `return-address.test.ts`: addresses with a query, with and without a slash.
 - `word-memory-hook.test.tsx`, `placement-test-field.test.tsx`, `retired-words-notice.test.tsx`,
   `shadowing-session.test.tsx`, `detail-page-content.test.tsx` (grammar), `session-ended-in-a-part.test.tsx`,
