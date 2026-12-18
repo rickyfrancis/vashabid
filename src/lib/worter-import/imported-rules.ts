@@ -1,4 +1,4 @@
-import { importedExamForms, importedExamTasks } from '../exam-import/imported-exam'
+import { importedExamForms, importedExamPhrases, importedExamTasks } from '../exam-import/imported-exam'
 import type { BundleGlobal } from './bundle'
 import { importedCefrMilestones } from './cefr-milestones'
 import { importedBatches } from './batches'
@@ -29,6 +29,7 @@ type AnyImportedCollection = ImportedCollection<{ importKey: string }>
 export const importedCollectionRules = {
   batches: importedBatches,
   'exam-forms': importedExamForms,
+  'exam-phrases': importedExamPhrases,
   'exam-tasks': importedExamTasks,
   examples: importedExamples,
   'false-friends': importedFalseFriends,

@@ -43,7 +43,7 @@ describe.skipIf(!url)('the exam import (real Postgres)', () => {
 
   beforeEach(async () => {
     copy = bundleCopy()
-    for (const collection of ['exam-forms', 'exam-tasks', 'import-conflicts', 'media'] as const) {
+    for (const collection of ['exam-forms', 'exam-tasks', 'exam-phrases', 'import-conflicts', 'media'] as const) {
       await payload.delete({ collection, overrideAccess: true, where: { id: { exists: true } } })
     }
   })
@@ -94,6 +94,7 @@ describe.skipIf(!url)('the exam import (real Postgres)', () => {
     const result = await load()
     expect(counts(result)).toEqual({
       'exam-forms': { ...none, created: 1 },
+      'exam-phrases': { ...none, created: 4 },
       'exam-tasks': { ...none, created: 13 },
     })
 
@@ -142,10 +143,55 @@ describe.skipIf(!url)('the exam import (real Postgres)', () => {
     const writes = [vi.spyOn(payload, 'create'), vi.spyOn(payload, 'update')]
     expect(counts(await load())).toEqual({
       'exam-forms': { ...none, untouched: 1 },
+      'exam-phrases': { ...none, untouched: 4 },
       'exam-tasks': { ...none, untouched: 13 },
     })
     for (const write of writes) expect(write).not.toHaveBeenCalled()
     expect(await stored('exam-tasks', 'beispiel-lesen-2')).toEqual(before)
+  })
+
+  describe('exam phrases (#147)', () => {
+    const phrase = async (key: string) =>
+      (await payload.find({ collection: 'exam-phrases', depth: 0, overrideAccess: true, where: { importKey: { equals: key } } })).docs[0] as unknown as Data
+
+    test('are brought in published and active, with purpose, register and example', async () => {
+      await load()
+      expect(await phrase('beispiel-vorschlagen')).toMatchObject({
+        _status: 'published',
+        english: 'How about we …?',
+        example: 'Wie wäre es, wenn wir am Samstag zusammen auf den Markt gehen?',
+        german: 'Wie wäre es, wenn wir …?',
+        lifecycleStatus: 'active',
+        purpose: 'suggest',
+        register: 'both',
+      })
+    })
+
+    test('a changed phrase is updated; one that left the folder is retired, not deleted, and comes back', async () => {
+      await load()
+      const { id } = await phrase('beispiel-ablehnen')
+      copy.change('phrases/beispiel.json', (phrases) => {
+        phrases[0].english = 'Sadly I must complain about …'
+        phrases.splice(2, 1)
+      })
+      const result = await load()
+      expect(counts(result)['exam-phrases']).toEqual({ ...none, archived: 1, untouched: 2, updated: 1 })
+      expect(formatExamImport(result)).toContain('Exam phrases: 3 in the folder')
+      expect(await phrase('beispiel-beschweren')).toMatchObject({ english: 'Sadly I must complain about …' })
+      expect(await phrase('beispiel-ablehnen')).toMatchObject({ archivedByImport: true, id, lifecycleStatus: 'archived' })
+
+      copy.remove('phrases')
+      expect(counts(await load())['exam-phrases']).toMatchObject({ archived: 3 })
+    })
+
+    test('an edited phrase is kept and reported', async () => {
+      await load()
+      const { id } = await phrase('beispiel-zustimmen')
+      await edit(id as number, { example: 'Ich bin ganz deiner Meinung.' }, 'exam-phrases' as never)
+      const result = await load()
+      expect(counts(result)['exam-phrases']).toEqual({ ...none, untouched: 4 })
+      expect(formatExamImport(result)).toContain('beispiel-zustimmen (Ich bin ganz deiner Meinung.)')
+    })
   })
 
   test('a changed task is updated, and a field it no longer has is emptied', async () => {
@@ -294,6 +340,7 @@ describe.skipIf(!url)('the exam import (real Postgres)', () => {
       replaceTask()
       expect(counts(await load())).toEqual({
         'exam-forms': { ...none, updated: 1 },
+        'exam-phrases': { ...none, untouched: 4 },
         'exam-tasks': { ...none, archived: 1, created: 1, untouched: 12 },
       })
       expect(await stored('exam-forms', 'form-99')).toMatchObject({
@@ -313,6 +360,7 @@ describe.skipIf(!url)('the exam import (real Postgres)', () => {
       const result = await load()
       expect(counts(result)).toEqual({
         'exam-forms': { ...none, conflicts: 1 },
+        'exam-phrases': { ...none, untouched: 4 },
         'exam-tasks': { ...none, archived: 1, created: 1, untouched: 12 },
       })
       expect(formatExamImport(result)).toContain('form-99 (Von einer Redakteurin geändert)')
@@ -349,8 +397,8 @@ describe.skipIf(!url)('the exam import (real Postgres)', () => {
 
   test('two imports at once run one after the other', async () => {
     const [first, second] = (await Promise.all([load(), load()])).map(counts)
-    const done = { 'exam-forms': { ...none, created: 1 }, 'exam-tasks': { ...none, created: 13 } }
-    const idle = { 'exam-forms': { ...none, untouched: 1 }, 'exam-tasks': { ...none, untouched: 13 } }
+    const done = { 'exam-forms': { ...none, created: 1 }, 'exam-phrases': { ...none, created: 4 }, 'exam-tasks': { ...none, created: 13 } }
+    const idle = { 'exam-forms': { ...none, untouched: 1 }, 'exam-phrases': { ...none, untouched: 4 }, 'exam-tasks': { ...none, untouched: 13 } }
     expect([first, second]).toEqual(expect.arrayContaining([done, idle]))
     expect((await payload.count({ collection: 'media', overrideAccess: true })).totalDocs).toBe(1)
   })
@@ -358,7 +406,7 @@ describe.skipIf(!url)('the exam import (real Postgres)', () => {
   test('a broken folder is refused before anything is written', async () => {
     copy.change('tasks/beispiel-sprechen-3.json', (task) => task.points.splice(0))
     await expect(load()).rejects.toThrow('tasks/beispiel-sprechen-3.json')
-    for (const collection of ['exam-tasks', 'exam-forms', 'media'] as const) {
+    for (const collection of ['exam-tasks', 'exam-forms', 'exam-phrases', 'media'] as const) {
       expect((await payload.count({ collection, overrideAccess: true })).totalDocs).toBe(0)
     }
   })
@@ -386,14 +434,15 @@ describe.skipIf(!url)('the exam import (real Postgres)', () => {
 
     expect(counts(await load())).toEqual({
       'exam-forms': { ...none, created: 1 },
+      'exam-phrases': { ...none, created: 4 },
       'exam-tasks': { ...none, created: 8, untouched: 5 },
     })
   })
 
   describe('the seed', () => {
     test('loads the example, and leaves it alone the next time', async () => {
-      expect(await seedExamTasks(payload)).toMatchObject({ created: 14, skipped: false, untouched: 0 })
-      expect(await seedExamTasks(payload)).toMatchObject({ created: 0, skipped: false, untouched: 14 })
+      expect(await seedExamTasks(payload)).toMatchObject({ created: 18, skipped: false, untouched: 0 })
+      expect(await seedExamTasks(payload)).toMatchObject({ created: 0, skipped: false, untouched: 18 })
     })
 
     test('stays away during the first import of a real exam bundle, too', async () => {

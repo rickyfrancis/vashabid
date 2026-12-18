@@ -1,5 +1,5 @@
 import type { ImportedCollection } from '../worter-import/imported-collection'
-import type { ExamFormFile, StoredExamTask } from './schema'
+import type { ExamFormFile, ExamPhraseFile, StoredExamTask } from './schema'
 
 /**
  * How an exam task and an exam form are stored, and how they take part in
@@ -134,4 +134,20 @@ export const importedExamForms: ImportedCollection<ExamFormRow> = {
   }),
   title,
   updateData: formFields,
+}
+
+export interface ExamPhraseRow {
+  importKey: string
+  phrase: ExamPhraseFile
+}
+
+const phraseFields = ({ phrase: { english, example, german, purpose, register } }: ExamPhraseRow) => ({ english, example, german, purpose, register })
+
+/** An exam phrase (#147): its fields as the bundle has them, its key apart. */
+export const importedExamPhrases: ImportedCollection<ExamPhraseRow> = {
+  collection: 'exam-phrases',
+  createData: (row) => ({ ...phraseFields(row), ...created(row.importKey) }),
+  importedValues: (source) => pick(source, 'english', 'example', 'german', 'purpose', 'register'),
+  title: (doc) => String(doc.german ?? ''),
+  updateData: phraseFields,
 }

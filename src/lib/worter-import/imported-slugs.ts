@@ -5,7 +5,7 @@ import { bundleCollections, type BundleCollection, type BundleTarget } from './b
  * same re-import rules as Wörter's, but come from another folder, so they are
  * not part of a Wörter bundle.
  */
-export const examCollections = ['exam-tasks', 'exam-forms'] as const
+export const examCollections = ['exam-tasks', 'exam-forms', 'exam-phrases'] as const
 export type ExamCollection = (typeof examCollections)[number]
 
 /** Every collection an import writes by the re-import rules (ADR 0001). */

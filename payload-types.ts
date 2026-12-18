@@ -101,6 +101,7 @@ export interface Config {
     scenarios: Scenario;
     'exam-tasks': ExamTask;
     'exam-forms': ExamForm;
+    'exam-phrases': ExamPhrase;
     feedback: Feedback;
     'import-runs': ImportRun;
     'import-conflicts': ImportConflict;
@@ -150,6 +151,7 @@ export interface Config {
     scenarios: ScenariosSelect<false> | ScenariosSelect<true>;
     'exam-tasks': ExamTasksSelect<false> | ExamTasksSelect<true>;
     'exam-forms': ExamFormsSelect<false> | ExamFormsSelect<true>;
+    'exam-phrases': ExamPhrasesSelect<false> | ExamPhrasesSelect<true>;
     feedback: FeedbackSelect<false> | FeedbackSelect<true>;
     'import-runs': ImportRunsSelect<false> | ImportRunsSelect<true>;
     'import-conflicts': ImportConflictsSelect<false> | ImportConflictsSelect<true>;
@@ -3578,6 +3580,67 @@ export interface ExamForm {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Phrases for a purpose in a letter or a conversation, from the exam bundle. Learners learn them as phrase cards.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-phrases".
+ */
+export interface ExamPhrase {
+  id: number;
+  purpose:
+    | 'open-letter'
+    | 'close-letter'
+    | 'complain'
+    | 'apologise'
+    | 'ask-information'
+    | 'ask-back'
+    | 'appointment'
+    | 'suggest'
+    | 'agree'
+    | 'disagree'
+    | 'refuse'
+    | 'give-reason'
+    | 'describe-photo';
+  /**
+   * formal: for people one says Sie to; informal: du; both: either.
+   */
+  register: 'formal' | 'informal' | 'both';
+  german: string;
+  english: string;
+  /**
+   * One German sentence that uses the phrase.
+   */
+  example: string;
+  /**
+   * Archive instead of deleting: archived phrases no longer come up as phrase cards.
+   */
+  lifecycleStatus: 'active' | 'archived';
+  /**
+   * The phrase’s key in the exam bundle: how the exam import recognises it. Empty for phrases written here.
+   */
+  importKey?: string | null;
+  /**
+   * A hash of the values the last exam import wrote.
+   */
+  importFingerprint?: string | null;
+  importFingerprintFields?: string[];
+  /**
+   * Changed in Vashabid since the last exam import (or an unpublished draft is waiting). The next import leaves it as it is.
+   */
+  edited?: boolean | null;
+  /**
+   * A newer exam import brings other values for this edited document: see the conflict above the fields.
+   */
+  openImportConflict?: boolean | null;
+  /**
+   * Archived because the exam bundle no longer has it; restored if a later version brings it back.
+   */
+  archivedByImport?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
  * Learner-reported problems with published content. Submissions arrive as New; triage them and record what happened in the moderation notes.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3767,7 +3830,8 @@ export interface ImportRun {
       | 'phrases'
       | 'sources'
       | 'exam-tasks'
-      | 'exam-forms';
+      | 'exam-forms'
+      | 'exam-phrases';
     document: {
       relationTo:
         | 'gender-rules'
@@ -3785,7 +3849,8 @@ export interface ImportRun {
         | 'phrases'
         | 'sources'
         | 'exam-tasks'
-        | 'exam-forms';
+        | 'exam-forms'
+        | 'exam-phrases';
       value: number;
     };
     importKey: string;
@@ -3809,7 +3874,8 @@ export interface ImportRun {
       | 'phrases'
       | 'sources'
       | 'exam-tasks'
-      | 'exam-forms';
+      | 'exam-forms'
+      | 'exam-phrases';
     document: {
       relationTo:
         | 'gender-rules'
@@ -3827,7 +3893,8 @@ export interface ImportRun {
         | 'phrases'
         | 'sources'
         | 'exam-tasks'
-        | 'exam-forms';
+        | 'exam-forms'
+        | 'exam-phrases';
       value: number;
     };
     importKey: string;
@@ -3879,6 +3946,7 @@ export interface ImportConflict {
     | 'sources'
     | 'exam-tasks'
     | 'exam-forms'
+    | 'exam-phrases'
     | 'cefr-milestones';
   importKey: string;
   /**
@@ -3948,6 +4016,10 @@ export interface ImportConflict {
     | ({
         relationTo: 'exam-forms';
         value: number | ExamForm;
+      } | null)
+    | ({
+        relationTo: 'exam-phrases';
+        value: number | ExamPhrase;
       } | null);
   /**
    * The values the Wörter version brings, as the import would write them.
@@ -4232,6 +4304,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'exam-forms';
         value: number | ExamForm;
+      } | null)
+    | ({
+        relationTo: 'exam-phrases';
+        value: number | ExamPhrase;
       } | null)
     | ({
         relationTo: 'feedback';
@@ -5759,6 +5835,27 @@ export interface ExamFormsSelect<T extends boolean = true> {
   title?: T;
   number?: T;
   tasks?: T;
+  lifecycleStatus?: T;
+  importKey?: T;
+  importFingerprint?: T;
+  importFingerprintFields?: T;
+  edited?: T;
+  openImportConflict?: T;
+  archivedByImport?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-phrases_select".
+ */
+export interface ExamPhrasesSelect<T extends boolean = true> {
+  purpose?: T;
+  register?: T;
+  german?: T;
+  english?: T;
+  example?: T;
   lifecycleStatus?: T;
   importKey?: T;
   importFingerprint?: T;
