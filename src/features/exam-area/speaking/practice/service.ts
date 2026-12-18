@@ -144,8 +144,11 @@ export class SpeakingPracticeService {
   }
 
   /** Asks the speech service again for a transcript that failed. */
-  async transcribeAgain(id: unknown): Promise<void> {
-    if (isId(id) && (await this.answers.transcribeAgain(id))) this.transcribeSoon()
+  /** Puts a failed recording of the learner back to be written down. Answers whether it did. */
+  async transcribeAgain(id: unknown): Promise<boolean> {
+    if (!isId(id) || !(await this.answers.transcribeAgain(id))) return false
+    this.transcribeSoon()
+    return true
   }
 
   /**

@@ -119,9 +119,21 @@ test('at most 60 recordings an hour of an account, and 20 transcriptions asked f
   expect((await upload()).status).toBe(201)
 
   of(70)
+  service.transcribeAgain.mockResolvedValue(true)
   for (let asked = 0; asked < 20; asked += 1) expect((await ask({ account: 70, recording: 4, task: 9, what: 'transcribe-again' })).status).toBe(200)
   expect(await ask({ account: 70, recording: 4, task: 9, what: 'transcribe-again' })).toEqual({ body: { refused: 'too-many' }, cache: 'private, no-store', status: 429 })
   expect(service.transcribeAgain).toHaveBeenCalledTimes(20)
+})
+
+test('only a transcription that is put back counts against the hour (fix 2)', async () => {
+  getSession.mockResolvedValue({ profile: null, user: { ...user, id: 72 } })
+  const again = () => ask({ account: 72, recording: 4, task: 9, what: 'transcribe-again' })
+  // Not failed, or not the learner's: nothing is put back, nothing counted.
+  service.transcribeAgain.mockResolvedValue(false)
+  for (let asked = 0; asked < 25; asked += 1) expect((await again()).status).toBe(200)
+  service.transcribeAgain.mockResolvedValue(true)
+  for (let asked = 0; asked < 20; asked += 1) expect((await again()).status).toBe(200)
+  expect((await again()).status).toBe(429)
 })
 
 test('the sound only to its learner, also in parts', async () => {

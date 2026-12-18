@@ -43,8 +43,11 @@ const answers: Answers = {
   'hand-in': async (service, { answer, task }) => ({ ...(await service.handIn(answer)), view: await service.open(task) }),
   read: (service, { task }) => service.open(task),
   'transcribe-again': async (service, { recording, task }, user) => {
-    if (!transcriptionsAgain.consume(String(user.id)).allowed) return tooMany()
-    await service.transcribeAgain(recording)
+    const key = String(user.id)
+    const { allowed, place } = transcriptionsAgain.consume(key)
+    if (!allowed) return tooMany()
+    // Counted only when a failed recording was put back (fix 2).
+    if (!(await service.transcribeAgain(recording)) && place !== undefined) transcriptionsAgain.giveBack(key, place)
     return service.open(task)
   },
 }
