@@ -2,8 +2,8 @@ import { NextIntlClientProvider } from 'next-intl'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { act, fireEvent, render, screen } from '@/test/render'
-import bnMessages from '../../../../messages/bn.json'
-import enMessages from '../../../../messages/en.json'
+import bnMessages from '../../../messages/bn.json'
+import enMessages from '../../../messages/en.json'
 import { StopPageContent } from './stop-page-content'
 
 const { actions } = vi.hoisted(() => ({ actions: { stopWeeklyEmail: vi.fn() } }))

@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 
 import type { Locale } from '@/features/i18n/types'
-import { StopPageContent } from '@/features/exam-area/weekly/stop-page-content'
+import { StopPageContent } from '@/features/weekly-email/stop-page-content'
 
 type PageProps = {
   params: Promise<{ locale: Locale }>
