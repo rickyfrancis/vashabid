@@ -11,9 +11,10 @@ export type ExampleId = number | string
  * parts; with collocation cards on (#88), a word pair with one word gapped
  * (a **collocation card**); and, with form cards on, a verb's du and er/sie/es
  * form (a **form card**, #93) or, about no word, a grammar pattern such as the
- * dative of a feminine noun (a **pattern card**, #94).
+ * dative of a feminine noun (a **pattern card**, #94); and, about no word either (#147), an exam phrase (a **phrase
+ * card**) or one of the learner's own corrections (a **mistake card**).
  */
-export const reviewCardTypes = ['meaning', 'gender-and-plural', 'principal-parts', 'collocation', 'present-forms', 'pattern'] as const
+export const reviewCardTypes = ['meaning', 'gender-and-plural', 'principal-parts', 'collocation', 'present-forms', 'pattern', 'phrase', 'mistake'] as const
 export type ReviewCardType = (typeof reviewCardTypes)[number]
 
 /**
