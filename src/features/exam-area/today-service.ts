@@ -28,8 +28,11 @@ export interface TodayView {
   nextCards: 'now' | null | string
   profile: ExamProfileInput
   shortDay: boolean
-  /** Whether the weekly email (#161) is on; null where the site sends no email. */
-  weeklyEmail: boolean | null
+  /**
+   * The weekly email (#161): whether it is on, and whether the address it would go to is confirmed (without, it cannot be
+   * switched on); null where the site sends no email.
+   */
+  weeklyEmail: null | { confirmed: boolean; on: boolean }
 }
 
 /**
@@ -60,6 +63,10 @@ const nothingYet: DayBasis = { cards: 0, grammar: null, hoeren: null, lesen: nul
 
 const MINUTE = 60_000
 
+/** The minutes practised, for the weekly email (#161): those of the entries ticked off. */
+const minutesTicked = (entries: readonly PlanEntry[], ticked: readonly PlanKind[]) =>
+  entries.filter(({ kind }) => ticked.includes(kind)).reduce((sum, { minutes }) => sum + minutes, 0)
+
 /** The page names a time by its minute: the one at which the cards are certainly there. */
 const nextMinute = (at: 'now' | Date | null) => (at instanceof Date ? new Date(Math.ceil(at.getTime() / MINUTE) * MINUTE).toISOString() : at)
 
@@ -68,8 +75,8 @@ export class TodayService {
   constructor(
     private readonly profiles: PayloadExamProfiles,
     private readonly source: DaySource,
-    /** Whether the site sends email: without, there is no weekly email to switch on. */
-    private readonly sendsEmail = false,
+    /** Null where the site sends no email: then there is no weekly email to switch on. */
+    private readonly email: null | { confirmed: boolean } = null,
   ) {}
 
   async today(now: Date): Promise<TodayView> {
@@ -80,8 +87,7 @@ export class TodayService {
     const entries = planDay({ basis, day, held, minutes: usual, shortDay, shown })
     const nowShown = shownKinds(day, basis, shown, entries)
     if (!isDeepStrictEqual(nowShown, shown)) await this.profiles.keepShown(day, nowShown)
-    // The minutes practised, for the weekly email (#161): those of what is ticked off.
-    const practised = entries.filter(({ kind }) => ticked.includes(kind)).reduce((sum, { minutes }) => sum + minutes, 0)
+    const practised = minutesTicked(entries, ticked)
     if ((kept[day] ?? 0) !== practised) await this.profiles.keepPractised(day, practised)
     return {
       basis,
@@ -94,7 +100,7 @@ export class TodayService {
       nextCards: basis.cards > 0 ? nextMinute(await this.source.nextCards(now, day)) : null,
       profile,
       shortDay,
-      weeklyEmail: this.sendsEmail ? weeklyEmail : null,
+      weeklyEmail: this.email && { confirmed: this.email.confirmed, on: this.email.confirmed && weeklyEmail },
     }
   }
 
@@ -141,16 +147,25 @@ export class TodayService {
 
   /** Ticks an entry of that day off, or back. Of a day that is over nothing is kept any more. */
   async tick(day: unknown, kind: unknown, ticked: boolean): Promise<void> {
-    if (isDay(day) && planKinds.includes(kind as PlanKind)) await this.profiles.tick(day, kind as PlanKind, ticked)
+    if (!isDay(day) || !planKinds.includes(kind as PlanKind)) return
+    await this.profiles.tick(day, kind as PlanKind, ticked)
+    // The minutes practised are kept at once for the day ticked, whatever day the page shows next (#161).
+    const stored = await this.profiles.find()
+    if (stored?.planned?.day !== day) return
+    const { basis, held, shortDay, shown, ticked: done } = stored.planned
+    const entries = planDay({ basis, day, held, minutes: stored.minutesPerDay ?? DEFAULT_MINUTES_PER_DAY, shortDay, shown })
+    await this.profiles.keepPractised(day, minutesTicked(entries, done))
   }
 
-  setWeeklyEmail(on: boolean, now: Date): Promise<void> {
-    return this.profiles.setWeeklyEmail(on, now)
+  /** Only to a confirmed address: without one, it stays off (#161). */
+  async setWeeklyEmail(on: boolean, now: Date): Promise<void> {
+    if (on && !this.email?.confirmed) return
+    await this.profiles.setWeeklyEmail(on, now)
   }
 
-  /** Skips today's suggested mock exam (#161); it comes again on its rhythm. */
-  async skipMock(day: unknown): Promise<void> {
-    if (isDay(day)) await this.profiles.skipMock(day)
+  /** Skips the mock exam suggested today (#161), the day as the server knows it; it comes again on its rhythm. */
+  async skipMock(now: Date): Promise<void> {
+    await this.profiles.skipMock(siteDay(now))
   }
 
   async setShortDay(day: unknown, shortDay: boolean): Promise<void> {

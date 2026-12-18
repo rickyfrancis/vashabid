@@ -8,7 +8,7 @@ import { Link } from '@/features/i18n/navigation'
 import { skipMockExam } from './today-actions'
 
 /** A mock exam suggested on its rhythm (#161): apart from the plan's minutes, and the learner may skip it. */
-export function MockSuggestion({ day }: { day: string }) {
+export function MockSuggestion() {
   const t = useTranslations('ExamArea.today.mock')
   const [isSkipping, startSkipping] = useTransition()
   return (
@@ -19,7 +19,7 @@ export function MockSuggestion({ day }: { day: string }) {
         <Link className={buttonStyles({})} href="/exam/mock">
           {t('take')}
         </Link>
-        <Button disabled={isSkipping} onClick={() => startSkipping(() => skipMockExam(day))} type="button" variant="ghost">
+        <Button disabled={isSkipping} onClick={() => startSkipping(() => skipMockExam())} type="button" variant="ghost">
           {t('skip')}
         </Button>
       </div>

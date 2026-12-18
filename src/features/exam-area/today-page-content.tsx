@@ -11,7 +11,7 @@ export function TodayPageContent({ today }: { today: TodayView }) {
   const t = useTranslations('ExamArea.today')
   return (
     <ExamPageFrame intro={<DaysLeft today={today} />} title={t('title')}>
-      {today.mock ? <MockSuggestion day={today.day} /> : null}
+      {today.mock ? <MockSuggestion /> : null}
       <TodayPlan today={today} />
       <ExamProfileForm profile={today.profile} weeklyEmail={today.weeklyEmail} />
       <p>

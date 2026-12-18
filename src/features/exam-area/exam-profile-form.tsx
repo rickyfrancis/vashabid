@@ -13,8 +13,8 @@ import { WeeklyEmailSetting } from './weekly/weekly-email-setting'
 /** Exam date, minutes a day and where to start. Open while there is no date, and after saving to say what came of it. */
 export function ExamProfileForm({ profile, weeklyEmail = null }: {
   profile: ExamProfileInput
-  /** Whether the weekly email (#161) is on; null where the site sends no email. */
-  weeklyEmail?: boolean | null
+  /** The weekly email (#161); null where the site sends no email. */
+  weeklyEmail?: null | { confirmed: boolean; on: boolean }
 }) {
   const t = useTranslations('ExamArea.today')
   const [state, save, saving] = useActionState<ExamProfileFormState, FormData>(saveExamProfile, { status: 'idle' })
@@ -47,7 +47,7 @@ export function ExamProfileForm({ profile, weeklyEmail = null }: {
           <p className="text-sm font-semibold text-success" role="status">{state.status === 'saved' && !saving ? t('saved') : ''}</p>
         </div>
       </form>
-      {weeklyEmail === null ? null : <WeeklyEmailSetting on={weeklyEmail} />}
+      {weeklyEmail === null ? null : <WeeklyEmailSetting {...weeklyEmail} />}
     </details>
   )
 }

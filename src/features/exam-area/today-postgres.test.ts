@@ -115,13 +115,13 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
     there.lastMock = '2026-05-30'
     expect((await service.today(monday)).mock).toBe(false)
     there.lastMock = null
-    await service.skipMock('2026-06-01')
+    await service.skipMock(monday)
     expect((await service.today(monday)).mock).toBe(false)
     expect((await service.today(new Date('2026-06-08T10:00:00Z'))).mock).toBe(true)
     expect((await serviceOf(other).today(monday)).mock).toBe(false)
     // A skip long ago no longer counts.
     await serviceOf(other).saveProfile({ examDate: '2026-06-29', focus: true, minutesPerDay: null })
-    await serviceOf(other).skipMock('2026-05-01')
+    await serviceOf(other).skipMock(new Date('2026-05-01T10:00:00Z'))
     expect((await serviceOf(other).today(monday)).mock).toBe(true)
   })
 
@@ -150,13 +150,32 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
   test('the weekly email: off by default, switched on and off; not there without email (#161)', async () => {
     const { TodayService } = await import('./today-service')
     const { PayloadExamProfiles } = await import('./profile-repository')
-    const withEmail = new TodayService(new PayloadExamProfiles({ id: learner.id }, async () => payload), source, true)
-    expect((await withEmail.today(monday)).weeklyEmail).toBe(false)
+    const withEmail = new TodayService(new PayloadExamProfiles({ id: learner.id }, async () => payload), source, { confirmed: true })
+    expect((await withEmail.today(monday)).weeklyEmail).toEqual({ confirmed: true, on: false })
     await withEmail.setWeeklyEmail(true, monday)
-    expect((await withEmail.today(monday)).weeklyEmail).toBe(true)
+    expect((await withEmail.today(monday)).weeklyEmail).toEqual({ confirmed: true, on: true })
     expect((await serviceOf(learner).today(monday)).weeklyEmail).toBeNull()
     await withEmail.setWeeklyEmail(false, monday)
-    expect((await withEmail.today(monday)).weeklyEmail).toBe(false)
+    expect((await withEmail.today(monday)).weeklyEmail).toEqual({ confirmed: true, on: false })
+  })
+
+  test('without a confirmed address the weekly email cannot be switched on (#161)', async () => {
+    const { TodayService } = await import('./today-service')
+    const { PayloadExamProfiles } = await import('./profile-repository')
+    const unconfirmed = new TodayService(new PayloadExamProfiles({ id: learner.id }, async () => payload), source, { confirmed: false })
+    await unconfirmed.setWeeklyEmail(true, monday)
+    expect((await unconfirmed.today(monday)).weeklyEmail).toEqual({ confirmed: false, on: false })
+  })
+
+  test('a tick just before midnight counts on its day, when the page next shows the new day (#161)', async () => {
+    const service = serviceOf(learner)
+    const lateMonday = new Date('2026-06-01T21:59:00Z')
+    const { entries } = await service.today(lateMonday)
+    await service.tick('2026-06-01', entries[0].kind, true)
+    const { PayloadExamProfiles } = await import('./profile-repository')
+    expect(await new PayloadExamProfiles({ id: learner.id }, async () => payload).practised()).toEqual({ '2026-06-01': entries[0].minutes })
+    await service.today(new Date('2026-06-01T22:00:01Z'))
+    expect(await new PayloadExamProfiles({ id: learner.id }, async () => payload).practised()).toEqual({ '2026-06-01': entries[0].minutes })
   })
 
   test('a letter keeps its place for the day, and comes to a day that began before there were any (#140)', async () => {

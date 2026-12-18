@@ -1598,10 +1598,11 @@
       "dayLink": "Exam day: what to bring and what happens",
       "weeklyEmail": {
         "label": "Weekly email: a summary of your week",
-        "hint": "Once a week to your confirmed email address: minutes practised, what you did, how ready you are per area and the next mock exam. Never your answers or letters.",
+        "hint": "Once a week, from the next week on, to your confirmed email address: minutes practised, what you did, how ready you are per area and the next mock exam. Never your answers or letters.",
         "on": "The weekly email is on.",
         "off": "The weekly email is off.",
-        "failed": "That could not be saved. Please try again."
+        "failed": "That could not be saved. Please try again.",
+        "confirmFirst": "The weekly email goes only to a confirmed email address. Confirm yours with the link we sent you; the note at the top of the page sends a new one."
       }
     },
     "practise": {

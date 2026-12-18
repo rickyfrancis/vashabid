@@ -37,10 +37,10 @@ export async function setShortDay(day: string, shortDay: boolean): Promise<void>
   showAgain()
 }
 
-/** Skips the mock exam suggested on the day the page shows (#161). */
-export async function skipMockExam(day: string): Promise<void> {
+/** Skips the mock exam suggested today (#161): the server knows which day that is. */
+export async function skipMockExam(): Promise<void> {
   const session = await requireFeature('exam')
-  await todayServiceFor(session).skipMock(day)
+  await todayServiceFor(session).skipMock(new Date())
   showAgain()
 }
 

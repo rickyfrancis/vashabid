@@ -115,4 +115,4 @@ export const sourceFor = (session: Session): DaySource => ({
 })
 
 export const todayServiceFor = (session: Session): TodayService =>
-  new TodayService(new PayloadExamProfiles(session.user), sourceFor(session), parseEmailSettings(process.env) !== null)
+  new TodayService(new PayloadExamProfiles(session.user), sourceFor(session), parseEmailSettings(process.env) && { confirmed: session.user.addressConfirmed === true })

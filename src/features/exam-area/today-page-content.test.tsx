@@ -189,7 +189,8 @@ describe('a suggested mock exam (#161)', () => {
     const suggestion = screen.getByRole('region', { name: 'A mock exam this week' })
     expect(within(suggestion).getByRole('link', { name: 'Take a mock exam' })).toHaveAttribute('href', '/exam/mock')
     await act(async () => void fireEvent.click(within(suggestion).getByRole('button', { name: 'Skip this time' })))
-    expect(actions.skipMockExam).toHaveBeenCalledWith('2026-06-01')
+    // The server takes the day: a page left open since yesterday skips nothing of the wrong day.
+    expect(actions.skipMockExam).toHaveBeenCalledWith()
   })
 
   test('is not there without a suggestion', () => {
@@ -206,7 +207,7 @@ describe('a suggested mock exam (#161)', () => {
 describe('the weekly email in the exam settings (#161)', () => {
   test('off by default; switched on and off, each change kept and said', async () => {
     actions.setWeeklyEmail.mockReset().mockResolvedValue(undefined)
-    show({ weeklyEmail: false })
+    show({ weeklyEmail: { confirmed: true, on: false } })
     const box = screen.getByRole('checkbox', { name: 'Weekly email: a summary of your week' })
     expect(box).not.toBeChecked()
     await act(async () => void fireEvent.click(box))
@@ -224,7 +225,15 @@ describe('the weekly email in the exam settings (#161)', () => {
   })
 
   test('in Bangla', () => {
-    show({ weeklyEmail: true }, 'bn')
+    show({ weeklyEmail: { confirmed: true, on: true } }, 'bn')
     expect(screen.getByRole('checkbox', { name: 'সাপ্তাহিক ইমেইল: আপনার সপ্তাহের সারসংক্ষেপ' })).toBeChecked()
+  })
+
+  test('without a confirmed address it cannot be switched on, and says why and how', () => {
+    show({ weeklyEmail: { confirmed: false, on: false } })
+    const box = screen.getByRole('checkbox', { name: 'Weekly email: a summary of your week' })
+    expect(box).toBeDisabled()
+    expect(box).not.toBeChecked()
+    expect(screen.getByText(/goes only to a confirmed email address\. Confirm yours with the link we sent you/)).toBeInTheDocument()
   })
 })
