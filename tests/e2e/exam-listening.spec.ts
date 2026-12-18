@@ -200,7 +200,7 @@ test('a checked task of Hören 1 gives its sentences for dictation, each with it
   await first.getByRole('textbox', { name: 'What you hear' }).fill(sentence.toLowerCase())
   await first.getByRole('button', { name: 'Check' }).click()
   await expect(first.getByText('Right', { exact: true })).toBeVisible()
-  await expect(first.getByText(sentence)).toBeVisible()
+  await expect(first.getByText(sentence, { exact: true })).toBeVisible()
   await expect(first.getByRole('list', { name: 'Word by word' }).getByText(/capital or small letter/).first()).toBeVisible()
   await fitsTheScreen(page)
   await page.screenshot({ fullPage: true, path: 'test-results/dictation.png' })

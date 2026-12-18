@@ -41,14 +41,14 @@ export function PracticePlayer({ seconds, url }: { seconds: number; url: string 
   return (
     <div className="space-y-2">
       <audio onEnded={() => setIsPlaying(false)} onPause={() => setIsPlaying(false)} onPlay={() => setIsPlaying(true)} preload="auto" ref={audio} src={recording.src} />
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         {isPlaying ? (
-          <Button onClick={() => audio.current?.pause()} size="lg">
+          <Button className="col-span-2" onClick={() => audio.current?.pause()} size="lg">
             <Pause aria-hidden="true" size={18} />
             {t('pause')}
           </Button>
         ) : (
-          <Button onClick={play} size="lg">
+          <Button className="col-span-2" onClick={play} size="lg">
             <Play aria-hidden="true" size={18} />
             {t('play')}
           </Button>
@@ -57,7 +57,7 @@ export function PracticePlayer({ seconds, url }: { seconds: number; url: string 
           onClick={() => {
             if (audio.current) audio.current.currentTime = Math.max(0, audio.current.currentTime - BACK_SECONDS)
           }}
-          size="lg"
+          size="md"
           variant="secondary"
         >
           <Rewind aria-hidden="true" size={18} />
@@ -69,17 +69,17 @@ export function PracticePlayer({ seconds, url }: { seconds: number; url: string 
             audio.current.currentTime = 0
             play()
           }}
-          size="lg"
+          size="md"
           variant="secondary"
         >
           <RotateCcw aria-hidden="true" size={18} />
           {t('again')}
         </Button>
-        <Button aria-pressed={isSlower} onClick={() => setIsSlower(!isSlower)} size="lg" variant={isSlower ? 'primary' : 'secondary'}>
+        <Button aria-pressed={isSlower} onClick={() => setIsSlower(!isSlower)} size="md" variant={isSlower ? 'primary' : 'secondary'}>
           <Snail aria-hidden="true" size={18} />
           {t('slower')}
         </Button>
-        <Button onClick={() => setSaid(t('position', { at: positionOf(audio.current?.currentTime ?? 0), length: clockOf(seconds * 1000) }))} size="lg" variant="ghost">
+        <Button onClick={() => setSaid(t('position', { at: positionOf(audio.current?.currentTime ?? 0), length: clockOf(seconds * 1000) }))} size="md" variant="secondary">
           <Clock aria-hidden="true" size={18} />
           {t('howFar')}
         </Button>
