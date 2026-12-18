@@ -842,7 +842,8 @@
     "filledIn": "Batch {batch} is filled in. It applies once you save.",
     "error": "The question could not be loaded. Please try again.",
     "retry": "Try again",
-    "invalid": "The word list has changed since you started. Please take the test again."
+    "invalid": "The word list has changed since you started. Please take the test again.",
+    "signedOut": "You are not signed in any more. Your answers so far stay here. Sign in again in another tab, then try again here."
   },
   "Vocabulary": {
     "add": "Add to my vocabulary",
@@ -976,7 +977,8 @@
     "move": "Move to <de>{successor}</de>",
     "removed": "<de>{headword}</de> was removed from your vocabulary.",
     "moved": "Your cards for <de>{headword}</de> now review <de>{successor}</de>.",
-    "saveError": "This change could not be saved. Please try again."
+    "saveError": "This change could not be saved. Please try again.",
+    "signedOut": "You are not signed in any more, so this change was not saved. Sign in again in another tab, then try again here."
   },
   "Reading": {
     "eyebrow": "Read and listen",
@@ -1438,6 +1440,7 @@
     "continue": "Shadow more sentences",
     "loadingMore": "Loading more sentences…",
     "moreFailed": "More sentences could not be loaded. Try again.",
+    "moreSignedOut": "You are not signed in any more. Sign in again in another tab, then load more sentences here.",
     "noMore": "There are no more recorded sentences for you right now.",
     "progressLink": "See your progress",
     "emptyTitle": "No recorded sentences yet",

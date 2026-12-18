@@ -6,6 +6,9 @@ import { useActionState, useId } from 'react'
 import { useFormStatus } from 'react-dom'
 
 import { Button, Input, Select, Textarea } from '@/components/ui'
+import { FormAlert } from '@/features/auth/auth-form-parts'
+import { SignInInNewTab } from '@/features/auth/sign-in-in-new-tab'
+import { isSessionEnded } from '@/lib/private-installation/session-ended'
 import { submitFeedback } from './actions'
 import { HONEYPOT_FIELD, feedbackTypes } from './constants'
 import type { FeedbackContentType } from './constants'
@@ -16,6 +19,20 @@ import type {
 } from './types'
 
 const initialState: FeedbackFormState = { status: 'idle' }
+
+/**
+ * Sends the report. A session that has ended is said here, with what was typed kept, rather than left to a boundary that
+ * would take the form, and on most pages the page, with it.
+ */
+async function send(previous: FeedbackFormState, formData: FormData): Promise<FeedbackFormState> {
+  try {
+    return await submitFeedback(previous, formData)
+  } catch (error) {
+    if (!isSessionEnded(error)) throw error
+    const field = (name: string) => String(formData.get(name) ?? '')
+    return { status: 'session-ended', values: { email: field('email'), feedbackType: field('feedbackType'), message: field('message') } }
+  }
+}
 
 function SubmitButton() {
   const t = useTranslations('Feedback')
@@ -37,15 +54,12 @@ function SubmitButton() {
  * Renders under each detail page so a learner can report a problem with the
  * entry they are reading.
  *
- * It is built for progressive enhancement: a native `<details>` opens the panel,
- * the fields are uncontrolled, and the action is a real form POST that React
- * marks up with the hidden fields a scripting-free submit needs. A POST made with
- * no JavaScript at all does reach the action and store the report.
- *
- * That said, no public page in this app currently *renders* without JavaScript —
- * streaming plus a `loading.tsx` fallback means an unscripted browser is left
- * looking at the skeleton, on every route, not just this one. So the enhancement
- * is real but not yet reachable; see the Phase 15 log.
+ * A native `<details>` opens the panel and the fields are uncontrolled. The
+ * action is wrapped on the client, to keep what was typed when the session has
+ * ended, so a POST without JavaScript no longer reaches it. No public page in
+ * this app *renders* without JavaScript anyway — streaming plus a `loading.tsx`
+ * fallback leaves an unscripted browser looking at the skeleton, on every route;
+ * see the Phase 15 log.
  */
 export function FeedbackForm({
   contentType,
@@ -56,7 +70,8 @@ export function FeedbackForm({
 }) {
   const locale = useLocale()
   const t = useTranslations('Feedback')
-  const [state, formAction] = useActionState(submitFeedback, initialState)
+  const tErrors = useTranslations('Errors')
+  const [state, formAction] = useActionState(send, initialState)
   const baseId = useId()
 
   const ids = {
@@ -132,6 +147,13 @@ export function FeedbackForm({
                 type="text"
               />
             </div>
+
+            {state.status === 'session-ended' ? (
+              <div className="space-y-2">
+                <FormAlert testId="session-ended-here">{tErrors('sessionEndedHere')}</FormAlert>
+                <SignInInNewTab />
+              </div>
+            ) : null}
 
             {state.status === 'rate-limited' || state.status === 'unknown-target' ? (
               <div

@@ -1,5 +1,6 @@
 'use client'
 
+import { usePathname } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { Component, type ReactNode } from 'react'
 
@@ -18,14 +19,28 @@ interface Props {
 
 /**
  * Offers signing in when an action in it was refused because the session has ended (#130), and has not dealt with that
- * itself. Every other error goes on to the next boundary.
+ * itself. Every other error goes on to the next boundary. Another page, also one reached with Back, is shown again.
  */
-export class SessionEndBoundary extends Component<Props, { ended: boolean }> {
-  state = { ended: false }
+export function SessionEndBoundary(props: Props) {
+  return <Boundary {...props} path={usePathname()} />
+}
+
+interface State {
+  ended: boolean
+  /** The page it ended on. */
+  path: string
+}
+
+class Boundary extends Component<Props & { path: string }, State> {
+  state = { ended: false, path: this.props.path }
 
   static getDerivedStateFromError(error: unknown) {
     if (!isSessionEnded(error)) throw error
     return { ended: true }
+  }
+
+  static getDerivedStateFromProps({ path }: { path: string }, state: State): null | Partial<State> {
+    return path === state.path ? null : { ended: false, path }
   }
 
   render() {

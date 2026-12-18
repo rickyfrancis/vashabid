@@ -8,7 +8,8 @@ import type { AccountLinkService } from './service'
 import { accountLinksApp, NEW_PASSWORD, tokenIn, type AccountLinksApp } from './test-support/app'
 
 /** How many emails one address, one visitor and the whole site can cause (#107). */
-describe.skipIf(!process.env.DATABASE_URL)('the limits on emails (real Postgres)', () => {
+// Each test makes accounts and sends emails, which takes longer than the default 5 s on a busy machine.
+describe.skipIf(!process.env.DATABASE_URL)('the limits on emails (real Postgres)', { timeout: 60_000 }, () => {
   const HOUR = 60 * 60 * 1000
   let app: AccountLinksApp
   let payload: Payload

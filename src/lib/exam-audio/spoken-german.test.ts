@@ -29,6 +29,8 @@ describe('German as it is said, before speech', () => {
     ['vom 21.12.2026 an', 'vom einundzwanzigsten Zwölften zweitausendsechsundzwanzig an'],
     ['am 1. Mai', 'am ersten Mai'],
     ['am 3.Mai', 'am dritten Mai'],
+    ['vom 2. bis 5. Mai', 'vom zweiten bis fünften Mai'],
+    ['vom 2. bis zum 5. Juni', 'vom zweiten bis zum fünften Juni'],
   ])('reads the date in %s', (written, said) => {
     expect(spokenGerman(written)).toBe(said)
   })
@@ -40,6 +42,8 @@ describe('German as it is said, before speech', () => {
     ['20 % billiger', 'zwanzig Prozent billiger'],
     ['Telefon 0176 305', 'Telefon null eins sieben sechs dreihundertfünf'],
     ['Gleis 2b', 'Gleis zwei b'],
+    ['Raum B27', 'Raum B siebenundzwanzig'],
+    ['Bus M41 bis Haltestelle', 'Bus M einundvierzig bis Haltestelle'],
   ])('reads the number in %s', (written, said) => {
     expect(spokenGerman(written)).toBe(said)
   })
@@ -52,6 +56,23 @@ describe('German as it is said, before speech', () => {
     ['Kapitel 4. Dann', 'Kapitel vier. Dann'],
   ])('reads an ordinal before a noun, after an article or preposition, in %s', (written, said) => {
     expect(spokenGerman(written)).toBe(said)
+  })
+
+  it.each([
+    ['vom 2. bis 5. Mai', 'vom zweiten bis fünften Mai'],
+    ['der 2. bis 5. Mai', 'der zweite bis fünfte Mai'],
+    ['vom 2. bis zum 5. Juni', 'vom zweiten bis zum fünften Juni'],
+    ['Die Kurse gehen vom 2. bis 5.', 'Die Kurse gehen vom zweiten bis fünften.'],
+    ['im 3. bis 4. Stock', 'im dritten bis vierten Stock'],
+  ])('reads both numbers of "N. bis M." as ordinals, with the ending of the first, in %s', (written, said) => {
+    expect(spokenGerman(written)).toBe(said)
+    // Also where speech-to-text wrote it: such a pair ends no sentence.
+    expect(spokenGerman(written, { ordinals: false })).toBe(said)
+  })
+
+  it('leaves a number before a small "bis" in a learner\'s text as it was: they may begin "Bis bald" in small letters', () => {
+    expect(spokenGerman('Mein Zimmer ist Nummer 12. bis bald!', { anyCase: true })).toBe('Mein Zimmer ist Nummer zwölf. bis bald!')
+    expect(spokenGerman('Nummer 12. bis 14. kommen', { anyCase: true })).toBe('Nummer zwölf. bis vierzehn. kommen')
   })
 
   it('reads uhr, euro and months in small letters as such only when asked, for a learner\'s text, keeping their case', () => {

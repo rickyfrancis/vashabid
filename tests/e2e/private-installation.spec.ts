@@ -347,7 +347,7 @@ test.describe('signing in', () => {
     }
   })
 
-  test('is asked for when the session ends between two steps within the site', async ({ page }) => {
+  test('is asked for where the session ended between two steps within the site, with what was typed kept', async ({ context, page }) => {
     const { admin, email, id } = await member('interrupted')
     await page.goto(at('/en/login'))
     await signIn(page, { email, password: PASSWORD })
@@ -359,10 +359,12 @@ test.describe('signing in', () => {
     await api('PATCH', `users/${id}`, { accountStatus: 'suspended' }, admin)
     await page.getByTestId('feedback-submit').click()
 
-    await expect(page.getByRole('heading', { name: 'Your session has ended' })).toBeVisible()
-    await page.getByRole('link', { name: 'Sign in' }).click()
-    await expect(page).toHaveURL(at(signInFor(WORD)))
-    await expect(page.getByTestId('login-form')).toBeVisible()
+    // The report form says so itself (#162): the page and what was typed stay.
+    await expect(page.getByTestId('session-ended-here')).toContainText('Your session has ended, so this was not saved.')
+    await expect(page.getByRole('textbox', { name: 'What went wrong?' })).toHaveValue('The CEFR level looks too low for this entry.')
+    await expect(page).toHaveURL(at(WORD))
+    const [other] = await Promise.all([context.waitForEvent('page'), page.getByTestId('feedback-form').getByRole('link', { name: /Sign in/ }).click()])
+    await expect(other.getByTestId('login-form')).toBeVisible()
   })
 
   test('that ends is said by a button of the header too', async ({ page }) => {
@@ -526,7 +528,7 @@ test.describe('an invitation', () => {
   })
 })
 
-test('an invited person with the exam feature comes from the link to the exam area, and back to it (#136)', async ({ page }) => {
+test('an invited person with the exam feature comes from the link to the exam area, with the exam as their goal, and back to it (#136)', async ({ page }) => {
   const email = uniqueEmail('invited-exam')
   const made = await api(
     'POST',
@@ -541,6 +543,8 @@ test('an invited person with the exam feature comes from the link to the exam ar
   await page.getByTestId('invitation-done').click()
   await signIn(page, { email, password: PASSWORD })
   await expect(page).toHaveURL(at('/en/onboarding'))
+  // They were invited for the exam, so that is their goal unless they choose another.
+  await expect(page.getByRole('combobox', { name: 'Why are you learning German?' })).toHaveValue('exam')
   await page.getByTestId('onboarding-submit').click()
   await expect(page).toHaveURL(at('/en/exam'))
   await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()

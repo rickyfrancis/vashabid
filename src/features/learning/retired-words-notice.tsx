@@ -5,6 +5,8 @@ import { useTranslations } from 'next-intl'
 import { useId, useState } from 'react'
 
 import { Button, Card } from '@/components/ui'
+import { SignInInNewTab } from '@/features/auth/sign-in-in-new-tab'
+import { isSessionEnded } from '@/lib/private-installation/session-ended'
 import { moveRetiredWord, removeRetiredWord } from './retired-words-actions'
 import type { RetiredWordView } from './retired-words-service'
 
@@ -12,6 +14,7 @@ type Outcome =
   | { headword: string; kind: 'moved'; successor: string }
   | { headword: string; kind: 'removed' }
   | { kind: 'error' }
+  | { kind: 'signed-out' }
 
 const german = (chunks: React.ReactNode) => <span lang="de">{chunks}</span>
 
@@ -36,7 +39,11 @@ export function RetiredWordsNotice({ words }: { words: RetiredWordView[] }) {
     setOutcome(null)
     try {
       const result = await (kind === 'move' ? moveRetiredWord : removeRetiredWord)({ wordId: word.wordId })
-      if (result.status === 'error' || result.status === 'visitor' || result.status === 'no-successor') {
+      if (result.status === 'visitor') {
+        setOutcome({ kind: 'signed-out' })
+        return
+      }
+      if (result.status === 'error' || result.status === 'no-successor') {
         throw new Error(result.status)
       }
       setDone((current) => new Set(current).add(String(word.wordId)))
@@ -45,8 +52,8 @@ export function RetiredWordsNotice({ words }: { words: RetiredWordView[] }) {
           ? { headword: word.headword, kind: 'moved', successor: word.successor.headword }
           : { headword: word.headword, kind: 'removed' },
       )
-    } catch {
-      setOutcome({ kind: 'error' })
+    } catch (error) {
+      setOutcome({ kind: isSessionEnded(error) ? 'signed-out' : 'error' })
     } finally {
       setPending(null)
     }
@@ -87,6 +94,13 @@ export function RetiredWordsNotice({ words }: { words: RetiredWordView[] }) {
         <p className="mt-4 text-sm font-semibold text-error" role="alert">
           {t('saveError')}
         </p>
+      ) : outcome?.kind === 'signed-out' ? (
+        <div className="mt-4 space-y-2">
+          <p className="text-sm font-semibold text-error" role="alert">
+            {t('signedOut')}
+          </p>
+          <SignInInNewTab />
+        </div>
       ) : outcome ? (
         <p className="mt-4 text-sm font-semibold text-foreground" role="status">
           {outcome.kind === 'moved'

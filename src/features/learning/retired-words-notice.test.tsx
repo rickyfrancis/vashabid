@@ -87,6 +87,20 @@ describe('RetiredWordsNotice', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(1)
   })
 
+  test.each([
+    ['has ended on the server', () => Promise.reject(new Error('session-ended'))],
+    ['is a visitor\'s', () => Promise.resolve({ status: 'visitor' })],
+  ])('a save refused because the session %s says so and offers signing in in a new tab', async (_, answer) => {
+    removeRetiredWord.mockImplementation(answer)
+    renderIn('en', [ohWeh])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('You are not signed in any more, so this change was not saved.')
+    expect(screen.getByRole('link', { name: /^Sign in/ })).toHaveAttribute('target', '_blank')
+    expect(screen.getAllByRole('listitem')).toHaveLength(1)
+  })
+
   test('speaks Bangla', () => {
     renderIn('bn', [erfahren])
 

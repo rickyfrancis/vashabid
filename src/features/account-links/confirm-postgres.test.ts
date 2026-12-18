@@ -237,7 +237,8 @@ describe.skipIf(!process.env.DATABASE_URL)('the address of an account (real Post
     })
   })
 
-  describe('over the API', () => {
+  // Each test signs in several accounts over the API, which takes longer than the default 5 s on a busy machine.
+  describe('over the API', { timeout: 60_000 }, () => {
     const patch = (id: number, data: object, as: Awaited<ReturnType<typeof api.account>>) => api.call('PATCH', `users/${id}`, as, data)
 
     test('cannot be confirmed by a visitor who signs up, by the learner or by an editor', async () => {

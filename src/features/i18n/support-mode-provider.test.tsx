@@ -1,5 +1,7 @@
 import { NextIntlClientProvider } from 'next-intl'
-import { describe, expect, test } from 'vitest'
+import { setTimeout as wait } from 'node:timers/promises'
+
+import { describe, expect, test, vi } from 'vitest'
 import enMessages from '../../../messages/en.json'
 import { fireEvent, render, screen } from '@/test/render'
 import { SUPPORT_MODE_COOKIE } from './support-mode'
@@ -31,6 +33,29 @@ describe('SupportModeProvider', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Set both' }))
     expect(screen.getByText('both')).toBeInTheDocument()
     expect(document.cookie).toContain(`${SUPPORT_MODE_COOKIE}=both`)
+  })
+
+  test('keeps the new mode on the page when saving it to the account fails, with no error left unhandled', async () => {
+    const unhandled = vi.fn()
+    process.on('unhandledRejection', unhandled)
+    // Not a mock: a mock handles the promises it returns, to record how they settled.
+    const persisted: string[] = []
+    const persist = (mode: string) => (persisted.push(mode), Promise.reject(new Error('session-ended')))
+    try {
+      render(
+        <SupportModeProvider initialMode="bn" persist={persist}>
+          <SupportModeValue />
+        </SupportModeProvider>,
+      )
+      fireEvent.click(screen.getByRole('button', { name: 'Set both' }))
+      await wait(10)
+
+      expect(persisted).toEqual(['both'])
+      expect(screen.getByText('both')).toBeInTheDocument()
+      expect(unhandled).not.toHaveBeenCalled()
+    } finally {
+      process.off('unhandledRejection', unhandled)
+    }
   })
 
   test('renders an accessible translated radio group for every mode', () => {
