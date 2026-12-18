@@ -14,6 +14,7 @@ export interface TestAccount {
 /** The content the accounts' data points at. */
 export interface TestContent {
   /** An exam task whose title tells what happens in it. */
+  examForm: number
   examTask: number
   example: number
   exercise: number
@@ -71,8 +72,10 @@ export async function createContent(payload: Payload): Promise<TestContent> {
   const draft = { draft: true }
   const [first, partner] = [await word('der Strand', 'Strand'), await word('die Angst', 'Angst')]
   const topic = await make(payload, 'grammar-topics', { englishTitle: 'Dative', name: 'Dativ', slug: 'dativ' }, draft)
+  const examTask = await make(payload, 'exam-tasks', { level: 'A2', part: 'lesen-2', pool: 'practice', title: 'Alle finden einen Kurs', topic: 'freizeit' }, draft)
   return {
-    examTask: await make(payload, 'exam-tasks', { level: 'A2', part: 'lesen-2', pool: 'practice', title: 'Alle finden einen Kurs', topic: 'freizeit' }, draft),
+    examForm: await make(payload, 'exam-forms', { number: 7, tasks: [examTask], title: 'Übungssatz 7' }, draft),
+    examTask,
     example: await make(payload, 'examples', { germanSentence: 'Der Strand ist lang.', kind: 'learner-sentence', word: first }, draft),
     exercise: await make(payload, 'grammar-exercises', { prompt: 'Ich helfe ___ Mann.', topic }, draft),
     partner,
@@ -154,6 +157,12 @@ export async function fillAccount(payload: Payload, { email, id }: TestAccount, 
     ...own, answeredAt: { 0: 1, 1: 2 }, answers: { 0: 'a', 1: 'x' }, asked: [0, 1], attemptNumber: 1, day: '2026-12-02T00:00:00.000Z', finishedAt: AT, kind: 'items',
     mode: 'exam', part: 'lesen-2', results: { 0: true, 1: false }, startedAt: AT, task: content.examTask,
   })
+  // A mock exam (#151), closed, with its letter below.
+  const mock = await make(payload, 'exam-attempts', {
+    ...own, answeredAt: { 21: 3 }, answers: { 21: 'b' }, attemptNumber: 1, day: '2026-12-03T00:00:00.000Z', finishedAt: AT, form: content.examForm,
+    formTasks: [content.examTask], hoerenLesen: 1, kind: 'mock', played: [content.examTask], results: { 21: true }, schreiben: 12, section: null,
+    sectionStartedAt: AT, sprechen: 80, startedAt: AT,
+  })
   await make(payload, 'exam-dictations', { ...own, given: `Diktat von ${email}`, isRight: false, sentence: 1, sentenceHash: 'a'.repeat(64), task: content.examTask })
 
   const judged = { level: 'A2', quotes: ['Brief'], reason: { english: 'Short.', german: 'Kurz.' } }
@@ -163,6 +172,7 @@ export async function fillAccount(payload: Payload, { email, id }: TestAccount, 
     ...{ claimedAt: AT, handedInAt: AT, lease: 'a lease', leaseUntil: AT, revision: 'a-revision' },
     mode: 'practice',
     plan: { closing: 'Gruß', greeting: 'Hallo', points: ['', '', '', ''] },
+    mock,
     round: 1,
     state: 'done',
     text: `Brief von ${email}`,
