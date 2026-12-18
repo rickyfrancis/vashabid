@@ -3,7 +3,8 @@
  * request to api.anthropic.com itself, so none leaves the computer. The app runs as in production, with its real adapter;
  * the fake provider is refused there (ADR 0009).
  *
- * It grades a letter by a few words in it, and only knows what it is sent.
+ * It grades a letter by a few words in it, and names the grammar topic of each correction (#147); it only knows what it
+ * is sent.
  */
 const real = globalThis.fetch
 
@@ -13,9 +14,10 @@ globalThis.fetch = async (input, init) => {
 
   const request = JSON.parse(init.body)
   const said = request.messages.flatMap(({ content }) => content).map(({ text }) => JSON.parse(text))
-  const { letter } = Object.assign({}, ...said)
+  const { corrections, letter, topics } = Object.assign({}, ...said)
   // Time enough to leave the page and come back.
   await new Promise((resolve) => setTimeout(resolve, 2_500))
+  if (corrections !== undefined) return stream(request.model, JSON.stringify(topicsOf(corrections, topics)))
   if (letter.includes('überlastet')) {
     const error = { error: { message: 'Overloaded', type: 'overloaded_error' }, type: 'error' }
     return Response.json(error, { headers: { 'x-should-retry': 'false' }, status: 529 })
@@ -35,6 +37,13 @@ function grade(letter) {
     ? [{ better: 'weil ich krank bin', importance: 'high', quote: wrong, why: { english: 'After weil the verb goes to the end.', german: 'Nach weil steht das Verb am Ende.' } }]
     : []
   return { aboutTask: true, communication: judged, correctness: judged, corrections, task: judged, vocabulary: judged }
+}
+
+/** A correction with "weil" is about subordinate clauses, if that topic is offered; any other is about none. */
+function topicsOf(corrections, topics) {
+  const offered = topics.split('\n').map((line) => line.split(':')[0])
+  const each = corrections.split(/\n(?=\d+\. )/)
+  return { topics: each.map((correction) => (correction.includes('weil') && offered.includes('subordinate-clauses') ? 'subordinate-clauses' : null)) }
 }
 
 function stream(model, text) {

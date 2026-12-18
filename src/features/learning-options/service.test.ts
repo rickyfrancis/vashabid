@@ -99,6 +99,28 @@ describe('LearningOptionsService.save', () => {
     expect(repository.updateLearningOptions).not.toHaveBeenCalled()
   })
 
+  test("a learner's phrase card options (#147) are stored with the options", async () => {
+    const repository = profiles({ id: 3 })
+    const examCards = { dailyNewPhraseCardLimit: 8, phrasePurposesOff: ['complain'] }
+
+    expect(await new LearningOptionsService(repository, startingBatches()).save({ ...chosen, examCards }, learner)).toEqual({ kind: 'success', setup: chosen })
+    expect(repository.updateLearningOptions).toHaveBeenCalledWith(
+      3,
+      { ...examCards, learningOptions: chosen.options, startingBatch: 5 },
+      { headers: undefined, user: learner.user },
+    )
+  })
+
+  test.each([
+    { dailyNewPhraseCardLimit: 51, phrasePurposesOff: [] },
+    { dailyNewPhraseCardLimit: 0, phrasePurposesOff: [] },
+    { dailyNewPhraseCardLimit: 5, phrasePurposesOff: ['grumble'] },
+  ])('refuses phrase card options %o', async (examCards) => {
+    const repository = profiles({ id: 3 })
+    expect(await new LearningOptionsService(repository, startingBatches()).save({ ...chosen, examCards }, learner)).toEqual({ kind: 'invalid' })
+    expect(repository.updateLearningOptions).not.toHaveBeenCalled()
+  })
+
   test('refuses an invalid submission without writing anything', async () => {
     const repository = profiles({ id: 3 })
 

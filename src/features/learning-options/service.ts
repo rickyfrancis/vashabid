@@ -6,7 +6,8 @@ import {
   type StartingBatchPort,
 } from '@/features/learning/starting-batch'
 import { dailyNewWordLimitSchema, learningSetupSchema, type LearningSetup } from './options'
-import { reviewCardOptionsInputSchema, type ReviewCardOptionsInput } from './review-card-options'
+import { examPhrasePurposes } from '@/features/exam/phrases'
+import { dailyNewPhraseCardLimitSchema, reviewCardOptionsInputSchema, type ReviewCardOptionsInput } from './review-card-options'
 
 /**
  * The settings form: the learning setup, and for a learner the daily
@@ -17,7 +18,7 @@ const settingsSchema = learningSetupSchema.extend({
   genderImages: z.boolean().optional(),
   reviewCards: reviewCardOptionsInputSchema.optional(),
   /** Phrase cards (#147), only from an account with the exam area. */
-  examCards: z.object({ dailyNewPhraseCardLimit: z.number().int(), phrasePurposesOff: z.array(z.string()) }).optional(),
+  examCards: z.object({ dailyNewPhraseCardLimit: dailyNewPhraseCardLimitSchema, phrasePurposesOff: z.array(z.enum(examPhrasePurposes)) }).optional(),
 })
 
 export interface LearningOptionsProfilesPort {
