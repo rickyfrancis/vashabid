@@ -30,9 +30,14 @@ export interface LidSettings {
 export interface StoredExamProfile extends ExamProfileInput {
   /** The day the learner last skipped a suggested mock exam (#161). */
   mockSkipped: Day | null
+  /** The minutes ticked off, by day (#161). */
+  practised: Record<Day, number>
   /** Null before the first plan. */
   planned: null | StoredPlan
 }
+
+/** How many days of minutes practised are kept. */
+const PRACTISED_DAYS = 14
 
 interface DrizzleExecutor {
   execute(query: unknown): Promise<{ rows?: unknown[] }>
@@ -68,6 +73,7 @@ export class PayloadExamProfiles {
       focus: found.focus !== false,
       minutesPerDay: found.minutesPerDay ?? null,
       mockSkipped: found.mockSkipped ? dayOfStored(found.mockSkipped) : null,
+      practised: found.practised && typeof found.practised === 'object' && !Array.isArray(found.practised) ? (found.practised as Record<Day, number>) : {},
       planned:
         found.plannedDay && found.plannedFrom
           ? {
@@ -164,6 +170,32 @@ export class PayloadExamProfiles {
     await this.execute(sql`
       UPDATE "exam_profiles" SET "ticked" = "ticked" || jsonb_build_object(${kind}::text, ${ticked}::boolean), "updated_at" = now()
       WHERE "learner_id" = ${Number(this.learner.id)} AND "planned_day" = ${storedDay(day)}::timestamptz
+    `)
+  }
+
+  /** The minutes of the entries ticked off, by day, of the last two weeks (#161). */
+  async practised(): Promise<Record<Day, number>> {
+    const { docs } = await (await this.payload()).find({
+      collection: 'exam-profiles',
+      depth: 0,
+      limit: 1,
+      overrideAccess: true,
+      select: { practised: true },
+      where: { learner: { equals: this.learner.id } },
+    })
+    const kept = docs[0]?.practised
+    return kept && typeof kept === 'object' && !Array.isArray(kept) ? (kept as Record<Day, number>) : {}
+  }
+
+  /** Keeps the minutes ticked off on a day; days more than two weeks before it go. */
+  async keepPractised(day: Day, minutes: number): Promise<void> {
+    const since = new Date(Date.parse(storedDay(day)) - (PRACTISED_DAYS - 1) * 86_400_000).toISOString().slice(0, 10)
+    await this.execute(sql`
+      UPDATE "exam_profiles" SET "practised" = (
+        SELECT COALESCE(jsonb_object_agg("key", "value"), '{}'::jsonb)
+        FROM jsonb_each(COALESCE("practised", '{}'::jsonb) || jsonb_build_object(${day}::text, ${minutes}::int)) WHERE "key" >= ${since}
+      ), "updated_at" = now()
+      WHERE "learner_id" = ${Number(this.learner.id)}
     `)
   }
 

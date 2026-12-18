@@ -107,6 +107,12 @@ export const ExamProfiles: CollectionConfig = {
       label: 'Short day',
     },
     {
+      name: 'practised',
+      type: 'json',
+      admin: { description: 'The minutes of the entries ticked off on each of the last 14 days, for the weekly email (#161).' },
+      label: 'Minutes practised',
+    },
+    {
       name: 'mockSkipped',
       type: 'date',
       admin: { date: { pickerAppearance: 'dayOnly' }, description: 'The day the learner last skipped a suggested mock exam (#161).' },

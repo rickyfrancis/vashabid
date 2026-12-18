@@ -70,12 +70,15 @@ export class TodayService {
 
   async today(now: Date): Promise<TodayView> {
     const day = siteDay(now)
-    const { mockSkipped, planned, ...profile } = await this.planOf(day)
+    const { mockSkipped, planned, practised: kept, ...profile } = await this.planOf(day)
     const { basis, held, shortDay, shown, ticked } = planned
     const usual = profile.minutesPerDay ?? DEFAULT_MINUTES_PER_DAY
     const entries = planDay({ basis, day, held, minutes: usual, shortDay, shown })
     const nowShown = shownKinds(day, basis, shown, entries)
     if (!isDeepStrictEqual(nowShown, shown)) await this.profiles.keepShown(day, nowShown)
+    // The minutes practised, for the weekly email (#161): those of what is ticked off.
+    const practised = entries.filter(({ kind }) => ticked.includes(kind)).reduce((sum, { minutes }) => sum + minutes, 0)
+    if ((kept[day] ?? 0) !== practised) await this.profiles.keepPractised(day, practised)
     return {
       basis,
       day,

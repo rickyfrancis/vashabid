@@ -125,6 +125,28 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
     expect((await serviceOf(other).today(monday)).mock).toBe(true)
   })
 
+  test('the minutes of what is ticked off are kept for each day, for the weekly email (#161)', async () => {
+    const service = serviceOf(learner)
+    const { entries } = await service.today(monday)
+    const [first, second] = entries
+    await service.tick('2026-06-01', first.kind, true)
+    await service.tick('2026-06-01', second.kind, true)
+    await service.today(monday)
+    const { PayloadExamProfiles } = await import('./profile-repository')
+    const practised = () => new PayloadExamProfiles({ id: learner.id }, async () => payload).practised()
+    expect(await practised()).toEqual({ '2026-06-01': first.minutes + second.minutes })
+    await service.tick('2026-06-01', second.kind, false)
+    await service.today(monday)
+    expect(await practised()).toEqual({ '2026-06-01': first.minutes })
+    await service.today(tuesday)
+    expect(await practised()).toEqual({ '2026-06-01': first.minutes })
+    // Only the last two weeks are kept.
+    await service.today(new Date('2026-06-20T10:00:00Z'))
+    await service.tick('2026-06-20', (await service.today(new Date('2026-06-20T10:00:00Z'))).entries[0].kind, true)
+    const late = await service.today(new Date('2026-06-20T10:00:00Z'))
+    expect(await practised()).toEqual({ '2026-06-20': late.entries[0].minutes })
+  })
+
   test('a letter keeps its place for the day, and comes to a day that began before there were any (#140)', async () => {
     await serviceOf(learner).today(monday)
     const { docs } = await payload.find({ collection: 'exam-profiles', where: { learner: { equals: learner.id } } })
