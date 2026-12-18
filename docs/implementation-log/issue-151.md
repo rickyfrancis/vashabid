@@ -61,7 +61,7 @@
   mock and task; a step is refused (`once`) when it was recorded before. Mock answers do not count in practice progress.
   `alonePoints` adds the points of each task and the mean of each language criterion. The record page of a mock
   (`exam/mock/[mock]/speaking/[task]/record`) is the practice screen in a mock mode, allowed the microphone like practice.
-- **Migration** `20261218_104434_issue_151_mock_exams`: the new columns and the `mock` kind; its down step first deletes what
+- **Migration** `20261218_164800_issue_151_mock_exams`: the new columns and the `mock` kind; its down step first deletes what
   only a mock had (mock attempts, their letters, spoken answers and recordings), so that the old schema takes the rest.
 - Routes take `application/json` only, limit the body and answer `private, no-store`; logs get only the kind of an error.
 
