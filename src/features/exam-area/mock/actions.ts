@@ -26,8 +26,11 @@ export async function beginMock(form: number, locale: string): Promise<{ kind: '
 
 export type PointsFormState = { status: 'idle' | 'invalid' | 'saved' }
 
-/** Points a person gave Schreiben or Sprechen of a closed mock; empty takes them back. A comma counts as a point. */
-export async function typeMockPoints(mock: number, area: 'schreiben' | 'sprechen', _previous: PointsFormState, form: FormData): Promise<PointsFormState> {
+/**
+ * Points a person gave Schreiben of a closed mock; empty takes them back. A comma counts as a point. Sprechen's come from
+ * the sheet of its criteria (`rateMockSprechen`).
+ */
+export async function typeMockPoints(mock: number, area: 'schreiben', _previous: PointsFormState, form: FormData): Promise<PointsFormState> {
   const { user } = await requireFeature('exam')
   const typed = latinDigits(String(form.get('points') ?? '').trim())
   const points = typed === '' ? null : /^\d{1,3}(?:[.,]\d)?$/.test(typed) ? Number(typed.replace(',', '.')) : Number.NaN
@@ -36,6 +39,21 @@ export async function typeMockPoints(mock: number, area: 'schreiben' | 'sprechen
   revalidatePath('/[locale]/exam/mock/[mock]', 'page')
   revalidatePath('/[locale]/exam/results', 'page')
   return { status: 'saved' }
+}
+
+export type GradeAgainState = { status: 'failed' | 'idle' }
+
+/** Sends the letter of a mock whose grading failed to be graded again; the page then shows that it waits for its grade. */
+export async function gradeMockLetterAgain(mock: number): Promise<GradeAgainState> {
+  const { user } = await requireFeature('exam')
+  try {
+    if (!(await mockServiceFor(user).gradeLetterAgain(mock))) return { status: 'failed' }
+  } catch (error) {
+    console.error(`A letter of a mock exam could not be sent to be graded again (${kindOf(error)}).`)
+    return { status: 'failed' }
+  }
+  revalidatePath('/[locale]/exam/mock/[mock]', 'page')
+  return { status: 'idle' }
 }
 
 /** The marks of a printed answer sheet (#151), `m-<number>` each: scored as a mock on screen, then its result. */

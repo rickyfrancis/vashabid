@@ -18,10 +18,10 @@ const forms: MockFormListing[] = [
   { done: 0, number: 2, status: 'no-audio', title: 'Übungssatz 2' },
   { done: 0, number: 3, status: 'incomplete', title: 'Übungssatz 3' },
 ]
-const show = (open: null | number, locale: 'bn' | 'en' = 'en') =>
+const show = (open: null | number, locale: 'bn' | 'en' = 'en', openForm: null | number = null) =>
   render(
     <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
-      <MockList forms={forms} open={open} />
+      <MockList forms={[...forms, { done: 0, number: 4, status: 'available', title: 'Übungssatz 4' }]} open={open} openForm={openForm} />
     </NextIntlClientProvider>,
   )
 
@@ -40,11 +40,17 @@ describe('the list of mock exams (#151)', () => {
     expect(within(first).getByRole('button', { name: 'Yes, begin' })).toHaveAttribute('type', 'submit')
   })
 
-  test('while a mock is open: the way on with it, no begin and no answer key', () => {
-    show(8)
+  test('while a mock is open: the way on with it; no begin, no answer key, no marks, and not the questions of its form', () => {
+    show(8, 'en', 1)
     expect(screen.getByRole('link', { name: 'Go on with the mock exam' })).toHaveAttribute('href', '/exam/mock/8')
+    expect(screen.getByText('While it is open, answer keys, typing in marks and the questions of this practice exam wait until it closes.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Begin/ })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Answer key' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Type in the marks of a sheet' })).toBeNull()
+    const own = screen.getByRole('region', { name: 'Übungssatz 1' })
+    expect(within(own).queryByRole('link', { name: 'Questions' })).toBeNull()
+    expect(within(own).getByRole('link', { name: 'Answer sheet to print' })).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Übungssatz 4' })).getByRole('link', { name: 'Questions to print' })).toBeInTheDocument()
   })
 
   test('in Bangla', () => {

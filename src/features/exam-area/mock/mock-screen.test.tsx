@@ -78,7 +78,7 @@ async function server(url: string, init: RequestInit = {}) {
   if (!/^\/(?:en|bn)\/exam\/mock\/7\/answers$/.test(url)) throw new Error(`asked for ${url}`)
   const body = JSON.parse(String(init.body)) as Record<string, unknown>
   told.push(body)
-  if (body.choose) return Response.json({ kind: 'chosen' })
+  if (body.choose) return Response.json({ kind: body.choose === 99 ? 'failed' : 'chosen' })
   if (body.end) return Response.json({ kind: 'result', result: null })
   for (const [item, { answer, at }] of Object.entries((body.answers ?? {}) as Record<string, { answer: string; at: number }>)) {
     stored.answers[item] = answer
@@ -184,6 +184,15 @@ describe('a section of a mock exam (#151)', () => {
     await wait(0)
     expect(told).toEqual([{ answers: {}, choose: 52, section: 'schreiben' }])
     expect(refresh).toHaveBeenCalled()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  test('Schreiben: a choice the server did not take is said, and the tasks can be chosen again', async () => {
+    show({ ...schreiben, tasks: [{ ...schreiben.tasks[0], id: 99 }, schreiben.tasks[1]] })
+    fireEvent.click(screen.getByRole('button', { name: 'Write task A' }))
+    await wait(0)
+    expect(screen.getByRole('alert')).toHaveTextContent('That did not work. Please try again.')
+    expect(screen.getByRole('button', { name: 'Write task A' })).toBeEnabled()
   })
 
   test('in Bangla, the sections keep their German names', () => {

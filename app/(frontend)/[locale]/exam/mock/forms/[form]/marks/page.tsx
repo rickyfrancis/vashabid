@@ -2,28 +2,42 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 
+import { buttonStyles } from '@/components/ui'
 import { requireFeature } from '@/features/account-features/require-feature.server'
 import { ExamPageFrame } from '@/features/exam-area/exam-page-frame'
 import { MarksForm } from '@/features/exam-area/mock/marks-form'
 import { mockPageMetadata } from '@/features/exam-area/mock/page.server'
 import { mockServiceFor } from '@/features/exam-area/mock/service'
+import { Link } from '@/features/i18n/navigation'
 import type { Locale } from '@/features/i18n/types'
 
 type MarksPageProps = { params: Promise<{ form: string; locale: Locale }> }
 
 export const generateMetadata = ({ params }: MarksPageProps): Promise<Metadata> => mockPageMetadata(params)
 
-/** The marks of a printed answer sheet of a form, typed in to be scored (#151). */
+/**
+ * The marks of a printed answer sheet of a form, typed in to be scored (#151). Not while a mock is open: the result of
+ * the marks would show the key (the service refuses them then, too).
+ */
 export default async function MarksPage({ params }: MarksPageProps) {
   const { user } = await requireFeature('exam')
   const { form, locale } = await params
-  const sheet = /^\d+$/.test(form) ? await mockServiceFor(user).sheet(Number(form)) : null
+  const service = mockServiceFor(user)
+  const sheet = /^\d+$/.test(form) ? await service.sheet(Number(form)) : null
   if (!sheet) notFound()
-  const t = await getTranslations({ locale, namespace: 'ExamMock.marks' })
+  const t = await getTranslations({ locale, namespace: 'ExamMock' })
+  const { open } = await service.forms(new Date())
   return (
-    <ExamPageFrame intro={t('intro')} title={t('title')}>
+    <ExamPageFrame intro={t('marks.intro')} title={t('marks.title')}>
       <p className="font-semibold text-foreground" lang="de">{sheet.form.title}</p>
-      <MarksForm sheet={sheet} />
+      {open === null ? (
+        <MarksForm sheet={sheet} />
+      ) : (
+        <div className="space-y-3">
+          <p className="leading-7">{t('marks.whileOpen')}</p>
+          <Link className={buttonStyles({ className: 'w-full', size: 'lg' })} href={`/exam/mock/${open}`}>{t('goOn')}</Link>
+        </div>
+      )}
     </ExamPageFrame>
   )
 }

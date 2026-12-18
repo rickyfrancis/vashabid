@@ -267,7 +267,9 @@ function SchreibenSection({ offer, view }: { offer: GradingOffer; view: Schreibe
     setFailed(false)
     try {
       const body = JSON.stringify({ answers: {}, choose: task, section: 'schreiben' })
-      await askServer(`/${locale}/exam/mock/${view.id}/answers`, { body, headers: { 'Content-Type': 'application/json' }, method: 'POST' })
+      const reply = await askServer<{ kind: 'chosen' | 'failed' }>(`/${locale}/exam/mock/${view.id}/answers`, { body, headers: { 'Content-Type': 'application/json' }, method: 'POST' })
+      // Not taken: too late, or the page is of another version. The time is up soon or the page is read anew.
+      if (reply.kind === 'failed') throw new Error('not chosen')
       router.refresh()
     } catch {
       setFailed(true)

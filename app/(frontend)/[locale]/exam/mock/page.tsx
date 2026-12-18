@@ -13,6 +13,6 @@ export const generateMetadata = ({ params }: MockListPageProps): Promise<Metadat
 /** The practice exams to take as on the day, and the mock exam that is open (#151). */
 export default async function MockListPage() {
   const { user } = await requireFeature('exam')
-  const { forms, open } = await mockServiceFor(user).forms(new Date())
-  return <MockList forms={forms} open={open} />
+  const { forms, open, openForm } = await mockServiceFor(user).forms(new Date())
+  return <MockList forms={forms} open={open} openForm={openForm} />
 }

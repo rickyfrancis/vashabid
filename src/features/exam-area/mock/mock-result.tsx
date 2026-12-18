@@ -5,6 +5,7 @@ import { examParts, type ExamPart } from '@/features/exam/parts'
 import { Link } from '@/features/i18n/navigation'
 import { CheckedItemCard } from '../item-tasks/checked-item'
 import { LevelsTable } from '../results/levels-table'
+import { GradeAgainForm } from './grade-again-form'
 import { LetterToRate } from './letter-to-rate'
 import { PointsForm } from './points-form'
 import { ALONE_MAX, spokenPartMax } from './rules'
@@ -46,20 +47,25 @@ export function MockResult({ result }: { result: MockResultView }) {
         <p className="text-sm text-muted">{t('unofficial')}</p>
       </Card>
 
-      {schreiben.kind === 'open' || schreiben.kind === 'typed' || schreiben.kind === 'not-written' ? <PointsForm area="schreiben" mock={id} points={schreiben.kind === 'typed' ? schreiben.points : null} /> : null}
+      {schreiben.kind === 'open' && schreiben.why === 'failed' ? <GradeAgainForm mock={id} /> : null}
+      {/* Not over a grade, and not for a letter never written: that has 0 (#151). */}
+      {schreiben.kind === 'open' || schreiben.kind === 'typed' ? <PointsForm area="schreiben" mock={id} points={schreiben.kind === 'typed' ? schreiben.points : null} /> : null}
       {result.hasSprechen && result.sprechen === null ? (
         <Card className="space-y-3 p-4">
           <p className="leading-7">{speaking('openIntro')}</p>
           <Link className={buttonStyles({ className: 'w-full', size: 'lg' })} href={`/exam/mock/${id}/speaking`}>{speaking('open')}</Link>
         </Card>
       ) : null}
+      {/* Sprechen's points come from the sheet of its criteria only, as the issue asks: no total typed in instead. */}
+      {result.hasSprechen && result.sprechen !== null ? (
+        <Link className="font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-300" href={`/exam/mock/${id}/speaking`}>{t('sprechenAgain')}</Link>
+      ) : null}
       {result.alone?.parts.some(({ state }) => state !== 'not-begun') ? <AloneSummary alone={result.alone} hasPoints={result.sprechen !== null} /> : null}
-      <PointsForm area="sprechen" mock={id} points={result.sprechen} />
 
       <section aria-labelledby="review-title" className="space-y-4">
         <div>
           <h2 className="font-display text-2xl font-semibold text-foreground" id="review-title">{t('reviewTitle')}</h2>
-          <p className="mt-1 leading-7 text-muted">{t('reviewIntro')}</p>
+          <p className="mt-1 leading-7 text-muted">{result.withheld ? t('withheld') : t('reviewIntro')}</p>
         </div>
         {parts.map((part) => (
           <section aria-labelledby={`review-${part}`} className="space-y-3" key={part}>

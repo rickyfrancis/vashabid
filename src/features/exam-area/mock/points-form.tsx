@@ -9,8 +9,8 @@ import { FormField } from '../form-field'
 import { germanAreaNames } from '../results/paper-form-values'
 import { typeMockPoints, type PointsFormState } from './actions'
 
-/** Points a person gave Schreiben or Sprechen of a mock exam (#151): typed in, scored the same way as the rest. */
-export function PointsForm({ area, mock, points }: { area: 'schreiben' | 'sprechen'; mock: number; points: null | number }) {
+/** Points a person gave Schreiben of a mock exam (#151): typed in, scored the same way as the rest. */
+export function PointsForm({ area, mock, points }: { area: 'schreiben'; mock: number; points: null | number }) {
   const t = useTranslations('ExamMock.result')
   const results = useTranslations('ExamArea.results')
   const [state, save, saving] = useActionState<PointsFormState, FormData>(typeMockPoints.bind(null, mock, area), { status: 'idle' })

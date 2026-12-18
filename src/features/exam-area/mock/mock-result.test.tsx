@@ -8,7 +8,7 @@ import { paperResult } from '../results/paper'
 import { MockResult } from './mock-result'
 import type { MockResultView } from './types'
 
-vi.mock('./actions', () => ({ typeMockPoints: vi.fn() }))
+vi.mock('./actions', () => ({ gradeMockLetterAgain: vi.fn(), typeMockPoints: vi.fn() }))
 vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => <a href={String(href)} {...props}>{children}</a>,
 }))
@@ -42,6 +42,7 @@ const result: MockResultView = {
   result: paperResult(points),
   schreiben: { kind: 'open', why: 'no-ai' },
   sprechen: null,
+  withheld: false,
 }
 
 const show = (view: MockResultView, locale: 'bn' | 'en' = 'en') =>
@@ -66,7 +67,31 @@ describe('the result of a mock exam', () => {
     const whole = { ...points, 'hoeren-lesen': 32, schreiben: 14, sprechen: 75 }
     show({ ...result, points: whole, result: paperResult(whole), schreiben: { kind: 'typed', points: 14 }, sprechen: 75 })
     expect(screen.getByText('Overall result: A2')).toBeInTheDocument()
-    expect(screen.getByRole('textbox', { name: /Points for Speaking/ })).toHaveValue('75')
+    // Sprechen's points come from the sheet of its criteria only, which can be filled in again.
+    expect(screen.queryByRole('textbox', { name: /Points for Speaking/ })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Give the points of Sprechen again' })).toHaveAttribute('href', '/exam/mock/7/speaking')
+  })
+
+  test('no points to type in over a letter never written, nor for Sprechen of a form without it', () => {
+    show({ ...result, hasSprechen: false, schreiben: { kind: 'not-written' } })
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Do Sprechen' })).toBeNull()
+  })
+
+  test('while another mock of the form is open: no answers, no why, no model letter, and when they come back', () => {
+    const letter = { model: null, task: { id: 5, points: ['Grund'], situation: 'Sie sind krank.', topic: 'arbeit' as const }, text: 'Ich bin krank.' }
+    show({ ...result, items: [], letter, withheld: true })
+    expect(screen.getByText('Another mock exam of this practice exam is going on. The right answers, why they are right, and the model letter come back here when it closes.')).toBeInTheDocument()
+    expect(screen.queryByRole('article')).toBeNull()
+    expect(screen.queryByText('A model letter')).toBeNull()
+    expect(screen.getByText('Ich bin krank.')).toBeInTheDocument()
+  })
+
+  test('a letter whose grading failed can be sent to be graded again', () => {
+    show({ ...result, schreiben: { kind: 'open', why: 'failed' } })
+    expect(screen.getByRole('button', { name: 'Grade again by AI' })).toHaveAttribute('type', 'submit')
+    show({ ...result, schreiben: { kind: 'open', why: 'no-ai' } })
+    expect(screen.getAllByRole('button', { name: 'Grade again by AI' })).toHaveLength(1)
   })
 
   test('every item: the answer given, the right one, why, and the sentence that proves it', () => {

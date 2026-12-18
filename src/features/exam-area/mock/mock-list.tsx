@@ -6,8 +6,11 @@ import { ExamPageFrame } from '../exam-page-frame'
 import { BeginMockForm } from './begin-mock-form'
 import type { MockFormListing } from './types'
 
-/** The practice exams to take as on the day (#151), and the mock that is open. */
-export function MockList({ forms, open }: { forms: MockFormListing[]; open: null | number }) {
+/**
+ * The practice exams to take as on the day (#151), and the mock that is open. While one is open, no answer key, no marks
+ * typed in, and not the questions of its form: they would tell what it asks or what is right.
+ */
+export function MockList({ forms, open, openForm = null }: { forms: MockFormListing[]; open: null | number; openForm?: null | number }) {
   const t = useTranslations('ExamMock')
   const locale = useLocale()
   return (
@@ -18,6 +21,7 @@ export function MockList({ forms, open }: { forms: MockFormListing[]; open: null
       {open !== null ? (
         <Card className="space-y-3 p-4">
           <p className="font-semibold text-foreground">{t('openTitle')}</p>
+          <p className="leading-7">{t('whileOpen')}</p>
           <Link className={buttonStyles({ className: 'w-full', size: 'lg' })} href={`/exam/mock/${open}`}>{t('goOn')}</Link>
         </Card>
       ) : null}
@@ -36,9 +40,9 @@ export function MockList({ forms, open }: { forms: MockFormListing[]; open: null
             {form.status === 'available' ? (
               <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
                 <a className="font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-300" href={`/${locale}/exam/mock/forms/${form.number}/answer-sheet`}>{t('answerSheet')}</a>
-                <a className="font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-300" href={`/${locale}/exam/mock/forms/${form.number}/questions`}>{t('questions')}</a>
+                {open === null || form.number !== openForm ? <a className="font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-300" href={`/${locale}/exam/mock/forms/${form.number}/questions`}>{t('questions')}</a> : null}
                 {open === null ? <a className="font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-300" href={`/${locale}/exam/mock/forms/${form.number}/key`}>{t('key')}</a> : null}
-                <Link className="font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-300" href={`/exam/mock/forms/${form.number}/marks`}>{t('marks.link')}</Link>
+                {open === null ? <Link className="font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-300" href={`/exam/mock/forms/${form.number}/marks`}>{t('marks.link')}</Link> : null}
               </div>
             ) : null}
           </Card>
