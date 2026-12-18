@@ -34,6 +34,11 @@ export const ExamSubmissions: CollectionConfig = {
     { name: 'text', type: 'textarea' },
     { name: 'handedInAt', type: 'date' },
     { name: 'verdict', type: 'json', admin: { description: 'The level of each criterion, with quotes, reasons and corrections.' } },
+    {
+      name: 'correctionTopics',
+      type: 'json',
+      admin: { description: "The grammar topic of each correction, in the grade's order: a topic's id or null (#147). Empty until the AI was asked." },
+    },
     // Texts, so that another provider or reason needs no migration.
     { name: 'failure', type: 'text', admin: { description: 'Why there is no grade.' } },
     { name: 'provider', type: 'text' },

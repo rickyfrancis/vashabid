@@ -14,17 +14,15 @@ import { PayloadSharedSentences } from './shared-sentences-repository'
 import { PayloadExamCardContent, PayloadExamPhrases } from './phrase-cards-repository'
 import { PayloadPresentForms } from './form-cards-repository'
 import { PayloadPatternAdjectives, PayloadPatternNouns } from './patterns-repository'
-import { createFsrsScheduler } from './fsrs-scheduler'
+import { fsrs } from './fsrs-scheduler'
 import { actingUser } from './learner-state.server'
 import { PayloadContentIndex, PayloadVocabularyRepository } from './repository'
 import { PayloadReviewContent } from './review-content'
 import { ReviewEngine } from './review-engine'
 import { PayloadCardFacts, PayloadReviewCards } from './review-repository'
 import { ReviewService } from './review-service'
-import type { SchedulerProvider } from './scheduler'
 import type { LearnerContext } from './types'
 
-let scheduler: Promise<SchedulerProvider> | undefined
 
 /** The learner's review card options; phrase and mistake cards (#147) only for an account with the exam area. */
 function reviewCardsOf(session: Session): ReviewCardOptions {
@@ -32,11 +30,7 @@ function reviewCardsOf(session: Session): ReviewCardOptions {
   return hasFeature(session.user, 'exam') ? { ...options, exam: exam ?? defaultExamCardOptions } : options
 }
 
-/** The FSRS provider, made once per server process. */
-export function fsrs(): Promise<SchedulerProvider> {
-  scheduler ??= createFsrsScheduler()
-  return scheduler
-}
+export { fsrs }
 
 /**
  * The signed-in learner's review service with its learner context (the
@@ -56,6 +50,7 @@ export async function reviewForSession(): Promise<{
     cards: new PayloadReviewCards(user),
     collocations,
     content: new PayloadContentIndex(),
+    examPhrases: new PayloadExamPhrases(),
     facts: new PayloadCardFacts(),
     patternAdjectives: new PayloadPatternAdjectives(),
     patternNouns: new PayloadPatternNouns(),

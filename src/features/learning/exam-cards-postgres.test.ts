@@ -211,6 +211,18 @@ describe.skipIf(!url)('phrase and mistake cards in the database (real Postgres)'
     )
     // Answered once, not again.
     expect(await engine.answer(learner, { cardId: mistake.id, rating: 'good', reps: 0, wordId: mistake.wordId }, NOW)).toEqual({ status: 'already-answered' })
+
+    // A mistake card the learner takes back goes with its review log, as both hold what they wrote; the rest stays.
+    const { PayloadMistakeCards } = await import('./mistake-cards')
+    // Only the owner's own.
+    await new PayloadMistakeCards({ id: await newLearner() }, async () => payload).takeBack('letter:1:0')
+    expect((await db().execute(sql`SELECT 1 FROM "review_cards" WHERE "learner_id" = ${owner} AND "mistake_source" = 'letter:1:0'`)).rows).toHaveLength(1)
+    await new PayloadMistakeCards(acting, async () => payload).takeBack('letter:1:0')
+    const left = await db().execute(sql`SELECT "card_type"::text AS "type" FROM "review_cards" WHERE "learner_id" = ${owner} ORDER BY "card_type"`)
+    expect(left.rows.map((row) => row.type)).toEqual(['meaning', 'pattern', 'phrase', 'phrase'])
+    const logs = await db().execute(sql`SELECT "mistake" FROM "review_logs" WHERE "learner_id" = ${owner}`)
+    expect(logs.rows).toHaveLength(4)
+    expect(logs.rows.every((row) => row.mistake === null)).toBe(true)
   })
 
   test('a review log entry names exactly one subject too', async () => {

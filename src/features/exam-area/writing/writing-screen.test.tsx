@@ -22,11 +22,12 @@ vi.mock('@/features/i18n/navigation', () => ({
 
 const text = 'Sehr geehrte Frau Lorenz, ich komme nicht, weil ich bin krank.'
 const letter = (changes: Partial<LetterView> = {}): LetterView => ({
-  failure: null, grade: null, id: 3, plan: { closing: '', greeting: '', points: ['', '', '', ''] }, revision: 'r0', savedAt: Date.UTC(2027, 0, 10, 9), state: 'draft', text: '', version: 1, ...changes,
+  failure: null, grade: null, id: 3, plan: { closing: '', greeting: '', points: ['', '', '', ''] }, practice: [], revision: 'r0', savedAt: Date.UTC(2027, 0, 10, 9), state: 'draft', text: '', version: 1, ...changes,
 })
 const empty: WritingView = {
   comparison: null, earlier: [], first: null, isRetired: false, mode: null, model: null, second: null, secondsLeft: null,
   task: { id: 9, points: ['Grund', 'Dauer', 'Übung', 'Material'], situation: 'Schreiben Sie an Frau Lorenz.', topic: 'unterricht' },
+  topics: [],
 }
 const model = { explanation: { english: 'All four points are there.', german: 'Alle vier Punkte kommen vor.' }, text: 'Sehr geehrte Frau Lorenz, das Muster.' }
 const judged = (level: string) => ({ level, quotes: ['weil ich bin krank'], reason: { english: `Why ${level}.`, german: `Warum ${level}.` } })

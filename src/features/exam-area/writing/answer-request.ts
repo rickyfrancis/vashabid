@@ -31,8 +31,17 @@ const answers: Answers = {
   },
   /** The grade is not waited for. */
   'hand-in': async (service, { sent, task }) => ({ ...(await service.handIn(sent)), view: await service.open(task) }),
+  /** A correction becomes a card (#147), or gets the topic the learner chose. */
+  practise: async (service, { correction, letter, task, topic }) => {
+    await service.practise(letter, correction, topic)
+    return service.open(task)
+  },
   read: (service, { task }) => service.open(task),
   save: (service, { sent }) => service.save(sent),
+  'take-back': async (service, { correction, letter, task }) => {
+    await service.takeBack(letter, correction)
+    return service.open(task)
+  },
 }
 
 const answer = (body: unknown, status = 200) => Response.json(body, { headers: { 'Cache-Control': 'private, no-store' }, status })

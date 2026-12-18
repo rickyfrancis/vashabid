@@ -7,6 +7,7 @@ import { practicePool, type ExamTopic } from '@/features/exam/parts'
 import type { ActingLearner } from '@/features/learning/repository'
 import { databaseOf } from '@/lib/ai/spending'
 import { getPayloadClient } from '@/lib/payload/getPayload'
+import type { TopicChoice } from './correction-topics'
 import type { StoredVerdict } from './grade'
 import type { Letter } from './letter'
 import type { GradingFailure, SubmissionMode, SubmissionState } from './states'
@@ -14,6 +15,8 @@ import type { SentLetter } from './types'
 
 /** One version of a letter, as it is stored. */
 export interface Submission extends Letter {
+  /** The grammar topic of each correction of its grade (#147); null until the AI was asked, or when it gave no answer. */
+  correctionTopics: (null | number)[] | null
   failure: GradingFailure | null
   id: number
   mode: SubmissionMode
@@ -32,10 +35,11 @@ export interface Submission extends Letter {
 /** What becomes of a letter when it is handed in. */
 export type HandedIn = { failure: GradingFailure; state: 'failed' } | { state: 'done'; verdict: StoredVerdict } | { state: 'waiting' }
 
-const columns = sql`"id", "task_id", "round", "version", "mode", "state", "plan", "text", "verdict", "failure", "revision",
+const columns = sql`"id", "task_id", "round", "version", "mode", "state", "plan", "text", "verdict", "correction_topics", "failure", "revision",
   EXTRACT(EPOCH FROM now() - "created_at")::int AS "seconds_old", EXTRACT(EPOCH FROM "updated_at") * 1000 AS "saved_at"`
 
 const toSubmission = (row: Record<string, unknown>): Submission => ({
+  correctionTopics: Array.isArray(row.correction_topics) ? row.correction_topics.map((topic) => (Number.isInteger(topic) ? Number(topic) : null)) : null,
   failure: row.failure as GradingFailure | null,
   id: Number(row.id),
   mode: row.mode as SubmissionMode,
@@ -156,4 +160,18 @@ export async function findLetterTasks(payload: Payload): Promise<ListedLetterTas
     },
   })
   return docs.map(({ id, lifecycleStatus, topic }) => ({ id, isRetired: lifecycleStatus !== 'active', topic }))
+}
+
+/** The published A2 and B1 grammar topics, in the grammar path's order: what a correction of a letter can be about (#147). */
+export async function findTopicChoices(payload: Payload): Promise<TopicChoice[]> {
+  const { docs } = await payload.find({
+    collection: 'grammar-topics',
+    depth: 0,
+    overrideAccess: true,
+    pagination: false,
+    select: { cefrLevel: true, name: true, slug: true },
+    sort: ['order', 'id'],
+    where: { and: [{ _status: { equals: 'published' } }, { cefrLevel: { in: ['A2', 'B1'] } }] },
+  })
+  return docs.map(({ cefrLevel, id, name, slug }) => ({ id, key: slug, level: cefrLevel, name }))
 }

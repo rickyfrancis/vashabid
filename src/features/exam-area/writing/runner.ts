@@ -8,8 +8,11 @@ import { databaseOf } from '@/lib/ai/spending'
 import { kindOf } from '@/lib/error-kind'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import { oncePerProcess } from '@/lib/rate-limit'
-import type { Verdict } from './grade'
+import { fillMistakeTopics } from '@/features/learning/mistake-cards'
+import { nameCorrectionTopics } from './correction-topics'
+import { gradeOf, type Verdict } from './grade'
 import { gradeLetter, GRADING_VERSION } from './grader'
+import { findTopicChoices } from './repository'
 
 /** How long a letter stays with a server that says nothing. It says something three times as often. */
 const LEASE_MS = 2 * 60_000
@@ -98,7 +101,8 @@ export class GradingRunner {
     // One that fails is made up for by the next.
     const renewal = setInterval(() => void this.renew(claimed).catch(() => {}), this.leaseMs / 3)
     try {
-      await this.keep(claimed, await this.verdict(claimed))
+      const verdict = await this.verdict(claimed)
+      if (await this.keep(claimed, verdict)) await this.nameTopics(claimed, verdict)
     } finally {
       clearInterval(renewal)
       atWork.delete(claimed.lease)
@@ -117,15 +121,7 @@ export class GradingRunner {
    */
   private async objection(claimed: Claimed): Promise<AiFailure | null> {
     if (!(await this.renew(claimed))) return 'failed'
-    const user = await (await this.payload()).findByID({
-      collection: 'users',
-      depth: 0,
-      disableErrors: true,
-      id: claimed.learner,
-      overrideAccess: true,
-      select: { accountStatus: true, features: true },
-    })
-    return hasFeature(user, 'exam') && hasFeature(user, 'ai') ? null : 'not-allowed'
+    return (await this.mayUseAi(claimed.learner)) ? null : 'not-allowed'
   }
 
   private async verdict(claimed: Claimed): Promise<AiResult<Verdict>> {
@@ -144,7 +140,7 @@ export class GradingRunner {
    * Stores what came of it. The lease alone decides: a grade that arrives after the lease ran out is paid for, so it is
    * still welcome, unless another server has taken the letter since.
    */
-  private async keep({ id, learner, lease }: Claimed, result: AiResult<Verdict>): Promise<void> {
+  private async keep({ id, learner, lease }: Claimed, result: AiResult<Verdict>): Promise<boolean> {
     const outcome =
       result.kind === 'answered'
         ? sql`"state" = 'done', "failure" = NULL, "verdict" = ${JSON.stringify(result.value)}::jsonb, "grading_version" = ${GRADING_VERSION},
@@ -152,8 +148,45 @@ export class GradingRunner {
               SELECT "provider", "model" FROM "ai_usage" WHERE "learner_id" = ${learner} AND "purpose" = 'grading' ORDER BY "id" DESC LIMIT 1
             )`
         : sql`"state" = 'failed', "failure" = ${result.kind}`
-    const store = () => this.run(sql`UPDATE "exam_submissions" SET ${outcome}, "lease" = NULL, "updated_at" = now() WHERE "id" = ${id} AND "lease" = ${lease}`)
-    await store().catch(store)
+    const store = () =>
+      this.run(sql`UPDATE "exam_submissions" SET ${outcome}, "correction_topics" = NULL, "lease" = NULL, "updated_at" = now() WHERE "id" = ${id} AND "lease" = ${lease} RETURNING "id"`)
+    return (await store().catch(store)).length > 0
+  }
+
+  /**
+   * After a grade is stored, one `explanation` request names the grammar topic of each correction (#147); the grading
+   * request stays as it is. Without an answer there are no topics, and the learner may choose them. Never throws.
+   */
+  private async nameTopics(claimed: Claimed, result: AiResult<Verdict>): Promise<void> {
+    if (result.kind !== 'answered') return
+    try {
+      const { corrections } = gradeOf(result.value)
+      if (corrections.length === 0) return
+      const payload = await this.payload()
+      const topics = await nameCorrectionTopics(this.ai, {
+        account: { id: claimed.learner },
+        corrections,
+        objection: async () => ((await this.mayUseAi(claimed.learner)) ? null : 'not-allowed'),
+        topics: await findTopicChoices(payload),
+      })
+      if (!topics) return
+      await this.run(sql`UPDATE "exam_submissions" SET "correction_topics" = ${JSON.stringify(topics)}::jsonb WHERE "id" = ${claimed.id} AND "state" = 'done'`)
+      await fillMistakeTopics(payload, { learner: claimed.learner, letter: claimed.id }, topics)
+    } catch (error) {
+      console.error(`The grammar topics of a letter's corrections could not be named (${kindOf(error)}).`)
+    }
+  }
+
+  private async mayUseAi(learner: number): Promise<boolean> {
+    const user = await (await this.payload()).findByID({
+      collection: 'users',
+      depth: 0,
+      disableErrors: true,
+      id: learner,
+      overrideAccess: true,
+      select: { accountStatus: true, features: true },
+    })
+    return hasFeature(user, 'exam') && hasFeature(user, 'ai')
   }
 }
 

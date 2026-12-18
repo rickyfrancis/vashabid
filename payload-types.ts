@@ -2887,6 +2887,18 @@ export interface ExamSubmission {
     | boolean
     | null;
   /**
+   * The grammar topic of each correction, in the grade's order: a topic's id or null (#147). Empty until the AI was asked.
+   */
+  correctionTopics?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
    * Why there is no grade.
    */
   failure?: string | null;
@@ -4777,6 +4789,7 @@ export interface ExamSubmissionsSelect<T extends boolean = true> {
   text?: T;
   handedInAt?: T;
   verdict?: T;
+  correctionTopics?: T;
   failure?: T;
   provider?: T;
   model?: T;

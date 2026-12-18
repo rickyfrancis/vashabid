@@ -9,13 +9,15 @@ import { ExamService } from '@/features/exam/service'
 import type { ExamTaskWithAnswers } from '@/features/exam/types'
 import type { SessionUser } from '@/features/auth/types'
 import { ai as sharedAi, type AiService } from '@/lib/ai'
+import { mistakeSource, PayloadMistakeCards, type MistakeCardState } from '@/features/learning/mistake-cards'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import { compareGrades, gradeOf, tooShortVerdict } from './grade'
 import { emptyPlan, EXAM_MINUTES, isTooShort, parseLetter } from './letter'
-import { findLetterTasks, SubmissionRepository, type HandedIn, type Submission } from './repository'
+import type { TopicChoice } from './correction-topics'
+import { findLetterTasks, findTopicChoices, SubmissionRepository, type HandedIn, type Submission } from './repository'
 import { GradingRunner } from './runner'
 import { submissionModes, type GradingFailure, type SubmissionMode } from './states'
-import type { GradingOffer, HandInResult, LetterView, ListedWritingTask, SaveResult, SentLetter, WritingView } from './types'
+import type { CorrectionPractice, GradingOffer, HandInResult, LetterView, ListedWritingTask, SaveResult, SentLetter, WritingView } from './types'
 
 type Writer = Pick<SessionUser, 'accountStatus' | 'features' | 'id'>
 
@@ -47,6 +49,7 @@ function parseSent(sent: unknown): null | SentLetter {
 /** Writing practice (#140) for one learner. Everything but the learner may come from a browser, so each method checks it. */
 export class WritingService {
   private readonly exam: ExamService
+  private readonly mistakes: PayloadMistakeCards
   private readonly submissions: SubmissionRepository
 
   constructor(
@@ -56,6 +59,7 @@ export class WritingService {
     private readonly payload: () => Promise<Payload>,
   ) {
     this.exam = new ExamService(payload)
+    this.mistakes = new PayloadMistakeCards(writer, payload)
     this.submissions = new SubmissionRepository(writer, payload)
   }
 
@@ -90,19 +94,75 @@ export class WritingService {
     const round = letters.filter((letter) => letter.round === letters[0].round)
     const first = round.find(({ version }) => version === 1)
     const second = round.find(({ version }) => version === 2)
-    const views = { first: toLetterView(first), second: toLetterView(second) }
+    const { choices, practiceOf } = await this.practice(letters)
+    const view = (submission: Submission | undefined) => toLetterView(submission, practiceOf)
+    const views = { first: view(first), second: view(second) }
+    const earlier = letters.slice(round.length).flatMap((letter) => view(letter) ?? [])
     const isOver = second ? isDealtWith(second) : first && isFinished(first)
     const isGraded = [views.first, views.second].every((letter) => letter?.grade && letter.grade.zero !== 'too-short')
+    const choosable = [views.first, views.second, ...earlier].some((letter) => letter?.practice.some((practice) => practice.choosable))
     return {
       ...views,
       comparison: isGraded ? compareGrades(views.first!.grade!, views.second!.grade!) : null,
-      earlier: letters.slice(round.length).flatMap((letter) => toLetterView(letter) ?? []),
+      earlier,
       isRetired: !given,
       mode: first?.mode ?? null,
       model: isOver && modelAnswer ? { explanation, text: modelAnswer } : null,
       secondsLeft: first?.mode === 'exam' && first.state === 'draft' ? Math.max(0, EXAM_MINUTES * 60 - first.secondsOld) : null,
       task: { id: task.id, points: task.points, situation: task.situation ?? '', topic: task.topic },
+      topics: choosable ? choices.map(({ id, name }) => ({ id, name })) : [],
     }
+  }
+
+  /** What is done with each correction of these letters (#147), and the topics a correction can be about. */
+  private async practice(letters: Submission[]): Promise<{ choices: TopicChoice[]; practiceOf: (submission: Submission) => CorrectionPractice[] }> {
+    const graded = letters.flatMap((letter) => {
+      const grade = gradeFor(letter)
+      return grade && grade.corrections.length > 0 ? [{ count: grade.corrections.length, letter }] : []
+    })
+    if (graded.length === 0) return { choices: [], practiceOf: () => [] }
+    const sources = graded.flatMap(({ count, letter }) => Array.from({ length: count }, (_none, index) => mistakeSource(letter.id, index)))
+    const [choices, cards] = await Promise.all([this.payload().then(findTopicChoices), this.mistakes.find(sources)])
+    const links = new Map(choices.map(({ id, key, name }) => [id, { id, name, slug: key }]))
+    const cardOf = new Map<string, MistakeCardState>(cards.map((card) => [card.source, card]))
+    const practiceOf = (submission: Submission) =>
+      (gradeFor(submission)?.corrections ?? []).map((_correction, index) => {
+        const named = links.get(submission.correctionTopics?.[index] ?? 0) ?? null
+        const card = cardOf.get(mistakeSource(submission.id, index))
+        const topic = card ? (named ?? links.get(card.topic ?? 0) ?? null) : named
+        return { card: Boolean(card), choosable: !named, topic }
+      })
+    return { choices, practiceOf }
+  }
+
+  /**
+   * Makes a card of a correction of the learner's own graded letter, on their tap (#147); again, it sets the topic they
+   * chose. The correction is read here from the stored grade, so nothing comes from the browser but which one it is. The
+   * topic the AI named wins; one that the learner chooses must be one of those offered.
+   */
+  async practise(letter: unknown, correction: unknown, chosen: unknown): Promise<void> {
+    if (!isId(letter) || !Number.isInteger(correction) || Number(correction) < 0) return
+    const submission = await this.submissions.findOne(letter)
+    const found = submission && gradeFor(submission)?.corrections[Number(correction)]
+    if (!submission || !found) return
+    const named = submission.correctionTopics?.[Number(correction)] ?? null
+    const choices = await this.payload().then(findTopicChoices)
+    const offered = (topic: unknown) => (choices.some(({ id }) => id === topic) ? (topic as number) : null)
+    await this.mistakes.make(
+      {
+        better: found.better,
+        passage: found.quote,
+        source: mistakeSource(submission.id, Number(correction)),
+        topic: offered(named) ?? offered(chosen),
+        why: found.why,
+      },
+      { topic: offered(named) === null ? 'set' : 'keep' },
+    )
+  }
+
+  /** Takes back the card of a correction, with its review log. */
+  async takeBack(letter: unknown, correction: unknown): Promise<void> {
+    if (isId(letter) && Number.isInteger(correction) && Number(correction) >= 0) await this.mistakes.takeBack(mistakeSource(letter, Number(correction)))
   }
 
   async begin(id: unknown, mode: unknown): Promise<void> {
@@ -180,10 +240,10 @@ export class WritingService {
   }
 }
 
-function toLetterView(submission: Submission | undefined): LetterView | null {
+function toLetterView(submission: Submission | undefined, practiceOf: (submission: Submission) => CorrectionPractice[]): LetterView | null {
   if (!submission) return null
   const { failure, id, plan, revision, savedAt, state, text, version } = submission
-  return { failure: state === 'failed' ? failure : null, grade: gradeFor(submission), id, plan, revision, savedAt, state, text, version }
+  return { failure: state === 'failed' ? failure : null, grade: gradeFor(submission), id, plan, practice: practiceOf(submission), revision, savedAt, state, text, version }
 }
 
 export function writingServiceFor(writer: Writer, { ai, gradeSoon, payload = getPayloadClient }: Options = {}): WritingService {
