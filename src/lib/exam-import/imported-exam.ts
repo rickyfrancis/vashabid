@@ -36,6 +36,7 @@ function taskFields(task: StoredExamTask) {
     items: rows(given.items).map((item) => ({
       answer: item.answer,
       explanation: item.explanation,
+      grammarTopic: item.grammarTopic ?? null,
       options: textRows(item.options),
       prompt: item.prompt ?? null,
       speaker: item.speaker ?? null,
@@ -82,7 +83,7 @@ export function taskOfDocument(source: Data): Data {
       explanation: filled(pick(group(source.explanation), 'english', 'german')),
       items: rows(source.items).map((item) =>
         filled({
-          ...pick(item, 'answer', 'prompt', 'speaker', 'type'),
+          ...pick(item, 'answer', 'grammarTopic', 'prompt', 'speaker', 'type'),
           explanation: filled(pick(group(item.explanation), 'english', 'german')),
           options: texts(item.options),
         }),

@@ -150,6 +150,37 @@ describe.skipIf(!url)('the exam import (real Postgres)', () => {
     expect(await stored('exam-tasks', 'beispiel-lesen-2')).toEqual(before)
   })
 
+  describe("exam items' grammar topics (#147)", () => {
+    test('are stored with their items; a topic Vashabid does not have is named as a warning', async () => {
+      const result = await load()
+      expect(((await stored('exam-tasks', 'beispiel-lesen-5')).items as Data[]).map((item) => item.grammarTopic)).toEqual([
+        null,
+        'subordinate-clauses',
+        'perfekt-haben',
+        null,
+        'subordinate-clauses',
+        null,
+      ])
+      // This database has no grammar topics at all.
+      expect(result.unknownGrammarTopics).toEqual([
+        { item: 2, task: 'beispiel-lesen-5', topic: 'subordinate-clauses' },
+        { item: 3, task: 'beispiel-lesen-5', topic: 'perfekt-haben' },
+        { item: 5, task: 'beispiel-lesen-5', topic: 'subordinate-clauses' },
+      ])
+      expect(formatExamImport(result)).toContain('No grammar topic with this key, so no link to one:\n  beispiel-lesen-5 item 2: subordinate-clauses')
+
+      await payload.create({
+        collection: 'grammar-topics',
+        data: { _status: 'draft', importKey: 'perfekt-haben', name: 'Perfekt mit haben', slug: 'perfekt-haben' } as never,
+        draft: true,
+        overrideAccess: true,
+      })
+      const again = await load()
+      expect(again.unknownGrammarTopics.map(({ topic }) => topic)).toEqual(['subordinate-clauses', 'subordinate-clauses'])
+      await payload.delete({ collection: 'grammar-topics', overrideAccess: true, where: { importKey: { equals: 'perfekt-haben' } } })
+    })
+  })
+
   describe('exam phrases (#147)', () => {
     const phrase = async (key: string) =>
       (await payload.find({ collection: 'exam-phrases', depth: 0, overrideAccess: true, where: { importKey: { equals: key } } })).docs[0] as unknown as Data

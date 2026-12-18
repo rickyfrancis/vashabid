@@ -2637,6 +2637,10 @@ export interface ExamTask {
           english: string;
           german: string;
         };
+        /**
+         * The grammar topic the item tests, by Wörter's id of the topic (its import key), such as subordinate-clauses. After checking, learners get a link to it.
+         */
+        grammarTopic?: string | null;
         id?: string | null;
       }[]
     | null;
@@ -5799,6 +5803,7 @@ export interface ExamTasksSelect<T extends boolean = true> {
               english?: T;
               german?: T;
             };
+        grammarTopic?: T;
         id?: T;
       };
   modelAnswer?: T;

@@ -295,3 +295,19 @@ describe('exam phrases in the bundle (#147)', () => {
     expect(errors()).toEqual([])
   })
 })
+
+describe("exam items' grammar topics (#147)", () => {
+  test("an item may name its grammar topic by Wörter's topic id; a malformed one is an error", () => {
+    const lesen5 = readExamBundle(copy.directory).tasks.find(({ key }) => key === 'beispiel-lesen-5')!
+    expect('items' in lesen5 && lesen5.items.map((item) => item.grammarTopic)).toEqual([
+      undefined,
+      'subordinate-clauses',
+      'perfekt-haben',
+      undefined,
+      'subordinate-clauses',
+      undefined,
+    ])
+    copy.change('tasks/beispiel-lesen-5.json', (task) => (task.items[0].grammarTopic = 'Adjective Endings'))
+    expect(errors()).toEqual([expect.objectContaining({ field: 'items[0].grammarTopic', task: 'beispiel-lesen-5' })])
+  })
+})
