@@ -16,14 +16,16 @@ type Known = (typeof known)[number]
  * Asks before the first text goes to the provider of AI: what is sent, to whom, what for and for how long. What it says
  * of the provider is what its own pages say (docs/implementation-log/issue-140.md); the privacy policy says the same.
  */
-export function ConsentQuestion({ account, arrives = false, onAgreed, onDecline, provider }: {
+export function ConsentQuestion({ account, arrives = false, namespace = 'ExamWriting', onAgreed, onDecline, provider }: {
   account: number
   arrives?: boolean
+  /** Whose words: what is sent differs. Each has `consent` and `providers`. */
+  namespace?: 'ExamSpeakingPractice' | 'ExamWriting'
   onAgreed: () => Promise<void> | void
   onDecline?: () => Promise<void> | void
   provider: string
 }) {
-  const t = useTranslations('ExamWriting')
+  const t = useTranslations(namespace)
   const titleId = useId()
   const [state, setState] = useState<'asking' | 'busy' | Problem>('asking')
   // A provider without words of its own can't be agreed to.

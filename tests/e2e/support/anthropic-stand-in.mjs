@@ -3,8 +3,8 @@
  * request to api.anthropic.com itself, so none leaves the computer. The app runs as in production, with its real adapter;
  * the fake provider is refused there (ADR 0009).
  *
- * It grades a letter by a few words in it, and names the grammar topic of each correction (#147); it only knows what it
- * is sent.
+ * It grades a letter by a few words in it, and names the grammar topic of each correction (#147); it grades a spoken
+ * answer (#149) by its confirmed transcripts. It only knows what it is sent.
  */
 const real = globalThis.fetch
 
@@ -14,9 +14,11 @@ globalThis.fetch = async (input, init) => {
 
   const request = JSON.parse(init.body)
   const said = request.messages.flatMap(({ content }) => content).map(({ text }) => JSON.parse(text))
-  const { corrections, letter, topics } = Object.assign({}, ...said)
+  const all = Object.assign({}, ...said)
+  const { corrections, letter, topics } = all
   // Time enough to leave the page and come back.
   await new Promise((resolve) => setTimeout(resolve, 2_500))
+  if (all.part?.startsWith('Sprechen')) return stream(request.model, JSON.stringify(gradeSpoken(all)))
   if (corrections !== undefined) return stream(request.model, JSON.stringify(topicsOf(corrections, topics)))
   if (letter.includes('überlastet')) {
     const error = { error: { message: 'Overloaded', type: 'overloaded_error' }, type: 'error' }
@@ -37,6 +39,25 @@ function grade(letter) {
     ? [{ better: 'weil ich krank bin', importance: 'high', quote: wrong, why: { english: 'After weil the verb goes to the end.', german: 'Nach weil steht das Verb am Ende.' } }]
     : []
   return { aboutTask: true, communication: judged, correctness: judged, corrections, task: judged, vocabulary: judged }
+}
+
+/** Every step at B1, grammar at A2, and a better way to say the first sentence. Quotes are taken from what was said. */
+function gradeSpoken(said) {
+  const answers = Object.entries(said).filter(([name]) => name.startsWith('answer '))
+  const first = answers[0][1]
+  const reason = { english: 'You answered in whole sentences.', german: 'Sie antworten in ganzen Sätzen.' }
+  const judged = { level: 'B1', quotes: [first.split(' ').slice(0, 3).join(' ')], reason }
+  const stages = answers.map(([name]) => /\((\w+)\)/.exec(name)[1])
+  const sentence = first.split(/(?<=[.!?]) /)[0]
+  return {
+    aboutTask: true,
+    better: [{ better: 'Guten Tag, ich heiße Ada und wohne seit drei Jahren in Kassel.', quote: sentence, why: { english: 'Say how long.', german: 'Sagen Sie, wie lange.' } }],
+    correctness: { ...judged, level: 'A2' },
+    fluency: judged,
+    mistakes: [],
+    tasks: Object.fromEntries(stages.map((stage) => [stage, judged])),
+    vocabulary: judged,
+  }
 }
 
 /** A correction with "weil" is about subordinate clauses, if that topic is offered; any other is about none. */

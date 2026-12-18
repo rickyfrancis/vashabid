@@ -170,6 +170,33 @@ export async function fillAccount(payload: Payload, { email, id }: TestAccount, 
     version: 1,
   })
 
+  const spoken = await make(payload, 'exam-speaking-answers', {
+    ...own,
+    ...{ gradingVersion: '1', handedInAt: AT, model: 'fake', provider: 'fake' },
+    ...{ claimedAt: AT, lease: 'a lease', leaseUntil: AT },
+    round: 1,
+    state: 'done',
+    task: content.examTask,
+    verdict: { tooShort: true },
+  })
+  await make(payload, 'exam-recordings', {
+    ...own,
+    ...{ lease: 'a lease', leaseUntil: AT, revision: 'a-revision', take: 'a-take' },
+    answer: spoken,
+    bytes: 1652,
+    confirmedAt: AT,
+    file: `no-such-recording-of-${id}.webm`,
+    heard: { languageProbability: 0.9, seconds: 2, words: [{ end: 0.5, start: 0.1, word: 'Hallo' }] },
+    heardText: 'Hallo',
+    index: 0,
+    kind: 'step',
+    seconds: 2,
+    sentAt: AT,
+    text: `Hallo von ${email}`,
+    transcription: 'done',
+    type: 'audio/webm',
+  })
+
   await make(payload, 'account-links', { expiresAt: AT, kind: 'confirm-address', tokenHash: `hash of the link of ${id}`, user: id })
 
   const user = { relationTo: 'users', value: id }

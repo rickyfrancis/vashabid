@@ -34,6 +34,12 @@ export const AiUsage: CollectionConfig = {
     amount('cacheWriteTokens'),
     amount('costUsd', 'US dollars. The highest possible cost while the request runs, and when nobody can tell what it cost.'),
     { name: 'outcome', type: 'select', options: ['started', ...providerOutcomes, 'invalid-answer'], required: true },
+    {
+      name: 'work',
+      type: 'text',
+      admin: { description: 'The graded work it was for, as its table and id, such as exam_submissions:12. Empty for others.' },
+      index: true,
+    },
   ],
   labels: { plural: 'AI usage', singular: 'AI usage' },
   indexes: [{ fields: ['learner', 'day'] }],

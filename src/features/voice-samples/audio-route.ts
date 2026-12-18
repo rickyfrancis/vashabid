@@ -67,27 +67,27 @@ async function keep(request: Request, learner: number, size: number, facts: URLS
   return Response.json({ sample: result.sample } satisfies UploadAnswer, { headers: PRIVATE, status: 201 })
 }
 
-/**
- * The sound of a sample, or the part of it the browser asks for: Safari plays nothing without. The size of the whole is
- * in `Content-Range`; a `Content-Length` would not arrive, as Next.js takes it off what a route answers.
- */
+/** The sound of a sample, for its learner and for admins: `soundAnswer`. */
 export async function answerSound(request: Request, id: string, visitor: null | Visitor, service: VoiceSampleService): Promise<Response> {
   if (!visitor || !(visitor.mayRecord || visitor.admin) || !/^[1-9]\d{0,8}$/.test(id)) return plainNotFound()
   const sound = await service.listen(visitor, Number(id))
   if (!sound) return plainNotFound()
 
-  const size = sound.bytes.length
-  const headers = {
-    ...PRIVATE,
-    'Accept-Ranges': 'bytes',
-    'Content-Disposition': `attachment; filename="voice-sample-${id}-${sound.step}.${audioExtensions[sound.type]}"`,
-    'Content-Type': sound.type,
-  }
+  return soundAnswer(request, sound.bytes, { filename: `voice-sample-${id}-${sound.step}.${audioExtensions[sound.type]}`, type: sound.type })
+}
+
+/**
+ * A private sound, or the part of it the browser asks for: Safari plays nothing without. The size of the whole is in
+ * `Content-Range`; a `Content-Length` would not arrive, as Next.js takes it off what a route answers.
+ */
+export function soundAnswer(request: Request, bytes: Buffer, { filename, type }: { filename: string; type: string }): Response {
+  const size = bytes.length
+  const headers = { ...PRIVATE, 'Accept-Ranges': 'bytes', 'Content-Disposition': `attachment; filename="${filename}"`, 'Content-Type': type }
   const part = partOf(request.headers.get('range'), size)
   if (part === 'none') return new Response(null, { headers: { ...PRIVATE, 'Content-Range': `bytes */${size}` }, status: 416 })
 
   const { end, start } = part ?? { end: size - 1, start: 0 }
-  return new Response(new Uint8Array(sound.bytes.subarray(start, end + 1)), {
+  return new Response(new Uint8Array(bytes.subarray(start, end + 1)), {
     headers: {
       ...headers,
       ...(part && { 'Content-Range': `bytes ${start}-${end}/${size}` }),

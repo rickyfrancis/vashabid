@@ -67,6 +67,8 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
       'examAttempts',
       'examDictations',
       'examProfile',
+      'examRecordings',
+      'examSpeakingAnswers',
       'examSubmissions',
       'exerciseResults',
       'feedback',
@@ -141,6 +143,11 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
       expect.objectContaining({ handedInAt: at, state: 'done', text: 'Brief von own-learner@example.com', verdict: expect.objectContaining({ aboutTask: true }), version: 1 }),
     ])
     for (const internal of ['claimedAt', 'lease', 'leaseUntil', 'revision']) expect(data.examSubmissions[0]).not.toHaveProperty(internal)
+    expect(data.examSpeakingAnswers).toEqual([expect.objectContaining({ handedInAt: at, state: 'done', verdict: { tooShort: true } })])
+    // The file is gone already: no sound, and its name stays the server's.
+    expect(data.examRecordings).toEqual([expect.objectContaining({ heardText: 'Hallo', sound: null, text: 'Hallo von own-learner@example.com' })])
+    for (const internal of ['file', 'lease', 'leaseUntil', 'revision', 'take']) expect(data.examRecordings[0]).not.toHaveProperty(internal)
+    for (const internal of ['claimedAt', 'lease', 'leaseUntil']) expect(data.examSpeakingAnswers[0]).not.toHaveProperty(internal)
     expect(data.aiConsents).toEqual([expect.objectContaining({ givenAt: at, provider: 'fake', withdrawnAt: null })])
     expect(data.aiUsage).toEqual([
       expect.objectContaining({ costUsd: 0.00066, day: '2026-12-01', inputTokens: 40, model: 'fake', outcome: 'answered', purpose: 'grading' }),
