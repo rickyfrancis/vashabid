@@ -3,7 +3,7 @@ import type { Payload } from 'payload'
 
 import { hasFeature } from '@/features/account-features/features'
 import { ExamService } from '@/features/exam/service'
-import { ai as sharedAi, type AiFailure, type AiRequest, type AiResult, type AiService } from '@/lib/ai'
+import { ai as sharedAi, type AiFailure, type AiRequest, type AiResult, type AiService, type Purpose } from '@/lib/ai'
 import { databaseOf } from '@/lib/ai/spending'
 import { kindOf } from '@/lib/error-kind'
 import { getPayloadClient } from '@/lib/payload/getPayload'
@@ -41,6 +41,8 @@ export interface GradingDesk {
   graded?(claimed: Claimed, value: unknown, work: { ai: AiService; mayUseAi: () => Promise<boolean>; payload: () => Promise<Payload> }): Promise<void>
   /** For the log. */
   name: string
+  /** What the AI is asked for: `grading`, unless said otherwise. */
+  purpose?: Extract<Purpose, 'grading' | 'handwriting'>
   table: string
   version: string
   verdict(claimed: Claimed, work: { ai: AiService; objection: AiRequest['objection']; payload: () => Promise<Payload> }): Promise<AiResult<unknown>>
@@ -128,6 +130,10 @@ export class GradingRunner {
     return (await databaseOf(await this.payload()).execute(query)).rows as Record<string, unknown>[]
   }
 
+  private get purpose(): Purpose {
+    return this.desk.purpose ?? 'grading'
+  }
+
   /** How the AI layer books what was paid for a piece of work: its table and id. */
   private workOf(id: number): string {
     return `${this.desk.table}:${id}`
@@ -141,7 +147,7 @@ export class GradingRunner {
   private async takeBack(): Promise<void> {
     // Booked for this work; a booking without one is older than the key (fix 1 of #149), and may be anybody's.
     const mayBePaid = sql`EXISTS (
-      SELECT 1 FROM "ai_usage" WHERE "ai_usage"."learner_id" = ${this.table}."learner_id" AND "purpose" = 'grading'
+      SELECT 1 FROM "ai_usage" WHERE "ai_usage"."learner_id" = ${this.table}."learner_id" AND "purpose" = ${this.purpose}
         AND ("ai_usage"."work" = ${this.desk.table + ':'} || ${this.table}."id" OR "ai_usage"."work" IS NULL)
         AND "ai_usage"."created_at" >= "claimed_at" - ${CLOCK_SLACK_MS / 1_000} * interval '1 second'
     )`
@@ -215,7 +221,7 @@ export class GradingRunner {
       result.kind === 'answered'
         ? sql`"state" = 'done', "failure" = NULL, "verdict" = ${JSON.stringify(result.value)}::jsonb, "grading_version" = ${this.desk.version},
             ("provider", "model") = (
-              SELECT "provider", "model" FROM "ai_usage" WHERE "learner_id" = ${learner} AND "purpose" = 'grading' AND "work" = ${this.workOf(id)}
+              SELECT "provider", "model" FROM "ai_usage" WHERE "learner_id" = ${learner} AND "purpose" = ${this.purpose} AND "work" = ${this.workOf(id)}
               ORDER BY "id" DESC LIMIT 1
             )`
         : sql`"state" = 'failed', "failure" = ${result.kind}`

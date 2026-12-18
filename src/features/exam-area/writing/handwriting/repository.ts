@@ -129,6 +129,21 @@ export class HandwritingRepository {
     return row ? { file: String(row.file), sentAt: new Date(row.sent_at as string) } : null
   }
 
+  /**
+   * Sends the photos of a letter being written to be read, or keeps the reason why that can't be: from `draft`, or from
+   * `failed`, as only the learner asks again. Not without photos. Answers whether it waits now.
+   */
+  async toRead(letter: number, failure: GradingFailure | null): Promise<boolean> {
+    const rows = await this.run(sql`
+      UPDATE "exam_handwritings" "h" SET "state" = ${failure ? 'failed' : 'waiting'}, "failure" = ${failure}, "lease" = NULL, "updated_at" = now()
+      FROM "exam_submissions" "s"
+      WHERE "h"."learner_id" = ${this.me} AND "h"."letter_id" = ${letter} AND "s"."id" = "h"."letter_id" AND "s"."state" = 'draft'
+        AND "h"."state" IN ('draft', 'failed') AND EXISTS (SELECT 1 FROM "exam_letter_photos" "p" WHERE "p"."handwriting_id" = "h"."id")
+      RETURNING "h"."id"
+    `)
+    return rows.length > 0 && failure === null
+  }
+
   /** Deletes the photos of a letter, which is handed in; answers their files. */
   async dropPhotos(letter: number): Promise<string[]> {
     const rows = await this.run(sql`

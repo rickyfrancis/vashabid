@@ -14,6 +14,7 @@ import type { VoiceSampleFiles } from '@/features/voice-samples/files'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import { letterPhotoFiles } from './handwriting/files'
 import { PHOTO_MS, preparePhoto } from './handwriting/photo'
+import { readingDesk } from './handwriting/reader'
 import { HandwritingRepository, type StoredHandwriting } from './handwriting/repository'
 import { compareGrades, gradeOf, tooShortVerdict } from './grade'
 import { emptyPlan, EXAM_MINUTES, isTooShort, parseLetter } from './letter'
@@ -268,6 +269,14 @@ export class WritingService {
     return { kind: 'refused', reason: kept }
   }
 
+  /**
+   * Has the photos of a letter written by hand read, in the background: nobody waits for it. Again only because the
+   * learner wants it: it may cost money again.
+   */
+  async readPhotos(letter: unknown): Promise<void> {
+    if (isId(letter) && (await this.handwritings.toRead(letter, await this.obstacle()))) this.readSoon()
+  }
+
   /** Removes a photo, while the photos of its letter may change. */
   async removePhoto(id: unknown): Promise<void> {
     const file = isId(id) ? await this.handwritings.removePhoto(id) : null
@@ -370,6 +379,6 @@ export function writingServiceFor(writer: Writer, { ai, files, gradeSoon, payloa
     gradeSoon ?? (() => after(() => new GradingRunner({ ai: provider(), payload }).work())),
     payload,
     files ? () => files : letterPhotoFiles,
-    readSoon ?? (() => {}),
+    readSoon ?? (() => after(() => new GradingRunner({ ai: provider(), desk: readingDesk, payload }).work())),
   )
 }

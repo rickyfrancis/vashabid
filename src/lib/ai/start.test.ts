@@ -13,6 +13,7 @@ vi.mock('@/features/exam-area/speaking/practice/clean-up', () => ({ cleanUpSpeak
 vi.mock('@/features/exam-area/writing/handwriting/clean-up', () => ({ cleanUpLetterPhotos: vi.fn() }))
 // Speaking's grading desk and transcriber load Payload too: slow to load cold, while many tests run at once.
 vi.mock('@/features/exam-area/speaking/practice/grader', () => ({ speakingDesk: {} }))
+vi.mock('@/features/exam-area/writing/handwriting/reader', () => ({ readingDesk: {} }))
 vi.mock('@/features/exam-area/speaking/practice/transcriber', () => ({ transcriptionRunner: vi.fn() }))
 vi.mock('@/features/voice-samples/create-service', () => ({ voiceSampleService: vi.fn() }))
 
@@ -38,8 +39,8 @@ describe('the AI settings at start', () => {
   })
 
   test.each([
-    // Letters, spoken answers (#149) and their recordings to write down.
-    ['a server that starts', 'nodejs', 'phase-production-server', 3],
+    // Letters, spoken answers (#149), their recordings to write down, and photos of letters to read (#157).
+    ['a server that starts', 'nodejs', 'phase-production-server', 4],
     ['a build, which has no database', 'nodejs', 'phase-production-build', 0],
     ['any other runtime', 'edge', 'phase-production-server', 0],
   ])('work that waits in the background is looked for by %s: %s, %s (#140, #149)', async (_who, runtime, phase, times) => {

@@ -40,6 +40,8 @@ export async function register() {
   keepGrading(() => gradingRunner().work())
   const { speakingDesk } = await import('@/features/exam-area/speaking/practice/grader')
   keepGrading(() => gradingRunner(speakingDesk).work())
+  const { readingDesk } = await import('@/features/exam-area/writing/handwriting/reader')
+  keepGrading(() => gradingRunner(readingDesk).work())
   const { transcriptionRunner } = await import('@/features/exam-area/speaking/practice/transcriber')
   keepGrading(() => transcriptionRunner().work())
 }

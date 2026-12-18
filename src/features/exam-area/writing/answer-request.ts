@@ -42,6 +42,11 @@ const answers: Answers = {
   },
   // While a grade is on its way, this is the page asking for it (#147).
   read: (service, { task }) => service.open(task, { whileGrading: 'skip-practice' }),
+  /** The photos are read in the background; the page asks for the view until they are. */
+  'read-photos': async (service, { letter, task }) => {
+    await service.readPhotos(letter)
+    return service.open(task)
+  },
   'remove-photo': async (service, { photo, task }) => {
     await service.removePhoto(photo)
     return service.open(task)
