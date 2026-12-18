@@ -8,14 +8,18 @@ sends it a learner's recording and gets the text back; the recording never leave
 
 - `POST /transcribe`: the body is one recording (WebM, Ogg or MP4, at most 10 MB). The answer:
   `{ "text", "words": [{ "word", "start", "end", "probability" }], "language_probability", "duration" }`, times in
-  seconds. `415` for what is no sound, `413` for too large, `503` while the model loads or when 20 recordings wait.
+  seconds. `415` for what is no sound, `413` for too large, `422` for longer than 130 seconds (by the file's header, or
+  once that much is decoded), `400` for a bad or incomplete body, `503` while the model loads or when 20 recordings wait.
+  A refusal reads nothing of the body, and a client silent for 30 seconds is let go. The site keeps a recording that got
+  `503` waiting and sends it again after 1, 2, 4 and 8 minutes.
 - `GET /health`: `200` once the model is loaded, `503` before.
 - One recording at a time; the others wait their turn. The model is loaded once, at the start.
 - Settings of the test on the target server: int8, 4 threads, `language="de"`, beam 5, temperature 0, no prompt,
   `condition_on_previous_text=False`, word times, voice detection on. About 9 s for 30 s of speech, 36 s for 2 minutes,
   1.6 GB at the most.
 - **Nothing is kept and nothing is logged** but sizes, lengths and timings: the recording is read from the request,
-  decoded in memory and forgotten. The container's file system is read-only.
+  decoded in memory (by the service itself, at most 130 seconds of it) and forgotten. The container's file system is
+  read-only, it has no capabilities and at most 128 processes, and the model is the tested revision.
 
 It writes "ss" for "ß", and it silently corrects some mistakes. The site therefore lets the learner correct the
 transcript before anything is graded.

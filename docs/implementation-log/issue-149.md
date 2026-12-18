@@ -29,7 +29,8 @@ See ADR 0011, "Speaking alone" in `docs/architecture.md`, "Speech to text" in th
 - **The speech service** (`services/speech/`) is a small Python program on the standard library around faster-whisper 1.2.1
   with a German model (Apache 2.0), int8 on 4 CPU threads, `de`, beam 5, temperature 0, no prompt, no conditioning on the
   text before, word times and the voice filter. It loads the model once, transcribes one recording at a time and queues the
-  rest (20 at most), and decodes from memory: nothing is written to disk, and it logs sizes and times only. Its container
+  rest (20 at most). It decodes the sound itself, from memory and at most 130 seconds of it, so a small file can't hold it
+  for hours; nothing is written to disk, and it logs sizes and times only. Its container
   has no public port, 3 GB of memory and a health check that turns healthy when the model is loaded.
 - **The site's side** is `src/lib/speech/`: one interface, an HTTP client with a time limit that turns every failure into
   `not-available`, `not-audio` or `failed`, and a fake for development and tests. `SPEECH_URL` is checked at start.
@@ -44,6 +45,15 @@ See ADR 0011, "Speaking alone" in `docs/architecture.md`, "Speech to text" in th
   of their own (`application/octet-stream` only, one at a time per account, the size in the address), the sound another,
   with `Range`. Voice samples' recorder and Range answer are reused, not copied.
 - **The microphone** is on for `/exam/practise/speaking/<task>/record` only, with `media-src 'self'` for the sound.
+
+- **After review** (two Claude reviews, general and security):
+  - A busy, loading or slow service leaves a recording waiting and tries again later, five times at most; one run per
+    process sends one recording at a time, and recordings of a learner without the exam area wait.
+  - The site fails a recording whose heard length is far from what the page said, and takes at most 60 recordings and
+    20 transcriptions asked for again per account and hour.
+  - A task can be practised again; a transcript save sent again keeps its revision.
+  - A grading is booked in `ai_usage` with the work it was for, so a letter and a spoken answer of one learner don't count
+    as paid for each other.
 
 ## Tests added
 
@@ -65,7 +75,7 @@ See ADR 0011, "Speaking alone" in `docs/architecture.md`, "Speech to text" in th
 
 - **A textarea's text follows its value in React.** `getByText` found the corrected text in the box before it was saved, and
   a test that "waited" for the confirmation asked for the sound too early. Wait for what only the saved state shows.
-- **Under 20 words nobody is asked**, as for letters. Two answers of one sentence each are too few; the test had to say more.
+- **Under 10 words nobody is asked** (letters need 20). Without AI the plain feedback shows however short the answer.
 - **The real model is fast enough on 4 CPU threads**: a 3-second answer in about 4 seconds, a minute of speech in about 16,
   with about 2 GB of memory. It wrote "heisse" for "heiße", as the page warns.
 - **Playwright empties `test-results/` on every run**: copy what you want to keep before the next one.
