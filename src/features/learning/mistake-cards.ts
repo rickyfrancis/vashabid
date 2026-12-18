@@ -56,6 +56,16 @@ export class PayloadMistakeCards {
     }
   }
 
+  /** How many mistake cards of each grammar topic were made since then, by topic id. */
+  async countByTopic(since: Date): Promise<Map<number, number>> {
+    const rows = await this.run(sql`
+      SELECT "mistake_topic_id", count(*)::int AS "cards" FROM "review_cards"
+      WHERE ${this.own} AND "card_type" = 'mistake' AND "mistake_topic_id" IS NOT NULL AND "created_at" >= ${since.toISOString()}::timestamptz
+      GROUP BY "mistake_topic_id"
+    `)
+    return new Map(rows.map((row) => [Number(row.mistake_topic_id), Number(row.cards)]))
+  }
+
   /** Takes the card back, with its review log. */
   async takeBack(source: string): Promise<void> {
     await this.run(sql`
