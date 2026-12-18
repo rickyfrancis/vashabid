@@ -55,7 +55,7 @@ See "Handwritten letter", "Sheet for a person" and "A person's points" in the gl
   is made in the browser by `sheetText`, beside `sheetHtml`.
 - **The CSV** is an endpoint of `exam-submissions` for admins only. Written text that begins like a formula is
   prefixed with `'`, so a spreadsheet does not run it.
-- **One migration**, `20261218_142418_issue_157_handwritten_letters`, after #152's: the two tables, the column
+- **One migration**, `20261218_161118_issue_157_handwritten_letters`, after #152's: the two tables, the column
   `person_points` and the lock columns. Its `down` first deletes the locks of the documents that go, then drops the
   lock columns and their constraints before the tables (the generated order dropped the tables first, and the
   constraints with them, and then failed). Photo files still on disk are left to the server; none is older than 7 days.
@@ -85,3 +85,30 @@ See "Handwritten letter", "Sheet for a person" and "A person's points" in the gl
   cover them.
 - `exam-writing.spec.ts` at 360 px with the stand-in for Anthropic: a photo, the reading, the correction, the hand-in,
   the photo gone; the sheet with the grade; a person's points with the difference; Results.
+
+## Review 1
+
+- **A reading can be done again.** While the letter is a draft, adding or removing a photo puts a reading that was done
+  back to `draft` (what it read goes; what it filled into the letter stays, as the learner's text), and "Read my letter"
+  is there again: a new request, asked by the learner.
+- **Photos within a phone's size, one at a time.** At most 50 megapixels for JPEG and 25 for PNG and WebP, read from the
+  header before any pixel is decoded; one decode at a time in the process (`OneAtATime`), the next waits 15 seconds at
+  most and then hears "try again"; a full letter refuses a photo before it is decoded. The body is read as it arrives,
+  only up to the size the address says, with or without a length. Errors of the photo routes are logged by their kind.
+- **The photos of a letter go together**, 7 days after the first was sent, so no page goes on its own and the AI never
+  reads a letter from its middle.
+- **Hand-in calls off a reading that has not begun**; one that runs ends and fills in nothing.
+- **The editor stays**: before any photo, with a text, and after "Type it myself", which is kept for the letter on the
+  server (`typesItself`).
+- **The sheet is German** for the person who rates it, with the level names in the column headers and a label on every
+  box; the hint around it is in the learner's language. No name goes through its address: the sheet has a box for one.
+  The copy as text is German too.
+- **A person's points everywhere they count**: also on an earlier round, and entering them keeps the letter's date and its
+  place in the list. A rater's note has no language set.
+- **The consent** says that the photos of a handwritten letter are read into text.
+- **The export** has only letters the AI graded and that were not too short, of learners whose AI consent holds; its
+  description says the text may contain names. `exam:calibrate` takes off the `'` the export put before a formula and
+  leaves out a row it can't use with a line, instead of stopping.
+- Tests: `handwriting-postgres` (7 more), `one-at-a-time.test.ts`, `routes.test.ts` (2 more), `handwriting-screen.test.tsx`
+  (4 more), `sheet.test.ts` (rewritten), `sheet-route.test.ts`, `for-a-person.test.tsx` (2 more), `person-postgres` (2
+  more), `csv.test.ts`, `calibrate.test.ts` (from the export's own output), and the e2e asks for the CSV at its address.

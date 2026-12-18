@@ -4172,6 +4172,13 @@
           "notNull": false,
           "default": false
         },
+        "types_itself": {
+          "name": "types_itself",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
         "failure": {
           "name": "failure",
           "type": "varchar",
@@ -43592,6 +43599,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "015f5e0a-e78a-4b76-9e6f-b221a16ccacd",
+  "id": "1edd46a9-2b61-4d33-b9f9-254c0e8ea5fb",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

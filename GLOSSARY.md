@@ -589,14 +589,15 @@ _Avoid_: solution, sample
 **Handwritten letter**:
 A letter's first version written on paper. Up to three **photos** of its pages stay private on our server until it is handed
 in, 7 days at most. With AI the photos are **read**: the AI writes down what is on them, mistakes kept and `[?]` for a word it
-cannot read, into the letter while it is empty. The learner corrects that text beside the photos, and only the corrected text
-is graded. Without AI the learner types it from the photos.
+cannot read, into the letter while it is empty. Once its photos change, it is read again when the learner asks. The learner
+corrects that text beside the photos, and only the corrected text is graded. Without AI, or by choice, the learner types it
+from the photos. All photos of a letter go together, 7 days after the first.
 _Avoid_: OCR, scan, transcript (of a recording), upload
 
 **Sheet for a person**:
 A handed-in letter with its task and an empty rating table of the four **criteria** and their levels, as a page to print or
-text to copy, for a teacher or an examiner. The AI's grade is on it only if the learner ticks it, and a name only if they add
-one.
+text to copy, for a teacher or an examiner, and always in German. The AI's grade is on it only if the learner ticks it; a
+name only if somebody writes one into its box on the page, which is never sent to us.
 _Avoid_: PDF, export, rating sheet (a review card's rating is something else)
 
 **A person's points**:

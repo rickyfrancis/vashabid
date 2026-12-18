@@ -11,6 +11,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	"state" "enum_exam_handwritings_state" NOT NULL,
   	"verdict" jsonb,
   	"filled_in" boolean DEFAULT false,
+  	"types_itself" boolean DEFAULT false,
   	"failure" varchar,
   	"photos_gone_at" timestamp(3) with time zone,
   	"provider" varchar,

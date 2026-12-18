@@ -71,7 +71,7 @@ describe.skipIf(!url)('issue 157 migration: handwritten letters and a person\'s 
     await run(at, 'up')
     const after = await schema()
     await letter(2)
-    const handwriting = () => db.execute(sql`INSERT INTO "exam_handwritings" ("id", "learner_id", "letter_id", "task_id", "state") VALUES (1, 1, 1, 1, 'done')`)
+    const handwriting = () => db.execute(sql`INSERT INTO "exam_handwritings" ("id", "learner_id", "letter_id", "task_id", "state", "types_itself") VALUES (1, 1, 1, 1, 'done', true)`)
     await handwriting()
     // One handwriting a letter, and one photo for each place.
     await expect(db.execute(sql`INSERT INTO "exam_handwritings" ("learner_id", "letter_id", "task_id", "state") VALUES (1, 1, 1, 'draft')`)).rejects.toThrow()
