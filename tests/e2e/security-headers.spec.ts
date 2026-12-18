@@ -182,6 +182,42 @@ test.describe('the headers', () => {
     }
   })
 
+  test('keep the session cookie to HTTPS when HTTPS_ONLY is on, after signing in on the site and over the API', async ({ browser }) => {
+    const on = await startApp({ HTTPS_ONLY: 'true' })
+    const LEARNER = { email: 'learner@vashabid.local', password: 'seeded-learner-password' }
+    const flags = (cookie?: string) => cookie?.split(';').slice(1).map((flag) => flag.trim().split('=')[0].toLowerCase()).sort()
+    const sessionCookieOverTheApi = async (port: number) => {
+      const answer = await send(port, '/api/users/login', {
+        body: JSON.stringify(ADMIN),
+        headers: { 'content-type': 'application/json', host: `localhost:${port}` },
+        method: 'POST',
+      })
+      expect(answer.status).toBe(200)
+      return [answer.headers['set-cookie'] ?? []].flat().find((cookie) => cookie.startsWith('payload-token='))
+    }
+    const sessionCookieOnTheSite = async (port: number) => {
+      const context = await browser.newContext({ baseURL: `http://localhost:${port}` })
+      const page = await context.newPage()
+      await page.goto('/en/login')
+      await page.getByRole('textbox', { name: 'Email' }).fill(LEARNER.email)
+      await page.getByLabel('Password').fill(LEARNER.password)
+      await page.getByTestId('login-submit').click()
+      await expect(page).not.toHaveURL(/\/login/)
+      const cookie = (await context.cookies()).find(({ name }) => name === 'payload-token')
+      await context.close()
+      return cookie && { httpOnly: cookie.httpOnly, sameSite: cookie.sameSite, secure: cookie.secure }
+    }
+
+    try {
+      expect(flags(await sessionCookieOverTheApi(on.port))).toEqual(['expires', 'httponly', 'path', 'samesite', 'secure'])
+      expect(flags(await sessionCookieOverTheApi(app.port))).toEqual(['expires', 'httponly', 'path', 'samesite'])
+      expect(await sessionCookieOnTheSite(on.port)).toEqual({ httpOnly: true, sameSite: 'Lax', secure: true })
+      expect(await sessionCookieOnTheSite(app.port)).toEqual({ httpOnly: true, sameSite: 'Lax', secure: false })
+    } finally {
+      await on.stop()
+    }
+  })
+
   test('stop the app at start when HTTPS_ONLY is neither "true" nor "false"', async () => {
     const started = startApp({ HTTPS_ONLY: 'yes' }).then((running) => running.stop())
     await expect(started).rejects.toThrow(/exit code [1-9]\d*[^]*HTTPS_ONLY is not valid: "yes"/)

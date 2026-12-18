@@ -5,6 +5,7 @@ import { useActionState, useId } from 'react'
 
 import { Button, Input, Textarea } from '@/components/ui'
 import { FormAlert } from '@/features/auth/auth-form-parts'
+import { SignInInNewTab } from '@/features/auth/sign-in-in-new-tab'
 import { isSessionEnded } from '@/lib/private-installation/session-ended'
 import { saveMemoryHook } from './actions'
 import { MAX_KEYWORD_LENGTH, MAX_SCENE_LENGTH } from './limits'
@@ -127,6 +128,8 @@ export function HookForm({
           {t(result.status === 'not-in-vocabulary' ? 'notInVocabulary' : result.status)}
         </FormAlert>
       ) : null}
+      {/* What was typed stays here to be saved again once signed in. */}
+      {result?.status === 'visitor' ? <SignInInNewTab /> : null}
       <div className="flex flex-wrap gap-3">
         <Button disabled={pending} type="submit">
           {pending ? t('saving') : t('save')}

@@ -19,6 +19,8 @@ export type FeedbackFormState =
   | { fieldErrors: FeedbackFieldErrors; status: 'invalid'; values: FeedbackFormValues }
   | { status: 'idle' }
   | { status: 'rate-limited'; values: FeedbackFormValues }
+  /** On a site for members only: the action was refused before it ran. */
+  | { status: 'session-ended'; values: FeedbackFormValues }
   | { status: 'success' }
   | { status: 'unknown-target'; values: FeedbackFormValues }
 

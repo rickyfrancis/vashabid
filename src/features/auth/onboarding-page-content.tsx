@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server'
 
 import { PageContainer } from '@/components/layout'
 import { Card } from '@/components/ui'
+import { hasFeature } from '@/features/account-features/features'
 import type { Locale } from '@/features/i18n/types'
 import type { LearningSetup } from '@/features/learning-options/options'
 import { OnboardingForm } from './onboarding-form'
@@ -40,6 +41,8 @@ export async function OnboardingPageContent({
             learning={learning}
             defaults={{
               germanLevel: session.profile?.germanLevel,
+              // The goal they chose; somebody invited for the exam starts with passing it.
+              learningGoal: session.profile?.learningGoal ?? (hasFeature(session.user, 'exam') ? 'exam' : undefined),
               primarySupportLanguage: session.profile?.primarySupportLanguage,
               secondarySupportLanguage:
                 session.profile?.secondarySupportLanguage,

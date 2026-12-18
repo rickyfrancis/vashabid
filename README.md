@@ -107,6 +107,11 @@ DATABASE_URL="your-staging-url" DATABASE_PUSH=false pnpm migrate
 
 **Rule:** Push for local Docker only. Migrations for VPS databases. Never mix both on the same database.
 
+**Rolling back** (`pnpm payload migrate:down`, the last batch at a time) works, except for
+`20261209_191802_issue_31_grammar_examples`: its rollback reads the examples through Payload with today's collections,
+which ask for columns that the later rollbacks have dropped. To go back before it, restore a backup taken before it, or
+run its rollback from the commit that added it.
+
 ### Phase 3: Team data entry
 
 - Content entry happens on the **deployed** admin panel (`/admin`), connected to VPS Postgres
@@ -287,7 +292,9 @@ The app sends them itself, from `src/lib/security-headers`; the proxy needs to a
 #### HTTPS only
 
 With `HTTPS_ONLY=true`, browsers that visited over HTTPS use nothing else for this host name for a year, without its
-subdomains (`Strict-Transport-Security`).
+subdomains (`Strict-Transport-Security`), and the session cookie is sent over HTTPS only (`Secure`). So signing in
+over plain HTTP, under any name (a LAN address, the app's port, an `http://` address of the host), no longer keeps the
+session; only `http://localhost` is exempt in browsers.
 
 - **This holds for the whole host name, on every port.** Anything else served under the same name over plain HTTP stops
   opening in those browsers, and turning the setting off again does not undo it there. Switch it on only for a name

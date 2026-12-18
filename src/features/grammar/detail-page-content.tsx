@@ -525,10 +525,8 @@ export function GrammarDetailPageContent({
         </aside>
       </div>
 
-      {/* The exercises above may hold answers. */}
-      <SessionEndBoundary part>
-        <FeedbackForm contentType="grammar-topic" slug={topic.slug} />
-      </SessionEndBoundary>
+      {/* It says itself when the session has ended, keeping what was typed and the answers above. */}
+      <FeedbackForm contentType="grammar-topic" slug={topic.slug} />
     </PageContainer>
   )
 }

@@ -42,6 +42,11 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "_examples_v_version_version_grammar_topic_idx" ON "_examples_v" USING btree ("version_grammar_topic_id");`)
 }
 
+/**
+ * Not with today's code (#162): `rewriteFingerprintsWithoutGrammar` reads the examples through Payload, with today's
+ * collections, and so asks for columns that later migrations added and their rollbacks have dropped by now. To go back
+ * before this migration, restore a backup taken before it, or run this rollback from the commit that added it.
+ */
 export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
   // The grammar fields go, so an unedited word example's fingerprint is
   // rewritten over #23's fields first: #23's code finds it unedited, and

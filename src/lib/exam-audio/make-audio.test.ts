@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { bundleCopy } from '../exam-import/test-support/bundle-copy'
 import { makeExamAudio, markHeard, type SpeechJob, type SpeechTool } from './make-audio'
 import { readAudioManifest } from './manifest'
+import { spokenGerman } from './spoken-german'
 
 /**
  * Stands in for the speech model: it writes the words it was given as the "sound", and hears them back as they were
@@ -95,6 +96,24 @@ describe('making the audio of an exam bundle', () => {
     const otherModel = fakeSpeech()
     otherModel.tool.about = async () => ({ model: 'piper-tts 1.10.0', transcriber: 'faster-whisper large-v3-turbo' })
     expect((await make(otherModel.tool)).made).toHaveLength(4)
+  })
+
+  test('makes a task again when what the speech model is given changes, as with new reading rules, and no other', async () => {
+    await make(fakeSpeech().tool)
+    const before = manifest()
+    const sentence = before.tasks['beispiel-hoeren-2'].sentences[0].text
+    // Rules that read one sentence of one task differently; what they make of every other text is as before.
+    const say = (text: string) => spokenGerman(text).replace(spokenGerman(sentence), `${spokenGerman(sentence)} Ja.`)
+
+    const again = fakeSpeech()
+    const report = await makeExamAudio(copy.directory, { limit: 0.05, say, speech: again.tool })
+
+    expect(report.made).toEqual(['beispiel-hoeren-2'])
+    expect(again.jobs.map(({ turns }) => turns.map(({ text }) => text).join(' ')).filter((text) => text.includes(' Ja.'))).not.toEqual([])
+    expect(manifest().tasks['beispiel-hoeren-2'].made).not.toBe(before.tasks['beispiel-hoeren-2'].made)
+    for (const key of Object.keys(before.tasks).filter((key) => key !== 'beispiel-hoeren-2')) {
+      expect(manifest().tasks[key].made).toBe(before.tasks[key].made)
+    }
   })
 
   test('lists a recording that was not heard as it was written, also when made once more with another voice, and gives it to a person to hear', async () => {

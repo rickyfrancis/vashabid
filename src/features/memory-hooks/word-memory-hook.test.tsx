@@ -169,6 +169,37 @@ describe("the learner's own hook", () => {
     expect(screen.getByRole('textbox', { name: 'Keyword' })).toHaveValue('stranded')
   })
 
+  test('a save refused because the session has ended offers signing in in a new tab and keeps what was typed', async () => {
+    saveMemoryHook.mockRejectedValue(new Error('session-ended'))
+    show(own)
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Scene' }), { target: { value: 'Another scene.' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your session has ended.')
+    expect(screen.getByRole('link', { name: /^Sign in/ })).toHaveAttribute('target', '_blank')
+    expect(screen.getByRole('textbox', { name: 'Scene' })).toHaveValue('Another scene.')
+  })
+
+  test('a removal refused because the session has ended offers signing in in a new tab', async () => {
+    removeMemoryHook.mockRejectedValue(new Error('session-ended'))
+    show(own)
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your session has ended.')
+    expect(screen.getByRole('link', { name: /^Sign in/ })).toHaveAttribute('target', '_blank')
+  })
+
+  test.each([['save', saveMemoryHook], ['remove', removeMemoryHook]] as const)('a %s that failed for another reason offers no signing in', async (kind, action) => {
+    action.mockRejectedValue(new Error('offline'))
+    show(own)
+    if (kind === 'save') fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    fireEvent.click(screen.getByRole('button', { name: kind === 'save' ? 'Save' : 'Remove' }))
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Sign in/ })).toBeNull()
+  })
+
   test('in Bangla', () => {
     show(own, { locale: 'bn', mode: 'bn' })
     const section = within(screen.getByTestId('word-memory-hook'))

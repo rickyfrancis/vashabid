@@ -23,5 +23,8 @@ export function returnAddress(value: unknown): null | string {
   return DOWNLOAD.exec(pathname)?.[1] ?? `${pathname}${search}`
 }
 
+/** The language of an address with what follows it: a path, a query or nothing. */
+const LANGUAGE = new RegExp(`^/(?:${locales.join('|')})(?=[/?#]|$)`)
+
 /** A page of this site in another language. */
-export const inLanguage = (address: string, locale: Locale) => address.replace(OF_THE_SITE, (found) => `/${locale}${found.endsWith('/') ? '/' : ''}`)
+export const inLanguage = (address: string, locale: Locale) => address.replace(LANGUAGE, `/${locale}`)

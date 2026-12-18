@@ -152,6 +152,23 @@ describe('the placement test beside the batch field', () => {
     })
   })
 
+  test('a question refused because the session has ended offers signing in in a new tab, with no answer lost', async () => {
+    nextPlacementQuestion
+      .mockResolvedValueOnce(question(1, 'das Haus'))
+      .mockRejectedValueOnce(new Error('session-ended'))
+      .mockResolvedValueOnce(question(2, 'der Baum'))
+    renderFields()
+    open()
+    await screen.findByText('das Haus')
+    choose('house')
+    expect(await screen.findByRole('alert')).toHaveTextContent('You are not signed in any more.')
+    expect(screen.getByRole('link', { name: /^Sign in/ })).toHaveAttribute('target', '_blank')
+
+    choose('Try again')
+    expect(await screen.findByText('der Baum')).toBeInTheDocument()
+    expect(nextPlacementQuestion).toHaveBeenLastCalledWith({ answers: [{ choice: 'house', wordId: 10 }], stopped: false })
+  })
+
   test('answers the server no longer accepts start the test anew', async () => {
     nextPlacementQuestion
       .mockResolvedValueOnce({ kind: 'invalid' })
