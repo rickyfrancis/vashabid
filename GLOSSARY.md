@@ -591,7 +591,8 @@ A letter's first version written on paper. Up to three **photos** of its pages s
 in, 7 days at most. With AI the photos are **read**: the AI writes down what is on them, mistakes kept and `[?]` for a word it
 cannot read, into the letter while it is empty. Once its photos change, it is read again when the learner asks. The learner
 corrects that text beside the photos, and only the corrected text is graded. Without AI, or by choice, the learner types it
-from the photos. All photos of a letter go together, 7 days after the first.
+from the photos, and may still have them read instead. All photos of a letter go together, 7 days after the first;
+a page sent after that begins a new set.
 _Avoid_: OCR, scan, transcript (of a recording), upload
 
 **Sheet for a person**:

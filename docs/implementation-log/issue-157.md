@@ -112,3 +112,17 @@ See "Handwritten letter", "Sheet for a person" and "A person's points" in the gl
 - Tests: `handwriting-postgres` (7 more), `one-at-a-time.test.ts`, `routes.test.ts` (2 more), `handwriting-screen.test.tsx`
   (4 more), `sheet.test.ts` (rewritten), `sheet-route.test.ts`, `for-a-person.test.tsx` (2 more), `person-postgres` (2
   more), `csv.test.ts`, `calibrate.test.ts` (from the export's own output), and the e2e asks for the CSV at its address.
+
+## Fix 2
+
+- **"Type it myself" can be undone**: while it holds, "Read my letter instead" is offered beside the editor (what is
+  read goes beside the text, which stays). Adding or removing a photo, or asking for a reading, undoes the choice.
+- **A set of photos past its 7 days is gone at once**, not only at the next hourly clean-up: adding a photo deletes it
+  first, so the new page begins a set with 7 days of its own; asking for a reading deletes it, and nothing is sent.
+- **The consent before a reading** says so in its title and its button too ("May an AI read and grade your letter?").
+  A typed letter keeps the plain wording.
+- **One decode at most 30 seconds**: sharp stops it, and the turn is freed in any case; the upload answers "try again".
+  A "busy" answer gives its place among the photos of the hour back.
+- Tests: the CSV's ungraded letter has a learner who agreed, so only the missing grade keeps it out (without the filter
+  the export fails); `handwriting-postgres` (3 more), `handwriting-screen` (1 more, 1 changed), `one-at-a-time` (2
+  more), `routes.test` (1 more).

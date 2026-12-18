@@ -58,3 +58,19 @@ test('work after one that gave up still waits for the one that runs (review 1)',
   await three
   expect(order).toEqual(['one', 'three'])
 })
+
+test('frees its turn after work that takes too long: that work answers "busy", the next runs (fix 2)', async () => {
+  const gate = new OneAtATime(5_000, 30_000)
+  const stuck = gate.run(() => new Promise<number>(() => {}))
+  await vi.advanceTimersByTimeAsync(30_001)
+  expect(await stuck).toBe('busy')
+  expect(await gate.run(async () => 2)).toBe(2)
+})
+
+test('answers what work brings in time, also after another took too long (fix 2)', async () => {
+  const gate = new OneAtATime(60_000, 30_000)
+  const stuck = gate.run(() => new Promise<number>(() => {}))
+  const next = gate.run(async () => 2)
+  await vi.advanceTimersByTimeAsync(30_001)
+  expect([await stuck, await next]).toEqual(['busy', 2])
+})

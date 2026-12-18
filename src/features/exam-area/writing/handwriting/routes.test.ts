@@ -54,6 +54,17 @@ test('takes nothing else, nothing too large, no half photo, and says plainly why
   expect(service.addPhoto).toHaveBeenCalledTimes(2)
 })
 
+test('a photo the server was too busy for does not count among those of the hour (fix 2)', async () => {
+  as(72)
+  service.addPhoto.mockResolvedValue({ kind: 'refused', reason: 'busy' })
+  for (let sent = 0; sent < MAX_PHOTOS_PER_HOUR + 2; sent += 1) {
+    const busy = await upload()
+    expect([busy.status, await busy.json()]).toEqual([503, { kind: 'refused', reason: 'busy' }])
+  }
+  service.addPhoto.mockResolvedValue({ id: 5, kind: 'added' })
+  expect((await upload()).status).toBe(201)
+})
+
 test('one photo of an account at a time, and at most so many an hour', async () => {
   let done = () => {}
   service.addPhoto.mockReturnValueOnce(new Promise((resolve) => (done = () => resolve({ id: 5, kind: 'added' }))))

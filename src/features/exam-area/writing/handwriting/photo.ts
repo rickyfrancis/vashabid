@@ -15,7 +15,9 @@ const LONG_EDGE = 2_576
 const MAX_PIXELS = { jpeg: 50_000_000, png: 25_000_000, webp: 25_000_000 } as const
 /** Decoding a photo takes up to a few hundred megabytes: one at a time in this process, the next waits this long at most. */
 const WAIT_MS = 15_000
-const decoding = oncePerProcess('letter-photos-decoding', () => new OneAtATime(WAIT_MS))
+/** How long one decode may take: then sharp stops it, and the turn is freed in any case (fix 2). */
+const DECODE_SECONDS = 30
+const decoding = oncePerProcess('letter-photos-decoding', () => new OneAtATime(WAIT_MS, DECODE_SECONDS * 1000))
 
 /**
  * `heic`: an iPhone's own format, which can't be read here; the page says how to send another. `busy`: another photo is
@@ -48,14 +50,16 @@ async function decode(bytes: Buffer): Promise<{ bytes: Buffer; kind: 'photo' } |
     const limit = MAX_PIXELS[format]
     if (width * height > limit) return { kind: 'refused', reason: 'too-many-pixels' }
     const kept = await sharp(bytes, { failOn: 'error', limitInputPixels: limit })
+      .timeout({ seconds: DECODE_SECONDS })
       .rotate()
       .resize({ fit: 'inside', height: LONG_EDGE, width: LONG_EDGE, withoutEnlargement: true })
       .flatten({ background: '#ffffff' })
       .jpeg({ mozjpeg: true, quality: 88 })
       .toBuffer()
     return { bytes: kept, kind: 'photo' }
-  } catch {
-    // Not an image, or a broken one.
+  } catch (error) {
+    // Too slow: "try again" (fix 2). Else not an image, or a broken one.
+    if (error instanceof Error && error.message.includes('timeout')) return { kind: 'refused', reason: 'busy' }
     return { kind: 'refused', reason: 'not-a-photo' }
   }
 }

@@ -2043,6 +2043,7 @@
     },
     "consent": {
       "title": "May an AI grade your letter?",
+      "titleReads": "May an AI read and grade your letter?",
       "what": "What is sent: your letter and the task, or the photos of a letter you wrote by hand. Not your name, email address or account. So write no real names, addresses or phone numbers in the letter.",
       "whom": "To whom: {provider}.",
       "why": "What for: to read the photos of a letter you wrote by hand into text, to grade the letter and to suggest corrections.",
@@ -2053,6 +2054,7 @@
       "withdraw": "You can take this back in the settings at any time. Nothing is sent after that.",
       "more": "More in the privacy policy",
       "agree": "Yes, have it graded by AI",
+      "agreeReads": "Yes, have it read and graded by AI",
       "decline": "No, go on without AI",
       "failed": "That did not work. Nothing was sent. Please try again."
     },
@@ -2258,7 +2260,9 @@
         "refused": "The AI did not want to read these photos. Take photos of your letter only, or type it from your pages.",
         "interrupted": "The server was restarted while your photos were being read. Read them again, or type your letter from your pages.",
         "other": "Your photos could not be read this time. Read them again, or type your letter from your pages."
-      }
+      },
+      "readInstead": "Read my letter instead",
+      "readInsteadHint": "You are typing the letter yourself. An AI can still read your pages: what it reads goes beside your text, and doesn't replace it."
     },
     "forPerson": {
       "title": "Give it to a person",

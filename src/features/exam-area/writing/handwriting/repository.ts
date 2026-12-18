@@ -31,10 +31,15 @@ export interface StoredPhoto {
 const PHOTOS_MAY_CHANGE = sql.raw(`('draft', 'failed', 'done')`)
 
 /**
- * A reading that was done is to be done again once its photos change (review 1): it goes back to `draft`, and what it
- * read goes. What it filled into the letter stays there: it is the learner's text now.
+ * Once the photos change, a reading that was done is to be done again (review 1): it goes back to `draft`, and what it
+ * read goes. What it filled into the letter stays there: it is the learner's text now. The choice to type is undone
+ * too (fix 2), so the new photos can be read. One UPDATE, as a row may change only once in a statement.
  */
-const READ_AGAIN = sql`"state" = 'draft', "verdict" = NULL, "filled_in" = false, "updated_at" = now()`
+const PHOTOS_CHANGED = sql`
+  "state" = CASE WHEN "state" = 'done' THEN 'draft' ELSE "state" END,
+  "verdict" = CASE WHEN "state" = 'done' THEN NULL ELSE "verdict" END,
+  "filled_in" = CASE WHEN "state" = 'done' THEN false ELSE "filled_in" END,
+  "types_itself" = false, "updated_at" = now()`
 
 /**
  * The handwritten letters and their photos of one signed-in learner. Every statement names the learner, and photos change
@@ -119,7 +124,7 @@ export class HandwritingRepository {
         ON CONFLICT DO NOTHING
         RETURNING "id", "handwriting_id"
       ), "again" AS (
-        UPDATE "exam_handwritings" SET ${READ_AGAIN} WHERE "id" IN (SELECT "handwriting_id" FROM "added") AND "state" = 'done'
+        UPDATE "exam_handwritings" SET ${PHOTOS_CHANGED} WHERE "id" IN (SELECT "handwriting_id" FROM "added")
       )
       SELECT "id" FROM "added"
     `)
@@ -138,7 +143,7 @@ export class HandwritingRepository {
           AND "s"."state" = 'draft' AND "h"."state" IN ${PHOTOS_MAY_CHANGE}
         RETURNING "p"."file", "p"."handwriting_id"
       ), "again" AS (
-        UPDATE "exam_handwritings" SET ${READ_AGAIN} WHERE "id" IN (SELECT "handwriting_id" FROM "removed") AND "state" = 'done'
+        UPDATE "exam_handwritings" SET ${PHOTOS_CHANGED} WHERE "id" IN (SELECT "handwriting_id" FROM "removed")
       )
       SELECT "file" FROM "removed"
     `)
@@ -164,17 +169,39 @@ export class HandwritingRepository {
 
   /**
    * Sends the photos of a letter being written to be read, or keeps the reason why that can't be: from `draft`, or from
-   * `failed`, as only the learner asks again. Not without photos. Answers whether it waits now.
+   * `failed`, as only the learner asks again. Not without photos. Asking undoes the choice to type (fix 2). Answers
+   * whether it waits now.
    */
   async toRead(letter: number, failure: GradingFailure | null): Promise<boolean> {
     const rows = await this.run(sql`
-      UPDATE "exam_handwritings" "h" SET "state" = ${failure ? 'failed' : 'waiting'}, "failure" = ${failure}, "lease" = NULL, "updated_at" = now()
+      UPDATE "exam_handwritings" "h" SET "state" = ${failure ? 'failed' : 'waiting'}, "failure" = ${failure}, "lease" = NULL, "types_itself" = false, "updated_at" = now()
       FROM "exam_submissions" "s"
       WHERE "h"."learner_id" = ${this.me} AND "h"."letter_id" = ${letter} AND "s"."id" = "h"."letter_id" AND "s"."state" = 'draft'
         AND "h"."state" IN ('draft', 'failed') AND EXISTS (SELECT 1 FROM "exam_letter_photos" "p" WHERE "p"."handwriting_id" = "h"."id")
       RETURNING "h"."id"
     `)
     return rows.length > 0 && failure === null
+  }
+
+  /**
+   * Deletes the photos of a letter if the first was sent before `before`, as the clean-up does for all (fix 2); answers
+   * their files.
+   */
+  async dropExpired(letter: number, before: Date): Promise<string[]> {
+    const rows = await this.run(sql`
+      WITH "handwriting" AS (
+        SELECT "h"."id" FROM "exam_handwritings" "h" JOIN "exam_letter_photos" "p" ON "p"."handwriting_id" = "h"."id"
+        WHERE "h"."learner_id" = ${this.me} AND "h"."letter_id" = ${letter}
+        GROUP BY "h"."id" HAVING MIN("p"."sent_at") < ${before.toISOString()}::timestamptz
+      ), "gone" AS (
+        DELETE FROM "exam_letter_photos" WHERE "handwriting_id" IN (SELECT "id" FROM "handwriting") RETURNING "file"
+      ), "marked" AS (
+        UPDATE "exam_handwritings" SET "photos_gone_at" = COALESCE("photos_gone_at", now()), "updated_at" = now()
+        WHERE "id" IN (SELECT "id" FROM "handwriting")
+      )
+      SELECT "file" FROM "gone"
+    `)
+    return rows.map(({ file }) => String(file))
   }
 
   /**

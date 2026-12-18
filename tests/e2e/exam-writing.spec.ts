@@ -209,7 +209,7 @@ test.describe('with AI', () => {
     expect((await page.request.get(photoAddress!)).headers()['content-type']).toBe('image/jpeg')
 
     await page.getByRole('button', { name: 'Read my letter' }).click()
-    await page.getByRole('button', { name: 'Yes, have it graded by AI' }).click()
+    await page.getByRole('button', { name: 'Yes, have it read and graded by AI' }).click()
     await expect(page.getByRole('heading', { name: 'Your letter is being read' })).toBeVisible()
     await expect(letter(page)).toHaveValue(/weil ich bin \[\?\]\./, { timeout: 20_000 })
     await expect(page.getByRole('region', { name: 'Check the text that was read' })).toContainText('Your correction counts')

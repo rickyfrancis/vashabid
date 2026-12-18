@@ -228,6 +228,37 @@ describe.skipIf(!process.env.DATABASE_URL)('handwritten letters (real Postgres)'
       expect((await letterOf(service)).handwriting).toMatchObject({ photos: [], photosGone: true })
     })
 
+    test('past their 7 days are gone at once, before the clean-up comes (fix 2)', async () => {
+      const service = serviceOf(learner)
+      const letter = await byHand(service)
+      const old = (await service.addPhoto({ bytes: await photo(1200, 900), letter, take: 'p-1' })) as { id: number }
+      await payload.db.updateOne({ collection: 'exam-letter-photos', data: { sentAt: new Date(Date.now() - 7 * DAY - 60_000).toISOString() }, id: old.id })
+
+      // A reading sends nothing of them.
+      await service.readPhotos(letter)
+      answerRead()
+      await reader().work()
+      expect(provider.last).toBeUndefined()
+      expect((await letterOf(service)).handwriting).toMatchObject({ photos: [], photosGone: true, state: 'draft' })
+
+      // A new page begins a new set, with 7 days of its own, and is not lost at the next clean-up.
+      const fresh = (await service.addPhoto({ bytes: await photo(1200, 900), letter, take: 'p-2' })) as { id: number }
+      await cleanUp(new Date())
+      expect(await service.photo(fresh.id)).not.toBeNull()
+      expect((await letterOf(service)).handwriting!.photos.map(({ id }) => id)).toEqual([fresh.id])
+    })
+
+    test('past their 7 days take no new page into their set (fix 2)', async () => {
+      const service = serviceOf(learner)
+      const letter = await byHand(service)
+      const old = (await service.addPhoto({ bytes: await photo(1200, 900), letter, take: 'p-1' })) as { id: number }
+      await payload.db.updateOne({ collection: 'exam-letter-photos', data: { sentAt: new Date(Date.now() - 7 * DAY - 60_000).toISOString() }, id: old.id })
+      const fresh = await service.addPhoto({ bytes: await photo(1200, 900), letter, take: 'p-2' })
+      expect(fresh).toMatchObject({ kind: 'added' })
+      expect(await service.photo((fresh as { id: number }).id)).not.toBeNull()
+      expect((await letterOf(service)).handwriting).toMatchObject({ photos: [expect.objectContaining({ id: (fresh as { id: number }).id })] })
+    })
+
     test('go into the download while they are kept', async () => {
       const service = serviceOf(learner)
       const letter = await byHand(service)
@@ -442,6 +473,25 @@ describe.skipIf(!process.env.DATABASE_URL)('handwritten letters (real Postgres)'
       const theirs = await photographed(other)
       await service.typeItself(theirs)
       expect((await letterOf(other)).handwriting).toMatchObject({ typesItself: false })
+    })
+
+    test('"Type it myself" is undone by other photos or by asking for a reading (fix 2)', async () => {
+      const service = serviceOf(learner)
+      const letter = await photographed(service)
+      const typesItself = async () => (await letterOf(serviceOf(learner))).handwriting!.typesItself
+
+      await service.typeItself(letter)
+      const added = await service.addPhoto({ bytes: await photo(), letter, take: 'p-typed' })
+      expect(added).toMatchObject({ kind: 'added' })
+      expect(await typesItself()).toBe(false)
+
+      await service.typeItself(letter)
+      await service.removePhoto(added.kind === 'added' ? added.id : 0)
+      expect(await typesItself()).toBe(false)
+
+      await service.typeItself(letter)
+      await service.readPhotos(letter)
+      expect(await typesItself()).toBe(false)
     })
 
     test('of photos that are gone meanwhile sends nothing', async () => {

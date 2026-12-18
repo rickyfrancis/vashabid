@@ -250,6 +250,8 @@ export class WritingService {
    */
   async addPhoto({ bytes, letter, take }: SentPhoto): Promise<PhotoResult> {
     if (!isId(letter) || !isRevision(take)) return { kind: 'refused', reason: 'invalid' }
+    // A page goes into a set the clean-up is about to delete, or begins a new one (fix 2).
+    await this.dropExpiredPhotos(letter)
     const before = await this.handwritings.sentBefore(letter, take)
     if (before !== null) return { id: before, kind: 'added' }
     const found = (await this.handwritings.find([letter])).get(letter)
@@ -278,7 +280,10 @@ export class WritingService {
    * learner wants it: it may cost money again.
    */
   async readPhotos(letter: unknown): Promise<void> {
-    if (isId(letter) && (await this.handwritings.toRead(letter, await this.obstacle()))) this.readSoon()
+    if (!isId(letter)) return
+    // Photos past their days are not sent anywhere again (fix 2).
+    await this.dropExpiredPhotos(letter)
+    if (await this.handwritings.toRead(letter, await this.obstacle())) this.readSoon()
   }
 
   /** Keeps the points a person gave a letter that is handed in (#157), in place of any before. */
@@ -313,6 +318,12 @@ export class WritingService {
     const found = isId(id) ? await this.handwritings.photo(id) : null
     if (!found || found.firstSentAt.getTime() + PHOTO_MS < Date.now()) return null
     return this.files().read(found.file)
+  }
+
+  /** The photos of a letter whose first is past its days: gone now, as the clean-up would delete them within the hour. */
+  private async dropExpiredPhotos(letter: number): Promise<void> {
+    const files = this.files()
+    for (const file of await this.handwritings.dropExpired(letter, new Date(Date.now() - PHOTO_MS))) await files.remove(file)
   }
 
   /** The letter is handed in, which confirms its text: its photos are needed no longer. */

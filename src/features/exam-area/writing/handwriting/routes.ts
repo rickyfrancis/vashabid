@@ -88,14 +88,19 @@ export async function receivePhoto(request: Request): Promise<Response> {
   if (!letter || !/^[1-9]\d{0,8}$/.test(letter) || !Number.isInteger(size) || size <= 0) return refuse('invalid')
   const id = Number(user.id)
   if (sending.has(id)) return refuse('still-sending')
-  if (!photosSent.consume(String(id)).allowed) return refuse('too-many')
+  const counted = photosSent.consume(String(id))
+  if (!counted.allowed) return refuse('too-many')
   sending.add(id)
   try {
     // A connection can break: half a photo is none.
     const bytes = await bodyOf(request, size)
     if (!bytes) return refuse('incomplete')
     const result = await writingServiceFor(user).addPhoto({ bytes, letter: Number(letter), take: facts.get('take') })
-    if (result.kind === 'refused') return refuse(result.reason)
+    if (result.kind === 'refused') {
+      // The server was too busy for it: no photo of the hour (fix 2).
+      if (result.reason === 'busy' && counted.place !== undefined) photosSent.giveBack(String(id), counted.place)
+      return refuse(result.reason)
+    }
     return Response.json(result, { headers: PRIVATE, status: 201 })
   } catch (error) {
     // By its kind alone: a database's message names the file and the take (review 1).

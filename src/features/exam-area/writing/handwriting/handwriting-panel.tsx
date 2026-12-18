@@ -62,6 +62,8 @@ export function HandwrittenLetter({ draft, editor, ...own }: Own & { draft: Lett
     state === 'failed' ||
     (state === 'draft' && (photos.length === 0 || offer.kind === 'unavailable' || typesItself || draft.text.trim() !== ''))
 
+  const readLabel = typesItself ? 'readInstead' : state === 'failed' ? 'readAgain' : 'read'
+
   const photoList = <Photos account={account} handwriting={handwriting} onView={onView} task={task} />
 
   return (
@@ -83,7 +85,8 @@ export function HandwrittenLetter({ draft, editor, ...own }: Own & { draft: Lett
         </Card>
       ) : null}
 
-      {mayRead && !typesItself ? (
+      {/* Also after "Type it myself": the photos can still be read instead (fix 2). */}
+      {mayRead ? (
         asks && offer.kind === 'ask' ? (
           <ConsentQuestion
             account={account}
@@ -93,14 +96,15 @@ export function HandwrittenLetter({ draft, editor, ...own }: Own & { draft: Lett
               onView(await readPhotos(account, task, draft.id))
             }}
             provider={offer.provider}
+            reads
           />
         ) : (
           <Card className="space-y-3 p-5">
-            <p className="leading-7">{t('readHint')}</p>
+            <p className="leading-7">{t(typesItself ? 'readInsteadHint' : 'readHint')}</p>
             {offer.kind === 'ask' ? (
-              <Button className="w-full" onClick={() => setAsks(true)} size="lg">{t(state === 'failed' ? 'readAgain' : 'read')}</Button>
+              <Button className="w-full" onClick={() => setAsks(true)} size="lg" variant={typesItself ? 'secondary' : undefined}>{t(readLabel)}</Button>
             ) : (
-              <ActionButton onAct={() => readPhotos(account, task, draft.id)} onView={onView}>{t(state === 'failed' ? 'readAgain' : 'read')}</ActionButton>
+              <ActionButton onAct={() => readPhotos(account, task, draft.id)} onView={onView} variant={typesItself ? 'secondary' : undefined}>{t(readLabel)}</ActionButton>
             )}
             {state === 'draft' && !showsEditor ? (
               <ActionButton onAct={() => typeItself(account, task, draft.id)} onView={onView} variant="secondary">{t('typeYourself')}</ActionButton>

@@ -196,8 +196,9 @@ describe.skipIf(!process.env.DATABASE_URL)("a person's points (real Postgres)", 
 
       const graded = await handedIn()
       await serviceOf(learner).enterPoints(graded, entered)
-      // Without an AI grade: nothing to compare.
+      // Without an AI grade: nothing to compare. Its learner agreed, so only the missing grade keeps it out (fix 2).
       const noAi = await createAccount(payload, `No AI ${number}`, { features: ['exam'] })
+      await ai.giveConsent(noAi, 'fake')
       const ungraded = await handedIn(serviceOf(noAi, ['exam']), false)
       await serviceOf(noAi, ['exam']).enterPoints(ungraded, entered)
       // Too short: its 0 is our rule, not the AI's.

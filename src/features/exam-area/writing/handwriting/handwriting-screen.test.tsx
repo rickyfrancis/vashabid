@@ -142,7 +142,7 @@ describe('a letter written by hand (#157)', () => {
     await press('Read my letter')
     expect(screen.getByText(/or the photos of a letter you wrote by hand/)).toBeVisible()
     actions.readPhotos.mockResolvedValue(viewWith(letter({ handwriting: handwriting({ photos, state: 'waiting' }) })))
-    await press('Yes, have it graded by AI')
+    await press('Yes, have it read and graded by AI')
     expect(actions.agreeToAi).toHaveBeenCalledWith(5, 'anthropic')
     expect(actions.readPhotos).toHaveBeenCalledWith(5, 9, 3)
   })
@@ -188,6 +188,14 @@ describe('a letter written by hand (#157)', () => {
     expect(screen.getByRole('textbox', { name: 'Your letter' })).toBeVisible()
   })
 
+  test('"Type it myself" can be undone: the photos can still be read (fix 2)', async () => {
+    await show(letter({ handwriting: handwriting({ photos, typesItself: true }), text: 'Liebe' }))
+    expect(screen.getByRole('textbox', { name: 'Your letter' })).toHaveValue('Liebe')
+    actions.readPhotos.mockResolvedValue(viewWith(letter({ handwriting: handwriting({ photos, state: 'waiting' }), text: 'Liebe' })))
+    await press('Read my letter instead')
+    expect(actions.readPhotos).toHaveBeenCalledWith(5, 9, 3)
+  })
+
   test('shows the editor of a letter that has a text, also with photos to read (review 1)', async () => {
     await show(letter({ handwriting: handwriting({ photos }), text: 'Liebe Frau' }))
     expect(screen.getByRole('textbox', { name: 'Your letter' })).toHaveValue('Liebe Frau')
@@ -197,5 +205,8 @@ describe('a letter written by hand (#157)', () => {
     await show(letter({ handwriting: handwriting({ photos }) }), { kind: 'ask', provider: 'anthropic' })
     await press('Read my letter')
     expect(screen.getByText(/to read the photos of a letter you wrote by hand into text/)).toBeVisible()
+    // Its title and its button name the reading too (fix 2).
+    expect(screen.getByRole('region', { name: 'May an AI read and grade your letter?' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Yes, have it read and graded by AI' })).toBeVisible()
   })
 })
