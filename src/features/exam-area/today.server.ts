@@ -10,6 +10,7 @@ import { PayloadMistakeCards } from '@/features/learning/mistake-cards'
 import { reviewForSession } from '@/features/learning/review.server'
 import { ReadingSentenceRepository } from '@/features/reading/repository'
 import { getShadowingSentences } from '@/features/shadowing/shadowing.server'
+import { parseEmailSettings } from '@/lib/email/settings'
 import { PayloadExamAttempts } from './attempts-repository'
 import { dayNumber, endOfSiteDay, type Day } from './days'
 import { PayloadLidCatalogue } from './lid/catalogue-repository'
@@ -114,4 +115,4 @@ export const sourceFor = (session: Session): DaySource => ({
 })
 
 export const todayServiceFor = (session: Session): TodayService =>
-  new TodayService(new PayloadExamProfiles(session.user), sourceFor(session))
+  new TodayService(new PayloadExamProfiles(session.user), sourceFor(session), parseEmailSettings(process.env) !== null)

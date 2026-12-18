@@ -147,6 +147,18 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
     expect(await practised()).toEqual({ '2026-06-20': late.entries[0].minutes })
   })
 
+  test('the weekly email: off by default, switched on and off; not there without email (#161)', async () => {
+    const { TodayService } = await import('./today-service')
+    const { PayloadExamProfiles } = await import('./profile-repository')
+    const withEmail = new TodayService(new PayloadExamProfiles({ id: learner.id }, async () => payload), source, true)
+    expect((await withEmail.today(monday)).weeklyEmail).toBe(false)
+    await withEmail.setWeeklyEmail(true)
+    expect((await withEmail.today(monday)).weeklyEmail).toBe(true)
+    expect((await serviceOf(learner).today(monday)).weeklyEmail).toBeNull()
+    await withEmail.setWeeklyEmail(false)
+    expect((await withEmail.today(monday)).weeklyEmail).toBe(false)
+  })
+
   test('a letter keeps its place for the day, and comes to a day that began before there were any (#140)', async () => {
     await serviceOf(learner).today(monday)
     const { docs } = await payload.find({ collection: 'exam-profiles', where: { learner: { equals: learner.id } } })

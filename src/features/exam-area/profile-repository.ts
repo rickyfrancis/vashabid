@@ -32,6 +32,8 @@ export interface StoredExamProfile extends ExamProfileInput {
   mockSkipped: Day | null
   /** The minutes ticked off, by day (#161). */
   practised: Record<Day, number>
+  /** Whether the weekly email (#161) is on. */
+  weeklyEmail: boolean
   /** Null before the first plan. */
   planned: null | StoredPlan
 }
@@ -73,6 +75,7 @@ export class PayloadExamProfiles {
       focus: found.focus !== false,
       minutesPerDay: found.minutesPerDay ?? null,
       mockSkipped: found.mockSkipped ? dayOfStored(found.mockSkipped) : null,
+      weeklyEmail: found.weeklyEmail === true,
       practised: found.practised && typeof found.practised === 'object' && !Array.isArray(found.practised) ? (found.practised as Record<Day, number>) : {},
       planned:
         found.plannedDay && found.plannedFrom

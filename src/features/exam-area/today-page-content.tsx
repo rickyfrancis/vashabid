@@ -13,7 +13,7 @@ export function TodayPageContent({ today }: { today: TodayView }) {
     <ExamPageFrame intro={<DaysLeft today={today} />} title={t('title')}>
       {today.mock ? <MockSuggestion day={today.day} /> : null}
       <TodayPlan today={today} />
-      <ExamProfileForm profile={today.profile} />
+      <ExamProfileForm profile={today.profile} weeklyEmail={today.weeklyEmail} />
       <p>
         <Link className="font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-300" href="/exam/day">{t('dayLink')}</Link>
       </p>

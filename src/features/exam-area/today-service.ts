@@ -28,6 +28,8 @@ export interface TodayView {
   nextCards: 'now' | null | string
   profile: ExamProfileInput
   shortDay: boolean
+  /** Whether the weekly email (#161) is on; null where the site sends no email. */
+  weeklyEmail: boolean | null
 }
 
 /**
@@ -66,11 +68,13 @@ export class TodayService {
   constructor(
     private readonly profiles: PayloadExamProfiles,
     private readonly source: DaySource,
+    /** Whether the site sends email: without, there is no weekly email to switch on. */
+    private readonly sendsEmail = false,
   ) {}
 
   async today(now: Date): Promise<TodayView> {
     const day = siteDay(now)
-    const { mockSkipped, planned, practised: kept, ...profile } = await this.planOf(day)
+    const { mockSkipped, planned, practised: kept, weeklyEmail, ...profile } = await this.planOf(day)
     const { basis, held, shortDay, shown, ticked } = planned
     const usual = profile.minutesPerDay ?? DEFAULT_MINUTES_PER_DAY
     const entries = planDay({ basis, day, held, minutes: usual, shortDay, shown })
@@ -90,6 +94,7 @@ export class TodayService {
       nextCards: basis.cards > 0 ? nextMinute(await this.source.nextCards(now, day)) : null,
       profile,
       shortDay,
+      weeklyEmail: this.sendsEmail ? weeklyEmail : null,
     }
   }
 
@@ -137,6 +142,10 @@ export class TodayService {
   /** Ticks an entry of that day off, or back. Of a day that is over nothing is kept any more. */
   async tick(day: unknown, kind: unknown, ticked: boolean): Promise<void> {
     if (isDay(day) && planKinds.includes(kind as PlanKind)) await this.profiles.tick(day, kind as PlanKind, ticked)
+  }
+
+  setWeeklyEmail(on: boolean): Promise<void> {
+    return this.profiles.setWeeklyEmail(on)
   }
 
   /** Skips today's suggested mock exam (#161); it comes again on its rhythm. */

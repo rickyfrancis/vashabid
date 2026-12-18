@@ -1592,7 +1592,14 @@
         "take": "Take a mock exam",
         "skip": "Skip this time"
       },
-      "dayLink": "Exam day: what to bring and what happens"
+      "dayLink": "Exam day: what to bring and what happens",
+      "weeklyEmail": {
+        "label": "Weekly email: a summary of your week",
+        "hint": "Once a week to your confirmed email address: minutes practised, what you did, how ready you are per area and the next mock exam. Never your answers or letters.",
+        "on": "The weekly email is on.",
+        "off": "The weekly email is off.",
+        "failed": "That could not be saved. Please try again."
+      }
     },
     "practise": {
       "title": "Practise",
