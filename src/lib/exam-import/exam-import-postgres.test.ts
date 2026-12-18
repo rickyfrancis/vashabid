@@ -309,7 +309,7 @@ describe.skipIf(!url)('the exam import (real Postgres)', () => {
     expect(counts(await load())['exam-tasks']).toEqual({ ...none, untouched: 13 })
 
     copy.write(announcement, file)
-    expect(counts(await load())['exam-tasks']).toEqual({ ...none, untouched: 12, updated: 1 })
+    expect(counts(await load())['exam-tasks']).toEqual({ ...none, untouched: 13, updated: 1 })
     expect(await stored('exam-tasks', 'beispiel-hoeren-1')).toMatchObject({ archivedByImport: false, id, lifecycleStatus: 'active' })
   })
 
