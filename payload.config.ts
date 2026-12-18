@@ -14,6 +14,7 @@ import { EmailCounts } from './collections/EmailCounts'
 import { Examples } from './collections/Examples'
 import { ExamProfiles } from './collections/ExamProfiles'
 import { ExamAttempts } from './collections/ExamAttempts'
+import { ExamConversationTurns } from './collections/ExamConversationTurns'
 import { ExamRecordings } from './collections/ExamRecordings'
 import { ExamSpeakingAnswers } from './collections/ExamSpeakingAnswers'
 import { ExamSubmissions } from './collections/ExamSubmissions'
@@ -101,6 +102,7 @@ const config = buildConfig({
     ExamSubmissions,
     ExamSpeakingAnswers,
     ExamRecordings,
+    ExamConversationTurns,
     Media,
     TopicTags,
     Words,

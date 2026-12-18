@@ -16,10 +16,11 @@ import { getPayloadClient } from '@/lib/payload/getPayload'
 import { speech as sharedSpeech, type SpeechToText } from '@/lib/speech'
 import { SpeakingTaskRepository } from '../repository'
 import { speakingFiles } from './files'
+import { recordingView } from './recording-view'
 import { SpokenAnswerRepository, type SpokenAnswer, type StoredRecording } from './repository'
-import { isRecordedPart, MAX_STEP_SECONDS, MIN_SPOKEN_WORDS, SOUND_DAYS, stepsOf, type RecordedPart, type Step } from './steps'
+import { isRecordedPart, MAX_STEP_SECONDS, MIN_SPOKEN_WORDS, SOUND_DAYS, SOUND_MS, stepsOf, type RecordedPart, type Step } from './steps'
 
-export { SOUND_DAYS }
+export { SOUND_DAYS, SOUND_MS }
 import { transcriptionRunner } from './transcriber'
 import { storable } from '../../writing/letter'
 import { countWords } from '../../writing/letter'
@@ -30,7 +31,7 @@ import { gradeOf, tooShortVerdict, type SpeakingGrade, type StoredSpeakingVerdic
 import { speakingDesk } from './grader'
 import { measure } from './measures'
 import { speakingProgress, type PartProgress, type ProgressEntry } from './progress'
-import type { AnswerView, CorrectResult, FeedbackView, GradingOffer, HandInResult, PracticeView, RecordingView, RecordResult, SentRecording } from './types'
+import type { AnswerView, CorrectResult, FeedbackView, GradingOffer, HandInResult, PracticeView, RecordResult, SentRecording } from './types'
 
 type Speaker = Pick<SessionUser, 'accountStatus' | 'features' | 'id'>
 
@@ -39,7 +40,6 @@ const isId = (value: unknown): value is number => Number.isInteger(value) && Num
 const isIndex = (value: unknown): value is number => Number.isInteger(value) && Number(value) >= 0 && Number(value) < 100
 const isTake = (value: unknown): value is string => typeof value === 'string' && /^[\w-]{1,40}$/.test(value)
 
-export const SOUND_MS = SOUND_DAYS * 24 * 60 * 60 * 1000
 /** Far more than anybody says in two minutes. */
 const MAX_TRANSCRIPT_LENGTH = 5_000
 
@@ -284,21 +284,6 @@ export class SpeakingPracticeService {
     const found = isId(id) ? await this.exam.getTaskWithAnswers(id, options) : null
     if (!found || found.task.pool !== practicePool || !isRecordedPart(found.task.part)) return null
     return { ...found, part: found.task.part, steps: stepsOf(found.script) }
-  }
-}
-
-function recordingView({ confirmedAt, failure, file, heardText, id, revision, seconds, sentAt, text, transcription }: StoredRecording): RecordingView {
-  return {
-    confirmed: confirmedAt !== null,
-    failure: transcription === 'failed' ? failure : null,
-    hasSound: file !== null,
-    heardText,
-    id,
-    revision,
-    seconds,
-    soundUntil: new Date(sentAt.getTime() + SOUND_MS).toISOString(),
-    text: text ?? heardText,
-    transcription,
   }
 }
 

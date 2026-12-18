@@ -28,6 +28,7 @@ export const MAX_STEP_SECONDS = 120
 
 /** The sound of a recording is deleted this many days after sending at the latest; the transcript stays. */
 export const SOUND_DAYS = 7
+export const SOUND_MS = SOUND_DAYS * 24 * 60 * 60 * 1000
 
 /**
  * Fewer words than this over the whole task are not sent to the AI: there is nothing to grade (fix 1). Lower than a
