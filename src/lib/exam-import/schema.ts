@@ -12,6 +12,7 @@ import {
   voiceGenders,
   type ExamPart,
 } from '@/features/exam/parts'
+import { examPhrasePurposes, examPhraseRegisters } from '@/features/exam/phrases'
 
 /**
  * The exam bundle's files, one schema per part of the exam: the number of
@@ -338,3 +339,16 @@ function checked<T extends ExamTaskFile | StoredExamTask>(schema: z.ZodType<T>, 
 export const checkExamTask = (value: unknown): Checked<ExamTaskFile> => checked(fileSchema, value)
 export const checkStoredExamTask = (value: unknown): Checked<StoredExamTask> => checked(storedSchema, value)
 export const checkExamForm = (value: unknown): Checked<ExamFormFile> => parsed(formSchema, value)
+
+/** An exam phrase (#147): one entry of a list in the bundle's `phrases/` folder. */
+const phraseSchema = z.strictObject({
+  key: name,
+  purpose: z.enum(examPhrasePurposes),
+  german: text,
+  english: text,
+  register: z.enum(examPhraseRegisters),
+  example: text,
+})
+export type ExamPhraseFile = z.infer<typeof phraseSchema>
+
+export const checkExamPhrase = (value: unknown): Checked<ExamPhraseFile> => parsed(phraseSchema, value)

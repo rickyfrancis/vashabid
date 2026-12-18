@@ -1,0 +1,34 @@
+[
+  {
+    "key": "beispiel-beschweren",
+    "purpose": "complain",
+    "german": "Leider muss ich mich über … beschweren.",
+    "english": "Unfortunately I have to complain about …",
+    "register": "formal",
+    "example": "Leider muss ich mich über den Lärm im Treppenhaus beschweren."
+  },
+  {
+    "key": "beispiel-vorschlagen",
+    "purpose": "suggest",
+    "german": "Wie wäre es, wenn wir …?",
+    "english": "How about we …?",
+    "register": "both",
+    "example": "Wie wäre es, wenn wir am Samstag zusammen auf den Markt gehen?"
+  },
+  {
+    "key": "beispiel-ablehnen",
+    "purpose": "refuse",
+    "german": "Das kommt leider nicht infrage.",
+    "english": "I'm afraid that is out of the question.",
+    "register": "formal",
+    "example": "Eine Woche früher? Das kommt leider nicht infrage."
+  },
+  {
+    "key": "beispiel-zustimmen",
+    "purpose": "agree",
+    "german": "Ich bin ganz deiner Meinung.",
+    "english": "I completely agree with you.",
+    "register": "informal",
+    "example": "Ich bin ganz deiner Meinung: Das Fest machen wir im Garten."
+  }
+]
