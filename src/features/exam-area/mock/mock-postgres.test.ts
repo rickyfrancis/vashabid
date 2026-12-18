@@ -318,7 +318,7 @@ describe.skipIf(!process.env.DATABASE_URL)('mock exams (real Postgres)', () => {
     await new GradingRunner({ ai, payload: async () => payload }).work()
 
     const graded = resultOf(await service.view(mock, later(now, 9000)))
-    expect({ points: graded.points, schreiben: graded.schreiben }).toMatchObject({ points: { schreiben: 8 }, schreiben: { kind: 'graded', points: 8 } })
+    expect({ points: graded.points, schreiben: graded.schreiben }).toMatchObject({ points: { schreiben: 8 }, schreiben: { byAi: true, kind: 'graded', points: 8 } })
     expect(await service.typePoints(mock, 'schreiben', 12)).toBe(false)
   })
 
@@ -426,5 +426,24 @@ describe.skipIf(!process.env.DATABASE_URL)('mock exams (real Postgres)', () => {
     const result = resultOf(await service.view(mock, later(now, minutes(20))))
     expect(result.sprechen).toBe(75.5)
     expect(result.result?.areas.sprechen).toMatchObject({ level: 'B1', points: 75.5 })
+  })
+
+  test('a letter too short to be read gets 0 points by the rules, and no grade by AI is offered for it', async () => {
+    const { now, service } = await fresh()
+    const mock = await begin(service, now)
+    await service.endSection(mock, 'hoeren', {}, later(now, 1000))
+    await service.endSection(mock, 'lesen', {}, later(now, 2000))
+    const view = sectionOf(await service.view(mock, later(now, 3000)))
+    if (view.section !== 'schreiben') throw new Error('not Schreiben')
+    await service.chooseLetter(mock, view.tasks[0].id, later(now, 4000))
+    const chosen = sectionOf(await service.view(mock, later(now, 5000)))
+    if (chosen.section !== 'schreiben' || !chosen.letter) throw new Error('no letter')
+    const sent = { base: chosen.letter.revision, id: chosen.letter.id, letter: { plan: { closing: '', greeting: '', points: ['', '', '', ''] }, text: 'Ich bin krank.' }, revision: 's-1' }
+    expect(await service.handInLetter(mock, sent, later(now, 6000))).toMatchObject({ kind: 'handed-in' })
+
+    const result = resultOf(await service.view(mock, later(now, 7000)))
+    expect(result.schreiben).toEqual({ byAi: false, kind: 'graded', points: 0 })
+    expect((await service.letterToRate(mock, true))?.aiGrade).toBeNull()
+    expect((await service.letterToRate(mock, false))?.text).toBe('Ich bin krank.')
   })
 })

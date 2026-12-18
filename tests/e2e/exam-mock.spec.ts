@@ -39,7 +39,7 @@ async function copyOf(request: APIRequestContext, key: string): Promise<number> 
   const [doc] = (await found.json()).docs
   expect(doc, `${key} is seeded`).toBeTruthy()
   const task = JSON.parse(JSON.stringify(doc), (name, value) => (['createdAt', 'id', 'importKey', 'updatedAt'].includes(name) ? undefined : value))
-  const copy = await request.post('/api/exam-tasks', { data: { ...task, _status: 'published', pool: 'exam' } })
+  const copy = await request.post('/api/exam-tasks', { data: { ...task, _status: 'published', pool: `form-${formNumber}` } })
   expect(copy.status(), await copy.text()).toBe(201)
   const id = (await copy.json()).doc.id as number
   created.tasks.push(id)
@@ -148,20 +148,27 @@ test('a short mock exam: Hören closes by itself, Lesen keeps its answers, Schre
   await fitsTheScreen(page)
   await page.getByRole('button', { name: 'Write task A' }).click()
   const letter = page.getByRole('textbox', { name: /letter/i })
-  await letter.fill('Sehr geehrte Damen und Herren,\n\nich kann leider nicht kommen, weil ich krank bin.\n\nMit freundlichen Grüßen')
+  // Long enough to be read: without AI it waits for the points a person gives it.
+  await letter.fill(
+    'Sehr geehrte Damen und Herren,\n\nich kann leider morgen nicht zum Kurs kommen, weil ich krank bin. Ich war heute beim Arzt, und er sagt, ich muss drei Tage zu Hause bleiben. ' +
+      'Können Sie mir bitte die Aufgaben schicken? Ich möchte zu Hause lernen. Ich komme am Montag wieder in den Kurs. Vielen Dank für Ihre Hilfe.\n\nMit freundlichen Grüßen',
+  )
   await expect(page.getByText(/saved/i).first()).toBeVisible()
+  // Nothing of the answers came before the written exam closed.
+  const before = await received()
+  for (const { explanation } of [...hoeren.items, ...lesen.items]) expect(before).not.toContain(explanation.german.slice(0, 40))
   await page.getByRole('button', { name: 'Hand in' }).click()
   const yes = page.getByRole('button', { name: /^Yes, hand in/ })
   if (await yes.count()) await yes.click()
 
   // The result: points without a level for a shortened form, and every item with why.
   await expect(page.getByRole('heading', { level: 1, name: 'Result of the mock exam' })).toBeVisible({ timeout: 30_000 })
-  const before = await received()
-  for (const { explanation } of [...hoeren.items, ...lesen.items]) expect(before).not.toContain(explanation.german.slice(0, 40))
   await expect(page.getByText('This practice exam is shorter than the exam, so its points give no level.')).toBeVisible()
   await expect(page.getByText(/^Hören and Lesen: 2 of 3 points$/)).toBeVisible()
   await expect(page.getByText(hoeren.items[0].explanation.german)).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Your letter' })).toBeVisible()
+  await expect(page.getByRole('textbox', { name: /^Points for Writing/ })).toBeVisible()
+  await expect(page.getByRole('checkbox', { name: 'Add the grade by AI' })).toHaveCount(0)
   await fitsTheScreen(page)
   await page.screenshot({ fullPage: true, path: 'test-results/mock-result.png' })
   expect((await page.request.get(`/en/exam/mock/forms/${formNumber}/key`)).status()).toBe(200)

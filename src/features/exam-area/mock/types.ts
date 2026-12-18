@@ -88,7 +88,8 @@ export interface ReviewedItem extends CheckedItem {
 
 /** How Schreiben came to its points, or why it has none yet. */
 export type SchreibenScore =
-  | { kind: 'graded'; points: number }
+  /** `byAi`: false for a letter too short to be read, which our rules give 0 points without AI. */
+  | { byAi: boolean; kind: 'graded'; points: number }
   | { kind: 'grading' }
   /** The form has no Schreiben. */
   | { kind: 'none' }

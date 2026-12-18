@@ -50,6 +50,8 @@ describe('the cookies in the privacy policy', () => {
     'src/features/exam-area/writing/letter-backup.ts': [],
     // No cookie: under exam conditions, that a recording has begun to play, until the site has stored it too (#146).
     'src/features/exam-area/listening/listening-screen.tsx': [],
+    // No cookie: the same in a mock exam's Hören (#151).
+    'src/features/exam-area/mock/mock-screen.tsx': [],
     'src/features/i18n/support-mode-provider.tsx': [SUPPORT_MODE_COOKIE],
     'src/features/i18n/support-mode.server.ts': [],
     'src/features/learning-options/learning-setup.server.ts': [LEARNING_OPTIONS_COOKIE],

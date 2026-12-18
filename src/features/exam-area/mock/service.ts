@@ -284,7 +284,8 @@ export class MockService {
     if (!letter || !task) return null
     const tasks = await this.tasksOf(mock)
     const letters = tasks.filter(({ task: each }) => each.part === 'schreiben').map(({ task: each }) => each.id)
-    const grade = withGrade && letter.state === 'done' && letter.verdict ? gradeOf(letter.verdict) : null
+    // Only a grade an AI gave: a letter too short to be read has none.
+    const grade = withGrade && letter.state === 'done' && letter.verdict && !('tooShort' in letter.verdict) ? gradeOf(letter.verdict) : null
     return {
       aiGrade: grade && { criteria: Object.fromEntries(grade.criteria.map(({ criterion, points }) => [criterion, points])) as Record<keyof typeof schreibenCriteria, number>, points: grade.points },
       task: toPrintTask(task.task, [], letters),
@@ -423,7 +424,7 @@ export class MockService {
 
   private async schreibenOf(mock: StoredMock, tasks: readonly ExamTaskWithAnswers[]): Promise<SchreibenScore> {
     const letter = await this.letters.findOfMock(mock.id)
-    if (letter?.state === 'done' && letter.verdict) return { kind: 'graded', points: gradeOf(letter.verdict).points }
+    if (letter?.state === 'done' && letter.verdict) return { byAi: !('tooShort' in letter.verdict), kind: 'graded', points: gradeOf(letter.verdict).points }
     if (mock.schreiben !== null) return { kind: 'typed', points: mock.schreiben }
     const hasSchreiben = tasks.some(({ task }) => task.part === 'schreiben')
     // On paper the letter is on paper too.

@@ -88,7 +88,7 @@ export function MockResult({ result }: { result: MockResultView }) {
               <p className="whitespace-pre-wrap pb-4 leading-7" lang="de">{letter.model.text}</p>
             </details>
           ) : null}
-          <LetterToRate hasGrade={schreiben.kind === 'graded'} mock={id} />
+          <LetterToRate hasGrade={schreiben.kind === 'graded' && schreiben.byAi} mock={id} />
         </section>
       ) : null}
 
