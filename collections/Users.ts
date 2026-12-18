@@ -17,6 +17,7 @@ import type { AccountFeature } from '../src/features/account-features/features'
 import { locales } from '../src/features/i18n/types'
 import { supportModes } from '../src/features/i18n/support-mode'
 import { noteDecisions } from '../src/lib/payload/old-decisions'
+import { parseHttpsOnly } from '../src/lib/security-headers/https-only'
 import { forgottenPasswordEndpoints } from './endpoints/forgotten-password'
 import { invitationEndpoint } from './endpoints/invitation'
 import { keepPasswordUnknown, sendInvitation } from './hooks/invitations'
@@ -70,6 +71,9 @@ export const Users: CollectionConfig = {
     useAsTitle: 'email',
   },
   auth: {
+    // With `HTTPS_ONLY=true` the session cookie goes over HTTPS only (Payload sends it without `Secure` by default).
+    // Read when the app starts, like the header that keeps browsers on HTTPS.
+    cookies: { secure: parseHttpsOnly(process.env.HTTPS_ONLY) },
     // Stated rather than inherited, because the signup and login rules below
     // depend on them. Seven days suits a learning app that people return to a
     // few times a week; the lockout is Payload's own brute-force defence and
