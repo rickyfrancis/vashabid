@@ -34,7 +34,22 @@ describe('readiness per area', () => {
     // B1 from 33 of 45: 73.3 %. 15 of 20 is 75 %, 14 of 20 is 70 %.
     expect(of([items('hoeren', '2026-06-01', 15, 20)], 'hoeren').now).toEqual({ gap: 0, level: 'B1', points: 75 })
     expect(of([items('lesen', '2026-06-01', 14, 20)], 'lesen').now).toEqual({ gap: 4, level: 'A2', points: 70 })
-    expect(of([], 'lesen').lines).toEqual({ A2: 45, B1: 74, max: 100 })
+    expect(of([], 'lesen').lines).toEqual({ A2: 44.4, B1: 73.3, max: 100 })
+  })
+
+  test('decides the level of Hören and Lesen on the official 45 points: exactly on a line is that level', () => {
+    // 22 of 30 is 33 of 45, B1; 33 of 45 itself; 20 of 45 is A2. Per cent is for showing only.
+    expect(of([items('lesen', '2026-06-01', 22, 30)], 'lesen').now).toEqual({ gap: 0, level: 'B1', points: 73.3 })
+    expect(of([items('hoeren', '2026-06-01', 33, 45)], 'hoeren').now).toEqual({ gap: 0, level: 'B1', points: 73.3 })
+    // 44.4 %: 28.9 percentage points to 73.3 %, said as the whole ones still to go.
+    expect(of([items('hoeren', '2026-06-01', 20, 45)], 'hoeren').now).toEqual({ gap: 29, level: 'A2', points: 44.4 })
+    expect(of([items('hoeren', '2026-06-01', 19, 45)], 'hoeren').now?.level).toBe('below-A2')
+    // One item under the line on 45 points is under it, however it rounds in per cent.
+    expect(of([items('lesen', '2026-06-01', 32, 45)], 'lesen').now).toEqual({ gap: 3, level: 'A2', points: 71.1 })
+  })
+
+  test('an area exactly at B1 weighs nothing in the plan', () => {
+    expect(planGaps(readiness([items('lesen', '2026-06-01', 22, 30)], { areas: ['lesen'], today }))).toEqual({ lesen: 0 })
   })
 
   test('takes the newest evidence that meets the rule: old results no longer weigh', () => {

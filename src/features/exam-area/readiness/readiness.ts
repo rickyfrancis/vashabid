@@ -1,5 +1,5 @@
 import { lidTest } from '@/features/exam/lid'
-import { levelAreaPoints, type ExamLevel } from '@/features/exam/scoring'
+import { areaLevel, levelAreaPoints, type ExamLevel } from '@/features/exam/scoring'
 import { dayNumber, type Day } from '../days'
 import type { PlanGaps, WeightedKind } from '../plan'
 
@@ -48,6 +48,9 @@ export interface Lines {
 
 const share = (points: number, max: number) => (points * 100) / max
 
+/** A tenth of a per cent below, as the points are: for showing only. The level is decided on the official points. */
+const tenthBelow = (percent: number) => Math.floor(percent * 10 + 1e-9) / 10
+
 export const linesOf: Record<ReadinessArea, Lines> = {
   hoeren: percentLines(),
   lesen: percentLines(),
@@ -56,11 +59,13 @@ export const linesOf: Record<ReadinessArea, Lines> = {
   sprechen: { A2: levelAreaPoints.sprechen.A2, B1: levelAreaPoints.sprechen.B1, max: levelAreaPoints.sprechen.max },
 }
 
-/** A share is shown in whole per cent, so a line is the first whole per cent that reaches it. */
+/** The lines of Hören and Lesen together, in per cent, to show (44.4 % and 73.3 %). */
 function percentLines(): Lines {
   const { A2, B1, max } = levelAreaPoints['hoeren-lesen']
-  return { A2: Math.ceil(share(A2, max)), B1: Math.ceil(share(B1, max)), max: 100 }
+  return { A2: tenthBelow(share(A2, max)), B1: tenthBelow(share(B1, max)), max: 100 }
 }
+
+const PERCENT_AREAS: readonly ReadinessArea[] = ['hoeren', 'lesen']
 
 /** The smallest step of an area's points; the points are rounded down to it, so readiness never says more than there is. */
 const stepOf: Record<ReadinessArea, number> = { hoeren: 1, lesen: 1, lid: 1, schreiben: levelAreaPoints.schreiben.step, sprechen: levelAreaPoints.sprechen.step }
@@ -102,12 +107,25 @@ function levelOf(area: ReadinessArea, points: number): ReadinessLevel {
   return points >= B1 ? 'B1' : points >= A2 ? 'A2' : 'below-A2'
 }
 
+/**
+ * Hören or Lesen: the level is decided as the exam does, on its 45 points rounded down (33 of 45 is B1, exactly on the
+ * line). The share is shown in per cent, and the gap in the whole percentage points still to go to the line.
+ */
+function percentNow(right: number): ReadinessNow {
+  const { B1, max } = levelAreaPoints['hoeren-lesen']
+  const level = areaLevel('hoeren-lesen', Math.floor(right * max + 1e-9))
+  const gap = level === 'B1' ? 0 : Math.max(1, Math.ceil(share(B1, max) - right * 100 - 1e-9))
+  return { gap, level, points: tenthBelow(right * 100) }
+}
+
 function nowOf(area: ReadinessArea, counted: readonly Evidence[]): null | ReadinessNow {
   const taken = newestEnough(counted, area)
   if (!taken) return null
+  const right = taken.reduce((sum, each) => sum + each.points, 0) / taken.reduce((sum, each) => sum + each.max, 0)
+  if (PERCENT_AREAS.includes(area)) return percentNow(right)
   const { B1, max } = linesOf[area]
   const step = stepOf[area]
-  const exact = (taken.reduce((sum, each) => sum + each.points, 0) / taken.reduce((sum, each) => sum + each.max, 0)) * max
+  const exact = right * max
   // A hair under a step, as 0.1 + 0.2 makes, is still the step.
   const points = Math.floor(exact / step + 1e-9) * step
   return { gap: Math.max(0, B1 - points), level: levelOf(area, points), points }
