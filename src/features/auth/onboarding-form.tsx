@@ -18,6 +18,7 @@ import {
   learningGoals,
   practiceStyles,
   supportLanguages,
+  type LearningGoal,
   type SupportLanguage,
 } from './constants'
 import type { AuthFieldErrors, OnboardingFormState } from './types'
@@ -64,6 +65,7 @@ export function OnboardingForm({
   learning?: LearningSetup
   defaults?: {
     germanLevel?: string
+    learningGoal?: LearningGoal
     primarySupportLanguage?: SupportLanguage
     secondarySupportLanguage?: SupportLanguage | null
   }
@@ -155,7 +157,7 @@ export function OnboardingForm({
         >
           {t('goalLabel')}
         </label>
-        <Select defaultValue="travel" id={ids.goal} name="learningGoal" required>
+        <Select defaultValue={defaults?.learningGoal ?? 'travel'} id={ids.goal} name="learningGoal" required>
           {learningGoals.map((value) => (
             <option key={value} value={value}>
               {t(`goal_${value}`)}

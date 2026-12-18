@@ -526,7 +526,7 @@ test.describe('an invitation', () => {
   })
 })
 
-test('an invited person with the exam feature comes from the link to the exam area, and back to it (#136)', async ({ page }) => {
+test('an invited person with the exam feature comes from the link to the exam area, with the exam as their goal, and back to it (#136)', async ({ page }) => {
   const email = uniqueEmail('invited-exam')
   const made = await api(
     'POST',
@@ -541,6 +541,8 @@ test('an invited person with the exam feature comes from the link to the exam ar
   await page.getByTestId('invitation-done').click()
   await signIn(page, { email, password: PASSWORD })
   await expect(page).toHaveURL(at('/en/onboarding'))
+  // They were invited for the exam, so that is their goal unless they choose another.
+  await expect(page.getByRole('combobox', { name: 'Why are you learning German?' })).toHaveValue('exam')
   await page.getByTestId('onboarding-submit').click()
   await expect(page).toHaveURL(at('/en/exam'))
   await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
