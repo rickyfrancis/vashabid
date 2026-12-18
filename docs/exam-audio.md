@@ -74,8 +74,10 @@ number in words), or listen and decide to raise the limit.
 
 ## Made again only when needed
 
-A task's files are made again when its transcript, its voices, the speech model or these settings change. Otherwise the
-command leaves them as they are. `pnpm exam:check` errs when a task's audio is from an older transcript, and the import
+A task's files are made again when its transcript, its voices, the speech model or these settings change, and when what
+the speech model is given changes: a change to `spoken-german.ts` (how numbers, dates and abbreviations are read) makes
+again exactly the tasks it reads otherwise. Tasks made before #162 have no record of that, so the first run after it
+makes every task once. Otherwise the command leaves them as they are. `pnpm exam:check` errs when a task's audio is from an older transcript, and the import
 leaves out audio whose transcript is not the one stored (an editor changed it in the admin area). The site, too, plays a task's
 audio only while the task's transcript is the one it was made from: a task whose transcript is changed in the admin area
 afterwards is not offered for listening until its audio is made again, and a copy of a task with the same transcript has
