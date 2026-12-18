@@ -90,8 +90,8 @@ export class PayloadLidCatalogue {
   }
 
   /** The picture of a question a learner of this state is asked; null without one. */
-  async picture(id: number, state: FederalState | null): Promise<{ bytes: Buffer; type: string } | null> {
-    const [doc] = await this.find({ and: [{ id: { equals: id } }, offered, forState(state)] }, { picture: { file: true, mimeType: true } })
+  async picture(id: number, state: FederalState | null, { asked = false } = {}): Promise<{ bytes: Buffer; type: string } | null> {
+    const [doc] = await this.find({ and: [{ id: { equals: id } }, ...(asked ? [] : [offered, forState(state)])] }, { picture: { file: true, mimeType: true } })
     const file = doc?.picture?.file
     if (!file || !isPictureFileName(file) || !doc.picture?.mimeType) return null
     return { bytes: await readFile(path.join(lidPicturesFolder(), file)), type: doc.picture.mimeType }

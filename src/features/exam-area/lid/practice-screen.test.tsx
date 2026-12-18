@@ -86,7 +86,7 @@ describe('question cards "Leben in Deutschland" (#152)', () => {
     expect(screen.queryByRole('button', { name: 'I know this' })).toBeNull()
   })
 
-  test('a wrong answer shows the right one and comes back; a rating that is not kept stays until it is', async () => {
+  test('a wrong answer shows the right one and is rated "again"; a rating that was not kept is sent again before the next card', async () => {
     replies.push(wrong, new Error('offline'), { kind: 'rated', result: 'recorded' })
     show({ cards: cards.slice(1), kind: 'cards' })
     fireEvent.click(screen.getByRole('radio', { name: /Option eins/ }))
@@ -103,6 +103,19 @@ describe('question cards "Leben in Deutschland" (#152)', () => {
       { card: 12, given: 'a', rating: 'again', reps: 3 },
     ])
     expect(screen.getByRole('heading', { name: 'That is all for now' })).toHaveFocus()
+  })
+
+  test('while a test runs nothing is checked: the page says why, keeps the answer and leads back (fix 1)', async () => {
+    replies.push({ kind: 'during-test' })
+    show({ cards, kind: 'cards' })
+    fireEvent.click(screen.getByRole('radio', { name: /Option zwei/ }))
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Check' })))
+    const alert = screen.getByRole('alert')
+    expect(alert).toHaveTextContent('You have a test running. Nothing is checked until you hand it in or its time is up')
+    expect(within(alert).getByRole('link', { name: 'Back to the overview' })).toHaveAttribute('href', '/exam/lid')
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+    expect(screen.queryByText(/Right answer/)).toBeNull()
+    expect(screen.getByRole('radio', { name: /Option zwei/ })).toBeChecked()
   })
 
   test('in Bangla the interface changes and the question does not', async () => {

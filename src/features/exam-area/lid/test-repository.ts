@@ -6,7 +6,11 @@ import type { Payload } from 'payload'
 import { kindOf } from '@/lib/error-kind'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import { siteDay, storedDay } from '../days'
-import { isOver, withChanges, type AnsweredAt, type Changes, type GivenAnswers, type ItemResults, type KeptAnswers } from '../item-tasks/rules'
+import type { LidAnswer } from '@/features/exam/lid'
+import { isOver, withChanges, type AnsweredAt, type Changes, type GivenAnswers, type KeptAnswers } from '../item-tasks/rules'
+
+/** The right answers when the test was handed in, by place: the score and the result list both go by them. */
+export type TestKeys = Record<string, LidAnswer | null>
 
 /** A test "Leben in Deutschland" (#152) as it is kept: an exam attempt of the kind `lid`. */
 export interface StoredLidTest extends KeptAnswers {
@@ -15,7 +19,7 @@ export interface StoredLidTest extends KeptAnswers {
   deadline: Date
   finishedAt: Date | null
   id: number
-  results: ItemResults | null
+  results: TestKeys | null
   startedAt: Date
 }
 
@@ -42,7 +46,7 @@ const stored = (row: Record<string, unknown>): StoredLidTest => ({
   deadline: dateOf(row.deadline)!,
   finishedAt: dateOf(row.finished_at),
   id: Number(row.id),
-  results: (row.results ?? null) as ItemResults | null,
+  results: (row.results ?? null) as TestKeys | null,
   startedAt: dateOf(row.started_at)!,
 })
 
@@ -139,14 +143,19 @@ export class PayloadLidTests {
     })
   }
 
-  /** Ends an open test and keeps what is right, with the last changes if they are in time; false when there was none. */
-  async finish(id: number, changes: Changes, grade: (answers: GivenAnswers) => ItemResults, now: Date): Promise<boolean> {
+  /** Whether one of the learner's tests asked this question. */
+  async hasAsked(question: number): Promise<boolean> {
+    return (await this.select(sql`"asked" @> ${JSON.stringify([question])}::jsonb`, sql`LIMIT 1`)).length > 0
+  }
+
+  /** Ends an open test and keeps its right answers, with the last changes if they are in time; false when there was none. */
+  async finish(id: number, changes: Changes, keys: TestKeys, now: Date): Promise<boolean> {
     const done = await this.whileLocked(id, async (tx, before, deadline) => {
       const { answeredAt, answers } = isOver(deadline, now) ? before : withChanges(before, changes)
       const end = deadline < now ? deadline : now
       await tx.execute(sql`
         UPDATE "exam_attempts" SET "answers" = ${JSON.stringify(answers)}::jsonb, "answered_at" = ${JSON.stringify(answeredAt)}::jsonb,
-          "results" = ${JSON.stringify(grade(answers))}::jsonb, "finished_at" = ${end.toISOString()}::timestamptz, "updated_at" = now()
+          "results" = ${JSON.stringify(keys)}::jsonb, "finished_at" = ${end.toISOString()}::timestamptz, "updated_at" = now()
         WHERE "id" = ${id}
       `)
       return true

@@ -102,6 +102,50 @@ describe.skipIf(!url)('the catalogue import (real Postgres)', () => {
     expect((await questions()).find(({ importKey }) => importKey === 'allgemein-2')?.lifecycleStatus).toBe('active')
   })
 
+  test('a right answer or options that change, by import or by an editor, make the question’s cards new again (fix 3)', async () => {
+    await loadCatalogue(payload, readCatalogue(directory))
+    const user = await payload.create({ collection: 'users', data: { displayName: 'Knower', email: 'lid-knower@example.com', password: 'correct horse battery', role: 'learner' } as never, overrideAccess: true })
+    const { lidServiceFor } = await import('@/features/exam-area/lid/service')
+    const service = lidServiceFor({ accountStatus: 'active', id: user.id, role: 'learner' }, async () => payload)
+    const keyed = new Map((await questions()).map((question) => [question.importKey, question]))
+    const now = new Date()
+    const cardOf = async (key: string) => (await service.cards(now)).cards.find(({ question }) => question.id === keyed.get(key)!.id)
+    const known = async (key: string) => {
+      const card = await cardOf(key)
+      expect(await service.rateCard(card!.card, keyed.get(key)!.answer, 'known', 0, now)).toBe('recorded')
+    }
+    const stored = async (key: string) => {
+      const { docs } = await payload.find({ collection: 'review-cards', depth: 0, overrideAccess: true, where: { question: { equals: keyed.get(key)!.id } } })
+      return docs[0] as unknown as Data
+    }
+    try {
+      await known('allgemein-3')
+      await known('allgemein-5')
+
+      // The same folder again: still known.
+      await loadCatalogue(payload, readCatalogue(directory))
+      expect(await stored('allgemein-3')).toMatchObject({ known: true })
+
+      const file = path.join(directory, 'questions/beispiel.json')
+      const all = JSON.parse(readFileSync(file, 'utf8')) as Data[]
+      writeFileSync(file, JSON.stringify(all.map((question) => (question.number === 3 && !question.state ? { ...question, answer: 'a' } : question))))
+      await loadCatalogue(payload, readCatalogue(directory))
+      const reset = await stored('allgemein-3')
+      expect(reset).toMatchObject({ known: false, reps: 0, state: 'new' })
+      expect(new Date(reset.due as string).getTime()).toBeLessThanOrEqual(Date.now())
+      // Another question's card is as it was.
+      expect(await stored('allgemein-5')).toMatchObject({ known: true })
+
+      // An editor who changes an option.
+      const options = (keyed.get('allgemein-5')!.options as { text: string }[]).map(({ text }, index) => ({ text: index === 3 ? 'etwas anderes' : text }))
+      await payload.update({ collection: 'lid-questions', data: { options }, id: keyed.get('allgemein-5')!.id as number, overrideAccess: true })
+      expect(await stored('allgemein-5')).toMatchObject({ known: false, reps: 0 })
+    } finally {
+      await payload.delete({ collection: 'review-logs', overrideAccess: true, where: { learner: { equals: user.id } } })
+      await payload.delete({ collection: 'review-cards', overrideAccess: true, where: { learner: { equals: user.id } } })
+    }
+  })
+
   test('a catalogue with a mistake imports nothing', async () => {
     const pictures = () => (existsSync(lidPicturesFolder()) ? readdirSync(lidPicturesFolder()) : [])
     rmSync(lidPicturesFolder(), { force: true, recursive: true })

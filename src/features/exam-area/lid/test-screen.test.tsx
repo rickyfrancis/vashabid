@@ -97,6 +97,12 @@ describe('the test "Leben in Deutschland" as the real one (#152)', () => {
     expect(wrong.queryByText('Frage 1?')).toBeNull()
   })
 
+  test('a picture of a question in the test comes from its own address, with its text alternative (fix 5)', () => {
+    const pictured = { ...question(2), picture: { alt: 'Ein gelber Kasten an der Straße.', credit: null } }
+    show({ ...open, questions: [questions[0], pictured, questions[2]] })
+    expect(screen.getByRole('img', { name: 'Ein gelber Kasten an der Straße.' })).toHaveAttribute('src', '/en/exam/lid/picture/2')
+  })
+
   test('a full score of the real test passes and counts for naturalisation; in Bangla too', () => {
     const all: Finished = { ...finished, checked: finished.checked.slice(0, 1), score: { naturalisation: true, passed: true, right: 33, total: 33 } }
     show(all, 'bn')

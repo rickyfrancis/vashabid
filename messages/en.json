@@ -2602,6 +2602,7 @@
     "resultNoNaturalisation": "Not enough for naturalisation: {naturalisation, number} right answers are needed.",
     "wrongTitle": "Your wrong answers",
     "allRight": "Every answer was right.",
-    "newTest": "Begin a new test"
+    "newTest": "Begin a new test",
+    "duringTest": "You have a test running. Nothing is checked until you hand it in or its time is up, as in the real test."
   }
 }

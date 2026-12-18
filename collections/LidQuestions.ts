@@ -6,6 +6,7 @@ import { canAccessAdminPanel, isAdmin, isAdminOrEditor } from '../src/lib/payloa
 import { contentVersions } from '../src/lib/payload/fields'
 import { enforceEditorDrafts } from './hooks/content'
 import { createEditedFlagHook } from './hooks/imported'
+import { resetCardsOfChangedQuestion } from './hooks/lid-questions'
 import { importedSidebar } from './imported-sidebar'
 
 /**
@@ -107,6 +108,7 @@ export const LidQuestions: CollectionConfig = {
     }),
   ],
   hooks: {
+    afterChange: [resetCardsOfChangedQuestion],
     beforeChange: [createEditedFlagHook(importedLidQuestions)],
     beforeOperation: [enforceEditorDrafts],
   },

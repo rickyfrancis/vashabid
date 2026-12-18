@@ -13,10 +13,10 @@ const MAX_BODY_BYTES = 16_384
 
 export type FinishedLidTest = Extract<LidTestView, { kind: 'finished' }>
 
-/** What the page of a card or a quiz is told: the check, whether a rating is kept, or why nothing is done. */
+/** What the page of a card or a quiz is told: the check, whether a rating is kept, or why nothing is done (`during-test`: a test runs). */
 export type LidAnswerReply =
   | { kind: 'checked'; checked: CheckedQuestion }
-  | { kind: 'failed' | 'gone' | 'signed-out' | 'switched-off' }
+  | { kind: 'during-test' | 'failed' | 'gone' | 'signed-out' | 'switched-off' }
   | { kind: 'rated'; result: 'already-recorded' | 'recorded' }
 
 /**
@@ -77,10 +77,13 @@ export async function answerLidQuestion(request: Request): Promise<Response> {
     const service = lidServiceFor(session.user)
 
     if (card !== undefined && rating !== undefined) {
+      if ((await service.openTest(new Date())) !== null) return privateJson({ kind: 'during-test' } satisfies LidAnswerReply)
       const result = await service.rateCard(card, given, rating, reps, new Date())
       return privateJson((result === 'refused' ? { kind: 'gone' } : { kind: 'rated', result }) satisfies LidAnswerReply)
     }
-    const checked = card !== undefined ? await service.checkCard(card, given) : await service.checkQuestion(question, given)
+    const now = new Date()
+    const checked = card !== undefined ? await service.checkCard(card, given, now) : await service.checkQuestion(question, given, now)
+    if (checked === 'during-test') return privateJson({ kind: 'during-test' } satisfies LidAnswerReply)
     return privateJson((checked ? { checked, kind: 'checked' } : { kind: 'gone' }) satisfies LidAnswerReply)
   } catch (error) {
     console.error(`An answer to a question "Leben in Deutschland" could not be checked (${kindOf(error)}).`)

@@ -14,10 +14,18 @@ import type { QuestionCardView } from './service'
 import type { CheckedQuestion, QuestionView } from './types'
 
 type Practice = { cards: QuestionCardView[]; kind: 'cards' } | { kind: 'quiz'; questions: QuestionView[]; topic?: string }
-type Problem = 'checkFailed' | 'gone' | 'notSaved' | 'signedOut' | 'switchedOff'
+type Problem = 'checkFailed' | 'duringTest' | 'gone' | 'notSaved' | 'signedOut' | 'switchedOff'
 
 const problemOf = (reply: LidAnswerReply | { kind: 'signed-out' }, failed: Problem): Problem =>
-  reply.kind === 'signed-out' ? 'signedOut' : reply.kind === 'switched-off' ? 'switchedOff' : reply.kind === 'gone' ? 'gone' : failed
+  reply.kind === 'signed-out'
+    ? 'signedOut'
+    : reply.kind === 'switched-off'
+      ? 'switchedOff'
+      : reply.kind === 'gone'
+        ? 'gone'
+        : reply.kind === 'during-test'
+          ? 'duringTest'
+          : failed
 
 /**
  * Question cards or a quiz by topic "Leben in Deutschland" (#152): one question at a time, checked on the server, then
@@ -95,6 +103,7 @@ export function LidPractice(practice: Practice) {
         <div className="space-y-2" role="alert">
           <p className="font-semibold text-error dark:text-accent-300">{t(problem)}</p>
           {problem === 'signedOut' ? <SignInInNewTab /> : null}
+          {problem === 'duringTest' ? <Link className="font-semibold underline underline-offset-4" href="/exam/lid">{t('back')}</Link> : null}
         </div>
       ) : null}
       <div className="flex flex-wrap gap-2">

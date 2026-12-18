@@ -57,14 +57,14 @@ describe.skipIf(!process.env.DATABASE_URL)('"Leben in Deutschland": cards and th
     const service = serviceOf(learner)
     expect(questionsOf((await service.cards(morning)).cards)).toEqual(general().sort((a, b) => a - b))
     expect(await service.quiz('bundesland', Math.random)).toEqual([])
-    expect(await service.checkQuestion(id['bayern-1'], 'c')).toBeNull()
+    expect(await service.checkQuestion(id['bayern-1'], 'c', morning)).toBeNull()
 
     await service.saveSettings({ date: '2027-03-01', state: 'bayern' })
     expect(await service.settings()).toEqual({ date: '2027-03-01', state: 'bayern' })
     expect((await service.cards(later(1))).cards.map(({ question }) => question.id)).toContain(id['bayern-1'])
     expect((await service.quiz('bundesland', Math.random)).map(({ id: each }) => each)).toEqual([id['bayern-1']])
-    expect(await service.checkQuestion(id['bayern-1'], 'c')).toMatchObject({ isRight: true, right: 'c' })
-    expect(await service.checkQuestion(id['baden-wuerttemberg-1'], 'b')).toBeNull()
+    expect(await service.checkQuestion(id['bayern-1'], 'c', morning)).toMatchObject({ isRight: true, right: 'c' })
+    expect(await service.checkQuestion(id['baden-wuerttemberg-1'], 'b', morning)).toBeNull()
     expect(await service.picture(id['baden-wuerttemberg-1'])).toBeNull()
     // Nobody else's settings changed.
     expect(await serviceOf(other).settings()).toEqual({ date: null, state: null })
@@ -75,14 +75,14 @@ describe.skipIf(!process.env.DATABASE_URL)('"Leben in Deutschland": cards and th
     const quiz = await service.quiz('staat', Math.random)
     expect(quiz.map(({ id: each }) => each).sort()).toEqual([id['allgemein-2'], id['allgemein-3']].sort())
     expect(JSON.stringify(quiz)).not.toMatch(/"(answer|explanation|right)"/)
-    expect(await service.checkQuestion(id['allgemein-2'], 'a')).toEqual({
+    expect(await service.checkQuestion(id['allgemein-2'], 'a', morning)).toEqual({
       explanation: { english: expect.stringContaining('Berlin'), german: expect.stringContaining('Berlin') },
       given: 'a',
       isRight: false,
       right: 'd',
     })
-    expect(await service.checkQuestion(id['allgemein-3'], 'b')).toEqual({ explanation: null, given: 'b', isRight: true, right: 'b' })
-    expect(await service.checkQuestion(id['allgemein-3'], 'x')).toBeNull()
+    expect(await service.checkQuestion(id['allgemein-3'], 'b', morning)).toEqual({ explanation: null, given: 'b', isRight: true, right: 'b' })
+    expect(await service.checkQuestion(id['allgemein-3'], 'x', morning)).toBeNull()
     const picture = await service.picture(id['allgemein-4'])
     expect(picture?.type).toBe('image/png')
     expect(picture?.bytes.length).toBeGreaterThan(100)
@@ -100,7 +100,7 @@ describe.skipIf(!process.env.DATABASE_URL)('"Leben in Deutschland": cards and th
     expect((await service.cards(later(1))).cards).toHaveLength(9)
 
     const first = cards.find(({ question }) => question.id === id['allgemein-2'])!
-    expect(await service.checkCard(first.card, 'a')).toMatchObject({ isRight: false, right: 'd' })
+    expect(await service.checkCard(first.card, 'a', morning)).toMatchObject({ isRight: false, right: 'd' })
     // Wrong: no "I know this", and whatever the page says the card counts as again.
     expect(await service.rateCard(first.card, 'a', 'known', 0, morning)).toBe('refused')
     expect(await service.rateCard(first.card, 'a', 'easy', 0, morning)).toBe('recorded')
@@ -114,7 +114,7 @@ describe.skipIf(!process.env.DATABASE_URL)('"Leben in Deutschland": cards and th
     expect((await service.readiness()).known).toBe(1)
 
     // Another learner's card is no card of theirs.
-    expect(await serviceOf(other).checkCard(first.card, 'd')).toBeNull()
+    expect(await serviceOf(other).checkCard(first.card, 'd', morning)).toBeNull()
     expect(await serviceOf(other).rateCard(first.card, 'd', 'good', 1, morning)).toBe('refused')
 
     const { docs: logs } = await payload.find({ collection: 'review-logs', depth: 0, overrideAccess: true, where: { card: { in: [first.card, second.card] } } })
@@ -128,7 +128,7 @@ describe.skipIf(!process.env.DATABASE_URL)('"Leben in Deutschland": cards and th
     try {
       expect(cards.map(({ question }) => question.id)).toContain(id['allgemein-5'])
       expect((await service.cards(later(1))).cards.map(({ question }) => question.id)).not.toContain(id['allgemein-5'])
-      expect(await service.checkQuestion(id['allgemein-5'], 'a')).toBeNull()
+      expect(await service.checkQuestion(id['allgemein-5'], 'a', morning)).toBeNull()
     } finally {
       await payload.update({ collection: 'lid-questions', data: { lifecycleStatus: 'active' }, id: id['allgemein-5'], overrideAccess: true })
     }

@@ -119,8 +119,10 @@ describe.skipIf(!process.env.DATABASE_URL)('"Leben in Deutschland": the timed te
     const service = serviceOf({ id: own.id } as ApiAccount)
     const test = await begin(service)
     await service.saveTest(test, given({ 0: 'a' }, after(1)), after(1))
+    // Cards are answered between tests, not during one.
+    await service.finishTest(test, {}, after(2))
     const [card] = (await service.cards(after(2))).cards
-    await service.rateCard(card.card, key.get(card.question.id), 'good', 0, after(3))
+    expect(await service.rateCard(card.card, key.get(card.question.id), 'good', 0, after(3))).toBe('recorded')
 
     const { AccountService } = await import('@/features/account/service')
     const account = new AccountService()
@@ -135,6 +137,92 @@ describe.skipIf(!process.env.DATABASE_URL)('"Leben in Deutschland": the timed te
     expect(await account.deleteOwnAccount(own, PASSWORD)).toEqual({ kind: 'deleted' })
     for (const collection of ['exam-attempts', 'exam-profiles', 'review-cards', 'review-logs'] as const) {
       expect((await payload.count({ collection, overrideAccess: true, where: { learner: { equals: own.id } } })).totalDocs, collection).toBe(0)
+    }
+  })
+
+  test('during an open test nothing is checked, of its questions or others, as in the real test; afterwards it is again (fix 1)', async () => {
+    const service = serviceOf(learner)
+    const test = await begin(service)
+    const [card] = (await service.cards(after(1))).cards
+    expect(await service.checkQuestion(id['allgemein-1'], 'a', after(2))).toBe('during-test')
+    expect(await service.checkQuestion(id['bayern-1'], 'c', after(2))).toBe('during-test')
+    expect(await service.checkCard(card.card, 'a', after(2))).toBe('during-test')
+    expect(await service.rateCard(card.card, key.get(card.question.id), 'known', 0, after(2))).toBe('refused')
+
+    expect(await service.finishTest(test, {}, after(3))).toBe(true)
+    expect(await service.checkQuestion(id['allgemein-1'], 'a', after(4))).toMatchObject({ isRight: true, right: 'a' })
+    // And once its time is up, though nobody handed it in.
+    const next = await begin(service, after(5))
+    expect(await service.checkQuestion(id['allgemein-1'], 'a', after(66))).toMatchObject({ isRight: true })
+    expect((await service.test(next, after(66)))?.kind).toBe('finished')
+  })
+
+  test('a test whose page was closed is handed in once its time is up: in the overview and in the download (fix 2)', async () => {
+    const service = serviceOf(learner)
+    const test = await begin(service)
+    await service.saveTest(test, given({ 0: 'a' }, after(1)), after(1))
+    const overview = await service.overview(after(61))
+    expect(overview.openTest).toBeNull()
+    expect(overview.tests.map(({ id: each }) => each)).toEqual([test])
+
+    const { createAccount } = await import('@/features/account/test-support/accounts')
+    const own = await createAccount(payload, `LiD Closed ${made}`, { features: ['exam'] })
+    const closed = serviceOf({ id: own.id } as ApiAccount)
+    const hoursAgo = new Date(Date.now() - 2 * 60 * 60_000)
+    const left = await begin(closed, hoursAgo)
+    const { AccountService } = await import('@/features/account/service')
+    let text = ''
+    for await (const part of new AccountService().ownData({ accountStatus: 'active', id: own.id, role: 'learner' })) text += part
+    const stored = JSON.parse(text).examAttempts.find(({ id: each }: { id: number }) => each === left)
+    expect(stored.finishedAt).not.toBeNull()
+    expect(stored.results).not.toBeNull()
+  })
+
+  test('emptying the state keeps the open test going; only a new one needs a state (fix 4)', async () => {
+    const service = serviceOf(learner)
+    const test = await begin(service)
+    await service.saveSettings({ date: null, state: null })
+    expect(await service.beginTest(after(2), Math.random)).toBe(test)
+    expect((await service.test(test, after(2)))?.kind).toBe('open')
+    await service.finishTest(test, {}, after(3))
+    expect(await service.beginTest(after(4), Math.random)).toBe('no-state')
+  })
+
+  test('a picture of a question in one of the learner’s tests stays, after a state change or the question’s retirement (fix 5)', async () => {
+    const service = serviceOf(learner)
+    const test = await begin(service)
+    const pictured = id['allgemein-4']
+    expect(await service.picture(pictured)).not.toBeNull()
+    await payload.update({ collection: 'lid-questions', data: { lifecycleStatus: 'archived' }, id: pictured, overrideAccess: true })
+    await service.saveSettings({ date: null, state: 'berlin' })
+    try {
+      expect(await service.picture(pictured)).not.toBeNull()
+      expect((await service.test(test, after(1)))?.kind).toBe('open')
+      // Not to somebody whose tests never had it.
+      expect(await serviceOf(other).picture(pictured)).toBeNull()
+    } finally {
+      await payload.update({ collection: 'lid-questions', data: { lifecycleStatus: 'active' }, id: pictured, overrideAccess: true })
+    }
+  })
+
+  test('the result list and the score agree, also once a right answer changed after the hand-in (fix 6)', async () => {
+    const service = serviceOf(learner)
+    const test = await begin(service)
+    const view = await service.test(test, after(1))
+    if (view?.kind !== 'open') throw new Error('not open')
+    const answers = Object.fromEntries(view.questions.map(({ id: each }, index) => [index, key.get(each)!]))
+    await service.finishTest(test, given(answers, after(2)), after(2))
+    const changed = view.questions[0].id
+    const before = key.get(changed)!
+    await payload.update({ collection: 'lid-questions', data: { answer: (before === 'a' ? 'b' : 'a') as 'a' | 'b' }, id: changed, overrideAccess: true })
+    try {
+      const result = await service.test(test, after(3))
+      if (result?.kind !== 'finished') throw new Error('not finished')
+      expect(result.checked.filter(({ isRight }) => isRight).length).toBe(result.score.right)
+      expect(result.score.right).toBe(view.questions.length)
+      expect(result.checked[0]).toMatchObject({ given: before, isRight: true, right: before })
+    } finally {
+      await payload.update({ collection: 'lid-questions', data: { answer: before as 'a' }, id: changed, overrideAccess: true })
     }
   })
 })
