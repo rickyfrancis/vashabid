@@ -456,20 +456,34 @@ export class LearningEngine {
     now: Date,
   ): Promise<AddWordOutcome> {
     const existing = await this.ports.vocabulary.findEntry(learnerId, wordId)
-    if (existing) {
-      if (!known || existing.known) return 'already-in-vocabulary'
-      await this.ports.vocabulary.markKnown(learnerId, wordId)
-      return 'marked-known'
-    }
+    if (existing) return this.addedAlready(learnerId, wordId, existing, known)
 
-    await this.ports.vocabulary.add(learnerId, {
-      addedAt: now,
-      addedHow: 'added-from-page',
-      known,
-      retired: false,
-      wordId,
-    })
+    try {
+      await this.ports.vocabulary.add(learnerId, {
+        addedAt: now,
+        addedHow: 'added-from-page',
+        known,
+        retired: false,
+        wordId,
+      })
+    } catch (error) {
+      // Two tabs, or a tap sent twice: the other one added the word first. The unique index refused this one.
+      const added = await this.ports.vocabulary.findEntry(learnerId, wordId)
+      if (!added) throw error
+      return this.addedAlready(learnerId, wordId, added, known)
+    }
     return 'added'
+  }
+
+  private async addedAlready(
+    learnerId: LearnerId,
+    wordId: WordId,
+    existing: { known: boolean },
+    known: boolean,
+  ): Promise<AddWordOutcome> {
+    if (!known || existing.known) return 'already-in-vocabulary'
+    await this.ports.vocabulary.markKnown(learnerId, wordId)
+    return 'marked-known'
   }
 
   /**

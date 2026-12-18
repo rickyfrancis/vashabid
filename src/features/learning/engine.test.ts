@@ -113,6 +113,29 @@ describe('marking a word as known', () => {
 
     expect((await engine.load(learner())).entryOf(4)?.known).toBe(true)
   })
+
+  test('a word another tab added in the meantime is made known, not added twice (#145)', async () => {
+    const vocabulary = new InMemoryVocabularyRepository()
+    // The other tab's entry arrives after this one looked: the first look finds nothing, the insert finds it.
+    let looked = false
+    const racing = Object.assign(Object.create(vocabulary) as InMemoryVocabularyRepository, {
+      findEntry: async (...args: Parameters<InMemoryVocabularyRepository['findEntry']>) => {
+        if (looked) return vocabulary.findEntry(...args)
+        looked = true
+        await vocabulary.add(LEARNER_ID, { addedAt: NOW, addedHow: 'added-from-page', known: false, retired: false, wordId: 4 })
+        return null
+      },
+    })
+    const engine = new LearningEngine({
+      content: new InMemoryContentIndex(wordsIn(3)),
+      reviews: new InMemoryReviewStates({ [LEARNER_ID]: [] }),
+      vocabulary: racing,
+    })
+
+    expect(await engine.addWord(LEARNER_ID, 4, { known: true }, NOW)).toBe('marked-known')
+    expect(await vocabulary.findByLearner(LEARNER_ID)).toHaveLength(1)
+    expect((await engine.load(learner())).entryOf(4)?.known).toBe(true)
+  })
 })
 
 describe('the starting batch', () => {
