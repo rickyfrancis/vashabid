@@ -4,10 +4,10 @@ import { notFound } from 'next/navigation'
 import { PageContainer } from '@/components/layout/page-container'
 import { requireFeature } from '@/features/account-features/require-feature.server'
 import { MockResult } from '@/features/exam-area/mock/mock-result'
-import { MockScreen } from '@/features/exam-area/mock/mock-screen'
+import { ForgetHoeren, MockScreen } from '@/features/exam-area/mock/mock-screen'
 import { mockPageMetadata } from '@/features/exam-area/mock/page.server'
-import { mockServiceFor } from '@/features/exam-area/mock/service'
 import { writingServiceFor } from '@/features/exam-area/writing/service'
+import { mockView } from '@/features/exam-area/page-lookups.server'
 import type { Locale } from '@/features/i18n/types'
 
 type MockPageProps = { params: Promise<{ locale: Locale; mock: string }> }
@@ -16,13 +16,14 @@ export const generateMetadata = ({ params }: MockPageProps): Promise<Metadata> =
 
 /** A mock exam (#151): its open section, or its result once the written exam is closed. */
 export default async function MockPage({ params }: MockPageProps) {
-  const { user } = await requireFeature('exam')
-  const { mock } = await params
-  const view = /^\d+$/.test(mock) ? await mockServiceFor(user).view(Number(mock), new Date()) : null
+  const session = await requireFeature('exam')
+  const { user } = session
+  const view = await mockView(session, (await params).mock)
   if (!view) notFound()
   if (view.kind === 'result') {
     return (
       <PageContainer className="py-5 sm:py-8" size="narrow">
+        <ForgetHoeren mock={view.result.id} />
         <MockResult result={view.result} />
       </PageContainer>
     )

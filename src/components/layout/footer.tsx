@@ -22,7 +22,7 @@ export function Footer() {
         <div className="flex flex-col gap-4 py-8 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <Link
-              aria-label={navigation('home')}
+              aria-label={`Vashabid. ${navigation('home')}`}
               className="font-display text-2xl font-semibold tracking-tight text-foreground underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
               href="/"
             >

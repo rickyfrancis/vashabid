@@ -45,7 +45,7 @@ export function Header({ examHome = false, session }: { examHome?: boolean; sess
           <div>
             <div className="flex items-center justify-between gap-4">
               <Link
-                aria-label={navigation('home')}
+                aria-label={`Vashabid. ${navigation('home')}`}
                 className="group inline-flex items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-4 focus-visible:ring-offset-surface"
                 href={examHome ? '/exam' : '/'}
               >

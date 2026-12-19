@@ -11,7 +11,7 @@ export type QuestionsState = ({ kind: 'questions' } & QuickCheckQuestions) | { k
 export type FinishState = { kind: 'done'; outcome: QuickCheckOutcome } | { kind: 'error' | 'invalid' }
 export type GroupState = { group: QuickCheckGroup; kind: 'group' } | { kind: 'error' | 'invalid' }
 
-const showAgain = () => revalidatePath('/[locale]/exam/words', 'layout')
+const showAgain = () => revalidatePath('/(frontend)/[locale]/exam/words', 'layout')
 
 /** Loaded on use: the forms that import these actions stay light. */
 async function words() {

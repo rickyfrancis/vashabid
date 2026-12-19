@@ -5,9 +5,10 @@ import { getTranslations } from 'next-intl/server'
 import { PageContainer } from '@/components/layout/page-container'
 import { requireFeature } from '@/features/account-features/require-feature.server'
 import { ConversationScreen } from '@/features/exam-area/speaking/conversation/conversation-screen'
-import { conversationFor, isConversationTask } from '@/features/exam-area/speaking/conversation/service'
+import { isConversationTask } from '@/features/exam-area/speaking/conversation/service'
 import { SpeakingPractice } from '@/features/exam-area/speaking/practice/practice-screen'
 import { speakingPracticeFor } from '@/features/exam-area/speaking/practice/service'
+import { recordTask } from '@/features/exam-area/page-lookups.server'
 import type { Locale } from '@/features/i18n/types'
 
 type RecordPageProps = { params: Promise<{ locale: Locale; task: string }> }
@@ -21,26 +22,23 @@ export async function generateMetadata({ params }: RecordPageProps): Promise<Met
 
 /** A task of Sprechen Teil 1 or 2 answered alone, recorded and written down (#149); Teil 3 with the AI partner (#155). */
 export default async function RecordPage({ params }: RecordPageProps) {
-  const { user } = await requireFeature('exam')
-  const { task: id } = await params
-  if (!/^\d+$/.test(id)) notFound()
+  const session = await requireFeature('exam')
+  const { user } = session
+  const found = await recordTask(session, (await params).task)
+  if (!found) notFound()
 
-  if (await isConversationTask(id)) {
-    const view = await conversationFor(user).open(Number(id))
-    if (!view) notFound()
+  if (found.kind === 'conversation') {
     return (
       <PageContainer className="py-5 sm:py-10" size="narrow">
-        <ConversationScreen account={Number(user.id)} key={view.task.id} view={view} />
+        <ConversationScreen account={Number(user.id)} key={found.view.task.id} view={found.view} />
       </PageContainer>
     )
   }
 
-  const service = speakingPracticeFor(user)
-  const [view, offer] = await Promise.all([service.open(Number(id)), service.offer()])
-  if (!view) notFound()
+  const offer = await speakingPracticeFor(user).offer()
   return (
     <PageContainer className="py-5 sm:py-10" size="narrow">
-      <SpeakingPractice account={Number(user.id)} key={view.task.id} offer={offer} view={view} />
+      <SpeakingPractice account={Number(user.id)} key={found.view.task.id} offer={offer} view={found.view} />
     </PageContainer>
   )
 }

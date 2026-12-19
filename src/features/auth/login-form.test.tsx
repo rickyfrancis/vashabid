@@ -3,7 +3,7 @@ import { describe, expect, test, vi } from 'vitest'
 
 import bnMessages from '../../../messages/bn.json'
 import enMessages from '../../../messages/en.json'
-import { render, screen } from '@/test/render'
+import { render, screen, within } from '@/test/render'
 import type { LoginFormState } from './types'
 
 const { login } = vi.hoisted(() => ({ login: vi.fn() }))
@@ -83,6 +83,26 @@ describe('LoginForm', () => {
     )
   })
 
+  test('tells every failed sign-in that signing in pauses after several wrong tries, with the way to a new password (#166)', () => {
+    renderForm({
+      offersReset: true,
+      state: { status: 'invalid-credentials', values: { email: 'x@y.com' } },
+    })
+
+    const alert = screen.getByTestId('login-error')
+    expect(alert).toHaveTextContent('After several wrong tries, signing in pauses for 10 minutes.')
+    expect(within(alert).getByRole('link', { name: 'Set a new password' })).toHaveAttribute('href', '/forgot-password')
+  })
+
+  test('offers no new password in the message where the site sends no email', () => {
+    renderForm({
+      state: { status: 'invalid-credentials', values: { email: 'x@y.com' } },
+    })
+
+    expect(screen.getByTestId('login-error')).toHaveTextContent('After several wrong tries, signing in pauses for 10 minutes.')
+    expect(within(screen.getByTestId('login-error')).queryByRole('link')).toBeNull()
+  })
+
   test('keeps the email after a failure so only the password is retyped', () => {
     renderForm({
       state: {
@@ -113,9 +133,9 @@ describe('LoginForm', () => {
       state: { status: 'invalid-credentials', values: { email: 'x@y.com' } },
     })
 
-    expect(
-      screen.getByText('এই ইমেইল ও পাসওয়ার্ড কোনো অ্যাকাউন্টের সঙ্গে মিলছে না।'),
-    ).toBeInTheDocument()
+    expect(screen.getByTestId('login-error')).toHaveTextContent(
+      'এই ইমেইল ও পাসওয়ার্ড কোনো অ্যাকাউন্টের সঙ্গে মিলছে না। কয়েকবার ভুল চেষ্টার পর সাইন ইন ১০ মিনিটের জন্য বন্ধ থাকে।',
+    )
   })
 
   test('offers a way to the signup page', () => {

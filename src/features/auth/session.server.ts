@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { headers } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { cache } from 'react'
 
 import type { LearnerProfile } from '@payload-types'
@@ -14,6 +14,7 @@ import {
 import { profileExamCardOptions, profileFormCardOptions, profileReviewCardOptions } from '@/features/learning-options/review-card-options'
 import { findOneAs, getPayloadClient } from '@/lib/payload'
 import { getActivePayloadUser } from '@/lib/payload/access/values'
+import { isDueForRenewal } from './session-keeper'
 import type { Session, SessionProfile, SessionUser } from './types'
 
 function toSessionUser(user: Record<string, unknown>): SessionUser | null {
@@ -92,3 +93,9 @@ export const getSession = cache(async (): Promise<Session | null> => {
 
   return { profile: toSessionProfile(profile), user: sessionUser }
 })
+
+/** Whether the session of this request is a day old, so that its page asks for it to go on (#166). */
+export async function isSessionDueForRenewal(): Promise<boolean> {
+  const payload = await getPayloadClient()
+  return isDueForRenewal((await cookies()).get(`${payload.config.cookiePrefix}-token`)?.value)
+}

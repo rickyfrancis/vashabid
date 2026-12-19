@@ -9,6 +9,6 @@ import { PayloadDayPhrases } from './phrases-repository'
 export async function saveDayPhrases(ids: unknown): Promise<boolean> {
   const session = await requireFeature('exam')
   const saved = await new PayloadDayPhrases(session.user).choose(ids)
-  if (saved) revalidatePath('/[locale]/exam/day', 'page')
+  if (saved) revalidatePath('/(frontend)/[locale]/exam/day', 'page')
   return saved
 }

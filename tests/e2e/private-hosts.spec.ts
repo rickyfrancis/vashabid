@@ -27,15 +27,16 @@ const FOR_OTHERS = [
   'exam/practise/listening/attempt/1',
   'exam/practise/reading/1',
   'exam/practise/reading/attempt/1',
-  'exam/practise/speaking/[task]',
-  'exam/practise/speaking/[task]/record',
+  'exam/practise/speaking/1',
+  'exam/practise/speaking/1/record',
   'exam/practise/writing/1',
   'exam/results',
   'exam/voice-samples',
   'exam/words',
   'exam/words/check',
   'exam/words/wohnen',
-].map((page) => `no page: ${page}`)
+  // Each answers 404 (#166) and shows the page that says so.
+].flatMap((page) => [`404 ${new URL(`/en/${page}`, 'http://localhost').pathname}`, `no page: ${page}`])
 
 const ADMIN = { email: 'admin@vashabid.local', password: 'change-me-in-development' }
 

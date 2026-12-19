@@ -16,7 +16,8 @@ import { findExamFocus } from '@/features/exam-area/focus.server'
 import { ForgetOldLetters } from '@/features/exam-area/writing/forget-old-letters'
 import { persistSupportMode } from '@/features/auth/actions'
 import { SessionEndBoundary } from '@/features/auth/session-end-boundary'
-import { getSession } from '@/features/auth/session.server'
+import { RenewSession } from '@/features/auth/renew-session'
+import { getSession, isSessionDueForRenewal } from '@/features/auth/session.server'
 import { SignupProvider } from '@/features/auth/signup-link'
 import { clientMessages } from '@/features/i18n/client-messages'
 import { SupportModeProvider } from '@/features/i18n/support-mode-provider'
@@ -32,12 +33,15 @@ const geistSans = Geist({
   subsets: ['latin'],
 })
 
+// Only the Latin fonts that every page uses are preloaded; these load when their letters are shown, as on Bangla pages.
 const geistMono = Geist_Mono({
+  preload: false,
   variable: '--font-geist-mono',
   subsets: ['latin'],
 })
 
 const notoSansBengali = Noto_Sans_Bengali({
+  preload: false,
   variable: '--font-bangla',
   subsets: ['bengali', 'latin'],
   weight: 'variable',
@@ -50,6 +54,7 @@ const newsreader = Newsreader({
 })
 
 const notoSerifBengali = Noto_Serif_Bengali({
+  preload: false,
   variable: '--font-bangla-display',
   subsets: ['bengali', 'latin'],
   weight: 'variable',
@@ -98,9 +103,10 @@ export default async function LocaleLayout({
   const session = await getSession()
   // The same test the exam area uses to show itself, and the sign-in uses to land there (#136).
   const examHome = Boolean(session && hasFeature(session.user, 'exam') && (await findExamFocus(session.user.id)))
-  const [messages, initialSupportMode] = await Promise.all([
+  const [messages, initialSupportMode, renewsSession] = await Promise.all([
     getMessages({ locale: typedLocale }),
     getInitialSupportMode(typedLocale, session?.user.supportMode),
+    session ? isSessionDueForRenewal() : false,
   ])
 
   return (
@@ -111,6 +117,7 @@ export default async function LocaleLayout({
     >
       <body className="flex min-h-full flex-col">
         <ForgetOldLetters />
+        {renewsSession ? <RenewSession locale={typedLocale} /> : null}
         <NextIntlClientProvider locale={typedLocale} messages={clientMessages(messages)}>
           {/*
             Keyed by the resolved mode as well as the locale. The provider seeds

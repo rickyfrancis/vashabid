@@ -1,4 +1,6 @@
+
 import { expect, test } from '@playwright/test'
+import { decodeJwt } from 'jose'
 
 import { hasBuild, startApp } from './support/app-server'
 
@@ -187,7 +189,7 @@ test.describe('with a limit of two failed sign-ins', () => {
       // Nobody has these addresses, so no account is locked.
       for (const name of ['first', 'second']) {
         await signInHere('en', { email: uniqueEmail(name), password: 'not-the-password' })
-        await expect(error).toHaveText('That email and password do not match an account.')
+        await expect(error).toHaveText('That email and password do not match an account. After several wrong tries, signing in pauses for 10 minutes.')
       }
 
       await signInHere('en', LEARNER)
@@ -202,6 +204,95 @@ test.describe('with a limit of two failed sign-ins', () => {
       await expect(page.getByText('Too many sign-in attempts. Please try again later.')).toBeVisible()
     } finally {
       await app.stop()
+    }
+  })
+})
+
+for (const [scheme, focus] of [['light', 'rgb(37, 99, 235)'], ['dark', 'rgb(147, 197, 253)']] as const) {
+  test(`a focused field shows the focus border (${scheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme })
+    await page.goto('/en/login')
+    const email = page.getByRole('textbox', { name: 'Email' })
+
+    await email.focus()
+
+    await expect(email).toHaveCSS('border-top-color', focus)
+  })
+}
+
+test('after five wrong passwords even the right one fails, and every failure says that signing in pauses (#166)', async ({ browser, page }) => {
+  const email = uniqueEmail('locked')
+  const admin = await browser.newContext()
+  try {
+    await admin.request.post('/api/users/login', { data: { email: 'admin@vashabid.local', password: 'change-me-in-development' } })
+    const created = await admin.request.post('/api/users', {
+      data: { accountStatus: 'active', displayName: 'Locked learner', email, password: PASSWORD, role: 'learner', supportMode: 'en', uiLocale: 'en' },
+    })
+    expect(created.status()).toBe(201)
+  } finally {
+    await admin.close()
+  }
+  const pause = 'After several wrong tries, signing in pauses for 10 minutes.'
+
+  await signIn(page, { email, password: 'not-the-password' })
+  await expect(page.getByTestId('login-error')).toContainText(pause)
+  for (let attempt = 1; attempt < 5; attempt += 1) {
+    await page.getByLabel('Password').fill('not-the-password')
+    // The message of the try before is still there: wait for the answer to this one.
+    const answered = page.waitForResponse((response) => response.request().method() === 'POST')
+    await page.getByTestId('login-submit').click()
+    await answered
+    await expect(page.getByTestId('login-error')).toContainText(pause)
+  }
+
+  await signIn(page, { email, password: PASSWORD })
+  await expect(page.getByTestId('login-error')).toContainText(`do not match an account. ${pause}`)
+  await expect(page.getByTestId('account-signed-in')).toHaveCount(0)
+})
+
+test.describe('a learner who comes back', () => {
+  test.skip(!hasBuild && !process.env.CI, 'needs the production build: run `pnpm build` first')
+
+  test('two days later has the session renewed for 30 days, keeping its cookie flags (#166)', async ({ browser }) => {
+    test.slow()
+    const DAY = 86_400
+    // Two servers on the same database, the second as if two days later. A cookie is the same for every port.
+    const [today, later] = await Promise.all([
+      startApp({}),
+      startApp({ CLOCK_AHEAD_MS: String(2 * DAY * 1000), NODE_OPTIONS: '--import ./tests/e2e/support/clock-ahead.mjs' }),
+    ])
+    const context = await browser.newContext()
+    try {
+      const page = await context.newPage()
+      await page.goto(`http://localhost:${today.port}/en/login`)
+      await page.getByRole('textbox', { name: 'Email' }).fill(LEARNER.email)
+      await page.getByLabel('Password').fill(LEARNER.password)
+      await page.getByTestId('login-submit').click()
+      await expect(page.getByTestId('account-signed-in')).toBeVisible()
+      const [signedIn] = (await context.cookies()).filter(({ name }) => name === 'payload-token')
+      const { exp, iat } = decodeJwt(signedIn.value)
+      expect((exp! - iat!) / DAY).toBe(30)
+
+      // The same day, nothing is renewed.
+      const asked: string[] = []
+      page.on('request', (request) => request.method() === 'POST' && asked.push(new URL(request.url()).pathname))
+      await page.goto(`http://localhost:${today.port}/en`)
+      await page.waitForLoadState('networkidle')
+      expect(asked).toEqual([])
+
+      const renewal = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/en/session')
+      await page.goto(`http://localhost:${later.port}/en`)
+      expect((await renewal).status()).toBe(200)
+      const [renewed] = (await context.cookies()).filter(({ name }) => name === 'payload-token')
+      const fresh = decodeJwt(renewed.value)
+      expect(fresh.iat!).toBeGreaterThanOrEqual(iat! + 2 * DAY - 60)
+      expect((fresh.exp! - fresh.iat!) / DAY).toBe(30)
+      expect({ httpOnly: renewed.httpOnly, sameSite: renewed.sameSite, secure: renewed.secure }).toEqual({ httpOnly: signedIn.httpOnly, sameSite: signedIn.sameSite, secure: signedIn.secure })
+      await page.reload()
+      await expect(page.getByTestId('account-signed-in')).toBeVisible()
+    } finally {
+      await context.close()
+      await Promise.all([today.stop(), later.stop()])
     }
   })
 })
