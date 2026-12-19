@@ -3244,7 +3244,6 @@
     },
     "saved": "Appearance saved",
     "showPassword": "Show password",
-    "hidePassword": "Hide password",
     "close": "Close",
     "dismiss": "Dismiss",
     "done": "Done",
@@ -3408,5 +3407,15 @@
       "signUp": "Create an account",
       "browse": "Browse words"
     }
+  },
+  "AccountFlow": {
+    "summaryTitle": "{count, plural, one {Fix this to go on} other {Fix these {count} things to go on}}",
+    "signOutTitle": "Sign out of Vashabid?",
+    "signOutText": "You will need your email and password to come back. Your answers are saved.",
+    "signOutStay": "Stay signed in",
+    "signOutWorking": "Signing out…",
+    "passwordMissing": "Enter your password.",
+    "sideLabel": "About Vashabid",
+    "sideLine": "German for English and Bangla speakers, one step at a time."
   }
 }

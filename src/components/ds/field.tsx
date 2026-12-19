@@ -10,17 +10,16 @@ type ControlProps = Omit<ComponentPropsWithoutRef<'input'>, 'children' | 'type'>
 export type FieldProps = ControlProps & {
   children?: ReactNode
   error?: string
-  hideLabel?: string
   hint?: string
   kind?: FieldKind
   label: string
   name: string
-  /** Password only: the names of the show/hide button. */
+  /** Password only: the name of the show/hide button. */
   showLabel?: string
 }
 
 /** A labelled control with a hint and an error, all tied to it for screen readers. */
-export function Field({ children, className, error, hideLabel, hint, kind = 'text', label, name, showLabel, id, ...rest }: FieldProps) {
+export function Field({ children, className, error, hint, kind = 'text', label, name, showLabel, id, ...rest }: FieldProps) {
   const generated = useId()
   const controlId = id ?? generated
   const hintId = `${controlId}-hint`
@@ -42,7 +41,7 @@ export function Field({ children, className, error, hideLabel, hint, kind = 'tex
       ) : kind === 'textarea' ? (
         <textarea {...(rest as ComponentPropsWithoutRef<'textarea'>)} {...common} className="ds-input ds-textarea" />
       ) : kind === 'password' ? (
-        <PasswordInput {...rest} {...common} hideLabel={hideLabel ?? ''} showLabel={showLabel ?? ''} />
+        <PasswordInput {...rest} {...common} showLabel={showLabel ?? ''} />
       ) : (
         <input {...rest} {...common} type={kind} />
       )}

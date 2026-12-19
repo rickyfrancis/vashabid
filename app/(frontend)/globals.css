@@ -4,6 +4,7 @@
 @import "../../src/styles/fonts.css";
 @import "../../src/styles/ds-components.css";
 @import "../../src/styles/frame.css";
+@import "../../src/styles/account-flows.css";
 
 /*
  * `dark:` follows the system, as ever; inside the app frame (#172) it follows the mode the person chose, as the colours
