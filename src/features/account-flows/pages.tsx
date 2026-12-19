@@ -18,6 +18,7 @@ import { ForgotPasswordFlowForm } from './forgot-password-form'
 import { NewPasswordFlowForm } from './new-password-form'
 import { OnboardingFlowForm } from './onboarding-flow-form'
 import { SignInForm } from './sign-in-form'
+import { SignOutConfirm } from './sign-out-confirm'
 import { SignUpForm } from './sign-up-form'
 
 /** Sign-in or sign-up, in the new design. Where accounts are by invitation, sign-up says so and leads to sign-in. */
@@ -95,6 +96,15 @@ export async function OnboardingPage({ batches, learning, locale, session }: { b
         }}
         learning={learning}
       />
+    </FlowCard>
+  )
+}
+
+export async function SignOutPage({ locale }: { locale: Locale }) {
+  const t = await getTranslations({ locale, namespace: 'AccountFlow' })
+  return (
+    <FlowCard description={t('signOutText')} title={t('signOutTitle')}>
+      <SignOutConfirm />
     </FlowCard>
   )
 }

@@ -63,10 +63,51 @@ async function signUp(page: Page, email: string) {
   await expect(page).toHaveURL(/\/en\/onboarding$/)
 }
 
-async function expectReachableWithKeyboard(page: Page, path: string, submitTestId: string) {
-  const VIEWPORT = { height: 380, width: 360 }
-  await page.setViewportSize(VIEWPORT)
-  await page.goto(at(path))
+const PHONE_WITH_KEYBOARD = { height: 380, width: 360 }
+
+/** An account of its own, signed in in this page's browser through the API. */
+async function signedInLearner(page: Page) {
+  const email = uniqueEmail('member')
+  const admin = await adminCookie()
+  const made = await api('POST', 'users', { displayName: 'Member', email, role: 'learner', supportMode: 'en', uiLocale: 'en' }, admin)
+  expect(made.status, made.body).toBe(201)
+  await api('PATCH', `users/${JSON.parse(made.body).doc.id}`, { password: PASSWORD }, admin)
+  expect((await page.request.post(at('/api/users/login'), { data: { email, password: PASSWORD } })).ok()).toBe(true)
+}
+
+/** An invitation that stays open: opening it, and a refused password, use nothing up. */
+async function openInvitation() {
+  const email = uniqueEmail('open-invite')
+  const made = await api('POST', 'users', { displayName: 'Invited', email, role: 'learner', supportMode: 'en', uiLocale: 'en' }, await adminCookie())
+  expect(made.status, made.body).toBe(201)
+  return linkIn((await mail.to(email))[0])
+}
+
+/** A confirmation link and, for an account that has confirmed, a reset link; both still unused. */
+async function openLinks(browser: Browser) {
+  const unused = uniqueEmail('open-confirm')
+  const confirmed = uniqueEmail('open-reset')
+  for (const email of [unused, confirmed]) {
+    const page = await browser.newPage()
+    await signUp(page, email)
+    await page.close()
+  }
+  const confirmation = linkIn((await mail.to(unused))[0])
+  const page = await browser.newPage()
+  await page.goto(linkIn((await mail.to(confirmed))[0]))
+  await page.getByTestId('confirm-address-submit').click()
+  await expect(page.getByTestId('confirm-address-done')).toBeVisible()
+  await page.goto(at('/en/forgot-password'))
+  await page.getByLabel('Email').fill(confirmed)
+  await page.getByTestId('forgot-password-submit').click()
+  await expect(page.getByTestId('forgot-password-sent')).toBeVisible()
+  await page.close()
+  return { confirmation, invitation: await openInvitation(), reset: linkIn((await mail.to(confirmed, 2))[1]) }
+}
+
+async function expectReachableWithKeyboard(page: Page, address: string, submitTestId: string) {
+  await page.setViewportSize(PHONE_WITH_KEYBOARD)
+  await page.goto(address)
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
 
   const submit = page.getByTestId(submitTestId)
@@ -75,9 +116,10 @@ async function expectReachableWithKeyboard(page: Page, path: string, submitTestI
   expect(box).not.toBeNull()
   expect(box!.width).toBeGreaterThan(0)
   expect(box!.y).toBeGreaterThanOrEqual(0)
-  expect(box!.y + box!.height).toBeLessThanOrEqual(VIEWPORT.height)
+  expect(box!.y + box!.height).toBeLessThanOrEqual(PHONE_WITH_KEYBOARD.height)
 
-  await page.locator('form input:not([tabindex="-1"]):not([type=hidden])').first().click()
+  const first = page.locator('main form :is(input, select, button):not([tabindex="-1"]):not([type=hidden])').first()
+  await first.focus()
   for (let i = 0; i < 50 && !(await submit.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('Tab')
   await expect(submit).toBeFocused()
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
@@ -93,11 +135,33 @@ test.describe('with the frame area off', () => {
       await expect(page.locator('main h1, h1').first()).toBeVisible()
     })
   }
+
+  test('onboarding is today\u2019s page and there is no sign-out page', async ({ page }) => {
+    await signedInLearner(page)
+    await page.goto(at('/en/onboarding'))
+    await expect(page.getByTestId('onboarding-form')).toBeVisible()
+    await expect(page.locator('.flow-card')).toHaveCount(0)
+    expect((await page.goto(at('/en/sign-out')))?.status()).toBe(404)
+  })
 })
 
 test.describe('with the frame area on', () => {
   test.beforeAll(() => switchFrame(true))
   test.afterAll(() => switchFrame(false))
+
+  test('the sign-out page asks, staying keeps the session, confirming ends it, all by keyboard', async ({ page }) => {
+    await signedInLearner(page)
+    await page.goto(at('/en/sign-out'))
+    await expect(page.getByRole('heading', { level: 1, name: 'Sign out of Vashabid?' })).toBeVisible()
+    await page.getByRole('link', { name: 'Stay signed in' }).focus()
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(at('/en'))
+    await expect(page.getByTestId('account-signed-in')).toBeVisible()
+    await page.goto(at('/en/sign-out'))
+    await page.getByTestId('sign-out-confirm').focus()
+    await page.keyboard.press('Enter')
+    await expect(page.getByTestId('account-signed-out')).toBeVisible()
+  })
 
   test('a visitor sees the card of the flows', async ({ page }) => {
     await page.goto(at('/en/login'))
@@ -204,9 +268,19 @@ test.describe('with the frame area on', () => {
 
   for (const [path, submit] of [['/en/login', 'login-submit'], ['/en/signup', 'signup-submit'], ['/en/forgot-password', 'forgot-password-submit']] as const) {
     test(`${path} has no sideways scroll at 360 px and its button is reachable with the keyboard up`, async ({ page }) => {
-      await expectReachableWithKeyboard(page, path, submit)
+      await expectReachableWithKeyboard(page, at(path), submit)
     })
   }
+
+  test('the flows behind a link, onboarding and sign-out fit 360 px with the keyboard up', async ({ browser, page }) => {
+    const links = await openLinks(browser)
+    await expectReachableWithKeyboard(page, links.reset, 'new-password-submit')
+    await expectReachableWithKeyboard(page, links.invitation, 'new-password-submit')
+    await expectReachableWithKeyboard(page, links.confirmation, 'confirm-address-submit')
+    await signedInLearner(page)
+    await expectReachableWithKeyboard(page, at('/en/onboarding'), 'onboarding-submit')
+    await expectReachableWithKeyboard(page, at('/en/sign-out'), 'sign-out-confirm')
+  })
 
   test.describe('axe, 4 themes x light/dark x 440/1536 px', () => {
     test.setTimeout(600_000)
@@ -244,6 +318,23 @@ test.describe('with the frame area on', () => {
       { name: 'dead confirm link', open: async (page) => void (await page.goto(at('/en/confirm-address?token=a'))) },
       { name: 'reset done', open: async (page) => void (await page.goto(at('/en/reset-password?done=1'))) },
     ]
+    let links: Awaited<ReturnType<typeof openLinks>>
+    test.beforeAll(async ({ browser }) => void (links = await openLinks(browser)))
+
+    const refusedPassword = async (page: Page, address: string) => {
+      await page.goto(address)
+      await page.locator('input[name="password"]').fill('short')
+      await page.getByTestId('new-password-submit').click()
+      await expect(page.getByRole('alert').filter({ hasText: 'Fix this' })).toBeVisible()
+    }
+    pages.push(
+      { name: 'reset', open: async (page) => void (await page.goto(links.reset)) },
+      { name: 'reset error', open: (page) => refusedPassword(page, links.reset) },
+      { name: 'invitation', open: async (page) => void (await page.goto(links.invitation)) },
+      { name: 'invitation error', open: (page) => refusedPassword(page, links.invitation) },
+      { name: 'confirm', open: async (page) => void (await page.goto(links.confirmation)) },
+    )
+
     for (const theme of themes) {
       for (const mode of modes) {
         for (const size of sizes) {
@@ -262,19 +353,32 @@ test.describe('with the frame area on', () => {
       }
     }
 
-    test('onboarding, and its error state', async ({ browser }) => {
-      for (const theme of themes) {
-        for (const mode of modes) {
-          for (const size of sizes) {
-            const context = await browser.newContext({ viewport: size })
-            await look(context, theme, mode)
-            const page = await context.newPage()
-            await signUp(page, uniqueEmail('onboard'))
-            const found = await new AxeBuilder({ page }).analyze()
-            expect(found.violations.map((v) => `${theme} ${mode} ${size.width}: ${v.id}`)).toEqual([])
-            await context.close()
+    // The account's own look wins over the cookies, so these set it on the account.
+    test('onboarding, its error state and sign-out', async ({ browser }) => {
+      for (const size of sizes) {
+        const context = await browser.newContext({ viewport: size })
+        const page = await context.newPage()
+        await signedInLearner(page)
+        const id = (await (await page.request.get(at('/api/users/me'))).json()).user.id
+        for (const theme of themes) {
+          for (const mode of modes) {
+            expect((await page.request.patch(at(`/api/users/${id}`), { data: { colorMode: mode, theme } })).ok()).toBe(true)
+            const clean = async (name: string) => {
+              await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+              const found = await new AxeBuilder({ page }).analyze()
+              expect(found.violations.map((v) => `${theme} ${mode} ${size.width} ${name}: ${v.id}`)).toEqual([])
+            }
+            await page.goto(at('/en/onboarding'))
+            await clean('onboarding')
+            await page.getByRole('radiogroup', { name: 'Also show a second language' }).getByText('English').click()
+            await page.getByTestId('onboarding-submit').click()
+            await expect(page.getByRole('alert').filter({ hasText: 'Fix this' })).toBeVisible()
+            await clean('onboarding error')
+            await page.goto(at('/en/sign-out'))
+            await clean('sign-out')
           }
         }
+        await context.close()
       }
     })
   })
