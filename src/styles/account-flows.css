@@ -145,3 +145,13 @@
     box-shadow: var(--card-shadow);
   }
 }
+
+/* Onboarding's learning options and placement test are today's components: give their colours the theme's values. */
+.flow-card {
+  --foreground: var(--color-fg);
+  --foreground-muted: var(--color-fg-muted);
+  --surface: var(--color-ds-surface);
+  --surface-raised: var(--color-raised);
+  --surface-muted: var(--color-ds-surface);
+  --border: var(--color-ds-border);
+}
