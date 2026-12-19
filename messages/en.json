@@ -3330,6 +3330,10 @@
     }
   },
   "AccountFlow": {
-    "summaryTitle": "{count, plural, one {Fix this to go on} other {Fix these {count} things to go on}}"
+    "summaryTitle": "{count, plural, one {Fix this to go on} other {Fix these {count} things to go on}}",
+    "signOutTitle": "Sign out of Vashabid?",
+    "signOutText": "You will need your email and password to come back. Your answers are saved.",
+    "signOutStay": "Stay signed in",
+    "signOutWorking": "Signing out…"
   }
 }

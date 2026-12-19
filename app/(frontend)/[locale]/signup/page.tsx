@@ -3,6 +3,8 @@ import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 
 import { AuthPageContent } from '@/features/auth/auth-page-content'
+import { newDesign } from '@/features/design/rollout.server'
+import { SignInPage } from '@/features/account-flows/pages'
 import { getSession } from '@/features/auth/session.server'
 import type { Locale } from '@/features/i18n/types'
 import { isSignupOpen } from '@/lib/private-installation'
@@ -30,5 +32,6 @@ export default async function SignupPage({ params }: SignupPageProps) {
   // context is awkward when the page can simply ask.
   if (await getSession()) redirect(`/${locale}`)
 
+  if (await newDesign('frame', null)) return <SignInPage locale={locale} variant="signup" />
   return <AuthPageContent locale={locale} variant="signup" />
 }

@@ -11,10 +11,10 @@ import { cn } from '@/lib/cn'
 
 
 /** The one centred card of every account flow: the mark, the title, a line under it, then the flow. */
-export function FlowCard({ children, description, title }: { children: ReactNode; description?: string; title: string }) {
+export function FlowCard({ children, description, title, wide }: { children: ReactNode; description?: string; title: string; wide?: boolean }) {
   return (
     <SignedOutFrame>
-      <section aria-labelledby="flow-title" className="flow-card">
+      <section aria-labelledby="flow-title" className={cn('flow-card', wide && 'flow-card-wide')}>
         <Logo className="flow-logo" />
         <h1 className="flow-title" id="flow-title">{title}</h1>
         {description ? <p className="flow-description">{description}</p> : null}
@@ -66,7 +66,7 @@ export function FlowSubmit({ label, pendingLabel, testId }: { label: string; pen
 
 export function FlowLink({ children, className, href, ...rest }: { children: ReactNode; className?: string; href: string; 'data-testid'?: string }) {
   return (
-    <Link className={cn('flow-link', className)} href={href} {...rest}>
+    <Link className={cn(!className?.includes('ds-btn') && 'flow-link', className)} href={href} {...rest}>
       {children}
     </Link>
   )

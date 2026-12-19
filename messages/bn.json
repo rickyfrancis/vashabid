@@ -3330,6 +3330,10 @@
     }
   },
   "AccountFlow": {
-    "summaryTitle": "{count, plural, one {এগোতে এটি ঠিক করুন} other {এগোতে এই {count}টি বিষয় ঠিক করুন}}"
+    "summaryTitle": "{count, plural, one {এগোতে এটি ঠিক করুন} other {এগোতে এই {count}টি বিষয় ঠিক করুন}}",
+    "signOutTitle": "Vashabid থেকে সাইন আউট করবেন?",
+    "signOutText": "ফিরে আসতে আপনার ইমেইল ও পাসওয়ার্ড লাগবে। আপনার উত্তরগুলো সংরক্ষিত আছে।",
+    "signOutStay": "সাইন ইন থাকুন",
+    "signOutWorking": "সাইন আউট হচ্ছে…"
   }
 }

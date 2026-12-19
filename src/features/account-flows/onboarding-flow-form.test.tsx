@@ -1,0 +1,52 @@
+import { NextIntlClientProvider } from 'next-intl'
+import { describe, expect, test, vi } from 'vitest'
+
+import bn from '../../../messages/bn.json'
+import en from '../../../messages/en.json'
+import { render, screen } from '@/test/render'
+
+vi.mock('@/features/auth/actions', () => ({ submitOnboarding: vi.fn() }))
+vi.mock('@/features/learning-options/learning-options-fields', () => ({ LearningOptionsFields: () => <div data-testid="options" /> }))
+
+const { actionState } = vi.hoisted(() => ({ actionState: { current: { status: 'idle' } as unknown } }))
+vi.mock('react', async () => {
+  const actual = await vi.importActual<typeof import('react')>('react')
+  return { ...actual, useActionState: () => [actionState.current, vi.fn(), false] }
+})
+
+import { OnboardingFlowForm } from './onboarding-flow-form'
+
+function show(state: unknown = { status: 'idle' }, locale: 'bn' | 'en' = 'en') {
+  actionState.current = state
+  return render(
+    <NextIntlClientProvider locale={locale} messages={{ bn, en }[locale]}>
+      <OnboardingFlowForm batches={[1, 2]} defaults={{ learningGoal: 'exam' }} />
+    </NextIntlClientProvider>,
+  )
+}
+
+describe('OnboardingFlowForm', () => {
+  test('asks the same questions with labelled controls', () => {
+    show()
+    expect((screen.getByLabelText('Why are you learning German?') as HTMLSelectElement).value).toBe('exam')
+    expect(screen.getByLabelText('How long do you want to study each day?')).toBeTruthy()
+    expect(screen.getByRole('radiogroup', { name: 'Explain things to me in' })).toBeTruthy()
+    expect(screen.getByTestId('onboarding-submit').textContent).toBe('Save and start learning')
+  })
+
+  test('a refused second language is summed up and linked', () => {
+    show({ fieldErrors: { secondarySupportLanguage: 'errorSecondaryLanguageDuplicate' }, status: 'invalid' })
+    const link = screen.getByRole('link', { name: 'Choose a different second language, or leave it blank.' })
+    expect(document.querySelector(link.getAttribute('href')!)).not.toBeNull()
+  })
+
+  test('a signed-out answer is a notice', () => {
+    show({ status: 'unauthenticated' })
+    expect(screen.getByTestId('onboarding-error')).toBeTruthy()
+  })
+
+  test('Bangla', () => {
+    show({ status: 'idle' }, 'bn')
+    expect(screen.getByTestId('onboarding-submit').textContent).toBe(bn.Onboarding.submit)
+  })
+})

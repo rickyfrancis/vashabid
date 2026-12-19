@@ -1,0 +1,145 @@
+
+.flow-frame {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 100dvh;
+  padding: 24px 16px;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  overflow-wrap: anywhere;
+}
+
+.flow-frame > * {
+  min-width: 0;
+}
+
+.flow-card {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 440px;
+  min-width: 0;
+  margin: 0 auto;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow-wrap: anywhere;
+}
+
+.flow-card-wide {
+  max-width: 640px;
+}
+
+.flow-logo {
+  display: block;
+  margin-bottom: 24px;
+}
+
+.flow-title {
+  margin: 0;
+  font-size: 1.75rem;
+  line-height: 1.2;
+  font-weight: 650;
+  color: var(--color-fg);
+  overflow-wrap: anywhere;
+}
+
+.flow-title:focus {
+  outline: none;
+}
+
+.flow-description {
+  margin: 8px 0 0;
+  color: var(--color-fg-muted);
+  overflow-wrap: anywhere;
+}
+
+.flow-form {
+  display: grid;
+  gap: 20px;
+  margin-top: 24px;
+}
+
+.flow-form-wide {
+  gap: 28px;
+}
+
+.flow-group {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.flow-legend {
+  margin: 0;
+  font-weight: 600;
+}
+
+.flow-link {
+  color: var(--color-primary);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.flow-link:focus-visible {
+  outline: 2px solid var(--color-ds-focus);
+  outline-offset: 2px;
+}
+
+.flow-aside {
+  margin: 0;
+  color: var(--color-fg-muted);
+  font-size: var(--text-meta);
+}
+
+.flow-summary {
+  scroll-margin-top: 16px;
+}
+
+.flow-summary:focus-visible {
+  outline: 2px solid var(--color-ds-focus);
+}
+
+.flow-summary ul {
+  margin: 4px 0 0;
+  padding-left: 1.1em;
+}
+
+.flow-summary a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.flow-sent {
+  display: grid;
+  gap: 8px;
+}
+
+.flow-strong {
+  font-weight: 600;
+}
+
+@media (min-width: 640px) {
+  .flow-frame {
+    display: grid;
+    place-items: center;
+    padding: 48px 24px;
+    padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .flow-card {
+    margin: 0;
+    padding: 32px;
+    background: var(--card-bg);
+    border: var(--card-border);
+    border-radius: var(--card-radius);
+    box-shadow: var(--card-shadow);
+  }
+}

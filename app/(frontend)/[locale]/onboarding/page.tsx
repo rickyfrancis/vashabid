@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 
+import { newDesign } from '@/features/design/rollout.server'
+import { OnboardingPage as OnboardingFlowPage } from '@/features/account-flows/pages'
 import { OnboardingPageContent } from '@/features/auth/onboarding-page-content'
 import { getSession } from '@/features/auth/session.server'
 import type { Locale } from '@/features/i18n/types'
@@ -37,6 +39,8 @@ export default async function OnboardingPage({ params }: OnboardingPageProps) {
   // over); anyone else the recommended ones.
   const [batches, visitor] = await Promise.all([getBatchNumbers(), getVisitorLearningSetup()])
   const learning = session.profile?.learning ?? visitor ?? recommendedLearningSetup
+
+  if (await newDesign('frame', session.user)) return <OnboardingFlowPage batches={batches} learning={learning} locale={locale} session={session} />
 
   return (
     <OnboardingPageContent
