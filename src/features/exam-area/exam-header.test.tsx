@@ -29,12 +29,12 @@ const session = (features: AccountFeature[]): Session => ({
   },
 })
 
-function show(at: string, who: null | Session, locale: 'bn' | 'en' = 'en') {
+function show(at: string, who: null | Session, locale: 'bn' | 'en' = 'en', examHome = false) {
   pathname.mockReturnValue(at)
   render(
     <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
       <SupportModeProvider initialMode="en">
-        <AppShell session={who}>the page</AppShell>
+        <AppShell examHome={examHome} session={who}>the page</AppShell>
       </SupportModeProvider>
     </NextIntlClientProvider>,
   )
@@ -83,6 +83,15 @@ describe('the navigation of the exam area (#136)', () => {
 
     expect(screen.getByTestId('site-header')).toBeInTheDocument()
     expect(linksToExam().map((link) => [link.textContent?.trim(), link.getAttribute('href')])).toEqual([['Exam practice', '/exam']])
+  })
+
+  test('the logo leads to the exam overview for an account whose goal is the exam, and to the start page for everybody else', () => {
+    show('/words', session(['exam']), 'en', true)
+    expect(within(screen.getByTestId('site-header')).getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/exam')
+
+    document.body.innerHTML = ''
+    show('/words', session(['exam']), 'en', false)
+    expect(within(screen.getByTestId('site-header')).getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/')
   })
 
   test.each([

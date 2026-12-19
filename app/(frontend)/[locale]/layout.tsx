@@ -11,6 +11,8 @@ import { hasLocale, NextIntlClientProvider } from 'next-intl'
 import { getMessages, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/layout'
 import { ConfirmAddressReminder } from '@/features/account-links/confirm-address-reminder'
+import { hasFeature } from '@/features/account-features/features'
+import { findExamFocus } from '@/features/exam-area/focus.server'
 import { ForgetOldLetters } from '@/features/exam-area/writing/forget-old-letters'
 import { persistSupportMode } from '@/features/auth/actions'
 import { SessionEndBoundary } from '@/features/auth/session-end-boundary'
@@ -94,6 +96,8 @@ export default async function LocaleLayout({
   // The session is resolved first because it decides the support mode: a
   // signed-in learner's stored preference outranks the anonymous cookie.
   const session = await getSession()
+  // The same test the exam area uses to show itself, and the sign-in uses to land there (#136).
+  const examHome = Boolean(session && hasFeature(session.user, 'exam') && (await findExamFocus(session.user.id)))
   const [messages, initialSupportMode] = await Promise.all([
     getMessages({ locale: typedLocale }),
     getInitialSupportMode(typedLocale, session?.user.supportMode),
@@ -123,6 +127,7 @@ export default async function LocaleLayout({
             <SignupProvider open={isSignupOpen()}>
               <SessionEndBoundary>
                 <AppShell
+                  examHome={examHome}
                   notice={
                     session && !session.user.addressConfirmed && parseEmailSettings() ? (
                       <ConfirmAddressReminder email={session.user.email} />
