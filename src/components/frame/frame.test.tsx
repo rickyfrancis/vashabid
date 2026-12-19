@@ -102,6 +102,12 @@ describe('FrameShell', () => {
     expect(screen.getAllByRole('button', { name: 'TL Account and settings' }).length).toBeGreaterThan(0)
   })
 
+  it('shows the name beside the avatar in the sidebar, and names that button with all it shows', () => {
+    show(plain)
+    const button = screen.getByRole('button', { name: 'TL Test Learner Account and settings' })
+    expect(button).toHaveTextContent('Test Learner')
+  })
+
   it('offers sign in and sign up to a visitor, and no sign out', () => {
     show(null)
     fireEvent.click(screen.getAllByRole('button', { name: /Account and settings/ })[0]!)

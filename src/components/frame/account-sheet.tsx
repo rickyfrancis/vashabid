@@ -112,13 +112,19 @@ export function AccountSheetProvider({
 const initialsOf = (name: string) =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => [...part][0]?.toUpperCase() ?? '').join('')
 
-/** The avatar button that opens the account sheet. */
-export function AccountButton() {
+/** The avatar button that opens the account sheet; `wide` adds the name beside it, which the sidebar has room for. */
+export function AccountButton({ wide = false }: { wide?: boolean }) {
   const t = useTranslations('Frame')
   const { name, open } = use(Opener)
   return (
-    <button aria-haspopup="dialog" aria-label={name ? `${initialsOf(name)} ${t('openAccount')}` : t('openAccount')} className="ds-icon-btn ds-account-btn" onClick={open} type="button">
+    <button aria-haspopup="dialog" aria-label={name ? [initialsOf(name), wide ? name : null, t('openAccount')].filter(Boolean).join(' ') : t('openAccount')} className="ds-icon-btn ds-account-btn" onClick={open} type="button">
       {name === null ? <UserRound aria-hidden="true" className="ds-icon" /> : <Avatar name={name} />}
+      {wide && name ? (
+        <span className="ds-account-text">
+          {name}
+          <small>{t('openAccount')}</small>
+        </span>
+      ) : null}
     </button>
   )
 }

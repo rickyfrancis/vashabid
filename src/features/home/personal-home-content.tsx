@@ -48,7 +48,7 @@ export function PersonalHomeContent({ home, name }: { home: PersonalHome; name: 
       </section>
 
       <section aria-labelledby="home-today">
-        <Card className="ds-home-hero">
+        <Card className="ds-home-card">
           <h2 id="home-today">{t('todayTitle')}</h2>
           <div className="ds-home-figures">
             <p className="ds-home-figure">

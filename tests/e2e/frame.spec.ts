@@ -172,6 +172,44 @@ test.describe('the app frame (#172)', () => {
       await check('/en')
     })
 
+    // axe does not look at icons: the current place's icon once stood white on white.
+    test('the icon of the current place stands out in every theme and mode', async ({ page }) => {
+      await page.request.post('/api/users/login', { data: adminLogin })
+      const faint: string[] = []
+      for (const width of [800, 1536]) {
+        await page.setViewportSize({ height: 864, width })
+        await page.goto('/en')
+        for (const theme of themes) {
+          for (const mode of modes) {
+            await look(page, theme, mode)
+            const ratio = await page.locator('.ds-sidenav [aria-current="page"] svg').first().evaluate((icon) => {
+              const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
+              // Paints the backgrounds from the page down to the icon, then reads the pixel under it and its own colour.
+              const layers: string[] = []
+              for (let node: Element | null = icon; node; node = node.parentElement) layers.unshift(getComputedStyle(node).backgroundColor)
+              const pixel = (colours: string[]) => {
+                context.fillStyle = '#fff'
+                context.fillRect(0, 0, 1, 1)
+                for (const colour of colours) {
+                  context.fillStyle = colour
+                  context.fillRect(0, 0, 1, 1)
+                }
+                return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3)
+              }
+              const luminance = (rgb: number[]) => {
+                const [r, g, b] = rgb.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4))
+                return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+              }
+              const [high, low] = [luminance(pixel([...layers, getComputedStyle(icon).color])), luminance(pixel(layers))].sort((x, y) => y - x)
+              return (high! + 0.05) / (low! + 0.05)
+            })
+            if (ratio < 3) faint.push(`${width} ${theme} ${mode}: ${ratio.toFixed(2)}`)
+          }
+        }
+      }
+      expect(faint).toEqual([])
+    })
+
     test('the open account sheet has no axe violations', async ({ page }) => {
       await page.setViewportSize({ height: 956, width: 440 })
       await page.goto('/en')
@@ -190,6 +228,8 @@ test.describe('the app frame (#172)', () => {
           await page.setViewportSize(size)
           await page.goto('/en')
           await look(page, theme, 'light')
+          // The words and topics are whatever was published last: other specs change them, so the picture leaves them out.
+          await page.addStyleTag({ content: '.ds-start > section:not(.ds-start-hero) { display: none !important; }' })
           await page.waitForLoadState('networkidle')
           await expect(page).toHaveScreenshot(`frame-start-${theme}-${size.width}.png`, { maxDiffPixelRatio: 0.02 })
         })
