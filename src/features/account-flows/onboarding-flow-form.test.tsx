@@ -58,7 +58,10 @@ describe('OnboardingFlowForm', () => {
     const described = group.getAttribute('aria-describedby')!.split(' ').map((id) => document.getElementById(id)?.textContent)
     expect(described).toContain('That value is not valid. Please reload the page and try again.')
     const href = screen.getByRole('link', { name: 'That value is not valid. Please reload the page and try again.' }).getAttribute('href')!
-    expect(document.getElementById(href.slice(1))!.contains(group)).toBe(true)
+    const target = document.getElementById(href.slice(1))!
+    expect(target.contains(group)).toBe(true)
+    // That group's own place, not the whole form.
+    expect(target.querySelectorAll('[role="radiogroup"]')).toHaveLength(1)
   })
 
   test('the learning options carry their error', () => {
