@@ -34,7 +34,12 @@ const show = (props: Partial<React.ComponentProps<typeof AppRuntime>> = {}, mess
 
 describe('the installable app around the pages', () => {
   beforeEach(() => setOnline(true))
-  afterEach(() => void Reflect.deleteProperty(navigator, 'serviceWorker'))
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'serviceWorker')
+    Reflect.deleteProperty(navigator, 'onLine')
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
 
   it('registers the worker and tells it whose page this is, and where', async () => {
     const { active, container } = fakeWorker()
@@ -77,8 +82,6 @@ describe('the installable app around the pages', () => {
     await act(async () => void (await vi.advanceTimersByTimeAsync(5_000)))
     expect(probe).toHaveBeenCalled()
     expect(screen.queryByText(/You are offline/)).not.toBeInTheDocument()
-    vi.useRealTimers()
-    vi.unstubAllGlobals()
   })
 
   it('says it in Bangla too', () => {

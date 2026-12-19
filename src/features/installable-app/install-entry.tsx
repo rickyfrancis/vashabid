@@ -12,7 +12,8 @@ interface InstallPrompt extends Event {
 
 const noSubscription = () => () => {}
 const isInstalled = () => typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches
-const isApple = () => /iPhone|iPad|iPod/.test(navigator.userAgent)
+/** An iPad says it is a Mac, but has a touch screen. */
+const isApple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
 
 /** "Install app" in settings (#169): a button where the browser offers installing, the steps for Safari on iOS, which has none. */
 export function InstallEntry() {

@@ -55,7 +55,7 @@ export function AppRuntime({ account, children, outbox: given }: { account: stri
           if (next.state === 'installed' && navigator.serviceWorker.controller) setWaiting(registration.waiting ?? next)
         })
       })
-    })
+    }, () => {})
     return () => void (cancelled = true)
   }, [])
 
@@ -93,15 +93,15 @@ export function AppRuntime({ account, children, outbox: given }: { account: stri
       .map((url) => url.pathname)
     void navigator.serviceWorker.ready.then((registration) =>
       registration.active?.postMessage({ account, files, type: 'account', url: `${pathname}${window.location.search}` }),
-    )
+    ).catch(() => {})
   }, [account, pathname])
 
   useEffect(() => {
     if (account === NO_ACCOUNT_MARKER) return
     const outbox = given ?? browserOutbox()
-    void outbox.forgetOld()
-    const flush = () => void outbox.flush(account)
-    const now = () => void outbox.flush(account, { now: true })
+    void outbox.forgetOld().catch(() => {})
+    const flush = () => void outbox.flush(account).catch(() => {})
+    const now = () => void outbox.flush(account, { now: true }).catch(() => {})
     flush()
     window.addEventListener('online', now)
     window.addEventListener('focus', flush)
@@ -126,8 +126,8 @@ export function AppRuntime({ account, children, outbox: given }: { account: stri
         </div>
       )}
       {waiting ? (
-        <div className="flex flex-wrap items-center gap-3 border-b border-border-strong bg-surface px-4 py-2 text-sm text-foreground" role="status">
-          <span className="font-semibold">{t('update.ready')}</span>
+        <div className="flex flex-wrap items-center gap-3 border-b border-border-strong bg-surface px-4 py-2 text-sm text-foreground">
+          <span className="font-semibold" role="status">{t('update.ready')}</span>
           <span className="text-muted">{t('update.hint')}</span>
           <Button
             onClick={() => {
