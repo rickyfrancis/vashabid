@@ -1,0 +1,41 @@
+# Issue 178 Implementation Log: exercise player B in the new design (writing, speaking, dictation, Leben in Deutschland, words)
+
+Slice 8 of the interface redesign (spec #167). Shown where the `players` area is on (admins always); everyone else sees
+today's pages.
+
+## What was achieved
+
+- In the player: the letter task (with the photos of a letter written by hand), speaking for two, alone and with the AI
+  partner (also in a mock exam), dictation, the Leben in Deutschland quiz, cards and test, the quick check of the exam
+  words and the word review.
+- The bar holds the way out, the progress, the save state and the clock. The actions of speaking, Leben in Deutschland,
+  dictation and the quick check stand in the answer bar.
+- Leben in Deutschland uses the answer keys; its test and quiz end in the result head.
+- While something recorded or typed is only on the page, leaving a player asks first.
+
+## How it was implemented
+
+- `components/player/task-player.tsx`: the player around today's screen. The screen asks whether it is in a player,
+  leaves its own title row to the frame, and puts save state, clock and actions into the two bars (`InBar`,
+  `InAnswerBar`). One component serves both designs, so saves, results and points are the same code.
+- Today's buttons, cards and fields carry marker classes (`ui-btn`, `ui-card`, `ui-field`); inside such a player they
+  take the theme's shape and colours.
+- `features/exam-area/player/unsaved-guard.tsx` puts the mock exam's leave guard over the generic leave dialog.
+
+## Tests
+
+- `components/player/task-player.test.tsx`: the frame and the two slots.
+- The screen tests of all these screens run over both designs (`src/test/designs.tsx`), each with a case for what only
+  the player shows.
+- `tests/e2e/exam-player-b.spec.ts`: players off; each exercise in the new design with keyboard, reload, today's page on
+  the same data, axe in 4 themes x light/dark at three widths, layout shift, 360 px and snapshots per theme.
+
+## What can be learned
+
+- Wrapping a screen whose behaviour is right is cheaper and safer than a second view of it: only what belongs to the
+  frame has to be named.
+
+## Known follow-ups
+
+- The lists (exam words, topics, dictations, the overview of Leben in Deutschland) keep today's look.
+- `tests/e2e/support/player.ts` repeats helpers that `exam-player.spec.ts` has of its own.

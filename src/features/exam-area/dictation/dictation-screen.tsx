@@ -12,6 +12,7 @@ import { Link } from '@/features/i18n/navigation'
 import { cn } from '@/lib/cn'
 import { askServer } from '../item-tasks/ask-server'
 import { PracticePlayer } from '../listening/player'
+import { PracticeControls } from '../listening/recording-controls'
 import { useOwnAudioPolicy } from '../listening/use-own-audio-policy'
 import type { CheckedWord } from './check'
 import type { CheckReply } from './routes.server'
@@ -56,6 +57,8 @@ function Sentence({ checked: before, index, number, onChecked, seconds, task }: 
   const titleId = useId()
   const fieldId = useId()
   const inPlayer = useInPlayer()
+  // In the player its room is kept while the clip loads, so that nothing below moves.
+  const Recording = inPlayer ? PracticeControls : PracticePlayer
   const [given, setGiven] = useState(before?.given ?? '')
   const [checked, setChecked] = useState<CheckedSentence | null>(before)
   const [state, setState] = useState<'checking' | 'failed' | 'idle' | 'signed-out'>('idle')
@@ -78,7 +81,7 @@ function Sentence({ checked: before, index, number, onChecked, seconds, task }: 
   return (
     <section aria-labelledby={titleId} className={inPlayer ? 'ds-pl-question' : 'space-y-3 rounded-2xl border border-border bg-surface-raised p-4'}>
       <h2 className="font-semibold text-foreground" id={titleId}>{t('sentence', { number })}</h2>
-      <PracticePlayer seconds={seconds} url={`/${locale}/exam/practise/dictation/${task}/clip/${index}`} />
+      <Recording seconds={seconds} url={`/${locale}/exam/practise/dictation/${task}/clip/${index}`} />
       <form
         className="space-y-2"
         onSubmit={(event) => {
