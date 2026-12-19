@@ -23,7 +23,7 @@ With the switch off nothing changes.
 
 ## Tests added
 
-- `components/frame/navigation.test.ts`, `components/frame/frame.test.tsx`
+- `components/frame/navigation.test.ts`, `frame.test.tsx`, `frame-css.test.ts`
 - `features/home/personal-home.test.ts`, `features/home/new-home.test.tsx`
 - `tests/e2e/frame.spec.ts`: switch off and on, sheet focus, sign out, axe, 360 px, layout shift, snapshots.
 
@@ -31,8 +31,15 @@ With the switch off nothing changes.
 
 - A shell chosen in the root layout restyles every page at once; mapping the old CSS variables onto the new tokens
   keeps pages that are not redesigned yet readable.
+- A shell around every page meets every other spec: admins always see it, the design gallery keeps its own shell, and
+  the account test ids stay where existing specs look for them.
+- Class names under `ds-` are shared with the components; `frame-css.test.ts` keeps the frame from restyling one.
+- The theme picker in the account sheet makes `saveDesignChoice` an action of the open pages of a members-only site.
 
 ## Known follow-ups
 
 - The sign-in pages have no header in the frame until they render through `SignedOutFrame`.
 - Snapshots are taken on Linux Chromium only.
+- The "bar" page title of the Coded theme on phones (title in the top bar) is not built; the logo stands there.
+- `AppFrame` gets its colours from the frame around it; with `exam` on and `frame` off a page using it needs its own
+  `ds-root`.
