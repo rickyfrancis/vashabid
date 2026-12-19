@@ -88,11 +88,15 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
     ])
     expect(data.account).toEqual({
       addressConfirmed: false,
+      // The look of the interface (#168) is the learner's own, so it is in the download, empty until they choose.
+      colorMode: null,
       createdAt: expect.any(String),
       displayName: 'Own Learner',
       email: 'own-learner@example.com',
       features: ['ai'],
       supportMode: 'both',
+      textSize: null,
+      theme: null,
       uiLocale: 'bn',
       updatedAt: expect.any(String),
     })
