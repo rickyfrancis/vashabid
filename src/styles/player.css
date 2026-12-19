@@ -3,7 +3,8 @@
 */
 
 /* While a player is on the page, or on its way, the app's own header, navigation and footer are out of the way. */
-body:has([data-player], [data-player-route]) :is(header, nav, footer, [data-app-chrome]):not([data-player] *) { display: none !important; }
+body:has([data-player], [data-player-route]) :is(header, nav, footer, .ds-chrome, [data-app-chrome]):not([data-player] *) { display: none !important; }
+body:has([data-player], [data-player-route]) .ds-frame-main { margin-left: 0; }
 
 /*
   Parts shared with today's screens (the word panel, the letter editor, the points forms) follow the chosen theme and

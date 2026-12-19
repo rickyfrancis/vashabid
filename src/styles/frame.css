@@ -1,0 +1,208 @@
+/*
+  The app frame (#172). Class names start with ds-, and everything sits under `.ds-frame`, which exists only where the
+  new design is shown. Below 600 px: top bar and bottom tabs. 600-1023 px: a rail. From 1024 px: a sidebar. From
+  1280 px: a status column where a page provides one.
+*/
+.ds-frame { --safe-left: env(safe-area-inset-left, 0px); min-height: 100dvh; display: flex; flex-direction: column; }
+@layer base {
+  .ds-frame ul { list-style: none; margin: 0; padding: 0; }
+}
+
+.ds-skip-link {
+  position: fixed; z-index: 100; left: 12px; top: 12px; transform: translateY(-200%); padding: 12px 16px;
+  border-radius: var(--radius-ds-md); background: var(--color-primary); color: var(--color-on-primary); font-weight: 600;
+}
+.ds-skip-link:focus { transform: none; }
+
+.ds-frame-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.ds-frame-main > main { flex: 1; outline: none; }
+
+/* Phone: top bar and tabs */
+.ds-topbar {
+  position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between;
+  min-height: var(--topbar-h); padding: var(--safe-top) calc(var(--gutter) - 8px) 0 var(--gutter);
+  background: var(--topbar-bg); -webkit-backdrop-filter: var(--topbar-backdrop); backdrop-filter: var(--topbar-backdrop);
+}
+.ds-topbar a { display: inline-flex; min-height: 44px; align-items: center; text-decoration: none; }
+.ds-tabbar {
+  position: fixed; z-index: 30; inset: auto 0 0 0; background: var(--tabbar-bg); border-top: var(--tabbar-border);
+  padding-bottom: var(--safe-bottom); -webkit-backdrop-filter: var(--bar-backdrop); backdrop-filter: var(--bar-backdrop);
+  padding-left: var(--safe-left, 0px); padding-right: env(safe-area-inset-right, 0px);
+}
+.ds-tabbar ul { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 0 4px; }
+.ds-tabbar-item {
+  display: grid; justify-items: center; align-content: center; gap: 3px; min-height: max(44px, var(--tabbar-h));
+  color: var(--tab-fg); text-decoration: none; font: var(--tab-label); text-align: center; border-radius: var(--radius-ds-md);
+}
+.ds-tabbar-pill { display: grid; place-items: center; width: 54px; height: 30px; border-radius: 999px; }
+.ds-tabbar-item[aria-current="page"] { color: var(--tab-current-fg); font-weight: 650; }
+.ds-tabbar-item[aria-current="page"] .ds-tabbar-pill { background: var(--tab-pill-bg); color: var(--tab-pill-fg); }
+.ds-tabbar-item:focus-visible, .ds-nav-item:focus-visible { outline-offset: -2px; }
+.ds-footer { padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 24px); }
+
+/* Rail and sidebar */
+.ds-sidenav { display: none; }
+@media (min-width: 600px) {
+  .ds-topbar, .ds-tabbar { display: none; }
+  .ds-sidenav {
+    display: flex; flex-direction: column; gap: 4px; position: fixed; inset: 0 auto 0 0; z-index: 30; overflow-y: auto;
+    width: calc(var(--rail-w) + var(--safe-left)); padding: calc(16px + var(--safe-top)) 8px 16px calc(8px + var(--safe-left));
+    background: var(--sidebar-bg); border-right: var(--sidebar-border);
+  }
+  .ds-sidenav-logo { display: grid; place-items: center; min-height: 48px; margin-bottom: 12px; text-decoration: none; }
+  .ds-sidenav-logo .ds-wordmark { display: none; }
+  .ds-sidenav-more { display: none; }
+  .ds-nav-item {
+    position: relative; display: grid; justify-items: center; gap: 4px; padding: 8px 0; min-height: 44px; border-radius: var(--radius-ds-md);
+    color: var(--color-fg-muted); text-decoration: none; font: 500 12px/1.2 var(--font-ui); text-align: center;
+  }
+  .ds-nav-pill { display: grid; place-items: center; width: 54px; height: 30px; border-radius: 999px; }
+  .ds-nav-item[aria-current="page"] { color: var(--color-fg); font-weight: 650; }
+  .ds-nav-item[aria-current="page"] .ds-nav-pill { background: var(--rail-pill-bg); color: var(--rail-pill-fg); }
+  .ds-sidenav-account { margin-top: auto; display: grid; justify-items: center; }
+  .ds-frame-main { margin-left: calc(var(--rail-w) + var(--safe-left)); }
+  .ds-footer { padding-bottom: 24px; }
+}
+@media (min-width: 1024px) {
+  .ds-sidenav { width: calc(var(--sidebar-w) + var(--safe-left)); padding: 20px 12px 14px calc(12px + var(--safe-left)); }
+  .ds-sidenav-logo { display: flex; place-items: center start; padding: 0 10px; margin-bottom: 12px; }
+  .ds-sidenav-logo .ds-wordmark { display: inline; }
+  .ds-sidenav-more { display: block; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--color-border-subtle); }
+  .ds-nav-item {
+    display: flex; justify-content: flex-start; align-items: center; gap: 10px; padding: 0 10px; min-height: var(--nav-item-h);
+    font: var(--nav-item-font); color: var(--nav-item-fg); text-align: left; border-radius: var(--nav-item-radius);
+  }
+  .ds-nav-pill { width: var(--nav-icon-tile); height: var(--nav-icon-tile); border-radius: 10px; }
+  .ds-nav-pill .ds-icon { width: var(--nav-icon-size); height: var(--nav-icon-size); }
+  .ds-nav-item[aria-current="page"] { background: var(--nav-current-bg); color: var(--nav-current-fg); font-weight: var(--nav-current-weight); }
+  .ds-nav-item[aria-current="page"] .ds-nav-pill { background: var(--nav-current-icon-bg); color: var(--nav-current-icon-fg); }
+  .ds-nav-item:not([aria-current="page"]):hover { background: var(--color-fill); color: var(--color-fg); }
+  .ds-frame-main { margin-left: calc(var(--sidebar-w) + var(--safe-left)); }
+  .ds-sidenav-account { justify-items: start; padding-left: 4px; }
+}
+
+/* Signed-out pages: no navigation */
+.ds-frame[data-shell="auth"] .ds-chrome { display: none; }
+.ds-frame[data-shell="auth"] .ds-frame-main { margin-left: 0; }
+
+/* The page */
+.ds-app-cols { display: block; }
+.ds-page {
+  display: grid; gap: 24px; align-content: start; margin: 0 auto; padding: 4px var(--gutter) 32px;
+  max-width: calc(var(--page-max) + 2 * var(--gutter));
+}
+.ds-page-head { display: grid; gap: 4px; padding-top: 4px; }
+.ds-page-title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ds-page-actions { display: flex; gap: 8px; }
+.ds-back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; color: var(--color-link); text-decoration: none; font-weight: 600; }
+.ds-back .ds-icon { width: 20px; height: 20px; }
+.ds-status-col { display: none; }
+@media (min-width: 600px) { .ds-page { padding-top: 32px; padding-bottom: 48px; } }
+@media (min-width: 1024px) { .ds-page { padding-top: 40px; gap: 28px; } }
+@media (min-width: 1280px) {
+  .ds-app-cols[data-with-status] { display: grid; grid-template-columns: minmax(0, 1fr) var(--status-w); }
+  .ds-status-col {
+    display: block; position: sticky; top: 0; height: 100dvh; overflow: auto;
+    border-left: var(--sc-border); padding: var(--sc-pad); background: var(--sc-bg);
+  }
+}
+
+/* Signed-out frame */
+.ds-signed-out { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 24px; padding: 24px var(--gutter); }
+.ds-signed-out-card { width: min(440px, 100%); }
+.ds-frame[data-shell="auth"] .ds-frame-main > main { display: grid; align-content: center; }
+
+/* Footer */
+.ds-footer {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 24px var(--gutter); margin-top: 32px; border-top: 1px solid var(--color-border-subtle); color: var(--color-fg-muted);
+}
+.ds-footer ul { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.ds-footer a { display: inline-flex; min-height: 44px; align-items: center; color: var(--color-fg); }
+@media (max-width: 599.98px) { .ds-footer { padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 24px); } }
+@media (min-width: 600px) { .ds-footer { padding-bottom: 24px; } }
+
+/* Account sheet */
+.ds-account-sheet { display: grid; gap: 20px; }
+.ds-account-who { display: flex; align-items: center; gap: 12px; }
+.ds-account-actions { display: grid; gap: 8px; }
+.ds-account-h { font: 600 var(--text-meta) / 1.2 var(--font-ui); color: var(--color-fg-muted); margin: 0 0 8px; }
+.ds-account-row {
+  display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 4px; color: var(--color-fg); text-decoration: none; font-weight: 500;
+}
+.ds-account-row:hover { background: var(--color-fill); }
+.ds-account-row .ds-icon { width: 22px; height: 22px; color: var(--color-fg-muted); }
+.ds-account-btn { color: var(--color-fg); }
+.ds-busy { opacity: .6; }
+
+/* Old components that a page of today's interface shows inside the frame take the new palette. */
+.ds-frame {
+  --canvas: var(--color-canvas); --surface: var(--color-ds-surface); --surface-raised: var(--color-raised);
+  --surface-muted: var(--color-sunken); --foreground: var(--color-fg); --foreground-muted: var(--color-fg-muted);
+  --border: var(--color-ds-border); --border-strong: var(--color-ds-border-strong); --focus: var(--color-ds-focus);
+  --color-success: var(--color-ds-success); --color-warning: var(--color-ds-warning); --color-error: var(--color-danger);
+}
+
+/* Home and the public start page */
+.ds-home{display:grid;gap:24px}
+.ds-home-hero{background:var(--card-bg);border:var(--card-border);border-radius:var(--card-radius);padding:20px;display:grid;gap:12px;border-top:var(--hero-stripe,0px) solid var(--area)}
+.ds-home-card{display:grid;gap:12px}
+.ds-home-card h2{font:var(--text-title2--font-weight) var(--text-title2) / var(--text-title2--line-height) var(--font-title2)}
+.ds-home > section,.ds-start > section{display:grid;gap:12px}
+.ds-home-hero h2{font:var(--text-title1--font-weight) var(--text-title1) / var(--text-title1--line-height) var(--font-title1)}
+.ds-home-figures{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.ds-home-figure{display:grid;gap:2px}
+.ds-home-figure strong{font:var(--text-numeral--font-weight) var(--text-numeral) / 1 var(--font-numeral);font-variant-numeric:tabular-nums}
+.ds-home-links{display:grid;grid-template-columns:1fr;gap:12px}
+.ds-home-link{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;background:var(--card-bg);border:var(--card-border);border-radius:var(--card-radius);color:var(--color-fg);text-decoration:none;font-weight:600}
+.ds-hero-text{max-width:60ch}
+.ds-start{display:grid;gap:32px}
+.ds-start-hero{display:grid;gap:16px;padding:24px 0}
+.ds-start-hero h1{font:var(--text-display--font-weight) var(--text-display) / var(--text-display--line-height) var(--font-ds-display);letter-spacing:var(--text-display--letter-spacing);text-wrap:balance}
+.ds-start-actions{display:flex;flex-wrap:wrap;gap:8px}
+.ds-start-words{display:grid;grid-template-columns:1fr;gap:12px}
+.ds-word-card{position:relative;display:grid;gap:4px;padding:16px;background:var(--card-bg);border:var(--card-border);border-radius:var(--card-radius);color:var(--color-fg);text-decoration:none;font-weight:600}
+.ds-word-card a{color:inherit;text-decoration:none;font:600 22px/1.2 var(--font-ds-display)}
+.ds-word-card h3{font:600 22px/1.2 var(--font-ds-display)}
+.ds-word-card p{font-weight:400}
+.ds-start-badges{display:flex;flex-wrap:wrap;gap:6px}
+.ds-start-search,.ds-start-featured{display:grid;gap:12px}
+.ds-start-search form{display:grid;gap:8px}
+.ds-word-card a::after{content:"";position:absolute;inset:0}
+@media (min-width:600px){.ds-home-links{grid-template-columns:repeat(2,1fr)}.ds-start-words{grid-template-columns:repeat(2,1fr)}}
+@media (min-width:1024px){.ds-home-links{grid-template-columns:repeat(3,1fr)}.ds-start-words{grid-template-columns:repeat(3,1fr)}}
+@media (hover:hover){.ds-home-link:hover{background:var(--color-fill)}}
+
+/* Legal pages in the frame: the eyebrow's colours follow the theme, not the system's dark mode. */
+.ds-frame .legal-eyebrow { color: var(--color-fg-muted); }
+.ds-frame .legal-eyebrow > span { background: var(--color-accent); }
+
+/* Signed-out header: no tabs, rail or sidebar */
+.ds-public-header {
+  position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: var(--topbar-h); padding: var(--safe-top) calc(var(--gutter) - 8px) 0 var(--gutter);
+  background: var(--topbar-bg); -webkit-backdrop-filter: var(--topbar-backdrop); backdrop-filter: var(--topbar-backdrop);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+.ds-public-logo { display: inline-flex; min-height: 44px; align-items: center; text-decoration: none; }
+.ds-public-actions { display: flex; align-items: center; gap: 4px; }
+.ds-public-nav { display: none; }
+@media (min-width: 1024px) {
+  .ds-public-nav { display: block; flex: 1; min-width: 0; }
+  .ds-public-nav ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 4px; }
+  .ds-public-nav a {
+    display: inline-flex; min-height: 44px; align-items: center; padding: 0 10px; border-radius: var(--radius-ds-md);
+    color: var(--color-fg-muted); text-decoration: none; font-weight: 500;
+  }
+  .ds-public-nav a[aria-current="page"] { color: var(--color-fg); font-weight: 650; background: var(--color-primary-soft); }
+}
+.ds-frame[data-shell="public"] .ds-frame-main { margin-left: 0; }
+.ds-frame[data-shell="public"] .ds-footer { padding-bottom: 24px; }
+
+/* The account button's words: in the sidebar only, where there is room. */
+.ds-account-text { display: none; }
+@media (min-width: 1024px) {
+  .ds-sidenav .ds-account-btn { display: flex; align-items: center; gap: 10px; width: 100%; height: auto; min-height: 52px; text-align: left; }
+  .ds-sidenav .ds-account-text { display: grid; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+  .ds-sidenav .ds-account-text small { font-size: var(--text-meta); font-weight: 400; color: var(--color-fg-muted); }
+}

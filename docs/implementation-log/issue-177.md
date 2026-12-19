@@ -20,7 +20,7 @@ today's pages.
 - Generic parts in `src/components/player/` with `src/styles/player.css`; no exam imports, for slice 8 to reuse.
 - While a player is on the page, CSS hides the app's header, navigation and footer. Inside it, the colour names of
   today's components (word panel, letter editor, points forms) point at the theme's tokens, so they follow theme and mode.
-- `AppFrame` in `src/components/frame/` is a stand-in until the app frame of slice 4 is there.
+- A player page is not put in `AppFrame` (slice 4): the player names the page itself and takes the whole screen.
 
 ## Tests
 
@@ -42,5 +42,3 @@ today's pages.
 
 - The begin pages of reading and listening keep today's look.
 - The Sprechen pages of a mock and the letter editor are for slice 8.
-- `AppFrame` is replaced by slice 4's at the merge; check that its navigation is hidden by the player's rule (mark it
-  `data-app-chrome` if it uses other elements than `header`, `nav`, `footer`).

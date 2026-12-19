@@ -2,7 +2,6 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
 import { PageContainer } from '@/components/layout/page-container'
-import { AppFrame } from '@/components/frame/app-frame'
 import { requireFeature } from '@/features/account-features/require-feature.server'
 import { readingPageMetadata } from '@/features/exam-area/reading/page.server'
 import { ReadingScreen } from '@/features/exam-area/reading/reading-screen'
@@ -23,11 +22,7 @@ export default async function ReadingAttemptPage({ params }: ReadingAttemptPageP
   const found = await readingAttempt(session, id)
   if (!found) notFound()
   if (await newDesign('players', session.user)) {
-    return (
-      <AppFrame title={examParts[found.attempt.part].label}>
-        <ReadingPlayer key={found.attempt.id} {...found} />
-      </AppFrame>
-    )
+    return <ReadingPlayer key={found.attempt.id} {...found} />
   }
   return (
     <PageContainer className="py-5 sm:py-8" size="narrow">

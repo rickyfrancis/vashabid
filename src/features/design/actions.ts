@@ -15,6 +15,8 @@ const oneYear = 31_536_000
  * so the choice follows the learner to another browser. Returns what now holds.
  */
 export async function saveDesignChoice(change: Partial<Record<keyof DesignPreferences, unknown>>): Promise<DesignPreferences> {
+  // A server action is a public address: what arrives need not be what the type says.
+  if (typeof change !== 'object' || change === null) throw new Error('Not a choice of the look')
   const { changed, next } = designChange(await getDesignPreferences(), change)
   const jar = await cookies()
   const attributes = { httpOnly: false, maxAge: oneYear, path: '/', sameSite: 'lax', secure: process.env.NODE_ENV === 'production' } as const

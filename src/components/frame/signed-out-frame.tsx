@@ -1,9 +1,11 @@
-import type { ReactNode } from 'react'
+import { Logo } from '@/components/ds'
 
-/**
- * STAND-IN for lane u4's `SignedOutFrame({ children })` (same signature); the coordinator keeps u4's at merge.
- * The account flows render through it: a centred card on wide screens, full width on phones.
- */
-export function SignedOutFrame({ children }: { children: ReactNode }) {
-  return <div className="flow-frame">{children}</div>
+/** The page of someone who is not in yet (sign in, sign up, forgotten password): the logo above one centred card. */
+export function SignedOutFrame({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="ds-signed-out">
+      <Logo className="ds-signed-out-logo" size={44} />
+      <div className="ds-signed-out-card">{children}</div>
+    </div>
+  )
 }

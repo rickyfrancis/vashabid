@@ -24,7 +24,8 @@ import { fontFilesFor, fontUrl } from '@/features/design/fonts'
 import { cspNonce } from '@/features/design/nonce.server'
 import { themeBarColour, themeFlags } from '@/features/design/preferences'
 import { getDesignState } from '@/features/design/preferences.server'
-import { anyNewDesign } from '@/features/design/rollout.server'
+import { anyNewDesign, newDesign } from '@/features/design/rollout.server'
+import { FrameShell, FrameSwitch } from '@/components/frame'
 import { SignupProvider } from '@/features/auth/signup-link'
 import { clientMessages } from '@/features/i18n/client-messages'
 import { SupportModeProvider } from '@/features/i18n/support-mode-provider'
@@ -115,13 +116,14 @@ export default async function LocaleLayout({
   // The session is resolved first because it decides the support mode: a
   // signed-in learner's stored preference outranks the anonymous cookie.
   const session = await getSession()
-  const [messages, initialSupportMode, renewsSession, designState, nonce, showsNewDesign, examHome] = await Promise.all([
+  const [messages, initialSupportMode, renewsSession, designState, nonce, showsNewDesign, showsFrame, examHome] = await Promise.all([
     getMessages({ locale: typedLocale }),
     getInitialSupportMode(typedLocale, session?.user.supportMode),
     session ? isSessionDueForRenewal() : false,
     getDesignState(),
     cspNonce(),
     anyNewDesign(),
+    newDesign('frame', session?.user ?? null),
     // The same test the exam area uses to show itself, and the sign-in uses to land there (#136). Only a link depends on
     // it, so a failure of the lookup leaves the logo at the start page and does not take the page down.
     session && hasFeature(session.user, 'exam') ? findExamFocus(session.user.id).then(Boolean, () => false) : false,
@@ -184,17 +186,29 @@ export default async function LocaleLayout({
           >
             <SignupProvider open={isSignupOpen()}>
               <SessionEndBoundary>
-                <AppShell
-                  examHome={examHome}
-                  notice={
+                {(() => {
+                  const notice =
                     session && !session.user.addressConfirmed && parseEmailSettings() ? (
                       <ConfirmAddressReminder email={session.user.email} />
                     ) : null
+                  if (!showsFrame) {
+                    return (
+                      <AppShell examHome={examHome} notice={notice} session={session}>
+                        {children}
+                      </AppShell>
+                    )
                   }
-                  session={session}
-                >
-                  {children}
-                </AppShell>
+                  return (
+                    <FrameSwitch
+                      bare={children}
+                      framed={
+                        <FrameShell design={design} examHome={examHome} notice={notice} user={session?.user ?? null}>
+                          {children}
+                        </FrameShell>
+                      }
+                    />
+                  )
+                })()}
               </SessionEndBoundary>
             </SignupProvider>
           </SupportModeProvider>

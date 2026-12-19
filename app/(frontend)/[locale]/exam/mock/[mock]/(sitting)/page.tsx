@@ -2,7 +2,6 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
 import { PageContainer } from '@/components/layout/page-container'
-import { AppFrame } from '@/components/frame/app-frame'
 import { requireFeature } from '@/features/account-features/require-feature.server'
 import { MockResult } from '@/features/exam-area/mock/mock-result'
 import { ForgetHoeren, MockScreen } from '@/features/exam-area/mock/mock-screen'
@@ -29,10 +28,10 @@ export default async function MockPage({ params }: MockPageProps) {
   if (view.kind === 'result') {
     if (isNew) {
       return (
-        <AppFrame title={view.result.form.title}>
+        <>
           <ForgetHoeren mock={view.result.id} />
           <MockResultPlayer result={view.result} />
-        </AppFrame>
+        </>
       )
     }
     return (
@@ -44,11 +43,7 @@ export default async function MockPage({ params }: MockPageProps) {
   }
   const offer = view.section === 'schreiben' ? await writingServiceFor(user).offer() : ({ kind: 'unavailable' } as const)
   if (isNew) {
-    return (
-      <AppFrame title={sectionNames[view.section]}>
-        <MockPlayer key={view.section} offer={offer} view={view} />
-      </AppFrame>
-    )
+    return <MockPlayer key={view.section} offer={offer} view={view} />
   }
   return (
     <PageContainer className="py-5 sm:py-8" size="narrow">

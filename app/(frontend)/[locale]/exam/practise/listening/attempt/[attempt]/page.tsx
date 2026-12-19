@@ -2,7 +2,6 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
 import { PageContainer } from '@/components/layout/page-container'
-import { AppFrame } from '@/components/frame/app-frame'
 import { requireFeature } from '@/features/account-features/require-feature.server'
 import { ListeningScreen } from '@/features/exam-area/listening/listening-screen'
 import { listeningPageMetadata } from '@/features/exam-area/listening/page.server'
@@ -23,11 +22,7 @@ export default async function ListeningAttemptPage({ params }: ListeningAttemptP
   const found = await listeningAttempt(session, id)
   if (!found) notFound()
   if (await newDesign('players', session.user)) {
-    return (
-      <AppFrame title={examParts[found.attempt.part].label}>
-        <ListeningPlayer key={found.attempt.id} {...found} />
-      </AppFrame>
-    )
+    return <ListeningPlayer key={found.attempt.id} {...found} />
   }
   return (
     <PageContainer className="py-5 sm:py-8" size="narrow">
