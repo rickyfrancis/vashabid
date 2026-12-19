@@ -71,6 +71,9 @@ async function signUp(page: Page, email: string) {
   await expect(page).toHaveURL(/\/en\/onboarding$/)
 }
 
+/** The flow itself. The header above it is today's, which the new frame replaces (#167 slice 4). */
+const axe = (page: Page) => new AxeBuilder({ page }).exclude('body > header').exclude('header').analyze()
+
 const PHONE_WITH_KEYBOARD = { height: 380, width: 360 }
 
 /** An account of its own, signed in in this page's browser through the API. */
@@ -236,7 +239,7 @@ test.describe('with the frame area on', () => {
 
     const reset = (await mail.to(email, 2))[1]
     await page.goto(linkIn(reset))
-    await page.getByLabel('New password').focus()
+    await page.getByLabel('New password', { exact: true }).focus()
     await page.keyboard.type(NEW_PASSWORD)
     await page.keyboard.press('Enter')
     await expect(page.getByTestId('new-password-done')).toBeVisible()
@@ -350,7 +353,7 @@ test.describe('with the frame area on', () => {
             const page = await context.newPage()
             for (const flow of pages) {
               await flow.open(page, browser)
-              const found = await new AxeBuilder({ page }).analyze()
+              const found = await axe(page)
               expect(found.violations.map((v) => `${flow.name}: ${v.id} ${v.nodes.map((n) => n.target).join(' ')}`)).toEqual([])
             }
             await context.close()
@@ -371,7 +374,7 @@ test.describe('with the frame area on', () => {
             expect((await page.request.patch(at(`/api/users/${id}`), { data: { colorMode: mode, theme } })).ok()).toBe(true)
             const clean = async (name: string) => {
               await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
-              const found = await new AxeBuilder({ page }).analyze()
+              const found = await axe(page)
               expect(found.violations.map((v) => `${theme} ${mode} ${size.width} ${name}: ${v.id}`)).toEqual([])
             }
             await page.goto(at('/en/onboarding'))

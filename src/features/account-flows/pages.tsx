@@ -4,11 +4,8 @@ import { getTranslations } from 'next-intl/server'
 import { buttonClass } from '@/components/ds'
 import { AccountLinkService } from '@/features/account-links/service'
 import type { LinkKind } from '@/features/account-links/kinds'
-import { hasFeature } from '@/features/account-features/features'
 import { getSession } from '@/features/auth/session.server'
-import type { Session } from '@/features/auth/types'
 import type { Locale } from '@/features/i18n/types'
-import type { LearningSetup } from '@/features/learning-options/options'
 import { parseEmailSettings } from '@/lib/email'
 import { RETURN_PARAMETER, isSignupOpen } from '@/lib/private-installation'
 import { ConfirmAddressFlowForm } from './confirm-address-form'
@@ -16,7 +13,6 @@ import { DeadLinkNotice } from './dead-link-notice'
 import { FlowCard, FlowLink } from './flow-parts'
 import { ForgotPasswordFlowForm } from './forgot-password-form'
 import { NewPasswordFlowForm } from './new-password-form'
-import { OnboardingFlowForm } from './onboarding-flow-form'
 import { SignInForm } from './sign-in-form'
 import { SignOutConfirm } from './sign-out-confirm'
 import { SignUpForm } from './sign-up-form'
@@ -78,24 +74,6 @@ export async function LinkPage({ done, kind, locale, token }: { done: boolean; k
   return (
     <FlowCard description={t(`${key}Description`)} title={t(`${key}Title`)}>
       {works ? form : <DeadLinkNotice kind={kind} />}
-    </FlowCard>
-  )
-}
-
-export async function OnboardingPage({ batches, learning, locale, session }: { batches: readonly number[]; learning: LearningSetup; locale: Locale; session: Session }) {
-  const t = await getTranslations({ locale, namespace: 'Onboarding' })
-  return (
-    <FlowCard description={t('description')} title={t('title')} wide>
-      <OnboardingFlowForm
-        batches={batches}
-        defaults={{
-          germanLevel: session.profile?.germanLevel,
-          learningGoal: session.profile?.learningGoal ?? (hasFeature(session.user, 'exam') ? 'exam' : undefined),
-          primarySupportLanguage: session.profile?.primarySupportLanguage,
-          secondarySupportLanguage: session.profile?.secondarySupportLanguage,
-        }}
-        learning={learning}
-      />
     </FlowCard>
   )
 }

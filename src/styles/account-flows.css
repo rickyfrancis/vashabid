@@ -1,5 +1,7 @@
 
 .flow-frame {
+  background: var(--color-canvas);
+  color: var(--color-fg);
   display: flex;
   flex: 1;
   flex-direction: column;

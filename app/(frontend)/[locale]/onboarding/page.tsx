@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 
 import { newDesign } from '@/features/design/rollout.server'
-import { OnboardingPage as OnboardingFlowPage } from '@/features/account-flows/pages'
+import { OnboardingPage as OnboardingFlowPage } from '@/features/account-flows/onboarding-page'
 import { OnboardingPageContent } from '@/features/auth/onboarding-page-content'
 import { getSession } from '@/features/auth/session.server'
 import type { Locale } from '@/features/i18n/types'
