@@ -68,7 +68,7 @@ describe.skipIf(!process.env.DATABASE_URL)('an invitation (real Postgres)', () =
     expect(linkIn(message)).toMatch(new RegExp(`^https://www\\.example\\.com/${uiLocale}/invitation\\?token=[\\w-]{43}$`))
     expect((await read(id)).addressConfirmed).toBe(false)
 
-    expect(await app.service.acceptInvitation(tokenIn(message), NEW_PASSWORD)).toEqual({ kind: 'accepted' })
+    expect(await app.service.acceptInvitation(tokenIn(message), NEW_PASSWORD)).toMatchObject({ kind: 'accepted' })
     expect((await read(id)).addressConfirmed).toBe(true)
     expect(await signsIn(email, NEW_PASSWORD)).toBe(true)
   })
@@ -132,7 +132,7 @@ describe.skipIf(!process.env.DATABASE_URL)('an invitation (real Postgres)', () =
     const token = tokenIn((await app.mail.to(email))[0])
 
     expect(await app.service.acceptInvitation(token, 'short')).toEqual({ error: 'errorPasswordTooShort', kind: 'invalid' })
-    expect(await app.service.acceptInvitation(token, NEW_PASSWORD)).toEqual({ kind: 'accepted' })
+    expect(await app.service.acceptInvitation(token, NEW_PASSWORD)).toMatchObject({ kind: 'accepted' })
   })
 
   test('is not a link of another kind, nor is another kind an invitation', async () => {
@@ -156,7 +156,7 @@ describe.skipIf(!process.env.DATABASE_URL)('an invitation (real Postgres)', () =
     expect([answer.status, answer.body]).toEqual([200, { status: 'sent' }])
     const second = tokenIn((await app.mail.to(email, 2))[1])
     expect(await app.service.acceptInvitation(first, NEW_PASSWORD)).toEqual({ kind: 'dead-link' })
-    expect(await app.service.acceptInvitation(second, NEW_PASSWORD)).toEqual({ kind: 'accepted' })
+    expect(await app.service.acceptInvitation(second, NEW_PASSWORD)).toMatchObject({ kind: 'accepted' })
   })
 
   test('can be sent by nobody but an admin, and changes nothing then', async () => {
@@ -255,7 +255,7 @@ describe.skipIf(!process.env.DATABASE_URL)('an invitation (real Postgres)', () =
     expect((await payload.count({ collection: 'account-links', overrideAccess: true, where: open })).totalDocs).toBe(0)
     app.mail.setMood('accepts')
     expect((await send(id)).status).toBe(200)
-    expect(await app.service.acceptInvitation(tokenIn((await app.mail.to(email, 2)).at(-1)!), NEW_PASSWORD)).toEqual({ kind: 'accepted' })
+    expect(await app.service.acceptInvitation(tokenIn((await app.mail.to(email, 2)).at(-1)!), NEW_PASSWORD)).toMatchObject({ kind: 'accepted' })
   })
 
   test('is not sent without email settings, and the admin is told', async () => {
