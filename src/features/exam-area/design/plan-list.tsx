@@ -45,12 +45,16 @@ export function PlanList({ today }: { today: TodayView }) {
   // A tick moves its row to the other list, which makes a new checkbox: the keyboard stays on it, unless it went elsewhere.
   const moved = useRef<null | PlanKind>(null)
   useLayoutEffect(() => {
-    if (moved.current && document.activeElement === document.body) document.getElementById(`ed-tick-${moved.current}`)?.focus({ preventScroll: true })
+    const kind = moved.current
+    if (!kind) return
+    // Once: a later change of the plan must not take the keyboard back.
+    moved.current = null
+    if (document.activeElement === document.body) document.getElementById(`ed-tick-${kind}`)?.focus({ preventScroll: true })
   }, [entries])
 
   const left = entries.filter(({ ticked }) => !ticked)
   const done = entries.filter(({ ticked }) => ticked)
-  const minutesLeft = Math.max(0, today.minutes - done.reduce((sum, { minutes }) => sum + minutes, 0))
+  const minutesLeft = left.reduce((sum, { minutes }) => sum + minutes, 0)
   const row = ({ href, kind, minutes, ticked }: TodayView['entries'][number]) => {
     const name = entryName(t, kind, today.basis)
     return (

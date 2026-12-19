@@ -40,10 +40,10 @@ describe('PractiseScreen', () => {
     expect(within(group).getByRole('radio', { name: 'All' })).toBeChecked()
   })
 
-  test('counts each reading part and links to the first task never done', () => {
+  test('counts each reading part and links to the first of its tasks', () => {
     show()
     const part1 = screen.getByRole('link', { name: /Lesen Teil 1/ })
-    expect(part1).toHaveAttribute('href', '/exam/practise/reading/2')
+    expect(part1).toHaveAttribute('href', '/exam/practise/reading/1')
     expect(within(rowOf(part1)).getByText('1 of 2 done')).toBeDefined()
     const part2 = screen.getByRole('link', { name: /Lesen Teil 2/ })
     expect(part2).toHaveAttribute('href', '/exam/practise/reading/3')
@@ -97,5 +97,29 @@ describe('PractiseScreen', () => {
     const { container } = show({ letters: [{ id: 31, topic: 'arbeit', status: 'done', isRetired: false, points: 14, pointsBy: 'person' }] })
     const links = [...container.querySelectorAll('a[href="/exam/practise/writing/31"]')]
     expect(links.map((link) => link.textContent).join(' ')).toContain('14 of 20 points from a person')
+  })
+
+  test('offers dictation only where there are listening tasks (G8)', () => {
+    const { unmount } = show()
+    expect(screen.queryByRole('link', { name: 'Dictation' })).toBeNull()
+    unmount()
+    show({ listening: { ...base.listening, tasks: [task(20, 'hoeren-1', 0)] } })
+    expect(screen.getByRole('link', { name: 'Dictation' })).toBeDefined()
+  })
+
+  test('a part row leads to the first of its tasks, as the old page: the begun one first (G9)', () => {
+    show({ reading: { ...base.reading, tasks: [task(5, 'lesen-1', 1), task(6, 'lesen-1', 0)] } })
+    expect(screen.getByRole('link', { name: /Lesen Teil 1/ })).toHaveAttribute('href', '/exam/practise/reading/5')
+  })
+
+  test('a retired letter that is done has no row to open (G9)', () => {
+    const letter = { id: 30, isRetired: true, points: null, pointsBy: null, status: 'done', topic: 'arbeit' }
+    show({ letters: [letter] })
+    expect(screen.queryByRole('link', { name: /Letter or e-mail|Schreiben/ })).toBeNull()
+  })
+
+  test('a folded list keeps a marker that it opens (G15)', () => {
+    const { container } = show()
+    for (const summary of container.querySelectorAll('summary')) expect(summary.querySelector('.ed-disclosure')).not.toBeNull()
   })
 })

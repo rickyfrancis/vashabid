@@ -3348,7 +3348,8 @@
       "weekTotal": "৭ দিনে {minutes, number} মিনিট",
       "dayMinutes": "{minutes, number} মিনিট",
       "readinessDetails": "বিস্তারিত",
-      "answered": "{total, number}টির মধ্যে {answered, number}টির উত্তর দেওয়া হয়েছে"
+      "answered": "{total, number}টির মধ্যে {answered, number}টির উত্তর দেওয়া হয়েছে",
+      "setDate": "পরীক্ষার তারিখ দিন"
     },
     "readiness": {
       "markA2": "A2 চিহ্ন",
@@ -3371,8 +3372,7 @@
       "mocksTitle": "মক পরীক্ষা ও অনুশীলন পরীক্ষা",
       "noMocks": "আপনি এখনো কোনো মক পরীক্ষা দেননি, বা অনুশীলন পরীক্ষার পয়েন্ট লেখেননি।",
       "addPaper": "অনুশীলন পরীক্ষার পয়েন্ট লিখুন",
-      "firstTryTitle": "প্রথম চেষ্টায় সঠিক",
-      "lettersTitle": "আপনার চিঠি"
+      "firstTryTitle": "প্রথম চেষ্টায় সঠিক"
     },
     "settings": {
       "title": "সেটিংস",
@@ -3386,7 +3386,9 @@
       "notificationsTitle": "বিজ্ঞপ্তি",
       "accountTitle": "অ্যাকাউন্ট",
       "accountLink": "অ্যাকাউন্ট ও সেটিংস",
-      "optional": "তারিখ খালি রাখতে পারেন।"
+      "optional": "তারিখ খালি রাখতে পারেন।",
+      "usual": "সাধারণত দিনে {minutes, number} মিনিট।",
+      "useUsual": "সাধারণটি রাখুন"
     }
   }
 }

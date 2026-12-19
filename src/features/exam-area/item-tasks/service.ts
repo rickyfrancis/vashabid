@@ -77,7 +77,7 @@ export class ItemTaskService {
       doneToday: tasks.map(({ id }) => id).filter((id) => finished.some(({ day, task }) => task === id && day === siteDay(now))),
       firstTry: Object.fromEntries(this.parts.map((part) => [part, firstTry(finished, part)])),
       open: attempts.flatMap(({ answers, asked, finishedAt, id, part, task }) =>
-        finishedAt === null && tasks.some((each) => each.id === task) ? [{ answered: Object.keys(answers).length, attempt: id, part, total: asked.length }] : [],
+        finishedAt === null && tasks.some((each) => each.id === task) ? [{ answered: Object.values(answers).filter((given) => given !== null && given !== '').length, attempt: id, part, total: asked.length }] : [],
       ),
       tasks: offered,
     }

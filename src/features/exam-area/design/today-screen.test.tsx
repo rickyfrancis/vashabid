@@ -1,7 +1,7 @@
 import { NextIntlClientProvider } from 'next-intl'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
-import { fireEvent, render, screen, waitFor, within } from '@/test/render'
+import { act, fireEvent, render, screen, waitFor, within } from '@/test/render'
 import bnMessages from '../../../../messages/bn.json'
 import enMessages from '../../../../messages/en.json'
 import { readiness, type Evidence } from '../readiness/readiness'
@@ -56,6 +56,13 @@ beforeEach(() => {
   for (const action of Object.values(actions)) action.mockReset().mockResolvedValue(undefined)
 })
 
+/** Ticks that stay on their way until the test ends them: one left open would hold back every later action of React. */
+function holdTicks() {
+  let end = () => {}
+  actions.tickPlanEntry.mockReturnValue(new Promise<void>((resolve) => (end = resolve)))
+  return () => act(async () => end())
+}
+
 describe('Today in the new design (#174)', () => {
   test('has the numbers the old page shows: days left, the plan with its minutes, the cards', () => {
     show()
@@ -73,12 +80,12 @@ describe('Today in the new design (#174)', () => {
     const done = screen.getByRole('list', { name: 'Done today' })
     expect(within(done).getByRole('link', { name: /Review your words/ })).toHaveAttribute('href', '/review')
     expect(within(done).getByText('3 min')).toBeVisible()
-    expect(screen.getAllByText('117 min left').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('90 min left').length).toBeGreaterThan(0)
   })
 
   test('shows the minutes practised against the minutes of the day as the plan counts them', () => {
     show()
-    expect(screen.getAllByRole('progressbar', { name: '3 of 120 minutes today' }).length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('progressbar', { name: '3 of 93 minutes today' }).length).toBeGreaterThan(0)
   })
 
   test('says when there is no date, and when the exam is today or over', () => {
@@ -152,11 +159,72 @@ describe('Today in the new design (#174)', () => {
   })
 
   test('keeps the keyboard’s place when a ticked entry moves under "Done today"', async () => {
-    actions.tickPlanEntry.mockReturnValue(new Promise(() => {}))
+    const finish = holdTicks()
     show()
     const tick = screen.getByRole('checkbox', { name: 'Done: Write a letter' })
     tick.focus()
     fireEvent.click(tick)
     await waitFor(() => expect(within(screen.getByRole('list', { name: 'Done today' })).getByRole('checkbox', { name: 'Done: Write a letter' })).toHaveFocus())
+    await finish()
+  })
+
+  test('the ring counts the ticked minutes of the minutes planned (G3)', () => {
+    show()
+    expect(screen.getAllByRole('progressbar', { name: '3 of 93 minutes today' }).length).toBeGreaterThan(0)
+  })
+
+  test('without a date, a button opens the settings with the keyboard on the date (G7)', async () => {
+    show({ today: { ...today, daysLeft: null, profile: { ...today.profile, examDate: null } } })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Set the exam date' })[0])
+    const sheet = screen.getByRole('dialog', { name: 'Settings' })
+    await waitFor(() => expect(within(sheet).getByLabelText('Exam date')).toHaveFocus())
+  })
+
+  test('the minutes go back to the usual, and the usual is named (G10)', () => {
+    show({ today: { ...today, profile: { ...today.profile, minutesPerDay: 90 } } })
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    const sheet = screen.getByRole('dialog', { name: 'Settings' })
+    const kept = () => sheet.querySelector<HTMLInputElement>('input[name=minutesPerDay]')!.value
+    expect(within(sheet).getByText('The usual is 120 minutes a day.')).toBeVisible()
+    expect(kept()).toBe('90')
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Use the usual' }))
+    expect(kept()).toBe('')
+    expect(within(sheet).getByText('120 minutes a day')).toBeVisible()
+    expect(within(sheet).queryByRole('button', { name: 'Use the usual' })).toBeNull()
+  })
+
+  test('after a refused save the keyboard is on the first mistake (G11)', async () => {
+    actions.saveExamProfile.mockResolvedValue({ errors: { examDate: true }, status: 'invalid', values: { examDate: '', focus: true, minutesPerDay: '' } })
+    show()
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    const sheet = screen.getByRole('dialog', { name: 'Settings' })
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(within(sheet).getByLabelText('Exam date')).toHaveFocus())
+  })
+
+  test('the two week charts have their own ids (G12)', () => {
+    const { container } = show()
+    const ids = [...container.querySelectorAll('.ed-week')].map((chart) => chart.getAttribute('aria-labelledby'))
+    expect(ids).toHaveLength(2)
+    expect(new Set(ids).size).toBe(2)
+  })
+
+  test('the keyboard is brought back once; a later change does not take it again (G13)', async () => {
+    const finish = holdTicks()
+    const view = (value: TodayView) => (
+      <NextIntlClientProvider locale="en" messages={enMessages} timeZone="UTC">
+        <TodayScreen continueTo={null} preferences={preferences} readiness={areas} today={value} week={week} />
+      </NextIntlClientProvider>
+    )
+    const { rerender } = render(view(today))
+    const tick = screen.getByRole('checkbox', { name: 'Done: Write a letter' })
+    tick.focus()
+    fireEvent.click(tick)
+    const moved = () => within(screen.getByRole('list', { name: 'Done today' })).getByRole('checkbox', { name: 'Done: Write a letter' })
+    await waitFor(() => expect(moved()).toHaveFocus())
+    moved().blur()
+    rerender(view({ ...today, entries: today.entries.map((entry) => ({ ...entry })) }))
+    expect(document.body).toHaveFocus()
+    await finish()
   })
 })

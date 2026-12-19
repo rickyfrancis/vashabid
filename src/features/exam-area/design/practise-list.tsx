@@ -37,9 +37,9 @@ interface Row {
   total: number
 }
 
-/** One part's progress: the tasks done on at least one day of all of them; the task to do next is the first never done. */
+/** One part's progress: the tasks done on at least one day of all of them; the row leads to the first, as the old page. */
 function rowOf(area: DesignArea, label: string, name: null | string, tasks: readonly { id: number; timesDone: number; topic: ExamTopic }[], hrefOf: (id: number) => string, detailOf: (times: number) => string): Row {
-  const next = tasks.find(({ timesDone }) => timesDone === 0) ?? tasks[0]
+  const [next] = tasks
   return {
     area, done: tasks.filter(({ timesDone }) => timesDone > 0).length, href: next ? hrefOf(next.id) : null, label, name,
     tasks: tasks.map(({ id, timesDone, topic }) => ({ detail: detailOf(timesDone), href: hrefOf(id), id, topic })),
@@ -78,7 +78,8 @@ export function PractiseList({ letters, listening, mock, reading, tasks }: {
       rows: letters.length > 0
         ? [{
             area: 'schreiben', done: letters.filter(({ status }) => status === 'done').length,
-            href: `/exam/practise/writing/${(letters.find(({ status }) => status !== 'done') ?? letters[0]).id}`,
+            // The first is the one to go on with or to do next; a retired one that is done is not offered again.
+            href: letters[0].isRetired && letters[0].status === 'done' ? null : `/exam/practise/writing/${letters[0].id}`,
             label: examParts.schreiben.label, name: t('writingPart'), total: letters.length,
             tasks: letters.map((letter) => ({ detail: letterDetail(letter), href: `/exam/practise/writing/${letter.id}`, id: letter.id, topic: letter.topic })),
           }]
@@ -167,6 +168,7 @@ export function PractiseList({ letters, listening, mock, reading, tasks }: {
           {rows.filter(({ tasks }) => tasks.length > 0).map((row) => (
             <details key={row.label}>
               <summary className="ed-quiet-link">
+                <ChevronRight aria-hidden="true" className="ds-icon ed-disclosure" />
                 <span className="ds-sr-only" lang="de">{row.label}: </span>
                 <span>{t('allTasks', { count: row.tasks.length })}</span>
                 {rows.length > 1 ? <span aria-hidden="true" lang="de"> · {row.label}</span> : null}
@@ -185,7 +187,7 @@ export function PractiseList({ letters, listening, mock, reading, tasks }: {
               </ul>
             </details>
           ))}
-          {area === 'hoeren' ? <Link className={buttonClass({ block: true, variant: 'secondary' })} href="/exam/practise/dictation">{h('dictation')}</Link> : null}
+          {area === 'hoeren' && listening.tasks.length > 0 ? <Link className={buttonClass({ block: true, variant: 'secondary' })} href="/exam/practise/dictation">{h('dictation')}</Link> : null}
         </section>
       ))}
 

@@ -17,6 +17,7 @@ import { continueOf } from './continue-card'
 import { PractiseScreen } from './practise-screen'
 import { ProgressScreen } from './progress-screen'
 import { SettingsSheet } from './settings-sheet'
+import { minutesDone } from './status-column'
 import { TodayScreen } from './today-screen'
 import { weekMinutes } from './week'
 
@@ -34,13 +35,13 @@ export async function newToday(session: Session) {
     new PayloadExamProfiles(user).practised(),
     getDesignPreferences(),
   ])
-  return <TodayScreen continueTo={continueOf({ listening, mock: open, reading })} preferences={preferences} readiness={areas} today={today} week={weekMinutes(practised, today.day)} />
+  return <TodayScreen continueTo={continueOf({ listening, mock: open, reading })} preferences={preferences} readiness={areas} today={today} week={weekMinutes({ ...practised, [today.day]: minutesDone(today) }, today.day)} />
 }
 
+/** Not the plan of the day: Practise and Progress must neither build nor change it. */
 async function settingsFor(session: Session) {
-  const now = new Date()
-  const [today, preferences] = await Promise.all([todayServiceFor(session).today(now), getDesignPreferences()])
-  return <SettingsSheet preferences={preferences} profile={today.profile} weeklyEmail={today.weeklyEmail} />
+  const [{ profile, weeklyEmail }, preferences] = await Promise.all([todayServiceFor(session).settings(), getDesignPreferences()])
+  return <SettingsSheet preferences={preferences} profile={profile} weeklyEmail={weeklyEmail} />
 }
 
 export async function newPractise(session: Session) {

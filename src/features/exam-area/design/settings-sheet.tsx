@@ -2,15 +2,17 @@
 
 import { Minus, Plus, SlidersHorizontal } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useActionState, useId, useState, useTransition } from 'react'
+import { useActionState, useEffect, useId, useRef, useState, useTransition } from 'react'
 
 import { Button, Checkbox, IconButton, Sheet, Switch } from '@/components/ds'
 import { Link } from '@/features/i18n/navigation'
 import { ThemePicker } from '@/features/design/theme-picker'
 import type { DesignPreferences } from '@/features/design/preferences'
+import { useFirstMistake } from '../form-field'
 import { DEFAULT_MINUTES_PER_DAY, MAX_MINUTES_PER_DAY, MIN_MINUTES_PER_DAY } from '../minutes'
 import type { ExamProfileInput } from '../profile-input'
 import { saveExamProfile, setWeeklyEmail, type ExamProfileFormState } from '../today-actions'
+import { useSettings } from './settings-context'
 
 const STEP = 5
 
@@ -24,14 +26,19 @@ export function SettingsSheet({ preferences, profile, weeklyEmail }: {
   weeklyEmail: null | { confirmed: boolean; on: boolean }
 }) {
   const t = useTranslations('ExamHome.settings')
-  const [open, setOpen] = useState(false)
+  const [state, set] = useSettings()
+  const body = useRef<HTMLDivElement>(null)
+  // Here and not in the form: this runs after the sheet has opened, which moves the keyboard itself.
+  useEffect(() => {
+    if (state === 'date') body.current?.querySelector<HTMLElement>('input[name=examDate]')?.focus()
+  }, [state])
   return (
     <>
-      <IconButton label={t('title')} onClick={() => setOpen(true)}>
+      <IconButton label={t('title')} onClick={() => set('open')}>
         <SlidersHorizontal aria-hidden="true" className="ds-icon" />
       </IconButton>
-      <Sheet closeLabel={t('close')} doneLabel={t('done')} onClose={() => setOpen(false)} open={open} title={t('title')}>
-        <div className="ed-settings">
+      <Sheet closeLabel={t('close')} doneLabel={t('done')} onClose={() => set('closed')} open={state !== 'closed'} title={t('title')}>
+        <div className="ed-settings" ref={body}>
           <ThemePicker initial={preferences} />
           <ExamSection profile={profile} />
           {weeklyEmail ? <Notifications {...weeklyEmail} /> : null}
@@ -50,18 +57,17 @@ function ExamSection({ profile }: { profile: ExamProfileInput }) {
   const today = useTranslations('ExamArea.today')
   const [state, save, saving] = useActionState<ExamProfileFormState, FormData>(saveExamProfile, { status: 'idle' })
   const refused = state.status === 'invalid' ? state : null
+  const form = useFirstMistake(refused)
   // Left empty until it is changed: saving must not turn "usual" into a number the learner never chose.
   const [minutes, setMinutes] = useState<null | number>(profile.minutesPerDay)
-  const [touched, setTouched] = useState(false)
   const shown = minutes ?? DEFAULT_MINUTES_PER_DAY
   const move = (by: number) => {
-    setTouched(true)
     setMinutes(Math.min(MAX_MINUTES_PER_DAY, Math.max(MIN_MINUTES_PER_DAY, shown + by)))
   }
   const dateId = useId()
   const errorId = useId()
   return (
-    <form action={save} className="ed-stack" noValidate>
+    <form action={save} className="ed-stack" noValidate ref={form}>
       <h3 className="ds-t-section">{t('examTitle')}</h3>
       <div className="ds-field">
         <label htmlFor={dateId}>{today('examDate')}</label>
@@ -76,7 +82,9 @@ function ExamSection({ profile }: { profile: ExamProfileInput }) {
           <output aria-live="polite" className="ed-stepper-value">{t('minutesValue', { minutes: shown })}</output>
           <IconButton disabled={shown >= MAX_MINUTES_PER_DAY} label={t('minutesMore')} onClick={() => move(STEP)}><Plus aria-hidden="true" className="ds-icon" /></IconButton>
         </div>
-        <input name="minutesPerDay" type="hidden" value={touched || minutes !== null ? String(shown) : ''} />
+        <p className="ds-field-hint">{t('usual', { minutes: DEFAULT_MINUTES_PER_DAY })}</p>
+        {minutes === null ? null : <Button onClick={() => setMinutes(null)} variant="quiet">{t('useUsual')}</Button>}
+        <input name="minutesPerDay" type="hidden" value={minutes === null ? '' : String(minutes)} />
         {refused?.errors.minutesPerDay ? <p className="ds-field-error">{today('errorMinutesPerDay', { max: MAX_MINUTES_PER_DAY, min: MIN_MINUTES_PER_DAY })}</p> : null}
       </div>
       <Checkbox defaultChecked={refused?.values.focus ?? profile.focus} label={today('focus')} name="focus" />

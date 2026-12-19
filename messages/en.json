@@ -3348,7 +3348,8 @@
       "weekTotal": "{minutes, number} min in 7 days",
       "dayMinutes": "{minutes, number} minutes",
       "readinessDetails": "Details",
-      "answered": "{answered, number} of {total, number} answered"
+      "answered": "{answered, number} of {total, number} answered",
+      "setDate": "Set the exam date"
     },
     "readiness": {
       "markA2": "A2 mark",
@@ -3371,8 +3372,7 @@
       "mocksTitle": "Mock exams and practice exams",
       "noMocks": "You have not done a mock exam or entered the points of a practice exam yet.",
       "addPaper": "Enter the points of a practice exam",
-      "firstTryTitle": "Right at first try",
-      "lettersTitle": "Your letters"
+      "firstTryTitle": "Right at first try"
     },
     "settings": {
       "title": "Settings",
@@ -3386,7 +3386,9 @@
       "notificationsTitle": "Notifications",
       "accountTitle": "Account",
       "accountLink": "Account and settings",
-      "optional": "You can leave the date empty."
+      "optional": "You can leave the date empty.",
+      "usual": "The usual is {minutes, number} minutes a day.",
+      "useUsual": "Use the usual"
     }
   }
 }

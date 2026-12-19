@@ -28,16 +28,31 @@ export function ReadinessSection({ areas, mistakes }: { areas: readonly AreaRead
   )
 }
 
+/** How far to B1 (or to passing), or that it is reached. */
+export function ReadinessGap({ area, gap }: { area: ReadinessArea; gap: number }) {
+  const t = useTranslations('ExamArea.readiness')
+  if (gap === 0) return t(area === 'lid' ? 'reachedLid' : 'reached')
+  return t(area === 'lid' ? 'gapLid' : inPercent(area) ? 'gapPercent' : 'gap', { points: gap })
+}
+
+/** What an area needs before it can tell. */
+export function ReadinessRule({ area }: { area: ReadinessArea }) {
+  const t = useTranslations('ExamArea.readiness')
+  const rule: { items: number } | { results: number } = ENOUGH[area]
+  return t.rich(`rule.${area}`, { count: 'items' in rule ? rule.items : rule.results, de: (chunks) => <span lang="de">{chunks}</span> })
+}
+
+/** The lines of the official points in words. */
+export function ReadinessLines({ area, lines }: Pick<AreaReadiness, 'area' | 'lines'>) {
+  const t = useTranslations('ExamArea.readiness')
+  if (area === 'lid') return t('linesLid', { max: lines.max, pass: lines.B1 })
+  return t(inPercent(area) ? 'linesPercent' : 'lines', { a2: lines.A2 ?? 0, b1: lines.B1 })
+}
+
 function AreaCard({ readiness: { area, change, lines, now, results } }: { readiness: AreaReadiness }) {
   const t = useTranslations('ExamArea.readiness')
   const format = useFormatter()
-  const rule: { items: number } | { results: number } = ENOUGH[area]
   const shown = (points: number) => (inPercent(area) ? t('percent', { points }) : t('points', { max: lines.max, points }))
-  const gap = () => {
-    if (!now) return null
-    if (now.gap === 0) return t(area === 'lid' ? 'reachedLid' : 'reached')
-    return area === 'lid' ? t('gapLid', { points: now.gap }) : inPercent(area) ? t('gapPercent', { points: now.gap }) : t('gap', { points: now.gap })
-  }
   return (
     // Its own name, so that it is not taken for the field of the same area in the form of a practice exam.
     <Card aria-label={t('areaLabel', { area: t(`areas.${area}`) })} className="space-y-3 p-4" role="region">
@@ -48,20 +63,18 @@ function AreaCard({ readiness: { area, change, lines, now, results } }: { readin
         <div className="space-y-1">
           <p className="font-semibold text-foreground">{t('level', { level: t(`levels.${now.level}`) })}</p>
           <p className="tabular-nums">{shown(now.points)}</p>
-          <p>{gap()}</p>
+          <p><ReadinessGap area={area} gap={now.gap} /></p>
           {change === null ? null : <p className="text-sm text-muted">{t('change', { change })}</p>}
         </div>
       ) : (
         <div className="space-y-1">
           <p className="font-semibold text-foreground">{t('notEnough')}</p>
-          <p className="text-sm text-muted">{t.rich(`rule.${area}`, { count: 'items' in rule ? rule.items : rule.results, de: (chunks) => <span lang="de">{chunks}</span> })}</p>
+          <p className="text-sm text-muted"><ReadinessRule area={area} /></p>
         </div>
       )}
       {results.length > 0 ? <OverTime area={area} lines={lines} results={results} /> : null}
       <p className="text-sm text-muted">
-        {area === 'lid'
-          ? t('linesLid', { max: lines.max, pass: lines.B1 })
-          : t(inPercent(area) ? 'linesPercent' : 'lines', { a2: lines.A2 ?? 0, b1: lines.B1 })}
+        <ReadinessLines area={area} lines={lines} />
       </p>
       {results.length > 0 ? (
         <details>

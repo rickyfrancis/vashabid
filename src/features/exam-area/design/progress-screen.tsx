@@ -1,11 +1,9 @@
+import { ChevronRight } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 
-import { Badge, Card } from '@/components/ds'
+import { Card } from '@/components/ds'
 import { AppFrame } from '@/components/frame/app-frame'
-import { examParts, examTopics, type ExamPart } from '@/features/exam/parts'
-import { levelAreaPoints } from '@/features/exam/scoring'
-import { Link } from '@/features/i18n/navigation'
 import type { StoredPaper } from '../attempts-repository'
 import type { Day } from '../days'
 import type { ItemTaskOverview } from '../item-tasks/service'
@@ -14,13 +12,15 @@ import type { MockListed } from '../mock/types'
 import { germanReadinessAreas } from '../readiness/german-areas'
 import type { FrequentMistakes } from '../readiness/mistakes'
 import type { AreaReadiness } from '../readiness/readiness'
-import { MistakesSection } from '../readiness/readiness-section'
-import { SpeakingProgress } from '../results/results-page-content'
+import { MistakesSection, ReadinessGap, ReadinessLines, ReadinessRule } from '../readiness/readiness-section'
+import { FirstTry, SpeakingProgress, WritingResults } from '../results/results-page-content'
 import type { SpeakingResults } from '../speaking/practice/progress'
 import { readingParts } from '../reading/types'
+import { MockCard } from '../results/mock-card'
 import { PaperCard } from '../results/paper-card'
 import { PaperForm } from '../results/paper-form'
 import { emptyFormValues } from '../results/paper-form-values'
+import { PointsOverTime } from '../results/points-over-time'
 import type { ListedWritingTask } from '../writing/types'
 import { areaClass, AreaTile } from './areas'
 import type { WeekDay } from './week'
@@ -45,7 +45,7 @@ export function ProgressScreen({ areas, letters = [], listening, mistakes, mocks
 }) {
   const t = useTranslations('ExamHome.progress')
   const r = useTranslations('ExamArea.results')
-  const graded = letters.filter((letter) => letter.points !== null)
+  const a = useTranslations('ExamArea.readiness')
   const listed = [...papers.map((paper) => ({ day: paper.day, kind: 'paper' as const, paper })), ...mocks.map((mock) => ({ day: mock.day, kind: 'mock' as const, mock }))]
     .map((each, order) => ({ ...each, order }))
     .sort((a, b) => b.day.localeCompare(a.day) || a.order - b.order)
@@ -53,6 +53,7 @@ export function ProgressScreen({ areas, letters = [], listening, mistakes, mocks
     <AppFrame actions={settings} title={t('title')}>
       <section aria-labelledby="ed-trends-title" className="ed-stack">
         <h2 className="ds-t-section" id="ed-trends-title">{t('readinessTitle')}</h2>
+        <p className="ds-t-meta">{a('intro')}</p>
         {areas.map((area) => <Trend key={area.area} readiness={area} />)}
       </section>
 
@@ -62,8 +63,9 @@ export function ProgressScreen({ areas, letters = [], listening, mistakes, mocks
 
       <section aria-labelledby="ed-mocks-title" className="ed-stack">
         <h2 className="ds-t-section" id="ed-mocks-title">{t('mocksTitle')}</h2>
+        <p className="ds-t-meta">{r('intro')}</p>
         {listed.length === 0 ? <p>{t('noMocks')}</p> : null}
-        {listed.map((each) => (each.kind === 'mock' ? <MockRow key={`mock-${each.mock.id}`} mock={each.mock} /> : <PaperCard key={each.paper.id} paper={each.paper} today={today} />))}
+        {listed.map((each) => (each.kind === 'mock' ? <MockCard key={`mock-${each.mock.id}`} mock={each.mock} /> : <PaperCard key={each.paper.id} paper={each.paper} today={today} />))}
         <Card>
           <details open={papers.length === 0 && mocks.length === 0}>
             <summary className="ds-t-title2">{t('addPaper')}</summary>
@@ -73,26 +75,10 @@ export function ProgressScreen({ areas, letters = [], listening, mistakes, mocks
         <p className="ds-t-meta">{r('unofficial')}</p>
       </section>
 
-      <FirstTry parts={readingParts} results={reading} title={r('firstTryTitle')} />
-      <FirstTry parts={listeningParts} results={listening} title={r('listeningFirstTryTitle')} />
-
-      {graded.length > 0 ? (
-        <section aria-labelledby="ed-letters-title" className="ed-stack">
-          <h2 className="ds-t-section" id="ed-letters-title">{t('lettersTitle')}</h2>
-          <Card>
-            <table className="ed-table">
-              <tbody>
-                {graded.map(({ id, points, pointsBy, topic }) => (
-                  <tr key={id}>
-                    <th lang="de" scope="row">{examTopics[topic]}</th>
-                    <td>{r('points', { max: levelAreaPoints.schreiben.max, points: points! })}<br /><span className="ds-t-meta">{r(pointsBy === 'person' ? 'writingByPerson' : 'writingByAi')}</span></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Card>
-        </section>
-      ) : null}
+      <PointsOverTime mocks={mocks} papers={papers} />
+      <FirstTry parts={readingParts} results={reading} title="firstTryTitle" />
+      <FirstTry parts={listeningParts} results={listening} title="listeningFirstTryTitle" />
+      <WritingResults letters={letters} />
       <SpeakingProgress speaking={speaking} />
     </AppFrame>
   )
@@ -123,6 +109,8 @@ function Trend({ readiness: { area, change, lines, now, results } }: { readiness
           </p>
         </div>
       </div>
+      <p>{now ? <ReadinessGap area={area} gap={now.gap} /> : <ReadinessRule area={area} />}</p>
+      <p className="ds-t-meta"><ReadinessLines area={area} lines={lines} /></p>
       {results.length > 0 ? (
         <>
           <svg aria-label={h('trendLabel', { area: name })} className="ed-trend" role="img" viewBox={`0 0 ${WIDTH} ${HEIGHT}`}>
@@ -139,7 +127,7 @@ function Trend({ readiness: { area, change, lines, now, results } }: { readiness
             ))}
           </svg>
           <details>
-            <summary className="ed-quiet-link">{t('table')}</summary>
+            <summary className="ed-quiet-link"><ChevronRight aria-hidden="true" className="ds-icon ed-disclosure" />{t('table')}</summary>
             <table className="ed-table">
               <thead>
                 <tr><th scope="col">{t('day')}</th><th scope="col">{t('kind')}</th><th scope="col">{t('result')}</th></tr>
@@ -158,49 +146,5 @@ function Trend({ readiness: { area, change, lines, now, results } }: { readiness
         </>
       ) : null}
     </Card>
-  )
-}
-
-function MockRow({ mock }: { mock: MockListed }) {
-  const t = useTranslations('ExamArea.results')
-  const format = useFormatter()
-  return (
-    <Card aria-label={mock.form.title} className="ed-stack" role="article">
-      <div className="ed-section-head">
-        <h3 className="ds-t-title2" lang="de">{mock.form.title}</h3>
-        <Badge>{t('mock')}</Badge>
-      </div>
-      <p className="ds-t-meta">{format.dateTime(new Date(`${mock.day}T00:00:00.000Z`), { dateStyle: 'long', timeZone: 'UTC' })}{mock.attemptNumber > 1 ? ` · ${t('repetition')}` : ''}</p>
-      <p>
-        {mock.isWhole && mock.result
-          ? mock.result.overall ? t('overall', { level: t(`levels.${mock.result.overall}`) }) : t('noOverall')
-          : t('hoerenLesenOnly', { max: mock.points.hoerenLesenMax, points: mock.points['hoeren-lesen'] ?? 0 })}
-      </p>
-      <Link className="ed-quiet-link" href={`/exam/mock/${mock.id}`}>{t('mockResult', { name: mock.form.title })}</Link>
-    </Card>
-  )
-}
-
-function FirstTry({ parts, results, title }: { parts: readonly ExamPart[]; results: ItemTaskOverview['firstTry']; title: string }) {
-  const t = useTranslations('ExamArea.results')
-  return (
-    <section aria-label={title} className="ed-stack" role="region">
-      <h2 className="ds-t-section">{title}</h2>
-      <Card>
-        <table className="ed-table">
-          <tbody>
-            {parts.map((part) => {
-              const result = results[part]
-              return (
-                <tr key={part}>
-                  <th lang="de" scope="row">{examParts[part].label}</th>
-                  <td>{result?.isEnough ? t('firstTry', { right: result.right, total: result.total }) : t('notEnough')}</td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      </Card>
-    </section>
   )
 }

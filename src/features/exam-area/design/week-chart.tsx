@@ -1,4 +1,5 @@
 import { useFormatter, useTranslations } from 'next-intl'
+import { useId } from 'react'
 
 import type { WeekDay } from './week'
 
@@ -6,15 +7,16 @@ import type { WeekDay } from './week'
 export function WeekChart({ week }: { week: readonly WeekDay[] }) {
   const t = useTranslations('ExamHome.today')
   const format = useFormatter()
+  const titleId = useId()
   const most = Math.max(1, ...week.map(({ minutes }) => minutes))
   const total = week.reduce((sum, { minutes }) => sum + minutes, 0)
   return (
     <div className="ed-stack">
       <div className="ed-section-head">
-        <h3 className="ds-t-title2" id="ed-week-title">{t('weekTitle')}</h3>
+        <h3 className="ds-t-title2" id={titleId}>{t('weekTitle')}</h3>
         <p className="ds-t-meta">{t('weekTotal', { minutes: total })}</p>
       </div>
-      <ol aria-labelledby="ed-week-title" className="ed-week">
+      <ol aria-labelledby={titleId} className="ed-week">
         {week.map(({ day, minutes }) => {
           const date = new Date(`${day}T00:00:00.000Z`)
           return (

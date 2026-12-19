@@ -106,3 +106,8 @@
 @media (prefers-reduced-motion: reduce) { .ed-chip { transition: none; } }
 .ed-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 @media (max-width: 420px) { .ed-two { grid-template-columns: minmax(0, 1fr); } }
+/* The `font:` shorthands above set a line height, which would take Bangla's away. */
+.ed-strip-days:lang(bn), .ed-continue-title:lang(bn), .ed-stepper-value:lang(bn) { line-height: 1.65; }
+/* A folded list that looks like a link still shows that it opens, and whether it is open. */
+.ed-disclosure { flex: none; }
+details[open] > summary .ed-disclosure { transform: rotate(90deg); }

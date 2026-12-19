@@ -1,8 +1,9 @@
 import { NextIntlClientProvider } from 'next-intl'
 import { describe, expect, test, vi } from 'vitest'
-import { render, screen } from '@/test/render'
+import { render, screen, within } from '@/test/render'
 import enMessages from '../../../../messages/en.json'
 import { readiness, type Evidence } from '../readiness/readiness'
+import { paperResult } from '../results/paper'
 import { ProgressScreen } from './progress-screen'
 
 vi.mock('../results/actions', () => ({ deletePaper: vi.fn(), savePaper: vi.fn() }))
@@ -69,5 +70,40 @@ describe('ProgressScreen', () => {
     expect(screen.getByRole('region', { name: 'Mistakes that come back' })).toHaveTextContent('Flüssigkeit')
     expect(screen.getByRole('heading', { name: 'Your speaking practice' })).toBeTruthy()
     expect(screen.getByRole('region', { name: 'Sprechen Teil 1' })).toHaveTextContent('not enough yet')
+  })
+
+  test('keeps the gap to B1, or that it is reached (G4)', () => {
+    show()
+    expect(screen.getByRole('region', { name: 'Readiness: Reading' })).toHaveTextContent('2 percentage points to B1')
+  })
+
+  test('says what an area needs before it can tell, and the lines of A2 and B1 in words (G4)', () => {
+    show()
+    expect(screen.getByRole('region', { name: 'Readiness: Speaking' })).toHaveTextContent('Readiness needs at least 3 results')
+    expect(screen.getByRole('region', { name: 'Readiness: Reading' })).toHaveTextContent('A2 from 44.4 %, B1 from 73.3 %.')
+    expect(screen.getByRole('region', { name: 'Readiness: Speaking' })).toHaveTextContent(/A2 from 35, B1 from 75\./)
+  })
+
+  test('keeps the level of each area of a whole mock (G4)', () => {
+    const points = { 'hoeren-lesen': 30, schreiben: 12, sprechen: 70 }
+    show({ mocks: [{ id: 5, day: '2026-05-30', attemptNumber: 1, isWhole: true, form: { title: 'Modelltest 1' }, points: { ...points, hoerenLesenMax: 45 }, result: paperResult(points) }] })
+    const mock = screen.getByRole('article', { name: 'Modelltest 1' })
+    expect(within(mock).getByRole('row', { name: /Writing.*12 of 20/ })).toBeTruthy()
+  })
+
+  test('keeps the points over time with their table (G4)', () => {
+    const paper = (id: number, day: string, schreiben: number) => ({ id, day, name: null, points: { 'hoeren-lesen': null, schreiben, sprechen: null } })
+    show({ papers: [paper(2, '2026-05-30', 14), paper(1, '2026-05-20', 12)] })
+    const over = screen.getByRole('region', { name: 'Points over time' })
+    expect(over).toHaveTextContent('Each dot is a practice exam')
+    expect(within(over).getByRole('table', { hidden: true })).toHaveTextContent('14 of 20')
+  })
+
+  test('says that no letter has points, and keeps the intros of the Results page (G4)', () => {
+    show()
+    expect(screen.getByText('No letter has points yet.')).toBeTruthy()
+    const results = enMessages.ExamArea.results
+    for (const text of [results.intro, results.writingIntro, enMessages.ExamArea.readiness.intro]) expect(screen.getByText(text)).toBeTruthy()
+    expect(screen.getAllByText(results.firstTryIntro)).toHaveLength(2)
   })
 })
