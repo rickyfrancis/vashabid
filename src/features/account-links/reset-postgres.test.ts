@@ -195,6 +195,21 @@ describe.skipIf(!process.env.DATABASE_URL)('a new password by email (real Postgr
     expect(await logsIn(email, NEW_PASSWORD)).toBe(true)
   })
 
+  test('signing in at once, as the page does, brings back no session that the reset ended, and has a session of its own (#170)', async () => {
+    const { email } = await confirmed('Signed In After')
+    const old = (await payload.login({ collection: 'users', data: { email, password: PASSWORD } })).token
+    const signedIn = async (token?: null | string) => (await payload.auth({ headers: new Headers({ Authorization: `JWT ${token}` }) })).user !== null
+    expect(await signedIn(old)).toBe(true)
+
+    await app.service.resetPassword(await tokenFor(email), NEW_PASSWORD)
+    // As the page does: through the site's own sign-in, with the headers of the request.
+    const { AuthService } = await import('@/features/auth/service')
+    const fresh = (await new AuthService().login({ email, password: NEW_PASSWORD }, new Headers({ 'x-forwarded-for': '203.0.113.9' }))).token
+
+    expect(await signedIn(old)).toBe(false)
+    expect(await signedIn(fresh)).toBe(true)
+  })
+
   test('tells the account afterwards, in its language', async () => {
     const { email } = await confirmed('Informed Learner', { uiLocale: 'en' })
     const result = await app.service.resetPassword(await tokenFor(email), NEW_PASSWORD)

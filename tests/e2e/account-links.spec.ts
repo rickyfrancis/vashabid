@@ -126,6 +126,8 @@ test('setting a new password signs out every other browser, and signs in the one
   await page.locator('input[name="password"]').fill(NEW_PASSWORD)
   await page.getByTestId('new-password-submit').click()
 
+  // Left the page of the link: the browser was signed in before, so only this shows that the new password is set.
+  await expect(page).not.toHaveURL(/reset-password/)
   await expect(page.getByTestId('account-signed-in')).toBeVisible()
   await other.goto(at('/en'))
   await expect(other.getByTestId('account-signed-out')).toBeVisible()
@@ -182,6 +184,7 @@ test('a link used in another tab meanwhile says so after the button', async ({ b
     await tab.getByTestId('new-password-submit').click()
   }
 
+  await expect(page).not.toHaveURL(/reset-password/)
   await expect(page.getByTestId('account-signed-in')).toBeVisible()
   await expect(other.getByTestId('dead-link')).toBeVisible()
 })

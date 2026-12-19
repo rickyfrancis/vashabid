@@ -46,23 +46,14 @@ async function signIn(page: Page, email: string) {
   await page.getByTestId('login-submit').click()
 }
 
-/** Somebody who is done with the first questions, so that their pages open. */
-async function onboarded(page: Page) {
-  await page.waitForURL(/\/en\/(onboarding|exam)$/)
-  if (page.url().endsWith('/onboarding')) {
-    await page.getByTestId('onboarding-submit').click()
-    await expect(page).toHaveURL(/\/en(\/exam)?$/)
-  }
-}
-
 async function fitsTheScreen(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
 }
 
 test('the exam is home: after signing in and from the logo; an account without the exam sees no change', async ({ browser, page }) => {
   await signIn(page, await account(browser, 'flows-home', ['exam']))
-  await onboarded(page)
-  await page.goto('/en/exam')
+  // Signing in leads there already (#136); the exam stays home from the logo too.
+  await expect(page).toHaveURL(/\/en\/exam$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
 
   await page.goto('/en/words')
@@ -71,7 +62,7 @@ test('the exam is home: after signing in and from the logo; an account without t
 
   const other = await browser.newPage()
   await signIn(other, await account(browser, 'flows-plain', []))
-  await onboarded(other)
+  await expect(other).toHaveURL(/\/en$/)
   await other.goto('/en/words')
   await expect(other.getByTestId('site-header').getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/en')
   await other.getByTestId('site-header').getByRole('link', { name: 'Home' }).click()
@@ -81,7 +72,7 @@ test('the exam is home: after signing in and from the logo; an account without t
 
 test('word review and shadowing opened from the plan stand in the exam frame, with the way back; nobody else gets it', async ({ browser, page }) => {
   await signIn(page, await account(browser, 'flows-frame', ['exam']))
-  await onboarded(page)
+  await expect(page).toHaveURL(/\/en\/exam$/)
 
   for (const where of ['/en/review?from=exam', '/en/shadowing?from=exam']) {
     await page.goto(where)
@@ -101,7 +92,7 @@ test('word review and shadowing opened from the plan stand in the exam frame, wi
 
   const plain = await browser.newPage()
   await signIn(plain, await account(browser, 'flows-frame-plain', []))
-  await onboarded(plain)
+  await expect(plain).toHaveURL(/\/en$/)
   await plain.goto('/en/review?from=exam')
   await expect(plain.getByTestId('site-header')).toBeVisible()
   await expect(plain.getByTestId('back-to-exam')).toHaveCount(0)
@@ -111,8 +102,7 @@ test('word review and shadowing opened from the plan stand in the exam frame, wi
 test('the plan ticks an entry when its task is finished, not when it is opened, and keeps a tick taken back by hand', async ({ browser, page }) => {
   test.slow()
   await signIn(page, await account(browser, 'flows-tick', ['exam']))
-  await onboarded(page)
-  await page.goto('/en/exam')
+  await expect(page).toHaveURL(/\/en\/exam$/)
   const plan = page.getByRole('list', { name: 'Your plan for today' })
   const entry = plan.getByRole('listitem').filter({ has: page.getByRole('link', { name: /^Speaking for two/ }) })
   await expect(entry).toBeVisible()
@@ -142,7 +132,9 @@ test('the plan ticks an entry when its task is finished, not when it is opened, 
   await expect(box).toBeChecked()
 
   // Taken back by hand, and finished again: it stays as the learner left it.
+  const saved = page.waitForResponse((response) => response.request().method() === 'POST')
   await box.uncheck()
+  await saved
   await expect(box).not.toBeChecked()
   await page.reload()
   await expect(box).not.toBeChecked()
@@ -182,7 +174,7 @@ test.describe('without a speech service', () => {
     const context = await browser.newContext({ baseURL })
     const page = await context.newPage()
     await signIn(page, email)
-    await onboarded(page)
+    await expect(page).toHaveURL(/\/en\/exam$/)
 
     const sent: string[] = []
     page.on('request', (request) => {
@@ -192,7 +184,7 @@ test.describe('without a speech service', () => {
     await expect(page.getByText(/Writing down what you say is not available/)).toBeVisible()
     await fitsTheScreen(page)
 
-    const first = page.getByRole('listitem').first()
+    const first = page.locator('main ol > li').first()
     await expect(first.getByText('A model answer')).toHaveCount(0)
     await first.getByRole('button', { name: 'Start recording' }).click()
     await expect(first.getByRole('status')).toHaveText('Recording')
