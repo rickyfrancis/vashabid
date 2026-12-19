@@ -86,6 +86,8 @@ test.describe('the headers', () => {
         // And Sprechen of a mock exam done alone (#151).
         const media = {
           'exam/mock/1/speaking/1/record': "https://upload.wikimedia.org https://tatoeba.org 'self' blob:",
+          // Sprechen practice recorded alone (#149), now visited at an address of its own (#166).
+          'exam/practise/speaking/1/record': "https://upload.wikimedia.org https://tatoeba.org 'self' blob:",
           'exam/voice-samples': "https://upload.wikimedia.org https://tatoeba.org 'self' blob:",
           shadowing: 'https://upload.wikimedia.org https://tatoeba.org blob:',
         }[page]

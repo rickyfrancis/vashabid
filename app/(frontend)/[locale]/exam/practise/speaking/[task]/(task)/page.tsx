@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server'
 
 import { PageContainer } from '@/components/layout/page-container'
 import { requireFeature } from '@/features/account-features/require-feature.server'
+import { speakingTask } from '@/features/exam-area/page-lookups.server'
 import { speakingServiceFor } from '@/features/exam-area/speaking/service'
 import { SpeakingScreen } from '@/features/exam-area/speaking/speaking-screen'
 import type { Locale } from '@/features/i18n/types'
@@ -19,10 +20,9 @@ export async function generateMetadata({ params }: SpeakingPageProps): Promise<M
 
 /** A speaking task for two people (#136). */
 export default async function SpeakingPage({ params }: SpeakingPageProps) {
-  const { user } = await requireFeature('exam')
+  const session = await requireFeature('exam')
   const { task: id } = await params
-  const service = speakingServiceFor(user)
-  const [task, tasks] = await Promise.all([/^\d+$/.test(id) ? service.open(Number(id)) : null, service.tasks()])
+  const [task, tasks] = await Promise.all([speakingTask(session, id), speakingServiceFor(session.user).tasks()])
   if (!task) notFound()
 
   const next = tasks.find((other) => other.part === task.part && other.id !== task.id)

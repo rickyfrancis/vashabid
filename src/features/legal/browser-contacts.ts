@@ -6,7 +6,7 @@ import { LEARNING_OPTIONS_COOKIE } from '@/features/learning-options/options'
  * compare the list with the site's code, the installed Payload and what a browser has after a visit.
  */
 export const siteCookies = [
-  { days: 7, key: 'session', name: 'payload-token' },
+  { days: 30, key: 'session', name: 'payload-token' },
   { days: 365, key: 'language', name: 'NEXT_LOCALE' },
   { days: 365, key: 'support', name: SUPPORT_MODE_COOKIE },
   { days: 365, key: 'options', name: LEARNING_OPTIONS_COOKIE },

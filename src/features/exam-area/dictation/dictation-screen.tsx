@@ -124,6 +124,7 @@ function Result({ checked }: { checked: CheckedSentence }) {
 
 const markStyles: Record<CheckedWord['mark'], string> = {
   added: 'border-error text-error line-through dark:border-accent-300 dark:text-accent-300',
+  capital: 'border-error bg-error/10 text-foreground dark:border-accent-300',
   hint: 'border-accent-500 bg-accent-50 text-foreground dark:bg-accent-950',
   missing: 'border-dashed border-error text-error dark:border-accent-300 dark:text-accent-300',
   right: 'border-border text-foreground',
@@ -137,9 +138,11 @@ function Word({ word: { given, hints, mark, written } }: { word: CheckedWord }) 
   const note =
     mark === 'wrong'
       ? t('marks.wrong', { word: written ?? '' })
-      : mark === 'hint'
-        ? [t('marks.right'), ...hints.map((hint) => t(`hints.${hint}`))].join(', ')
-        : t(`marks.${mark}`)
+      : mark === 'capital'
+        ? [t('marks.capital', { word: written ?? '' }), ...hints.map((hint) => t(`hints.${hint}`))].join(', ')
+        : mark === 'hint'
+          ? [t('marks.right'), ...hints.map((hint) => t(`hints.${hint}`))].join(', ')
+          : t(`marks.${mark}`)
   return (
     <li className={cn('rounded-lg border px-2 py-1', markStyles[mark])}>
       <span lang="de">{shown}</span>

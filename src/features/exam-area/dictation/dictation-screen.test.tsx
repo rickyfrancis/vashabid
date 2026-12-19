@@ -89,6 +89,18 @@ describe('dictation (#146)', () => {
     expect(within(first()).getByRole('textbox')).toHaveValue('sie können es am Donnerstag ab 11 Uhr holen')
   })
 
+  test('a noun without its capital letter is marked as a mistake and says how it is written (#166)', async () => {
+    show()
+    await settle()
+    fireEvent.change(within(first()).getByRole('textbox'), { target: { value: 'Sie können es am donnerstag ab 10 Uhr holen' } })
+    fireEvent.click(within(first()).getByRole('button', { name: 'Check' }))
+    await settle()
+
+    expect(within(first()).getByText('Not quite')).toBeInTheDocument()
+    const words = within(within(first()).getByRole('list', { name: 'Word by word' })).getAllByRole('listitem')
+    expect(words.map((word) => word.textContent)).toContain('donnerstag: capital letter: Donnerstag')
+  })
+
   test('a right sentence is called so; digits and words count alike', async () => {
     show()
     await settle()

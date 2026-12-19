@@ -10,7 +10,7 @@ export type ExamProfileFormState =
   | { errors: ExamProfileErrors; status: 'invalid'; values: { examDate: string; focus: boolean; minutesPerDay: string } }
   | { status: 'idle' | 'saved' }
 
-const showAgain = () => revalidatePath('/[locale]/exam', 'page')
+const showAgain = () => revalidatePath('/(frontend)/[locale]/exam/(overview)', 'page')
 
 export async function saveExamProfile(_previous: ExamProfileFormState, form: FormData): Promise<ExamProfileFormState> {
   const session = await requireFeature('exam')

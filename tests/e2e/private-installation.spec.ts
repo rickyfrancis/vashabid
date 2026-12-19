@@ -8,7 +8,7 @@ import { emailEnv } from '../../src/features/account-links/test-support/env'
 import { catchMail, type CaughtEmail } from '../../src/test/mail-catcher'
 import { silentDatabase } from '../../src/test/silent-database'
 import { hasBuild, send, startApp, type Answer } from './support/app-server'
-import { SITE_PAGES } from './support/site-pages'
+import { isExamPage, SITE_PAGES } from './support/site-pages'
 
 // A server of its own for members only, with accounts by invitation, that sends its emails to a catcher (#130).
 test.skip(!hasBuild && !process.env.CI, 'needs the production build: run `pnpm build` first')
@@ -251,8 +251,7 @@ test.describe('a visitor', () => {
     for (const [path, status, headers] of [
       ['/', 307], ['/words', 307], ['/favicon.ico', 200], ['/gender-images/neuter.svg', 200], [`/_next/static/chunks/${chunk}`, 200],
       ['/_next/static/no-such-chunk.js', 404], ['/admin', 200], ['/admin/login', 200], ['/robots.txt', 307], ['/sitemap.xml', 307],
-      ['/en', 200, admin], [WORD, 200, admin], // Next.js has begun the page before it knows that there is none.
-      ['/en/no-such-page', 200, admin], ['/en/settings/data', 200, admin], ['/api/words?limit=1', 200, admin],
+      ['/en', 200, admin], [WORD, 200, admin], ['/en/no-such-page', 404, admin], ['/en/settings/data', 200, admin], ['/api/words?limit=1', 200, admin],
     ] as [string, number, Record<string, string>?][]) {
       const answer = await send(app.port, path, { headers })
       expect({ path, robots: answer.headers['x-robots-tag'], status: answer.status }).toEqual({ path, robots: NO_INDEX, status })
@@ -419,7 +418,8 @@ test.describe('signing in', () => {
       await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
       await expect(page.locator('a[href$="/signup"]'), path).toHaveCount(0)
     }
-    expect(problems).toEqual([])
+    // A member without the exam feature has no exam pages (#166).
+    expect(problems).toEqual(SITE_PAGES.filter(isExamPage).map((path) => `404 ${at(`/en/${path}`)}`))
 
     await page.goto(at('/en/settings'))
     await page.getByLabel('Your password').fill(PASSWORD)
@@ -604,7 +604,8 @@ test.describe('closed sign-up alone, without email settings', () => {
     }
     for (const path of SITE_PAGES.filter((path) => !['confirm-address', 'forgot-password', 'invitation', 'reset-password', 'weekly-email'].includes(path))) {
       const answer = await send(open.port, `/en/${path}`.replace(/\/$/, ''))
-      expect({ path, status: answer.status < 400 }).toEqual({ path, status: true })
+      // A visitor has no exam pages (#166).
+      expect({ path, status: isExamPage(path) ? answer.status === 404 : answer.status < 400 }).toEqual({ path, status: true })
       expect(answer.body.match(/href="[^"]*signup[^"]*"/g) ?? [], path).toEqual([])
       expect(answer.headers['x-robots-tag']).toBeUndefined()
     }

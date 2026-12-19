@@ -15,7 +15,7 @@ export type PaperFormState =
 
 /** Postgres' `integer`, which ids are. */
 const isId = (value: unknown): value is number => Number.isInteger(value) && Number(value) > 0 && Number(value) < 2 ** 31
-const showAgain = () => revalidatePath('/[locale]/exam/results', 'page')
+const showAgain = () => revalidatePath('/(frontend)/[locale]/exam/results', 'page')
 
 /** Keeps the points of a practice exam: a new one without an id, or a correction of one of the learner's. */
 export async function savePaper(id: null | number, _previous: PaperFormState, form: FormData): Promise<PaperFormState> {
