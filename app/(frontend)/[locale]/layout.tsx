@@ -30,7 +30,6 @@ import { getInitialSupportMode } from '@/features/i18n/support-mode.server'
 import { routing } from '@/features/i18n/routing'
 import { accountMarker } from '@/features/installable-app/account-marker'
 import { AppRuntime } from '@/features/installable-app/app-runtime'
-import { THEME_COLOR } from '@/features/installable-app/manifest'
 import type { Locale } from '@/features/i18n/types'
 import { parseEmailSettings } from '@/lib/email'
 import { isSignupOpen } from '@/lib/private-installation'
@@ -84,7 +83,7 @@ export function generateStaticParams() {
 }
 
 /** `cover`: the installed app (#169) uses the whole screen; the page keeps clear of notches with safe-area padding. */
-export const viewport: Viewport = { themeColor: THEME_COLOR, viewportFit: 'cover' }
+export const viewport: Viewport = { viewportFit: 'cover' }
 
 export async function generateMetadata({
   params,
