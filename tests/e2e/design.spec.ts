@@ -1,8 +1,11 @@
+import { createHash } from 'node:crypto'
+
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
 
 const themes = ['coded', 'quiet', 'quiet-blue', 'native'] as const
 const modes = ['light', 'dark'] as const
+const themeNames = { coded: /Coded/, quiet: /^Quiet(?! ·)/, 'quiet-blue': /Quiet · blue night/, native: /Native/ } as const
 const adminLogin = { email: 'admin@vashabid.local', password: 'change-me-in-development' }
 const password = 'a-long-enough-password'
 
@@ -16,7 +19,29 @@ async function setDesign(context: BrowserContext, theme: string, mode: string, b
 async function signInAdmin(page: Page) {
   const response = await page.request.post('/api/users/login', { data: adminLogin })
   expect(response.ok()).toBe(true)
+  return (await response.json()).user.id as number
 }
+
+type Look = { theme: string; colorMode: string; textSize: string }
+const defaultLook: Look = { theme: 'coded', colorMode: 'system', textSize: 'normal' }
+
+/**
+ * The shared admin account, signed in with the given look stored on the account. A signed-in account's look is the
+ * account's (a cookie never overrides it), so this is what really puts a theme on the page.
+ */
+async function signInAdminWith(page: Page, look: Partial<Look>) {
+  const id = await signInAdmin(page)
+  const stored = await page.request.patch(`/api/users/${id}`, { data: { ...defaultLook, ...look } })
+  expect(stored.ok(), await stored.text()).toBe(true)
+}
+
+test.afterAll(async ({ browser }) => {
+  // The admin account is shared by the other specs: put it back as it was.
+  const context = await browser.newContext()
+  const id = (await (await context.request.post('/api/users/login', { data: adminLogin })).json()).user.id
+  await context.request.patch(`/api/users/${id}`, { data: defaultLook })
+  await context.close()
+})
 
 async function newLearner(browser: Browser, extra: Record<string, unknown> = {}) {
   const admin = await browser.newContext()
@@ -78,6 +103,30 @@ test.describe('learners and visitors see no change', () => {
     })
   }
 
+  test('a visitor’s first load sets no look cookie and has no browser-bar colour of the new design', async ({ browser }) => {
+    const context = await browser.newContext()
+    const page = await context.newPage()
+    await page.goto('/en')
+    await page.waitForLoadState('networkidle')
+    expect((await context.cookies()).filter((c) => c.name.startsWith('vb-')).map((c) => c.name)).toEqual([])
+    await expect(page.locator('meta[name=theme-color]')).toHaveCount(0)
+    expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBeUndefined()
+    await context.close()
+  })
+
+  test('a dark mode in the cookie does not darken the scrollbars and controls of the old interface', async ({ browser, baseURL }) => {
+    const scheme = async (cookies: boolean) => {
+      const context = await browser.newContext({ colorScheme: 'light' })
+      if (cookies) await setDesign(context, 'native', 'dark', baseURL!)
+      const page = await context.newPage()
+      await page.goto('/en/login')
+      const value = await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)
+      await context.close()
+      return value
+    }
+    expect(await scheme(true)).toBe(await scheme(false))
+  })
+
   test('a learner who chose another theme sees the old interface as before', async ({ browser, baseURL }) => {
     const learner = await newLearner(browser, { theme: 'native', colorMode: 'dark' })
     const context = await browser.newContext({ colorScheme: 'light' })
@@ -85,7 +134,8 @@ test.describe('learners and visitors see no change', () => {
     await page.request.post('/api/users/login', { data: { email: learner.email, password } })
     await page.goto('/en')
     expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(244, 241, 232)')
-    expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('native')
+    expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBeUndefined()
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe('normal')
     expect(baseURL).toBeTruthy()
     await context.close()
   })
@@ -93,17 +143,39 @@ test.describe('learners and visitors see no change', () => {
 
 test.describe('theme and mode are kept on the account', () => {
   test('the account wins in another browser, and the cookie follows it', async ({ browser, baseURL }) => {
-    const learner = await newLearner(browser, { theme: 'native', colorMode: 'dark', textSize: 'large' })
     const context = await browser.newContext({ colorScheme: 'light' })
     await setDesign(context, 'quiet', 'light', baseURL!)
     const page = await context.newPage()
-    await page.request.post('/api/users/login', { data: { email: learner.email, password } })
+    await signInAdminWith(page, { theme: 'native', colorMode: 'dark', textSize: 'large' })
     await page.goto('/en')
     const html = page.locator('html')
     await expect(html).toHaveAttribute('data-theme', 'native')
     await expect(html).toHaveAttribute('data-mode', 'dark')
     await expect(html).toHaveAttribute('data-text-size', 'large')
     await expect.poll(async () => (await context.cookies()).find((c) => c.name === 'vb-theme')?.value).toBe('native')
+    await context.close()
+  })
+
+  test('a field the account has not set is the default, not the previous person’s cookie', async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ colorScheme: 'light' })
+    await setDesign(context, 'native', 'dark', baseURL!)
+    const page = await context.newPage()
+    await signInAdminWith(page, {})
+    await page.goto('/en')
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'coded')
+    await expect(page.locator('html')).toHaveAttribute('data-mode-pref', 'system')
+    await expect.poll(async () => (await context.cookies()).find((c) => c.name === 'vb-theme')?.value).toBe('coded')
+    await context.close()
+  })
+
+  test('signing out forgets the look of the browser', async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ colorScheme: 'light' })
+    await setDesign(context, 'native', 'dark', baseURL!)
+    const page = await context.newPage()
+    await signInAdminWith(page, { theme: 'native', colorMode: 'dark' })
+    await page.goto('/en/admin-design')
+    await page.getByTestId('logout').click()
+    await expect.poll(async () => (await context.cookies()).filter((c) => ['vb-theme', 'vb-mode', 'vb-text'].includes(c.name)).length).toBe(0)
     await context.close()
   })
 
@@ -163,10 +235,10 @@ test.describe('switching', () => {
     await page.locator('.ds-picker').getByRole('radio', { name: 'System' }).check()
   })
 
-  test('a page paints in the right theme from the first byte, with almost no layout shift', async ({ browser, baseURL }) => {
+  test('a page paints in the right theme from the first byte, with almost no layout shift', async ({ browser }) => {
     const context = await browser.newContext()
-    await setDesign(context, 'quiet', 'dark', baseURL!)
     const page = await context.newPage()
+    await signInAdminWith(page, { theme: 'quiet', colorMode: 'dark' })
     await page.addInitScript(() => {
       ;(window as unknown as { shift: number }).shift = 0
       new PerformanceObserver((list) => {
@@ -188,6 +260,7 @@ test.describe('System follows the device', () => {
     test(`with the device in ${scheme} mode the page ends up ${scheme}, before anything is clicked`, async ({ browser }) => {
       const context = await browser.newContext({ colorScheme: scheme })
       const page = await context.newPage()
+      await signInAdminWith(page, {})
       await page.goto('/en')
       await expect(page.locator('html')).toHaveAttribute('data-mode-pref', 'system')
       await expect(page.locator('html')).toHaveAttribute('data-mode', scheme)
@@ -197,10 +270,10 @@ test.describe('System follows the device', () => {
     })
   }
 
-  test('the browser bar takes the colour of the theme', async ({ browser, baseURL }) => {
+  test('the browser bar takes the colour of the theme', async ({ browser }) => {
     const context = await browser.newContext({ colorScheme: 'light' })
-    await setDesign(context, 'native', 'dark', baseURL!)
     const page = await context.newPage()
+    await signInAdminWith(page, { theme: 'native', colorMode: 'dark' })
     await page.goto('/en')
     await expect(page.locator('meta[name=theme-color]')).toHaveAttribute('content', '#000000')
     await context.close()
@@ -222,12 +295,13 @@ for (const width of [440, 1536]) {
 
     for (const theme of themes) {
       for (const mode of modes) {
-        test(`${theme} · ${mode}: no axe violation, no horizontal overflow, snapshot`, async ({ browser, baseURL }) => {
+        test(`${theme} · ${mode}: no axe violation, no horizontal overflow, snapshot`, async ({ browser }) => {
           const context = await browser.newContext({ colorScheme: mode, viewport: { width, height: width > 800 ? 864 : 956 } })
-          await setDesign(context, theme, mode, baseURL!)
           const page = await context.newPage()
-          await signInAdmin(page)
+          await signInAdminWith(page, { theme, colorMode: mode })
           await page.goto('/en/admin-design')
+          // The theme really on the page, not just asked for: the snapshot and axe below are of this one.
+          await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
           await expect(page.locator('html')).toHaveAttribute('data-mode', mode)
           await page.evaluate(() => document.fonts.ready)
 
@@ -248,11 +322,29 @@ for (const width of [440, 1536]) {
       }
     }
 
-    test('the overlays pass axe too, and give focus back', async ({ browser, baseURL }) => {
+    for (const mode of modes) {
+      test(`the four themes look different in ${mode} mode`, async ({ browser }) => {
+        const context = await browser.newContext({ colorScheme: mode, viewport: { width, height: width > 800 ? 864 : 956 } })
+        const page = await context.newPage()
+        await signInAdminWith(page, { theme: 'coded', colorMode: mode })
+        await page.goto('/en/admin-design')
+        const looks = new Map<string, string>()
+        for (const theme of themes) {
+          await page.locator('.ds-picker').getByRole('radio', { name: themeNames[theme] }).check()
+          await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+          await page.evaluate(() => document.fonts.ready)
+          const picture = await page.locator('.ds-root').screenshot({ animations: 'disabled' })
+          looks.set(theme, createHash('sha256').update(picture).digest('hex'))
+        }
+        expect(new Set(looks.values()).size).toBe(4)
+        await context.close()
+      })
+    }
+
+    test('the overlays pass axe too, and give focus back', async ({ browser }) => {
       const context = await browser.newContext({ colorScheme: 'light', viewport: { width, height: width > 800 ? 864 : 956 } })
-      await setDesign(context, 'native', 'light', baseURL!)
       const page = await context.newPage()
-      await signInAdmin(page)
+      await signInAdminWith(page, { theme: 'native', colorMode: 'light' })
       await page.goto('/en/admin-design')
       for (const [open, role] of [['Open a dialog', 'dialog'], ['Open an alert', 'alertdialog'], ['Open the sheet', 'dialog']] as const) {
         const opener = page.getByRole('button', { name: open })
