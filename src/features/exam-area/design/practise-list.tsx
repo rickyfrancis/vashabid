@@ -6,7 +6,8 @@ import { useId, useState } from 'react'
 
 
 import { buttonClass, Card } from '@/components/ds'
-import { examParts, type ExamPart } from '@/features/exam/parts'
+import { examParts, examTopics, type ExamPart, type ExamTopic } from '@/features/exam/parts'
+import { levelAreaPoints } from '@/features/exam/scoring'
 import { Link } from '@/features/i18n/navigation'
 import type { ItemTaskOverview } from '../item-tasks/service'
 import { listeningParts } from '../listening/types'
@@ -31,13 +32,19 @@ interface Row {
   label: string
   /** The part's name in the interface's language. */
   name: null | string
+  /** Every task of the part, to choose from. */
+  tasks: { detail: string; href: string; id: number; topic: ExamTopic }[]
   total: number
 }
 
 /** One part's progress: the tasks done on at least one day of all of them; the task to do next is the first never done. */
-function rowOf(area: DesignArea, label: string, name: null | string, tasks: readonly { id: number; timesDone: number }[], hrefOf: (id: number) => string): Row {
+function rowOf(area: DesignArea, label: string, name: null | string, tasks: readonly { id: number; timesDone: number; topic: ExamTopic }[], hrefOf: (id: number) => string, detailOf: (times: number) => string): Row {
   const next = tasks.find(({ timesDone }) => timesDone === 0) ?? tasks[0]
-  return { area, done: tasks.filter(({ timesDone }) => timesDone > 0).length, href: next ? hrefOf(next.id) : null, label, name, total: tasks.length }
+  return {
+    area, done: tasks.filter(({ timesDone }) => timesDone > 0).length, href: next ? hrefOf(next.id) : null, label, name,
+    tasks: tasks.map(({ id, timesDone, topic }) => ({ detail: detailOf(timesDone), href: hrefOf(id), id, topic })),
+    total: tasks.length,
+  }
 }
 
 export function PractiseList({ letters, listening, mock, reading, tasks }: {
@@ -54,9 +61,13 @@ export function PractiseList({ letters, listening, mock, reading, tasks }: {
   const group = useId()
   const is = (area: Exclude<Filter, 'all'>) => filter === 'all' || filter === area
 
+  const timesDone = (count: number) => (count > 0 ? t('timesDone', { count }) : t('notDone'))
+  const { max } = levelAreaPoints.schreiben
+  const letterDetail = ({ points, pointsBy, status }: ListedWritingTask) =>
+    `${t(`writingStatus.${status}`)}${points === null ? '' : ` · ${t(pointsBy === 'person' ? 'writingPointsByPerson' : 'writingPoints', { max, points })}`}`
   const itemRows = (area: 'hoeren' | 'lesen', parts: readonly Exclude<ExamPart, 'schreiben'>[], overview: ItemTaskOverview, kind: 'listening' | 'reading') =>
     parts.map((part) =>
-      rowOf(area, examParts[part].label, t(`parts.${part}`), overview.tasks.filter((task) => task.part === part), (id) => `/exam/practise/${kind}/${id}`),
+      rowOf(area, examParts[part].label, t(`parts.${part}`), overview.tasks.filter((task) => task.part === part), (id) => `/exam/practise/${kind}/${id}`, timesDone),
     )
   const sections: { area: Exclude<Filter, 'all'>; open: { attempt: number; kind: string; part: ExamPart }[]; rows: Row[] }[] = [
     { area: 'lesen', open: reading.open.map((each) => ({ ...each, kind: 'reading' })), rows: itemRows('lesen', readingParts, reading, 'reading') },
@@ -69,13 +80,14 @@ export function PractiseList({ letters, listening, mock, reading, tasks }: {
             area: 'schreiben', done: letters.filter(({ status }) => status === 'done').length,
             href: `/exam/practise/writing/${(letters.find(({ status }) => status !== 'done') ?? letters[0]).id}`,
             label: examParts.schreiben.label, name: t('writingPart'), total: letters.length,
+            tasks: letters.map((letter) => ({ detail: letterDetail(letter), href: `/exam/practise/writing/${letter.id}`, id: letter.id, topic: letter.topic })),
           }]
         : [],
     },
     {
       area: 'sprechen',
       open: [],
-      rows: speakingParts.map((part) => rowOf('sprechen', examParts[part].label, t(`parts.${part}`), tasks.filter((task) => task.part === part), (id) => `/exam/practise/speaking/${id}`)),
+      rows: speakingParts.map((part) => rowOf('sprechen', examParts[part].label, t(`parts.${part}`), tasks.filter((task) => task.part === part), (id) => `/exam/practise/speaking/${id}`, timesDone)),
     },
   ]
 
@@ -95,6 +107,28 @@ export function PractiseList({ letters, listening, mock, reading, tasks }: {
           {t(mock === null ? 'mockLink' : 'mockGoOn')}
         </Link>
       ) : null}
+
+      {[{ kind: 'reading', overview: reading, area: 'lesen' as const }, { kind: 'listening', overview: listening, area: 'hoeren' as const }]
+        .filter(({ area, overview }) => is(area) && overview.again.length > 0)
+        .map(({ area, kind, overview }) => (
+          <section className="ed-stack" key={kind}>
+            <h2 className="ds-t-section" id={`ed-again-${kind}`}>{t('againTitle')}</h2>
+            <ul aria-labelledby={`ed-again-${kind}`} className="ds-list">
+              {overview.again.map(({ id, items, part, topic }) => (
+                <li className={`ds-list-item ${areaClass(area)}`} key={id}>
+                  <Link className="ds-row" href={`/exam/practise/${kind}/${id}`}>
+                    <AreaTile area={area} />
+                    <span className="ds-row-text">
+                      <span className="ds-row-title" lang="de">{examParts[part].label}: {examTopics[topic]}</span>
+                      <span className="ds-row-description">{t('againItems', { count: items })}</span>
+                    </span>
+                    <span className="ds-row-trail"><ChevronRight aria-hidden="true" className="ds-icon ds-chevron" /></span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
 
       {sections.filter(({ area }) => is(area)).map(({ area, open, rows }) => (
         <section aria-labelledby={`ed-${area}`} className="ed-stack" key={area}>
@@ -130,6 +164,27 @@ export function PractiseList({ letters, listening, mock, reading, tasks }: {
           ) : (
             <p className="ds-t-meta">{h('noTasks')}</p>
           )}
+          {rows.filter(({ tasks }) => tasks.length > 0).map((row) => (
+            <details key={row.label}>
+              <summary className="ed-quiet-link">
+                <span className="ds-sr-only" lang="de">{row.label}: </span>
+                <span>{t('allTasks', { count: row.tasks.length })}</span>
+                {rows.length > 1 ? <span aria-hidden="true" lang="de"> · {row.label}</span> : null}
+              </summary>
+              <ul className="ds-list">
+                {row.tasks.map(({ detail, href, id, topic }) => (
+                  <li className="ds-list-item" key={id}>
+                    <Link className="ds-row" href={href}>
+                      <span className="ds-row-text">
+                        <span className="ds-row-title" lang="de">{examTopics[topic]}</span>
+                        <span className="ds-row-description">{detail}</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ))}
           {area === 'hoeren' ? <Link className={buttonClass({ block: true, variant: 'secondary' })} href="/exam/practise/dictation">{h('dictation')}</Link> : null}
         </section>
       ))}

@@ -223,7 +223,7 @@ describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postg
       expect(one).toBe(two)
       expect(await begin(learner, 'frei-4', 'exam')).toBe(one)
       expect(await service.task(ids['frei-4'], morning)).toMatchObject({ open: one })
-      expect((await service.overview(morning)).open).toEqual([{ attempt: one, part: 'lesen-4' }])
+      expect((await service.overview(morning)).open).toEqual([{ answered: expect.any(Number), attempt: one, part: 'lesen-4', total: expect.any(Number) }])
       await service.finish(one, {}, morning)
       expect((await service.overview(morning)).open).toEqual([])
     })

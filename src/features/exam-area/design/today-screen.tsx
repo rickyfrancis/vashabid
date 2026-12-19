@@ -1,7 +1,7 @@
 import { ChevronRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { buttonClass, Card } from '@/components/ds'
+import { buttonClass, Card, SegmentedProgress } from '@/components/ds'
 import { AppFrame } from '@/components/frame/app-frame'
 import type { DesignPreferences } from '@/features/design/preferences'
 import { examParts } from '@/features/exam/parts'
@@ -31,6 +31,7 @@ export function TodayScreen({ continueTo, preferences, readiness, today, week }:
 }) {
   const t = useTranslations('ExamHome.today')
   const r = useTranslations('ExamArea.readiness')
+  const d = useTranslations('ExamArea.today')
   return (
     <AppFrame
       actions={<SettingsSheet preferences={preferences} profile={today.profile} weeklyEmail={today.weeklyEmail} />}
@@ -49,11 +50,12 @@ export function TodayScreen({ continueTo, preferences, readiness, today, week }:
       <PlanList today={today} />
       {today.mock ? <MockNote /> : null}
       <div className="ed-xl-hidden"><Card><WeekChart week={week} /></Card></div>
+      <Link className="ed-quiet-link" href="/exam/day">{d('dayLink')}<ChevronRight aria-hidden="true" className="ds-icon" /></Link>
     </AppFrame>
   )
 }
 
-function ContinueCard({ to: { area, href, part } }: { to: Continue }) {
+function ContinueCard({ to: { answered, area, href, part, total } }: { to: Continue }) {
   const t = useTranslations('ExamHome.today')
   const p = useTranslations('ExamArea.practise')
   return (
@@ -66,6 +68,12 @@ function ContinueCard({ to: { area, href, part } }: { to: Continue }) {
         </div>
       </div>
       <p>{part ? `${p(`parts.${part}`)}. ${t('continuePart')}` : t('continueMock')}</p>
+      {total > 0 ? (
+        <>
+          <SegmentedProgress done={answered} label={t('answered', { answered, total })} total={total} />
+          <p className="ds-t-meta">{t('answered', { answered, total })}</p>
+        </>
+      ) : null}
       <Link className={buttonClass({ block: true, size: 'lg' })} href={href}>{t('continue')}</Link>
     </Card>
   )

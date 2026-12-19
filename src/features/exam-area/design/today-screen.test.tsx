@@ -104,7 +104,7 @@ describe('Today in the new design (#174)', () => {
   })
 
   test('Continue is on top where a task is unfinished, and leads to it', () => {
-    show({ continueTo: { area: 'lesen', href: '/exam/practise/reading/attempt/7', part: 'lesen-2' } })
+    show({ continueTo: { answered: 0, area: 'lesen', href: '/exam/practise/reading/attempt/7', part: 'lesen-2', total: 5 } })
     const card = screen.getByRole('region', { name: 'Unfinished' })
     expect(within(card).getByText('Lesen Teil 2')).toBeVisible()
     expect(within(card).getByRole('link', { name: 'Continue' })).toHaveAttribute('href', '/exam/practise/reading/attempt/7')
@@ -133,9 +133,21 @@ describe('Today in the new design (#174)', () => {
   })
 
   test('in Bangla: no English placeholder and no missing text', () => {
-    const { container } = show({ continueTo: { area: 'lesen', href: '/x', part: 'lesen-2' }, today: { ...today, mock: true } }, 'bn')
+    const { container } = show({ continueTo: { answered: 0, area: 'lesen', href: '/x', part: 'lesen-2', total: 5 }, today: { ...today, mock: true } }, 'bn')
     expect(container.textContent).not.toMatch(/ExamHome\./)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('আজ')
     expect(screen.getAllByText('Lesen').length).toBeGreaterThan(0)
+  })
+
+  test('keeps the way to the exam day page', () => {
+    show()
+    expect(screen.getByRole('link', { name: 'Exam day: what to bring and what happens' })).toHaveAttribute('href', '/exam/day')
+  })
+
+  test('Continue says how far the task is', () => {
+    show({ continueTo: { area: 'lesen', answered: 3, href: '/x', part: 'lesen-2', total: 5 } })
+    const card = screen.getByRole('region', { name: 'Unfinished' })
+    expect(card).toHaveTextContent('3 of 5 answered')
+    expect(within(card).getByRole('progressbar', { name: '3 of 5 answered' })).toBeTruthy()
   })
 })

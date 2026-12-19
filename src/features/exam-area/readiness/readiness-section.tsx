@@ -119,7 +119,7 @@ function OverTime({ area, lines, results }: Pick<AreaReadiness, 'area' | 'lines'
   )
 }
 
-function MistakesSection({ mistakes: { kinds, topics } }: { mistakes: FrequentMistakes }) {
+export function MistakesSection({ mistakes: { kinds, topics } }: { mistakes: FrequentMistakes }) {
   const t = useTranslations('ExamArea.readiness')
   return (
     <section aria-labelledby="mistakes-title" className="space-y-3">

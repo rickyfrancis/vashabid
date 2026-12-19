@@ -12,7 +12,11 @@ import type { ItemTaskOverview } from '../item-tasks/service'
 import { listeningParts } from '../listening/types'
 import type { MockListed } from '../mock/types'
 import { germanReadinessAreas } from '../readiness/german-areas'
+import type { FrequentMistakes } from '../readiness/mistakes'
 import type { AreaReadiness } from '../readiness/readiness'
+import { MistakesSection } from '../readiness/readiness-section'
+import { SpeakingProgress } from '../results/results-page-content'
+import type { SpeakingResults } from '../speaking/practice/progress'
 import { readingParts } from '../reading/types'
 import { PaperCard } from '../results/paper-card'
 import { PaperForm } from '../results/paper-form'
@@ -26,14 +30,16 @@ import { WeekChart } from './week-chart'
  * Progress in the new design (#174): readiness over time per area, the minutes of the week and the results of mock
  * exams and practice exams on paper. The numbers are those of the Results page.
  */
-export function ProgressScreen({ areas, letters = [], listening, mocks = [], papers, reading, settings, today, week }: {
+export function ProgressScreen({ areas, letters = [], listening, mistakes, mocks = [], papers, reading, settings, speaking, today, week }: {
   areas: readonly AreaReadiness[]
   letters?: ListedWritingTask[]
   listening: ItemTaskOverview['firstTry']
+  mistakes: FrequentMistakes
   mocks?: MockListed[]
   papers: StoredPaper[]
   reading: ItemTaskOverview['firstTry']
   settings?: ReactNode
+  speaking: SpeakingResults
   today: Day
   week: readonly WeekDay[]
 }) {
@@ -49,6 +55,8 @@ export function ProgressScreen({ areas, letters = [], listening, mocks = [], pap
         <h2 className="ds-t-section" id="ed-trends-title">{t('readinessTitle')}</h2>
         {areas.map((area) => <Trend key={area.area} readiness={area} />)}
       </section>
+
+      <MistakesSection mistakes={mistakes} />
 
       <Card><WeekChart week={week} /></Card>
 
@@ -85,6 +93,7 @@ export function ProgressScreen({ areas, letters = [], listening, mocks = [], pap
           </Card>
         </section>
       ) : null}
+      <SpeakingProgress speaking={speaking} />
     </AppFrame>
   )
 }

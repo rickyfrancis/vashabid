@@ -100,7 +100,7 @@ describe('the page Practise (#136)', () => {
   })
 
   test('a reading task that is begun is the first thing to go on with', () => {
-    show([], 'en', [], { ...noReading, open: [{ attempt: 77, part: 'lesen-4' }], tasks: [{ id: 21, part: 'lesen-4', timesDone: 0, topic: 'medien' }] })
+    show([], 'en', [], { ...noReading, open: [{ answered: 0, attempt: 77, part: 'lesen-4', total: 3 }], tasks: [{ id: 21, part: 'lesen-4', timesDone: 0, topic: 'medien' }] })
     expect(screen.getByRole('link', { name: 'Go on: Lesen Teil 4' })).toHaveAttribute('href', '/exam/practise/reading/attempt/77')
   })
 
@@ -126,7 +126,7 @@ describe('the page Practise (#136)', () => {
     show([], 'en', [], noReading, {
       ...noReading,
       again: [{ ...task, items: 1 }],
-      open: [{ attempt: 78, part: 'hoeren-1' }],
+      open: [{ answered: 0, attempt: 78, part: 'hoeren-1', total: 2 }],
       tasks: [{ ...task, timesDone: 1 }, { id: 32, part: 'hoeren-1', timesDone: 0, topic: 'wohnen' }],
     })
     const listening = screen.getByRole('region', { name: 'Listening (Hören)' })

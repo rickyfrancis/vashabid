@@ -100,7 +100,7 @@ function WritingResults({ letters }: { letters: ListedWritingTask[] }) {
 }
 
 /** Speaking alone (#149): per part the latest points per criterion and the speed over time, once there are enough answers. */
-function SpeakingProgress({ speaking }: { speaking: SpeakingResults }) {
+export function SpeakingProgress({ speaking }: { speaking: SpeakingResults }) {
   const t = useTranslations('ExamArea.results')
   const criteria = useTranslations('ExamSpeakingPractice.grade.criteria')
   const format = useFormatter()

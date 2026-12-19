@@ -7,7 +7,8 @@ import { siteDay } from '../days'
 import { listeningServiceFor } from '../listening/service'
 import { mockServiceFor } from '../mock/service'
 import { PayloadExamProfiles } from '../profile-repository'
-import { areasOf } from '../readiness/service'
+import { areasOf, readinessOf } from '../readiness/service'
+import { speakingPracticeFor } from '../speaking/practice/service'
 import { readingServiceFor } from '../reading/service'
 import { speakingServiceFor } from '../speaking/service'
 import { todayServiceFor } from '../today.server'
@@ -60,15 +61,16 @@ export async function newProgress(session: Session) {
   const { user } = session
   const now = new Date()
   const day = siteDay(now)
-  const [papers, mocks, reading, listening, letters, areas, practised, settings] = await Promise.all([
+  const [papers, mocks, reading, listening, speaking, letters, { areas, mistakes }, practised, settings] = await Promise.all([
     new PayloadExamAttempts(user).findPapers(),
     mockServiceFor(user).results(now),
     readingServiceFor(user).items.overview(now),
     listeningServiceFor(user).items.overview(now),
+    speakingPracticeFor(user).progress(),
     writingServiceFor(user).tasks(),
-    areasOf(user, now),
+    readinessOf(user, now),
     new PayloadExamProfiles(user).practised(),
     settingsFor(session),
   ])
-  return <ProgressScreen areas={areas} letters={letters} listening={listening.firstTry} mocks={mocks} papers={papers} reading={reading.firstTry} settings={settings} today={day} week={weekMinutes(practised, day)} />
+  return <ProgressScreen areas={areas} letters={letters} listening={listening.firstTry} mistakes={mistakes} mocks={mocks} papers={papers} reading={reading.firstTry} settings={settings} speaking={speaking} today={day} week={weekMinutes(practised, day)} />
 }

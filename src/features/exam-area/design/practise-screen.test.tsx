@@ -62,7 +62,7 @@ describe('PractiseScreen', () => {
   })
 
   test('links to an unfinished reading attempt', () => {
-    show({ reading: { ...base.reading, open: [{ attempt: 7, part: 'lesen-2' }] } })
+    show({ reading: { ...base.reading, open: [{ answered: 1, attempt: 7, part: 'lesen-2', total: 3 }] } })
     expect(screen.getByRole('link', { name: /Unfinished.*Lesen Teil 2/ })).toHaveAttribute(
       'href',
       '/exam/practise/reading/attempt/7',
@@ -75,5 +75,27 @@ describe('PractiseScreen', () => {
     unmount()
     show({ mock: null })
     expect(screen.getByRole('link', { name: 'To the mock exams' })).toHaveAttribute('href', '/exam/mock')
+  })
+
+  test('offers what was wrong to do again', () => {
+    show({ reading: { ...base.reading, again: [{ id: 4, part: 'lesen-3', topic: 'arbeit', items: 2 }] } })
+    const again = screen.getByRole('list', { name: 'Do again what was wrong' })
+    const link = within(again).getByRole('link', { name: /Lesen Teil 3: Arbeit/ })
+    expect(link).toHaveAttribute('href', '/exam/practise/reading/4')
+    expect(link).toHaveTextContent('2 questions')
+  })
+
+  test('keeps every task of a part to choose from', () => {
+    const { container } = show()
+    expect(screen.getAllByText('All tasks (2)').length).toBeGreaterThan(0)
+    const textOf = (href: string) => [...container.querySelectorAll(`a[href="${href}"]`)].map((link) => link.textContent).join(' ')
+    expect(textOf('/exam/practise/reading/1')).toContain('Done on 1 day')
+    expect(textOf('/exam/practise/reading/2')).toContain('Not done yet')
+  })
+
+  test('keeps each letter with its status and points', () => {
+    const { container } = show({ letters: [{ id: 31, topic: 'arbeit', status: 'done', isRetired: false, points: 14, pointsBy: 'person' }] })
+    const links = [...container.querySelectorAll('a[href="/exam/practise/writing/31"]')]
+    expect(links.map((link) => link.textContent).join(' ')).toContain('14 of 20 points from a person')
   })
 })

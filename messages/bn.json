@@ -3350,7 +3350,8 @@
       "nextMockTitle": "পরের মক পরীক্ষা",
       "readinessDetails": "বিস্তারিত",
       "settings": "সেটিংস",
-      "statusLabel": "এক নজরে আপনার পরীক্ষা"
+      "statusLabel": "এক নজরে আপনার পরীক্ষা",
+      "answered": "{total, number}টির মধ্যে {answered, number}টির উত্তর দেওয়া হয়েছে"
     },
     "readiness": {
       "markA2": "A2 চিহ্ন",
