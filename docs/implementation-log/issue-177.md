@@ -33,6 +33,9 @@ today's pages.
 
 ## What can be learned
 
+- What only a browser showed: the loading state still had the app's header (layout shift), the font fallbacks named a
+  font this machine does not have, an old fixed green failed contrast in dark mode, and a scrolling text with nothing
+  to focus could not be reached by keyboard. A fresh page load is what layout shift has to be measured on.
 - Running a screen's existing tests over its redesign is the cheapest proof that only the look changed.
 
 ## Known follow-ups
