@@ -36,6 +36,8 @@ const SITE_POLICY = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self'",
   "font-src 'self'",
+  "manifest-src 'self'",
+  "worker-src 'self'",
   'media-src https://upload.wikimedia.org https://tatoeba.org',
   "connect-src 'self'",
   "form-action 'self'",

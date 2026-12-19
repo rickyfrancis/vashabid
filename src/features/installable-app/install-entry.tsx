@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useId, useState, useSyncExternalStore } from 'react'
 
 import { Button } from '@/components/ui'
 
@@ -20,6 +20,7 @@ export function InstallEntry() {
   const installed = useSyncExternalStore(noSubscription, isInstalled, () => false)
   const apple = useSyncExternalStore(noSubscription, isApple, () => false)
   const [prompt, setPrompt] = useState<InstallPrompt | null>(null)
+  const headingId = useId()
 
   useEffect(() => {
     const keep = (event: Event) => {
@@ -31,8 +32,8 @@ export function InstallEntry() {
   }, [])
 
   return (
-    <section aria-labelledby="install-app" className="mt-8 space-y-3">
-      <h2 className="text-xl font-semibold text-foreground" id="install-app">
+    <section aria-labelledby={headingId} className="mt-8 space-y-3">
+      <h2 className="text-xl font-semibold text-foreground" id={headingId}>
         {t('title')}
       </h2>
       <p className="leading-7 text-muted">{t('intro')}</p>
@@ -41,8 +42,11 @@ export function InstallEntry() {
       ) : prompt ? (
         <Button
           onClick={async () => {
-            await prompt.prompt()
-            await prompt.userChoice
+            // A prompt that was used or has gone stale refuses: the button goes either way, as the browser offers one prompt only.
+            try {
+              await prompt.prompt()
+              await prompt.userChoice
+            } catch {}
             setPrompt(null)
           }}
         >

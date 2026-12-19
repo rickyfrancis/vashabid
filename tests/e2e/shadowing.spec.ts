@@ -266,7 +266,27 @@ test('a learner records an attempt, hears it after the native recording, and it 
     local: localStorage.length,
     session: Object.keys(sessionStorage).filter((key) => !key.startsWith('__next')),
   }))
-  expect(stored).toEqual({ caches: [], databases: [], local: 0, session: [] })
+  // The installable app (#169) keeps files and pages in a cache and has a database for what could not be sent. A recording
+  // that was sent is in neither: the database is empty.
+  const outbox = await page.evaluate(
+    () =>
+      new Promise<number>((resolve, reject) => {
+        const open = indexedDB.open('vashabid-outbox')
+        open.onerror = () => reject(open.error)
+        open.onsuccess = () => {
+          const names = [...open.result.objectStoreNames]
+          const counts = names.map((name) => open.result.transaction(name).objectStore(name).count())
+          Promise.all(counts.map((count) => new Promise<number>((done) => (count.onsuccess = () => done(count.result))))).then((all) => resolve(all.reduce((sum, n) => sum + n, 0)))
+        }
+      }),
+  )
+  expect(outbox).toBe(0)
+  expect({ ...stored, caches: stored.caches.map((name) => name.replace(/-[0-9a-f]{24}$/, '-marker')), databases: stored.databases.map(({ name }) => name) }).toEqual({
+    caches: ['vashabid-static-v1', 'vashabid-meta-v1', 'vashabid-pages-marker'],
+    databases: ['vashabid-outbox'],
+    local: 0,
+    session: [],
+  })
 })
 
 test('a learner who refuses the microphone is told so, and the session goes on', async ({ baseURL, playwright }) => {
