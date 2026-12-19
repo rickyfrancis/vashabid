@@ -1,0 +1,106 @@
+import { NextIntlClientProvider } from 'next-intl'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { act, fireEvent, render, screen } from '@/test/render'
+import bn from '../../../messages/bn.json'
+import en from '../../../messages/en.json'
+import { AppRuntime } from './app-runtime'
+import { memoryStore, Outbox } from './outbox/outbox'
+
+vi.mock('next/navigation', () => ({ usePathname: () => '/en/progress' }))
+
+function fakeWorker({ waiting = false } = {}) {
+  const active = { postMessage: vi.fn() }
+  const waitingWorker = { postMessage: vi.fn() }
+  const registration = { active, addEventListener: vi.fn(), installing: null, update: vi.fn(), waiting: waiting ? waitingWorker : null }
+  const container = { addEventListener: vi.fn(), controller: active, ready: Promise.resolve(registration), register: vi.fn(async () => registration) }
+  Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: container })
+  return { active, container, registration, waitingWorker }
+}
+
+function setOnline(value: boolean) {
+  Object.defineProperty(navigator, 'onLine', { configurable: true, value })
+}
+
+const show = (props: Partial<React.ComponentProps<typeof AppRuntime>> = {}, messages = en) =>
+  render(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      <AppRuntime account="a1" outbox={new Outbox(memoryStore(), {})} {...props}>
+        <textarea aria-label="letter" defaultValue="" />
+      </AppRuntime>
+    </NextIntlClientProvider>,
+  )
+
+describe('the installable app around the pages', () => {
+  beforeEach(() => setOnline(true))
+  afterEach(() => void Reflect.deleteProperty(navigator, 'serviceWorker'))
+
+  it('registers the worker and tells it whose page this is, and where', async () => {
+    const { active, container } = fakeWorker()
+    show()
+    await act(async () => {})
+
+    expect(container.register).toHaveBeenCalledWith('/sw.js', { scope: '/' })
+    expect(active.postMessage).toHaveBeenCalledWith({ account: 'a1', type: 'account', url: '/en/progress' })
+  })
+
+  it('shows a calm banner while offline, and takes it away when back online', async () => {
+    fakeWorker()
+    setOnline(false)
+    show()
+    expect(screen.getByRole('status')).toHaveTextContent(/You are offline/)
+
+    await act(async () => {
+      setOnline(true)
+      window.dispatchEvent(new Event('online'))
+    })
+    expect(screen.queryByText(/You are offline/)).not.toBeInTheDocument()
+
+    await act(async () => {
+      setOnline(false)
+      window.dispatchEvent(new Event('offline'))
+    })
+    expect(screen.getByText(/You are offline/)).toBeInTheDocument()
+  })
+
+  it('says it in Bangla too', () => {
+    fakeWorker()
+    setOnline(false)
+    show({}, bn as unknown as typeof en)
+    expect(screen.getByRole('status')).toHaveTextContent('আপনি অফলাইনে আছেন')
+  })
+
+  it('offers a new version that is waiting, and activates it without touching what was typed', async () => {
+    const { waitingWorker } = fakeWorker({ waiting: true })
+    show()
+    const letter = screen.getByLabelText('letter')
+    fireEvent.change(letter, { target: { value: 'Sehr geehrte Frau Lorenz' } })
+    await act(async () => {})
+
+    expect(screen.getByText('New version ready')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Update' }))
+
+    expect(waitingWorker.postMessage).toHaveBeenCalledWith({ type: 'skip-waiting' })
+    expect(letter).toHaveValue('Sehr geehrte Frau Lorenz')
+  })
+
+  it('sends what waits in the outbox when the connection is back', async () => {
+    fakeWorker()
+    const send = vi.fn(async () => 'sent' as const)
+    const outbox = new Outbox(memoryStore(), { recording: send })
+    await outbox.add({ account: 'a1', kind: 'recording', payload: 'x', task: 't' })
+    await outbox.flush('a1')
+    expect(send).toHaveBeenCalledTimes(1)
+    await outbox.add({ account: 'a1', kind: 'recording', payload: 'y', task: 't' })
+    await outbox.add({ account: 'b2', kind: 'recording', payload: 'z', task: 't' })
+    send.mockClear()
+    show({ outbox })
+
+    await act(async () => {
+      window.dispatchEvent(new Event('online'))
+    })
+
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(send.mock.calls[0]).toEqual([expect.objectContaining({ account: 'a1', payload: 'y' })])
+  })
+})

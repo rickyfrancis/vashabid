@@ -65,13 +65,18 @@ async function forgetPages() {
 /** The page says who it was shown to. Another account than before: nothing of the earlier one stays. */
 async function setAccount(account, address) {
   const held = waiting.get(address)
+  const url = address ? new URL(address, self.location.origin) : null
   const meta = await caches.open(META)
   if ((await marker()) !== account) {
     await forgetPages()
     await meta.put(MARKER_KEY, new Response(account))
   }
   waiting.delete(address)
-  if (held && isPage(held)) await (await pagesCache(account)).put(address, held)
+  if (!url || isNeverKept(url) || account === 'none') return
+  if (held && isPage(held)) return void (await (await pagesCache(account)).put(address, held))
+  // A page the app opened by a link was not loaded as a page by the browser: it is asked for once more, for the cache.
+  const response = await fetch(address, { credentials: 'same-origin', headers: { accept: 'text/html' } }).catch(() => null)
+  if (response && isPage(response) && (await marker()) === account) await (await pagesCache(account)).put(address, response)
 }
 
 /** An answer worth keeping for later: a page, and nobody's secret. */

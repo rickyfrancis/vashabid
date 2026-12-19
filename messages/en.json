@@ -3176,5 +3176,28 @@
     "stop": "Stop the weekly email",
     "stopped": "The weekly email is off. You can switch it on again in the exam settings.",
     "deadLink": "This link does not work. You can switch the weekly email off in the exam settings."
+  },
+  "InstallableApp": {
+    "offline": {
+      "banner": "You are offline. Pages you have visited can still be read. What you type or record is saved on this device and sent when you are back online."
+    },
+    "update": {
+      "ready": "New version ready",
+      "apply": "Update",
+      "hint": "What you have typed stays."
+    },
+    "outbox": {
+      "saved": "Saved on this device, sends when you're online",
+      "sent": "Sent"
+    },
+    "install": {
+      "title": "Install the app",
+      "intro": "Open Vashabid from your home screen, in a window of its own.",
+      "button": "Install app",
+      "installed": "The app is installed on this device.",
+      "ios": "On iPhone or iPad: open this site in Safari, tap the Share button, then choose “Add to Home Screen”.",
+      "other": "Your browser can install this site as an app from its menu."
+    },
+    "needsConnection": "This needs an internet connection."
   }
 }

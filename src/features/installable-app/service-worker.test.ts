@@ -121,4 +121,19 @@ describe('the service worker', () => {
 
     expect(await (await worker.fetchOf('/en/progress'))?.text()).toContain('/offline/en.html')
   })
+
+  it('keeps a page the learner reached by a link of the app, which the browser did not load as a page', async () => {
+    const worker = await ready({ '/en/progress': 'progress page' })
+    await worker.message({ account: 'a1', type: 'account', url: '/en/progress' })
+    worker.online.down = true
+
+    expect(await (await worker.fetchOf('/en/progress'))?.text()).toBe('progress page')
+  })
+
+  it('does not fetch a page of the addresses that are never kept, for its marker either', async () => {
+    const worker = await ready({ '/en/login': 'login' })
+    await worker.message({ account: 'a1', type: 'account', url: '/en/login' })
+
+    expect(worker.online.asked).not.toContain('/en/login')
+  })
 })

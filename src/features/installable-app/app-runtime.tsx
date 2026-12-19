@@ -1,0 +1,117 @@
+'use client'
+
+import { usePathname } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
+
+import { Button } from '@/components/ui'
+import { NO_ACCOUNT_MARKER } from './marker'
+import { browserOutbox } from './outbox/browser-outbox'
+import type { Outbox } from './outbox/outbox'
+import { OutboxContext } from './outbox-context'
+
+const FLUSH_EVERY_MS = 10_000
+
+const subscribeToConnection = (listener: () => void) => {
+  window.addEventListener('online', listener)
+  window.addEventListener('offline', listener)
+  return () => {
+    window.removeEventListener('online', listener)
+    window.removeEventListener('offline', listener)
+  }
+}
+
+/** Whether the browser says there is a connection. The server shows it as there. */
+export function useOnline(): boolean {
+  return useSyncExternalStore(subscribeToConnection, () => navigator.onLine, () => true)
+}
+
+/**
+ * The installable app around every page (#169): registers the service worker and tells it whose pages these are, shows
+ * that the device is offline and that a new version is ready, and sends what waits in the outbox when the connection
+ * is back. The worker is registered in the production build only: in development its files would be kept stale.
+ */
+export function AppRuntime({ account, children, outbox: given }: { account: string; children: ReactNode; outbox?: Outbox }) {
+  const t = useTranslations('InstallableApp')
+  const pathname = usePathname()
+  const online = useOnline()
+  const [outbox, setOutbox] = useState<Outbox | null>(given ?? null)
+  const [waiting, setWaiting] = useState<null | ServiceWorker>(null)
+
+  useEffect(() => {
+    if (!given) setOutbox(browserOutbox())
+  }, [given])
+
+  // The worker says nothing of a page until the page says whose it is.
+  useEffect(() => {
+    if (!('serviceWorker' in navigator) || process.env.NODE_ENV === 'development') return
+    let cancelled = false
+    void navigator.serviceWorker.register('/sw.js', { scope: '/' }).then((registration) => {
+      if (cancelled) return
+      if (registration.waiting) setWaiting(registration.waiting)
+      registration.addEventListener('updatefound', () => {
+        const next = registration.installing
+        next?.addEventListener('statechange', () => {
+          if (next.state === 'installed' && navigator.serviceWorker.controller) setWaiting(registration.waiting ?? next)
+        })
+      })
+    })
+    return () => void (cancelled = true)
+  }, [])
+
+  useEffect(() => {
+    if (!('serviceWorker' in navigator) || process.env.NODE_ENV === 'development') return
+    void navigator.serviceWorker.ready.then((registration) =>
+      registration.active?.postMessage({ account, type: 'account', url: `${pathname}${window.location.search}` }),
+    )
+  }, [account, pathname])
+
+  useEffect(() => {
+    if (!outbox || account === NO_ACCOUNT_MARKER) return
+    void outbox.forgetOld()
+    const flush = () => void outbox.flush(account)
+    const now = () => void outbox.flush(account, { now: true })
+    flush()
+    window.addEventListener('online', now)
+    window.addEventListener('focus', flush)
+    const timer = setInterval(flush, FLUSH_EVERY_MS)
+    return () => {
+      window.removeEventListener('online', now)
+      window.removeEventListener('focus', flush)
+      clearInterval(timer)
+    }
+  }, [account, outbox])
+
+  const notices = (
+    <>
+      {online ? null : (
+        <div className="border-b border-border-strong bg-surface px-4 py-2 text-sm text-foreground" role="status">
+          {t('offline.banner')}
+        </div>
+      )}
+      {waiting ? (
+        <div className="flex flex-wrap items-center gap-3 border-b border-border-strong bg-surface px-4 py-2 text-sm text-foreground" role="status">
+          <span className="font-semibold">{t('update.ready')}</span>
+          <span className="text-muted">{t('update.hint')}</span>
+          <Button
+            onClick={() => {
+              waiting.postMessage({ type: 'skip-waiting' })
+              setWaiting(null)
+            }}
+            size="sm"
+            variant="secondary"
+          >
+            {t('update.apply')}
+          </Button>
+        </div>
+      ) : null}
+    </>
+  )
+
+  return (
+    <OutboxContext.Provider value={outbox && account !== NO_ACCOUNT_MARKER ? { account, outbox } : null}>
+      {notices}
+      {children}
+    </OutboxContext.Provider>
+  )
+}
