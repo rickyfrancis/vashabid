@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @import "../../src/styles/theme.css";
+@import "../../src/styles/design-tokens.css";
+@import "../../src/styles/fonts.css";
 
 * {
   border-color: var(--border);

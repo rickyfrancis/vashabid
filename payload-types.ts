@@ -191,11 +191,13 @@ export interface Config {
     'cefr-milestones': CefrMilestone;
     'outside-links': OutsideLink;
     'gender-images': GenderImage;
+    'design-preview': DesignPreview;
   };
   globalsSelect: {
     'cefr-milestones': CefrMilestonesSelect<false> | CefrMilestonesSelect<true>;
     'outside-links': OutsideLinksSelect<false> | OutsideLinksSelect<true>;
     'gender-images': GenderImagesSelect<false> | GenderImagesSelect<true>;
+    'design-preview': DesignPreviewSelect<false> | DesignPreviewSelect<true>;
   };
   locale: null;
   widgets: {
@@ -245,6 +247,9 @@ export interface User {
   features?: ('exam' | 'ai')[] | null;
   uiLocale: 'en' | 'bn';
   supportMode: 'en' | 'bn' | 'both';
+  theme?: ('coded' | 'quiet' | 'quiet-blue' | 'native') | null;
+  colorMode?: ('system' | 'light' | 'dark') | null;
+  textSize?: ('small' | 'normal' | 'large' | 'larger') | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -5165,6 +5170,9 @@ export interface UsersSelect<T extends boolean = true> {
   features?: T;
   uiLocale?: T;
   supportMode?: T;
+  theme?: T;
+  colorMode?: T;
+  textSize?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -7203,6 +7211,29 @@ export interface GenderImage {
   createdAt?: string | null;
 }
 /**
+ * Which parts of the new interface learners and visitors see. Admins always see the new interface; switching an area on shows it to everybody at once.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "design-preview".
+ */
+export interface DesignPreview {
+  id: number;
+  /**
+   * The frame, navigation, account flows and the public start and legal pages.
+   */
+  frame?: boolean | null;
+  /**
+   * The exam area: Today, Practise, Progress and its settings.
+   */
+  exam?: boolean | null;
+  /**
+   * The exercise players.
+   */
+  players?: boolean | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "cefr-milestones_select".
  */
@@ -7271,6 +7302,18 @@ export interface GenderImagesSelect<T extends boolean = true> {
         english?: T;
         bangla?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "design-preview_select".
+ */
+export interface DesignPreviewSelect<T extends boolean = true> {
+  frame?: T;
+  exam?: T;
+  players?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

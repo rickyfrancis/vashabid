@@ -4,6 +4,7 @@ import { headers } from 'next/headers'
 import { cache } from 'react'
 
 import type { LearnerProfile } from '@payload-types'
+import { isModePreference, isTextSize, isTheme } from '@/features/design/themes'
 import { accountFeatures } from '@/features/account-features/features'
 import { isLocale } from '@/features/i18n/types'
 import { isSupportMode } from '@/features/i18n/support-mode'
@@ -35,6 +36,11 @@ function toSessionUser(user: Record<string, unknown>): SessionUser | null {
       typeof user.displayName === 'string' && user.displayName.trim() !== ''
         ? user.displayName
         : String(user.email ?? ''),
+    design: {
+      mode: isModePreference(user.colorMode) ? user.colorMode : null,
+      textSize: isTextSize(user.textSize) ? user.textSize : null,
+      theme: isTheme(user.theme) ? user.theme : null,
+    },
     email: String(user.email ?? ''),
     features: accountFeatures.filter((feature) => Array.isArray(user.features) && user.features.includes(feature)),
     id: active.id,

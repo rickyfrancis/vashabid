@@ -41,7 +41,7 @@ export class UserRepository {
 
   async updatePreferences(
     id: number | string,
-    data: { supportMode?: string; uiLocale?: string },
+    data: { colorMode?: string; supportMode?: string; textSize?: string; theme?: string; uiLocale?: string },
     options: { headers?: Headers; user: unknown },
   ): Promise<void> {
     await this.updateAs('users', id, data as never, {

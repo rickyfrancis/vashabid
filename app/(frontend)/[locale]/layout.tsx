@@ -7,6 +7,7 @@ import {
   Noto_Serif_Bengali,
 } from 'next/font/google'
 import { notFound } from 'next/navigation'
+import ReactDOM from 'react-dom'
 import { hasLocale, NextIntlClientProvider } from 'next-intl'
 import { getMessages, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/layout'
@@ -15,6 +16,12 @@ import { ForgetOldLetters } from '@/features/exam-area/writing/forget-old-letter
 import { persistSupportMode } from '@/features/auth/actions'
 import { SessionEndBoundary } from '@/features/auth/session-end-boundary'
 import { getSession } from '@/features/auth/session.server'
+import { themeBootScript } from '@/features/design/boot-script'
+import { fontFilesFor, fontUrl } from '@/features/design/fonts'
+import { cspNonce } from '@/features/design/nonce.server'
+import { themeBarColour, themeFlags } from '@/features/design/preferences'
+import { getDesignPreferences } from '@/features/design/preferences.server'
+import { anyNewDesign } from '@/features/design/rollout.server'
 import { SignupProvider } from '@/features/auth/signup-link'
 import { clientMessages } from '@/features/i18n/client-messages'
 import { SupportModeProvider } from '@/features/i18n/support-mode-provider'
@@ -94,17 +101,39 @@ export default async function LocaleLayout({
   // The session is resolved first because it decides the support mode: a
   // signed-in learner's stored preference outranks the anonymous cookie.
   const session = await getSession()
-  const [messages, initialSupportMode] = await Promise.all([
+  const [messages, initialSupportMode, design, nonce, showsNewDesign] = await Promise.all([
     getMessages({ locale: typedLocale }),
     getInitialSupportMode(typedLocale, session?.user.supportMode),
+    getDesignPreferences(),
+    cspNonce(),
+    anyNewDesign(),
   ])
+  // "System" is resolved before first paint by the script in the head; until then the page guesses light.
+  const paintedMode = design.mode === 'dark' ? 'dark' : 'light'
+  // Only the active theme's fonts are preloaded, and only where somebody sees the new design.
+  if (showsNewDesign) {
+    for (const file of fontFilesFor(design.theme, typedLocale)) {
+      ReactDOM.preload(fontUrl(file), { as: 'font', crossOrigin: 'anonymous', type: 'font/woff2' })
+    }
+  }
 
   return (
     <html
       lang={typedLocale}
       data-scroll-behavior="smooth"
+      data-dialog-style={themeFlags[design.theme].dialogStyle}
+      data-mode={paintedMode}
+      data-mode-pref={design.mode}
+      data-text-size={design.textSize}
+      data-theme={design.theme}
+      data-title-style={themeFlags[design.theme].titleStyle}
       className={`${geistSans.variable} ${geistMono.variable} ${newsreader.variable} ${notoSansBengali.variable} ${notoSerifBengali.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
+      <head>
+        <meta content={themeBarColour(design.theme, paintedMode)} name="theme-color" />
+        <script dangerouslySetInnerHTML={{ __html: themeBootScript(design) }} nonce={nonce} />
+      </head>
       <body className="flex min-h-full flex-col">
         <ForgetOldLetters />
         <NextIntlClientProvider locale={typedLocale} messages={clientMessages(messages)}>

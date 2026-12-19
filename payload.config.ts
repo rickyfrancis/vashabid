@@ -61,6 +61,7 @@ import { TopicTags } from './collections/TopicTags'
 import { Users } from './collections/Users'
 import { Words } from './collections/Words'
 import { CefrMilestones } from './globals/CefrMilestones'
+import { DesignPreview } from './globals/DesignPreview'
 import { GenderImages } from './globals/GenderImages'
 import { OutsideLinks } from './globals/OutsideLinks'
 import { withContentLimits } from './src/lib/api-limits'
@@ -141,7 +142,7 @@ const config = buildConfig({
     AiConsents,
     AiSpending,
   ]).map(withNestedFieldsKept),
-  globals: [CefrMilestones, OutsideLinks, GenderImages].map(withNestedFieldsKept),
+  globals: [CefrMilestones, OutsideLinks, GenderImages, DesignPreview].map(withNestedFieldsKept),
   editor: lexicalEditor(),
   email: emailSettings ? emailAdapter(emailSettings) : undefined,
   secret: process.env.PAYLOAD_SECRET || '',
