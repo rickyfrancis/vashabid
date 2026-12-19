@@ -27,6 +27,8 @@ DATABASE_PUSH=true
 PORT=$port
 # Read-only Wörter snapshot; point the Wörter import's local-path override at it.
 WORTER_SNAPSHOT=$WORTER_SNAPSHOT
+# The seed loads the invented exam word list only where this is true (never on the live sites).
+SEED_EXAMPLE_EXAM_WORD_LIST=true
 ENV
 mkdir -p "$d/.coordination"
 # /tmp on this machine is a 16 GB RAM-backed tmpfs: four workers' Playwright profiles and Claude Code's task output
