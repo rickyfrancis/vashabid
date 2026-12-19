@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl'
 import { useActionState, useState } from 'react'
 
-import { useTitleTag } from '@/components/player/task-player'
+import { TaskTitle } from '@/components/player/task-player'
 import { Button, buttonStyles, Card } from '@/components/ui'
 import { examParts } from '@/features/exam/parts'
 import { sprechenCriteria } from '@/features/exam/scoring'
@@ -67,14 +67,13 @@ const criterionKeys = Object.keys(sprechenCriteria) as (keyof typeof sprechenCri
 
 /** The points the partner gives, criterion by criterion; their sum is Sprechen's points. */
 function SprechenSheet({ mock }: { mock: number }) {
-  const Title = useTitleTag()
   const t = useTranslations('ExamMock.speaking')
   const locale = useLocale()
   const heading = useArrival<HTMLHeadingElement>()
   const [state, rate, rating] = useActionState<SprechenSheetState, FormData>(rateMockSprechen.bind(null, mock, locale), { status: 'idle' })
   return (
     <Card className="space-y-4 p-5">
-      <Title className="font-display text-3xl font-semibold tracking-tight text-foreground outline-none" ref={heading} tabIndex={-1}>{t('sheetTitle')}</Title>
+      <TaskTitle className="font-display text-3xl font-semibold tracking-tight text-foreground outline-none" ref={heading} tabIndex={-1}>{t('sheetTitle')}</TaskTitle>
       <p className="leading-7">{t('sheetIntro')}</p>
       <form action={rate} className="grid gap-3 sm:grid-cols-2" noValidate>
         {criterionKeys.map((criterion) => (
@@ -99,12 +98,11 @@ function SprechenSheet({ mock }: { mock: number }) {
 
 /** With a partner, all of Sprechen; alone, parts 1 and 2 with recordings. */
 function ChooseMode({ onChoose }: { onChoose: (mode: 'alone' | 'partner') => void }) {
-  const Title = useTitleTag()
   const t = useTranslations('ExamMock.speaking')
   const heading = useArrival<HTMLHeadingElement>()
   return (
     <div className="space-y-4">
-      <Title className="font-display text-3xl font-semibold tracking-tight text-foreground outline-none" ref={heading} tabIndex={-1}>{t('chooseTitle')}</Title>
+      <TaskTitle className="font-display text-3xl font-semibold tracking-tight text-foreground outline-none" ref={heading} tabIndex={-1}>{t('chooseTitle')}</TaskTitle>
       <Card className="space-y-3 p-5">
         <p className="leading-7">{t('linkIntro')}</p>
         <Button className="w-full" onClick={() => onChoose('partner')} size="lg">{t('partner')}</Button>
@@ -122,13 +120,12 @@ function ChooseMode({ onChoose }: { onChoose: (mode: 'alone' | 'partner') => voi
  * leave to use the microphone.
  */
 function AloneParts({ alone, mock, onPartner }: { alone: SprechenAlone; mock: number; onPartner: () => void }) {
-  const Title = useTitleTag()
   const t = useTranslations('ExamMock.speaking')
   const locale = useLocale()
   const heading = useArrival<HTMLHeadingElement>()
   return (
     <div className="space-y-4">
-      <Title className="font-display text-3xl font-semibold tracking-tight text-foreground outline-none" ref={heading} tabIndex={-1}>{t('aloneTitle')}</Title>
+      <TaskTitle className="font-display text-3xl font-semibold tracking-tight text-foreground outline-none" ref={heading} tabIndex={-1}>{t('aloneTitle')}</TaskTitle>
       <p className="leading-7">{t('aloneChoice')}</p>
       <ol className="space-y-3">
         {alone.parts.map(({ part, points, state, task }) => (

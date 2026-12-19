@@ -6,7 +6,7 @@ import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react'
 
 import { PageContainer } from '@/components/layout/page-container'
 import { PlayerProgress } from '@/components/player/player-frame'
-import { InBar, useInPlayer, useTitleTag } from '@/components/player/task-player'
+import { InBar, useInPlayer, TaskTitle } from '@/components/player/task-player'
 import { Button, buttonStyles, Card } from '@/components/ui'
 import { isSessionEnded } from '@/lib/private-installation/session-ended'
 import { SignInInNewTab } from '@/features/auth/sign-in-in-new-tab'
@@ -602,16 +602,15 @@ export function ReviewPageContent({
   const t = useTranslations('Review')
   const signupOpen = useSignupOpen()
   const inPlayer = useInPlayer()
-  const Title = useTitleTag()
 
   return (
     <PageContainer className={inPlayer ? 'p-0' : 'flex-1 py-12 sm:py-16'} size="narrow">
       <div className="mx-auto max-w-2xl" data-testid="review-page">
         {preview ? (
           <>
-            <Title className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+            <TaskTitle className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
               {t('title')}
-            </Title>
+            </TaskTitle>
             <p className="mt-3 text-base leading-7 text-muted">{t('intro')}</p>
             <RetiredWordsNotice words={retiredWords} />
             <ReviewScreen preview={preview} />

@@ -6,7 +6,7 @@ import { useEffect, useId, useState, type MouseEvent } from 'react'
 
 import { PlayerProgress } from '@/components/player/player-frame'
 import { SaveState } from '@/components/player/save-state'
-import { InAnswerBar, InBar, useInPlayer, useTitleTag } from '@/components/player/task-player'
+import { InAnswerBar, InBar, useInPlayer, TaskTitle } from '@/components/player/task-player'
 import { Button, buttonStyles, Card, Input } from '@/components/ui'
 import { SignInInNewTab } from '@/features/auth/sign-in-in-new-tab'
 import { examParts } from '@/features/exam/parts'
@@ -181,13 +181,12 @@ function Setup({ arrives, names, onBegin, onNames, onSwap, together }: {
   onSwap: () => void
   together: boolean
 }) {
-  const Title = useTitleTag()
   const t = useTranslations('ExamSpeaking')
   const heading = useArrival<HTMLHeadingElement>(arrives)
   return (
     <Card className="space-y-5 p-5">
       <div className="scroll-mt-4">
-        <Title className="font-display text-3xl font-semibold tracking-tight text-foreground outline-none" ref={heading} tabIndex={-1}>{t('setupTitle')}</Title>
+        <TaskTitle className="font-display text-3xl font-semibold tracking-tight text-foreground outline-none" ref={heading} tabIndex={-1}>{t('setupTitle')}</TaskTitle>
         <p className="mt-2 text-lg leading-8">{t(together ? 'setupTogether' : 'setupIntro')}</p>
       </div>
       <div className="grid grid-cols-2 gap-3">
@@ -228,7 +227,6 @@ function StepView({ inMock, isRunning, left, nameOf, number, step, task, total }
   task: SpeakingTaskView
   total: number
 }) {
-  const Title = useTitleTag()
   const t = useTranslations('ExamSpeaking')
   const { speaker, stage } = step
   const lines = task.examiner[stage] ?? []
@@ -240,9 +238,9 @@ function StepView({ inMock, isRunning, left, nameOf, number, step, task, total }
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 scroll-mt-4">
           <p className="text-sm text-muted" id={stepId}>{t('step', { number, total })}</p>
-          <Title aria-describedby={stepId} className="break-words font-display text-3xl font-semibold tracking-tight text-foreground outline-none" ref={heading} tabIndex={-1}>
+          <TaskTitle aria-describedby={stepId} className="break-words font-display text-3xl font-semibold tracking-tight text-foreground outline-none" ref={heading} tabIndex={-1}>
             {speaker === 'both' ? t('bothSpeak', { a: nameOf('A'), b: nameOf('B') }) : t('speaks', { name: nameOf(speaker) })}
-          </Title>
+          </TaskTitle>
         </div>
         <div
           aria-label={t('timeLeft')}
@@ -293,7 +291,6 @@ function Finished({ kept, nextTaskId, onAgain, onBack, onKeep }: {
   onBack: () => void
   onKeep: () => void
 }) {
-  const Title = useTitleTag()
   const heading = useArrival<HTMLHeadingElement>()
   const t = useTranslations('ExamSpeaking')
   const common = useTranslations('Common')
@@ -309,7 +306,7 @@ function Finished({ kept, nextTaskId, onAgain, onBack, onKeep }: {
   return (
     <Card className="space-y-5 p-5" onClickCapture={takesTaps ? undefined : swallow}>
       <div className="scroll-mt-4">
-        <Title className="font-display text-3xl font-semibold tracking-tight text-foreground outline-none" ref={heading} tabIndex={-1}>{t('doneTitle')}</Title>
+        <TaskTitle className="font-display text-3xl font-semibold tracking-tight text-foreground outline-none" ref={heading} tabIndex={-1}>{t('doneTitle')}</TaskTitle>
         <p className="mt-2 text-lg leading-8">{t('done')}</p>
         <p className="text-muted" role="status">{t(message[kept])}</p>
       </div>

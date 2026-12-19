@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useCallback, useId, useState } from 'react'
 
 import { PlayerProgress } from '@/components/player/player-frame'
-import { InAnswerBar, InBar, useInPlayer, useTitleTag } from '@/components/player/task-player'
+import { InAnswerBar, InBar, useInPlayer, TaskTitle } from '@/components/player/task-player'
 import { Button, buttonStyles } from '@/components/ui'
 import { examParts, examTopics } from '@/features/exam/parts'
 import { Link } from '@/features/i18n/navigation'
@@ -24,7 +24,6 @@ import type { CheckedSentence, DictationView } from './types'
 export function DictationScreen({ view }: { view: DictationView }) {
   const t = useTranslations('ExamDictation')
   useOwnAudioPolicy()
-  const Title = useTitleTag()
   const [done, setDone] = useState(() => new Set(view.sentences.flatMap(({ checked, index }) => (checked ? [index] : []))))
   const onChecked = useCallback((index: number) => setDone((all) => (all.has(index) ? all : new Set(all).add(index))), [])
   const total = view.sentences.length
@@ -33,9 +32,9 @@ export function DictationScreen({ view }: { view: DictationView }) {
     <div className="space-y-4">
       <InBar><PlayerProgress done={done.size} label={t('progress', { done: done.size, total })} total={total} /></InBar>
       <div className="space-y-1">
-        <Title className="font-display text-2xl font-semibold tracking-tight text-foreground">
+        <TaskTitle className="font-display text-2xl font-semibold tracking-tight text-foreground">
           {t('title')} <span className="text-base font-normal text-muted" lang="de">({examParts[view.part].label}: {examTopics[view.topic]})</span>
-        </Title>
+        </TaskTitle>
         <p className="leading-7 text-muted">{t('intro')}</p>
       </div>
       {view.sentences.map((sentence) => (

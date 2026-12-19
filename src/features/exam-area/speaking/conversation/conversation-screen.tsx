@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
 
-import { useInPlayer, useTitleTag } from '@/components/player/task-player'
+import { useInPlayer, TaskTitle } from '@/components/player/task-player'
 import { Button, Card } from '@/components/ui'
 import { examParts } from '@/features/exam/parts'
 import { Link } from '@/features/i18n/navigation'
@@ -65,7 +65,6 @@ export function ConversationScreen({ account, createRecorder = () => new Browser
     }
   }
   const inPlayer = useInPlayer()
-  const Title = useTitleTag()
   const reload = async () => show(await readConversation(account, task.id))
 
   useEffect(() => {
@@ -82,7 +81,7 @@ export function ConversationScreen({ account, createRecorder = () => new Browser
       </nav>
       <header className="space-y-2">
         {inPlayer ? null : <p className="text-sm font-semibold text-muted" lang="de">{examParts['sprechen-3'].label}</p>}
-        <Title className="font-display text-3xl font-semibold text-foreground" lang="de">{task.title}</Title>
+        <TaskTitle className="font-display text-3xl font-semibold text-foreground" lang="de">{task.title}</TaskTitle>
         <p className="leading-7">{t('intro')}</p>
       </header>
       <TaskSheet task={task} />

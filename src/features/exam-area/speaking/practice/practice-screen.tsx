@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
 
-import { useInPlayer, useTitleTag } from '@/components/player/task-player'
+import { useInPlayer, TaskTitle } from '@/components/player/task-player'
 import { Button, Card } from '@/components/ui'
 import { examParts } from '@/features/exam/parts'
 import { Link } from '@/features/i18n/navigation'
@@ -49,7 +49,6 @@ export function SpeakingPractice({ account, createRecorder = () => new BrowserRe
 }) {
   useOwnPolicy()
   const inPlayer = useInPlayer()
-  const Title = useTitleTag()
   const t = useTranslations('ExamSpeakingPractice')
   const inMock = useTranslations('ExamMock.speaking')
   const [view, setView] = useState(first)
@@ -82,7 +81,7 @@ export function SpeakingPractice({ account, createRecorder = () => new BrowserRe
       </nav>
       <header className="space-y-2">
         {inPlayer ? null : <p className="text-sm font-semibold text-muted" lang="de">{examParts[task.part].label}</p>}
-        <Title className="font-display text-3xl font-semibold text-foreground" lang="de">{task.title}</Title>
+        <TaskTitle className="font-display text-3xl font-semibold text-foreground" lang="de">{task.title}</TaskTitle>
         <p className="leading-7">{mock ? inMock('aloneIntro') : t('intro')}</p>
       </header>
       <TaskSheet task={task} />
