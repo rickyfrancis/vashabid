@@ -211,6 +211,16 @@ describe.skipIf(!process.env.DATABASE_URL)('a new password by email (real Postgr
     expect(await signedIn(old)).toBe(false)
   })
 
+  test('a working link names its account, masked; one that does not work names none (#170)', async () => {
+    const { email } = await confirmed('Masked Learner')
+    const token = await tokenFor(email)
+
+    expect(await app.service.addressOf('reset-password', token)).toBe(`${email[0]}•••${email.slice(email.indexOf('@'))}`)
+    expect(await app.service.addressOf('invitation', token)).toBeNull()
+    await app.service.resetPassword(token, NEW_PASSWORD)
+    expect(await app.service.addressOf('reset-password', token)).toBeNull()
+  })
+
   test('tells the account afterwards, in its language', async () => {
     const { email } = await confirmed('Informed Learner', { uiLocale: 'en' })
     const result = await app.service.resetPassword(await tokenFor(email), NEW_PASSWORD)

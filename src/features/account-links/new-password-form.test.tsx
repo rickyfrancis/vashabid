@@ -42,3 +42,20 @@ test('says nothing of it when nobody is signed in', () => {
 
   expect(screen.queryByTestId('signed-in-here')).toBeNull()
 })
+
+test.each([
+  ['invitation', 'en', 'This link is for r•••@example.com.'],
+  ['reset-password', 'bn', 'এই লিংকটি r•••@example.com এর জন্য।'],
+] as const)('says which account the link is for (%s, %s, #170)', (kind, locale, text) => {
+  show({ address: 'r•••@example.com', kind }, locale)
+
+  expect(screen.getByTestId('link-for')).toHaveTextContent(text)
+})
+
+test.each([
+  ['en', en],
+  ['bn', bn],
+])('the page of a link promises no sign-in form any more (%s, #170)', (_locale, messages) => {
+  const { inviteDescription, resetDescription } = messages.AccountLinks
+  expect(`${inviteDescription} ${resetDescription}`).not.toMatch(/Then sign in|সাইন ইন করুন/)
+})

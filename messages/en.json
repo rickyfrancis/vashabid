@@ -1327,7 +1327,7 @@
     "forgotSentHelp": "Nothing after a few minutes? Look in your spam folder and check the address for typos. An address gets only a few emails an hour, so wait an hour before you try again.",
     "backToLogin": "Back to sign in",
     "resetTitle": "Set a new password",
-    "resetDescription": "This signs you out on every device. Then sign in with the new password.",
+    "resetDescription": "This signs you out on every device, and signs you in here with the new password.",
     "newPasswordLabel": "New password",
     "resetSubmit": "Set the new password",
     "resetSubmitting": "Saving…",
@@ -1353,12 +1353,13 @@
     "reminderSending": "Sending…",
     "reminderSent": "A link is on its way to {email}. It works for 3 days. Nothing after a few minutes? Look in your spam folder, or try again in an hour.",
     "inviteTitle": "Welcome to Vashabid",
-    "inviteDescription": "Choose a password for your account. Then sign in with your email address and this password.",
+    "inviteDescription": "Choose a password for your account. You are then signed in; later you sign in with your email address and this password.",
     "inviteSubmit": "Save my password",
     "inviteDoneTitle": "Your account is ready",
     "inviteDoneDescription": "Sign in with your email address and the password you have just chosen.",
     "inviteDead": "It was used already, is older than 7 days, or a newer invitation has replaced it. Nothing was changed.",
     "inviteDeadHelp": "If you have chosen a password already, sign in with it, or set a new one if you forgot it. If you never chose one, ask the person who invited you for a new invitation.",
+    "linkFor": "This link is for {address}.",
     "signedInHere": "This browser is signed in as {name}. Saving this password signs {name} out here and signs you in with the new password instead."
   },
   "Shadowing": {

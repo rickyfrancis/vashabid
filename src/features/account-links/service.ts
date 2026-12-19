@@ -9,6 +9,7 @@ import { accountEmail, type AccountEmailKind } from './emails'
 import { mayBeInvited, type LinkKind } from './kinds'
 import { EmailLimits } from './limits'
 import { AccountLinks } from './links'
+import { maskAddress } from './mask-address'
 import type { InvitationStatus } from './types'
 
 /** Where an email goes, and in which language. */
@@ -61,6 +62,12 @@ export class AccountLinkService {
   /** Whether a link would work now. Asking changes nothing: mail scanners open links. */
   async linkWorks(kind: LinkKind, token: string): Promise<boolean> {
     return new AccountLinks(await this.getPayload()).works(kind, token)
+  }
+
+  /** The address a working link is for, masked (#170): who has a link must not be signed into somebody else's account unawares. */
+  async addressOf(kind: LinkKind, token: string): Promise<string | null> {
+    const address = await new AccountLinks(await this.getPayload()).addressOf(kind, token)
+    return address === null ? null : maskAddress(address)
   }
 
   /** Sets a new password with the token of a link. Every session of the account ends, and so does a login lock. */
