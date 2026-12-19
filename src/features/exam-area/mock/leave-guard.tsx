@@ -1,14 +1,17 @@
 'use client'
 
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useEffect, useId, useRef } from 'react'
 
 import { Button } from '@/components/ui'
+import { askBeforeLeaving } from '@/lib/leave-question'
 import { leavePage } from './leave-page'
 
 /** What the history holds for the entry that catches Back while a recording plays. */
 const GUARD = 'vashabidRecordingGuard'
 const isGuard = (state: unknown) => typeof state === 'object' && state !== null && GUARD in state
+/** How long Back is waited for before the page counts it as having nowhere to go. */
+const BACK_WAIT_MS = 500
 
 /** A link that takes the learner off this page: not one to a new tab, a download or a place on the page itself. */
 function leavingLink(event: MouseEvent): HTMLAnchorElement | null {
@@ -21,15 +24,16 @@ function leavingLink(event: MouseEvent): HTMLAnchorElement | null {
 
 /**
  * While a recording of Hören plays (#166), leaving the page asks first, since the recording is used up all the same: a
- * link of the site and Back within the site open this dialog (Escape stays), and the browser asks its own question before
- * the page goes. Nothing asks before or after a recording.
+ * link of the site, Back within the site and a change of language open this dialog (Escape stays), and the browser
+ * asks its own question before the page goes. Nothing asks before or after a recording.
  */
 export function LeaveGuard({ playing }: { playing: { number: number; total: number } | null }) {
   const t = useTranslations('ExamMock')
+  const locale = useLocale()
   const titleId = useId()
   const dialog = useRef<HTMLDialogElement>(null)
   const stay = useRef<HTMLButtonElement>(null)
-  /** What Leave and Stay do for the way out that was asked about. */
+  /** What Leave and Stay do for the way out that was asked about; null once the dialog has no question. */
   const choice = useRef<{ leave: () => void; stay: () => void } | null>(null)
   const leaving = useRef(false)
   const active = playing !== null
@@ -37,9 +41,12 @@ export function LeaveGuard({ playing }: { playing: { number: number; total: numb
   useEffect(() => {
     if (!active) return
     const asking = dialog.current
+    leaving.current = false
+    /** Whether the entry that catches Back, pushed here, is the one the history is on. */
+    let armed = false
     const ask = (leave: () => void, stayHere: () => void = () => {}) => {
       choice.current = { leave, stay: stayHere }
-      dialog.current?.showModal()
+      asking?.showModal()
       stay.current?.focus()
     }
     const onClick = (event: MouseEvent) => {
@@ -56,24 +63,45 @@ export function LeaveGuard({ playing }: { playing: { number: number; total: numb
       event.returnValue = ''
     }
     // Back within the site goes to an entry of this same address first, which asks.
-    const arm = () => history.pushState({ ...(history.state as object | null), [GUARD]: true }, '', location.href)
+    const arm = () => {
+      history.pushState({ ...(history.state as object | null), [GUARD]: true }, '', location.href)
+      armed = true
+    }
+    /** Back once more; where there is nothing to go back to, the page leaves for the exam overview. */
+    const goBack = () => {
+      let went = false
+      const onWent = () => {
+        went = true
+      }
+      window.addEventListener('popstate', onWent, { once: true })
+      history.back()
+      setTimeout(() => {
+        window.removeEventListener('popstate', onWent)
+        if (!went) leavePage(`/${locale}/exam`)
+      }, BACK_WAIT_MS)
+    }
     const onPopState = (event: PopStateEvent) => {
       if (leaving.current || isGuard(event.state)) return
-      ask(() => history.back(), arm)
+      armed = false
+      ask(goBack, arm)
     }
     arm()
+    const stopAsking = askBeforeLeaving((leave) => ask(leave))
     document.addEventListener('click', onClick, true)
     window.addEventListener('beforeunload', onBeforeUnload)
     window.addEventListener('popstate', onPopState)
     return () => {
+      stopAsking()
       document.removeEventListener('click', onClick, true)
       window.removeEventListener('beforeunload', onBeforeUnload)
       window.removeEventListener('popstate', onPopState)
+      // No answer after this: closing the dialog stays nowhere.
+      choice.current = null
       if (asking?.open) asking.close()
-      // The recording ended here: the entry that caught Back goes, so that Back works as before.
-      if (!leaving.current && isGuard(history.state)) history.back()
+      // The recording stopped here: the entry that caught Back goes, so that Back works as before.
+      if (armed && !leaving.current) history.back()
     }
-  }, [active])
+  }, [active, locale])
 
   function leave() {
     leaving.current = true

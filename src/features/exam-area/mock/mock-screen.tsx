@@ -53,6 +53,7 @@ export function MockScreen({ offer, view }: { offer: GradingOffer; view: MockSec
         </ol>
         <p className="leading-7 text-muted">{t(`sectionIntro.${view.section}`)}</p>
       </div>
+      {view.section === 'hoeren' ? null : <ForgetHoeren mock={view.id} />}
       {view.section === 'schreiben' ? <SchreibenSection key={view.id} offer={offer} view={view} /> : <ItemsSection key={`${view.id}-${view.section}`} view={view} />}
     </div>
   )
@@ -179,6 +180,14 @@ const awayKey = (mock: number) => `vashabid-mock-away-${mock}`
 export function forgetPlayed(mock: number) {
   localStorage.removeItem(playedKey(mock))
   localStorage.removeItem(awayKey(mock))
+}
+/**
+ * Once Hören is over, on any page of the mock exam: what this browser kept of it goes (#166), also the recording that
+ * played while the learner was away, which is no longer said then.
+ */
+export function ForgetHoeren({ mock }: { mock: number }) {
+  useEffect(() => forgetPlayed(mock), [mock])
+  return null
 }
 function onStorage(changed: () => void) {
   window.addEventListener('storage', changed)

@@ -265,3 +265,47 @@ test('Hören: leaving while the recording plays asks first, and back on the page
   await expect(page.getByText(/while you were away/)).toHaveCount(0)
   await page.context().close()
 })
+
+/** Begins a mock exam as a new learner, and opens its first recording; the page and the address of the mock. */
+async function playingFirstRecording(browser: Browser) {
+  const page = await signIn(browser)
+  await page.goto('/en/exam/mock')
+  const card = page.getByRole('region', { name: `Kurzer Probesatz ${formNumber}` })
+  await card.getByRole('button', { name: `Begin practice exam ${formNumber}` }).click()
+  await card.getByRole('button', { name: 'Yes, begin' }).click()
+  await expect(page).toHaveURL(/\/en\/exam\/mock\/\d+$/)
+  await page.getByRole('button', { name: 'Play' }).click({ timeout: 15_000 })
+  await expect.poll(() => page.evaluate(() => !document.querySelector('audio')?.paused)).toBe(true)
+  return { mockPage: page.url(), page }
+}
+
+test('Hören: after a recording has ended, one press of Back goes back (#166)', async ({ browser }) => {
+  test.slow()
+  const { page } = await playingFirstRecording(browser)
+  // To its last half second.
+  await page.evaluate(() => {
+    const audio = document.querySelector('audio')!
+    audio.currentTime = Math.max(0, audio.duration - 0.5)
+  })
+  await expect(page.getByText('All recordings have been played. Check your answers until Hören ends.')).toBeVisible({ timeout: 15_000 })
+  await page.goBack()
+  await expect(page).toHaveURL(/\/en\/exam\/mock$/)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.context().close()
+})
+
+test('Hören: leaving by Back while the recording plays goes back, and the page says so on return (#166)', async ({ browser }) => {
+  test.slow()
+  const { mockPage, page } = await playingFirstRecording(browser)
+  await page.goBack()
+  const ask = page.getByRole('dialog', { name: 'Leave while the recording plays?' })
+  await expect(ask).toBeVisible()
+  await ask.getByRole('button', { name: 'Leave' }).click()
+  await expect(page).toHaveURL(/\/en\/exam\/mock$/)
+  await page.goto(mockPage)
+  await expect(page.getByText('Recording 1 of 1 played while you were away. It counts as played and does not play again.')).toBeVisible()
+  // Back from here is Back as ever.
+  await page.goBack()
+  await expect(page).toHaveURL(/\/en\/exam\/mock$/)
+  await page.context().close()
+})

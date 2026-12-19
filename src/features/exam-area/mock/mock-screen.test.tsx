@@ -6,15 +6,18 @@ import { cleanup } from '@testing-library/react'
 import { act, fireEvent, render, screen, within } from '@/test/render'
 import bnMessages from '../../../../messages/bn.json'
 import enMessages from '../../../../messages/en.json'
-import { MockScreen } from './mock-screen'
+import { LanguageSwitcher } from '@/features/i18n/language-switcher'
+import { ForgetHoeren, MockScreen } from './mock-screen'
 import type { MockSectionView } from './types'
 
-const { leavePage, refresh } = vi.hoisted(() => ({ leavePage: vi.fn(), refresh: vi.fn() }))
+const { leavePage, refresh, replace } = vi.hoisted(() => ({ leavePage: vi.fn(), refresh: vi.fn(), replace: vi.fn() }))
 vi.mock('./leave-page', () => ({ leavePage }))
 vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => <a href={String(href)} {...props}>{children}</a>,
-  useRouter: () => ({ refresh }),
+  usePathname: () => '/exam/mock/7',
+  useRouter: () => ({ refresh, replace }),
 }))
+vi.mock('next/navigation', async (original) => ({ ...(await original<object>()), useSearchParams: () => new URLSearchParams() }))
 
 type Hoeren = Extract<MockSectionView, { section: 'hoeren' }>
 type Lesen = Extract<MockSectionView, { section: 'lesen' }>
@@ -97,6 +100,7 @@ beforeEach(() => {
   urls = []
   stored = { answeredAt: {}, answers: { 21: 'b' } }
   refresh.mockReset()
+  replace.mockReset()
   leavePage.mockReset()
   HTMLDialogElement.prototype.showModal = function () {
     this.setAttribute('open', '')
@@ -128,6 +132,7 @@ const show = (view: MockSectionView, locale: 'bn' | 'en' = 'en') =>
       {/* A link of the site, as the exam's navigation has (a plain one here: the test has no router). */}
       {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
       <a href="/en/exam/practise">Practise</a>
+      <LanguageSwitcher />
       <MockScreen offer={{ kind: 'unavailable' } as never} view={view} />
     </NextIntlClientProvider>,
   )
@@ -261,6 +266,80 @@ describe('a section of a mock exam (#151)', () => {
     show({ ...hoeren, played: [31] })
     await wait(0)
     expect(screen.queryByText(/while you were away/)).toBeNull()
+  })
+
+  test('Hören: changing the language while a recording plays asks first, as it leaves the page (#166)', async () => {
+    await playFirst()
+    fireEvent.change(screen.getByRole('combobox', { name: 'Interface language' }), { target: { value: 'bn' } })
+    const dialog = screen.getByRole('dialog', { name: 'Leave while the recording plays?' })
+    expect(replace).not.toHaveBeenCalled()
+    expect(screen.getByRole('combobox', { name: 'Interface language' })).toHaveValue('en')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Leave' }))
+    expect(replace).toHaveBeenCalledWith('/exam/mock/7', { locale: 'bn' })
+  })
+
+  test('Hören: before a recording, the language changes at once (#166)', async () => {
+    show(hoeren)
+    await wait(10_000)
+    fireEvent.change(screen.getByRole('combobox', { name: 'Interface language' }), { target: { value: 'bn' } })
+    expect(replace).toHaveBeenCalledWith('/exam/mock/7', { locale: 'bn' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  test('Hören: Back while a recording plays asks; Leave goes back, or to the exam overview where there is no way back (#166)', async () => {
+    await playFirst()
+    const back = vi.spyOn(history, 'back').mockImplementation(() => {})
+    window.dispatchEvent(new PopStateEvent('popstate', { state: null }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Leave' }))
+    expect(back).toHaveBeenCalledTimes(1)
+    // Nothing happened: the page is still there.
+    await wait(1000)
+    expect(leavePage).toHaveBeenCalledWith('/en/exam')
+  })
+
+  test('Hören: Back that leaves does not also go to the exam overview (#166)', async () => {
+    await playFirst()
+    vi.spyOn(history, 'back').mockImplementation(() => window.dispatchEvent(new PopStateEvent('popstate', { state: null })))
+    window.dispatchEvent(new PopStateEvent('popstate', { state: null }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Leave' }))
+    await wait(1000)
+    expect(leavePage).not.toHaveBeenCalled()
+  })
+
+  test('Hören: the entry that catches Back goes when the recording stops here, also after the router replaced its state (#166)', async () => {
+    await playFirst()
+    const back = vi.spyOn(history, 'back').mockImplementation(() => {})
+    // As `router.refresh()` does when Hören ends.
+    history.replaceState({}, '')
+    cleanup()
+    expect(back).toHaveBeenCalledTimes(1)
+  })
+
+  test('Hören: a recording that ends while Back asks leaves no entry behind (#166)', async () => {
+    await playFirst()
+    const push = vi.spyOn(history, 'pushState')
+    const back = vi.spyOn(history, 'back').mockImplementation(() => {})
+    window.dispatchEvent(new PopStateEvent('popstate', { state: null }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    fireEvent(document.querySelector('audio') as HTMLAudioElement, new Event('ended'))
+    await wait(0)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(push).not.toHaveBeenCalled()
+    // Back already took the entry away.
+    expect(back).not.toHaveBeenCalled()
+  })
+
+  test('after Hören, the page forgets what it kept of it, also which recording played while away (#166)', async () => {
+    localStorage.setItem('vashabid-mock-away-7', '31')
+    localStorage.setItem('vashabid-mock-played-7', '[31]')
+    show(lesen)
+    await wait(0)
+    expect(localStorage.getItem('vashabid-mock-away-7')).toBeNull()
+    expect(localStorage.getItem('vashabid-mock-played-7')).toBeNull()
+
+    localStorage.setItem('vashabid-mock-away-8', '31')
+    render(<ForgetHoeren mock={8} />)
+    expect(localStorage.getItem('vashabid-mock-away-8')).toBeNull()
   })
 
   test('Schreiben: task A and task B, and the choice is sent', async () => {

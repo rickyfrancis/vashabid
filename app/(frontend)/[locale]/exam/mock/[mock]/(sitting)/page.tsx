@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import { PageContainer } from '@/components/layout/page-container'
 import { requireFeature } from '@/features/account-features/require-feature.server'
 import { MockResult } from '@/features/exam-area/mock/mock-result'
-import { MockScreen } from '@/features/exam-area/mock/mock-screen'
+import { ForgetHoeren, MockScreen } from '@/features/exam-area/mock/mock-screen'
 import { mockPageMetadata } from '@/features/exam-area/mock/page.server'
 import { writingServiceFor } from '@/features/exam-area/writing/service'
 import { mockView } from '@/features/exam-area/page-lookups.server'
@@ -23,6 +23,7 @@ export default async function MockPage({ params }: MockPageProps) {
   if (view.kind === 'result') {
     return (
       <PageContainer className="py-5 sm:py-8" size="narrow">
+        <ForgetHoeren mock={view.result.id} />
         <MockResult result={view.result} />
       </PageContainer>
     )
