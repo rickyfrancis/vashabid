@@ -64,7 +64,7 @@ describe('OnboardingFlowForm', () => {
   test('the learning options carry their error', () => {
     show({ fieldErrors: { learning: 'errorSubmissionInvalid' }, status: 'invalid' })
     const group = screen.getByTestId('options').closest('[role="group"]')!
-    expect(group.getAttribute('aria-invalid')).toBe('true')
+    // A plain group cannot be marked invalid; its error is tied to it.
     expect(document.getElementById(group.getAttribute('aria-describedby')!)?.textContent).toContain('not valid')
   })
 

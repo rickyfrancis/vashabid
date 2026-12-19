@@ -91,7 +91,7 @@ export function OnboardingFlowForm({ batches = [1], defaults, learning = recomme
       </Field>
 
       <div id={fieldId('learning')} tabIndex={-1}>
-        <div aria-describedby={errors.learning ? errorId('learning') : undefined} aria-invalid={errors.learning ? true : undefined} role="group">
+        <div aria-describedby={errors.learning ? errorId('learning') : undefined} role="group">
           <LearningOptionsFields batches={batches} defaults={learning} />
         </div>
         {inline('learning')}
