@@ -25,7 +25,7 @@ const base = {
   mock: null as number | null,
 }
 
-const show = (change: Record<string, unknown> = {}) => render(<NextIntlClientProvider locale="en" messages={enMessages} timeZone="UTC"><PractiseScreen {...base} {...change} /></NextIntlClientProvider>)
+const show = (change: Record<string, unknown> = {}) => render(<NextIntlClientProvider locale="en" messages={enMessages} timeZone="UTC"><PractiseScreen {...(base as unknown as React.ComponentProps<typeof PractiseScreen>)} {...change} /></NextIntlClientProvider>)
 
 const rowOf = (link: HTMLElement) => link.closest('li') as HTMLElement
 
@@ -71,9 +71,9 @@ describe('PractiseScreen', () => {
 
   test('links to the mock exam', () => {
     const { unmount } = show({ mock: 12 })
-    expect(screen.getByRole('link', { name: 'Continue mock exam' })).toHaveAttribute('href', '/exam/mock/12')
+    expect(screen.getByRole('link', { name: 'Go on with the mock exam' })).toHaveAttribute('href', '/exam/mock/12')
     unmount()
     show({ mock: null })
-    expect(screen.getByRole('link', { name: 'Go to mock exam' })).toHaveAttribute('href', '/exam/mock')
+    expect(screen.getByRole('link', { name: 'To the mock exams' })).toHaveAttribute('href', '/exam/mock')
   })
 })

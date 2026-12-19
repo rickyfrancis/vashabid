@@ -1,9 +1,11 @@
 import type { Metadata } from 'next'
 
+import { newDesign } from '@/features/design/rollout.server'
 import { requireFeature } from '@/features/account-features/require-feature.server'
 import { PayloadExamAttempts } from '@/features/exam-area/attempts-repository'
 import { siteDay } from '@/features/exam-area/days'
 import { mockServiceFor } from '@/features/exam-area/mock/service'
+import { newProgress } from '@/features/exam-area/design/screens.server'
 import { examPageMetadata } from '@/features/exam-area/page.server'
 import { listeningServiceFor } from '@/features/exam-area/listening/service'
 import { readingServiceFor } from '@/features/exam-area/reading/service'
@@ -18,7 +20,9 @@ type ResultsPageProps = { params: Promise<{ locale: Locale }> }
 export const generateMetadata = ({ params }: ResultsPageProps): Promise<Metadata> => examPageMetadata(params, 'results')
 
 export default async function ExamResultsPage() {
-  const { user } = await requireFeature('exam')
+  const session = await requireFeature('exam')
+  const { user } = session
+  if (await newDesign('exam', user)) return newProgress(session)
   const now = new Date()
   const [papers, mocks, reading, listening, speaking, letters, readiness] = await Promise.all([
     new PayloadExamAttempts(user).findPapers(),
