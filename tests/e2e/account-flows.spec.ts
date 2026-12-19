@@ -173,6 +173,17 @@ test.describe('with the frame area on', () => {
     await expect(page.getByTestId('account-signed-out')).toBeVisible()
   })
 
+  test('the card is in the middle on a wide screen, the mark beside the name', async ({ page }) => {
+    await page.setViewportSize({ height: 864, width: 1536 })
+    await page.goto(at('/en/login'))
+    const card = (await page.locator('.flow-card').boundingBox())!
+    expect(card.width).toBe(440)
+    expect(Math.abs(card.x + card.width / 2 - 1536 / 2)).toBeLessThan(10)
+    const mark = (await page.locator('.flow-logo svg').boundingBox())!
+    const word = (await page.locator('.flow-logo .ds-wordmark').boundingBox())!
+    expect(word.x).toBeGreaterThan(mark.x + mark.width - 1)
+  })
+
   test('a visitor sees the card of the flows', async ({ page }) => {
     await page.goto(at('/en/login'))
     await expect(page.locator('.flow-card')).toHaveCount(1)
