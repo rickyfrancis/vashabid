@@ -272,3 +272,14 @@ test('the home page links into the scenario workbook', async ({ page }) => {
   ).toHaveAttribute('href', '/en/scenarios')
   await expect(page.getByText('Browse scenarios')).toBeVisible()
 })
+
+for (const [locale, home] of [['en', 'Home'], ['bn', 'হোম']] as const) {
+  test(`the logo links say what they show (${locale})`, async ({ page }) => {
+    await page.goto(`/${locale}`)
+
+    // WCAG 2.5.3 Label in Name: the name begins with the visible text "Vashabid.".
+    for (const area of ['site-header', 'site-footer']) {
+      await expect(page.getByTestId(area).getByRole('link', { exact: true, name: `Vashabid. ${home}` })).toHaveAttribute('href', `/${locale}`)
+    }
+  })
+}
