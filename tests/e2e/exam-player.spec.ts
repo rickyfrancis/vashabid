@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test'
+import { expect, test, type Locator, type APIRequestContext, type Browser, type Page } from '@playwright/test'
 
 import { hasBuild, startApp } from './support/app-server'
 
@@ -11,7 +11,6 @@ import { hasBuild, startApp } from './support/app-server'
  */
 test.use({ launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] }, viewport: { height: 956, width: 440 } })
 test.skip(!hasBuild && !process.env.CI, 'needs the production build: run `pnpm build` first')
-test.describe.configure({ mode: 'serial' })
 
 const password = 'a-long-enough-password'
 const themes = ['coded', 'quiet', 'quiet-blue', 'native'] as const
@@ -48,9 +47,9 @@ async function copyOf(request: APIRequestContext, key: string, pool: string): Pr
 test.beforeAll(async ({ browser }) => {
   app = await startApp({ MOCK_SHORT_FORMS: 'true' })
   await asAdmin(browser, async (request) => {
-    for (const key of ['beispiel-lesen-2', 'beispiel-hoeren-1']) tasks[key] = await copyOf(request, key, 'practice')
+    for (const key of ['beispiel-lesen-2', 'beispiel-hoeren-1', 'beispiel-hoeren-4']) tasks[key] = await copyOf(request, key, 'practice')
     const form = []
-    for (const key of ['beispiel-hoeren-1', 'beispiel-lesen-1', 'beispiel-lesen-2', 'beispiel-lesen-3', 'beispiel-schreiben', 'beispiel-schreiben']) form.push(await copyOf(request, key, `form-${formNumber}`))
+    for (const key of ['beispiel-hoeren-1', 'beispiel-hoeren-4', 'beispiel-lesen-1', 'beispiel-lesen-2', 'beispiel-lesen-3', 'beispiel-schreiben', 'beispiel-schreiben']) form.push(await copyOf(request, key, `form-${formNumber}`))
     const saved = await request.post('/api/exam-forms', { data: { _status: 'published', number: formNumber, tasks: form, title: `Probesatz ${formNumber}` } })
     expect(saved.status(), await saved.text()).toBe(201)
     created.forms.push((await saved.json()).doc.id)
@@ -123,6 +122,33 @@ async function accessibleEverywhere(page: Page) {
   await look(page, 'coded', 'light')
 }
 
+const axe = async (page: Page) => (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations
+
+/** How it looks, per theme: on a phone in the light, on a laptop in the dark. */
+async function looksPerTheme(page: Page, name: string, mask: Locator[] = []) {
+  for (const theme of themes) {
+    await look(page, theme, 'light')
+    await expect(page).toHaveScreenshot(`${name}-${theme}-440.png`, { mask, maxDiffPixelRatio: 0.01 })
+    await page.setViewportSize({ height: 864, width: 1536 })
+    await look(page, theme, 'dark')
+    await expect(page).toHaveScreenshot(`${name}-${theme}-1536.png`, { mask, maxDiffPixelRatio: 0.01 })
+    await page.setViewportSize({ height: 956, width: 440 })
+  }
+  await look(page, 'coded', 'light')
+}
+
+/** The Bangla page of the same attempt: no violation, and nothing wider than a small phone. */
+async function inBangla(page: Page) {
+  const url = page.url()
+  await page.goto(url.replace('/en/', '/bn/'))
+  await expect(page.locator('[data-player]')).toBeVisible()
+  await page.setViewportSize({ height: 740, width: 360 })
+  expect(await axe(page)).toEqual([])
+  expect(await overflow(page)).toBe(0)
+  await page.setViewportSize({ height: 956, width: 440 })
+  await page.goto(url)
+}
+
 async function look(page: Page, theme: string, mode: string) {
   await page.evaluate(async ([theme, mode]) => {
     // No colour fades from the look before: what is checked is the look itself.
@@ -168,7 +194,7 @@ test('reading: answers, saves and results in the new player, the same attempt in
   await first.focus()
   await page.keyboard.press('Space')
   await expect(first).toBeChecked()
-  await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible()
+  await expect(page.locator('.ds-pl-save[data-state="saved"]')).toBeVisible()
   await expect(first).toBeFocused()
 
   // An answer given while a save is on its way goes too.
@@ -179,10 +205,29 @@ test('reading: answers, saves and results in the new player, the same attempt in
     await route.continue()
   }, { times: 1 })
   await question(2).getByRole('radio', { name: new RegExp(`^${items[1].answer} `) }).check()
-  await expect(page.getByRole('status').filter({ hasText: 'Saving' })).toBeVisible()
+  await expect(page.locator('.ds-pl-save[data-state="saving"]')).toBeVisible()
   await question(3).getByRole('radio', { name: new RegExp(`^${items[2].answer} `) }).check()
   release()
-  await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible()
+  await expect(page.locator('.ds-pl-save[data-state="saved"]')).toBeVisible()
+
+  // "Clear answer" goes with the answer; the focus moves to the question's first key.
+  const clear = question(3).getByRole('button', { name: 'Clear answer' })
+  await clear.focus()
+  await page.keyboard.press('Enter')
+  await expect(question(3).getByRole('radio').first()).toBeFocused()
+  await question(3).getByRole('radio', { name: new RegExp(`^${items[2].answer} `) }).check()
+  await expect(page.locator('.ds-pl-save[data-state="saved"]')).toBeVisible()
+
+  // The switch turns back to where each side was read, and the text takes the keyboard once.
+  await question(5).scrollIntoViewIfNeeded()
+  await page.evaluate(() => window.scrollBy(0, 40))
+  const readTo = await page.evaluate(() => window.scrollY)
+  await shown.getByRole('radio', { name: 'Ads' }).check()
+  await shown.getByRole('radio', { name: /^Questions/ }).check()
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(readTo)
+  await expect(page.locator('.ds-pl-source [tabindex="0"]')).toHaveCount(0)
+  await inBangla(page)
+  await page.getByRole('group', { name: 'Show' }).getByRole('radio', { name: /^Questions/ }).check()
 
   // A reload in the middle: all there.
   await page.reload()
@@ -206,16 +251,7 @@ test('reading: answers, saves and results in the new player, the same attempt in
   await expectStillOnLoad(page)
   await accessibleEverywhere(page)
 
-  // How it looks, per theme: on a phone and on a laptop.
-  for (const theme of themes) {
-    await look(page, theme, 'light')
-    await expect(page).toHaveScreenshot(`reading-${theme}-440.png`, { maxDiffPixelRatio: 0.01 })
-    await page.setViewportSize({ height: 864, width: 1536 })
-    await look(page, theme, 'dark')
-    await expect(page).toHaveScreenshot(`reading-${theme}-1536.png`, { maxDiffPixelRatio: 0.01 })
-    await page.setViewportSize({ height: 956, width: 440 })
-  }
-  await look(page, 'coded', 'light')
+  await looksPerTheme(page, 'reading')
 
   await page.getByRole('button', { name: 'Check answers' }).click()
   await page.getByRole('button', { name: 'Yes, check' }).click()
@@ -225,6 +261,66 @@ test('reading: answers, saves and results in the new player, the same attempt in
   await accessibleEverywhere(page)
   await page.setViewportSize({ height: 740, width: 360 })
   expect(await overflow(page)).toBe(0)
+  await page.context().close()
+})
+
+test('listening on a phone: Play stays in view down to the last question', async ({ browser }) => {
+  const page = await signedIn(browser, 'admin')
+  await page.setViewportSize({ height: 640, width: 440 })
+  await page.goto(`/en/exam/practise/listening/${tasks['beispiel-hoeren-4']}`)
+  await page.getByRole('button', { name: 'Practise' }).click()
+  await expect(page.locator('[data-player]')).toBeVisible()
+  const play = page.getByRole('region', { name: 'Recording' }).getByRole('button', { name: 'Play' })
+  await expect(play).toBeVisible()
+  const last = page.locator('.ds-pl-question').last()
+  await last.getByRole('radio').last().focus()
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  await expect(play).toBeInViewport({ ratio: 1 })
+  expect((await play.boundingBox())!.y).toBeGreaterThanOrEqual((await page.locator('.ds-pl-bar').boundingBox())!.height - 1)
+  await page.context().close()
+})
+
+/** Begins the short mock exam with a new account. */
+async function beginMock(browser: Browser): Promise<Page> {
+  const page = await signedIn(browser, 'admin')
+  await page.goto('/en/exam/mock')
+  const card = page.getByRole('region', { name: `Probesatz ${formNumber}` })
+  await card.getByRole('button', { name: `Begin practice exam ${formNumber}` }).click()
+  await card.getByRole('button', { name: 'Yes, begin' }).click()
+  await expect(page).toHaveURL(/\/en\/exam\/mock\/\d+$/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Hören' })).toBeVisible()
+  return page
+}
+
+test('mock Hören on a small phone: the bar stays one row, and nothing focused lies under it', async ({ browser }) => {
+  const page = await beginMock(browser)
+  await page.setViewportSize({ height: 640, width: 360 })
+  await page.locator('.ds-pl-question').first().getByRole('radio').first().check()
+  await expect(page.locator('.ds-pl-save[data-state="saved"]')).toBeVisible()
+  const bar = page.locator('.ds-pl-bar')
+  expect((await bar.boundingBox())!.height).toBeLessThan(70)
+  expect(await overflow(page)).toBe(0)
+  // From the end upwards with the keyboard: each focused question stays clear of the bar and the recording.
+  await page.getByRole('button', { name: 'Hand in' }).focus()
+  for (let step = 0; step < 6; step++) {
+    await page.keyboard.press('Shift+Tab')
+    const clear = await page.evaluate(() => {
+      const focused = document.activeElement!.closest('label') ?? document.activeElement!
+      const under = Math.max(...['.ds-pl-bar', '.ds-pl-rec'].map((part) => document.querySelector(part)!.getBoundingClientRect().bottom))
+      return document.activeElement!.closest('.ds-pl-rec') !== null || focused.getBoundingClientRect().top >= under - 1
+    })
+    expect(clear, `step ${step}`).toBe(true)
+  }
+  await page.context().close()
+})
+
+test('mock Hören: nothing jumps as the recording is about to start, starts and ends', async ({ browser }) => {
+  test.setTimeout(150_000)
+  const page = await beginMock(browser)
+  await expect(page.getByText(/^Read the questions/)).toBeVisible()
+  await page.evaluate(() => ((window as unknown as { shift: number }).shift = 0))
+  await expect(page.getByText('Recording 2 of 2')).toBeVisible({ timeout: 120_000 })
+  expect(await shift(page)).toBeLessThan(0.05)
   await page.context().close()
 })
 
@@ -249,13 +345,16 @@ test('listening: the recording with the keyboard, the questions and the result',
   const key = page.getByRole('group', { name: items[0].prompt }).getByRole('radio', { name: new RegExp(`^${items[0].answer} `) })
   await key.focus()
   await page.keyboard.press('Space')
-  await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible()
+  await expect(page.locator('.ds-pl-save[data-state="saved"]')).toBeVisible()
   await expect(key).toBeFocused()
   await expectStillOnLoad(page)
   await accessibleEverywhere(page)
   await page.setViewportSize({ height: 740, width: 360 })
   expect(await overflow(page)).toBe(0)
   await page.setViewportSize({ height: 956, width: 440 })
+  await inBangla(page)
+  await expect(page.getByRole('region', { name: 'Recording' }).getByRole('button', { name: 'Play' })).toBeVisible()
+  await looksPerTheme(page, 'listening')
 
   await page.getByRole('button', { name: 'Check answers' }).click()
   const yes = page.getByRole('button', { name: 'Yes, check' })
@@ -291,23 +390,36 @@ test('a mock exam: the question before leaving, the parts in order and the resul
   await page.keyboard.press('Enter')
   await page.keyboard.press('Shift+Tab')
   await expect(dialog.getByRole('button', { name: 'Leave' })).toBeFocused()
-  // One look only: every look of the page takes longer than this short form's Hören lasts.
-  expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations).toEqual([])
+  for (const theme of themes) {
+    for (const mode of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme: mode as 'dark' | 'light', reducedMotion: 'reduce' })
+      await look(page, theme, mode)
+      expect(await axe(page), `${theme} ${mode}`).toEqual([])
+    }
+  }
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+  await look(page, 'coded', 'light')
   await dialog.getByRole('button', { name: 'Stay' }).click()
 
   await page.getByRole('group', { name: hoeren.items[0].prompt }).getByRole('radio', { name: new RegExp(`^${hoeren.items[0].answer} `) }).check()
-  await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible()
+  await expect(page.locator('.ds-pl-save[data-state="saved"]')).toBeVisible()
   await page.setViewportSize({ height: 740, width: 360 })
   expect(await overflow(page)).toBe(0)
   await page.setViewportSize({ height: 956, width: 440 })
   await accessibleEverywhere(page)
-  // The short form's Hören has one item: all is answered, so nothing is asked.
+  const changing = [page.getByRole('timer'), page.locator('.ds-pl-rec'), page.locator('.ds-pl-column > .ds-t-meta'), page.locator('.ds-pl-save')]
+  await looksPerTheme(page, 'mock', changing)
+  // Under exam conditions "Hand in" asks once.
+  await page.getByRole('button', { name: 'Hand in' }).click()
+  await expect(page.getByText("Hand in this part? Answers can't be changed afterwards.")).toBeVisible()
+  await page.getByRole('button', { name: 'Keep working' }).click()
+  await page.getByRole('button', { name: 'Hand in' }).click()
   await page.getByRole('button', { name: 'Hand in' }).click()
 
   await expect(page.getByRole('heading', { level: 1, name: 'Lesen' })).toBeFocused()
   await accessibleEverywhere(page)
   await page.getByRole('button', { name: 'Hand in' }).click()
-  await page.getByRole('button', { name: 'Yes, hand in' }).click()
+  await page.getByRole('button', { name: 'Hand in' }).click()
 
   await expect(page.getByRole('heading', { level: 1, name: 'Schreiben' })).toBeFocused()
   await accessibleEverywhere(page)
@@ -316,8 +428,7 @@ test('a mock exam: the question before leaving, the parts in order and the resul
   await expect(page.getByText(/saved/i).first()).toBeVisible()
   await accessibleEverywhere(page)
   await page.getByRole('button', { name: 'Hand in' }).click()
-  const yes = page.getByRole('button', { name: /^Yes, hand in/ })
-  if (await yes.count()) await yes.click()
+  if (await page.getByRole('button', { name: 'Keep working' }).count()) await page.getByRole('button', { name: 'Hand in' }).click()
 
   await expect(page.getByRole('heading', { level: 1, name: 'Result of the mock exam' })).toBeVisible({ timeout: 30_000 })
   await expect(page.locator('[data-player]')).toBeVisible()

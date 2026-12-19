@@ -48,7 +48,7 @@ test('AnswerBar (exam): "Hand in" asks for confirmation before ending', () => {
   show(
     <AnswerBar
       answered={total}
-      ending="none"
+      ending="no"
       isTimeUp={false}
       mayBeLate={null}
       mode="exam"
@@ -85,7 +85,7 @@ test('AnswerBar (practice): "Check answers" ends immediately', () => {
   show(
     <AnswerBar
       answered={total}
-      ending="none"
+      ending="no"
       isTimeUp={false}
       mayBeLate={null}
       mode="practice"
@@ -104,7 +104,7 @@ test('AnswerBar (practice): "Check answers" ends immediately', () => {
 })
 
 test('AnswerBar: when time is up nothing is asked and no button is left', () => {
-  show(<AnswerBar answered={2} ending="none" isTimeUp mayBeLate={null} mode="exam" onEnd={vi.fn()} sending="saved" total={2} />)
+  show(<AnswerBar answered={2} ending="no" isTimeUp mayBeLate={null} mode="exam" onEnd={vi.fn()} sending="saved" total={2} />)
   expect(screen.queryByRole('button')).not.toBeInTheDocument()
 })
 
@@ -112,7 +112,7 @@ test('AnswerBar: the "Not saved yet" hint is announced via role=status', () => {
   show(
     <AnswerBar
       answered={1}
-      ending="none"
+      ending="no"
       isTimeUp={false}
       mayBeLate={null}
       mode="exam"

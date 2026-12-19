@@ -16,7 +16,7 @@ import { GapField, type MatchTargets } from '../item-tasks/item-fields'
 import { letterOf } from '../item-tasks/rules'
 import type { AttemptReply } from '../item-tasks/types'
 import { useAttempt } from '../item-tasks/use-attempt'
-import { ExamControls } from '../listening/recording-controls'
+import { ExamControls, ExamRoom } from '../listening/recording-controls'
 import { useOwnAudioPolicy } from '../listening/use-own-audio-policy'
 import { AnswerBar, AttemptSaveState } from '../player/answer-bar'
 import { Question } from '../player/question'
@@ -89,6 +89,8 @@ function ItemsSection({ view }: { view: ItemSection }) {
     onTimed: () => {},
   })
   const isLocked = isTimeUp || ending === 'running'
+  const [isWaiting, setIsWaiting] = useState(false)
+  const listening = useTranslations('ExamListening')
   const items = view.tasks.flatMap(({ items: each }) => each)
   const field = (number: number) => ({ answer: answers[number] ?? null, disabled: isLocked, onAnswer: (given: null | string) => answer(number, given) })
   const answered = items.filter(({ number }) => answers[number]).length
@@ -96,7 +98,7 @@ function ItemsSection({ view }: { view: ItemSection }) {
 
   return (
     <PlayerFrame
-      answerBar={<AnswerBar answered={answered} ending={ending} isTimeUp={isTimeUp} mayBeLate={mayBeLate} mode="exam" onEnd={end} sending={sending} total={total} />}
+      answerBar={<AnswerBar answered={answered} ending={ending} isTimeUp={isTimeUp} mayBeLate={mayBeLate} mode="exam" notice={isWaiting ? listening('pressPlay') : null} onEnd={end} sending={sending} total={total} />}
       area={view.section}
       onLeave={WAY_OUT}
       progress={{ done: answered, label: t('answered', { answered, total }), total }}
@@ -112,7 +114,7 @@ function ItemsSection({ view }: { view: ItemSection }) {
       <div className="ds-pl-column ds-pl-column-wide">
         <p className="ds-t-meta" lang="de">{view.form.title}</p>
         <Steps section={view.section} />
-        {view.section === 'hoeren' ? <Recordings view={view} /> : null}
+        {view.section === 'hoeren' ? <Recordings onRefused={setIsWaiting} view={view} /> : null}
         {view.tasks.map((task) => <Task field={field} key={task.id} task={task} />)}
       </div>
     </PlayerFrame>
@@ -178,7 +180,7 @@ function Task({ field, task }: { field: Field; task: MockTask }) {
 }
 
 /** The recordings of Hören, with the question before leaving while one plays. */
-function Recordings({ view }: { view: Hoeren }) {
+function Recordings({ onRefused, view }: { onRefused: (waiting: boolean) => void; view: Hoeren }) {
   const t = useTranslations('ExamMock')
   const { away, current, ended, index, play, readingLeft, step, url } = useRecordings(view)
   const playing = current && step === 'playing' ? { number: index + 1, total: view.run.length } : null
@@ -199,9 +201,9 @@ function Recordings({ view }: { view: Hoeren }) {
         title={t('leaveTitle')}
       />
       {current && step ? (
-        <ExamControls key={current.task} onEnded={ended} onPlay={() => play(current.task)} phase={step} readingLeft={readingLeft} url={url} />
+        <ExamControls key={current.task} onEnded={ended} onPlay={() => play(current.task)} onRefused={onRefused} phase={step} readingLeft={readingLeft} url={url} />
       ) : (
-        <p role="status">{t('allPlayed')}</p>
+        <ExamRoom><p role="status">{t('allPlayed')}</p></ExamRoom>
       )}
     </section>
   )

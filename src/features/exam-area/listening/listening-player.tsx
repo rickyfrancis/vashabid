@@ -76,6 +76,7 @@ function OpenAttempt({ attempt, onResult }: { attempt: Open; onResult: (result: 
   const router = useRouter()
   const targets = targetsOf(attempt)
   const exam = useExamPhase(attempt)
+  const [isWaiting, setIsWaiting] = useState(false)
   const { answer, answers, end, ending, isTimeUp, left, mayBeLate, sending } = useAttempt<ListeningResult>({
     ask: (changes, end, signal) =>
       askServer<AttemptReply<ListeningResult>>(
@@ -95,7 +96,7 @@ function OpenAttempt({ attempt, onResult }: { attempt: Open; onResult: (result: 
 
   return (
     <PlayerFrame
-      answerBar={<AnswerBar answered={answered} ending={ending} isTimeUp={isTimeUp} mayBeLate={mayBeLate} mode={attempt.mode} onEnd={end} sending={sending} total={total} />}
+      answerBar={<AnswerBar answered={answered} ending={ending} isTimeUp={isTimeUp} mayBeLate={mayBeLate} mode={attempt.mode} notice={isWaiting ? t('pressPlay') : null} onEnd={end} sending={sending} total={total} />}
       area="hoeren"
       onLeave={WAY_OUT}
       progress={{ done: answered, label: items('answered', { answered, total }), total }}
@@ -117,7 +118,7 @@ function OpenAttempt({ attempt, onResult }: { attempt: Open; onResult: (result: 
             </div>
             <section aria-label={t('recording')} className="ds-pl-rec">
               {attempt.mode === 'exam' ? (
-                <ExamControls onEnded={exam.onEnded} onPlay={exam.onPlay} phase={exam.phase} readingLeft={exam.readingLeft} url={url} />
+                <ExamControls onEnded={exam.onEnded} onPlay={exam.onPlay} onRefused={setIsWaiting} phase={exam.phase} readingLeft={exam.readingLeft} url={url} />
               ) : (
                 <PracticeControls seconds={attempt.recording.seconds} url={url} />
               )}

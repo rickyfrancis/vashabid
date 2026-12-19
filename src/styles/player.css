@@ -97,7 +97,7 @@ body:has([data-player], [data-player-route]) :is(header, nav, footer, [data-app-
 .ds-pl-steps [aria-current] { font-weight: 700; color: var(--color-fg); }
 .ds-pl-text, .ds-pl-rec, .ds-pl-statements { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px var(--card-pad); background: var(--card-bg); border: var(--card-border); box-shadow: var(--card-shadow); border-radius: var(--card-radius); }
 .ds-pl-text { max-width: var(--measure-reading); }
-.ds-pl-text:focus-visible { outline: 2px solid var(--color-ds-focus); outline-offset: 2px; }
+.ds-pl-source:focus-visible { outline: 2px solid var(--color-ds-focus); outline-offset: -2px; }
 .ds-pl-points { padding-left: 1.25rem !important; }
 .ds-pl .ds-pl-points { list-style: disc; }
 .ds-pl-example { margin-inline-start: 8px; }
@@ -166,8 +166,32 @@ body:has([data-player], [data-player-route]) :is(header, nav, footer, [data-app-
 .ds-pl-said { font-weight: 600; }
 .ds-pl-room { display: grid; grid-template-columns: minmax(0, 1fr); }
 .ds-pl-room > * { grid-area: 1 / 1; }
-.ds-pl-room > .ds-pl-controls { visibility: hidden; }
+.ds-pl-room > :is(.ds-pl-controls, .ds-pl-sizer) { visibility: hidden; }
+.ds-pl-sizer [data-sizes]::before { content: attr(data-sizes); }
 .ds-pl-room .ds-pl-controls > :first-child { min-height: var(--control-h-lg); }
+
+/* ---- narrow screens ---- */
+@media (max-width: 899.98px) {
+  /* The recording stays under the bar, with its buttons in one row (#177). */
+  .ds-pl-split[data-pane="both"], .ds-a-hoeren .ds-pl-column { display: flex; flex-direction: column; }
+  .ds-pl-split[data-pane="both"] > .ds-pl-source { display: contents; }
+  .ds-pl-split[data-pane="both"] > .ds-pl-source > * { margin: 6px var(--gutter); }
+  .ds-a-hoeren .ds-pl-rec { position: sticky; top: calc(var(--pbar-h) + var(--safe-top)); z-index: 15; gap: 6px; padding-block: 8px; background-color: var(--color-canvas); }
+  .ds-pl-rec .ds-pl-controls { flex-wrap: nowrap; gap: 6px; }
+  .ds-pl-rec .ds-pl-controls > :first-child { flex: 1 1 auto; }
+  /* Their words stay as the buttons' names; the pictures are what shows. */
+  .ds-pl-rec .ds-pl-controls > :not(:first-child) { flex: 0 0 44px; min-width: 44px; padding-inline: 0; font-size: 0; }
+  .ds-a-hoeren :is(.ds-pl-question, .ds-pl-question input) { scroll-margin-top: calc(var(--pbar-h) + 240px); }
+}
+@media (max-width: 480px) {
+  /* The bar is one row: the name gives way first, then the save state to its picture. */
+  .ds-pl-bar { flex-wrap: nowrap; gap: 2px; }
+  .ds-pl .ds-pl-title { flex: 1 1 0; }
+  .ds-pl-save:not([data-state="unsent"]) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ds-pl-save[data-state="unsent"] { max-width: 6rem; white-space: normal; font-size: 12px; line-height: 1.2; }
+  .ds-pl-timer { padding-inline: 8px; }
+  .ds-pl-count { padding-inline: 6px; }
+}
 
 /* ---- the answer bar ---- */
 .ds-pl-answerbar { position: sticky; bottom: 0; z-index: 30; max-height: 60dvh; overflow: auto; padding: 10px max(var(--gutter), calc((100vw - 1360px) / 2)) calc(10px + var(--safe-bottom)); background: var(--actionbar-bg); -webkit-backdrop-filter: var(--actionbar-backdrop); backdrop-filter: var(--actionbar-backdrop); border-top: var(--actionbar-border); }

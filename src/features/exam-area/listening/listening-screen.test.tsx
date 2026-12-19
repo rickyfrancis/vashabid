@@ -250,7 +250,10 @@ describe.each([['today', ListeningScreen], ['the new design', ListeningPlayer]] 
       await settle()
       expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument()
       // The promise of a start by itself is taken back.
-      expect(screen.getByText('It did not start by itself. Press Play to hear the recording.')).toHaveAttribute('role', 'status')
+      // The new design says it in the answer bar too, which is always in view (#177).
+      const prompts = screen.getAllByText('It did not start by itself. Press Play to hear the recording.')
+      expect(prompts).toHaveLength(isNew ? 2 : 1)
+      expect(prompts[0]).toHaveAttribute('role', 'status')
       expect(screen.queryByText(/starts by itself/)).toBeNull()
       expect(told.filter(({ played }) => played)).toEqual([])
 
@@ -259,6 +262,7 @@ describe.each([['today', ListeningScreen], ['the new design', ListeningPlayer]] 
       await settle()
       expect(audio.played).toBe(1)
       expect(told).toContainEqual(expect.objectContaining({ played: true }))
+      expect(screen.queryAllByText('It did not start by itself. Press Play to hear the recording.')).toHaveLength(0)
     })
 
     test('without time to read, a page that is opened does not start it by itself (#170)', async () => {
