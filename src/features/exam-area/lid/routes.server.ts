@@ -4,6 +4,7 @@ import { featureSession } from '@/features/account-features/require-feature.serv
 import { kindOf } from '@/lib/error-kind'
 import { plainNotFound } from '@/lib/private-hosts'
 import { privateJson } from '@/lib/private-json'
+import { tickFinished } from '../auto-tick.server'
 import type { AttemptReply } from '../item-tasks/types'
 import { lidServiceFor, type LidTestView } from './service'
 import type { CheckedQuestion } from './types'
@@ -54,7 +55,8 @@ export async function answerLidTest(request: Request, attempt: string): Promise<
     const service = lidServiceFor(session.user)
     if (end !== true) return privateJson((await service.saveTest(id, answers, now)) satisfies AttemptReply<never>)
     // Handed in here, or already: from another window, or by the end of the time.
-    await service.finishTest(id, answers, now)
+    // Only the hand-in that happens here ticks the plan (#170).
+    if (await service.finishTest(id, answers, now)) await tickFinished(session.user, { href: '/exam/lid', kind: 'lid' }, now)
     const result = await service.test(id, now)
     return privateJson((result?.kind === 'finished' ? { kind: 'result', result } : { kind: 'gone' }) satisfies AttemptReply<FinishedLidTest>)
   } catch (error) {

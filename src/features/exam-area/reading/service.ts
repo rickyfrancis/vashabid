@@ -5,6 +5,7 @@ import type { Payload } from 'payload'
 import type { ActingLearner } from '@/features/learning/repository'
 import { WordService } from '@/features/words/service'
 import { getPayloadClient } from '@/lib/payload/getPayload'
+import { tickWhenFinished } from '../auto-tick.server'
 import { itemTaskServiceFor, type ItemTaskService } from '../item-tasks/service'
 import { provingPassages } from './proving-passages'
 import { textPieces } from './text-pieces'
@@ -81,4 +82,4 @@ export class ReadingService {
 }
 
 export const readingServiceFor = (learner: ActingLearner, payload: () => Promise<Payload> = getPayloadClient): ReadingService =>
-  new ReadingService(itemTaskServiceFor(learner, readingParts, payload), payload)
+  new ReadingService(itemTaskServiceFor(learner, readingParts, payload, undefined, tickWhenFinished(learner, 'lesen', 'reading')), payload)

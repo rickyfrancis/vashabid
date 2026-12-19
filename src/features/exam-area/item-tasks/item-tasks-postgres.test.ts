@@ -77,6 +77,19 @@ describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postg
       return id
     }
 
+    test('handing an attempt in tells that its task is finished, once, and saving does not (#170)', async () => {
+      const finished = vi.fn(async () => {})
+      const { itemTaskServiceFor } = await import('./service')
+      const service = itemTaskServiceFor({ id: learner.id }, ['lesen-1', 'lesen-2', 'lesen-3', 'lesen-4', 'lesen-5'], async () => payload, undefined, finished)
+      const id = await begin(learner, 'frei-1')
+      await service.save(id, given({ 0: 'richtig' }, morning), morning)
+      expect(finished).not.toHaveBeenCalled()
+      await service.finish(id, {}, morning)
+      expect(finished).toHaveBeenCalledExactlyOnceWith(ids['frei-1'], morning)
+      await service.finish(id, {}, morning)
+      expect(finished).toHaveBeenCalledOnce()
+    })
+
     test('only tasks for practice of these parts are offered, each with its part and topic', async () => {
       const { tasks } = await serviceOf(learner).overview(morning)
       expect(tasks.map(({ id }) => id).sort()).toEqual(['beispiel-lesen-3', 'frei-1', 'frei-2', 'frei-4', 'frei-5'].map((key) => ids[key]).sort())

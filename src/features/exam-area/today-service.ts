@@ -70,6 +70,24 @@ const minutesTicked = (entries: readonly PlanEntry[], ticked: readonly PlanKind[
 /** The page names a time by its minute: the one at which the cards are certainly there. */
 const nextMinute = (at: 'now' | Date | null) => (at instanceof Date ? new Date(Math.ceil(at.getTime() / MINUTE) * MINUTE).toISOString() : at)
 
+/** The entry of the plan that leads to a task. */
+export interface PlanTarget {
+  href: string
+  kind: PlanKind
+}
+
+/** What `TodayService.tickFinished` does, for whoever has only the learner's profile. */
+export async function tickFinishedTask(profiles: PayloadExamProfiles, target: PlanTarget, now: Date): Promise<void> {
+  const day = siteDay(now)
+  const stored = await profiles.find()
+  if (stored?.planned?.day !== day) return
+  const { basis, held, shortDay, shown, ticked } = stored.planned
+  const entries = planDay({ basis, day, held, minutes: stored.minutesPerDay ?? DEFAULT_MINUTES_PER_DAY, shortDay, shown })
+  if (held.includes(target.kind) || !entries.some(({ href, kind }) => kind === target.kind && href === target.href)) return
+  await profiles.tickUnlessHeld(day, target.kind)
+  await profiles.keepPractised(day, minutesTicked(entries, [...ticked, target.kind]))
+}
+
 /** The page Today (#136). */
 export class TodayService {
   constructor(
@@ -155,6 +173,14 @@ export class TodayService {
     const { basis, held, shortDay, shown, ticked: done } = stored.planned
     const entries = planDay({ basis, day, held, minutes: stored.minutesPerDay ?? DEFAULT_MINUTES_PER_DAY, shortDay, shown })
     await this.profiles.keepPractised(day, minutesTicked(entries, done))
+  }
+
+  /**
+   * Ticks the entry of today's plan that leads to a task when the task is finished (#170): only that entry, only today, and
+   * not where the learner has ticked or unticked it by hand.
+   */
+  tickFinished(target: PlanTarget, now: Date): Promise<void> {
+    return tickFinishedTask(this.profiles, target, now)
   }
 
   /** Only to a confirmed address: without one, it stays off (#161). */

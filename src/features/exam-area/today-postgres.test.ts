@@ -263,6 +263,30 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
     expect((await named(tuesday)).every(([, , done]) => !done)).toBe(true)
   })
 
+  test('a plan item is ticked when its task is finished, not by opening it, and a tick taken back by hand stays taken back (#170)', async () => {
+    there = { ...there, lesen: { id: 21, part: 'lesen-1' } }
+    const service = serviceOf(learner)
+    expect(await named()).toContainEqual(['lesen', '/exam/practise/reading/21', false])
+
+    // A task that is not in today's plan ticks nothing, and neither does another task of the same kind.
+    await service.tickFinished({ href: '/exam/practise/reading/99', kind: 'lesen' }, monday)
+    await service.tickFinished({ href: '/exam/practise/reading/21', kind: 'hoeren' }, monday)
+    expect(await named()).toContainEqual(['lesen', '/exam/practise/reading/21', false])
+
+    await service.tickFinished({ href: '/exam/practise/reading/21', kind: 'lesen' }, monday)
+    expect(await named()).toContainEqual(['lesen', '/exam/practise/reading/21', true])
+    // The minutes practised follow, for the weekly email.
+    expect(Object.values(await new (await import('./profile-repository')).PayloadExamProfiles({ id: learner.id }, async () => payload).practised()).every((minutes) => minutes > 0)).toBe(true)
+
+    await service.tick('2026-06-01', 'lesen', false)
+    await service.tickFinished({ href: '/exam/practise/reading/21', kind: 'lesen' }, monday)
+    expect(await named()).toContainEqual(['lesen', '/exam/practise/reading/21', false])
+
+    // Another day does not carry it over.
+    await service.tickFinished({ href: '/exam/practise/reading/21', kind: 'lesen' }, tuesday)
+    expect((await named()).every(([, , done]) => done === false)).toBe(true)
+  })
+
   test('a topic or task that is gone is replaced, and a task that arrives gets its entry', async () => {
     expect(await named()).toContainEqual(['grammar', '/grammar/articles', false])
     there = { ...there, gone: ['articles'], grammar: perfect, speaking: { id: 9, part: 'sprechen-2' } }

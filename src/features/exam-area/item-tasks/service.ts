@@ -53,6 +53,8 @@ export class ItemTaskService {
     private readonly attempts: PayloadItemAttempts,
     /** Hören: only tasks with a recording are offered, and its length times them under exam conditions. */
     private readonly recordings?: Recordings,
+    /** Told when an attempt is handed in, with its task (#170): the plan of the day ticks it. It must not fail. */
+    private readonly onFinished?: (task: number, now: Date) => Promise<void>,
   ) {}
 
   /** The tasks of these parts that can be offered. */
@@ -195,6 +197,7 @@ export class ItemTaskService {
     if (!found || !this.isOffered(found.task)) return false
     const clean = cleanChanges(changes, answerable(found.task), stored.asked)
     await this.attempts.finish(stored.id, clean, (answers) => graded(stored.asked, found.answers, answers), now)
+    await this.onFinished?.(found.task.id, now)
     return true
   }
 
@@ -258,5 +261,5 @@ const baseOf = ({ answeredAt, answers, asked, id, mode, number, playedAt }: Stor
   task,
 })
 
-export const itemTaskServiceFor = (learner: ActingLearner, parts: readonly ExamPart[], payload?: () => Promise<Payload>, recordings?: Recordings): ItemTaskService =>
-  new ItemTaskService(parts, new ExamService(payload), new ItemTaskRepository(payload), new PayloadItemAttempts(learner, payload), recordings)
+export const itemTaskServiceFor = (learner: ActingLearner, parts: readonly ExamPart[], payload?: () => Promise<Payload>, recordings?: Recordings, onFinished?: (task: number, now: Date) => Promise<void>): ItemTaskService =>
+  new ItemTaskService(parts, new ExamService(payload), new ItemTaskRepository(payload), new PayloadItemAttempts(learner, payload), recordings, onFinished)
