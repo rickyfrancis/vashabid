@@ -3343,7 +3343,7 @@
       "minutesLeft": "আর {minutes, number} মিনিট বাকি",
       "doneTitle": "আজ করা হয়েছে",
       "ringLabel": "আজ {total, number} মিনিটের মধ্যে {done, number} মিনিট",
-      "ringOf": "মিনিটের মধ্যে, আজ {total, number} মিনিট ধরে",
+      "ringOf": "মিনিট, আজকের লক্ষ্য {total, number}",
       "weekTitle": "এই সপ্তাহ",
       "weekTotal": "৭ দিনে {minutes, number} মিনিট",
       "dayMinutes": "{minutes, number} মিনিট",
