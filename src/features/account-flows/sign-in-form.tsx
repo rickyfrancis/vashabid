@@ -5,6 +5,7 @@ import { useActionState, useId } from 'react'
 
 import { Field, Notice } from '@/components/ds'
 import { login } from '@/features/auth/actions'
+import { PASSWORD_MAX_LENGTH } from '@/features/auth/constants'
 import { loginLock } from '@/features/auth/sign-in-rules'
 import { WhenSignupOpen, SignupLink } from '@/features/auth/signup-link'
 import type { LoginFormState } from '@/features/auth/types'
@@ -27,20 +28,28 @@ export function SignInForm({ next, offersReset = false }: { next?: string; offer
   const emailId = `${base}-email`
   const fieldErrors = state.status === 'invalid' ? state.fieldErrors : {}
   const values = 'values' in state ? state.values : undefined
+  const passwordId = `${base}-password`
+  const flow = useTranslations('AccountFlow')
   const emailError = fieldErrors.email ? t(fieldErrors.email) : undefined
+  // The input takes no more than an account's password may have, so a refused one is a missing one.
+  const passwordError = fieldErrors.password ? flow('passwordMissing') : undefined
+  const items = [
+    ...(emailError ? [{ id: emailId, message: emailError }] : []),
+    ...(passwordError ? [{ id: passwordId, message: passwordError }] : []),
+  ]
 
   return (
     <form action={formAction} className="flow-form" data-testid="login-form" noValidate>
       <input name="locale" type="hidden" value={locale} />
       {next ? <input name={RETURN_PARAMETER} type="hidden" value={next} /> : null}
 
-      <ErrorSummary answer={state} items={emailError ? [{ id: emailId, message: emailError }] : []} />
+      <ErrorSummary answer={state} items={items} />
 
       {state.status === 'invalid-credentials' ? (
         // The same for every failure, a locked account included: it never says whether the address has an account.
         <div data-testid="login-error">
           <Notice
-            action={offersReset ? <FlowLink href="/forgot-password">{t('newPasswordLink')}</FlowLink> : undefined}
+            action={offersReset ? <FlowLink href="/forgot-password" variant="standalone">{t('newPasswordLink')}</FlowLink> : undefined}
             tone="danger"
           >
             {t('errorInvalidCredentials')} {t('errorLoginPause', { minutes: loginLock.minutes })}
@@ -65,16 +74,18 @@ export function SignInForm({ next, offersReset = false }: { next?: string; offer
       />
       <Field
         autoComplete="current-password"
-        hideLabel={d('hidePassword')}
+        error={passwordError}
+        id={passwordId}
         kind="password"
         label={t('passwordLabel')}
+        maxLength={PASSWORD_MAX_LENGTH}
         name="password"
         required
         showLabel={d('showPassword')}
       />
       {offersReset ? (
         <p>
-          <FlowLink data-testid="forgot-password-link" href="/forgot-password">{links('forgotLink')}</FlowLink>
+          <FlowLink data-testid="forgot-password-link" href="/forgot-password" variant="standalone">{links('forgotLink')}</FlowLink>
         </p>
       ) : null}
 

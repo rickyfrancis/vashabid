@@ -1,16 +1,16 @@
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 
-import { buttonClass } from '@/components/ds'
 import { AccountLinkService } from '@/features/account-links/service'
 import type { LinkKind } from '@/features/account-links/kinds'
+import { donePages } from '@/features/account-links/link-texts'
 import { getSession } from '@/features/auth/session.server'
 import type { Locale } from '@/features/i18n/types'
 import { parseEmailSettings } from '@/lib/email'
-import { RETURN_PARAMETER, isSignupOpen } from '@/lib/private-installation'
+import { isSignupOpen } from '@/lib/private-installation'
 import { ConfirmAddressFlowForm } from './confirm-address-form'
 import { DeadLinkNotice } from './dead-link-notice'
-import { FlowCard, FlowLink } from './flow-parts'
+import { DeletedNotice, FlowCard, FlowLink } from './flow-parts'
 import { ForgotPasswordFlowForm } from './forgot-password-form'
 import { NewPasswordFlowForm } from './new-password-form'
 import { SignInForm } from './sign-in-form'
@@ -18,19 +18,20 @@ import { SignOutConfirm } from './sign-out-confirm'
 import { SignUpForm } from './sign-up-form'
 
 /** Sign-in or sign-up, in the new design. Where accounts are by invitation, sign-up says so and leads to sign-in. */
-export async function SignInPage({ locale, next, variant }: { locale: Locale; next?: string; variant: 'sign-in' | 'sign-up' }) {
+export async function SignInPage({ deleted, locale, next, variant }: { deleted?: boolean; locale: Locale; next?: string; variant: 'sign-in' | 'sign-up' }) {
   const t = await getTranslations({ locale, namespace: 'Auth' })
   if (variant === 'sign-up' && !isSignupOpen()) {
     return (
-      <FlowCard description={t('invitationOnly')} title={t('invitationOnlyTitle')}>
-        <FlowLink className={buttonClass({ block: true, size: 'lg' })} data-testid="signup-closed" href="/login">{t('loginLink')}</FlowLink>
+      <FlowCard description={t('invitationOnly')} side title={t('invitationOnlyTitle')}>
+        <FlowLink data-testid="signup-closed" href="/login" variant="primary">{t('loginLink')}</FlowLink>
       </FlowCard>
     )
   }
   return variant === 'sign-up' ? (
-    <FlowCard description={t('signupDescription')} title={t('signupTitle')}><SignUpForm /></FlowCard>
+    <FlowCard description={t('signupDescription')} side title={t('signupTitle')}><SignUpForm /></FlowCard>
   ) : (
-    <FlowCard description={t('loginDescription')} title={t('loginTitle')}>
+    <FlowCard description={t('loginDescription')} side title={t('loginTitle')}>
+      {deleted ? <DeletedNotice /> : null}
       <SignInForm next={next} offersReset={parseEmailSettings() !== null} />
     </FlowCard>
   )
@@ -40,39 +41,28 @@ export async function ForgotPasswordPage({ locale }: { locale: Locale }) {
   if (!parseEmailSettings()) notFound()
   const t = await getTranslations({ locale, namespace: 'AccountLinks' })
   return (
-    <FlowCard description={t('forgotDescription')} title={t('forgotTitle')}>
+    <FlowCard description={t('forgotDescription')} side title={t('forgotTitle')}>
       <ForgotPasswordFlowForm />
     </FlowCard>
   )
 }
 
-const after = {
-  'confirm-address': { href: () => '/', label: 'continue', key: 'confirm', testId: 'confirm-address-done' },
-  invitation: {
-    href: (locale: Locale) => `/login?${RETURN_PARAMETER}=${encodeURIComponent(`/${locale}/onboarding`)}`,
-    label: 'signIn',
-    key: 'invite',
-    testId: 'invitation-done',
-  },
-  'reset-password': { href: () => '/login', label: 'signIn', key: 'reset', testId: 'new-password-done' },
-} as const
-
 /** The page a link from an email opens, in the new design: a form while the link works, else what to do next. */
 export async function LinkPage({ done, kind, locale, token }: { done: boolean; kind: LinkKind; locale: Locale; token: string }) {
   if (!parseEmailSettings()) notFound()
   const t = await getTranslations({ locale, namespace: 'AccountLinks' })
-  const { href, key, label, testId } = after[kind]
+  const { after, afterLabel, key, testId } = donePages[kind]
   if (done) {
     return (
-      <FlowCard description={t(`${key}DoneDescription`)} title={t(`${key}DoneTitle`)}>
-        <FlowLink className={buttonClass({ block: true, size: 'lg' })} data-testid={testId} href={href(locale)}>{t(label)}</FlowLink>
+      <FlowCard description={t(`${key}DoneDescription`)} side title={t(`${key}DoneTitle`)}>
+        <FlowLink data-testid={testId} href={after(locale)} variant="primary">{t(afterLabel)}</FlowLink>
       </FlowCard>
     )
   }
   const [works, session] = await Promise.all([new AccountLinkService().linkWorks(kind, token), getSession()])
   const form = kind === 'confirm-address' ? <ConfirmAddressFlowForm token={token} /> : <NewPasswordFlowForm kind={kind} signedInAs={session?.user.displayName} token={token} />
   return (
-    <FlowCard description={t(`${key}Description`)} title={t(`${key}Title`)}>
+    <FlowCard description={t(`${key}Description`)} side title={t(`${key}Title`)}>
       {works ? form : <DeadLinkNotice kind={kind} />}
     </FlowCard>
   )
@@ -81,7 +71,7 @@ export async function LinkPage({ done, kind, locale, token }: { done: boolean; k
 export async function SignOutPage({ locale }: { locale: Locale }) {
   const t = await getTranslations({ locale, namespace: 'AccountFlow' })
   return (
-    <FlowCard description={t('signOutText')} title={t('signOutTitle')}>
+    <FlowCard description={t('signOutText')} footer={false} title={t('signOutTitle')}>
       <SignOutConfirm />
     </FlowCard>
   )

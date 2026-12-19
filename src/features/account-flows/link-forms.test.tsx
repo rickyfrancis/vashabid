@@ -73,6 +73,8 @@ describe('ForgotPasswordFlowForm', () => {
   test('the confirmation that takes the place of the form gets the focus', () => {
     show(<ForgotPasswordFlowForm />, { email: 'x@example.com', status: 'sent' })
     expect(document.activeElement).toBe(screen.getByTestId('forgot-password-sent'))
+    // Said once: by the focus, not also by a live region around it.
+    expect(screen.getByTestId('forgot-password-sent').closest('[role="status"], [aria-live]')).toBeNull()
   })
 
   test('an invalid address is an error of its field', () => {
@@ -101,7 +103,7 @@ describe('NewPasswordFlowForm', () => {
     expect(screen.getByTestId('new-password-error').textContent).toContain("That didn't work")
     unmount()
     show(<NewPasswordFlowForm kind="reset-password" token="t" />, { status: 'dead-link' })
-    expect(screen.getByTestId('dead-link')).toBeTruthy()
+    expect(document.activeElement).toBe(screen.getByTestId('dead-link'))
   })
 
   test('Bangla', () => {
@@ -114,6 +116,16 @@ describe('ConfirmAddressFlowForm and DeadLinkNotice', () => {
   test('confirming is one button', () => {
     show(<ConfirmAddressFlowForm token="t" />)
     expect(screen.getByTestId('confirm-address-submit').textContent).toBe('Confirm my email address')
+  })
+
+  test('a confirmation that finds its link dead moves the focus to the notice', () => {
+    show(<ConfirmAddressFlowForm token="t" />, { status: 'dead-link' })
+    expect(document.activeElement).toBe(screen.getByTestId('dead-link'))
+  })
+
+  test('a link that was dead when the page opened takes no focus', () => {
+    show(<DeadLinkNotice kind="invitation" />)
+    expect(document.activeElement).toBe(document.body)
   })
 
   test('a dead link says where to go on', () => {

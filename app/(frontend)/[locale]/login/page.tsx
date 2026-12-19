@@ -34,12 +34,7 @@ export default async function LoginPage({ params, searchParams }: LoginPageProps
   if (session) redirect(next ?? (await landingPage(session.user, locale)))
 
   if (await newDesign('frame', null)) {
-    return (
-      <>
-        {account === 'deleted' ? <AccountDeletedNotice /> : null}
-        <SignInPage locale={locale} next={next ?? undefined} variant="sign-in" />
-      </>
-    )
+    return <SignInPage deleted={account === 'deleted'} locale={locale} next={next ?? undefined} variant="sign-in" />
   }
 
   return (

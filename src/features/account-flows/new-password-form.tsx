@@ -28,7 +28,7 @@ export function NewPasswordFlowForm({ kind, signedInAs, token }: {
   const error = state.status === 'invalid' ? auth(state.error) : undefined
 
   // Used in another tab, or expired while the page was open.
-  if (state.status === 'dead-link') return <DeadLinkNotice kind={kind} />
+  if (state.status === 'dead-link') return <DeadLinkNotice arrived kind={kind} />
 
   return (
     <form action={formAction} className="flow-form" data-testid="new-password-form" noValidate>
@@ -40,7 +40,6 @@ export function NewPasswordFlowForm({ kind, signedInAs, token }: {
       <Field
         autoComplete="new-password"
         error={error}
-        hideLabel={d('hidePassword')}
         hint={auth('passwordHint')}
         id={id}
         kind="password"

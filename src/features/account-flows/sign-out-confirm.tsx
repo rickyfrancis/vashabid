@@ -2,7 +2,6 @@
 
 import { useLocale, useTranslations } from 'next-intl'
 
-import { buttonClass } from '@/components/ds'
 import { logout } from '@/features/auth/actions'
 import { FlowLink, FlowSubmit } from './flow-parts'
 
@@ -15,7 +14,7 @@ export function SignOutConfirm() {
     <form action={logout} className="flow-form">
       <input name="locale" type="hidden" value={locale} />
       <FlowSubmit label={auth('logout')} pendingLabel={t('signOutWorking')} testId="sign-out-confirm" />
-      <FlowLink className={buttonClass({ block: true, size: 'lg', variant: 'secondary' })} href="/">{t('signOutStay')}</FlowLink>
+      <FlowLink href="/" variant="secondary">{t('signOutStay')}</FlowLink>
     </form>
   )
 }

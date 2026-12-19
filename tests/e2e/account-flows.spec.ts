@@ -188,6 +188,85 @@ test.describe('with the frame area on', () => {
     expect(word.x).toBeGreaterThan(mark.x + mark.width - 1)
   })
 
+  test('an email without a password says so at the password field', async ({ page }) => {
+    await page.goto(at('/en/login'))
+    await page.getByLabel('Email').fill('somebody@example.com')
+    await page.getByTestId('login-submit').click()
+    const summary = page.getByRole('alert').filter({ hasText: 'Fix this to go on' })
+    await expect(summary).toBeFocused()
+    await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('aria-invalid', 'true')
+    await summary.getByRole('link', { name: 'Enter your password.' }).click()
+    await expect(page.getByLabel('Password', { exact: true })).toBeFocused()
+  })
+
+  for (const theme of themes) {
+    test(`the card, the title and the side panel follow the tokens of ${theme}`, async ({ browser }) => {
+      for (const [width, height] of [[440, 956], [1536, 864]]) {
+        const context = await browser.newContext({ viewport: { height, width } })
+        await look(context, theme, 'light')
+        const page = await context.newPage()
+        await page.goto(at('/en/login'))
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+        // What the page shows, beside an element painted with the theme's tokens directly.
+        const seen = await page.evaluate((wide) => {
+          const style = (element: Element) => getComputedStyle(element)
+          const probe = document.querySelector('.flow-card')!.parentElement!.appendChild(document.createElement('div'))
+          probe.style.cssText = wide
+            ? 'background:var(--auth-card-bg);border:var(--auth-card-border);box-shadow:var(--auth-card-shadow);padding:var(--auth-card-pad);font-size:var(--text-display)'
+            : 'background:transparent;border:0;box-shadow:none;padding:0;font-size:var(--text-display)'
+          const of = (element: Element) => [style(element).backgroundColor, style(element).borderTopWidth, style(element).boxShadow, style(element).paddingTop, style(element).paddingLeft]
+          const result = {
+            card: of(document.querySelector('.flow-card')!),
+            size: style(document.querySelector('.flow-title')!).fontSize,
+            token: of(probe),
+            tokenSize: style(probe).fontSize,
+          }
+          probe.remove()
+          return result
+        }, width >= 600)
+        expect(seen.card).toEqual(seen.token)
+        expect(seen.size).toBe(seen.tokenSize)
+        await expect(page.getByRole('complementary', { name: 'About Vashabid' })).toBeVisible({ visible: width >= 1024 })
+        for (const link of await page.locator('.flow-foot a, .flow-link-standalone').all()) {
+          expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+        }
+        expect(await page.locator('.flow-foot a').count()).toBe(4)
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+        await context.close()
+      }
+    })
+  }
+
+  test('inside the new frame there is one logo and one footer', async ({ page }) => {
+    await page.goto(at('/en/login'))
+    // The frame of #172 puts a logo above its card and a footer below the page; the flow brings its own.
+    await page.evaluate(() => {
+      const flow = document.querySelector('.flow-auth')!
+      const frame = document.body.appendChild(document.createElement('div'))
+      frame.className = 'ds-frame'
+      frame.dataset.shell = 'auth'
+      frame.innerHTML = '<div class="ds-frame-main"><main><div class="ds-signed-out"><span class="ds-signed-out-logo">logo</span><div class="ds-signed-out-card"></div></div></main><footer class="ds-footer">footer</footer></div>'
+      frame.querySelector('.ds-signed-out-card')!.append(flow)
+    })
+    await expect(page.locator('.ds-signed-out-logo')).toBeHidden()
+    await expect(page.locator('.ds-footer')).toBeHidden()
+  })
+
+  test('a deleted account is said inside the card', async ({ page }) => {
+    await page.goto(at('/en/login?account=deleted'))
+    await expect(page.locator('.flow-card').getByTestId('account-deleted')).toBeFocused()
+  })
+
+  test('the Bangla sign-in and onboarding pass axe and use the Bangla font', async ({ page }) => {
+    for (const address of ['/bn/login', '/bn/onboarding']) {
+      if (address.endsWith('onboarding')) await signedInLearner(page)
+      await page.goto(at(address))
+      await expect(page.locator('.flow-card h1')).toBeVisible()
+      expect(await page.locator('.flow-card h1').evaluate((h) => getComputedStyle(h).fontFamily)).toContain('Bengali')
+      expect((await axe(page)).violations.map((v) => `${address}: ${v.id} ${v.nodes.map((n) => n.target).join(' ')}`)).toEqual([])
+    }
+  })
+
   test('a visitor sees the card of the flows', async ({ page }) => {
     await page.goto(at('/en/login'))
     await expect(page.locator('.flow-card')).toHaveCount(1)

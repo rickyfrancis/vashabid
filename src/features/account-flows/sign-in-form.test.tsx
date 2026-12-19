@@ -42,7 +42,7 @@ describe('SignInForm', () => {
     expect(field.getAttribute('type')).toBe('password')
     fireEvent.click(screen.getByRole('button', { name: 'Show password' }))
     expect(field.getAttribute('type')).toBe('text')
-    expect(screen.getByRole('button', { name: 'Hide password' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Show password' }).getAttribute('aria-pressed')).toBe('true')
   })
 
   test('keeps the return address', () => {
@@ -59,6 +59,15 @@ describe('SignInForm', () => {
     const summary = screen.getByRole('alert')
     expect(summary.textContent).toContain('Enter a valid email address.')
     expect(screen.getByRole('link', { name: 'Enter a valid email address.' }).getAttribute('href')).toBe(`#${field.id}`)
+  })
+
+  test('an empty password is said at its field and in the summary', () => {
+    show({ fieldErrors: { password: 'errorInvalidCredentials' }, status: 'invalid', values: { email: 'x@example.com' } })
+    const field = screen.getByLabelText('Password')
+    expect(field.getAttribute('aria-invalid')).toBe('true')
+    expect(document.getElementById(field.getAttribute('aria-describedby')!)?.textContent).toBe('Enter your password.')
+    expect(screen.getByRole('link', { name: 'Enter your password.' }).getAttribute('href')).toBe(`#${field.id}`)
+    expect(field.getAttribute('maxlength')).toBe('200')
   })
 
   test('says the same for every failed sign-in, with the pause, as a notice', () => {

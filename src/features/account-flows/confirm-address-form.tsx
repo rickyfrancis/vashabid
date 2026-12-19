@@ -16,7 +16,7 @@ export function ConfirmAddressFlowForm({ token }: { token: string }) {
   const locale = useLocale()
   const t = useTranslations('AccountLinks')
   const [state, formAction] = useActionState(confirmAddress, initialState)
-  if (state.status === 'dead-link') return <DeadLinkNotice kind="confirm-address" />
+  if (state.status === 'dead-link') return <DeadLinkNotice arrived kind="confirm-address" />
   return (
     <form action={formAction} className="flow-form">
       <input name="locale" type="hidden" value={locale} />

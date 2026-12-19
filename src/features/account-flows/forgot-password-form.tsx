@@ -26,15 +26,13 @@ export function ForgotPasswordFlowForm() {
     <form action={formAction} className="flow-form" data-testid="forgot-password-form" noValidate>
       <input name="locale" type="hidden" value={locale} />
       <ErrorSummary answer={state} items={error ? [{ id, message: error }] : []} />
-      {/* There from the start, so that a screen reader says what appears in it. */}
-      <div role="status">
-        {state.status === 'sent' ? (
-          <div className="flow-sent" data-testid="forgot-password-sent" ref={sent} tabIndex={-1}>
-            <p className="flow-strong">{t('forgotSent', { email: state.email })}</p>
-            <p>{t('forgotSentHelp')}</p>
-          </div>
-        ) : null}
-      </div>
+      {/* No live region around it: it takes the focus, which says it once. */}
+      {state.status === 'sent' ? (
+        <div className="flow-sent" data-testid="forgot-password-sent" ref={sent} tabIndex={-1}>
+          <p className="flow-strong">{t('forgotSent', { email: state.email })}</p>
+          <p>{t('forgotSentHelp')}</p>
+        </div>
+      ) : null}
       {state.status === 'sent' ? null : (
         <>
           <Field autoComplete="username" defaultValue={invalid ? state.email : ''} error={error} id={id} kind="email" label={auth('emailLabel')} name="email" required />
@@ -42,7 +40,7 @@ export function ForgotPasswordFlowForm() {
         </>
       )}
       <p className="flow-aside">
-        <FlowLink href="/login">{t('backToLogin')}</FlowLink>
+        <FlowLink href="/login" variant="standalone">{t('backToLogin')}</FlowLink>
       </p>
     </form>
   )

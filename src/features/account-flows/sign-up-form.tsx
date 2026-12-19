@@ -39,7 +39,7 @@ export function SignUpForm() {
 
       <Field autoComplete="nickname" defaultValue={values?.displayName ?? ''} error={message('displayName')} hint={t('displayNameHint')} id={ids.displayName} label={t('displayNameLabel')} name="displayName" required />
       <Field autoComplete="username" defaultValue={values?.email ?? ''} error={message('email')} id={ids.email} kind="email" label={t('emailLabel')} name="email" required />
-      <Field autoComplete="new-password" error={message('password')} hideLabel={d('hidePassword')} hint={t('passwordHint')} id={ids.password} kind="password" label={t('passwordLabel')} name="password" required showLabel={d('showPassword')} />
+      <Field autoComplete="new-password" error={message('password')} hint={t('passwordHint')} id={ids.password} kind="password" label={t('passwordLabel')} name="password" required showLabel={d('showPassword')} />
 
       <p className="flow-aside">
         {t.rich('signupTerms', {

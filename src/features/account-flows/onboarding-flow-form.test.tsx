@@ -47,6 +47,33 @@ describe('OnboardingFlowForm', () => {
     for (const link of links) expect(document.getElementById(link.getAttribute('href')!.slice(1))).not.toBeNull()
   })
 
+  test.each([
+    ['primarySupportLanguage', 'Explain things to me in'],
+    ['secondarySupportLanguage', 'Also show a second language'],
+    ['germanLevel', 'Your German level right now'],
+  ])('the group of %s carries its error', (field, name) => {
+    show({ fieldErrors: { [field]: 'errorSubmissionInvalid' }, status: 'invalid' })
+    const group = screen.getByRole('radiogroup', { name })
+    expect(group.getAttribute('aria-invalid')).toBe('true')
+    const described = group.getAttribute('aria-describedby')!.split(' ').map((id) => document.getElementById(id)?.textContent)
+    expect(described).toContain('That value is not valid. Please reload the page and try again.')
+    const href = screen.getByRole('link', { name: 'That value is not valid. Please reload the page and try again.' }).getAttribute('href')!
+    expect(document.getElementById(href.slice(1))!.contains(group)).toBe(true)
+  })
+
+  test('the learning options carry their error', () => {
+    show({ fieldErrors: { learning: 'errorSubmissionInvalid' }, status: 'invalid' })
+    const group = screen.getByTestId('options').closest('[role="group"]')!
+    expect(group.getAttribute('aria-invalid')).toBe('true')
+    expect(document.getElementById(group.getAttribute('aria-describedby')!)?.textContent).toContain('not valid')
+  })
+
+  test('an error without a field of its own points at the form', () => {
+    show({ fieldErrors: { uiLocale: 'errorSubmissionInvalid' }, status: 'invalid' })
+    const href = screen.getByRole('link', { name: 'That value is not valid. Please reload the page and try again.' }).getAttribute('href')!
+    expect(document.getElementById(href.slice(1))).toBe(screen.getByTestId('onboarding-form'))
+  })
+
   test('a signed-out answer is a notice', () => {
     show({ status: 'unauthenticated' })
     expect(screen.getByTestId('onboarding-error')).toBeTruthy()
