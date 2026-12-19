@@ -22,7 +22,8 @@ import { fontFilesFor, fontUrl } from '@/features/design/fonts'
 import { cspNonce } from '@/features/design/nonce.server'
 import { themeBarColour, themeFlags } from '@/features/design/preferences'
 import { getDesignState } from '@/features/design/preferences.server'
-import { anyNewDesign } from '@/features/design/rollout.server'
+import { anyNewDesign, newDesign } from '@/features/design/rollout.server'
+import { FrameShell } from '@/components/frame'
 import { SignupProvider } from '@/features/auth/signup-link'
 import { clientMessages } from '@/features/i18n/client-messages'
 import { SupportModeProvider } from '@/features/i18n/support-mode-provider'
@@ -113,13 +114,14 @@ export default async function LocaleLayout({
   // The session is resolved first because it decides the support mode: a
   // signed-in learner's stored preference outranks the anonymous cookie.
   const session = await getSession()
-  const [messages, initialSupportMode, renewsSession, designState, nonce, showsNewDesign] = await Promise.all([
+  const [messages, initialSupportMode, renewsSession, designState, nonce, showsNewDesign, showsFrame] = await Promise.all([
     getMessages({ locale: typedLocale }),
     getInitialSupportMode(typedLocale, session?.user.supportMode),
     session ? isSessionDueForRenewal() : false,
     getDesignState(),
     cspNonce(),
     anyNewDesign(),
+    newDesign('frame', session?.user ?? null),
   ])
   // "System" is resolved before first paint by the script in the head; until then the page guesses light.
   const design = designState.preferences
@@ -179,16 +181,21 @@ export default async function LocaleLayout({
           >
             <SignupProvider open={isSignupOpen()}>
               <SessionEndBoundary>
-                <AppShell
-                  notice={
+                {(() => {
+                  const notice =
                     session && !session.user.addressConfirmed && parseEmailSettings() ? (
                       <ConfirmAddressReminder email={session.user.email} />
                     ) : null
-                  }
-                  session={session}
-                >
-                  {children}
-                </AppShell>
+                  return showsFrame ? (
+                    <FrameShell design={design} notice={notice} user={session?.user ?? null}>
+                      {children}
+                    </FrameShell>
+                  ) : (
+                    <AppShell notice={notice} session={session}>
+                      {children}
+                    </AppShell>
+                  )
+                })()}
               </SessionEndBoundary>
             </SignupProvider>
           </SupportModeProvider>

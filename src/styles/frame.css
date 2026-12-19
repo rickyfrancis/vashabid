@@ -138,3 +138,29 @@
   --surface-muted: var(--color-sunken); --foreground: var(--color-fg); --foreground-muted: var(--color-fg-muted);
   --border: var(--color-ds-border); --border-strong: var(--color-ds-border-strong); --focus: var(--color-ds-focus);
 }
+
+/* Home and the public start page */
+.ds-home{display:grid;gap:24px}
+.ds-home-hero{background:var(--card-bg);border:var(--card-border);border-radius:var(--card-radius);padding:20px;display:grid;gap:12px;border-top:var(--hero-stripe,0px) solid var(--area)}
+.ds-home-hero h2{font:var(--text-title1--font-weight) var(--text-title1) / var(--text-title1--line-height) var(--font-title1)}
+.ds-home-figures{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.ds-home-figure{display:grid;gap:2px}
+.ds-home-figure strong{font:var(--text-numeral--font-weight) var(--text-numeral) / 1 var(--font-numeral);font-variant-numeric:tabular-nums}
+.ds-home-links{display:grid;grid-template-columns:1fr;gap:12px}
+.ds-home-link{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;background:var(--card-bg);border:var(--card-border);border-radius:var(--card-radius);color:var(--color-fg);text-decoration:none;font-weight:600}
+.ds-hero-text{max-width:60ch}
+.ds-start{display:grid;gap:32px}
+.ds-start-hero{display:grid;gap:16px;padding:24px 0}
+.ds-start-hero h1{font:var(--text-display--font-weight) var(--text-display) / var(--text-display--line-height) var(--font-ds-display);letter-spacing:var(--text-display--letter-spacing);text-wrap:balance}
+.ds-start-actions{display:flex;flex-wrap:wrap;gap:8px}
+.ds-start-words{display:grid;grid-template-columns:1fr;gap:12px}
+.ds-word-card{position:relative;display:grid;gap:4px;padding:16px;background:var(--card-bg);border:var(--card-border);border-radius:var(--card-radius);color:var(--color-fg);text-decoration:none;font-weight:600}
+.ds-word-card a{color:inherit;text-decoration:none;font:600 22px/1.2 var(--font-ds-display)}
+.ds-word-card a::after{content:"";position:absolute;inset:0}
+@media (min-width:600px){.ds-home-links{grid-template-columns:repeat(2,1fr)}.ds-start-words{grid-template-columns:repeat(2,1fr)}}
+@media (min-width:1024px){.ds-home-links{grid-template-columns:repeat(3,1fr)}.ds-start-words{grid-template-columns:repeat(3,1fr)}}
+@media (hover:hover){.ds-home-link:hover{background:var(--color-fill)}}
+
+/* Legal pages in the frame: the eyebrow's colours follow the theme, not the system's dark mode. */
+.ds-frame .legal-eyebrow { color: var(--color-fg-muted); }
+.ds-frame .legal-eyebrow > span { background: var(--color-accent); }

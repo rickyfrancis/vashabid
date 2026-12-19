@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { frameNavigation, isCurrentPage } from './navigation'
 
-const examUser = { accountStatus: 'active', features: ['exam'] } as const
-const plainUser = { accountStatus: 'active', features: [] } as const
+const examUser = { accountStatus: 'active' as const, features: ['exam' as const] }
+const plainUser = { accountStatus: 'active' as const, features: [] }
 
 describe('frameNavigation', () => {
   it('gives an exam account the five tabs of the exam area', () => {
